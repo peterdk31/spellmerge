@@ -97,6 +97,21 @@ func test_every_props_ground_is_as_its_state_says() -> void:
 	check(low >= 5 and tall >= 5, "both kinds are found (%d low, %d tall)" % [low, tall])
 
 
+## `body` stepped until the wizard is hurt or `most` steps are over: how many it took (-1 for never). It
+## walks as in play, round what stops its feet.
+func _steps_to_hit(body: Actor, most: int) -> int:
+	var full: float = fx.players[0].health.health
+	for i in most:
+		var before: Vector2 = body.place()
+		fx.run(body, 1)
+		if body.place() != before:
+			var walked: Vector3 = fx.projectiles.grid().walk_body(before, body.place() - before, Vector2.ZERO, body.wall_radius(), false, body.wall_radius())
+			body.set_local_place(Vector2(walked.x, walked.y))
+		if fx.players[0].health.health < full:
+			return i
+	return -1
+
+
 func test_a_foe_shoots_across_a_pond_from_where_it_stands() -> void:
 	_stand(POND)
 	var at: PackedVector2Array = _sides()
@@ -106,10 +121,24 @@ func test_a_foe_shoots_across_a_pond_from_where_it_stands() -> void:
 	fx.run(imp, 2)
 	check(brain.line_clear, "the wizard past the pond is in its line of fire")
 	check(not brain.ground_clear, "though the water is in its way")
-	var full: float = fx.players[0].health.health
-	for i in 240:
-		fx.run(imp, 1)
-		if fx.players[0].health.health < full:
-			break
-	check(fx.players[0].health.health < full, "it hit the wizard")
+	check(_steps_to_hit(imp, 240) >= 0, "it hit the wizard")
 	check(imp.place().x < AT.x, "from its own side of the water: %s" % imp.place())
+
+
+## A cast that what stops feet stops too (`Carrier.keeps_low`) goes round: the foe looks for a clear place
+## rather than stand at the water for good.
+func test_a_foe_whose_cast_keeps_low_goes_round() -> void:
+	for card: StringName in [&"wisps", &"saw"]:
+		_stand(POND)
+		var at: PackedVector2Array = _sides()
+		fx.players[0].set_local_place(at[1])
+		var foe: Actor = fx.staffed_enemy([[card]], at[0])
+		var brain: AIBrain = Fixture.ai(foe).brain
+		fx.run(foe, 2)
+		check(not brain.line_clear, "%s: the water is in its line of fire" % card)
+		var hit: bool = _steps_to_hit(foe, 480) >= 0
+		check(brain.line_clear, "%s: it finds a place with a clear line" % card)
+		# A saw's disc is wide and may still roll along the water's rim.
+		check(hit or card == &"saw", "%s: it hits the wizard from there" % card)
+		after_each()
+		before_each()

@@ -32,6 +32,8 @@ var blow_at: float = 0.0
 var close_reach: float = 0.0
 ## The hit width of its first carrier either side of its aim (pixels; `Carrier.lane_radius`: a spray's cone is wider).
 var radius: float = 0.0
+## True when an aimed carrier of it is stopped by whatever stops feet (`Carrier.keeps_low`: a saw disc, wisps).
+var keeps_low: bool = false
 ## What the whole cast may deal: every carrier's hit times its shots, times the group's repeats;
 ## 0 when it hurts nobody.
 var damage: float = 0.0
@@ -252,6 +254,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 		radius = carrier.lane_radius(spell)
 		speed = spell.speed if spell_reach > 0.0 and spell.speed > 0.0 and spell.has_trait(CarrierTraits.PROJECTILE) else 0.0
 	reach = maxf(reach, spell_reach)
+	keeps_low = keeps_low or (spell_reach > 0.0 and carrier.keeps_low())
 	lasts = maxf(lasts, spell.lifetime)
 	# A blast strikes with the carrier's hit (`StaffCompiler.blast_hit`): a mend's blast only heals,
 	# so it is no harm (owner 2026-11-12: a heal does nothing else).

@@ -1301,7 +1301,7 @@ func reposition() -> void:
 	plan_way = Vector2.ZERO
 	if target != null:
 		var width: float = _fire_width()
-		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width), actor.hovers_on())
+		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width), actor.hovers_on(), _fires_low())
 	if plan_way == Vector2.ZERO:
 		walk_round(_walk_goal())
 	state = State.REPOSITION
@@ -2447,7 +2447,7 @@ func _ground_clear_now(holes: bool = true) -> bool:
 		return true
 	if holes:
 		return AISight.feet_clear(actor.projectiles, actor.place(), goal, actor.hovers_on())
-	return AISight.ground_clear(actor.projectiles, actor.place(), goal)
+	return AISight.ground_clear(actor.projectiles, actor.place(), goal, _fires_low())
 
 
 ## Where a walk at the target heads: its feet, or for a target standing on its own ground (a body
@@ -2486,6 +2486,16 @@ func _fire_width() -> float:
 		if sense != null and not sense.empty and sense.harms() and sense.reach > 0.0:
 			width = maxf(width, sense.radius)
 	return minf(width, FIRE_WIDTH_MOST)
+
+
+## True when one of its aimed staffs that hurt casts what the ground of a pond or a low wall stops
+## (`CastSense.keeps_low`): its line of fire minds them then, as it is as wide as its widest shot.
+func _fires_low() -> bool:
+	for at in staff_count:
+		var sense: CastSense = offered(at, StaffUses.FIGHT_BIT)
+		if sense != null and sense.keeps_low and sense.harms():
+			return true
+	return false
 
 
 ## How far short of `body`'s centre a shot `width` either side (`_fire_width` when negative) meets

@@ -687,6 +687,13 @@ func place_reach(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## True when what stops feet stops it too, a pond and a low wall as a pillar (a saw disc on the floor, a
+## wisp drifting over it: `ProjectileManager.circle_blocked`). Any other shot passes over what no hit lands
+## on. An AI's line of fire asks (`CastSense.keeps_low`).
+func keeps_low() -> bool:
+	return false
+
+
 ## How far a cast of `spell` reaches along its aim, for an enemy's telegraph (`Spells.next_cast_reach`);
 ## 0 for one that is not aimed.
 func reach_of(_spell: CompiledSpell) -> float:

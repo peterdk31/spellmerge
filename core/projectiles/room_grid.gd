@@ -1365,9 +1365,10 @@ func sight_clear(from: Vector2, to: Vector2) -> bool:
 
 ## True when no ground of a body that cannot move and that shots stop at (`set_footprint`: a pillar's,
 ## not a low one's) lies on the segment from `from` to `to`: what an AI's line of fire and cover ask
-## (gameplay/ai/sight.gd); what stops feet is `walk_clear`'s. Walks the whole segment.
-func ground_clear(from: Vector2, to: Vector2) -> bool:
-	return _footprints_laid == 0 or _first_filled(_cover_cells, from, to) < 0.0
+## (gameplay/ai/sight.gd); what stops feet is `walk_clear`'s. A `low` one, of a cast that keeps to the floor
+## (`CastSense.keeps_low`), minds the low ones' too. Walks the whole segment.
+func ground_clear(from: Vector2, to: Vector2, low: bool = false) -> bool:
+	return _footprints_laid == 0 or _first_filled(_ground_cells if low else _cover_cells, from, to) < 0.0
 
 
 ## True when neither the ground of a body that cannot move nor a hole (`set_holes`) lies on the

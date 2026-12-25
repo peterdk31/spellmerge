@@ -175,6 +175,10 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.FLIES
 
 
+func keeps_low() -> bool:
+	return true
+
+
 ## Its speed, shots and spread, and its reach: a reach card rolls it longer (`stretch_reach`).
 func numbers() -> int:
 	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.REACH

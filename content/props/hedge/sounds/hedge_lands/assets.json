@@ -1,0 +1,69 @@
+{
+	"assets": [
+		{
+			"path": "content/props/hedge/sounds/hedge_lands/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/props/hedge/sounds/hedge_lands/hedge_lands.sound.json",
+			"recipe_hash": "sha256:6d3e99cf0d05f00e04bf6a85f74f4ac5c73919b375179d2264cf7b8cf4c0183e",
+			"audio_hash": "sha256:62872ebf900c6c18bbac553f35af5a00dd068724ad49396fd44e7f90d0b925ea",
+			"loudness": -34.0,
+			"peak": -16.5
+		},
+		{
+			"path": "content/props/hedge/sounds/hedge_lands/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/props/hedge/sounds/hedge_lands/hedge_lands.sound.json",
+			"recipe_hash": "sha256:6d3e99cf0d05f00e04bf6a85f74f4ac5c73919b375179d2264cf7b8cf4c0183e",
+			"audio_hash": "sha256:68483b736504d1bebb372e8e95bf007289a31073271a21c1b788f727f9a05130",
+			"loudness": -34.0,
+			"peak": -17.0
+		},
+		{
+			"path": "content/props/hedge/sounds/hedge_lands/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/props/hedge/sounds/hedge_lands/hedge_lands.sound.json",
+			"recipe_hash": "sha256:6d3e99cf0d05f00e04bf6a85f74f4ac5c73919b375179d2264cf7b8cf4c0183e",
+			"audio_hash": "sha256:8439a41853457fb83b837f81a285c8d28ffb6e5d8c184d76175a7eaf63248680",
+			"loudness": -34.0,
+			"peak": -15.9
+		},
+		{
+			"path": "content/props/hedge/sounds/hedge_lands/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/props/hedge/sounds/hedge_lands/hedge_lands.sound.json",
+			"recipe_hash": "sha256:6d3e99cf0d05f00e04bf6a85f74f4ac5c73919b375179d2264cf7b8cf4c0183e",
+			"audio_hash": "sha256:5967f9c4f55b9b506990dd407c15b40dda0d6e36aaf55b3315f2f310e7f252cb",
+			"loudness": -34.0,
+			"peak": -17.8
+		},
+		{
+			"path": "content/props/hedge/sounds/hedge_lands/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/props/hedge/sounds/hedge_lands/hedge_lands.sound.json",
+			"recipe_hash": "sha256:6d3e99cf0d05f00e04bf6a85f74f4ac5c73919b375179d2264cf7b8cf4c0183e",
+			"audio_hash": "sha256:07741ed6b9d694065ea4034b3dc29a43f2d798198fc65d22117c617ee2d92627",
+			"loudness": -34.0,
+			"peak": -15.3
+		}
+	]
+}

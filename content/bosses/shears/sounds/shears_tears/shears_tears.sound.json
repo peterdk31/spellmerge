@@ -1,0 +1,99 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5342
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 7500
+   },
+   "last": 0.009,
+   "gain": 3
+  },
+  {
+   "name": "grain",
+   "source": "knocks",
+   "pitch": 300,
+   "snaps": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.05,
+     0.8
+    ],
+    [
+     0.095,
+     0.75
+    ],
+    [
+     0.14,
+     0.85
+    ],
+    [
+     0.18,
+     0.7
+    ],
+    [
+     0.23,
+     0.8
+    ]
+   ],
+   "ring": 0.06,
+   "edge": 2,
+   "gain": 2
+  },
+  {
+   "name": "shaft",
+   "source": "body",
+   "material": "wood",
+   "pitch": 190,
+   "hardness": 0.7,
+   "ring": 0.18,
+   "gain": 0
+  },
+  {
+   "name": "splinters",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 3200
+   },
+   "count": 16,
+   "over": 0.5,
+   "bunch": 1.0,
+   "hardness": 0.6,
+   "ring": 0.1,
+   "start": 0.04,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 65
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4,
+ "notes": "The two halves of one long staff tear apart along the old saw cut."
+}

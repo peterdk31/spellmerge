@@ -1,0 +1,121 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.4,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5347
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8500
+   },
+   "last": 0.011,
+   "gain": 4
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.6,
+   "gain": 0
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 880,
+   "hardness": 0.85,
+   "ring": 1.4,
+   "gain": -1,
+   "start": 0.0
+  },
+  {
+   "name": "fourth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 1.2,
+   "gain": -4,
+   "start": 0.01
+  },
+  {
+   "name": "one",
+   "source": "sharp_tap",
+   "pitch": 165,
+   "ring": 0.12,
+   "gain": -1,
+   "start": 0.55
+  },
+  {
+   "name": "left",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 659,
+   "hardness": 0.85,
+   "ring": 1.0,
+   "gain": -7,
+   "start": 0.55
+  },
+  {
+   "name": "two",
+   "source": "sharp_tap",
+   "pitch": 185,
+   "ring": 0.1,
+   "gain": -3,
+   "start": 0.82
+  },
+  {
+   "name": "right",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 587,
+   "hardness": 0.85,
+   "ring": 1.0,
+   "gain": -8,
+   "start": 0.82
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 3000
+   },
+   "count": 40,
+   "over": 1.5,
+   "bunch": 1.0,
+   "hardness": 0.15,
+   "ring": 0.07,
+   "start": 0.2,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 46
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -5,
+ "notes": "The last snip. One half falls on the gravel, and then the other, and the leaves come down on them."
+}

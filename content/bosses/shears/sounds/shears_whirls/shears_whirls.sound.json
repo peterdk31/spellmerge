@@ -1,0 +1,48 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "air",
+   "source": "sweeps",
+   "pitch": 1300,
+   "rate": 5.0,
+   "last": 0.12,
+   "wide": 1.0,
+   "round": 2.4,
+   "gain": 0
+  },
+  {
+   "name": "pin",
+   "source": "creaks",
+   "pitch": 930,
+   "rate": {
+    "from": 8,
+    "to": 34
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.05,
+   "edge": 2,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "It spins up: the air cut five times a second, and the pin complaining (1.1 s)."
+}

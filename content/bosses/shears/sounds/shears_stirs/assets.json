@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/shears/sounds/shears_stirs/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/shears/sounds/shears_stirs/shears_stirs.sound.json",
+			"recipe_hash": "sha256:b856079c85c9de379cdbed1bd1013a0de241946d27e1d56989c48f280a66775e",
+			"audio_hash": "sha256:9a9e680294a165cbc9c4d03818b923115cc0e920d0dedf996cf7e2390064379e",
+			"loudness": -21.0,
+			"peak": -3.7
+		},
+		{
+			"path": "content/bosses/shears/sounds/shears_stirs/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/shears/sounds/shears_stirs/shears_stirs.sound.json",
+			"recipe_hash": "sha256:b856079c85c9de379cdbed1bd1013a0de241946d27e1d56989c48f280a66775e",
+			"audio_hash": "sha256:47dc0c2758fcb1e63161a03ca3ada50cca58169842248711da5ca3be30bcd8af",
+			"loudness": -21.0,
+			"peak": -4.2
+		},
+		{
+			"path": "content/bosses/shears/sounds/shears_stirs/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/shears/sounds/shears_stirs/shears_stirs.sound.json",
+			"recipe_hash": "sha256:b856079c85c9de379cdbed1bd1013a0de241946d27e1d56989c48f280a66775e",
+			"audio_hash": "sha256:411a660aaf261a1131c18e8ddca4a066d6d3ac62291766729fb747cb970d7750",
+			"loudness": -21.0,
+			"peak": -4.5
+		}
+	]
+}

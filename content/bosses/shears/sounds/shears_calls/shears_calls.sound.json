@@ -1,0 +1,78 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.1,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5345
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 9000
+   },
+   "last": 0.007,
+   "gain": 3
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 1.0,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "answer",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1568,
+   "hardness": 0.85,
+   "ring": 0.9,
+   "gain": -3,
+   "start": 0.12
+  },
+  {
+   "name": "stamp",
+   "source": "sharp_tap",
+   "pitch": 190,
+   "ring": 0.09,
+   "gain": 0
+  },
+  {
+   "name": "snip2",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 9000
+   },
+   "last": 0.005,
+   "start": 0.12,
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4.5,
+ "notes": "It calls its other half back: snip, and from across the hall, snip."
+}

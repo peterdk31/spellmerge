@@ -79,8 +79,9 @@ const PER_SOUND: int = 3
 ## as the Spade falls.
 const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack", &"spade_filled"]
 ## The world's sounds that start at most one voice in so many seconds (`Voices.once_in`): the warnings of
-## the Last Mourner's ring, which up to eight staffs give together, a few frames apart.
-const ONCE_IN: Dictionary[StringName, float] = {&"mourner_procession": 0.2, &"mourner_petals": 0.2, &"mourner_look": 0.2}
+## the Last Mourner's ring, which up to eight staffs give together, a few frames apart; and a cut hedge's
+## blocks coming down, up to forty of them.
+const ONCE_IN: Dictionary[StringName, float] = {&"mourner_procession": 0.2, &"mourner_petals": 0.2, &"mourner_look": 0.2, &"hedge_lands": 0.1}
 ## The world's sounds that may play on more voices at once than PER_SOUND (`Voices.per_sound_of`):
 ## the hub's rune chimes, four at once as ring 3 sweeps the places (hub awakening HA7, `rune_chimes.gd`).
 const MORE_VOICES: Dictionary[StringName, int] = {&"rune_flare": 4}

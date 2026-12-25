@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5335
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 9500
+   },
+   "last": 0.007,
+   "gain": 3
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 0.8,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "fifth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1760,
+   "hardness": 0.85,
+   "ring": 0.6,
+   "gain": -6,
+   "start": 0.004
+  },
+  {
+   "name": "slide",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     5200
+    ],
+    [
+     0.1,
+     2400
+    ]
+   ],
+   "wide": 0.35,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.13
+   },
+   "gain": -1,
+   "start": 0.0
+  },
+  {
+   "name": "shut",
+   "source": "sharp_tap",
+   "pitch": 220,
+   "ring": 0.08,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 6
+ },
+ "gain": -5.5,
+ "notes": "And shuts. There it is."
+}

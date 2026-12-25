@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "steel",
+   "source": "creaks",
+   "pitch": 1760,
+   "rate": {
+    "from": 5,
+    "to": 24
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.09,
+   "edge": 1,
+   "gain": 0
+  },
+  {
+   "name": "grip",
+   "source": "creaks",
+   "pitch": 440,
+   "rate": {
+    "from": 5,
+    "to": 24
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.05,
+   "edge": 2,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "One blade by itself, drawn back: a thin steel tick over a wooden grip, with no pin to hold it (0.8 to 1.05 s)."
+}

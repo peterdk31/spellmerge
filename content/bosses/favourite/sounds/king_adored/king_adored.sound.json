@@ -1,0 +1,147 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5410
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 9000
+   },
+   "last": 0.002,
+   "gain": -6
+  },
+  {
+   "name": "chime",
+   "source": "chime",
+   "pitch": 1397,
+   "ring": 1.2,
+   "gain": 0
+  },
+  {
+   "name": "third",
+   "source": "chime",
+   "pitch": 1760,
+   "ring": 1.1,
+   "start": 0.07,
+   "gain": -3
+  },
+  {
+   "name": "fifth",
+   "source": "chime",
+   "pitch": 2093,
+   "ring": 1.0,
+   "start": 0.14,
+   "gain": -5
+  },
+  {
+   "name": "warm",
+   "source": "body",
+   "material": "metal",
+   "pitch": 698,
+   "hardness": 0.6,
+   "ring": 0.9,
+   "gain": -4,
+   "start": 0.0
+  },
+  {
+   "name": "gold",
+   "source": "debris",
+   "material": "coin",
+   "pitch": {
+    "from": 1400,
+    "to": 3400
+   },
+   "count": 9,
+   "over": 0.9,
+   "bunch": 1.0,
+   "hardness": 0.3,
+   "ring": 0.25,
+   "start": 0.2,
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -7,
+ "notes": "Admire me. A silvery chord, F, one note after another, and gold dust coming down. A few times in a row, so its four variants stand on different notes of it.",
+ "each": [
+  {
+   "notes": "F A C",
+   "layers": {
+    "chime": {
+     "pitch": 1397
+    },
+    "third": {
+     "pitch": 1760
+    },
+    "fifth": {
+     "pitch": 2093
+    }
+   }
+  },
+  {
+   "notes": "A C F",
+   "layers": {
+    "chime": {
+     "pitch": 1760
+    },
+    "third": {
+     "pitch": 2093
+    },
+    "fifth": {
+     "pitch": 2794
+    }
+   }
+  },
+  {
+   "notes": "C F A",
+   "layers": {
+    "chime": {
+     "pitch": 1047
+    },
+    "third": {
+     "pitch": 1397
+    },
+    "fifth": {
+     "pitch": 1760
+    }
+   }
+  },
+  {
+   "notes": "C A F",
+   "layers": {
+    "chime": {
+     "pitch": 2093
+    },
+    "third": {
+     "pitch": 1760
+    },
+    "fifth": {
+     "pitch": 1397
+    }
+   }
+  }
+ ]
+}

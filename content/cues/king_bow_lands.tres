@@ -5,5 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"king_bow_lands"
+sound = &"king_bow_lands"
 shake = 0.35
 parts = Array[Dictionary]([{"flash": &"burst", "reach": 1.0, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"chip", "count": 26, "radius": 60.0, "spread": 360.0, "up": 2.0, "color": Color(0.302, 0.208, 0.196, 1)}, {"part": &"motes", "kind": &"dust", "count": 18, "radius": 86.0, "spread": 360.0, "up": 0.1, "color": Color(0.302, 0.208, 0.196, 1)}, {"part": &"motes", "kind": &"spark", "count": 18, "radius": 70.0, "spread": 120.0, "way": &"aim", "up": 1.2, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"light", "radius": 150.0, "strength": 0.7, "seconds": 0.35, "color": Color(0.949, 0.761, 0.188, 1)}])

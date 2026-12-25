@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_bow_lands/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_bow_lands/king_bow_lands.sound.json",
+			"recipe_hash": "sha256:2e2a633f630f981ab2c83daad1b32e84a58a500a9b9bbfe9a43c7a7d04a08050",
+			"audio_hash": "sha256:f7d1f0452d5068c47dd7220710d4965089eacec9a19072f67ac104f7ead26a04",
+			"loudness": -19.0,
+			"peak": -3.0
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_bow_lands/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_bow_lands/king_bow_lands.sound.json",
+			"recipe_hash": "sha256:2e2a633f630f981ab2c83daad1b32e84a58a500a9b9bbfe9a43c7a7d04a08050",
+			"audio_hash": "sha256:3109a08c27c3f70c743a5cf2d4365c860c0b78b8e27fa938711e42b8eb42470c",
+			"loudness": -19.0,
+			"peak": -3.3
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_bow_lands/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_bow_lands/king_bow_lands.sound.json",
+			"recipe_hash": "sha256:2e2a633f630f981ab2c83daad1b32e84a58a500a9b9bbfe9a43c7a7d04a08050",
+			"audio_hash": "sha256:982cdd590cd6f15d79bdf5628f5befffdbbd6f1b0d9a91137b44ed49c0e3e7ae",
+			"loudness": -19.0,
+			"peak": -3.4
+		}
+	]
+}

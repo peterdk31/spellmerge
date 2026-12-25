@@ -46,7 +46,10 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **Coming undone takes 5.6 s:** the curl strains and trembles; one horn goes (0.75 s), then two (1.45 s); at 2 s it springs open and whips once round the hall, and its gust (`Gusts`) rocks the candles and the papers and throws the wizards' own staffs about; half the cloak tears off; it is quiet; it looks at its curl, at its cloak, and at the desk. Nobody turned round.
 - **Its end:** it falls over whole, wide-eyed, and lies there for 14 s. The wizard's ending (he picks up a new staff) is not built.
 - **The wizard's room** is his study: a round carpet with the hole you came up through (it says so in its intro), his desk and his back, shelves of books and jars along the wall, two windows with the night and the rain in them, his bed, the stand of new staffs, heaps of those he threw aside, rolled papers, and a cat that is not involved. The middle is clear. He notices nothing.
-- **Not here yet:** music and sounds; the runs; the dark.
+- **Its sounds** (`content/bosses/favourite/sounds/`, a recipe each): gold, velvet, and good old wood under it, all round one chord, F. A silvery chord as it admires itself, a flick of paper and a small gold note as your cards are taken and pinned, a clock spring for the curl, a dry tutting when it turns a spell down. Undone, a wind-up is a loose spring rattling on bare wood. Every wind-up lasts until its blow.
+- **Its music** (`audio/music/boss_favourite/`, `content/bosses/favourite/music.tres`): a pompous court march with a shake on every note. In phase 2 it plays your own tune back at you, the hub's: a felt piano has it as you know it, and the King plays along in gold, with shakes. Undone, nothing of the march is left: the King's own tune once more, plain, on a cello and two violas, over running strings in D minor.
+- **The quiet:** the music sinks to almost nothing as the curl strains (24 dB down, under the rain) and stays there until the fight goes on (the `duck` of `king_strains`, `king_undone` and `king_cloak_tears`, each at least as long as the time to the next). What is left is rain on the windows and the wizard's pen (`content/rooms/castle/wizards_room/study_ambience.tres`). The pen writes through the whole fight, and after it.
+- **Not here yet:** the runs; the dark.
 
 ## Its moments, for the sounds
 
@@ -54,7 +57,7 @@ Each is a cue in `content/cues/`. Times are seconds from the start of the attack
 
 - **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1, `king_copy` 1.4, `king_sniffs` 1.1 (it turns a harmless spell down), and undone `king_fling` 0.6 and `king_swing` 0.75, which may overlap.
 - **Blows:** `king_bow_lands` (its head hits the floor), `king_curl_springs` (the ring lets go).
-- **Admired:** `king_adored`, a few times while its eyes are shut.
+- **Admired:** `king_adored`, once each time it admires itself (asked for with each shimmer; `ONCE_IN`, core/audio/audio.gd).
 - **Copying:** `king_card_taken` as the cards leave the wizard, then `king_card_pinned` for each card from 0.42 on, 0.09 apart, five at most.
 - **Undone** (5.6 in all): `king_strains` 0, `king_horn_drops` 0.75 and twice at 1.45, `king_undone` 2.0 (the whip lasts till 2.95), `king_cloak_tears` 2.85, then nothing but rain; it looks at its curl 3.5, its cloak 4.1, the desk 4.75.
 - **Its end:** `king_falls` as it hits the floor. **Intro:** `king_intro_dark`.

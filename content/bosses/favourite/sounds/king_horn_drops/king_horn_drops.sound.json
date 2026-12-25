@@ -1,0 +1,74 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.1,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5423
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 9000
+   },
+   "last": 0.008,
+   "gain": 7
+  },
+  {
+   "name": "horn",
+   "source": "body",
+   "material": "metal",
+   "pitch": 440,
+   "hardness": 0.6,
+   "ring": 0.6,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "lands",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.08,
+   "gain": 1
+  },
+  {
+   "name": "rolls",
+   "source": "bounces",
+   "material": "metal",
+   "pitch": {
+    "from": 620,
+    "to": 760
+   },
+   "count": 5,
+   "gap": 0.2,
+   "keep": 0.66,
+   "lose": 4.0,
+   "ring": 0.16,
+   "hardness": 0.6,
+   "start": 0.1,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -7.5,
+ "notes": "One golden horn comes off and falls on the carpet."
+}

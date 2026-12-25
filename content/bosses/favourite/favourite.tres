@@ -17,6 +17,7 @@
 [ext_resource type="Resource" path="res://content/sigils/copycat/copycat.tres" id="copycat"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/worn@2x.png" id="art_worn"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/portrait@2x.png" id="portrait"]
+[ext_resource type="Resource" path="res://content/bosses/favourite/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Staff_volley"]
 script = ExtResource("staff")
@@ -472,3 +473,4 @@ profile = SubResource("Profile_1")
 phases = Array[ExtResource("phase")]([SubResource("Phase_2"), SubResource("Phase_3")])
 biomes = Array[StringName]([])
 cost = 1
+music = ExtResource("music")

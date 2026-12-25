@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_falls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_falls/king_falls.sound.json",
+			"recipe_hash": "sha256:37ee851c4ead4566176066e89b05c5000433329f71054e775af3b869abacf9a3",
+			"audio_hash": "sha256:0fbf483076cea2050199b88052a1daff15890abd871f08a38d19f6e39246f133",
+			"loudness": -20.0,
+			"peak": -5.3
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_falls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_falls/king_falls.sound.json",
+			"recipe_hash": "sha256:37ee851c4ead4566176066e89b05c5000433329f71054e775af3b869abacf9a3",
+			"audio_hash": "sha256:2f872e8a02a2d5009c9ba61309562257a544d766191a3860996e5d40e316e847",
+			"loudness": -20.0,
+			"peak": -5.1
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_falls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_falls/king_falls.sound.json",
+			"recipe_hash": "sha256:37ee851c4ead4566176066e89b05c5000433329f71054e775af3b869abacf9a3",
+			"audio_hash": "sha256:3cd9afce97adb582ce6494b7c09fa7dd33209ba9c8e49ffcaab4d3c713b80c19",
+			"loudness": -20.0,
+			"peak": -5.7
+		}
+	]
+}

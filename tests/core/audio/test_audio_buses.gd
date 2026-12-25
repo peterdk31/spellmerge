@@ -206,3 +206,18 @@ func test_a_recorded_run_is_heard_on_the_driver_with_no_device() -> void:
 	check(not AudioScript.hears_on(AudioScript.DUMMY_AUDIO_DRIVER, false), "a headless run starts no player")
 	check(AudioScript.hears_on(AudioScript.DUMMY_AUDIO_DRIVER, true), "a run recorded with --write-movie does, so the movie has its sound")
 	check(AudioScript.hears_on("PulseAudio", false), "a machine with a device does")
+
+
+## A duck lasts as long as the sound it was asked for, and that sound waits out a pause (the Favourite's quiet
+## moment ended in the pause menu, and its music came in under the rest of it).
+func test_a_pause_does_not_use_up_a_duck() -> void:
+	audio.duck(-24.0, 1.0)
+	audio.step(0.1)
+	paused = true
+	for frame in 120:
+		audio.step(FRAME)
+	check(is_equal_approx(audio.buses.ducked(), -24.0), "two seconds of a pause, and it is still down: %s" % audio.buses.ducked())
+	paused = false
+	for frame in 120:
+		audio.step(FRAME)
+	check(is_equal_approx(audio.buses.ducked(), 0.0), "then it runs out as ever: %s" % audio.buses.ducked())

@@ -1,0 +1,69 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_card_pinned/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_card_pinned/king_card_pinned.sound.json",
+			"recipe_hash": "sha256:0116d00b38af6d7846584d457dd540da656001181320a9cd3d65fc6f406ad30a",
+			"audio_hash": "sha256:cf5a63ee25983fdbd2b6e6c5a8ce656b58fa781f33ecb7147c032358a1c14628",
+			"loudness": -31.0,
+			"peak": -12.0
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_card_pinned/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_card_pinned/king_card_pinned.sound.json",
+			"recipe_hash": "sha256:0116d00b38af6d7846584d457dd540da656001181320a9cd3d65fc6f406ad30a",
+			"audio_hash": "sha256:5587ea58ac5f34eb6c8971f7fbc713c48b4dc848f2538df59bda2f50d8d06ef8",
+			"loudness": -31.0,
+			"peak": -12.7
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_card_pinned/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_card_pinned/king_card_pinned.sound.json",
+			"recipe_hash": "sha256:0116d00b38af6d7846584d457dd540da656001181320a9cd3d65fc6f406ad30a",
+			"audio_hash": "sha256:b41b5bd17acca9dfbefb4f0e8f7b3599f82093410a652559ca9c368b64d22064",
+			"loudness": -31.0,
+			"peak": -13.1
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_card_pinned/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_card_pinned/king_card_pinned.sound.json",
+			"recipe_hash": "sha256:0116d00b38af6d7846584d457dd540da656001181320a9cd3d65fc6f406ad30a",
+			"audio_hash": "sha256:d67107ac3320a73f2452a3b22dbd181dc02bb679bdcf5694e2dc7337c75f7a33",
+			"loudness": -31.0,
+			"peak": -12.3
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_card_pinned/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_card_pinned/king_card_pinned.sound.json",
+			"recipe_hash": "sha256:0116d00b38af6d7846584d457dd540da656001181320a9cd3d65fc6f406ad30a",
+			"audio_hash": "sha256:22ee5a1024ff26d511c50a4918e59fc0fb6455397c06266c97f497f04eb0be0b",
+			"loudness": -31.0,
+			"peak": -11.6
+		}
+	]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_adored/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_adored/king_adored.sound.json",
+			"recipe_hash": "sha256:cc854563e6652482297e824be40dd78b779c1e9ddab16a9c386274f21c9d7f94",
+			"audio_hash": "sha256:2154961198fdad57701e1dcfbc955e817767a1b51c1dc516a6f815f039f5cff0",
+			"loudness": -24.0,
+			"peak": -12.0
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_adored/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_adored/king_adored.sound.json",
+			"recipe_hash": "sha256:cc854563e6652482297e824be40dd78b779c1e9ddab16a9c386274f21c9d7f94",
+			"audio_hash": "sha256:41142b3ae7b8bf9d408b3beabedae9a0ed77dca7a29e9768d4ded5b634fe0242",
+			"loudness": -24.0,
+			"peak": -13.7
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_adored/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_adored/king_adored.sound.json",
+			"recipe_hash": "sha256:cc854563e6652482297e824be40dd78b779c1e9ddab16a9c386274f21c9d7f94",
+			"audio_hash": "sha256:c1128085b304a3df4874a94838a6ae1d6327905f223f8b1d78754ea23257ccbc",
+			"loudness": -24.0,
+			"peak": -13.4
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_adored/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_adored/king_adored.sound.json",
+			"recipe_hash": "sha256:cc854563e6652482297e824be40dd78b779c1e9ddab16a9c386274f21c9d7f94",
+			"audio_hash": "sha256:a27f087da993f7fd804d5391967e4917b5094572fafb78ef8fd86779b6748129",
+			"loudness": -24.0,
+			"peak": -13.3
+		}
+	]
+}

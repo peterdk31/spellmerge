@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_base")
 id = &"king_curl"
-parts = Array[Dictionary]([{"flash": &"ring_in", "zoom": 3, "lasts_size": true}, {"part": &"motes", "kind": &"spark", "count": 26, "gather": 3.0, "life": 0.7, "lasts_size": true, "color": Color(0.949, 0.761, 0.188, 1)}])
+parts = Array[Dictionary]([{"part": &"held", "sound": &"king_winds", "seconds": 4.0}, {"flash": &"ring_in", "zoom": 3, "lasts_size": true}, {"part": &"motes", "kind": &"spark", "count": 26, "gather": 3.0, "life": 0.7, "lasts_size": true, "color": Color(0.949, 0.761, 0.188, 1)}])

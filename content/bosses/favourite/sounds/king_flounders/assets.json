@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_flounders/king_flounders.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_flounders/king_flounders.sound.json",
+			"recipe_hash": "sha256:d0c30d35f833b2487ce705ab1ce573233d6c92b3f5011f85b5e21c52fbe704ae",
+			"audio_hash": "sha256:0bd6d324ef4e71396e297ce1ad875def48e7283efb7b2d1231ccfbfb50aeec4e",
+			"loudness": -24.0,
+			"peak": -10.6
+		}
+	]
+}

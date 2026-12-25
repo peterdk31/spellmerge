@@ -142,7 +142,7 @@ Every wind-up's gathering on the staff tip (the owner, 2026-12-07: "Can we make 
 
 ### The light grid on the GPU
 
-On a real GPU with compute (`GpuCompute.available`) the grid is worked out by `light_grid.glsl` (`light_grid_gpu.gd`, `LightGridGpu`); nothing is read back or made a frame. The CPU grid stays the reference and the fallback (web, OpenGL, headless, `Feel.set_gpu_effects(false)`).
+On a real GPU with compute (`GpuCompute.available`) the grid is worked out by `light_grid.glsl` (`light_grid_gpu.gd`, `LightGridGpu`); nothing is read back or made a frame. The CPU grid stays the reference and the fallback (web, OpenGL, headless, `Feel.set_gpu_effects(false)`). Its atlas is laid at the views' size: larger at once, smaller once they needed at most half of it for `SHRINK_AFTER` frames, since the CPU clears, bakes and uploads all of it every frame.
 
 ### The mist's parting on the GPU
 

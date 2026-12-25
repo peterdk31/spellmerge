@@ -28,6 +28,12 @@ The Registry walked `res://content` and `res://audio` at every scan, 29 ms, and 
 
 Every test process compiles the game first, about 12 s, and a run started 233 of them. 25 short files now share a process with others, and four files play their shards in one. The test host does not repeat the Registry's content checks (1.5 s a process): they only warn, and tests run all five on the real content.
 
+## 2026-12-25: The light's grid lets go of a far view
+
+The spell light on the web is worked out on a grid of cells, laid in one picture (the atlas) with room for the largest view so far, and that room never got smaller. One frame that showed far, as when four wizards had just been placed rooms apart, left an atlas of 1596 x 468 cells, and every frame after it cleared, baked and uploaded all 747,000 (3 MB) while the four views used 4,600. The atlas is now laid again at the views' size once they have needed at most half of it for 60 frames (`gameplay/feel/light_grid.gd`). On the web, main and this in turn: the light's fill 5.4 to 0.8 ms a frame with four players apart (the whole frame 45 to 40 ms), 1.3 to 0.7 ms with one far from the start and 0.6 to 0.3 ms at a run's start.
+
+The picture is the same to the byte: the readers find their cells by place, whatever the atlas's size.
+
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 
 Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.

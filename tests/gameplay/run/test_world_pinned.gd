@@ -12,7 +12,7 @@ extends "res://tests/support/suite.gd"
 ## (`tests/benchmark/world_make.gd --hashes`), as does a member added to `WorldMap` or `BiomeMap` (the
 ## hash reads every script member). Also: the start room `BiomeGenerator.start_rolled` foretells (what
 ## `BiomeGenerator.start_alone` finds a placement for) is the one a growth places.
-# unit-test-heavy
+# unit-test-shards: 4
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const WorldHashes := preload("res://tests/support/world_hashes.gd")

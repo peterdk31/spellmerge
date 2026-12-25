@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## command, Progression's purchase, `meta_built`) hands each wizard there its build's next rank card at
 ## once; the run from the circle carries them, and its Armory counts the ranks from the run's meta; a
 ## pick made after a rank is worn with it.
+# unit-test-heavy
 
 const OwnedCards := preload("res://tests/support/owned_cards.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")

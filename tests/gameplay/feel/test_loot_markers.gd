@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## the map's icons follow the same rule. A chest is marked only on its own player's view. A flash
 ## steps up and back and the flash setting turns it off. On the real autoloads with the split test map
 ## (tests/support/biome_maps.gd: the nave the start room, west a fight, east a secret room).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")

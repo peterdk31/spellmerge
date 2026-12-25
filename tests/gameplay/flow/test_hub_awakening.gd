@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 ## Uses the real autoloads; time moves through the simulation's whole tick (`Tick.run`: the bodies,
 ## their shots and the rooms' rules), and commands are applied as the frames service applies them at a
 ## tick's start (`Events.apply_command`).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

@@ -104,27 +104,17 @@ const VARIANTS_FOLDER: String = "variants"
 const SOUND_EXTENSIONS: PackedStringArray = ["ogg", "tres"]
 
 
-## The files a scan finds: each content folder's `.tres`, in folder order, and every sound's.
-class Listing:
-	extends RefCounted
-	var folders: Dictionary[StringName, PackedStringArray] = {}
-	var sounds: PackedStringArray = PackedStringArray()
-
-
-
 ## True once this process has checked the content (`_ready`). The files do not change while it runs,
 ## so a game made again in the same process (tests/support/fresh_game.gd: every test file starts on
 ## one) does not check them again: the content checks were most of a fresh game's start, and of the unit
 ## suite's time (the owner, 2026-11-30).
-static var content_checked: bool = false
-## The game's own folders' files, once walked (`_listing`).
-static var _game_listing: Listing = null
+static var _content_checked: bool = false
 
 
 func _ready() -> void:
 	scan()
-	if OS.is_debug_build() and not content_checked:
-		content_checked = true
+	if OS.is_debug_build() and not _content_checked:
+		_content_checked = true
 		warn_spell_problems()
 		warn_story_problems()
 		warn_run_problems()
@@ -179,11 +169,20 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 	_sounds.clear()
 	_sound_clashes.clear()
 	_data.clear()
-	var listing: Listing = _listing(content_root, audio_root, sound_extensions)
-	for folder: StringName in listing.folders:
-		_order.append(folder)
-		_unloaded[folder] = listing.folders[folder].duplicate()
-	for path: String in listing.sounds:
+	var content_sounds: PackedStringArray = PackedStringArray()
+	for folder_name: String in _list_dir(content_root, true):
+		var tres: PackedStringArray = PackedStringArray()
+		var seek: bool = folder_name != VARIANTS_FOLDER
+		_walk_content(content_root.path_join(folder_name), sound_extensions, true, seek, seek and folder_name == SOUNDS_FOLDER, tres, content_sounds)
+		tres.sort()
+		_order.append(StringName(folder_name))
+		_unloaded[StringName(folder_name)] = tres
+	var sound_files: PackedStringArray = PackedStringArray()
+	_collect_sounds(audio_root, sound_extensions, true, sound_files)
+	content_sounds.sort()
+	sound_files.sort()
+	sound_files.append_array(content_sounds)
+	for path: String in sound_files:
 		var sound_id: StringName = StringName(path.get_file().get_basename())
 		if _sound_paths.has(sound_id):
 			push_warning("Registry: duplicate sound '%s' in %s (kept %s)" % [sound_id, path, _sound_paths[sound_id]])
@@ -191,35 +190,6 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 			continue
 		_sound_paths[sound_id] = path
 	set_process(not _unloaded.is_empty())
-
-
-## The files of the two roots. The game's own (the default roots) are walked once a process: `res://`
-## does not change while the game runs, and the walk (29 ms) was most of a test world's making. Any other
-## folder, and every one in the editor, where files come and go, is walked at each scan.
-static func _listing(content_root: String, audio_root: String, sound_extensions: PackedStringArray) -> Listing:
-	var kept: bool = content_root == DEFAULT_CONTENT_ROOT and audio_root == DEFAULT_AUDIO_ROOT \
-			and sound_extensions == SOUND_EXTENSIONS and not Engine.is_editor_hint()
-	if not kept:
-		return _list(content_root, audio_root, sound_extensions)
-	if _game_listing == null:
-		_game_listing = _list(content_root, audio_root, sound_extensions)
-	return _game_listing
-
-
-static func _list(content_root: String, audio_root: String, sound_extensions: PackedStringArray) -> Listing:
-	var listing := Listing.new()
-	var content_sounds: PackedStringArray = PackedStringArray()
-	for folder_name: String in _list_dir(content_root, true):
-		var tres: PackedStringArray = PackedStringArray()
-		var seek: bool = folder_name != VARIANTS_FOLDER
-		_walk_content(content_root.path_join(folder_name), sound_extensions, true, seek, seek and folder_name == SOUNDS_FOLDER, tres, content_sounds)
-		tres.sort()
-		listing.folders[StringName(folder_name)] = tres
-	_collect_sounds(audio_root, sound_extensions, true, listing.sounds)
-	content_sounds.sort()
-	listing.sounds.sort()
-	listing.sounds.append_array(content_sounds)
-	return listing
 
 
 ## The file of the sound `id` ("" for none).

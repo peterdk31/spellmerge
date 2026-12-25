@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## climb, the last one the tick before it is up; ring 3's front runs on to the farthest floor of every
 ## islet up (within its staff's reach since MP8); and in the real hub an islet up is drawn at its place, whole, its
 ## 2x art and its field put on.
+# unit-test-heavy
 
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const HubFieldScript := preload("res://gameplay/feel/hub_field.gd")

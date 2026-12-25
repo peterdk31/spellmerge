@@ -2,15 +2,9 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
-## 2026-12-25: The unit suite in 67 minutes instead of 91
+## 2026-12-25: The state hash's walk runs natively
 
-The daily build has released nothing since v0.20261123: its job is cut off at 60 minutes, and the unit suite takes 57 of them there. Here, on four cores, the whole suite went from 91 to 67 minutes (one run each; the machine's speed drifts), with every test kept:
-
-- The state hash's walk over plain values runs in C++ (`BodyKernel.state_members`), the same leaves in the same order; the GDScript holds the rules and stays the reference. A hash of a fight takes 7.4 ms instead of 10.6.
-- The Registry lists the game's own content folders once a process, not at every scan (29 ms, and a test world makes a registry: 2,662 times in one part of the pit rooms' test alone).
-- Fewer processes start (12 s of compiling each): 25 short files share one, four files play their shards in one, and the test host does not repeat the content checks that only warn and that tests run.
-
-The tests alone are not the build's length: the screenshots after them took 87 minutes in the preview.
+The determinism, snapshot and threaded tests hash the whole state at every tick, and that was most of their time. The walk over plain values now runs in C++ (`BodyKernel.state_members`, `native/src/state_walk.cpp`), the same leaves in the same order; whatever is not plain data goes back to `StateWalk`, which holds the rules and stays the reference. A hash of the scripted fight takes 7.4 ms instead of 10.6, of the storm 2.3 instead of 3.5.
 
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 

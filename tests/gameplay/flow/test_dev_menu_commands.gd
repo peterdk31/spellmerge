@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## full, and only for that seat; `dev_spawn_requested` stands the enemy in front of the seat's wizard,
 ## spawning in and fighting, a boss with its bar and its intro; a recorded session using both plays
 ## back the same.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

@@ -297,33 +297,6 @@ func test_a_rescan_before_a_folder_is_asked_for_forgets_it() -> void:
 	check(registry.get_folders().is_empty(), "and none is listed")
 
 
-## The game's own folders are walked once a process (`_listing`): a second registry finds what the first
-## did, whatever the first has loaded, and what a fresh walk finds.
-func test_the_games_folders_listed_once_are_every_registrys() -> void:
-	var first: Node = own(RegistryScript.new()) as Node
-	first.scan()
-	check(first.get_ids(&"enemies").size() > 0, "the first loads a folder")
-	first.scan()
-	var second: Node = own(RegistryScript.new()) as Node
-	second.scan()
-	check_equal(second.get_ids(&"enemies"), first.get_ids(&"enemies"), "the second has it too")
-	check_equal(second.sound_ids(), first.sound_ids(), "and every sound")
-	var kept: RegistryScript.Listing = RegistryScript._listing(RegistryScript.DEFAULT_CONTENT_ROOT, RegistryScript.DEFAULT_AUDIO_ROOT, RegistryScript.SOUND_EXTENSIONS)
-	var walked: RegistryScript.Listing = RegistryScript._list(RegistryScript.DEFAULT_CONTENT_ROOT, RegistryScript.DEFAULT_AUDIO_ROOT, RegistryScript.SOUND_EXTENSIONS)
-	check_equal(kept.folders, walked.folders, "the kept list is a fresh walk's")
-	check_equal(kept.sounds, walked.sounds, "and so are its sounds")
-
-
-func test_another_folder_is_walked_at_every_scan() -> void:
-	_lazy_content()
-	var fresh: Node = own(RegistryScript.new()) as Node
-	fresh.scan(LAZY_ROOT + "/content", LAZY_ROOT + "/audio")
-	check_equal(fresh.get_ids(&"spells"), _names([&"spark"]), "its spell is found")
-	_remove_lazy_content()
-	fresh.scan(LAZY_ROOT + "/content", LAZY_ROOT + "/audio")
-	check_equal(fresh.get_ids(&"spells"), _names([]), "and gone once its file is")
-
-
 func test_warming_loads_every_folder_none_asked_for() -> void:
 	_lazy_content()
 	var fresh: Node = own(RegistryScript.new()) as Node

@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## it (tests/gameplay/flow/test_trial_runs.gd has the trials' own rules): its beds stand open and are told to
 ## the spells, foes, hedges and staffs are there, a fight over the beds plays on the same
 ## from a snapshot, and the hub after it knows of no bed.
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

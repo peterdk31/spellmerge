@@ -34,8 +34,6 @@ func test_the_real_descriptions_have_no_problem() -> void:
 		# A component without a description only warns (see DECISIONS.md); a wrong one fails.
 		if problem["rule"] != "missing-lore":
 			lines.append(StoryValidator.format(problem))
-		else:
-			push_warning(StoryValidator.format(problem))
 	check_equal(lines, [] as Array[String], "every description and line of lore is valid")
 
 

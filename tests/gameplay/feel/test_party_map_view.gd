@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## mid-run (it hears only the restore). On the real autoloads with the split test map
 ## (tests/support/biome_maps.gd: the nave the start room, the antechamber west, the ossuary court
 ## east), Feel's parts stepped by hand.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")

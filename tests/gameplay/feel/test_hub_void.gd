@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## void; and at ring 3's peak the void's motes with every other source of the hub within the motes pool's
 ## rows a frame (`MotesScript.FRAME_ROWS`; the plan's `Feel.PARTICLE_LIMIT` is not in the code, HA5).
 ## A frame is a tick and Feel's step.
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

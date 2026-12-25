@@ -12,7 +12,7 @@ extends "res://tests/support/suite.gd"
 ##   one keeps it open): its portals go, its pieces are held unlaid, the party's map forgets it and its
 ##   ground is dropped;
 ## - its scale is lifted its steps above its host's; opening it shifts none of the world's other rolls.
-# unit-test-heavy
+# unit-test-shards: 2
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## four seats hitting at once make one awakening, three pulses told in order; fast hits' rings overlap,
 ## each drawn in its own pulse's look; and ring 3's burst, with every other mote source of the hub, stays
 ## within the motes' pool at its peak. A frame is a tick and Feel's step.
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

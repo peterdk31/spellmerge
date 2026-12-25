@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 ## somebody walks up to one; its candles are state (a snapshot plays on the same); and what Feel draws over the dark
 ## (gameplay/feel/dark_halls.gd): every foe's eyes, and every foe's lane though "Enemy attack warnings" is off.
 ## How dark it is is checked by eye (tests/screenshots/shot_castle.gd): no test says how bright a room is.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

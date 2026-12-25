@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ## tick each), and only then are its floor and its bridge walked, by a wizard that walks across. A
 ## meta that has it raised lays it up at the landing. A snapshot mid-rise plays on the same. Until MP8
 ## brings the folk, a test's meta marks the folk rescued (the islet ready).
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ## ends on it, so nothing jumps but the divider, which grows and shrinks a pixel a drawn frame.
 ## With 1 to 4 seats in the rooms of a biome (the hand-made twelve-room row, tests/support/biome_maps.gd),
 ## the world's camera driven by the party camera as in the game.
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
 const SplitCameraScript := preload("res://gameplay/feel/split_camera.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")

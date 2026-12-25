@@ -24,6 +24,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
+##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
@@ -128,13 +129,10 @@ static func play_rows() -> Array[Dictionary]:
 	beach["room"] = "start"
 	out.append(beach)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
-	for on: Array in [["4p castaway jungle web", 0, &"castaway_trial"], ["4p castaway tide web", 1, &"castaway_trial"],
-			["4p shears halves web", 0, &"shears_trial"], ["4p shears last web", 1, &"shears_trial"]]:
-		var boss: Dictionary = _row(String(on[0]), 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-		boss["run"] = on[2]
-		boss["room"] = "start"
-		boss["boss_phase"] = on[1]
-		out.append(boss)
+	out.append(_boss_row("4p castaway jungle web", &"castaway_trial", 0))
+	out.append(_boss_row("4p castaway tide web", &"castaway_trial", 1))
+	out.append(_boss_row("4p shears halves web", &"shears_trial", 0))
+	out.append(_boss_row("4p shears last web", &"shears_trial", 1))
 	# A mini boss with no trial run of its own, in its lair alone (`_pin_lair`): its second half, all its staffs.
 	var spade: Dictionary = _row("4p spade web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	spade["lair"] = &"grave_dug"
@@ -143,14 +141,19 @@ static func play_rows() -> Array[Dictionary]:
 	spade["boss_phase"] = 0
 	out.append(spade)
 	# The Lightning Rod's last phase on its roof, under its storm.
-	var roof: Dictionary = _row("4p roof web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-	roof["run"] = &"roof_trial"
-	roof["room"] = "start"
-	roof["boss_phase"] = 1
-	out.append(roof)
+	out.append(_boss_row("4p roof web", &"roof_trial", 1))
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
+	return out
+
+
+## Four wizards at the web's settings in the trial run `run`, at its boss in phase `phase` of its data.
+static func _boss_row(label: String, run: StringName, phase: int) -> Dictionary:
+	var out: Dictionary = _row(label, 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	out["run"] = run
+	out["room"] = "start"
+	out["boss_phase"] = phase
 	return out
 
 

@@ -7,7 +7,7 @@
 
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
-the common fight (12 foes), four players apart, each in a fight, four together at a mini boss, four together on the beach, and four on the castle's roof with the Lightning Rod. It says, a row, each beside its budget:
+the common fight (12 foes), four players apart, each in a fight, four together at a mini boss, four together on the beach, four on the castle's roof with the Lightning Rod, and four with the Shears in two. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
@@ -101,6 +101,8 @@ class Cost:
 ## apart, 2.0 and 2.3 at the Spade (2.2 of its worst second), 5.1 and 6.0 on the beach.
 ## The four apart were set anew that night on a map of their own (bench/play_frames_runner.gd,
 ## `FOUR_ROOMS`), by the slower of two sets of three: 48.0 / 68.9 ms, 22.2 a tick, 251 draws.
+## The Shears in two was set 2026-12-25 from one set of three: 20.1 / 29.4 ms, 6.1 a tick, 120 draws; 30% over its
+## times, for the drift above, and 20% over its draws.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
@@ -110,6 +112,7 @@ BUDGETS: dict[str, Cost] = {
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),
     "4p roof web": Cost(29.0, 44.0, 7.7, 133),
+    "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

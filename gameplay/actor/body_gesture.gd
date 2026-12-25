@@ -41,6 +41,8 @@ extends Resource
 @export var works_cue: StringName = &""
 @export var works: int = 0
 @export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
+## How far over its feet it works (px).
+@export var works_over: float = 0.0
 @export var strike_cue: StringName = &""
 ## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
 @export var strikes_at: float = 0.0

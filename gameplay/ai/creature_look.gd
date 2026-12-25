@@ -193,12 +193,13 @@ var _change_seconds: float = 0.0
 var _change_into: float = 0.0
 ## The way what the phase brings comes from (none: nothing is brought).
 var _change_way: Vector2 = Vector2.ZERO
-## Where it looks through that change (`PhaseLook.glances`; as ways: the props found as it began), and until when a hit
-## keeps eyes open that its gesture shuts (s left).
+## Where it looks through that change (`PhaseLook.glances`; as ways: the props found as it began), and whether till
+## the gesture ends a hit opened the eyes that it shuts.
 var _glances: Array[LookGlance] = []
 var _glance_ways: PackedVector2Array = PackedVector2Array()
-var _woken: float = 0.0
-const WOKEN_FOR: float = 0.7
+var _woken: bool = false
+## How long eyes that a gesture shuts stay shut whatever hits it (a share of it): long enough to be seen.
+const SHUT_FOR: float = 0.4
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -458,7 +459,6 @@ func step(delta: float) -> void:
 		_show_telegraph(telegraphing, progress)
 	elif telegraphing:
 		_update_telegraph(progress)
-	_woken = maxf(_woken - delta, 0.0)
 	if _hurt_left > 0.0:
 		_hurt_left = maxf(_hurt_left - delta, 0.0)
 		# A hurt pose that goes on changes nothing on the sprite.
@@ -580,7 +580,7 @@ func _throw_up() -> void:
 	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:
 		worked = 1 + int((_body.acted - one.works_from) / (1.0 - one.works_from) * float(one.works) * 0.999)
 	if worked > _worked:
-		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
+		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor) + Vector2(0.0, -one.works_over), _body.aim)
 	_worked = worked
 
 
@@ -712,7 +712,8 @@ func _ride_part() -> void:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
 	var act: BodyGesture = _body.acting
-	_face.asleep = _face_part.face_sleeps() or (act != null and act.shuts_eyes and _woken <= 0.0)
+	_woken = _woken and act != null and act.shuts_eyes
+	_face.asleep = _face_part.face_sleeps() or (act != null and act.shuts_eyes and not _woken)
 	_face.held_look = _look_now() if not _glances.is_empty() and seen.is_transitioning() else act.look_at(_body.acted) if act != null else Vector2.ZERO
 
 
@@ -979,7 +980,7 @@ func _damaged_moment(_args: Array) -> Variant:
 ## A hit on the actor shows the hurt pose at once, and knocks its body the way the hit went.
 func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = Vector2.ZERO) -> void:
 	_hurt_left = HURT_TIME
-	_woken = WOKEN_FOR
+	_woken = _woken or (_body.acting != null and _body.acted > SHUT_FOR)
 	_update_sprite()
 	if _motion != null:
 		# (Asked at once whether the hit froze it.)

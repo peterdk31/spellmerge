@@ -118,6 +118,16 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
+**In the world run (2026-12-24).** The bosses' health there grows with the place: at its end about 1.5 times a boss's own in the Vaults, 2.25 in the Graveyard and 3.0 on the beach for one player, a tenth more for two and three tenths more for four. Bots that read the shots, healed as they are hurt, with the hub's cards alone (they put no found card on a staff, so a person's build is stronger); minutes, the mean of three fights, or of two in the last two columns:
+
+| Players | Old Broom | Last Mourner | Castaway | Last Mourner, steps 0.125 | Castaway, steps 0.125 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2.0 | 7.0 | 3.7 | 6.6 | 3.1 |
+| 2 | 3.8 | 12.8 | 7.4 | 10.6 | 6.0 |
+| 4 | 3.0 | 10.4 | 8.6 | 7.7 | 5.5 |
+
+The steps are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), 0.25 each. At 0.125 the last boss has 2.25 times its own health, not 3.0. The Mourner is the longest fight either way, for its adds. Nothing is changed: the owner decides after playing.
+
 ### What it borrows at first
 
 - **The special rooms** (shop, Spellmerger, fountain, treasure, puzzles, secrets, walkways) from the crypt, through `MapRules.borrows`, as the Graveyard did. On the beach they read as caves in the cliff.

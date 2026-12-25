@@ -586,6 +586,48 @@ func rest_with(found: PackedVector2Array, count: int, now: float, stirs_version:
 	_let_walk_go()
 
 
+## True while stepping this view would show and give off nothing (Feel's rooms then let it sleep, the
+## class doc of `cover_rooms.gd`): no cell gives off, and it is switched off (stepped so at least once,
+## `_held`) or, shown, its cells lie off `drawn` (the picture grown by all a tuft draws past its cell)
+## with no flat look still changing. What waits to be handed over is handed at its next step.
+func may_sleep(drawn: Rect2) -> bool:
+	if layout == null or not motes.is_quiet():
+		return false
+	if not is_visible_in_tree():
+		return _held
+	if drawn.intersects(layout.rect()):
+		return false
+	for flat in _flats:
+		if flat != null and not flat.is_settled():
+			return false
+	return true
+
+
+## Not stepped from Feel's clock `now` on, until `wake`: no bodies held, its cells walked no more, but for
+## those under bodies that stand still (`stood_on`), which `wake` walks.
+func sleep(now: float, stood_on: bool) -> void:
+	_now = now
+	_bodies_due = false
+	_due_found = PackedVector2Array()
+	if not stood_on:
+		_walk_none()
+	_let_walk_go()
+
+
+## Asleep until Feel's clock `now`: as if it had been stepped until then, so a change in it starts then and
+## the cells under the `count` of `bodies_stood` from `start`, which stood in it as it slept, were walked then.
+## `slept_shown`: whether it slept shown, so its flat looks would have been handed until then.
+func wake(now: float, slept_shown: bool, bodies_stood: PackedVector2Array, start: int, count: int) -> void:
+	_now = now
+	if count > 0 and layout != null:
+		_walk_bodies(bodies_stood, start, count, now)
+	motes.still_until(now)
+	if slept_shown:
+		for flat in _flats:
+			if flat != null:
+				flat.still_until(now)
+
+
 ## The bodies found by the last `step` (`step_with`'s, its own), at most BODIES.
 func _take_found(found: PackedVector2Array, count: int) -> void:
 	_near_count = mini(count, mini(found.size(), BODIES))

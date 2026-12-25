@@ -34,6 +34,14 @@ extends Node2D
 ## the picture, rests too but one frame in IDLE_EVERY (the performance pass of 2026-12-14). The floor's lights are written by the views shown
 ## alone.
 ##
+## **Asleep** (web performance, 2026-12-25: a wizard standing still in a run stepped 25 views and rested
+## 20 more a frame, and the picture met 2): a view that gives off nothing and whose bodies stand still
+## (a pillar in the grass is one) is not called at all while it is switched off or, though shown, its
+## cells lie off the picture (DRAW_MARGIN) and no water of it still eases (`Cover.may_sleep`). It wakes
+## when a body in it moves, comes or goes, the picture meets it, it is shown or hidden, laid, or a cell
+## of it changes (`_wake`: brought to the last frame's clock first), and draws then as if it had been
+## stepped every frame.
+##
 ## Pure view: nothing here is the game's, and nothing here is read by the simulation.
 
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -61,6 +69,13 @@ const REST_MARGIN: float = 640.0
 ## performance pass of 2026-12-14): nothing of it is drawn or given off, and shown again it is handed
 ## what it kept as a far view is (`rest_with`).
 const IDLE_EVERY: int = 4
+## How far past its cells a view may draw (world px): a tuft's height over its foot, its sway and lean. A
+## view shown whose cells lie further than this off the picture draws nothing on it, and may sleep.
+const DRAW_MARGIN: float = 48.0
+## `_asleep`: stepped as it must be; asleep switched off; asleep though shown, off the picture.
+const AWAKE: int = 0
+const ASLEEP_HIDDEN: int = 1
+const ASLEEP_SHOWN: int = 2
 
 ## The bus and the registry (Feel's).
 var events: EventsScript = null
@@ -94,6 +109,8 @@ var _waiting: Dictionary = {}
 ## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), the
 ## only ones the first view finds.
 var near: NearBodiesScript = null
+## Whether a view may sleep (the class doc); a test switches it off to compare the two.
+var lets_sleep: bool = true
 ## How many views (but the first) the last `step` walked (for tests).
 var walked_last: int = 0
 ## `step`'s count, for the switched-off views' turns (`IDLE_EVERY`).
@@ -103,14 +120,17 @@ var _flats_sum: int = 0
 ## The views' rooms by square of the world, for the views laid as `flats_version` was `_buckets_for`.
 var _buckets: RectBuckets = RectBuckets.new()
 var _buckets_for: int = -1
-## The views stepped last frame (not at rest), and those laid or shown since (each listed once:
+## The views stepped last frame (not at rest; those asleep that must be looked at too, `_keep_listed`), and those laid or shown since (each listed once:
 ## `_fresh_listed`), by number.
 var _awake: PackedInt32Array = PackedInt32Array()
 var _awake_count: int = 0
 var _fresh: PackedInt32Array = PackedInt32Array()
 var _fresh_listed: PackedByteArray = PackedByteArray()
-## By number: 1 while the view rests (told `rest_with`, not stepped since).
+## By number: 1 while the view rests (told `rest_with`) or sleeps (`_asleep`), not stepped since.
 var _resting: PackedByteArray = PackedByteArray()
+## By number: whether the view sleeps (the class doc), and its cells' box, kept as `_buckets` was built.
+var _asleep: PackedByteArray = PackedByteArray()
+var _rects: Array[Rect2] = []
 ## The views a frame walks (scratch, `_walked_count` of them; `_walk_listed` by number) and the
 ## squares' finds.
 var _walked: PackedInt32Array = PackedInt32Array()
@@ -197,9 +217,12 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_waiting.clear()
 		for other in range(1, _views.size()):
 			if _views[other].layout != null and not _views[other].layout.cells.is_empty():
+				# Woken while the cells its bodies stood on are still laid.
+				_wake(other)
 				_views[other].lay(CoverLayout.new())
 	while _views.size() <= number:
 		_views.append(_view(_views.size()))
+	_wake(number)
 	var piece := layout_root as Node2D
 	if later == null or number == EventsScript.FIRST_ROOM or piece == null or not piece.has_meta(PieceShape.GROUND_MIRROR_META):
 		_waiting.erase(number)
@@ -218,6 +241,7 @@ func _lay_waiting(number: int) -> void:
 	if waits.is_empty():
 		return
 	_waiting.erase(number)
+	_wake(number)
 	_views[number].lay(first().laid_at(waits[0], waits[1], waits[2]))
 
 
@@ -237,6 +261,7 @@ func water_at(at: Vector2) -> bool:
 func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Array) -> void:
 	var view: CoverScript = view_of(room)
 	if view != null:
+		_wake(room)
 		view.show_states(cells, states)
 
 
@@ -244,6 +269,7 @@ func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Ar
 func _on_floor_drained(room: int, _element: StringName, at: PackedVector2Array) -> void:
 	var view: CoverScript = view_of(room)
 	if view != null:
+		_wake(room)
 		view.drain(at)
 
 
@@ -260,7 +286,6 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 	lead.walk_only(_reach.bodies, 0, _reach.counts[EventsScript.FIRST_ROOM])
 	lead.draw(now, pool, view, stirs_version, hand_stirs)
 	_beat += 1
-	_frame_now = now
 	_frame_stirs_version = stirs_version
 	_frame_hand_stirs = hand_stirs
 	# A view switched off whose cells lie far from the picture and that no body found walks rests (the
@@ -268,13 +293,25 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 	var far: Rect2 = view.grow(REST_MARGIN) if view.has_area() else Rect2()
 	# Nearer than `far`: a view off this box gives off no mote, and may rest but for its turn.
 	var idle: Rect2 = view.grow(CoverMotesScript.VIEW_MARGIN) if view.has_area() else Rect2()
+	var drawn: Rect2 = view.grow(DRAW_MARGIN) if view.has_area() else Rect2()
 	var walked: int = _views_to_walk(far)
 	walked_last = walked
 	_awake_count = 0
 	for at in walked:
 		var number: int = _walked[at]
+		if _asleep[number] != AWAKE:
+			if far.has_area() and _reach.same_for(number) and (_asleep[number] == ASLEEP_HIDDEN or not drawn.intersects(_rects[number])):
+				_keep_listed(number)
+				continue
+			_wake(number, _reach.was_bodies(), _reach.was_counts())
 		var other: CoverScript = _views[number]
 		if other.layout != null and not other.batches().is_empty():
+			if lets_sleep and far.has_area() and other.may_sleep(drawn) and _reach.same_for(number):
+				other.sleep(now, _reach.counts[number] > 0)
+				_resting[number] = 1
+				_asleep[number] = ASLEEP_SHOWN if other.is_visible_in_tree() else ASLEEP_HIDDEN
+				_keep_listed(number)
+				continue
 			# Far off, or switched off near the picture but for its turn (`IDLE_EVERY`): it rests.
 			if _reach.counts[number] == 0 and far.has_area() and (other.rests_outside(far) or ((_beat + number) % IDLE_EVERY != 0 and other.rests_outside(idle))):
 				other.rest_with(lead.bodies(), lead.body_count(), now, stirs_version, hand_stirs)
@@ -285,6 +322,8 @@ func step(now: float, table: ActorsScript = null, focus: Vector2 = Vector2.INF, 
 			_awake_count += 1
 			other.walk_only(_reach.bodies, number * CoverScript.BODIES, _reach.counts[number])
 			other.step_with(lead.bodies(), lead.body_count(), now, pool, view, stirs_version, hand_stirs, lead.found_box())
+	# The last frame's until here (`_wake`).
+	_frame_now = now
 	lights.begin()
 	if _shown_due:
 		_list_shown()
@@ -307,11 +346,10 @@ func _views_to_walk(far: Rect2) -> int:
 	else:
 		if _buckets_for != flats_version():
 			_buckets_for = flats_version()
-			var rects: Array[Rect2] = []
-			rects.resize(size)
+			_rects.resize(size)
 			for number in size:
-				rects[number] = _views[number].layout.rect() if _views[number].layout != null else Rect2()
-			_buckets.build(rects)
+				_rects[number] = _views[number].layout.rect() if _views[number].layout != null else Rect2()
+			_buckets.build(_rects)
 		var found: int = _buckets.find(far, _found)
 		for n in found:
 			count = _walk_add(_found[n], count)
@@ -374,11 +412,44 @@ func _on_view_visibility(number: int) -> void:
 	if number >= _views.size():
 		return
 	var view: CoverScript = _views[number]
+	if number < _asleep.size() and _asleep[number] != AWAKE:
+		var was: int = _asleep[number]
+		_asleep[number] = AWAKE
+		_wake_view(number, was, _reach.bodies, _reach.counts)
+		if was == ASLEEP_SHOWN:
+			# Stepped once switched off, as any other, before it may rest.
+			_resting[number] = 0
 	if view.is_visible_in_tree():
 		if number < _resting.size() and _resting[number] != 0:
 			_resting[number] = 0
 			view.rest_with(first().bodies(), first().body_count(), _frame_now, _frame_stirs_version, _frame_hand_stirs)
 		_mark_fresh(number)
+
+
+## View `number`, asleep, among those the next frame walks (`_awake`) if it must be looked at wherever it
+## lies: one shown, which a picture that jumps may meet, and one a body stands in, which may leave it.
+func _keep_listed(number: int) -> void:
+	if _asleep[number] == ASLEEP_SHOWN or _reach.counts[number] > 0:
+		_awake[_awake_count] = number
+		_awake_count += 1
+
+
+## View `number` sleeps no more: brought to the last frame's clock, as if stepped until then (so what
+## changes in it now changes at the right time, and a cell a body leaves was walked until it left), and
+## walked at the next frame. `bodies` and `counts`: the last frame's (`cover_reach.gd`).
+func _wake(number: int, bodies: PackedVector2Array = _reach.bodies, counts: PackedInt32Array = _reach.counts) -> void:
+	if number >= _asleep.size() or _asleep[number] == AWAKE:
+		return
+	var was: int = _asleep[number]
+	_asleep[number] = AWAKE
+	_resting[number] = 0
+	_wake_view(number, was, bodies, counts)
+	_mark_fresh(number)
+
+
+## View `number`, asleep as `was` until now, brought to the last frame's clock (`Cover.wake`).
+func _wake_view(number: int, was: int, bodies: PackedVector2Array, counts: PackedInt32Array) -> void:
+	_views[number].wake(_frame_now, was == ASLEEP_SHOWN, bodies, number * CoverScript.BODIES, counts[number] if number < counts.size() else 0)
 
 
 func _mark_fresh(number: int) -> void:
@@ -419,6 +490,7 @@ func _view(number: int) -> CoverScript:
 	made.on_laid = _on_view_laid.bind(number)
 	made.on_visibility = _on_view_visibility.bind(number)
 	_resting.resize(number + 1)
+	_asleep.resize(number + 1)
 	_fresh_listed.resize(number + 1)
 	_walk_listed.resize(number + 1)
 	_mark_fresh(number)

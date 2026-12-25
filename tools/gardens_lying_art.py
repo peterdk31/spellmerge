@@ -10,8 +10,8 @@ in the gravel, the long shades of a low sun, the light under a lamp, fallen peta
 
 A room lays the first as sprites in its `Lying` node, which its floor's bake draws into the floor (content/rooms/README.md),
 so they cost a frame nothing. **A shade is a picture of its own a thing** (`shade_<prop>`), laid at the thing's feet, which
-are the picture's middle: a mirrored room moves it and never flips it, so the sun stays in the west. One is made for each
-length a row of hedges has, so no two shades lie over each other. Python 3.10 and the standard library only.
+are the picture's middle: a mirrored room moves it and never flips it, so the sun stays in the west. A hedge has none: the
+Shears cuts it, so its shade is drawn live (gameplay/feel/cast_shades.gd, the same sun and colour). Python 3.10 and the standard library only.
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ground_shape as gs  # noqa: E402
-from gardens_art import TALL  # noqa: E402
 from shore_lying_art import Sheet  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE  # noqa: E402
 
@@ -228,8 +227,6 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         TILES / "bed_wide@2x.png": lambda: bed(160, 96, 12),
         TILES / "bed_square@2x.png": lambda: bed(96, 96, 13),
     }
-    for name, (wide, deep) in {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_wide_2": (256, 32), "hedge_wide_5": (640, 32), "hedge_long": (32, 128)}.items():
-        found[LYING / f"shade_{name}@2x.png"] = lambda wide=wide, deep=deep: shade(wide, deep, TALL)
     return found
 
 

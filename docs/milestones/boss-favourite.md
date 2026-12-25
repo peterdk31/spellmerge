@@ -28,18 +28,18 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - What it holds is seen from across the room, before it is cast: the cards fly over from the wizard it took them from, trailing gold, and hang large on its cloak, for 3 s at least. Its curl takes the colour of their element, more as it winds up.
 - Cards that only make sense in your hand are left out of the copy (healing, shields, walls, portals, teleports, totems, souls, "on kill", "on hurt", "on block"). Every card says so itself, and a test asks each new card.
 - What is left must still hurt somebody, and not its caster. If not, it passes that spell over. Then it rolls its eyes and makes an attack of its own (No, Thank You), on the same clock and harder: a harmless spell is a trick worth playing, never a way to switch the phase off.
-- One copied cast takes at most about 14 of 100 health from one wizard, however good the build; it fires at most 12 shots, none faster than a bolt can be dodged. A weak spell is made a little stronger, at most three times.
+- One copied cast takes at most about 14 of 100 health from one wizard, however good the build; it fires at most 12 shots with all its payloads, none faster than a bolt can be dodged. A weak spell is made a little stronger, at most three times.
 - A copy is never copied back and forth.
 
 ## One player and four
 
 - One wizard always chooses what it copies. With four it is the closest one, so somebody can step in with a harmless spell on purpose.
 - It turns to another wizard after every attack; no attack asks for a second player.
-- Health 60% more a player, damage the same. Its openings are as long for four as for one.
+- Health 50% more a player, damage the same. Its openings are as long for four as for one.
 
 ## As built
 
-- **Health is 1250,** and 60% more for each extra player. Dodging bots take 95 s alone, 154 s as two, 109 s as three and 88 s as four. Two are slow because the bots' second player always carries the healing build, so one of them does the hurting; four are just under the 90 s asked for.
+- **Health is 1250,** and 50% more for each extra player. @@ Two are slow because the bots' second player always carries the healing build, so one of them does the hurting; four are just under the 90 s asked for.
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

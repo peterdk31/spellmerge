@@ -146,7 +146,7 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"shown_copy", &"shown_copy_of", &"_found_of", &"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
+const DERIVED: Array[StringName] = [&"shown_copy", &"shown_copy_of", &"_found_of", &"_passed", &"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
 
 ## The cards of the spell a staff of its copied last, as it casts them, for its look (`BodyView.copied`): none
 ## while no staff of it holds one. A new list each time, never changed.
@@ -155,6 +155,8 @@ var shown_copy: Array[StringName] = []
 var shown_copy_of: int = -1
 ## Whose spell the last look for one found (`_nearest_spell`: scratch).
 var _found_of: int = -1
+## Whether that look passed over the closest foe's spell (scratch).
+var _passed: bool = false
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -689,9 +691,11 @@ func _hold_spell(at: int, spell: CompiledCast) -> bool:
 	return true
 
 
-## The last spell of the closest foe within `reach` pixels and in sight whose last one a pool of `most`
-## mana pays (a dearer one the staff could never cast) and staff `at` may cast (`_may_hold`), or null.
+## The last spell of the closest foe within `reach` pixels and in sight whose last one a pool of `most` mana pays (a
+## dearer one the staff could never cast) and is for staff `at` to take (`_may_hold`); null with none, or where the
+## closest one's is passed over (`_passed`): then nobody farther is copied either.
 func _nearest_spell(at: int, reach: float, most: float) -> CompiledCast:
+	_passed = false
 	if actor.projectiles == null or actor.actors == null:
 		return null
 	var eye: Vector2 = actor.place() + actor.body_offset
@@ -704,9 +708,13 @@ func _nearest_spell(at: int, reach: float, most: float) -> CompiledCast:
 		if foe == null or away >= nearest:
 			continue
 		var spell: CompiledCast = actor.spells.last_cast(foe.id)
-		if spell != null and spell.mana <= most and _may_hold(at, spell) and actor.projectiles.grid().sight_clear(eye, _near_at[i]):
+		if spell == null or spell.mana > most:
+			continue
+		var held: bool = _may_hold(at, spell)
+		if (held or _is_withheld(spell)) and actor.projectiles.grid().sight_clear(eye, _near_at[i]):
 			nearest = away
-			found = spell
+			found = spell if held else null
+			_passed = not held
 			_found_of = foe.id
 	_near.clear()
 	return found
@@ -715,23 +723,15 @@ func _nearest_spell(at: int, reach: float, most: float) -> CompiledCast:
 ## Whether staff `at` passes over the last spell of the closest foe it could copy from: one with cards no foe may
 ## copy (`SpellComponent.foes_copy`) that makes no spell for it. (A plain dash is no spell to pass over.)
 func passes_over(at: int) -> bool:
-	if not copies(at) or actor.projectiles == null or actor.actors == null or actor.spells == null:
+	if not copies(at) or actor.spells == null:
 		return false
-	var eye: Vector2 = actor.place() + actor.body_offset
-	var count: int = actor.projectiles.targets_near(eye, _copy_reach[at], SpellsScript.HITS, actor.actors.team_of(actor.id), _near, _near_at, _near_radii)
-	var last: CompiledCast = null
-	var nearest: float = INF
-	for i in count:
-		var foe: Actor = _near[i] as Actor
-		var away: float = eye.distance_squared_to(_near_at[i])
-		var spell: CompiledCast = actor.spells.last_cast(foe.id) if foe != null and away < nearest else null
-		if spell != null:
-			nearest = away
-			last = spell
-	_near.clear()
-	if last == null or _may_hold(at, last):
-		return false
-	for id: StringName in last.cards:
+	_nearest_spell(at, _copy_reach[at], max_mana_of(at))
+	return _passed
+
+
+## Whether `spell` has a card no foe may copy.
+func _is_withheld(spell: CompiledCast) -> bool:
+	for id: StringName in spell.cards:
 		if not actor.spells.component_foes_copy(id):
 			return true
 	return false

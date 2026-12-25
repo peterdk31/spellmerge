@@ -249,6 +249,34 @@ func test_one_stays_in_its_part_of_the_room() -> void:
 	check(body.place().x > 200.0, "though it goes as far as it may")
 
 
+func test_one_left_open_stands_still_for_whoever_steps_up() -> void:
+	var profile: AIProfile = _profile()
+	profile.rest_at = Vector2(-1.0, -1.0)
+	profile.most_below = -24.0
+	profile.stays_in = Rect2(0.1, 0.1, 0.8, 0.8)
+	_stand(Vector2(200.0, 60.0), Vector2(200.0, 60.0))
+	var plan := AttackPlan.new()
+	plan.staffs = PackedInt32Array([0])
+	plan.opening = AttackOpening.new()
+	plan.opening.cue = &"proud"
+	plan.opening.seconds = 2.0
+	var body: Actor = _enemy([[[&"bolt"], 0.3]], _with(profile, plan), Vector2(200.0, 100.0))
+	var brain: AIBrain = Fixture.ai(body).brain
+	for i in 600:
+		_tick(body)
+		if brain.state == AIBrain.State.OPEN:
+			break
+	check_equal(brain.state, AIBrain.State.OPEN, "open")
+	for i in 5:
+		_tick(body)
+	var from: Vector2 = body.place()
+	_stand(from + Vector2(30.0, 20.0), from + Vector2(30.0, 20.0))
+	for i in 20:
+		_tick(body)
+	check_equal(brain.state, AIBrain.State.OPEN, "still open")
+	check(body.place().distance_to(from) < 1.0, "it stands, though they came below it: %s, was %s" % [body.place(), from])
+
+
 func test_a_profile_says_what_is_wrong_with_its_places() -> void:
 	var profile := AIProfile.new()
 	profile.stays_in = Rect2(0.5, 0.5, 0.6, 0.2)

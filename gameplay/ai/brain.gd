@@ -622,7 +622,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_call(delta, intent)
 		State.ATTACK:
 			_attack(delta, intent)
-	if profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or AIStation.goes_next(self):
+	if state != State.OPEN and (profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or AIStation.goes_next(self)):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	_steer_off_harm(intent)

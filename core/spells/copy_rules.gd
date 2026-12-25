@@ -6,7 +6,8 @@ extends RefCounted
 ##
 ## - Cards no foe may copy are left out, then those that do nothing without them; of a spell that falls apart then,
 ##   its first cast stays.
-## - It fires at most MOST_SHOTS, payloads and all: cards that make more shots of it go, the last first.
+## - It fires at most MOST_SHOTS, payloads and all: cards that make more shots of it go, the last first,
+##   then its triggers with what they let go; one carrier's own swarm stays.
 ## - None flies faster than MOST_SPEED; one that did lasts longer, so it reaches as far.
 ## - One cast takes at most `copies_at_most` of one body that stands STANDS seconds in what lasts: its damage is
 ##   turned down to that, or up to it, at most MOST_FACTOR times.
@@ -19,7 +20,7 @@ const MOST_SPEED: float = 500.0
 const MOST_FACTOR: float = 3.0
 const STANDS: float = 1.0
 ## The most times a spell is read again with cards left out.
-const READS: int = 8
+const READS: int = 12
 ## What a copy may not be.
 const NEVER: Array[StringName] = [BuildCheck.EMPTY, BuildCheck.HARMLESS, BuildCheck.SELF, BuildCheck.HELPS, BuildCheck.PRICE]
 
@@ -61,7 +62,8 @@ static func fit(spells: Node, spell: CompiledCast, staff: StaffBase, spell_scale
 
 
 ## The places of the cards that go next, by which there are none: those past its first cast, those that do nothing, or
-## one that makes too many shots of it.
+## one that makes too many shots of it (a card that multiplies them, else a trigger: without it its payload is a cast
+## of its own, which goes next).
 static func _too_much(spells: Node, read: CompiledStaff) -> Dictionary:
 	var out: Dictionary = {}
 	if read.casts.size() > 1:
@@ -74,6 +76,10 @@ static func _too_much(spells: Node, read: CompiledStaff) -> Dictionary:
 	if shots_of(read.casts[0].group) > MOST_SHOTS:
 		for at in range(read.cards.size() - 1, -1, -1):
 			if spells.component_multiplies(read.cards[at]):
+				out[at] = true
+				return out
+		for at in range(read.cards.size() - 1, -1, -1):
+			if spells.component_kind(read.cards[at]) == &"trigger":
 				out[at] = true
 				return out
 		# Nothing to take away: a carrier's own swarm.

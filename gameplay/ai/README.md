@@ -75,7 +75,7 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBase.partners`; content/bosses/README.md, "Partners") read each other's brain, each compared on its own clock:
 
 - **`takes_turn`** marks a big attack. It starts only while no partner is in a big one, nor in the pause after one (its opening, `AIBrain.opening_until`), and not twice running from the same body (`went_last`), but where its partners let `AIAttackPlans.TURN_PATIENCE` seconds go by (dazed, or out of reach). Alone, every turn is its own.
-- **`opening`** (an `AttackOpening`): the attack leaves its body open. When its last cast is out the brain stands still in `State.OPEN` for `seconds`, showing its gesture `cue`, and every hit counts `takes` times (`Combat.open_guard`). A daze, a freeze or a new phase ends it.
+- **`opening`** (an `AttackOpening`): the attack leaves its body open. When its last cast is out the brain stands still in `State.OPEN` for `seconds`, showing its gesture `cue`, and every hit counts `takes` times (`Combat.open_guard`). A daze or a new phase ends it.
 - **A staff that copies** is not drawn while it holds no spell, or holds one that does not reach.
 - **`covers`** marks a small one made only in a partner's opening. Keep it shorter than the opening, or nobody has a moment to strike.
 - **`AIProfile.parts_targets`:** it goes for the nearest foe no partner is after, while there is one; what taunts is still gone for first.

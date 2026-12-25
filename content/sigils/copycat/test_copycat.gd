@@ -305,6 +305,12 @@ func test_a_boss_passes_a_harmless_spell_over_and_makes_its_own_attack() -> void
 	_run(1.5)
 	check(foe.caster.passes_over(0), "no spell for a foe: it turns up its nose")
 	check(not AIAttackPlans.serves(brain, copies), "and copies nothing")
+	check(body.caster.cast(0), "a wizard farther off fires")
+	for i in 90:
+		_run(STEP)
+		foe.step(STEP)
+	check(foe.caster.passes_over(0), "the closest one's is still the one it turns down")
+	check(foe.caster.copied_spell(0) == null, "so it takes nobody else's, which it would not cast")
 	check(mason.caster.cast(1), "a wizard fires")
 	for i in 90:
 		_run(STEP)

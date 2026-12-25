@@ -70,7 +70,7 @@ func test_what_only_hurts_its_caster_is_passed_over() -> void:
 
 
 func test_a_storm_of_shots_is_thinned() -> void:
-	for line: String in ["plus_three plus_three nova bolt", "nova on_hit bolt nova bolt", "burst nova bolt", "mirror nova atom", "penta nova bolt", "echo nova plus_two bolt"]:
+	for line: String in ["plus_three plus_three nova bolt", "nova on_hit bolt nova bolt", "burst nova bolt", "mirror nova atom", "penta nova bolt", "echo nova plus_two bolt", "on_hit wisps wisps", "on_hit wisps on_hit wisps wisps"]:
 		var made: CompiledStaff = _copy(line)
 		check(made != null, "%s is still a spell" % line)
 		if made != null:

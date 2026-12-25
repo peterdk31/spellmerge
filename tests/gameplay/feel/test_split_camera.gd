@@ -314,6 +314,72 @@ func test_a_merge_ends_on_the_one_picture_and_only_the_divider_shrinks() -> void
 		check(int(stages[slot]) <= 1, "the divider had shrunk out (%d)" % int(stages[slot]))
 
 
+## Sets the seats whose views are fully dark (Feel hands both cameras the same).
+func _hide(seats: int) -> void:
+	_party.hidden_seats = seats
+	_split.hidden_seats = seats
+
+
+## The view that shows seat `seat` (-1: none).
+func _view_with(seat: int) -> int:
+	for view in _split.views.count:
+		if _split.views.seats[view] & (1 << seat) != 0:
+			return view
+	return -1
+
+
+## A far move (2026-12-25): one of two on a shared picture teleported, and the other's picture jumped from
+## 640 px of the world wide to 2,275 and eased back in over a second, its view never dark.
+func test_a_far_move_leaves_the_view_of_who_stays_as_it_was() -> void:
+	if _rooms.size() < 12:
+		check(false, "the biome's rooms were read")
+		return
+	_wizard(0, _rooms[0] + Vector2(400.0, 0.0))
+	_wizard(1, _rooms[0] + Vector2(440.0, 0.0))
+	_frames(60, 0b0011)
+	check_equal(_split.views.count, 0, "together: one picture")
+	var before: Transform2D = _root_transform()
+	_bodies[1].global_position = _rooms[8]
+	_hide(0b0010)
+	_frame(0b0011)
+	check_equal(_split.views.count, 2, "apart: a view each")
+	var stays: int = _view_with(0)
+	check(_gap(before, _split.views.to_screen[stays]) < 1.0, "who stays sees the picture it saw (%.1f px off)" % _gap(before, _split.views.to_screen[stays]))
+	var seen: Transform2D = _split.views.to_screen[_view_with(1)]
+	check(is_equal_approx(seen.x.x, SplitCameraScript.SPLIT_ZOOM), "who left is seen at the split's zoom at once")
+	check(Rect2(Vector2.ZERO, SCREEN).has_point(seen * _bodies[1].global_position), "and is in the picture")
+	_hide(0)
+	var widest: float = 0.0
+	for frame in 90:
+		_frame(0b0011)
+		for view in _split.views.count:
+			widest = maxf(widest, SCREEN.x / _split.views.to_screen[view].x.x)
+	check(widest < SCREEN.x + 1.0, "no view is drawn wider than the split's zoom after it (%.0f px)" % widest)
+
+
+## Everyone taken from their split views to one far place in the dark (a chamber's door): the one picture is
+## there as it lightens, not eased to across the world.
+func test_views_that_merge_after_a_far_move_land_in_the_dark() -> void:
+	if _rooms.size() < 12:
+		check(false, "the biome's rooms were read")
+		return
+	_wizard(0, _rooms[0])
+	_wizard(1, _rooms[2])
+	_frames(90, 0b0011)
+	check_equal(_split.views.count, 2, "apart: a view each")
+	_bodies[0].global_position = _rooms[8]
+	_bodies[1].global_position = _rooms[8] + Vector2(40.0, 0.0)
+	_hide(0b0011)
+	_frames(2, 0b0011)
+	for seat in 2:
+		check(Rect2(Vector2.ZERO, SCREEN).has_point(_root_transform() * _bodies[seat].global_position), "the one picture has seat %d" % seat)
+	for view in _split.views.count:
+		check(_gap(_root_transform(), _split.views.to_screen[view]) < 1.0, "view %d is the one picture already" % view)
+	_hide(0)
+	_frames(30, 0b0011)
+	check_equal(_split.views.count, 0, "and the one picture is left once the divider is gone")
+
+
 func test_this_machines_seats_only() -> void:
 	# Online: seat 1 plays elsewhere, far away; this machine plays seat 0 alone.
 	_wizard(0, _rooms[0])

@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The camera jumps in the dark of a far move
+
+A chamber's door, a teleport from the map or any other far move darkens the view, moves the wizard and lightens it again. The camera did not jump with the wizard: it zoomed out until it held both the place left and the wizard, then eased in for over half a second, in plain view. In a chamber run that was a picture up to 11,800 px of the world wide (640 is usual), still 2,400 to 7,300 as the dark lifted. With two players on one screen, the one who stayed saw their picture jump from 640 to 2,278 px wide in one frame. Now a view that is fully dark jumps to where it is going, the view of a player who stays starts from the picture they had, at the same zoom, and the camera never zooms out past its own limit (`MIN_ZOOM`, 1,280 px) to hold a wizard.
+
+It cost frames too: the spell light's atlas grows to the widest picture shown and keeps that size, so from the second door on it was 512 × 512 cells in place of 160 × 90 for the rest of the session.
+
 ## 2026-12-25: The builds leave out the lists no release reads
 
 A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).

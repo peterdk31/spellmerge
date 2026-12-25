@@ -5,7 +5,8 @@ extends RefCounted
 ## run gives by then (a healed pair going straight for the bosses found 7 to 10 cards a wizard before
 ## the first, 13 to 16 before the second; docs/milestones/third-place.md): only the attack staff grows,
 ## on the staff it began with (no rolled staff, no sigil, no relic), and no more than its first carrier
-## for the fourth boss one modifier, is merged. Every build is one its staff can hold and wastes no card (tests/bots/test_grown_builds.gd).
+## is merged, and one modifier for the fourth boss. Every build is one its staff can hold and wastes no
+## card (tests/bots/test_grown_builds.gd).
 ##
 ##     Grown.grow(wizard, bot.build, 2)   # as it stands at the second boss
 ##
@@ -56,7 +57,7 @@ static func hand_of(build: Dictionary) -> int:
 	return int((ATTACKS.get(build.get("name", ""), {}) as Dictionary).get("hand", -1))
 
 
-## The cards on that hand at `step` (0 as the hub gives them, 1 the first boss, STEPS the last).
+## The cards on that hand at `step` (0 as the hub gives them, 1 the first boss, STEPS the fourth).
 static func cards_of(build: Dictionary, step: int) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if step <= 0:

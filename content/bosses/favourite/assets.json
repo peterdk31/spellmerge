@@ -16,7 +16,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/king_art.py from shape and light rules of its own, with tools/boss_designs/finish.py, on tools/sprite_rules.py; docs/BOSS-DESIGN.md, favourite.king)",
-			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: the left half of its short blue royal cloak, hung in three big folds, one gold star, a white ermine hem. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
+			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: the left half of its short blue royal cloak, hung in three big folds, a white ermine hem. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
 		},
 		{
 			"path": "content/bosses/favourite/cloak_right@2x.png",
@@ -25,7 +25,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/king_art.py from shape and light rules of its own, with tools/boss_designs/finish.py, on tools/sprite_rules.py; docs/BOSS-DESIGN.md, favourite.king)",
-			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: the right half of its short blue royal cloak, hung in three big folds, one gold star, a white ermine hem. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
+			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: the right half of its short blue royal cloak, hung in three big folds, a white ermine hem. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
 		},
 		{
 			"path": "content/bosses/favourite/cloak_torn@2x.png",
@@ -97,7 +97,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/king_art.py from shape and light rules of its own, with tools/boss_designs/finish.py, on tools/sprite_rules.py; docs/BOSS-DESIGN.md, favourite.king)",
-			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: its white ruffled collar. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
+			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: its starched white collar in seven pleats. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
 		},
 		{
 			"path": "content/bosses/favourite/shaft@2x.png",
@@ -106,7 +106,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/king_art.py from shape and light rules of its own, with tools/boss_designs/finish.py, on tools/sprite_rules.py; docs/BOSS-DESIGN.md, favourite.king)",
-			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: its white shaft wound with gold, a plum velvet grip and a plain gold point for a foot. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
+			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: its white shaft wound with a broad gold ribbon, a blue velvet grip and a plain gold point for a foot. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
 		},
 		{
 			"path": "content/bosses/favourite/stud@2x.png",
@@ -115,7 +115,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/king_art.py from shape and light rules of its own, with tools/boss_designs/finish.py, on tools/sprite_rules.py; docs/BOSS-DESIGN.md, favourite.king)",
-			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: a small plum stone of its curl. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
+			"prompt": "the Favourite, a tall royal wizard's staff, drawn in loose parts: a gold rivet of its crown. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline round the outside, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md, no player colours."
 		},
 		{
 			"path": "content/bosses/favourite/worn@2x.png",

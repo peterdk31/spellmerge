@@ -8,7 +8,6 @@ import math
 from finish import dressed
 from shapes import *  # noqa: F403
 
-
 SIZE = (190, 220)
 FLOOR = 213.0
 
@@ -27,14 +26,13 @@ def _planes(part: Part, shade: Callable[[float, float], int]) -> Part:
 
 # Where the lacquer comes off: the share up the shaft, how far to the side, how long and wide the chip is.
 CHIPS = ((0.72, -2.5, 9.0, 5.0), (0.93, 3.0, 9.0, 5.0), (0.36, 3.0, 8.0, 4.4), (0.83, 3.5, 7.0, 4.0), (0.27, -3.0, 6.0, 4.2), (0.44, -3.0, 5.0, 3.6))
-# The turns of its gold (shares up the shaft), and those that are gone once it is worn.
-TURNS = tuple(0.13 + i * 0.085 for i in range(9))
-LOST_TURNS = TURNS[1::3]
+# The turns of its gold ribbon (shares up the shaft), and those that are gone once it is worn.
+TURNS, LOST_TURNS = (0.22, 0.33, 0.44, 0.76, 0.88), (0.33, 0.76)
 
 
 def _chipped(line: list[Point], grown: float) -> Where:
     """Where the lacquer is off, `grown` (0 to 1) of the way: long chips along the wood, one after another, and the
-    bare track of each turn that is gone."""
+    bare track of each turn of ribbon that is gone."""
     chips = []
     for i, (t, side, high, wide) in enumerate(CHIPS):
         size = min(1.0, max(0.0, grown * 1.6 - i * 0.12))
@@ -47,7 +45,7 @@ def _chipped(line: list[Point], grown: float) -> Where:
 
 
 def _shaft(line: list[Point], worn: float) -> list[Part]:
-    """White lacquer wound with gold from the neck to a gold foot; under it, plain wood like everybody's.
+    """White lacquer wound with a gold ribbon from the neck to a gold foot; under it, plain wood like everybody's.
     `worn` (0 to 1): how far that comes through."""
     radii = [6.6, 6.8, 7.0, 7.4]
     parts = [relit(limb(line, radii, material="Bone"), 0.34, 0.66)]
@@ -57,11 +55,11 @@ def _shaft(line: list[Point], worn: float) -> list[Part]:
     for t in TURNS:
         if worn > 0.5 and t in LOST_TURNS:
             continue
-        parts.append(clip(band(line, t, 9.0, 1.7, 5.0, material="Spark", surface="calm"), lambda px, py: held(px, py) is not None))
-    # Where the wizard's hand goes: a sleeve of plum velvet, wound on in broad turns.
-    grip = stretch(line, 0.52, 0.66, 8.2, material="Void", surface="calm")
+        parts.append(clip(band(line, t, 9.0, 2.3, 5.0, material="Spark", surface="calm"), lambda px, py: held(px, py) is not None))
+    # Where the wizard's hand goes: a sleeve of its cloak's velvet, wound on in broad turns.
+    grip = stretch(line, 0.52, 0.66, 8.2, material="Mana", surface="calm")
     sleeve = grip.test
-    folds = [clip(band(line, t, 9.0, 0.45, 4.0, colour=sr.PALETTE["Void"][0], seam=False), lambda px, py: sleeve(px, py) is not None) for t in (0.555, 0.59, 0.625)]
+    folds = [clip(band(line, t, 9.0, 0.45, 4.0, colour=sr.PALETTE["Mana"][0], seam=False), lambda px, py: sleeve(px, py) is not None) for t in (0.555, 0.59, 0.625)]
     parts += [grip, *folds] + [band(line, t, 8.6, 2.2, material="Spark", surface="calm") for t in (0.51, 0.67)]
     # Its foot, never once put down hard: a clean point in three planes.
     x, y = line[0]
@@ -104,9 +102,9 @@ def upper_lid(e: Point, lid: tuple[float, float]) -> list[Part]:
 
 
 def lashes(side: int, e: Point) -> list[Part]:
-    """What it does its eyes up with."""
+    """What it does its eyes up with: two long strokes."""
     x, y = e
-    return [rod((x + side * (8.4 + k), y - 1 - k * 1.6), (x + side * (14 + k), y - 3 - k * 3.2), 0.9, 0.5, colour=OUTLINE, seam=False) for k in range(3)]
+    return [rod((x + side * (8.4 + k), y - 1 - k * 2.6), (x + side * (15.5 + k * 0.2), y - 3.6 - k * 5.0), 1.5, 0.4, colour=OUTLINE, seam=False) for k in (0, 1)]
 
 
 def crown_leaf() -> list[Part]:
@@ -118,8 +116,8 @@ def crown_leaf() -> list[Part]:
 
 
 def stud() -> Part:
-    """A plum stone on the curl."""
-    return ball((0, 0), 3.4, 3.4, material="Void", surface="calm")
+    """What rivets the crown to the curl: gold in gold."""
+    return ball((0, 0), 3.4, 3.4, material="Spark", surface="calm")
 
 
 def jewel() -> list[Part]:
@@ -201,24 +199,25 @@ def _cape(x: float, y: float, fling: float, torn: bool) -> dict[str, list[Part]]
             out.append(clip(cloth, inside(rag, smooth=False)))
             continue
         out.append(cloth)
-        a, b = shape[1], shape[3]
-        at = (a[0] + (b[0] - a[0]) * 0.6 - side * 6, a[1] + (b[1] - a[1]) * 0.6)
-        out.append(poly([(at[0] + math.cos(n * math.pi / 5) * (5.0 if n % 2 == 0 else 2.2), at[1] + math.sin(n * math.pi / 5) * (5.0 if n % 2 == 0 else 2.2)) for n in range(10)], material="Spark", surface="calm"))
         fur = [shape[6], shape[5], shape[4], shape[3]]
-        out.append(relit(limb(fur, [3.6, 4.4, 4.8, 4.4], material="Bone"), 0.34, 0.74))
+        out.append(relit(limb(fur, [3.6, 4.4, 4.8, 4.4], material="Bone"), 0.34, 0.6))
         # Ermine's black tails, hung in a row.
         edge = curve(fur)
-        for i in (3, 8, 13, 18):
-            out.append(limb([(edge[i][0], edge[i][1] - 1.5), (edge[i][0] - 0.6, edge[i][1] + 2.6)], [1.3, 0.5], colour=OUTLINE, seam=False))
+        for i in (4, 10, 16):
+            out.append(limb([(edge[i][0], edge[i][1] - 1.5), (edge[i][0] - 0.6, edge[i][1] + 2.6)], [0.7, 1.5], colour=OUTLINE, seam=False))
     return halves
 
 
 def _ruff(c: Point, flat: bool) -> list[Part]:
+    """Starched linen in seven deep pleats, each lit on the side to the light; limp, it hangs."""
     parts: list[Part] = []
-    for i in range(7):
+    for i in (0, 6, 1, 5, 2, 4, 3):
         k = (i - 3) / 3
-        x, y = c[0] + k * 24, c[1] + k * k * (7 if flat else -3) + (2 if i % 2 else 0)
-        parts.append(relit(ball((x, y), 6.6, 8.4, material="Bone"), 0.36, 0.5))
+        x, y = c[0] + k * 24, c[1] + k * k * (7 if flat else -3)
+        lean = k * 3.0
+        pleat = mass([(x - 4.6 - lean, y - 7.4), (x + 4.6 - lean, y - 7.4), (x + 6.4 + lean, y + 6.6), (x + lean, y + 9.6), (x - 6.4 + lean, y + 6.6)], rim=2, material="Bone")
+        middle = lambda px, py, x=x, y=y, lean=lean: px - x - lean * (py - y) / 8.0  # noqa: E731
+        parts.append(_planes(pleat, lambda px, py, m=middle: 2 if m(px, py) < -2.6 else 1 if m(px, py) < 2.6 else 0))
     return parts
 
 

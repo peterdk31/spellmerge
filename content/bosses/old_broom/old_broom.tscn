@@ -89,6 +89,9 @@ quiver = 2.0
 [sub_resource type="Resource" id="Gesture_swat"]
 script = ExtResource("24_gesture")
 cue = &""
+blow = 0.22
+thrust = 12.0
+jolt = 1.5
 back = 16.0
 strike = 20.0
 lift = 2.0

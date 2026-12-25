@@ -61,12 +61,15 @@ follows = 0.45
 [sub_resource type="Resource" id="Gesture_drags"]
 script = ExtResource("gesture")
 cue = &"rake_drags"
-back = 20.0
+back = 0.0
 strike = 30.0
 lift = -4.0
 bends = 22.0
 quiver = 0.4
 follows = 0.35
+swings = true
+points_round = Vector2(0, -4)
+jolt = 1.5
 
 [sub_resource type="Resource" id="Gesture_wakes"]
 script = ExtResource("gesture")

@@ -73,6 +73,29 @@ func test_it_leans_out_in_its_own_cast_by_the_side_aimed_at() -> void:
 		_near(_limb.turned, 80.0 if side > 0.0 else -60.0, 1.0, "struck, aiming %s" % side)
 
 
+## A limb that strikes `along_aim` lies along it, whichever way that is, there as its cast leaves.
+func test_a_strike_along_the_aim_lies_along_it() -> void:
+	var one: PartLean = _limb.leans[0]
+	one.along_aim = true
+	one.strikes_in = 0.08
+	one.strikes_from = 0.9
+	for aim: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+		_limb.forget_phases()
+		_pose.aim = aim
+		_pose.struck = 0.0
+		_cast(&"mine")
+		_pose.acted = 0.85
+		_show(120)
+		check(_off(aim) > 40.0 or aim == Vector2.UP, "%s: held back first (%.0f degrees off)" % [aim, _off(aim)])
+		_pose.acted = 0.95
+		_show(6)
+		check(_off(aim) < 6.0, "%s: there before the cast leaves (%.0f degrees off)" % [aim, _off(aim)])
+
+
+func _off(aim: Vector2) -> float:
+	return absf(rad_to_deg(Vector2.UP.rotated(deg_to_rad(_limb.turned)).angle_to(aim)))
+
+
 func test_another_limbs_cast_leans_it_away_with_open_eyes_and_no_glow() -> void:
 	_cast(&"other")
 	_pose.acted = 1.0

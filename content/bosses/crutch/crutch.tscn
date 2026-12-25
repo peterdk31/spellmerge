@@ -39,14 +39,17 @@ dazed_row = 2
 [sub_resource type="Resource" id="Gesture_crutch_shove"]
 script = ExtResource("body_gesture")
 cue = &"crutch_shove"
-back = 16.0
+back = 0.0
 strike = 22.0
 draw = 13.0
-thrust = 26.0
+thrust = 14.0
 gathers = 0.17
 slams = -0.1
 follows = 0.3
 strike_cue = &"crutch_shoves"
+swings = true
+points_round = Vector2(0, -38)
+jolt = 2.0
 
 [sub_resource type="Resource" id="Gesture_crutch_sweep"]
 script = ExtResource("body_gesture")
@@ -54,13 +57,17 @@ cue = &"crutch_sweep"
 back = 30.0
 strike = 62.0
 draw = 6.0
-lift = -3.0
+lift = 0.0
 quiver = 1.0
 gathers = 0.1
 slams = 0.12
 follows = 0.6
 strike_cue = &"crutch_sweeps"
 strikes_at = 46.0
+swings = true
+points_round = Vector2(0, -38)
+blow = 0.1
+thrust = 10.0
 
 [sub_resource type="Resource" id="Gesture_crutch_hobble"]
 script = ExtResource("body_gesture")
@@ -74,6 +81,8 @@ gathers = -0.08
 slams = 0.26
 follows = 0.4
 strike_cue = &"crutch_stamp"
+blow = 0.14
+jolt = 2.5
 
 [sub_resource type="Resource" id="Gesture_crutch_kick"]
 script = ExtResource("body_gesture")
@@ -89,6 +98,10 @@ slams = -0.08
 follows = 0.45
 strike_cue = &"crutch_kicks"
 strikes_at = 40.0
+blow = 0.13
+jolt = 2.0
+foot_first = true
+points_round = Vector2(0, -38)
 
 [sub_resource type="Resource" id="Gesture_crutch_swing"]
 script = ExtResource("body_gesture")
@@ -103,6 +116,8 @@ slams = 0.1
 follows = 0.7
 strike_cue = &"crutch_swings"
 strikes_at = 20.0
+blow = 0.14
+jolt = 2.0
 
 [sub_resource type="Resource" id="Gesture_crutch_binds"]
 script = ExtResource("body_gesture")

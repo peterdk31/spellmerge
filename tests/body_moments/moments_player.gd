@@ -13,6 +13,9 @@ var into: float = 0.0
 var pose: BodyPose = null
 var parts: Array[BodyPart] = []
 
+var _staff: StaffPoses = StaffPoses.new(null)
+var _spell: CompiledSpell = null
+var _row: PackedFloat32Array = PackedFloat32Array()
 var _look: CreatureLook = null
 var _sprite: Sprite2D = null
 var _face_art: FaceArt = null
@@ -76,6 +79,11 @@ func play(id: StringName, at: Vector2 = Vector2.ZERO) -> void:
 	pose.passage = moments.entrance if now.enters else null
 	pose.floor_y = at.y
 	pose.charges = now.charges
+	_spell = null
+	if now.carrier != null:
+		_spell = CompiledSpell.new()
+		_spell.staff_pose = now.carrier.packed_pose()
+		_row.resize(StandInView.SIZE)
 	for part in parts:
 		part.take_rest()
 		for at_phase in (now.phase - 1 if now.changes else now.phase):
@@ -144,6 +152,7 @@ func step(delta: float) -> bool:
 	pose.floor_y = global_position.y
 	pose.into = into
 	pose.move(velocity, FULL_SPEED, Vector2.ZERO, delta)
+	_swing_staff()
 	if change != null:
 		pose.gesture(change, delta, clampf(into / moments.change_seconds, 0.001, 1.0))
 	else:
@@ -157,6 +166,14 @@ func step(delta: float) -> bool:
 	_show_face(share)
 	_remnants.call("step", delta)
 	return into < now.seconds
+
+
+## Turn the staff its body goes round with, as its carrier's animation does.
+func _swing_staff() -> void:
+	if _spell != null and _staff.read_stand_in(_spell, into, now.wind_up, now.carrier.lifetime, pose.aim, 1, _row, 0):
+		pose.swing.read(pose.aim.angle() + _row[StaffPoses.Look.TURN], 1, false)
+	else:
+		pose.swing.lose()
 
 
 func _pose_now(share: float, moving: bool, changing: bool) -> BodyPose.Pose:

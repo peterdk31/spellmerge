@@ -65,6 +65,13 @@ const HOOKED: float = 0.3
 const TOWING: float = 1.0
 const STUCK: float = 0.75
 const DRAWN: float = -0.55
+## In this last share of a wind-up it whips over, faster and faster, so its tip is over (this load) as its line is out,
+## what `lashes` thrown over with it: there at this share of that (it is drawn a tick later), and coming back this fast (shares a second).
+const LASHES: float = 0.2
+const LASHED: float = 0.9
+const LASH_BACK: float = 13.0
+const LASH_GROWS: float = 2.0
+const LASH_THERE: float = 0.72
 const STIFF: float = 260.0
 const DAMP: float = 11.0
 ## How it hauls while it is stuck: a jerk every so long (s), its load grown by this much till then, what holds it
@@ -132,6 +139,8 @@ var _was: PackedByteArray = PackedByteArray()
 var _taut: PackedFloat32Array = PackedFloat32Array()
 var _load: float = 0.0
 var _load_speed: float = 0.0
+## How far it is thrown over by its cast (0 to 1).
+var _lashed: float = 0.0
 var _startled: float = 0.0
 ## Which way its eyes are turned now.
 var _looks: Vector2 = Vector2.ZERO
@@ -241,6 +250,7 @@ func drawn_box() -> Rect2:
 func sync() -> void:
 	_load = 0.0
 	_load_speed = 0.0
+	_lashed = 0.0
 	_rings = 0.0
 	_reel.settle(_runs_wild())
 	_looks = _gaze()
@@ -350,6 +360,12 @@ func step(delta: float) -> void:
 	_rings = maxf(_rings - delta, 0.0)
 	_rise()
 	_spring(delta, wanted)
+	_lashed = lerpf(_lashed, 0.0, minf(delta * LASH_BACK, 1.0))
+	if winds >= 1.0 - LASHES and delta > 0.0:
+		var into: float = minf((winds - 1.0 + LASHES) / (LASHES * LASH_THERE), 1.0)
+		_load = lerpf(DRAWN, LASHED, pow(into, LASH_GROWS))
+		_lashed = pow(into, LASH_GROWS)
+		_load_speed = 0.0
 	_looks = _looks.move_toward(_gaze(), delta * LOOKS)
 	if _came > SHOVED and _came < 1.0:
 		startled = 1.0
@@ -361,6 +377,7 @@ func step(delta: float) -> void:
 		part.startled = _startled
 		part.gaze = _looks
 		part.hauled = _heaved
+		part.lashed = _lashed
 		part.faces = _faces
 		part.take_shape()
 	for row in Hooks.MOST:

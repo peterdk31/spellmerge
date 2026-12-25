@@ -523,6 +523,7 @@ func step(delta: float) -> void:
 		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
+			_follow_staff(dir, telegraphing)
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		_throw_up()
 		for part in _parts:
@@ -621,6 +622,19 @@ func _throw_up() -> void:
 			if beaten > _beaten:
 				LookCues.ask(one.beat_cues[beaten - 1], actor.id, BodyView.drawn_of(actor) + Vector2.UP * one.beats_up, _body.aim)
 	_beaten = beaten
+
+
+## Where the staff is that its body may go round with (`BodySwing`): where its staff animation (aimed along `dir`) has
+## it, and once its blow is out, where that is.
+func _follow_staff(dir: Vector2, telegraphing: bool) -> void:
+	if dir.is_zero_approx():
+		_body.swing.lose()
+		return
+	var blade: float = NAN if telegraphing or _body.acting == null or not _body.acting.swings else blade_heading()
+	if is_nan(blade):
+		_body.swing.read(dir.angle() + pose_turn(), pose_side(), false)
+	else:
+		_body.swing.read(blade, pose_side(), true)
 
 
 ## The gesture of the staff that winds up (null: it has none).

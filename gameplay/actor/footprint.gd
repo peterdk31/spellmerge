@@ -13,10 +13,10 @@ extends ActorComponent
 ##   room grid's ground (`RoomGrid.set_footprint`, `Projectiles.grid()`) while it is in the tree and `solid`
 ##   (`set_solid`: a broken crate's rubble is not, W6), where it stands when it enters.
 ##
-## Nothing else sees it: shots, rays and sight pass over it, and hit the body by its hurt shape
-## as any other (a piercing shot goes on through a prop). The hurt shape is the body's own
-## (a tree's canopy), the footprint its feet (the trunk). The footprint the actor adds itself under
-## a box hurt shape is that box's base (`fit_base`).
+## Shots, rays and sight pass over it, and hit the body by its hurt shape as any other (a piercing
+## shot goes on through a prop). The hurt shape is the body's own (a tree's canopy), the footprint its
+## feet (the trunk). The footprint the actor adds itself under a box hurt shape is that box's base
+## (`fit_base`). An AI's line of fire minds it unless it is `low`.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -32,6 +32,9 @@ const DEFAULT_RADIUS: float = 6.0
 @export var offset: Vector2 = Vector2.ZERO
 ## Whether a body that cannot move blocks the bodies that walk (`set_solid`).
 @export var solid: bool = true
+## Whether shots pass over the body that cannot move (a pond, a low wall, a cut hedge): its ground stops
+## feet alone, and an AI takes it for no cover (`RoomGrid.ground_clear`). `set_ground`.
+@export var low: bool = false
 
 ## How deep a box's base is, as a share of the box's height (`fit_base`): the ground under a body
 ## drawn as its front and top, the bottom half of it.
@@ -56,9 +59,15 @@ func fit_base(box_size: Vector2, box_offset: Vector2) -> void:
 
 ## Block the bodies that walk from now on (`on`), or not.
 func set_solid(on: bool) -> void:
-	if on == solid:
+	set_ground(on, low)
+
+
+## As `set_solid`, and whether shots pass over it from now on (`is_low`).
+func set_ground(on: bool, is_low: bool) -> void:
+	if on == solid and is_low == low:
 		return
 	solid = on
+	low = is_low
 	if actor != null:
 		actor.view_due = true
 	_lay()
@@ -89,6 +98,6 @@ func _lay() -> void:
 	if actor == null or actor.mover != null or actor.projectiles == null or actor.id == ActorsScript.NONE or not actor.is_in_play():
 		return
 	if solid:
-		actor.projectiles.grid().set_footprint(actor.id, actor.place() + offset, size, radius)
+		actor.projectiles.grid().set_footprint(actor.id, actor.place() + offset, size, radius, low)
 	else:
 		actor.projectiles.grid().set_footprint(actor.id, Vector2.ZERO, Vector2.ZERO, 0.0)

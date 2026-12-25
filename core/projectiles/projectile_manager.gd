@@ -88,9 +88,10 @@ extends Node2D
 ## budget above (its length is capped instead). `wall_hits` counts these ends.
 ## `clip_to_walls(from, to)` shortens a segment to the first wall.
 ##
-## Ground (props W4, docs/milestones/props.md): `set_footprint(actor, centre, size, radius)` lays the
+## Ground (props W4, docs/milestones/props.md): `set_footprint(actor, centre, size, radius, low)` lays the
 ## ground a body that cannot move stands on (a prop's, a training dummy's: `Footprint`) into a grid
-## of its own over the same cells, which only bodies walking see (`slide_body`, `circle_blocked`):
+## of its own over the same cells, which bodies walking see (`slide_body`, `circle_blocked`) and, unless
+## it is `low`, an AI's line of fire (`ground_clear`):
 ## shots, rays and lines of sight pass it, and hit the body as any other, by its hurt circle.
 ## `spawn` refuses
 ## (-1, counted in `wall_hits`) a shot that starts inside a wall, so it takes no
@@ -2341,8 +2342,8 @@ func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = 
 
 
 ## As `RoomGrid.set_footprint` (the room grid, `grid()`).
-func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float) -> void:
-	_room_grid.set_footprint(actor, centre, size, radius)
+func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float, low: bool = false) -> void:
+	_room_grid.set_footprint(actor, centre, size, radius, low)
 
 
 ## As `RoomGrid.footprint_of` (the room grid, `grid()`).

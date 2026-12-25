@@ -135,7 +135,7 @@ const WALKED_NEAR_HOLE: int = 2
 ## walking grid), set up again in `rebuild_derived` (see the class doc).
 ## The places, their seals and their sleep too (`add_place`, `set_sealed`, `set_awake`): laid from
 ## the biome map and Flow's room state by whoever lays them.
-const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_awake", &"places_laid", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel", &"_rim", &"_outside_cells", &"_has_outside"]
+const DERIVED: Array[StringName] = [&"_bounds", &"_wall_w", &"_wall_h", &"_wall_cells", &"_void_cells", &"_has_walls", &"_has_mouths", &"_ground_cells", &"_cover_cells", &"_footprint_missed", &"_hole_cells", &"_has_holes", &"_walk_cells", &"_place_rects", &"_sealed", &"_asleep", &"_awake", &"places_laid", &"_place_w", &"_place_h", &"_place_cells", &"_place_over", &"_place_mixed", &"_place_touched", &"_place_whole", &"_whole_due", &"_no_ground", &"_shut_cells", &"view", &"_window", &"_inside", &"_taken", &"_relay_kernel", &"_rim", &"_outside_cells", &"_has_outside"]
 ## What `place_at` answers outside every place (and everywhere in a world with none).
 const NO_PLACE: int = -1
 ## `find_places`' mark for a body the native pass leaves to GDScript (one of another manager).
@@ -172,14 +172,19 @@ var _void_cells: PackedByteArray = PackedByteArray()
 ## the grid's own arrays attached (today), a copy filled at each tick's end detached (`hand_view`).
 var view: RoomGridView = null
 ## The ground (`set_footprint`): per wall cell, how many footprints lie on it; per actor, its
-## footprint's centre and half its size (a circle: its radius twice, and `_footprint_round` 1;
+## footprint's centre and half its size (a circle: its radius twice, and `_footprint_round` 1; shots
+## pass over it: `_footprint_low` 1;
 ## nothing laid: no size); how many are laid (the walk asks it first); and the cells a footprint
 ## could not count when it was laid (255 already on them), by actor, so it never takes them out
 ## either and the counts stay exact (empty but on a crowded cell).
 var _ground_cells: PackedByteArray = PackedByteArray()
+## As `_ground_cells`, of the footprints that shots stop at too: all but the low ones (`set_footprint`'s
+## `low`: a pond, a low wall, a cut hedge). What a line of fire and cover read (`ground_clear`).
+var _cover_cells: PackedByteArray = PackedByteArray()
 var _footprint_at: PackedVector2Array = PackedVector2Array()
 var _footprint_half: PackedVector2Array = PackedVector2Array()
 var _footprint_round: PackedByteArray = PackedByteArray()
+var _footprint_low: PackedByteArray = PackedByteArray()
 var _footprints_laid: int = 0
 var _footprint_missed: Dictionary = {}
 ## The holes (`set_holes`, hub rework HR-H1: a room's `RoomBase.HOLE_LAYER` bodies): per wall cell, 1
@@ -282,6 +287,7 @@ func _init() -> void:
 	_footprint_at.resize(ACTORS)
 	_footprint_half.resize(ACTORS)
 	_footprint_round.resize(ACTORS)
+	_footprint_low.resize(ACTORS)
 	size_to(_bounds)
 
 
@@ -302,6 +308,8 @@ func size_to(rect: Rect2) -> void:
 	clear_walls()
 	_ground_cells.resize(_wall_w * _wall_h)
 	_ground_cells.fill(0)
+	_cover_cells.resize(_wall_w * _wall_h)
+	_cover_cells.fill(0)
 	_walk_cells.fill(0)
 	_footprint_missed.clear()
 	if _footprints_laid > 0:
@@ -516,6 +524,7 @@ func rebuild_derived() -> void:
 	for cell in _wall_cells.size():
 		_wall_cells[cell] &= ROOM_CELL | MOUTH_CELL | BUILT_CELL
 	_ground_cells.fill(0)
+	_cover_cells.fill(0)
 	_footprint_missed.clear()
 	for cell in _walk_cells.size():
 		_walk_cells[cell] = _hole_cells[cell]
@@ -1354,11 +1363,12 @@ func sight_clear(from: Vector2, to: Vector2) -> bool:
 	return _way_hit(from, to, PAST_MOUTHS, false, false) < 0.0
 
 
-## True when no ground of a body that cannot move (`set_footprint`: a pillar's) lies on the segment
-## from `from` to `to`: where a body walking along it would not be held up by one (boss plan OB14,
-## decision 36: an AI walks round a blocking prop). Walks the whole segment.
-func ground_clear(from: Vector2, to: Vector2) -> bool:
-	return _footprints_laid == 0 or _way_hit(from, to, 0, true, false) < 0.0
+## True when no ground of a body that cannot move and that shots stop at (`set_footprint`: a pillar's,
+## not a low one's) lies on the segment from `from` to `to`: what an AI's line of fire and cover ask
+## (gameplay/ai/sight.gd); what stops feet is `walk_clear`'s. A `low` one, of a cast that keeps to the floor
+## (`CastSense.keeps_low`), minds the low ones' too. Walks the whole segment.
+func ground_clear(from: Vector2, to: Vector2, low: bool = false) -> bool:
+	return _footprints_laid == 0 or _first_filled(_ground_cells if low else _cover_cells, from, to) < 0.0
 
 
 ## True when neither the ground of a body that cannot move nor a hole (`set_holes`) lies on the
@@ -1696,10 +1706,11 @@ func gd_walk_body(from: Vector2, motion: Vector2, crossed: Vector2, radius: floa
 ## The body of the actor `actor` cannot move, and stands on this ground from now on (props W4: its
 ## `Footprint`), in place of any before: a box `size` across round `centre`, or with no size a
 ## circle of `radius`; neither: none. The cells laid are those whose centres lie in it. Bodies that
-## walk slide along it (`slide_body`) and cannot stand on it (`circle_blocked`); nothing else sees
-## it. Laying the same again changes nothing (a body made again from a snapshot). Ids outside the
+## walk slide along it (`slide_body`) and cannot stand on it (`circle_blocked`); an AI's line of fire
+## and cover mind it (`ground_clear`) unless it is `low`: shots pass over the body, so its ground stops
+## feet alone. Nothing else sees it. Laying the same again changes nothing (a body made again from a snapshot). Ids outside the
 ## table are ignored.
-func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float) -> void:
+func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float, low: bool = false) -> void:
 	if actor < 0 or actor >= ACTORS:
 		return
 	if _footprint_laid(actor):
@@ -1713,6 +1724,7 @@ func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float) ->
 	_footprint_at[actor] = centre if half != Vector2.ZERO else Vector2.ZERO
 	_footprint_half[actor] = half
 	_footprint_round[actor] = 1 if is_round and half != Vector2.ZERO else 0
+	_footprint_low[actor] = 1 if low and half != Vector2.ZERO else 0
 	if half != Vector2.ZERO:
 		_footprints_laid += 1
 		_lay_footprint(actor)
@@ -1734,9 +1746,11 @@ func _footprint_laid(actor: int) -> bool:
 ## those it could not count kept apart (`_footprint_missed`).
 func _lay_footprint(actor: int) -> void:
 	var missed := PackedInt32Array()
+	var covers: int = 1 - _footprint_low[actor]
 	for cell in _footprint_cells(actor):
 		if _ground_cells[cell] < 255:
 			_ground_cells[cell] += 1
+			_cover_cells[cell] += covers
 			_walk_cells[cell] = 1
 		else:
 			missed.append(cell)
@@ -1747,9 +1761,11 @@ func _lay_footprint(actor: int) -> void:
 ## Take the footprint of `actor` out (`by` -1) or put it back (1) on the cells it counted.
 func _mark_footprint(actor: int, by: int) -> void:
 	var missed: PackedInt32Array = _footprint_missed.get(actor, PackedInt32Array())
+	var covers: int = by * (1 - _footprint_low[actor])
 	for cell in _footprint_cells(actor):
 		if missed.is_empty() or not missed.has(cell):
 			_ground_cells[cell] += by
+			_cover_cells[cell] += covers
 			_walk_cells[cell] = 1 if _ground_cells[cell] != 0 or _hole_cells[cell] != 0 else 0
 
 
@@ -1859,7 +1875,7 @@ func _first_filled(cells: PackedByteArray, from: Vector2, to: Vector2) -> float:
 ## `wall_mask` (0: none; 255: every wall, a mouth too; PAST_MOUTHS: sight's) and with `holes` of the
 ## holes (`set_holes`), on the path from `from` to `to`, as `wall_hit` finds a wall: t in [0, 1] where
 ## the path enters it, -1 when there is none. Not a shot's (shots hit a blocking body, they do not stop
-## on its ground): an AI's walk and sight (`ground_clear`, `walk_clear`, `clear_run`, `sight_clear` past
+## on its ground): an AI's walk and sight (`walk_clear`, `clear_run`, `sight_clear` past
 ## a mouth), so it has none of `wall_hit`'s fast paths. A long way (past NATIVE_RAY_CELLS) is walked by
 ## the native module's `BodyKernel.way_hit` when it is loaded (sim-native SN4), this loop to the bit.
 func _way_hit(from: Vector2, to: Vector2, wall_mask: int, ground: bool, holes: bool, hovers: bool = false) -> float:

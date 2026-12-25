@@ -103,7 +103,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 **As built (BJ7),** `content/bosses/castaway/castaway.tres`, in its hall `content/rooms/shore/boss_castaway/`; tried from the developer menu (Tools, Trial runs, "The Castaway"):
 
-- **850 health,** not 1,150: you must walk round it, so a fight at 1,150 was a third longer than the Old Broom's.
+- **1,200 health** (2026-12-25; 850 before, of a first 1,150): as the last of three it is the longest fight ("In the world run", below).
 - **At Low Tide it stays on its towel.** Its patterns overlap in pairs of its own cards: Sunshade then Ribs (`nova plus_two slow bolt`), Twirl with Ribs through it, Rain with Coconuts, Spray with Curls.
 - **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
 - **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).

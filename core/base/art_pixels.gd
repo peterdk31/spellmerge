@@ -112,8 +112,8 @@ static func most_common(counts: Dictionary) -> int:
 
 
 ## `texture`'s image to read (decompressed; not to change: a texture may hand out the one it keeps), or null
-## when there is none. What reads art while playing reads it here: from the shared page's copy in memory
-## where it is on one, else from its own picture. `get_image` of a region would fetch its whole page back
+## when there is none. What reads art while playing reads it here: from memory where it is on a
+## shared page (`TexturePage.kept_image_of`), else from its own picture. `get_image` of a region would fetch its whole page back
 ## from the GPU (about 90 ms in a browser, 2026-12-25).
 static func image_of(texture: Texture2D) -> Image:
 	if texture == null:

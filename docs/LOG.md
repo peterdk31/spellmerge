@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-25: No stop at the first burn, freeze or poison
 
-On the web the game stood still for about 90 ms the first time a kind of body wore a status: its outline is measured from its art, and asking a picture on a shared page for its pixels fetched the whole page back from the GPU. Five looks read art so (a status' outline, a body part's box, a staff's outline, a loot silhouette, where a face's eyes are). They read the page's copy in memory now, as do a dying body's break and colours (`ArtPixels.image_of`), and the pixels are counted from plain numbers.
+On the web the game stood still for about 90 ms the first time a kind of body wore a status: its outline is measured from its art, and asking a picture on a shared page for its pixels fetched the whole page back from the GPU. Five looks read art so (a status' outline, a body part's box, a staff's outline, a loot silhouette, where a face's eyes are). They read a copy kept in memory now, as do a dying body's break and colours and a copied body's picture (`ArtPixels.image_of`), and the pixels are counted from plain numbers.
 
 A puzzle room's board at rest is no longer stepped each frame. And the frame benchmark no longer looks through the whole tree for viewports every half second: 7 ms of a frame on the web, in the rows it measured.
 

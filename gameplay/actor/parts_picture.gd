@@ -68,12 +68,10 @@ static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 		if not _is_laid(part):
 			continue
 		var place: Transform2D = to_square * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
-		var art: Image = TexturePage.source_of(part.texture).get_image()
+		var art: Image = ArtPixels.image_of(part.texture)
 		if art != null:
 			# Its own copy: a texture may hand out the very image it keeps.
 			art = art.duplicate() as Image
-			if art.is_compressed():
-				art.decompress()
 			if part.region_enabled:
 				# A part cut out of a picture is that much of it.
 				art = art.get_region(ArtPixels.frame_of(part))

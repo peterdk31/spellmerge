@@ -83,6 +83,8 @@ func test_shared_art_is_read_from_the_copy_in_memory() -> void:
 	build.seal()
 	var region: Texture2D = TexturePage.shared_of(CRYSTAL, &"a_test")
 	check(region is AtlasTexture, "on the page")
+	# A release build keeps no image of the page.
+	TexturePage._images.erase((region as AtlasTexture).atlas)
 	for asked: Texture2D in [CRYSTAL, region]:
 		var kept: Image = TexturePage.kept_image_of(asked)
 		check(kept != null and kept.get_data() == image.get_data(), "its own pixels")

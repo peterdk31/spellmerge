@@ -66,6 +66,14 @@ static func load_manifest(path: String = MANIFEST_PATH, fragment_roots: Array[St
 	return listed
 
 
+## `problems`, less the icons listed nowhere where the lists are not there to read (`packed` false): a
+## shipped export leaves them out (export_presets.cfg), and one made with debug checks its cards too.
+static func without_lists(problems: Array[Dictionary], packed: bool) -> Array[Dictionary]:
+	if packed:
+		return problems
+	return problems.filter(func(problem: Dictionary) -> bool: return problem.get("rule", "") != "icon-manifest")
+
+
 ## Adds the `path` of every asset listed in the manifest file `file` to `listed`.
 static func _add_listed(file: String, listed: Dictionary) -> void:
 	if not FileAccess.file_exists(file):

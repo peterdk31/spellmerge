@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_roof_rain/amb_roof_rain.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_roof_rain/amb_roof_rain.sound.json",
+			"recipe_hash": "sha256:ea977cf32e77e92ff94af8f915a0552822a924d20c16a8c08c5be358922241b8",
+			"audio_hash": "sha256:13064e8732a6e90de09bd3070940864fd8a6bbaf83d062cd13d7f022af1ebdd3",
+			"loudness": -30.0,
+			"peak": -14.2
+		}
+	]
+}

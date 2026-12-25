@@ -17,7 +17,7 @@ extends "res://tests/support/screenshot.gd"
 ## room; a crypt arena), `--run=<id>` (in place of a room: a run whose first room stands the boss itself, as the
 ## castle's trials do), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
-## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
+## its data, 0 its first, at the health it begins at), `--dazed=S` (with `--phase`: it is dazed first, and the phase begins S seconds into the fight), `--read` (the bots read the shots of the whole
 ## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health, and its adds', that many times as much, as it is met deeper in a run), `--grown=N` (the bots' attack staffs as a person has them by the Nth boss of a world run, 1 to 3: grown_builds.gd; 0, as the hub gives them), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
 ## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
@@ -80,6 +80,7 @@ var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
+var _dazed: float = 0.0
 var _boss_hurt: Dictionary[String, float] = {}
 ## What its adds took, by the players and by the attack the rest came from.
 var _adds_hurt: Dictionary[String, float] = {}
@@ -145,6 +146,7 @@ func take() -> void:
 			"--wakes": _wakes = true
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
+			"--dazed": _dazed = value.to_float()
 			"--seed": _seed = value.to_int()
 			"--scale": _scale = value.to_float()
 			"--grown": _grown = value.to_int()
@@ -232,7 +234,12 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		_boss.health.health = _boss.health.max_health
 	if _from_phase >= 0 and _from_phase < data.phases.size():
 		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
-		_boss.phases.begin(_from_phase)
+		if _dazed > 0.0:
+			# Its phases wait for the last one's daze: they are held back by it, not by its own.
+			_boss.phases.daze_left = _dazed + 1.0
+			_boss.combat.daze(_boss, _dazed + 1.0)
+		else:
+			_boss.phases.begin(_from_phase)
 	var phase: int = -2
 	var spent: Array[int] = [0, 0, 0]
 	_drawn.fill(0)
@@ -244,6 +251,9 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
 		_ticks += 1
 		_count_drawn()
+		if _dazed > 0.0 and _seconds() >= _dazed and is_instance_valid(_boss):
+			_dazed = 0.0
+			_boss.phases.begin(_from_phase)
 		if took > SLOW:
 			_say("a frame of %.0f ms" % (took / 1000.0))
 		if _panels != null:

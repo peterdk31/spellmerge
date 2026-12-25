@@ -6,6 +6,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 A place further on makes foes an eighth harder, and a boss down another eighth (0.25 each before), so the third place ends 1.5 times as hard as the first, as the second did. The Last Mourner's long fights were mostly the bots' weak staffs: `shot_boss_fight.gd` now gives them their whole build, `--grown=N` the staffs a person could have by the Nth boss, scales the adds with the boss, and says how long it could be hurt and where the damage went. The rest was its adds. Its health and theirs are lower, the Castaway's higher (docs/milestones/third-place.md, "In the world run"). The owner has not judged any of it.
 
+## 2026-12-25: The builds leave out the lists no release reads
+
+A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).
+
 ## 2026-12-24: The Lost Shore joins the world run
 
 The beach and jungle is the third place of every world, from the first run on (docs/milestones/third-place.md, BJ4): the Castaway in its hall, the Fishing Rod in the lair, the crypt's special rooms borrowed. The Lower Vaults and their unlock are gone. The last gate opens in the Vaults once all three bosses are down.

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof/castle_roof.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_roof/castle_roof.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/storm.tres" id="storm"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/roof_ambience.tres" id="ambience"]
 
 [resource]
 script = ExtResource("base")
@@ -14,6 +15,7 @@ kinds = Array[StringName]([&"start"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 weather = ExtResource("storm")
+ambience = ExtResource("ambience")
 ambient = 0.7
 soft_light = 1.0
 body_lift = 1.15

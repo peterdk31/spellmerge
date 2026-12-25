@@ -1,0 +1,90 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.04,
+  "seed": 2603
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 7000
+   },
+   "last": 0.004,
+   "gain": -1
+  },
+  {
+   "name": "wings",
+   "source": "knocks",
+   "pitch": 150,
+   "snaps": [
+    [
+     0.0,
+     0.8
+    ],
+    [
+     0.22,
+     0.6
+    ],
+    [
+     0.4,
+     0.75
+    ],
+    [
+     0.54,
+     0.9
+    ],
+    [
+     0.64,
+     1.0
+    ]
+   ],
+   "ring": 0.13,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "sheet",
+   "source": "body",
+   "material": "iron",
+   "pitch": 185,
+   "hardness": 0.45,
+   "ring": 0.5,
+   "gain": -6
+  },
+  {
+   "name": "spits",
+   "source": "element_arc",
+   "pitch": 3600,
+   "rate": {
+    "from": 30,
+    "to": 260
+   },
+   "length": 0.7,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.7,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "drive": 5,
+  "limit": 8
+ },
+ "gain": -5,
+ "notes": "It draws in for the thunderclap: its copper feathers beat against its shaft, closer and closer together, the air spitting between them."
+}

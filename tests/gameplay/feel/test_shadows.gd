@@ -236,13 +236,10 @@ func test_a_body_casts_its_shadow_away_from_the_light() -> void:
 	check(shadows.cast[walker.id].length() < 0.01, "a light out of reach casts nothing")
 
 
-## The lights by square (the performance pass): a body sums only the lights whose reach comes into
-## its square, in the order they came, so every cast is the one from every light, to the bit; with
-## lights spread over a biome, bodies far apart and near the squares' edges, some carried.
 ## What lies in wait as a thing of the place's has that thing's shade; its own grows as it gets up.
 func test_a_body_that_lies_in_wait_has_no_shadow_of_its_own() -> void:
 	var body: Actor = _walker(Vector2(100.0, 100.0))
-	var mind := Lying.new()
+	var mind := own(Lying.new()) as Lying
 	body.drive(mind)
 	var shadows := own(BodyShadowsScript.new(0)) as BodyShadowsScript
 	root.add_child(shadows)
@@ -268,6 +265,9 @@ class Lying:
 		return lies
 
 
+## The lights by square (the performance pass): a body sums only the lights whose reach comes into
+## its square, in the order they came, so every cast is the one from every light, to the bit; with
+## lights spread over a biome, bodies far apart and near the squares' edges, some carried.
 func test_the_lights_squares_cast_as_every_light_does() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261120

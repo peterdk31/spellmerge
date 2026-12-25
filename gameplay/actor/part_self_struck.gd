@@ -55,6 +55,8 @@ var _pinged: int = 0
 
 ## One piece on its own way: thrown, it falls to the floor, hops once and lies; a leaf drifts down.
 class Loose:
+	const VIEW_ONLY: bool = true
+
 	var sprite: Sprite2D
 	var at: Vector2
 	var speed: Vector2
@@ -81,9 +83,9 @@ class Loose:
 				hops -= 1
 				speed = Vector2(speed.x * 0.4, -speed.y * 0.28)
 				spin *= 0.35
-		place()
+		put()
 
-	func place() -> void:
+	func put() -> void:
 		sprite.global_transform = Transform2D(turn, size, 0.0, at)
 
 
@@ -197,7 +199,7 @@ func _fan_flips() -> void:
 	one.hops = -1
 	one.at = lay.lerp(_face_at() - Vector2(_free * 14.0, -22.0), up) - Vector2(_free * 18.0 * sin(up * PI), 0.0)
 	one.turn = lerpf(-_free * 1.5, _free * 0.5, share)
-	one.place()
+	one.put()
 
 
 func _is_struck() -> void:

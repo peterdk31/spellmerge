@@ -63,9 +63,9 @@ func dizzy() -> int:
 	return _struck.size()
 
 
-## Whom its blow strikes (a prop sees no stars): null leaves the event.
+## Whom it strikes (a prop sees no stars): null leaves the event.
 func _struck_moment(sent: Array) -> Variant:
-	if actor == null or sent[0] != actor.id or actor.ambush == null or not (actor.ambush.stage in [Ambush.Stage.SPRUNG, Ambush.Stage.WHIPS]):
+	if actor == null or sent[0] != actor.id:
 		return null
 	var who := sent[1] as Actor
 	return [who.get_instance_id()] if who != null and who != actor and who.prop == null else null
@@ -73,7 +73,7 @@ func _struck_moment(sent: Array) -> Variant:
 
 func _on_struck(_caster: int, _target: Node, _amount: float, _position: Vector2, who: int) -> void:
 	var body := instance_from_id(who) as Actor
-	if body == null:
+	if body == null or not (seen.ambush_stage() in [Ambush.Stage.SPRUNG, Ambush.Stage.WHIPS]):
 		return
 	var at: int = _struck.find(body)
 	if at < 0:

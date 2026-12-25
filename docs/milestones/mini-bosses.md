@@ -277,10 +277,11 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 - **It lies at most 3 s** (not 5), then gets up, cross.
 - **It falls toward the player who has trodden on it least,** so the joke goes round.
 - **The smack is the `hammer` card,** along the whole shaft (`StaffBase.strikes_along`), and it throws you back over its foot (`flings_over`). When it lands, the Rake laughs for a second. When it does not, it trembles for two, with a ring round it.
-- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn.
+- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.
 - **The second half:** it is torn, two tines gone and the bar broken. It combs twice, each time at another player (alone: once). Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
-- **It lies shut-eyed,** its tines a little in the turf. Its eyes fly open when it is trodden on.
-- **At its end** it stands straight, tips, and falls flat on the lawn.
+- **It lies shut-eyed,** long grass over its shaft, its tines a little in the turf. One eye opens when somebody comes near its head; both fly open when it is trodden on. A shot that passes over it makes the grass rustle, so that one sees it did not hit.
+- **The blow** dents the lawn where its head was, its head leaves a swish behind it, and its tines ring with small glints. Whoever it hit sees stars for a moment: a look only, nothing is taken from the player.
+- **Its last joke is on itself.** It staggers, one fan of its tines drops off beside its foot, it treads on that, and at 1.25 s it is hit in the face. It stands a moment and falls to the side with no flower bed, flat at 2.6 s. There the rest of its tines spring off one by one, and its two leaves drift down.
 - **The Comb through a bed** takes the bed's element, as every shot does. It does not look for a bed to get up behind.
 - **Its sounds and its boss music are borrowed.**
 

@@ -80,6 +80,20 @@ func test_a_cue_brings_a_strike_down_with_no_bolt() -> void:
 	check(strike.age > age, "once: it goes on")
 
 
+## An id is handed out again: a strike asked for by its new body is not drawn for the one before.
+func test_an_id_handed_on_gets_a_strike_of_its_own() -> void:
+	var body: Actor = _caller(Fixture.staffed([["bolt"]]))
+	var strikes: SkyStrikes = own(SkyStrikes.new()) as SkyStrikes
+	root.add_child(strikes)
+	var gone := SkyStrikes.Caller.new()
+	gone.body = Actor.new()
+	strikes._callers[body.id] = gone
+	strikes.add_child(gone.strike)
+	gone.body.free()
+	check(strikes._caller_of(body).body == body, "its own")
+	check(gone.strike.is_queued_for_deletion(), "and the old one goes")
+
+
 func test_the_latest_phase_that_says_so_tears_the_storm() -> void:
 	var data: EnemyBase = Fixture.staffed([["bolt"]])
 	data.phases = [_phase(0.5), _phase(-1.0), _phase(1.0)] as Array[EnemyPhase]

@@ -25,12 +25,12 @@ const RAINS: float = 60.0
 ## A far lightning's seconds, and how bright it is.
 const FAR_SECONDS: float = 1.0
 const FAR_LIGHT: float = 0.8
-## The shaders' clock starts again after so long, before its steps grow coarse (s).
 ## How fast its clouds tear open, and close again (shares a second).
 const TEARS: float = 0.7
 const CLOSES: float = 0.12
 ## Seconds until a far lightning answers as the clouds begin to tear.
 const ANSWERS: float = 0.9
+## The shaders' clock starts again after so long, before its steps grow coarse (s).
 const CLOCK_MOST: float = 14400.0
 
 

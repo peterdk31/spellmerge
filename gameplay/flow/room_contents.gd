@@ -284,7 +284,7 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 
 
 ## A boss placed by its room does not stand with the world, which waits behind its loading screen: it stands
-## on the game's first tick, so its bar and its intro come then (`BossEntrances`), or by its entrance.
+## on the game's next tick, so its bar and its intro come then (`BossEntrances`), or by its entrance.
 static func _come_in(body: Actor, data: EnemyBase) -> void:
 	if data == null or not data.boss:
 		return

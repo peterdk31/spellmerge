@@ -62,7 +62,9 @@ var _ids: PackedInt32Array = PackedInt32Array()
 var _frame: int = 0
 ## Whom a cue brings a strike down on at the next `take` (actor ids).
 var _asked: PackedInt32Array = PackedInt32Array()
+## How far the storm is torn, and the body whose phase says so (gone with its room: the storm is whole).
 var _torn: float = 0.0
+var _tearer: Actor = null
 var _brightest: StormStrike = null
 
 
@@ -115,7 +117,7 @@ func light() -> float:
 
 ## How far the storm has torn open (0 to 1), as the phase of the boss that stands says.
 func torn() -> float:
-	return _torn
+	return _torn if is_instance_valid(_tearer) else 0.0
 
 
 ## The player of a cue's `sky_strike` part (`CueBase.PART_TYPES`): the storm strikes its caster.
@@ -139,7 +141,10 @@ func _look(table: ActorsView) -> void:
 		if body == null:
 			continue
 		if body.seen.has_phases and not body.seen.is_dying():
-			_torn = maxf(_torn, torn_by(body))
+			var by: float = torn_by(body)
+			if by > _torn:
+				_torn = by
+				_tearer = body
 		# Made while it calls, and through a change of phase, which may bring one down (`play_part`).
 		if body.sky_call == null or not (body.seen.strikes_at().is_finite() or body.seen.is_transitioning()):
 			continue
@@ -162,6 +167,10 @@ static func torn_by(body: Actor) -> float:
 ## What draws the strikes of `body`, made at its first.
 func _caller_of(body: Actor) -> Caller:
 	var caller: Caller = _callers.get(body.id)
+	if caller != null and not caller.stands(body):
+		# Its id was another's, whose last strike may still be on.
+		caller.strike.queue_free()
+		caller = null
 	if caller == null:
 		caller = Caller.new()
 		caller.body = body

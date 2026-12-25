@@ -148,7 +148,7 @@ var _leaving: Array[Node] = []
 ## map with problems is not laid (nothing is, and `map` is null).
 func lay(into: Node2D, new_map: BiomeMap) -> PackedStringArray:
 	_into = into
-	var problems: PackedStringArray = new_map.problems(shapes_of(new_map)) if new_map != null else PackedStringArray(["No map."])
+	var problems: PackedStringArray = new_map.problems(shapes_of(new_map), false) if new_map != null else PackedStringArray(["No map."])
 	if not problems.is_empty():
 		clear()
 		return problems

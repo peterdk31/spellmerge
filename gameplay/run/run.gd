@@ -70,7 +70,7 @@ const RUN_FOLDER: StringName = &"runs"
 const CHAMBER_LOOT: float = 0.0
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
 ## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
@@ -83,6 +83,8 @@ var save: SaveFile = null
 var slots: SaveSlots = null
 ## The actor table, which says whose seat an actor is (the tally's).
 var actors: ActorsScript = null
+## The next run's world, made while the party rises.
+var _ahead: WorldAhead = WorldAhead.new()
 
 ## The run's biome map (null out of a run).
 var map: BiomeMap = null
@@ -120,6 +122,7 @@ func _ready() -> void:
 		push_warning("Run: the Events autoload is missing, so no run can begin.")
 		return
 	events.run_begun.connect(_on_run_begun)
+	events.run_foreseen.connect(_on_run_foreseen)
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.run_outcome_reached.connect(_on_run_outcome_reached)
 	events.enemy_died.connect(_on_enemy_died)
@@ -132,6 +135,10 @@ func _ready() -> void:
 	events.room_cleared.connect(_on_room_cleared)
 	events.player_downed.connect(_on_player_downed)
 	events.hit_landed.connect(_on_hit_landed)
+
+
+func _exit_tree() -> void:
+	_ahead.forget()
 
 
 ## A run's start: no map until a run begins (`run_begun`).
@@ -209,19 +216,14 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
 	# Then the meta's rule changes (meta progression MP3b, the run's ruling's `rules` section).
 	var ruled: RulesSection = RulesSection.of(sim.meta_ruling)
-	var played: RunDefinition = ruled.applied_to(definition.changed_by(sim.unlocks))
-	var content: RunContent = registry.run_content()
-	# Its cards are the run's pool's (meta progression MP4, `ContentPool`): what the meta unlocked.
-	content.cards = sim.pool_of(registry).cards()
-	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
-	played = played.for_pool(content, sim.pool_of(registry))
-	# A kind of room met only in some runs is in this one or not by its seed (`RoomKind.run_share`).
-	played = played.for_sim(content, sim)
+	var content: RunContent = _content_of(sim)
+	var played: RunDefinition = _played_of(definition, content, sim)
 	var shapes: Dictionary = registry.run_shapes(played)
 	var chambers: bool = played.is_chambers()
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
 	# map (`_made_world`).
-	var world: WorldMap = _made_world(played, content, shapes, sim, players) if not chambers else null
+	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers else null
+	var world: WorldMap = _made_world(played, content, shapes, sim, players, ahead) if not chambers else null
 	var made: BiomeMap = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
 	if made == null or not made.is_made():
 		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made if world != null else made.not_made)])
@@ -245,12 +247,46 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	events.run_biome_chosen.emit(made.copy())
 
 
+## The party departs for run `run_id` (Flow): its world is made ahead, of the seed, unlocks and meta it will
+## start with.
+func _on_run_foreseen(run_id: StringName, players: int) -> void:
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
+	if definition == null or definition.is_chambers() or frames == null or not WorldAhead.can():
+		return
+	var sim: SimApart = SimApart.of_seed(frames.seed_ahead())
+	sim.unlocks = frames.next_run_unlocks()
+	sim.meta = frames.next_run_meta()
+	sim.meta_content = registry
+	sim.rule_meta()
+	var content: RunContent = _content_of(sim)
+	var played: RunDefinition = _played_of(definition, content, sim)
+	_ahead.begin(run_id, played, content, registry.run_shapes(played), sim, players)
+
+
+## What a run of `sim`'s meta can be made of: the registry's, its cards the run's pool's (meta progression
+## MP4, `ContentPool`): what the meta unlocked.
+func _content_of(sim: Sim) -> RunContent:
+	var content: RunContent = registry.run_content()
+	content.cards = sim.pool_of(registry).cards()
+	return content
+
+
+## `definition` as a run of `sim` plays it: changed by its unlocks, then by its meta's rule changes.
+func _played_of(definition: RunDefinition, content: RunContent, sim: Sim) -> RunDefinition:
+	var played: RunDefinition = RulesSection.of(sim.meta_ruling).applied_to(definition.changed_by(sim.unlocks))
+	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
+	played = played.for_pool(content, sim.pool_of(registry))
+	# A kind of room met only in some runs is in this one or not by its seed (`RoomKind.run_share`).
+	return played.for_sim(content, sim)
+
+
 ## The world of `played` (open-world OW11: every biome's map made now, joined side by side), which is
 ## played whole as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one
 ## biome always numbered them, each later biome's after them. One whose later biomes found no place is
-## its start biome alone; a world not made has no biomes, and says why (`WorldMap.not_made`).
-func _made_world(played: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> WorldMap:
-	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
+## its start biome alone; a world not made has no biomes, and says why (`WorldMap.not_made`). `ahead`: the
+## same world made already (`WorldAhead`), or null.
+func _made_world(played: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int, ahead: WorldMap = null) -> WorldMap:
+	var world: WorldMap = ahead if ahead != null else WorldGenerator.generate(played, content, shapes, sim, players)
 	if world.is_made():
 		return world
 	# A world whose later biomes found no place still has its start biome to play (its map the

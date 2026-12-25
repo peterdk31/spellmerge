@@ -28,7 +28,8 @@ static func over(layout: CoverLayout, lent: Array[StringName]) -> FloorLends:
 	var lending := PackedByteArray()
 	lending.resize(layout.kinds.size())
 	for k in layout.kinds.size():
-		lending[k] = 1 if layout.kinds[k] != null and layout.kinds[k].lends() else 0
+		# Whether it has a cell here is asked of the whole row first: most rooms have none of any that lends.
+		lending[k] = 1 if layout.kinds[k] != null and layout.kinds[k].lends() and layout.cells.has(k + 1) else 0
 	var box := Rect2()
 	if lending.has(1):
 		for cell in layout.cells.size():

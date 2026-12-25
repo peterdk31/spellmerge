@@ -62,6 +62,10 @@ extends "res://tests/support/screenshot.gd"
 ## it (`PLAYTEST measures`) and saves it in MEASURES_DIR, which tests/bots/run_measures_report.gd puts in
 ## a table.
 ##
+## `--profile` says where the wall time goes, every PROFILE_SECONDS game seconds (`PLAYTEST profile`): the
+## wall seconds they took, and the milliseconds of them in the Tick's steps, its closes and Feel's parts
+## (tests/benchmark/frame_parts.gd); what is left is the bots' own looking about, the physics and the engine.
+##
 ## `--fail-on-errors` exits with 1 when an error was logged (`PLAYTEST error` lines) or a font drew a
 ## glyph in play that was not warmed (`PLAYTEST glyphs drawn in play`, core/base/glyph_warmup.gd: a
 ## glyph drawn in play writes the font's atlas as a separate render thread reads it), so a run, even
@@ -73,6 +77,7 @@ const StandstillScript := preload("res://tests/bots/standstill.gd")
 const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const FramePartsScript := preload("res://tests/benchmark/frame_parts.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpendScript := preload("res://bench/bots/bot_spend.gd")
 const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
@@ -90,6 +95,7 @@ const STUCK_MOVE: float = 24.0
 const STUCK_AGAIN: int = 3600
 const LONG_FIGHT: float = 90.0
 const DEFAULT_LIMIT: float = 1500.0
+const PROFILE_SECONDS: int = 60
 ## Game seconds the bots are given in the hub to start the run.
 const HUB_LIMIT: float = 60.0
 ## The bench's save slot (`--runs`): a slot of its own, never a player's.
@@ -109,6 +115,10 @@ const BENCH_MINUTES: float = 25.0
 var _players: int = 4
 var _seed: int = 11
 var _limit: float = DEFAULT_LIMIT
+## With `--profile`: what the wall time went to, and the clock at the last line (microseconds).
+var _time_told: bool = false
+var _parts: FramePartsScript = null
+var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
 var _direct: bool = false
@@ -245,6 +255,8 @@ func take() -> void:
 			_runs = maxi(arg.trim_prefix("--runs=").to_int(), 1)
 		elif arg.begins_with("--minutes="):
 			_minutes = arg.trim_prefix("--minutes=").to_float()
+		elif arg == "--profile":
+			_time_told = true
 		elif arg == "--farm":
 			_farm = true
 		elif arg == "--measure":
@@ -510,6 +522,8 @@ func _play_run() -> void:
 			break
 		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
 			_measures.step(_rooms_of_wizards())
+		if _time_told:
+			_say_profile()
 		_count_ids()
 		_watch()
 		_listen()
@@ -528,6 +542,17 @@ func _play_run() -> void:
 		if _shots and _every > 0 and _ticks % _every == 0:
 			_queue_shot("t%04d" % (_ticks / 60))
 		await _take_shots()
+
+
+## The profile's line, each PROFILE_SECONDS game seconds (`--profile`).
+func _say_profile() -> void:
+	if _parts == null:
+		_parts = FramePartsScript.new(root)
+		_profiled_at = Time.get_ticks_usec()
+	elif (_ticks - _run_tick) % (PROFILE_SECONDS * 60) == 0:
+		var now: int = Time.get_ticks_usec()
+		_say("profile: %d game s took %.1f s; ms of them: %s" % [PROFILE_SECONDS, float(now - _profiled_at) / 1000000.0, _parts.take()])
+		_profiled_at = now
 
 
 ## The actor ids open and in play now, for the result's `PLAYTEST actor ids` line.

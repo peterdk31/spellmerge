@@ -1,7 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 ## The castle gardens' rooms as they are played (CG3, docs/milestones/castle-gardens.md): the wizard on the
-## gravel, foes on lawn and gravel, everyone's shots in the air. Saves `gardens_<room>`; `SHOTS_PART=crossing`
-## or `trial`: that room alone.
+## gravel, foes on lawn and gravel, everyone's shots in the air. Saves `gardens_<room>`, and the whole room from
+## further off as `gardens_<room>_whole`; `SHOTS_PART=crossing`, say: that room alone.
 
 const PinnedRunScript := preload("res://bench/pinned_run.gd")
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -15,6 +15,9 @@ const FOES: Array[EnemyBase] = [
 const ROOMS: Array[Array] = [
 	["crossing", preload("res://content/rooms/gardens/gardens_crossing/gardens_crossing.tres"), Vector2(372.0, 240.0), [Vector2(500.0, 210.0), Vector2(656.0, 226.0), Vector2(484.0, 290.0), Vector2(184.0, 306.0)]],
 	["trial", preload("res://content/rooms/gardens/gardens_trial/gardens_trial.tres"), Vector2(480.0, 300.0), [Vector2(600.0, 180.0), Vector2(690.0, 296.0), Vector2(570.0, 330.0), Vector2(250.0, 270.0)]],
+	["long_walk", preload("res://content/rooms/gardens/gardens_long_walk/gardens_long_walk.tres"), Vector2(230.0, 230.0), [Vector2(500.0, 210.0), Vector2(440.0, 250.0), Vector2(384.0, 120.0), Vector2(150.0, 300.0)]],
+	["maze", preload("res://content/rooms/gardens/gardens_maze/gardens_maze.tres"), Vector2(372.0, 270.0), [Vector2(620.0, 300.0), Vector2(520.0, 340.0), Vector2(500.0, 120.0), Vector2(260.0, 300.0)]],
+	["avenue", preload("res://content/rooms/gardens/gardens_avenue/gardens_avenue.tres"), Vector2(390.0, 262.0), [Vector2(620.0, 240.0), Vector2(560.0, 280.0), Vector2(420.0, 130.0), Vector2(230.0, 290.0)]],
 ]
 
 
@@ -66,8 +69,25 @@ func _room(shot_name: String, room: RoomBase, at: Vector2, places: Array) -> voi
 			_cast(foes[i], (places[i] as Vector2) + way * 14.0, way)
 		await settle(9)
 	await shot("gardens_" + shot_name)
+	await _whole(shot_name, room)
 	flow.call("stop_run")
 	await settle(10)
+
+
+## The whole room in one picture. Feel is held for it: its party camera eases the zoom back every frame.
+func _whole(shot_name: String, room: RoomBase) -> void:
+	var feel: Node = root.get_node("Feel")
+	feel.process_mode = Node.PROCESS_MODE_DISABLED
+	var size: Vector2 = PieceShape.of_room(room).size
+	var camera: Camera2D = root.get_viewport().get_camera_2d()
+	camera.limit_enabled = false
+	camera.global_position = size * 0.5
+	camera.offset = Vector2.ZERO
+	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / size.y) * float(PictureGrid.scale_in(root)))
+	camera.reset_smoothing()
+	await settle(3)
+	await shot("gardens_%s_whole" % shot_name)
+	feel.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _install(body: Actor, cards: Array[StringName]) -> void:

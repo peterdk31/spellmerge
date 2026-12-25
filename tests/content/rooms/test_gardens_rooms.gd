@@ -16,6 +16,9 @@ const SHADES: Dictionary[String, StringName] = {
 }
 ## How far from what stands there a body starts, in pixels.
 const CLEAR: float = 10.0
+## A cell of the walk through a room, and half a wizard's footprint.
+const CELL: float = 8.0
+const HALF_BODY: float = 8.0
 
 var _registry: RegistryScript = null
 
@@ -64,58 +67,66 @@ func test_the_rake_leaves_its_lines_on_the_gravel_alone() -> void:
 				check(gravel.any(func(walk: Rect2) -> bool: return walk.encloses(at)), "%s: %s at %s lies on gravel" % [room.id, thing.name, at])
 
 
-## Two of them over each other would darken the ground, or draw the rake's lines, twice.
+## Every way a room is laid (`PieceShape.MIRRORINGS`): the sun never turns, so what lies clear one way may not another.
+## Two baked pictures over each other would darken the ground, or draw the rake's lines, twice, and so would a
+## hedge's live shade (`CastShade`) over a baked one.
 func test_no_shade_and_no_rakes_lines_lie_over_another() -> void:
 	for room in _rooms():
-		var layout: Node = own(room.build())
-		for kind: String in ["shade_", "rake"]:
-			var taken: Dictionary[Vector2i, String] = {}
-			var twice: Dictionary[String, int] = {}
-			for thing: Sprite2D in BakeScript.lying(layout):
-				if not _picture(thing).begins_with(kind):
-					continue
-				var image: Image = thing.texture.get_image()
-				var corner := Vector2i(thing.position * 2.0) - image.get_size() / 2
-				for y in image.get_height():
-					for x in image.get_width():
-						if image.get_pixel(x, y).a == 0.0:
-							continue
-						var at: Vector2i = corner + Vector2i(x, y)
-						if taken.has(at):
-							var pair: String = "%s over %s" % [thing.name, taken[at]]
-							twice[pair] = twice.get(pair, 0) + 1
-						taken[at] = thing.name
-			check_equal(twice, {} as Dictionary[String, int], "%s: each %s alone on its ground" % [room.id, kind])
-
-
-## A hedge's live shade (`CastShade`) darkens no ground a baked one already did.
-func test_no_hedges_shade_lies_over_a_baked_one() -> void:
-	for room in _rooms():
+		var lying: Array[Sprite2D] = BakeScript.lying(own(room.build()))
 		var places: RoomPlaces = room.places()
-		var props: Array[Resource] = places.placed_of(PropBase)
-		var at: PackedVector2Array = places.placed_at_of(PropBase)
-		var grounds: Array[Rect2] = []
-		var heights := PackedFloat32Array()
-		for i in props.size():
-			var prop := props[i] as PropBase
-			if prop.id in HEDGES:
-				var ground: Rect2 = prop.ground_rect()
-				grounds.append(Rect2(at[i] + ground.position, ground.size))
-				heights.append(prop.look_of(&"tall").casts)
-		var live: PackedVector2Array = CastShadesScript.pieces(grounds, heights)
-		for thing: Sprite2D in BakeScript.lying(own(room.build())):
-			if not _picture(thing).begins_with("shade_"):
-				continue
-			var image: Image = thing.texture.get_image()
-			var twice: int = 0
-			for y in range(0, image.get_height(), 2):
-				for x in range(0, image.get_width(), 2):
-					if image.get_pixel(x, y).a > 0.0:
-						var point: Vector2 = thing.position + (Vector2(x, y) + Vector2(0.5, 0.5) - Vector2(image.get_size()) / 2.0) / 2.0
-						for piece in range(0, live.size(), 4):
-							if Geometry2D.is_point_in_polygon(point, live.slice(piece, piece + 4)):
-								twice += 1
-			check_equal(twice, 0, "%s: %s at %s lies clear of the hedges' shade" % [room.id, _picture(thing), thing.position])
+		var shape: PieceShape = PieceShape.of_room(room)
+		for mirror in PieceShape.MIRRORINGS:
+			for kind: String in ["shade_", "rake"]:
+				var taken: Dictionary[Vector2i, String] = {}
+				var twice: Dictionary[String, int] = {}
+				if kind == "shade_":
+					_take_hedges(places.placed_in(Vector2.ZERO, mirror, shape.size), shape.size, taken)
+				for thing: Sprite2D in lying:
+					if not _picture(thing).begins_with(kind):
+						continue
+					var image: Image = _image(thing.texture)
+					# A mirrored piece moves what lies by its picture's middle and never flips it.
+					var corner := Vector2i(shape.flip_rect(Rect2(thing.position, Vector2.ZERO), mirror).position * 2.0) - image.get_size() / 2
+					for y in image.get_height():
+						for x in image.get_width():
+							if image.get_pixel(x, y).a == 0.0:
+								continue
+							var at: Vector2i = corner + Vector2i(x, y)
+							if taken.has(at):
+								var pair: String = "%s over %s" % [thing.name, taken[at]]
+								twice[pair] = twice.get(pair, 0) + 1
+							taken[at] = thing.name
+				check_equal(twice, {} as Dictionary[String, int], "%s, mirrored %d: each %s alone on its ground" % [room.id, mirror, kind])
+
+
+## The art pixels (half a unit each) the tall hedges of `places` shade put into `taken`.
+func _take_hedges(places: RoomPlaces, size: Vector2, taken: Dictionary[Vector2i, String]) -> void:
+	var grounds: Array[Rect2] = []
+	var heights := PackedFloat32Array()
+	for i in places.placed.size():
+		var prop := places.placed[i] as PropBase
+		if prop != null and prop.id in HEDGES:
+			grounds.append(Rect2(places.placed_at[i] + prop.ground_rect().position, prop.ground_rect().size))
+			heights.append(prop.look_of(&"tall").casts)
+	var pieces: PackedVector2Array = CastShadesScript.pieces(grounds, heights)
+	for at in range(0, pieces.size(), 4):
+		# Upright bands (`CastShades.pieces`): along each row of pixels, from its left edge to its right.
+		for y in range(ceili(pieces[at].y * 2.0 - 0.5), ceili(pieces[at + 2].y * 2.0 - 0.5)):
+			var share: float = inverse_lerp(pieces[at].y, pieces[at + 2].y, (y + 0.5) * 0.5)
+			var from: float = lerpf(pieces[at].x, pieces[at + 3].x, share)
+			var to: float = lerpf(pieces[at + 1].x, pieces[at + 2].x, share)
+			for x in range(ceili(from * 2.0 - 0.5), ceili(to * 2.0 - 0.5)):
+				taken[Vector2i(x, y)] = "a hedge's"
+
+
+var _images: Dictionary[Texture2D, Image] = {}
+
+
+## The picture of `texture`, read once.
+func _image(texture: Texture2D) -> Image:
+	if not _images.has(texture):
+		_images[texture] = texture.get_image()
+	return _images[texture]
 
 
 func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_one() -> void:
@@ -168,3 +179,44 @@ func test_a_hedge_of_any_length_is_one_kind_of_hedge() -> void:
 		check_equal(hedge.hit_height, first.hit_height, "%s: met as high" % id)
 		check_equal(hedge.size.y, hedge.ground_rect().size.y + hedge.hit_height, "%s: met whole, its ground and as high as a shot flies" % id)
 		check_equal(hedge.size.x, hedge.ground_rect().size.x, "%s: as wide as its ground" % id)
+
+
+## Only the Shears cuts a hedge: with all of them tall, each doorway's landing, each foe's place and each player's
+## is reached on foot from the first player's, however the room is laid.
+func test_every_room_is_walked_through() -> void:
+	for room in _rooms():
+		var shape: PieceShape = PieceShape.of_room(room)
+		for mirror in PieceShape.MIRRORINGS:
+			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, shape.size)
+			var laid: PieceShape = shape.mirrored(mirror)
+			var solid: Array[Rect2] = laid.walls + laid.holes
+			for i in places.placed.size():
+				var prop := places.placed[i] as PropBase
+				if prop != null and prop.ground_rect().has_area():
+					solid.append(Rect2(places.placed_at[i] + prop.ground_rect().position, prop.ground_rect().size))
+			var reached: Dictionary[Vector2i, bool] = _walked(solid, places.player_spawns[0], shape.size)
+			var wanted: PackedVector2Array = places.enemy_spawns + places.player_spawns
+			for socket in laid.sockets():
+				wanted.append(laid.socket_at[socket] - laid.way_of(socket) * PieceShape.LANDING)
+			for at: Vector2 in wanted:
+				check(reached.has(Vector2i(at / CELL)), "%s, mirrored %d: %s is walked to" % [room.id, mirror, at])
+
+
+## The cells of `size` a body gets to from `from` past the `solid` rectangles.
+func _walked(solid: Array[Rect2], from: Vector2, size: Vector2) -> Dictionary[Vector2i, bool]:
+	var shut: Dictionary[Vector2i, bool] = {}
+	for rect: Rect2 in solid:
+		var grown: Rect2 = rect.grow(HALF_BODY)
+		for x in range(floori(grown.position.x / CELL), ceili(grown.end.x / CELL)):
+			for y in range(floori(grown.position.y / CELL), ceili(grown.end.y / CELL)):
+				shut[Vector2i(x, y)] = true
+	var reached: Dictionary[Vector2i, bool] = {}
+	var open: Array[Vector2i] = [Vector2i(from / CELL)]
+	while not open.is_empty():
+		var cell: Vector2i = open.pop_back()
+		if shut.has(cell) or reached.has(cell) or not Rect2(Vector2.ZERO, size).has_point(Vector2(cell) * CELL):
+			continue
+		reached[cell] = true
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			open.append(cell + step)
+	return reached

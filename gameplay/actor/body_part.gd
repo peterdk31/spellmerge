@@ -106,7 +106,7 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var comes_off: bool = false
 ## Its art stands, its pivot so high over its foot (px): how it falls over as it is brought (`bring`; 0: its art lies
 ## across, its top to the right).
-@export var stands: float = 0.0
+@export var stands_high: float = 0.0
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
 ## Its share of how far its body's staff bends (`BodyGesture.bends`): the pieces of a shaft, each hung from the one below,
@@ -484,10 +484,10 @@ func show_pose(body: BodyPose) -> void:
 			var over := get_parent() as Node2D
 			var side: float = -1.0 if over.global_position.x > _lay_at.x else 1.0
 			var lying: float = -PI * 0.5 + side * PI * 0.5 * _fallen(through / BRING_FALLS)
-			var half: float = stands if stands > 0.0 else 0.5 * float(texture.get_width()) / float(hframes * ArtDetail.of(texture)) if texture != null else 0.0
+			var half: float = stands_high if stands_high > 0.0 else 0.5 * float(texture.get_width()) / float(hframes * ArtDetail.of(texture)) if texture != null else 0.0
 			var lay: Vector2 = over.global_transform.affine_inverse() * (_lay_at + half * Vector2.from_angle(lying))
 			place = lay.lerp(place, way) + Vector2.UP * BRING_ARC * _parent_detail * 4.0 * way * (1.0 - way)
-			turn = lerpf(lying + (PI * 0.5 if stands > 0.0 else 0.0) - over.global_rotation, turn + side * TAU, way)
+			turn = lerpf(lying + (PI * 0.5 if stands_high > 0.0 else 0.0) - over.global_rotation, turn + side * TAU, way)
 	if position != place:
 		position = place
 	if rotation != turn:

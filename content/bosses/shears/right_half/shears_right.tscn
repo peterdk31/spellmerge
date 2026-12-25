@@ -180,7 +180,7 @@ use_parent_material = true
 position = Vector2(11.466, -78.455)
 script = ExtResource("part")
 comes_off = false
-stands = 78.0
+stands_high = 78.0
 taken_up = true
 
 [node name="HandleRight" type="Sprite2D" parent="Sprite/Stand/HalfRight"]

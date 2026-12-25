@@ -14,7 +14,7 @@ extends RefCounted
 ##   multiple of the cell (the world's grid: the light does not swim as the camera moves), laid side by
 ##   side in one picture (the atlas): view k's cells from `view_at[k]`, `view_size[k]` of them. The
 ##   atlas is laid again (`texture` made again) only when the views need more room, or have needed
-##   less than half of it for SHRINK_AFTER frames: every frame clears, bakes and uploads all of it, so
+##   at most half of it for SHRINK_AFTER frames: every frame clears, bakes and uploads all of it, so
 ##   one frame that shows far (a camera on its way between two rooms) is not paid for ever after.
 ## - **A frame:** `clear`, then `add_rows` for each batch of rows, then
 ##   `bake` writes the bytes and hands them to the texture. Each light adds its colour times

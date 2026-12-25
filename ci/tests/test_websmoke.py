@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from pathlib import Path
 
 from smbot import websmoke
 
@@ -23,6 +24,16 @@ class WebSmokeTest(unittest.TestCase):
             self.assertEqual(websmoke.main(["build", "--expect", "x", "--page-args=--four-bot"]), 2)
         with self.assertRaises(SystemExit):
             websmoke.main(["build", "--expect", "x", "--page-args", "--four-bot"])
+
+    def test_the_harmless_worker_message_is_the_pages_own(self) -> None:
+        said, _dot, _rest = websmoke.WORKER_EXISTS.partition(": Error: ")
+        shell = (Path(__file__).parents[1] / "build" / "web_shell.html").read_text(encoding="utf-8")
+        self.assertIn(f"console.error('{said}:', err)", shell)
+        self.assertIn("new Error('Service worker already exists.')", shell)
+        stack = {"args": [{"value": f"{said}:"}, {"description": "Error: Service worker already exists.\n    at x"}]}
+        self.assertTrue(websmoke._console_text(stack).startswith(websmoke.WORKER_EXISTS))
+        other = {"args": [{"value": f"{said}:"}, {"description": "TypeError: Failed to register"}]}
+        self.assertFalse(websmoke._console_text(other).startswith(websmoke.WORKER_EXISTS))
 
     def test_a_fast_load_gives_no_warning(self) -> None:
         self.assertIsNone(websmoke.load_warning(3.0, 10.0))

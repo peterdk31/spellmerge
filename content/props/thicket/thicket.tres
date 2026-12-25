@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/thick@2x.png" id="thick"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/thick_b@2x.png" id="thick_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/thick_c@2x.png" id="thick_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/closing@2x.png" id="closing"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/shoots@2x.png" id="shoots"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/charred@2x.png" id="charred"]
@@ -37,6 +39,7 @@ stop = 3.0
 [sub_resource type="Resource" id="thick_body"]
 script = ExtResource("layer")
 texture = ExtResource("thick")
+others = Array[Texture2D]([ExtResource("thick_b"), ExtResource("thick_c")])
 frames = 5
 fps = 10.0
 loop_from = 4
@@ -45,6 +48,7 @@ blend = 0.6
 [sub_resource type="Resource" id="still_body"]
 script = ExtResource("layer")
 texture = ExtResource("thick")
+others = Array[Texture2D]([ExtResource("thick_b"), ExtResource("thick_c")])
 frames = 5
 fps = 10.0
 loop_from = 4

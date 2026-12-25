@@ -22,6 +22,9 @@ const WET_SHADER: Shader = preload("res://gameplay/feel/wet_sand.gdshader")
 ## The longest tick (`SessionRules.sim_rate`), in seconds: how far a wave is drawn past the time told.
 const TICK: float = 1.0 / 30.0
 ## Seconds the last water takes to thin once the wave is past (the shader's `leave`).
+## The wave's own dark, water and light (tools/shore_look.py writes them for the look).
+const SEA: PackedColorArray = [Color("#141c50"), Color("#2c56a8"), Color("#7ff0e8")]
+const GLOW_Z: int = 16
 const LEAVE: float = RoomTide.LEAVE
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 ## The cue of a wave that breaks on a body, and how big the smallest is taken to be (px).
@@ -50,6 +53,9 @@ class Look:
 	extends RefCounted
 	var sprite: Sprite2D = null
 	var shading: ShaderMaterial = null
+	## Its line and crest again, over the room's dark.
+	var glow: ShaderMaterial = null
+	var shine: Sprite2D = null
 	var clock: float = 0.0
 	var told: float = 0.0
 	## The wave, and how far in it comes a lane: where it breaks on what stands in it.
@@ -67,6 +73,11 @@ class Look:
 	var wet_shading: ShaderMaterial = null
 	var wet_clock: float = 0.0
 	var wet_gone: float = 0.0
+
+	func tell(name: StringName, value: Variant) -> void:
+		shading.set_shader_parameter(name, value)
+		if glow != null:
+			glow.set_shader_parameter(name, value)
 
 
 ## Waves drawn at `z` (Feel's MARK_Z).
@@ -114,7 +125,7 @@ func step(real_delta: float, table: ActorsView = null, near: NearBodiesScript = 
 		look.clock = maxf(look.clock + real_delta, look.told)
 		if look.told + TICK < look.past:
 			look.clock = minf(look.clock, look.told + TICK)
-		look.shading.set_shader_parameter(&"clock", look.clock)
+		look.tell(&"clock", look.clock)
 		if table != null and near != null and look.clock > look.tide.warn and look.clock < look.past:
 			_break_on(look, was, table, near)
 		if was < look.halfway and look.clock >= look.halfway and wash.is_valid():
@@ -200,6 +211,8 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	look.sprite.region_rect = Rect2(0.0, 0.0, most, float(reaches.size() * RoomTide.CELL))
 	# A texel a lane, read softly: one bent line, no steps.
 	look.sprite.texture = ImageTexture.create_from_image(Image.create_from_data(reaches.size(), 1, false, Image.FORMAT_RF, reaches.to_byte_array()))
+	look.shine.texture = look.sprite.texture
+	look.shine.region_rect = look.sprite.region_rect
 	look.clock = seconds
 	look.told = seconds
 	look.tide = tide
@@ -211,13 +224,13 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	var far: float = all / float(reaches.size())
 	look.over = look.sprite.transform * Rect2(0.0, 0.0, far, look.sprite.region_rect.size.y)
 	look.halfway = tide.warn + far * 0.5 / tide.speed
-	look.shading.set_shader_parameter(&"clock", seconds)
-	look.shading.set_shader_parameter(&"warn", tide.warn)
-	look.shading.set_shader_parameter(&"speed", tide.speed)
-	look.shading.set_shader_parameter(&"depth", tide.depth)
-	look.shading.set_shader_parameter(&"past", look.past)
-	look.shading.set_shader_parameter(&"leave", LEAVE)
-	look.shading.set_shader_parameter(&"area", look.sprite.region_rect.size)
+	look.tell(&"clock", seconds)
+	look.tell(&"warn", tide.warn)
+	look.tell(&"speed", tide.speed)
+	look.tell(&"depth", tide.depth)
+	look.tell(&"past", look.past)
+	look.tell(&"leave", LEAVE)
+	look.tell(&"area", look.sprite.region_rect.size)
 	if not look.sprite.visible:
 		look.sprite.visible = true
 		_showing += 1
@@ -248,10 +261,12 @@ func _made() -> Look:
 	var look := Look.new()
 	look.shading = ShaderMaterial.new()
 	look.shading.shader = SHADER
-	look.shading.set_shader_parameter(&"deep", Palette.shades_of(&"water")[0])
-	look.shading.set_shader_parameter(&"water", Palette.shades_of(&"water")[1])
-	look.shading.set_shader_parameter(&"light", Palette.shades_of(&"water")[2])
-	look.shading.set_shader_parameter(&"foam", Palette.shades_of(&"bone")[2])
+	look.glow = look.shading.duplicate() as ShaderMaterial
+	look.glow.set_shader_parameter(&"glow_only", true)
+	look.tell(&"deep", SEA[0])
+	look.tell(&"water", SEA[1])
+	look.tell(&"light", SEA[2])
+	look.tell(&"foam", Palette.shades_of(&"bone")[2])
 	look.sprite = Sprite2D.new()
 	look.sprite.name = "Wave"
 	look.sprite.centered = false
@@ -261,6 +276,13 @@ func _made() -> Look:
 	look.sprite.z_index = _z
 	look.sprite.visible = false
 	add_child(look.sprite)
+	look.shine = look.sprite.duplicate() as Sprite2D
+	look.shine.name = "Shine"
+	look.shine.material = look.glow
+	look.shine.visible = true
+	look.shine.z_as_relative = false
+	look.shine.z_index = GLOW_Z
+	look.sprite.add_child(look.shine)
 	look.wet_shading = ShaderMaterial.new()
 	look.wet_shading.shader = WET_SHADER
 	look.wet = Sprite2D.new()

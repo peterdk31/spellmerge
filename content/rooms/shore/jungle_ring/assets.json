@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/shore/jungle_ring/painting@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "tools/shore_look.py (a prototype of the shore's look round)",
+			"prompt": "Afterglow: the sun has just gone, and what the sea gives back glows. The room's painting, drawn by rules from its shape file.",
+			"tier": "good"
+		},
+		{
+			"path": "content/rooms/shore/jungle_ring/front@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "tools/shore_look.py (a prototype of the shore's look round)",
+			"prompt": "Afterglow: the sun has just gone, and what the sea gives back glows. The room's front, drawn by rules from its shape file.",
+			"tier": "good"
+		}
+	]
+}

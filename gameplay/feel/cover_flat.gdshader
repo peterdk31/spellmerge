@@ -77,6 +77,9 @@ const int SURFACE_WATER = 1;
 const int SURFACE_OIL = 4;
 const int SURFACE_FIRE = 5;
 const int SURFACE_SCORCH = 6;
+// The wide sheet and the light in it (tools/shore_look.py writes them for the look).
+const vec3 SHEET = vec3(0.173, 0.337, 0.659);
+const vec3 SHEET_LIGHT = vec3(0.498, 0.941, 0.910);
 const float ICE_LIT = 0.16;
 const float ICE_BRIGHT = 0.45;
 
@@ -460,6 +463,19 @@ float openness(ivec2 px, int d) {
 	return textureLod(open_water, at / vec2(textureSize(open_water, 0)), 0.0).r;
 }
 
+float sheet_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+float sheet_noise(vec2 p) {
+	vec2 c = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(sheet_hash(c), sheet_hash(c + vec2(1.0, 0.0)), f.x), mix(sheet_hash(c + vec2(0.0, 1.0)), sheet_hash(c + vec2(1.0, 1.0)), f.x), f.y);
+}
+
 // Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
 // and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
 // catches the light; ripples shimmer on it, and the sky lies in it (`sky_in`), a small one lighter than a sea. Away from its banks slow swells of light and shade pass over
@@ -469,30 +485,16 @@ vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int
 	if (dist <= d) {
 		return low ? light : shadow;
 	}
-	// A puddle is light, with the sky in it (as the one under a soaked body); a sea is deep.
-	float open = openness(px, d);
-	float puddle = 1.0 - smoothstep(0.45, 0.85, open);
-	int sky = puddle > 0.0 ? sky_in(px, d) : 0;
-	base = mix(base, sky > 0 ? light : mix(base, light, 0.35), puddle * (sky > 0 ? 0.75 : 1.0));
-	if (sky == 2) {
-		base = mix(base, white_hot, 0.7 * puddle);
-	}
-	if (ripple(px, t, d)) {
-		return light;
-	}
+	// PROTOTYPE (the shore's look round): water is clear, the ground seen through it, a hard bright line along its
+	// edge and a slow net of light in it. Every room's water for now; a finished one is the room's to ask for.
+	vec2 p = vec2(px) / float(d);
+	float time = shimmer ? cover_view_time : 0.0;
 	if (dist <= 3 * d) {
-		return base;
+		return vec4(mix(SHEET, SHEET_LIGHT, 0.85), 0.92);
 	}
-	float swell = swells(px, d);
-	if (abs(swell) < 0.7) {
-		return base;
-	}
-	// Where the sheet breaks up (`front`) too, so they leave before the water does.
-	float shut = 0.4 * max(1.0 - smoothstep(0.6, 1.0, open), 1.0 - clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0));
-	if (swell > 0.75 + shut) {
-		return mix(base, light, swell > 0.92 + shut ? 0.3 : 0.16);
-	}
-	return swell < -0.7 - shut ? mix(base, shadow, 0.3) : base;
+	vec2 q = p + 7.0 * vec2(sheet_noise(p * 0.05 + time * 0.12), sheet_noise(p * 0.05 + 40.0 - time * 0.10));
+	float net = min(abs(sheet_noise(q * vec2(0.045, 0.085)) - 0.5), abs(sheet_noise(q * vec2(0.060, 0.11) + 90.0) - 0.5));
+	return net < 0.017 ? vec4(SHEET_LIGHT, 0.32) : vec4(SHEET, dist <= 9 * d ? 0.62 : 0.5);
 }
 
 // Oil's sheen: thin streaks of its light, an art pixel tall, stepping up a pixel every 3 world px

@@ -17,11 +17,13 @@ uniform vec4 deep : source_color = vec4(0.06, 0.29, 0.27, 1.0);
 uniform vec4 water : source_color = vec4(0.12, 0.61, 0.55, 1.0);
 uniform vec4 light : source_color = vec4(0.44, 0.86, 0.75, 1.0);
 uniform vec4 foam : source_color = vec4(0.96, 0.95, 0.92, 1.0);
+// The warning's line and the wave's crest alone, drawn over the room's dark so they are read in any light.
+uniform bool glow_only = false;
 
 const float DETAIL = 2.0;
 // The share of the warning the foam takes to run up, and its line's width.
 const float RUN_UP = 0.55;
-const float LINE = 4.0;
+const float LINE = 4.5;
 // The wave's crest, and how far behind the wave the thin water it leaves reaches.
 const float CREST = 11.0;
 const float TRAIL = 150.0;
@@ -58,7 +60,12 @@ void fragment() {
 	// How much of all of it is left once the wave is past.
 	float left = 1.0 - clamp((clock - past) / leave, 0.0, 1.0);
 	vec4 colour = vec4(0.0);
+	float shine = 0.0;
 
+	// The line's own dark rim, ahead of it.
+	if (p.x >= edge && p.x < edge + 2.5 && up > 0.0 && front < 0.0) {
+		colour = vec4(deep.rgb * 0.5, 0.7);
+	}
 	// The foam's sheet: thin water behind its line, laced, thicker toward the line.
 	if (p.x < edge) {
 		float back = edge - p.x;
@@ -69,6 +76,7 @@ void fragment() {
 		float line = 1.0 - smoothstep(LINE - 1.0, LINE + 1.0, back);
 		float breath = 0.85 + 0.15 * sin(clock * 6.0);
 		colour = mix(colour, vec4(foam.rgb, 1.0), line * breath);
+		shine = line * breath;
 	}
 
 	// The wave: a crest of foam at its front, deep water behind it, thinning out.
@@ -88,7 +96,11 @@ void fragment() {
 			float crest = 1.0 - smoothstep(CREST - 4.0, CREST + 4.0, behind + 6.0 * (lace - 0.5));
 			wave = mix(wave, vec4(foam.rgb, 1.0), crest);
 			colour = wave;
+			shine = crest;
 		}
+	}
+	if (glow_only) {
+		colour = vec4(foam.rgb, shine * 0.85);
 	}
 	colour.a *= left;
 	COLOR = colour;

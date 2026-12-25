@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MoteSource" format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="base"]
+
+[resource]
+script = ExtResource("base")
+kind = &"air_dust"
+rate = 9.0
+way = Vector2(1, 0.2)
+spread = 360.0
+reach = 0.0
+height = 12.0
+colours = Array[StringName]([&"ice", &"spark"])

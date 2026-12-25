@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: No stop at the first burn, freeze or poison
+
+On the web the game stood still for about 90 ms the first time a kind of body wore a status: its outline is measured from its art, and asking a picture on a shared page for its pixels fetched the whole page back from the GPU. The frame it fell in: 162 ms before, 77 ms now, as its neighbours. Five looks read art so (a status' outline, a body part's box, a staff's outline, a loot silhouette, where a face's eyes are). They read a copy kept in memory now, as do a dying body's break and colours and a copied body's picture (`ArtPixels.image_of`), and the pixels are counted from plain numbers.
+
+A puzzle room's board at rest is no longer stepped each frame. And the frame benchmark no longer looks through the whole tree for viewports every half second: 7 ms of a frame on the web, in the rows it measured.
+
 ## 2026-12-25: The camera jumps in the dark of a far move
 
 A chamber's door, a teleport from the map or any other far move darkens the view, moves the wizard and lightens it again. The camera did not jump with the wizard: it zoomed out until it held both the place left and the wizard, then eased in for over half a second, in plain view. In a chamber run that was a picture up to 11,800 px of the world wide (640 is usual), still 2,400 to 7,300 as the dark lifted. With two players on one screen, the one who stayed saw their picture jump from 640 to 2,278 px wide in one frame. Now a view that is fully dark jumps to where it is going, the view of a player who stays starts from the picture they had, at the same zoom, and the camera never zooms out past its own limit (`MIN_ZOOM`, 1,280 px) to hold a wizard.

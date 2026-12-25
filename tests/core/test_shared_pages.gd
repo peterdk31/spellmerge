@@ -66,9 +66,15 @@ func test_the_task_builds_one_page_a_place_of_the_content_s_own_pixels() -> void
 			check_equal(region.get_size(), source.get_size(), "%s: its own size" % named)
 			check_equal(ArtDetail.of(region), ArtDetail.of(source), "%s: its own detail" % named)
 			check(TexturePage.pixels_of(region).get_data() == _rgba(source), "%s: its own pixels" % named)
+			check(TexturePage.kept_image_of(region).get_data() == _rgba(source), "%s: the same kept" % named)
 			check(not source.resource_path.begins_with("res://art/grounds/"), "no ground art: %s" % named)
 			count += 1
 		check(count > 20, "%s: its foes', props' and decals' art (%d)" % [place, count])
+	var kept: int = 0
+	for squeezed: PackedByteArray in TexturePage._kept.values():
+		kept += squeezed.size()
+	print("test_shared_pages: %d pictures kept in %d KB" % [TexturePage._kept.size(), kept / 1024])
+	check(kept < 8 * 1024 * 1024, "all their pixels are kept in a few MB (%d KB)" % (kept / 1024))
 
 
 ## One page a place is what makes its bodies one draw call. Told while there is still room, so that new

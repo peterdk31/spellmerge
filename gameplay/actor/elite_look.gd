@@ -154,10 +154,8 @@ static func _ring_of(key: String, texture: Texture2D, frame: Rect2) -> Array:
 	var ring := PackedVector2Array()
 	var stages := PackedByteArray()
 	# Its own art's pixels, not a whole shared page's (core/base/texture_page.gd: the same pixels).
-	var image: Image = TexturePage.source_of(texture).get_image()
+	var image: Image = ArtPixels.image_of(texture)
 	if image != null:
-		if image.is_compressed():
-			image.decompress()
 		var w: int = int(frame.size.x)
 		var h: int = int(frame.size.y)
 		var left: int = int(frame.position.x)

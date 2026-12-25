@@ -37,10 +37,14 @@ func room_scale(depth: int, deepest: int, players: int) -> float:
 	var scale: float = 1.0
 	if per_depth != null:
 		scale *= per_depth.at(float(depth) / float(deepest) if deepest > 0 else 0.0)
-	if per_player != null:
-		var extra: int = clampi(players, 1, MOST_PLAYERS) - 1
-		scale *= per_player.at(float(extra) / float(MOST_PLAYERS - 1))
-	return scale
+	return scale * for_players(per_player, players)
+
+
+## The factor `curve` (one player its start, four its end) gives `players` players; 1 with no curve.
+static func for_players(curve: ScaleCurve, players: int) -> float:
+	if curve == null:
+		return 1.0
+	return curve.at(float(clampi(players, 1, MOST_PLAYERS) - 1) / float(MOST_PLAYERS - 1))
 
 
 ## A room's enemy budget `budget` (`MapRules.room_budget`) at the scale `scale`: rounded, 1 at least.

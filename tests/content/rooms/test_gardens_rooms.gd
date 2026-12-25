@@ -95,7 +95,9 @@ func test_every_room_is_a_little_forgotten_and_has_an_outline_of_its_own() -> vo
 		for thing: Sprite2D in BakeScript.lying(own(room.build())):
 			untidy = untidy or UNTIDY.has(_picture(thing))
 		check(untidy, "%s: something lies as it was left" % room.id)
-		var outline: String = str((room.ground_shape as JSON).data["outlines"][0]["points"])
+		var shape: Dictionary = (room.ground_shape as JSON).data
+		# (A hall in a frame has no points of its own: its size and its frame say how it runs.)
+		var outline: String = str(shape["outlines"][0]["points"]) if shape.has("outlines") else str([shape["size"], shape["frame"]])
 		check(not outlines.has(outline), "%s: an outline of its own, not %s's" % [room.id, outlines.get(outline, &"")])
 		outlines[outline] = room.id
 

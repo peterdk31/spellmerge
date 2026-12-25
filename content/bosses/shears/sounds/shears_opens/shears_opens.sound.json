@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "pin",
+   "source": "creaks",
+   "pitch": 880,
+   "rate": {
+    "from": 8,
+    "to": 30
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.05,
+   "edge": 0,
+   "gain": 0
+  },
+  {
+   "name": "blades",
+   "source": "creaks",
+   "pitch": 1760,
+   "rate": {
+    "from": 12,
+    "to": 44
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 1,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 150
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "Its two blades part: the pin ticks in its hole, quicker and higher, until they shut (0.95 s of it is heard)."
+}

@@ -1,0 +1,94 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5332
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 9000
+   },
+   "last": 0.008,
+   "gain": 3
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 0.8,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "leaps",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2200
+    ],
+    [
+     0.2,
+     4600
+    ]
+   ],
+   "wide": 0.35,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.26
+   },
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 3000
+   },
+   "count": 30,
+   "over": 0.6,
+   "bunch": 1.0,
+   "hardness": 0.15,
+   "ring": 0.07,
+   "start": 0.0,
+   "gain": -6
+  },
+  {
+   "name": "off",
+   "source": "sharp_tap",
+   "pitch": 190,
+   "ring": 0.09,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4.5,
+ "notes": "And out it leaps, its blades ringing."
+}

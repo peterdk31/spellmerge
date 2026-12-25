@@ -1,0 +1,81 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5323
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 7500
+   },
+   "last": 0.003,
+   "gain": -4
+  },
+  {
+   "name": "round",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2000
+    ],
+    [
+     0.08,
+     1500
+    ],
+    [
+     0.2,
+     800
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.003,
+    "decay": 0.2
+   },
+   "gain": 0
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 0.25,
+   "gain": -6,
+   "start": 0.0
+  },
+  {
+   "name": "turn",
+   "source": "sharp_tap",
+   "pitch": 260,
+   "ring": 0.06,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "Once round, as it spins whole again: six of these, close together."
+}

@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://content/bosses/shears/shears.tscn" id="scene"]
 [ext_resource type="Resource" path="res://content/bosses/shears/entrance.tres" id="entrance"]
 [ext_resource type="Texture2D" path="res://content/bosses/shears/portrait@2x.png" id="portrait"]
+[ext_resource type="Resource" path="res://content/bosses/shears/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Staff_snip"]
 script = ExtResource("staff")
@@ -440,6 +441,7 @@ id = &"shears"
 display_name = "The Shears"
 lore = "Its hedges were perfect. The wizard wanted a view."
 boss_intro = SubResource("Intro")
+music = ExtResource("music")
 death_cue = &"shears_falls"
 max_health = 800.0
 health_per_player = 0.45

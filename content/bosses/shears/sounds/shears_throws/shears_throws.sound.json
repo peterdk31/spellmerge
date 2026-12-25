@@ -1,0 +1,89 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.75,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5314
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8500
+   },
+   "last": 0.006,
+   "gain": 1
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1319,
+   "hardness": 0.85,
+   "ring": 0.6,
+   "gain": -2,
+   "start": 0.0
+  },
+  {
+   "name": "spins",
+   "source": "flaps",
+   "pitch": 1500,
+   "rate": {
+    "from": 22,
+    "to": 12
+   },
+   "over": 0.5,
+   "gain": -2
+  },
+  {
+   "name": "air",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3200
+    ],
+    [
+     0.2,
+     1500
+    ]
+   ],
+   "wide": 0.35,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.26
+   },
+   "gain": -3,
+   "start": 0.0
+  },
+  {
+   "name": "lets go",
+   "source": "sharp_tap",
+   "pitch": 240,
+   "ring": 0.06,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 95
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4.5,
+ "notes": "A blade spins off through the air, over and over."
+}

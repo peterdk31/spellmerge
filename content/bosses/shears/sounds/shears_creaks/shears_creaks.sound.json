@@ -1,0 +1,62 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5324
+ },
+ "layers": [
+  {
+   "name": "strain",
+   "source": "knocks",
+   "pitch": 390,
+   "snaps": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.07,
+     0.7
+    ],
+    [
+     0.125,
+     0.8
+    ]
+   ],
+   "ring": 0.07,
+   "edge": 1,
+   "gain": 0
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1100,
+   "hardness": 0.85,
+   "ring": 0.2,
+   "gain": -8,
+   "start": 0.0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "The pin strains in its hole. Eight of these, and it lets go."
+}

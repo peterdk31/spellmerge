@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"shears_lands"
-sound = &"crutch_stamp"
+sound = &"shears_lands"
 parts = Array[Dictionary]([{"flash": &"quake", "zoom": 4, "way": &"right", "floor": true}, {"flash": &"ring_out", "zoom": 5, "color": Color(0.957, 0.945, 0.918, 1), "floor": true}, {"part": &"motes", "kind": &"scuff", "count": 22, "radius": 100.0, "spread": 360.0, "colours": &"surface", "ring": true}, {"part": &"motes", "kind": &"spark", "color": Color(0.957, 0.945, 0.918, 1), "count": 18, "radius": 90.0, "spread": 360.0, "up": 0.8}, {"part": &"light", "radius": 200.0, "strength": 0.8, "seconds": 0.3, "color": Color(0.957, 0.945, 0.918, 1)}, {"part": &"motes", "kind": &"surface", "count": 22, "radius": 80.0, "spread": 360.0, "up": 2.0}, {"part": &"motes", "kind": &"dust", "count": 12, "radius": 80.0, "spread": 360.0, "colours": &"surface", "up": 0.4}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.42, 0.57, 0.24, 1), "count": 10, "radius": 110.0, "spread": 360.0, "up": 2.2}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.22, 0.36, 0.18, 1), "count": 6, "radius": 110.0, "spread": 360.0, "up": 2.2}])

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/shears/sounds/shears_whirls/shears_whirls.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/shears/sounds/shears_whirls/shears_whirls.sound.json",
+			"recipe_hash": "sha256:f4ce9df9b0be8d9d1acce4a1a589b706af7ba2b869a46344dca3c6d7a82e8ba0",
+			"audio_hash": "sha256:bc094ed88d203d545c197c1bb1737c516b02b28e1578500d279c55a2eba20625",
+			"loudness": -24.0,
+			"peak": -8.7
+		}
+	]
+}

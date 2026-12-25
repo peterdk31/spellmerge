@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/shears/sounds/shears_opens/shears_opens.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/shears/sounds/shears_opens/shears_opens.sound.json",
+			"recipe_hash": "sha256:a63e794e304b74be112fb95e5b88e733be07e3771a00011e34a731196d5aee66",
+			"audio_hash": "sha256:647b50f4c9b7873677c9f11f28a2564c848857a35bbb87a7d6a59266e5d95a32",
+			"loudness": -24.0,
+			"peak": -9.0
+		}
+	]
+}

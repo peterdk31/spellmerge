@@ -1,0 +1,78 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.7,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5313
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 9500
+   },
+   "last": 0.006,
+   "gain": 2
+  },
+  {
+   "name": "slice",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     4800
+    ],
+    [
+     0.12,
+     1800
+    ]
+   ],
+   "wide": 0.35,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.156
+   },
+   "gain": 1,
+   "start": 0.0
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1568,
+   "hardness": 0.85,
+   "ring": 0.5,
+   "gain": -3,
+   "start": 0.0
+  },
+  {
+   "name": "grip",
+   "source": "sharp_tap",
+   "pitch": 260,
+   "ring": 0.06,
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 100
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -5,
+ "notes": "One blade alone, a slice where the whole Shears would snip: thinner, a fourth higher, and cross about it."
+}

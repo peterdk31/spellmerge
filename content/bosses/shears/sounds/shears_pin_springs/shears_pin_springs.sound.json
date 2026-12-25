@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5341
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 9500
+   },
+   "last": 0.005,
+   "gain": 4
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1865,
+   "hardness": 0.85,
+   "ring": 0.9,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "over",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 2794,
+   "hardness": 0.85,
+   "ring": 0.6,
+   "gain": -7,
+   "start": 0.0
+  },
+  {
+   "name": "away",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2400
+    ],
+    [
+     0.25,
+     5600
+    ]
+   ],
+   "wide": 0.35,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.325
+   },
+   "gain": -2,
+   "start": 0.0
+  },
+  {
+   "name": "spring",
+   "source": "sharp_tap",
+   "pitch": 310,
+   "ring": 0.06,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -5.5,
+ "notes": "The pin flies out: a bright, high B flat, going up."
+}

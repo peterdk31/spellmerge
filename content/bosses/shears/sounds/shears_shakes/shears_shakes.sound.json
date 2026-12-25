@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.3,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5321
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6500
+   },
+   "last": 0.003,
+   "gain": -4
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 3000
+   },
+   "count": 16,
+   "over": 0.18,
+   "bunch": 1.0,
+   "hardness": 0.15,
+   "ring": 0.07,
+   "start": 0.0,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 180
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "It shakes the leaves in its blades."
+}

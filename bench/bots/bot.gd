@@ -98,8 +98,9 @@ const LANDING: float = 20.0
 ## A route (`bot_route.gd`): how near a fight room's middle a traveller walks to, how far into the
 ## room at a bridge's end its area reaches, and what each route is for.
 const GOAL_REACH: float = 24.0
-## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide).
-const PORTAL_REACH: float = 8.0
+## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide): wide
+## enough for a place to stand beside a prop on the middle, and still inside its floor.
+const PORTAL_REACH: float = 16.0
 ## How far inside a chamber door's floor (or the portal's) it stops, in pixels.
 const DOOR_INSIDE: float = 8.0
 ## How near a pocket world's portal's middle a bot walks to go through it (open-world OW13; within

@@ -245,6 +245,20 @@ func test_an_add_whose_ring_spot_is_over_a_hole_stands_at_the_nearest_ground() -
 		check(not projectiles.call("touches_hole", imp.global_position, imp.wall_radius()), "an add stands on the ground: %s" % imp.global_position)
 
 
+## A body freed stays listed until Flow's next tidying: what goes through the list before that goes on past
+## it, to the boss behind it (the adds it lets go, the players it is counted for).
+func test_a_freed_body_still_listed_stops_nobody_behind_it() -> void:
+	_start(2)
+	var boss: Actor = _boss()
+	var gone := Node2D.new()
+	flow._enemies.push_front(gone)
+	gone.free()
+	check(flow._enemy_of(boss.id) == boss, "the boss is found behind it")
+	input.leave(1)
+	await commands_applied()
+	check(is_equal_approx(boss.health.max_health, 100.0), "and counts the players again, got %s" % boss.health.max_health)
+
+
 ## An add freed with no death told (it left the room some other way) is forgotten: it counts no more
 ## against the cap, and the room is cleared all the same once the boss is down.
 func test_an_add_gone_without_a_death_is_forgotten() -> void:

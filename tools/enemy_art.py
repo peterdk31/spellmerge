@@ -25,16 +25,13 @@ import functools
 import json
 import math
 import sys
-from dataclasses import replace
 from pathlib import Path
 from typing import Callable
 
-sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parent / "boss_designs")]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import enemy_parts  # noqa: E402
 import sprite_rules as sr  # noqa: E402
-from finish import dressed, knot  # noqa: E402
-from shapes import _FACING  # noqa: E402
-from sprite_rules import OUTLINE, PALETTE, Hit, Part, Point, ball, box, poly, ring, rod  # noqa: E402
+from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 ROOT = sr.ROOT
@@ -75,133 +72,98 @@ BOUND = ROOT / "content/bosses/bound_three"
 STAFF_SIZE = (20, 48)
 
 
-def _shaft(top: float, seed: int, band: str) -> list[Part]:
-    """A staff's wooden shaft from `top` down to its bound end, its grain long and straight, a band of `band`."""
+def _shaft(top: float, seed: int, charred: bool = False) -> list[Part]:
+    """A staff's wooden shaft from `top` down to its bound end, grain along it, a worn band."""
     return [
-        rod((10.0, top), (10.0, 45.6), 2.1, 1.7, material="Wood", surface="wood", seed=seed),
-        box(7.6, top + 18.0, 12.4, top + 20.2, corner=0.6, material=band, surface="calm"),
+        rod((10.0, top), (10.0, 45.6), 2.1, 1.7, material="Wood", surface="grain", seed=seed, cracks=[[(9.4, top + 12.0), (9.8, top + 14.6)]]),
+        box(7.6, top + 18.0, 12.4, top + 20.2, corner=0.6, material="Oil" if charred else "Wood", surface="board"),
     ]
-
-
-def _planes(part: Part, slope: float, *edges: float) -> Part:
-    """`part` in flat planes, each a shade darker than the last: a stone's or an ice's faces. `edges`: where, along x
-    and `slope` times y, one ends and the next begins."""
-    inner = part.test
-
-    def test(x: float, y: float) -> Hit | None:
-        hit = inner(x, y)
-        return None if hit is None else Hit(_FACING[2 - sum(x + slope * y > edge for edge in edges)], hit.u, hit.v)
-
-    return replace(part, test=test, surface="")
 
 
 def flare_staff() -> list[Part]:
-    """The Flare staff: a charred knot under a crown of fire, an ember band, on a shaft. The fire is one flat
-    flame, brightest where it leaves the wood."""
-    parts = [
-        *_shaft(13.0, 5, "Oil"),
-        box(7.4, 22.0, 12.6, 23.8, corner=0.5, material="Fire", surface="calm"),
-        knot(ball((10.0, 10.4), 5.0, 4.2, material="Wood", seed=3), (10.0, 11.4)),
-        box(4.4, 5.6, 15.6, 8.6, corner=1.2, material="Fire", surface="calm", seam=False),
+    """The Flare staff: a charred knot under a crown of fire, an ember band, on a shaft."""
+    flames = []
+    for base_x, tip, w, seed in ((5.6, (4.6, 2.0), 1.6, 1), (10.0, (10.0, 0.4), 2.0, 2), (14.4, (15.4, 2.0), 1.6, 3), (7.8, (7.4, 3.4), 1.2, 4), (12.2, (12.8, 3.4), 1.2, 5)):
+        flames.append(poly([(base_x - w, 6.4), (tip[0], tip[1]), (base_x + w, 6.4)], material="Fire", surface="flame", bevel=0.5, seam=False, seed=seed))
+    return [
+        *_shaft(13.0, 21, charred=True),
+        box(7.4, 22.0, 12.6, 23.8, corner=0.5, material="Fire", glint=True),
+        ball((10.0, 10.4), 5.0, 4.2, material="Wood", surface="grain", cracks=[[(7.6, 9.0), (8.8, 10.8), (8.2, 12.2)]]),
+        box(4.4, 5.2, 15.6, 8.6, corner=1.2, material="Fire", surface="flame", seam=False),
+        *flames,
     ]
-    for x, tip, wide in ((5.6, (4.6, 2.0), 1.6), (10.0, (10.0, 0.4), 2.0), (14.4, (15.4, 2.0), 1.6), (7.8, (7.4, 3.4), 1.2), (12.2, (12.8, 3.4), 1.2)):
-        parts.append(poly([(x - wide, 6.4), tip, (x + wide, 6.4)], bevel=0.0, seam=False, colour=PALETTE["Fire"][1]))
-    parts.append(poly([(6.0, 7.6), (7.4, 6.4), (8.8, 6.6), (10.0, 4.2), (11.2, 6.6), (12.6, 6.4), (14.0, 7.6)], bevel=0.0, seam=False, colour=PALETTE["Fire"][2]))
-    return [dressed(part) for part in parts]
 
 
 def rime_staff() -> list[Part]:
-    """The Rime staff: a wooden crook with icicles hanging in its hook and an ice band, on a shaft. Its ice is cut in two
-    planes, a pale one and a deeper one."""
-    return [dressed(part) for part in [
-        *_shaft(12.0, 16, "Wood"),
-        box(7.2, 2.6, 12.8, 13.6, corner=1.2, material="Wood", surface="wood", seed=5),
-        box(14.6, 2.6, 18.2, 10.4, corner=1.2, material="Wood", surface="wood", seed=16),
-        box(7.2, 2.6, 18.2, 6.0, corner=1.8, material="Wood", surface="wood", seed=24),
-        _planes(poly([(12.6, 6.0), (14.6, 6.0), (13.6, 9.2)], material="Ice"), 0.0, 13.6),
-        _planes(poly([(14.4, 10.0), (18.4, 10.0), (17.2, 12.4), (16.4, 13.6), (15.6, 12.4)], material="Ice"), 0.0, 16.2),
-        _planes(box(6.4, 13.2, 13.6, 15.4, corner=0.6, material="Ice"), 0.6, 17.4, 21.4),
-        _planes(poly([(1.8, 4.4), (7.4, 3.0), (7.4, 6.4)], material="Ice", seam=False), -50.0, -50.0 * 4.6 + 5.0),
-    ]]
+    """The Rime staff: a wooden crook with icicles hanging in its hook and an ice band, on a shaft."""
+    return [
+        *_shaft(12.0, 22),
+        box(7.2, 2.6, 12.8, 13.6, corner=1.2, material="Wood", surface="grain", seed=23),
+        box(7.2, 2.6, 18.2, 6.0, corner=1.8, material="Wood", surface="board", seed=24),
+        box(14.6, 2.6, 18.2, 10.4, corner=1.2, material="Wood", surface="grain", seed=25),
+        poly([(12.6, 6.0), (14.6, 6.0), (13.6, 9.2)], material="Ice", surface="streak", glint=True),
+        poly([(14.4, 10.0), (18.4, 10.0), (17.2, 12.4), (16.4, 13.6), (15.6, 12.4)], material="Ice", surface="streak", glint=True),
+        box(6.4, 13.2, 13.6, 15.4, corner=0.6, material="Ice", surface="streak", glint=True),
+        poly([(1.8, 4.4), (7.4, 3.0), (7.4, 6.4)], material="Ice", surface="streak", glint=True, seam=False),
+    ]
 
 
 def cairn_staff() -> list[Part]:
-    """The Cairn staff: a heavy capstone of two stacked stones, a stone collar and gold studs, on a shaft. Each stone has
-    a lit face and a turned one, and the lower is split where the upper sits on it."""
-    return [dressed(part) for part in [
-        *_shaft(14.0, 34, "Wood"),
-        box(6.4, 12.6, 13.6, 15.6, corner=0.6, material="Stone", surface="calm"),
-        _planes(box(3.0, 6.4, 17.0, 13.2, corner=1.6, material="Stone", cracks=[[(12.4, 7.0), (13.0, 8.8), (12.2, 10.6)]]), 0.5, 11.6),
-        _planes(box(4.6, 1.6, 15.4, 7.0, corner=1.6, material="Stone"), 0.5, 12.6),
-        ball((5.0, 9.8), 0.9, 0.9, material="Spark", surface="calm"),
-        ball((15.0, 9.8), 0.9, 0.9, material="Spark", surface="calm"),
-    ]]
+    """The Cairn staff: a heavy capstone of stacked stone, a riveted stone collar and gold studs, on
+    a shaft."""
+    return [
+        *_shaft(14.0, 26),
+        box(6.4, 12.6, 13.6, 15.6, corner=0.6, material="Stone", surface="rivets"),
+        box(3.0, 6.4, 17.0, 13.2, corner=1.6, bevel=0.9, material="Stone", surface="speckle", seed=27, cracks=[[(13.6, 7.2), (14.4, 8.8), (14.0, 10.2)]]),
+        box(4.6, 1.6, 15.4, 7.0, corner=1.6, bevel=0.9, material="Stone", surface="speckle", seed=28),
+        ball((5.0, 9.8), 0.9, 0.9, material="Spark", glint=True),
+        ball((15.0, 9.8), 0.9, 0.9, material="Spark", glint=True),
+    ]
 
 
 def bound_binding(frame: int) -> list[Part]:
-    """The cord lashing the three staffs at their hilts (18x12): three turns of plain rope, laid a little askew as a hand
-    winds it, and a knot with its two ends; in frame 1 straining, its turns pulled thin and crossing, a strand gone."""
+    """The cord lashing the three staffs at their hilts (18x12): three wraps of frayed cord and a
+    knot, loose ends hanging; in frame 1 straining, its wraps pulled thin and fraying apart."""
     strain = frame == 1
     parts: list[Part] = []
     for n, y in enumerate((3.2, 6.0, 8.8)):
         thick = 0.9 if strain else 1.25
-        lean = (0.9 if n % 2 else -0.9) if strain else 0.35
-        parts.append(rod((2.2, y - lean), (15.8, y + lean), thick, material="Oil", surface="lay"))
+        lean = (0.9 if n % 2 else -0.9) if strain else 0.0
+        parts.append(rod((2.2, y - lean), (15.8, y + lean), thick, material="Oil", surface="wrap", seed=30 + n))
     parts += [
-        rod((9.6, 7.0), (11.4, 11.0), 0.6, 0.5, material="Oil"),
-        rod((8.4, 7.0), (6.8, 10.6), 0.6, 0.5, material="Oil"),
-        ball((9.0, 6.0), 2.2 if not strain else 1.8, 1.8, material="Oil", surface="lay"),
+        ball((9.0, 6.0), 2.4 if not strain else 1.9, 2.0, material="Oil", surface="wrap"),
+        rod((10.4, 7.2), (12.6, 11.2), 0.55, 0.35, material="Oil"),
+        rod((8.0, 7.4), (6.6, 11.0), 0.55, 0.35, material="Oil"),
     ]
     if strain:
-        parts += [rod((2.4, 2.4), (0.8, 0.8), 0.35, material="Oil"), rod((15.6, 9.6), (17.2, 11.0), 0.35, material="Oil")]
-    return [_laid(part) for part in parts]
-
-
-def _laid(part: Part) -> Part:
-    """A rope's lay: lit along its top, in shadow along its foot, a dark line between two strands."""
-    if part.surface != "lay":
-        return part
-    inner = part.test
-
-    def test(x: float, y: float) -> Hit | None:
-        hit = inner(x, y)
-        if hit is None:
-            return None
-        level = sr.lit(hit.normal)
-        shade = 0 if level < 0.35 or (hit.u + 1.2 * hit.v) % 2.6 < 0.5 else 2 if level > 0.8 else 1
-        return Hit(_FACING[shade], hit.u, hit.v)
-
-    return replace(part, test=test, surface="")
+        parts += [rod((2.4, 2.4), (0.8, 0.8), 0.35, material="Oil"), rod((15.6, 9.6), (17.2, 11.0), 0.35, material="Oil"), rod((15.4, 2.6), (17.0, 1.2), 0.35, material="Oil")]
+    return parts
 
 
 def bound_foot() -> list[Part]:
     """Its shared foot (20x16: the butt ends' 18x14 with a unit of room all round, so the file is on
     the 8 px grid): the three butt ends splaying under the cord, each capped, standing on one point."""
-    return [dressed(part) for part in [
-        rod((10.0, 3.4), (4.6, 12.2), 1.5, 1.1, material="Wood", surface="calm"),
-        rod((10.0, 3.4), (15.4, 12.2), 1.5, 1.1, material="Wood", surface="calm"),
-        rod((10.0, 3.4), (10.0, 12.8), 1.6, 1.2, material="Wood", surface="calm"),
-        poly([(3.0, 11.8), (6.2, 11.8), (4.6, 13.8)], material="Fire"),
-        poly([(13.8, 11.8), (17.0, 11.8), (15.4, 13.8)], material="Ice"),
-        poly([(8.4, 12.4), (11.6, 12.4), (10.0, 14.4)], material="Stone", surface="calm"),
-    ]]
+    return [
+        rod((10.0, 3.4), (4.6, 12.2), 1.5, 1.1, material="Wood", surface="grain", seed=33),
+        rod((10.0, 3.4), (15.4, 12.2), 1.5, 1.1, material="Wood", surface="grain", seed=34),
+        rod((10.0, 3.4), (10.0, 12.8), 1.6, 1.2, material="Wood", surface="grain", seed=35),
+        poly([(3.0, 11.8), (6.2, 11.8), (4.6, 13.8)], material="Fire", glint=True),
+        poly([(13.8, 11.8), (17.0, 11.8), (15.4, 13.8)], material="Ice", surface="streak", glint=True),
+        poly([(8.4, 12.4), (11.6, 12.4), (10.0, 14.4)], material="Stone", surface="speckle"),
+    ]
 
 
-def _head_eye(cx: float, material: str, narrow: bool, nose: float) -> list[Part]:
-    """One eye of a side head: a dark socket with a light of its element in it under a flat lid, lower at the nose (`nose`:
-    +1 it is to the right); narrowed winding up."""
+def _head_eye(cx: float, material: str, narrow: bool) -> list[Part]:
+    """One eye of a side head: a dark socket with a light of its element in it, narrowed winding up."""
     light = PALETTE[material][2]
     if narrow:
         return [box(cx - 2.0, 1.8, cx + 2.0, 3.6, corner=0.6, colour=OUTLINE, seam=False), box(cx - 1.2, 2.3, cx + 1.2, 3.1, colour=light, seam=False)]
-    glow = ball((cx + 0.3, 2.8), 1.2, 1.2, colour=light, seam=False)
-    inner = glow.test
-    glow.test = lambda x, y: inner(x, y) if y > 2.2 + 0.35 * nose * (x - cx) else None
-    return [ball((cx, 2.8), 1.9, 1.7, colour=OUTLINE, seam=False), glow]
+    return [ball((cx, 2.8), 1.9, 1.7, colour=OUTLINE, seam=False), ball((cx + 0.3, 2.8), 1.0, 1.0, colour=light, seam=False)]
 
 
 def bound_eyes(material: str) -> Canvas:
     """A side head's eyes (12x6, two frames: open, narrowed as it winds up), lit in its element."""
-    return sr.strip([_head_eye(3.2, material, narrow, 1.0) + _head_eye(8.8, material, narrow, -1.0) for narrow in (False, True)], 12, 6)
+    return sr.strip([_head_eye(3.2, material, False) + _head_eye(8.8, material, False), _head_eye(3.2, material, True) + _head_eye(8.8, material, True)], 12, 6)
 
 
 MOURNER = ROOT / "content/bosses/last_mourner"

@@ -6,8 +6,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Bound Three's binding (18x12 each): three turns of plain brown rope, laid a little askew, and a knot with its two ends, lashing three staffs at the hilt; in the second frame straining, its turns pulled thin and crossing. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Bound Three's binding (18x12 each): three wraps of frayed brown cord and a knot lashing three staffs at the hilt, loose ends hanging; in the second frame straining, its wraps pulled thin and fraying apart. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/bound_three/cairn_staff/staff@2x.svg",
@@ -15,8 +15,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Cairn staff (20x48): a heavy capstone of two stacked stones, each with a lit face and a turned one, with gold studs, over a stone collar, on a long wooden shaft with a worn band. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Cairn staff (20x48): a heavy capstone of two stacked stones with gold studs over a riveted stone collar, on a long wooden shaft with a worn band. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/bound_three/flare_eyes@2x.png",
@@ -24,8 +24,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Flare staff's eyes when bound (12x6 each): two dark sockets each with a fire-light in it under a flat lid lower at the nose, then narrowed as it winds up. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Flare staff's eyes when bound (12x6 each): two dark sockets each with a fire-light in it, round, then narrowed as it winds up. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/bound_three/flare_staff/staff@2x.svg",
@@ -33,8 +33,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Flare staff (20x48): a charred wooden knot, its grain in rings, under a crown of one flat flame, brightest where it leaves the wood, on a long wooden shaft with a dark worn band and an ember band. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Flare staff (20x48): a charred wooden knot under a crown of fire on a long wooden shaft with a dark worn band and an ember band. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/bound_three/foot@2x.svg",
@@ -42,8 +42,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Bound Three's shared foot (20x16): the three staffs' butt ends splaying under the cord, one capped in fire, one in ice, one in stone, meeting at one point. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Bound Three's shared foot (20x16): the three staffs' butt ends splaying under the cord, one capped in fire, one in ice, one in stone, meeting at one point. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/bound_three/rime_eyes@2x.png",
@@ -51,8 +51,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Rime staff's eyes when bound (12x6 each): two dark sockets each with an ice-light in it under a flat lid lower at the nose, then narrowed as it winds up. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): Two frames of the Rime staff's eyes when bound (12x6 each): two dark sockets each with an ice-light in it, round, then narrowed as it winds up. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/bound_three/rime_staff/staff@2x.svg",
@@ -60,8 +60,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Rime staff (20x48): a wooden crook with icicles hanging in its hook, an ice band and an ice shard, each cut in a pale and a deeper plane, on a long wooden shaft with a worn band. Each part a rod, a ball, a box or polygon, lit from the top-left in three shades of its material in flat planes: wood with a few long lines of grain, no scattered marks; a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-09)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game, in the style of the game's living staffs (an upright wooden staff with an element head): The Rime staff (20x48): a wooden crook with icicles hanging in its hook, an ice band and an ice shard, on a long wooden shaft with a worn band. Drawn part by part, each a rod, a ball, a bevelled box or polygon: lit from the top-left in three shades of its material, with its material's surface (wood grain, a flame's core, ice streaks, stone speckle, a cord's wraps, a glint on gold), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

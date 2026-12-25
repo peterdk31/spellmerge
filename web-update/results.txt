@@ -1,0 +1,74 @@
+
+### old, then plain, files kept 0 s
+first: menu true, page old, game old, loads 3
+updated: menu true, page plain, game old, loads 1
+again: menu true, page plain, game old, loads 1
+
+### old, then plain, files kept 600 s
+first: menu true, page old, game old, loads 3
+updated: menu true, page plain, game old, loads 1
+again: menu true, page plain, game old, loads 1
+
+### old, then new, files kept 0 s
+first: menu true, page old, game old, loads 3
+updated: menu true, page new, game new, loads 2
+again: menu true, page new, game new, loads 1
+
+### old, then new, files kept 600 s
+first: menu true, page old, game old, loads 3
+updated: menu true, page new, game new, loads 2
+again: menu true, page new, game new, loads 1
+
+### first visit cut before the pack, then plain
+cut: menu false, page old, game old+-, loads 3
+     errors: Failed to load resource: net::ERR_FAILED | Failed to load resource: net::ERR_FAILED | Failed to load resource: net::ERR_FAILED
+updated: menu true, page plain, game old+plain, loads 1
+
+### first visit cut before the pack, then new
+cut: menu false, page old, game old+-, loads 3
+     errors: Failed to load resource: net::ERR_FAILED | Failed to load resource: net::ERR_FAILED | Failed to load resource: net::ERR_FAILED
+updated: menu true, page new, game new, loads 2
+
+### patched to patched
+first: menu true, page new, game new, loads 3
+updated: menu true, page new2, game new2, loads 2
+again: menu true, page new2, game new2, loads 1
+
+### two tabs, the first on old
+tab 1: menu true, page old, game old, loads 3
+tab 1 again: menu true, page old, game old, loads 1
+tab 2 after the update: menu true, page old, game old, loads 1
+     tab 1: {"untouched":true,"frames":16,"sameWorker":true,"caches":2}
+tab 2 again: menu true, page old, game old, loads 1
+     tab 1: {"untouched":true,"frames":15,"sameWorker":true,"caches":2}
+tab 2, alone: menu true, page old, game old, loads 1
+
+### two tabs, the first on new
+tab 1: menu true, page new, game new, loads 3
+tab 2 after the update: menu true, page new, game new, loads 1
+     tab 1: {"untouched":true,"frames":6,"sameWorker":true,"caches":2}
+tab 2 again: menu true, page new, game new, loads 1
+     tab 1: {"untouched":true,"frames":8,"sameWorker":true,"caches":2}
+tab 2, alone: menu true, page new2, game new2, loads 2
+
+### offline with a newer worker waiting
+first: menu true, page new, game new, loads 3
+tab 2, busy: menu true, page new, game new, loads 1
+server gone: menu true, page new, game new, loads 1
+server gone, again: menu true, page new, game new, loads 1
+server back: menu true, page new2, game new2, loads 2
+
+### the new worker never installs
+first: menu true, page new, game new, loads 3
+updated: menu true, page new, game new, loads 1
+
+### another update at every look
+first: menu true, page new, game new, loads 3
+updated: menu true, page new, game new, loads 2
+again: menu true, page new, game new, loads 2
+
+### an install slower than the wait
+first: menu true, page new, game new, loads 3
+updated: menu true, page new, game new, loads 1
+     after the install: {"untouched":true,"frames":10,"sameWorker":true,"caches":2}
+next: menu true, page new2, game new2, loads 2

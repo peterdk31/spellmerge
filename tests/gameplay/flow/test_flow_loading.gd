@@ -12,6 +12,8 @@ const SoundWarmupScript := preload("res://core/audio/sound_warmup.gd")
 const LoadingScript := preload("res://core/loading/loading.gd")
 const ScreenScript := preload("res://hud/panels/loading/loading_screen.gd")
 const WarmUp := preload("res://tests/support/warm_up.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+const ShapesTaskScript := preload("res://core/loading/shapes_task.gd")
 
 var flow: FlowScript
 var input: Node
@@ -166,3 +168,21 @@ func test_the_rendered_runs_warm_up_like_play() -> void:
 	check_equal(_finished, 1, "and the screen was told it is done")
 	check(await WarmUp.run(root), "a second warm-up has nothing to do and says so")
 	check_equal(_started, 1, "nothing more was loaded")
+
+
+## The rooms' shapes of the run are read behind the loading screen, so none is as the party rises.
+func test_the_run_s_shapes_are_read_as_it_loads() -> void:
+	var registry := RegistryScript.new()
+	own(registry)
+	registry.scan()
+	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
+	var rooms: int = registry.rooms_unread(crypt).size()
+	check(rooms > 40, "a new registry has read none (%d)" % rooms)
+	var task := ShapesTaskScript.new(registry, crypt)
+	var steps: int = 0
+	while not task.is_done() and steps < rooms:
+		task.step()
+		steps += 1
+	check_equal(steps, task.units(), "a unit a step")
+	check(registry.rooms_unread(crypt).is_empty(), "all read")
+	check(ShapesTaskScript.new(registry, crypt).is_done(), "and nothing is left for a second load")

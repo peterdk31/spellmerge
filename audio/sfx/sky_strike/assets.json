@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/sky_strike/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/sky_strike/sky_strike.sound.json",
+			"recipe_hash": "sha256:25d3f8d7df18e5123d2cb2cfd58458e2b3a78ef70650aece1a2912873975c6da",
+			"audio_hash": "sha256:b5909e910978706b7da3da8faed831a9a895b1dcb3eec47f5790da53db5f76dc",
+			"loudness": -16.5,
+			"peak": -3.3
+		},
+		{
+			"path": "audio/sfx/sky_strike/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/sky_strike/sky_strike.sound.json",
+			"recipe_hash": "sha256:25d3f8d7df18e5123d2cb2cfd58458e2b3a78ef70650aece1a2912873975c6da",
+			"audio_hash": "sha256:44942a802d86873d15ac292a0899208cc78c5d16d0f6a3578ca4cf6f2e86a651",
+			"loudness": -16.5,
+			"peak": -3.6
+		},
+		{
+			"path": "audio/sfx/sky_strike/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/sky_strike/sky_strike.sound.json",
+			"recipe_hash": "sha256:25d3f8d7df18e5123d2cb2cfd58458e2b3a78ef70650aece1a2912873975c6da",
+			"audio_hash": "sha256:354c5a2dca226fd7d74e716e76a6f7962a0350cb05956b182dcb5bfd9fdf358f",
+			"loudness": -16.5,
+			"peak": -3.5
+		}
+	]
+}

@@ -714,3 +714,48 @@ func test_a_hit_plays_the_looks_hit_cue() -> void:
 	barrel.damaged.emit(-1, 1.0, &"")
 	ViewLater.run()
 	check_equal(_cues, [], "a look with none plays none")
+
+
+## The Shears' cut: a hedge's long shade (`PropStateLook.casts`, `CastShade`) shortens with its top, over the
+## look's fade and never at once; a look only shown (a snapshot) has its own at once.
+func test_a_hedges_shade_shortens_as_it_is_cut() -> void:
+	var hedge: PropBase = load("res://content/props/hedge/hedge.tres")
+	var tall: float = hedge.look_of(&"tall").casts
+	var cut: PropStateLook = hedge.look_of(&"cut")
+	check(tall > cut.casts and cut.casts > 0.0, "a long shade tall, a short one cut")
+	var body: Actor = _barrel(hedge)
+	var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+	check_equal(shade.height, tall, "tall: at its height")
+	check_equal(shade.world_ground(), Rect2(Vector2(200, 200) + hedge.ground_rect().position, hedge.ground_rect().size), "from the ground it stands on")
+	_enter(body, &"cut")
+	check_equal(shade.height, tall, "the cut begins: as long as before")
+	_look(body)._process(cut.fade * 0.5)
+	check(shade.height < tall and shade.height > cut.casts, "half way: between the two (%s)" % shade.height)
+	_look(body)._process(cut.fade * 0.6)
+	check_equal(shade.height, cut.casts, "cut: short")
+	check_equal(_in_group(body, CastShade.GROUP).size(), 1, "one shade all along")
+	check_equal(_in_group(_barrel(), CastShade.GROUP).size(), 0, "a barrel casts none")
+	_look(body).show_state(&"tall", false)
+	check_equal(shade.height, tall, "only shown: at once")
+
+
+## A passage between two states (`PropStateLook.passages`) leaves the shade as it was; the state's look eases it.
+func test_a_passage_leaves_the_shade_as_it_was() -> void:
+	var hedge: PropBase = (load("res://content/props/hedge/hedge.tres") as PropBase).duplicate()
+	var tall: PropStateLook = hedge.look_of(&"tall")
+	var cut: PropStateLook = hedge.look_of(&"cut").duplicate()
+	var passage: PropStateLook = tall.duplicate()
+	passage.casts = 0.0
+	var strip: PropLayer = passage.layers[0].duplicate()
+	passage.layers = [strip]
+	cut.passages = [passage]
+	hedge.looks = [tall, cut]
+	var body: Actor = _barrel(hedge)
+	var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+	_enter(body, &"cut")
+	check_equal(_look(body).shown, passage, "the passage plays")
+	check_equal(shade.height, tall.casts, "the shade as tall as before")
+	for i in 60:
+		_look(body)._process(0.05)
+	check_equal(_look(body).shown, cut, "then the cut look")
+	check_equal(shade.height, cut.casts, "and its short shade")

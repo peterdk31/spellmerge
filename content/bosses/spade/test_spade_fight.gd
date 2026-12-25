@@ -13,6 +13,11 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const LAIR: StringName = &"test_spade_lair"
 const STEP: float = 1.0 / 60.0
+## The moments of its fight that are heard.
+const CUES: Array[StringName] = [
+	&"spade_dig", &"spade_filled", &"spade_shakes", &"spade_under", &"spade_up", &"spade_stuck", &"spade_smack",
+	&"spade_heave", &"spade_flings", &"spade_heaves", &"clod_breaks", &"spade_wakes",
+]
 
 var flow: FlowScript
 var tick: TickScript
@@ -98,6 +103,51 @@ func test_its_data_is_sound() -> void:
 		for plan: AttackPlan in profile.attack_plans:
 			if plan.digs != null:
 				check_equal(plan.digs.prop_problems(grave), PackedStringArray(), "its graves")
+
+
+## Every sound of its fight and its music is its own: none is another boss's, and each is there to be played.
+func test_its_sounds_are_its_own() -> void:
+	var registry: Node = root.get_node("Registry")
+	var ids: Array[StringName] = [spade.death_sound]
+	for cue_id in CUES:
+		var cue := registry.call("get_resource", &"cues", cue_id) as CueBase
+		check(cue != null, "there is a cue %s" % cue_id)
+		if cue == null:
+			continue
+		if cue.sound != &"":
+			ids.append(cue.sound)
+		for part in cue.parts:
+			if part.get("part", &"") == &"held":
+				ids.append(part["sound"])
+	check_equal(ids.size(), CUES.size() + 1, "each moment has one sound")
+	for id in ids:
+		var stream := registry.call("get_sound", id) as AudioStream
+		check(stream != null and stream.resource_path.begins_with("res://content/bosses/spade/sounds/"), "%s is the Spade's own" % id)
+	var staged := func(stage: Resource) -> StringName: return stage.get("cue")
+	check_equal(spade.entrance.stages.map(staged), [&"spade_shakes", &"spade_up"], "its entrance shakes the ground and bursts out of it")
+	check_equal(spade.burial.stages.map(staged), [&"spade_under", &"spade_filled"], "its burial takes it down and shuts the grave")
+	for layer in spade.music.layers:
+		check(str(layer).begins_with("boss_spade") and registry.call("get_sound", layer) != null, "the music %s is its own" % layer)
+
+
+## Going under and coming up are heard, and coming up stuck is one sound: the clang, not the burst too.
+func test_going_under_and_coming_up_are_heard() -> void:
+	_begin(1)
+	var shown: Array[StringName] = []
+	var hear := func(_a: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void: shown.append(cue)
+	flow.events.cue_shown.connect(hear)
+	_until(func() -> bool: return boss.fade.is_gone(), 60.0)
+	check(shown.has(spade.vanish_cue), "it is heard going under")
+	_until(func() -> bool: return not boss.fade.is_gone(), 10.0)
+	check_equal(shown.count(spade.appear_cue), 1, "and coming up, once")
+	_until(func() -> bool: return boss.fade.is_gone(), 60.0)
+	shown.clear()
+	for grave in _open():
+		_shut(grave)
+	_until(func() -> bool: return boss.combat.dazed_left(boss.id) > 0.0, 2.0)
+	flow.events.cue_shown.disconnect(hear)
+	check_equal(shown.count(&"spade_stuck"), 1, "stuck, it clangs")
+	check(not shown.has(spade.appear_cue), "and does not burst up as well")
 
 
 func test_its_lore_is_one_short_line() -> void:

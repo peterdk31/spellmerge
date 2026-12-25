@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_gardens_water/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_water/amb_gardens_water.sound.json",
+			"recipe_hash": "sha256:0759be738eba52ed9878052c0442c3aba7c396ab3deba63d56b7595d4dbb3f0d",
+			"audio_hash": "sha256:4fe6e0e0030750e52de5dfa68baedadf5dbc74fe2ddc93c05953ed8f0a5202ee",
+			"loudness": -24.0,
+			"peak": -9.5
+		},
+		{
+			"path": "audio/ambience/amb_gardens_water/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_water/amb_gardens_water.sound.json",
+			"recipe_hash": "sha256:0759be738eba52ed9878052c0442c3aba7c396ab3deba63d56b7595d4dbb3f0d",
+			"audio_hash": "sha256:84d4fa3a944b00c443c61c12b34fdbadae73a25ea252eb6d0287f2fb914147f0",
+			"loudness": -24.0,
+			"peak": -9.4
+		},
+		{
+			"path": "audio/ambience/amb_gardens_water/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_water/amb_gardens_water.sound.json",
+			"recipe_hash": "sha256:0759be738eba52ed9878052c0442c3aba7c396ab3deba63d56b7595d4dbb3f0d",
+			"audio_hash": "sha256:60fb08d1661738dff5f9091b171af0d4936813ef4d1f0741178bc1a855f80251",
+			"loudness": -24.0,
+			"peak": -8.9
+		}
+	]
+}

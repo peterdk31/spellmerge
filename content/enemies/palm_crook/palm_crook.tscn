@@ -1,0 +1,170 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/casting.tres" id="20_manner"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/trunk@2x.png" id="31_trunk"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/neck@2x.png" id="32_neck"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/nut@2x.png" id="33_nut"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/frond_left@2x.png" id="34_frond_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/frond_right@2x.png" id="35_frond_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/frond_top@2x.png" id="36_frond_top"]
+[ext_resource type="Texture2D" path="res://content/enemies/palm_crook/foot@2x.png" id="37_foot"]
+
+[node name="PalmCrook" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 12.5
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("20_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Trunk" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-2.5, 7)
+texture = ExtResource("31_trunk")
+offset = Vector2(-1, -15)
+script = ExtResource("21_part")
+opens_from_aim = true
+whip = 5.0
+opens = -19.0
+snap = -420.0
+flinch = 80.0
+stiffness = 105.0
+damping = 9.0
+fling = 0.9
+
+[node name="Neck" type="Sprite2D" parent="Sprite/Trunk"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(-1, -31)
+texture = ExtResource("32_neck")
+offset = Vector2(3, -6)
+script = ExtResource("21_part")
+opens_from_aim = true
+whip = 5.0
+opens = -23.0
+snap = -460.0
+flinch = 90.0
+stiffness = 100.0
+damping = 8.5
+fling = 1.0
+
+[node name="Nut" type="Sprite2D" parent="Sprite/Trunk/Neck"]
+use_parent_material = true
+position = Vector2(7, -17)
+texture = ExtResource("33_nut")
+offset = Vector2(3, -11)
+script = ExtResource("21_part")
+opens_from_aim = true
+whip = 4.0
+opens = -6.0
+snap = -200.0
+flinch = 120.0
+stiffness = 95.0
+damping = 7.0
+carries_face = true
+fling = 1.3
+
+[node name="FrondLeft" type="Sprite2D" parent="Sprite/Trunk/Neck/Nut"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(3, -20)
+texture = ExtResource("34_frond_left")
+offset = Vector2(-15, 1)
+script = ExtResource("21_part")
+opens_from_aim = true
+opens = 9.0
+snap = 420.0
+flinch = 420.0
+stiffness = 62.0
+damping = 3.2
+flutter = 3.5
+fling = 1.8
+whip = 17.0
+flutter_rate = 0.4
+phase = 0.1
+
+[node name="FrondRight" type="Sprite2D" parent="Sprite/Trunk/Neck/Nut"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(3, -20)
+texture = ExtResource("35_frond_right")
+offset = Vector2(15, 1)
+script = ExtResource("21_part")
+opens_from_aim = true
+opens = 9.0
+snap = 420.0
+flinch = 420.0
+stiffness = 62.0
+damping = 3.2
+flutter = 3.5
+fling = 1.8
+whip = 17.0
+flutter_rate = 0.45
+phase = 0.55
+
+[node name="FrondTop" type="Sprite2D" parent="Sprite/Trunk/Neck/Nut"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(3, -20)
+texture = ExtResource("36_frond_top")
+offset = Vector2(8, -10)
+script = ExtResource("21_part")
+opens_from_aim = true
+opens = 9.0
+snap = 420.0
+flinch = 420.0
+stiffness = 50.0
+damping = 3.2
+flutter = 3.5
+fling = 1.8
+whip = 21.0
+flutter_rate = 0.55
+phase = 0.8
+
+[node name="Foot" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-0.5, 14)
+texture = ExtResource("37_foot")
+offset = Vector2(-2, -9)
+script = ExtResource("21_part")
+fling = 0.7
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-3, -39)
+glow = Color(1, 0.953, 0.651, 1)

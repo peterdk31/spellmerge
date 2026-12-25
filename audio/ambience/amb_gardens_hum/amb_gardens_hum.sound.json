@@ -1,0 +1,38 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 30,
+ "layers": [
+  {
+   "name": "hum",
+   "source": "choir",
+   "players": 3,
+   "width": 0.6,
+   "vowels": "oo",
+   "line": "r:1 pp < D3+D4:3 p | > D3+D4:3 ppp r:4 | r:1 pp < D4:3 p | > D4:3 ppp r:4 | pp < D3:3 p | > D3:3 ppp r:2",
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.6,
+  "mix": -8
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   },
+   {
+    "type": "low",
+    "hz": 2600,
+    "q": 0.6
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -12,
+ "notes": "The flower beds hum to themselves, barely: a breath of D, a note most of the place's music has room for, coming and going, with silence between."
+}

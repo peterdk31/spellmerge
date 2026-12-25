@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## `-- --enemies=splinter,rime_crook` takes those alone (default: DONE, the ones done to the full),
 ## `--no-crowd` leaves the crowds out, `--tag=old` puts a tag on each name (old beside new).
 
-const DONE: PackedStringArray = ["splinter", "rime_crook", "ember_imp", "storm_fork", "spitter", "tomb_cudgel", "bone_husk", "bone_scepter", "crypt_mite", "fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer", "paddle", "blowpipe", "rain_stick", "moth_rod", "parasol"]
+const DONE: PackedStringArray = ["splinter", "rime_crook", "ember_imp", "storm_fork", "spitter", "tomb_cudgel", "bone_husk", "bone_scepter", "crypt_mite", "fallen_fire", "fallen_frost", "fallen_storm", "grave_lantern", "pallbearer", "paddle", "blowpipe", "rain_stick", "moth_rod", "parasol", "palm_crook", "torch"]
 const Motion := preload("res://gameplay/feel/spawn_motions/spawn_motion.gd")
 ## How high a leaping body is seen from as it comes down (px).
 const LEAP_SEEN: float = 70.0

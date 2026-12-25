@@ -6,8 +6,8 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 
 ## The props whose top is passed behind. A prop that joins or leaves this list was changed on purpose.
 const TALL: Array[StringName] = [
-	&"bare_tree", &"bush_balls", &"bush_cone", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"garden_lamp", &"garden_statue", &"great_trunk", &"hall_candle",
-	&"iron_fence", &"iron_fence_bent", &"iron_lantern", &"palm", &"roof_chimney", &"runekeeper", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab",
+	&"bare_tree", &"bush_balls", &"bush_cone", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"garden_lamp", &"garden_statue", &"great_trunk",
+	&"hall_candle", &"iron_fence", &"iron_fence_bent", &"iron_lantern", &"palm", &"roof_chimney", &"runekeeper", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab",
 ]
 ## Props that stop what flies with all of themselves by the owner's design (docs/milestones/castle-gardens.md:
 ## "A tall hedge is a wall"), and low ones.

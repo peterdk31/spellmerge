@@ -16,7 +16,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: A still of its parasol, open (160x180): eight panels, faded orange and white stripes in flat planes, one mended with a piece of its towel, creepers grown over one side, tears at its hem. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: A still of its parasol, open (160x180): eight panels, faded orange and white stripes in flat planes, one mended with a piece of its towel, pointed leaves grown over one side, each row's tips over the next, creepers at its hem, tears at its hem. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/crab@2x.png",

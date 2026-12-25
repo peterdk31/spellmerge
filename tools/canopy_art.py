@@ -34,6 +34,11 @@ GROWS_AT = 1.6
 # How far down a leaf the line round its tip starts, and how many leaves lie in the shade of others.
 LEAF_TIP = 0.45
 LEAF_SHADED = 0.2
+# How far across a leaf that line lies on its shaded side, and how much of that is asked on its lit side.
+LEAF_LINE = 0.7
+LEAF_LIT_SIDE = 0.8
+# How soon a leaf is at its broadest: the lower, the longer its point.
+LEAF_POINT = 0.55
 CREEPERS = ((0.35, 25.0), (1.0, 17.0), (1.75, 29.0), (2.5, 21.0), (5.2, 14.0))
 
 # The shader's own colours, by the names of its uniforms (`cloth_low`, `cloth_mid`, `cloth_high`...): every other panel,
@@ -171,7 +176,7 @@ def leaf(c: Canopy, s: float, a: float) -> tuple[float, float, float] | None:
         if noise(middle * 0.8 + 7.0, row * 0.45) * 0.7 + own * 0.3 < bare or hole(c, (row + 0.2) / LEAF_ROWS, middle % PANELS):
             continue
         across = (lane - cell - 0.5) * 2.0 + 0.9 * (own - 0.5) * down
-        if abs(across) < 0.95 * math.sin(min(1.0, down) ** 0.55 * math.pi) and down < 1.0:
+        if abs(across) < 0.95 * math.sin(min(1.0, down) ** LEAF_POINT * math.pi) and down < 1.0:
             return own, across, down
     return None
 
@@ -202,7 +207,7 @@ def colour(c: Canopy, found: tuple[float, float, float, bool]) -> str:
     grows = leaf(c, s, a)
     if grows is not None:
         own, side, down = grows
-        if own < LEAF_SHADED or down > LEAF_TIP and max(side, -0.8 * side) > 0.7 * math.sin(min(1.0, down) ** 0.55 * math.pi):
+        if own < LEAF_SHADED or down > LEAF_TIP and max(side, -LEAF_LIT_SIDE * side) > LEAF_LINE * math.sin(min(1.0, down) ** LEAF_POINT * math.pi):
             return leaf_[0]
         shown = level + 0.35 * (own - 0.5) - 0.25 * side
         return leaf_[2] if shown > 0.72 else (leaf_[1] if shown > 0.2 else leaf_[0])

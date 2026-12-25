@@ -53,14 +53,16 @@ func step(delta: float) -> void:
 	_drag()
 
 
-## The ways of the cast that winds up, if it is this body's to scratch for: null leaves the event.
+## The ways of the cast that winds up, if it is this body's: null leaves the event.
 func _winding_moment(sent: Array) -> Variant:
-	if actor == null or sent[0] != actor.id or sent[9] != combs or combs == &"":
+	if actor == null or sent[0] != actor.id:
 		return null
 	return [actor.spells.carrier_ways(sent[8], sent[3], sent[4])]
 
 
-func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array) -> void:
+func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array) -> void:
+	if cue != combs or combs == &"":
+		return
 	_tag = tag
 	_staff = staff
 	_ways = ways

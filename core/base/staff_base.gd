@@ -73,6 +73,8 @@ extends Resource
 ## points of its health, and so that the spell is fair to those it was copied from (`CopyRules`: cards that are no
 ## foe's to cast left out, so many shots, so fast). 0: it casts what it copied as the cards say.
 @export_range(0.0, 100.0) var copies_at_most: float = 0.0
+## Seconds a spell it copied stays on it at least, so there is time to see which one it is.
+@export_range(1.0, 10.0) var copies_for: float = 1.0
 ## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
 ## that infuses them still colours them.
 @export var throws_clods: bool = false

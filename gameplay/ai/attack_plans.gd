@@ -119,13 +119,16 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
 		return false
 	var charges: int = brain.actor.sky_call.charges if brain.actor.sky_call != null else 0
-	if plan.every > 0.0 and brain.clock < brain.attack_from[brain.profile.attack_plans.find(plan)]:
+	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.profile.attack_plans.find(plan)
+	if (plan.every > 0.0 or plan.instead_of >= 0) and brain.clock < brain.attack_from[clock_of]:
 		return false
 	if charges < plan.charge_least or (plan.charge_most >= 0 and charges > plan.charge_most):
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
 	if not _copies_serve(brain, plan):
+		return false
+	if plan.instead_of >= 0 and not _passed_over(brain, brain.profile.attack_plans[plan.instead_of]):
 		return false
 	if plan.on_wave > 0.0:
 		var until: float = brain.look_tide().until
@@ -144,9 +147,19 @@ static func _copies_serve(brain: AIBrain, plan: AttackPlan) -> bool:
 		if hand < 0 or not caster.copies(hand):
 			continue
 		var sense: CastSense = caster.next_cast_sense(hand) if caster.copied_spell(hand) != null else null
-		if sense == null or (brain.target != null and not brain.reaches(sense)):
+		if sense == null or (brain.target != null and not brain.reaches(sense)) or caster.passes_over(hand):
 			return false
 	return true
+
+
+## Whether a staff of `plan` that copies has nothing to cast: it holds no spell, or passes the closest wizard's over.
+static func _passed_over(brain: AIBrain, plan: AttackPlan) -> bool:
+	var caster: Caster = brain.actor.caster
+	for at: int in plan.staffs:
+		var hand: int = hand_of(brain, at) if caster != null else -1
+		if hand >= 0 and caster.copies(hand) and (caster.copied_spell(hand) == null or caster.passes_over(hand)):
+			return true
+	return false
 
 
 ## Whether a big attack of `brain`'s body may start: none of its partners is in one or in the opening after
@@ -245,7 +258,8 @@ static func begin(brain: AIBrain) -> bool:
 			var other: AIBrain = _brain_of(partner)
 			if other != null:
 				other.went_last = false
-	brain.attack_from[brain.attack_next] = brain.clock + plan.every
+	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.attack_next
+	brain.attack_from[clock_of] = brain.clock + brain.profile.attack_plans[clock_of].every
 	brain.begin_attack(plan.seconds)
 	if brain.actor.hooks != null:
 		brain.actor.hooks.line = plan.hooks

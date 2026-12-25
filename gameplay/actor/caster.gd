@@ -51,7 +51,7 @@ extends ActorComponent
 ## its holder casts. The foe is the closest one within the sigil's reach and in sight that has cast
 ## (`_nearest_spell`), looked for once someone has cast, and every COPY_HOLD seconds for one that came
 ## closer (`_step_copies`: a number compared a step, a look every COPY_EVERY seconds at most). A spell taken
-## stays COPY_HOLD at least, and a press casts the one held, so what its holder sees is what it casts. With
+## stays COPY_HOLD at least (its staff may say longer: `StaffBase.copies_for`), and a press casts the one held, so what its holder sees is what it casts. With
 ## no such foe it keeps the spell it holds; holding none
 ## yet, a press fizzles, free. A staff busy with a cast, or one whose oldest shots a new build would end,
 ## changes once it is not. A copy is never copied (`CompiledStaff.copied`). The souls of a staff that
@@ -146,11 +146,15 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"shown_copy", &"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
+const DERIVED: Array[StringName] = [&"shown_copy", &"shown_copy_of", &"_found_of", &"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
 
 ## The cards of the spell a staff of its copied last, as it casts them, for its look (`BodyView.copied`): none
 ## while no staff of it holds one. A new list each time, never changed.
 var shown_copy: Array[StringName] = []
+## Whose spell it took that from (an actor id; -1: nobody's, or not known since a snapshot), for looks.
+var shown_copy_of: int = -1
+## Whose spell the last look for one found (`_nearest_spell`: scratch).
+var _found_of: int = -1
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -678,7 +682,8 @@ func _hold_spell(at: int, spell: CompiledCast) -> bool:
 	if is_waiting(at) or actor.spells.is_staff_busy(number, at) or actor.spells.would_revoke(number, at):
 		return false
 	_copied[at] = spell
-	_copy_wait = COPY_HOLD
+	shown_copy_of = _found_of
+	_copy_wait = maxf(staff_of(at).copies_for, COPY_HOLD)
 	_install(at)
 	_signals.staff_built.emit(at)
 	return true
@@ -702,8 +707,34 @@ func _nearest_spell(at: int, reach: float, most: float) -> CompiledCast:
 		if spell != null and spell.mana <= most and _may_hold(at, spell) and actor.projectiles.grid().sight_clear(eye, _near_at[i]):
 			nearest = away
 			found = spell
+			_found_of = foe.id
 	_near.clear()
 	return found
+
+
+## Whether staff `at` passes over the last spell of the closest foe it could copy from: one with cards no foe may
+## copy (`SpellComponent.foes_copy`) that makes no spell for it. (A plain dash is no spell to pass over.)
+func passes_over(at: int) -> bool:
+	if not copies(at) or actor.projectiles == null or actor.actors == null or actor.spells == null:
+		return false
+	var eye: Vector2 = actor.place() + actor.body_offset
+	var count: int = actor.projectiles.targets_near(eye, _copy_reach[at], SpellsScript.HITS, actor.actors.team_of(actor.id), _near, _near_at, _near_radii)
+	var last: CompiledCast = null
+	var nearest: float = INF
+	for i in count:
+		var foe: Actor = _near[i] as Actor
+		var away: float = eye.distance_squared_to(_near_at[i])
+		var spell: CompiledCast = actor.spells.last_cast(foe.id) if foe != null and away < nearest else null
+		if spell != null:
+			nearest = away
+			last = spell
+	_near.clear()
+	if last == null or _may_hold(at, last):
+		return false
+	for id: StringName in last.cards:
+		if not actor.spells.component_foes_copy(id):
+			return true
+	return false
 
 
 ## Whether staff `at` may cast `spell` as a copy: any, but for one that keeps its copies fair

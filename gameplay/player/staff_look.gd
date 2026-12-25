@@ -269,6 +269,8 @@ var _lit: bool = true
 var _after_until: float = 0.0
 ## Whether the last step left it all still but for its hover, and the ramp it showed then (`_stands`).
 var _resting: bool = false
+## The gusts that pass it (`Gusts`): one throws it as a blow does, with no harm.
+var _felt: Gusts.Felt = Gusts.Felt.new()
 var _drawn_ramp: int = -1
 ## The scale its look gives its sprite, without its art's detail (Feel's squash on a hit goes on top).
 var _stretch: Vector2 = Vector2.ONE
@@ -342,6 +344,10 @@ func sync() -> void:
 
 func step(delta: float) -> void:
 	_time += delta
+	var gust: Vector2 = _felt.step(delta, seen.place_seen())
+	if gust != Vector2.ZERO and not seen.is_downed():
+		_resting = false
+		_motion.struck(gust.normalized(), gust.length(), Vector2.from_angle(maxi(_column, 0) * TAU / DIRECTIONS))
 	if _resting:
 		if _stands():
 			_hover(delta)

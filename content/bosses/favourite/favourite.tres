@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
 [ext_resource type="Script" path="res://core/base/sigil_base.gd" id="sigil"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Script" path="res://core/base/look_glance.gd" id="glance"]
 [ext_resource type="PackedScene" path="res://content/bosses/favourite/favourite.tscn" id="scene"]
 [ext_resource type="Resource" path="res://content/sigils/copycat/copycat.tres" id="copycat"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/worn@2x.png" id="art_worn"]
@@ -26,7 +27,7 @@ draw = 1
 wind_up = 0.8
 wind_cue = &"king_volley"
 cooldown = 1.0
-damage_mult = 1.0
+damage_mult = 0.75
 spread = 0.0
 max_mana = 400.0
 mana_regen = 300.0
@@ -111,12 +112,33 @@ spread = 0.0
 max_mana = 400.0
 mana_regen = 300.0
 copies_at_most = 14.0
+copies_for = 3.0
 
 [sub_resource type="Resource" id="Cards_copy"]
 script = ExtResource("cards")
 staff = SubResource("Staff_copy")
 cards = Array[StringName]([&"bolt"])
 sigils = Array[ExtResource("sigil")]([ExtResource("copycat")])
+
+[sub_resource type="Resource" id="Staff_snub"]
+script = ExtResource("staff")
+id = &"favourite"
+display_name = "No, Thank You"
+slots = 3
+draw = 1
+wind_up = 1.1
+wind_cue = &"king_sniffs"
+cooldown = 1.0
+damage_mult = 1.7
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+cast_cue = &"king_curl_springs"
+
+[sub_resource type="Resource" id="Cards_snub"]
+script = ExtResource("cards")
+staff = SubResource("Staff_snub")
+cards = Array[StringName]([&"nova", &"curl", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_fling"]
 script = ExtResource("staff")
@@ -242,6 +264,7 @@ turns = 1.0
 randomness = 0.15
 teamwork = 0.0
 most_below = -24.0
+stays_in = Rect2(0.25, 0.4, 0.51, 0.38)
 stands_off = 92.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Volley_1"), SubResource("Bow_1"), SubResource("Runes_1"), SubResource("Curl_1")])
 attack_pause_least = 1.0
@@ -277,13 +300,13 @@ far_lean = -0.8
 weight = 1.4
 within = 135.0
 
-[sub_resource type="Resource" id="Curl_2"]
+[sub_resource type="Resource" id="Snub_2"]
 script = ExtResource("plan")
 staffs = PackedInt32Array(3)
 seconds = 1.35
-pause = 1.5
-opening = SubResource("Admired_2")
-weight = 0.8
+pause = 0.8
+urgent = true
+instead_of = 0
 
 [sub_resource type="Resource" id="Profile_2"]
 script = ExtResource("profile")
@@ -297,8 +320,9 @@ turns = 1.0
 randomness = 0.15
 teamwork = 0.0
 most_below = -24.0
+stays_in = Rect2(0.25, 0.4, 0.51, 0.38)
 stands_off = 92.0
-attack_plans = Array[ExtResource("plan")]([SubResource("Copy_2"), SubResource("Volley_2"), SubResource("Bow_2"), SubResource("Curl_2")])
+attack_plans = Array[ExtResource("plan")]([SubResource("Copy_2"), SubResource("Volley_2"), SubResource("Bow_2"), SubResource("Snub_2")])
 attack_pause_least = 1.0
 
 [sub_resource type="Resource" id="Fling_3"]
@@ -343,13 +367,14 @@ turns = 0.6
 randomness = 0.15
 teamwork = 0.0
 most_below = -24.0
+stays_in = Rect2(0.25, 0.4, 0.51, 0.38)
 stands_off = 60.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Fling_3"), SubResource("Swing_3"), SubResource("Both_3")])
 attack_pause_least = 1.0
 
 [sub_resource type="Resource" id="Stats"]
 script = ExtResource("stats")
-power = 1.6
+power = 0.55
 mass = 9.0
 resist_chill = 0.4
 resist_possess = 1.0
@@ -368,10 +393,26 @@ spread = 160.0
 reach = 16.0
 colours = Array[StringName]([&"spark"])
 
+[sub_resource type="Resource" id="See_curl"]
+script = ExtResource("glance")
+at = 3.5
+way = Vector2(1, -1)
+
+[sub_resource type="Resource" id="See_cloak"]
+script = ExtResource("glance")
+at = 4.1
+way = Vector2(1, 1)
+
+[sub_resource type="Resource" id="See_desk"]
+script = ExtResource("glance")
+at = 4.75
+toward = &"wizards_desk"
+
 [sub_resource type="Resource" id="Look_undone"]
 script = ExtResource("look")
 face_row = 2
 change = &"king_undone"
+glances = Array[ExtResource("glance")]([SubResource("See_curl"), SubResource("See_cloak"), SubResource("See_desk")])
 cue = &"king_strains"
 motes = SubResource("Gilt")
 motes_on = &"Shaft"
@@ -384,7 +425,7 @@ parts = Dictionary[StringName, Texture2D]({
 script = ExtResource("phase")
 health_below = 0.65
 profile = SubResource("Profile_2")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_copy"), SubResource("Cards_volley"), SubResource("Cards_bow"), SubResource("Cards_curl")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_copy"), SubResource("Cards_volley"), SubResource("Cards_bow"), SubResource("Cards_snub")])
 intensity = 2
 look = SubResource("Look_minds")
 transition = 1.4
@@ -397,13 +438,13 @@ profile = SubResource("Profile_3")
 staffs = Array[ExtResource("cards")]([SubResource("Cards_fling"), SubResource("Cards_spill"), SubResource("Cards_swing")])
 intensity = 3
 look = SubResource("Look_undone")
-transition = 3.2
+transition = 5.6
 clears_air = true
 
 [sub_resource type="Resource" id="Intro"]
 script = ExtResource("intro")
 portrait = ExtResource("portrait")
-lines = Array[String](["Oh. You are the ones from under the floor.", "I have never been dropped. Not once.", "Quietly, please. We are working."])
+lines = Array[String](["So that was you, coming up through the carpet. It was a good carpet.", "I have never been dropped. Not once.", "Quietly, please. We are working."])
 accent = &"spark"
 dark_cue = &"king_intro_dark"
 
@@ -413,7 +454,7 @@ id = &"favourite"
 display_name = "The Favourite"
 lore = "The wizard's current staff. Never dropped. Not once."
 max_health = 1250.0
-health_per_player = 0.6
+health_per_player = 0.5
 move_speed = 58.0
 contact_damage = 0
 scene = ExtResource("scene")

@@ -2,7 +2,7 @@ class_name AIStation
 extends RefCounted
 ## Where an AI's body keeps itself in its room by its profile (graveyard GY10; gameplay/ai/README.md,
 ## "Its place in its room"): its resting place (`AIProfile.rest_at`), where it makes the attacks that are
-## made there (`AttackPlan.at_rest`), the door an attack goes under the ground at (`AttackPlan.burrows`), and in view of those below it (`AIProfile.most_below`). Both
+## made there (`AttackPlan.at_rest`), the door an attack goes under the ground at (`AttackPlan.burrows`), and in view of those below it (`AIProfile.most_below`), and the part of the room it stays in (`AIProfile.stays_in`). All
 ## steer the walk its brain wrote (`steer`), whatever its behaviour. It keeps nothing: questions of a brain.
 
 ## This near its resting place it is there.
@@ -21,17 +21,25 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 		return actor.digs.spot(door, plan.burrows) if door != AIBrain.ActorsScript.NONE else Vector2.INF
 	if not brain.profile.has_rest() or actor.projectiles == null:
 		return Vector2.INF
+	var room: Rect2 = _room_of(actor)
+	if not room.has_area():
+		return Vector2.INF
 	var grid: RoomGrid = actor.projectiles.grid()
-	var room: Rect2 = grid.bounds()
-	if grid.places() > 0:
-		var place: int = grid.place_at(actor.place())
-		if place == RoomGrid.NO_PLACE:
-			return Vector2.INF
-		room = grid.place_rect(place)
 	var spot: Vector2 = room.position + room.size * brain.profile.rest_at
 	if grid.circle_blocked(spot, actor.wall_radius(), true, false, actor.hovers_on()) or actor.would_fall_at(spot, 0.0):
 		return Vector2.INF
 	return spot
+
+
+## The room it stands in, its walls counted (no area: in none).
+static func _room_of(actor: Actor) -> Rect2:
+	if actor.projectiles == null:
+		return Rect2()
+	var grid: RoomGrid = actor.projectiles.grid()
+	if grid.places() == 0:
+		return grid.bounds()
+	var place: int = grid.place_at(actor.place())
+	return grid.place_rect(place) if place != RoomGrid.NO_PLACE else Rect2()
 
 
 ## Beside its resting place, for one that something lies on.
@@ -71,7 +79,7 @@ static func rest_is_due(brain: AIBrain, spot: Vector2) -> bool:
 
 
 ## Every step, after its brain wrote its walk: to its resting place while that is due, else no higher
-## than its profile lets a wizard be below it.
+## than its profile lets a wizard be below it, and never out of the part of its room it stays in.
 static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 	if brain.profile.has_rest() or goes_next(brain):
 		var spot: Vector2 = rest_spot(brain)
@@ -80,6 +88,24 @@ static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 			return
 	if brain.profile.most_below != 0.0:
 		_keep_in_view(brain, intent)
+	if brain.profile.stays_in.has_area():
+		_keep_inside(brain, intent)
+
+
+static func _keep_inside(brain: AIBrain, intent: ActorIntent) -> void:
+	var room: Rect2 = _room_of(brain.actor)
+	if not room.has_area():
+		return
+	var part := Rect2(room.position + room.size * brain.profile.stays_in.position, room.size * brain.profile.stays_in.size)
+	var from: Vector2 = brain.actor.place()
+	var inside: Vector2 = from.clamp(part.position, part.end)
+	if from.distance_squared_to(inside) > THERE * THERE:
+		_walk_to(brain, inside, intent, 0.0)
+		return
+	if from.x <= part.position.x or from.x >= part.end.x:
+		intent.move.x = maxf(intent.move.x, 0.0) if from.x <= part.position.x else minf(intent.move.x, 0.0)
+	if from.y <= part.position.y or from.y >= part.end.y:
+		intent.move.y = maxf(intent.move.y, 0.0) if from.y <= part.position.y else minf(intent.move.y, 0.0)
 
 
 static func _keep_in_view(brain: AIBrain, intent: ActorIntent) -> void:

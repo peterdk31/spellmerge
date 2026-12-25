@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_adored"
+parts = Array[Dictionary]([{"part": &"light", "radius": 190.0, "strength": 0.75, "seconds": 0.9, "color": Color(1, 0.86, 0.55, 1)}, {"part": &"motes", "kind": &"glimmer", "count": 14, "radius": 90.0, "spread": 360.0, "up": 2.2, "color": Color(1, 0.953, 0.651, 1)}, {"part": &"motes", "kind": &"confetti", "count": 7, "radius": 70.0, "spread": 360.0, "up": 1.6, "color": Color(0.949, 0.761, 0.188, 1)}])

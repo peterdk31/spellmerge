@@ -12,6 +12,9 @@ extends BodyPart
 ## - From the phase whose look says so (`PhaseLook.undoes` names this part) it comes undone for good, `opens_after`
 ##   seconds into it: the loosening runs from its held end to its free one, which whips over and settles, and its
 ##   leaves and studs fly off. After a snapshot it hangs undone at once.
+## - Before that some leaves may go one by one as it strains (`leaves_go`). As it opens it may whip out straight and
+##   once round its body (`whips_for`, `whips_round`, `whips_out`), and send a gust through the room (`gust`, `Gusts`).
+## - `takes_element`: while its body holds a copied spell (`BodyPose.copied`) it takes on the colour of its element.
 ##
 ## Drawn only, as every part. One draw call for the whole tube. Nothing here allocates but as it is made.
 
@@ -29,6 +32,16 @@ extends BodyPart
 @export var opens_after: float = 1.0
 ## The cue from its middle as it springs open for good (empty: none).
 @export var opens_cue: StringName = &""
+## Seconds into the phase that its leaves go at, the first of `leaves_at` first (those past the list: as it opens).
+@export var leaves_go: PackedFloat32Array = PackedFloat32Array()
+## As it opens it is out straight for so long (s; 0: it is not), goes so many times round its body meanwhile, and is
+## drawn out by so much of its length.
+@export_range(0.0, 3.0) var whips_for: float = 0.0
+@export var whips_round: float = 1.0
+@export var whips_out: float = 0.0
+## How far the gust of it is felt (px; 0: none).
+@export var gust: float = 0.0
+@export var takes_element: bool = false
 @export_group("On it")
 @export var leaf: Texture2D = null
 @export var stud: Texture2D = null
@@ -40,6 +53,7 @@ extends BodyPart
 @export_range(0.0, 1.0) var gem_at: float = 0.4
 @export_range(0.0, 1.0) var gem_undone_at: float = 1.0
 
+const RegistryScript := preload("res://core/registry/registry.gd")
 const JOINTS: int = 28
 ## The rows of its round free end, past its last joint.
 const CAP: int = 4
@@ -68,6 +82,12 @@ const FLIES: float = 150.0
 const FALLS: float = 420.0
 const FLIES_FOR: float = 0.9
 const TURNS: float = 9.0
+## The shares of a whip it straightens by and begins to fall back from, and how far its end trails (radians).
+const STRAIGHT: Vector2 = Vector2(0.28, 0.62)
+const LAGS: float = 1.1
+## How far it takes on an element's colour, held and as its body winds up, and how fast (shares a second).
+const TAKEN: Vector2 = Vector2(0.5, 0.95)
+const TAKES: float = 3.0
 
 ## Each joint's heading as made and undone, its length at each, and how it bends now: its share of the way undone and
 ## how fast that changes.
@@ -90,6 +110,10 @@ var _open: bool = false
 var _swung: float = 0.0
 var _swing_speed: float = 0.0
 var _turn_was: float = NAN
+## The copied cards its colour is of, that colour (its three shades, dark first) and how far it has it.
+var _of_cards: Array[StringName] = []
+var _shades: PackedColorArray = PackedColorArray()
+var _tinted: float = 0.0
 
 
 func take_rest() -> void:
@@ -131,6 +155,10 @@ func show_pose(body: BodyPose) -> void:
 	if _since >= 0.0 and delta > 0.0 and body.time - _since >= opens_after and body.time - delta - _since < opens_after:
 		var on: Actor = _actor()
 		LookCues.ask(opens_cue, on.id if on != null else -1, to_global(_middle()), Vector2.UP)
+		if gust > 0.0:
+			Gusts.blow(to_global(_middle()), gust)
+	if takes_element:
+		_take_element(body, delta)
 	var left: float = delta
 	while left > 0.0:
 		_spring(body, minf(left, SPRING_STEP))
@@ -175,6 +203,7 @@ func last_picture() -> Sprite2D:
 	copy.gem_at = gem_at
 	copy.gem_undone_at = gem_undone_at
 	copy.opens_after = opens_after
+	copy.leaves_go = leaves_go
 	copy._at = _at.duplicate()
 	copy._turn = _turn.duplicate()
 	copy._points = _points.duplicate()
@@ -194,7 +223,10 @@ func _draw() -> void:
 	if _open:
 		flown = INF if is_nan(_since) else _clock - _since - opens_after
 	for i in leaves_at.size():
-		_draw_loose(leaf, leaves_at[i], flown - leaves_at[i] * RUNS, 0.55, LEAF_HOLDS, i)
+		var gone: float = flown - leaves_at[i] * RUNS
+		if i < leaves_go.size() and _open and not is_nan(_since):
+			gone = _clock - _since - leaves_go[i]
+		_draw_loose(leaf, leaves_at[i], gone, 0.55, LEAF_HOLDS, i)
 	draw_set_transform(Vector2.ZERO)
 	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _corners, _points, _colours)
 	for i in studs_at.size():
@@ -299,6 +331,9 @@ func _spring(body: BodyPose, dt: float) -> void:
 ## Its joints one after another from where it is held.
 func _lie(body: BodyPose) -> void:
 	var place: Vector2 = wound[0].lerp(undone[0], clampf(_bend[0], 0.0, 1.0)) if undone.size() > 1 else wound[0]
+	# How far into its whip it is, how straight it is then, and how far round it has gone.
+	var whip: float = (body.time - _since - opens_after) / whips_for if _open and whips_for > 0.0 and not is_nan(_since) else -1.0
+	var straight: float = smoothstep(0.0, STRAIGHT.x, whip) * (1.0 - smoothstep(STRAIGHT.y, 1.0, whip)) if whip > 0.0 and whip < 1.0 else 0.0
 	for i in JOINTS:
 		var along: float = float(i) / float(JOINTS - 1)
 		var bend: float = _bend[i]
@@ -306,11 +341,55 @@ func _lie(body: BodyPose) -> void:
 		var head: float = lerpf(_heads[i], _loose_heads[i], bend)
 		head += _swung * along * (0.35 + 0.65 * far)
 		head += (SWAYS.x * far * along + BREATHES) * sin((body.time * SWAYS.y - along * 0.22 - phase) * TAU)
+		var long: float = lerpf(_long[i], _loose_long[i], far)
+		if straight > 0.0:
+			# (A whole turn ends where it began, so the way home is no jump.)
+			var round_by: float = TAU * whips_round * smoothstep(0.0, 1.0, whip) - LAGS * along * straight * signf(whips_round)
+			head = lerpf(head, _heads[0], straight) + round_by
+			long *= 1.0 + whips_out * straight
 		_at[i] = place
 		_turn[i] = head
-		place += Vector2.from_angle(head) * lerpf(_long[i], _loose_long[i], far)
+		place += Vector2.from_angle(head) * long
 	_at[JOINTS] = place
 	_turn[JOINTS] = _turn[JOINTS - 1]
+
+
+## Its colour eased toward the element of what its body has copied, the more as it winds a cast of it up.
+func _take_element(body: BodyPose, delta: float) -> void:
+	var to: float = 0.0
+	if not body.copied.is_empty():
+		if body.copied != _of_cards and _tinted < 0.02:
+			_of_cards = body.copied
+			_shades = _shades_of(_of_cards)
+		if body.copied == _of_cards and not _shades.is_empty():
+			to = lerpf(TAKEN.x, TAKEN.y, body.progress)
+	var was: float = _tinted
+	_tinted = move_toward(_tinted, to, TAKES * delta)
+	if _tinted == was:
+		return
+	for row in ROWS:
+		for band in range(1, BANDS):
+			var shade: int = 0 if band == 1 or band == 5 else 2 if band == 3 else 1
+			var own: Color = dark if shade == 0 else light if shade == 2 else base
+			var at: int = (row * BANDS + band) * 2
+			_colours[at] = own.lerp(_shades[shade], _tinted)
+			_colours[at + 1] = _colours[at]
+
+
+## How far it has the colour of an element (0 to 1).
+func element_share() -> float:
+	return _tinted
+
+
+## The three shades of the element on `cards`, dark first (none: empty).
+func _shades_of(cards: Array[StringName]) -> PackedColorArray:
+	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript if is_inside_tree() else null
+	if registry != null:
+		for id: StringName in cards:
+			var element := ItemKinds.content(ItemKinds.CARD, id, registry) as ElementBase
+			if element != null:
+				return Palette.shades_of(element.light())
+	return PackedColorArray()
 
 
 ## Its bands across each row: where its round side meets each shade.

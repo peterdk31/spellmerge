@@ -236,8 +236,24 @@ func test_a_tall_one_keeps_below_them() -> void:
 	check(absf(body.place().y - 130.0) <= 5.0, "it stands 30 px below the lowest of them: %s" % body.place())
 
 
+func test_one_stays_in_its_part_of_the_room() -> void:
+	var profile: AIProfile = _profile()
+	profile.rest_at = Vector2(-1.0, -1.0)
+	profile.press_on = 1.0
+	profile.stays_in = Rect2(0.25, 0.25, 0.25, 0.5)
+	_stand(Vector2(440.0, 300.0), Vector2(450.0, 300.0))
+	var body: Actor = _enemy([[[&"bolt"], 0.3]], profile, Vector2(40.0, 100.0))
+	for i in 300:
+		_tick(body)
+	check(Rect2(120.0, 80.0, 120.0, 160.0).grow(4.0).has_point(body.place()), "thrown out, it comes back in, and follows nobody out: %s" % body.place())
+	check(body.place().x > 200.0, "though it goes as far as it may")
+
+
 func test_a_profile_says_what_is_wrong_with_its_places() -> void:
 	var profile := AIProfile.new()
+	profile.stays_in = Rect2(0.5, 0.5, 0.6, 0.2)
+	check_equal(profile.place_problems(50.0).size(), 1, "a part that is not all in its room")
+	profile.stays_in = Rect2()
 	profile.rests = true
 	profile.most_below = INF
 	check_equal(profile.place_problems(50.0).size(), 2, "no such limit, a rest with no place: %s" % profile.place_problems(50.0))

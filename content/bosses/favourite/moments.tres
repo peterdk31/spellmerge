@@ -96,9 +96,16 @@ dazed = true
 [sub_resource type="Resource" id="Moment_coming_undone"]
 script = ExtResource("body_moment")
 id = &"coming_undone"
-seconds = 5.0
+seconds = 6.4
 phase = 2
 changes = true
+
+[sub_resource type="Resource" id="Moment_sniffs"]
+script = ExtResource("body_moment")
+id = &"sniffs"
+seconds = 2.0
+cue = &"king_sniffs"
+wind_up = 1.1
 
 [sub_resource type="Resource" id="Moment_undone_idle"]
 script = ExtResource("body_moment")
@@ -136,5 +143,5 @@ phase = 2
 script = ExtResource("body_moments")
 body = ExtResource("body")
 looks = Array[ExtResource("look")]([SubResource("Look_minds"), SubResource("Look_undone")])
-change_seconds = 3.2
-moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_admire"), SubResource("Moment_volley"), SubResource("Moment_bow_right"), SubResource("Moment_bow_down"), SubResource("Moment_runes"), SubResource("Moment_curl"), SubResource("Moment_copy"), SubResource("Moment_moving"), SubResource("Moment_staggered"), SubResource("Moment_coming_undone"), SubResource("Moment_undone_idle"), SubResource("Moment_fling"), SubResource("Moment_swing"), SubResource("Moment_stumble")])
+change_seconds = 5.6
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_admire"), SubResource("Moment_volley"), SubResource("Moment_bow_right"), SubResource("Moment_bow_down"), SubResource("Moment_runes"), SubResource("Moment_curl"), SubResource("Moment_copy"), SubResource("Moment_moving"), SubResource("Moment_staggered"), SubResource("Moment_coming_undone"), SubResource("Moment_sniffs"), SubResource("Moment_undone_idle"), SubResource("Moment_fling"), SubResource("Moment_swing"), SubResource("Moment_stumble")])

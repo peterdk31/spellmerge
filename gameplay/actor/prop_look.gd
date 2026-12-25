@@ -101,6 +101,12 @@ var _talk_ending: bool = false
 var _blends: Array[Sprite2D] = []
 ## Whether each layer fades in as its look was entered (`PropStateLook.fade`).
 var _fades_in: PackedByteArray = PackedByteArray()
+## A gust that passed (`Gusts`): how it rocks what it blew (its side and strength), and for how long yet (s).
+const ROCKS_FOR: float = 1.4
+const ROCKS_RATE: float = 9.0
+var _felt: Gusts.Felt = Gusts.Felt.new()
+var _rocks: float = 0.0
+var _rocks_for: float = 0.0
 ## The idle motions' clock (s): never set back, so a sway runs on across a change of state.
 var _motion_clock: float = 0.0
 ## Still copies of what the look before showed, fading out over the look shown, each its clock and
@@ -448,6 +454,11 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_motion_clock += delta
+	_rocks_for = maxf(_rocks_for - delta, 0.0)
+	var gust: Vector2 = _felt.step(delta, seen.place_seen()) if seen != null else Vector2.ZERO
+	if gust != Vector2.ZERO:
+		_rocks = signf(gust.x) * minf(gust.length() * 2.0, 1.0)
+		_rocks_for = ROCKS_FOR
 	_step_ghosts(delta)
 	if _talking():
 		_talk_clock += delta
@@ -539,6 +550,9 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 		var stirred: Vector2 = BodySweep.stirred_at(seen.place_seen())
 		motion.y += stirred.x * layer.stirs
 		motion.x += stirred.y
+	if layer.blown > 0.0 and _rocks_for > 0.0:
+		var rocked: float = ROCKS_FOR - _rocks_for
+		motion.x += layer.blown * _rocks * sin(rocked * ROCKS_RATE) * _rocks_for / ROCKS_FOR
 	if layer.smoulders:
 		motion.z *= BodySweep.hottest()
 	var shown_share: float = motion.z

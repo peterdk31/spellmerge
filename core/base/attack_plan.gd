@@ -84,6 +84,10 @@ extends Resource
 @export_range(0.0, 120.0) var every: float = 0.0
 ## Next without a draw as soon as it can be made (its clock, its charges, its reach): what may not wait its turn.
 @export var urgent: bool = false
+## In place of the attack at this place of its profile's list, whose staff copies (`SigilBase.copies`), while that one
+## holds no spell or passes over the closest wizard's last (`Caster.passes_over`): one clock (`every`) for both
+## (below 0: in place of none).
+@export_range(-1, 30) var instead_of: int = -1
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 

@@ -27,6 +27,54 @@ func test_a_curl_springs_open_in_its_phase() -> void:
 	check(absf(coil.undone_by()) < 0.1, "made anew it is wound again")
 
 
+func test_it_strains_then_whips_round_with_a_gust() -> void:
+	var coil: CoilPart = _coil()
+	coil.whips_for = 0.8
+	coil.whips_out = 0.3
+	coil.gust = 400.0
+	var pose := BodyPose.new()
+	_run(coil, pose, 0.5)
+	var near := Gusts.Felt.new()
+	var far := Gusts.Felt.new()
+	coil.take_phase(_undoes(&"Coil"))
+	var longest: float = 0.0
+	var jump: float = 0.0
+	var was: Vector2 = coil.free_end()
+	var pushed: Vector2 = Vector2.ZERO
+	var nearly: Vector2 = Vector2.ZERO
+	# (Quarter steps: what is only fast is a quarter as far in one, a jump is as far as ever.)
+	for n in roundi(3.0 / DT) * 4:
+		pose.time += DT * 0.25
+		coil.show_pose(pose)
+		longest = maxf(longest, coil.free_end().length())
+		jump = maxf(jump, coil.free_end().distance_to(was))
+		was = coil.free_end()
+		pushed += near.step(DT * 0.25, coil.global_position + Vector2(200.0, 0.0))
+		nearly += far.step(DT * 0.25, coil.global_position + Vector2(900.0, 0.0))
+	check(longest > 130.0, "out straight on its way round (%s)" % longest)
+	check(jump < 40.0, "and never a jump (%s px in a frame)" % jump)
+	check(coil.undone_by() > 0.8, "undone when it is over")
+	check(pushed.x > 0.1 and pushed.length() <= 1.0, "a thing near it is pushed away, once (%s)" % pushed)
+	check_equal(nearly, Vector2.ZERO, "one out of its reach is not")
+
+
+func test_it_takes_the_colour_of_what_its_body_copied() -> void:
+	var coil: CoilPart = _coil()
+	coil.takes_element = true
+	var pose := BodyPose.new()
+	_run(coil, pose, 0.2)
+	check_equal(coil.element_share(), 0.0, "its own colour")
+	pose.copied = [&"frost", &"bolt"]
+	_run(coil, pose, 0.1)
+	var some: float = coil.element_share()
+	check(some > 0.0 and some < CoilPart.TAKEN.x, "it eases in")
+	_run(coil, pose, 1.0)
+	check(absf(coil.element_share() - CoilPart.TAKEN.x) < 0.01, "and stays")
+	pose.copied = []
+	_run(coil, pose, 1.0)
+	check_equal(coil.element_share(), 0.0, "and leaves with the spell")
+
+
 func test_a_snapshot_shows_it_undone_at_once() -> void:
 	var coil: CoilPart = _coil()
 	var shed: ShedPart = _shed()
@@ -72,6 +120,19 @@ func test_copied_cards_are_pinned() -> void:
 	pose.copied = []
 	_run(pinned, pose, 0.2)
 	check_equal(pinned.shown(), 0, "it holds none any more")
+
+
+func test_a_copied_card_flies_from_its_wizard() -> void:
+	var pinned := own(PinnedCards.new()) as PinnedCards
+	root.add_child(pinned)
+	var pose := BodyPose.new()
+	_run(pinned, pose, 0.2)
+	pose.copied = [&"bolt"]
+	pose.copied_from = Vector2(-200.0, 40.0)
+	_run(pinned, pose, 0.2)
+	check(pinned.flying(), "on its way")
+	_run(pinned, pose, 1.0)
+	check(not pinned.flying() and pinned.shown() == 1, "and pinned on")
 
 
 func test_it_falls_over_whole() -> void:

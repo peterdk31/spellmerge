@@ -48,6 +48,9 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/look_cues.gd:_way": [FRAME, "as `_cues`"],
 	"res://gameplay/actor/look_cues.gd:_size": [FRAME, "as `_cues`"],
 	"res://gameplay/actor/look_cues.gd:_count": [FRAME, "as `_cues`; set to 0 by `play` and `clear`"],
+	"res://gameplay/actor/gusts.gd:_count": [FRAME, "written by `blow` (a body's look as it is drawn, `show_pose`), read by `Felt` (other looks), on the main thread"],
+	"res://gameplay/actor/gusts.gd:_at": [FRAME, "as `_count`"],
+	"res://gameplay/actor/gusts.gd:_reach": [FRAME, "as `_count`"],
 	# core/sim: the flags and the lists of the steps.
 	"res://core/sim/view_later.gd:holding": [TICK, "the Tick's word: set at the open, lifted by `run` (the close, or `on_main`'s body on the main thread, the tick parked)"],
 	"res://core/sim/view_later.gd:holding_for": [TICK, "set by `Tick.run` around steps handed to the tick's own thread: the main thread's, that thread parked (and `on_main`'s body, the same)"],

@@ -2,7 +2,7 @@
 	"about": "The wizard's room (docs/milestones/wizards-castle.md; docs/milestones/boss-favourite.md): boards, a round carpet, and in its middle the hole the players fell through. A first version, for the last boss's trial. tools/ground_shape.py draws wizards_room_ground.tscn and its art from this.",
 	"size": [
 		864,
-		576
+		544
 	],
 	"seed": 131,
 	"edge": "crypt_wall",
@@ -29,7 +29,7 @@
 			"ground": "carpet",
 			"centre": [
 				432,
-				336
+				296
 			],
 			"radii": [
 				236,
@@ -47,7 +47,7 @@
 			"ground": "carpet_gold",
 			"centre": [
 				432,
-				336
+				296
 			],
 			"radii": [
 				226,
@@ -65,7 +65,7 @@
 			"ground": "carpet",
 			"centre": [
 				432,
-				336
+				296
 			],
 			"radii": [
 				220,
@@ -84,7 +84,7 @@
 		{
 			"centre": [
 				432,
-				336
+				296
 			],
 			"radii": [
 				54,

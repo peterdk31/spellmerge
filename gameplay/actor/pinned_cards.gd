@@ -1,19 +1,24 @@
 class_name PinnedCards
 extends BodyPart
 ## The cards of the spell this body copied last (`Caster.shown_copy`, a staff with Copycat), pinned to it as small
-## cards: what it is about to do with somebody's own spell can be read off it. New ones are pinned on one by one;
-## the old ones let go and drop. Drawn only, as every part; its own art is none.
+## cards: what it is about to do with somebody's own spell can be read off it from across the room. New ones fly to it
+## one by one from whoever it took them from (`BodyPose.copied_from`), each with a tail of light, and are pinned on; the
+## old ones let go and drop. Drawn only, as every part; its own art is none.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 ## At most this many are shown, the last of the spell (its carrier is always one).
 const MOST: int = 5
 ## A card and its icon (px of the game), how far two stand apart, and how the row sags at its middle.
-const CARD := Vector2(13.0, 16.0)
-const ICON: float = 11.0
-const APART: float = 14.0
-const SAGS: float = 5.0
+const CARD := Vector2(21.0, 25.0)
+const ICON: float = 18.0
+const APART: float = 22.0
+const SAGS: float = 6.0
 ## Seconds one is pinned on, how long after the one before, and how long an old one falls.
 const PINS_FOR: float = 0.24
+## Seconds one flies there, how high its way bends (a share of it), and how long its tail is (a share too).
+const FLIES_FOR: float = 0.42
+const BENDS: float = 0.22
+const TAIL: float = 0.3
 const PINS_AFTER: float = 0.09
 const DROPS_FOR: float = 0.5
 const DROPS: float = 46.0
@@ -25,6 +30,7 @@ var _held: Array[StringName] = []
 var _icons: Array[Texture2D] = []
 var _old: Array[Texture2D] = []
 var _since: float = 0.0
+var _from: Vector2 = Vector2.INF
 var _clock: float = 0.0
 
 
@@ -32,6 +38,7 @@ func show_pose(body: BodyPose) -> void:
 	super.show_pose(body)
 	if body.copied != _held:
 		_take(body.copied, body.time)
+		_from = body.copied_from
 	if _icons.is_empty() and _old.is_empty():
 		return
 	_clock = body.time
@@ -43,6 +50,11 @@ func show_pose(body: BodyPose) -> void:
 ## How many cards it shows.
 func shown() -> int:
 	return _icons.size()
+
+
+## Whether some of them are still on their way to it.
+func flying() -> bool:
+	return _from.is_finite() and not _icons.is_empty() and _clock - _since < FLIES_FOR + (_icons.size() - 1) * PINS_AFTER
 
 
 func _take(cards: Array[StringName], now: float) -> void:
@@ -62,9 +74,35 @@ func _draw() -> void:
 	for k in _old.size():
 		_card(_old[k], _place(k, _old.size()) + Vector2(0.0, DROPS * fell * fell), (k - 1.0) * 0.5 * fell, 1.0, 1.0 - fell)
 	for k in _icons.size():
-		var on: float = clampf((into - DROPS_FOR * 0.4 - k * PINS_AFTER) / PINS_FOR, 0.0, 1.0)
+		var wait: float = k * PINS_AFTER
+		var pin: Vector2 = _place(k, _icons.size())
+		if _from.is_finite():
+			var way: float = (into - wait) / FLIES_FOR
+			wait += FLIES_FOR
+			if way > 0.0 and way < 1.0:
+				_fly(_icons[k], pin, way)
+		else:
+			wait += DROPS_FOR * 0.4
+		var on: float = clampf((into - wait) / PINS_FOR, 0.0, 1.0)
 		if on > 0.0:
-			_card(_icons[k], _place(k, _icons.size()), 0.09 * sin(_clock * 2.6 + k * 1.7), lerpf(1.9, 1.0, on * (2.0 - on)), on)
+			_card(_icons[k], pin, 0.09 * sin(_clock * 2.6 + k * 1.7), lerpf(1.9, 1.0, on * (2.0 - on)), on)
+
+
+## One card on its way from whom it was taken, `way` (0 to 1) there.
+func _fly(icon: Texture2D, pin: Vector2, way: float) -> void:
+	var from: Vector2 = to_local(_from)
+	var up: Vector2 = Vector2(0.0, -from.distance_to(pin) * BENDS)
+	var last: Vector2 = _along(from, pin, up, maxf(way - TAIL, 0.0))
+	for n in 6:
+		var next: Vector2 = _along(from, pin, up, lerpf(maxf(way - TAIL, 0.0), way, (n + 1) / 6.0))
+		draw_line(last, next, Color(_pin, 0.15 + 0.13 * n), 1.0 + n * 0.6)
+		last = next
+	_card(icon, last, (1.0 - way) * 5.0, lerpf(0.7, 1.9, way), 1.0)
+
+
+static func _along(from: Vector2, to: Vector2, up: Vector2, way: float) -> Vector2:
+	var eased: float = way * way * (3.0 - 2.0 * way)
+	return from.lerp(to, eased) + up * sin(eased * PI)
 
 
 func _place(k: int, of: int) -> Vector2:

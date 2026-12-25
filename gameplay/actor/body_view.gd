@@ -81,6 +81,7 @@ var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _charges: int = -1
 var _copied: Array[StringName] = []
+var _copied_of: int = -1
 var _strikes_at: Vector2 = Vector2.INF
 var _guard_stops: int = 0
 var _guard_stop_at: Vector2 = Vector2.ZERO
@@ -411,6 +412,31 @@ func charges() -> int:
 ## The cards of the spell it copied last (`Caster.shown_copy`; none for a body that copied none). Read only.
 func copied() -> Array[StringName]:
 	return _copied if _of != null and _of.detached or _body.caster == null else _body.caster.shown_copy
+
+
+## Where the body stands whose spell that is (INF: nobody's, not known, or gone).
+func copied_from() -> Vector2:
+	var id: int = _copied_of if _of != null and _of.detached else (_body.caster.shown_copy_of if _body.caster != null else -1)
+	var body: Node2D = _of.node_of(id) as Node2D if _of != null and id >= 0 else null
+	return _of.place_of(body) if body != null else Vector2.INF
+
+
+## Where the nearest prop of the kind `kind` (`PropBase.id`) stands (INF: there is none). It walks every body: asked
+## once as something begins, never each frame.
+func nearest_prop(kind: StringName) -> Vector2:
+	var found := Vector2.INF
+	if _of == null:
+		return found
+	var ids := PackedInt32Array()
+	var here: Vector2 = place_seen()
+	for at in _of.open_ids(ids):
+		var body := _of.node_of(ids[at]) as Actor
+		if body == null or body.prop == null or body.prop.id != kind:
+			continue
+		var place: Vector2 = _of.place_of(body)
+		if not found.is_finite() or place.distance_squared_to(here) < found.distance_squared_to(here):
+			found = place
+	return found
 
 
 ## Where the strike it calls will land (`SkyCall.strikes_at`), INF while it calls none.
@@ -745,6 +771,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_strikes_at = body.sky_call.strikes_at()
 	if body.caster != null:
 		_copied = body.caster.shown_copy
+		_copied_of = body.caster.shown_copy_of
 	var life: Health = body.health
 	if life != null:
 		_health = life.health

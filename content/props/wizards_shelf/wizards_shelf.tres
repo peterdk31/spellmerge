@@ -6,10 +6,14 @@
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
 [ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
 [ext_resource type="Texture2D" path="res://content/props/wizards_shelf/shelf@2x.png" id="shelf_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/jars@2x.png" id="jars_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/shelf_b@2x.png" id="shelf_b_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/shelf_c@2x.png" id="shelf_c_art"]
 
 [sub_resource type="Resource" id="shelf"]
 script = ExtResource("layer")
 texture = ExtResource("shelf_art")
+others = Array[Texture2D]([ExtResource("jars_art"), ExtResource("shelf_b_art"), ExtResource("shelf_c_art")])
 offset = Vector2(0, -34)
 
 [sub_resource type="Resource" id="its_look"]

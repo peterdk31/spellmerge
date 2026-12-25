@@ -72,7 +72,7 @@ A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gamepl
 
 **A body that comes undone** (a curl, a crown, a cloak): `CoilPart` is a metal spring along a line of points, drawn as it bends, which a `CoilGesture` winds up and lets go; `ShedPart` is cloth or a plate that comes off. The phase's `PhaseLook.undoes` names the parts that do so for good.
 
-**A body that copies** (a staff with the Copycat sigil): `StaffBase.copies_at_most` makes the copy fair (`CopyRules`, core/spells/copy_rules.gd): cards that say `foes_copy` "no" are left out, and no cast takes more of one body than that. `PinnedCards` shows the copied cards on the body. A phase's staffs carry sigils as the first ones do.
+**A body that copies** (a staff with the Copycat sigil): `StaffBase.copies_at_most` makes the copy fair (`CopyRules`, core/spells/copy_rules.gd): cards that say `foes_copy` "no" are left out, and no cast takes more of one body than that. `StaffBase.copies_for` is how long it keeps one at least. `PinnedCards` shows the copied cards on the body, flown there from the wizard they were taken from, and a `CoilPart` that `takes_element` takes their element's colour. Give it an attack for when the spell on offer is harmless (`AttackPlan.instead_of`), or a harmless spell switches it off. A phase's staffs carry sigils as the first ones do.
 
 **A body that falls over whole** as it dies: `topples` on the part all others hang from, `lies_for` for how long it lies there, `goes_along` on each part that stays on it.
 

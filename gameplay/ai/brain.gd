@@ -622,7 +622,7 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_call(delta, intent)
 		State.ATTACK:
 			_attack(delta, intent)
-	if profile.most_below != 0.0 or profile.has_rest() or AIStation.goes_next(self):
+	if profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or AIStation.goes_next(self):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	_steer_off_harm(intent)
@@ -2285,7 +2285,8 @@ func _aim_for(sense: CastSense, now: Vector2, lead: float) -> Vector2:
 		if aimed_actor != null and lead > 0.0:
 			point += aimed_actor.velocity * sense.land_time * lead
 	elif aimed_actor != null:
-		point += aimed_actor.body_offset - actor.body_offset
+		# (From the hand, where a spell leaves: a tall body's is far over its middle.)
+		point += aimed_actor.body_offset - actor.hand_offset
 		if sense != null and sense.places and sense.reach <= 0.0 and not sense.place_walls and lead > 0.0:
 			# A rune is laid where the target is heading: ahead of it by the time it takes to arm.
 			point += aimed_actor.velocity * SpellLimits.RUNE_ARM * lead

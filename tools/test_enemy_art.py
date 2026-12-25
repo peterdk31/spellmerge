@@ -18,13 +18,11 @@ load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 STONE_SHADOW = sr.PALETTE["Stone"][0]
-# The gardens' foes the owner picked as drawn (2026-12-24) whose lights or shadows are the look itself, by folder,
-# picture and material: bushes clipped of leaves each a shade off its neighbour, a white beard, and what shines (the
-# bloom's middle, a rainbow, the light in the Can's glass); and rings of gold too thin for a base (the Hoe's neck).
+# The gardens' foes the owner picked as drawn (2026-12-24) whose light is the look itself, by folder, picture and
+# material: what shines (the bloom's middle, a rainbow, the light in the Can's glass) and a white beard in white flower.
 AS_PICKED = {
-    ("topiary", "robe", "Leaf"), ("topiary", "sleeve_left", "Leaf"), ("topiary", "hat", "Leaf"), ("topiary", "beard", "Bone"),
-    ("elite", "body", "Leaf"), ("elite", "head", "Leaf"), ("elite", "feather", "Leaf"),
-    ("hoe", "neck", "Spark"), ("dibber", "middle", "Spark"), ("watering_can", "rainbow", "Leaf"), ("watering_can", "rainbow", "Spark"), ("watering_can", "belly", "Bone"),
+    ("dibber", "middle", "Spark"), ("watering_can", "rainbow", "Leaf"), ("watering_can", "rainbow", "Spark"), ("watering_can", "belly", "Bone"),
+    ("topiary", "beard", "Bone"),
 }
 
 

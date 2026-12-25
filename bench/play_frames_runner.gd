@@ -112,12 +112,15 @@ static func play_rows() -> Array[Dictionary]:
 		beds["room"] = "start"
 		beds["beds_off"] = label == "1p beds off web"
 		out.append(beds)
-	for on: Array in [["4p gardens web", GARDEN_FOES], ["4p gardens imps web", [] as Array[StringName]]]:
-		var gardens: Dictionary = _row(String(on[0]), 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-		gardens["run"] = &"gardens_trial"
-		gardens["room"] = "start"
-		gardens["foes"] = on[1]
-		out.append(gardens)
+	var gardens: Dictionary = _row("4p gardens web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	gardens["run"] = &"gardens_trial"
+	gardens["room"] = "start"
+	gardens["foes"] = GARDEN_FOES
+	out.append(gardens)
+	var imps: Dictionary = gardens.duplicate()
+	imps["label"] = "4p gardens imps web"
+	imps["foes"] = [] as Array[StringName]
+	out.append(imps)
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)

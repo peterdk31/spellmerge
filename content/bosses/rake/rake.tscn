@@ -122,6 +122,7 @@ tips = PackedVector2Array(-52, -44, 0, -92, 54, -44)
 dents_at = 118.0
 dent_wide = 46.0
 turf_cue = &"rake_turf"
+bed_cue = &"rake_petals"
 
 [node name="AmbushLook" type="Node2D" parent="." node_paths=PackedStringArray("grass")]
 script = ExtResource("ambush")

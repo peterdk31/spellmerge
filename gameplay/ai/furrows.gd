@@ -191,10 +191,20 @@ func start_of(row: int) -> Vector2:
 	return _from[row]
 
 
-## Where the wave on furrow `row` is (the world), Vector2.INF with none, or while it passes under a bed.
+## Where the wave on furrow `row` is (the world), Vector2.INF with none, or while it passes a bed.
 func crest_of(row: int) -> Vector2:
+	return Vector2.INF if is_over_bed(row) else front_of(row)
+
+
+## Whether the wave on furrow `row` passes a flower bed now: nothing of the lawn rises there.
+func is_over_bed(row: int) -> bool:
+	return _crest[row] >= 0.0 and _is_cut(row, _crest[row])
+
+
+## How far the wave on furrow `row` has come (the world), over a bed too; Vector2.INF with none.
+func front_of(row: int) -> Vector2:
 	var far: float = _crest[row]
-	if far < 0.0 or far > length_of(row) or _is_cut(row, far):
+	if far < 0.0 or far > length_of(row):
 		return Vector2.INF
 	return _from[row] + (_to[row] - _from[row]).normalized() * far
 

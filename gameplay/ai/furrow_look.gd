@@ -28,8 +28,10 @@ const LONGEST: float = 40.0
 @export var dent_wide: float = 40.0
 ## How wide a flower bed's border is, round its flowers (px).
 @export var border: float = 21.0
-## What the wave throws up (a cue), each so many px of its way.
+## What the wave throws up (a cue), each so many px of its way, and what its shot tears loose over a flower bed, where
+## the lawn does not rise: that it flies on is seen there too.
 @export var turf_cue: StringName = &""
+@export var bed_cue: StringName = &""
 @export var turf_every: float = 44.0
 
 ## The wave sets off so long after its shots (s): the lawn rises where they have passed.
@@ -181,13 +183,13 @@ func _throw(delta: float) -> void:
 			continue
 		runs = true
 		_furrows.run_on(_surging[n], far_on)
-		var at: Vector2 = _furrows.crest_of(_surging[n])
+		var at: Vector2 = _furrows.front_of(_surging[n])
 		if at == Vector2.INF:
 			continue
 		var far: float = at.distance_to(_furrows.start_of(_surging[n]))
 		if far - _thrown[n] >= turf_every * (0.7 + 0.1 * float(n % 4)):
 			_thrown[n] = far
-			LookCues.ask(turf_cue, actor.id, at, _ways[1] - _ways[0])
+			LookCues.ask(bed_cue if _furrows.is_over_bed(_surging[n]) else turf_cue, actor.id, at, _ways[1] - _ways[0])
 	if not runs:
 		_surging.clear()
 

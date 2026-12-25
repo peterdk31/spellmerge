@@ -17,6 +17,7 @@ func test_a_flower_bed_breaks_a_furrow_off() -> void:
 	var seen: PackedFloat32Array = PackedFloat32Array()
 	while furrows.is_surging(row):
 		var at: Vector2 = furrows.crest_of(row)
+		check_equal(furrows.is_over_bed(row), furrows.front_of(row).x >= 100.0 and furrows.front_of(row).x <= 150.0, "it tells when its shot is over the bed")
 		if at != Vector2.INF:
 			seen.append(at.x)
 		furrows.run_on(row, 5.0)

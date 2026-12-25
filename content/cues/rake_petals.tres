@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rake_petals"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"torn_leaf", "count": 4, "radius": 18.0, "spread": 360.0, "up": 2.0, "color": Color(0.627, 0.678, 0.333, 1)}])

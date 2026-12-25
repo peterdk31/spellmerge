@@ -152,13 +152,13 @@ texture = ExtResource("lying_shade_lamp")
 
 [node name="LampLight4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(818, 220)
+position = Vector2(800, 150)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
 [node name="ShadeLamp4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(818, 220)
+position = Vector2(800, 150)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
@@ -285,7 +285,7 @@ script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="GardenLamp4" type="Node2D" parent="Props"]
-position = Vector2(818, 220)
+position = Vector2(800, 150)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 

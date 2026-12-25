@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/gardens_rooms/gardens_rooms.score.json",
-			"recipe_hash": "sha256:dbc69e36cc4db53e4e5397ec28bee1ddad938482747bce35884291377f1337e2",
-			"audio_hash": "sha256:6d86503ce093b6284adb1188525828f7cab2699123ffcffa4be8a76e1e52ab64",
-			"loudness": -26.0,
-			"peak": -7.1
+			"recipe_hash": "sha256:ba68d1eaa4b1fe6e18658e8280c13f88970e74fecc981f88ef2d99908c52447c",
+			"audio_hash": "sha256:16268304d9f06dddd92308e067c9d7dc1d5cb6c84074c24e6a20eb5687949c3f",
+			"loudness": -25.9,
+			"peak": -7.4
 		},
 		{
 			"path": "audio/music/gardens_rooms/gardens_rooms_fight.ogg",
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/music/gardens_rooms/gardens_rooms.score.json",
-			"recipe_hash": "sha256:dbc69e36cc4db53e4e5397ec28bee1ddad938482747bce35884291377f1337e2",
-			"audio_hash": "sha256:77676ca4eb1afa1b6b1128653ed780801e925ae714f7de3efb2af53ac59ab20c",
+			"recipe_hash": "sha256:ba68d1eaa4b1fe6e18658e8280c13f88970e74fecc981f88ef2d99908c52447c",
+			"audio_hash": "sha256:590131b98c02951891acda50992f57b341e9accb3b140715a62bc8c3594815cc",
 			"loudness": -26.0,
 			"peak": -8.7
 		}

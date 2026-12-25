@@ -15,7 +15,7 @@ from . import LoosePart
 # How far past the cell its blade reaches.
 _TALL = 72
 # The two draughts of its finish, till the owner has picked one.
-_FIRM = False
+_FIRM = True
 
 _SHOULDER = [(29.0, -34.4), (21.0, -33.6), (19.4, -31.6), (12.6, -31.6), (11.0, -33.6), (3.0, -34.4)]
 _LEFT = [(3.0, -41.6), (3.8, -50.4), (5.8, -54.0), (7.8, -54.2), (8.4, -57.4), (11.4, -61.4)]

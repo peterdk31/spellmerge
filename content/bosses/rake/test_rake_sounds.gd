@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The Rake's sounds and music are its own (content/bosses/rake/sounds/, audio/music/boss_rake/): one for each
-## moment it names, none another's. A wind-up's sound is no longer than its shortest wind-up, so the blow is not heard
-## through the warning.
+## moment it names, none another's. The sounds of its Smack and its Comb winding up are held, so each lasts until its
+## blow, however long its cards make that, and stops with a wind-up broken off.
 ##
 ## This test is the Rake's own: deleting its folder deletes it (decision 28).
 
@@ -49,27 +49,35 @@ func _own_sound(id: StringName) -> AudioStream:
 	return stream
 
 
+## The sounds the cue `id` plays: its own, and its held parts'.
+func _sounds_of(id: StringName) -> Array[StringName]:
+	var sounds: Array[StringName] = []
+	var cue := registry.call("get_resource", &"cues", id) as CueBase
+	if cue != null and cue.sound != &"":
+		sounds.append(cue.sound)
+	for part: Dictionary in ([] as Array[Dictionary]) if cue == null else cue.parts:
+		if part.get("part", &"") == &"held":
+			sounds.append(part["sound"])
+	return sounds
+
+
 func test_each_moment_has_a_sound_of_its_own() -> void:
-	var by_sound: Dictionary[StringName, StringName] = {}
-	for cue_id in _cues():
-		var cue := registry.call("get_resource", &"cues", cue_id) as CueBase
-		check(cue != null and cue.sound != &"", "%s is heard" % cue_id)
-		if cue == null:
-			continue
-		_own_sound(cue.sound)
-		check_equal(by_sound.get_or_add(cue.sound, cue_id), cue_id, "%s is one moment's" % cue.sound)
+	var by_sound: Dictionary[StringName, StringName] = {rake.death_sound: &"its death"}
 	_own_sound(rake.death_sound)
-	check_equal(by_sound.size(), 13, "thirteen moments: %s" % [by_sound.keys()])
+	var cues: Array[StringName] = _cues()
+	for cue_id in cues:
+		var sounds: Array[StringName] = _sounds_of(cue_id)
+		check_equal(sounds.size(), 1, "%s has one sound" % cue_id)
+		for sound in sounds:
+			_own_sound(sound)
+			check_equal(by_sound.get_or_add(sound, cue_id), cue_id, "%s is one moment's" % sound)
 
 
-func test_a_warning_is_over_as_its_blow_comes() -> void:
-	for staff in _staffs():
-		var cue := registry.call("get_resource", &"cues", staff.wind_cue) as CueBase
-		var variants := registry.call("get_sound", cue.sound) as AudioStreamRandomizer
-		check(variants != null and variants.streams_count > 0, "%s has its variants" % cue.sound)
-		for n in 0 if variants == null else variants.streams_count:
-			var seconds: float = variants.get_stream(n).get_length()
-			check(seconds <= staff.wind_up + 0.05, "%s, %s %d: %.2f s of %.2f" % [staff.display_name, cue.sound, n, seconds, staff.wind_up])
+func test_its_long_warnings_last_until_the_blow() -> void:
+	for id: StringName in [&"rake_creaks", &"rake_draws"]:
+		var cue := registry.call("get_resource", &"cues", id) as CueBase
+		check_equal(cue.sound, &"", "%s has nothing that sounds on past its blow" % id)
+		check(cue.parts.any(func(part: Dictionary) -> bool: return part.get("part", &"") == &"held"), "%s is held" % id)
 
 
 func test_its_music_is_its_own() -> void:

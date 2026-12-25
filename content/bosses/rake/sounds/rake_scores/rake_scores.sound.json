@@ -1,230 +1,41 @@
 {
  "version": 2,
- "kind": "sfx",
- "family": "big",
- "seconds": 1.15,
- "variants": 3,
- "vary": {
-  "pitch": 0.05,
-  "time": 0.05,
-  "seed": 5209
- },
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
  "layers": [
   {
-   "name": "tine0",
-   "source": "sharp_rush",
-   "path": [
-    [
-     0,
-     1500
-    ],
-    [
-     0.1,
-     2300
-    ],
-    [
-     0.2,
-     1300
-    ]
-   ],
-   "wide": 0.35,
-   "env": {
-    "attack": 0.004,
-    "decay": 0.17
+   "name": "tines",
+   "source": "creaks",
+   "pitch": 900,
+   "rate": {
+    "from": 16,
+    "to": 42
    },
-   "start": 0.0,
-   "gain": 0
-  },
-  {
-   "name": "tine1",
-   "source": "sharp_rush",
-   "path": [
-    [
-     0,
-     1590
-    ],
-    [
-     0.1,
-     2420
-    ],
-    [
-     0.2,
-     1300
-    ]
-   ],
-   "wide": 0.35,
-   "env": {
-    "attack": 0.004,
-    "decay": 0.17
-   },
-   "start": 0.17,
-   "gain": -3
-  },
-  {
-   "name": "tine2",
-   "source": "sharp_rush",
-   "path": [
-    [
-     0,
-     1680
-    ],
-    [
-     0.1,
-     2540
-    ],
-    [
-     0.2,
-     1300
-    ]
-   ],
-   "wide": 0.35,
-   "env": {
-    "attack": 0.004,
-    "decay": 0.17
-   },
-   "start": 0.34,
-   "gain": -3
-  },
-  {
-   "name": "tine3",
-   "source": "sharp_rush",
-   "path": [
-    [
-     0,
-     1770
-    ],
-    [
-     0.1,
-     2660
-    ],
-    [
-     0.2,
-     1300
-    ]
-   ],
-   "wide": 0.35,
-   "env": {
-    "attack": 0.004,
-    "decay": 0.17
-   },
-   "start": 0.51,
-   "gain": -2
-  },
-  {
-   "name": "tine4",
-   "source": "sharp_rush",
-   "path": [
-    [
-     0,
-     1860
-    ],
-    [
-     0.1,
-     2780
-    ],
-    [
-     0.2,
-     1300
-    ]
-   ],
-   "wide": 0.35,
-   "env": {
-    "attack": 0.004,
-    "decay": 0.17
-   },
-   "start": 0.68,
-   "gain": -1
-  },
-  {
-   "name": "tine5",
-   "source": "sharp_rush",
-   "path": [
-    [
-     0,
-     1950
-    ],
-    [
-     0.1,
-     2900
-    ],
-    [
-     0.2,
-     1300
-    ]
-   ],
-   "wide": 0.35,
-   "env": {
-    "attack": 0.004,
-    "decay": 0.17
-   },
-   "start": 0.85,
-   "gain": 0
-  },
-  {
-   "name": "crack",
-   "source": "sharp_crack",
-   "pitch": {
-    "from": 1100,
-    "to": 6500
-   },
-   "last": 0.005,
-   "gain": 0
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 3
   },
   {
    "name": "turf",
-   "source": "debris",
-   "material": "stone",
-   "pitch": {
-    "from": 280,
-    "to": 1000
+   "source": "dragged",
+   "pitch": 260,
+   "speed": {
+    "from": 0.4,
+    "to": 1.1
    },
-   "count": 4,
-   "over": 0.12,
-   "bunch": 1.0,
-   "hardness": 0.35,
-   "ring": 0.25,
-   "start": 0.0,
-   "gain": -6
-  },
-  {
-   "name": "bite",
-   "source": "knocks",
-   "pitch": 230,
-   "snaps": [
-    [
-     0,
-     1
-    ],
-    [
-     0.17,
-     0.6
-    ],
-    [
-     0.34,
-     0.65
-    ],
-    [
-     0.51,
-     0.7
-    ],
-    [
-     0.68,
-     0.8
-    ],
-    [
-     0.85,
-     0.9
-    ]
-   ],
-   "ring": 0.06,
-   "edge": -2,
-   "gain": 1
+   "catches": 34,
+   "stroke": 1.2,
+   "straw": 0.7,
+   "weight": 0.3,
+   "gain": -3
   }
  ],
  "room": {
-  "kind": "open",
-  "seconds": 0.5,
-  "mix": -19
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
  },
  "master": {
   "eq": [
@@ -235,6 +46,6 @@
   ],
   "limit": 8
  },
- "gain": -3,
- "notes": "Six tines drawn through the lawn, one after another: each bites and scratches its furrow. When the sixth is drawn, the shots come down them."
+ "gain": 0,
+ "notes": "The Comb being drawn: all its tines pulled through the lawn side by side, catching quicker and quicker, until the shots come down the furrows (1.15 s of it is heard)."
 }

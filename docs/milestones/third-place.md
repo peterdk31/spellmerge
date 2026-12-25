@@ -149,7 +149,7 @@ A fight as healed bots that read the shots play it, each boss at its own place. 
 | 4 | 5 | 30 | 53, 110, 152 |
 | 4 | 7 | 23 | 57, 95, 142 |
 
-With its own 100 health a lone bot fell to the Mourner in both. The four went down 12 times a run and helped each other up. A bot alone walks far longer than it fights, so its minutes say little of a person's.
+With its own 100 health a lone bot fell to the Mourner in both. The four went down 12 times a run and helped each other up. A bot alone walks far longer than it fights, so its minutes say little of a person's. In another run of seed 5 with four, one bot dithered 40 px from the open last gate and the rest waited in it for good: the bots' way-finding, not the game's.
 
 ### What it borrows at first
 

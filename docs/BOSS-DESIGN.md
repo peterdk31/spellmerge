@@ -152,11 +152,11 @@ The same creature, better drawn. First made for the Shears; `tools/boss_designs/
 
 1. **Keep the creature:** its outline, parts and face, and every file's name, canvas size and pivot. Change the surfaces first, the extras second, the shape last or never.
 2. **No scattered noise.** Every mark is placed and has a cause. That is no random texture, not no texture: bare flat wood looks like plastic.
-3. **Wood** (`wood`, `knot`): big calm planes of light, a few long lines of grain along its length, and rings of grain round an eye, as round a knot.
+3. **Wood** (`wood`, `grain`, `knot`): big calm planes of light, a few long lines of grain along its length, and rings of grain round an eye, as round a knot.
 4. **Sawn wood** (`sawn`): pale and flat, a few saw marks straight across.
-5. **Steel** (`steel`): two or three flat planes along the blade, never round shading; at most one nick and two short honing marks a blade.
-6. **Quiet parts** (`calm`: lids, brows, bands, twine, a pin): a base and its shadow, no highlight. One thing is loudest, and it is the face.
-7. **Big white eyes are fine; the perfectly round stare is not.** A flat lid covers the top 15 to 25 %, lower at the nose, in every frame of the eye but the dazed one.
+5. **Steel** (`steel`): two or three flat planes along the blade, the ones that face the top-left the lightest, never round shading; at most one nick and two short honing marks a blade.
+6. **Quiet parts** (`calm`: lids, brows, bands, twine, a pin): a base and its shadow, with no highlight of their own. One thing is loudest, and it is the face.
+7. **Big white eyes are fine; the perfectly round stare is not.** A flat lid covers about the top quarter, lower at the nose, in every open frame of the eye and every gaze, and more of the narrowed one (`LID` and `FROWN` in `shears.py`).
 8. **An extra stays only with a reason** that fits in a sentence (twine, because it was sawn in two), and shows the creature's habit (leaves clipped straight across).
 9. **Look at it in its own room at the game's size,** beside the old one. If it is not plainly the same creature, it went too far.
 

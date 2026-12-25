@@ -70,7 +70,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, with tools/boss_designs/finish.py, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The lid over its eye (lid_left, 30x58). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The lid at the side of its eye and its brow, a ridge of dark bark (lid_left, 30x58). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/shears/lid_right@2x.png",
@@ -124,7 +124,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, with tools/boss_designs/finish.py, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Five turns of a gardener's red twine with a loose end, tying its two sawn handles together (wrap, 54x64). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Four turns of a gardener's red twine, tying its two sawn handles together (wrap, 54x64). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

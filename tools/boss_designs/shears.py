@@ -34,10 +34,11 @@ def _blade(upper: bool) -> list[Part]:
 
 
 def _sprig(x: float, y: float, turn: float, size: float) -> list[Part]:
-    """A leaf it cut, straight across, as it cuts everything: one side of its rib in the light."""
+    """A leaf it cut, straight across, as it cuts everything: the upper side of its rib in the light."""
     edge = [(-3, 0), (3, -5.5), (11, -5), (20, 0), (11, 5), (3, 5.5)]
     cut = lambda px, py: px < 14.5  # noqa: E731
-    leaf = [clip(mass(edge, colour=sr.PALETTE["Leaf"][0]), cut), clip(mass(edge, colour=sr.PALETTE["Leaf"][1], seam=False), lambda px, py: cut(px, py) and py < 0)]
+    up = -1 if math.cos(turn) > 0 else 1
+    leaf = [clip(mass(edge, colour=sr.PALETTE["Leaf"][0]), cut), clip(mass(edge, colour=sr.PALETTE["Leaf"][1], seam=False), lambda px, py: cut(px, py) and py * up > 0)]
     return turned(leaf, (0, 0), turn, (x, y), size)
 
 
@@ -90,10 +91,8 @@ def _garland(at: Point) -> list[Part]:
 
 
 def _tie(line: list[Point]) -> list[Part]:
-    """What holds the two sawn halves together: five turns of a gardener's twine, and its loose end."""
-    turns = [band(line, 0.415 + n * 0.031, 9.6, 1.7, material="Fire", surface="calm") for n in range(5)]
-    (x, y), _ = along(line, 0.54)
-    return [limb([(x + 5, y - 3), (x + 8, y + 5), (x + 6, y + 10)], [1.3, 1.3, 1.0], material="Fire", surface="calm"), *turns]
+    """What holds the two sawn halves together: four turns of a gardener's twine."""
+    return [band(line, t, 9.6, 1.7, material="Fire", surface="calm") for t in (0.415, 0.446, 0.477, 0.539)]
 
 
 def leaf(pose: str = "still", gaze: float | None = None) -> Staff:

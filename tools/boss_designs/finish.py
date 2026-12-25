@@ -6,9 +6,11 @@ A design marks a part with one of the surfaces below while it draws it, about it
 stands as it should, `dressed` gives each its shades in the picture's own light (sprite_rules' three shades a material,
 light from the top-left). It never changes what a part covers.
 
-- **`wood`:** big calm planes of light, and a few long lines of grain. `knot` first lays the grain in rings round an eye.
+- **`wood`:** big calm planes of light, and a few long lines of grain. On a `limb` the grain runs along it. On any other
+  shape say where it runs: `grain` along a line, `knot` in rings round an eye.
 - **`sawn`:** pale and flat, with the saw's marks straight across.
-- **`calm`:** one flat shade and its shadow, for what must not be looked at first.
+- **`calm`:** one flat shade and its shadow, for what must not be looked at first. (sprite_rules still lights the
+  outermost pixels at the picture's top-left, as on every part.)
 - **`steel`** (a function, as it follows the blade's own line): flat planes along a blade.
 """
 from __future__ import annotations
@@ -41,20 +43,43 @@ def knot(part: Part, eye: Point) -> Part:
     return replace(part, test=test, surface="wood")
 
 
-def steel(part: Part, back: list[Point], side: int) -> Part:
-    """`part`, a blade along +x with its ground edge at y 0, in flat planes: its back (the line `back`, from the root to
-    the tip), its middle and the hollow before the edge. `side`: 1, its back is up and in the light; -1, down."""
+def grain(part: Part, a: Point, b: Point, half: float) -> Part:
+    """`part` with its grain along the line from `a` to `b`, spaced for wood that reaches `half` to each side of it."""
     inner = part.test
+    long = math.dist(a, b)
+    ux, uy = (b[0] - a[0]) / long, (b[1] - a[1]) / long
 
     def test(x: float, y: float) -> Hit | None:
         hit = inner(x, y)
         if hit is None:
             return None
-        a, b = next((pair for pair in pairwise(back) if x <= pair[1][0]), (back[-2], back[-1]))
-        high = abs(a[1] + (b[1] - a[1]) * (max(x, a[0]) - a[0]) / (b[0] - a[0]))
-        share = -y * side / max(1.0, high)
-        plane = (0 if share > 0.5 else 1) if side < 0 else 2 if share > 0.72 else 1 if share > 0.3 else 0
-        return Hit(hit.normal, plane, 0.0)
+        dx, dy = x - a[0], y - a[1]
+        return Hit(hit.normal, dx * ux + dy * uy, (dy * ux - dx * uy) / half)
+
+    return replace(part, test=test, surface="wood")
+
+
+def steel(part: Part, back: list[Point], side: int) -> Part:
+    """`part`, a blade along +x with its ground edge at y 0, in flat planes: its back (the line `back`, points in any
+    order), its middle and the hollow before the edge. `side`: 1, the back is up (y below 0) as drawn; -1, down. Which
+    planes are in the light is worked out from how the blade stands once turned."""
+    inner = part.test
+    heights: dict[float, float] = {}
+    for x, y in back:
+        heights[x] = max(heights.get(x, 1.0), -y * side)
+    line = sorted(heights.items())
+    facing = sr.unit(0.0, -0.6 * side, 0.8)
+
+    def high(x: float) -> float:
+        if x <= line[0][0]:
+            return line[0][1]
+        for (ax, ay), (bx, by) in pairwise(line):
+            if x <= bx:
+                return ay + (by - ay) * (x - ax) / (bx - ax)
+        return line[-1][1]
+
+    def test(x: float, y: float) -> Hit | None:
+        return None if inner(x, y) is None else Hit(facing, -y * side / high(x), 0.0)
 
     return replace(part, test=test, surface="planes")
 
@@ -82,7 +107,14 @@ def _calm(_part: Part) -> Shade:
 
 
 def _planes(_part: Part) -> Shade:
-    return lambda hit: int(hit.u)
+    flat = sr.lit((0.0, 0.0, 1.0))
+
+    def shade(hit: Hit) -> int:
+        if sr.lit(hit.normal) > flat:  # Its back is in the light, and the hollow before its edge in the shade.
+            return 2 if hit.u > 0.72 else (1 if hit.u > 0.3 else 0)
+        return 0 if hit.u > 0.5 else 1
+
+    return shade
 
 
 _SURFACES: dict[str, Callable[[Part], Shade]] = {"wood": _wood, "sawn": _sawn, "planes": _planes, "calm": _calm}

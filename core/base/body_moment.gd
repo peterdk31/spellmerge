@@ -33,3 +33,8 @@ extends Resource
 @export var dazed: bool = false
 @export var enters: bool = false
 @export var dies: bool = false
+
+
+## How long its carrier's blow lasts (s; 0: none).
+func swings_for() -> float:
+	return carrier.lifetime if carrier != null else 0.0

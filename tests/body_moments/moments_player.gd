@@ -170,7 +170,7 @@ func step(delta: float) -> bool:
 
 ## Turn the staff its body goes round with, as its carrier's animation does.
 func _swing_staff() -> void:
-	if _spell != null and _staff.read_stand_in(_spell, into, now.wind_up, now.carrier.lifetime, pose.aim, 1, _row, 0):
+	if _spell != null and _staff.read_stand_in(_spell, into, now.wind_up, now.swings_for(), pose.aim, 1, _row, 0):
 		pose.swing.read(pose.aim.angle() + _row[StaffPoses.Look.TURN], 1, false)
 	else:
 		pose.swing.lose()

@@ -6,8 +6,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py and tools/boss_designs/planes.py; 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: its iron blade, point up, in two flat planes that meet in its middle, its tip ground bright by digging, one nick, two short scratches, one shoulder worn bright by a boot, and two tired eyes with a bag under each. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py, tools/boss_designs/planes.py and tools/boss_designs/shapes.py; 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: its iron blade, point up, in two flat planes that meet in its middle, its tip ground bright by digging, one nick, two short scratches, one shoulder worn bright by a boot, two tired eyes with a bag under each, and its socket with two iron rivets. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/spade/gleam@2x.png",
@@ -24,7 +24,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py and tools/boss_designs/planes.py; 2026-12-25)",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py, tools/boss_designs/planes.py and tools/boss_designs/shapes.py; 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: its heavy left eyelid, flat and quiet, and a brow of earth. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
@@ -33,7 +33,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py and tools/boss_designs/planes.py; 2026-12-25)",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py, tools/boss_designs/planes.py and tools/boss_designs/shapes.py; 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: its heavy right eyelid, flat and quiet, and a brow of earth. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
@@ -42,7 +42,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py and tools/boss_designs/planes.py; 2026-12-25)",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py, tools/boss_designs/planes.py and tools/boss_designs/shapes.py; 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: the wet earth on its chin, dark underneath, with two blades of grass in it. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
@@ -51,7 +51,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py and tools/boss_designs/planes.py; 2026-12-25)",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py, tools/boss_designs/planes.py and tools/boss_designs/shapes.py; 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: the loose end of the green rag, one fold down it. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
@@ -60,7 +60,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py and tools/boss_designs/planes.py; 2026-12-25)",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/spade.py, on tools/sprite_rules.py, tools/boss_designs/planes.py and tools/boss_designs/shapes.py; 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Spade, a tall, tired digging spade that stands on its handle, blade up, drawn in loose parts: its worn wooden shaft with a few long lines of grain, a split in it, the green rag wound over the split, and its handle. No scattered marks: flat planes of light and shadow with hard edges, lit from the top-left in at most three shades of its material, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]

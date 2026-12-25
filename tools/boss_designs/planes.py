@@ -4,7 +4,7 @@
 which of its material's three shades a place takes (0 shadow, 1 base, 2 light), and never changes what a part covers.
 
 finish.py marks a surface that is given its shades once a whole pose stands; a loose part stands as it is drawn, so
-here each place takes its shade at once, and every mark is put by hand."""
+here each place takes its shade at once, and every mark is put by hand. Stone never shows its shadow (sprite_rules.draw): there 0 comes out as 1."""
 
 from __future__ import annotations
 
@@ -15,8 +15,9 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from shapes import _FACING  # noqa: E402  First: it sets the path to sprite_rules.
+
 import sprite_rules as sr  # noqa: E402
-from shapes import _FACING  # noqa: E402
 from sprite_rules import Hit, Part, Point  # noqa: E402
 
 Shade = Callable[[float, float, Hit], int]
@@ -86,7 +87,7 @@ def ferrule(part: Part, long: float, way: Point) -> Part:
 
 def rim(part: Part, c: Point, r: float, wide: float) -> Part:
     """`part`, a round plate about `c`, as a turned rim `r` in radius and `wide` across: a bevel outside that turns from
-    light to shadow in hard steps, and flat inside of that."""
+    light to shadow in hard steps, and inside of that its base, with an arc of shadow at the lit end and one across from it."""
 
     def shade(x: float, y: float, _hit: Hit) -> int:
         dx, dy = x - c[0], y - c[1]

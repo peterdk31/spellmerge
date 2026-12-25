@@ -8,7 +8,7 @@ from itertools import pairwise
 
 from boss_designs.planes import bound, plain, shaded, timber, undercut
 from boss_designs.shapes import clip
-from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, rod
+from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, rod
 
 from . import LoosePart
 

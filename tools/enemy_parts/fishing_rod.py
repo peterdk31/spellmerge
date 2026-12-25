@@ -73,7 +73,7 @@ def _far(t: float) -> float:
     return _FAR[int(t * (len(_LINE) - 1))]
 
 
-# The joints cane grows with, one between every two rings; and its few long lines of grain: how far across it (-1 to 1), from where to where.
+# The joints cane grows with, one in each of its six lengths; and its few long lines of grain: how far across it (-1 to 1), from where to where.
 _NODES = [0.235, 0.55, 0.67, 0.77, 0.865, 0.955]
 _GRAIN = [(-0.4, 0.15, 0.33), (0.15, 0.19, 0.43), (-0.1, 0.46, 0.6), (0.35, 0.5, 0.75), (-0.4, 0.58, 0.67), (0.05, 0.7, 0.86), (-0.35, 0.8, 0.93)]
 

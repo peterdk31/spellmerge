@@ -153,7 +153,7 @@ A foe's health grows with how deep its room is and with the players. Two players
 | the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
-- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
+- **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), on by the same line to 3.55 at row 47, the gardens' end, and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
 - **15 a second is a guess.** Two bots did about 10 at the end of the first place ([chamber-runs.md](chamber-runs.md), "The bosses there, measured"). They never use the cards they find, so people should do more, and more still in later places. At the bots' 10 the Spade lasts 62 s.
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
@@ -218,7 +218,7 @@ Small pieces, each general, none for one boss alone.
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
 | **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
 | **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the beach's rooms once they are in the runs. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
-| **MB4** | The Rake: built ("The Rake, as built"), fought by its trial run (`rake_trial`) in a room of its own (`rake_lawn`); the halfway fight of the gardens once they are in the runs | the flower beds (CG1) in [castle-gardens.md](castle-gardens.md) |
+| **MB4** | The Rake: built ("The Rake, as built"), fought by its trial run (`rake_trial`) in a room of its own (`rake_lawn`); since 2026-12-25 the halfway fight of the gardens, the chamber runs' fourth level | the flower beds (CG1) in [castle-gardens.md](castle-gardens.md) |
 | with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 
 docs/STORY.md gets each one with its own PR.
@@ -296,7 +296,7 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 | two fighters | 33 s | 23, 50 s | 0 |
 | four (one of them a healer), thirty fights | 39 s | 23, 81 s | 5, one each in five fights |
 
-Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
+That was at 200 health, and 25% more for each extra player. **Since the gardens are the chamber runs' fourth level its health is 400, and 55% more for each extra player** (2026-12-25): a wizard who comes there after three bosses has a better staff than those bots had, and felled it in 10 to 20 s. With staffs as grown as that (`tests/screenshots/shot_boss_fight.gd --grown=4`, four fights each): one 25 to 45 s, two 29 to 39 s, four 33 to 40 s. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 
 **On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
 

@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-25: The last gate opens where the last boss fell
 
-Whichever boss of the world run falls last, the gate home opens in its hall, no longer in the Old Broom's. It opens as near the hall's middle as the floor is free: off pits and props, the players' chests, what the boss dropped, its grave, the ways out and the wizards. Those elsewhere are brought as before. No hall shows a gate until then, so the shut ring of stone is gone. The Y map marks the open gate over its hall.
+Whichever boss of the world run falls last, the gate home opens in its hall, no longer in the Old Broom's. It opens as near the hall's middle as the floor is free: off pits and props, the players' chests, what the boss dropped, its grave, the ways out and the wizards. Those elsewhere are brought as before. No hall shows a gate until then, so the shut ring of stone is gone. The Y map marks the open gate over its hall. In the Vaults' and the gardens' halls the chests moved (a `reward` zone in each), so no pillar or hedge hides one.
 
 ## 2026-12-25: The picture stays with a possessed foe
 

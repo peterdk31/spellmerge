@@ -7,13 +7,13 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="weeds"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="bed_tall"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="bed_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="petals_fire"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="petals_frost"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_wide@2x.png" id="shade_hedge_wide"]
 
 [node name="RakeLawn" type="Node2D"]
 
@@ -90,29 +90,11 @@ position = Vector2(600, 180)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("leaves")
 
-[node name="Shade1" type="Sprite2D" parent="Lying"]
+[node name="Weeds1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(192, 96)
+position = Vector2(300, 440)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("shade_hedge_wide")
-
-[node name="Shade2" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(704, 96)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("shade_hedge_wide")
-
-[node name="Shade3" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(192, 496)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("shade_hedge_wide")
-
-[node name="Shade4" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(704, 496)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("shade_hedge_wide")
+texture = ExtResource("weeds")
 
 [node name="Cover" type="Node2D" parent="."]
 

@@ -24,7 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "boss_designs"))
 import favourite as design  # noqa: E402
 import shapes  # noqa: E402
 import sprite_rules as sr  # noqa: E402
-from shapes import ball, limb, mass, poly, rod  # noqa: E402
+from finish import dressed  # noqa: E402
+from shapes import limb  # noqa: E402
 from sprite_rules import OUTLINE, Part  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
@@ -50,7 +51,7 @@ STUD_SIZE, GEM_SIZE = (10, 10), (24, 24)
 
 WORN_FRAMES = 6
 # How far down each eye's lid hangs at its outer and inner side, by the row of its mood: grand, minded, undone.
-LIDS = (((0.52, 0.62), (0.62, 0.52)), ((0.26, 0.42), (0.42, 0.26)), ((0.0, 0.12), (0.56, 0.44)))
+LIDS = (((0.52, 0.62), (0.62, 0.52)), ((0.26, 0.42), (0.42, 0.26)), ((0.15, 0.25), (0.56, 0.44)))
 
 
 def put(parts: list[Part], by: Point) -> list[Part]:
@@ -62,63 +63,61 @@ def small(parts: list[Part], k: float, to: Point) -> list[Part]:
     return shapes.turned(parts, (0.0, 0.0), 0.0, to, k)
 
 
+def drawn(parts: list[Part], size: tuple[int, int], outline: bool = True) -> Canvas:
+    """`parts` as they lie, with the finish of their surfaces (tools/boss_designs/finish.py)."""
+    return sr.draw([dressed(part) for part in parts], *size, outline=outline)
+
+
 # --- its body -----------------------------------------------------------------------------------
 
 
-def shaft(worn: bool = False) -> Canvas:
+def shaft(worn: float = 0.0) -> Canvas:
     line = [(x + SHAFT_PIVOT[0], y + SHAFT_PIVOT[1]) for x, y in SHAFT]
     parts = design._shaft(line, worn)
     for wood in parts[:2 if worn else 1]:
         # Its end is in the gold foot, not beside it.
         shapes.clip(wood, lambda _x, y: y < SHAFT_PIVOT[1] - 18)
-    return sr.draw(parts, *SHAFT_SIZE)
+    return drawn(parts, SHAFT_SIZE)
 
 
 def worn() -> Canvas:
-    """What it was painted over, coming through: the plain wood, a flake more in each frame."""
-    whole, bare = shaft(), shaft(True)
+    """What it was painted over, coming through: the plain wood, its chips longer in each frame."""
+    whole = shaft()
     out = Canvas(whole.width * WORN_FRAMES, whole.height)
-    for y in range(whole.height):
-        for x in range(whole.width):
-            if whole.pixels[y][x] == bare.pixels[y][x] or bare.pixels[y][x] is None:
-                continue
-            # Whole patches, not grains: each comes in one frame, the lower ones later.
-            patch = sr._hash(int((x + y * 0.4) // 9), int(y // 11), 5) % 100 / 100
-            comes = min(WORN_FRAMES - 1, int((patch * 0.6 + 0.4 * y / whole.height) * WORN_FRAMES))
-            for frame in range(comes, WORN_FRAMES):
-                out.pixels[y][x + frame * whole.width] = bare.pixels[y][x]
+    for frame in range(WORN_FRAMES):
+        bare = shaft((frame + 1) / WORN_FRAMES)
+        for y in range(whole.height):
+            for x in range(whole.width):
+                if bare.pixels[y][x] != whole.pixels[y][x]:
+                    out.pixels[y][x + frame * whole.width] = bare.pixels[y][x]
     return out
 
 
 def cloak(half: str, torn: bool = False) -> Canvas:
-    return sr.draw(design._cape(*CLOAK_PIVOT, 0.0, torn)[half], *CLOAK_SIZE)
+    return drawn(design._cape(*CLOAK_PIVOT, 0.0, torn)[half], CLOAK_SIZE)
 
 
 def ruff() -> Canvas:
-    return sr.draw(small(design._ruff((0.0, 0.0), False), 0.86, RUFF_PIVOT), *RUFF_SIZE)
+    return drawn(small(design._ruff((0.0, 0.0), False), 0.86, RUFF_PIVOT), RUFF_SIZE)
 
 
 # --- its face -----------------------------------------------------------------------------------
 
 
 def face() -> Canvas:
-    return sr.draw(small(design._porcelain((0.0, 0.0), "still")["face"], FACE, FACE_PIVOT), *FACE_PLATE)
-
-
-def _lashes(side: int, x: float) -> list[Part]:
-    return [rod((x + side * (8.4 + k), -2 - k * 1.6), (x + side * (14 + k), -4 - k * 3.2), 0.9, 0.5, colour=OUTLINE, seam=False) for k in range(3)]
+    return drawn(small(design._porcelain((0.0, 0.0), "still")["face"], FACE, FACE_PIVOT), FACE_PLATE)
 
 
 def _eye(side: int, look: Point, row: int, shut: bool, lids: Point | None = None) -> list[Part]:
     x, y = side * 12.4, -1.0
     if shut:
-        return [limb([(x - 9, -2), (x, 4), (x + 9, -2)], [1.6, 2.0, 1.6], colour=OUTLINE, seam=False)] + _lashes(side, x)
+        return [limb([(x - 9, -2), (x, 4), (x + 9, -2)], [1.6, 2.0, 1.6], colour=OUTLINE, seam=False)] + design.lashes(side, (x, y))
     # Looking up, it lifts its lids a little: grand, not asleep.
     lids = lids or tuple(share - 0.2 * max(0.0, -look[1]) for share in LIDS[min(row, 2)][0 if side < 0 else 1])
     parts = shapes.eye((x, y), 10.4, 10.0, (look[0] * 0.75, look[1] * 0.7 + 0.12), dazed=row == 3)
     if row != 3:
-        parts += shapes.lidded((x, y), 10.4, 10.0, lids, "Void")
-    return parts + _lashes(side, x)
+        parts += design.upper_lid((x, y), lids)
+    return parts + design.lashes(side, (x, y))
 
 
 def eyes() -> Canvas:
@@ -131,15 +130,17 @@ def eyes() -> Canvas:
     wide, high = (side * sr.DETAIL for side in FRAME)
     out = Canvas(wide * 10, high * 4)
     for at, parts in enumerate(frames):
-        out.blit(sr.draw(parts, *FRAME, outline=False), at % 10 * wide, at // 10 * high)
+        out.blit(drawn(parts, FRAME, outline=False), at % 10 * wide, at // 10 * high)
     return out
 
 
 def face_dropped() -> Canvas:
     """Its face as it lies on the floor: its eyes and brows are on it, for the face that rides it is gone by then."""
     plate = small(design._porcelain((0.0, 0.0), "still")["face"], FACE, FACE_PIVOT)
-    looks = [part for side in (-1, 1) for part in _eye(side, (0.0, -0.6), 0, False, lids=(0.0, 0.0)) + [_brow(side, BROWS[4][0])]]
-    return sr.draw(plate + small(looks, FACE, FACE_PIVOT), *FACE_PLATE)
+    looks = [part for side in (-1, 1) for part in _eye(side, (0.0, -0.6), 0, False, lids=(0.12, 0.22) if side < 0 else (0.22, 0.12)) + [_brow(side, BROWS[4][0])]]
+    # The one crack it has: from where the last blow landed.
+    crack = [limb([(20, 21), (13, 15), (12, 9), (5, 4)], [0.9, 0.7, 0.6, 0.3], smooth=False, colour=OUTLINE, seam=False)]
+    return drawn(plate + small(crack + looks, FACE, FACE_PIVOT), FACE_PLATE)
 
 
 # Each mood's two brows (neutral, raised, angry, furious, worried): how high the inner end, the arch and the outer end are.
@@ -148,14 +149,14 @@ BROWS = (((17, 21, 13), (19, 28, 19)), ((20, 26, 17), (22, 31, 22)), ((12, 19, 1
 
 def _brow(side: int, high: tuple[int, int, int]) -> Part:
     inner, arch, outer = high
-    return limb([(side * 3, -inner), (side * 13, -arch), (side * 24, -outer)], [2.0, 3.2, 1.2], material="Oil")
+    return limb([(side * 3, -inner), (side * 13, -arch), (side * 24, -outer)], [2.0, 3.2, 1.2], material="Oil", surface="calm")
 
 
 def brows() -> Canvas:
     frames = []
     for mood in BROWS:
         parts = [_brow(side, high) for side, high in zip((-1, 1), mood)]
-        frames.append(small(parts, FACE, FRAME_MIDDLE))
+        frames.append([dressed(part) for part in small(parts, FACE, FRAME_MIDDLE)])
     return sr.strip(frames, *FRAME)
 
 
@@ -163,18 +164,15 @@ def brows() -> Canvas:
 
 
 def leaf() -> Canvas:
-    parts = [mass([(-3, 5), (2, -6), (14, -11), (24, -5), (19, 0), (17, -4), (10, 0), (6, 7)], rim=3, lean=0.6, material="Spark")]
-    return sr.draw(small(parts, HEAD * 0.95, LEAF_PIVOT), *LEAF_SIZE)
+    return drawn(small(design.crown_leaf(), HEAD * 0.95, LEAF_PIVOT), LEAF_SIZE)
 
 
 def stud() -> Canvas:
-    return sr.draw([ball((5, 5), 3.4 * HEAD, 3.4 * HEAD, material="Void", glint=True)], *STUD_SIZE)
+    return drawn(small([design.stud()], HEAD, (5, 5)), STUD_SIZE)
 
 
 def gem() -> Canvas:
-    cut = poly([(math.cos(k * math.pi / 4 + 0.39) * 8.6, math.sin(k * math.pi / 4 + 0.39) * 8.6) for k in range(8)], material="Ice", bevel=4.4)
-    parts = [ball((0, 0), 10.6, 10.6, material="Spark"), shapes.relit(cut, 0.45, 0.66)]
-    return sr.draw(small(parts, HEAD, (12, 12)), *GEM_SIZE)
+    return drawn(small(design.jewel(), HEAD, (12, 12)), GEM_SIZE)
 
 
 # --- its portrait ---------------------------------------------------------------------------------
@@ -197,7 +195,7 @@ def portrait() -> Canvas:
     sheet = Canvas(side * 3, side)
     sheet.blit(shown("still", whole), 0, 0)
     sheet.blit(shown("cast", whole), side, 0)
-    sheet.blit(shown("still", ("eyes",)), side * 2, 0)
+    sheet.blit(shown("still", ("eyes", "lids")), side * 2, 0)
     return sheet
 
 

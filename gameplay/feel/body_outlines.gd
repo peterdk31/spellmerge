@@ -128,10 +128,8 @@ func _add(from: Vector2, to: Vector2, points: PackedVector2Array) -> int:
 ## The points `sprite` and its shown parts are solid at, `place` taking its own frame to the body's.
 func _look_at(sprite: Sprite2D, place: Transform2D) -> void:
 	if sprite.texture != null:
-		var image: Image = sprite.texture.get_image()
-		if image != null and image.is_compressed():
-			image.decompress()
-		if image != null and not image.is_empty():
+		var image: Image = ArtPixels.image_of(sprite.texture)
+		if image != null:
 			var drawn: Rect2 = sprite.get_rect()
 			var size := Vector2i(drawn.size)
 			var first := Vector2i.ZERO

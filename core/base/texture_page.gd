@@ -38,7 +38,7 @@ const ANYWHERE: StringName = &""
 static var _made: Dictionary = {}
 ## Each region's own texture (a region given again stands for it).
 static var _source: Dictionary[Texture2D, Texture2D] = {}
-## The pages' images, by page (for tests: a headless run reads these, not the GPU's copy).
+## The pages' images, by page (`pixels_of`: read here, never back from the GPU).
 static var _images: Dictionary[Texture2D, Image] = {}
 ## The shared pages' side (WebGL 2 promises textures this big), and the biggest texture put on them,
 ## wide (a strip of frames side by side) and tall (a bigger one, a floor or the hub's long strips, keeps
@@ -210,11 +210,22 @@ static func source_of(region: Texture2D) -> Texture2D:
 	return _source.get(region, region) as Texture2D
 
 
-## The pixels a region holds, from its page's own image (null for none; for tests).
+## The pixels a region holds, from its page's own image (null for none).
 static func pixels_of(region: Texture2D) -> Image:
 	var atlas := region as AtlasTexture
 	var page: Image = _images.get(atlas.atlas, null) if atlas != null else null
 	return page.get_region(Rect2i(atlas.region)) if page != null else null
+
+
+## A copy of `texture`'s own pixels (untinted, RGBA8) from the shared page it is on, which is kept in memory
+## (null: on none). `Texture2D.get_image` asks the GPU for them, which in a browser waits for all it has yet
+## to draw; so what reads art while playing asks here first (`ArtPixels.image_of`).
+static func kept_image_of(texture: Texture2D) -> Image:
+	var source: Texture2D = source_of(texture)
+	for regions: Dictionary in _shared_regions.values():
+		if regions.has(source):
+			return pixels_of(regions[source] as Texture2D)
+	return null
 
 
 static func _page(sources: Array[Texture2D]) -> Array[Texture2D]:

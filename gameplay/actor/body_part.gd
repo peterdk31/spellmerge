@@ -246,10 +246,8 @@ static func opaque_rect(sprite: Sprite2D) -> Rect2:
 	if sprite.hframes > 1 or sprite.vframes > 1 or sprite.region_enabled:
 		return whole
 	if not _opaque.has(sprite.texture):
-		var image: Image = sprite.texture.get_image()
-		if image != null and image.is_compressed():
-			image.decompress()
-		_opaque[sprite.texture] = Rect2(image.get_used_rect()) if image != null and not image.is_empty() else Rect2(Vector2.ZERO, whole.size)
+		var image: Image = ArtPixels.image_of(sprite.texture)
+		_opaque[sprite.texture] = Rect2(image.get_used_rect()) if image != null else Rect2(Vector2.ZERO, whole.size)
 	var used: Rect2 = _opaque[sprite.texture]
 	return Rect2(whole.position + used.position, used.size)
 

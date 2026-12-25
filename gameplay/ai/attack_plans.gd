@@ -88,7 +88,7 @@ static func _took_urgent(brain: AIBrain) -> bool:
 	for at in plans.size():
 		if plans[at].urgent and serves(brain, plans[at]):
 			if at != brain.attack_next:
-				_take(brain, at)
+				take(brain, at)
 			return true
 	return false
 

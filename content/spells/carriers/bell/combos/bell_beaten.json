@@ -1,7 +1,7 @@
 {
   "id": "bell_beaten",
   "name": "Beaten bell",
-  "does": "A bell drops over an imp; a hammer beats it from outside, and its ring hurts the imp shut in and the one standing beside it.",
+  "does": "A bell drops over you; beat it with a hammer from inside, and each ring hurts the enemies round you.",
   "needs": "bell",
   "casts": [
     {
@@ -20,12 +20,12 @@
   ],
   "imps": [
     [
-      44,
-      4
+      4,
+      46
     ],
     [
-      44,
-      46
+      4,
+      -46
     ]
   ],
   "seconds": 1.8,

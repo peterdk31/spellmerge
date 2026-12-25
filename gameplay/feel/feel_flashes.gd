@@ -705,11 +705,6 @@ func flash_info(id: StringName) -> Dictionary:
 	return _flash_info_of(_newest_flash(int(_flash_codes.get(id, -1))))
 
 
-## The newest status glow shown (for tests), as `flash_info`.
-func status_info() -> Dictionary:
-	return _flash_info_of(_newest_flash(FeelScript.KIND_STATUS))
-
-
 func _flash_info_of(slot: int) -> Dictionary:
 	if slot < 0:
 		return {}

@@ -1,0 +1,69 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/spade/sounds/clod_break/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/clod_break/clod_break.sound.json",
+			"recipe_hash": "sha256:99afb3173fa002c951d2b9d45ed0aab57f77428c8e81a3cdd5d8513c323f6e67",
+			"audio_hash": "sha256:cd747d020574ce81bdeb529f658e8fc113b8903f10ccf65c1d436350d28942b0",
+			"loudness": -32.0,
+			"peak": -11.7
+		},
+		{
+			"path": "content/bosses/spade/sounds/clod_break/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/clod_break/clod_break.sound.json",
+			"recipe_hash": "sha256:99afb3173fa002c951d2b9d45ed0aab57f77428c8e81a3cdd5d8513c323f6e67",
+			"audio_hash": "sha256:dd23a96e12ab77289185c0d6967f27053c9063758ff1781d0543596bcf3751b4",
+			"loudness": -32.0,
+			"peak": -11.7
+		},
+		{
+			"path": "content/bosses/spade/sounds/clod_break/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/clod_break/clod_break.sound.json",
+			"recipe_hash": "sha256:99afb3173fa002c951d2b9d45ed0aab57f77428c8e81a3cdd5d8513c323f6e67",
+			"audio_hash": "sha256:29a823f7a6052c3b2dcfc5f667354d1cb7fc5247fdfdaa8f43c85a3de84880d1",
+			"loudness": -32.0,
+			"peak": -11.7
+		},
+		{
+			"path": "content/bosses/spade/sounds/clod_break/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/clod_break/clod_break.sound.json",
+			"recipe_hash": "sha256:99afb3173fa002c951d2b9d45ed0aab57f77428c8e81a3cdd5d8513c323f6e67",
+			"audio_hash": "sha256:1f05b713db2d0183172a6e4ed0df64aabe3fa5da00b11df37711d0ff12d3bac6",
+			"loudness": -32.0,
+			"peak": -11.5
+		},
+		{
+			"path": "content/bosses/spade/sounds/clod_break/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/clod_break/clod_break.sound.json",
+			"recipe_hash": "sha256:99afb3173fa002c951d2b9d45ed0aab57f77428c8e81a3cdd5d8513c323f6e67",
+			"audio_hash": "sha256:e13154db8f7249bcca07f3f5c1a90af1a500779225879db240a40b5bb09901c9",
+			"loudness": -32.0,
+			"peak": -12.1
+		}
+	]
+}

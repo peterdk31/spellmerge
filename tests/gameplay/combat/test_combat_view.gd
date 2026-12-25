@@ -53,6 +53,31 @@ func _combat_answers(who: Variant) -> Array:
 	return out
 
 
+## What the status looks draw from: every status on every body, its seconds, strength and stacks.
+func test_it_names_every_status_on_a_body() -> void:
+	var combat: CombatScript = _world.combat
+	var plain: Node2D = _plain()
+	var found := PackedInt32Array()
+	found.resize(8)
+	check_equal(combat.view.afflicted(found), 0, "nobody has one")
+	combat.apply_status(0, plain, CombatScript.HEX, 3.0, 25.0)
+	combat.apply_status(0, plain, CombatScript.CHILL, 2.0, 40.0)
+	combat.apply_status(0, plain, CombatScript.CHILL, 2.0, 40.0)
+	for detached: bool in [false, true]:
+		if detached:
+			combat.detach_view()
+			combat._status_left.fill(0.0)
+		check_equal(combat.view.afflicted(found), 2, "both, detached %s" % detached)
+		for i in 2:
+			var id: StringName = CombatScript.STATUSES[found[i] % CombatScript.STATUS_COUNT]
+			check_equal(combat.view.node_of_row(found[i] / CombatScript.STATUS_COUNT), plain, "on that body")
+			var told: Vector3 = combat.view.status_row(found[i])
+			check_equal(told.z, 2.0 if id == CombatScript.CHILL else 1.0, "%s: its stacks" % id)
+			check(absf(told.y - (40.0 if id == CombatScript.CHILL else 25.0)) < 0.01 and told.x > 0.0, "%s: its strength and seconds (%s)" % [id, told])
+	found.resize(1)
+	check_equal(combat.view.afflicted(found), 1, "as many as fit")
+
+
 func test_attached_it_answers_as_combat_at_once() -> void:
 	var combat: CombatScript = _world.combat
 	var plain: Node2D = _plain()

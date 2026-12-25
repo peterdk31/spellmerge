@@ -1,0 +1,83 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 2412
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.008,
+   "gain": 6
+  },
+  {
+   "name": "ring",
+   "source": "body",
+   "material": "metal",
+   "pitch": 294,
+   "hardness": 0.45,
+   "ring": 0.45,
+   "gain": 0
+  },
+  {
+   "name": "stamp",
+   "source": "sharp_tap",
+   "pitch": 145,
+   "ring": 0.18,
+   "gain": 0
+  },
+  {
+   "name": "clods",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 260,
+    "to": 900
+   },
+   "count": 14,
+   "over": 0.6,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.3,
+   "start": 0.05,
+   "gain": -9
+  },
+  {
+   "name": "cold",
+   "source": "choir",
+   "players": 3,
+   "width": 0.3,
+   "vowels": "oo",
+   "line": "mp > D4+A4:1.4 pp",
+   "gain": -9,
+   "start": 0.12,
+   "send": 5
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.8,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4.5,
+ "notes": "Half its strength gone, it straightens: a stamp in the turf, the blade ringing one clear low note, and the cold light of its graves breathing out of it."
+}

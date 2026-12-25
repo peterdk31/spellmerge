@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 2402
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 6500
+   },
+   "last": 0.005,
+   "gain": -8
+  },
+  {
+   "name": "air",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2100
+    ],
+    [
+     0.07,
+     1300
+    ],
+    [
+     0.18,
+     650
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.22
+   },
+   "gain": 0
+  },
+  {
+   "name": "load",
+   "source": "sharp_tap",
+   "pitch": 190,
+   "ring": 0.08,
+   "gain": -4
+  },
+  {
+   "name": "clods",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 380,
+    "to": 1300
+   },
+   "count": 6,
+   "over": 0.22,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.3,
+   "start": 0.05,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "A spadeful flung low and flat: earth leaves the blade with a slap, the air goes after it and crumbs patter behind."
+}

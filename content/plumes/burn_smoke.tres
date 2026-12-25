@@ -6,7 +6,7 @@
 script = ExtResource("1_base")
 id = &"burn_smoke"
 statuses = Array[StringName]([&"burn"])
-colours = PackedColorArray(0.45, 0.42, 0.4, 0.75, 0.55, 0.55, 0.56, 0.45, 0.62, 0.62, 0.64, 0)
+colours = PackedColorArray(0.45, 0.42, 0.4, 0.5, 0.55, 0.55, 0.56, 0.32, 0.62, 0.62, 0.64, 0)
 rate = 14.0
 size = Vector2(5, 18)
 life = Vector2(0.9, 1.5)
@@ -15,6 +15,6 @@ drag = 2.0
 rise = 16.0
 drift = 3.0
 spread = 3.0
-lift = 14.0
+lift = 32.0
 billow = 0.5
 fade_in = 0.15

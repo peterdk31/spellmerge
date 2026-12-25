@@ -205,3 +205,39 @@ func test_a_shot_that_carries_a_placing_to_its_end() -> void:
 	check(is_equal_approx(falling.drop_reach, bolt.reach - SpellLimits.EXPIRE_BACKOFF), "one that falls lands where the bolt ends: %s" % falling.drop_reach)
 	check(not _sense(["on_hit", "bolt", "frost", "wall"]).drops, "a wall cast on a hit is not carried to the shot's end")
 	check(not _sense(["on_expire", "sticky", "bolt", "frost", "pool"]).drops, "nor one a sticky shot sets off on what it hit")
+
+
+## What comes down from the sky does so on its caster, but for a homing one: a bell on itself is cover, no
+## attack; a homing one traps a foe anywhere in Homing's reach.
+func test_a_bell_is_cover_and_a_homing_one_a_trap() -> void:
+	var sense: CastSense = _sense(["bell"])
+	check(sense.blocks and not sense.harms() and not sense.places, "cover on itself")
+	check_equal(sense.reach, 0.0, "not aimed")
+	check(_sense(["blast", "bell"]).blast_on_caster, "its blast goes off on its caster")
+	var homing: CastSense = _sense(["homing", "bell"])
+	check(homing.harms() and homing.from_above, "a homing one is for a foe")
+	check_equal(homing.close_reach, _spell(["homing", "bell"]).homing_range, "as far as homing reaches")
+	check(not _sense(["nova", "homing", "bell"]).from_above, "a Nova's goes round its caster")
+	check(_sense(["homing", "thunderbolt"]).close_reach > _sense(["thunderbolt"]).close_reach, "and so a thunderbolt's")
+
+
+func test_a_slam_strikes_where_it_comes_down() -> void:
+	var slam: CastSense = _sense(["hammer"])
+	var spell: CompiledSpell = _spell(["hammer"])
+	var half: float = CarrierHammer.face_reach(spell)
+	check(is_equal_approx(slam.strikes_from, spell.ray_length - half), "its head's near edge: %s" % slam.strikes_from)
+	check(is_equal_approx(slam.blow_at, spell.ray_length), "it comes down at %s" % slam.blow_at)
+	check_equal(slam.strikes_to, slam.reach, "and bursts into nothing")
+	check(slam.strikes_at(spell.ray_length, 0.0), "who stands where it lands")
+	check(not slam.strikes_at(spell.ray_length - half - 10.0, 8.0), "not who stands nearer")
+	check(slam.strikes_at(spell.ray_length - half - 7.0, 8.0), "but whose edge it still strikes")
+	check(not slam.strikes_at(spell.ray_length + half + 10.0, 8.0), "nor who stands farther")
+	var burst: CastSense = _sense(["on_expire", "hammer", "nova", "slow", "bolt"])
+	check(burst.strikes_to > slam.strikes_to + 10.0 and burst.strikes_from < slam.strikes_from - 10.0, "a Nova where it ends strikes round there: %s to %s" % [burst.strikes_from, burst.strikes_to])
+	check(burst.strikes_at(slam.strikes_from - 10.0, 0.0) and burst.strikes_at(slam.reach + 10.0, 0.0), "nearer and farther than its head does")
+	for cards: Array in [["bolt"], ["nova", "hammer"]]:
+		check_equal(_sense(cards).strikes_from, 0.0, "%s: it strikes all along its way, or is not aimed" % [cards])
+	check_equal(_sense(["double", "hammer", "bolt"]).strikes_from, 0.0, "with a bolt beside it, all along the bolt's way")
+	# Each carrier's burst is its own, never added to another's reach.
+	var both: CastSense = _sense(["double", "bolt", "on_expire", "hammer", "nova", "slow", "bolt"])
+	check(is_equal_approx(both.strikes_to, _sense(["bolt"]).reach), "no farther than the bolt: %s" % both.strikes_to)

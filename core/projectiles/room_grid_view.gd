@@ -124,6 +124,14 @@ func is_void_wall(point: Vector2) -> bool:
 	return grid != null and grid.is_void_wall(point)
 
 
+## `to`, or where the way there from `from` first meets a room's wall that is no mouth (as `is_void_wall`, and
+## asked the same way).
+func clip_to_void_walls(from: Vector2, to: Vector2) -> Vector2:
+	var grid: RoomGrid = _grid.get_ref() as RoomGrid
+	var hit: float = grid.void_wall_hit(from, to) if grid != null else -1.0
+	return to if hit < 0.0 else from.lerp(to, hit)
+
+
 ## True when the cell at `point` is a shut mouth (`RoomGrid.is_shut_mouth`).
 func is_shut_mouth(point: Vector2) -> bool:
 	if not detached:

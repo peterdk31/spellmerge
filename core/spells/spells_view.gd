@@ -596,7 +596,7 @@ func carrier_pass_length(tag: int) -> float:
 	return _rt._carrier_of(spell).pass_length(spell) if spell != null and _rt != null else 0.0
 
 
-## True when the cast under `tag` strikes from the sky (`CarrierTraits.SKY`: a thunderbolt): its
+## True when the cast under `tag` comes down from the sky (`CarrierTraits.SKY`: a thunderbolt, a bell): its
 ## telegraph's ring gathers a cloud's shadow (`lanes.gd`). Of the compiled spell alone.
 func carrier_from_sky(tag: int) -> bool:
 	var spell: CompiledSpell = _profiles.get(tag)

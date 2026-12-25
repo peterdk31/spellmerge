@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 2403
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 6800
+   },
+   "last": 0.009,
+   "gain": 1
+  },
+  {
+   "name": "load",
+   "source": "sharp_tap",
+   "pitch": 140,
+   "ring": 0.14,
+   "gain": 0
+  },
+  {
+   "name": "air",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1500
+    ],
+    [
+     0.1,
+     950
+    ],
+    [
+     0.3,
+     450
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.006,
+    "decay": 0.32
+   },
+   "gain": -2
+  },
+  {
+   "name": "clods",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 260,
+    "to": 900
+   },
+   "count": 8,
+   "over": 0.3,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.3,
+   "start": 0.07,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4,
+ "notes": "A great clod heaved up over the heaps: the load goes off the blade with a thump, and slow air under it."
+}

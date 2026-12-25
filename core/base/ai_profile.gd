@@ -85,7 +85,7 @@ extends Resource
 @export_group("Where in its room")
 ## It lies still till a foe comes this near (px; 0: it is up from the start), taken for a thing of the place:
 ## it neither walks, aims nor casts. A hit wakes it too, and having no teammate left that is up
-## (`AIBrain.State.LIE`). Once up it stays up.
+## (`AIBrain.State.LIE`). Once up it stays up. Till then nothing aims at it (`Actors.set_passed_over`).
 @export_range(0.0, 400.0) var wakes_within: float = 0.0
 ## The most seconds it goes on looking for a place from which its shot crosses a bed that lends its element
 ## (`FloorLends`) before it shoots from where it stands (gameplay/ai/behaviours/across_bed.gd). 0: it never looks.

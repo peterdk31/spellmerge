@@ -1,7 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## Lying in wait (`AIProfile.wakes_within`; docs/milestones/castle-gardens.md, the Topiary): still till a foe
-## is near, it is hurt, or its team is gone; then it stands up, and stays up.
+## is near, it is hurt, or its team is gone; then it stands up, and stays up. Till then nothing aims at it.
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const WAKES: float = 80.0
 
 var fx: Fixture
@@ -65,3 +67,71 @@ func test_once_another_drove_it_it_lies_down_no_more() -> void:
 	mind.stopped(body)
 	mind.started(body)
 	check(not mind.is_lying(), "it was found out")
+
+
+## What aims finds of `body` round `at` for the first wizard: nearest, in reach of a zap, homed on, foe near.
+func _aimed_at(body: Actor, at: Vector2) -> Array:
+	var us: int = fx.players[0].id
+	var team: int = fx.players[0].team()
+	var near: Array[Node2D] = []
+	fx.projectiles.targets_near(at, 60.0, ProjectileManagerScript.ACTOR_LAYERS, team, near, PackedVector2Array(), PackedFloat32Array())
+	return [
+		fx.projectiles.nearest_target(at, 60.0, ProjectileManagerScript.ACTOR_LAYERS, null, null, team) == body,
+		near.has(body),
+		fx.projectiles.homing_point(us, at, Vector2.RIGHT, PI, ProjectileManagerScript.ACTOR_LAYERS, 60.0, 0, 7).is_finite(),
+		fx.projectiles.has_foe_near(at, 60.0, ProjectileManagerScript.ACTOR_LAYERS, team),
+	]
+
+
+## How far a pull of foes beside it moves it.
+func _pulled(body: Actor) -> float:
+	var from: Vector2 = body.place()
+	for n in 6:
+		fx.combat.pull(fx.players[0].id, from + Vector2(40.0, 0.0), 80.0, 400.0, true)
+		fx.run_all(1)
+	return body.place().distance_to(from)
+
+
+## Homing, a chain, a zap, a living spell and an AI on the wizards' side pass it over as they do a bush; a spell
+## that comes its way hits it as ever.
+func test_nothing_aims_at_it_till_it_wakes() -> void:
+	var at := Vector2(500.0, 500.0)
+	var body: Actor = _lying(at)
+	fx.staffed_enemy([["bolt"]], Vector2(0.0, 900.0))
+	fx.run_all(4)
+	check(Fixture.ai(body).is_lying(), "it lies")
+	check_equal(_aimed_at(body, at + Vector2(30.0, 0.0)), [false, false, false, false], "a bush")
+	check_equal(_pulled(body), 0.0, "a pull of foes leaves it")
+	check_equal(fx.combat._discharge_target(-1, null, at, fx.players[0].id), -1, "a discharge does not jump to it")
+	check_equal(body.team(), ActorsScript.TEAM_ENEMIES, "its team is its own")
+	var under: Array[Node2D] = []
+	fx.projectiles.targets_in(at, 20.0, ProjectileManagerScript.ACTOR_LAYERS, under)
+	check(under.has(body), "a hit finds it")
+	body.damaged.emit(fx.players[0].id, 1.0, &"")
+	fx.run_all(4)
+	check(not Fixture.ai(body).is_lying(), "awake")
+	check_equal(_aimed_at(body, at + Vector2(30.0, 0.0)), [true, true, true, true], "a foe")
+	check(_pulled(body) > 0.0, "pulled")
+	check_equal(fx.combat._discharge_target(-1, null, at, fx.players[0].id), body.id, "jumped to")
+
+
+func test_a_shot_that_comes_its_way_hits_it_and_wakes_it() -> void:
+	var body: Actor = _lying(Vector2(500.0, 500.0))
+	fx.staffed_enemy([["bolt"]], Vector2(0.0, 900.0))
+	var shooter: Actor = fx.wizard(1, Vector2(380.0, 500.0), null, null, [["bolt"], [], [], []])
+	fx.run_all(4)
+	check(Fixture.ai(body).is_lying(), "it lies")
+	var middle: Vector2 = body.place() + body.body_offset
+	fx.spells.call("cast_staff", shooter.id, 0, middle - Vector2(110.0, 0.0), Vector2.RIGHT, 1000.0)
+	fx.run_all(90)
+	check(body.health.health < body.health.max_health, "hit")
+	check(not Fixture.ai(body).is_lying(), "awake")
+
+
+func test_another_who_drives_it_is_aimed_at() -> void:
+	var body: Actor = _lying(Vector2(500.0, 500.0))
+	fx.staffed_enemy([["bolt"]], Vector2(0.0, 900.0))
+	fx.run_all(4)
+	check_equal(fx.actors.aim_team_of(body.id), ActorsScript.TEAM_WORLD, "passed over")
+	Fixture.ai(body).stopped(body)
+	check_equal(fx.actors.aim_team_of(body.id), ActorsScript.TEAM_ENEMIES, "aimed at")

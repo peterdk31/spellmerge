@@ -84,11 +84,12 @@ func _relink_targets() -> void:
 		_cell_head[cell] = i
 
 
-## The team a target aims as: its owner actor's. A target no actor owns (until actors G6 every
+## The team a target is aimed at as: its owner actor's (`Actors.aim_team_of`). A target no actor owns (until actors G6 every
 ## enemy that casts nothing, and the dummies) is on the team of its layer's bodies: the wizards'
 ## for PLAYER_LAYERS (LAYER_PLAYER or a seat's), else the enemies'.
 func _team_of_target(owner: int, layer: int) -> int:
-	var team: int = pm._team_of(owner) if owner >= 0 else Manager.ActorsScript.NONE
+	var table: Manager.ActorsScript = pm.actor_table()
+	var team: int = table.aim_team_of(owner) if table != null else Manager.ActorsScript.NONE
 	if team != Manager.ActorsScript.NONE:
 		return team
 	return Manager.ActorsScript.TEAM_WIZARDS if (layer & Manager.PLAYER_LAYERS) != 0 else Manager.ActorsScript.TEAM_ENEMIES
@@ -300,7 +301,7 @@ func _refresh_targets() -> void:
 	var width: int = pm._grid_w
 	# Every actor's team at once (the table's own array, read only): a call per target cost more
 	# than the rest of its filling.
-	var teams: PackedInt32Array = table.teams() if table != null else PackedInt32Array()
+	var teams: PackedInt32Array = table.aim_teams() if table != null else PackedInt32Array()
 	var team_rows: int = teams.size()
 	# Where each body stands: its row of the body table (perf plan C6d), the table's arrays read once
 	# (`Actors.place_of_key` written out: a call per target cost as much as the read).
@@ -333,7 +334,7 @@ func _refresh_targets() -> void:
 			continue
 		var node: Node2D = held
 		# A possession may have moved the owner to another team since the last step
-		# (`_team_of_target`, written out: `teams` is `team_of` for every id).
+		# (`_team_of_target`, written out: `teams` is `aim_team_of` for every id).
 		var owner: int = _target_owner[i]
 		var team: int = teams[owner] if owner >= 0 and owner < team_rows else Manager.ActorsScript.NONE
 		if team == Manager.ActorsScript.NONE:

@@ -166,6 +166,7 @@ func started(actor: Actor) -> void:
 	else:
 		brain.board = brain.entities.board if brain.entities != null else null
 	bind(actor)
+	_tell_lying(actor)
 	if actor == _parent_actor:
 		_name_to_entities()
 
@@ -175,6 +176,7 @@ func stopped(actor: Actor) -> void:
 	unbind(actor)
 	brain.woken()
 	brain.reset()
+	_tell_lying(actor)
 	_actor = null
 
 
@@ -205,8 +207,15 @@ func think(actor: Actor, delta: float) -> void:
 		# Its intent of the last think stands; one-step presses are not pressed again.
 		return
 	brain.think(_unthought, actor.intent)
+	_tell_lying(actor)
 	_unthought = 0.0
 	_unthought_ticks = 0
+
+
+## While it lies in wait nothing aims at its body (`Actors.set_passed_over`).
+func _tell_lying(actor: Actor) -> void:
+	if actor.actors != null:
+		actor.actors.set_passed_over(actor.id, is_lying())
 
 
 ## A boss, and a body not its own (a possession), think every tick.

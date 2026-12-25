@@ -1075,7 +1075,7 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 		var row: int = _row_of_node(near[i])
 		if row == ActorsScript.NONE:
 			continue
-		if foes_only and not ActorsScript.is_foe(own_team, _team(row)):
+		if foes_only and not ActorsScript.is_foe(own_team, _aim_team(row)):
 			continue
 		var body: Vector2 = _position_of(_nodes[row]) + _hurt_offset[row]
 		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(body, position, end)
@@ -1954,7 +1954,7 @@ func _discharge(actor: int, victim: Node2D, from: Vector2, amount: float, charge
 ## The row a discharge of `actor` (its body `victim`, struck at `from`) jumps to: any body within
 ## STATIC_RANGE that a hit would land on now, whoever it is, the caster and the charged body's own
 ## side too, each as likely (the owner, 2026-12-23: "a random valid target in reach! And that could
-## be anyone!"); never the charged body, nor a prop (the world's team is no one). NONE with nobody.
+## be anyone!"); never the charged body, nor a prop or what passes for one (the world's team is no one, `Actors.aim_team_of`). NONE with nobody.
 ## Each body draws a roll named by its row and the highest wins, so the order they are found in
 ## does not matter.
 func _discharge_target(actor: int, victim: Node2D, from: Vector2, charger: int) -> int:
@@ -1965,7 +1965,7 @@ func _discharge_target(actor: int, victim: Node2D, from: Vector2, charger: int) 
 	var count: int = projectiles.targets_in(from, STATIC_RANGE, projectiles.hits_of(charger), near)
 	for i in count:
 		var row: int = _row_of_node(near[i])
-		if row == ActorsScript.NONE or near[i] == victim or _team(row) == ActorsScript.TEAM_WORLD:
+		if row == ActorsScript.NONE or near[i] == victim or _aim_team(row) == ActorsScript.TEAM_WORLD:
 			continue
 		if not _can_hurt(row) or _air[row] != 0 or _passes(actor, row):
 			continue
@@ -2986,6 +2986,12 @@ func _is_down(row: int) -> bool:
 func _team(row: int) -> int:
 	var table: ActorsScript = _table()
 	return table.team_of(row) if table != null else ActorsScript.NONE
+
+
+## The team aim sees the row `row` on (`Actors.aim_team_of`): the world's for a body lying in wait.
+func _aim_team(row: int) -> int:
+	var table: ActorsScript = _table()
+	return table.aim_team_of(row) if table != null else ActorsScript.NONE
 
 
 ## A team as one bit (NONE is bit 0).

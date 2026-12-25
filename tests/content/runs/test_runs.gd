@@ -59,13 +59,32 @@ func test_every_run_goes_on_to_the_lost_shore() -> void:
 	var content: RunContent = _registry.run_content()
 	for id: StringName in [&"crypt", &"chambers", &"chambers_long"]:
 		var played := _registry.get_resource(&"runs", id) as RunDefinition
-		check_equal(played.world_biomes(), 3, "%s: three places" % id)
+		check(played.world_biomes() >= 3, "%s: three places or more" % id)
 		var rules: MapRules = played.level_rules()[2]
-		check_equal([rules.biome, rules.display_name], [&"shore", "The Lost Shore"], "%s: the last the beach" % id)
+		check_equal([rules.biome, rules.display_name], [&"shore", "The Lost Shore"], "%s: the third the beach" % id)
 		var shapes: Dictionary = _registry.run_shapes(played)
 		check(rules.biome_templates(content, shapes, &"boss", 1).any(func(room: RoomBase) -> bool: return room.id == &"boss_castaway"), "%s: its boss's hall" % id)
 		if played.is_chambers():
 			check(played.chambers[2].mini_boss_row > 0, "%s: a mini boss halfway" % id)
-			check_equal(rules.scale_depth, played.chambers[0].rows * 3 - 1, "%s: the scaling ends at the last boss" % id)
+			check_equal(rules.scale_depth, played.chambers[0].rows * played.chambers.size() - 1, "%s: the scaling ends at the last boss" % id)
 	for pair: Array in [[&"castaway", &"boss"], [&"fishing_rod", &"mini boss"]]:
 		check((_registry.get_resource(&"bosses", pair[0]) as EnemyBase).biomes.has(&"shore"), "%s is the beach's %s" % pair)
+
+
+## The castle gardens are the last place of the chamber runs (docs/milestones/castle-gardens.md), with the
+## Rake halfway and the Shears in its hall; every kind of room of their own but what they borrow.
+func test_the_chamber_runs_end_in_the_castle_gardens() -> void:
+	var content: RunContent = _registry.run_content()
+	for id: StringName in [&"chambers", &"chambers_long"]:
+		var played := _registry.get_resource(&"runs", id) as RunDefinition
+		check_equal(played.chambers.size(), 4, "%s: four levels" % id)
+		var rules: MapRules = played.chambers[-1].rules
+		check_equal([rules.biome, rules.display_name], [&"gardens", "The Castle Gardens"], "%s: the last the gardens" % id)
+		check(played.chambers[-1].mini_boss_row > 0, "%s: a mini boss halfway" % id)
+		var shapes: Dictionary = _registry.run_shapes(played)
+		for pair: Array in [[&"boss", &"boss_shears"], [&"lair", &"rake_lawn"], [&"rest", &"gardens_rest"], [&"shop", &"gardens_shop"]]:
+			var stands: Array[RoomBase] = rules.biome_templates(content, shapes, pair[0], 1)
+			check(stands.size() > 0 and stands.all(func(room: RoomBase) -> bool: return room.biome == &"gardens"), "%s: its own %s" % [id, pair[0]])
+			check(stands.any(func(room: RoomBase) -> bool: return room.id == pair[1]), "%s: %s" % [id, pair[1]])
+	for boss: StringName in [&"rake", &"shears"]:
+		check((_registry.get_resource(&"bosses", boss) as EnemyBase).biomes == ([&"gardens"] as Array[StringName]), "%s is the gardens' alone" % boss)

@@ -34,11 +34,11 @@ func _map(seed_value: int, players: int = 1) -> ChamberMap:
 	return ChamberGenerator.generate(_run, _content, _shapes, Sim.seeded(seed_value), players)
 
 
-func test_the_run_is_three_levels() -> void:
+func test_the_run_is_four_levels() -> void:
 	check_equal(_run.biome_problems(_content, _shapes), PackedStringArray(), "the chamber run can be made")
 	check(_run.is_chambers() and _run.biomes.is_empty(), "it is a chamber run, with no biome maps")
-	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard", &"shore"], "the Vaults, the Graveyard, then the Lost Shore")
-	check_equal(_run.world_biomes(), 3, "all held")
+	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard", &"shore", &"gardens"], "the Vaults, the Graveyard, the Lost Shore, then the gardens")
+	check_equal(_run.world_biomes(), 4, "all held")
 	var last: int = _rows() - 1
 	for rules: MapRules in _run.level_rules():
 		check_equal(rules.scale_depth, last, "%s: the scaling goes on to the run's last row" % rules.level_id())
@@ -189,8 +189,8 @@ func test_a_share_of_the_runs_holds_a_kind_in_one_level() -> void:
 		for level: int in lines:
 			levels_met[level] = true
 	check(absf(float(with) / runs - share) < 0.08, "about its share: %d of %d" % [with, runs])
-	check_equal(levels_met.size(), 3, "any level")
-	check_equal(_levels_with(_run, &"magician"), [0, 1, 2] as Array[int], "the definition is left alone")
+	check_equal(levels_met.size(), 4, "any level")
+	check_equal(_levels_with(_run, &"magician"), [0, 1, 2, 3] as Array[int], "the definition is left alone")
 	for level: ChamberRules in _run.chambers:
 		level.rules.kinds = level.rules.kinds.filter(func(line: KindRule) -> bool: return line.kind != &"magician")
 	check(_run.for_sim(_content, Sim.seeded(1)) == _run, "nothing to leave out: itself")

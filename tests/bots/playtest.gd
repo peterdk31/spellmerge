@@ -38,6 +38,8 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
+## `--held` holds their health (`Health.hold`): nobody falls, so a run is played to its last boss, for its
+## length alone. Bots never put a card they find on a staff, so late fights take them longer than people.
 ##
 ## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
@@ -121,6 +123,8 @@ var _parts: FramePartsScript = null
 var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
+## `--held`: the wizards' health does not fall.
+var _held: bool = false
 var _direct: bool = false
 ## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
 var _biomes: int = 0
@@ -233,6 +237,8 @@ func take() -> void:
 			_every = arg.trim_prefix("--every=").to_int() * 60
 		elif arg == "--sturdy":
 			_sturdy = true
+		elif arg == "--held":
+			_held = true
 		elif arg == "--direct":
 			_direct = true
 		elif arg == "--pocket":
@@ -534,6 +540,11 @@ func _play_run() -> void:
 				var wizard := _flow.call("get_wizard", index) as Actor
 				if wizard != null and not wizard.is_down() and wizard.health != null:
 					wizard.health.heal(wizard.health.max_health)
+		if _held:
+			for index in _bots.size():
+				var wizard := _flow.call("get_wizard", index) as Actor
+				if wizard != null and wizard.health != null:
+					wizard.health.hold(true)
 		if _intro_page >= 0:
 			_intro_wait -= 1
 			if _intro_wait == 0:
@@ -638,7 +649,7 @@ func _say_measures() -> void:
 	if _run_id != &"" and tally.run_id != _run_id:
 		fail("the run '%s' was asked for, but '%s' was played" % [_run_id, tally.run_id])
 		return
-	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "")
+	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "") + ("-held" if _held else "")
 	var record: Dictionary = _measures.record(tally, _players, bots)
 	# The seed asked for: with the bots it is what makes the run the same again (it deals the run's own).
 	record["replay_seed"] = _seed

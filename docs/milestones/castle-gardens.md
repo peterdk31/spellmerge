@@ -178,6 +178,16 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **How they look** (the owner, 2026-12-24): the Dibber is a bulb whose warm heart and whose petals, opening one by one, take the bed's colour when its shots will cross one, and its wind-up gathers in its bloom (its shots start at its hand, 12 px up, as every tall foe's: a shot is drawn where it hits); the Hoe a goose neck of steel with a blade for a face, which jumps as it hacks and leaves a furrow; the Watering Can an enamelled can whose water stays level in its window, a small rainbow over what it waters; the Topiary a bush clipped as the wizard himself, and as an elite a peacock whose tail opens with its ring. No shears on either: those are the boss's.
 
+## In the chamber runs
+
+Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_long` (content/runs), after the Lost Shore. `gardens_chambers` is that level alone, to walk through from a fresh start.
+
+- **Its rows** are every level's: the Gardener's Bench (rest), three fights, a breather, the Rake, a fight, a breather, two fights, a rest room, the Shears.
+- **One gets there** as to every level: the boss before it down, its door leads on.
+- **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run is at its hardest here. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
+- **No prices of its own;** what the gardens have no room for (a Rune Hollow among them) is borrowed from the crypt.
+- **Taking turns with the Shore** instead, if a playtest says four levels are too long: the run's `chambers` list, one entry fewer, and `scale_depth` 35 with the curve's end 2.9 again.
+
 ## The boss: the Shears
 
 Lore line: *Its hedges were perfect. The wizard wanted a view.*
@@ -270,7 +280,7 @@ A session each.
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
 | **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Found with the rooms (2026-12-25): a foe takes any ground that stops feet for cover (`brain.gd`, `line_clear`), so it walks round the pond, a low wall or a cut hedge to shoot, where a player shoots over; its line of fire should pass what is not `hittable` | CG1 |
-| **CG5** (built, but the boss's hall and the place in every run, which wait for the foes and the Shears: the rooms, content/rooms/README.md, "The castle gardens") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; not in the world run, which has no fourth doorway yet) | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

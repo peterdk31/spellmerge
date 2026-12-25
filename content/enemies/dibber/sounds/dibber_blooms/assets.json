@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/dibber/sounds/dibber_blooms/dibber_blooms.sound.json",
-			"recipe_hash": "sha256:54141c0f1197fb596e8d005c6ddd0c90b440b855c94054d97b3086acbb8d4eb0",
-			"audio_hash": "sha256:370c343e620c25767657e7cb38949d75d02daa820c778d912d614bee08ec89f1",
+			"recipe_hash": "sha256:bfc48c2c2b3fd1ac625f332d5770a48a800174780adc3dc5c3a552e699d465c2",
+			"audio_hash": "sha256:50c001749159e6776f5d2715050c30eff49b7d7122f65c3b331d8f30af038ce1",
 			"loudness": -28.0,
-			"peak": -11.3
+			"peak": -9.6
 		},
 		{
 			"path": "content/enemies/dibber/sounds/dibber_blooms/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/dibber/sounds/dibber_blooms/dibber_blooms.sound.json",
-			"recipe_hash": "sha256:54141c0f1197fb596e8d005c6ddd0c90b440b855c94054d97b3086acbb8d4eb0",
-			"audio_hash": "sha256:df92a68e2e163d3d46c2456bd5919bd93d3d0ddda8c83592a903ab70baa0f66c",
+			"recipe_hash": "sha256:bfc48c2c2b3fd1ac625f332d5770a48a800174780adc3dc5c3a552e699d465c2",
+			"audio_hash": "sha256:2597e02ad45904e58315bcc96077a6f19c7f25da048b22efb96255fa98a7055c",
 			"loudness": -28.0,
-			"peak": -10.0
+			"peak": -9.6
 		},
 		{
 			"path": "content/enemies/dibber/sounds/dibber_blooms/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/dibber/sounds/dibber_blooms/dibber_blooms.sound.json",
-			"recipe_hash": "sha256:54141c0f1197fb596e8d005c6ddd0c90b440b855c94054d97b3086acbb8d4eb0",
-			"audio_hash": "sha256:ac008a1f233b286b41e8e04aefd8df063667f2aea304314163686dae592ce3b7",
+			"recipe_hash": "sha256:bfc48c2c2b3fd1ac625f332d5770a48a800174780adc3dc5c3a552e699d465c2",
+			"audio_hash": "sha256:c0df3c2d558d623eca63376e5af0e88666789aae92034ee7ed9ee3b13faca81f",
 			"loudness": -28.0,
-			"peak": -11.3
+			"peak": -9.1
 		},
 		{
 			"path": "content/enemies/dibber/sounds/dibber_blooms/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/dibber/sounds/dibber_blooms/dibber_blooms.sound.json",
-			"recipe_hash": "sha256:54141c0f1197fb596e8d005c6ddd0c90b440b855c94054d97b3086acbb8d4eb0",
-			"audio_hash": "sha256:7412ed1083a371a4bb1d19e32fe8f97b60c60305419211bc3eade7514e8baf10",
+			"recipe_hash": "sha256:bfc48c2c2b3fd1ac625f332d5770a48a800174780adc3dc5c3a552e699d465c2",
+			"audio_hash": "sha256:aa07600d5f5bc21f83c5bc9078e2a7b73e8e1c5aaae715031168f9d8fece6ba2",
 			"loudness": -28.0,
-			"peak": -11.6
+			"peak": -9.6
 		}
 	]
 }

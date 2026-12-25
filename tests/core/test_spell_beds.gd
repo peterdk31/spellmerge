@@ -365,13 +365,12 @@ func test_the_way_is_read_square_by_square() -> void:
 ## The first shot of a tick to take an element is told of, where it did; a shot that has the element already
 ## takes nothing.
 func test_taking_an_element_is_told_once_a_tick() -> void:
-	var told: Array = []
-	_beds([[AHEAD, &"fire"]])
-	_arena.bus.element_lent.connect(func(element: StringName, at: Vector2) -> void: told.append([element, at]))
-	_cast([&"plus_two", &"bolt"])
-	check(not told.is_empty() and told.size() <= 3, "three shots: %d told" % told.size())
-	for one: Array in told:
-		check(one[0] == &"fire" and AHEAD.grow(1.0).has_point(one[1]), "fire, in the bed: %s" % [one])
-	told.clear()
-	_cast([&"fire", &"bolt"])
-	check(told.is_empty(), "a fire bolt takes no fire")
+	# [the bed, the cards, how often it is told]: three shots let go in the bed at once are one.
+	for row: Array in [[AHEAD, [&"bolt"], 1], [UNDER, [&"bolt"], 1], [UNDER, [&"plus_two", &"bolt"], 1], [AHEAD, [&"fire", &"bolt"], 0]]:
+		var told: Array = []
+		_beds([[row[0], &"fire"]])
+		_arena.bus.element_lent.connect(func(element: StringName, at: Vector2) -> void: told.append([element, at]))
+		_cast(row[1])
+		check_equal(told.size(), row[2], "%s over %s" % [row[1], row[0]])
+		for one: Array in told:
+			check(one[0] == &"fire" and (row[0] as Rect2).grow(1.0).has_point(one[1]), "fire, in the bed: %s" % [one])

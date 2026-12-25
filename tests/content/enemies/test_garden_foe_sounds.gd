@@ -30,3 +30,10 @@ func test_every_cue_of_theirs_sounds() -> void:
 				check(_sound_of(entry.staff.cast_cue) != null, "%s's cast is heard" % id)
 	for cue in LOOK_CUES:
 		check(_sound_of(cue) != null, "%s is heard" % cue)
+
+
+## The Dibber's and the Can's wind-ups are the plain warning with a sound: they draw what it draws.
+func test_the_heard_wind_ups_still_warn() -> void:
+	var plain: CueBase = reg.get_resource(&"cues", &"wind") as CueBase
+	for cue: StringName in [&"dibber_opens", &"can_tips"]:
+		check_equal((reg.get_resource(&"cues", cue) as CueBase).parts, plain.parts, "%s draws the plain warning" % cue)

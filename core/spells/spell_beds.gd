@@ -175,13 +175,25 @@ func begin_crossing() -> void:
 
 
 ## The shot in `slot`, of `tag`, went from `from` to `to`: it takes what the beds on its way lend, for
-## its later hits, its zaps and its look, and the first a tick to take an element is told of.
+## its later hits, its zaps and its look.
 func cross_shot(slot: int, tag: int, from: Vector2, to: Vector2) -> void:
 	for n in crossings(from, to):
-		if lend_shot(slot, tag, found[n]) and not _told.has(found[n]):
-			_told.append(found[n])
-			if rt.events != null:
-				rt.events.element_lent.emit(found[n], from.move_toward(to, found_at[n]))
+		_take(slot, tag, found[n], from.move_toward(to, found_at[n]))
+
+
+## The shot in `slot`, of `tag`, is let go or placed at `point`: standing in a bed, it has its element at once.
+func start_shot(slot: int, tag: int, point: Vector2) -> void:
+	_take(slot, tag, at(point), point)
+
+
+## The shot in `slot`, of `tag`, takes `element` at `point`, and the first since `begin_crossing` to take it
+## is told of (`Events.element_lent`).
+func _take(slot: int, tag: int, element: StringName, point: Vector2) -> void:
+	if not lend_shot(slot, tag, element) or _told.has(element):
+		return
+	_told.append(element)
+	if rt.events != null:
+		rt.events.element_lent.emit(element, point)
 
 
 ## The shot in `slot`, of `tag`, takes `element`. Returns whether that added anything.

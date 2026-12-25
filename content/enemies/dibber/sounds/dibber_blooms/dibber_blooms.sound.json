@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "combat",
- "seconds": 0.65,
+ "seconds": 0.75,
  "variants": 4,
  "vary": {
   "pitch": 0.05,
@@ -18,7 +18,7 @@
     "to": 6500
    },
    "last": 0.004,
-   "gain": 3
+   "gain": 5
   },
   {
    "name": "one",
@@ -33,23 +33,31 @@
    "source": "chime",
    "pitch": 466,
    "ring": 0.09,
-   "start": 0.13,
+   "start": 0.14,
    "gain": -2
   },
   {
    "name": "three",
    "source": "chime",
-   "pitch": 587,
+   "pitch": 523,
    "ring": 0.09,
-   "start": 0.25,
+   "start": 0.28,
    "gain": -2
   },
   {
    "name": "four",
    "source": "chime",
+   "pitch": 587,
+   "ring": 0.09,
+   "start": 0.42,
+   "gain": -2
+  },
+  {
+   "name": "five",
+   "source": "chime",
    "pitch": 784,
    "ring": 0.09,
-   "start": 0.36,
+   "start": 0.56,
    "gain": 0
   },
   {
@@ -60,8 +68,8 @@
     "from": 900,
     "to": 2600
    },
-   "count": 8,
-   "over": 0.42,
+   "count": 9,
+   "over": 0.6,
    "bunch": 1.0,
    "hardness": 0.15,
    "ring": 0.12,
@@ -84,5 +92,5 @@
   "limit": 11
  },
  "gain": -2,
- "notes": "Its petals open one by one, four small soft notes climbing: when the last is out, it shoots."
+ "notes": "Its petals open one by one, a small soft note for each, climbing: when the fifth is out, it shoots."
 }

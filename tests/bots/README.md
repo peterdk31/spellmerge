@@ -5,7 +5,7 @@ The bots that play headless runs for the smoke tests, the seed sweep and the pla
 ## Files
 
 - `bot.gd`: one bot, one seat (a `FrameSource`: it fills its seat's input frames as a gamepad would). A fighter plays by the enemies' own AI (`AIBrain`) with `bot_profile.tres`; an idler stands still and opens its builder.
-- `bot_builds.gd`: the bots' starting builds (below).
+- `bot_builds.gd`: the bots' starting builds (below); `grown_builds.gd`: what each has grown to by each boss of a world run, for measuring a boss (`shot_boss_fight.gd --grown=N`) and for whether a run can be finished (`playtest.gd --grown`); `test_grown_builds.gd`.
 - `bot_hub.gd`: a bot's errand in the hub before a run (below).
 - `bot_shop.gd`: a bot's shopping out of a fight: take, buy, merge, sell (below).
 - `bot_route.gd`: the walk over the wall grid between rooms (and in the hub).

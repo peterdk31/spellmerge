@@ -415,8 +415,8 @@ style_weights = PackedFloat32Array(1, 1, 1, 1)
 hidden_least = 1
 hidden_most = 2
 rest_kind = &"rest"
-depth_step = 0.25
-boss_step = 0.25
+depth_step = 0.125
+boss_step = 0.125
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")

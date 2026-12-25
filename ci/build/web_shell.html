@@ -138,6 +138,7 @@ body {
 
 		<script src="$GODOT_URL"></script>
 		<script>
+let lateTakeover = () => {};  // what a takeover does that comes after `newerWorker` stopped waiting
 // A build published since the last visit: its service worker waits while a page of the game is open, and
 // the old worker goes on serving the old files. Before the game starts, let the new one take over and load
 // the page again (true: it is loading again). Never under another open page of the game (the worker answers
@@ -177,6 +178,7 @@ async function newerWorker() {
 		const on = { signal: listening.signal };
 		const ask = () => {
 			if (worker.state === 'installed') {
+				sessionStorage.setItem(MARK, '1');  // first: where it can't be kept, nothing is asked
 				worker.postMessage('claim');
 			} else if (worker.state === 'redundant') {
 				resolve(false);
@@ -189,7 +191,15 @@ async function newerWorker() {
 		ask();
 	}));
 	listening.abort();
-	return taken ? again() : false;
+	if (taken) {
+		return again();
+	}
+	// A claim can't be taken back: one that comes through while the game still loads would mix the files of two
+	// builds, so the page loads again then. Once the game runs it has all its files (`startGame`, below).
+	sessionStorage.removeItem(MARK);
+	lateTakeover = again;
+	workers.addEventListener('controllerchange', () => lateTakeover(), { once: true });
+	return false;
 }
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
@@ -303,6 +313,7 @@ const engine = new Engine(GODOT_CONFIG);
 				}
 			},
 		}).then(() => {
+			lateTakeover = () => {};
 			setStatusMode('hidden');
 		}, displayFailureNotice));
 	}

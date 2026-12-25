@@ -11,6 +11,8 @@ build, but as exported a player who comes back after an update gets the old buil
 - asked to take over (`claim`), it does so under every open page of the game, and deletes the files a
   page that plays may still fetch. Patched, it takes over only where the asking page is the only one, and
   answers `busy` otherwise. The page asks before its game starts (`newerWorker`, ci/build/web_shell.html).
+  Only pages of its own channel count: the channels (play, nightly, preview) share one cache prefix, so an
+  update of one still deletes the others' files, as Godot wrote it, and they download theirs again.
 
 Each pattern must be found exactly once, or the build fails: a new Godot that changes the worker is
 seen at once, never shipped half patched.

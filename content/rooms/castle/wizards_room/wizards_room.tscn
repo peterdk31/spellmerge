@@ -145,13 +145,13 @@ prop = ExtResource("hall_candle")
 starts = &"lit"
 
 [node name="Candle5" type="Node2D" parent="Props"]
-position = Vector2(330, 494)
+position = Vector2(330, 480)
 script = ExtResource("prop")
 prop = ExtResource("hall_candle")
 starts = &"lit"
 
 [node name="Candle6" type="Node2D" parent="Props"]
-position = Vector2(530, 494)
+position = Vector2(530, 480)
 script = ExtResource("prop")
 prop = ExtResource("hall_candle")
 starts = &"lit"

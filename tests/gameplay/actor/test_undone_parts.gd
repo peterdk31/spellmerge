@@ -75,6 +75,21 @@ func test_it_takes_the_colour_of_what_its_body_copied() -> void:
 	check_equal(coil.element_share(), 0.0, "and leaves with the spell")
 
 
+## The last trace of an element is gone before the next spell's shades, or none, take its place.
+func test_a_spell_of_no_element_lets_the_last_colour_fade_out() -> void:
+	var coil: CoilPart = _coil()
+	coil.takes_element = true
+	var pose := BodyPose.new()
+	pose.copied = [&"frost", &"bolt"]
+	_run(coil, pose, 1.0)
+	pose.copied = [&"bolt"]
+	for n in 400:
+		pose.time += 0.004
+		coil.show_pose(pose)
+		check(coil.element_share() <= 0.0 or not coil._shades.is_empty(), "a colour with no shades (%s)" % coil.element_share())
+	check_equal(coil.element_share(), 0.0, "its own colour again")
+
+
 func test_a_snapshot_shows_it_undone_at_once() -> void:
 	var coil: CoilPart = _coil()
 	var shed: ShedPart = _shed()

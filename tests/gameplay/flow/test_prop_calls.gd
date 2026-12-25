@@ -266,17 +266,20 @@ func _goes_on_the_same(beams: bool) -> void:
 	var spells: Node = root.get_node("Spells")
 	spells.call("install_staff", wizard.id, 1, spells.call("compile_staff", [&"beam"] as Array[StringName], STAFF))
 	var middle: Vector2 = boss.place() + boss.body_offset
-	if not beams:
-		var next: Actor = _thickets().filter(func(one: Actor) -> bool: return flow.prop_calls.to_come[0].has(one.id))[0]
-		wizard.set_place(next.place() + Vector2(0.0, -14.0))
+	var next: Actor = _thickets().filter(func(one: Actor) -> bool: return flow.prop_calls.to_come[0].has(one.id))[0]
 	var stops: Array[int] = [0]
 	var on_cue := func(by: int, cue: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
 		stops[0] += 1 if by == boss.id and cue == boss.front_guard.block_cue else 0
 	events.cue_shown.connect(on_cue)
-	_run(0.35 if beams else 3.0)
 	if beams:
+		_run(0.35)
 		wizard.set_place(middle + boss.aim * 110.0)
 		spells.call("cast_staff", wizard.id, 1, wizard.place(), -boss.aim, 100.0)
+	else:
+		# In its way all the time: a blow that pushed the wizard off let it come up, in one run of twenty.
+		for i in roundi(3.0 / DT):
+			wizard.set_place(next.place() + Vector2(0.0, -14.0))
+			tick.run(DT)
 	_run(0.05)
 	var up: int = _up().size()
 	check(up > 0 and up < _thickets().size(), "half of them are up")

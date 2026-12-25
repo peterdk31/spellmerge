@@ -69,14 +69,29 @@ extends Resource
 ## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0
 ## (`ranges()`); the rolls of biome 1 keep it within 0.5 to 2 (content/staff_rolls).
 @export var damage_mult: float = 1.0
+## A staff that copies (`SigilBase.copies`): what one cast of the spell it copied may take of one body at the most, in
+## points of its health, and so that the spell is fair to those it was copied from (`CopyRules`: cards that are no
+## foe's to cast left out, so many shots, so fast). 0: it casts what it copied as the cards say.
+@export_range(0.0, 100.0) var copies_at_most: float = 0.0
+## Seconds a spell it copied stays on it at least, so there is time to see which one it is.
+@export_range(1.0, 10.0) var copies_for: float = 1.0
 ## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
 ## that infuses them still colours them.
 @export var throws_clods: bool = false
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
+## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so
+## does, so no card and no other body cuts anything.
+@export var cuts: bool = false
+## Its swings are two blades that shut (shears): each strikes only the wedge between them as they stand open
+## (`SpellLimits.SNIP_ARC` degrees at most), its warning is that wedge, and it is drawn as two edges that meet.
+@export var snips: bool = false
 ## A hammer it swings (`CarrierHammer`) strikes along its whole length, from its hand to its head: whoever stands
 ## close is hit by the shaft (a staff that is its own hammer).
 @export var strikes_along: bool = false
+## What its hammer strikes is thrown back over its hand, not outward from where it lands (a staff that whips up from
+## under somebody).
+@export var flings_over: bool = false
 
 ## The body while this staff is shown (a player's floating staff): a sheet of 48x48 frames, one
 ## column per direction (16, clockwise from pointing right), one row per ramp (the player

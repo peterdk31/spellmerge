@@ -183,6 +183,10 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if item == feel._sweeps:
 			check(_drawn_z(item) == FeelScript.MARK_Z and _drawn_z(item) < at, "the sweeps' strokes (z %d) lie with the floor marks, under the light" % _drawn_z(item))
 			continue
+		# What a status (status_looks.gd) or a ball of lightning (orb_looks.gd) lays on the floor round it is
+		# lit as the floor.
+		if _drawn_z(item) == RoomBase.FLOOR_Z + 1 and (feel._status_looks.is_ancestor_of(item) or feel._orb_looks.is_ancestor_of(item)):
+			continue
 		# The smoke plumes lie just under the light (plumes.gd, Spectacle.PLUME_Z), so a dark room
 		# darkens its smoke as it darkens the floor.
 		var plumes: CanvasItem = feel.spectacle().plumes
@@ -192,6 +196,10 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		# A prop a black hole swallowed falls in as its body's art (swallowed_props.gd), lit as a body.
 		if item == feel._swallowed or feel._swallowed.is_ancestor_of(item):
 			check(_drawn_z(item) < at, "a swallowed prop's %s (z %d) is under the light, as a body is" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
+		# The tops cut off props fly and lie as those props' art (lopped_tops.gd), lit as they stood.
+		if item == feel._lopped or feel._lopped.is_ancestor_of(item):
+			check(_drawn_z(item) < at, "a lopped top's %s (z %d) is under the light, as its prop is" % [feel.get_path_to(item), _drawn_z(item)])
 			continue
 		# The hub's magic field (HA-R) is over the light at the light's own z, drawn after its rect
 		# (Godot draws an equal z in tree order), with the veil it sits in.

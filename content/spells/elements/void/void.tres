@@ -14,6 +14,7 @@ id = &"void"
 display_name = "Void"
 description = "The next spell pulls what it hits and makes it take more damage."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 status_id = &"hex"

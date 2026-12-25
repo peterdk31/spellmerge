@@ -1,0 +1,34 @@
+{
+	"about": "The wizard's own floor (docs/milestones/wizards-castle.md): long old boards in even rows, warm and dark so shots show on them, a thin lit edge, the odd one paler.",
+	"base": "#3f2b2c",
+	"slabs": {
+		"size": 128.0,
+		"jitter": 0.04,
+		"squash": 0.13,
+		"tone": "#4d3532",
+		"vary": 0.8,
+		"joint": "#241a1e",
+		"joint_width": 1.1,
+		"light": "#5d4139",
+		"light_width": 0.9
+	},
+	"toward_edge": {
+		"colour": "#2c2024",
+		"reach": 26,
+		"most": 0.6,
+		"scales": [
+			11,
+			4
+		]
+	},
+	"speckle": [
+		[
+			"#5a3e36",
+			0.006
+		],
+		[
+			"#33242a",
+			0.006
+		]
+	]
+}

@@ -27,7 +27,7 @@ const PORTAL_PURPOSE: StringName = &"pocket_portal"
 ## The dark between the world and its pockets, and between two pockets, in world pixels.
 const GAP: float = 512.0
 ## A pocket's scaling step where the world has none of its own (the crypt's `WorldRules.depth_step`).
-const STEP: float = 0.25
+const STEP: float = 0.125
 ## The world's grid (offsets are whole cells of it).
 const GRID: float = 32.0
 

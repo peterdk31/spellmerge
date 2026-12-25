@@ -22,6 +22,7 @@ id = &"skyfall"
 display_name = "Skyfall"
 description = "The next spell falls from the sky where you cast it."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_mult = 1.25

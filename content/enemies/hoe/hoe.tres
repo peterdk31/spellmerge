@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/hoe/hoe.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/rusher.tres" id="5_profile"]
+
+[sub_resource type="Resource" id="staff_hack"]
+script = ExtResource("3_staff")
+id = &"hoe"
+display_name = "Hoe's blade"
+slots = 2
+draw = 1
+wind_up = 0.6
+wind_cue = &"hoe_rears"
+cast_cue = &"hoe_springs"
+cooldown = 1.2
+spread = 0.0
+max_mana = 10.0
+mana_regen = 5.0
+
+[sub_resource type="Resource" id="entry_hack"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_hack")
+cards = Array[StringName]([&"pull", &"claws"])
+
+[resource]
+script = ExtResource("1_base")
+id = &"hoe"
+display_name = "Hoe"
+max_health = 14.0
+move_speed = 62.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry_hack")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"gardens"])
+cost = 3
+min_depth = 0
+coins = 2
+coins_most = 3

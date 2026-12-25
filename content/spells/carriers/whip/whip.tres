@@ -14,6 +14,7 @@ id = &"whip"
 display_name = "Whip"
 description = "Cracks a long whip that pulls the first enemy it hits toward you."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

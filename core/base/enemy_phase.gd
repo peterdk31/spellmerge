@@ -33,6 +33,9 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 @export var tides: Array[RoomTide] = []
 ## What the body carries before it from this phase on.
 @export var front: Front = Front.KEEP
+## How many charges it has as the phase starts, for a body the storm charges (gameplay/actor `SkyCall`; below 0: as
+## it was).
+@export_range(-1, 8) var charges: int = -1
 ## The intensity of the body's music from this phase on (boss plan OB15, `MusicTrack`: how many of
 ## its layers play, or which entry or mix): 0, one more than the phase before (the body starts at 1).
 @export_range(0, 4) var intensity: int = 0
@@ -57,6 +60,8 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 ## It clears the air as it starts: every live spell of the body ends quietly (shots, beams, totems, a
 ## cast winding up or still leaving) and the adds of its earlier phases crumble.
 @export var clears_air: bool = false
+## It throws off a daze as it starts, its stagger meter emptied with it (`Combat.undaze`), so the change is seen.
+@export var ends_daze: bool = false
 ## The body bursts into its adds (a mini boss shattering into smaller ones): its adds are called as
 ## its `transition` ends, not as it starts, and the body then crumbles (its death told as any other,
 ## its parts flying apart), so the fight goes on with what it burst into. An entry that `stays`

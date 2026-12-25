@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/props/wizards_shelf/shelf@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A tall wooden bookshelf, three rows crammed with books in many colours, one more lying on top. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_shelf/shelf_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The bookshelf with other books in it. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_shelf/shelf_c@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The bookshelf with other books in it again. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_shelf/jars@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The shelf with stoppered jars of many colours in it; an eye looks out of a few. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		}
+	]
+}

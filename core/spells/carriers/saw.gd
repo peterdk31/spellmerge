@@ -175,6 +175,10 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.FLIES
 
 
+func keeps_low() -> bool:
+	return true
+
+
 ## Its speed, shots and spread, and its reach: a reach card rolls it longer (`stretch_reach`).
 func numbers() -> int:
 	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.REACH
@@ -454,7 +458,7 @@ func _grind(at: int) -> void:
 	if source != null and (not is_instance_valid(source) or _has_left(at, source)):
 		source = null
 		_sd_source[at] = null
-	var found: int = kit.projectiles.sweep(_sd_actor[at], centre, _sd_dir[at], 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true, 0.0, false)
+	var found: int = kit.projectiles.sweep(_sd_actor[at], centre, _sd_dir[at], 1, -PI, PI, spell.radius, SpellRuntime.LOW_HITS, source, true, 0.0, false)
 	if found > 0:
 		var tag: int = _sd_tag[at]
 		# Its hits go its way (their `on hit` payloads too), not outward from its middle: once it has
@@ -698,7 +702,7 @@ func _know_mask(actor: int) -> void:
 	if _mask_known[actor] == 0:
 		_mask_actors[_mask_count] = actor
 		_mask_count += 1
-	_masks[actor] = kit.projectiles.hits_of(actor, SpellRuntime.HITS)
+	_masks[actor] = kit.projectiles.hits_of(actor, SpellRuntime.LOW_HITS)
 	_mask_known[actor] = KNOWN_CROSSES if kit.projectiles.crosses_void(actor) else 1
 
 

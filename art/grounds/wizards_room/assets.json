@@ -1,0 +1,49 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/wizards_room/wizards_room_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.shape.json)",
+			"prompt": "The floor of the wizard's room: wide brown floorboards, a round red carpet with a gold band and a broken hole in its middle, at 1x."
+		},
+		{
+			"path": "art/grounds/wizards_room/wizards_room_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.shape.json)",
+			"prompt": "The floor of the wizard's room: wide brown floorboards, a round red carpet with a gold band and a broken hole in its middle, at 2x detail (two art pixels a world unit)."
+		},
+		{
+			"path": "art/grounds/wizards_room/wizards_room_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.shape.json)",
+			"prompt": "The glow over the floor of the wizard's room: empty, its light comes from the candles."
+		},
+		{
+			"path": "art/grounds/wizards_room/wizards_room_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.shape.json)",
+			"prompt": "The dark inside of the hole in the floor of the wizard's room, at 2x detail."
+		},
+		{
+			"path": "art/grounds/wizards_room/wizards_room_ground_wall@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.shape.json)",
+			"prompt": "The edge of the wizard's room, where its floor meets the dark, at 2x detail."
+		}
+	]
+}

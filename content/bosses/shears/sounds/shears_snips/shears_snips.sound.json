@@ -1,0 +1,104 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5310
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 9500
+   },
+   "last": 0.007,
+   "gain": 3
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 0.7,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "high",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 2349,
+   "hardness": 0.85,
+   "ring": 0.45,
+   "gain": -7,
+   "start": 0.004
+  },
+  {
+   "name": "slide",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     5200
+    ],
+    [
+     0.09,
+     2300
+    ]
+   ],
+   "wide": 0.35,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.11699999999999999
+   },
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "shut",
+   "source": "sharp_tap",
+   "pitch": 220,
+   "ring": 0.08,
+   "gain": 1
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 3000
+   },
+   "count": 14,
+   "over": 0.5,
+   "bunch": 1.0,
+   "hardness": 0.15,
+   "ring": 0.07,
+   "start": 0.05,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 6
+ },
+ "gain": -5.2,
+ "notes": "Snip. Two long blades slide past each other and shut: the sound of the whole fight, bright and exact, on D."
+}

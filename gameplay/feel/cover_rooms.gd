@@ -46,6 +46,7 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
+const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const CoverReachScript := preload("res://gameplay/feel/cover_reach.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
@@ -118,6 +119,9 @@ var _found: PackedInt32Array = PackedInt32Array()
 ## The views shown (laid and visible), worked out again when one is shown, hidden or laid.
 var _shown: PackedInt32Array = PackedInt32Array()
 var _shown_due: bool = true
+## The beds of the views shown (`CoverBeds.lends`; most often none), listed with them (`_list_shown`).
+## Read only.
+var beds: Array[FloorLends] = []
 ## This frame's clock and stirs, for a view at rest that is shown (`_on_view_visibility`).
 var _frame_now: float = 0.0
 var _frame_stirs_version: int = -1
@@ -335,14 +339,25 @@ func _walk_add(number: int, count: int) -> int:
 	return count + 1
 
 
-## The views shown worked out again (laid and visible), lowest first.
+## The views shown worked out again (laid and visible), lowest first, and their beds.
 func _list_shown() -> void:
 	_shown_due = false
 	_shown.resize(0)
+	beds.clear()
 	for number in _views.size():
 		var each: CoverScript = _views[number]
 		if each.layout != null and each.is_visible_in_tree():
 			_shown.append(number)
+			if each.beds.lends != null:
+				beds.append(each.beds.lends)
+
+
+## The seats' aim lines to the views with beds (`Cover.hand_aim`).
+func hand_aim(aim: BedAimScript) -> void:
+	if beds.is_empty():
+		return
+	for number: int in _shown:
+		_views[number].hand_aim(aim)
 
 
 ## View `number` was laid: walked at the next frame, and the views' lists worked out again.

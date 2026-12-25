@@ -1,8 +1,7 @@
 extends RefCounted
 ## The party's camera, as it is drawn: every drawn frame it finds the box round the wizards of
-## this machine's seats (`look`: each seat's own body and the actor the seat drives now, so a
-## possessed body and its puppet both stay in view; the downed too, so a body can be found), fits
-## a view round it (CAMERA_MARGIN to spare, zoomed between MAX_ZOOM and MIN_ZOOM and never past
+## this machine's seats (`look`: the actor each seat drives now, `followed_bodies.gd`; the downed
+## too, so a body can be found), fits a view round it (CAMERA_MARGIN to spare, zoomed between MAX_ZOOM and MIN_ZOOM and never past
 ## the camera's limits, the room's) and eases the world's camera towards it on real time, so a
 ## join or a dodge never jerks the picture.
 ##
@@ -15,11 +14,21 @@ extends RefCounted
 ##
 ## While it eases it also zooms out as far as needed to keep the party's box in the picture, so
 ## nobody of this machine leaves it while the camera catches up (the view is fitted for where the
-## camera is heading, the box is checked against where it is).
+## camera is heading, the box is checked against where it is). Never past MIN_ZOOM: a box too far off
+## for that is eased to as it is, and held again once the picture has it.
+##
+## **A far move is jumped to in the dark** (`hidden_seats`): while every wizard held is one of a seat
+## whose view is drawn fully dark (a far move's fade, `ViewFades.dark_seats`), the camera stands on its
+## target instead of easing across the world, so the view that lightens is the arrival's.
 ##
 ## **Wizards only** (the owner, 2026-11-23): no enemy moves or zooms it. It framed the enemies close
 ## to its wizards for four days (2026-11-19) and that made the picture jump around; the foes of a
 ## fight out of view get a marker at the picture's edge instead (`foe_markers.gd`).
+##
+## **A possession has no leash**: while a seat drives another body, the wizard it left standing is held too as
+## long as a picture has room for both (at MIN_ZOOM for one seat; at SHARED_FIT, where the screen would
+## split, for more). Past that the picture is the driven body's and the wizard leaves it, until there is
+## room again with BACK_ROOM to spare. Before, it showed the middle of the two, and neither.
 ##
 ## **A pull-out Feel may ask for a while** (`pull_zoom`; hub awakening HA5: the island revealed,
 ## seen whole for two seconds): the view zooms out at least that far, eased as any other zoom, and
@@ -33,6 +42,7 @@ extends RefCounted
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const PictureGridScript := preload("res://core/display/picture_grid.gd")
+const FollowedBodiesScript := preload("res://gameplay/feel/followed_bodies.gd")
 
 ## Space kept between the outermost wizards and the edge of the view, in pixels.
 const CAMERA_MARGIN: float = 48.0
@@ -43,18 +53,26 @@ const CAMERA_MARGIN: float = 48.0
 ## 2026-11-23, 800 x 450 of the world, where one art pixel in five was left out), and the one home of
 ## the number: the split's views rest at it too (`SplitCamera.SPLIT_ZOOM`), so nothing changes size
 ## as the screen splits or merges. It zooms out to hold this machine's wizards, down to
-## MIN_ZOOM; the screen splits well before that (`SplitCamera.SPLIT_FIT`, 0.8), so MIN_ZOOM is
-## reached only where nothing splits (a lone seat's body and its puppet, `pull_zoom`). A room
+## MIN_ZOOM; the screen splits well before that (SHARED_FIT), so MIN_ZOOM is
+## reached only where nothing splits (a lone seat's wizard and the body it possesses, `pull_zoom`). A room
 ## smaller than the picture is seen closer, never past its edge (`_min_zoom`). Every zoom and margin here is at PictureGrid.SIZE: a picture
 ## `PictureGrid.scale_of` times bigger draws the camera that many times the zoom (`_grid`), the same
 ## world, finer.
 const MAX_ZOOM: float = 1.0
 const MIN_ZOOM: float = 0.5
+## The widest a picture several seats share zooms out to hold them (`SplitCamera.SPLIT_FIT`: past it the
+## screen splits), and so to hold the wizards they left standing too.
+const SHARED_FIT: float = 0.8
+## A wizard let out of the picture is held again once it fits this many times over (each way), so the
+## picture does not change its mind back and forth at the edge.
+const BACK_ROOM: float = 1.15
 ## How fast the camera eases to its target, per second (higher is snappier).
 const FOLLOW_SPEED: float = 6.0
 ## A camera limit this wide or more counts as "no limit" (Godot's default is 10,000,000).
 const LIMIT_UNSET: float = 1000000.0
 
+## Which body each seat's picture follows (Feel hands the split's camera the same one).
+var followed: FollowedBodiesScript = FollowedBodiesScript.new()
 ## The camera being driven (Feel's current one), or null.
 var camera: Camera2D = null
 ## Where the camera is heading, and its zoom there (at PictureGrid.SIZE; MAX_ZOOM: not zoomed out).
@@ -65,10 +83,20 @@ var target_zoom: float = MAX_ZOOM
 var pull_zoom: float = MAX_ZOOM
 ## What the view holds besides the wizards, where it fits (world pixels; no area: nothing).
 var scene: Rect2 = Rect2()
+## The seats whose view is drawn fully dark this frame (a bit a seat; Feel's, before `step`).
+var hidden_seats: int = 0
 
 ## The box round this machine's wizards, kept in the picture while it eases; a negative size
 ## before the first one found.
 var _party: Rect2 = Rect2(Vector2.ZERO, -Vector2.ONE)
+## The seats asked for whose wizards the box holds (a bit a seat; `look`): none while it holds everyone
+## for want of them.
+var _held: int = 0
+## The box went too far off to hold (past MIN_ZOOM): not held again until the eased picture has it, or the
+## zoom would drop at once as it comes within reach.
+var _let_go: bool = false
+## The wizards left standing by a possession are let out of the picture (`_box_held`).
+var _left_out: bool = false
 ## Jump to the next box found (a new room), instead of easing.
 var _snap_next: bool = true
 
@@ -84,6 +112,8 @@ func follow(node: Camera2D) -> void:
 ## A new room: its first view is jumped to.
 func room_entered() -> void:
 	_party = Rect2(Vector2.ZERO, -Vector2.ONE)
+	_left_out = false
+	followed.reset()
 	_snap_next = true
 
 
@@ -93,11 +123,39 @@ func room_entered() -> void:
 func look(table: ActorsScript, seats: int) -> void:
 	if table == null:
 		return
-	var party: Rect2 = party_box(table, seats)
-	if party.size.x < 0.0 and seats != 0:
-		party = party_box(table, 0)
-	if party.size.x >= 0.0:
-		hold(party)
+	_held = followed.standing(table, seats)
+	var found: int = _held
+	if found == 0 and seats != 0:
+		# Everyone else's wizards: none of a seat here, whose dark is the only one this picture shows.
+		found = followed.standing(table, 0)
+	if found != 0:
+		hold(_box_held(table, found))
+
+
+## The box to hold for `seats` (each with a body): round the bodies they drive, and the wizards left standing
+## by a possession while a picture has room for them too.
+func _box_held(table: ActorsScript, seats: int) -> Rect2:
+	var driven: Rect2 = followed.box(table, seats, false)
+	var all: Rect2 = followed.box(table, seats, true)
+	if all == driven or not _valid():
+		_left_out = false
+		return all
+	var widest: float = MIN_ZOOM if seats & (seats - 1) == 0 else SHARED_FIT
+	if _fits(all, widest, BACK_ROOM if _left_out else 1.0):
+		# Back in: eased out to, not held at once.
+		_let_go = _let_go or _left_out
+		_left_out = false
+		return all
+	_left_out = true
+	return driven
+
+
+## Whether a picture at `zoom` (or the widest the camera's limits allow, where that is closer) holds `box`
+## `room` times over, with CAMERA_MARGIN to spare.
+func _fits(box: Rect2, zoom: float, room: float) -> bool:
+	var need: Vector2 = (box.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)) * (maxf(zoom, _min_zoom()) * room)
+	var picture: Vector2 = _picture()
+	return need.x <= picture.x and need.y <= picture.y
 
 
 ## Head for the view that holds the box `party` (world pixels).
@@ -109,43 +167,22 @@ func hold(party: Rect2) -> void:
 		snap()
 
 
-## The box round the wizards of `seats` (a bit per seat; 0 for every seat): each seat's own body
-## and the actor it drives now, where each is drawn (`ActorsView.place_of`). A negative size with none in the world.
-static func party_box(actor_table: ActorsScript, seats: int) -> Rect2:
-	# The frame reads the table's view, never the table (perf plan T4-10c).
-	var table: ActorsView = actor_table.view if actor_table != null else null
-	var low := Vector2.INF
-	var high := -Vector2.INF
-	for seat in ActorsScript.SEATS:
-		if seats != 0 and seats & (1 << seat) == 0:
-			continue
-		for driven in 2:
-			var id: int = table.actor_of_seat(seat) if driven == 1 else table.home_of_seat(seat)
-			var body := table.node_of(id) as Node2D
-			if body == null or not body.is_inside_tree():
-				continue
-			# Where it is drawn (between its last two ticks, core/actors/drawn_places.gd), so the camera
-			# eases after a body that moves evenly.
-			var at: Vector2 = table.place_of(body)
-			low = low.min(at)
-			high = high.max(at)
-	if low.x > high.x:
-		return Rect2(Vector2.ZERO, -Vector2.ONE)
-	return Rect2(low, high - low)
-
-
 ## Put the camera on its target at once.
 func snap() -> void:
 	if not _valid() or _party.size.x < 0.0:
 		return
 	_aim()
+	_let_go = false
 	camera.zoom = Vector2.ONE * (target_zoom * _grid())
 	camera.position = _clamp_centre(target_position, target_zoom)
 
 
-## Ease the camera towards its target by `delta` seconds of real time.
+## Ease the camera towards its target by `delta` seconds of real time (at once in the dark: `hidden_seats`).
 func step(delta: float) -> void:
 	if not _valid() or _party.size.x < 0.0 or delta <= 0.0:
+		return
+	if _held != 0 and _held & ~hidden_seats == 0:
+		snap()
 		return
 	_aim()
 	var weight: float = 1.0 - exp(-FOLLOW_SPEED * delta)
@@ -199,7 +236,8 @@ func party_middle() -> Vector2:
 	return _party.get_center() if _party.size.x >= 0.0 else Vector2.INF
 
 
-## `zoom`, lowered if needed so the party's box is inside a picture centred on `at`.
+## `zoom`, lowered if needed so the party's box is inside a picture centred on `at`; as it is where that
+## takes a picture wider than MIN_ZOOM's (a wizard moved far at once).
 func _zoom_to_hold(at: Vector2, zoom: float) -> float:
 	var half: Vector2 = _picture() * 0.5
 	var gap: Vector2 = (_party.position - at).abs().max((_party.end - at).abs())
@@ -208,7 +246,11 @@ func _zoom_to_hold(at: Vector2, zoom: float) -> float:
 		fit = minf(fit, half.x / gap.x * 0.999)
 	if gap.y > 0.0:
 		fit = minf(fit, half.y / gap.y * 0.999)
-	return maxf(fit, _min_zoom())
+	if fit >= zoom:
+		_let_go = false
+	elif fit < maxf(MIN_ZOOM, _min_zoom()):
+		_let_go = true
+	return maxf(zoom if _let_go else fit, _min_zoom())
 
 
 ## The smallest zoom the camera's limits allow: never a picture bigger than the room (0 for none).

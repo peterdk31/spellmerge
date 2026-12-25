@@ -1,0 +1,68 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5111
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6000
+   },
+   "last": 0.004,
+   "gain": -6
+  },
+  {
+   "name": "slap",
+   "source": "splash",
+   "size": 0.12,
+   "spray": 0.4,
+   "gain": 0
+  },
+  {
+   "name": "tin",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 900,
+   "hardness": 0.6,
+   "ring": 0.25,
+   "gain": -10
+  },
+  {
+   "name": "drops",
+   "source": "fly_drops",
+   "pitch": {
+    "from": 900,
+    "to": 2600
+   },
+   "count": 6,
+   "over": 0.16,
+   "gain": -5,
+   "start": 0.03
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 11
+ },
+ "gain": 0,
+ "notes": "The can jerks and spits: a slap of water off a tin rose, and the drops after it."
+}

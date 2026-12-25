@@ -44,6 +44,8 @@ extends ActorLook
 ##   (`_motion_clock`), so nothing jumps as a state changes; and a look with a `fade` cross-fades from
 ##   the look before: what that showed fades out over it (`_ghosts`, still copies of its sprites)
 ##   while its own layers past the body fade in. Layers that run on take no part in the fade.
+## - **its long shade** (`PropStateLook.casts`): a `CastShade` at its feet, kept across its looks, that eases
+##   to each look's height over its `fade`; Feel draws it (gameplay/feel/cast_shades.gd).
 ##
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
@@ -57,6 +59,8 @@ const BODY_SPRITE: StringName = &"Sprite"
 ## The body sprite's metadata while the look shown answers hits with a flare of its own
 ## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
 const OWN_HIT: StringName = &"prop_own_hit"
+## The body sprite's meta with the cue a hit shows where it lands (`PropStates.hit_cue`).
+const HIT_CUE: StringName = &"prop_hit_cue"
 ## How high up the body's picture a hit's cue plays (`PropStateLook.hit_cue`; 1: its frame's top).
 const HIT_CUE_AT: float = 0.85
 ## The share of its spawn from which a prop's light comes up (it stands lit).
@@ -101,6 +105,14 @@ var _talk_ending: bool = false
 var _blends: Array[Sprite2D] = []
 ## Whether each layer fades in as its look was entered (`PropStateLook.fade`).
 var _fades_in: PackedByteArray = PackedByteArray()
+## A gust that passed (`Gusts`): how it rocks what it blew (its side and strength), and for how long yet (s).
+const ROCKS_FOR: float = 1.4
+const ROCKS_RATE: float = 9.0
+## The share of its light a gust takes at most.
+const GUTTERS: float = 0.6
+var _felt: Gusts.Felt = Gusts.Felt.new()
+var _rocks: float = 0.0
+var _rocks_for: float = 0.0
 ## The idle motions' clock (s): never set back, so a sway runs on across a change of state.
 var _motion_clock: float = 0.0
 ## Still copies of what the look before showed, fading out over the look shown, each its clock and
@@ -108,8 +120,16 @@ var _motion_clock: float = 0.0
 var _ghosts: Array[Sprite2D] = []
 var _ghost_clock: PackedFloat32Array = PackedFloat32Array()
 var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
+## Its top was just cut off: the look before leaves no fading copy.
+var _cut_clean: bool = false
 ## How it is jerked now (`jerk`: px up, radians).
 var _jerked: Vector2 = Vector2.ZERO
+## The long shade it casts (`PropStateLook.casts`; null: it never cast one), kept across its looks, and how
+## high it stood as the look shown began.
+var _shade: CastShade = null
+var _shade_from: float = 0.0
+## How high the look shown has it stand; a passage leaves it as it was.
+var _shade_to: float = 0.0
 ## The place it was set up in, whose shared page its layers are drawn from (`TexturePage`).
 var _place: StringName = &""
 
@@ -192,12 +212,15 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
-		if look != null and look.fade > 0.0:
+		if look != null and look.fade > 0.0 and not _cut_clean:
 			_leave_ghosts(look)
+		_cut_clean = false
 	_clear()
 	shown = look
 	_rested = not entered
 	if look == null:
+		if _shade != null:
+			_shade.height = 0.0
 		return
 	_ahead.resize(look.layers.size())
 	_fades_in.resize(look.layers.size())
@@ -224,10 +247,12 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		_sprites.append(sprite)
 		_blends.append(_blend_for(sprite, layer))
 		if i == 0:
-			sprite.set_meta(OWN_HIT, look.flare != null)
+			sprite.set_meta(OWN_HIT, look.flare != null or not _hit_flashes())
+			sprite.set_meta(HIT_CUE, _hit_cue())
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
+	_cast_shade(look)
 	set_process(_animated())
 
 
@@ -238,6 +263,28 @@ func _place_ahead(layer: PropLayer) -> float:
 		return 0.0
 	var at: Vector2 = seen.place_seen()
 	return fposmod(at.x * 0.037 + at.y * 0.061, float(layer.frames) / layer.fps)
+
+
+## The shade `look` casts: from here on it eases to it (`_show_shade`), at once in a look only shown.
+func _cast_shade(look: PropStateLook) -> void:
+	if _shade == null:
+		if look.casts <= 0.0:
+			return
+		_shade = CastShade.new()
+		_shade.name = "CastShade"
+		_shade.ground = actor.prop.ground_rect()
+		add_child(_shade)
+	_shade_from = _shade.height
+	_shade_to = look.casts if _next == &"" else _shade_from
+	_show_shade()
+
+
+## The shade as high as the look is far into its fade: it shortens as the top comes off.
+func _show_shade() -> void:
+	if _shade == null or shown == null:
+		return
+	var into: float = 1.0 if _rested or shown.fade <= 0.0 else smoothstep(0.0, shown.fade, _clock)
+	_shade.height = lerpf(_shade_from, _shade_to, into)
 
 
 ## A sprite of the frame `layer` cross-fades into, over `sprite` (null: it does not blend).
@@ -406,7 +453,7 @@ func _clear() -> void:
 	_light = null
 	var body: Sprite2D = actor.get_node_or_null(NodePath(BODY_SPRITE)) as Sprite2D if actor != null else null
 	if body != null:
-		body.set_meta(OWN_HIT, false)
+		body.set_meta(OWN_HIT, not _hit_flashes())
 		body.rotation = 0.0
 		body.self_modulate = Color.WHITE
 		body.texture = null
@@ -448,6 +495,12 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_motion_clock += delta
+	_show_shade()
+	_rocks_for = maxf(_rocks_for - delta, 0.0)
+	var gust: Vector2 = _felt.step(delta, seen.place_seen()) if seen != null else Vector2.ZERO
+	if gust != Vector2.ZERO:
+		_rocks = signf(gust.x) * minf(gust.length() * 2.0, 1.0)
+		_rocks_for = ROCKS_FOR
 	_step_ghosts(delta)
 	if _talking():
 		_talk_clock += delta
@@ -511,7 +564,15 @@ func _show_light() -> void:
 		_light.queue_free()
 		_light = null
 	if _light != null:
-		LightSpot.set_strength(_light, shown.light_strength * _come())
+		LightSpot.set_strength(_light, shown.light_strength * _come() * _guttering())
+
+
+## How bright its light burns as a gust passes a prop that is `blown` by them: low at first, up and down till it rests.
+func _guttering() -> float:
+	if _rocks_for <= 0.0 or _rocks == 0.0 or shown.layers.is_empty() or shown.layers[0].blown <= 0.0:
+		return 1.0
+	var into: float = ROCKS_FOR - _rocks_for
+	return 1.0 - absf(_rocks) * GUTTERS * absf(sin(into * ROCKS_RATE)) * _rocks_for / ROCKS_FOR
 
 
 ## How far its light has come up as the prop spawns in (1: it stands).
@@ -539,6 +600,9 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 		var stirred: Vector2 = BodySweep.stirred_at(seen.place_seen())
 		motion.y += stirred.x * layer.stirs
 		motion.x += stirred.y
+	if layer.blown > 0.0 and _rocks_for > 0.0:
+		var rocked: float = ROCKS_FOR - _rocks_for
+		motion.x += deg_to_rad(layer.blown) * _rocks * sin(rocked * ROCKS_RATE) * _rocks_for / ROCKS_FOR
 	if layer.smoulders:
 		motion.z *= BodySweep.hottest()
 	var shown_share: float = motion.z
@@ -654,11 +718,41 @@ func _on_entered(state_id: StringName) -> void:
 	var look: PropStateLook = actor.prop.look_of(state_id) if actor != null and actor.prop != null else null
 	var passage: PropStateLook = look.passage_from(was) if look != null else null
 	if passage == null:
+		_lop(actor.prop.states.stump_of(state_id) if actor.prop != null and actor.prop.states != null else 0.0)
 		show_state(state_id, true)
 		return
-	_show(passage, true)
 	_next = state_id
+	_show(passage, true)
 	set_process(true)
+
+
+## Whether a hit flashes and squashes its body (`PropStates.hit_flashes`).
+func _hit_flashes() -> bool:
+	return actor.prop == null or actor.prop.states == null or actor.prop.states.hit_flashes
+
+
+## What a hit shows where it lands in place of that (`PropStates.hit_cue`).
+func _hit_cue() -> StringName:
+	return actor.prop.states.hit_cue if actor.prop != null and actor.prop.states != null else &""
+
+
+## All of the body's picture over its lowest `stump` pixels comes off (`PropState.stump`; 0: nothing does), and nothing of
+## what was shown fades out: what is left of it is what stays.
+func _lop(stump: float) -> void:
+	if stump <= 0.0:
+		return
+	_cut_clean = true
+	var body: Sprite2D = _sprites[0] if not _sprites.is_empty() else null
+	if body == null or body.texture == null or actor.events == null:
+		return
+	var size: Vector2 = body.get_rect().size
+	var tall: float = size.y - stump * float(ArtDetail.of(body.texture))
+	if tall < 1.0:
+		return
+	var corner: Vector2 = body.region_rect.position if body.region_enabled else Vector2.ZERO
+	corner += Vector2(body.frame_coords) * size
+	var at: Vector2 = body.global_transform * (body.get_rect().position + Vector2(size.x, tall) * 0.5)
+	actor.events.prop_lopped.emit(actor.id, body.texture, Rect2(corner, Vector2(size.x, tall)), at, seen.place_seen().y)
 
 
 ## Its body jerked where it stands (something pulls at it: `LineLook`): `lift` px up and turned by `turn` radians

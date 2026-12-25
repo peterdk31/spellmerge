@@ -14,6 +14,7 @@ id = &"water"
 display_name = "Water"
 description = "The next spell puts out fire on what it hits and makes healing on it stronger."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 status_id = &"soak"

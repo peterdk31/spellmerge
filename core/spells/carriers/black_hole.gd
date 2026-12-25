@@ -353,7 +353,7 @@ func _show_open(row: int, spell: CompiledSpell, way: Vector2) -> void:
 ## (`ProjectileManager.exclude`): it opens at its caster's staff tip and drifts away.
 func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, lifetime: float) -> int:
 	var at: Vector2 = kit.on_floor(spell, origin)
-	var slot: int = kit.projectiles.spawn(actor, at, Vector2.ZERO, lifetime, spell.radius * _open_of(spell), SpellRuntime.HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
+	var slot: int = kit.projectiles.spawn(actor, at, Vector2.ZERO, lifetime, spell.radius * _open_of(spell), SpellRuntime.LOW_HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
 	if slot >= 0:
 		kit.projectiles.set_facing(slot, heading)
 	return slot
@@ -391,7 +391,7 @@ func copy_through_gate(slot: int, spell: CompiledSpell, tag: int, actor: int, at
 	row = _row_of(slot)
 	if row < 0:
 		return -1
-	var copy: int = manager.spawn(actor, at, Vector2.ZERO, life, radius, SpellRuntime.HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
+	var copy: int = manager.spawn(actor, at, Vector2.ZERO, life, radius, SpellRuntime.LOW_HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
 	if copy < 0:
 		return -1
 	var seq: int = manager.get_seq_of(copy)

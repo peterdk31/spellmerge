@@ -9,10 +9,15 @@ extends Resource
 
 ## The states; the first is the one a body starts in.
 @export var list: Array[PropState] = []
-## True: a body with timer rows is stepped only in the states that have one, and is still in the others,
+## True: a body with timer or leaned rows is stepped only in the states that have one, and is still in the others,
 ## costing nothing (a thicket standing). False: it is stepped in every state, so its staffs' pools
 ## always refill.
 @export var rests: bool = false
+## A hit flashes and squashes its picture, as any body's. False: it stands as it is (a long hedge no hit changes, that
+## would light up from end to end). Drawn only.
+@export var hit_flashes: bool = true
+## What shows where a hit lands on it in place of the flash (a cue: a few leaves shaken loose; empty: nothing).
+@export var hit_cue: StringName = &""
 
 
 ## A set of `states` (tests and code-made props).
@@ -30,12 +35,28 @@ func state_at(state_id: StringName) -> int:
 	return -1
 
 
+## How much of the state before the one named `state_id` leaves standing, its top cut off (`PropState.stump`; 0: none was).
+func stump_of(state_id: StringName) -> float:
+	var at: int = state_at(state_id)
+	return list[at].stump if at >= 0 else 0.0
+
+
 ## True when a trigger of any state fires on `kind`: whether a body of it listens for that moment.
 func listens(kind: PropTrigger.When) -> bool:
 	for state in list:
 		if state != null and state.listens(kind):
 			return true
 	return false
+
+
+## True when a row of any state counts time (`PropState.keeps_time`).
+func keeps_time() -> bool:
+	return listens(PropTrigger.When.TIMER) or listens(PropTrigger.When.LEANED)
+
+
+## True when a row of any state hears a body walk into its area.
+func hears_touch() -> bool:
+	return listens(PropTrigger.When.TOUCHED) or listens(PropTrigger.When.LEANED)
 
 
 ## What is wrong with the states, one line each after `owner` (empty when they are fine), for a body

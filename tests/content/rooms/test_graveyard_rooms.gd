@@ -49,11 +49,16 @@ func before_each() -> void:
 	_registry.scan()
 
 
-func _rooms(kind: StringName = &"") -> Array[RoomBase]:
+## The rooms of `kind` of the graveyard and of the castle gardens, whose special rooms are laid as the graveyard's.
+func _of_both(kind: StringName) -> Array[RoomBase]:
+	return _rooms(kind) + _rooms(kind, &"gardens")
+
+
+func _rooms(kind: StringName = &"", biome: StringName = BIOME) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
 	for item: Resource in _registry.get_all(&"rooms"):
 		var room := item as RoomBase
-		if room != null and room.biome == BIOME and (kind == &"" or room.hosts(kind)):
+		if room != null and room.biome == biome and (kind == &"" or room.hosts(kind)):
 			found.append(room)
 	return found
 
@@ -107,7 +112,7 @@ func _doorways(rooms: Array[RoomBase]) -> Array[String]:
 ## A chest is easy to see (docs/milestones/run-loop.md): in each mirroring, no prop's picture stands in
 ## front of one, and the portal (`Flow.ZONE_PORTAL`) keeps off them all.
 func test_nothing_hides_a_chest() -> void:
-	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
+	for room: RoomBase in _of_both(&"treasure") + _of_both(&"secret"):
 		var size: Vector2 = PieceShape.of_room(room).size
 		for mirror: int in PieceShape.MIRRORINGS:
 			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, size)
@@ -126,7 +131,7 @@ func test_nothing_hides_a_chest() -> void:
 
 ## Nor a portal: a rift's in a secret room, the way out of a pocket's last room (`Flow._pocket_spot`).
 func test_nothing_hides_or_blocks_a_portal() -> void:
-	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
+	for room: RoomBase in _of_both(&"treasure") + _of_both(&"secret"):
 		var size: Vector2 = PieceShape.of_room(room).size
 		for mirror: int in PieceShape.MIRRORINGS:
 			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, size)
@@ -196,16 +201,16 @@ func test_its_own_special_rooms_hold_what_the_crypts_do() -> void:
 ## What is sold is never behind a grave slab or a lantern, however the shop is mirrored: nothing solid stands on
 ## an altar or in front of one, near enough to be drawn over it.
 func test_nothing_hides_the_shops_altars() -> void:
-	var shop: RoomBase = _rooms(&"shop")[0]
-	for mirror: int in PieceShape.MIRRORINGS:
-		var places: RoomPlaces = shop.places().placed_in(Vector2.ZERO, mirror, shop.places().size)
-		var props: Array[Resource] = places.placed_of(PropBase)
-		var at: PackedVector2Array = places.placed_at_of(PropBase)
-		for spot: Vector2 in SpecialPlaces.shelf(places, places.size * 0.5):
-			var altar := Rect2(spot, Vector2.ZERO).grow_individual(ALTAR_HALF, ALTAR_TALL, ALTAR_HALF, 0.0)
-			for i in props.size():
-				var box: Rect2 = _drawn(props[i] as PropBase)
-				check(not box.has_area() or not altar.intersects(Rect2(at[i] + box.position, box.size)), "mirrored %d: the %s at %s is clear of the altar at %s" % [mirror, (props[i] as PropBase).id, at[i], spot])
+	for shop: RoomBase in _of_both(&"shop"):
+		for mirror: int in PieceShape.MIRRORINGS:
+			var places: RoomPlaces = shop.places().placed_in(Vector2.ZERO, mirror, shop.places().size)
+			var props: Array[Resource] = places.placed_of(PropBase)
+			var at: PackedVector2Array = places.placed_at_of(PropBase)
+			for spot: Vector2 in SpecialPlaces.shelf(places, places.size * 0.5):
+				var altar := Rect2(spot, Vector2.ZERO).grow_individual(ALTAR_HALF, ALTAR_TALL, ALTAR_HALF, 0.0)
+				for i in props.size():
+					var box: Rect2 = _drawn(props[i] as PropBase)
+					check(not box.has_area() or not altar.intersects(Rect2(at[i] + box.position, box.size)), "%s mirrored %d: the %s at %s is clear of the altar at %s" % [shop.id, mirror, (props[i] as PropBase).id, at[i], spot])
 
 
 ## What a prop's first look draws, from its feet: its layers standing on them (none for one lying on the
@@ -311,7 +316,7 @@ func test_the_run_s_second_level_is_the_graveyard() -> void:
 	var rules: MapRules = run.biomes[1]
 	check_equal([rules.biome, rules.level], [BIOME, &"deep_vaults"], "the second level, its id kept for the saves and the tests")
 	check_equal(rules.borrows, [&"crypt"] as Array[StringName], "the kinds it has no room for are old vaults")
-	check_equal([run.biomes[0].biome, run.biomes[2].biome], [&"crypt", &"crypt"], "the levels round it stay the crypt")
+	check_equal([run.biomes[0].biome, run.biomes[2].biome], [&"crypt", &"shore"], "between the Vaults and the Lost Shore")
 	check_equal(rules.pocket_rules.biome, BIOME, "a pocket opened from it is of it")
 	var content: RunContent = _registry.run_content()
 	check(not content.boss_pool(BIOME, EnemyBase.MOST_MIN_DEPTH).is_empty(), "a boss for its hall")

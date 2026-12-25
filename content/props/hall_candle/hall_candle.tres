@@ -30,15 +30,18 @@ colours = Array[StringName]([&"stone"])
 
 [sub_resource type="Resource" id="unlit_body"]
 script = ExtResource("layer")
+blown = 7.0
 texture = ExtResource("unlit_art")
 
 [sub_resource type="Resource" id="lit_body"]
 script = ExtResource("layer")
+blown = 7.0
 texture = ExtResource("lit_art")
 motes = Array[ExtResource("motes")]([SubResource("sparks")])
 
 [sub_resource type="Resource" id="lit_flame"]
 script = ExtResource("layer")
+blown = 7.0
 texture = ExtResource("flames_art")
 frames = 8
 fps = 9.0
@@ -46,6 +49,7 @@ blend = 0.8
 
 [sub_resource type="Resource" id="snuffed_body"]
 script = ExtResource("layer")
+blown = 7.0
 texture = ExtResource("unlit_art")
 motes = Array[ExtResource("motes")]([SubResource("smoke")])
 

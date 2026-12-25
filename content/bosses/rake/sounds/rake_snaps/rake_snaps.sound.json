@@ -1,0 +1,112 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5213
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.009,
+   "gain": 5
+  },
+  {
+   "name": "bar",
+   "source": "body",
+   "material": "wood",
+   "pitch": 196,
+   "hardness": 0.7,
+   "ring": 0.2,
+   "gain": 2
+  },
+  {
+   "name": "one",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 988,
+   "hardness": 0.6,
+   "ring": 0.9,
+   "gain": -6,
+   "start": 0.0
+  },
+  {
+   "name": "two",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 784,
+   "hardness": 0.6,
+   "ring": 1.0,
+   "gain": -7,
+   "start": 0.11
+  },
+  {
+   "name": "snap2",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 8000
+   },
+   "last": 0.005,
+   "start": 0.11,
+   "gain": 0
+  },
+  {
+   "name": "tines",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 560,
+    "to": 1300
+   },
+   "count": 8,
+   "over": 0.6,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.5,
+   "start": 0.2,
+   "gain": -11
+  },
+  {
+   "name": "turf",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 280,
+    "to": 1000
+   },
+   "count": 10,
+   "over": 0.6,
+   "bunch": 1.0,
+   "hardness": 0.35,
+   "ring": 0.25,
+   "start": 0.1,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "Half its strength gone: the bar breaks, two tines spring off and ring away over the lawn."
+}

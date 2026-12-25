@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A chamber run on the real autoloads (docs/milestones/chamber-runs.md, CH1a and CH1b), before it has
 ## doors: Flow begins and lays it, only the party's room is laid, and only the next once it went there; the map is state that comes back through a snapshot; its foes drop no cards; and every
-## level's boss down earns the world's unlock.
+## level's boss down earns nothing.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -181,13 +181,13 @@ func test_the_hand_made_map_is_laid_and_played() -> void:
 	check(not flow.life.has(2, RoomLife.SEALED), "the other room's does not")
 
 
-func test_every_boss_down_earns_the_worlds_unlock() -> void:
+func test_every_boss_down_earns_nothing() -> void:
 	if not _start():
 		return
 	var map := run.get(&"map") as ChamberMap
-	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.rooms() - 1])
-	check_equal(run.get(&"unlock_bosses"), bosses, "each level's boss is watched")
-	for boss: int in bosses:
-		check_equal(_flags, [] as Array[StringName], "one still stands: not yet")
+	check_equal(map.world_biomes(), 4, "the Vaults, the Graveyard, the Lost Shore and the gardens")
+	check_equal(run.get(&"unlock_flag"), &"", "every place is in the first run: nothing is watched")
+	for boss: int in [map.first_room(1) - 1, map.first_room(2) - 1, map.first_room(3) - 1, map.rooms() - 1]:
+		check_equal(map.room_kinds[boss], &"boss", "room %d ends its level" % boss)
 		events.room_cleared.emit(map.room_templates[boss], boss)
-	check_equal(_flags, [&"world_lower_vaults"] as Array[StringName], "all down: the unlock")
+	check_equal(_flags, [] as Array[StringName], "and nothing earned")

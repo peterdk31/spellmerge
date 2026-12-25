@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"shears_sweeps"
+sound = &"shears_sweeps"
+shake = 0.18
+parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 8, "color": Color(0.957, 0.945, 0.918, 1), "floor": true}, {"part": &"motes", "kind": &"spark", "color": Color(0.957, 0.945, 0.918, 1), "count": 18, "radius": 170.0, "spread": 360.0, "ring": true}, {"part": &"motes", "kind": &"dust", "count": 14, "radius": 120.0, "spread": 360.0, "colours": &"surface", "ring": true}])

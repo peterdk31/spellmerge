@@ -760,6 +760,7 @@ func close() -> void:
 	TreeLater.ticking = false
 	var layings: int = 0
 	if TreeLater.layings_waiting():
+		var openings: int = actors.openings if actors != null else 0
 		var births: int = actors.births() if actors != null else 0
 		var goings: int = actors.goings if actors != null else 0
 		var before: int = actors.open_ids(_before_ids) if actors != null else 0
@@ -768,9 +769,9 @@ func close() -> void:
 		layings = _profile_now() - laid_from
 		if actors != null and (actors.births() != births or actors.goings != goings):
 			# A body made or gone in the laying: its set-up wrote the areas.
-			_hand_views_again(births, before)
+			_hand_views_again(openings, before)
 		else:
-			_hand_laid(births, before)
+			_hand_laid(openings, before)
 	if (_stopped or _held) and _ticks_frames:
 		frames.stood()
 	# The play parents' transforms the tick's thread reads in its next steps (`Actor.parent_xform_now`),
@@ -790,17 +791,17 @@ func close() -> void:
 func _show_steps() -> void:
 	_hand_views()
 	_turn_drawn()
-	var births: int = actors.births() if actors != null else 0
+	var openings: int = actors.openings if actors != null else 0
 	var before: int = actors.open_ids(_before_ids) if actors != null else 0
 	# The views hear what the steps told (perf plan T4-9, core/sim/view_later.gd), before the tree's
 	# changes and the bodies' places: they meet the nodes as the steps left them.
 	ViewLater.run()
 	# The tree's changes the steps asked for (perf plan change 4, core/sim/tree_later.gd).
 	TreeLater.run()
-	if views_detached and actors != null and (actors.births() != births or actors.open_ids(_ids) != before):
+	if views_detached and actors != null and (actors.openings != openings or actors.open_ids(_ids) != before):
 		# A body entered or left play there (its `_ready`, its freeing): its set-up wrote the areas and
 		# the table after the hand-over, so the views are handed them again (perf plan T4-11h).
-		_hand_views_again(births, before)
+		_hand_views_again(openings, before)
 	if actors != null:
 		# The bodies' places are the body table's (perf plan C6): each node, their view, set from its
 		# row after the steps.
@@ -854,7 +855,7 @@ func _hand_views() -> void:
 
 ## The views handed over again after the close's tree changes or its layings opened or closed an id:
 ## each area's, the rows of the bodies that came into play there (`_hand_entered`), and the table's.
-func _hand_views_again(births: int, before: int) -> void:
+func _hand_views_again(openings: int, before: int) -> void:
 	var since: int = _profile_now()
 	var at: int = since
 	# Every area's again, whole (the shots' view copied a second time): only in a close whose tree
@@ -864,17 +865,17 @@ func _hand_views_again(births: int, before: int) -> void:
 		if area.node != null and is_instance_valid(area.node):
 			area.hand_views.call()
 		at = _hand_part(i, at)
-	_hand_entered(births, before, at)
+	_hand_entered(openings, before, at)
 	_close_handing += _profile_now() - since
 
 
-## The views handed over again after layings that opened and closed no id: what a laying may change and
+## The views handed over again after layings that made no body and let none go: what a laying may change and
 ## no more (the web, 2026-12-24: every view copied again took 2.4 ms a laying of four players' frame),
-## which is what each area says of itself (`SimArea.hands_laid`: the room grid's answers), the rows of
-## the bodies it woke (`_hand_entered`) and the table's. A body it rested is out of play: drawn nowhere.
+## which is what each area says of itself (`SimArea.hands_laid`: the room grid's answers, Combat's rows and
+## where each actor stands and aims (the shots' anchors, the spells' aims), for the props that took an id or gave one back), the rows of the bodies it woke (`_hand_entered`) and the table's. A body it rested is out of play: drawn nowhere.
 ## tests/gameplay/flow/test_laying_views.gd holds every view to the simulation after each laying of a walk
 ## across a run's world.
-func _hand_laid(births: int, before: int) -> void:
+func _hand_laid(openings: int, before: int) -> void:
 	var since: int = _profile_now()
 	var at: int = since
 	for i in _handing.size():
@@ -883,16 +884,16 @@ func _hand_laid(births: int, before: int) -> void:
 			area.hand_laid.call()
 		at = _hand_part(i, at)
 	if actors != null:
-		_hand_entered(births, before, at)
+		_hand_entered(openings, before, at)
 	_close_handing += _profile_now() - since
 
 
-## The rows of the bodies that came into play since there were `births` ids opened and `before` in play
+## The rows of the bodies that came into play since there were `openings` ids opened and `before` in play
 ## (a body's row is written as its id opens, before the rest of its set-up), then the table's;
 ## `at` is the profile's clock at its start (`_hand_part`).
-func _hand_entered(births: int, before: int, at: int) -> void:
+func _hand_entered(openings: int, before: int, at: int) -> void:
 	if actors.view != null and actors.view.detached:
-		_find_entered(births, before)
+		_find_entered(openings, before)
 		if not _entered_ids.is_empty():
 			Actor.write_views(actors, _entered_ids, _entered_ids.size())
 	at = _hand_part(_handing.size(), at)
@@ -901,8 +902,8 @@ func _hand_entered(births: int, before: int, at: int) -> void:
 
 
 ## The ids in play now that were not (`before` of them in `_before_ids`, lowest first, as `open_ids`
-## hands them out) or are another body's since (opened after `births`), into `_entered_ids`.
-func _find_entered(births: int, before: int) -> void:
+## hands them out) or are another body's since (opened after `openings`), into `_entered_ids`.
+func _find_entered(openings: int, before: int) -> void:
 	_entered_ids.resize(0)
 	var count: int = actors.open_ids(_ids)
 	var at: int = 0
@@ -910,7 +911,7 @@ func _find_entered(births: int, before: int) -> void:
 		var id: int = _ids[i]
 		while at < before and _before_ids[at] < id:
 			at += 1
-		if at >= before or _before_ids[at] != id or actors.birth_of(id) > births:
+		if at >= before or _before_ids[at] != id or actors.opened_at(id) > openings:
 			_entered_ids.append(id)
 
 

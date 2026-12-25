@@ -5,7 +5,6 @@ extends "res://tests/support/suite.gd"
 ## world drops the last one's. And the ground a piece is drawn with that way is the ground drawn as it
 ## is laid, pixel for pixel, in every mirroring, and so is a drawing kept and put on again
 ## (ground_layout.gd, `_drawn`: "laying a template again draws nothing").
-# unit-test-heavy
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
@@ -122,7 +121,7 @@ func test_a_new_world_drops_the_last_ones_jobs() -> void:
 
 
 func test_its_laying_reach_is_flows() -> void:
-	check_equal(LaidLooksScript.LAY_REACH, PieceLaying.LAY_DISTANCE, "the look-ahead starts from Flow's laying distance")
+	check_equal(LaidLooksScript.LAY_REACH, PieceLaying.LAY_DISTANCE.x, "the look-ahead starts from Flow's laying distance")
 	check(LaidLooksScript.AHEAD > 0.0 and LaidLooksScript.AHEAD_LEAVE > 0.0, "and looks farther, with room to leave")
 
 

@@ -266,6 +266,30 @@ Then you play it, alone and with others.
 | **LR3** | Art, animation, effects, sound, intro and ending | LR2 |
 | **LR4** | Its place in the castle | the castle's CS8 |
 
+**LR1 as built** (2026-12-24):
+
+- **Health is 260** on the roof, and 90% more for each extra player. Dodging bots take about 57 s alone (they lose two fights of three), 111 s as two and 58 s as four; their spells make each of them anything from half to twice that. The roof trial has none of the castle's growth. It is sized again when the Rod joins the castle.
+- **It stays level with its players, or below them** (`AIProfile.most_below` 15), and stands off 48 px from the one it is after. It calls from about y 351 of the roof: the picture stops at the room's edge, and a call made 16 px farther north had its eyes under the boss bar.
+- **The call is warned of for 2.15 s:** the staff's 2.0, the longest a staff may wind up, and the card's own 0.15.
+- **A fallen rod takes the strike within 200 px,** not about 100: the farthest rod stands about 130 px from where it calls, and it may stop up to 64 px beside that place when a pool lies there.
+- **A fence does not push.** It only hurts.
+- **There are four small rods.** A fifth from phase 2 is left for LR2.
+- **The strike costs about a third of a life.** Dazed by a strike on a fallen rod, it takes double damage.
+- **The rain is 700 drops, and the wet slates are a shader** over the whole view, not a part of the floor's picture. The table under "What it costs to draw" is the plan's. Measured as built, with four players and the web's way of drawing, on a 4-core machine with no graphics card: 27.1 ms a frame without the storm and 32.4 ms with it (middle values), one draw call more. On the web build (`tools/web_budget.py`, row `4p roof web`, its last phase, three runs and more each, in turn) the storm's cost to the processor is too small to tell: 29 to 38 ms at the 95th percentile with it, 32 to 38 without. That tool leaves the pixels out, and a real graphics card is not measured.
+
+**LR2 as built, so far** (2026-12-25):
+
+- **The change of phase:** it throws off a daze (two whirls round its shaft), crows, and the clouds tear open: patches of moonlight cross the slates and the rain drives harder. Its crow into the second phase is seen: three rings go out over the roof, lift the slates they pass and press the rain aside, and the small rods hum and light, one after the other (`StormRings`, the cue's `storm_ring` part). From then on the storm is another one: the sky and the roof turn verdigris, more so in the last phase, and far lightning comes more often. Into the second phase a far lightning answers it. Into the last one the storm strikes it, unasked: it stands black for a moment, and two feathers rise as the strike lands. That strike hurts nobody.
+- **Its feathers' charges are there from the phase's first moment** in the game's own count; only what you see waits for the strike. It stands protected and does nothing meanwhile.
+- **More light:** some moonlight at all times, and each far lightning grazes the slates. With "Flashes" off there is no far lightning.
+- **Two skylights** in the slates: a warm room below lights the slates round them, and now and then a hat goes by under the glass. They are flat: you walk over them.
+- **Fork** has the Electric Fence card: `on_expire fence plus_two slow lightning bolt · plus_two bolt`. Lightning runs between its bolts once they are 40 px apart, some 80 to 150 px out, so close to the bird there is no net yet.
+- **Ball lightning,** from the second phase on, about every 10 s: a slow ball that hunts the nearest player, zaps what comes near and bursts in a ring where it runs out (`on_expire homing slow zap bigger bigger bigger lightning bolt · bigger lightning pulse`). A small rod in its way puts it out. It is drawn as a ball as large as it hits (`OrbLooks`): a white core, a halo that breathes, a jagged rim where it hurts, a tail, its light on the slates; in its last 1.6 seconds it swells and flickers faster. It has no Growth card: with it the ball hit three times as wide at the end as at the start.
+- **In the last phase three balls come,** side by side and joined by lightning: a wall that flies straight at you and does not hunt (`on_expire fence plus_two broadside slow bigger bigger lightning bolt · bigger lightning pulse`), in place of the plan's two. With Homing the three drew together into one.
+- **Its intro:** the three lines above, in the Arc green. The portrait is the bird from close by, made of its own parts: a still black weathercock, two eyes that open, then the crow with the lightning in its throat.
+- **Its music** (`audio/music/boss_lightning_rod/`): D minor, a layer a phase. The tune is a cock's crow (two short notes, a long high one, a fall) over a gallop of low strings; the bass climbs a half step a bar as the storm counts, and the tune comes back at full weight as it strikes. Phase 2 adds the rain (racing violas, hide drums), the last phase the storm (low brass, men's voices, great drums).
+- **Its sounds:** a strike of the storm is a crack, a blow and the whole shaft ringing (`sky_strike`, over the card's own crack); a sound for each wind-up (`rod_gathers`, `rod_claps`, `rod_unleashes`), its fall (`rod_falls`), the dark of its intro and the small rods' sparks. The roof has rain and far thunder of its own (`roof_ambience.tres`).
+
 ## Answered by the owner, 2026-12-24
 
 | Question | Answer |

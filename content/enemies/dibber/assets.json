@@ -1,0 +1,139 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/dibber/peg@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its peg with gold bands, a steel point and the long roots behind the bulb. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/petal@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: one petal of its open flower. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/petal_fire@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: one petal of its open flower. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque. This one orange, for a shot a fire bed lights."
+		},
+		{
+			"path": "content/enemies/dibber/petal_frost@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: one petal of its open flower. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque. This one ice blue, for a frost bed."
+		},
+		{
+			"path": "content/enemies/dibber/petal_lightning@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: one petal of its open flower. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque. This one yellow-green, for a lightning bed."
+		},
+		{
+			"path": "content/enemies/dibber/bud@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its flower shut in bud on its stem between two sword leaves. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/middle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: the open flower's golden middle. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/heart@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its heart, warm yellow. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/heart_fire@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its heart alight, orange. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/heart_frost@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its heart in frost, pale blue. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/heart_lightning@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its heart in lightning, sharp yellow. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/skin_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: the bulb's left papery skin, peeled. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/skin_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: the bulb's right papery skin, peeled. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/tag@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: the seed packet on a string. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/dibber/collar@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/dibber.py, on tools/sprite_rules.py; docs/milestones/castle-gardens.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Dibber, a gardener's planting staff: a bulb with a glowing heart held by living roots on a short peg with a steel point, drawn in loose parts: its gold collar with a star and the short roots that hold the bulb. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

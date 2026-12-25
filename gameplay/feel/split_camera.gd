@@ -11,6 +11,8 @@ extends RefCounted
 ## - **Groups, a view each** (up to four). Wizards in one place share a view: two seats are in one
 ##   group while they stand within JOIN_REACH of each other (LEAVE_REACH once together), through any
 ##   chain of them. With one group and no fit, each seat is its own.
+## - **A view follows the body its seat drives** (`followed_bodies.gd`): while a seat possesses another
+##   body, that one, and the wizard it left standing neither moves its view nor splits the screen.
 ## - **Each view leans toward the others.** The groups' middles are laid on the screen as they stand
 ##   (the party's middle at the screen's middle, one scale both ways, the farthest SITE_MARGIN from
 ##   an edge); a view looks where its group is drawn at its own place, at SPLIT_ZOOM, kept to the
@@ -28,6 +30,10 @@ extends RefCounted
 ##   anchor then on its target's, MERGE_ANCHOR_STEP a frame). The only thing that changes at once is
 ##   the divider, which grows in a whole pixel a drawn frame (DIVIDER_WIDTH of them) and shrinks out
 ##   the same way once the pictures meet.
+## - **A far move is jumped to in the dark** (`hidden_seats`): a view whose seats are all drawn fully
+##   dark (a far move's fade) stands at once where it would ease to, and one merging lands at once. A
+##   split that such a move makes starts every view as the picture last drawn, before the world's
+##   camera followed the wizard who left, so the view of one who stayed eases to its place from there.
 ##
 ## - **Equal panes** (the owner, 2026-11-19 and 2026-11-20; `equal`, the "Split screen: Equal"
 ##   setting, `SplitScreenSetting`): the same one picture while everyone fits, the same groups
@@ -50,6 +56,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 const VoronoiCellsScript := preload("res://gameplay/feel/voronoi_cells.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
+const FollowedBodiesScript := preload("res://gameplay/feel/followed_bodies.gd")
 const EqualPanesScript := preload("res://gameplay/feel/equal_panes.gd")
 const PictureGridScript := preload("res://core/display/picture_grid.gd")
 
@@ -63,11 +70,11 @@ const SPLIT_ZOOM: float = PartyCameraScript.MAX_ZOOM
 ## camera's CAMERA_MARGIN each side, no longer fits a picture at this zoom: two wizards 704 px of
 ## the world apart side by side (1.1 pictures at MAX_ZOOM), 354 px one above the other. It was the
 ## party camera's MIN_ZOOM (0.5: 1184 and 624 px), which stays its floor where nothing can split (a
-## lone seat's body and its puppet, a pull-out Feel asks for). A pair within LEAVE_REACH always
+## lone seat's wizard and the body it possesses, a pull-out Feel asks for). A pair within LEAVE_REACH always
 ## fits (224 px, one above the other, is a 320 px tall need); a chain of three or four up and down
 ## within the reaches can now be too tall (four 120 px apart), and then splits a view a seat, as a
 ## long line of four always did.
-const SPLIT_FIT: float = 0.8
+const SPLIT_FIT: float = PartyCameraScript.SHARED_FIT
 ## Split views merge again once the box round the wizards fits at SPLIT_FIT this many times over
 ## (each way), so a party at the edge does not split and merge frame by frame: two wizards side by
 ## side merge again within 600 px, one above the other within 295 (about 100 and 60 px short of the
@@ -134,6 +141,10 @@ var split: bool = false
 ## True: equal panes, a view a seat (`SplitScreenSetting.EQUAL`); false: the Voronoi split. Set by
 ## `set_equal`.
 var equal: bool = false
+## Which body each seat's view follows (Feel's, the party camera's own).
+var followed: FollowedBodiesScript = FollowedBodiesScript.new()
+## The seats whose view is drawn fully dark this frame (a bit a seat; Feel's, before `step`).
+var hidden_seats: int = 0
 ## By seat: the quarter and side of the screen its HUD sits in (`EqualPanes.corner`'s spots): its
 ## pane's while the equal split is laid, its own corner's otherwise. Read only.
 var corners: PackedInt32Array = PackedInt32Array()
@@ -176,9 +187,11 @@ var _merge_gap: PackedFloat32Array = PackedFloat32Array()
 ## view eases onto it from rest rather than snapping to it.
 var _merge_age: PackedFloat64Array = PackedFloat64Array()
 var _merge_into: PackedInt32Array = PackedInt32Array()
-## By seat: its box's middle and its box (each seat's own body and the actor it drives).
+## The world camera's picture at the last frame, its shake left out (zoom 0: none yet).
+var _root_centre: Vector2 = Vector2.ZERO
+var _root_zoom: float = 0.0
+## By seat: where the body it drives is (`followed`).
 var _point: PackedVector2Array = PackedVector2Array()
-var _box: Array[Rect2] = []
 ## The seats with a body this frame (a bit a seat).
 var _present: int = 0
 ## Groups this frame: by seat, its group's lowest seat (-1: none); by group (lowest seat), its
@@ -225,7 +238,6 @@ func _init() -> void:
 	_merge_age.resize(VIEWS_MOST)
 	_merge_into.resize(VIEWS_MOST)
 	_point.resize(ActorsScript.SEATS)
-	_box.resize(ActorsScript.SEATS)
 	_group_of.resize(ActorsScript.SEATS)
 	_group_seats.resize(ActorsScript.SEATS)
 	_group_middle.resize(ActorsScript.SEATS)
@@ -248,6 +260,7 @@ func reset() -> void:
 		_born[slot] = 0
 	split = false
 	views.count = 0
+	_root_zoom = 0.0
 	_blank_quarter = -1
 	_blank_owner = -1
 	_blank_owner_slot = -1
@@ -363,29 +376,31 @@ func step(delta: float, table: ActorsScript, seats: int, camera: Camera2D, scree
 	if split:
 		_group()
 		_lay_sites(screen)
-		_match(root_centre, root_zoom)
+		var before: bool = views.count == 0 and _present & hidden_seats != 0 and _root_zoom > 0.0
+		_match(_root_centre if before else root_centre, _root_zoom if before else root_zoom)
 	else:
 		for slot in VIEWS_MOST:
 			_begin_merge(slot)
+	_root_centre = root_centre
+	_root_zoom = root_zoom
 	_step_blank(delta, screen)
 	_step_corners()
 	_ease(delta, root_centre, root_zoom, limits, screen)
 	_publish(camera.offset, screen)
 
 
-## Each seat's box (its own body and the actor it drives) and its middle, for `seats` (0: all).
+## Where each seat's body is (the one it drives), for `seats` (0: all).
 func _find(table: ActorsScript, seats: int) -> void:
 	_present = 0
 	_elsewhere = 0
 	for seat in ActorsScript.SEATS:
-		var box: Rect2 = PartyCameraScript.party_box(table, 1 << seat)
-		if box.size.x < 0.0:
+		var at: Vector2 = followed.place_of(table, seat)
+		if not at.is_finite():
 			continue
 		if seats != 0 and seats & (1 << seat) == 0:
 			_elsewhere |= 1 << seat
 			continue
-		_box[seat] = box
-		_point[seat] = box.get_center()
+		_point[seat] = at
 		_present |= 1 << seat
 	for slot in VIEWS_MOST:
 		_members[slot] &= _present
@@ -401,7 +416,7 @@ func _wants_split(screen: Vector2) -> bool:
 	for seat in ActorsScript.SEATS:
 		if _present & (1 << seat) == 0:
 			continue
-		party = _box[seat] if first else party.merge(_box[seat])
+		party = Rect2(_point[seat], Vector2.ZERO) if first else party.expand(_point[seat])
 		first = false
 	var need: Vector2 = party.size + Vector2.ONE * (PartyCameraScript.CAMERA_MARGIN * 2.0)
 	var fit: float = minf(screen.x / grid / need.x, screen.y / grid / need.y)
@@ -467,7 +482,7 @@ func _middle_of(held: int) -> Vector2:
 	for seat in ActorsScript.SEATS:
 		if held & (1 << seat) == 0 or _present & (1 << seat) == 0:
 			continue
-		box = _box[seat] if first else box.merge(_box[seat])
+		box = Rect2(_point[seat], Vector2.ZERO) if first else box.expand(_point[seat])
 		first = false
 	return box.get_center()
 
@@ -613,7 +628,8 @@ func _ease(delta: float, root_centre: Vector2, root_zoom: float, limits: Rect2, 
 	for slot in VIEWS_MOST:
 		if _state[slot] != LIVE:
 			continue
-		if _born[slot] != 0:
+		var unseen: bool = _in_the_dark(slot)
+		if _born[slot] != 0 and not unseen:
 			# Born this frame: drawn first as the picture it splits from, eased from the next.
 			_born[slot] = 0
 			_pull[slot] = 0.0
@@ -621,7 +637,8 @@ func _ease(delta: float, root_centre: Vector2, root_zoom: float, limits: Rect2, 
 			continue
 		_age[slot] += maxf(delta, 0.0)
 		var rise: float = clampf(_age[slot] / EASE_IN, 0.0, 1.0)
-		var pull: float = weight * rise * rise * (3.0 - 2.0 * rise)
+		var pull: float = 1.0 if unseen else weight * rise * rise * (3.0 - 2.0 * rise)
+		_born[slot] = 0
 		_pull[slot] = pull
 		var group: int = _group_holding(slot)
 		var aim_zoom: float = lerpf(_zoom[slot], view_zoom_in(limits, screen, grid), pull)
@@ -645,7 +662,7 @@ func _ease(delta: float, root_centre: Vector2, root_zoom: float, limits: Rect2, 
 		var to_centre: Vector2 = _centre[into] if into >= 0 else root_centre
 		var to_zoom: float = _zoom[into] if into >= 0 else root_zoom
 		var was: float = _merge_age[slot]
-		_merge_age[slot] = merge_clock(was, delta, MERGE_TIME)
+		_merge_age[slot] = MERGE_TIME if _in_the_dark(slot) else merge_clock(was, delta, MERGE_TIME)
 		var landed: bool = _merge_age[slot] >= MERGE_TIME
 		var pull: float = merge_pull(was, _merge_age[slot], MERGE_TIME)
 		_zoom[slot] = to_zoom if landed else lerpf(_zoom[slot], to_zoom, pull)
@@ -668,6 +685,11 @@ func _ease(delta: float, root_centre: Vector2, root_zoom: float, limits: Rect2, 
 			_state[slot] = FREE
 			_members[slot] = 0
 			_kin[slot] = -1
+
+
+## Slot `slot`'s view is drawn fully dark: every seat it holds is one of `hidden_seats`.
+func _in_the_dark(slot: int) -> bool:
+	return _members[slot] != 0 and _members[slot] & ~hidden_seats == 0
 
 
 ## A merge clock at `was` seconds moved on by a drawn frame of `delta`, stopping at `time` (exactly

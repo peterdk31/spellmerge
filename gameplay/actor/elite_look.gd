@@ -10,7 +10,7 @@ extends ActorLook
 ##
 ## **Smooth** (docs/STYLE.md): it comes in by stages once the body has spawned in, at FPS: the
 ## pixels under the body, then those beside it, then the ring whole (3 frames); while the body is
-## still spawning in, none. A ring follows its sprite's place, turn, frame, flip and offset (its hop),
+## still spawning in, or lies in wait, none. A ring follows its sprite's place, turn, frame, flip and offset (its hop),
 ## worked out once a texture frame (`_rings`, shared by every elite) and redrawn only when what it
 ## shows changed. View only, as every look; it allocates nothing a step.
 
@@ -46,7 +46,8 @@ func setup(owner_actor: Actor) -> void:
 		_wear(sprite)
 	for part in parts:
 		# Not what it holds out before it: that is drawn in hundreds of frames, each a ring to work out.
-		if not (part is TurnedPart):
+		# Nor what is there in some moments only (what it lay in wait as).
+		if part.stands() and not (part is TurnedPart):
 			_wear(part)
 
 
@@ -58,7 +59,7 @@ func _wear(sprite: Sprite2D) -> void:
 
 ## After a snapshot: drawn as it stands (whole once the body is in), never played in again.
 func sync() -> void:
-	_stage = STAGES if actor != null and not seen.is_spawning() else 0
+	_stage = STAGES if actor != null and not _hides() else 0
 	for ring in _worn:
 		ring.drawn_texture = 0
 
@@ -84,7 +85,7 @@ func rings() -> Array[Ring]:
 func step(delta: float) -> void:
 	if actor == null or _worn.is_empty():
 		return
-	if seen.is_spawning():
+	if _hides():
 		_stage = 0
 		_stage_time = 0.0
 	elif _stage < STAGES:
@@ -97,6 +98,11 @@ func step(delta: float) -> void:
 	var to_body: Transform2D = global_transform.affine_inverse()
 	for ring in _worn:
 		_follow(ring, to_body)
+
+
+## Whether it shows no ring yet: its body spawns in, or lies in wait, where a ring would tell it.
+func _hides() -> bool:
+	return seen.is_spawning() or seen.is_lying()
 
 
 ## `ring` where its sprite is drawn now (`to_body`: the world to this look), and its pixels when the
@@ -148,10 +154,8 @@ static func _ring_of(key: String, texture: Texture2D, frame: Rect2) -> Array:
 	var ring := PackedVector2Array()
 	var stages := PackedByteArray()
 	# Its own art's pixels, not a whole shared page's (core/base/texture_page.gd: the same pixels).
-	var image: Image = TexturePage.source_of(texture).get_image()
+	var image: Image = ArtPixels.image_of(texture)
 	if image != null:
-		if image.is_compressed():
-			image.decompress()
 		var w: int = int(frame.size.x)
 		var h: int = int(frame.size.y)
 		var left: int = int(frame.position.x)

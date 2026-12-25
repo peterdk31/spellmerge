@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/fire/sounds/fire_chime/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/fire/sounds/fire_chime/fire_chime.sound.json",
+			"recipe_hash": "sha256:200efa0657da98f753f563e40f509523dcdc1c0293726438528fd9c7b6cfa466",
+			"audio_hash": "sha256:4173aa49f35cd8dd91a45421855e6e407fa4a62af88570923db11c065e7cc2eb",
+			"loudness": -30.0,
+			"peak": -6.7
+		},
+		{
+			"path": "content/spells/elements/fire/sounds/fire_chime/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/fire/sounds/fire_chime/fire_chime.sound.json",
+			"recipe_hash": "sha256:200efa0657da98f753f563e40f509523dcdc1c0293726438528fd9c7b6cfa466",
+			"audio_hash": "sha256:43b4769b18668c181a6d890cc408c15b91f79bdb7475a558bdaa9b0cfc563915",
+			"loudness": -30.0,
+			"peak": -8.8
+		},
+		{
+			"path": "content/spells/elements/fire/sounds/fire_chime/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/fire/sounds/fire_chime/fire_chime.sound.json",
+			"recipe_hash": "sha256:200efa0657da98f753f563e40f509523dcdc1c0293726438528fd9c7b6cfa466",
+			"audio_hash": "sha256:dd2b0cda2dccab75e5fcef7fb2d36b921492d22f8b23feb6d291d7bff6bec3e6",
+			"loudness": -30.0,
+			"peak": -9.1
+		},
+		{
+			"path": "content/spells/elements/fire/sounds/fire_chime/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/fire/sounds/fire_chime/fire_chime.sound.json",
+			"recipe_hash": "sha256:200efa0657da98f753f563e40f509523dcdc1c0293726438528fd9c7b6cfa466",
+			"audio_hash": "sha256:acce264a70f7fc4122366b5cf8689d9fb307e29249387e65b3f459ae1bad684b",
+			"loudness": -30.0,
+			"peak": -9.9
+		}
+	]
+}

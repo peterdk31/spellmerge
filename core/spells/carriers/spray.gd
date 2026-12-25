@@ -93,7 +93,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _directi
 		from = kit.aim_pivot(actor)
 	var half: float = half_angle(spell)
 	var spare: Node = kit.spared(spell, source if is_instance_valid(source) else null)
-	var found: int = kit.projectiles.sweep(actor, from, heading, 1, -half, half, from.distance_to(origin) + got, SpellRuntime.HITS, spare)
+	var found: int = kit.projectiles.sweep(actor, from, heading, 1, -half, half, from.distance_to(origin) + got, SpellRuntime.LOW_HITS, spare)
 	_struck.clear()
 	if found > 0:
 		kit.spare_fronts(actor, origin, found, _struck)

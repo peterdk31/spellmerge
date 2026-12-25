@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5102
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 6500
+   },
+   "last": 0.004,
+   "gain": -4
+  },
+  {
+   "name": "neck",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 610,
+   "hardness": 0.6,
+   "ring": 0.5,
+   "gain": -3
+  },
+  {
+   "name": "air",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2300
+    ],
+    [
+     0.06,
+     1500
+    ],
+    [
+     0.16,
+     800
+    ]
+   ],
+   "wide": 0.6,
+   "env": {
+    "attack": 0.003,
+    "decay": 0.18
+   },
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": 0,
+ "notes": "The bent neck lets go: a twang of steel, and it is in the air."
+}

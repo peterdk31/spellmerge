@@ -76,9 +76,10 @@ New, each in a folder of its own:
 | **Blowpipe** | A bamboo tube at the back. Takes aim, then one fast dart | `faster sniper bolt` | Leave a thicket standing between you |
 | **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `on_expire homing water lob`, casting `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
 | **Parasol** (done) | Flies at you shut and lying down, stands up, shakes, and gusts as it bursts open: a small relative of the Castaway | `storm pulse` | Get out of its ring while it shakes, above all by a wall |
-| **Coconut Club** | Lobs a coconut that bursts in a ring | `on_expire slow lob nova slow bolt` | Step in, not back |
+| **Palm Crook** (done; planned as the Coconut Club) | Slams its coconut on the sand a step before it, where it bursts in a ring | `on_expire bigger hammer nova slow bolt` | Step in, not back |
+| **Torch** (done; the owner, 2026-12-24) | Pours a pool of fire, which burns the jungle by the ordinary burning. One a fight room at most | `bigger fire pool` | Stand by a hedge, and let it burn you a way |
 
-Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungle, one that ties the two together. The Coconut Club can follow. (A small fishing rod, the Long Line, was dropped on 2026-12-24: the place's mini boss is that idea done in full, [mini-bosses.md](mini-bosses.md).)
+Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungle, one that ties the two together. The Coconut Club followed as the Palm Crook, the head the owner chose of three, and the Torch with it. (A small fishing rod, the Long Line, was dropped on 2026-12-24: the place's mini boss is that idea done in full, [mini-bosses.md](mini-bosses.md).)
 
 ### Its boss: the Castaway
 
@@ -102,7 +103,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 **As built (BJ7),** `content/bosses/castaway/castaway.tres`, in its hall `content/rooms/shore/boss_castaway/`; tried from the developer menu (Tools, Trial runs, "The Castaway"):
 
-- **850 health,** not 1,150: you must walk round it, so a fight at 1,150 was a third longer than the Old Broom's.
+- **1,200 health** (2026-12-25; 850 before, of a first 1,150): as the last of three it is the longest fight, but for one wizard alone, whom the Last Mourner keeps about as long ("In the world run", below).
 - **At Low Tide it stays on its towel.** Its patterns overlap in pairs of its own cards: Sunshade then Ribs (`nova plus_two slow bolt`), Twirl with Ribs through it, Rain with Coconuts, Spray with Curls.
 - **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
 - **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
@@ -117,6 +118,39 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 | 4 (4) | 4 | 88 to 130 s | 0 | 8 | 2 of 2, 71 to 90 s |
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
+
+**In the world run (2026-12-25).** Each place multiplies its foes' and bosses' health (the bosses' adds' too): 1.5 at the end of the Vaults, 1.88 in the Graveyard, 2.25 on the beach for one player (2.06 where the beach is joined to the Vaults themselves), a tenth more for two and three tenths more for four. The steps between places are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), **0.125 each**; they were 0.25 with two places. With the gardens as fourth place they stay so ([castle-gardens.md](castle-gardens.md), "In the world run"). A pocket world, two steps harder than the place it opens in, is now a quarter harder and no longer a half. **The owner has not judged either, nor the two bosses' new health below:** taken for now, to be played.
+
+A fight as healed bots that read the shots play it, each boss at its own place. "Grown" is the staffs a person could have by then, chosen low (`bench/bots/grown_builds.gd`: one to two more cards on the attack staff, one of them merged by the third boss); "hub" is what a bot leaves the hub with and never changes. Means of three fights (grown; the Old Broom two) or two (hub; the Old Broom one, and none with four):
+
+| Boss, place | Players | Seconds, grown | It can be hurt | Damage a second then | Adds' share of all damage | Seconds, hub |
+| --- | --- | --- | --- | --- | --- | --- |
+| Old Broom, 1 | 1, 2, 4 | 48, 56, 65 | 45, 52, 61 | 22, 37, 71 | 8%, 4%, 3% | 56, 88, not played |
+| Last Mourner, 2, before | 1, 2, 4 | 166, 161, 161 | 108, 130, 128 | 18, 27, 58 | 40%, 40%, 34% | 212, 268, 240 |
+| **Last Mourner, 2, now** | 1, 2, 4 | **124, 120, 126** | 69, 86, 97 | 21, 31, 57 | 31%, 32%, 32% | 170, 168, 174 |
+| Castaway, 3, before | 1, 2, 4 | 88, 94, 84 | 84, 90, 80 | 22, 39, 93 | none | 132, 164, 192 |
+| **Castaway, 3, now** | 1, 2, 4 | **110, 131, 135** | 105, 126, 130 | 24, 37, 79 | none | 172, 221, 266 |
+
+"Before" has the new steps and the bosses' old health (two fights each). One fight differs from the next by up to about 40 s.
+
+- **Why the Last Mourner took 7 to 13 minutes:** mostly the bots. In the fights measured on 2026-12-24 they held no premade staff, so the healing bot had no attack at all, and none had a card more than in the hub. What was left was its adds: in its last form a wave of four ring staffs had as much health as it had left itself, and took most of what the wizards dealt.
+- **What changed in it:** its own health 1,000 to 750, a holding staff's 60 to 40, a ring staff's 75 to 40. Its attacks are as they were.
+- **What it costs:** alone, unhealed and with a grown build, a bot won 4 of 8 fights before and 8 of 8 now. The owner chose "Brutal" for one alone (docs/milestones/graveyard.md).
+- **The Castaway,** 850 to 1,200 health, so the last boss is the longest fight. Alone with a grown build the two are about even: a lone bot seldom breaks the staffs that hold the Mourner and waits its two ghost forms out, 30 s each.
+- **The Castaway in the chamber runs** has twice the scale he has in the world run, for every number of players. A lone wizard is about as much stronger there (120 to 134 s), a party is not: 155 to 196 s with two, 184 to 213 s with four. So the Shore's level weighs him by the players (`ChamberRules.boss_per_player`, 2026-12-25): 80% with two, 75% with three and four. On two of the same seeds: 146 and 159 s with two (182, 196 before), 150 and 151 s with four (195, 213). The world run is as it was.
+- **The Old Broom** is short of the 90 s it was planned for. Not changed.
+- **One hit can take a wizard's whole health:** a dense burst that lands from close by counts as one hit, and the Mourner's Last breath and Winding sheet were measured at 102 of a wizard's 100. That is how a lone bot fell though it was healed. Its attacks are not changed: the owner decides.
+
+**A whole run can be finished** (`tests/bots/playtest.gd --direct --sturdy --grown`: the straight way, healed, the staffs growing with each boss). To the last gate and out of it:
+
+| Players | Seed | Minutes | Old Broom, Last Mourner, Castaway, seconds |
+| --- | --- | --- | --- |
+| 1 (1,000 health) | 5 | 44 | 41, 99, 60 |
+| 1 (1,000 health) | 7 | 54 | 58, 74, 86 |
+| 4 | 5 | 30 | 53, 110, 152 |
+| 4 | 7 | 23 | 57, 95, 142 |
+
+With its own 100 health a lone bot fell to the Mourner in both. The four went down 12 times a run and helped each other up. A bot alone walks far longer than it fights, so its minutes say little of a person's. In another run of seed 5 with four, one bot dithered 40 px from the open last gate and the rest waited in it for good: the bots' way-finding, not the game's.
 
 ### What it borrows at first
 
@@ -143,14 +177,14 @@ A session each.
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
 | **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
-| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(2026-12-24: the third level of `chambers.tres` and `chambers_long.tres`, the Fishing Rod halfway and the Castaway at its end; the trial run `shore_chambers` is that level alone. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three. It joins once props far away hold no id: `biome` and `borrows` of `lower_vaults` in `content/runs/crypt.tres`, a pocket of its own, `biomes_held` 0, `bosses_unlock` empty)* | BJ1, BJ2, BJ3 |
+| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(done 2026-12-24: the third level of `content/runs/crypt.tres`, `chambers.tres` and `chambers_long.tres`, in every run from the first; the Fishing Rod halfway in the chamber runs and in its lair in the world run; the trial run `shore_chambers` is that level alone)* | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
-| **BJ7** | The fight, its entrance, intro and end: built, reached by its trial run until BJ4 puts the beach in the world | BJ5, BJ6 |
+| **BJ7** | The fight, its entrance, intro and end: built | BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |
-| Later | Coconut Club, the mini boss Fishing Rod, special rooms of its own | BJ4 |
+| Later | The mini boss Fishing Rod, special rooms of its own | BJ4 |
 
 Steps that need nothing can run side by side.
 
@@ -231,22 +265,22 @@ So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and
 
 **Why the gardens:** they hold the front door in the story, and the Vaults have no doorway to spare.
 
-**The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word.
+**The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word. (Measured with the gardens in, 2026-12-25: that is how it is now. A fourth doorway alone made 1 hub in 120 worlds, so the places are too big for it; what to do is the owner's to say, [castle-gardens.md](castle-gardens.md), "In the world run".)
 
-**Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.25 for each join between it and the Vaults, and by 0.25 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
+**Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.125 for each join between it and the Vaults, and by 0.125 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
 
 | | 1st place | 2nd | 3rd | 4th | Castle |
 | --- | --- | --- | --- | --- | --- |
-| `long`, `loop` | 1.0 | 1.5 | 2.0 | 2.5 | 3.0 |
-| `hub` | 1.0 | 1.5 | 1.75 | 2.0 | 2.5 |
-| `branching` | 1.0 | 1.5 | 1.75 to 2.0 | 2.0 to 2.5 | 2.5 to 3.0 |
+| `long`, `loop` | 1.0 | 1.25 | 1.5 | 1.75 | 2.0 |
+| `hub` | 1.0 | 1.25 | 1.38 | 1.5 | 1.75 |
+| `branching` | 1.0 | 1.25 | 1.38 to 1.5 | 1.5 to 1.75 | 1.75 to 2.0 |
 
 - **The castle is always the hardest place,** and always entered with four bosses down.
-- **A `hub` world ends gentler than a `long` one,** though the party has won as many fights. I would leave it and look at it in the playtest. If it shows, count the castle as four joins deep in every layout, which makes it 3.0 everywhere.
+- **A `hub` world ends gentler than a `long` one,** though the party has won as many fights. I would leave it and look at it in the playtest. If it shows, count the castle as four joins deep in every layout, which makes it 2.0 everywhere.
 - **No place may be built harder because it is late in the list.** The gardens can be the second place, and the Graveyard the fourth. Every foe's and boss's own numbers are written for a scale of 1, and the scale does the rest.
-- **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.5. That is possible today too, but three places make it worth more.
+- **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.25. That is possible today too, but three places make it worth more.
 
-**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway comes sooner, with the gardens. **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
+**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway was to come sooner, with the gardens; it is not built, since it alone does not bring the hub back (above). **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
 
 **In a chamber run** (the linear trial) each place is one more level in the list, in the usual order, the castle last. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
 

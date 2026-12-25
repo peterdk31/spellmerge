@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/rake/sounds/rake_bends/rake_bends.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_bends/rake_bends.sound.json",
+			"recipe_hash": "sha256:366d2e07014ec59282bc4f6696886ba92ae5b084314b3bac59acdae16e3a29e2",
+			"audio_hash": "sha256:ed88e75eb2ed81549a17732b2154135001477d087f561a1bb682f4683402dca5",
+			"loudness": -23.0,
+			"peak": -7.7
+		}
+	]
+}

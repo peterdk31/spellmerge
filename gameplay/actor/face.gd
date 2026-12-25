@@ -117,6 +117,8 @@ const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 
 ## Whether the part it rides sleeps (`BodyPart.face_sleeps`), told by its body's look.
 var asleep: bool = false
+## The way its look has its eyes held (`BodyGesture.looks`, `PhaseLook.glances`; zero: they are not).
+var held_look: Vector2 = Vector2.ZERO
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
 var body_offset: Vector2 = Vector2.ZERO
 ## Told by its body's look before it steps: the body waits a step (`StaffMotion.slow`), so the face does
@@ -138,6 +140,13 @@ var dazed_told: bool = false
 ## How far a blink has the eyes open, eased (`eased_blinks`), and how open they were last drawn.
 var _blink_open: float = 1.0
 var _opened: float = 1.0
+## The eyes' boxes in their frames (`eyes_box`), by row, by sheet: each is measured from the art once in
+## a game, for every face, since reading a sheet back is slow (on the web most of all).
+static var _eyes_measured: Dictionary[Texture2D, Dictionary] = {}
+## Its eyes' own, and the sheet and row that is of.
+var _eyes_seen: Rect2 = Rect2()
+var _eyes_seen_in: Texture2D = null
+var _eyes_seen_row: int = -1
 var _eyes: Sprite2D = null
 var _brows: Sprite2D = null
 var _rng: RandomNumberGenerator = null
@@ -331,6 +340,8 @@ func mood() -> Mood:
 
 ## Where the pupils look now: -1, 0 or 1 on each axis.
 func look() -> Vector2i:
+	if held_look != Vector2.ZERO:
+		return Vector2i(_lean(held_look.x), _lean(held_look.y))
 	if _call_left > 0.0:
 		return _call_look
 	if _glance_left > 0.0:
@@ -400,6 +411,37 @@ func brow_offset() -> Vector2:
 	return _brows.position - _eyes.position + Vector2(0.0, LID_MIDDLE * (1.0 - _opened))
 
 
+## The box its open eyes are drawn in, in the face's own space, for what must not cover them
+## (`gameplay/feel/status_bodies.gd`); empty with none drawn.
+func eyes_box() -> Rect2:
+	if _eyes == null or not _eyes.visible or _eyes.texture == null:
+		return Rect2()
+	var row: int = _eyes.frame_coords.y
+	if _eyes_seen_in != _eyes.texture or _eyes_seen_row != row:
+		_eyes_seen_in = _eyes.texture
+		_eyes_seen_row = row
+		if not _eyes_measured.has(_eyes.texture):
+			_eyes_measured[_eyes.texture] = _measure_eyes(_eyes)
+		_eyes_seen = _eyes_measured[_eyes.texture][row]
+	return Rect2(_eyes.position - Vector2(0.0, LID_MIDDLE * (1.0 - _opened)) + _eyes_seen.position * _eyes.scale.x, _eyes_seen.size * _eyes.scale.x)
+
+
+## The box the eyes are drawn in in each row of `eyes`' sheet (the middle look's), by row.
+static func _measure_eyes(eyes: Sprite2D) -> Dictionary[int, Rect2]:
+	var frame: Rect2 = eyes.get_rect()
+	var size := Vector2i(frame.size)
+	# (The faces' own page holds a copy of the sheet: read from the sheet, never back from the GPU.)
+	var sheet: Image = ArtPixels.image_of(EYES_SHEET if eyes.texture == shared_sheets()[0] else eyes.texture)
+	var boxes: Dictionary[int, Rect2] = {}
+	for row in eyes.vframes:
+		boxes[row] = frame
+		if sheet != null and not sheet.is_empty():
+			var used: Rect2i = sheet.get_region(Rect2i(Vector2i(4, row) * size, size)).get_used_rect()
+			if used.has_area():
+				boxes[row] = Rect2(frame.position + Vector2(used.position), used.size)
+	return boxes
+
+
 func step(delta: float) -> void:
 	if waits:
 		waits = false
@@ -421,7 +463,9 @@ func step(delta: float) -> void:
 	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
 	if _blink_left <= 0.0 and not down and not _under and not asleep:
-		if _call_left > 0.0:
+		if held_look != Vector2.ZERO:
+			column = (_lean(held_look.y) + 1) * 3 + _lean(held_look.x) + 1
+		elif _call_left > 0.0:
 			column = (_call_look.y + 1) * 3 + _call_look.x + 1
 		elif _glance_left > 0.0:
 			column = (_glance.y + 1) * 3 + _glance.x + 1

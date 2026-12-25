@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "tines",
+   "source": "creaks",
+   "pitch": 900,
+   "rate": {
+    "from": 16,
+    "to": 42
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 3
+  },
+  {
+   "name": "turf",
+   "source": "dragged",
+   "pitch": 260,
+   "speed": {
+    "from": 0.4,
+    "to": 1.1
+   },
+   "catches": 34,
+   "stroke": 1.2,
+   "straw": 0.7,
+   "weight": 0.3,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 85
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "The Comb being drawn: all its tines pulled through the lawn side by side, catching quicker and quicker, until the shots come down the furrows (1.15 s of it is heard)."
+}

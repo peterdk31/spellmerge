@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"topiary_sheds"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"torn_leaf", "count": 18, "color": Color(0.627, 0.722, 0.325, 1), "radius": 66.0, "spread": 360.0, "up": 0.5, "ring": true}, {"part": &"motes", "kind": &"torn_leaf", "count": 9, "color": Color(0.36, 0.478, 0.22, 1), "radius": 40.0, "spread": 360.0, "up": 0.9}])
+sound = &"topiary_sheds"

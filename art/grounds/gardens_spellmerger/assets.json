@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/gardens_spellmerger/gardens_spellmerger_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of The Quiet Court, drawn per pixel by tools/ground_shape.py from content/rooms/gardens/gardens_spellmerger/gardens_spellmerger.shape.json: a lawn in dead straight stripes, gravel walks and a square in a narrow kerb, its edge a thin stone lip; clear wherever a body may not stand."
+		},
+		{
+			"path": "art/grounds/gardens_spellmerger/gardens_spellmerger_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The same floor of The Quiet Court at 2x detail, by tools/ground_shape.py from content/rooms/gardens/gardens_spellmerger/gardens_spellmerger.shape.json."
+		},
+		{
+			"path": "art/grounds/gardens_spellmerger/gardens_spellmerger_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The green of the lawns below, falling off into the dusk round The Quiet Court's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/gardens_spellmerger/gardens_spellmerger.shape.json."
+		},
+		{
+			"path": "art/grounds/gardens_spellmerger/gardens_spellmerger_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The old terrace wall under the south edge of The Quiet Court, with creepers, at 2x detail, by tools/ground_shape.py from content/rooms/gardens/gardens_spellmerger/gardens_spellmerger.shape.json."
+		}
+	]
+}

@@ -14,6 +14,7 @@ id = &"on_any_cast"
 display_name = "On Any Cast"
 description = "While the next spell lasts, casting any staff makes it cast the spell after it."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 event = 11

@@ -21,6 +21,12 @@ extends Resource
 @export var gone: bool = false
 ## Entering it fills the prop's health again (a thicket cut down, that grows back whole).
 @export var mends: bool = false
+## It is the stump of the state before, whose top was just cut off: so many pixels of that one's picture stay, from the
+## floor up, and all above flies away (`Events.prop_lopped`). 0: not cut. Drawn only.
+@export_range(0.0, 64.0, 1.0) var stump: float = 0.0
+
+## Entering it leaves what its staffs wind up alone (a copper rod shaken loose still sends its fence).
+@export var keeps_winds: bool = false
 
 
 ## A state named `id` with `rows` (tests and code-made props).
@@ -40,3 +46,13 @@ func listens(kind: PropTrigger.When) -> bool:
 		if row != null and row.when == kind:
 			return true
 	return false
+
+
+## True when a row of it counts time: its body is stepped.
+func keeps_time() -> bool:
+	return listens(PropTrigger.When.TIMER) or listens(PropTrigger.When.LEANED)
+
+
+## True when a row of it hears a body walk into its area: the area is laid.
+func hears_touch() -> bool:
+	return listens(PropTrigger.When.TOUCHED) or listens(PropTrigger.When.LEANED)

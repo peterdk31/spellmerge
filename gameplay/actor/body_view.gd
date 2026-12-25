@@ -74,11 +74,21 @@ var _hook_at: PackedVector2Array = PackedVector2Array()
 var _hook_high: PackedFloat32Array = PackedFloat32Array()
 var _hook_who: PackedInt32Array = PackedInt32Array()
 var _under: bool = false
+var _ambush_stage: int = Ambush.Stage.NONE
+var _ambush_share: float = 0.0
+var _ambush_way: Vector2 = Vector2.RIGHT
+var _ambush_near: bool = false
 var _tunnels: bool = false
 var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
+var _charges: int = -1
+var _copied: Array[StringName] = []
+var _copied_of: int = -1
+var _strikes_at: Vector2 = Vector2.INF
+var _fence_rod: StringName = &""
+var _fence_stands: Array[StringName] = []
 var _guard_stops: int = 0
 var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
@@ -99,7 +109,11 @@ var _muzzle: Vector2 = Vector2.ZERO
 var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
 var _winds_by: StringName = &""
+var _opens_by: StringName = &""
+var _open_progress: float = 0.0
 var _transitioning: bool = false
+var _lying: bool = false
+var _lent: StringName = &""
 var _possessed: bool = false
 var _empty: bool = false
 var _possess_left: float = 0.0
@@ -113,6 +127,8 @@ var _burst_sound: StringName = &""
 var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
 var _partner: Actor = null
+var _halved: bool = false
+var _parted: bool = false
 var _circled: bool = false
 var _tied_element: StringName = &""
 var _called_from: Vector2 = Vector2.INF
@@ -178,10 +194,10 @@ var spawn_style: StringName:
 ## Its health and its most (`Health.health`, `max_health`; both 0 for a body with none).
 var health: float:
 	get:
-		return _health if _of != null and _of.detached else (_body.health.health if _body.health != null else 0.0)
+		return _health if _of != null and _of.detached else (_body.health_hit().health if _body.health_hit() != null else 0.0)
 var max_health: float:
 	get:
-		return _max_health if _of != null and _of.detached else (_body.health.max_health if _body.health != null else 0.0)
+		return _max_health if _of != null and _of.detached else (_body.health_hit().max_health if _body.health_hit() != null else 0.0)
 ## The staff on show (`Caster.current`; 0 with no caster), the staff itself (`Caster.staff_of`; null
 ## with no caster) and its mana and its pool (`Caster.mana_of`, `max_mana_of`; 0 with none).
 var staff_current: int:
@@ -368,6 +384,24 @@ func hooks_hold(id: int) -> bool:
 	return false
 
 
+## How it lies in wait (`Ambush.Stage`; NONE for a body that does not), how far through that it is (0 to 1), and the way.
+func ambush_stage() -> int:
+	return _ambush_stage if _of != null and _of.detached else (_body.ambush.stage if _body.ambush != null else Ambush.Stage.NONE)
+
+
+func ambush_share() -> float:
+	return _ambush_share if _of != null and _of.detached else (_body.ambush.share() if _body.ambush != null else 0.0)
+
+
+func ambush_way() -> Vector2:
+	return _ambush_way if _of != null and _of.detached else (_body.ambush.way if _body.ambush != null else Vector2.RIGHT)
+
+
+## Whether somebody comes near it as it lies in wait (`Ambush.is_neared`).
+func ambush_near() -> bool:
+	return _ambush_near if _of != null and _of.detached else (_body.ambush != null and _body.ambush.is_neared())
+
+
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
 func is_under() -> bool:
 	return _under if _of != null and _of.detached else (_body.fade != null and _body.fade.is_under())
@@ -396,6 +430,56 @@ func guard_up() -> float:
 ## How far shut that is (`FrontGuard.shut`: 0 open, gone, or for a body that carries nothing).
 func guard_shut() -> float:
 	return _guard_shut if _of != null and _of.detached else (_body.front_guard.shut() if _body.front_guard != null else 0.0)
+
+
+## How many charges the storm gave it (`SkyCall.charges`; -1 for a body that has no call).
+func charges() -> int:
+	return _charges if _of != null and _of.detached else (_body.sky_call.charges if _body.sky_call != null else -1)
+
+
+## The cards of the spell it copied last (`Caster.shown_copy`; none for a body that copied none). Read only.
+func copied() -> Array[StringName]:
+	return _copied if _of != null and _of.detached or _body.caster == null else _body.caster.shown_copy
+
+
+## Where the body stands whose spell that is (INF: nobody's, not known, or gone).
+func copied_from() -> Vector2:
+	var id: int = _copied_of if _of != null and _of.detached else (_body.caster.shown_copy_of if _body.caster != null else -1)
+	var body: Node2D = _of.node_of(id) as Node2D if _of != null and id >= 0 else null
+	return _of.place_of(body) if body != null else Vector2.INF
+
+
+## Where the nearest prop of the kind `kind` (`PropBase.id`) stands (INF: there is none). It walks every body: asked
+## once as something begins, never each frame.
+func nearest_prop(kind: StringName) -> Vector2:
+	var found := Vector2.INF
+	if _of == null:
+		return found
+	var ids := PackedInt32Array()
+	var here: Vector2 = place_seen()
+	for at in _of.open_ids(ids):
+		var body := _of.node_of(ids[at]) as Actor
+		if body == null or body.prop == null or body.prop.id != kind:
+			continue
+		var place: Vector2 = _of.place_of(body)
+		if not found.is_finite() or place.distance_squared_to(here) < found.distance_squared_to(here):
+			found = place
+	return found
+
+
+## Where the strike it calls will land (`SkyCall.strikes_at`), INF while it calls none.
+func strikes_at() -> Vector2:
+	return _strikes_at if _of != null and _of.detached else (_body.sky_call.strikes_at() if _body.sky_call != null else Vector2.INF)
+
+
+## The kind of prop its fences stand between (`RodFences.rod`; &"" for a body that makes none).
+func fence_rod() -> StringName:
+	return _fence_rod if _of != null and _of.detached else (_body.rod_fences.rod if _body.rod_fences != null else &"")
+
+
+## Whether a fence of its may stand on a prop in the state `state` (`RodFences.stands`, which no step writes).
+func fences_stand_on(state: StringName) -> bool:
+	return _fence_stands.has(state) if _of != null and _of.detached else (_body.rod_fences != null and _body.rod_fences.stands.has(state))
 
 
 ## How many shots that has stopped so far, and where the last was (`FrontGuard.stops`, `stop_at`).
@@ -509,6 +593,24 @@ func partner() -> Actor:
 	return _body.partners[0] if not _body.partners.is_empty() else null
 
 
+## Whether it is one of two halves now, the whole or what came off it.
+func is_parted() -> bool:
+	return _parted if _of != null and _of.detached else _is_parted(_body)
+
+
+static func _is_parted(body: Actor) -> bool:
+	return body.half_of != null or _is_halved(body)
+
+
+## Whether its other half stands beside it (`Actor.half_of`).
+func is_halved() -> bool:
+	return _halved if _of != null and _of.detached else _is_halved(_body)
+
+
+static func _is_halved(body: Actor) -> bool:
+	return not body.partners.is_empty() and is_instance_valid(body.partners[0]) and body.partners[0].half_of == body
+
+
 ## Where its last partner to fall fell (`Actor.partner_fell_at`).
 func partner_fell_at() -> Vector2:
 	return _partner_fell_at if _of != null and _of.detached else _body.partner_fell_at
@@ -576,8 +678,26 @@ func winds_by() -> StringName:
 	return _winds_by if _of != null and _of.detached else (_body.controller.winds_by() if _body.controller != null else &"")
 
 
+## `ActorController.opens_by` and `open_progress` of the controller driving it.
+func opens_by() -> StringName:
+	return _opens_by if _of != null and _of.detached else (_body.controller.opens_by() if _body.controller != null else &"")
+
+
+func open_progress() -> float:
+	return _open_progress if _of != null and _of.detached else (_body.controller.open_progress() if _body.controller != null else 0.0)
+
+
 func is_transitioning() -> bool:
 	return _transitioning if _of != null and _of.detached else (_body.controller != null and _body.controller.is_transitioning())
+
+
+## `ActorController.is_lying` and `lent` of the controller driving it (false and none with none).
+func is_lying() -> bool:
+	return _lying if _of != null and _of.detached else (_body.controller != null and _body.controller.is_lying())
+
+
+func lent() -> StringName:
+	return _lent if _of != null and _of.detached else (_body.controller.lent() if _body.controller != null else &"")
 
 
 ## True while a possession holds it (`Actor.possessed_by`); the seconds it has left and lasts
@@ -706,12 +826,23 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_burrow_earth = fade.earth()
 	if body.hooks != null:
 		_take_hooks(body.hooks)
+	if body.ambush != null:
+		_ambush_stage = body.ambush.stage
+		_ambush_share = body.ambush.share()
+		_ambush_way = body.ambush.way
+		_ambush_near = body.ambush.is_neared()
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()
 		_guard_stops = body.front_guard.stops
 		_guard_stop_at = body.front_guard.stop_at
-	var life: Health = body.health
+	if body.sky_call != null:
+		_charges = body.sky_call.charges
+		_strikes_at = body.sky_call.strikes_at()
+	if body.caster != null:
+		_copied = body.caster.shown_copy
+		_copied_of = body.caster.shown_copy_of
+	var life: Health = body.health_hit()
 	if life != null:
 		_health = life.health
 		_max_health = life.max_health
@@ -733,7 +864,11 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_winds_by = driver.winds_by() if _telegraphing else &""
+	_opens_by = driver.opens_by() if driver != null else &""
+	_open_progress = driver.open_progress() if _opens_by != &"" else 0.0
 	_transitioning = driver != null and driver.is_transitioning()
+	_lying = driver != null and driver.is_lying()
+	_lent = driver.lent() if _telegraphing else &""
 
 
 ## The rows of its hooks, number by number (a copy of a list would be made anew every tick).
@@ -774,6 +909,9 @@ func _take_staff(body: Actor, shown: StaffBase) -> void:
 
 ## The cold part (`take_changed`).
 func _take_cold(body: Actor) -> void:
+	if body.rod_fences != null:
+		_fence_rod = body.rod_fences.rod
+		_fence_stands = body.rod_fences.stands
 	_size = body.size
 	_spawn_style = body.spawn_style
 	_hand_offset = body.hand_offset
@@ -815,6 +953,8 @@ func _take_cold(body: Actor) -> void:
 	_tied_to = body.tied_to
 	_partner_fell_at = body.partner_fell_at
 	_partner = body.partners[0] if not body.partners.is_empty() else null
+	_halved = _is_halved(body)
+	_parted = _is_parted(body)
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
 	_called_from = body.called_from

@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.7,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5208
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6500
+   },
+   "last": 0.005,
+   "gain": 0
+  },
+  {
+   "name": "creak",
+   "source": "creaks",
+   "pitch": 270,
+   "rate": {
+    "from": 22,
+    "to": 11
+   },
+   "stroke": 0.6,
+   "edge": 2,
+   "env": {
+    "attack": 0.003,
+    "decay": 0.5
+   },
+   "gain": 0
+  },
+  {
+   "name": "grass",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 1100,
+    "to": 3200
+   },
+   "count": 20,
+   "over": 0.4,
+   "bunch": 1.0,
+   "hardness": 0.12,
+   "ring": 0.06,
+   "start": 0.0,
+   "gain": -5
+  },
+  {
+   "name": "tines",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 560,
+    "to": 1300
+   },
+   "count": 6,
+   "over": 0.3,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.25,
+   "start": 0.05,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "Nobody trod on it. It gets up, cross."
+}

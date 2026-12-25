@@ -1,0 +1,67 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.3,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5320
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": -3
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.85,
+   "ring": 0.2,
+   "gain": 1,
+   "start": 0.0
+  },
+  {
+   "name": "back",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1760,
+   "hardness": 0.85,
+   "ring": 0.12,
+   "gain": -8,
+   "start": 0.02
+  },
+  {
+   "name": "shut",
+   "source": "sharp_tap",
+   "pitch": 330,
+   "ring": 0.04,
+   "gain": 1
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "Snip, at nothing."
+}

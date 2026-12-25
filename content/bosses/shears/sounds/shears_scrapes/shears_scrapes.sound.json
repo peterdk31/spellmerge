@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5322
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 7500
+   },
+   "last": 0.003,
+   "gain": -3
+  },
+  {
+   "name": "gravel",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 700,
+    "to": 2600
+   },
+   "count": 12,
+   "over": 0.2,
+   "bunch": 1.0,
+   "hardness": 0.5,
+   "ring": 0.06,
+   "start": 0.0,
+   "gain": -1
+  },
+  {
+   "name": "foot",
+   "source": "creaks",
+   "pitch": 700,
+   "rate": {
+    "from": 38,
+    "to": 20
+   },
+   "stroke": 0.25,
+   "ring": 0.03,
+   "edge": 2,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.2
+   },
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 150
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "It paws the gravel, as a bull does. Three times before a run, and both halves together."
+}

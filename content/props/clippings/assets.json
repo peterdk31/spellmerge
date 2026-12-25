@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/props/clippings/burnt@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/clippings_art.py, 2026-12-25)",
+			"prompt": "At 2x detail for a top-down pixel game: a low heap of burnt hedge clippings, black leaves in grey ash, 44x20 units. Lit from the top-left in three shades of each material. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/clippings/flames@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/clippings_art.py, 2026-12-25)",
+			"prompt": "At 2x detail for a top-down pixel game: low tongues of fire along a heap, eight frames that loop, each tongue rising and falling in a time of its own, 44x28 units a frame. Lit from the top-left in three shades of each material. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/clippings/lying@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/clippings_art.py, 2026-12-25)",
+			"prompt": "At 2x detail for a top-down pixel game: a low heap of fresh hedge clippings, leaves and a few twigs, 44x20 units. Lit from the top-left in three shades of each material. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/clippings/swept@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/clippings_art.py, 2026-12-25)",
+			"prompt": "At 2x detail for a top-down pixel game: a few stray hedge leaves left on a swept lawn, 44x20 units. Lit from the top-left in three shades of each material. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

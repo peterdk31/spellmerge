@@ -1,0 +1,390 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="cards"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="PackedScene" path="res://content/bosses/lightning_rod/lightning_rod.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
+[ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="music"]
+[ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/portrait@2x.png" id="portrait"]
+
+[sub_resource type="Resource" id="Staff_fork"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Fork"
+slots = 8
+draw = 1
+wind_up = 0.6
+wind_cue = &"rod_fork"
+cooldown = 0.9
+damage_mult = 0.8
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+
+[sub_resource type="Resource" id="Cards_fork"]
+script = ExtResource("cards")
+staff = SubResource("Staff_fork")
+cards = Array[StringName]([&"on_expire", &"fence", &"plus_two", &"slow", &"lightning", &"bolt", &"plus_two", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_clap"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Thunderclap"
+slots = 4
+draw = 1
+wind_up = 0.7
+wind_cue = &"rod_clap"
+cooldown = 0.8
+damage_mult = 1.0
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+
+[sub_resource type="Resource" id="Cards_clap"]
+script = ExtResource("cards")
+staff = SubResource("Staff_clap")
+cards = Array[StringName]([&"bigger", &"heavy", &"lightning", &"pulse"])
+
+[sub_resource type="Resource" id="Staff_call"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "The Call"
+slots = 4
+draw = 1
+wind_up = 2.0
+wind_cue = &"rod_call"
+cooldown = 1.0
+damage_mult = 0.77
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+
+[sub_resource type="Resource" id="Cards_call"]
+script = ExtResource("cards")
+staff = SubResource("Staff_call")
+cards = Array[StringName]([&"bigger", &"bigger", &"lightning", &"thunderbolt"])
+
+[sub_resource type="Resource" id="Staff_burst"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Let It All Go"
+slots = 5
+draw = 1
+wind_up = 1.5
+wind_cue = &"rod_burst"
+cooldown = 0.7
+damage_mult = 1.0
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+pours = true
+
+[sub_resource type="Resource" id="Cards_burst"]
+script = ExtResource("cards")
+staff = SubResource("Staff_burst")
+cards = Array[StringName]([&"nova", &"slow", &"curl", &"lightning", &"bolt"])
+
+[sub_resource type="Resource" id="Staff_ball"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Ball Lightning"
+slots = 12
+draw = 1
+wind_up = 0.8
+wind_cue = &"rod_ball"
+cooldown = 1.5
+damage_mult = 0.6
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+
+[sub_resource type="Resource" id="Cards_ball"]
+script = ExtResource("cards")
+staff = SubResource("Staff_ball")
+cards = Array[StringName]([&"on_expire", &"homing", &"slow", &"zap", &"bigger", &"bigger", &"bigger", &"lightning", &"bolt", &"bigger", &"lightning", &"pulse"])
+
+[sub_resource type="Resource" id="Staff_balls"]
+script = ExtResource("staff")
+id = &"lightning_rod"
+display_name = "Balls Joined"
+slots = 12
+draw = 1
+wind_up = 0.8
+wind_cue = &"rod_ball"
+cooldown = 1.5
+damage_mult = 0.6
+spread = 0.0
+max_mana = 400.0
+mana_regen = 300.0
+
+[sub_resource type="Resource" id="Cards_balls"]
+script = ExtResource("cards")
+staff = SubResource("Staff_balls")
+cards = Array[StringName]([&"on_expire", &"fence", &"plus_two", &"broadside", &"slow", &"bigger", &"bigger", &"lightning", &"bolt", &"bigger", &"lightning", &"pulse"])
+
+[sub_resource type="Resource" id="Plan_fork_1"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 0.9
+pause = 1.8
+follows = true
+far_lean = 0.6
+weight = 1.6
+within = 330.0
+opens = true
+
+[sub_resource type="Resource" id="Plan_clap_1"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(1)
+seconds = 1.0
+pause = 1.8
+far_lean = -0.8
+within = 110.0
+
+[sub_resource type="Resource" id="Plan_call_1"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(2)
+seconds = 2.6
+pause = 1.8
+at_rest = true
+every = 14.0
+urgent = true
+charge_most = 2
+
+[sub_resource type="Resource" id="Plan_burst_1"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(3)
+seconds = 3.1
+pause = 2.4
+charge_least = 3
+urgent = true
+
+[sub_resource type="Resource" id="Profile_1"]
+script = ExtResource("profile")
+name = "The Lightning Rod 1"
+aggression = 0.8
+caution = 0.0
+lead = 0.15
+dodge = 0.0
+aim_lock = 0.3
+turns = 1.0
+randomness = 0.15
+teamwork = 0.0
+most_below = 15.0
+stands_off = 48.0
+rest_at = Vector2(0.5, 0.645)
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_1"), SubResource("Plan_clap_1"), SubResource("Plan_call_1"), SubResource("Plan_burst_1")])
+attack_pause_least = 0.7
+
+[sub_resource type="Resource" id="Plan_fork_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 2.0
+pause = 1.4
+follows = true
+far_lean = 0.6
+weight = 1.6
+within = 330.0
+opens = true
+
+[sub_resource type="Resource" id="Plan_clap_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(1)
+seconds = 1.0
+pause = 1.4
+far_lean = -0.8
+within = 110.0
+
+[sub_resource type="Resource" id="Plan_call_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(2)
+seconds = 2.6
+pause = 1.4
+at_rest = true
+every = 14.0
+urgent = true
+charge_most = 2
+
+[sub_resource type="Resource" id="Plan_burst_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(3)
+seconds = 3.1
+pause = 2.4
+charge_least = 3
+urgent = true
+
+[sub_resource type="Resource" id="Plan_ball_2"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(4)
+seconds = 1.2
+pause = 1.4
+once = true
+every = 10.0
+urgent = true
+weight = 2.0
+
+[sub_resource type="Resource" id="Profile_2"]
+script = ExtResource("profile")
+name = "The Lightning Rod 2"
+aggression = 0.8
+caution = 0.0
+lead = 0.15
+dodge = 0.0
+aim_lock = 0.3
+turns = 1.0
+randomness = 0.15
+teamwork = 0.0
+most_below = 15.0
+stands_off = 48.0
+rest_at = Vector2(0.5, 0.645)
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_2"), SubResource("Plan_clap_2"), SubResource("Plan_call_2"), SubResource("Plan_burst_2"), SubResource("Plan_ball_2")])
+attack_pause_least = 0.7
+
+[sub_resource type="Resource" id="Plan_fork_3"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 2.0
+pause = 1.1
+follows = true
+far_lean = 0.6
+weight = 1.6
+within = 330.0
+opens = true
+
+[sub_resource type="Resource" id="Plan_clap_3"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(1)
+seconds = 1.0
+pause = 1.1
+far_lean = -0.8
+within = 110.0
+
+[sub_resource type="Resource" id="Plan_call_3"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(2)
+seconds = 2.6
+pause = 1.1
+at_rest = true
+every = 14.0
+urgent = true
+charge_most = 2
+
+[sub_resource type="Resource" id="Plan_burst_3"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(3)
+seconds = 3.1
+pause = 2.4
+charge_least = 3
+urgent = true
+
+[sub_resource type="Resource" id="Plan_ball_3"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(4)
+seconds = 1.2
+pause = 1.1
+once = true
+every = 10.0
+urgent = true
+weight = 2.0
+
+[sub_resource type="Resource" id="Profile_3"]
+script = ExtResource("profile")
+name = "The Lightning Rod 3"
+aggression = 0.8
+caution = 0.0
+lead = 0.15
+dodge = 0.0
+aim_lock = 0.3
+turns = 1.0
+randomness = 0.15
+teamwork = 0.0
+most_below = 15.0
+stands_off = 48.0
+rest_at = Vector2(0.5, 0.645)
+attack_plans = Array[ExtResource("plan")]([SubResource("Plan_fork_3"), SubResource("Plan_clap_3"), SubResource("Plan_call_3"), SubResource("Plan_burst_3"), SubResource("Plan_ball_3")])
+attack_pause_least = 0.7
+
+[sub_resource type="Resource" id="Stats"]
+script = ExtResource("stats")
+power = 1.8
+mass = 10.0
+resist_chill = 0.4
+resist_possess = 1.0
+
+[sub_resource type="Resource" id="Look_2"]
+script = ExtResource("phase_look")
+change = &"rod_wakes"
+storm_torn = 0.5
+
+[sub_resource type="Resource" id="Phase_2"]
+script = ExtResource("phase")
+look = SubResource("Look_2")
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst"), SubResource("Cards_ball")])
+ends_daze = true
+health_below = 0.65
+profile = SubResource("Profile_2")
+intensity = 2
+transition = 1.8
+clears_air = true
+
+[sub_resource type="Resource" id="Look_3"]
+script = ExtResource("phase_look")
+change = &"rod_struck"
+storm_torn = 1.0
+
+[sub_resource type="Resource" id="Phase_3"]
+script = ExtResource("phase")
+look = SubResource("Look_3")
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst"), SubResource("Cards_balls")])
+ends_daze = true
+health_below = 0.3
+profile = SubResource("Profile_3")
+charges = 2
+intensity = 3
+transition = 1.8
+clears_air = true
+
+[sub_resource type="Resource" id="Intro"]
+script = ExtResource("intro")
+portrait = ExtResource("portrait")
+lines = Array[String](["What? Speak up! I had thunder in this ear.", "You came up by the stairs? Nobody comes up by the stairs.", "Stand back a bit. It always says hello to me first."])
+accent = &"arc"
+dark_cue = &"rod_intro_dark"
+reveal_cue = &"rod_intro_reveal"
+
+[sub_resource type="Resource" id="Music"]
+script = ExtResource("music")
+layers = Array[StringName]([&"boss_lightning_rod", &"boss_lightning_rod_rain", &"boss_lightning_rod_storm"])
+fade = 1.5
+
+[resource]
+script = ExtResource("base")
+id = &"lightning_rod"
+display_name = "The Lightning Rod"
+lore = "It crowed at every flash until the wizard threw it out. The storm followed it down."
+boss_intro = SubResource("Intro")
+music = SubResource("Music")
+death_sound = &"rod_falls"
+death_cue = &"rod_topples"
+max_health = 800.0
+health_per_player = 0.6
+move_speed = 46.0
+contact_damage = 0
+scene = ExtResource("scene")
+size = 1.0
+boss = true
+coins = 20
+stats = SubResource("Stats")
+stagger = &"boss"
+hit_color = Color(0.91, 0.42, 0.14, 1)
+staffs = Array[ExtResource("cards")]([SubResource("Cards_fork"), SubResource("Cards_clap"), SubResource("Cards_call"), SubResource("Cards_burst")])
+profile = SubResource("Profile_1")
+phases = Array[ExtResource("phase")]([SubResource("Phase_2"), SubResource("Phase_3")])
+biomes = Array[StringName]([])
+cost = 1

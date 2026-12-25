@@ -75,11 +75,14 @@ const PER_SOUND: int = 3
 ## every zap and spark of a crowd, docs/DECISIONS.md). Another loud sound started many times a frame
 ## joins it here: a stagger's fizzle and daze (gameplay/combat/README.md, "Stagger"), which one blast
 ## starts on every body it breaks, and the Thunderbolt's crack, which a storm of strikes starts dozens
-## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?").
-const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack"]
+## of times a frame (the owner, 2026-12-20: "Like 100, 200, 500?"), and a grave filled in, since every one is
+## as the Spade falls.
+const ONCE_A_FRAME: Array[StringName] = [&"zap_crack", &"fizzle", &"daze", &"thunderbolt_crack", &"spade_filled"]
 ## The world's sounds that start at most one voice in so many seconds (`Voices.once_in`): the warnings of
-## the Last Mourner's ring, which up to eight staffs give together, a few frames apart.
-const ONCE_IN: Dictionary[StringName, float] = {&"mourner_procession": 0.2, &"mourner_petals": 0.2, &"mourner_look": 0.2}
+## the Last Mourner's ring, which up to eight staffs give together, a few frames apart; a cut hedge's
+## blocks coming down, up to forty of them; and the Favourite's chime, once for each time it admires
+## itself, not for each shimmer of it.
+const ONCE_IN: Dictionary[StringName, float] = {&"mourner_procession": 0.2, &"mourner_petals": 0.2, &"mourner_look": 0.2, &"hedge_lands": 0.1, &"king_adored": 1.2}
 ## The world's sounds that may play on more voices at once than PER_SOUND (`Voices.per_sound_of`):
 ## the hub's rune chimes, four at once as ring 3 sweeps the places (hub awakening HA7, `rune_chimes.gd`).
 const MORE_VOICES: Dictionary[StringName, int] = {&"rune_flare": 4}
@@ -207,14 +210,15 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
-## `delta` real seconds on: the over lane, the buses and the duck always; the world while it is not
-## paused (tests step it by hand).
+## `delta` real seconds on: the over lane and the buses always; the world, and the seconds a duck has
+## left, while it is not paused (tests step it by hand).
 func step(delta: float) -> void:
 	_ui_count = 0
 	over.step(delta)
 	ui.step(delta)
-	buses.step(delta)
-	if _world.can_process():
+	var world_runs: bool = _world.can_process()
+	buses.step(delta, world_runs)
+	if world_runs:
 		step_world(delta)
 
 

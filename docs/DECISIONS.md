@@ -12,13 +12,15 @@ Why things were decided, so they aren't reversed by accident. Newest first.
 
 - **The owner said yes to:** "You go under the ground, steer for up to about a second and a half while nothing can hit you, and come up and hit whatever is there. Enemies see the earth move, and you can't cast below.", with "a long wait between uses, so it isn't too safe" and "The Spade uses it too". It came from the Spade, the graveyard's mini boss.
 - **What follows from it:** it can be hit as it digs in (0.25 s) and as it comes up; its whole way is 1.6 s and never over 2.2 s; its staff rests at least 1.5 s after it, whatever cards it wears; it goes only where its body could walk.
-- **Shared with the Spade:** the sinking, the way under and the coming up are `FadeAway`'s, the earth `BurrowLook`'s. The Spade still goes by its own doors (`BurrowMove`) until it is moved onto the card.
+- **Shared with the Spade:** the sinking, the way under and the coming up are `FadeAway`'s, the earth `BurrowLook`'s. The Spade goes by its own doors (`BurrowMove`), not by the card (the owner, 2026-12-24: "Keep its own way").
 - docs/CARRIERS.md, "Burrow".
 
-## 2026-12-24: the Lost Shore is the chamber runs' third place; the world run waits
+## 2026-12-24: every place is in every run; the third is the Lost Shore (owner decision of 2026-12-23)
 
-- **The owner** decided on 2026-12-23 that every place is in every run ("All five at once"; docs/milestones/third-place.md, "All five from the first run"). The chamber runs hold three places from now on: the Vaults, the Graveyard and the beach and jungle.
-- **The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three.** A body that opens after the last id has none, and a wizard who came back lost their relic's state. The beach joins the world run once props far away hold no id. Until then its unlock stays (`world_lower_vaults`, decision of 2026-12-11, below); a chamber run earns it by all three bosses.
+- **The owner,** asked how a player gets from two places to five: "All five at once" (docs/milestones/third-place.md, "All five from the first run"). So every run, the world run and the chamber runs, holds every place that is built: the Vaults, the Graveyard and the beach and jungle.
+- **Gone:** the Lower Vaults (the crypt again, deeper) and their unlock (decision of 2026-12-11, below). A save with the flag `world_lower_vaults` plays the same world as one without it. The level's id stays `lower_vaults`, so nothing that names it changed.
+- **What it waited for:** a prop far away holds no actor id (docs/milestones/prop-ids.md, D). A world of three places needed up to 1,046 of the 1,024 there are.
+- **A world is made while the party rises** (`WorldAhead`, on a worker thread), so the start of a run is no longer with three places than it was with two. It is the same world, whether a machine made it ahead or not.
 
 ## 2026-12-11: still water and the water gate removed (owner decision)
 

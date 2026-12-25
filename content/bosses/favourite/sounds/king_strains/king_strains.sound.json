@@ -1,0 +1,106 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.05,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5413
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 7000
+   },
+   "last": 0.004,
+   "gain": -3
+  },
+  {
+   "name": "spring",
+   "source": "creaks",
+   "pitch": 392,
+   "rate": {
+    "from": 8,
+    "to": 46
+   },
+   "stroke": 1.9,
+   "ring": 0.1,
+   "edge": 2,
+   "env": {
+    "points": [
+     [
+      0,
+      0.4
+     ],
+     [
+      1.2,
+      0.8
+     ],
+     [
+      1.85,
+      1.0
+     ],
+     [
+      1.95,
+      0.0
+     ]
+    ]
+   },
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "creaks",
+   "pitch": 233,
+   "rate": {
+    "from": 5,
+    "to": 20
+   },
+   "stroke": 1.9,
+   "ring": 0.07,
+   "edge": 3,
+   "env": {
+    "points": [
+     [
+      0,
+      0.4
+     ],
+     [
+      1.2,
+      0.8
+     ],
+     [
+      1.85,
+      1.0
+     ],
+     [
+      1.95,
+      0.0
+     ]
+    ]
+   },
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "Something is wrong with the curl. It strains, higher and tighter, for two seconds, and it cannot be stopped."
+}

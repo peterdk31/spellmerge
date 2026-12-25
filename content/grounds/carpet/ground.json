@@ -1,0 +1,22 @@
+{
+	"about": "The wizard's carpet: a deep quiet red, dark enough for fire to show on it, its pile brushed two ways.",
+	"base": "#4c1b28",
+	"patches": {
+		"colour": "#501d29",
+		"scales": [
+			34,
+			9
+		],
+		"above": 0.52
+	},
+	"speckle": [
+		[
+			"#6a2932",
+			0.05
+		],
+		[
+			"#3c1521",
+			0.06
+		]
+	]
+}

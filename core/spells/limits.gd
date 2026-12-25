@@ -51,7 +51,7 @@ const NEAR_LOOK_AGAIN: float = 4.0 / 60.0
 ## World units an `on near` must be from its caster's body (its centre) before it is armed, where its
 ## reach is farther (the owner, 2026-12-14: two cells): a rune with a bolt arms after a short step
 ## away, and once armed it fires at foes across its whole reach (`SpellLasting._lc_near`). A carrier
-## of `SpellLasting.NEAR_ARMED_AT_ONCE` (attached, a pulse) is armed from the start.
+## of `SpellLasting.NEAR_ARMED_AT_ONCE` (attached, a pulse, a bell) is armed from the start.
 const NEAR_ARM_DISTANCE: float = 64.0
 ## A won zap waits a random moment of the time its body stays in reach (owner, 2026-10-30: "make
 ## this random as well"): of the shot's way through its reach circle, or until it hits that body,
@@ -196,6 +196,8 @@ const SWING_ROWS_START: int = 16
 ## Degrees the staff leans back past the start of the arc before a sweep and swings on past its
 ## end; the sweep's ease runs over the whole turn, and only the arc itself hits.
 const SWING_LEAN: float = 22.5
+## How wide a swing of two blades that shut strikes at most (degrees; `StaffBase.snips`).
+const SNIP_ARC: float = 50.0
 ## Moves of shots whose end point is still to come (a dash whose caster is a shot) with room made
 ## at once; more is made when needed.
 const SHOT_MOVES_START: int = 64
@@ -208,10 +210,8 @@ const RUNE_ARM: float = 1.0
 ## nothing and touches no floor until then (`CarrierPool`). Its look waits as long (`ARRIVE` in
 ## content/spells/carriers/pool/pool.gdshader, and its card's motes' `start`).
 const POOL_LAND: float = 0.25
-## The Bell (`CarrierBell`): how far ahead it is put down when its card says nothing, seconds it falls
-## before it lands (its shadow is everyone's warning, whoever cast it), and half its wall's thickness
-## (pixels).
-const BELL_REACH: float = 44.0
+## The Bell (`CarrierBell`): seconds it falls before it lands (its shadow is everyone's warning, whoever
+## cast it), and half its wall's thickness (pixels).
 const BELL_FALL: float = 0.5
 const BELL_RIM: float = 2.0
 ## Struck, it rings: at most once every BELL_GAP seconds, a ring of sound that runs out to BELL_RING

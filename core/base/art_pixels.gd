@@ -27,13 +27,48 @@ static func pixels_of(texture: Texture2D, region: Rect2i = Rect2i(), step: int =
 	if image == null:
 		return found
 	var area: Rect2i = _area_of(image, region)
+	var texels: PackedInt32Array = _texels(image, area)
+	var width: int = area.size.x
 	var n: int = 0
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
-			if image.get_pixel(x, y).a >= 0.5:
+	for y in area.size.y:
+		for x in width:
+			if texels[y * width + x] < 0:
 				if n % maxi(step, 1) == 0:
-					found.append(Vector2(x - area.position.x, y - area.position.y))
+					found.append(Vector2(x, y))
 				n += 1
+	return found
+
+
+## The pixels of `texture` that show in `area` (what of it is on the picture), looked at every `step`-th across
+## and down, as positions in the area; with `ends`, only the first and the last of each row.
+static func shown_in(texture: Texture2D, area: Rect2i, step: int = 1, ends: bool = false) -> PackedVector2Array:
+	var found := PackedVector2Array()
+	var image: Image = image_of(texture)
+	if image == null:
+		return found
+	var there: Rect2i = Rect2i(Vector2i.ZERO, image.get_size()).intersection(area)
+	var texels: PackedInt32Array = _texels(image, there)
+	var width: int = there.size.x
+	var corner: Vector2 = there.position - area.position
+	var every: int = maxi(step, 1)
+	for y in range(0, there.size.y, every):
+		var row: int = y * width
+		var from: int = 0
+		while from < width and texels[row + from] >= 0:
+			from += every
+		if from >= width:
+			continue
+		if not ends:
+			for x in range(from, width, every):
+				if texels[row + x] < 0:
+					found.append(corner + Vector2(x, y))
+			continue
+		found.append(corner + Vector2(from, y))
+		var last: int = floori(float(width - 1) / float(every)) * every
+		while texels[row + last] >= 0:
+			last -= every
+		if last > from:
+			found.append(corner + Vector2(last, y))
 	return found
 
 
@@ -53,13 +88,10 @@ static func count_colours(texture: Texture2D, counts: Dictionary, region: Rect2i
 	var image: Image = image_of(texture)
 	if image == null:
 		return counts
-	var area: Rect2i = _area_of(image, region)
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
-			var pixel: Color = image.get_pixel(x, y)
-			if pixel.a >= 0.5:
-				var rgba: int = Color(pixel.r, pixel.g, pixel.b, 1.0).to_rgba32()
-				counts[rgba] = int(counts.get(rgba, 0)) + 1
+	for texel in _texels(image, _area_of(image, region)):
+		if texel < 0:
+			var rgba: int = (texel & 0xFF) << 24 | (texel & 0xFF00) << 8 | (texel & 0xFF0000) >> 8 | 0xFF
+			counts[rgba] = int(counts.get(rgba, 0)) + 1
 	return counts
 
 
@@ -107,17 +139,35 @@ static func most_common(counts: Dictionary) -> int:
 	return best
 
 
-## `texture`'s image to read (decompressed), or null when there is none.
+## `texture`'s image to read (decompressed; not to change: a texture may hand out the one it keeps), or null
+## when there is none. What reads art while playing reads it here: from memory where it is on a
+## shared page (`TexturePage.kept_image_of`), else from its own picture. `get_image` of a region would fetch its whole page back
+## from the GPU (about 90 ms in a browser, 2026-12-25).
 static func image_of(texture: Texture2D) -> Image:
 	if texture == null:
 		return null
-	# A region of a texture page is read from its own art (the same pixels), never the whole page.
-	var image: Image = TexturePage.source_of(texture).get_image()
+	var image: Image = TexturePage.kept_image_of(texture)
+	if image == null:
+		image = TexturePage.source_of(texture).get_image()
 	if image == null or image.is_empty():
 		return null
 	if image.is_compressed():
 		image.decompress()
 	return image
+
+
+## `image`'s pixels in `area` (on it), an int each, row by row: red in the lowest byte, alpha in the highest,
+## so a pixel that shows (an alpha of a half or more) is a negative number. Read far faster than `get_pixel`;
+## only the area is copied, as a sheet of frames may be a hundred times the frame asked for.
+static func _texels(image: Image, area: Rect2i) -> PackedInt32Array:
+	if not area.has_area():
+		return PackedInt32Array()
+	var part: Image = image.get_region(area)
+	if part.has_mipmaps():
+		part.clear_mipmaps()
+	if part.get_format() != Image.FORMAT_RGBA8:
+		part.convert(Image.FORMAT_RGBA8)
+	return part.get_data().to_int32_array()
 
 
 static func _area_of(image: Image, region: Rect2i) -> Rect2i:

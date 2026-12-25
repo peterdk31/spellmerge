@@ -1,0 +1,79 @@
+{
+	"tuft": {
+		"position": [
+			-4.0,
+			-35.0
+		],
+		"offset": [
+			-3.0,
+			-3.0
+		],
+		"under": ""
+	},
+	"feather": {
+		"position": [
+			-1.0,
+			-9.0
+		],
+		"offset": [
+			0.0,
+			-25.0
+		],
+		"under": ""
+	},
+	"shaft": {
+		"position": [
+			0.0,
+			10.0
+		],
+		"offset": [
+			0.0,
+			-13.0
+		],
+		"under": ""
+	},
+	"thorns": {
+		"position": [
+			0.0,
+			-8.0
+		],
+		"offset": [
+			0.0,
+			-19.0
+		],
+		"under": ""
+	},
+	"twigs": {
+		"position": [
+			0.0,
+			-8.0
+		],
+		"offset": [
+			1.0,
+			2.0
+		],
+		"under": ""
+	},
+	"body": {
+		"position": [
+			0.0,
+			-8.0
+		],
+		"offset": [
+			0.0,
+			-2.0
+		],
+		"under": ""
+	},
+	"head": {
+		"position": [
+			3.0,
+			-12.0
+		],
+		"offset": [
+			3.0,
+			-25.0
+		],
+		"under": ""
+	}
+}

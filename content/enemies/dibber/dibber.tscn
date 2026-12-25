@@ -1,0 +1,289 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/light.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/peg@2x.png" id="art_peg"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/bud@2x.png" id="art_bud"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/petal@2x.png" id="art_petal"]
+[ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/petal_fire@2x.png" id="art_petal_fire"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/petal_frost@2x.png" id="art_petal_frost"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/petal_lightning@2x.png" id="art_petal_lightning"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/middle@2x.png" id="art_middle"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/heart@2x.png" id="art_heart"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/heart_fire@2x.png" id="art_heart_fire"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/heart_frost@2x.png" id="art_heart_frost"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/heart_lightning@2x.png" id="art_heart_lightning"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/skin_left@2x.png" id="art_skin_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/skin_right@2x.png" id="art_skin_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/tag@2x.png" id="art_tag"]
+[ext_resource type="Texture2D" path="res://content/enemies/dibber/collar@2x.png" id="art_collar"]
+
+[node name="Dibber" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 12.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+winds_at = Vector2(0, -42)
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Peg" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("art_peg")
+offset = Vector2(0, -26)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="Bud" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -20)
+texture = ExtResource("art_bud")
+offset = Vector2(0, -9)
+script = ExtResource("staff_part")
+whip = 9.0
+flinch = 260.0
+stiffness = 110.0
+damping = 6.0
+flutter = 3.0
+flutter_rate = 0.45
+fling = 1.8
+
+[node name="Petal1" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24)
+rotation = -1.326
+texture = ExtResource("art_petal")
+offset = Vector2(0, -12)
+script = ExtResource("moment_part")
+lent_art = Dictionary[StringName, Texture2D]({&"fire": ExtResource("art_petal_fire"), &"frost": ExtResource("art_petal_frost"), &"lightning": ExtResource("art_petal_lightning")})
+grows = true
+grows_from = 0.6
+grows_to = 0.9
+flutter = 2.0
+flutter_rate = 0.7
+phase = 0.17
+snap = 200.0
+stiffness = 160.0
+damping = 8.0
+fling = 2.0
+
+[node name="Petal2" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24)
+rotation = 1.326
+texture = ExtResource("art_petal")
+offset = Vector2(0, -12)
+script = ExtResource("moment_part")
+lent_art = Dictionary[StringName, Texture2D]({&"fire": ExtResource("art_petal_fire"), &"frost": ExtResource("art_petal_frost"), &"lightning": ExtResource("art_petal_lightning")})
+grows = true
+grows_from = 0.68
+grows_to = 0.98
+flutter = 2.0
+flutter_rate = 0.7
+phase = 0.34
+snap = -200.0
+stiffness = 160.0
+damping = 8.0
+fling = 2.0
+
+[node name="Petal3" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24)
+rotation = -0.698
+texture = ExtResource("art_petal")
+offset = Vector2(0, -12)
+script = ExtResource("moment_part")
+lent_art = Dictionary[StringName, Texture2D]({&"fire": ExtResource("art_petal_fire"), &"frost": ExtResource("art_petal_frost"), &"lightning": ExtResource("art_petal_lightning")})
+grows = true
+grows_from = 0.32
+grows_to = 0.64
+flutter = 2.0
+flutter_rate = 0.7
+phase = 0.51
+snap = 200.0
+stiffness = 160.0
+damping = 8.0
+fling = 2.0
+
+[node name="Petal4" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24)
+rotation = 0.698
+texture = ExtResource("art_petal")
+offset = Vector2(0, -12)
+script = ExtResource("moment_part")
+lent_art = Dictionary[StringName, Texture2D]({&"fire": ExtResource("art_petal_fire"), &"frost": ExtResource("art_petal_frost"), &"lightning": ExtResource("art_petal_lightning")})
+grows = true
+grows_from = 0.42
+grows_to = 0.74
+flutter = 2.0
+flutter_rate = 0.7
+phase = 0.68
+snap = -200.0
+stiffness = 160.0
+damping = 8.0
+fling = 2.0
+
+[node name="Petal5" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24)
+rotation = 0
+texture = ExtResource("art_petal")
+offset = Vector2(0, -12)
+script = ExtResource("moment_part")
+lent_art = Dictionary[StringName, Texture2D]({&"fire": ExtResource("art_petal_fire"), &"frost": ExtResource("art_petal_frost"), &"lightning": ExtResource("art_petal_lightning")})
+grows = true
+grows_from = 0.1
+grows_to = 0.42
+flutter = 2.0
+flutter_rate = 0.7
+phase = 0.8500000000000001
+snap = -200.0
+stiffness = 160.0
+damping = 8.0
+fling = 2.0
+
+[node name="Middle" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24.5)
+texture = ExtResource("art_middle")
+offset = Vector2(0, -3)
+script = ExtResource("moment_part")
+sheds = Dictionary[StringName, StringName]({&"": &"dibber_petals", &"fire": &"dibber_petals_fire", &"frost": &"dibber_petals_frost", &"lightning": &"dibber_petals_lightning"})
+grows = true
+grows_from = 0.3
+grows_to = 0.7
+fling = 0.0
+
+[node name="Heart" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -10)
+texture = ExtResource("art_heart")
+offset = Vector2(0, -10)
+script = ExtResource("staff_part")
+fling = 1.2
+
+[node name="HeartFire" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -10)
+texture = ExtResource("art_heart_fire")
+offset = Vector2(0, -10)
+script = ExtResource("moment_part")
+lent = &"fire"
+fling = 0.0
+
+[node name="HeartFrost" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -10)
+texture = ExtResource("art_heart_frost")
+offset = Vector2(0, -10)
+script = ExtResource("moment_part")
+lent = &"frost"
+fling = 0.0
+
+[node name="HeartLightning" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -10)
+texture = ExtResource("art_heart_lightning")
+offset = Vector2(0, -10)
+script = ExtResource("moment_part")
+lent = &"lightning"
+fling = 0.0
+
+[node name="SkinLeft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-3, -7.5)
+texture = ExtResource("art_skin_left")
+offset = Vector2(-5, -15)
+script = ExtResource("staff_part")
+opens = -10.0
+whip = 3.0
+snap = -160.0
+flinch = 140.0
+stiffness = 170.0
+damping = 9.0
+flutter = 1.2
+flutter_rate = 0.3
+fling = 1.5
+
+[node name="SkinRight" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(3, -7.5)
+texture = ExtResource("art_skin_right")
+offset = Vector2(5, -15)
+script = ExtResource("staff_part")
+opens = 10.0
+whip = 3.0
+snap = 160.0
+flinch = 140.0
+stiffness = 170.0
+damping = 9.0
+flutter = 1.2
+flutter_rate = 0.3
+phase = 0.4
+fling = 1.5
+
+[node name="Tag" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(2.5, -3)
+texture = ExtResource("art_tag")
+offset = Vector2(6, 8)
+script = ExtResource("staff_part")
+hang = 0.9
+whip = 16.0
+flinch = 420.0
+stiffness = 90.0
+damping = 4.0
+flutter = 5.0
+flutter_rate = 0.5
+fling = 1.8
+
+[node name="Collar" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -3.5)
+texture = ExtResource("art_collar")
+offset = Vector2(0, -7)
+script = ExtResource("staff_part")
+fling = 0.9
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-4, -31)
+glow = Color(1, 0.953, 0.651, 1)

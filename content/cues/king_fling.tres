@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_fling"
+parts = Array[Dictionary]([{"part": &"held", "sound": &"king_flounders", "seconds": 4.0}, {"part": &"motes", "kind": &"spark", "count": 14, "gather": 2.0, "life": 0.4, "lasts_size": true, "color": Color(0.949, 0.761, 0.188, 1)}])

@@ -36,8 +36,12 @@ extends ActorComponent
 ##
 ## **A phase that opens or shuts what the body carries before it** (`EnemyPhase.front`, `FrontGuard.take_phase`).
 ##
+## **A phase that sets its charges** (`EnemyPhase.charges`, `SkyCall.take_phase`).
+##
 ## **A phase that clears the air** (`EnemyPhase.clears_air`): before anything else of it, the body's live
 ## spells end (`Spells.clear_air`) and the adds of its earlier phases are let go.
+##
+## **A phase that throws off a daze** (`EnemyPhase.ends_daze`, `Combat.undaze`): whatever dazed the body ends.
 ##
 ## **A phase that bursts** (`EnemyPhase.bursts`: a mini boss shattering into smaller ones): the body
 ## stands its `transition` out, protected, as any phase's; then it asks for its burst
@@ -127,7 +131,11 @@ func begin(index: int) -> void:
 	if actor.fade != null:
 		# The phase shows itself: a fade that has not gone yet is called off.
 		actor.fade.cancel()
+	if actor.ambush != null:
+		actor.ambush.cancel()
 	_let_go()
+	if phase.ends_daze and actor.combat != null:
+		actor.combat.undaze(actor)
 	if phase.clears_air:
 		_clear_air(index)
 	# The stats first: the staffs below are built at their spell scale.
@@ -144,14 +152,18 @@ func begin(index: int) -> void:
 		var staffs: Array[StaffBase] = []
 		var cards: Array = []
 		var levels: Array = []
+		var sigils: Array = []
 		for entry: StaffCards in phase.staffs.slice(0, EnemyBase.MAX_STAFFS):
 			staffs.append(entry.staff if entry != null else null)
 			cards.append(entry.cards.duplicate() if entry != null else [])
 			levels.append(entry.levels if entry != null else PackedInt32Array())
+			sigils.append(entry.sigils if entry != null else [])
 		# Through its inventory (every actor has one), so the staffs it holds stay its Caster's (items I8).
-		actor.inventory.replace_hands(staffs, cards, levels)
+		actor.inventory.replace_hands(staffs, cards, levels, sigils)
 	if actor.front_guard != null:
 		actor.front_guard.take_phase(phase.front)
+	if actor.sky_call != null:
+		actor.sky_call.take_phase(phase.charges)
 	if phase.look != null and phase.look.size > 0.0:
 		# The body's size is the game's; the rest of its look is its looks' own, heard from `started`
 		# after the tick's steps (the Face's style, glow and row, `Face._on_phase_started`; the

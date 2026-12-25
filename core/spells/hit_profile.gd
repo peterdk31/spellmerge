@@ -64,6 +64,8 @@ var source_name: String = ""
 var card: StringName = &""
 ## It hurts what its caster dug itself too (`StaffBase.breaks_own`).
 var breaks_own: bool = false
+## It cuts a prop that can be cut (`StaffBase.cuts`).
+var cuts: bool = false
 
 
 ## A new profile with everything this one has: every element and status, the kind, heal, slam, pin
@@ -99,4 +101,5 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.source_name = source_name
 	made.card = card
 	made.breaks_own = breaks_own
+	made.cuts = cuts
 	return made

@@ -66,9 +66,15 @@ func test_the_task_builds_one_page_a_place_of_the_content_s_own_pixels() -> void
 			check_equal(region.get_size(), source.get_size(), "%s: its own size" % named)
 			check_equal(ArtDetail.of(region), ArtDetail.of(source), "%s: its own detail" % named)
 			check(TexturePage.pixels_of(region).get_data() == _rgba(source), "%s: its own pixels" % named)
+			check(TexturePage.kept_image_of(region).get_data() == _rgba(source), "%s: the same kept" % named)
 			check(not source.resource_path.begins_with("res://art/grounds/"), "no ground art: %s" % named)
 			count += 1
 		check(count > 20, "%s: its foes', props' and decals' art (%d)" % [place, count])
+	var kept: int = 0
+	for squeezed: PackedByteArray in TexturePage._kept.values():
+		kept += squeezed.size()
+	print("test_shared_pages: %d pictures kept in %d KB" % [TexturePage._kept.size(), kept / 1024])
+	check(kept < 8 * 1024 * 1024, "all their pixels are kept in a few MB (%d KB)" % (kept / 1024))
 
 
 ## One page a place is what makes its bodies one draw call. Told while there is still room, so that new
@@ -97,7 +103,8 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 				standing.append(foe)
 		check(rooms > 0, "%s: rooms to look at" % place)
 		# The castle has a room to try the dark in alone; its foes come with CS3 (docs/milestones/wizards-castle.md).
-		check(place == &"hub" or place == &"castle" or standing.size() > rooms, "%s: foes to look at" % place)
+		# Its roof has the Lightning Rod alone, a boss, and the wizard's room the Favourite.
+		check(place == &"hub" or place == &"castle" or place == &"castle_roof" or place == &"wizards_room" or standing.size() > rooms, "%s: foes to look at" % place)
 		for run: RunDefinition in registry.call(&"get_all", &"runs"):
 			for rules: MapRules in run.every_rules():
 				if rules.biome != place:

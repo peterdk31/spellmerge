@@ -1,0 +1,130 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/lightning_rod/shaft@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its shaft (28x104 world units): a long twisted copper staff with an iron point, an old leather grip and the clamps that held it to a roof. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/wire@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its earth wire, snapped, a clamp on its end (34x34). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/body@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its body (58x56): one proud egg of beaten copper, chest out, streaked with verdigris. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/neck@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its neck (39x44): a cape of beaten copper feathers. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/head@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its head (56x51): a crown of copper spikes, a hooked brass beak, a wattle. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/jaw@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its lower beak (30x12). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/throat@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: The lightning in its throat (26x19), in the Arc colours. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/wing@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its folded wing (41x29) on a bolt at its shoulder. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/feather@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: A great tail feather of copper (63x42), arching up and over. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/feather_green@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: The same tail feather in verdigris (63x42). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/tail@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: The small feathers under its tail (37x34). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/eyes@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its eyes, ten looks by four moods (calm, angry, wild, dazed), 40x28 a frame. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/brows@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its brows, two beaten strips, a frame a mood. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/portrait@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its intro portrait, three 96x96 frames: the bird from close by, still and proud; its beak open and lightning in its throat; and only its two eyes, lit. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

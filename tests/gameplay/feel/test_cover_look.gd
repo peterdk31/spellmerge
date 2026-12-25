@@ -231,6 +231,36 @@ func test_the_tufts_are_the_layouts_and_the_editors() -> void:
 	check(_rows(elsewhere, &"test_grass") != editor, "another room's tufts are its own")
 
 
+## A planted kind (`CoverKind.in_rows`, the gardens' beds) stands in rows: each tuft in the middle
+## of its cell, on its bottom edge, never mirrored, for Feel and the editor alike.
+func test_a_planted_kind_stands_in_rows() -> void:
+	var cover: CoverScript = _cover()
+	var grass := _grass(&"test_meadow", 0.1)
+	grass.tufts_per_cell = 1
+	grass.in_rows = true
+	var layout_root: Node2D = _layout()
+	_field(layout_root, Rect2(400, 200, 128, 96), &"test_grass")
+	var laid: CoverLayout = CoverLayout.of(layout_root, _room(&"meadow"), [grass] as Array[CoverKind])
+	cover.lay(laid)
+	var feet: PackedVector2Array = PackedVector2Array(_feet(cover, &"test_grass"))
+	check(feet.size() > 0, "it is laid")
+	for foot in feet:
+		var cell: Rect2 = laid.cell_rect(laid.cell_of(foot - Vector2(0.0, 0.5)))
+		check_equal(foot, cell.position + Vector2(CoverLayout.CELL / 2.0, CoverLayout.CELL), "in the middle of its cell, on its bottom edge")
+	var drawn: PackedFloat32Array = _rows(cover, &"test_grass")
+	for at in range(0, drawn.size(), CoverSketch.TUFT_STRIDE):
+		check_equal(drawn[at + 4], 1.0, "not mirrored")
+	check_equal(drawn, CoverSketch.tufts(laid), "and the editor's are the same")
+
+
+## The editor draws a tuft as big as the game does: a sheet at 2x detail at half its frame.
+func test_the_editors_tufts_stand_as_big_as_the_games() -> void:
+	var bed := (root.get_node("/root/Registry") as RegistryScript).get_resource(&"cover", &"fire_bed") as CoverKind
+	check_equal(CoverSketch.stands_at(bed), Vector2(24, 24), "a clump of the beds, 48 art pixels wide")
+	var plain := _grass(&"test_meadow", 0.1)
+	check_equal(CoverSketch.stands_at(plain) * float(ArtDetail.of(plain.sheet)), Vector2(plain.frame_size), "and any other")
+
+
 ## Feel hears a room built (`room_built`) and lays its cover from the registry's room; a new room lays
 ## its own, reusing its batches; a room with no cover shows none.
 func test_a_room_built_is_heard_and_laid() -> void:

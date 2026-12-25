@@ -27,6 +27,7 @@ id = &"rune"
 display_name = "Rune"
 description = "Places a rune that is ready after 1 second and hits whoever steps on it."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

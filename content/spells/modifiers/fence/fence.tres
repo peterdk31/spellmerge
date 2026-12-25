@@ -22,6 +22,7 @@ id = &"fence"
 display_name = "Electric Fence"
 description = "Lightning joins the next shots to each other and zaps all that cross it, you too."
 complexity = 3
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_mult = 1.5

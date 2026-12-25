@@ -228,6 +228,14 @@ func attach(pm: Manager) -> void:
 	link(pm)
 
 
+## A detached view takes the actors' anchors alone (`ProjectileManager.hand_laid`: a prop that took an actor
+## id in a laying, or gave one back).
+func copy_anchors(pm: Manager) -> void:
+	if detached:
+		_anchors.clear()
+		_anchors.append_array(pm._anchors)
+
+
 ## A detached view's copy: every SIM array, the solid shots' rows and the numbers as the manager
 ## holds them now, and the rows its steps told since the last copy, added after the rows not yet
 ## drawn. Each array is filled in place (the draw job's aliases stay good) and is a copy at once,

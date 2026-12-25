@@ -1,15 +1,22 @@
 class_name CarrierBell
-extends Carrier
-## The Bell card's carrier (`&"bell"`; the owner, 2026-12-24: "Drops a bell over a spot, and for 3
-## seconds nobody and no shot gets in or out. Trap the worst enemy or protect yourself.", "When hitting
-## the bell, shockwaves comes out of it damaging nearby foes"; docs/CARRIERS.md, "Bell").
+extends CarrierSky
+## The Bell card's carrier (`&"bell"`; the owner, 2026-12-24: "for 3 seconds nobody and no shot gets in
+## or out. Trap the worst enemy or protect yourself.", "When hitting the bell, shockwaves comes out of it
+## damaging nearby foes", and "like thunderbolt, it always just casts on the caster, unless it is using
+## homing"; docs/CARRIERS.md, "Bell").
 ##
-## It falls onto a spot `ray_length` ahead (short of a wall; with Homing on the nearest foe) for
-## `SpellLimits.BELL_FALL` seconds, its shadow on the floor for everyone to see, and stands there for
-## its `lifetime`: a closed round wall `radius` wide, which bodies, shots, rays and sight meet as a
-## wall (`ProjectileManager.set_round_solid`); a bell it falls on lifts off for it. It hurts nobody by landing: a body under its rim is
-## put in or out, whichever is nearer. A boss (`Actors.FLAG_BOSS`), or a body too big for it, lifts it
-## off: it rings once and is gone.
+## It falls from the sky onto its caster, or where the cards round it say (`CarrierSky`), for
+## `SpellLimits.BELL_FALL` seconds, its shadow on the floor for everyone to see, going along with the body
+## it falls on (`_bl_onto`: its caster, a homing one's foe) until it lands. It stands there for its
+## `lifetime`: a closed round wall `radius` wide, which bodies, shots, rays and sight meet as a wall
+## (`ProjectileManager.set_round_solid`); a bell it falls on lifts off for it. It hurts nobody by landing:
+## a body under its rim is put in or out, whichever is nearer. A boss (`Actors.FLAG_BOSS`), or a body too
+## big for it, lifts it off: it rings once and is gone.
+##
+## Every extra one of one cast on the same spot (+2, +3, Mirror) stacks: one bell stands, and its ring
+## hits once for each. The others are shots of their own under it (`_bl_under`), so their `blast` and
+## `on expire` go off as it ends. **Chain** (`CarrierTraits.SKY`): when it lands on a foe, another falls
+## on the nearest foe outside it, once a jump (`_chain_on`).
 ##
 ## Struck by anyone's shot, ray, swing or blast, from outside or inside, it rings: a ring of sound
 ## runs out from it (`BELL_RING` times its radius) and hits each foe of the bell's caster it reaches
@@ -28,6 +35,7 @@ extends Carrier
 const DERIVED: Array[StringName] = [&"_near", &"_near_centres", &"_near_radii", &"_hit_nodes", &"_hit_points", &"_hit_heads"]
 ## No ring running (`_bl_wave`), never struck (`_bl_struck`), still standing or falling (`_bl_over`).
 const NONE: float = -1.0
+const NOT_UNDER: int = -1
 
 ## Each bell's shot (its slot, -1 once it ended, and its birth), its spell and tag, whose it is and
 ## who cast it, what it hits with when not its spell's own (an echo's), where it is and its radius.
@@ -61,6 +69,15 @@ var _bl_way: PackedVector2Array = PackedVector2Array()
 var _bl_wave: PackedFloat32Array = PackedFloat32Array()
 var _bl_wave_in: PackedByteArray = PackedByteArray()
 var _bl_wave_hit: Array[Array] = []
+## The body it goes along with while it falls (its target key; 0: none) and how far off it comes down (a
+## Nova's); how many bells it is (itself, and those stacked on it), and for one stacked, the bell it is
+## under (that one's birth; NOT_UNDER for one of its own).
+var _bl_onto: PackedInt64Array = PackedInt64Array()
+var _bl_off: PackedVector2Array = PackedVector2Array()
+var _bl_stack: PackedInt32Array = PackedInt32Array()
+var _bl_under: PackedInt64Array = PackedInt64Array()
+## Its chain's jumps left.
+var _bl_chain: PackedInt32Array = PackedInt32Array()
 
 var _near: Array[Node2D] = []
 var _near_centres: PackedVector2Array = PackedVector2Array()
@@ -88,19 +105,10 @@ static func of(spells: SpellRuntime) -> CarrierBell:
 ## It stays where it fell and as wide (SHUTS: no orbit, no growth), and it stops every shot as it is,
 ## so a shield or a deflect adds nothing (no GUARD).
 func traits() -> int:
-	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.STAYS | CarrierTraits.SHUTS
-
-
-func numbers() -> int:
-	return CarrierNumbers.REACH | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD
+	return CarrierTraits.OBJECT | CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.STAYS | CarrierTraits.SHUTS | CarrierTraits.SKY
 
 
 func blocks_shots() -> bool:
-	return true
-
-
-## Homing drops it on a foe as it is cast; it never creeps.
-func homes_at_once() -> bool:
 	return true
 
 
@@ -109,44 +117,64 @@ func step_order() -> int:
 	return 6
 
 
-## Its hits feel like an explosion (`HitProfile.kind`): a wave, outward.
-func hit_kind() -> StringName:
-	return &"burst"
-
-
 func required_fields() -> Dictionary:
 	return {"radius": "A bell needs a `radius` above 0 (how wide its rim is)."}
 
 
-func place_reach(spell: CompiledSpell) -> float:
-	return spell.ray_length if spell.ray_length > 0.0 else SpellLimits.BELL_REACH
-
-
-func reach_of(spell: CompiledSpell) -> float:
-	return place_reach(spell) + spell.radius
-
-
-## An enemy's telegraph: a ring as wide as the bell where it will fall, for its wind-up. One that homes
-## picks its spot as it is cast, and a Nova's fall all round: its fall's shadow is the warning.
-func landing_radius(spell: CompiledSpell) -> float:
-	return 0.0 if spell.homing_range > 0.0 or spell.nova_ways() > 1 else spell.radius
-
-
-func pass_length(spell: CompiledSpell) -> float:
-	return place_reach(spell)
-
-
 # --- Casting -----------------------------------------------------------------------------------
 
-func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, heading: Vector2, n: int, count: int, source: Node, lifetime: float, chain: int, prev: int) -> int:
-	var slot: int = spawn_row(spell, tag, actor, origin, direction, heading, n, count, lifetime)
+func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direction: Vector2, _heading: Vector2, _n: int, _count: int, source: Node, lifetime: float, chain: int, prev: int) -> int:
+	if not origin.is_finite() or not direction.is_finite():
+		return 0
+	var onto: int = _onto(spell, actor, origin)
+	var off: Vector2 = _ring_out(spell, direction) if onto != 0 else Vector2.ZERO
+	var spot: Vector2 = _over(onto, off)
+	if not spot.is_finite():
+		spot = _spot(spell, actor, origin, direction)
+	return _drop_onto(spell, tag, actor, spot, onto, off, source, lifetime, chain, prev, spell.echo_hit if kit.is_echo(spell) else null)
+
+
+## The key of the body a bell cast from `origin` falls on: a homing one's foe, else its caster; 0 for no
+## body (a point, a shot, Skyfall's hole, a spot its caster has it come down on: `Spells.set_strike_place`).
+func _onto(spell: CompiledSpell, actor: int, origin: Vector2) -> int:
+	var table: SpellRuntime.ActorsScript = kit.projectiles.actor_table()
+	if table == null or is_finite(kit.floor_now()):
+		return 0
+	var centre: Vector2 = kit.strike_place(actor, origin)
+	var foe: Node2D = _foe_under(spell, actor, centre)
+	if foe != null:
+		return kit.key_of(foe)
+	if centre != kit.caster_place(actor, origin):
+		return 0
+	return maxi(table.key_of(kit.caster_body(actor)), 0)
+
+
+## Where a bell on the body keyed `onto`, `off` from it, comes down now: about its feet, short of the
+## room's own walls (`RoomGrid.MARKS`; from above, so never of a stone or a bell standing there). INF
+## for no such body in play.
+func _over(onto: int, off: Vector2) -> Vector2:
+	var table: SpellRuntime.ActorsScript = kit.projectiles.actor_table()
+	var body: int = table.id_of_key(onto) if table != null and onto != 0 else -1
+	if body < 0 or table.out_of_play(body) or table.body_flags[body] & SpellRuntime.ActorsScript.FLAG_BODY == 0:
+		return Vector2.INF
+	var feet: Vector2 = table.places[body]
+	return feet if off.is_zero_approx() else kit.projectiles.grid().clip_walk(feet, feet + off, RoomGrid.MARKS)
+
+
+## A bell of `spell` on its way down to `spot`, stacked under one of the same cast on its way there
+## (the class doc); hitting with `hit` when not its spell's own: how many were made.
+func _drop_onto(spell: CompiledSpell, tag: int, actor: int, spot: Vector2, onto: int, off: Vector2, source: Node, lifetime: float, chain: int, prev: int, hit: HitProfile) -> int:
+	var on: int = _stacked(tag, spot, hit)
+	var slot: int = _fall(spell, tag, actor, spot, lifetime)
 	if slot < 0:
 		return 0
+	# One stacked is no wall of its own.
+	kit.projectiles.set_round_solid(slot, SpellLimits.BELL_RIM, on < 0)
 	var seq: int = kit.projectiles.get_seq_of(slot)
 	var made: int = kit.land_shot(slot, spell, tag, source, chain, prev)
 	if made <= 0 or not kit.projectiles.is_alive(slot) or kit.projectiles.get_seq_of(slot) != seq:
 		return made
-	# It stays where it fell: homing chose its spot, and it creeps nowhere.
+	# It creeps nowhere: homing chose whom it falls on.
 	kit.projectiles.set_homing(slot, 0.0, 0.0)
 	kit.projectiles.set_trail(slot, false)
 	_bl_slot.append(slot)
@@ -157,7 +185,7 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bl_team.append(kit.team(actor))
 	_bl_caster.append(kit.caster())
 	_bl_caster_seq.append(kit.caster_seq())
-	_bl_hit.append(spell.echo_hit if kit.is_echo(spell) else null)
+	_bl_hit.append(hit)
 	_bl_at.append(kit.projectiles.get_position_of(slot))
 	_bl_radius.append(spell.radius)
 	_bl_fell.append(0.0)
@@ -172,28 +200,30 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 	_bl_wave.append(NONE)
 	_bl_wave_in.append(0)
 	_bl_wave_hit.append([])
+	_bl_onto.append(onto)
+	_bl_off.append(off)
+	_bl_stack.append(1)
+	_bl_under.append(_bl_seq[on] if on >= 0 else NOT_UNDER)
+	_bl_chain.append(maxi(chain, 0))
+	if on >= 0:
+		_bl_stack[on] += 1
 	return made
 
 
-## The bell's shot over its spot, in the air until it lands: it hits nothing, and is its wall from its
-## first step on the ground.
-func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _direction: Vector2, heading: Vector2, _n: int, _count: int, lifetime: float) -> int:
-	var slot: int = kit.projectiles.spawn(actor, _spot(spell, actor, origin, heading), Vector2.ZERO, lifetime, spell.radius, 0, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
+## The bell of the cast `tag`, hitting with `hit`, that set out for `spot` in this step; -1 for none.
+func _stacked(tag: int, spot: Vector2, hit: HitProfile) -> int:
+	for i in _bl_slot.size():
+		if _bl_tag[i] == tag and _bl_hit[i] == hit and _bl_under[i] == NOT_UNDER and _bl_slot[i] >= 0 and _bl_landed[i] == 0 and _bl_fell[i] == 0.0 and _bl_at[i].distance_to(spot) <= SAME_SPOT:
+			return i
+	return -1
+
+
+## A bell's shot over `spot`, in the air until it lands: it hits nothing.
+func _fall(spell: CompiledSpell, tag: int, actor: int, spot: Vector2, lifetime: float) -> int:
+	var slot: int = kit.projectiles.spawn(actor, spot, Vector2.ZERO, lifetime, spell.radius, 0, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
 	if slot >= 0:
 		kit.projectiles.freeze_shot(slot, SpellLimits.BELL_FALL)
-		kit.projectiles.set_round_solid(slot, SpellLimits.BELL_RIM)
 	return slot
-
-
-## Where a bell cast from `origin` along `heading` falls (the class doc): from above, so only the room's
-## own walls (`RoomGrid.MARKS`) stop it short, never a stone or a bell standing there.
-func _spot(spell: CompiledSpell, actor: int, origin: Vector2, heading: Vector2) -> Vector2:
-	if spell.homing_range > 0.0 and not is_finite(kit.floor_now()):
-		var foe: Node2D = kit.chain_target(actor, origin, null, 0, spell.homing_range)
-		var goal: Vector2 = kit.chain_point() if foe != null else Vector2.INF
-		if goal.is_finite():
-			return goal
-	return kit.on_floor(spell, kit.projectiles.grid().clip_walk(origin, origin + heading * place_reach(spell), RoomGrid.MARKS))
 
 
 # --- Stepping ----------------------------------------------------------------------------------
@@ -217,6 +247,8 @@ func _step_bell(i: int, delta: float) -> bool:
 		_bl_slot[i] = -1
 		slot = -1
 		_bl_over[i] = 0.0
+	if _bl_under[i] != NOT_UNDER:
+		return slot >= 0 and _step_under(i, slot)
 	if _bl_struck[i] >= 0.0:
 		_bl_struck[i] += delta
 	if slot < 0:
@@ -225,6 +257,8 @@ func _step_bell(i: int, delta: float) -> bool:
 		_bl_fell[i] += delta
 		if kit.projectiles.is_laid(slot):
 			_land(i, slot)
+		else:
+			_follow(i, slot)
 	else:
 		_bl_age[i] += delta
 		_bl_radius[i] = kit.projectiles.get_radius_of(slot)
@@ -244,24 +278,103 @@ func _step_bell(i: int, delta: float) -> bool:
 	return _bl_wave[i] >= 0.0 or _bl_over[i] < SpellLimits.BELL_LIFT
 
 
+## Runs bell `i`, stacked under another, on: down with that one, and ended with it. True: it is not over.
+func _step_under(i: int, slot: int) -> bool:
+	var on: int = _bl_seq.find(_bl_under[i])
+	if on < 0 or _bl_slot[on] < 0:
+		kit.projectiles.end_life(slot)
+	elif _bl_landed[i] == 0:
+		if _bl_landed[on] != 0:
+			_touch_down(i, slot)
+			_chain_on(i)
+		else:
+			_follow(i, slot)
+	return true
+
+
+## Bell `i`, falling, goes where the body it falls on is now; it falls where it was once that one is out
+## of play, or something walls them off from it.
+func _follow(i: int, slot: int) -> void:
+	if _bl_onto[i] == 0:
+		return
+	var to: Vector2 = _over(_bl_onto[i], _bl_off[i])
+	if not to.is_finite():
+		_bl_onto[i] = 0
+	elif to != _bl_at[i]:
+		kit.projectiles.move_shot(slot, to - _bl_at[i], 0.0)
+		_bl_at[i] = kit.projectiles.get_position_of(slot)
+
+
+## Bell `i` landed with chain jumps left, on a foe of its caster's: another falls on the nearest one in
+## reach that no bell of its cast stands over, with one jump fewer (a stacked one's jump stacks there too).
+func _chain_on(i: int) -> void:
+	if _bl_chain[i] <= 0:
+		return
+	var spell: CompiledSpell = _bl_spell[i]
+	var actor: int = _bl_actor[i]
+	var at: Vector2 = _bl_at[i]
+	var projectiles: SpellRuntime.ProjectilesScript = kit.projectiles
+	var found: int = projectiles.targets_near(at, SpellLimits.CHAIN_RANGE * spell.reach_scale, projectiles.hits_of(actor), _bl_team[i], _near, _near_centres, _near_radii)
+	var caught: bool = false
+	var next: int = -1
+	for n in found:
+		var far: float = _near_centres[n].distance_to(at)
+		caught = caught or far < _bl_radius[i]
+		if not _stands_over(_bl_tag[i], _near_centres[n]) and (next < 0 or far < _near_centres[next].distance_to(at)):
+			next = n
+	if not caught or next < 0:
+		return
+	var onto: int = kit.key_of(_near[next])
+	var spot: Vector2 = _over(onto, Vector2.ZERO)
+	if not spot.is_finite():
+		spot = _near_centres[next]
+	_cast_by(i)
+	_drop_onto(spell, _bl_tag[i], actor, spot, onto, Vector2.ZERO, null, spell.lifetime, _bl_chain[i] - 1, 0, _bl_hit[i])
+	kit.cast_done()
+
+
+## True when a bell of the cast `tag` stands over `point`.
+func _stands_over(tag: int, point: Vector2) -> bool:
+	for i in _bl_slot.size():
+		if _bl_tag[i] == tag and _bl_slot[i] >= 0 and _bl_landed[i] != 0 and _bl_at[i].distance_to(point) < _bl_radius[i]:
+			return true
+	return false
+
+
+## What follows, to `CarrierKit.cast_done`, is cast by what cast bell `i`: a point once that shot has ended.
+func _cast_by(i: int) -> void:
+	var caster: int = _bl_caster[i]
+	if caster >= 0 and kit.live_caster_shot(caster, _bl_caster_seq[i]) < 0:
+		caster = SpellRuntime.CASTER_POINT
+	kit.cast_as(caster, _bl_caster_seq[i])
+
+
 ## Bell `i` has landed: its thud, its elements on the floor, whoever is under its rim put in or out (one
 ## under the ground, in the air, falling or spawning in as it comes back: `Actor.stand_clear`), and a boss or a body too big for it lifts it off at once.
 func _land(i: int, slot: int) -> void:
+	_touch_down(i, slot)
 	var at: Vector2 = _bl_at[i]
-	# It falls over no flower bed: it takes what the one it lands in lends, and rings with it.
-	var spell: CompiledSpell = kit.beds().lent_at(_bl_spell[i], at)
-	_bl_hit[i] = kit.beds().hit_as(_bl_spell[i], spell, _bl_hit[i])
-	_bl_spell[i] = spell
-	_bl_landed[i] = 1
+	var spell: CompiledSpell = _bl_spell[i]
 	if kit.events != null:
 		kit.set_cue_tag(_bl_tag[i])
 		kit.events.carrier_shown.emit(_bl_actor[i], spell.carrier_card_id, at, Vector2.DOWN, _bl_radius[i], spell.tint, spell.look)
 		kit.set_cue_tag(0)
 	kit.touch_floor(spell, _bl_actor[i], at, _bl_radius[i], _bl_tag[i], slot)
+	_chain_on(i)
 	_take_place(i)
 	var lifter: Vector2 = _settle(i)
 	if lifter.is_finite():
 		_lift(i, slot, lifter)
+
+
+## Bell `i` is on the floor: it takes what the flower bed it lands in lends (it fell over none), for its
+## rings and for what its shot does at its end.
+func _touch_down(i: int, slot: int) -> void:
+	_bl_landed[i] = 1
+	kit.lend_shot(slot, _bl_tag[i], _bl_at[i])
+	var spell: CompiledSpell = kit.beds().lent_at(_bl_spell[i], _bl_at[i])
+	_bl_hit[i] = kit.beds().hit_as(_bl_spell[i], spell, _bl_hit[i])
+	_bl_spell[i] = spell
 
 
 ## A body bell `i` cannot hold, at `from`, lifts it off: it rings once and is gone.
@@ -271,15 +384,15 @@ func _lift(i: int, slot: int, from: Vector2) -> void:
 
 
 ## A bell that stood before under bell `i` (its middle within its rim) lifts off without a ring: the
-## later one takes its place, whoever's they are. Those of one cast land together and stand together.
+## later one takes its place, whoever's they are. Those that land together stand together.
 func _take_place(i: int) -> void:
 	for n in _bl_slot.size():
-		if n != i and _bl_slot[n] >= 0 and _bl_landed[n] != 0 and _bl_age[n] > 0.0 and _bl_at[n].distance_to(_bl_at[i]) < _bl_radius[i]:
+		if n != i and _bl_under[n] == NOT_UNDER and _bl_slot[n] >= 0 and _bl_landed[n] != 0 and _bl_age[n] > 0.0 and _bl_at[n].distance_to(_bl_at[i]) < _bl_radius[i]:
 			kit.projectiles.end_life(_bl_slot[n])
 
 
 ## Puts every body under bell `i`'s rim in it or out of it, whichever is nearer. Where a body stands
-## that it cannot hold (a boss's, or one too big), INF for none: nobody is moved then.
+## that it cannot hold (a boss's, one too big, or one that lies flat under its rim), INF for none: nobody is moved then.
 func _settle(i: int) -> Vector2:
 	var projectiles: SpellRuntime.ProjectilesScript = kit.projectiles
 	var table: SpellRuntime.ActorsScript = projectiles.actor_table()
@@ -288,11 +401,15 @@ func _settle(i: int) -> Vector2:
 	var at: Vector2 = _bl_at[i]
 	var wide: float = ProjectileWalls.reach_of_rim(SpellLimits.BELL_RIM)
 	var room: float = _bl_radius[i] - wide
-	var found: int = projectiles.targets_near(at, _bl_radius[i] + wide, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
+	var found: int = projectiles.bodies_near(at, _bl_radius[i] + wide, SpellRuntime.LOW_HITS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
 	for n in found:
 		var body: int = table.id_of_key(projectiles.key_of(_near[n]))
 		if body < 0 or table.in_air(body):
 			continue
+		if projectiles.lies_low(_near[n]) and _near_centres[n].distance_to(at) < _bl_radius[i]:
+			if kit.events != null:
+				kit.events.body_pressed.emit(body)
+			return _near_centres[n]
 		var place: Vector2 = table.places[body]
 		if place.distance_to(at) < _bl_radius[i] and (table.body_flags[body] & SpellRuntime.ActorsScript.FLAG_BOSS != 0 or table.radii[body] > room):
 			return place
@@ -367,7 +484,7 @@ func _run_wave(i: int, delta: float) -> void:
 	# A ring that hurts spares the caster's own side; one that helps (Mend, Barrier) is for them too.
 	var hit: HitProfile = _bl_spell[i].hit
 	var spared: int = SpellRuntime.ActorsScript.NONE if hit != null and (hit.heal > 0 or hit.barrier > 0) else _bl_team[i]
-	var found: int = projectiles.targets_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.HITS), spared, _near, _near_centres, _near_radii)
+	var found: int = projectiles.bodies_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.LOW_HITS), spared, _near, _near_centres, _near_radii)
 	_hit_nodes.clear()
 	_hit_points.clear()
 	_hit_heads.clear()
@@ -387,11 +504,12 @@ func _run_wave(i: int, delta: float) -> void:
 		_hit_heads.append(way)
 	var tag: int = _bl_tag[i]
 	if not _hit_nodes.is_empty():
-		var caster: int = _bl_caster[i]
-		if caster >= 0 and kit.live_caster_shot(caster, _bl_caster_seq[i]) < 0:
-			caster = SpellRuntime.CASTER_POINT
-		kit.cast_as(caster, _bl_caster_seq[i])
-		kit.strike_bodies(_bl_spell[i], tag, _bl_actor[i], _hit_nodes, _hit_points, _hit_heads, _hit_nodes.size(), _bl_wave_hit[i], at, 0, 0, _bl_hit[i])
+		_cast_by(i)
+		_bl_wave_hit[i].append_array(_hit_nodes)
+		# Each bell stacked on it hits them too, unless a hit of the last one cleared every bell.
+		for n in _bl_stack[i]:
+			if i < _bl_tag.size() and _bl_tag[i] == tag:
+				kit.strike_bodies(_bl_spell[i], tag, _bl_actor[i], _hit_nodes, _hit_points, _hit_heads, _hit_nodes.size(), [], at, 0, 0, _bl_hit[i])
 		kit.cast_done()
 	# What its hits set off may have ended it (a revoked build, a clear).
 	if i < _bl_wave.size() and _bl_tag[i] == tag and _bl_wave[i] >= SpellLimits.BELL_RING_TIME:
@@ -433,6 +551,11 @@ func _drop(i: int) -> void:
 	_bl_way.remove_at(i)
 	_bl_wave.remove_at(i)
 	_bl_wave_in.remove_at(i)
+	_bl_onto.remove_at(i)
+	_bl_off.remove_at(i)
+	_bl_stack.remove_at(i)
+	_bl_under.remove_at(i)
+	_bl_chain.remove_at(i)
 
 
 ## The rings of `tag` stop quietly (a revoked build); their bells end with the manager's shots.
@@ -474,32 +597,43 @@ func clear() -> void:
 	_bl_wave.clear()
 	_bl_wave_in.clear()
 	_bl_wave_hit.clear()
+	_bl_onto.clear()
+	_bl_off.clear()
+	_bl_stack.clear()
+	_bl_under.clear()
+	_bl_chain.clear()
 
 
 ## What a viewer may know of the bells now, into `view` (Feel's look: one typed read a frame).
+## Those stacked on one are drawn as one (`stack`).
 ## Allocates nothing once `view` has held as many.
 func read_view(view: BellView) -> void:
-	view.bells = _bl_slot.size()
-	view.hold(view.bells)
-	for i in view.bells:
+	view.bells = 0
+	view.hold(_bl_slot.size())
+	for i in _bl_slot.size():
+		if _bl_under[i] != NOT_UNDER:
+			continue
+		var r: int = view.bells
+		view.bells = r + 1
+		view.stack[r] = _bl_stack[i]
 		var spell: CompiledSpell = _bl_spell[i]
-		view.id[i] = _bl_seq[i]
-		view.at[i] = _bl_at[i]
-		view.radius[i] = _bl_radius[i]
-		view.fallen[i] = 1.0 if _bl_landed[i] != 0 else clampf(_bl_fell[i] / SpellLimits.BELL_FALL, 0.0, 1.0)
-		view.age[i] = _bl_age[i]
-		view.over[i] = clampf(_bl_over[i] / SpellLimits.BELL_LIFT, 0.0, 1.0)
-		view.worn[i] = _worn(_bl_strength[i])
-		view.worn_was[i] = _worn(_bl_strength_was[i])
-		view.struck[i] = _bl_struck[i]
-		view.way[i] = _bl_way[i]
-		view.wave[i] = wave_reach(_bl_radius[i], _bl_wave[i]) if _bl_wave[i] >= 0.0 else 0.0
-		view.wave_share[i] = clampf(_bl_wave[i] / SpellLimits.BELL_RING_TIME, 0.0, 1.0)
-		view.caster[i] = _bl_actor[i]
-		view.tag[i] = _bl_tag[i]
-		view.look[i] = spell.look
-		view.core[i] = spell.tint
-		view.grown[i] = spell.radius_scale
+		view.id[r] = _bl_seq[i]
+		view.at[r] = _bl_at[i]
+		view.radius[r] = _bl_radius[i]
+		view.fallen[r] = 1.0 if _bl_landed[i] != 0 else clampf(_bl_fell[i] / SpellLimits.BELL_FALL, 0.0, 1.0)
+		view.age[r] = _bl_age[i]
+		view.over[r] = clampf(_bl_over[i] / SpellLimits.BELL_LIFT, 0.0, 1.0)
+		view.worn[r] = _worn(_bl_strength[i])
+		view.worn_was[r] = _worn(_bl_strength_was[i])
+		view.struck[r] = _bl_struck[i]
+		view.way[r] = _bl_way[i]
+		view.wave[r] = wave_reach(_bl_radius[i], _bl_wave[i]) if _bl_wave[i] >= 0.0 else 0.0
+		view.wave_share[r] = clampf(_bl_wave[i] / SpellLimits.BELL_RING_TIME, 0.0, 1.0)
+		view.caster[r] = _bl_actor[i]
+		view.tag[r] = _bl_tag[i]
+		view.look[r] = spell.look
+		view.core[r] = spell.tint
+		view.grown[r] = spell.radius_scale
 
 
 ## How worn a bell with `strength` left is, 0 to 1.
@@ -507,13 +641,18 @@ static func _worn(strength: int) -> float:
 	return 1.0 - clampf(float(strength) / float(SpellLimits.BELL_STRENGTH), 0.0, 1.0)
 
 
-## Bells there are (standing, falling or lifting off) and bell `i`'s state, for the tests.
+## Bells there are (standing, falling or lifting off; those stacked count as one) and bell `i`'s state, for the tests.
 func bell_count() -> int:
-	return _bl_slot.size()
+	return _bl_under.count(NOT_UNDER)
 
 
 func bell_stands(i: int) -> bool:
 	return i >= 0 and i < _bl_slot.size() and _bl_slot[i] >= 0 and _bl_landed[i] != 0
+
+
+## How many bells bell `i` is, those stacked on it with it.
+func bell_stack(i: int) -> int:
+	return _bl_stack[i]
 
 
 func bell_at(i: int) -> Vector2:

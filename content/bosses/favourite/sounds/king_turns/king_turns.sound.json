@@ -1,0 +1,48 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "air",
+   "source": "sweeps",
+   "pitch": 1100,
+   "rate": 3.0,
+   "last": 0.2,
+   "wide": 1.0,
+   "round": 2.4,
+   "gain": 0
+  },
+  {
+   "name": "gold",
+   "source": "creaks",
+   "pitch": 2093,
+   "rate": {
+    "from": 8,
+    "to": 22
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 130
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "A pirouette: the cloak goes round three times a second, with a little gold on it (1.1 s)."
+}

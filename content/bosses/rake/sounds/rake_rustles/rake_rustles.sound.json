@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.25,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5218
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 6000
+   },
+   "last": 0.003,
+   "gain": -3
+  },
+  {
+   "name": "grass",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 1100,
+    "to": 3200
+   },
+   "count": 10,
+   "over": 0.14,
+   "bunch": 1.0,
+   "hardness": 0.12,
+   "ring": 0.06,
+   "start": 0.0,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -9,
+ "notes": "A shot goes over it as it lies: the grass on it stirs. Quiet, for it may come eight times a second."
+}

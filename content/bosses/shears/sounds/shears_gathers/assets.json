@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/shears/sounds/shears_gathers/shears_gathers.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/shears/sounds/shears_gathers/shears_gathers.sound.json",
+			"recipe_hash": "sha256:c5b769b9c5339afe4787a5f550227e3133e1989f580577537c79cde155d964bd",
+			"audio_hash": "sha256:b177965aa6f6c8ec430d168a6a188a05de6e553a9e13c290e92efaddd602ab00",
+			"loudness": -25.5,
+			"peak": -8.2
+		}
+	]
+}

@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5133
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 6500
+   },
+   "last": 0.006,
+   "gain": 0
+  },
+  {
+   "name": "trunk",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.08,
+   "gain": -1
+  },
+  {
+   "name": "ring",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1200
+    ],
+    [
+     0.1,
+     2300
+    ],
+    [
+     0.3,
+     1000
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.003,
+    "decay": 0.26
+   },
+   "gain": -2
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 800,
+    "to": 2800
+   },
+   "count": 24,
+   "over": 0.4,
+   "bunch": 1.0,
+   "hardness": 0.2,
+   "ring": 0.1,
+   "start": 0.03,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -1,
+ "notes": "It lets its breath go: a clap of leaves, and a ring of air that carries them off."
+}

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_winds/king_winds.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_winds/king_winds.sound.json",
+			"recipe_hash": "sha256:0fb5312f05500e7657fbb18809644b0a007aa2eb46025a57caeec67a06b63c4b",
+			"audio_hash": "sha256:d832af2aeec899561073a2c24597b0f981d534f5825ec574cad1de15f2f39a06",
+			"loudness": -24.0,
+			"peak": -10.8
+		}
+	]
+}

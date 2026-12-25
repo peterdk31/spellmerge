@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"spade_stuck"
-sound = &"bound_slam"
+sound = &"spade_clang"
 kick = 3.0
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"grit", "count": 30, "radius": 24.0, "spread": 360.0, "up": 2.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dust", "count": 20, "radius": 28.0, "spread": 360.0, "up": 1.2, "color": Color(0.290196, 0.215686, 0.160784, 1)}])

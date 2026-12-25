@@ -15,7 +15,7 @@ extends "res://tests/support/screenshot.gd"
 ## the wizards, downs, health it took of itself, its casts, the cards of each staff. Then `ELITES`: the means.
 
 const BotScript := preload("res://bench/bots/bot.gd")
-const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const RunScript := preload("res://gameplay/run/run.gd")
@@ -24,7 +24,7 @@ const FOES: Array[StringName] = [&"ember_imp", &"bone_husk", &"storm_fork", &"sp
 ## How far off the elite the wizards begin, and how much of its own health an elite here has: the more, the
 ## longer its staffs are seen.
 const BEGIN_AT: float = 130.0
-const HEALTH: float = 120.0
+const HEALTH: float = 540.0
 
 
 ## A fighter that reads the shots in the room and walks by that.
@@ -94,11 +94,9 @@ func take() -> void:
 			fail("bot %d could not join" % (index + 1))
 			return
 		_bots.append(bot)
-	var had: Array[StringName] = BuildsScript.stock(_flow)
 	for fight in range(fights.x, fights.y + 1):
 		if not await _play(fight):
 			break
-	_flow.set(&"play_bag", had)
 	for bot in _bots:
 		bot.leave()
 	var count: float = maxf(_sums[0], 1.0)
@@ -137,7 +135,9 @@ func _play(fight: int) -> bool:
 		fail("fight %d did not start" % fight)
 		return false
 	for bot in _bots:
-		bot.build_drawn(_players)
+		# Its whole build, as it leaves the hub: the premade staff the hub's errand would put on its hand with it.
+		if not bot.draw(_players) or not GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, 0):
+			fail("P%d has no build" % (bot.player + 1))
 	# Into the court, whose fight then begins.
 	for seat in _players:
 		var door: Vector2 = BiomeMaps.socket_point(_registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0

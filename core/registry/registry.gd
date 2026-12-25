@@ -83,6 +83,8 @@ var _data: Dictionary = {}
 var _plain: RegEx = RegEx.create_from_string("^[a-z0-9_]+$")
 ## The templates' shapes by biome (`piece_shapes`), kept until the content changes.
 var _piece_shapes: Dictionary = {}
+## Each template's shape by its id, once read (`shape_of`).
+var _shapes: Dictionary = {}
 ## Every combo of the cards' combo files (`combos`), read the first time asked, until the next scan.
 var _combos: Array[ComboRecipe] = []
 var _combos_read: bool = false
@@ -104,11 +106,21 @@ const VARIANTS_FOLDER: String = "variants"
 const SOUND_EXTENSIONS: PackedStringArray = ["ogg", "tres"]
 
 
+## The files a scan finds: each content folder's `.tres`, in folder order, and every sound's.
+class Listing:
+	extends RefCounted
+	var folders: Dictionary[StringName, PackedStringArray] = {}
+	var sounds: PackedStringArray = PackedStringArray()
+
+
+
 ## True once this process has checked the content (`_ready`). The files do not change while it runs,
 ## so a game made again in the same process (tests/support/fresh_game.gd: every test file starts on
 ## one) does not check them again: the content checks were most of a fresh game's start, and of the unit
 ## suite's time (the owner, 2026-11-30).
 static var _content_checked: bool = false
+## The game's own folders' files, once walked (`_listing`).
+static var _game_listing: Listing = null
 
 
 func _ready() -> void:
@@ -162,6 +174,7 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 	_order_at = 0
 	_warmed.clear()
 	_piece_shapes.clear()
+	_shapes.clear()
 	_combos.clear()
 	_combos_read = false
 	_ids.clear()
@@ -169,20 +182,11 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 	_sounds.clear()
 	_sound_clashes.clear()
 	_data.clear()
-	var content_sounds: PackedStringArray = PackedStringArray()
-	for folder_name: String in _list_dir(content_root, true):
-		var tres: PackedStringArray = PackedStringArray()
-		var seek: bool = folder_name != VARIANTS_FOLDER
-		_walk_content(content_root.path_join(folder_name), sound_extensions, true, seek, seek and folder_name == SOUNDS_FOLDER, tres, content_sounds)
-		tres.sort()
-		_order.append(StringName(folder_name))
-		_unloaded[StringName(folder_name)] = tres
-	var sound_files: PackedStringArray = PackedStringArray()
-	_collect_sounds(audio_root, sound_extensions, true, sound_files)
-	content_sounds.sort()
-	sound_files.sort()
-	sound_files.append_array(content_sounds)
-	for path: String in sound_files:
+	var listing: Listing = _listing(content_root, audio_root, sound_extensions)
+	for folder: StringName in listing.folders:
+		_order.append(folder)
+		_unloaded[folder] = listing.folders[folder].duplicate()
+	for path: String in listing.sounds:
 		var sound_id: StringName = StringName(path.get_file().get_basename())
 		if _sound_paths.has(sound_id):
 			push_warning("Registry: duplicate sound '%s' in %s (kept %s)" % [sound_id, path, _sound_paths[sound_id]])
@@ -190,6 +194,35 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 			continue
 		_sound_paths[sound_id] = path
 	set_process(not _unloaded.is_empty())
+
+
+## The files of the two roots. The game's own (the default roots) are walked once a process: `res://`
+## does not change while the game runs, and the walk (29 ms) was most of a test world's making. Any other
+## folder, and every one in the editor, where files come and go, is walked at each scan.
+static func _listing(content_root: String, audio_root: String, sound_extensions: PackedStringArray) -> Listing:
+	var kept: bool = content_root == DEFAULT_CONTENT_ROOT and audio_root == DEFAULT_AUDIO_ROOT \
+			and sound_extensions == SOUND_EXTENSIONS and not Engine.is_editor_hint()
+	if not kept:
+		return _list(content_root, audio_root, sound_extensions)
+	if _game_listing == null:
+		_game_listing = _list(content_root, audio_root, sound_extensions)
+	return _game_listing
+
+
+static func _list(content_root: String, audio_root: String, sound_extensions: PackedStringArray) -> Listing:
+	var listing := Listing.new()
+	var content_sounds: PackedStringArray = PackedStringArray()
+	for folder_name: String in _list_dir(content_root, true):
+		var tres: PackedStringArray = PackedStringArray()
+		var seek: bool = folder_name != VARIANTS_FOLDER
+		_walk_content(content_root.path_join(folder_name), sound_extensions, true, seek, seek and folder_name == SOUNDS_FOLDER, tres, content_sounds)
+		tres.sort()
+		listing.folders[StringName(folder_name)] = tres
+	_collect_sounds(audio_root, sound_extensions, true, listing.sounds)
+	content_sounds.sort()
+	listing.sounds.sort()
+	listing.sounds.append_array(content_sounds)
+	return listing
 
 
 ## The file of the sound `id` ("" for none).
@@ -350,6 +383,7 @@ func validate_spells() -> Array[Dictionary]:
 	if ResourceLoader.exists(table_path):
 		reactions = ResourceLoader.load(table_path) as ReactionTable
 	var problems: Array[Dictionary] = SpellValidator.check_all(spells, reactions, SpellValidator.load_manifest(), _duplicates.get(&"spells", PackedStringArray()))
+	problems = SpellValidator.without_lists(problems, FileAccess.file_exists(SpellValidator.MANIFEST_PATH))
 	# The staffs (staffs A3) live under `wizard` with the other wizard content.
 	for res: Resource in _resources.get(&"wizard", {}).values():
 		if res is StaffBase:
@@ -413,10 +447,32 @@ func piece_shapes(biome: StringName) -> Dictionary:
 		var room := item as RoomBase
 		if room == null or room.biome != biome or room.scene == null:
 			continue
-		var shape: PieceShape = PieceShape.of_room(room)
+		var shape: PieceShape = shape_of(room)
 		if shape != null:
 			found[room.id] = shape
 	_piece_shapes[biome] = found
+	return found
+
+
+## The shape of `room`, a template of the registry's (`PieceShape.of_room`, unmirrored), its scene built
+## once a session; null without one.
+func shape_of(room: RoomBase) -> PieceShape:
+	if not _shapes.has(room.id):
+		_shapes[room.id] = PieceShape.of_room(room)
+	return _shapes[room.id] as PieceShape
+
+
+## The templates `definition`'s maps may be made of whose shapes are not read yet, in id order (what the
+## loading screen reads: core/loading/shapes_task.gd).
+func rooms_unread(definition: RunDefinition) -> Array[RoomBase]:
+	var found: Array[RoomBase] = []
+	if definition == null:
+		return found
+	var biomes: Array[StringName] = definition.rooms_biomes()
+	for item: Resource in get_all(&"rooms"):
+		var room := item as RoomBase
+		if room != null and room.scene != null and biomes.has(room.biome) and not _shapes.has(room.id):
+			found.append(room)
 	return found
 
 
@@ -591,9 +647,12 @@ func get_resource(folder: StringName, id: StringName) -> Resource:
 ## (`res://art/...png`), so loading the rooms does not load every template's art (885 MB of video
 ## memory in a run). This is the one place such a path is loaded (AGENTS.md: dynamic loading is the
 ## registry's). `art_request` starts a load on the loader's threads where art loads on threads
-## (`art_threads`), `art_status` says how it stands, and `art_take` hands the texture over, waiting for a load under way or loading it at once
+## (`art_threads`), `art_status` says how it stands, and `art_load` hands it over, waiting for a load under way or loading it at once
 ## when none was asked for (`art_waited` counts those: a wait on the game's thread). The registry
-## keeps none of it: whoever takes a texture holds it, and it goes when nobody does.
+## keeps none of it: whoever takes it holds it, and it goes when nobody does. Art imported as a texture
+## is on the graphics card once loaded; art imported as an image (the grounds' 2x floors and rock faces,
+## `importer="image"`) is not, so its taker sends it there when and in what parts it likes. `art_take`
+## is `art_load` with an image made a texture at once.
 enum ArtStatus { NONE, LOADING, LOADED, FAILED }
 
 ## How many `art_take` calls waited on the game's thread for art not loaded yet (a test's and the
@@ -634,7 +693,7 @@ func art_request(path: String) -> bool:
 	if not art_threads:
 		return true
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		return ResourceLoader.load_threaded_request(path, "Texture2D") == OK
+		return ResourceLoader.load_threaded_request(path) == OK
 	return true
 
 
@@ -653,22 +712,31 @@ func art_status(path: String) -> ArtStatus:
 	return ArtStatus.LOADED if ResourceLoader.has_cached(path) else ArtStatus.NONE
 
 
-## The art at `path` (null for no art, or one that does not load): a load under way is waited for
-## and one never asked for is loaded now, both counted in `art_waited`.
+## The art at `path` as a texture (`art_load`'s; an image made one, marked at its detail).
 func art_take(path: String) -> Texture2D:
+	var art: Resource = art_load(path)
+	if art is Image:
+		return ArtDetail.mark(ImageTexture.create_from_image(art as Image), ArtDetail.DETAIL if path.get_basename().ends_with(ArtDetail.SUFFIX_2X) else 1)
+	return art as Texture2D
+
+
+## The art at `path`, a Texture2D or an Image as it was imported (null for no art, or one that does not
+## load): a load under way is waited for and one never asked for is loaded now, both counted in
+## `art_waited`.
+func art_load(path: String) -> Resource:
 	if not is_art_path(path):
 		return null
 	var status: int = ResourceLoader.load_threaded_get_status(path)
 	if status == ResourceLoader.THREAD_LOAD_LOADED or status == ResourceLoader.THREAD_LOAD_FAILED:
 		# Taken, so the loader lets the request go (a failed one is null).
-		return ResourceLoader.load_threaded_get(path) as Texture2D
+		return ResourceLoader.load_threaded_get(path)
 	if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		art_waited += 1
-		return ResourceLoader.load_threaded_get(path) as Texture2D
+		return ResourceLoader.load_threaded_get(path)
 	if ResourceLoader.has_cached(path):
-		return ResourceLoader.load(path, "Texture2D") as Texture2D
+		return ResourceLoader.load(path)
 	art_waited += 1
-	return ResourceLoader.load(path, "Texture2D") as Texture2D
+	return ResourceLoader.load(path)
 
 
 ## The data of a content item kept as JSON rather than a `.tres` (connected biomes CB4: an edge style,
@@ -723,6 +791,7 @@ func add(folder: StringName, resource: Resource) -> bool:
 	found[id] = resource
 	_resources[folder] = found
 	_piece_shapes.clear()
+	_shapes.clear()
 	var ids: Array[StringName] = get_ids(folder)
 	ids.append(id)
 	ids.sort_custom(_name_less)
@@ -739,6 +808,7 @@ func remove(folder: StringName, id: StringName) -> bool:
 		return false
 	found.erase(id)
 	_piece_shapes.clear()
+	_shapes.clear()
 	var ids: Array[StringName] = get_ids(folder)
 	ids.erase(id)
 	_ids[folder] = ids

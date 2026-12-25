@@ -2,8 +2,6 @@ extends "res://tests/support/suite.gd"
 ## A run on trial (BJ1; `RunDefinition.trial`, the developer menu's Tools): the command
 ## `dev_run_requested` sends the party from the hub into it, its room stands with what its scene places,
 ## its tide runs, and the circle's run is the default one again after it; the run switch never offers one.
-# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
-# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -79,7 +77,7 @@ func test_the_beach_stands_with_all_there_is_to_try_and_the_circle_is_left_as_it
 	for body: Node in flow.contents.bodies:
 		if body is Actor and (body as Actor).data != null:
 			foes.append((body as Actor).data.id)
-	for id: StringName in [&"training_dummy", &"shooting_dummy", &"splinter", &"storm_fork", &"paddle", &"blowpipe", &"rain_stick"] as Array[StringName]:
+	for id: StringName in [&"training_dummy", &"shooting_dummy", &"splinter", &"storm_fork", &"paddle", &"blowpipe", &"rain_stick", &"palm_crook", &"torch"] as Array[StringName]:
 		check(foes.has(id), "%s stands there" % id)
 	var room := root.get_node("Registry").call("get_resource", &"rooms", TRIAL) as RoomBase
 	var thrown: Array[StringName] = []

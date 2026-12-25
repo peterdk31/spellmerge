@@ -13,6 +13,14 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const LAIR: StringName = &"test_spade_lair"
 const STEP: float = 1.0 / 60.0
+## The machine's chance as a fight begins, which deals its run's seed (`SimSeed.fresh`): every run of this file plays the
+## same fights.
+const CHANCE: int = 0x5bade
+## The moments of its fight that are heard.
+const CUES: Array[StringName] = [
+	&"spade_dig", &"spade_filled", &"spade_shakes", &"spade_under", &"spade_up", &"spade_stuck", &"spade_smack",
+	&"spade_heave", &"spade_flings", &"spade_heaves", &"clod_breaks", &"spade_wakes",
+]
 
 var flow: FlowScript
 var tick: TickScript
@@ -55,6 +63,7 @@ func after_each() -> void:
 func _begin(count: int, off: Vector2 = Vector2(0.0, 150.0)) -> void:
 	for seat in count:
 		input.call("add_virtual_device", seat)
+	seed(CHANCE)
 	EventBus.of(root).play_requested.emit(0)
 	boss = flow.entrances.bodies[0] as Actor
 	for seat in count:
@@ -98,6 +107,51 @@ func test_its_data_is_sound() -> void:
 		for plan: AttackPlan in profile.attack_plans:
 			if plan.digs != null:
 				check_equal(plan.digs.prop_problems(grave), PackedStringArray(), "its graves")
+
+
+## Every sound of its fight and its music is its own: none is another boss's, and each is there to be played.
+func test_its_sounds_are_its_own() -> void:
+	var registry: Node = root.get_node("Registry")
+	var ids: Array[StringName] = [spade.death_sound]
+	for cue_id in CUES:
+		var cue := registry.call("get_resource", &"cues", cue_id) as CueBase
+		check(cue != null, "there is a cue %s" % cue_id)
+		if cue == null:
+			continue
+		if cue.sound != &"":
+			ids.append(cue.sound)
+		for part in cue.parts:
+			if part.get("part", &"") == &"held":
+				ids.append(part["sound"])
+	check_equal(ids.size(), CUES.size() + 1, "each moment has one sound")
+	for id in ids:
+		var stream := registry.call("get_sound", id) as AudioStream
+		check(stream != null and stream.resource_path.begins_with("res://content/bosses/spade/sounds/"), "%s is the Spade's own" % id)
+	var staged := func(stage: Resource) -> StringName: return stage.get("cue")
+	check_equal(spade.entrance.stages.map(staged), [&"spade_shakes", &"spade_up"], "its entrance shakes the ground and bursts out of it")
+	check_equal(spade.burial.stages.map(staged), [&"spade_under", &"spade_filled"], "its burial takes it down and shuts the grave")
+	for layer in spade.music.layers:
+		check(str(layer).begins_with("boss_spade") and registry.call("get_sound", layer) != null, "the music %s is its own" % layer)
+
+
+## Going under and coming up are heard, and coming up stuck is one sound: the clang, not the burst too.
+func test_going_under_and_coming_up_are_heard() -> void:
+	_begin(1)
+	var shown: Array[StringName] = []
+	var hear := func(_a: int, cue: StringName, _at: Vector2, _d: Vector2, _s: float, _t: Color, _l: int) -> void: shown.append(cue)
+	flow.events.cue_shown.connect(hear)
+	_until(func() -> bool: return boss.fade.is_gone(), 60.0)
+	check(shown.has(spade.vanish_cue), "it is heard going under")
+	_until(func() -> bool: return not boss.fade.is_gone(), 10.0)
+	check_equal(shown.count(spade.appear_cue), 1, "and coming up, once")
+	_until(func() -> bool: return boss.fade.is_gone(), 60.0)
+	shown.clear()
+	for grave in _open():
+		_shut(grave)
+	_until(func() -> bool: return boss.combat.dazed_left(boss.id) > 0.0, 2.0)
+	flow.events.cue_shown.disconnect(hear)
+	check_equal(shown.count(&"spade_stuck"), 1, "stuck, it clangs")
+	check(not shown.has(spade.appear_cue), "and does not burst up as well")
 
 
 func test_its_lore_is_one_short_line() -> void:
@@ -338,20 +392,37 @@ func test_its_smack_hits_under_the_blade() -> void:
 	check(_smacked(80.0) > 0.0, "the blade strikes at 80 px")
 
 
-## Its own aim is held from the moment it warns: a step aside in that second is enough.
-func test_its_smack_misses_who_steps_off_its_lane() -> void:
-	_begin(1, Vector2(50.0, 20.0))
+## What its own smack takes from a wizard who stands `off` it until it winds up, and then steps off the lane it warns
+## of. Its aim is held from that moment on.
+func _stepped_aside(off: Vector2) -> float:
+	_begin(1, off)
 	var wizard := flow.get_wizard(0) as Actor
-	check(_until(func() -> bool: return boss.caster.is_winding(3), 25.0) >= 0.0, "it winds up its smack")
+	var stands: Callable = func() -> bool:
+		if boss.caster.is_winding(3):
+			return true
+		wizard.set_place(boss.place() + off)
+		return false
+	check(_until(stands, 25.0) >= 0.0, "it winds up its smack")
 	wizard.health.invincible = false
-	var way: Vector2 = (wizard.place() - boss.place()).normalized()
-	var to: Vector2 = wizard.place() + way.orthogonal() * 45.0
-	var before: float = wizard.health.health
+	# Off the lane, which is not always the way from its feet to theirs: it aims from its blade.
+	var lane: Vector2 = boss.aim
+	var to: Vector2 = wizard.place() + lane.orthogonal() * 45.0
 	for i in 100:
 		if i > 20:
 			wizard.set_place(to)
+		if boss.caster.is_winding(3):
+			check(boss.aim.is_equal_approx(lane), "its lane stays where it was warned of")
 		tick.run(STEP)
-	check_equal(wizard.health.health, before, "a step aside is enough")
+	return wizard.health.max_health - wizard.health.health
+
+
+func test_its_smack_misses_who_steps_off_its_lane() -> void:
+	check_equal(_stepped_aside(Vector2(50.0, 20.0)), 0.0, "a step aside is enough")
+
+
+## It came up right where they stand: its lane may point any way, and a step off it is still enough.
+func test_its_smack_misses_who_steps_off_it_from_under_it() -> void:
+	check_equal(_stepped_aside(Vector2(1.0, 0.0)), 0.0, "a step aside is enough")
 
 
 ## Its throws take nothing from its own heap; its smack does, and the grave is shut with it.

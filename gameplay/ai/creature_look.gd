@@ -107,6 +107,8 @@ const LEFT_FROM: float = 0.98
 const LONG_AGO: float = 0.1
 ## The status that holds a body (gameplay/combat): its motion waits.
 const FREEZE: StringName = &"freeze"
+## The status that puts its flame low (`FlamePart.drowns`).
+const SOAK: StringName = &"soak"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
 ## are the rest).
 const POSE_STRETCH: float = 0.5
@@ -114,8 +116,12 @@ const POSE_STRETCH: float = 0.5
 const STOOP: float = 0.13
 ## A staff drawn at least this tall (px over its feet) winds up at its head, not at its hand.
 const TALL: float = 40.0
+## How hard it is squashed as it lands from its jump (its height's share a second).
+const LAND_SQUASH: float = 2.4
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
+## How far it has got up from lying in wait as its face begins to show (a share).
+const FACE_FROM: float = 0.55
 
 ## Optional poses for the sprite: strips of square frames (width / height frames).
 @export var windup_texture: Texture2D = null
@@ -131,6 +137,16 @@ const ASKS_EVERY: int = 4
 ## no shadow is cast under it, as its art stands in its own earth; its cast's staff animation glows and
 ## sets its mood but neither pushes nor stretches it.
 @export var planted: bool = false
+## How brightly its wind-up shows on its art (a share of every body's), so pale art keeps its colours.
+@export_range(0.0, 1.0, 0.05) var glows: float = 1.0
+## How high it jumps as a cast leaves (px over its shadow; 0: not), for how long (s), and the cue played where it
+## comes down, `lands_ahead` px along its aim. Drawn only: it can be hit all the while.
+@export var leaps: float = 0.0
+@export var leap_time: float = 0.3
+@export var lands_cue: StringName = &""
+@export var lands_ahead: float = 0.0
+## Where it winds up, px from its feet (zero: at its head, a body TALL enough).
+@export var winds_at: Vector2 = Vector2.ZERO
 ## How it carries itself (see the class doc; null: stiff).
 @export var manner: StaffManner = null
 ## The part of a layered body its manner moves, with all it holds (null: the whole `sprite`); what else
@@ -140,10 +156,16 @@ const ASKS_EVERY: int = 4
 ## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
 ## would hardly show one).
 @export var steady: bool = false
+## True: its casts' staff animations neither stretch nor squash it (a tall, stiff body, whose gestures show its
+## wind-ups).
+@export var stiff: bool = false
 ## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
 @export var gestures: Array[BodyGesture] = []
 ## What a layered body does of its own accord between its casts (null: it stands).
 @export var acts: BodyActs = null
+## The cue as it gets up from lying in wait (`BodyView.is_lying`; empty: none), at its feet. What it lies as and
+## what it is are its `MomentPart`s; its face comes last.
+@export var wake_cue: StringName = &""
 ## The cue a hit on it shows (content/cues; empty: none), at the part it flies from (null: its middle), the way
 ## the hit went: stuffing out of a torn pad. The cue says how often (`CueBase.every`).
 @export var hurt_cue: StringName = &""
@@ -184,10 +206,20 @@ var _phase_motes: Node2D = null
 ## What the body does through the change into its phase (`PhaseLook.change`; null: nothing of its own), how
 ## long that lasts and how far into it it is (s).
 var _change: BodyGesture = null
+## Whether it stood as one of two halves, and how many of its gesture's beats are gone by (`BodyGesture.beats`).
+var _parted: bool = false
+var _beaten: int = 0
 var _change_seconds: float = 0.0
 var _change_into: float = 0.0
 ## The way what the phase brings comes from (none: nothing is brought).
 var _change_way: Vector2 = Vector2.ZERO
+## Where it looks through that change (`PhaseLook.glances`; as ways: the props found as it began), and whether till
+## the gesture ends a hit opened the eyes that it shuts.
+var _glances: Array[LookGlance] = []
+var _glance_ways: PackedVector2Array = PackedVector2Array()
+var _woken: bool = false
+## How long eyes that a gesture shuts stay shut whatever hits it (a share of it): long enough to be seen.
+const SHUT_FOR: float = 0.4
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -200,6 +232,8 @@ var _loose: bool = false
 var _movers: Array[StaffPart] = []
 var _springs: StaffSprings = null
 var _swinging: int = 0
+## Whether it has a flame that water puts low.
+var _drowns: bool = false
 ## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
 var _held: Array[TurnedPart] = []
 var _detail_of: Texture2D = null
@@ -208,7 +242,12 @@ var _detail: float = 1.0
 ## at the last step.
 var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
+## In the air of its jump (`leaps`).
+var _leaping: bool = false
 var _arriving: bool = false
+## Whether it lay in wait at the last step, and how much of its face shows.
+var _lay: bool = false
+var _face_shows: float = 1.0
 var _stretched: Vector2 = Vector2.ONE
 var _turned: float = 0.0
 var _skewed: float = 0.0
@@ -296,6 +335,7 @@ func setup(owner_actor: Actor) -> void:
 				continue
 			if loose.moves_by_itself():
 				_movers.append(loose)
+				_drowns = _drowns or (loose is FlamePart and (loose as FlamePart).drowns > 0.0)
 			if loose.swings():
 				loose.swing_in(_springs)
 				_swinging += 1
@@ -333,7 +373,7 @@ func _measure() -> void:
 	_stands = Transform2D(0.0, _tip)
 	if _face != null and tall >= TALL:
 		var eyes: Vector2 = _face.position + _face.anchor + _face.middle_drawn()
-		_head = Vector2(eyes.x, (eyes.y - tall) * 0.5) - _tip
+		_head = (winds_at if winds_at != Vector2.ZERO else Vector2(eyes.x, (eyes.y - tall) * 0.5)) - _tip
 	actor.take_drawn(tall, self if _head.is_finite() else null)
 
 
@@ -465,10 +505,21 @@ func step(delta: float) -> void:
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
 		_body.hurting = is_hurt()
+		_body.halved = seen.is_halved()
+		if seen.is_parted() != _parted:
+			_parted = not _parted
+			_body.part(_parted)
+			if _parted:
+				# What it did to come apart is done.
+				_change = null
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if transition and _change != null:
 			_change_into += delta
-			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0), _change_way)
+			var share: float = _change_into / maxf(_change_seconds * _change.over_by, 0.001)
+			_body.gesture(_change if share < 1.0 or _change.over_by >= 1.0 else null, delta, clampf(share, 0.001, 1.0), _change_way)
+		elif seen.opens_by() != &"":
+			# Open after an attack (`AttackOpening`): the whole of it is the gesture's wind-up.
+			_body.gesture(_gesture_of(seen.opens_by()), delta, maxf(seen.open_progress(), 0.001), seen.aim)
 		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
@@ -527,6 +578,24 @@ func _show_hurt(way: Vector2) -> void:
 	actor.events.cue_shown.emit(actor.id, hurt_cue, from, way if not way.is_zero_approx() else Vector2.UP, 0.0, Color.WHITE, 0)
 
 
+## The way it looks at this moment of its change of phase (zero: where it aims).
+func _look_now() -> Vector2:
+	var way := Vector2.ZERO
+	for at in _glances.size():
+		if _change_into >= _glances[at].at:
+			way = _glance_ways[at]
+	return way
+
+
+## Where each of `glances` looks from where it stands: toward the nearest prop it names, if there is one.
+func _find_glances(glances: Array[LookGlance]) -> void:
+	_glances = glances
+	_glance_ways.resize(glances.size())
+	for at in glances.size():
+		var prop: Vector2 = seen.nearest_prop(glances[at].toward) if glances[at].toward != &"" else Vector2.INF
+		_glance_ways[at] = (prop - seen.place_seen()).normalized() if prop.is_finite() else glances[at].way
+
+
 ## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`, `free_cue`).
 func _throw_up() -> void:
 	var one: BodyGesture = _body.acting
@@ -543,8 +612,15 @@ func _throw_up() -> void:
 	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:
 		worked = 1 + int((_body.acted - one.works_from) / (1.0 - one.works_from) * float(one.works) * 0.999)
 	if worked > _worked:
-		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
+		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor) + Vector2(0.0, -one.works_over), _body.aim)
 	_worked = worked
+	var beaten: int = 0
+	if one != null and not strikes:
+		while beaten < mini(one.beats.size(), one.beat_cues.size()) and _body.acted >= one.beats[beaten]:
+			beaten += 1
+			if beaten > _beaten:
+				LookCues.ask(one.beat_cues[beaten - 1], actor.id, BodyView.drawn_of(actor) + Vector2.UP * one.beats_up, _body.aim)
+	_beaten = beaten
 
 
 ## The gesture of the staff that winds up (null: it has none).
@@ -584,10 +660,16 @@ func sync() -> void:
 	_body.forget()
 	if _motion != null:
 		_motion.forget()
+		# Up or lying as it is now: nothing gets up again.
+		_lay = seen.is_lying()
+		_motion.rise(0.0, _lay)
+		_show_face(_motion.risen)
 	_pressed = false
 	_wound = -1.0
 	_ask_in = 0
 	_change = null
+	_parted = seen.is_parted()
+	_body.part(false)
 	if _acting != null:
 		_acting.forget()
 	_idle_texture = _scene_texture
@@ -608,6 +690,8 @@ func sync() -> void:
 			_show_phase(phase, true)
 			if _face != null and phase.look != null:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
+	if _parted:
+		_change = null
 
 
 func pushed() -> Vector2:
@@ -638,7 +722,7 @@ func _hop(delta: float, dir: Vector2) -> void:
 	# The staff animation of its cast (ActorLook's pose: lift, push, shake) on top: none to show
 	# while it plays none and left nothing to put back (`show_pose`'s own test, without its call).
 	if not dir.is_zero_approx() or _pose_stretched or _glow_material != null:
-		var pushed: Vector2 = show_pose(sprite, _face, planted, _hop_time, dir)
+		var pushed: Vector2 = show_pose(sprite, _face, planted or stiff, _hop_time, dir)
 		# A planted body glows and scowls with its cast, but its earth stays where it is.
 		if not planted:
 			at += pushed
@@ -674,12 +758,24 @@ func _ride_part() -> void:
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
-	_face.asleep = _face_part.face_sleeps()
+	var act: BodyGesture = _body.acting
+	_woken = _woken and act != null and act.shuts_eyes
+	_face.asleep = _face_part.face_sleeps() or (act != null and act.shuts_eyes and not _woken)
+	_face.held_look = _look_now() if not _glances.is_empty() and seen.is_transitioning() else act.look_at(_body.acted) if act != null else Vector2.ZERO
 
 
 ## Its motion moves on, by what its row says it does.
 func _step_motion(delta: float, progress: float) -> void:
-	var arriving: bool = seen.is_spawning()
+	# Lying in wait it stands as still as one that comes in, and springs up as it does.
+	var lying: bool = seen.is_lying()
+	if _lay and not lying:
+		LookCues.ask(wake_cue, actor.id, BodyView.drawn_of(actor), Vector2.UP)
+	_lay = lying
+	if lying or _motion.risen < 1.0:
+		_motion.rise(delta, lying)
+		_show_face(_motion.risen)
+	_motion.lent = seen.lent() if progress >= 0.0 else &""
+	var arriving: bool = lying or seen.is_spawning()
 	if _arriving and not arriving:
 		_motion.land()
 	_arriving = arriving
@@ -693,7 +789,19 @@ func _step_motion(delta: float, progress: float) -> void:
 		_dazed = BodyPose.is_dazed(actor)
 		# A frozen body is held as it stands.
 		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
+		if _drowns:
+			_motion.wet = actor.combat != null and actor.combat.view.has_status(actor.id, SOAK)
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
+
+
+## Its face comes with the last of its getting up (`risen`).
+func _show_face(risen: float) -> void:
+	var shows: float = smoothstep(FACE_FROM, 1.0, risen)
+	if _face == null or shows == _face_shows:
+		return
+	_face_shows = shows
+	_face.visible = shows > 0.0
+	_face.modulate.a = shows
 
 
 ## A cast pressed leaves as its wind-up ends (at once with none, or none that is told): its body whips
@@ -716,10 +824,26 @@ func _let_go(delta: float, progress: float) -> void:
 	_wound = -1.0
 
 
+## How high its jump has it now (px); it comes down hard on what it lands on.
+func _leapt() -> float:
+	if leaps <= 0.0:
+		return 0.0
+	var share: float = _motion.since_cast() / leap_time
+	if share < 1.0:
+		_leaping = true
+		_motion.slow = false
+		return leaps * 4.0 * share * (1.0 - share)
+	if _leaping:
+		_leaping = false
+		_motion.tall_speed -= LAND_SQUASH
+		LookCues.ask(lands_cue, actor.id, BodyView.drawn_of(actor) + seen.aim * lands_ahead, seen.aim)
+	return 0.0
+
+
 ## Its body and its face where its motion has them, with its cast's staff animation on top (its lift,
 ## push and shake; its stretch along the aim).
 func _carry(dir: Vector2) -> void:
-	var lifted: Vector2 = Vector2.ZERO if planted else Vector2(0.0, -_motion.hop)
+	var lifted: Vector2 = Vector2.ZERO if planted else Vector2(0.0, -_motion.hop - _leapt())
 	var stretch: Vector2 = _motion.stretch_drawn()
 	if not dir.is_zero_approx() or _glow_material != null:
 		# The stretch is this look's to set, with its own.
@@ -733,6 +857,13 @@ func _carry(dir: Vector2) -> void:
 		at += _motion.moved_drawn()
 	var turn: float = _motion.turn_drawn()
 	var skewed: float = _motion.bend_drawn()
+	var flat: float = _body.flat()
+	if flat > 0.0:
+		# On the floor nothing sways, hops or breathes.
+		at *= 1.0 - flat
+		turn *= 1.0 - flat
+		skewed *= 1.0 - flat
+		stretch = stretch.lerp(Vector2.ONE, flat)
 	if carried != null:
 		var stoop: float = STOOP * sin(_body.guard * PI)
 		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)
@@ -781,8 +912,8 @@ func _glow_up(delta: float, progress: float) -> void:
 		return
 	_glow_shown = move_toward(_glow_shown, wanted, GLOW_FADE * delta)
 	var tint: Color = _face.glow if _face != null else Color.WHITE
-	var white: float = 1.0 + GLOW_WHITE * _glow_shown
-	var by: float = GLOW_TINT * _glow_shown
+	var white: float = 1.0 + GLOW_WHITE * glows * _glow_shown
+	var by: float = GLOW_TINT * glows * _glow_shown
 	sprite.modulate = Color(white + tint.r * by, white + tint.g * by, white + tint.b * by)
 
 
@@ -882,6 +1013,7 @@ func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
 	_change = null
+	_glances = []
 	if look == null or sprite == null:
 		return
 	if look.texture != null and _parts.is_empty():
@@ -892,6 +1024,7 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 		part.take_phase(look, at_once)
 	if look.change != &"":
 		_change = _gesture_of(look.change)
+	_find_glances(look.glances)
 	_change_seconds = phase.transition
 	_change_into = _change_seconds if at_once else 0.0
 	if look.motes != null:
@@ -936,6 +1069,7 @@ func _damaged_moment(_args: Array) -> Variant:
 ## A hit on the actor shows the hurt pose at once, and knocks its body the way the hit went.
 func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = Vector2.ZERO) -> void:
 	_hurt_left = HURT_TIME
+	_woken = _woken or (_body.acting != null and _body.acted > SHUT_FOR)
 	_update_sprite()
 	if _motion != null:
 		# (Asked at once whether the hit froze it.)
@@ -945,5 +1079,7 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 
 
 ## A cast was pressed on one of its staffs: it leaves now, or as its wind-up ends (`_let_go`).
-func _on_cast_done(_at: int, _origin: Vector2, _direction: Vector2) -> void:
+func _on_cast_done(at: int, _origin: Vector2, _direction: Vector2) -> void:
 	_pressed = true
+	if _motion != null:
+		_motion.pressed = at

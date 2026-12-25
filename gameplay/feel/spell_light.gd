@@ -244,7 +244,7 @@ var _cheap_split: bool = false
 static var _globals_by: int = 0
 ## The grid's global uniforms as this light last set them (`global_value`).
 var _globals: Dictionary = {}
-## The grid's texture as last handed to the readers (made again when its atlas grows).
+## The grid's texture as last handed to the readers (made again when its atlas is laid again).
 var _bound_texture: Texture2D = null
 ## Whether the equal split's void quarter is drawn as one view more (`use_views`).
 var _void_view: bool = false
@@ -456,7 +456,7 @@ func _light_grid(count: int) -> void:
 		grid.use_tints(InfusionTableScript.published)
 	grid.fit(_view_boxes, count)
 	if grid.texture != _bound_texture:
-		# The atlas grew: a texture of its new size.
+		# The atlas was laid again: a texture of its new size.
 		_bound_texture = grid.texture
 		_each_reader(GRID_TEXTURE, grid.texture)
 	grid.clear()
@@ -641,7 +641,7 @@ func read_by(key: StringName, material: ShaderMaterial, under: Node = null) -> v
 
 ## `material` reads the grid's texture (`light_grid.gdshaderinc`) but is drawn in no view, so it takes
 ## no view's copy (the mists' half-resolution pass, `mist_density.gdshader`, which finds its view's grid
-## itself): it is given the grid's texture from now on and whenever the grid grows, under `key` (null:
+## itself): it is given the grid's texture from now on and whenever its atlas is laid again, under `key` (null:
 ## none).
 func takes_grid(key: StringName, material: ShaderMaterial) -> void:
 	if material == null:

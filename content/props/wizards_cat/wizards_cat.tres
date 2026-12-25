@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_cat/basket@2x.png" id="basket_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_cat/cat@2x.png" id="cat_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_cat/rim@2x.png" id="rim_art"]
+
+[sub_resource type="Resource" id="basket"]
+script = ExtResource("layer")
+texture = ExtResource("basket_art")
+offset = Vector2(0, -11)
+
+[sub_resource type="Resource" id="cat"]
+script = ExtResource("layer")
+texture = ExtResource("cat_art")
+offset = Vector2(0, -11)
+bob = 0.5
+motion_seconds = 3.4
+
+[sub_resource type="Resource" id="rim"]
+script = ExtResource("layer")
+texture = ExtResource("rim_art")
+offset = Vector2(0, -11)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("basket"), SubResource("cat"), SubResource("rim")])
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_cat"
+display_name = "The cat. It is not involved"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(38, 22)
+offset = Vector2(0, -10)
+footprint_size = Vector2(38, 12)
+footprint_offset = Vector2(0, -3)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

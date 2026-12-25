@@ -52,10 +52,13 @@ var renew_table: PackedByteArray = PackedByteArray()
 var pass_to_table: PackedInt32Array = PackedInt32Array()
 var pass_renew_table: PackedByteArray = PackedByteArray()
 ## The elements the kinds' states lend (`CoverState.lends`), and for each kind and state the one it
-## lends, its index here plus 1 (0: none), and whether any state of a kind lends.
+## lends, its index here plus 1 (0: none).
 var lent: Array[StringName] = []
 var lends_table: PackedByteArray = PackedByteArray()
-var kind_lends: PackedByteArray = PackedByteArray()
+## For each kind and state that lends nothing: the element whose landing brings it back to one that lends
+## the soonest, sooner than its seconds do (water on a burnt bed), and for one that lends, the element that
+## takes it to another that lends and spreads (water on an open bed): its index in `elements` plus 1 (0: none).
+var mends_table: PackedByteArray = PackedByteArray()
 
 
 ## The tables of `kinds` (a layout's, in its order).
@@ -95,11 +98,10 @@ func _build(kinds: Array[CoverKind]) -> void:
 	pass_renew_table = renew_table.duplicate()
 	lends_table.resize(rows)
 	lends_table.fill(0)
-	kind_lends.resize(kinds.size())
-	kind_lends.fill(0)
+	mends_table.resize(rows)
+	mends_table.fill(0)
 	for k in kinds.size():
 		var kind: CoverKind = kinds[k]
-		kind_lends[k] = 1 if kind.lends() else 0
 		for s in kind.states.size():
 			var state: CoverState = kind.states[s]
 			var row: int = k * width + s
@@ -131,6 +133,49 @@ func _build(kinds: Array[CoverKind]) -> void:
 					after_seconds.append(trigger.seconds)
 					after_to.append(to)
 					after_count[row] += 1
+
+
+	_work_mends(kinds)
+
+
+func _work_mends(kinds: Array[CoverKind]) -> void:
+	for k in kinds.size():
+		if not kinds[k].lends():
+			continue
+		for s in kinds[k].states.size():
+			var row: int = k * width + s
+			var soonest: float = _seconds_shut(k, s)
+			for e in mini(elements.size(), FloorLends.ELEMENTS_MOST):
+				var to: int = to_table[row * elements.size() + e]
+				if lends_table[row] != 0:
+					if to >= 0 and to != s and lends_table[k * width + to] != 0 and kinds[k].states[to].spreads != &"" and kinds[k].states[s].spreads == &"":
+						mends_table[row] = e + 1
+						break
+					continue
+				var after: float = _seconds_shut(k, to) if to >= 0 else INF
+				if after < soonest:
+					soonest = after
+					mends_table[row] = e + 1
+
+
+## The seconds kind `kind` in state `state` takes, left alone, to a state that lends (0 in one; INF: never).
+func _seconds_shut(kind: int, state: int) -> float:
+	var seconds: float = 0.0
+	for step in width:
+		var row: int = kind * width + state
+		if lends_table[row] != 0:
+			return seconds
+		var next: int = -1
+		var wait: float = INF
+		for n in range(after_first[row], after_first[row] + after_count[row]):
+			if after_seconds[n] < wait:
+				wait = after_seconds[n]
+				next = after_to[n]
+		if next < 0:
+			return INF
+		seconds += wait
+		state = next
+	return INF
 
 
 func _name_element(element: StringName) -> void:

@@ -1,0 +1,74 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5330
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 6500
+   },
+   "last": 0.004,
+   "gain": -2
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 900,
+    "to": 3000
+   },
+   "count": 22,
+   "over": 0.45,
+   "bunch": 1.0,
+   "hardness": 0.15,
+   "ring": 0.07,
+   "start": 0.0,
+   "gain": 0
+  },
+  {
+   "name": "pin",
+   "source": "knocks",
+   "pitch": 820,
+   "snaps": [
+    [
+     0,
+     0.6
+    ],
+    [
+     0.22,
+     0.5
+    ]
+   ],
+   "ring": 0.04,
+   "edge": 2,
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "Something behind the hedge. Snick."
+}

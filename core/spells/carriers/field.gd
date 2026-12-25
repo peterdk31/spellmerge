@@ -154,7 +154,7 @@ func spawn_row(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, _dir
 		# Short of the wall, never on it (a shot in a wall ends).
 		clipped -= heading * minf(WALL_GAP, origin.distance_to(clipped))
 	var at: Vector2 = kit.on_floor(spell, clipped)
-	var slot: int = kit.projectiles.spawn(actor, at, Vector2.ZERO, lifetime, spell.radius, SpellRuntime.HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
+	var slot: int = kit.projectiles.spawn(actor, at, Vector2.ZERO, lifetime, spell.radius, SpellRuntime.LOW_HITS, SpellRuntime.PIERCE_ALL, tag, SpellRuntime.ProjectilesScript.MOTION_STILL)
 	kit.projectiles.set_facing(slot, heading)
 	return slot
 

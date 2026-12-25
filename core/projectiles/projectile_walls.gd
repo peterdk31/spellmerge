@@ -85,13 +85,15 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 ## ground (`_step_solid`).
 ## Whatever is inside is shut in and whatever is outside shut out, and what strikes it is noted
 ## (`strike_round`, `strike_solids`) for its carrier (`take_struck`). False for an empty slot or a shot
-## that is not still.
-func set_round_solid(slot: int, rim: float) -> bool:
+## that is not still. One that does not lie (`lies` false) is no wall and nothing strikes it: only undrawn
+## and hitting nothing (a bell under another).
+func set_round_solid(slot: int, rim: float, lies: bool = true) -> bool:
 	if slot < 0 or slot >= pm._cap or _alive[slot] == 0 or _motion[slot] != Manager.MOTION_STILL or not (rim > 0.0) or not is_finite(rim):
 		return false
 	var solid := Manager.Solid.new()
 	solid.stones = 0
 	solid.rim = rim
+	solid.lies = lies
 	_solids[slot] = solid
 	pm._any_solid = true
 	pm._layers[slot] = 0
@@ -160,7 +162,7 @@ func strike_solids(origin: Vector2, direction: Vector2, side: int, from_angle: f
 		var way: Vector2 = Vector2.INF
 		if inside:
 			way = _way_to_rim(solid, origin, direction, 1.0 if side >= 0 else -1.0, from_angle, to_angle, reach)
-		elif distance - solid.radius - solid.rim <= reach and distance + solid.radius + solid.rim >= inner:
+		elif distance - solid.radius - reach_of_rim(solid.rim) <= reach and distance + solid.radius + solid.rim >= inner:
 			var wide: float = DMath.asin(minf((solid.radius + solid.rim) / distance, 1.0))
 			var local: float = angle_difference(DMath.angle(direction), DMath.angle(to)) * (1.0 if side >= 0 else -1.0)
 			if local + wide >= from_angle and local - wide <= to_angle:
@@ -198,12 +200,14 @@ func strike_ring(centre: Vector2, from: float, to: float) -> void:
 func _way_to_rim(solid: Manager.Solid, origin: Vector2, direction: Vector2, turn: float, from_angle: float, to_angle: float, reach: float) -> Vector2:
 	var off: Vector2 = origin - solid.at
 	var face: float = maxf(solid.radius - solid.rim, 0.0)
+	# A strike its own cells cut short (a hammer's, a whip's: `RoomGrid.clip_to_walls`) met it.
+	var met: float = reach + reach_of_rim(solid.rim) - solid.rim
 	for n in 3:
 		var angle: float = (from_angle + to_angle) * 0.5 if n == 0 else (from_angle if n == 1 else to_angle)
 		var way: Vector2 = DMath.rotated(direction.normalized(), angle * turn)
 		var along: float = off.dot(way)
 		var left: float = maxf(sqrt(maxf(along * along + face * face - off.length_squared(), 0.0)) - along, 0.0)
-		if left <= reach:
+		if left <= met:
 			return way * left
 	return Vector2.INF
 
@@ -261,16 +265,25 @@ func shut_in(point: Vector2) -> float:
 	return nearest if is_finite(nearest) else 0.0
 
 
-## True when no wall but the solid shot in `slot` itself is between `from` and `to` (its cells lifted
-## while it looks): what its ring reaches, what may strike it.
+## True when no wall but the solid shot in `slot` itself, and any round one about the same spot, is
+## between `from` and `to` (their cells lifted while it looks): what its ring reaches, what may strike it.
 func clear_past_solid(slot: int, from: Vector2, to: Vector2) -> bool:
 	var solid: Manager.Solid = _solids.get(slot)
 	if solid != null:
-		_mark_solid(solid, -1)
+		_mark_about(solid, -1)
 	var clear: bool = _room_grid.shot_hit(from, to, false) < 0.0
 	if solid != null:
-		_mark_solid(solid, 1)
+		_mark_about(solid, 1)
 	return clear
+
+
+## `_mark_solid` of `solid` and of every other round one with the same middle (two bells of one cast on
+## one body stand in one another).
+func _mark_about(solid: Manager.Solid, by: int) -> void:
+	for slot: int in _solids:
+		var other: Manager.Solid = _solids[slot]
+		if other == solid or (solid.rim > 0.0 and other.rim > 0.0 and other.at.is_finite() and other.at.distance_to(solid.at) < 1.0):
+			_mark_solid(other, by)
 
 
 ## Half the row of the solid shot in `slot`: from its middle to its last stone's centre.
@@ -289,7 +302,7 @@ static func solid_half(solid: Manager.Solid, radius: float) -> Vector2:
 ## its circle clears it), and laid again, its row turned as far as the shot has gone round
 ## (`_turned`: a circling wall is carried round as one piece).
 func _step_solid(slot: int, solid: Manager.Solid) -> void:
-	if _pos[slot] == solid.at and _radius[slot] == solid.radius:
+	if not solid.lies or (_pos[slot] == solid.at and _radius[slot] == solid.radius):
 		return
 	_lift_solid(solid)
 	if _pos[slot] != _prev[slot] and _room_grid.shot_hit(_prev[slot], _pos[slot], (_flags[slot] & Manager.F_VOID) != 0) >= 0.0:

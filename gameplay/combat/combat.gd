@@ -477,7 +477,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).hands_back(hand_back_view, trade_view).detaches_views(detach_view)
+	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).hands_laid(hand_view).hands_back(hand_back_view, trade_view).detaches_views(detach_view)
 	setup()
 
 
@@ -720,6 +720,18 @@ static func _reach_of(kit: Actor) -> int:
 	return AIR_JUMP if kit.is_airborne() else 0
 
 
+## The body `actor` can be hit elsewhere from now on (`Hurtbox.lie`, `Hurtbox.stand`): `offset` from its feet, a circle of
+## `radius` or a box `half` either way, on the target layer it asks for (`_target_layer_of`). What is on it stays.
+func reshape(actor: Node2D, radius: float, offset: Vector2, half: Vector2) -> void:
+	var row: int = _row_of_node(actor)
+	if row == ActorsScript.NONE:
+		return
+	_hurt_radius[row] = radius
+	_hurt_half[row] = half.max(Vector2.ZERO)
+	_hurt_offset[row] = offset
+	_add_target(row)
+
+
 ## Forget `actor` (an id or its node) without killing it (no event).
 func unregister_actor(actor: Variant) -> void:
 	var row: int = _row_of(actor)
@@ -750,7 +762,7 @@ func health_of(actor: Variant) -> float:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = _nodes[row] as Actor
-			return kit.health.health if kit.health != null else -1.0
+			return kit.health_hit().health if kit.health_hit() != null else -1.0
 	return _health[row]
 
 
@@ -758,6 +770,12 @@ func health_of(actor: Variant) -> float:
 func knockback_of(actor: Variant) -> Vector2:
 	var row: int = _row_of(actor)
 	return _knock[row] if row != ActorsScript.NONE else Vector2.ZERO
+
+
+## How hard the push on `actor` now was made, whatever it weighs (px a second; 0 when none).
+func push_on(actor: Variant) -> float:
+	var row: int = _row_of(actor)
+	return _knock[row].length() * _mass(row) if row != ActorsScript.NONE else 0.0
 
 
 ## For whoever moves the body `actor` (its node: the one call a body makes about itself every
@@ -823,6 +841,27 @@ func daze(actor: Variant, seconds: float, takes: float = 1.0) -> bool:
 		return false
 	stagger.daze(row, seconds, takes)
 	return true
+
+
+## `actor` (an id or its node) is open for `seconds` from now on, each hit on it taking `takes` times its damage
+## (`CombatStagger.open_guard`, `AttackOpening`); 0: no longer.
+func open_guard(actor: Variant, seconds: float, takes: float = 1.0) -> void:
+	var row: int = _row_of(actor)
+	if row != ActorsScript.NONE:
+		stagger.open_guard(row, seconds, takes)
+
+
+## Seconds `actor` (an id or its node) is still open for (0: it is not).
+func open_left(actor: Variant) -> float:
+	var row: int = _row_of(actor)
+	return stagger.open_left(row) if row != ActorsScript.NONE else 0.0
+
+
+## Any daze of the body `actor` (an id or its node) ends now and its stagger meter empties (`EnemyPhase.ends_daze`).
+func undaze(actor: Variant) -> void:
+	var row: int = _row_of(actor)
+	if row != ActorsScript.NONE:
+		stagger.empty(row)
 
 
 ## What fills the stagger meter of `actor` (an id or its node) counts `rate` times from now on (1: as it is; a
@@ -1075,7 +1114,7 @@ func _pull_round(caster: int, position: Vector2, radius: float, core: float, edg
 		var row: int = _row_of_node(near[i])
 		if row == ActorsScript.NONE:
 			continue
-		if foes_only and not ActorsScript.is_foe(own_team, _team(row)):
+		if foes_only and not ActorsScript.is_foe(own_team, _aim_team(row)):
 			continue
 		var body: Vector2 = _position_of(_nodes[row]) + _hurt_offset[row]
 		var nearest: Vector2 = Geometry2D.get_closest_point_to_segment(body, position, end)
@@ -1302,6 +1341,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			rows.told = outer
 		# Its stop (online-ready N4): the attacker, this body (its row is its actor id) and the shot.
 		hit_stop.hit(by, row, kind, _slot)
+		if profile != null and profile.cuts and node is Actor and (node as Actor).prop != null:
+			events.prop_cut.emit(by, actor, direction)
 		if node is Actor:
 			# The actor's own listeners (its AI's grudge, its look's hurt pose) hear it directly.
 			# (A hit its ward took whole is one of 0 in the ward's element: its number is the ward's sign.)
@@ -1313,6 +1354,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	# A listener may have forgotten the body: it is not killed by Combat then.
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
+	var whole: Actor = (node as Actor).half_of if node is Actor else null
+	if whole != null and is_instance_valid(whole) and whole.health.is_depleted() and _row_of_node(whole) != ActorsScript.NONE:
+		# The last of the health they share: the whole falls, and its half with it.
+		_die(_row_of_node(whole), by, _position_of(whole), team)
 	if discharge_share > 0.0:
 		# A charged actor is a lightning rod: the charge leaves in one step to someone near.
 		_discharge(actor, node, centre, amount * one_share * discharge_share / 100.0, charger)
@@ -1427,6 +1472,10 @@ func _take(row: int, by: int, amount: float, quiet: bool) -> float:
 				if NOT_HITS.has(_last_kind[row]):
 					return kit.health.health
 				amount = kit.health.per_hit
+			if kit.half_of != null:
+				# Its hits are its whole's (`Actor.half_of`); that one's death is told by `_hit`.
+				kit.health_hit().take(amount, by)
+				return kit.health.health
 			kit.health.take(amount, by)
 			return kit.health.health
 	_health[row] = maxf(_health[row] - amount, 0.0)
@@ -1653,10 +1702,11 @@ func _heal(by: int, row: int, amount: float) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			var before: float = kit.health.health if kit.health != null else 0.0
-			if kit.health != null and kit.health.heal(amount):
+			var life: Health = kit.health_hit()
+			var before: float = life.health if life != null else 0.0
+			if life != null and life.heal(amount):
 				# Its own listeners (its damage numbers) hear the health it was given.
-				kit.healed.emit(by, kit.health.health - before)
+				kit.healed.emit(by, life.health - before)
 		BODY_PLAIN:
 			_health[row] = minf(_health[row] + amount, _max_health[row])
 	var where: Vector2 = _position_of(node)
@@ -1954,7 +2004,7 @@ func _discharge(actor: int, victim: Node2D, from: Vector2, amount: float, charge
 ## The row a discharge of `actor` (its body `victim`, struck at `from`) jumps to: any body within
 ## STATIC_RANGE that a hit would land on now, whoever it is, the caster and the charged body's own
 ## side too, each as likely (the owner, 2026-12-23: "a random valid target in reach! And that could
-## be anyone!"); never the charged body, nor a prop (the world's team is no one). NONE with nobody.
+## be anyone!"); never the charged body, nor a prop or what passes for one (the world's team is no one, `Actors.aim_team_of`). NONE with nobody.
 ## Each body draws a roll named by its row and the highest wins, so the order they are found in
 ## does not matter.
 func _discharge_target(actor: int, victim: Node2D, from: Vector2, charger: int) -> int:
@@ -1965,7 +2015,7 @@ func _discharge_target(actor: int, victim: Node2D, from: Vector2, charger: int) 
 	var count: int = projectiles.targets_in(from, STATIC_RANGE, projectiles.hits_of(charger), near)
 	for i in count:
 		var row: int = _row_of_node(near[i])
-		if row == ActorsScript.NONE or near[i] == victim or _team(row) == ActorsScript.TEAM_WORLD:
+		if row == ActorsScript.NONE or near[i] == victim or _aim_team(row) == ActorsScript.TEAM_WORLD:
 			continue
 		if not _can_hurt(row) or _air[row] != 0 or _passes(actor, row):
 			continue
@@ -2732,6 +2782,8 @@ func _target_layer_of(row: int) -> int:
 	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).allies_pass:
 		# A totem: its own side's spells pass through it (`ProjectileManager.own_post`).
 		return ProjectileManagerScript.post_layer(_team(row))
+	if _body[row] == BODY_ACTOR and (_nodes[row] as Actor).lies_flat():
+		return ProjectileManagerScript.LAYER_LOW
 	if _body[row] != BODY_ACTOR or _team(row) != ActorsScript.TEAM_WIZARDS:
 		return ProjectileManagerScript.LAYER_ENEMY
 	var home: ActorController = (_nodes[row] as Actor).home_controller
@@ -2873,6 +2925,23 @@ func _clear_state(row: int) -> void:
 	stagger.empty(row)
 
 
+## Whether Combat holds nothing of the actor `id` but what registering it set (a prop as its layout
+## placed it, `FarProps`): no hit, status, push, barrier, pin or slam. True with no row at all.
+func is_untouched(id: int) -> bool:
+	if id < 0 or id >= ACTORS or _body[id] == BODY_NONE:
+		return true
+	if _health[id] != _max_health[id] or _last_by[id] != EventsScript.NO_PLAYER or _last_kind[id] != &"" or _air[id] != 0:
+		return false
+	if _knock[id] != Vector2.ZERO or _contact_left[id] != 0.0 or _react_wait[id] != 0.0 or _burn_carry[id] != 0.0 or _chill_stacks[id] != 0:
+		return false
+	if _shield[id] != 0 or _shield_left[id] != 0.0 or _slam[id] != 0 or _pin[id] != 0 or _carried_by[id] != ActorsScript.NONE or reels.holds(id):
+		return false
+	for st in STATUS_COUNT:
+		if _status_left[id * STATUS_COUNT + st] != 0.0:
+			return false
+	return stagger.is_empty(id)
+
+
 ## The row of `actor`: an actor id (the row itself, or the row of the body that casts under that
 ## id) or a node. NONE when not registered.
 func _row_of(actor: Variant) -> int:
@@ -2937,7 +3006,8 @@ func _can_hurt(row: int) -> bool:
 			var kit: Actor = node as Actor
 			if kit.is_down() or kit.is_dying():
 				return false
-			return kit.health == null or (not kit.health.is_depleted() and not kit.health.is_protected())
+			var life: Health = kit.health_hit()
+			return life == null or (not life.is_depleted() and not life.is_protected())
 	return _health[row] > 0
 
 
@@ -2948,7 +3018,7 @@ func _can_heal(row: int) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			return not kit.is_dying() and (kit.health == null or not kit.health.is_depleted())
+			return not kit.is_dying() and (kit.health_hit() == null or not kit.health_hit().is_depleted())
 		BODY_PLAIN:
 			return _health[row] > 0
 	return true
@@ -2969,6 +3039,12 @@ func _is_down(row: int) -> bool:
 func _team(row: int) -> int:
 	var table: ActorsScript = _table()
 	return table.team_of(row) if table != null else ActorsScript.NONE
+
+
+## The team aim sees the row `row` on (`Actors.aim_team_of`): the world's for a body lying in wait.
+func _aim_team(row: int) -> int:
+	var table: ActorsScript = _table()
+	return table.aim_team_of(row) if table != null else ActorsScript.NONE
 
 
 ## A team as one bit (NONE is bit 0).

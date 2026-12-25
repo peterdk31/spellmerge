@@ -1,75 +1,27 @@
 [gd_resource type="Resource" script_class="PropStates" format=3]
 
-[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="trigger"]
 [ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
 [ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="trigger"]
 
-[sub_resource type="Resource" id="cut_down"]
+[sub_resource type="Resource" id="by_a_blade"]
 script = ExtResource("trigger")
-when = 4
+when = 13
 then = &"cut"
-
-[sub_resource type="Resource" id="watered"]
-script = ExtResource("trigger")
-when = 1
-status = &"soak"
-then = &"growing"
-
-[sub_resource type="Resource" id="water_lands"]
-script = ExtResource("trigger")
-element = &"water"
-then = &"growing"
-
-[sub_resource type="Resource" id="fire_lands"]
-script = ExtResource("trigger")
-element = &"fire"
-then = &"burning"
-
-[sub_resource type="Resource" id="burnt_up"]
-script = ExtResource("trigger")
-when = 9
-seconds = 2.0
-then = &"low"
-
-[sub_resource type="Resource" id="grows"]
-script = ExtResource("trigger")
-when = 9
-seconds = 0.5
-clear = true
-then = &"tall"
 
 [sub_resource type="Resource" id="tall"]
 script = ExtResource("state")
 state_id = &"tall"
-triggers = Array[ExtResource("trigger")]([SubResource("cut_down")])
-mends = true
+triggers = Array[ExtResource("trigger")]([SubResource("by_a_blade")])
 
 [sub_resource type="Resource" id="cut"]
 script = ExtResource("state")
 state_id = &"cut"
-triggers = Array[ExtResource("trigger")]([SubResource("watered"), SubResource("water_lands"), SubResource("fire_lands")])
 hittable = false
-mends = true
-
-[sub_resource type="Resource" id="burning"]
-script = ExtResource("state")
-state_id = &"burning"
-triggers = Array[ExtResource("trigger")]([SubResource("watered"), SubResource("water_lands"), SubResource("burnt_up")])
-hittable = false
-
-[sub_resource type="Resource" id="low"]
-script = ExtResource("state")
-state_id = &"low"
-triggers = Array[ExtResource("trigger")]([SubResource("watered"), SubResource("water_lands")])
-hittable = false
-
-[sub_resource type="Resource" id="growing"]
-script = ExtResource("state")
-state_id = &"growing"
-triggers = Array[ExtResource("trigger")]([SubResource("grows")])
-hittable = false
+stump = 9.0
 
 [resource]
 script = ExtResource("states")
-list = Array[ExtResource("state")]([SubResource("tall"), SubResource("cut"), SubResource("burning"), SubResource("low"), SubResource("growing")])
-rests = true
+hit_flashes = false
+hit_cue = &"hedge_shakes"
+list = Array[ExtResource("state")]([SubResource("tall"), SubResource("cut")])

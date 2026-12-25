@@ -14,6 +14,7 @@ id = &"storm"
 display_name = "Storm"
 description = "The next spell pushes twice as hard. Enemies pushed into walls take damage."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 status_id = &"gust"

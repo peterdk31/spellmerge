@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_scoffs/king_scoffs.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_scoffs/king_scoffs.sound.json",
+			"recipe_hash": "sha256:13e9d7f596ea1347d70cc23aa1224017bccb48e1664ba76ef7e696df91cc9c4f",
+			"audio_hash": "sha256:d522ca742f6e29aa7dc44c0969449e7d8bfdd4e9d128b1420df0efcaa8aa4555",
+			"loudness": -24.0,
+			"peak": -9.9
+		}
+	]
+}

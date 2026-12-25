@@ -14,6 +14,7 @@ id = &"saw"
 display_name = "Saw Disc"
 description = "Sends out a disc that rolls along walls and hits everything in its way."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 2

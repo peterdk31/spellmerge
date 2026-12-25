@@ -162,6 +162,27 @@ func test_no_marker_for_a_foe_in_view() -> void:
 	check_equal(_markers.count, 0, "both foes are in the picture")
 
 
+class Lying:
+	extends ActorController
+	var lies: bool = true
+
+	func is_lying() -> bool:
+		return lies
+
+
+## One lying in wait passes for a thing of the place's: nothing points at it till it gets up.
+func test_no_marker_for_a_foe_lying_in_wait() -> void:
+	_wizard(MIDDLE, 0)
+	var foe := _foe(Vector2(1500.0, 180.0), true) as Actor
+	var mind := own(Lying.new()) as Lying
+	foe.controller = mind
+	_settle(_one())
+	check_equal(_markers.count, 0, "a bush")
+	mind.lies = false
+	_settle(_one())
+	check_equal(_markers.count, 1, "a foe")
+
+
 func test_no_marker_outside_a_sealed_fight() -> void:
 	_wizard(MIDDLE, 0)
 	_foe(Vector2(1500.0, 180.0))

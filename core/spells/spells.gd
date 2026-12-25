@@ -150,6 +150,8 @@ const ACTORS: int = ActorsScript.ACTORS
 const POUR_GRACE: float = 0.1
 ## What every spell hits: every actor's hurtbox (everything hurts everything, actors G3b).
 const HITS: int = ProjectilesScript.ACTOR_LAYERS
+## The same for what strikes along the floor or comes down on it: bodies that lie flat too.
+const LOW_HITS: int = ProjectilesScript.LOW_LAYERS
 ## A wall's pierce (rules R4 F6): a pierce no hit spends, so it stands through every hit.
 const PIERCE_ALL: int = 1 << 30
 ## How a ray this runtime sends itself looks and blocks (a chain jump, a zap: `carrier_shown`,
@@ -547,6 +549,11 @@ var _ray_guard_points: PackedVector2Array = PackedVector2Array()
 var _aim_origin: PackedVector2Array = PackedVector2Array()
 var _aim_dir: PackedVector2Array = PackedVector2Array()
 var _aim_seen: PackedByteArray = PackedByteArray()
+## Where the strikes from the sky an actor casts itself land in place of where it stands (`set_strike_place`),
+## INF for none.
+var _strike_place: PackedVector2Array = PackedVector2Array()
+## The farthest the beams an actor casts itself reach (`set_ray_most`), INF for as far as they do.
+var _ray_most: PackedFloat64Array = PackedFloat64Array()
 ## actor -> the wizard's hand (`set_aim`'s `pivot`; INF when not given): what a swing turns round.
 var _aim_pivot: PackedVector2Array = PackedVector2Array()
 ## caster * STAFFS + staff -> the last generation that staff used, so a build after an empty
@@ -655,6 +662,10 @@ func _init() -> void:
 	_aim_dir.resize(ACTORS)
 	_aim_dir.fill(Vector2.INF)
 	_aim_seen.resize(ACTORS)
+	_strike_place.resize(ACTORS)
+	_strike_place.fill(Vector2.INF)
+	_ray_most.resize(ACTORS)
+	_ray_most.fill(INF)
 	_aim_pivot.resize(ACTORS)
 	_aim_pivot.fill(Vector2.INF)
 	_ring.resize(ACTORS * SpellLimits.STAFFS)
@@ -692,7 +703,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_back(hand_back_views, trade_views).detaches_views(detach_view)
+	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_laid(hand_laid).hands_back(hand_back_views, trade_views).detaches_views(detach_view)
 	if projectiles == null:
 		bind(get_node_or_null("/root/Projectiles") as ProjectilesScript, EventBus.of(self))
 	find_services()
@@ -947,6 +958,16 @@ func component_tier(id: StringName) -> int:
 	return _job_views.component_tier(id)
 
 
+## Whether a foe's staff may cast card `id` out of a spell it copied (`SpellComponent.foes_copy`, `CopyRules`).
+func component_foes_copy(id: StringName) -> bool:
+	return _job_views.component_foes_copy(id)
+
+
+## Whether card `id` makes more shots of a spell (`CopyRules`).
+func component_multiplies(id: StringName) -> bool:
+	return _job_views.component_multiplies(id)
+
+
 ## Card `id`'s icon for a cell `side` layout pixels across: its 1x icon in a cell too small for its
 ## 2x one (`IconDetail.fitting`).
 func component_icon_for(id: StringName, side: float) -> Texture2D:
@@ -1089,6 +1110,28 @@ func combo_index() -> ComboIndex:
 	return _combo_index
 
 
+## How the shots of `tag` fly, for a look that keeps up with them: their speed (px a second), the factors on it as they
+## leave and at the end of their life, and how long they live (s); `carrier_ease` is how it goes from the one to the
+## other (`ProjectileManager.speed_factor`). Zeros for a tag with no carrier.
+func carrier_pace(tag: int) -> Vector4:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null:
+		return Vector4.ZERO
+	var curve: Vector3 = _job_launches._carrier_of(spell).speed_curve(spell)
+	return Vector4(spell.speed, curve.x, curve.y, spell.lifetime)
+
+
+func carrier_ease(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	return _job_launches._carrier_of(spell).speed_curve(spell).z if spell != null else 1.0
+
+
+## The box round each flower bed the floor has (world pixels), open or not: for a look that keeps off them, read in
+## a moment (`FurrowLook`).
+func flower_beds() -> Array[Rect2]:
+	return _beds.boxes()
+
+
 ## How far the carrier of `tag` reaches along its aim (its flight, a beam's or swing's length;
 ## 0 for one that is not aimed) and its hit radius: a telegraph lane's length
 ## and width (gameplay/feel/lanes.gd). 0 for a tag with no carrier.
@@ -1135,6 +1178,15 @@ func carrier_wound(tag: int, actor: int) -> Vector4:
 	return Vector4(landing.x, landing.y, landing.z, wide)
 
 
+## Where the shots of the cast `tag` would fly, left at `origin` toward `direction` now: where each starts and ends, one
+## after the other (`Broadside.ways_of`: side by side, for a row). For a view's moment (`ViewLater.hear_at`): it asks the walls.
+func carrier_ways(tag: int, origin: Vector2, direction: Vector2) -> PackedVector2Array:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null or projectiles == null or direction.is_zero_approx():
+		return PackedVector2Array()
+	return Broadside.ways_of(_kit, spell, origin, direction, carrier_reach(tag))
+
+
 ## How far the cast `tag` moves its caster along its way, when it strikes as wide as its body
 ## (`Carrier.pass_length`: a dash's distance); 0 for any other.
 func carrier_pass_length(tag: int) -> float:
@@ -1168,6 +1220,8 @@ func carrier_landing(tag: int, actor: int) -> Vector3:
 	var aim: Vector2 = _aim_dir[actor]
 	if not from.is_finite() or not aim.is_finite() or _aim_seen[actor] == 0:
 		return Vector3.ZERO
+	if _strike_place[actor].is_finite() and carrier.traits() & CarrierTraits.SKY != 0:
+		return Vector3(_strike_place[actor].x, _strike_place[actor].y, wide)
 	if carrier.lands_on_target(spell):
 		return Vector3(from.x, from.y, wide)
 	var way: Vector2 = DMath.rotated(aim, _wind_walk[actor * SpellLimits.STAFFS + staff])
@@ -1628,6 +1682,19 @@ func set_aim(actor: int, origin: Vector2, direction: Vector2, pivot: Vector2 = V
 	_aim_pivot[actor] = pivot if pivot.is_finite() else Vector2.INF
 
 
+## What `actor` itself calls down from the sky (`CarrierTraits.SKY`) lands at `at` from now on, and its ring is
+## there (`carrier_landing`); INF: where it stands, as ever.
+func set_strike_place(actor: int, at: Vector2) -> void:
+	if actor >= 0 and actor < ACTORS:
+		_strike_place[actor] = at if at.is_finite() else Vector2.INF
+
+
+## The beams `actor` itself casts from now on reach `length` px at most, and so do their lanes; INF: as far as ever.
+func set_ray_most(actor: int, length: float) -> void:
+	if actor >= 0 and actor < ACTORS:
+		_ray_most[actor] = maxf(length, 0.0)
+
+
 ## `actor`'s wizard holds nothing any more (down, or gone): its beams end.
 func clear_aim(actor: int) -> void:
 	if actor < 0 or actor >= ACTORS:
@@ -1870,6 +1937,8 @@ func clear() -> void:
 	_aim_origin.fill(Vector2.INF)
 	_aim_dir.fill(Vector2.INF)
 	_aim_seen.fill(0)
+	_strike_place.fill(Vector2.INF)
+	_ray_most.fill(INF)
 	for launch in _pending:
 		_job_fires._release_launch(launch)
 	_pending.clear()
@@ -2229,6 +2298,12 @@ func poses() -> StaffPoses:
 ## restored hand over at once.
 func hand_views() -> void:
 	view.hand()
+
+
+## After a laying (`SimArea.hands_laid`): where each actor aims alone (`SpellsView.hand_aims`); a prop that
+## takes an actor id then has no staff (`FarProps`), so nothing else of the view is its.
+func hand_laid() -> void:
+	view.hand_aims()
 
 
 ## The back view filled (perf plan T4-11l: the Tick's threaded mode, on the tick's thread at its steps'

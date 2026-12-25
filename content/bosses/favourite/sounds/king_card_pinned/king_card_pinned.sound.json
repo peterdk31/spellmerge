@@ -1,0 +1,99 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5421
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 9000
+   },
+   "last": 0.004,
+   "gain": 1
+  },
+  {
+   "name": "pin",
+   "source": "sharp_tap",
+   "pitch": 420,
+   "ring": 0.05,
+   "gain": 1
+  },
+  {
+   "name": "stud",
+   "source": "body",
+   "material": "metal",
+   "pitch": 1397,
+   "hardness": 0.6,
+   "ring": 0.4,
+   "gain": -3,
+   "start": 0.0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 170
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -5,
+ "notes": "And pinned to its cloak: thock, and a small gold note. Up to five in half a second, each on a note of F.",
+ "each": [
+  {
+   "notes": "F",
+   "layers": {
+    "stud": {
+     "pitch": 1397
+    }
+   }
+  },
+  {
+   "notes": "A",
+   "layers": {
+    "stud": {
+     "pitch": 1760
+    }
+   }
+  },
+  {
+   "notes": "C",
+   "layers": {
+    "stud": {
+     "pitch": 2093
+    }
+   }
+  },
+  {
+   "notes": "low C",
+   "layers": {
+    "stud": {
+     "pitch": 1047
+    }
+   }
+  },
+  {
+   "notes": "D",
+   "layers": {
+    "stud": {
+     "pitch": 1175
+    }
+   }
+  }
+ ]
+}

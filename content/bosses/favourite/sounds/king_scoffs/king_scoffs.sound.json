@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "dry",
+   "source": "creaks",
+   "pitch": 880,
+   "rate": {
+    "from": 14,
+    "to": 26
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 5,
+   "gain": 0
+  },
+  {
+   "name": "spring",
+   "source": "creaks",
+   "pitch": 440,
+   "rate": {
+    "from": 8,
+    "to": 34
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 2,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "No, thank you. A dry tutting, and the curl already winding under it (1.1 s)."
+}

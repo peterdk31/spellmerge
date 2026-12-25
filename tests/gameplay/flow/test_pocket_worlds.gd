@@ -12,7 +12,7 @@ extends "res://tests/support/suite.gd"
 ##   one keeps it open): its portals go, its pieces are held unlaid, the party's map forgets it and its
 ##   ground is dropped;
 ## - its scale is lifted its steps above its host's; opening it shifts none of the world's other rolls.
-# unit-test-shards: 2
+# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -322,7 +322,7 @@ func test_its_scale_is_lifted_and_no_other_roll_shifts() -> void:
 	_use_shard()
 	var lifted: float = flow.world_scaling.scale_of(walk.map.pocket_biome(pocket))
 	check_equal(lifted, host_scale + walk.map.pocket_lift(pocket), "its scale: its host's and its steps")
-	check_equal(walk.map.pocket_lift(pocket), 2.0 * 0.25, "two of the world's steps")
+	check_equal(walk.map.pocket_lift(pocket), 2.0 * 0.125, "two of the world's steps")
 	check_equal(flow.locks.key_drops, keys, "the keys' rooms the same")
 	check(flow.biome.map.same_as(rows), "the map the same: opening rolls nothing")
 	check_equal(flow.world_scaling.scale_of(0), host_scale, "its host's scale the same")

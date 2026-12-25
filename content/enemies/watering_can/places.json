@@ -1,0 +1,68 @@
+{
+	"rainbow": {
+		"position": [
+			24.0,
+			-6.0
+		],
+		"offset": [
+			0.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"shaft": {
+		"position": [
+			0.0,
+			10.0
+		],
+		"offset": [
+			1.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"belly": {
+		"position": [
+			0.0,
+			-8.0
+		],
+		"offset": [
+			10.0,
+			-24.0
+		],
+		"under": ""
+	},
+	"water": {
+		"position": [
+			0.0,
+			-15.0
+		],
+		"offset": [
+			0.0,
+			5.0
+		],
+		"under": "belly"
+	},
+	"glass": {
+		"position": [
+			0.0,
+			-15.0
+		],
+		"offset": [
+			0.0,
+			1.0
+		],
+		"under": "belly"
+	},
+	"collar": {
+		"position": [
+			0.0,
+			-6.0
+		],
+		"offset": [
+			0.0,
+			0.0
+		],
+		"under": ""
+	}
+}

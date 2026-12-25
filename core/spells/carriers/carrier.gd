@@ -88,6 +88,11 @@ func strikes_point() -> bool:
 	return false
 
 
+## True when it is a blade swung across an arc: a staff that snips (`StaffBase.snips`) shuts it as two.
+func can_snip() -> bool:
+	return false
+
+
 ## True when it stands in the world and stops other actors' shots on its own (a wall): the AI reads
 ## it as blocking (`CastSense.blocks`).
 func blocks_shots() -> bool:
@@ -687,9 +692,29 @@ func place_reach(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## True when what stops feet stops it too, a pond and a low wall as a pillar (a saw disc on the floor, a
+## wisp drifting over it: `ProjectileManager.circle_blocked`). Any other shot passes over what no hit lands
+## on. An AI's line of fire asks (`CastSense.keeps_low`).
+func keeps_low() -> bool:
+	return false
+
+
 ## How far a cast of `spell` reaches along its aim, for an enemy's telegraph (`Spells.next_cast_reach`);
 ## 0 for one that is not aimed.
 func reach_of(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
+## How far from its caster along the aim a cast of `spell` begins to strike, up to its `reach_of`; 0 for a
+## carrier that strikes all along its way. A blow that comes down on one spot (a slam) misses who stands
+## nearer. What an AI judges such a cast by (`CastSense.strikes_at`).
+func strikes_from(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
+## How far past where it strikes, all round, what a cast of `spell` bursts into there strikes before anyone
+## can step out of its way; 0 for none (`CastSense.strikes_at`).
+func burst_past(_spell: CompiledSpell) -> float:
 	return 0.0
 
 

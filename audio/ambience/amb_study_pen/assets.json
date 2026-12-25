@@ -1,0 +1,69 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_study_pen/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_study_pen/amb_study_pen.sound.json",
+			"recipe_hash": "sha256:6955541616256c581f95c37c7b30aef09a2c548d20465da69fc7172018d535a0",
+			"audio_hash": "sha256:85237c6e048b495fd361ef55a6d18abb214dd68981fae3cb5029186c2019c0dc",
+			"loudness": -27.0,
+			"peak": -9.7
+		},
+		{
+			"path": "audio/ambience/amb_study_pen/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_study_pen/amb_study_pen.sound.json",
+			"recipe_hash": "sha256:6955541616256c581f95c37c7b30aef09a2c548d20465da69fc7172018d535a0",
+			"audio_hash": "sha256:86360023ce4ed362ed52863807d4b4f6b80380062996e6216793677d745f2741",
+			"loudness": -27.0,
+			"peak": -9.6
+		},
+		{
+			"path": "audio/ambience/amb_study_pen/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_study_pen/amb_study_pen.sound.json",
+			"recipe_hash": "sha256:6955541616256c581f95c37c7b30aef09a2c548d20465da69fc7172018d535a0",
+			"audio_hash": "sha256:525b3357c7fef82f281f60e4ec33171e81b806bc0cac2822bffd5207ed036363",
+			"loudness": -27.0,
+			"peak": -8.9
+		},
+		{
+			"path": "audio/ambience/amb_study_pen/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_study_pen/amb_study_pen.sound.json",
+			"recipe_hash": "sha256:6955541616256c581f95c37c7b30aef09a2c548d20465da69fc7172018d535a0",
+			"audio_hash": "sha256:e6ade45e5a020cc813ac2c66c1f9d6875afa413e0d5ba1d0a24c7b0b381c7843",
+			"loudness": -27.0,
+			"peak": -10.6
+		},
+		{
+			"path": "audio/ambience/amb_study_pen/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_study_pen/amb_study_pen.sound.json",
+			"recipe_hash": "sha256:6955541616256c581f95c37c7b30aef09a2c548d20465da69fc7172018d535a0",
+			"audio_hash": "sha256:4fde03ebd363a16de4afab133428a3bc5e3bf79f87eb410b0893c6c789a272a5",
+			"loudness": -27.0,
+			"peak": -8.6
+		}
+	]
+}

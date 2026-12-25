@@ -27,6 +27,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `projectile_hit` | `core/projectiles` | `combat` |
 | `projectile_impact` | `core/projectiles` | `feel` |
 | `carrier_shown` | `core/spells` | `feel` |
+| `body_pressed` | `core/spells` | `actor` |
 | `aim_locked` | `ai` | `feel` |
 | `projectile_expired` | `core/projectiles` | `core/spells`, `feel` |
 | `build_refused` | `player` | `hud` |
@@ -53,7 +54,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `actor_dazed` | `combat` | `feel` |
 | `stagger_changed` | `combat` | `hud` |
 | `boss_drawn` | `feel` | `hud` |
-| `shield_blocked`, `kill_landed`, `actor_hurt`, `reaction_landed` | `combat` | `core/spells` |
+| `shield_blocked`, `kill_landed`, `reaction_landed` | `combat` | `core/spells` |
+| `actor_hurt` | `combat` | `core/spells`, `actor` (a prop's `hit` triggers) |
 | `hit_landed` | `combat` | `feel` |
 | `heal_dealt` | `combat` | `feel` |
 | `wizard_shield_requested`, `pull_requested` | `core/spells` | `combat` |
@@ -64,8 +66,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `discharge_arc` | `combat` | `feel` |
 | `damage_dealt` | `combat` | `feel`, `ai` (`DummyLook` only) |
 | `status_applied` | `combat` | `feel` |
-| `cast_left` | `core/spells` | `actor` (`PropStateTriggers`), `feel` |
-| `cast_interrupted` | `core/spells` | `feel` |
+| `cast_left` | `core/spells` | `actor` (`PropStateTriggers`, `Ambush`), `feel` |
+| `cast_interrupted` | `core/spells` | `actor` (`Ambush`), `feel` |
 | `prop_state_changed` | `actor` (`PropStateTriggers`) | none yet |
 | `enemy_died` | `combat` | `feel`, `flow`, `rewards`, `progression`, `tide` |
 | `player_downed` | `player` (Downed) | `combat`, `feel`, `flow`, `run`, `progression` |
@@ -96,7 +98,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_touched` | `core/spells` | `cover`, `flow`, `feel` |
 | `floor_passed` | `core/spells`, `tide` | `cover` |
 | `cover_changed` | `cover` | `feel` |
-| `floor_lends_told` | `cover` | `core/spells` |
+| `floor_lends_told` | `cover` | `core/spells`, `ai` |
+| `element_lent` | `core/spells` (a flying shot took an element from a flower bed) | `feel` (its chime) |
 | `tide_told`, `tide_moved` | `tide` | `feel` |
 | `body_washed` | `tide` | `combat` |
 | `dev_run_requested` | HUD (a command) | `flow`, `progression` |

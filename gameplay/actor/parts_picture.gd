@@ -44,7 +44,7 @@ static func of(sprite: Sprite2D) -> Texture2D:
 
 ## Whether `part` is in the picture.
 static func _is_laid(part: BodyPart) -> bool:
-	return part != null and part.texture != null and not part is TurnedPart and not part.made_bare and not (part is StaffPart and (part as StaffPart).grows)
+	return part != null and part.stands() and part.texture != null and not part is TurnedPart and not part.made_bare and not (part is StaffPart and (part as StaffPart).grows)
 
 
 ## How far the art of the parts under `node`, at `place` from the middle, reaches from it each way, `most` at least.
@@ -68,12 +68,10 @@ static func _lay(node: Node, to_square: Transform2D, square: Image) -> void:
 		if not _is_laid(part):
 			continue
 		var place: Transform2D = to_square * Transform2D(0.0, part.rest_scale, 0.0, part.rest_position)
-		var art: Image = TexturePage.source_of(part.texture).get_image()
+		var art: Image = ArtPixels.image_of(part.texture)
 		if art != null:
 			# Its own copy: a texture may hand out the very image it keeps.
 			art = art.duplicate() as Image
-			if art.is_compressed():
-				art.decompress()
 			if part.region_enabled:
 				# A part cut out of a picture is that much of it.
 				art = art.get_region(ArtPixels.frame_of(part))

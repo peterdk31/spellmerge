@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_ambience.tres" id="ambience"]
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_kitchen/gardens_kitchen.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/gardens/gardens_kitchen/gardens_kitchen.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/evening_air.tres" id="air"]
+
+[resource]
+script = ExtResource("base")
+id = &"gardens_kitchen"
+display_name = "The kitchen garden"
+biome = &"gardens"
+kinds = Array[StringName]([&"fight"])
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+ambient = 1.0
+soft_light = 1.0
+kind_tint = 0.0
+shade = Color(1, 0.96, 0.88, 1)
+ambience = ExtResource("ambience")
+music = ExtResource("music")
+air = ExtResource("air")
+floor_mark_colors = PackedColorArray(0.721569, 0.611765, 0.462745, 1, 0.576471, 0.470588, 0.352941, 1, 0.298039, 0.415686, 0.188235, 1)
+debris_colors = PackedColorArray(0.721569, 0.611765, 0.462745, 1, 0.576471, 0.470588, 0.352941, 1, 0.298039, 0.415686, 0.188235, 1)

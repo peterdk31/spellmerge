@@ -7,13 +7,14 @@
 
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
-the common fight (12 foes), four players apart, each in a fight, four together at a mini boss, and four together on the beach. It says, a row, each beside its budget:
+the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, and four
+in the wizard's room with the Favourite undone. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
-  (the engine and GDScript; the simulation runs on a thread of its own beside it, and is in it only as far
-  as the frame waits for it);
+  (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
+  simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
-  median never shows (only the Spade's row has a budget for it);
+  median never shows (only the Spade's and the Rake's rows have a budget for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
 - the WebGL draw calls a frame.
@@ -60,9 +61,11 @@ READY: str = "main menu ready"
 SETTLE_SECONDS: float = 2.0
 START_KEYS: tuple[str, ...] = ("Down", "Down", "Down", "Enter")
 ## The benchmark's own lines: a row's measuring begins and ends (heard in the page as they are written,
-## `PROBE`), its ticks' parts with their whole, a split that was not one, all is done.
+## `PROBE`), its bots' thinking in each of its frames, its ticks' parts with their whole, a split that was
+## not one, all is done.
 MEASURING: str = " measuring"
 MEASURED: str = " frame:"
+BOTS: re.Pattern[str] = re.compile(r" bots thinking \(us by drawn frame\): ([\d ]*)$")
 TICK: re.Pattern[str] = re.compile(r" tick parts \(ms a tick over \d+ ticks, total ([\d.]+)\)")
 NOT_SPLIT: str = "the wizards stood apart but"
 DONE: str = "BENCHMARK DONE"
@@ -94,15 +97,31 @@ class Cost:
 ## of three runs seen that night for one build, and 10% over the draw calls. That machine's speed drifts:
 ## one build's hub took 6.8 ms in one set and 9.3 in another. So a time over its budget is a large slip, and
 ## a small one is told only by playing two builds in turn. Lowered as a change makes a row cheaper; raised
-## only with the reason.
+## only with the reason. Later that day the bots' share was taken out of the frames, and out of the rows whose
+## bots fight (the median of three runs, median and p95): 1.0 and 1.2 ms of one player's, 3.3 and 6.6 of four
+## apart, 2.0 and 2.3 at the Spade (2.2 of its worst second), 5.1 and 6.0 on the beach.
+## The four apart were set anew that night on a map of their own (bench/play_frames_runner.gd,
+## `FOUR_ROOMS`), by the slower of two sets of three: 48.0 / 68.9 ms, 22.2 a tick, 251 draws.
+## The gardens' four foes (2026-12-25): about 15% over the slowest of four runs, 51.0 / 76.4 ms, 22.3 a
+## tick, 271 draws (the fastest: 42.4 / 68.8, 18.9).
+## The gardens' row (2026-12-25) is set by one set of three: 26.1 / 42.1 ms, 9.8 a tick, 162 draws, the beach
+## 27.6 / 41.4, 12.0, 244 beside it.
+## The Shears in two was set 2026-12-25 from one set of three: 20.1 / 29.4 ms, 6.1 a tick, 120 draws; 30% over its
+## times, for the drift above, and 20% over its draws.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
     "1p near web": Cost(17.6, 27.0, 5.5, 53),
-    "1p far web": Cost(25.0, 39.0, 9.2, 99),
-    "4p apart equal web": Cost(63.0, 95.0, 29.0, 275),
-    "4p spade web": Cost(29.0, 42.7, 8.9, 117, 33.0),
-    "4p beach web": Cost(38.0, 56.0, 12.7, 248),
+    "1p far web": Cost(24.0, 37.8, 9.2, 99),
+    "4p apart equal web": Cost(55.2, 79.2, 25.5, 275),
+    "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
+    "4p rake web": Cost(27.0, 40.4, 8.9, 123, 30.8),
+    "4p beach web": Cost(32.9, 50.0, 12.7, 248),
+    "4p gardens web": Cost(30.0, 48.4, 11.3, 178),
+    "4p roof web": Cost(29.0, 44.0, 7.7, 133),
+    "4p garden foes web": Cost(58.7, 87.9, 25.6, 298),
+    "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
+    "4p king web": Cost(23.0, 35.0, 7.2, 145),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls
@@ -151,10 +170,21 @@ PROBE: str = """
 SEEN: str = "JSON.stringify({ frames: window.__budget.frames, draws: window.__budget.draws })"
 
 
-def cost_of(frames: list[float], draws: int, tick_ms: float) -> Cost:
-    """The cost of the frames measured: their callbacks' times (ms), the draw calls of them all, a tick's ms."""
-    ranked = sorted(frames)
-    return Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked), worst_second(frames))
+@dataclass(frozen=True)
+class Played:
+    """A row played once: the game's cost, and what the bots took of a frame beside it (ms, the mean)."""
+
+    cost: Cost
+    bots_ms: float
+
+
+def played(frames: list[float], bots_us: list[int], draws: int, tick_ms: float) -> Played:
+    """What the frames measured cost: their callbacks' times (ms) less the bots' thinking in each (us; the
+    benchmark's work on the main thread, not the game's), the draw calls of them all, a tick's ms."""
+    games = [frame - bots / 1000.0 for frame, bots in zip(frames, bots_us, strict=True)]
+    ranked = sorted(games)
+    cost = Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked), worst_second(games))
+    return Played(cost, statistics.mean(bots_us) / 1000.0)
 
 
 def worst_second(frames: list[float]) -> float:
@@ -173,10 +203,11 @@ def over(cost: Cost, budget: Cost) -> list[str]:
     return [figure for figure in Cost.__dataclass_fields__ if getattr(cost, figure) > getattr(budget, figure)]
 
 
-def report(row: str, costs: list[Cost]) -> tuple[str, bool]:
-    """The line of row `row` played as `costs`, and whether it holds its budget (one with none does)."""
-    cost, budget = median_cost(costs), BUDGETS.get(row)
-    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, worst second {cost.worst_second_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(costs)} runs)"
+def report(row: str, runs: list[Played]) -> tuple[str, bool]:
+    """The line of row `row` played as `runs`, and whether it holds its budget (one with none does)."""
+    cost, budget = median_cost([run.cost for run in runs]), BUDGETS.get(row)
+    bots_ms = statistics.median(run.bots_ms for run in runs)
+    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, worst second {cost.worst_second_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(runs)} runs; the bots' {bots_ms:.1f} ms a frame left out)"
     if budget is None:
         return f"{line}; no budget", True
     past = over(cost, budget)
@@ -189,10 +220,10 @@ class NotMeasured(Exception):
     """A row that gave no cost to trust, and why."""
 
 
-def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
+def play(build: Path, row: str, timeout: float, binary: str) -> Played:
     """Row `row` played once in a page of its own; NotMeasured when it wrote an error, drew nothing that
     was counted, or was not done in `timeout` seconds."""
-    server, url = websmoke.serve(build, ["--benchmark", f"--only={row}"])
+    server, url = websmoke.serve(build, ["--benchmark", "--bot-times", f"--only={row}"])
     data_dir = tempfile.mkdtemp(prefix="webbudget-")
     chrome: websmoke.Chrome | None = None
     try:
@@ -203,7 +234,7 @@ def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
         chrome.send("Page.enable", session=session)
         chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PROBE}, session=session)
         chrome.send("Page.navigate", {"url": url}, session=session)
-        tick_ms = _listen(chrome, session, time.monotonic() + timeout)
+        tick_ms, bots_us = _listen(chrome, session, time.monotonic() + timeout)
         seen = json.loads(chrome.send("Runtime.evaluate", {"expression": SEEN}, session=session)["result"]["value"])
     finally:
         if chrome is not None:
@@ -212,7 +243,9 @@ def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
         shutil.rmtree(data_dir, ignore_errors=True)
     if len(seen["frames"]) < MIN_FRAMES or not seen["draws"]:
         raise NotMeasured(f"{len(seen['frames'])} frames with {seen['draws']} draw calls counted (no such row, or the page draws another way than PROBE hears)")
-    return cost_of(seen["frames"], seen["draws"], tick_ms)
+    if len(bots_us) != len(seen["frames"]):
+        raise NotMeasured(f"the bots' thinking told of {len(bots_us)} frames, {len(seen['frames'])} counted")
+    return played(seen["frames"], bots_us, seen["draws"], tick_ms)
 
 
 def _fault(text: str) -> str | None:
@@ -221,9 +254,11 @@ def _fault(text: str) -> str | None:
     return next((line for line in text.splitlines() if line.startswith(NOTE) and not line.startswith(SLOW_NOTE)), None)
 
 
-def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> float:
-    """The benchmark started from the menu and heard to its end; a tick's time as it told it (ms)."""
+def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> tuple[float, list[int]]:
+    """The benchmark started from the menu and heard to its end; a tick's time (ms) and the bots' thinking in
+    each frame (us) as it told them."""
     tick_ms: float | None = None
+    bots_us: list[int] | None = None
     last = "nothing"
     while time.monotonic() < deadline and (event := chrome.poll(deadline)) is not None:
         params = event.get("params", {})
@@ -239,10 +274,12 @@ def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> float:
             web_profile.press(chrome, session, list(START_KEYS))
         elif told := TICK.search(last):
             tick_ms = float(told[1])
+        elif told := BOTS.search(last):
+            bots_us = [int(usec) for usec in told[1].split()]
         elif DONE in last:
-            if tick_ms is None:
-                raise NotMeasured("the benchmark told no tick's time")
-            return tick_ms
+            if tick_ms is None or bots_us is None:
+                raise NotMeasured("the benchmark told no tick's time, or none of its bots'")
+            return tick_ms, bots_us
     raise NotMeasured(f"not done in time; the last line: {last}")
 
 
@@ -262,16 +299,16 @@ def main(argv: list[str] | None = None) -> int:
     rows = [name.strip() for name in args.only.split(",")] if args.only else list(BUDGETS)
     holds = True
     for row in rows:
-        costs: list[Cost] = []
+        runs: list[Played] = []
         for _ in range(args.runs):
             try:
-                costs.append(play(args.build, row, args.timeout, binary))
+                runs.append(play(args.build, row, args.timeout, binary))
             except (NotMeasured, RuntimeError, OSError) as problem:
                 print(f"WEB BUDGET: {row}: NOT MEASURED: {problem}")
                 holds = False
                 break
-        if len(costs) == args.runs:
-            line, held = report(row, costs)
+        if len(runs) == args.runs:
+            line, held = report(row, runs)
             print(line)
             holds = holds and held
     return 0 if holds else 1

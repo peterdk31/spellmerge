@@ -1,0 +1,241 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/rake_lawn/rake_lawn_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
+[ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="weeds"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="bed_tall"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="bed_wide"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="petals_fire"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="petals_frost"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
+
+[node name="RakeLawn" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Glow1" type="Node2D" parent="Decor"]
+position = Vector2(208, 240)
+
+[node name="Light" type="Marker2D" parent="Decor/Glow1" groups=["light_spot"]]
+metadata/light_tint = Color(1, 0.64, 0.4, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.4
+
+[node name="Glow2" type="Node2D" parent="Decor"]
+position = Vector2(688, 336)
+
+[node name="Light" type="Marker2D" parent="Decor/Glow2" groups=["light_spot"]]
+metadata/light_tint = Color(0.6, 0.85, 1, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.4
+
+[node name="Glow3" type="Node2D" parent="Decor"]
+position = Vector2(448, 400)
+
+[node name="Light" type="Marker2D" parent="Decor/Glow3" groups=["light_spot"]]
+metadata/light_tint = Color(1, 0.92, 0.5, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.4
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Bed1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(208, 240)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bed_tall")
+
+[node name="Bed2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(688, 336)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bed_tall")
+
+[node name="Bed3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(448, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bed_wide")
+
+[node name="Petals1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(268, 270)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("petals_fire")
+
+[node name="Petals2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(628, 300)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("petals_frost")
+
+[node name="Petals3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(540, 380)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("petals_lightning")
+
+[node name="Leaves1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(600, 180)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaves")
+
+[node name="Weeds1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(300, 440)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("weeds")
+
+[node name="Cover" type="Node2D" parent="."]
+
+[node name="Rim1" type="ReferenceRect" parent="Cover"]
+offset_left = 160.0
+offset_top = 160.0
+offset_right = 256.0
+offset_bottom = 320.0
+script = ExtResource("field")
+kind = &"fire_bed_rim"
+
+[node name="Flowers1" type="ReferenceRect" parent="Cover"]
+offset_left = 176.0
+offset_top = 176.0
+offset_right = 240.0
+offset_bottom = 304.0
+script = ExtResource("field")
+kind = &"fire_bed"
+
+[node name="Rim2" type="ReferenceRect" parent="Cover"]
+offset_left = 640.0
+offset_top = 256.0
+offset_right = 736.0
+offset_bottom = 416.0
+script = ExtResource("field")
+kind = &"frost_bed_rim"
+
+[node name="Flowers2" type="ReferenceRect" parent="Cover"]
+offset_left = 656.0
+offset_top = 272.0
+offset_right = 720.0
+offset_bottom = 400.0
+script = ExtResource("field")
+kind = &"frost_bed"
+
+[node name="Rim3" type="ReferenceRect" parent="Cover"]
+offset_left = 368.0
+offset_top = 352.0
+offset_right = 528.0
+offset_bottom = 448.0
+script = ExtResource("field")
+kind = &"lightning_bed_rim"
+
+[node name="Flowers3" type="ReferenceRect" parent="Cover"]
+offset_left = 384.0
+offset_top = 368.0
+offset_right = 512.0
+offset_bottom = 432.0
+script = ExtResource("field")
+kind = &"lightning_bed"
+
+[node name="CoverPreview" type="Node2D" parent="."]
+script = ExtResource("preview")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="HedgeWide1" type="Node2D" parent="Props"]
+position = Vector2(192, 96)
+script = ExtResource("prop")
+prop = ExtResource("hedge_wide")
+
+[node name="HedgeWide2" type="Node2D" parent="Props"]
+position = Vector2(704, 96)
+script = ExtResource("prop")
+prop = ExtResource("hedge_wide")
+
+[node name="HedgeWide3" type="Node2D" parent="Props"]
+position = Vector2(192, 496)
+script = ExtResource("prop")
+prop = ExtResource("hedge_wide")
+
+[node name="HedgeWide4" type="Node2D" parent="Props"]
+position = Vector2(704, 496)
+script = ExtResource("prop")
+prop = ExtResource("hedge_wide")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(300, 208)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(300, 240)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(300, 272)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(300, 304)
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(500, 280)
+
+[node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(500, 180)
+
+[node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(500, 320)
+
+[node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(580, 220)
+
+[node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(580, 340)
+
+[node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(420, 200)
+
+[node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(420, 320)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 288.0
+offset_top = 368.0
+offset_right = 312.0
+offset_bottom = 392.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(864, 288)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(448, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(448, 544)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

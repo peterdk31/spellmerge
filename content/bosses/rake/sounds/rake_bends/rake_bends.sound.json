@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "shaft",
+   "source": "creaks",
+   "pitch": 300,
+   "rate": {
+    "from": 7,
+    "to": 34
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.06,
+   "edge": 0
+  },
+  {
+   "name": "grain",
+   "source": "creaks",
+   "pitch": 640,
+   "rate": {
+    "from": 4,
+    "to": 20
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 3,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 85
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 1,
+ "notes": "The old shaft bows like a drawn branch: catch by catch, quicker and tighter, until the blow (0.8 to 0.95 s of it is heard). Higher and drier than the Spade."
+}

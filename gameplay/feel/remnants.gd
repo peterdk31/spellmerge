@@ -108,7 +108,7 @@ func leave(body: Sprite2D, middle: Vector2, feet: float, unsquash: Transform2D =
 	var whole := body.get_parent() as CanvasItem
 	var tint: Color = whole.modulate if whole != null else Color.WHITE
 	for part in parts:
-		if part.texture == null or not part.is_visible_in_tree() or (partners_stand and part.taken_up):
+		if part.texture == null or not (part.is_visible_in_tree() or part.is_elsewhere()) or (partners_stand and part.taken_up):
 			continue
 		_leave_part(part, middle, feet, unsquash, tint, coming_apart)
 	return true

@@ -15,6 +15,7 @@ id = &"beam"
 display_name = "Beam"
 description = "Fires a beam while you hold the button. It stops at the first enemy."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 2

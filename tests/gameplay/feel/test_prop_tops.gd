@@ -20,9 +20,10 @@ const BESIDE: Dictionary[String, Array] = {
 	],
 	"on the floor, under the props": [
 		"telegraph", "telegraph_ring", "wet_sand", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
-		"fountain_pool", "floor_bake", "rune", "pool",
+		"fountain_pool", "floor_bake", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
+		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 	],
-	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens"],
+	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }
 
 var _world: Fixture
@@ -135,6 +136,32 @@ func test_a_drawing_that_plays_on_writes_its_frame_alone() -> void:
 	check_equal(int(told.r), _tops._places[PropTops._key_of(sprite.texture)].x + sprite.frame * int(told.b), "its new frame is told")
 
 
+func _frames_of(prop: PropBase, picture: Texture2D) -> int:
+	for look in prop.looks:
+		for layer in look.layers:
+			if layer != null and layer.texture == picture:
+				return layer.frames
+	return 1
+
+
+## A strip too wide for the art lies in it in rows, and each frame hides what is drawn in that frame.
+func test_a_long_strip_hides_by_the_frame_it_shows() -> void:
+	var frames: int = PropTops.ART_SIZE / 40 + 5
+	var strip: Image = Image.create_empty(frames * 40, 60, false, Image.FORMAT_RGBA8)
+	for i in frames:
+		strip.fill_rect(Rect2i(i * 40, i, 40, 1), Color.WHITE)
+	var sprite := Sprite2D.new()
+	sprite.texture = ImageTexture.create_from_image(strip)
+	sprite.hframes = frames
+	var lies: Vector2i = _tops._place_of(sprite)
+	check(lies.x >= 0, "it has room")
+	for i: int in [0, 1, PropTops.ART_SIZE / 40, frames - 1] as Array[int]:
+		sprite.frame = i
+		var at: Vector2i = lies + PropTops._laid(sprite) * Vector2i(40, 60)
+		check(_tops._art.get_pixel(at.x + 20, at.y + i).r > 0.5 and _tops._art.get_pixel(at.x + 20, at.y + i + 1).r < 0.5, "frame %d" % i)
+	sprite.free()
+
+
 func test_every_tall_props_pictures_have_room() -> void:
 	for resource: Resource in _world.registry.get_all(&"props"):
 		var prop := resource as PropBase
@@ -146,6 +173,7 @@ func test_every_tall_props_pictures_have_room() -> void:
 				continue
 			var sprite := Sprite2D.new()
 			sprite.texture = load(prop.resource_path.get_base_dir().path_join(path)) as Texture2D
+			sprite.hframes = _frames_of(prop, sprite.texture)
 			check(_tops._place_of(sprite).x >= 0, "%s of %s" % [path, prop.id])
 			sprite.free()
 	check(_tops._places.size() > 20, "all their pictures (%d)" % _tops._places.size())
@@ -245,7 +273,18 @@ func _files_in(folder: String, ending: String, found: Array[String]) -> void:
 ## Whether the shader of `path` says where it is and is hidden there (in itself or in what it includes).
 func _reads_tops(path: String) -> bool:
 	var code: String = _code_of(path, {})
-	return code.contains("tops_shown_at(") or (code.contains("TOPS_PLACE(") and code.contains("*= tops_shown()"))
+	# A macro of its own that places it counts where it is used, not where it is written.
+	var used: String = ""
+	var placing: PackedStringArray = PackedStringArray(["TOPS_PLACE("])
+	for line in code.split("\n"):
+		if line.begins_with("#define ") and line.contains("TOPS_PLACE("):
+			placing.append(line.get_slice(" ", 1))
+		else:
+			used += line.get_slice("//", 0) + "\n"
+	var places: bool = false
+	for one in placing:
+		places = places or used.contains(one)
+	return code.contains("tops_shown_at(") or (places and code.contains("*= tops_shown()"))
 
 
 ## The code of `path` with what it includes, but for the tops' own.

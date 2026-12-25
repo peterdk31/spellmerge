@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "gold",
+   "source": "creaks",
+   "pitch": 1397,
+   "rate": {
+    "from": 9,
+    "to": 24
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": 0
+  },
+  {
+   "name": "low",
+   "source": "creaks",
+   "pitch": 698,
+   "rate": {
+    "from": 9,
+    "to": 24
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "It takes aim, one arm out: small gold notes, an F, quicker and quicker (0.8 s is heard)."
+}

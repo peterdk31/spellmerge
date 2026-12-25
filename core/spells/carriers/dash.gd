@@ -258,7 +258,7 @@ func _pass_step(dash: MovePass, from: Vector2, to: Vector2) -> void:
 	var spare: Node = kit.spared(spell, kit.body_node(dash.body))
 	for n in samples:
 		var point: Vector2 = from.lerp(to, float(n + 1) / samples)
-		var found: int = kit.projectiles.sweep(dash.actor, point, way, 1, -PI * 0.5, PI * 0.5, reach, SpellRuntime.HITS, spare)
+		var found: int = kit.projectiles.sweep(dash.actor, point, way, 1, -PI * 0.5, PI * 0.5, reach, SpellRuntime.LOW_HITS, spare)
 		for i in found:
 			# A wedge answers where it meets the body and the way it turns there: a pass strikes from
 			# its middle, outward (the way to the body: its turn's way turned back).

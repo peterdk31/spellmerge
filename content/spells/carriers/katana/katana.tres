@@ -11,6 +11,7 @@ id = &"katana"
 display_name = "Katana"
 description = "Slashes everything in an arc in front of you."
 complexity = 1
+foes_copy = 1
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

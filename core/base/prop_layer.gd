@@ -62,6 +62,9 @@ extends Resource
 ## on the floor near it, or anywhere while it pounds the floor through a change of phase; and whether it is
 ## seen only as far as one in the room burns (embers glowing in a dust heap).
 @export_range(0.0, 8.0, 0.25) var stirs: float = 0.0
+## How far a gust through its room (`Gusts`, gameplay/actor) rocks it, degrees at the most: a candle, a heap of paper.
+## Only a layer of a look that moves (`is_animated`, an idle motion) feels one.
+@export_range(0.0, 30.0, 0.5) var blown: float = 0.0
 @export var smoulders: bool = false
 
 ## Where a layer is drawn: AMONG_BODIES (a barrel), OVER_BODIES (a tall prop's top: a wizard behind

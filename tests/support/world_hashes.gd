@@ -25,6 +25,9 @@ const PINNED_FOES: Array[StringName] = [
 	&"splinter", &"storm_fork", &"tomb_cudgel", &"bound_three", &"old_broom",
 ]
 
+## The places a world had when they were last pinned: one added to the run later is not in them.
+const PINNED_PLACES: int = 3
+
 ## Members added since the pins that are empty in every map a pinned world is made of (`biome_ids`, a
 ## combined map's alone): left out while empty, so the pins hold what was made before them.
 const EMPTY_SINCE: Array[StringName] = [&"biome_ids"]
@@ -55,18 +58,21 @@ static func _rows(object: Object) -> Array:
 	return rows
 
 
-## The crypt's run as it was when the worlds were pinned: its second level still the crypt's rooms by
-## that level's rules (a copy; the graveyard took the place of its rooms, docs/milestones/graveyard.md, GY8).
+## The crypt's run as it was when the worlds were pinned: its later levels still the crypt's rooms by
+## those levels' rules (a copy; the graveyard and then the beach took the place of their rooms,
+## docs/milestones/graveyard.md, GY8, docs/milestones/third-place.md, BJ4).
 static func pinned_run(run: RunDefinition) -> RunDefinition:
 	var made: RunDefinition = run.copied()
-	var second: MapRules = made.biomes[1]
-	second.biome = made.biomes[0].biome
-	second.borrows = [] as Array[StringName]
+	made.biomes = made.biomes.slice(0, PINNED_PLACES)
+	for later: MapRules in made.biomes.slice(1):
+		later.biome = made.biomes[0].biome
+		later.borrows = [] as Array[StringName]
 	# No room had an island across a gap then, so a pocket might take any (`MapRules.with_isles`).
 	for rules: MapRules in made.biomes:
 		if rules.pocket_rules != null:
 			rules.pocket_rules.with_isles = true
-	second.pocket_rules = made.biomes[0].pocket_rules
+	for later: MapRules in made.biomes.slice(1):
+		later.pocket_rules = made.biomes[0].pocket_rules
 	return made
 
 

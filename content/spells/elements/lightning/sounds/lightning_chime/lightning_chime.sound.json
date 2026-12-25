@@ -1,0 +1,61 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5143
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": 4
+  },
+  {
+   "name": "bar",
+   "source": "chime",
+   "pitch": 932,
+   "ring": 0.28,
+   "gain": 0
+  },
+  {
+   "name": "arc",
+   "source": "element_arc",
+   "pitch": 2600,
+   "rate": {
+    "from": 300,
+    "to": 70
+   },
+   "env": {
+    "attack": 0.0005,
+    "decay": 0.12
+   },
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -4,
+ "notes": "A shot goes through the spikes and takes their lightning: a small bar, B flat, with a spit of an arc in it."
+}

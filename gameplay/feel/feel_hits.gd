@@ -5,6 +5,12 @@ extends Object
 ## the hit sprites' squash (`_react`, `_step_reactions`), and a death's break into motes and its
 ## remnant. Methods working on Feel (`feel`), whose members hold all of it.
 
+## The least seconds between two shakes of one body no hit flashes (`_shake`), and the meta with its last one.
+const SHAKE_EVERY: float = 0.1
+const SHAKEN: StringName = &"shaken_at"
+## Drawn this tall (px), a body still takes a hit's whole squash.
+const SQUASH_TALL: float = 64.0
+const DRAWN_TALL: StringName = &"drawn_tall"
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const HitRepeatsScript := preload("res://gameplay/feel/hit_repeats.gd")
@@ -93,9 +99,18 @@ func _body_sprite(body: Node) -> Sprite2D:
 	return body.get_node_or_null("Sprite") as Sprite2D
 
 
+## What a body that does not flash shows where a hit lands (`PropLook.HIT_CUE`), at most once in SHAKE_EVERY.
+func _shake(sprite: Sprite2D, where: Vector2) -> void:
+	var cue: StringName = sprite.get_meta(PropLook.HIT_CUE, &"")
+	if cue == &"" or feel._clock - float(sprite.get_meta(SHAKEN, -SHAKE_EVERY)) < SHAKE_EVERY:
+		return
+	sprite.set_meta(SHAKEN, feel._clock)
+	_job_cues.play_cue(cue, ActorsScript.NONE, where)
+
+
 ## Start the white flash and the squash (wide and low) of the hit node's `Sprite` child, if it
 ## has one, for `hit_flash_seconds`; a hit on a sprite still reacting starts it again.
-func _react(target: Node) -> void:
+func _react(target: Node, where: Vector2) -> void:
 	var seconds: float = feel.preset.hit_flash_seconds
 	var amount: float = feel.preset.hit_squash
 	if seconds <= 0.0 or target == null or not is_instance_valid(target):
@@ -105,6 +120,7 @@ func _react(target: Node) -> void:
 		return
 	# A prop whose look answers hits with a flare of its own (`PropStateLook.flare`).
 	if sprite.get_meta(PropLook.OWN_HIT, false):
+		_shake(sprite, where)
 		return
 	var id: int = sprite.get_instance_id()
 	var actor: int = FeelScript._actor_of(target)
@@ -122,9 +138,18 @@ func _react(target: Node) -> void:
 		_react_written[at] = sprite.scale
 	_react_left[at] = seconds
 	_react_total[at] = seconds
-	_react_amount[at] = amount
+	_react_amount[at] = amount * _squash_share(sprite)
 	# One material shared by every flashing sprite (its flash is the shader's): nothing per flash.
 	sprite.material = feel._hit_flash_material
+
+
+## How much of the squash a body takes: all of it up to SQUASH_TALL, less the taller it is drawn, so that a tall
+## one's head goes down no farther than theirs (and stays under its eyes). Measured at its first hit.
+static func _squash_share(sprite: Sprite2D) -> float:
+	if not sprite.has_meta(DRAWN_TALL):
+		sprite.set_meta(DRAWN_TALL, maxf(-BodyPart.reach_of(sprite, sprite.get_transform(), -1.0), 1.0))
+	var share: float = minf(SQUASH_TALL / float(sprite.get_meta(DRAWN_TALL)), 1.0)
+	return share * share
 
 
 ## The reaction of the sprite with instance id `sprite` (of the actor `actor`, -1 for none), or -1.
@@ -355,7 +380,7 @@ func _damage(caster: int, body: int, node: Node, hit_id: int, own: Color, amount
 		return
 	var repeat: bool = _repeat_hit(hit_id, body, caster, kind, frame)
 	if not repeat:
-		_react(node)
+		_react(node, position)
 	var aim: Vector2 = Vector2.ZERO
 	var at: Vector2 = position
 	var tint: Color = Color.WHITE
@@ -903,7 +928,7 @@ func _body_art(body: Sprite2D) -> Sprite2D:
 			return part
 	for part in parts:
 		# (Not one that is only there as it winds up.)
-		if part.texture != null and not (part is StaffPart and (part as StaffPart).grows):
+		if part.texture != null and part.stands() and not (part is StaffPart and (part as StaffPart).grows):
 			return part
 	return null
 

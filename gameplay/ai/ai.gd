@@ -37,6 +37,7 @@ const CLOSE_ENOUGH: float = AIBrain.CLOSE_ENOUGH
 ## a second (`Tick.at_rate`: every second tick at 30).
 const THINK_EVERY: int = 3
 const TickScript := preload("res://core/sim/tick.gd")
+const ACROSS_BED := preload("res://gameplay/ai/behaviours/across_bed.gd")
 ## The ticks between thinks the game plays by (THINK_EVERY). A test switch: the AI's own tests set 1
 ## to script its reactions step by step (tests/gameplay/ai/ai_fixture.gd), and set it back.
 static var think_every: int = THINK_EVERY
@@ -165,6 +166,7 @@ func started(actor: Actor) -> void:
 	else:
 		brain.board = brain.entities.board if brain.entities != null else null
 	bind(actor)
+	_tell_lying(actor)
 	if actor == _parent_actor:
 		_name_to_entities()
 
@@ -172,7 +174,9 @@ func started(actor: Actor) -> void:
 ## It stops driving `actor` (a guest took over): it forgets its target and its windup.
 func stopped(actor: Actor) -> void:
 	unbind(actor)
+	brain.woken()
 	brain.reset()
+	_tell_lying(actor)
 	_actor = null
 
 
@@ -203,8 +207,15 @@ func think(actor: Actor, delta: float) -> void:
 		# Its intent of the last think stands; one-step presses are not pressed again.
 		return
 	brain.think(_unthought, actor.intent)
+	_tell_lying(actor)
 	_unthought = 0.0
 	_unthought_ticks = 0
+
+
+## While it lies in wait nothing aims at its body (`Actors.set_passed_over`).
+func _tell_lying(actor: Actor) -> void:
+	if actor.actors != null:
+		actor.actors.set_passed_over(actor.id, is_lying())
 
 
 ## A boss, and a body not its own (a possession), think every tick.
@@ -224,6 +235,16 @@ func telegraph_progress() -> float:
 	return brain.telegraph_progress()
 
 
+## True while it lies in wait (`AIProfile.wakes_within`): its look is a thing of the place's.
+func is_lying() -> bool:
+	return brain.state == AIBrain.State.LIE
+
+
+## The element of the bed its wind-up aims across (`ActorController.lent`), for those that look for one.
+func lent() -> StringName:
+	return ACROSS_BED.lent(brain) if brain.profile != null and brain.profile.seeks_beds > 0.0 and is_telegraphing() else &""
+
+
 ## True while its brain stands through a phase change, or others hold its body unhurt
 ## (`ActorController.is_transitioning`).
 func is_transitioning() -> bool:
@@ -233,6 +254,15 @@ func is_transitioning() -> bool:
 ## The gesture of a dig that no staff winds up.
 func winds_by() -> StringName:
 	return brain.winds_by()
+
+
+## The gesture it does while it is open after an attack, and how far through it it is.
+func opens_by() -> StringName:
+	return brain.opens_by()
+
+
+func open_progress() -> float:
+	return brain.open_progress()
 
 
 ## The staff its telegraph is for (the one wound up).

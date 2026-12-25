@@ -232,5 +232,5 @@ func test_a_twelve_room_biome_costs_the_hash_its_map_not_its_grid() -> void:
 	var cells: int = ceili(mgr.bounds().size.x / ProjectileManagerScript.GRID_CELL) * ceili(mgr.bounds().size.y / ProjectileManagerScript.GRID_CELL)
 	check(shots <= TARGET_GRID_BYTES * cells, "the projectile manager grows by its target grid alone, %d bytes a cell: %+d bytes for %d cells" % [TARGET_GRID_BYTES, shots, cells])
 	check(grid_layers > 100 * map, "what is left out is the grid's layers: %d bytes" % grid_layers)
-	for member: String in ["_wall_cells", "_hole_cells", "_walk_cells", "_ground_cells"]:
+	for member: String in ["_wall_cells", "_hole_cells", "_walk_cells", "_ground_cells", "_cover_cells"]:
 		check(StateWalk.listed(RoomGrid, "DERIVED").has(member), "the grid's %s is DERIVED" % member)

@@ -17,6 +17,8 @@ extends Carrier
 ## haft, halved. Its footprint is a disc this wide round the end's middle (`face_reach`), the same
 ## whichever way the drawn haft is turned.
 const FACE_HALF: float = 5.5
+## The seconds of a blow's burst nobody has the time to step out of (`_burst`).
+const BURST_HEED: float = 0.5
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
@@ -254,10 +256,11 @@ func _slam_cast(at: int, reach: float) -> void:
 func _strike_round(at: int, middle: Vector2, reach: float) -> void:
 	var spell: CompiledSpell = _sl_spell[at]
 	var source: Node = kit.spared(spell, _sl_source[at] if is_instance_valid(_sl_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_sl_actor[at], middle, _sl_dir[at], 1, -PI, PI, reach, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
-	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at])
+	var way: Vector2 = -_sl_dir[at] if spell.flings_over else Vector2.ZERO
+	kit.strike(spell, _sl_tag[at], _sl_actor[at], found, _sl_struck[at], middle, _sl_chain[at], _sl_prev[at], _sl_hit[at], way)
 
 
 ## Hammer `at` is over. With `finished` (its strike is done), its `blast` and `on expire` payload happen
@@ -398,6 +401,42 @@ func hit_radius(spell: CompiledSpell) -> float:
 
 func reach_of(spell: CompiledSpell) -> float:
 	return spell.ray_length + face_reach(spell)
+
+
+## Its head's striking end comes down on one spot: nearer than that it strikes nobody, but for one that strikes
+## along its whole length (`StaffBase.strikes_along`).
+func strikes_from(spell: CompiledSpell) -> float:
+	return 0.0 if spell.strikes_along else maxf(spell.ray_length - face_reach(spell), 0.0)
+
+
+func burst_past(spell: CompiledSpell) -> float:
+	return maxf(_burst(spell) - face_reach(spell), 0.0)
+
+
+## An enemy's telegraph of a blow that bursts all round: a ring where it comes down, for its lane would end
+## short of the burst. As wide as the burst is within `BURST_HEED` seconds; past that it is slow shots, seen
+## coming. 0 for any other blow (a lane).
+func landing_radius(spell: CompiledSpell) -> float:
+	var wide: float = _burst(spell)
+	return maxf(wide, face_reach(spell)) if wide > 0.0 else 0.0
+
+
+## How far round its impact a blow's burst (On expire with a Nova) is within `BURST_HEED` seconds, before anyone
+## can step out of its way; 0 for a blow with none.
+static func _burst(spell: CompiledSpell) -> float:
+	var wide: float = 0.0
+	for trigger in spell.triggers:
+		if trigger.event != TriggerBase.Event.EXPIRE or trigger.payload == null:
+			continue
+		for shot in trigger.payload.spells:
+			if shot.nova_ways() > 1:
+				wide = maxf(wide, shot.radius + shot.speed * minf(BURST_HEED, shot.lifetime))
+	return wide
+
+
+## How far out that ring's middle is; only a landing's telegraph reads it.
+func pass_length(spell: CompiledSpell) -> float:
+	return spell.ray_length
 
 
 ## How far round its impact `spell`'s slam strikes: half the width of its head's striking end as its

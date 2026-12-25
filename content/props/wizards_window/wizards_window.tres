@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_window/window@2x.png" id="window_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_window/rain@2x.png" id="rain_art"]
+
+[sub_resource type="Resource" id="window"]
+script = ExtResource("layer")
+texture = ExtResource("window_art")
+offset = Vector2(0, -34)
+
+[sub_resource type="Resource" id="rain"]
+script = ExtResource("layer")
+texture = ExtResource("rain_art")
+offset = Vector2(0, -34)
+frames = 6
+fps = 11.0
+starts_by_place = true
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("window"), SubResource("rain")])
+light_reach = 74.0
+light_strength = 0.4
+light_at = Vector2(0, -24)
+light_flicker = 0.0
+light_tint = Color(0.435, 0.525, 0.941, 1)
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_window"
+display_name = "A window, and a night to stay in for"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(56, 60)
+offset = Vector2(0, -34)
+footprint_size = Vector2(60, 16)
+footprint_offset = Vector2(0, -6)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

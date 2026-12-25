@@ -1,0 +1,78 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.95,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5412
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8500
+   },
+   "last": 0.007,
+   "gain": 2
+  },
+  {
+   "name": "spring",
+   "source": "body",
+   "material": "metal",
+   "pitch": 349,
+   "hardness": 0.6,
+   "ring": 0.7,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "over",
+   "source": "body",
+   "material": "metal",
+   "pitch": 523,
+   "hardness": 0.6,
+   "ring": 0.6,
+   "gain": -4,
+   "start": 0.004
+  },
+  {
+   "name": "shakes",
+   "source": "flaps",
+   "pitch": 1200,
+   "rate": {
+    "from": 34,
+    "to": 14
+   },
+   "over": 0.6,
+   "gain": -3
+  },
+  {
+   "name": "goes",
+   "source": "sharp_tap",
+   "pitch": 185,
+   "ring": 0.09,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4.5,
+ "notes": "The curl lets go: a clock spring, a low F, still shaking."
+}

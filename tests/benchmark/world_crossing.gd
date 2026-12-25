@@ -19,6 +19,8 @@ extends SceneTree
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/world_crossing.gd -- --seeds=0-4
 ##
+## `--pace=1.5` walks that many pixels a tick (a wizard's own walk; 16, ten times it, unless given).
+##
 ## `--each-over` also names every frame over the budget past the run's first SETTLE frames, crossing or
 ## not, with its parts as the crossing's longest is named (`over:` lines), so the walk's dips are told
 ## apart; and the over-budget count past those first frames (`past the first frames`). Past those
@@ -59,7 +61,7 @@ func _go() -> void:
 	var each_over: bool = (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--each-over")
 	for seed_value in range(int(span[0]), int(span[span.size() - 1]) + 1):
 		var walk := WorldWalk.new(root)
-		if not walk.start(seed_value):
+		if not walk.start(seed_value, 2, float(_arg("pace", str(WorldWalk.STEP)))):
 			print("seed %d: no world" % seed_value)
 			continue
 		# The ground art's waits on the game's thread (the near-only ground art: none mid-walk).
@@ -68,7 +70,7 @@ func _go() -> void:
 		var waits_settled: int = -1
 		var rest: int = walk.map.first_room(1)
 		var join: int = walk.main_join()
-		var join_rect: Rect2 = (flow.get(&"biome") as BiomeWorld).bridge_rect(join).grow(PieceLaying.LAY_DISTANCE)
+		var join_rect: Rect2 = (flow.get(&"biome") as BiomeWorld).bridge_rect(join).grow_individual(PieceLaying.LAY_DISTANCE.x, PieceLaying.LAY_DISTANCE.y, PieceLaying.LAY_DISTANCE.x, PieceLaying.LAY_DISTANCE.y)
 		var frames := PackedFloat32Array()
 		var crossing := PackedFloat32Array()
 		var counting: int = -1

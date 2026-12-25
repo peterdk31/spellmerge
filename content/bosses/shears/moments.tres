@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="PackedScene" path="res://content/bosses/shears/shears.tscn" id="body"]
+
+[sub_resource type="Resource" id="idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 4.0
+aim = Vector2(1, 0.4)
+
+[sub_resource type="Resource" id="snip"]
+script = ExtResource("body_moment")
+id = &"snip"
+seconds = 1.7000000000000002
+cue = &"shears_snip_wind"
+wind_up = 0.9
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="run"]
+script = ExtResource("body_moment")
+id = &"run"
+seconds = 1.8
+cue = &"shears_run_wind"
+wind_up = 1.0
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="leaves"]
+script = ExtResource("body_moment")
+id = &"leaves"
+seconds = 1.6
+cue = &"shears_leaves_wind"
+wind_up = 0.8
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="mow"]
+script = ExtResource("body_moment")
+id = &"mow"
+seconds = 1.7000000000000002
+cue = &"shears_mow_wind"
+wind_up = 0.9
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="both"]
+script = ExtResource("body_moment")
+id = &"both"
+seconds = 1.7000000000000002
+cue = &"shears_both_wind"
+wind_up = 0.9
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="clip"]
+script = ExtResource("body_moment")
+id = &"clip"
+seconds = 1.7000000000000002
+cue = &"shears_clip_wind"
+wind_up = 0.9
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="snip_left"]
+script = ExtResource("body_moment")
+id = &"snip_left"
+seconds = 1.6
+cue = &"shears_snip_wind"
+wind_up = 0.9
+aim = Vector2(-1, -0.3)
+
+[sub_resource type="Resource" id="staggered"]
+script = ExtResource("body_moment")
+id = &"staggered"
+seconds = 2.4
+dazed = true
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+moments = Array[ExtResource("body_moment")]([SubResource("idle"), SubResource("snip"), SubResource("run"), SubResource("leaves"), SubResource("mow"), SubResource("both"), SubResource("clip"), SubResource("snip_left"), SubResource("staggered")])

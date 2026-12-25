@@ -9,15 +9,15 @@ const LightGridScript := preload("res://gameplay/feel/light_grid.gd")
 const NativeScript := preload("res://core/native/native.gd")
 
 const ROWS: int = 160
+## `_grid`'s views: one zoomed in, one far off, and one over the first's middle.
+const VIEW_BOXES: PackedVector4Array = [Vector4(-40.0, -30.0, 600.0, 330.0), Vector4(1985.0, 993.0, 2310.0, 1170.0), Vector4(150.0, 90.0, 470.0, 270.0)]
 
 
-## A grid of `cell` px over views (one zoomed in, one far off; a third over the first's middle with
-## `overlap`), its tints set, boxes that block light.
+## A grid of `cell` px over the first two of VIEW_BOXES (all three with `overlap`), its tints set, boxes that block light.
 static func _grid(cell: float = LightGridScript.CELL, overlap: bool = false) -> LightGridScript:
 	var grid := LightGridScript.new()
 	grid.set_cell(cell)
-	var boxes := PackedVector4Array([Vector4(-40.0, -30.0, 600.0, 330.0), Vector4(1985.0, 993.0, 2310.0, 1170.0), Vector4(150.0, 90.0, 470.0, 270.0)])
-	grid.fit(boxes, 3 if overlap else 2)
+	grid.fit(VIEW_BOXES, 3 if overlap else 2)
 	var tints := PackedColorArray()
 	tints.resize(32)
 	for layer in 32:
@@ -119,6 +119,35 @@ func test_the_views_lie_on_the_worlds_grid_side_by_side() -> void:
 	grid.set_cell(16.0)
 	grid.fit(PackedVector4Array([Vector4(0.0, 0.0, 320.0, 180.0)]), 1)
 	check_equal(Vector2i(grid.view_size[0], grid.view_size[1]), Vector2i(20, 12), "a coarser cell, fewer cells")
+
+
+## Regression (the web's frame, 2026-12-25): one frame that showed far left an atlas of 747,000 cells, and
+## every frame after it cleared, baked and uploaded them all.
+func test_a_frame_that_shows_far_leaves_no_large_atlas_behind() -> void:
+	var grid := LightGridScript.new()
+	var near := PackedVector4Array([Vector4(0.0, 0.0, 640.0, 360.0)])
+	grid.fit(near, 1)
+	var usual := Vector2i(grid.atlas_width, grid.atlas_height)
+	check(usual.x >= 80 and usual.y >= 45 and usual.x * usual.y <= 80 * 45 * 2, "an atlas about the view's size (%s)" % usual)
+	grid.fit(PackedVector4Array([Vector4(0.0, 0.0, 4000.0, 3000.0)]), 1)
+	check(grid.atlas_width >= 500 and grid.atlas_height >= 375, "the far frame has its room at once")
+	for frame in LightGridScript.SHRINK_AFTER - 1:
+		grid.fit(near, 1)
+	check(grid.atlas_width >= 500, "the atlas waits: the picture may show far again")
+	grid.fit(near, 1)
+	check_equal(Vector2i(grid.atlas_width, grid.atlas_height), usual, "then it is laid at the view's size again")
+	check_equal(grid.rgb.size(), usual.x * usual.y * 3, "with the cells of that size alone")
+	check_equal(Vector2i(grid.texture.get_size()), usual, "and a texture of it")
+	# The light on it is a new grid's.
+	var fresh: LightGridScript = _grid(LightGridScript.CELL, false)
+	var used: LightGridScript = _grid(LightGridScript.CELL, false)
+	used.fit(PackedVector4Array([Vector4(0.0, 0.0, 4000.0, 3000.0)]), 1)
+	for frame in LightGridScript.SHRINK_AFTER:
+		used.fit(VIEW_BOXES, 2)
+	_light(fresh)
+	_light(used)
+	check_equal(Vector2i(used.atlas_width, used.atlas_height), Vector2i(fresh.atlas_width, fresh.atlas_height), "the same atlas as a new grid's")
+	check(used.baked() == fresh.baked(), "lit to the byte as a new grid is")
 
 
 func test_a_light_falls_off_as_the_shader_draws_it() -> void:

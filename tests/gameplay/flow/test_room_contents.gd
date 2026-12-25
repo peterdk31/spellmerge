@@ -25,6 +25,25 @@ func test_a_later_room_s_placed_enemies_stand_as_it_is_entered() -> void:
 	check_equal(contents.of_kind(EnemyBase).size(), 2, "with enemies (the start room), it stands at once")
 
 
+## Regression (the Lightning Rod's first bot fights): an enemy a room places itself never counted the wizards in play,
+## so four of them met a boss made for one.
+func test_a_placed_enemy_counts_the_wizards_in_play() -> void:
+	var boss: EnemyBase = IMP.duplicate() as EnemyBase
+	boss.health_per_player = 0.5
+	var places := RoomPlaces.new()
+	places.placed = [boss] as Array[Resource]
+	places.placed_at = PackedVector2Array([Vector2(200.0, 100.0)])
+	var world: Node2D = own(Node2D.new()) as Node2D
+	root.add_child(world)
+	var contents := RoomContents.new()
+	contents.players = 2
+	contents.stand(world, places, null)
+	var stood := contents.bodies[0] as Actor
+	check_equal(stood.health.max_health, boss.health_for(2, 1.0), "two as it stands")
+	contents.count_players(4)
+	check_equal(stood.health.max_health, boss.health_for(4, 1.0), "and four as two more join")
+
+
 ## A body that went is forgotten at the next step after it went, though a tick with nothing gone asks no
 ## body (`Actors.goings`): one dying, and two that die with no id to be
 ## counted by (one never in the tree, one that left it).
@@ -77,3 +96,34 @@ func test_a_prop_starts_in_the_state_it_is_placed_in() -> void:
 			if child is PropStateTriggers:
 				check_equal((child as PropStateTriggers).state_id(), [&"thick", &"flat", &"thick"][i], "prop %d" % i)
 		body.free()
+
+
+## A boss its room places does not stand with the world: it lands on the next tick, or lies asleep till its
+## entrance, whether it stood with the start room or as a later one was entered; any other enemy stands.
+func test_a_placed_boss_does_not_stand_yet() -> void:
+	var world: Node2D = own(Node2D.new()) as Node2D
+	(Engine.get_main_loop() as SceneTree).root.add_child(world)
+	var places := RoomPlaces.new()
+	for entrance: BossEntrance in [null, BossEntrance.new()] as Array[BossEntrance]:
+		var boss := IMP.duplicate() as EnemyBase
+		boss.boss = true
+		boss.entrance = entrance
+		if entrance != null:
+			entrance.seconds = 1.0
+		places.placed.append(boss)
+		places.placed_at.append(Vector2(50.0, 50.0))
+	places.placed.append(IMP)
+	places.placed_at.append(Vector2(90.0, 50.0))
+	for later: bool in [false, true]:
+		var contents := RoomContents.new()
+		if later:
+			contents.stand_enemies(world, places)
+		else:
+			contents.stand(world, places, null)
+		var bodies: Array[Node] = contents.bodies
+		check((bodies[0] as Actor).is_spawning() and not (bodies[0] as Actor).spawn_waits, "one with no entrance is about to land")
+		check((bodies[1] as Actor).is_spawning() and (bodies[1] as Actor).spawn_waits, "one with an entrance lies asleep")
+		check(not (bodies[2] as Actor).is_spawning(), "any other stands")
+		var entrances := BossEntrances.new()
+		entrances.lay_placed(bodies)
+		check_equal(entrances.bodies, [bodies[0], bodies[1]] as Array[Node], "both are followed")

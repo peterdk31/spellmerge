@@ -26,13 +26,15 @@ ROOM = 8
 @dataclass(eq=False)
 class LoosePart:
     """`shapes` (back to front), turning about `pivot` (whole art pixels: halves); hung from the part named `under` (none: the body);
-    `room`: how far past the cell it may reach; `outlined`: with the dark line round it (not for light on another part)."""
+    `room`: how far past the cell it may reach; `outlined`: with the dark line round it (not for light on another part); `like`: its picture is cut just as
+    the part of that name is, so that it can take its place (`PhaseLook.parts`); both have the same `room`."""
 
     shapes: list[Part]
     pivot: tuple[float, float]
     under: str = ""
     room: int = ROOM
     outlined: bool = True
+    like: str = ""
 
 
 def upright(points: list[tuple[float, float]], **kw: object) -> Part:
@@ -68,19 +70,27 @@ def cut(name: str, parts: dict[str, LoosePart]) -> Cut:
     return _cuts[part]
 
 
+def _whole(part: LoosePart) -> Canvas:
+    room = part.room
+    return sr.draw([sr.moved(shape, room, room) for shape in part.shapes], 32 + 2 * room, 32 + 2 * room, outline=part.outlined)
+
+
 def _cut(part: LoosePart, parts: dict[str, LoosePart]) -> Cut:
     room = part.room
-    whole = sr.draw([sr.moved(shape, room, room) for shape in part.shapes], 32 + 2 * room, 32 + 2 * room, outline=part.outlined)
-    rows = [y for y, row in enumerate(whole.pixels) if any(row)]
-    columns = [x for x in range(whole.width) if any(row[x] for row in whole.pixels)]
+    drawn = _whole(part)
+    # All that take each other's place are cut to one box.
+    first = parts[part.like] if part.like else part
+    alike = [_whole(one) for one in parts.values() if one is first or (one.like and parts[one.like] is first)]
+    rows = [y for y in range(drawn.height) if any(any(one.pixels[y]) for one in alike)]
+    columns = [x for x in range(drawn.width) if any(one.pixels[y][x] for one in alike for y in rows)]
     x0, x1, y0, y1 = columns[0], columns[-1] + 1, rows[0], rows[-1] + 1
     # Even sizes: a centred sprite's pixels lie on whole art pixels.
     x1 += (x1 - x0) % 2
     y1 += (y1 - y0) % 2
     picture = Canvas(x1 - x0, y1 - y0)
-    for y in range(y0, min(y1, whole.height)):
-        for x in range(x0, min(x1, whole.width)):
-            picture.pixels[y - y0][x - x0] = whole.pixels[y][x]
+    for y in range(y0, min(y1, drawn.height)):
+        for x in range(x0, min(x1, drawn.width)):
+            picture.pixels[y - y0][x - x0] = drawn.pixels[y][x]
     middle = ((x0 + x1) / 2 - room * sr.DETAIL, (y0 + y1) / 2 - room * sr.DETAIL)
     offset = (middle[0] - part.pivot[0] * sr.DETAIL, middle[1] - part.pivot[1] * sr.DETAIL)
     if part.under:

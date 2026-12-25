@@ -34,7 +34,7 @@ A sigil is an inventory item put on a whole staff, not a card in it (docs/milest
 
 | Sigil | Its staff |
 | --- | --- |
-| `copycat` | casts the last spell of the closest enemy within 320 px, not its own cards (rare) |
+| `copycat` | casts the last spell of the closest enemy within 320 px, not its own cards (rare); a boss's copy is kept fair by its staff (`StaffBase.copies_at_most`) |
 
 ## Allowed files
 

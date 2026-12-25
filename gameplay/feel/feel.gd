@@ -127,6 +127,7 @@ const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
 const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
+const LoppedTopsScript := preload("res://gameplay/feel/lopped_tops.gd")
 const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
 const ThreadsScript := preload("res://gameplay/feel/threads.gd")
 const SweepLookScript := preload("res://gameplay/feel/sweep_look.gd")
@@ -210,11 +211,14 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
+const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const TidesScript := preload("res://gameplay/feel/tides.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -449,6 +453,8 @@ var registry: RegistryScript = null:
 	set(value):
 		registry = value
 		_status_cards.clear()
+		if _status_looks != null:
+			_status_looks.take_looks(value)
 		if _flash_node != null:
 			_job_flashes._read_flash_kinds()
 		if _spectacle != null:
@@ -623,6 +629,13 @@ var _no_rings: PulseView = PulseView.new()
 ## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
 ## lands, every frame, from one typed read of them (`SpellsView.lobs`, a `LobView`).
 var _lob_looks: LobLooksScript = null
+## The strikes a body calls down (`sky_strikes.gd`), in place of their card's bolt.
+var _sky_strikes: SkyStrikes = null
+## The storms over the rooms that have one (`storm_weather.gd`), lit by those strikes.
+var _storms: StormWeather.Laying = StormWeather.Laying.new()
+## The rings a boss crows out over such a room (`storm_rings.gd`), and ball lightning (`orb_looks.gd`).
+var _storm_rings: StormRings = StormRings.new()
+var _orb_looks: OrbLooks = null
 ## The thunderbolts (`thunderbolt_looks.gd`, the Thunderbolt card): each bolt from the sky, its
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
@@ -647,6 +660,10 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
+## The long shades of what stands in a low sun and changes (`cast_shades.gd`).
+var _cast_shades: CastShadesScript = null
+## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
+var _bed_aim: BedAimScript = null
 ## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
 var _tides: TidesScript = null
 ## The flat looks' version last handed to the light as readers (`CoverRooms.flats_version`).
@@ -714,6 +731,8 @@ var _remnants: RemnantsScript = null
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
 var _woken: WokenPropsScript = null
+## The tops cut off props, flying (`lopped_tops.gd`).
+var _lopped: LoppedTopsScript = null
 ## The threads between a body and those that lend it an element or hold it (`threads.gd`).
 var _threads: ThreadsScript = null
 ## The brushstrokes and the dust of bodies that sweep (`sweep_look.gd`).
@@ -846,6 +865,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## The statuses drawn on their bodies (`status_looks.gd`).
+var _status_looks: StatusLooksScript = null
 ## The lines of the bodies the Reel card draws in (`reel_lines.gd`).
 var _reel_lines: ReelLinesScript = null
 ## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
@@ -1188,6 +1209,13 @@ func _ready() -> void:
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(StormStrike.BOLT, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.LIGHT, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.HALO, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.SLATES, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
+	ShaderWarmupScript.want(OrbLooks.SHADER, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1200,6 +1228,12 @@ func _ready() -> void:
 	add_child(_portal_look)
 	_lob_looks = LobLooksScript.new()
 	add_child(_lob_looks)
+	_sky_strikes = SkyStrikes.new()
+	add_child(_sky_strikes)
+	_sky_strikes.play_cue = _play_look_cue
+	_storm_rings.play_cue = _play_look_cue
+	_orb_looks = OrbLooks.new()
+	add_child(_orb_looks)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()
@@ -1223,6 +1257,10 @@ func _ready() -> void:
 	_ground_layout.registry = registry
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
+	# On the floor, under the water, the cover and the marks.
+	_cast_shades = CastShadesScript.new(MARK_Z)
+	_cast_shades.name = "CastShades"
+	add_child(_cast_shades)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
@@ -1238,6 +1276,10 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
+	_bed_aim = BedAimScript.new()
+	_bed_aim.name = "BedAim"
+	_bed_aim.icon_of = _card_icon
+	add_child(_bed_aim)
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
@@ -1252,6 +1294,7 @@ func _ready() -> void:
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
 	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
 	_cover_rooms.set_plumes(_spectacle.plumes)
+	_cast_shades.edges = _spectacle.void_edges
 	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
@@ -1316,6 +1359,10 @@ func _ready() -> void:
 	_woken = WokenPropsScript.new()
 	_woken.name = "WokenProps"
 	add_child(_woken)
+	_lopped = LoppedTopsScript.new()
+	_lopped.name = "LoppedTops"
+	_lopped.play = _play_lopped
+	add_child(_lopped)
 	_threads = ThreadsScript.new()
 	_threads.name = "Threads"
 	add_child(_threads)
@@ -1352,6 +1399,8 @@ func _ready() -> void:
 	_pickup_sounds.audio = audio
 	_loot_landings.audio = audio
 	_job_cues.add_cue_part(&"held", _job_casts._play_held)
+	_job_cues.add_cue_part(&"sky_strike", _sky_strikes.play_part)
+	_job_cues.add_cue_part(&"storm_ring", _storm_rings.play_part)
 	_numbers = DamageNumberDrawerScript.new()
 	_numbers.name = "DamageNumbers"
 	_numbers.events = events
@@ -1467,6 +1516,7 @@ func _ready() -> void:
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
 	_rim_ruins.bind(events, registry)
+	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
 	_teleports = TeleportLooksScript.new()
@@ -1489,6 +1539,7 @@ func _ready() -> void:
 		_spectacle.kind_air.pieces = _hearing
 		_spectacle.room_lights.pieces = _hearing
 		_dark_halls.pieces = _hearing
+		_sky_strikes.pieces = _hearing
 	_mouth_symbols = MouthSymbolsScript.new()
 	_mouth_symbols.name = "MouthSymbols"
 	_mouth_symbols.pieces = _hearing
@@ -1562,6 +1613,10 @@ func _ready() -> void:
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
+	_status_looks = StatusLooksScript.new()
+	_status_looks.events = events
+	add_child(_status_looks)
+	_status_looks.take_looks(registry)
 	_reel_lines = ReelLinesScript.new()
 	_reel_lines.name = "ReelLines"
 	_reel_lines.ramp_of = _ramp_of
@@ -1637,7 +1692,10 @@ func _ready() -> void:
 	ViewLater.hear(events.burst_paid, _job_hits._on_burst_paid)
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
 	ViewLater.hear(events.prop_woken, _woken.on_woken)
+	ViewLater.hear(events.prop_cut, _lopped.on_cut)
+	ViewLater.hear(events.prop_lopped, _lopped.on_lopped)
 	ViewLater.hear(events.boss_buried, _burials.dig)
+	ViewLater.hear(events.element_lent, _on_element_lent)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
 	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
@@ -1789,11 +1847,17 @@ func step(real_delta: float) -> void:
 	party_camera.follow(_job_view._live_camera())
 	var seats_here: int = _job_view._seats_here()
 	party_camera.scene = _tricks.scene_at(party_camera.party_middle()) if _tricks != null else Rect2()
+	# The views in the dark, before they lighten below: a far move's cameras jump, unseen.
+	var dark_seats: int = _view_fades.dark_seats() if _view_fades != null else 0
+	party_camera.hidden_seats = dark_seats
+	# Which body each seat's picture follows, the pictures still last frame's; with no fades a cut is made at once.
+	party_camera.followed.step(_actor_table(), dark_seats if _view_fades != null else -1, seats_here, split_screen.camera.views if split_screen != null else null, party_camera.visible_rect())
 	party_camera.look(_actor_table(), seats_here)
 	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if _view_fades != null:
+		_view_fades.asked = party_camera.followed.cut_seats
 		_view_fades.advance(real_delta)
 	if split_screen != null:
 		var world_camera: Camera2D = party_camera.camera if is_instance_valid(party_camera.camera) else null
@@ -1802,6 +1866,8 @@ func step(real_delta: float) -> void:
 			# Copied a seat at a time into the split screen's own (no array made a frame).
 			for seat in split_screen.seat_darkness.size():
 				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
+		split_screen.camera.hidden_seats = dark_seats
+		split_screen.camera.followed = party_camera.followed
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
 		_job_view._tell_hud_corners()
@@ -1842,6 +1908,10 @@ func step(real_delta: float) -> void:
 	if _stagger_bars != null:
 		_stagger_bars.combat = combat
 		_stagger_bars.step(real_delta)
+	if _status_looks != null:
+		_status_looks.combat = combat
+		var table: ActorsView = _actor_view()
+		_status_looks.step(real_delta, _clock, _spectacle.view_boxes(), table.drawn if table != null else null)
 	if _reel_lines != null:
 		_reel_lines.combat = combat
 		_reel_lines.step(real_delta)
@@ -1865,12 +1935,20 @@ func step(real_delta: float) -> void:
 		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _thunderbolt_looks != null:
 		_profile_mark(2)
-		_thunderbolt_looks.step(seen.bolts() if seen != null else null, _job_beams._swing_ramp)
+		var bolts: ThunderboltView = seen.bolts() if seen != null else null
+		_sky_strikes.flashes = flash_enabled
+		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
+		_storm_rings.step(_actor_view(), real_delta)
+		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled, _sky_strikes.torn(), _storm_rings)
+		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
 	if _bell_looks != null:
 		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
 	if _fence_looks != null:
 		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
+	if _orb_looks != null:
+		_orb_looks.flashes = flash_enabled
+		_orb_looks.step(projectiles.shot_view if projectiles != null and is_instance_valid(projectiles) else null, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -1879,7 +1957,6 @@ func step(real_delta: float) -> void:
 		_profile_mark(PROFILE_WISPS)
 	if _portal_look != null:
 		_job_view._step_portals()
-	_job_statuses._status_motes(real_delta)
 	_job_statuses._status_plumes(real_delta)
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
@@ -1905,7 +1982,10 @@ func step(real_delta: float) -> void:
 	var focus: Vector2 = _job_view._focus(picture)
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
+	_cast_shades.step()
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
+	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
+	_cover_rooms.hand_aim(_bed_aim)
 	_tides.step(real_delta, _actor_view(), _near_bodies)
 	if _spectacle != null and _spectacle.marks != null:
 		_spectacle.marks.step_washed(real_delta)
@@ -1955,6 +2035,8 @@ func step(real_delta: float) -> void:
 		_swallowed.step(real_delta)
 	if _woken != null:
 		_woken.step(real_delta)
+	if _lopped != null:
+		_lopped.step(real_delta)
 	if _threads != null:
 		_threads.registry = registry
 		var threads_table: ActorsScript = _actor_table()
@@ -2011,12 +2093,6 @@ func live_arcs() -> int:
 ## cards.
 func _status_card(id: StringName) -> Array:
 	return _job_statuses._status_card(id)
-
-
-## The colour status `id` glows in and its motes cool from: its card's tint, `status_deep_white` of
-## the way to white for a deep one (freeze); white for a status with no card.
-func status_color(id: StringName) -> Color:
-	return _job_statuses.status_color(id)
 
 
 ## The status shown on `enemy` (empty for none), for tests.
@@ -2099,6 +2175,7 @@ func _warm_bodies() -> void:
 		for found: Resource in registry.get_all(folder):
 			if found is EnemyBase:
 				ShaderWarmupScript.want_scene((found as EnemyBase).scene)
+				ShaderWarmupScript.want_scene((found as EnemyBase).elite_scene)
 
 
 ## The shader that draws the carrier card `carrier_card`'s look in the area `drawer`, or `plain` when its
@@ -2201,6 +2278,11 @@ func set_flash_native(on: bool) -> void:
 ## number taken.
 func set_effect_slots(slots: int) -> int:
 	return _job_flashes.set_effect_slots(slots)
+
+
+## A shot took `element` from a flower bed at `at`: its chime (`element_sounds.gd`).
+func _on_element_lent(element: StringName, at: Vector2) -> void:
+	_element_sounds.lent(element, at, _clock)
 
 
 ## A spell's last carrier is gone (`carrier_spell_ended`): the held sounds that last as long as any of them end.
@@ -2454,6 +2536,16 @@ func away_bars() -> AwayBarsScript:
 	return _away_bars
 
 
+## The seats' aim lines over the flower beds (for tests).
+func bed_aim() -> BedAimScript:
+	return _bed_aim
+
+
+## The statuses drawn on their bodies (for tests and screenshots).
+func status_looks() -> StatusLooksScript:
+	return _status_looks
+
+
 ## The stagger meters' bars and dazes (for tests and screenshots).
 func stagger_bars() -> StaggerBarsScript:
 	return _stagger_bars
@@ -2665,11 +2757,6 @@ func flash_info(id: StringName) -> Dictionary:
 	return _job_flashes.flash_info(id)
 
 
-## The newest status glow shown (for tests), as `flash_info`.
-func status_info() -> Dictionary:
-	return _job_flashes.status_info()
-
-
 ## The actor id of a hit body (a kit Actor's `id`), or Actors.NONE for anything else.
 static func _actor_of(target: Node) -> int:
 	return (target as Actor).id if target is Actor else ActorsScript.NONE
@@ -2784,6 +2871,16 @@ func _budget_of(caster: int) -> int:
 func _ramp_of(caster: int) -> int:
 	var table: ActorsView = _actor_view()
 	return table.ramp_of(caster) if table != null else ActorsScript.NONE
+
+
+## A moment of a top flying off (`_lopped`).
+func _play_lopped(cue: StringName, at: Vector2, way: Vector2, size: float) -> void:
+	_job_cues.play_cue(cue, ActorsScript.NONE, at, way, size)
+
+
+## The tops cut off props (for tests).
+func lopped_tops() -> LoppedTopsScript:
+	return _lopped
 
 
 ## The remnants dead layered bodies left (for tests).

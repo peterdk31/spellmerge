@@ -27,9 +27,14 @@ extends Resource
 @export var sets_alight: bool = false
 ## How its canopy is from this phase on (a body with a `CanopyBody` part; null: keep).
 @export var canopy: CanopyLook = null
+## The parts that come undone for good as this phase starts, by node name: a curl that springs open (`CoilPart`), cloth
+## that tears off (`ShedPart`).
+@export var undoes: Array[StringName] = []
 ## What a layered body does through the change into this phase: the cue of one of its look's gestures
 ## (`CreatureLook.gestures`; empty: it only shudders, as every body does).
 @export var change: StringName = &""
+## Where it looks meanwhile, one after another by their `at`.
+@export var glances: Array[LookGlance] = []
 ## Motes the body gives off from this phase on, following it (boss plan OB8: the burning head's
 ## sparks), from the part named `motes_on` (empty: the body's `Sprite`); null keeps the last.
 @export var motes: MoteSource = null
@@ -41,3 +46,6 @@ extends Resource
 ## The cue played from the body as this phase starts (boss plan OB15: the broom's ignition; Feel,
 ## drawn only; empty: none).
 @export var cue: StringName = &""
+## How far the storm over its room has torn open from this phase on (0: whole, 1: wide open; below 0: as it was).
+## Only in a room that has one (`RoomBase.weather`; gameplay/feel, `SkyStrikes.torn`).
+@export_range(-1.0, 1.0, 0.05) var storm_torn: float = -1.0

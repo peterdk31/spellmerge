@@ -8,7 +8,8 @@ extends "res://tests/support/screenshot.gd"
 ## Lines (`PLAYTEST <game seconds>: ...`): each room entered and fight cleared, each down and revive,
 ## `stuck` (a standing bot out of a fight that moved under STUCK_MOVE pixels in STUCK_TICKS ticks),
 ## `STANDSTILL` (no bot got anywhere for a minute, in a fight or not: where and what each wants,
-## tests/bots/standstill.gd), `long fight` (over LONG_FIGHT seconds); at the end `PLAYTEST RESULT`, the world's sounds started
+## tests/bots/standstill.gd), `long fight` (over LONG_FIGHT seconds); at the end `PLAYTEST RESULT`, the actor ids the run held
+## (`actor ids`), the world's sounds started
 ## (`sounds`, and `doubled sound`: one id started twice at one place in one frame), `one body hit
 ## twice in a frame by one caster's card`, and every error logged; `PLAYTEST downs` the downs by
 ## bot. The arguments are in tests/README.md (`bots/`). The bots start in the hub (the owner,
@@ -35,8 +36,14 @@ extends "res://tests/support/screenshot.gd"
 ## `--biomes=N` makes the run's world of N of its listed biomes (`WorldRules.biomes_held`, for this
 ## process alone), as tests/benchmark/biome_start.gd does.
 ##
-## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
+## `--sturdy` heals the standing wizards every half second (`--sturdy=H`: with H health each,
+## 1,000 for a run that is to reach its end whatever it meets: a boss's burst can take 100 at once): a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
+##
+## `--grown` gives the bots stronger staffs as the run goes on, as a person's grow (grown_builds.gd: the
+## build drawn for each seat, one step at the run's start and one more as each boss falls), in place of the
+## Armory's they would wear to the end: for whether a whole run can be finished. Such a run cannot be
+## replayed.
 ##
 ## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
@@ -61,6 +68,10 @@ extends "res://tests/support/screenshot.gd"
 ## it (`PLAYTEST measures`) and saves it in MEASURES_DIR, which tests/bots/run_measures_report.gd puts in
 ## a table.
 ##
+## `--profile` says where the wall time goes, every PROFILE_SECONDS game seconds (`PLAYTEST profile`): the
+## wall seconds they took, and the milliseconds of them in the Tick's steps, its closes and Feel's parts
+## (tests/benchmark/frame_parts.gd); what is left is the bots' own looking about, the physics and the engine.
+##
 ## `--fail-on-errors` exits with 1 when an error was logged (`PLAYTEST error` lines) or a font drew a
 ## glyph in play that was not warmed (`PLAYTEST glyphs drawn in play`, core/base/glyph_warmup.gd: a
 ## glyph drawn in play writes the font's atlas as a separate render thread reads it), so a run, even
@@ -69,9 +80,12 @@ extends "res://tests/support/screenshot.gd"
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const StandstillScript := preload("res://tests/bots/standstill.gd")
+const LastBlowsScript := preload("res://tests/bots/last_blows.gd")
 const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
+const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const FramePartsScript := preload("res://tests/benchmark/frame_parts.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const SpendScript := preload("res://bench/bots/bot_spend.gd")
 const MetaBenchScript := preload("res://tests/bots/meta_bench.gd")
@@ -89,6 +103,7 @@ const STUCK_MOVE: float = 24.0
 const STUCK_AGAIN: int = 3600
 const LONG_FIGHT: float = 90.0
 const DEFAULT_LIMIT: float = 1500.0
+const PROFILE_SECONDS: int = 60
 ## Game seconds the bots are given in the hub to start the run.
 const HUB_LIMIT: float = 60.0
 ## The bench's save slot (`--runs`): a slot of its own, never a player's.
@@ -108,8 +123,17 @@ const BENCH_MINUTES: float = 25.0
 var _players: int = 4
 var _seed: int = 11
 var _limit: float = DEFAULT_LIMIT
+## With `--profile`: what the wall time went to, and the clock at the last line (microseconds).
+var _time_told: bool = false
+var _parts: FramePartsScript = null
+var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
+## With `--sturdy=H`: the health each wizard has (0: its own).
+var _sturdy_health: float = 0.0
+var _grown: bool = false
+## Which boss the bots' builds are grown for so far (`--grown`).
+var _grown_for: int = 0
 var _direct: bool = false
 ## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
 var _biomes: int = 0
@@ -121,8 +145,8 @@ var _pocket_opened_at: int = -1
 ## `--run=<id>`: the run definition played (empty: the game's own).
 var _run_id: StringName = &""
 ## By level of a chamber run: ticks in a fight under way, and ticks in all.
-var _fight_ticks: PackedInt32Array = PackedInt32Array([0, 0])
-var _level_ticks: PackedInt32Array = PackedInt32Array([0, 0])
+var _fight_ticks: PackedInt32Array = PackedInt32Array()
+var _level_ticks: PackedInt32Array = PackedInt32Array()
 var _build: bool = false
 var _plain: bool = false
 ## `--pick=a,b,...`: the starter build each bot picks at the Armory, by seat (none: the default).
@@ -153,12 +177,17 @@ var _boss_cleared: bool = false
 var _fights: int = 0
 var _downs: int = 0
 var _bosses := BossTallyScript.new()
+var _blows := LastBlowsScript.new()
 ## The tick the party last entered a boss's room.
 var _boss_from: int = 0
 ## By seat: the offers it picked from (a chest, a shrine; `reward_taken`).
 var _picked: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 ## True once the run from the stone entered its start room, and the tick it did.
 var _run_started: bool = false
+## The actor ids open as the run began (-1: not yet), and the most open and in play since (`_count_ids`).
+var _ids_start: int = -1
+var _ids_most: int = 0
+var _ids_play_most: int = 0
 var _run_tick: int = 0
 var _downs_by: PackedInt32Array = PackedInt32Array([0, 0, 0, 0])
 var _shot_queue: Array[String] = []
@@ -218,6 +247,11 @@ func take() -> void:
 			_every = arg.trim_prefix("--every=").to_int() * 60
 		elif arg == "--sturdy":
 			_sturdy = true
+		elif arg.begins_with("--sturdy="):
+			_sturdy = true
+			_sturdy_health = arg.trim_prefix("--sturdy=").to_float()
+		elif arg == "--grown":
+			_grown = true
 		elif arg == "--direct":
 			_direct = true
 		elif arg == "--pocket":
@@ -240,6 +274,8 @@ func take() -> void:
 			_runs = maxi(arg.trim_prefix("--runs=").to_int(), 1)
 		elif arg.begins_with("--minutes="):
 			_minutes = arg.trim_prefix("--minutes=").to_float()
+		elif arg == "--profile":
+			_time_told = true
 		elif arg == "--farm":
 			_farm = true
 		elif arg == "--measure":
@@ -275,7 +311,7 @@ func take() -> void:
 		_last_tick.append(0)
 	_events.connect("room_entered", _on_room_entered)
 	_events.connect("room_cleared", _on_room_cleared)
-	_events.connect("player_downed", func(p: int) -> void: _downs += 1; _downs_by[clampi(p, 0, 3)] += 1; _say("downed P%d" % (p + 1)))
+	_events.connect("player_downed", func(p: int) -> void: _downs += 1; _downs_by[clampi(p, 0, 3)] += 1; _say("downed P%d" % (p + 1)); _blows.down(p))
 	_events.connect("player_revived", func(p: int, r: int) -> void: _say("revived P%d by P%d" % [p + 1, r + 1]))
 	_events.connect("run_ended", func(victory: bool) -> void: _say("run ended, victory %s, at %.0f game s" % [victory, float(_ticks - _run_tick) / 60.0]); _ended = 1 if victory else 0)
 	_events.connect("rewards_waiting_changed", _on_rewards)
@@ -283,6 +319,7 @@ func take() -> void:
 	_events.connect("pocket_opened", func(source: int, _at: Vector2) -> void: _pocket_opened_at = _ticks; _say("pocket opened (source %d)" % source); _queue_shot("pocket_opened"))
 	_events.connect("pocket_closed", func(source: int, _area: Rect2) -> void: _say("pocket closed (source %d), open %.1f game s" % [source, float(_ticks - _pocket_opened_at) / 60.0]))
 	_events.connect("hit_landed", _on_hit_landed)
+	_blows.hear(_events, func() -> int: return _ticks, root.get_node("Actors") as LastBlowsScript.ActorsScript)
 	_bosses.hear(_events, root.get_node("Actors") as BossTallyScript.ActorsScript)
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
@@ -389,6 +426,9 @@ func _new_save() -> bool:
 func _begin_run() -> void:
 	_ended = -1
 	_run_started = false
+	_ids_start = -1
+	_ids_most = 0
+	_ids_play_most = 0
 	_run_tick = _ticks
 	_cleared = 0
 	_fights = 0
@@ -399,6 +439,7 @@ func _begin_run() -> void:
 	_started_at.clear()
 	_long_said.clear()
 	_boss_times.clear()
+	_grown_for = 0
 	if _bench:
 		_tally.begin_run()
 
@@ -502,14 +543,23 @@ func _play_run() -> void:
 			break
 		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
 			_measures.step(_rooms_of_wizards())
+		if _time_told:
+			_say_profile()
+		_count_ids()
 		_watch()
 		_listen()
 		if _pocket and not _pocket_used:
 			_use_shard()
+		for line: String in _blows.told():
+			_say(line)
+		if _grown:
+			_grow()
 		if _sturdy and _ticks % 30 == 0:
 			for index in _bots.size():
 				var wizard := _flow.call("get_wizard", index) as Actor
 				if wizard != null and not wizard.is_down() and wizard.health != null:
+					if wizard.health.max_health < _sturdy_health:
+						wizard.health.rescale(_sturdy_health)
 					wizard.health.heal(wizard.health.max_health)
 		if _intro_page >= 0:
 			_intro_wait -= 1
@@ -519,6 +569,28 @@ func _play_run() -> void:
 		if _shots and _every > 0 and _ticks % _every == 0:
 			_queue_shot("t%04d" % (_ticks / 60))
 		await _take_shots()
+
+
+## The profile's line, each PROFILE_SECONDS game seconds (`--profile`).
+func _say_profile() -> void:
+	if _parts == null:
+		_parts = FramePartsScript.new(root)
+		_profiled_at = Time.get_ticks_usec()
+	elif (_ticks - _run_tick) % (PROFILE_SECONDS * 60) == 0:
+		var now: int = Time.get_ticks_usec()
+		_say("profile: %d game s took %.1f s; ms of them: %s" % [PROFILE_SECONDS, float(now - _profiled_at) / 1000000.0, _parts.take()])
+		_profiled_at = now
+
+
+## The actor ids open and in play now, for the result's `PLAYTEST actor ids` line.
+func _count_ids() -> void:
+	var actors: ActorsScript = _flow.get("actors") as ActorsScript
+	if actors == null:
+		return
+	if _ids_start < 0:
+		_ids_start = actors.open_count()
+	_ids_most = maxi(_ids_most, actors.open_count())
+	_ids_play_most = maxi(_ids_play_most, actors.open_count() - actors.dormant_count())
 
 
 ## The screenshots queued (`--shots`), saved.
@@ -539,6 +611,7 @@ func _say_result() -> void:
 	var map: BiomeMap = world.map if world != null else null
 	print("PLAYTEST RESULT: %s, %d players, seed %d: %d of %d fights cleared, %d downs, %.0f game s, errors %d" % [
 		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
+	print("PLAYTEST actor ids: %d open at the run's start, %d at the most, %d in play at the most, of %d" % [_ids_start, _ids_most, _ids_play_most, ActorsScript.ACTORS])
 	_say_builds("at the end")
 	var lost_to: String = _bosses.down(float(_ticks - _boss_from) / 60.0)
 	if lost_to != "":
@@ -640,6 +713,18 @@ func _say_builds(when: String) -> void:
 		var grown: Dictionary = BotScript.ShopScript.growth_of(wizard)
 		var coins: int = int(rewards.call("coins_of", bot.player)) if rewards != null else 0
 		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d, healed at %d pools; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, bot.shop.heals, int(grown["levels"]), int(grown["relics"]), coins])
+
+
+## `--grown`: every bot's build as it is by the next boss, once a boss (between two ticks, never in one).
+func _grow() -> void:
+	if not _run_started or _grown_for > _boss_times.size() or _grown_for == GrownScript.STEPS:
+		return
+	_grown_for = _boss_times.size() + 1
+	for bot in _bots:
+		if bot.build.is_empty():
+			bot.draw(_bots.size())
+		var held: bool = GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, _grown_for)
+		_say("P%d holds %s%s, grown for boss %d" % [bot.player + 1, "" if held else "NOT ", bot.build.get("name", "no build"), _grown_for])
 
 
 ## The bots' wizards, by seat.
@@ -762,6 +847,9 @@ func _watch() -> void:
 	if map is ChamberMap:
 		var here: int = (_flow.get("chamber_doors") as ChamberDoors).room
 		var level: int = map.biome_of(here)
+		while _level_ticks.size() <= level:
+			_level_ticks.append(0)
+			_fight_ticks.append(0)
 		_level_ticks[level] += 1
 		_fight_ticks[level] += 1 if life.has(here, RoomLife.STARTED) and not life.has(here, RoomLife.CLEARED) else 0
 	for room: int in _started_at:

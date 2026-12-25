@@ -18,6 +18,14 @@ load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 STONE_SHADOW = sr.PALETTE["Stone"][0]
+# The gardens' foes the owner picked as drawn (2026-12-24) whose light is the look itself, by folder, picture and
+# material: what shines (the bloom's middle, a rainbow, the light in the Can's glass) and a white beard in white flower.
+AS_PICKED = {
+    ("dibber", "middle", "Spark"), ("watering_can", "rainbow", "Leaf"), ("watering_can", "rainbow", "Spark"), ("watering_can", "belly", "Bone"),
+    ("topiary", "beard", "Bone"),
+    # The whites of its eyes, all the bone there is on its head.
+    ("rake", "head", "Bone"),
+}
 
 
 class EnemyArtTest(unittest.TestCase):
@@ -67,7 +75,9 @@ class EnemyArtTest(unittest.TestCase):
             self.assertNotIn(name, enemy_art.SPRITES, f"{name}: drawn once")
             for part in parts:
                 got = enemy_parts.cut(part, parts)
-                p = got.picture.pixels
+                # Pictures that take each other's place (`LoosePart.like`) share one box, as tight as all of them.
+                alike = [enemy_parts.cut(n, parts).picture.pixels for n, one in parts.items() if (one.like or n) == (parts[part].like or part)]
+                p = [[any(one[y][x] for one in alike) for x in range(got.picture.width)] for y in range(got.picture.height)]
                 self.assertEqual((got.picture.width % 2, got.picture.height % 2), (0, 0), f"{name}, {part}: an even size")
                 self.assertTrue(any(p[0]) and any(row[0] for row in p), f"{name}, {part}: no clear row above it nor column left of it")
                 self.assertTrue(any(p[-1]) or any(p[-2]), f"{name}, {part}: nor below it")
@@ -77,13 +87,13 @@ class EnemyArtTest(unittest.TestCase):
     def test_the_base_shade_covers_the_most(self) -> None:
         """docs/STYLE.md, "Light and shading": a material's base covers most of it, its light and
         shadow the edges (a glowing material, Fire, Arc, Void, and the face's pale sheets aside; the Fallen
-        Storm's gold too, tarnished a shade down as its stuck staff's is, or it would read as loot)."""
+        Storm's gold too, tarnished a shade down as its stuck staff's is, or it would read as loot; and AS_PICKED)."""
         for path, draw in enemy_art.files().items():
             if path.name.startswith("eyes"):
                 continue
             colours = [c for row in draw().pixels for c in row if c is not None]
             for material in ("Wood", "Leaf", "Spark", "Stone", "Bone"):
-                if (path.parent.name, material) == ("fallen_storm", "Spark"):
+                if (path.parent.name, material) == ("fallen_storm", "Spark") or (path.parent.name, path.name.removesuffix("@2x.png"), material) in AS_PICKED:
                     continue
                 counts = [colours.count(c) for c in sr.PALETTE[material]]
                 if sum(counts) > 60:

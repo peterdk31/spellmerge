@@ -8,7 +8,6 @@
 [ext_resource type="Script" path="res://core/base/spawn_rules.gd" id="6_spawning"]
 [ext_resource type="Script" path="res://core/base/chamber_rules.gd" id="7_chambers"]
 [ext_resource type="Script" path="res://core/base/breather_row.gd" id="8_breather"]
-[ext_resource type="Script" path="res://core/base/world_rules.gd" id="9_world"]
 
 [sub_resource type="Resource" id="cards"]
 script = ExtResource("3_kind")
@@ -226,6 +225,73 @@ first_row = 2
 last_row = -2
 max_per_run = 1
 
+[sub_resource type="Resource" id="gardens_staff"]
+script = ExtResource("3_kind")
+kind = &"chamber_staff"
+first_row = 1
+last_row = 2
+weight = 1.5
+max_per_run = 1
+
+[sub_resource type="Resource" id="gardens_coins"]
+script = ExtResource("3_kind")
+kind = &"chamber_coins"
+first_row = 1
+last_row = -2
+weight = 1.2
+
+[sub_resource type="Resource" id="gardens_elements"]
+script = ExtResource("3_kind")
+kind = &"chamber_elements"
+first_row = 1
+last_row = 6
+max_per_run = 1
+
+[sub_resource type="Resource" id="gardens_melee"]
+script = ExtResource("3_kind")
+kind = &"chamber_melee"
+first_row = 1
+last_row = 6
+max_per_run = 1
+
+[sub_resource type="Resource" id="gardens_fire"]
+script = ExtResource("3_kind")
+kind = &"chamber_fire"
+first_row = 1
+last_row = -2
+max_per_run = 1
+
+[sub_resource type="Resource" id="gardens_triggers"]
+script = ExtResource("3_kind")
+kind = &"chamber_triggers"
+first_row = 1
+last_row = -2
+weight = 2.0
+max_per_run = 2
+
+[sub_resource type="Resource" id="gardens_relic"]
+script = ExtResource("3_kind")
+kind = &"chamber_relic"
+first_row = 1
+last_row = -2
+weight = 1.5
+max_per_run = 2
+
+[sub_resource type="Resource" id="gardens_challenge"]
+script = ExtResource("3_kind")
+kind = &"challenge"
+first_row = 2
+last_row = -2
+weight = 1.5
+max_per_run = 2
+
+[sub_resource type="Resource" id="gardens_rune_hollow"]
+script = ExtResource("3_kind")
+kind = &"rune_hollow"
+first_row = 2
+last_row = -2
+max_per_run = 1
+
 [sub_resource type="Resource" id="magician"]
 script = ExtResource("3_kind")
 kind = &"magician"
@@ -264,7 +330,7 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("vaults_
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"start"
-scale_depth = 35
+scale_depth = 47
 elite_depth = 3
 elite_chance = 0.25
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -288,7 +354,7 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("graveya
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 35
+scale_depth = 47
 elite_depth = 14
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -312,10 +378,16 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("shore_s
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 35
+scale_depth = 47
 elite_depth = 26
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
+
+[sub_resource type="Resource" id="castaway_per_player"]
+script = ExtResource("5_curve")
+start = 1.0
+end = 0.75
+easing = 4.0
 
 [sub_resource type="Resource" id="shore"]
 script = ExtResource("7_chambers")
@@ -325,15 +397,36 @@ mini_boss_row = 5
 doors_least = 2
 doors_most = 3
 breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
+boss_per_player = SubResource("castaway_per_player")
 
-[sub_resource type="Resource" id="world"]
-script = ExtResource("9_world")
-bosses_unlock = &"world_lower_vaults"
+[sub_resource type="Resource" id="gardens_rules"]
+script = ExtResource("2_rules")
+biome = &"gardens"
+borrows = Array[StringName]([&"crypt"])
+level = &"gardens"
+display_name = "The Castle Gardens"
+kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("gardens_staff"), SubResource("gardens_coins"), SubResource("gardens_elements"), SubResource("gardens_melee"), SubResource("gardens_fire"), SubResource("gardens_triggers"), SubResource("gardens_relic"), SubResource("gardens_challenge"), SubResource("gardens_rune_hollow"), SubResource("magician"), SubResource("boss")])
+room_budget = 14
+spawning = SubResource("spawning")
+start_kind = &"rest"
+scale_depth = 47
+elite_depth = 38
+elite_chance = 0.35
+elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
+
+[sub_resource type="Resource" id="gardens"]
+script = ExtResource("7_chambers")
+rules = SubResource("gardens_rules")
+rows = 12
+mini_boss_row = 5
+doors_least = 2
+doors_most = 3
+breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
 start = 1.0
-end = 2.9
+end = 3.55
 easing = 1.0
 
 [sub_resource type="Resource" id="per_player"]
@@ -351,6 +444,5 @@ per_player = SubResource("per_player")
 script = ExtResource("1_run")
 id = &"chambers"
 display_name = "The Chambers"
-chambers = Array[ExtResource("7_chambers")]([SubResource("vaults"), SubResource("graveyard"), SubResource("shore")])
-world = SubResource("world")
+chambers = Array[ExtResource("7_chambers")]([SubResource("vaults"), SubResource("graveyard"), SubResource("shore"), SubResource("gardens")])
 scaling = SubResource("scaling")

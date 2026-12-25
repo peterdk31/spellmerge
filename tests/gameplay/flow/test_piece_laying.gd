@@ -154,9 +154,56 @@ func _grid() -> RoomGrid:
 
 
 func test_lay_distance_covers_what_the_camera_shows() -> void:
-	var farthest: Vector2 = Vector2(PictureGridScript.SIZE) / PartyCameraScript.MIN_ZOOM
-	check(PieceLaying.LAY_DISTANCE >= farthest.length(), "a view's whole diagonal at its farthest zoom (%.0f) is laid round a wizard at its corner" % farthest.length())
-	check_equal(fmod(PieceLaying.LAY_DISTANCE, 32.0), 0.0, "on the 32 px grid")
+	var widest: Vector2 = Vector2(PictureGridScript.SIZE) / PartyCameraScript.MIN_ZOOM
+	for axis in 2:
+		check(PieceLaying.LAY_DISTANCE[axis] >= widest[axis] + RoomGrid.PLACE_CELL * 2.0, "the whole picture at its farthest zoom, and what is drawn past a piece's box, axis %d" % axis)
+
+
+## The party's own camera, at its farthest zoom and held to the biome's area (so a wizard may stand at its very
+## corner), never shows a piece not laid: a wizard put down in every room in turn (but the boss's), at its middle and near its
+## corners, and moved on without a stop.
+func test_no_view_ever_shows_a_piece_not_laid() -> void:
+	for seed_value in SEEDS:
+		var map: BiomeMap = _start_crypt(seed_value)
+		var limits: Rect2 = flow.biome.area()
+		var view := PartyCameraScript.new()
+		var camera := own(Camera2D.new()) as Camera2D
+		camera.limit_left = floori(limits.position.x)
+		camera.limit_top = floori(limits.position.y)
+		camera.limit_right = ceili(limits.end.x)
+		camera.limit_bottom = ceili(limits.end.y)
+		view.pull_zoom = PartyCameraScript.MIN_ZOOM
+		view.follow(camera)
+		var wizard := flow.get_wizard(0) as Actor
+		var unlaid := PackedStringArray()
+		var at_edge: bool = false
+		var fewest: int = flow.biome.places()
+		for room in map.rooms():
+			var box: Rect2 = flow.biome.room_rect(room).grow(-48.0)
+			if map.room_kinds[room] == &"boss":
+				# With no fight its way home stands open and would end the run.
+				continue
+			for spot: Vector2 in [box.get_center(), box.position, box.end]:
+				wizard.set_place(_grid().nearest_ground(spot, 8.0))
+				wizard.placed()
+				# Every piece's wait is over: only what this spot reaches is laid.
+				flow.laying.out_ticks.fill(PieceLaying.UNLAY_TICKS)
+				tick.run(DT)
+				fewest = mini(fewest, flow.laying.laid_set().count(1))
+				view.hold(Rect2(wizard.local_place(), Vector2.ZERO))
+				view.snap()
+				var shown: Rect2 = view.visible_rect()
+				at_edge = at_edge or not shown.get_center().is_equal_approx(wizard.local_place())
+				for piece in flow.biome.places():
+					if flow.biome.piece_rects()[piece].intersects(shown) and not flow.biome.is_laid(piece) and not flow.laying.is_held(piece):
+						unlaid.append("room %d: piece %d" % [room, piece])
+		check_equal(unlaid, PackedStringArray(), "seed %d: every piece in the picture is laid" % seed_value)
+		check(at_edge, "the area's edge pushed a view off its wizard")
+		check(flow.biome.places() > 0, "the run is still on")
+		check(fewest < flow.biome.places(), "and not simply everything is laid (%d of %d at the fewest)" % [fewest, flow.biome.places()])
+		flow.stop_run()
+		input.leave(0)
+		await process_frame
 
 
 func test_a_long_biome_lays_only_the_pieces_near_the_party() -> void:
@@ -191,6 +238,9 @@ func test_every_kind_of_room_laid_freed_and_laid_again_leaves_the_state() -> voi
 			check_equal(flow.biome.is_laid(room), not was, "seed %d: room %d (%s) laid or freed" % [seed_value, room, map.room_kinds[room]])
 			check_equal(flow.biome.room_layout(room) != null, not was, "seed %d: its layout with it" % seed_value)
 			_counts(counts)
+			# The far props the laying gave ids to have given them back, or took them (`FarProps`).
+			while flow.far_props.is_busy():
+				flow._lay_far_props()
 			check_equal(flow.biome.is_laid(room), was, "seed %d: room %d back as it was" % [seed_value, room])
 			check_equal(_hash(), before, "seed %d: room %d (%s) laid, freed and laid again: the world's state as it was" % [seed_value, room, map.room_kinds[room]])
 		check_equal(int(root.get_node("Actors").call(&"open_count")), bodies, "seed %d: nothing stood twice" % seed_value)
@@ -466,7 +516,7 @@ func test_a_piece_awake_is_never_freed_and_one_asleep_after_its_wait() -> void:
 func test_pieces_in_the_early_band_are_laid_one_at_a_time_nearest_first() -> void:
 	var rule := PieceLaying.new()
 	var side: float = 100.0
-	var edge: float = PieceLaying.LAY_DISTANCE
+	var edge: float = PieceLaying.LAY_DISTANCE.x
 	# The body at x = 0; three pieces in the early band (nearest: 2, then 0, then 1), one past it.
 	var rects: Array[Rect2] = [
 		Rect2(edge + 120.0, 0.0, side, side),
@@ -530,7 +580,7 @@ func test_pieces_in_the_early_band_are_laid_one_at_a_time_nearest_first() -> voi
 ## and built follows the stages alone, one stage a laying.
 func test_a_piece_is_laid_and_freed_in_stages() -> void:
 	var rule := PieceLaying.new()
-	var edge: float = PieceLaying.LAY_DISTANCE
+	var edge: float = PieceLaying.LAY_DISTANCE.x
 	var spread: int = PieceLaying.SPREAD_TICKS
 	rule.begin([Rect2(edge + 40.0, 0.0, 100.0, 100.0)] as Array[Rect2])
 	var at := PackedVector2Array([Vector2(0.0, 50.0)])
@@ -605,7 +655,7 @@ func test_a_fast_walk_lays_every_piece_ahead_in_its_stages() -> void:
 	var rule := PieceLaying.new()
 	var rects: Array[Rect2] = []
 	for k in 20:
-		rects.append(Rect2(PieceLaying.LAY_DISTANCE + PieceLaying.EARLY + 160.0 * k, 0.0, 100.0, 100.0))
+		rects.append(Rect2(PieceLaying.KEEP_DISTANCE.x + 160.0 * k, 0.0, 100.0, 100.0))
 	rule.begin(rects)
 	var at := PackedVector2Array([Vector2(0.0, 50.0)])
 	rule.want_near(at)
@@ -623,7 +673,7 @@ func test_a_fast_walk_lays_every_piece_ahead_in_its_stages() -> void:
 ## early lay (`freed_last`).
 func test_a_free_is_not_kept_waiting_by_early_lays() -> void:
 	var rule := PieceLaying.new()
-	var edge: float = PieceLaying.LAY_DISTANCE
+	var edge: float = PieceLaying.LAY_DISTANCE.x
 	# Piece 0 is left behind; a row of pieces lies ahead in the band, one every 40 px.
 	var rects: Array[Rect2] = [Rect2(-50000.0, 0.0, 100.0, 100.0)]
 	for k in 60:
@@ -704,7 +754,7 @@ func test_walking_the_row_lays_ahead_and_frees_behind_at_the_boundary() -> void:
 	for piece in flow.laying.pieces():
 		var rect: Rect2 = flow.biome.piece_rects()[piece]
 		# A laid bridge keeps both its rooms laid.
-		if not kept_ends.has(piece) and not PieceLaying.reaches(wizard.local_place(), rect, PieceLaying.LAY_DISTANCE + PieceLaying.EARLY):
+		if not kept_ends.has(piece) and not PieceLaying.reaches(wizard.local_place(), rect, PieceLaying.KEEP_DISTANCE):
 			out_of_reach += 1
 			freed_all = freed_all and not flow.biome.is_laid(piece)
 	check(out_of_reach > 0 and not _unlaid.is_empty(), "pieces behind went out of reach and were freed (%d)" % out_of_reach)
@@ -826,10 +876,10 @@ func test_a_puzzle_room_laid_early_relays_and_draws() -> void:
 	check(not flow.biome.is_laid(room), "the puzzle room freed")
 	# A body of the party half the early band past the lay distance, east of the room.
 	var rect: Rect2 = flow.biome.room_rect(room)
-	var point := Vector2(rect.end.x + PieceLaying.LAY_DISTANCE + PieceLaying.EARLY * 0.5, rect.get_center().y)
+	var point := Vector2(rect.end.x + PieceLaying.LAY_DISTANCE.x + PieceLaying.EARLY * 0.5, rect.get_center().y)
 	var points := PackedVector2Array([point])
 	check(not PieceLaying.reaches(point, rect, PieceLaying.LAY_DISTANCE), "out of the lay distance")
-	check(PieceLaying.reaches(point, rect, PieceLaying.LAY_DISTANCE + PieceLaying.EARLY), "within the early band")
+	check(PieceLaying.reaches(point, rect, PieceLaying.KEEP_DISTANCE), "within the early band")
 	for _step in 400:
 		if flow.laying.is_laid(room):
 			break

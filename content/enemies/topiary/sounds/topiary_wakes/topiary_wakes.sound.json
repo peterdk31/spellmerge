@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5131
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 6500
+   },
+   "last": 0.008,
+   "gain": 2
+  },
+  {
+   "name": "trunk",
+   "source": "sharp_tap",
+   "pitch": 170,
+   "ring": 0.12,
+   "gain": 0
+  },
+  {
+   "name": "leaves",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 700,
+    "to": 2600
+   },
+   "count": 34,
+   "over": 0.5,
+   "bunch": 1.0,
+   "hardness": 0.2,
+   "ring": 0.1,
+   "start": 0.0,
+   "gain": -3
+  },
+  {
+   "name": "shake",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1500
+    ],
+    [
+     0.15,
+     2100
+    ],
+    [
+     0.35,
+     1200
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.32
+   },
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "The bush was somebody: a branch cracks and all its leaves shake at once."
+}

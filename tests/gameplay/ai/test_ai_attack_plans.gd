@@ -83,6 +83,26 @@ func test_one_after_another_with_a_pause() -> void:
 		check(absf(seen[n].y * STEP - [1.0, 0.5, 0.5, 0.5][n]) <= 0.15, "part %d lasts %.2f s" % [n, seen[n].y * STEP])
 
 
+## Regression: an attack whose staffs cast one time (`once`) never let go of the button, so a staff ready again before
+## the attack's end wound up a second time.
+func test_one_that_casts_once_lets_go() -> void:
+	for once: bool in [false, true]:
+		before_each() if once else null
+		var plan: AttackPlan = _plan([0], 4.0, 1.0)
+		plan.once = once
+		var body: Actor = _enemy(1, [plan] as Array[AttackPlan], 0.4)
+		body.caster.staff_of(0).pours = false
+		var winds: int = 0
+		var was: bool = false
+		for i in roundi(4.0 / STEP):
+			_tick(body)
+			var now: bool = body.caster.is_winding(0)
+			winds += 1 if now and not was else 0
+			was = now
+		check(winds == 1 if once else winds > 1, "once %s: it winds up %d times" % [once, winds])
+		fx.free_all() if not once else null
+
+
 func test_the_first_waits_for_its_fight_to_open() -> void:
 	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.5)] as Array[AttackPlan])
 	var brain: AIBrain = Fixture.ai(body).brain
@@ -397,6 +417,52 @@ func _ends(brain: AIBrain, most: float) -> bool:
 	return false
 
 
+## The attack it starts at each start within `seconds`, as (its place, the second it started).
+func _starts(body: Actor, seconds: float) -> Array[Vector2]:
+	var brain: AIBrain = Fixture.ai(body).brain
+	var found: Array[Vector2] = []
+	var was: bool = false
+	for i in roundi(seconds / STEP):
+		_tick(body)
+		var on: bool = brain.state == AIBrain.State.ATTACK
+		if on and not was:
+			found.append(Vector2(brain.attack_next, i * STEP))
+		was = on
+	return found
+
+
+func test_one_with_a_clock_comes_when_it_is_time_and_no_sooner() -> void:
+	var clocked: AttackPlan = _plan([2], 0.5, 0.25)
+	clocked.every = 6.0
+	clocked.urgent = true
+	var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), clocked] as Array[AttackPlan])
+	fx.players[0].health.max_health = 100000.0
+	fx.players[0].health.reset(100000.0)
+	var at: Array[float] = []
+	for start: Vector2 in _starts(body, 20.0):
+		if int(start.x) == 2:
+			at.append(start.y)
+	check_equal(at.size(), 3, "at 3, 9 and 15 s: %s" % [at])
+	check(at[0] >= 3.0 and at[0] < 4.0, "half its clock before the first: %s" % at[0])
+	for n in range(1, at.size()):
+		check(at[n] - at[n - 1] >= 6.0 and at[n] - at[n - 1] < 7.0, "then its whole clock, one attack late at most: %s" % [at])
+
+
+func test_one_for_its_charges() -> void:
+	var spends: AttackPlan = _plan([2], 0.5, 0.25)
+	spends.charge_least = 3
+	spends.urgent = true
+	var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), spends] as Array[AttackPlan])
+	check(not _starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), "never without them")
+	body.sky_call = SkyCall.new()
+	body.sky_call.setup(body)
+	body.sky_call.charges = 3
+	var starts: Array[Vector2] = _starts(body, 2.5)
+	body.sky_call.free()
+	body.sky_call = null
+	check(starts.any(func(start: Vector2) -> bool: return int(start.x) == 2), "at once with them: %s" % [starts])
+
+
 ## A wave already on the body when it comes to begin (BJ7): too late to ride, so it makes another.
 func test_it_lets_a_wave_go_by_that_it_would_miss() -> void:
 	fx.bus.tide_looked.connect(func(_actor: int, _at: Vector2, look: TideLook) -> void: look.note(0.1, Vector2.LEFT))
@@ -441,3 +507,42 @@ func test_it_waits_before_its_first_attack_and_only_that() -> void:
 	check(first >= roundi(1.9 / STEP) and first <= roundi(2.4 / STEP), "its first comes after its wait (%.2f s)" % (first * STEP))
 	var ends: int = held.find(0, first)
 	check(ends > 0 and held.find(1, ends) - ends < roundi(1.0 / STEP), "its next after its pause alone (%.2f s)" % ((held.find(1, ends) - ends) * STEP))
+
+
+## An attack that leaves its body open (`AttackOpening`): it stands, does nothing, is hurt more, and goes on.
+func test_an_attack_may_leave_it_open() -> void:
+	var plan: AttackPlan = _plan([0], 0.5, 0.2)
+	plan.opening = AttackOpening.new()
+	plan.opening.cue = &"proud"
+	plan.opening.seconds = 1.0
+	plan.opening.takes = 1.5
+	var body: Actor = _enemy(1, [plan] as Array[AttackPlan])
+	var brain: AIBrain = Fixture.ai(body).brain
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.OPEN:
+			break
+	check_equal(brain.state, AIBrain.State.OPEN, "open once its attack is over")
+	check_equal(body.seen.opens_by(), &"proud", "its look hears by what gesture")
+	var from: Vector2 = body.place()
+	var health: float = body.health.health
+	fx.combat.hit(0, body, 4.0)
+	check(is_equal_approx(health - body.health.health, 6.0), "a hit takes half as much again (%.1f)" % (health - body.health.health))
+	var steps: int = 0
+	while brain.state == AIBrain.State.OPEN and steps < 100:
+		_tick(body)
+		steps += 1
+	check(absf(steps * STEP - 1.0) <= 0.15, "for as long as it says (%.2f s)" % (steps * STEP))
+	check(body.place().distance_to(from) < 1.0, "it stood")
+	check_equal(body.seen.opens_by(), &"", "then it is over")
+	health = body.health.health
+	fx.combat.hit(0, body, 4.0)
+	check(is_equal_approx(health - body.health.health, 4.0), "and a hit takes what it takes")
+
+
+func test_a_daze_or_a_phase_ends_an_opening() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.2)] as Array[AttackPlan])
+	fx.combat.open_guard(body, 2.0, 1.5)
+	check(fx.combat.open_left(body) > 1.0, "open")
+	fx.combat.daze(body, 0.5)
+	check_equal(fx.combat.open_left(body), 0.0, "dazed, it is not")

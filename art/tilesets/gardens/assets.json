@@ -1,13 +1,31 @@
 {
 	"assets": [
 		{
+			"path": "art/tilesets/gardens/bed_small@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "A flower bed's warm brown soil dug in rows, 80x80 units, inside a low clipped green border 10 units wide (15 along the front), in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "art/tilesets/gardens/bed_square@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A flower bed's warm brown soil dug in rows, 96x96 units, inside a low clipped green border 10 units wide (15 along the front), in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+		},
+		{
 			"path": "art/tilesets/gardens/bed_tall@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. A flower bed's dark soil in a stone kerb, 96x160 units."
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A flower bed's warm brown soil dug in rows, 96x160 units, inside a low clipped green border 10 units wide (15 along the front), in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "art/tilesets/gardens/bed_wide@2x.png",
@@ -15,17 +33,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. A flower bed's dark soil in a stone kerb, 160x96 units."
-		},
-		{
-			"path": "art/tilesets/gardens/label@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. A pale board on a short wooden post, for an element's icon, 24x28 units."
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A flower bed's warm brown soil dug in rows, 160x96 units, inside a low clipped green border 10 units wide (15 along the front), in a stone kerb 5 units wide round that. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; the soil's own dark browns and palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		}
 	]
 }

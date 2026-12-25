@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/rod_crow/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_crow/rod_crow.sound.json",
+			"recipe_hash": "sha256:7a83e051ddd7600d83d7559fbdb737ea30435b13a1e816d3a8d15faf1c83bf46",
+			"audio_hash": "sha256:bc518664aa0bc4a183f91f225a3978a746f30011068b056436a096d12b3c3a6f",
+			"loudness": -17.0,
+			"peak": -6.9
+		},
+		{
+			"path": "audio/sfx/rod_crow/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_crow/rod_crow.sound.json",
+			"recipe_hash": "sha256:7a83e051ddd7600d83d7559fbdb737ea30435b13a1e816d3a8d15faf1c83bf46",
+			"audio_hash": "sha256:acdc0eea903bfad4369aca048ff6c6e22350006d37335afd5df8aba15bc4320f",
+			"loudness": -17.0,
+			"peak": -5.8
+		},
+		{
+			"path": "audio/sfx/rod_crow/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_crow/rod_crow.sound.json",
+			"recipe_hash": "sha256:7a83e051ddd7600d83d7559fbdb737ea30435b13a1e816d3a8d15faf1c83bf46",
+			"audio_hash": "sha256:cd1fcbec259b4dd68d29bd3b59337095653cdddc0108af0474c10b4ad6669a35",
+			"loudness": -17.0,
+			"peak": -6.3
+		}
+	]
+}

@@ -299,7 +299,7 @@ func _find_line(at: int, length: float) -> int:
 	var spell: CompiledSpell = _jv_spell[at]
 	var source: Node = kit.spared(spell, _jv_source[at] if is_instance_valid(_jv_source[at]) else null)
 	var half: float = DMath.atan2(maxf(spell.radius, LINE_HALF_MIN), length)
-	var found: int = kit.projectiles.sweep(_jv_actor[at], _jv_origin[at], _jv_dir[at], 1, -half, half, length, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_jv_actor[at], _jv_origin[at], _jv_dir[at], 1, -half, half, length, SpellRuntime.LOW_HITS, source)
 	if found > _line_nodes.size():
 		_grow_line(found)
 	for i in found:

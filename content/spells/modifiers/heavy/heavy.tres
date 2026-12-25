@@ -14,6 +14,7 @@ id = &"heavy"
 display_name = "Heavy"
 description = "The next spell is slower but pushes 4 times as hard. Enemies take damage from walls."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 speed_mult = 0.6

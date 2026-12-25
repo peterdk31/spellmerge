@@ -1,5 +1,5 @@
 extends "res://tests/support/suite.gd"
-## Every crypt and graveyard room marks where a secret rune lies in it (the owner, 2026-11-25: "Mark every
+## Every crypt, graveyard and gardens room a secret way may leave marks where a secret rune lies in it (the owner, 2026-11-25: "Mark every
 ## template"; docs/milestones/connected-biomes.md, "Answered by the owner (2026-11-25)"): one `rune`
 ## zone a template (`SpecialPlaces.RUNE_ZONE`), its middle the rune's place as the game lays it
 ## (`SecretRunes.lay`), in each of the room's four mirrorings: clear of what any of the room's kinds
@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 ## chosen is the place it lies. Not checked: its decor and ground cover (looked at when placed).
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ROOM_KINDS: StringName = &"room_kinds"
-const BIOMES: Array[StringName] = [&"crypt", &"graveyard"]
+const BIOMES: Array[StringName] = [&"crypt", &"graveyard", &"gardens"]
 ## Half a hidden rune's square: it lies off the walls and holes whole.
 const RUNE_HALF: float = SecretRunes.ROCK * 0.5
 ## How far a rune keeps off a reward item (more than a rune's and a reward's reaches together, 12 and
@@ -25,7 +25,7 @@ func before_each() -> void:
 	_registry.scan()
 
 
-## The crypt's and the graveyard's rooms a biome's map may hold (sockets; no walkway, no seam).
+## The BIOMES' rooms a biome's map may hold (sockets; no walkway, no seam).
 func _rooms() -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
 	for item: Resource in _registry.get_all(&"rooms"):

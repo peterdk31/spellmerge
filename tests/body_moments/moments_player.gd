@@ -75,6 +75,7 @@ func play(id: StringName, at: Vector2 = Vector2.ZERO) -> void:
 	pose.aim = now.aim.normalized()
 	pose.passage = moments.entrance if now.enters else null
 	pose.floor_y = at.y
+	pose.charges = now.charges
 	for part in parts:
 		part.take_rest()
 		for at_phase in (now.phase - 1 if now.changes else now.phase):
@@ -135,6 +136,7 @@ func step(delta: float) -> bool:
 	var change: BodyGesture = _change()
 	pose.progress = share
 	pose.pose = _pose_now(share, moving, change != null)
+	pose.charges = now.charges if now.charges_to < 0 or into < cast_at else now.charges_to
 	pose.hurting = now.pose == BodyPose.Pose.HURT and into > 0.15 and into < 0.4
 	pose.daze = move_toward(pose.daze, 1.0 if now.dazed and into < now.seconds - 0.5 else 0.0, BodyPose.DAZE_RATE * delta)
 	pose.time += delta
@@ -205,7 +207,7 @@ func _show_face(share: float) -> void:
 		mood = Face.Mood.WORRIED
 	elif share > 0.0 or pose.pose == BodyPose.Pose.TRANSITION:
 		mood = Face.Mood.FURIOUS
-	_eyes.frame_coords = Vector2i(Face.BLINK_COLUMN if under else (look.y + 1) * 3 + look.x + 1, mini(row, _eyes.vframes - 1))
+	_eyes.frame_coords = Vector2i(Face.BLINK_COLUMN if under or (pose.acting != null and pose.acting.shuts_eyes) else (look.y + 1) * 3 + look.x + 1, mini(row, _eyes.vframes - 1))
 	# (As the game does: brows of one row stay on it.)
 	_brows.frame_coords = Vector2i(mood, mini(row, _brows.vframes - 1))
 	_eyes.material = cut

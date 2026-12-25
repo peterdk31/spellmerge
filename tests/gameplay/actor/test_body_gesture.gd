@@ -61,3 +61,22 @@ func test_one_aimed_up_falls_away() -> void:
 	check(_wound(Vector2.UP, one, 52).away > 0.2, "shorter half way down")
 	check(_wound(Vector2.UP, one, 60).away < 0.05, "whole as it lies")
 	check_equal(_wound(Vector2.RIGHT, one, 52).away, 0.0, "to the side its turn shows it")
+
+
+## One that turns round its hand strikes from there: the hand stays where it is while the body swings over, and the
+## body lies in the lane it struck, whoever it aims at by then.
+func test_one_that_points_round_its_hand_stays_in_its_lane() -> void:
+	var one := BodyGesture.new()
+	one.points = true
+	one.points_round = Vector2(11.0, -62.0)
+	one.follows = 0.5
+	var pose: BodyPose = _wound(Vector2(-0.3, 1.0), one, 60)
+	check(_off(pose) < 4.0, "it lies along its aim (%.1f degrees off)" % _off(pose))
+	check(pose.tips_round.distance_to(one.points_round) < 1.0, "it turns round its hand (%s)" % pose.tips_round)
+	var lies: float = pose.tipped
+	var farthest: float = 0.0
+	for tick in 12:
+		pose.aim = pose.aim.rotated(0.2)
+		pose.gesture(null, STEP)
+		farthest = maxf(farthest, absf(pose.tipped - lies))
+	check(farthest < 5.0, "and stays there as its target walks round it (%.1f degrees at most)" % farthest)

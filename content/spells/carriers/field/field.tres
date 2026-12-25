@@ -23,6 +23,7 @@ id = &"field"
 display_name = "Field"
 description = "Places a field that holds every shot, then releases them all at once."
 complexity = 3
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 0.1

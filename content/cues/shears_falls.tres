@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"shears_falls"
+sound = &"shears_falls"
+shake = 0.6
+parts = Array[Dictionary]([{"flash": &"star_six", "zoom": 7, "color": Color(0.957, 0.945, 0.918, 1), "seconds": 0.18}, {"flash": &"ring_out", "zoom": 9, "color": Color(0.957, 0.945, 0.918, 1), "floor": true}, {"part": &"motes", "kind": &"spark", "color": Color(0.957, 0.945, 0.918, 1), "count": 70, "radius": 180.0, "spread": 360.0, "up": 2.0}, {"part": &"motes", "kind": &"ember", "color": Color(0.949, 0.761, 0.188, 1), "count": 26, "radius": 110.0, "spread": 360.0, "up": 2.4}, {"part": &"light", "radius": 340.0, "strength": 1.3, "seconds": 0.9, "color": Color(0.957, 0.945, 0.918, 1)}, {"part": &"motes", "kind": &"surface", "count": 24, "radius": 100.0, "spread": 360.0, "up": 2.0}, {"part": &"motes", "kind": &"dust", "count": 13, "radius": 100.0, "spread": 360.0, "colours": &"surface", "up": 0.4}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.42, 0.57, 0.24, 1), "count": 40, "radius": 200.0, "spread": 360.0, "up": 3.4}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.22, 0.36, 0.18, 1), "count": 21, "radius": 200.0, "spread": 360.0, "up": 3.4}])

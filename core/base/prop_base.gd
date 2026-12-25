@@ -21,10 +21,6 @@ extends Resource
 @export var max_health: float = 10.0
 ## True for a prop no hit hurts (the hub's): hits still land and show, its health stays.
 @export var invincible: bool = false
-## The element a spell's hit does it more harm with (a hedge: fire), `weak_takes` times (`Health.weak_to`,
-## read by Combat); empty for none.
-@export var weak_to: StringName = &""
-@export_range(1.0, 10.0, 0.5) var weak_takes: float = 2.0
 ## What it is to the game's rules (props W8c; self-contained: a thing says what it is, a room only
 ## places it): empty for a prop the rules know nothing of (most; every one of them stands in the
 ## hub's prop yard), else a name the rules read (`run_start`: the teleporter stone the hub's rules
@@ -69,6 +65,9 @@ extends Resource
 @export var footprint_radius: float = 0.0
 @export var footprint_size: Vector2 = Vector2.ZERO
 @export var footprint_offset: Vector2 = Vector2.ZERO
+## A piece of a wall (a hedge): in a room laid mirrored up and down its ground's box is mirrored, so pieces that
+## met still meet and a way between them stays as wide. False: its feet are, as anything that stands alone.
+@export var mirrors_ground: bool = false
 ## Whether it stops spell light while its ground blocks (docs/milestones/atmosphere.md, C: a tall
 ## thing, the crypt's pillars): its ground's box blocks the light and its shaft (below) is the column
 ## drawn over it, lit as the floor in front of its base (gameplay/feel/light_blockers.gd). False:
@@ -86,6 +85,9 @@ extends Resource
 ## Its staffs (1-4, as an enemy's: `EnemyBase.staffs`), the cards its triggers and a possessor
 ## cast; a trigger names one by number (1-4). A staff's wind-up is a fuse. Empty: it casts nothing.
 @export var staffs: Array[StaffCards] = []
+## Whether a boss casts through it: its wind-ups' lanes then show as that boss's do (the "Boss attack warnings"
+## setting, `TelegraphLanes`), else as a regular enemy's. View only.
+@export var warns_for_boss: bool = false
 ## Its stats (boss plan OB7: the power of its casts, its mass, its spells' size, its resists; null:
 ## every default), copied into the body's own `Stats` as it is made.
 @export var stats: ActorStats = null
@@ -227,8 +229,8 @@ func problems(known: Dictionary = {}) -> PackedStringArray:
 		found.append("%s has no states." % id)
 	else:
 		found.append_array(states.problems(String(id), mini(staffs.size(), MAX_STAFFS), known))
-		if states.listens(PropTrigger.When.TOUCHED) and not area_rect().has_area():
-			found.append("%s has a touched trigger but no area (area_size) to be touched in." % id)
+		if states.hears_touch() and not area_rect().has_area():
+			found.append("%s has a touched or leaned trigger but no area (area_size) to be touched in." % id)
 		found.append_array(_touch_problems())
 	found.append_array(look_problems())
 	return found

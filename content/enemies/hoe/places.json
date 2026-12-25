@@ -1,0 +1,79 @@
+{
+	"tails": {
+		"position": [
+			-2.5,
+			4.5
+		],
+		"offset": [
+			-3.0,
+			6.0
+		],
+		"under": ""
+	},
+	"shaft": {
+		"position": [
+			0.0,
+			10.0
+		],
+		"offset": [
+			0.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"neck": {
+		"position": [
+			0.0,
+			-6.0
+		],
+		"offset": [
+			-7.0,
+			-13.0
+		],
+		"under": ""
+	},
+	"throat": {
+		"position": [
+			-15.0,
+			-26.0
+		],
+		"offset": [
+			16.0,
+			-10.0
+		],
+		"under": "neck"
+	},
+	"jaw": {
+		"position": [
+			20.0,
+			4.0
+		],
+		"offset": [
+			14.0,
+			7.0
+		],
+		"under": "throat"
+	},
+	"blade": {
+		"position": [
+			31.0,
+			-13.0
+		],
+		"offset": [
+			2.0,
+			8.0
+		],
+		"under": "throat"
+	},
+	"collar": {
+		"position": [
+			0.0,
+			-6.5
+		],
+		"offset": [
+			0.0,
+			0.0
+		],
+		"under": ""
+	}
+}

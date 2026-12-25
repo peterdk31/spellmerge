@@ -88,9 +88,10 @@ extends Node2D
 ## budget above (its length is capped instead). `wall_hits` counts these ends.
 ## `clip_to_walls(from, to)` shortens a segment to the first wall.
 ##
-## Ground (props W4, docs/milestones/props.md): `set_footprint(actor, centre, size, radius)` lays the
+## Ground (props W4, docs/milestones/props.md): `set_footprint(actor, centre, size, radius, low)` lays the
 ## ground a body that cannot move stands on (a prop's, a training dummy's: `Footprint`) into a grid
-## of its own over the same cells, which only bodies walking see (`slide_body`, `circle_blocked`):
+## of its own over the same cells, which bodies walking see (`slide_body`, `circle_blocked`) and, unless
+## it is `low`, an AI's line of fire (`ground_clear`):
 ## shots, rays and lines of sight pass it, and hit the body as any other, by its hurt circle.
 ## `spawn` refuses
 ## (-1, counted in `wall_hits`) a shot that starts inside a wall, so it takes no
@@ -723,9 +724,15 @@ const PLAYER_LAYERS: int = LAYER_PLAYER | SEAT_LAYERS
 ## the other side's homing shots may still bend to it as to any foe.
 const LAYER_POST: int = LAYER_SEAT_FIRST << 4
 const LAYER_ENEMY_POST: int = LAYER_POST << 1
+## A body flat on the floor (one that lies in wait, `Ambush`): it is in no caster's hits of itself (ACTOR_LAYERS), so
+## shots, rays, homing and aim pass over it, and only what strikes along the floor or comes down on it asks for it too
+## (LOW_LAYERS: melee, pools, runes, blasts).
+const LAYER_LOW: int = LAYER_ENEMY_POST << 1
 ## What every shot and beam hits, added to the layers it was given (actors G3c), less the layers its
 ## caster passes through (`hits_of`).
 const ACTOR_LAYERS: int = LAYER_ENEMY | LAYER_POST | LAYER_ENEMY_POST | PLAYER_LAYERS
+## What reaches a body on the floor hits (LAYER_LOW).
+const LOW_LAYERS: int = ACTOR_LAYERS | LAYER_LOW
 ## What a caster's spells pass through (`set_pass_through`, run loop RL7c, a relic's): its own seat's
 ## wizard, and every other seat's.
 ## A hit mask (`hits_of`) holds its target layers in its low bits and, from bit SPARE_SHIFT up, one
@@ -1128,7 +1135,7 @@ var _grid_y: float = 0.0
 var _grid_w: int = 1
 var _grid_h: int = 1
 var _cell_head: PackedInt32Array = PackedInt32Array()
-## The rows of the world's targets (props), in row order, filled with the grid (`props_clear`).
+## The rows of the world's targets (props), in row order, filled with the grid (`world_near_line`).
 var _world_rows: PackedInt32Array = PackedInt32Array()
 ## The rows of the targets drawn over a wall (`ProjectileTargets.drawn_over_wall`: a body standing in
 ## front of a wall, its hit shape up inside the wall's cells), in row order, filled with the grid: a
@@ -1198,6 +1205,8 @@ class Solid:
 	## as its shot's radius (0: a row of stones). What struck it since its carrier last asked
 	## (`STRUCK_*`, `take_struck`), and where it was struck first.
 	var rim: float = 0.0
+	## False for one that never lies in the grid, so nothing meets it (a bell stacked under another).
+	var lies: bool = true
 	var struck: int = 0
 	var struck_at: Vector2 = Vector2.INF
 	## Where a body it cannot hold came up or down in it (`ProjectileWalls.stand_clear`; INF: none).
@@ -2201,8 +2210,8 @@ func set_solid(slot: int, across: Vector2, stones: int, gap: float) -> bool:
 
 
 ## See `ProjectileWalls.set_round_solid`.
-func set_round_solid(slot: int, rim: float) -> bool:
-	return _job_walls.set_round_solid(slot, rim)
+func set_round_solid(slot: int, rim: float, lies: bool = true) -> bool:
+	return _job_walls.set_round_solid(slot, rim, lies)
 
 
 ## See `ProjectileWalls.take_struck`.
@@ -2290,17 +2299,11 @@ func ground_clear(from: Vector2, to: Vector2) -> bool:
 ## the segment from `from` to `to`: where a shot that wide along it would not be spent on a prop
 ## first. A hit lands on every team, the world's too (Actors), so a pillar stops a shot by its hurt
 ## box (`PropBase.hurt_rect`), not only by its ground (`ground_clear`): what an AI's line of fire
-## asks. Only the world's rows are looked at (`_world_rows`, filled with the grid: props are few,
-## whatever the number of bodies); nothing is allocated.
+## asks. Only the props near the line are looked at (`Targets.world_near_line`); nothing is allocated.
 func props_clear(from: Vector2, to: Vector2, width: float = 0.0) -> bool:
 	if not from.is_finite() or not to.is_finite():
 		return true
-	_job_targets._query_ready()
-	for n in _world_rows.size():
-		var t: int = _world_rows[n]
-		if t < _targets.size() and _target_pos[t].is_finite() and _job_targets._query_match(t, _job_targets._nearest_on_line(t, from, to), width, ~0, -1):
-			return false
-	return true
+	return not _job_targets.world_near_line(from, to, width)
 
 
 ## As `RoomGrid.walk_clear` (the room grid, `grid()`).
@@ -2333,8 +2336,8 @@ func slide_body(from: Vector2, motion: Vector2, radius: float, crossing: bool = 
 
 
 ## As `RoomGrid.set_footprint` (the room grid, `grid()`).
-func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float) -> void:
-	_room_grid.set_footprint(actor, centre, size, radius)
+func set_footprint(actor: int, centre: Vector2, size: Vector2, radius: float, low: bool = false) -> void:
+	_room_grid.set_footprint(actor, centre, size, radius, low)
 
 
 ## As `RoomGrid.footprint_of` (the room grid, `grid()`).
@@ -2687,6 +2690,12 @@ static func post_layer(team: int) -> int:
 ## Whether a spell of caster `actor` passes through a body on target layer `layer` (`passed_by`).
 func passes_layer(actor: int, layer: int) -> bool:
 	return layer != 0 and (layer & passed_by(actor)) == layer
+
+
+## Whether the registered target `node` lies flat on the floor (LAYER_LOW).
+func lies_low(node: Object) -> bool:
+	var row: int = _target_row(node)
+	return row >= 0 and _target_layer[row] == LAYER_LOW
 
 
 ## Whether a spell of caster `actor` passes through the registered target `node`: by its layer, or as
@@ -4825,6 +4834,11 @@ func targets_near(point: Vector2, radius: float, layers: int, team: int, out: Ar
 	return _job_targets.targets_near(point, radius, layers, team, out, centres, radii, to, keep)
 
 
+## See `ProjectileTargets.bodies_near`.
+func bodies_near(point: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array) -> int:
+	return _job_targets.bodies_near(point, radius, layers, team, out, centres, radii)
+
+
 ## See `ProjectileTargets.targets_in`.
 func targets_in(point: Vector2, radius: float, layers: int, out: Array[Node2D], to: Vector2 = Vector2.INF) -> int:
 	return _job_targets.targets_in(point, radius, layers, out, to)
@@ -4931,10 +4945,11 @@ func hand_views() -> void:
 		_job_draw.take_log()
 
 
-## After a laying (`SimArea.hands_laid`): the grid's answers alone, the hits and the shots are as the
-## tick's end handed them.
+## After a laying (`SimArea.hands_laid`): the grid's answers and the actors' anchors alone, the
+## hits and the shots are as the tick's end handed them.
 func hand_laid() -> void:
 	_room_grid.hand_view()
+	shot_view.copy_anchors(self)
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick

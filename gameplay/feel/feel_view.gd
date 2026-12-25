@@ -180,6 +180,8 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._swallowed.clear()
 	if feel._woken != null:
 		feel._woken.clear()
+	if feel._lopped != null:
+		feel._lopped.clear()
 	if feel._threads != null:
 		feel._threads.clear()
 	if feel._sweeps != null:

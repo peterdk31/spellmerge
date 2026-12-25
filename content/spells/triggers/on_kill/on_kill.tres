@@ -14,6 +14,7 @@ id = &"on_kill"
 display_name = "On Kill"
 description = "When the next spell kills, it casts the spell after it there."
 complexity = 1
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 event = 4

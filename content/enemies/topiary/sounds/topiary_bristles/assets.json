@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/topiary/sounds/topiary_bristles/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_bristles/topiary_bristles.sound.json",
+			"recipe_hash": "sha256:a6e1c2e4774a72ee72251adabe1d3581304c26bd6df482de9dbc745cf095eea2",
+			"audio_hash": "sha256:89c5815e6c15addb0b050057c7aa992270be377d5378d0e6686ba92c2c419555",
+			"loudness": -27.0,
+			"peak": -8.4
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_bristles/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_bristles/topiary_bristles.sound.json",
+			"recipe_hash": "sha256:a6e1c2e4774a72ee72251adabe1d3581304c26bd6df482de9dbc745cf095eea2",
+			"audio_hash": "sha256:6d04d1e895387d46d98ca4355a91f4a6cb533f4db96e41315ef8f84a23c5ac11",
+			"loudness": -27.0,
+			"peak": -9.1
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_bristles/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_bristles/topiary_bristles.sound.json",
+			"recipe_hash": "sha256:a6e1c2e4774a72ee72251adabe1d3581304c26bd6df482de9dbc745cf095eea2",
+			"audio_hash": "sha256:22ce4135aee5d71a520c9c98ef4e39778a345c0cf7b55a1bb11d74cd44462aea",
+			"loudness": -27.0,
+			"peak": -9.5
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_bristles/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_bristles/topiary_bristles.sound.json",
+			"recipe_hash": "sha256:a6e1c2e4774a72ee72251adabe1d3581304c26bd6df482de9dbc745cf095eea2",
+			"audio_hash": "sha256:97ae22f1ef1352784a81a84808be0976835c510ed7e8b9dee10fca06db582323",
+			"loudness": -27.0,
+			"peak": -8.8
+		}
+	]
+}

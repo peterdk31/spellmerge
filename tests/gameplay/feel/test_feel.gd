@@ -496,6 +496,25 @@ func test_a_hit_flashes_the_targets_sprite() -> void:
 	check_equal(feel.reacting_sprites(), 1, "one sprite reacts")
 
 
+## A body no hit flashes (a hedge) sheds its cue where the hit lands, not once for every hit of a volley.
+func test_a_body_that_does_not_flash_shows_its_cue_where_it_is_hit() -> void:
+	var sprite: Sprite2D = _sprited()
+	sprite.set_meta(PropLook.OWN_HIT, true)
+	bus.damage_dealt.emit(0, sprite.get_parent(), 1, Vector2.ZERO)
+	check(not sprite.has_meta(FeelHits.SHAKEN), "none of its own: nothing")
+	sprite.set_meta(PropLook.HIT_CUE, &"hedge_shakes")
+	bus.damage_dealt.emit(1, sprite.get_parent(), 1, Vector2.ZERO)
+	var first: float = sprite.get_meta(FeelHits.SHAKEN, -1.0)
+	check(first >= 0.0 and sprite.material == null, "it shakes and does not flash")
+	feel.step(FRAME)
+	bus.damage_dealt.emit(2, sprite.get_parent(), 1, Vector2.ZERO)
+	check_equal(sprite.get_meta(FeelHits.SHAKEN), first, "not again at once")
+	for i in 4:
+		feel.step(STEP)
+	bus.damage_dealt.emit(3, sprite.get_parent(), 1, Vector2.ZERO)
+	check(float(sprite.get_meta(FeelHits.SHAKEN)) > first, "later it does")
+
+
 func test_a_hit_squashes_the_targets_sprite() -> void:
 	var sprite: Sprite2D = _sprited()
 	bus.damage_dealt.emit(0, sprite.get_parent(), 1, Vector2.ZERO)

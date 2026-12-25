@@ -22,6 +22,8 @@ extends Resource
 ## Damage a player takes from touching the enemy.
 @export var contact_damage: int = 0
 @export var scene: PackedScene
+## Its scene as an elite, where that has a look of its own (null: `scene`, as most): the same body but for its look.
+@export var elite_scene: PackedScene = null
 ## True for a boss: its death stops the whole game for a moment (Feel); other kills hold only the
 ## bodies in them.
 @export var boss: bool = false
@@ -67,6 +69,10 @@ extends Resource
 ## Its stats (boss plan OB7: power, mass, spell scale, resists; null: every default, the game as it
 ## is). Copied into the body's own `Stats` as it enters play.
 @export var stats: ActorStats = null
+## The element it is weak to (a Topiary's fire): a spell's hit with it does `weak_takes` times its harm
+## (`Health.weak_to`). Empty: none.
+@export var weak_to: StringName = &""
+@export_range(1.0, 10.0) var weak_takes: float = 2.0
 ## Its kind of stagger meter (the owner's decision of 2026-12-07, gameplay/combat/README.md,
 ## "Stagger"): a row of `gameplay/combat/stagger_rules.tres` by its id. `enemy` for a regular enemy
 ## (an elite takes `elite` in its place), `boss` for a boss and `mini_boss` for a mini boss, whose
@@ -79,7 +85,7 @@ extends Resource
 const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 @export var hit_color: Color = DEFAULT_HIT_COLOR
 ## True for one whose wind-ups always draw their lane on the floor, whatever the telegraph settings
-## say (`TelegraphLanes`): a foe whose whole choice is that line. Drawing only.
+## say (`TelegraphLanes`): a foe whose whole choice is where that is. Drawing only.
 @export var shows_lanes: bool = false
 
 # Enemy AI (docs/milestones/M2-enemy-ai.md, "The enemy's data"): an enemy holds 1-4 staffs of
@@ -106,6 +112,8 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 @export var spawn_style: StringName = &""
 ## What it costs of a room's enemy budget (at least 1): the tougher, the more.
 @export_range(1, 100) var cost: int = 1
+## The most of it a fight room is filled with (`RoomFill`), however much its budget holds. 0: no limit.
+@export_range(0, 32) var most_in_room: int = 0
 ## The first row of a run's map it may stand in (0: the first room on).
 @export_range(0, 32) var min_depth: int = 0
 ## The most `min_depth` may be (its editor range): a pool asked at this depth holds every enemy of
@@ -311,6 +319,8 @@ func problems() -> PackedStringArray:
 		found.append("%s: its health_per_player is %s; 0 or more." % [id, health_per_player])
 	if cost < 1:
 		found.append("%s: its cost is %d; at least 1." % [id, cost])
+	if most_in_room < 0:
+		found.append("%s: its most_in_room is %d; at least 0 (no limit)." % [id, most_in_room])
 	if min_depth < 0:
 		found.append("%s: its min_depth is %d; at least 0." % [id, min_depth])
 	if is_mini_boss() and not boss:
@@ -367,8 +377,6 @@ func problems() -> PackedStringArray:
 			if phase.staffs[k] == null:
 				found.append("%s: phase %d staff %d is empty." % [id, at, k])
 				continue
-			if not phase.staffs[k].sigils.is_empty():
-				found.append("%s: phase %d's staff %d has sigils; a phase's staffs carry none yet (staff-language L4)." % [id, at, k])
 			for line: String in phase.staffs[k].problems():
 				found.append("%s: phase %d staff %d: %s" % [id, at, k, line])
 	return found

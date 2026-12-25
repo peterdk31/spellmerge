@@ -68,6 +68,9 @@ var _toward: PackedFloat32Array = PackedFloat32Array()
 var _dazed_left: PackedFloat32Array = PackedFloat32Array()
 ## What a hit takes from the row's body while it is dazed, in shares of its damage (`daze`; 1: its own).
 var _dazed_takes: PackedFloat32Array = PackedFloat32Array()
+## The seconds the row's body is open for (`open_guard`), and what a hit takes from it then.
+var _open_left: PackedFloat32Array = PackedFloat32Array()
+var _open_takes: PackedFloat32Array = PackedFloat32Array()
 ## What fills the row's meter counts so many times (`set_rate`; 1 but for a body that says more).
 var _rate: PackedFloat32Array = PackedFloat32Array()
 ## How many casts its meter broke, and how many times it dazed, since the row opened (tests, the
@@ -95,6 +98,9 @@ func _init() -> void:
 	_dazed_left.resize(ACTORS)
 	_dazed_takes.resize(ACTORS)
 	_dazed_takes.fill(1.0)
+	_open_left.resize(ACTORS)
+	_open_takes.resize(ACTORS)
+	_open_takes.fill(1.0)
 	_rate.resize(ACTORS)
 	_rate.fill(1.0)
 	_broke.resize(ACTORS)
@@ -149,6 +155,7 @@ func clear(row: int) -> void:
 	_toward[row] = 0.0
 	_dazed_left[row] = 0.0
 	_dazed_takes[row] = 1.0
+	open_guard(row, 0.0)
 	_rate[row] = 1.0
 	_broke[row] = 0
 	_dazes[row] = 0
@@ -158,9 +165,15 @@ func clear(row: int) -> void:
 	_told_at[row * 2] = -1.0
 
 
+## Whether the row's meter holds nothing (or it has none).
+func is_empty(row: int) -> bool:
+	return _fill[row] <= 0.0 and _toward[row] <= 0.0 and _dazed_left[row] <= 0.0 and _open_left[row] <= 0.0
+
+
 ## The row's meter empties and any daze ends, its kind kept (its body went down, or Combat cleared
 ## its state).
 func empty(row: int) -> void:
+	open_guard(row, 0.0)
 	if _fill[row] <= 0.0 and _dazed_left[row] <= 0.0:
 		return
 	_fill[row] = 0.0
@@ -217,6 +230,8 @@ func froze(row: int) -> void:
 ## empties; else both parts drain. Combat steps it with the row's statuses (a sleeping place's rows
 ## are not stepped).
 func tick(row: int, delta: float) -> void:
+	if _open_left[row] > 0.0:
+		open_guard(row, _open_left[row] - delta, _open_takes[row])
 	if _dazed_left[row] > 0.0:
 		_dazed_left[row] = maxf(_dazed_left[row] - delta, 0.0)
 		if _dazed_left[row] == 0.0:
@@ -245,9 +260,21 @@ func daze(row: int, seconds: float, takes: float = 1.0) -> void:
 		_tell(row)
 
 
-## What a hit takes from the row's body now, in shares of its damage: 1 but in a daze that said more.
+## The row's body is open for `seconds` from now on (0: no longer), each hit taking `takes` times its damage: it is
+## not dazed, it only stands there (`AttackOpening`). A daze ends it.
+func open_guard(row: int, seconds: float, takes_then: float = 1.0) -> void:
+	_open_left[row] = maxf(seconds, 0.0)
+	_open_takes[row] = maxf(takes_then, 1.0) if seconds > 0.0 else 1.0
+
+
+## Seconds the row's body is still open for (0: it is not).
+func open_left(row: int) -> float:
+	return _open_left[row]
+
+
+## What a hit takes from the row's body now, in shares of its damage: 1 but in a daze that said more, or open.
 func takes(row: int) -> float:
-	return _dazed_takes[row]
+	return maxf(_dazed_takes[row], _open_takes[row])
 
 
 ## True while the row's body is dazed: it acts no more (Combat's pace is 0).
@@ -333,6 +360,7 @@ func _daze(row: int, seconds: float) -> void:
 	if seconds <= 0.0:
 		return
 	_dazed_left[row] = seconds
+	open_guard(row, 0.0)
 	_dazes[row] += 1
 	if _flags[row] & CASTS != 0 and spells != null:
 		_broke[row] += spells.interrupt_winds(row)

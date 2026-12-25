@@ -1,0 +1,346 @@
+{
+ "version": 2,
+ "tempo": 84,
+ "beats": 4,
+ "breath": 0.0,
+ "phrase": 4,
+ "key": "D minor",
+ "instruments": {
+  "stroke": {
+   "source": "hide",
+   "pitch": 50,
+   "big": 1.2,
+   "players": 2,
+   "width": 0.25,
+   "gain": 1.5,
+   "send": -2
+  },
+  "blade": {
+   "source": "bell",
+   "material": "thin_steel",
+   "pitch": 430,
+   "hardness": 0.45,
+   "ring": 1.0,
+   "gain": 0.5,
+   "send": -2,
+   "pan": -0.05
+  },
+  "lands": {
+   "source": "hide",
+   "pitch": 140,
+   "big": 0.4,
+   "players": 3,
+   "width": 0.7,
+   "gain": -7,
+   "send": -2
+  },
+  "bass": {
+   "source": "pluck",
+   "players": 5,
+   "body": "bass",
+   "ring": 1.2,
+   "pan": 0.3,
+   "gain": -1,
+   "send": -4
+  },
+  "heave": {
+   "source": "strings",
+   "players": 7,
+   "width": 0.4,
+   "pan": 0.25,
+   "vibrato": 5,
+   "loose": 0.012,
+   "gain": -3,
+   "send": -2
+  },
+  "bed": {
+   "source": "crowd",
+   "gain": -11,
+   "send": 0
+  },
+  "tune": {
+   "source": "blown",
+   "pipe": "bassoon",
+   "players": 1,
+   "width": 0.0,
+   "pan": -0.1,
+   "gain": 1,
+   "send": -1
+  },
+  "men": {
+   "source": "choir",
+   "players": 6,
+   "vowels": "oh oo",
+   "width": 0.6,
+   "gain": -1,
+   "send": 2
+  },
+  "cello": {
+   "source": "cello",
+   "pan": 0.12,
+   "gain": -1,
+   "send": 0
+  },
+  "brass": {
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 3,
+   "pan": 0.15,
+   "gain": -4,
+   "send": 1
+  },
+  "horns": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 4,
+   "pan": -0.25,
+   "gain": -1,
+   "send": 2
+  },
+  "h_run": {
+   "source": "strings",
+   "players": 7,
+   "body": "cello",
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.006,
+   "gain": 0,
+   "send": -5
+  },
+  "h_sub": {
+   "source": "strings",
+   "players": 4,
+   "body": "bass",
+   "width": 0.2,
+   "pan": 0.3,
+   "vibrato": 3,
+   "loose": 0.008,
+   "gain": -3,
+   "send": -8
+  },
+  "h_stroke": {
+   "source": "hide",
+   "pitch": 47,
+   "big": 1.2,
+   "players": 3,
+   "width": 0.4,
+   "gain": 2.5,
+   "send": -3
+  },
+  "h_hands": {
+   "source": "hide",
+   "pitch": 104,
+   "big": 0.5,
+   "players": 4,
+   "width": 0.8,
+   "gain": -4,
+   "send": -4
+  },
+  "h_blade": {
+   "source": "bell",
+   "material": "thin_steel",
+   "pitch": 470,
+   "hardness": 0.5,
+   "ring": 0.7,
+   "gain": -2,
+   "send": -2,
+   "pan": 0.1
+  },
+  "h_horn": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 5,
+   "pan": -0.25,
+   "gain": 1,
+   "send": 2
+  },
+  "h_low": {
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 4,
+   "pan": 0.15,
+   "gain": 0,
+   "send": 0
+  },
+  "h_men": {
+   "source": "choir",
+   "players": 7,
+   "vowels": "ah",
+   "width": 0.8,
+   "gain": -1,
+   "send": 2
+  },
+  "h_timpani": {
+   "patch": "timpani",
+   "gain": -5
+  }
+ },
+ "sections": {
+  "dig": {
+   "bars": 2,
+   "notes": "The work alone: the blade in, the heave, the throw, the clods landing.",
+   "parts": {
+    "bass": "mf D2:1.5a r:0.5 A1:1 D2:1 | D2:1.5a r:0.5 A1:1 D2:1",
+    "heave": "r:1 p < D2:2 mf r:1 | r:1 p < D2:2 mf r:1",
+    "stroke": "f x:3a x:1 | x:3a x:0.5 x:0.5",
+    "blade": "mf x:4 | x:4",
+    "lands": "mp r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25",
+    "bed": "pp D2+A2+F3:4 | D2+A2+F3:4",
+    "h_run": "mf D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s",
+    "h_sub": "mf D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s",
+    "h_stroke": "f x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5",
+    "h_hands": "mf [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4",
+    "h_blade": "mf [x:1]x4 | [x:1]x4",
+    "h_low": "f r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5"
+   }
+  },
+  "song": {
+   "bars": 8,
+   "notes": "A bassoon has the tune: a tired digger, sighing down after each heave.",
+   "parts": {
+    "bass": "mf D2:1.5a r:0.5 A1:1 D2:1 | D2:1.5a r:0.5 A1:1 D2:1 | G1:1.5a r:0.5 D2:1 G1:1 | D2:1.5a r:0.5 A1:1 D2:1 | Bb1:1.5a r:0.5 F2:1 Bb1:1 | F1:1.5a r:0.5 C2:1 F1:1 | G1:1.5a r:0.5 D2:1 G1:1 | A1:1.5a r:0.5 E2:1 A1:1",
+    "heave": "r:1 p < D2:2 mf r:1 | r:1 p < D2:2 mf r:1 | r:1 p < G2:2 mf r:1 | r:1 p < D2:2 mf r:1 | r:1 p < Bb2:2 mf r:1 | r:1 p < F2:2 mf r:1 | r:1 p < G2:2 mf r:1 | r:1 p < A2:2 mf r:1",
+    "stroke": "f x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5",
+    "blade": "mf x:4 | x:4 | x:4 | x:4 | x:4 | x:4 | x:4 | x:4",
+    "lands": "mp r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25",
+    "bed": "pp D2+A2+F3:4 | D2+A2+F3:4 | D2+G2+Bb2:4 | D2+A2+F3:4 | Bb1+F2+D3:4 | C2+F2+A2:4 | D2+G2+Bb2:4 | A1+E2+C#3:4",
+    "tune": "mf F3:1.5 E3:0.5 > D3:2 mp | A2:1 < D3:1 E3:1 F3:1 mf | G3:1.5 F3:0.5 > D3:2 mp | A3:2 > F3:1 p r:1 | mf Bb3:1.5 A3:0.5 > F3:2 mp | A3:1 G3:1 F3:1 C3:1 | < D3:1.5 E3:0.5 G3:1 Bb3:1 f | > A3:1.5 G3:0.5 E3:1 mp r:1",
+    "h_run": "mf D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | G2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25s G2:0.25s D3:0.25s G2:0.25a Bb2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25a D3:0.25s G2:0.25s D3:0.25s | D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | Bb1:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25s Bb1:0.25s F2:0.25s Bb1:0.25a D3:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25a F2:0.25s Bb1:0.25s F2:0.25s | F2:0.25a F2:0.25s C3:0.25s F2:0.25s F3:0.25s F2:0.25s C3:0.25s F2:0.25a A2:0.25a F2:0.25s C3:0.25s F2:0.25s F3:0.25a C3:0.25s F2:0.25s C3:0.25s | G2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25s G2:0.25s D3:0.25s G2:0.25a Bb2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25a D3:0.25s G2:0.25s D3:0.25s | A1:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25s A1:0.25s E2:0.25s A1:0.25a C#3:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25a E2:0.25s A1:0.25s E2:0.25s",
+    "h_sub": "mf D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s | D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s | F1:0.5a F1:0.5s F1:0.5a F1:0.5s F1:0.5a F1:0.5s F1:0.5a F1:0.5s | G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s | A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s",
+    "h_stroke": "f x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5",
+    "h_hands": "mf [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | r:0.5 x:0.25 x:0.25a r:0.5 x:0.25 x:0.25a [x:0.25a]x8 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | r:0.5 x:0.25 x:0.25a r:0.5 x:0.25 x:0.25a [x:0.25a]x8",
+    "h_blade": "mf [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4",
+    "h_horn": "mf A3:2 D4:2 | D4:3 F4:1 | D4:2 Bb3:2 | > A3:3.5 mf r:0.5 | f D4:2 F4:2 | C4:2 A3:2 | < Bb3:2 D4:2 ff | C#4:3.5 r:0.5",
+    "h_low": "f r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 D2+G2:0.5a r:1.5 D2+G2:0.5a r:0.5 | r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 Bb1+F2:0.5a r:1.5 Bb1+F2:0.5a r:0.5 | r:1 C2+F2:0.5a r:1.5 C2+F2:0.5a r:0.5 | r:1 D2+G2:0.5a r:1.5 D2+G2:0.5a r:0.5 | r:1 A1+E2:0.5a r:1.5 A1+E2:0.5a r:0.5"
+   }
+  },
+  "gang": {
+   "bars": 8,
+   "notes": "Low voices take it up as men at work do, with the first four notes of the graveyard's own tune; trombones under them, a cello answers in the gaps.",
+   "parts": {
+    "bass": "f D2:1.5a r:0.5 A1:1 D2:1 | C2:1.5a r:0.5 G1:1 C2:1 | Bb1:1.5a r:0.5 F2:1 Bb1:1 | F1:1.5a r:0.5 C2:1 F1:1 | G1:1.5a r:0.5 D2:1 G1:1 | D2:1.5a r:0.5 A1:1 D2:1 | Eb2:1.5a r:0.5 Bb1:1 Eb2:1 | A1:1.5a r:0.5 E2:1 A1:1",
+    "heave": "r:1 mp < D2:2 f r:1 | r:1 mp < C2:2 f r:1 | r:1 mp < Bb2:2 f r:1 | r:1 mp < F2:2 f r:1 | r:1 mp < G2:2 f r:1 | r:1 mp < D2:2 f r:1 | r:1 mp < Eb2:2 f r:1 | r:1 mp < A2:2 f r:1",
+    "stroke": "f x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5",
+    "blade": "mf x:4 | x:4 | x:4 | x:4 | x:4 | x:4 | x:4 | x:4",
+    "lands": "mp r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25",
+    "men": "mf D3:1.5 E3:0.5 F3:1 A3:1 | > G3:3.5 mp r:0.5 | mf F3:1.5 G3:0.5 A3:1 C4:1 | Bb3:1 > A3:2.5 mp r:0.5 | mf < Bb3:1.5 A3:0.5 G3:2 | A3:1.5 F3:0.5 D3:2 | G3:1.5 Bb3:0.5 Eb4:2 f | > C#4:2 A3:1.5 mp r:0.5",
+    "brass": "mp < D2+A2:4 mf | > C2+G2:3.5 mp r:0.5 | mp < Bb1+F2:4 mf | > F2+C3:3.5 mp r:0.5 | mp < G2+D3:4 mf | D2+A2:4 | Eb2+Bb2:4 f | > A1+E2:3.5 mp r:0.5",
+    "cello": "r:4 | r:1 mp < E3:1 G3:1 C4:1 mf | r:4 | r:1 mf > C4:1 A3:1 F3:1 mp | r:4 | r:1 mp < F3:1 A3:1 D4:1 mf | r:2 Bb3:1 G3:1 | mf > E3:3 mp r:1",
+    "h_run": "mf D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | C2:0.25a C2:0.25s G2:0.25s C2:0.25s C3:0.25s C2:0.25s G2:0.25s C2:0.25a E3:0.25a C2:0.25s G2:0.25s C2:0.25s C3:0.25a G2:0.25s C2:0.25s G2:0.25s | Bb1:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25s Bb1:0.25s F2:0.25s Bb1:0.25a D3:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25a F2:0.25s Bb1:0.25s F2:0.25s | F2:0.25a F2:0.25s C3:0.25s F2:0.25s F3:0.25s F2:0.25s C3:0.25s F2:0.25a A2:0.25a F2:0.25s C3:0.25s F2:0.25s F3:0.25a C3:0.25s F2:0.25s C3:0.25s | G2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25s G2:0.25s D3:0.25s G2:0.25a Bb2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25a D3:0.25s G2:0.25s D3:0.25s | D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | Eb2:0.25a Eb2:0.25s Bb2:0.25s Eb2:0.25s Eb3:0.25s Eb2:0.25s Bb2:0.25s Eb2:0.25a G2:0.25a Eb2:0.25s Bb2:0.25s Eb2:0.25s Eb3:0.25a Bb2:0.25s Eb2:0.25s Bb2:0.25s | A1:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25s A1:0.25s E2:0.25s A1:0.25a C#3:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25a E2:0.25s A1:0.25s E2:0.25s",
+    "h_sub": "mf D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | C2:0.5a C2:0.5s C2:0.5a C2:0.5s C2:0.5a C2:0.5s C2:0.5a C2:0.5s | Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s | F1:0.5a F1:0.5s F1:0.5a F1:0.5s F1:0.5a F1:0.5s F1:0.5a F1:0.5s | G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s | D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | Eb2:0.5a Eb2:0.5s Eb2:0.5a Eb2:0.5s Eb2:0.5a Eb2:0.5s Eb2:0.5a Eb2:0.5s | A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s",
+    "h_stroke": "f x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5",
+    "h_hands": "mf [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | r:0.5 x:0.25 x:0.25a r:0.5 x:0.25 x:0.25a [x:0.25a]x8 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | r:0.5 x:0.25 x:0.25a r:0.5 x:0.25 x:0.25a [x:0.25a]x8",
+    "h_blade": "mf [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4",
+    "h_horn": "f F4:2 D4:2 | E4:3 C4:1 | D4:2 F4:2 | C4:3.5 r:0.5 | D4:2 Bb3:2 | F4:3 D4:1 | Eb4:2 G4:2 | ff E4:3.5 r:0.5",
+    "h_men": "f r:1 D3+A3:1a r:1 D3+A3:1a | r:1 C3+G3:1a r:1 C3+G3:1a | r:1 D3+F3:1a r:1 D3+F3:1a | r:1 C3+F3:1a r:1 C3+F3:1a | r:1 D3+G3:1a r:1 D3+G3:1a | r:1 D3+A3:1a r:1 D3+A3:1a | r:1 Eb3+G3:1a r:1 Eb3+G3:1a | r:1 C#3+E3:1a r:1 C#3+E3:1a"
+   }
+  },
+  "lean": {
+   "bars": 4,
+   "notes": "It leans on its handle: one stroke in two bars, the cello by itself. The hurry does not let it rest: it gathers here.",
+   "parts": {
+    "bed": "p Bb1+F2+D3:4 | D2+G2+Bb2:4 | Eb2+Bb2+G3:4 | A1+E2+C#3:4",
+    "bass": "mp Bb1:4 | G1:4 | Eb2:4 | A1:4",
+    "stroke": "mp x:4 | r:4 | x:4 | r:4",
+    "blade": "p x:4 | r:4 | x:4 | r:4",
+    "cello": "p < D4:2.5 C4:0.5 Bb3:1 mp | > Bb3:2 G3:2 p | < G3:1.5 F3:0.5 Eb3:2 mp | > E3:1.5 C#3:2 pp r:0.5",
+    "h_run": "mp < Bb1:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25s Bb1:0.25s F2:0.25s Bb1:0.25a D3:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25a F2:0.25s Bb1:0.25s F2:0.25s | G2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25s G2:0.25s D3:0.25s G2:0.25a Bb2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25a D3:0.25s G2:0.25s D3:0.25s | Eb2:0.25a Eb2:0.25s Bb2:0.25s Eb2:0.25s Eb3:0.25s Eb2:0.25s Bb2:0.25s Eb2:0.25a G2:0.25a Eb2:0.25s Bb2:0.25s Eb2:0.25s Eb3:0.25a Bb2:0.25s Eb2:0.25s Bb2:0.25s | A1:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25s A1:0.25s E2:0.25s A1:0.25a C#3:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25a E2:0.25s A1:0.25s E2:0.25s f",
+    "h_sub": "mp < Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s | G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s | Eb2:0.5a Eb2:0.5s Eb2:0.5a Eb2:0.5s Eb2:0.5a Eb2:0.5s Eb2:0.5a Eb2:0.5s | A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s f",
+    "h_stroke": "mp < x:2a x:2a | x:2a x:2a | x:1a x:1a x:1a x:1a | [x:0.5a]x8 ff",
+    "h_timpani": "r:12 | pp < A2:4t ff"
+   }
+  },
+  "back": {
+   "bars": 8,
+   "notes": "To work again: the tune in horns and bassoon together, voices and trombones holding under it.",
+   "parts": {
+    "bass": "f D2:1.5a r:0.5 A1:1 D2:1 | D2:1.5a r:0.5 A1:1 D2:1 | G1:1.5a r:0.5 D2:1 G1:1 | D2:1.5a r:0.5 A1:1 D2:1 | Bb1:1.5a r:0.5 F2:1 Bb1:1 | F1:1.5a r:0.5 C2:1 F1:1 | G1:1.5a r:0.5 D2:1 G1:1 | A1:1.5a r:0.5 E2:1 A1:1",
+    "heave": "r:1 mp < D2:2 f r:1 | r:1 mp < D2:2 f r:1 | r:1 mp < G2:2 f r:1 | r:1 mp < D2:2 f r:1 | r:1 mp < Bb2:2 f r:1 | r:1 mp < F2:2 f r:1 | r:1 mp < G2:2 f r:1 | r:1 mp < A2:2 f r:1",
+    "stroke": "f x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5 | x:3a x:1 | x:3a x:0.5 x:0.5",
+    "blade": "mf x:4 | x:4 | x:4 | x:4 | x:4 | x:4 | x:4 | x:4",
+    "lands": "mp r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25 | r:3 x:0.5a x:0.5 | r:3.25 x:0.25a x:0.25 x:0.25",
+    "tune": "f F3:1.5 E3:0.5 > D3:2 mf | A2:1 < D3:1 E3:1 F3:1 mf | G3:1.5 F3:0.5 > D3:2 mf | A3:2 > F3:1 p r:1 | mf Bb3:1.5 A3:0.5 > F3:2 mf | A3:1 G3:1 F3:1 C3:1 | < D3:1.5 E3:0.5 G3:1 Bb3:1 f | > A3:1.5 G3:0.5 E3:1 mf r:1",
+    "horns": "mf F3:1.5 E3:0.5 > D3:2 mp | A2:1 < D3:1 E3:1 F3:1 mf | G3:1.5 F3:0.5 > D3:2 mp | A3:2 > F3:1 p r:1 | mf Bb3:1.5 A3:0.5 > F3:2 mp | A3:1 G3:1 F3:1 C3:1 | < D3:1.5 E3:0.5 G3:1 Bb3:1 f | > A3:1.5 G3:0.5 E3:1 mp r:1",
+    "men": "mp < D3+A3:4 mf | D3+A3:3.5 r:0.5 | mp < D3+G3:4 mf | D3+A3:3.5 r:0.5 | mp < D3+F3:4 mf | C3+F3:3.5 r:0.5 | mf < D3+G3:4 f | > C#3+E3:3.5 mp r:0.5",
+    "brass": "mp D2:4 | D2:4 | D2:4 | D2:4 | Bb1:4 | C2:4 | D2:4 | A1:4",
+    "h_run": "f D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | G2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25s G2:0.25s D3:0.25s G2:0.25a Bb2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25a D3:0.25s G2:0.25s D3:0.25s | D2:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25s D2:0.25s A2:0.25s D2:0.25a F3:0.25a D2:0.25s A2:0.25s D2:0.25s D3:0.25a A2:0.25s D2:0.25s A2:0.25s | Bb1:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25s Bb1:0.25s F2:0.25s Bb1:0.25a D3:0.25a Bb1:0.25s F2:0.25s Bb1:0.25s Bb2:0.25a F2:0.25s Bb1:0.25s F2:0.25s | F2:0.25a F2:0.25s C3:0.25s F2:0.25s F3:0.25s F2:0.25s C3:0.25s F2:0.25a A2:0.25a F2:0.25s C3:0.25s F2:0.25s F3:0.25a C3:0.25s F2:0.25s C3:0.25s | G2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25s G2:0.25s D3:0.25s G2:0.25a Bb2:0.25a G2:0.25s D3:0.25s G2:0.25s G3:0.25a D3:0.25s G2:0.25s D3:0.25s | A1:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25s A1:0.25s E2:0.25s A1:0.25a C#3:0.25a A1:0.25s E2:0.25s A1:0.25s A2:0.25a E2:0.25s A1:0.25s E2:0.25s",
+    "h_sub": "f D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s | D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s D2:0.5a D2:0.5s | Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s Bb1:0.5a Bb1:0.5s | F1:0.5a F1:0.5s F1:0.5a F1:0.5s F1:0.5a F1:0.5s F1:0.5a F1:0.5s | G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s G1:0.5a G1:0.5s | A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s A1:0.5a A1:0.5s",
+    "h_stroke": "ff x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5 | x:1a x:1a x:1a x:1a | x:1a x:1a x:1a x:0.5a x:0.5",
+    "h_hands": "f [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | r:0.5 x:0.25 x:0.25a r:0.5 x:0.25 x:0.25a [x:0.25a]x8 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | [r:0.5 x:0.25 x:0.25a]x4 | r:0.5 x:0.25 x:0.25a r:0.5 x:0.25 x:0.25a [x:0.25a]x8",
+    "h_blade": "mf [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4 | [x:1]x4",
+    "h_horn": "mf A3:2 D4:2 | D4:3 F4:1 | D4:2 Bb3:2 | > A3:3.5 mf r:0.5 | f D4:2 F4:2 | C4:2 A3:2 | < Bb3:2 D4:2 ff | C#4:3.5 r:0.5",
+    "h_low": "f r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 D2+G2:0.5a r:1.5 D2+G2:0.5a r:0.5 | r:1 D2+A2:0.5a r:1.5 D2+A2:0.5a r:0.5 | r:1 Bb1+F2:0.5a r:1.5 Bb1+F2:0.5a r:0.5 | r:1 C2+F2:0.5a r:1.5 C2+F2:0.5a r:0.5 | r:1 D2+G2:0.5a r:1.5 D2+G2:0.5a r:0.5 | r:1 A1+E2:0.5a r:1.5 A1+E2:0.5a r:0.5",
+    "h_men": "f r:1 D3+A3:1a r:1 D3+A3:1a | r:1 D3+A3:1a r:1 D3+A3:1a | r:1 D3+G3:1a r:1 D3+G3:1a | r:1 D3+A3:1a r:1 D3+A3:1a | r:1 D3+F3:1a r:1 D3+F3:1a | r:1 C3+F3:1a r:1 C3+F3:1a | r:1 D3+G3:1a r:1 D3+G3:1a | r:1 C#3+E3:1a r:1 C#3+E3:1a"
+   }
+  }
+ },
+ "form": [
+  "dig",
+  "song",
+  "gang",
+  "lean",
+  "back"
+ ],
+ "layers": [
+  {
+   "id": "boss_spade",
+   "instruments": [
+    "stroke",
+    "blade",
+    "lands",
+    "bass",
+    "heave",
+    "bed",
+    "tune",
+    "men",
+    "cello",
+    "brass",
+    "horns"
+   ],
+   "notes": "From its first stroke: the digging, and the tired song over it."
+  },
+  {
+   "id": "boss_spade_hurry",
+   "instruments": [
+    "h_run",
+    "h_sub",
+    "h_stroke",
+    "h_hands",
+    "h_blade",
+    "h_horn",
+    "h_low",
+    "h_men",
+    "h_timpani"
+   ],
+   "gain": -3,
+   "notes": "From half its health on, over the first layer and in step with it: two strokes for every one, strings running, horns crying out over the tune, voices shouting on the heave."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.4,
+  "mix": -7
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   },
+   {
+    "type": "peak",
+    "hz": 230,
+    "gain": -2,
+    "q": 0.7
+   }
+  ],
+  "glue": {
+   "threshold": 2,
+   "ratio": 2.0,
+   "attack": 0.03,
+   "release": 0.3
+  },
+  "drive": 2
+ },
+ "notes": "The Spade, two stacked layers, D minor in four at 84 beats a minute, 30 bars (86 s) round. The beat is a digger's: the blade bites on one, the low strings heave through two and three, and the clods land on four. A lone bassoon has the tune, which sighs down after every heave; low voices take it up with the first four notes of the graveyard's own tune (staff_graveyard, graveyard_rooms). It leans on its handle once, and goes back to work. The second layer hurries it: the same bars dug at double the pace."
+}

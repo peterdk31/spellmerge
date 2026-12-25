@@ -13,6 +13,10 @@ extends CanvasLayer
 ## `LIGHTEN` (`advance`: a slow frame the game catches up on never jumps it). Nothing is allocated a
 ## frame.
 ##
+## **A far cut of this machine's own** (`asked`): a possession that begins or ends out of the picture moves
+## no wizard, so Flow tells no fade; the cameras' change of body (`followed_bodies.gd`) asks for one here, as
+## quick and as smooth, for as long as it asks.
+##
 ## **The arrival's looks behind the dark**: a moved wizard's new place may have ground still drawn on
 ## worker threads (Feel's `LaidLooks`); while every view of this machine is dark (`hides`), Feel has
 ## those wait for the workers rather than draw them on the game's thread (a frame of 100 to 400 ms on
@@ -29,6 +33,11 @@ const LIGHTEN: float = 12.0
 ## How long a dark view is held dark at most for its slow looks, in seconds.
 const HOLD_MOST: float = 1.0
 
+## The most of the way to dark an asked fade goes in one drawn frame (Smooth: at least three frames).
+const ASKED_STEP_MOST: float = 1.0 / 3.0
+
+## The seats a cut on this machine asks to be dark (a bit a seat; Feel's, read at `advance`).
+var asked: int = 0
 ## By seat: how dark its views are drawn now (0 clear, 1 dark: `advance`'s look of what Flow told).
 var darkness: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 ## True while a slow look of the picture (a laid piece's ground, Feel's `LaidLooks`) still waits to be
@@ -38,6 +47,8 @@ var looks_waiting: bool = false
 ## looks (`HOLD_MOST` at most).
 var _told: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _held_for: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
+## By seat: how far an asked fade has come, 0 to 1 (before its look is eased).
+var _asked_for: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _rect: ColorRect = null
 
 
@@ -71,18 +82,30 @@ static func look_of(told: float) -> float:
 
 
 ## A drawn frame, `delta` real seconds on, before the views are drawn: each seat's darkness follows
-## what Flow told, darkening at once and lightening no faster than LIGHTEN a second (a slow frame the
+## what Flow told or what is `asked` (as fast as it lightens), whichever is darker, darkening at once and lightening no faster than LIGHTEN a second (a slow frame the
 ## game catches up on never jumps it), and a dark one held dark while `looks_waiting`, HOLD_MOST at most.
 func advance(delta: float) -> void:
 	for seat in SEATS:
-		if _told[seat] >= darkness[seat]:
-			darkness[seat] = _told[seat]
+		_asked_for[seat] = minf(_asked_for[seat] + minf(LIGHTEN * delta, ASKED_STEP_MOST), 1.0) if asked & (1 << seat) != 0 else 0.0
+		var want: float = maxf(_told[seat], look_of(_asked_for[seat]))
+		if want >= darkness[seat]:
+			darkness[seat] = want
 			_held_for[seat] = 0.0
 			continue
 		if darkness[seat] >= 1.0 and looks_waiting and _held_for[seat] < HOLD_MOST:
 			_held_for[seat] += delta
 			continue
-		darkness[seat] = maxf(_told[seat], darkness[seat] - LIGHTEN * delta)
+		darkness[seat] = maxf(want, darkness[seat] - LIGHTEN * delta)
+
+
+## The seats whose view is fully dark (a bit a seat). Asked before `advance`, it is what the last frame
+## drew and what Flow told since, so a slow frame that darkens, moves and lightens a view still says so.
+func dark_seats() -> int:
+	var dark: int = 0
+	for seat in SEATS:
+		if darkness[seat] >= 1.0:
+			dark |= 1 << seat
+	return dark
 
 
 ## True while everything this machine shows is drawn fully dark: the one picture as dark as the

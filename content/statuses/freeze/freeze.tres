@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="StatusLook" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/base/status_look.gd" id="1_base"]
+[ext_resource type="Shader" path="res://content/statuses/freeze/freeze.gdshader" id="2_front"]
+[ext_resource type="Shader" path="res://content/statuses/freeze/freeze_floor.gdshader" id="3_floor"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"freeze"
+front = ExtResource("2_front")
+floor = ExtResource("3_floor")
+material = &"ice"
+second = &"bone"
+see_through = true
+order = 6
+aside = 26.0
+above = 28.0
+below = 10.0
+around = 16.0
+arrives = 0.2
+leaves = 0.7
+full_at = 0.0
+ebbs = 0.0
+still = true

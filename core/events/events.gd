@@ -504,6 +504,8 @@ signal cast_fizzled(caster: int, staff: int)
 signal cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, cue: StringName, look_cards: Array[StringName], look_seconds: PackedFloat32Array)
 ## Sender: core/spells. A cast the actor `caster`'s staff `staff` wound up was broken (gameplay/combat/README.md, "Stagger": the meter passed its mark, or a daze; the owner's decision of 2026-12-07): it fizzles, never leaves, its mana is paid (`mana_spend_requested`, sent after this), no cooldown starts and the staff may wind it up again at once. `tag` is its first spell's, as `cast_winding` told it. Heard by gameplay/feel (the telegraph breaks apart, `wind_broken` plays on the staff tip).
 signal cast_interrupted(caster: int, staff: int, tag: int)
+## Sender: core/spells. Something heavy came down on the body of `actor` as it lies flat on the floor (`ProjectileManager.lies_low`): a bell. Heard by the body itself (gameplay/actor `Ambush`).
+signal body_pressed(actor: int)
 ## Sender: ai (boss plan OB14, decision 26). The AI driving the actor `caster` stopped following its target with the cast of staff `staff` it winds up (its profile's `aim_lock`): the cast leaves along the aim it has now. Only for a caster that warns (not on the players' team). Heard by gameplay/feel, which gives the cast's lane a beat (a flash).
 signal aim_locked(caster: int, staff: int)
 ## Sender: core/spells. A cast of the actor `caster`'s staff `staff` leaves now: at once for a cast that does not wind up, else as its wind-up ends; sent just before its shots start, so what the caster becomes as its cast leaves is what they meet (props W6: a barrel's fuse burns out, it is rubble, its blast goes off); a cast that then finds no room for any shot (every one inside a wall) was told all the same. While it is sent, `Spells.leaving_cast()` is the cast. Heard by the actor kit (a prop's `PropStateTriggers`, for its `cast` triggers), player (a seat's `spell_cast`, `Spells.leaving_origin`, `leaving_aim`) and Feel (the staff's own `cast_cue`, else the cast's carrier sounds and infusion hints, `gameplay/feel/cast_sounds.gd`).
@@ -528,6 +530,13 @@ signal status_applied(caster: int, target: Node, status_id: StringName)
 signal prop_state_changed(actor: int, state: StringName)
 ## Sender: flow (its hub rules, `HubRules`, props W8c; a phase's props, `PropCalls`), and the tide area (a wave that flattens, `RoomTide.flattens`). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
 signal prop_state_requested(actor: int, state: StringName)
+## Sender: combat. A hit of the actor `caster` that cuts (`StaffBase.cuts`) landed on the prop `actor` along `direction` (a unit
+## vector, or zero). Heard by actor (that prop's `PropStateTriggers`: its `cut` triggers) and feel (which way what is cut
+## off it flies).
+signal prop_cut(caster: int, actor: int, direction: Vector2)
+## Sender: actor (a prop's look, as it is drawn: `PropState.stump`). The top of the prop `actor` came off: its `picture`'s
+## `region` (art pixels), whose middle was at `at` (world pixels), over the floor at `feet`. Heard by feel, which has it fly.
+signal prop_lopped(actor: int, picture: Texture2D, region: Rect2, at: Vector2, feet: float)
 ## Sender: core/spells, and the cover area (ground cover GC5, rule 4: the status of the cover a body
 ## stands in, burning grass's burn, by NO_PLAYER). Something that hits nothing gives `target` a status
 ## (a portal's infusion on the bodies that go through it; burning grass on whoever stands in it):
@@ -655,7 +664,7 @@ signal stagger_changed(actor: int, share: float, mark_share: float, dazed: bool)
 signal barrier_changed(actor: int, charges: int, seconds: float, tag: int, way: Vector2, radius: float)
 ## Sender: combat. A hit of the actor `caster` with `tag` killed `target` at `position`. Heard by core/spells (on kill). `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal kill_landed(caster: int, target: Node, position: Vector2, tag: int, shot: int)
-## Sender: combat. The actor `actor` took `amount` damage at `position` from a hit with `tag` (a spell's tag, whose `SpellTag.caster_of` is the actor that cast it; 0 for contact damage and a reaction's damage) of kind `kind` (`&"shot"`, `&"ray"`, `&"swing"`, `&"burst"`, `&"reaction"`, `&"status"`; a burn tick is not a hit, so it is not sent here). Heard by core/spells (on hurt: the hurt actor's own carriers fire).
+## Sender: combat. The actor `actor` took `amount` damage at `position` from a hit with `tag` (a spell's tag, whose `SpellTag.caster_of` is the actor that cast it; 0 for contact damage and a reaction's damage) of kind `kind` (`&"shot"`, `&"ray"`, `&"swing"`, `&"burst"`, `&"reaction"`, `&"status"`; a burn tick is not a hit, so it is not sent here). Heard by core/spells (on hurt: the hurt actor's own carriers fire) and gameplay/actor (a prop's `hit` triggers).
 signal actor_hurt(actor: int, amount: float, position: Vector2, tag: int, kind: StringName)
 ## Sender: combat. A hit of the actor `caster` with `tag` on `target` at `position` set off the reaction `reaction_id`. Heard by core/spells (on reaction); feel keeps `reaction_triggered`. `shot` is the projectile manager's row of the shot it is about (`Projectiles` slot), -1 for none (a ray, a strike, contact damage): read the shot from it while the event is sent.
 signal reaction_landed(caster: int, reaction_id: StringName, target: Node, position: Vector2, tag: int, shot: int)
@@ -725,6 +734,10 @@ signal run_ended(victory: bool)
 ## the same on every machine and in every replay; RG5). Heard by run, which makes the run's biome map
 ## (connected biomes CB8) and answers with `run_room_filled` for every room, then `run_biome_chosen`.
 signal run_begun(run_id: StringName, players: int)
+## Sender: flow. The party departs for a run: `run_begun` will come with the same `run_id` and `players`
+## once it has risen, unless one of them changes or the departure is called off. Heard by run, which makes
+## the run's world ahead (gameplay/run/world_ahead.gd); it changes nothing the simulation reads.
+signal run_foreseen(run_id: StringName, players: int)
 ## Sender: run, in answer to `run_begun` (connected biomes CB8). Room `room` of the run's biome map
 ## (by number, 0 the start room) holds the fight `enemies` (enemy and boss ids, one per body; none: no
 ## fight), `scale` times harder than the run's first room with one player (run generation RG5: its
@@ -906,6 +919,11 @@ signal cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Arra
 ## Null: the room lends nothing any more. Never sent for a room with no cover that lends. Heard by
 ## core/spells (`SpellBeds`).
 signal floor_lends_told(room: int, lends: FloorLends)
+## Sender: core/spells (`SpellBeds`). A shot took `element` from the floor it crossed or started on at `at`
+## (a flower bed's), on top of what it had; not one that falls from the sky, nor a spell with no shot. Once a
+## tick an element, for the first shot that does. Heard by
+## feel (the element's chime, `element_sounds.gd`).
+signal element_lent(element: StringName, at: Vector2)
 ## Sender: ai (an actor's brain; ground cover GC7, rule 8). The actor `actor` looks at where the floor
 ## within `reach` of `at` would harm a body standing on it: the cover area fills `sight` at once
 ## (`CoverSight`: a window of the room's cover cells, each marked where its state gives a status, as
@@ -1331,7 +1349,7 @@ signal rooms_rewards_left(left: PackedByteArray, again: bool)
 signal run_stats_told(player: int, stats: Dictionary)
 ## Sender: run (open-world OW12, decision 18; the owner, 2026-12-11). The save flag `unlock_id` was
 ## earned in this run: every biome's boss of a world of more than one biome is down, win or not
-## (`WorldRules.bosses_unlock`, the crypt's `world_lower_vaults`). Once a run, in the tick's steps.
+## (`WorldRules.bosses_unlock`; no run has one today). Once a run, in the tick's steps.
 ## Heard by the HUD's save keeper, which writes it to the slot in play (never while a replay plays).
 signal unlock_gained(unlock_id: StringName)
 ## Sender: progression (meta progression, docs/milestones/meta-progression.md, "One writer: the save

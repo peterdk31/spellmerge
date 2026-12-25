@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rake_creaks"
+parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 2, "lasts_size": true, "color": Color(0.698, 0.478, 0.29, 1)}, {"part": &"held", "sound": &"rake_bends", "seconds": 1.6}, {"part": &"motes", "kind": &"grit", "count": 10, "radius": 16.0, "spread": 360.0, "up": 0.5, "color": Color(0.360784, 0.278431, 0.2, 1)}])

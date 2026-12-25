@@ -15,6 +15,8 @@ extends Resource
 ## Seconds after it before the next attack starts (shorter as its health falls:
 ## `AIProfile.attack_pause_least`).
 @export_range(0.0, 60.0) var pause: float = 1.0
+## What it is open for once the attack is over (null: nothing). The pause lasts as long at least.
+@export var opening: AttackOpening = null
 ## Made at its profile's resting place (`AIProfile.rest_at`), wherever its target is: a pattern for the
 ## whole room. It is there in time and stays till the attack is over.
 @export var at_rest: bool = false
@@ -46,6 +48,9 @@ extends Resource
 ## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
 ## only while there is one.
 @export var burrows: BurrowMove = null
+## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its one staff winds up as a foe's foot
+## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
+@export var lies: LieInWait = null
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -74,6 +79,28 @@ extends Resource
 @export var takes_turn: bool = false
 ## Made only in a partner's opening (the pause after one of its big attacks): it keeps the players off it.
 @export var covers: bool = false
+## With so many players or more it waits for no turn: they make it at once (0: always in turn).
+@export_range(0, 4) var no_turns_from: int = 0
+## The two halves of one body (`EnemyAdds.halves`) make it together: they walk to two sides of its target, so many
+## pixels from it, and wind up at once, each aiming at the other. Both their profiles have such a plan, and the
+## whole's calls the half's (0: it is no such attack).
+@export_range(0.0, 400.0) var shuts: float = 0.0
+## It is stuck in what it struck as the attack ends: dazed for so many seconds, each hit taking so much then
+## (`Combat.daze`; 0: it is not).
+@export_range(0.0, 10.0) var stuck: float = 0.0
+@export_range(1.0, 4.0) var stuck_takes: float = 1.0
+## Drawn, and begun, only with this many charges (gameplay/actor `SkyCall`), at least and at most (below 0: any
+## number).
+@export_range(0, 8) var charge_least: int = 0
+@export_range(-1, 8) var charge_most: int = -1
+## At least so many seconds from one start of it to the next, and half of them before the first (0: no clock).
+@export_range(0.0, 120.0) var every: float = 0.0
+## Next without a draw as soon as it can be made (its clock, its charges, its reach): what may not wait its turn.
+@export var urgent: bool = false
+## In place of the attack at this place of its profile's list, whose staff copies (`SigilBase.copies`), while that one
+## holds no spell or passes over the closest wizard's last (`Caster.passes_over`): one clock (`every`) for both
+## (below 0: in place of none).
+@export_range(-1, 30) var instead_of: int = -1
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 
@@ -96,6 +123,9 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if hooks != null:
 		for line: String in hooks.problems():
 			found.append("hooks: %s" % line)
+	if opening != null:
+		for line: String in opening.problems():
+			found.append("opening: %s" % line)
 	if by_circle and (hooks != null or each_another):
 		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
 	if each_another and (staffs.size() < 2 or not (gap > 0.0)):
@@ -108,6 +138,13 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("its circle casts it (by_circle), so it digs nothing and goes nowhere.")
 	if burrows != null and (at_rest or takes_turn or covers):
 		found.append("it goes under at a door, so it is not made at a resting place, nor in turn with a partner.")
+	if lies != null:
+		for line: String in lies.problems():
+			found.append("lies: %s" % line)
+		if staffs.size() != 1 or not once:
+			found.append("it lies in wait, so it has one staff, cast once.")
+		if by_circle or at_rest or follows or each_another or burrows != null or on_wave > 0.0:
+			found.append("it lies in wait where it stands and strikes the way it lies: no circle, resting place, burrow, wave or other aim.")
 	if by_circle and alone:
 		found.append("its circle casts it (by_circle), so it is not for a body alone.")
 	if not is_finite(beat) or beat < 0.0 or turns < 1:
@@ -116,10 +153,20 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("beat and turns are a circle's (by_circle).")
 	elif turns > 1 and not (beat > 0.0):
 		found.append("turns %d with no beat to share." % turns)
+	if shuts > 0.0 and (at_rest or takes_turn or covers or by_circle or burrows != null or digs != null or on_wave > 0.0 or each_another):
+		found.append("two halves make it together (shuts), so nothing else says where, when or at whom.")
+	if no_turns_from > 0 and not takes_turn:
+		found.append("no_turns_from %d, but it takes no turn." % no_turns_from)
+	if not is_finite(stuck) or stuck < 0.0 or not (stuck_takes >= 1.0):
+		found.append("stuck %s (0 or more), stuck_takes %s (1 or more)." % [stuck, stuck_takes])
 	if takes_turn and covers:
 		found.append("it both takes a turn and covers a partner's.")
 	if not is_finite(within) or within < 0.0:
 		found.append("within %s; 0 or more." % within)
+	if charge_most >= 0 and charge_least > charge_most:
+		found.append("charge_least %d is over charge_most %d." % [charge_least, charge_most])
+	if not is_finite(every) or every < 0.0:
+		found.append("every %s; 0 or more." % every)
 	if not is_finite(on_wave) or on_wave < 0.0:
 		found.append("on_wave %s; 0 or more." % on_wave)
 	elif on_wave > 0.0 and (follows or by_circle):

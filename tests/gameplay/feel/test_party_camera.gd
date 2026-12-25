@@ -74,6 +74,30 @@ func test_it_holds_the_actor_a_seat_here_drives_too() -> void:
 	check_equal(_party.target_position, Vector2(200.0, 100.0), "its own body and the actor it drives are both held")
 
 
+## A possession has no leash: far enough apart, no picture holds the wizard left standing and the foe
+## the seat drives, and the picture showed neither.
+func test_the_picture_stays_with_the_driven_foe_when_it_walks_far_from_its_wizard() -> void:
+	var home := Vector2(100.0, 100.0)
+	_body(home, 0)
+	var foe: int = _body(Vector2(100.0, 200.0))
+	_table.set_driver(foe, ActorsScript.TEAM_WIZARDS, 0)
+	var body := _table.node_of(foe) as Node2D
+	_party.look(_table, 0b0001)
+	var seen_together: bool = false
+	for step in 300:
+		body.global_position += Vector2(0.0, 4.0)
+		_party.look(_table, 0b0001)
+		_party.step(1.0 / 60.0)
+		if not _party.visible_rect().has_point(body.global_position):
+			check(false, "%d px away the driven foe is out of the picture" % int(body.global_position.y - home.y))
+			return
+		if body.global_position.y - home.y > 400.0 and _party.visible_rect().has_point(home):
+			seen_together = true
+	check(seen_together, "while a picture can hold both, it does")
+	check(not _party.visible_rect().has_point(home), "far off, its wizard is out of it")
+	check(is_equal_approx(_party.target_zoom, PartyCameraScript.MAX_ZOOM), "and the picture is close again")
+
+
 func test_a_seat_joining_here_is_eased_to_and_never_out_of_the_picture() -> void:
 	_body(Vector2(100.0, 100.0), 0)
 	_body(Vector2(700.0, 100.0), 1)
@@ -83,6 +107,64 @@ func test_a_seat_joining_here_is_eased_to_and_never_out_of_the_picture() -> void
 	_party.step(0.016)
 	check(_camera.position.x > 100.0 and _camera.position.x < 400.0, "the camera eases towards both (%f)" % _camera.position.x)
 	check(_party.visible_rect().has_point(Vector2(700.0, 100.0)) and _party.visible_rect().has_point(Vector2(100.0, 100.0)), "and both are in the picture meanwhile")
+
+
+## A far move's picture (2026-12-25): the camera zoomed out to hold the wizard while it eased after it, up to
+## 11,840 px of the world wide after a chamber's door, and still thousands as the view lightened.
+func test_a_far_move_is_jumped_to_in_the_dark() -> void:
+	var id: int = _body(Vector2(100.0, 100.0), 0)
+	_party.look(_table, 0b0001)
+	_party.step(0.016)
+	(_table.node_of(id) as Node2D).global_position = Vector2(7000.0, 300.0)
+	_party.hidden_seats = 0b0001
+	_party.look(_table, 0b0001)
+	_party.step(0.016)
+	check_equal(_camera.position, Vector2(7000.0, 300.0), "its view dark: the camera is on it at once")
+	check(is_equal_approx(_zoom(_camera), PartyCameraScript.MAX_ZOOM), "at the default zoom (%f)" % _zoom(_camera))
+
+
+func test_it_jumps_only_when_everyone_it_holds_is_in_the_dark() -> void:
+	_body(Vector2(100.0, 100.0), 0)
+	var id: int = _body(Vector2(100.0, 100.0), 1)
+	_party.look(_table, 0b0011)
+	(_table.node_of(id) as Node2D).global_position = Vector2(500.0, 100.0)
+	_party.hidden_seats = 0b0010
+	_party.look(_table, 0b0011)
+	_party.step(0.016)
+	check(_camera.position.x < 200.0, "one seat still sees it: eased (%f)" % _camera.position.x)
+	# A seat joined with no wizard in the world yet has no view to go dark.
+	_party.hidden_seats = 0b0011
+	_party.look(_table, 0b1011)
+	_party.step(0.016)
+	check_equal(_camera.position, Vector2(300.0, 100.0), "both in the dark: jumped to, whoever else waits for a wizard")
+
+
+func test_it_never_zooms_out_past_its_widest_after_a_far_move() -> void:
+	var id: int = _body(Vector2(100.0, 100.0), 0)
+	_party.look(_table, 0b0001)
+	(_table.node_of(id) as Node2D).global_position = Vector2(7000.0, 300.0)
+	var widest: float = 0.0
+	var jump: float = 0.0
+	for frame in 120:
+		var before: float = _zoom(_camera)
+		_party.look(_table, 0b0001)
+		_party.step(0.016)
+		jump = maxf(jump, absf(_zoom(_camera) - before))
+		widest = maxf(widest, _party.visible_rect().size.x)
+	check(widest <= 640.0 / PartyCameraScript.MIN_ZOOM + 0.5, "in the light too, no wider than MIN_ZOOM (%f px)" % widest)
+	check(jump < 0.05, "and never by a jump, not as the wizard comes within reach either (%f)" % jump)
+	check(_camera.position.distance_to(Vector2(7000.0, 300.0)) < 1.0, "and it gets there")
+
+
+## A seat here with no wizard yet sees the others' (online): its own view is lit, whatever goes dark for them.
+func test_it_never_jumps_for_others_in_the_dark() -> void:
+	var id: int = _body(Vector2(100.0, 100.0), 1)
+	_party.look(_table, 0b0001)
+	(_table.node_of(id) as Node2D).global_position = Vector2(500.0, 100.0)
+	_party.hidden_seats = 0b0010
+	_party.look(_table, 0b0001)
+	_party.step(0.016)
+	check(_camera.position.x > 100.0 and _camera.position.x < 300.0, "eased (%f)" % _camera.position.x)
 
 
 func test_a_new_room_is_jumped_to() -> void:

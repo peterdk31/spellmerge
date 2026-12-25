@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/shelf@2x.png" id="shelf_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/jars@2x.png" id="jars_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/shelf_b@2x.png" id="shelf_b_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_shelf/shelf_c@2x.png" id="shelf_c_art"]
+
+[sub_resource type="Resource" id="shelf"]
+script = ExtResource("layer")
+texture = ExtResource("shelf_art")
+others = Array[Texture2D]([ExtResource("jars_art"), ExtResource("shelf_b_art"), ExtResource("shelf_c_art")])
+offset = Vector2(0, -34)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("shelf")])
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_shelf"
+display_name = "Too many books"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(60, 60)
+offset = Vector2(0, -34)
+footprint_size = Vector2(64, 16)
+footprint_offset = Vector2(0, -6)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

@@ -95,8 +95,8 @@ func placed_in(at: Vector2, mirror: int, extent: Vector2) -> RoomPlaces:
 		out.joiner_spawns.append(_flip(point, mirror, extent) + at)
 	out.placed = placed.duplicate()
 	out.placed_in_state = placed_in_state.duplicate()
-	for point in placed_at:
-		out.placed_at.append(_flip(point, mirror, extent) + at)
+	for i in placed_at.size():
+		out.placed_at.append(_flip_placed(placed_at[i], placed[i] as PropBase, mirror, extent) + at)
 	out.zone_names = zone_names.duplicate()
 	out.zone_data = zone_data.duplicate()
 	for rect: Rect2 in zone_rects:
@@ -116,6 +116,15 @@ func placed_in(at: Vector2, mirror: int, extent: Vector2) -> RoomPlaces:
 ## Where coast socket `number` is in `coast_at` (-1: the room has none of that number).
 func coast_of(number: int) -> int:
 	return coast_number.find(number)
+
+
+## Where a thing placed at `point` stands mirrored: its feet mirrored, or, for a prop that is a piece of a wall
+## (`PropBase.mirrors_ground`), its feet where its ground's mirror image lies above them.
+static func _flip_placed(point: Vector2, prop: PropBase, mirror: int, extent: Vector2) -> Vector2:
+	if prop == null or not prop.mirrors_ground or not prop.has_footprint():
+		return _flip(point, mirror, extent)
+	var ground: Rect2 = prop.ground_rect()
+	return _flip(point + ground.get_center(), mirror, extent) - ground.get_center()
 
 
 static func _flip(point: Vector2, mirror: int, extent: Vector2) -> Vector2:

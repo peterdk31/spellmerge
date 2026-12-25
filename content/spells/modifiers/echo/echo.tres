@@ -22,6 +22,7 @@ id = &"echo"
 display_name = "Echo"
 description = "Casts the next spell again a moment later, at half damage."
 complexity = 1
+foes_copy = 1
 rarity = 3
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

@@ -84,11 +84,12 @@ func _relink_targets() -> void:
 		_cell_head[cell] = i
 
 
-## The team a target aims as: its owner actor's. A target no actor owns (until actors G6 every
+## The team a target is aimed at as: its owner actor's (`Actors.aim_team_of`). A target no actor owns (until actors G6 every
 ## enemy that casts nothing, and the dummies) is on the team of its layer's bodies: the wizards'
 ## for PLAYER_LAYERS (LAYER_PLAYER or a seat's), else the enemies'.
 func _team_of_target(owner: int, layer: int) -> int:
-	var team: int = pm._team_of(owner) if owner >= 0 else Manager.ActorsScript.NONE
+	var table: Manager.ActorsScript = pm.actor_table()
+	var team: int = table.aim_team_of(owner) if table != null else Manager.ActorsScript.NONE
 	if team != Manager.ActorsScript.NONE:
 		return team
 	return Manager.ActorsScript.TEAM_WIZARDS if (layer & Manager.PLAYER_LAYERS) != 0 else Manager.ActorsScript.TEAM_ENEMIES
@@ -300,7 +301,7 @@ func _refresh_targets() -> void:
 	var width: int = pm._grid_w
 	# Every actor's team at once (the table's own array, read only): a call per target cost more
 	# than the rest of its filling.
-	var teams: PackedInt32Array = table.teams() if table != null else PackedInt32Array()
+	var teams: PackedInt32Array = table.aim_teams() if table != null else PackedInt32Array()
 	var team_rows: int = teams.size()
 	# Where each body stands: its row of the body table (perf plan C6d), the table's arrays read once
 	# (`Actors.place_of_key` written out: a call per target cost as much as the read).
@@ -333,7 +334,7 @@ func _refresh_targets() -> void:
 			continue
 		var node: Node2D = held
 		# A possession may have moved the owner to another team since the last step
-		# (`_team_of_target`, written out: `teams` is `team_of` for every id).
+		# (`_team_of_target`, written out: `teams` is `aim_team_of` for every id).
 		var owner: int = _target_owner[i]
 		var team: int = teams[owner] if owner >= 0 and owner < team_rows else Manager.ActorsScript.NONE
 		if team == Manager.ActorsScript.NONE:
@@ -478,6 +479,27 @@ func targets_near(point: Vector2, radius: float, layers: int, team: int, out: Ar
 	return _gd_targets_near(point, end, radius, layers, team, out, centres, radii, keep)
 
 
+## `targets_near` round a point for what lands on whoever is there and seeks nobody (a bell's ring, its rim): the
+## actors aim passes over (`Actors.set_passed_over`) are in it too, last; the world's own things are not, as ever.
+func bodies_near(point: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array) -> int:
+	var found: int = targets_near(point, radius, layers, team, out, centres, radii)
+	if not point.is_finite() or not is_finite(radius):
+		return found
+	# Aimed at as the world's, they are among its rows: few, whatever the number of bodies.
+	for t: int in _world_rows:
+		var own_team: int = pm._team_of(_target_owner[t]) if t < _targets.size() else Manager.ActorsScript.NONE
+		if own_team == Manager.ActorsScript.NONE or not Manager.ActorsScript.is_foe(team, own_team) or not _target_pos[t].is_finite() or not _query_match(t, point, radius, layers, -1):
+			continue
+		if centres.size() <= found:
+			centres.resize(maxi(found * 2, 8))
+			radii.resize(centres.size())
+		centres[found] = _target_pos[t]
+		radii[found] = HitShape.outer_radius(_target_half[t], _target_radius[t])
+		out.append(_targets[t])
+		found += 1
+	return found
+
+
 ## `targets_near`'s search in GDScript (`point` to `end`, `out` cleared unless `keep`): the native
 ## kernel's reference (`ShotKernel.targets_near`, round a point) and the search along a line.
 func _gd_targets_near(point: Vector2, end: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array, keep: bool) -> int:
@@ -519,6 +541,34 @@ func targets_in(point: Vector2, radius: float, layers: int, out: Array[Node2D], 
 	return out.size()
 
 
+## Whether the hit shape of one of the world's targets (a prop's) lies within `width` of the line from
+## `from` to `to`. The world's rows one by one (`_world_rows`) where they are no more than the grid cells
+## the line's box can reach, else the targets in those cells: a biome lays hundreds of props round a
+## wizard, and a line of fire passes a few (the neighbour rooms' cost, 2026-12-25). Allocation-free.
+func world_near_line(from: Vector2, to: Vector2, width: float) -> bool:
+	_query_ready()
+	var cells: Vector4i = _box_cells(from.min(to), from.max(to), width)
+	if not is_finite(width) or _world_rows.size() <= (cells.z - cells.x + 1) * (cells.w - cells.y + 1):
+		return _gd_world_near_line(from, to, width)
+	for y in range(cells.y, cells.w + 1):
+		for x in range(cells.x, cells.z + 1):
+			var t: int = _cell_head[y * pm._grid_w + x]
+			while t >= 0:
+				if _target_team[t] == Manager.ActorsScript.TEAM_WORLD and _target_pos[t].is_finite() and _query_match(t, _nearest_on_line(t, from, to), width, ~0, -1):
+					return true
+				t = _target_next[t]
+	return false
+
+
+## `world_near_line` by every one of the world's rows, over a grid that is ready: the reference of its
+## walk by cells, and the cheaper way where the props are few.
+func _gd_world_near_line(from: Vector2, to: Vector2, width: float) -> bool:
+	for t in _world_rows:
+		if t < _targets.size() and _target_pos[t].is_finite() and _query_match(t, _nearest_on_line(t, from, to), width, ~0, -1):
+			return true
+	return false
+
+
 ## Fill the grid when targets were added since it was last filled. Never inside a
 ## step, where the grid is in use and already current.
 func _query_ready() -> void:
@@ -528,9 +578,14 @@ func _query_ready() -> void:
 
 ## The grid cells (x0, y0, x1, y1) a query circle can reach.
 func _query_cells(point: Vector2, radius: float) -> Vector4i:
+	return _box_cells(point, point, radius)
+
+
+## The grid cells (x0, y0, x1, y1) that hold every target within `radius` of the box `least` to `most`.
+func _box_cells(least: Vector2, most: Vector2, radius: float) -> Vector4i:
 	var pad: Vector2 = Vector2.ONE * (maxf(radius, 0.0) + pm._max_target_reach)
-	var low: Vector2 = point - pad
-	var high: Vector2 = point + pad
+	var low: Vector2 = least - pad
+	var high: Vector2 = most + pad
 	return Vector4i(
 		clampi(floori((low.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1),
 		clampi(floori((low.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1),

@@ -95,10 +95,11 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 
 
 ## True for a carrier that takes a flower bed's element where its caster stands as it is cast: what
-## stays on its caster (a swing, a slam, a spray), a wave out from it, a strike from the sky. The others
+## stays on its caster (a swing, a slam, a spray), a wave out from it, a strike from the sky that is over at
+## once (not one that stays where it falls, a bell). The others
 ## take it on their way or where they land (docs/CARRIERS.md, "Flower beds").
 static func _lent_as_cast(carrier: Carrier) -> bool:
-	return carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.SKY) or (carrier.has(CarrierTraits.ATTACHED) and not carrier.has(CarrierTraits.MOVEMENT))
+	return carrier.has(CarrierTraits.WAVE) or (carrier.has(CarrierTraits.SKY) and not carrier.has(CarrierTraits.STAYS)) or (carrier.has(CarrierTraits.ATTACHED) and not carrier.has(CarrierTraits.MOVEMENT))
 
 
 ## `_launch`'s launch by `carrier`, with what the bed its caster stands in lends (an echo's stays an echo).
@@ -438,13 +439,22 @@ func _cast_nova(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, hea
 	var cue: StringName = spell.cue_of(ModifierBase.Behaviour.NOVA)
 	if made > 0 and rt.events != null and cue != &"":
 		rt.cue_tag = tag
-		rt.events.cue_shown.emit(actor, cue, _caster_centre(actor, origin), way, 0.0, spell.tint, spell.look)
+		rt.events.cue_shown.emit(actor, cue, _nova_centre(actor, origin), way, 0.0, spell.tint, spell.look)
 		rt.cue_tag = 0
 	return made
 
 
+## Where a nova's ring shows: round the body casting it, but at `origin`, where its spells leave, for a tall one
+## that holds its hand away from its middle.
+func _nova_centre(actor: int, origin: Vector2) -> Vector2:
+	var centre: Vector2 = _caster_centre(actor, origin)
+	var body: int = Runtime.body_of(rt._caster, actor)
+	var hand: Vector2 = rt._aim_pivot[body] if body >= 0 else Vector2.INF
+	return origin if hand.is_finite() and not hand.is_equal_approx(centre) else centre
+
+
 ## The middle of what casts now: the body casting it (its anchor), else `origin`, the point or shot
-## casting a payload. A nova's ring shows there and a Penta ring stands round it.
+## casting a payload. A Penta ring stands round it.
 func _caster_centre(actor: int, origin: Vector2) -> Vector2:
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var body: int = Runtime.body_of(rt._caster, actor)
@@ -682,9 +692,10 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 		if beds:
 			if is_finite(projectiles.get_floor_of(slot)):
 				_lend_falling(slot, tag)
-			else:
-				# Let go or placed in a bed, it has its element at once.
-				rt._beds.lend_shot(slot, tag, rt._beds.at(projectiles.get_position_of(slot)))
+			elif not spell.has_trait(CarrierTraits.SKY):
+				# Let go or placed in a bed, it has its element at once. (What comes from the sky takes
+				# it as it lands: `CarrierBell`.)
+				rt._beds.start_shot(slot, tag, projectiles.get_position_of(slot))
 	return made
 
 

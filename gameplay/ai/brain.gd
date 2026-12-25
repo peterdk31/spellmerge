@@ -71,7 +71,7 @@ extends RefCounted
 ## (`Caster.wind_left`), and it tells the lane so (`aim_locked`). **Turns** (`AIProfile.turns`):
 ## after an attack it may turn to the foe it aimed at longest ago, and keeps that one its target
 ## until its next attack. **Round blocking props** (decision 36): a pillar's ground stands in its
-## line as a wall does (`AISight.ground_clear`, feet to feet), and a walk at the target or to a
+## line as a wall does (`AISight.ground_clear`, feet to feet; not what shots pass over), and a walk at the target or to a
 ## point that would meet one goes round it instead.
 ## **Ways** (the owner, 2026-12-10): a walk at the target or to a point that a wall, a prop's ground
 ## or a hole would hold up goes its way over the ground (`walk_round`: `AIWays`, an A* over the room
@@ -100,7 +100,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE }
+enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE, LIE, OPEN }
 ## How a plan walks: stand, toward or away from the target, a set way (`plan_way`), or to a point
 ## (`plan_point`: an item to take, items I9; walked to with or without a target).
 enum Move { STAND, TOWARD, AWAY, WAY, POINT }
@@ -213,6 +213,11 @@ const BLAST_MARGIN: float = 8.0
 ## Seconds a ready staff's next cast may stay unusable from where it stands, while the cast after it
 ## would serve, before it passes that cast over (`_skip_stuck`; README, "Skipping").
 const SKIP_AFTER: float = 2.0
+## Lying in wait (`AIProfile.wakes_within`): seconds it takes to stand up, in which it does nothing yet, and
+## how long after it lay down it first asks whether its team is all gone (they report as they come in).
+const RISE_TIME: float = 0.6
+const LIE_ALONE: float = 3.0
+const NO_FLOORS: Array[FloorLends] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
@@ -335,6 +340,8 @@ var plan_hop: bool = false
 var plan_turn: float = 0.0
 ## What the planned staff is aimed at when not `target` (a teammate to heal); null for `target`.
 var plan_target: Node2D = null
+## A spot on the floor the plan's staff is thrown at instead of a body (INF: none).
+var plan_spot: Vector2 = Vector2.INF
 ## Per behaviour: a staff it picked in `want` for `act`, and a number it keeps (`AIBehaviour`).
 var picks: PackedInt32Array = PackedInt32Array()
 var memo: PackedFloat32Array = PackedFloat32Array()
@@ -355,11 +362,16 @@ var attack_next: int = -1
 var attack_due: float = 0.0
 ## Draws since each attack was last drawn, by its place in the profile's list.
 var attack_waits: PackedInt32Array = PackedInt32Array()
+## The clock each of its attacks may be made from (`AttackPlan.every`).
+var attack_from: PackedFloat64Array = PackedFloat64Array()
 ## Its big attacks (`AttackPlan.takes_turn`): whether it made the last one among its partners, the time
 ## (its clock) until which that one's opening lasts, and since when it waits for a partner to take a turn.
 var went_last: bool = false
 var opening_until: float = -INF
 var turn_since: float = 0.0
+## What it is open for in State.OPEN (`AttackPlan.opening`): the gesture it does, and for how long in all.
+var opened_by: StringName = &""
+var opened_for: float = 0.0
 ## Whom its attack under way has aimed at (`key_of`), a staff each (`AttackPlan.each_another`).
 var attack_aimed: PackedInt64Array = PackedInt64Array()
 ## Which staffs of that attack have begun to wind up, a bit each by their place in it: one that waits (its cooldown)
@@ -396,6 +408,8 @@ var _grudge_left: float = 0.0
 var _looked: bool = false
 var _decide_now: bool = true
 var _tapped: bool = false
+## It lay in wait and was woken (`AIProfile.wakes_within`): it never lies down again.
+var _woken: bool = false
 var _strafe_side: float = 1.0
 ## The key of `target` when it was chosen (`Actors.key_of`, N5; NO_KEY for a body of no actor), or 0
 ## for none; `target` typed when an actor.
@@ -472,7 +486,7 @@ func rebuild_derived() -> void:
 
 ## A fresh start: no target, no grudge, no attack, no plan; holds let go.
 func reset() -> void:
-	state = State.CHASE
+	state = State.LIE if profile != null and profile.wakes_within > 0.0 and not _woken else State.CHASE
 	target = null
 	_target_id = 0
 	_target_actor = null
@@ -546,6 +560,9 @@ func think(delta: float, intent: ActorIntent) -> void:
 		_let_go()
 		_to_chase()
 	match state:
+		State.LIE:
+			_lie()
+			return
 		State.CHASE:
 			if board != null and profile.teamwork > 0.0 and board.called_at(actor.team()) > _heard_call:
 				# A teammate called: decide at once whether to join in.
@@ -609,15 +626,37 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_state_left -= delta
 			if _state_left <= 0.0:
 				_to_chase()
+		State.OPEN:
+			intent.aim = _locked_aim
+			if actor.combat == null or actor.combat.open_left(actor.id) <= 0.0:
+				_attack_over()
 		State.CALL:
 			_call(delta, intent)
 		State.ATTACK:
 			_attack(delta, intent)
-	if profile.most_below > 0.0 or profile.has_rest() or AIStation.goes_next(self):
+	if state != State.OPEN and (profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or AIStation.goes_next(self)):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
+	if actor.lies_flat():
+		# (It drags itself the way it lies, or not at all.)
+		return
 	_steer_off_harm(intent)
 	_steer_off_keep_outs(intent)
+
+
+## Another drives its body: found out, it lies down no more.
+func woken() -> void:
+	_woken = _woken or state == State.LIE
+
+
+## Lying in wait: nothing is written but the wait, until it wakes; then it stands up (TRANSITION).
+func _lie() -> void:
+	if _decide_left > 0.0 and hurt_left <= 0.0:
+		return
+	_decide_left = _reaction()
+	if hurt_left > 0.0 or foe_within(actor.place(), profile.wakes_within) or (clock > LIE_ALONE and (board == null or not board.has_other(actor.team(), actor.id))):
+		_woken = true
+		transition(RISE_TIME, null)
 
 
 ## Use a relic its profile plans for (`AIProfile.relic_plans`, `RelicPlan`), the first the body it drives
@@ -736,6 +775,18 @@ func telegraph_staff() -> int:
 	return maxi(plan_staff, 0)
 
 
+## The gesture it does while it is open after an attack (`AttackOpening.cue`; empty: it is not), and how far through
+## it it is (0 to 1).
+func opens_by() -> StringName:
+	return opened_by if state == State.OPEN else &""
+
+
+func open_progress() -> float:
+	if state != State.OPEN or opened_for <= 0.0 or actor == null or actor.combat == null:
+		return 0.0
+	return clampf(1.0 - actor.combat.open_left(actor.id) / opened_for, 0.0, 1.0)
+
+
 ## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
 func winds_by() -> StringName:
 	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
@@ -821,6 +872,8 @@ func transition(seconds: float, next: AIProfile) -> void:
 		profile = next
 	_let_go()
 	AIAttackPlans.restart(self)
+	if state == State.OPEN and actor.combat != null:
+		actor.combat.open_guard(actor.id, 0.0)
 	state = State.TRANSITION
 	_state_left = seconds
 	_decide_now = true
@@ -847,11 +900,11 @@ func reaches(sense: CastSense, other: Node2D = null) -> bool:
 		# A shot that carries a rune or a wall to its end: it hits on the way, or what it carries
 		# lands short of the target (`drop_far`); a wall PLACE_GAP short of it at least, across its
 		# way, never on it.
-		if far <= sense.reach * 0.95 + radius:
+		if sense.strikes_at(far, radius):
 			return true
-		return far <= drop_far(sense) + radius and (not sense.drop_walls or far >= sense.drop_reach + radius + PLACE_GAP)
+		return far >= sense.strikes_from - radius and far <= drop_far(sense) + radius and (not sense.drop_walls or far >= sense.drop_reach + radius + PLACE_GAP)
 	if sense.reach > 0.0:
-		return far <= sense.reach * 0.95 + radius
+		return sense.strikes_at(far, radius)
 	return far <= maxf(sense.close_reach, 24.0) + radius
 
 
@@ -948,6 +1001,11 @@ func can_fire(sense: CastSense, at: int, blast_margin: float) -> bool:
 	if sense.blast_on_caster or (sense.blast > 0.0 and not sense.moves_caster and distance < sense.blast + blast_margin):
 		return false
 	return sense.reach <= 0.0 or line_clear
+
+
+## Behaviours ask: the floors that lend elements to spells (`Entities.floors`), none without the service.
+func floors() -> Array[FloorLends]:
+	return entities.floors if entities != null else NO_FLOORS
 
 
 ## Behaviours ask: what staff `at` casts next, when it is for the behaviour whose use has the bit
@@ -1151,7 +1209,7 @@ func foes_round(point: Vector2, radius: float) -> int:
 	var found: int = 0
 	for n in count:
 		var id: int = _open_ids[n]
-		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
+		if id == actor.id or not ActorsScript.is_foe(team, table.aim_team_of(id)):
 			continue
 		var node: Node2D = table.node_of(id) as Node2D
 		if node == null:
@@ -1178,9 +1236,10 @@ func foe_within(point: Vector2, radius: float) -> bool:
 
 ## Behaviours ask: the health of `body` now, a share of its most (1 without Health).
 static func health_of(body: Actor) -> float:
-	if body == null or body.health == null or body.health.max_health <= 0.0:
+	var life: Health = body.health_hit() if body != null else null
+	if life == null or life.max_health <= 0.0:
 		return 1.0
-	return body.health.health / body.health.max_health
+	return life.health / life.max_health
 
 
 ## Behaviours ask: a way to cover from the target within reach (a wall between), or ZERO.
@@ -1299,7 +1358,7 @@ func reposition() -> void:
 	plan_way = Vector2.ZERO
 	if target != null:
 		var width: float = _fire_width()
-		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width), actor.hovers_on())
+		plan_way = AISight.flank(actor.projectiles, actor.place(), _walk_goal(), _target_body(), actor.body_offset, DETOUR_PROBE, width, _fire_short(target, width), actor.hovers_on(), _fires_low())
 	if plan_way == Vector2.ZERO:
 		walk_round(_walk_goal())
 	state = State.REPOSITION
@@ -1349,7 +1408,7 @@ func _perceive() -> void:
 		to_target = Actor.place_of(target) - actor.place()
 		distance = to_target.length()
 		ground_clear = _ground_clear_now()
-		# A hole is no wall to a shot (HR-H2): the line of fire minds only a blocking body's ground.
+		# A hole or a pond is no wall to a shot (HR-H2): the line of fire minds only ground shots stop at.
 		line_clear = ((ground_clear and not actor.hovers_on()) or _ground_clear_now(false)) and _line_clear()
 		_note_attack()
 		if _skip_stuck():
@@ -1495,6 +1554,9 @@ func _read_staffs() -> void:
 	laying = false
 	fight_far = 0.0
 	var best: float = 0.0
+	# Where the farthest-reaching begins to strike and its blow comes down (`CastSense.blow_at`).
+	var from: float = 0.0
+	var blow: float = 0.0
 	var blast: float = 0.0
 	# Where a ready placing would have it stand (`lay_window`; ZERO for none): the farthest one.
 	var lay: Vector2 = Vector2.ZERO
@@ -1523,12 +1585,20 @@ func _read_staffs() -> void:
 		if ready[at] != 0 and holding[at] == 0 and lay_window(sense).y > lay.y:
 			# What its shot carries serves past its end (`drop_far`): its band, while it is ready.
 			lay = lay_window(sense)
-		best = maxf(best, reach)
+		if reach > best:
+			best = reach
+			from = sense.strikes_from
+			blow = sense.blow_at
 		blast = maxf(blast, sense.blast)
 	if best > 0.0:
 		# The bolder, the nearer it fights: a slow shot from afar is easy to dodge.
 		band_max = best * (0.95 - 0.35 * profile.aggression)
 		band_min = clampf(best * (0.75 - 0.6 * profile.aggression), 0.0, band_max * 0.9)
+		if blow > 0.0:
+			# A blow that comes down on one spot: it need come no nearer than that, and steps back from who is
+			# nearer than the blow and its burst strike.
+			band_max = maxf(band_max, blow)
+			band_min = clampf(from - _target_radius(), band_min, band_max * 0.9)
 		fight_far = band_max
 		if lay.y > 0.0 and (band_max > lay.y or lay.x > 0.0):
 			# A ready placing it would lay from nearer than it keeps: it steps in to lay it, and back
@@ -1668,6 +1738,7 @@ func _clear_plan() -> void:
 	plan_hop = false
 	plan_turn = 0.0
 	plan_target = null
+	plan_spot = Vector2.INF
 
 
 # --- carrying it out ---
@@ -1684,7 +1755,10 @@ func _chase(intent: ActorIntent) -> void:
 	if now != Vector2.ZERO:
 		intent.aim = now
 	var aim_way: Vector2 = now
-	if aimed != target:
+	if plan_spot != Vector2.INF:
+		aim_way = plan_spot - actor.aim_pivot()
+		intent.aim = aim_way
+	elif aimed != target:
 		# The plan aims at a teammate; it walks as planned by its target.
 		now = Actor.place_of(target) - actor.place() if target != null else Vector2.ZERO
 	match plan_move:
@@ -1728,11 +1802,11 @@ func _chase(intent: ActorIntent) -> void:
 	_begin_windup(plan_staff, sense, windup, aim_way, intent)
 
 
-## Before an attack that winds up, with teamwork (as often as `teamwork`), its team not calling
+## Before an attack on its target that winds up, with teamwork (as often as `teamwork`), its team not calling
 ## lately and a teammate within `TeamBoard.CALL_REACH` on the board: it calls (CALL). Returns
 ## whether it did.
 func _begin_call(sense: CastSense, windup: float, intent: ActorIntent) -> bool:
-	if board == null or profile.teamwork <= 0.0 or windup <= 0.0 or plan_target != null:
+	if board == null or profile.teamwork <= 0.0 or windup <= 0.0 or plan_target != null or plan_spot != Vector2.INF:
 		return false
 	var team: int = actor.team()
 	if not board.can_call(team) or board.is_calling(team):
@@ -1783,7 +1857,12 @@ func _begin_windup(at: int, sense: CastSense, windup: float, now: Vector2, inten
 	state = State.WINDUP
 	_state_left = windup
 	_attack_lead = aim_lead()
-	_locked_aim = _aim_for(_chosen_sense, now, _attack_lead)
+	if plan_spot != Vector2.INF:
+		# A spot on the floor stays where it is: its aim is locked from the start.
+		_aim_locked = true
+		_locked_aim = now.normalized()
+	else:
+		_locked_aim = _aim_for(_chosen_sense, now, _attack_lead)
 	intent.aim = _locked_aim
 	intent.press(at)
 	_press_on(intent)
@@ -1871,6 +1950,8 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		# It goes under the ground first; it aims anew as it is up.
 		_aim_attack()
 		return
+	if plan.lies != null and _lies_there(intent):
+		return
 	_state_left -= delta * _pace()
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		_let_go()
@@ -1882,8 +1963,16 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 			_retarget_left = 0.0
 			_track_target()
 		AIAttackPlans.finish(self)
+		if plan.opening != null and casts_now() and actor.combat != null:
+			opened_by = plan.opening.cue
+			opened_for = plan.opening.seconds
+			state = State.OPEN
+			actor.combat.open_guard(actor.id, opened_for, plan.opening.takes)
+			return
 		_attack_over()
 		return
+	if plan.shuts > 0.0:
+		AIShut.meet(self)
 	if plan.casts_once():
 		_note_wound(plan)
 	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
@@ -1892,6 +1981,20 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_aim_attack()
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
+
+
+## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and is up again
+## as its blow leaves (`Ambush`). Returns true while there is nothing to wind up; one nobody trod on is over at once.
+func _lies_there(intent: ActorIntent) -> bool:
+	var ambush: Ambush = actor.ambush
+	_locked_aim = ambush.way
+	intent.aim = _locked_aim
+	intent.move = ambush.creep()
+	if ambush.holds():
+		return true
+	if ambush.gave_up:
+		_state_left = 0.0
+	return false
 
 
 ## The staffs of its attack that wind up now, noted.
@@ -1961,7 +2064,9 @@ func _aim_attack() -> void:
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now == Vector2.ZERO:
 		return
-	if AIAttackPlans.current(self).on_wave > 0.0:
+	if AIAttackPlans.current(self).shuts > 0.0:
+		_locked_aim = AIShut.way(self)
+	elif AIAttackPlans.current(self).on_wave > 0.0:
 		_locked_aim = look_tide().way
 	elif AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
 		_locked_aim = now.normalized()
@@ -2196,7 +2301,7 @@ func _longest_ago_foe() -> Node2D:
 	var places: PackedVector2Array = table.places
 	for n in count:
 		var id: int = _open_ids[n]
-		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
+		if id == actor.id or not ActorsScript.is_foe(team, table.aim_team_of(id)):
 			continue
 		var node: Node2D = table.node_of(id) as Node2D
 		if node == null or not can_target(node):
@@ -2245,7 +2350,8 @@ func _aim_for(sense: CastSense, now: Vector2, lead: float) -> Vector2:
 		if aimed_actor != null and lead > 0.0:
 			point += aimed_actor.velocity * sense.land_time * lead
 	elif aimed_actor != null:
-		point += aimed_actor.body_offset - actor.body_offset
+		# From where the cast leaves: the hand, which a tall body may hold far over its middle (a move is its body's).
+		point += aimed_actor.body_offset - (actor.body_offset if sense != null and sense.moves_caster else actor.hand_offset)
 		if sense != null and sense.places and sense.reach <= 0.0 and not sense.place_walls and lead > 0.0:
 			# A rune is laid where the target is heading: ahead of it by the time it takes to arm.
 			point += aimed_actor.velocity * SpellLimits.RUNE_ARM * lead
@@ -2434,7 +2540,7 @@ func _ground_clear_now(holes: bool = true) -> bool:
 		return true
 	if holes:
 		return AISight.feet_clear(actor.projectiles, actor.place(), goal, actor.hovers_on())
-	return AISight.ground_clear(actor.projectiles, actor.place(), goal)
+	return AISight.ground_clear(actor.projectiles, actor.place(), goal, _fires_low())
 
 
 ## Where a walk at the target heads: its feet, or for a target standing on its own ground (a body
@@ -2473,6 +2579,16 @@ func _fire_width() -> float:
 		if sense != null and not sense.empty and sense.harms() and sense.reach > 0.0:
 			width = maxf(width, sense.radius)
 	return minf(width, FIRE_WIDTH_MOST)
+
+
+## True when one of its aimed staffs that hurt casts what the ground of a pond or a low wall stops
+## (`CastSense.keeps_low`): its line of fire minds them then, as it is as wide as its widest shot.
+func _fires_low() -> bool:
+	for at in staff_count:
+		var sense: CastSense = offered(at, StaffUses.FIGHT_BIT)
+		if sense != null and sense.keeps_low and sense.harms():
+			return true
+	return false
 
 
 ## How far short of `body`'s centre a shot `width` either side (`_fire_width` when negative) meets

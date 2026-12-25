@@ -68,8 +68,6 @@ const SEEDS: PackedInt64Array = [11, 23, 37]
 const ROOMS_WANTED: int = 16
 ## The slowest frames reported.
 const WORST: int = 5
-## Seconds between scans for new viewports to time (a light buffer or a view is made on first use).
-const RESCAN: float = 0.5
 ## How far from a wall a stress enemy or a wizard is put (world pixels), and tries a spot.
 const CLEAR_RADIUS: float = 10.0
 const SPOT_TRIES: int = 24
@@ -89,7 +87,8 @@ var _timed: Array[Viewport] = []
 var _timed_kind: PackedStringArray = PackedStringArray()
 var _gpu_by_kind: Dictionary[String, float] = {}
 var _cpu_by_kind: Dictionary[String, float] = {}
-var _rescan_left: float = 0.0
+## The viewports that came into the tree since the last frame, not yet timed (`_time_viewports`).
+var _came: Array[Viewport] = []
 ## Each measured frame: its time, the views drawn, its ticks, the ticks' time and the GPU's.
 var _frame_ms: PackedFloat32Array = PackedFloat32Array()
 var _frame_views: PackedInt32Array = PackedInt32Array()
@@ -227,6 +226,8 @@ func _scenario_started(scenario: Dictionary) -> void:
 	var biome: Object = _flow.get(&"biome")
 	if room_rule == "start":
 		_rooms = PackedInt32Array([_room_of(map, _wizards[0].global_position)])
+	elif scenario.has("room_ids"):
+		_rooms = _rooms_named(map, scenario["room_ids"])
 	else:
 		_rooms = _fight_rooms(map, 1 if scenario.get("spread", "apart") == "together" else _wizards.size(), room_rule == "smallest")
 	_room_rects.clear()
@@ -265,7 +266,9 @@ func _scenario_started(scenario: Dictionary) -> void:
 func _scenario_ready(scenario: Dictionary) -> void:
 	_timed.clear()
 	_timed_kind.clear()
-	_rescan_left = 0.0
+	_came.clear()
+	if _gpu_timed:
+		_watch_viewports()
 	_counting = false
 	_shot_taken = false
 	_compared = false
@@ -325,6 +328,18 @@ func _fight_rooms(map: BiomeMap, count: int, smallest: bool = false) -> PackedIn
 				best_far = nearest
 				best = room
 		out.append(best)
+	return out
+
+
+## The first room of `map` of each template in `ids`, in their order (one that is not there is a failure).
+func _rooms_named(map: BiomeMap, ids: Array[StringName]) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for id: StringName in ids:
+		var room: int = map.room_templates.find(id)
+		if room < 0:
+			_failures.append("the map has no room %s" % id)
+			room = 0
+		out.append(room)
 	return out
 
 
@@ -418,10 +433,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if not _active:
 		return
-	_rescan_left -= delta
-	if _gpu_timed and _rescan_left <= 0.0:
-		_rescan_left = RESCAN
-		_scan_viewports()
+	_time_viewports()
 	if not _counting:
 		return
 	_census_frames += 1
@@ -610,18 +622,32 @@ func _views_drawn() -> int:
 	return (split.call(&"views") as Array).size() if split != null else 0
 
 
-## Every viewport in the tree timed (`RenderingServer` measures a viewport only when asked), by kind.
-func _scan_viewports() -> void:
+## Every viewport in the tree, and each that comes into it later (a light buffer or a view is made on its first
+## use), is timed (`RenderingServer` measures a viewport only when asked). Told by the tree, never looked for:
+## a scan of a world's nodes every half second was 7 ms of a frame on the web, in the very rows it measured.
+func _watch_viewports() -> void:
 	var root: Viewport = get_tree().root
-	var found: Array[Node] = root.find_children("*", "SubViewport", true, false)
-	found.append(root)
-	for node in found:
-		var viewport := node as Viewport
-		if viewport == null or _timed.has(viewport):
+	_came.append(root)
+	for node in root.find_children("*", "SubViewport", true, false):
+		_came.append(node as Viewport)
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is SubViewport:
+		_came.append(node as Viewport)
+
+
+## The viewports that came are timed from now on.
+func _time_viewports() -> void:
+	for viewport in _came:
+		if not is_instance_valid(viewport) or not viewport.is_inside_tree() or _timed.has(viewport):
 			continue
 		RenderingServer.viewport_set_measure_render_time(viewport.get_viewport_rid(), true)
 		_timed.append(viewport)
-		_timed_kind.append(_kind_of(viewport, root))
+		_timed_kind.append(_kind_of(viewport, get_tree().root))
+	_came.clear()
 
 
 ## What a viewport draws, for the report: the root, a split view, the void view, a light buffer, a
@@ -744,6 +770,9 @@ func _scenario_ending() -> void:
 		_frames_service.call(&"stop_recording")
 	_room_rects.clear()
 	_rooms = PackedInt32Array()
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+	_came.clear()
 	_timed.clear()
 	_timed_kind.clear()
 

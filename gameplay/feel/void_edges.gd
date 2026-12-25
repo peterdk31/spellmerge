@@ -17,6 +17,8 @@ extends RefCounted
 
 ## By piece number (the grid's place): its ground's edge walls, world pixels.
 var _walls: Array[Array] = []
+## How many pieces were laid so far: another count, other edges.
+var laid: int = 0
 
 
 ## Piece `number` of the world was laid (`room_built`'s `layout_root`): its edge walls kept. A first
@@ -24,6 +26,7 @@ var _walls: Array[Array] = []
 func lay_piece(number: int, layout_root: Node, first: bool) -> void:
 	if first:
 		_walls.clear()
+	laid += 1
 	if number < 0:
 		return
 	while _walls.size() <= number:
@@ -44,6 +47,19 @@ func shows(at: Vector2, place: int, seen: RoomGridView) -> bool:
 		if wall.has_point(at):
 			return true
 	return false
+
+
+## Where the floor that `ground` (world px) stands on ends east and south of it: the nearest edge walls it faces
+## there (none: INF).
+func floor_end(ground: Rect2) -> Vector2:
+	var end := Vector2.INF
+	for walls: Array[Rect2] in _walls:
+		for wall in walls:
+			if wall.position.x >= ground.end.x and wall.position.y < ground.end.y and wall.end.y > ground.position.y:
+				end.x = minf(end.x, wall.position.x)
+			if wall.position.y >= ground.end.y and wall.position.x < ground.end.x and wall.end.x > ground.position.x:
+				end.y = minf(end.y, wall.position.y)
+	return end
 
 
 ## How many edge walls piece `place` has (for tests).

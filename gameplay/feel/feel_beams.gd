@@ -88,6 +88,8 @@ func _warm_card_looks() -> void:
 		ShaderWarmupScript.want(shader, ShaderWarmupScript.MESH)
 	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_SWING):
 		ShaderWarmupScript.want(shader, ShaderWarmupScript.BATCH)
+	# A swing of two blades that shut, whatever its card (`StaffBase.snips`).
+	ShaderWarmupScript.want(StaffCompiler.SNIP_SHADER, ShaderWarmupScript.BATCH)
 	# The portals' lenses are a batch of quads (`portal_look.gd`).
 	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_PORTAL):
 		ShaderWarmupScript.want(shader, ShaderWarmupScript.BATCH)

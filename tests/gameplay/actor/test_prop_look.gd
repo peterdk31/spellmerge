@@ -506,6 +506,35 @@ func test_a_layer_sways_bobs_and_breathes_round_its_feet() -> void:
 	check(not _look(still).is_processing(), "a look that does not move runs nothing")
 
 
+## A gust that passes (`Gusts`) rocks a layer that is `blown`, no farther than it says, and it comes to rest.
+func test_a_gust_rocks_a_blown_layer() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var look := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.bob = 0.25
+	layer.blown = 6.0
+	look.layers = [layer]
+	data.looks = [look]
+	var body: Actor = _barrel(data, (root.get_canvas_transform().affine_inverse() * root.get_visible_rect()).get_center())
+	var sprite := body.get_node("Sprite") as Sprite2D
+	_look(body)._process(0.1)
+	check(is_zero_approx(sprite.rotation), "still")
+	Gusts.blow(body.global_position - Vector2(80.0, 0.0), 400.0)
+	var most: float = 0.0
+	var dimmest: float = 1.0
+	for n in 60:
+		_look(body)._process(1.0 / 60.0)
+		most = maxf(most, absf(sprite.rotation))
+		dimmest = minf(dimmest, _look(body)._guttering())
+	check(dimmest < 0.95 and dimmest > 0.3, "its light gutters (%s)" % dimmest)
+	check(most > deg_to_rad(2.0) and most <= deg_to_rad(6.0), "rocked (%s degrees)" % rad_to_deg(most))
+	for n in 60:
+		_look(body)._process(1.0 / 60.0)
+	check(is_zero_approx(sprite.rotation), "and at rest again")
+	check_equal(_look(body)._guttering(), 1.0, "its light too")
+
+
 ## Far past every view only the clocks run: the layers are left as they were, and the frame the prop comes
 ## into view they are where they would have been. A strip that comes to rest out of sight rests on its last.
 func test_out_of_sight_only_the_clocks_run() -> void:
@@ -714,3 +743,48 @@ func test_a_hit_plays_the_looks_hit_cue() -> void:
 	barrel.damaged.emit(-1, 1.0, &"")
 	ViewLater.run()
 	check_equal(_cues, [], "a look with none plays none")
+
+
+## The Shears' cut: a hedge's long shade (`PropStateLook.casts`, `CastShade`) shortens with its top, over the
+## look's fade and never at once; a look only shown (a snapshot) has its own at once.
+func test_a_hedges_shade_shortens_as_it_is_cut() -> void:
+	var hedge: PropBase = load("res://content/props/hedge/hedge.tres")
+	var tall: float = hedge.look_of(&"tall").casts
+	var cut: PropStateLook = hedge.look_of(&"cut")
+	check(tall > cut.casts and cut.casts > 0.0, "a long shade tall, a short one cut")
+	var body: Actor = _barrel(hedge)
+	var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+	check_equal(shade.height, tall, "tall: at its height")
+	check_equal(shade.world_ground(), Rect2(Vector2(200, 200) + hedge.ground_rect().position, hedge.ground_rect().size), "from the ground it stands on")
+	_enter(body, &"cut")
+	check_equal(shade.height, tall, "the cut begins: as long as before")
+	_look(body)._process(cut.fade * 0.5)
+	check(shade.height < tall and shade.height > cut.casts, "half way: between the two (%s)" % shade.height)
+	_look(body)._process(cut.fade * 0.6)
+	check_equal(shade.height, cut.casts, "cut: short")
+	check_equal(_in_group(body, CastShade.GROUP).size(), 1, "one shade all along")
+	check_equal(_in_group(_barrel(), CastShade.GROUP).size(), 0, "a barrel casts none")
+	_look(body).show_state(&"tall", false)
+	check_equal(shade.height, tall, "only shown: at once")
+
+
+## A passage between two states (`PropStateLook.passages`) leaves the shade as it was; the state's look eases it.
+func test_a_passage_leaves_the_shade_as_it_was() -> void:
+	var hedge: PropBase = (load("res://content/props/hedge/hedge.tres") as PropBase).duplicate()
+	var tall: PropStateLook = hedge.look_of(&"tall")
+	var cut: PropStateLook = hedge.look_of(&"cut").duplicate()
+	var passage: PropStateLook = tall.duplicate()
+	passage.casts = 0.0
+	var strip: PropLayer = passage.layers[0].duplicate()
+	passage.layers = [strip]
+	cut.passages = [passage]
+	hedge.looks = [tall, cut]
+	var body: Actor = _barrel(hedge)
+	var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+	_enter(body, &"cut")
+	check_equal(_look(body).shown, passage, "the passage plays")
+	check_equal(shade.height, tall.casts, "the shade as tall as before")
+	for i in 60:
+		_look(body)._process(0.05)
+	check_equal(_look(body).shown, cut, "then the cut look")
+	check_equal(shade.height, cut.casts, "and its short shade")

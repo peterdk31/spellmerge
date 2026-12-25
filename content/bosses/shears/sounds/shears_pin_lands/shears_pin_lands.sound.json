@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.7,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5344
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 9000
+   },
+   "last": 0.002,
+   "gain": -2
+  },
+  {
+   "name": "pin",
+   "source": "bounces",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 1900,
+    "to": 2400
+   },
+   "count": 5,
+   "gap": 0.17,
+   "keep": 0.68,
+   "lose": 4.0,
+   "ring": 0.12,
+   "hardness": 0.8,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 250
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "Tink, tink, tink: the pin, somewhere on the gravel."
+}

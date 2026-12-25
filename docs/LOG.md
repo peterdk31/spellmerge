@@ -2,6 +2,112 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The picture stays with a possessed foe
+
+A possession has no leash. Once the wizard left standing and the foe it drives were farther apart than a picture shows (from 684 px one above the other, 1.2 screens side by side at the widest zoom), the camera kept to the middle of the two and showed neither. Now the picture holds both while there is room, then stays with the foe, the body the player drives. When the possession ends, or passes to another body, out of the picture, the view goes dark for a moment and lightens there, as after any far move; in the picture it eases as before. In a split screen a view follows the body its player drives, and a wizard left far behind no longer splits the screen. View only: nothing of the game, a replay or a snapshot changes, and online each machine does it for its own players.
+
+## 2026-12-25: The new fights on the web, and what still asked the GPU for its pictures
+
+The roof, the King, the Shears in two and the Rake were measured on the web beside the Old Broom (a new row, `4p broom web`), four players, the last phase where the fight has one (two runs each but the Broom's one; main thread without the bots, software drawing, a 4-core machine):
+
+| Fight | Median ms | p95 ms | Tick ms | Draws | Targets (screens) | Shaded rects (screens) |
+|---|---|---|---|---|---|---|
+| The Old Broom | 17.3 | 25.1 | 5.5 | 129 | 1.50 | 3.25 |
+| The Lightning Rod's roof | 14.2, 14.2 | 21.8, 22.2 | 4.9 | 123 | 1.25 | 2.06 |
+| The King | 15.7, 15.7 | 23.4, 23.5 | 5.1 | 117 | 1.25 | 2.06 |
+| The Shears in two | 20.7, 20.0 | 29.3, 27.9 | 6.4, 6.1 | 121 | 1.25 | 2.13 |
+| The Rake | 17.9, 16.6 | 26.9, 23.7 | 5.8, 5.3 | 116 | 1.25 | 2.10 |
+| 40 garden foes | 32.5, 33.6 | 46.9, 46.5 | 14.7, 14.5 | 304 | 3.16 (split) | 8.10 |
+| 40 imps in their place | 30.4, 30.4 | 41.7, 43.1 | 13.6 | 275 | not taken | not taken |
+
+None is out of line on average: the Shears' 3 ms more are the hits' looks of two bodies, and the garden foes' cost is the crowd's, which plain imps have too. The single frames were: the first status on a body, or its death, still read art back from the GPU where it is on no shared page. That was every wizard's staff (6 to 20 ms, in any run), nearly every boss's parts and the bigger foes' sheets. Loading now keeps a squeezed copy of those too (593 pictures in 2.0 MB; the loading screen is about 0.4 s longer on the web here). A body's outline is also measured from the ends of its art's rows, a third of the work for the same outline, and reading a frame no longer copies its whole sheet. The frame it fell in, three runs each, before and after: on the roof 47, 52, 62 and 29, 29, 29 ms; at the King 39, 39, 42 and 35, 25 (one run cut short); at the Rake 36, 36, 37 and 27, 38, 40, no gain to be told from the noise.
+
+Left as they are: a sound's start (1.3 to 3 ms each, the engine's), and the first split into three or four views, about 27 ms once a run, about 14 of them the light's copies for the third and fourth view.
+
+## 2026-12-25: No stop at the first burn, freeze or poison
+
+On the web the game stood still for about 90 ms the first time a kind of body wore a status: its outline is measured from its art, and asking a picture on a shared page for its pixels fetched the whole page back from the GPU. The frame it fell in: 162 ms before, 77 ms now, as its neighbours. Five looks read art so (a status' outline, a body part's box, a staff's outline, a loot silhouette, where a face's eyes are). They read a copy kept in memory now, as do a dying body's break and colours and a copied body's picture (`ArtPixels.image_of`), and the pixels are counted from plain numbers.
+
+A puzzle room's board at rest is no longer stepped each frame. And the frame benchmark no longer looks through the whole tree for viewports every half second: 7 ms of a frame on the web, in the rows it measured.
+
+## 2026-12-25: The Castaway is no longer than the others for a party in the chambers
+
+A chamber level can weigh its boss's room by the number of players (`ChamberRules.boss_per_player`, a curve, none by default). The Shore's does: the Castaway took a party 155 to 213 s there, and takes about 150 now. A lone wizard's fight, his world numbers and every other room are the same.
+
+## 2026-12-25: The castle gardens are the chamber runs' fourth level
+
+After the Castaway a door leads on into the castle gardens: twelve rows more, with the Rake halfway and the Shears at the end, by the scaling the first three levels had (docs/milestones/castle-gardens.md, "In the chamber runs"). The world run does not have them yet. The Rake went from 200 to 400 health and the Shears from 800 to 1,200, each by whole bot runs and single fights with one, two and four: the staffs that come there are better than those they were first tuned with. Bots with 1,000 health win every run; the gardens add 5 to 7 minutes. The owner has not judged the length.
+
+`playtest.gd` counts every level of a run, not only the first two, and the bots' grown builds have a fourth step.
+
+## 2026-12-25: The camera jumps in the dark of a far move
+
+A chamber's door, a teleport from the map or any other far move darkens the view, moves the wizard and lightens it again. The camera did not jump with the wizard: it zoomed out until it held both the place left and the wizard, then eased in for over half a second, in plain view. In a chamber run that was a picture up to 11,800 px of the world wide (640 is usual), still 2,400 to 7,300 as the dark lifted. With two players on one screen, the one who stayed saw their picture jump from 640 to 2,278 px wide in one frame. Now a view that is fully dark jumps to where it is going, the view of a player who stays starts from the picture they had, at the same zoom, and the camera never zooms out past its own limit (`MIN_ZOOM`, 1,280 px) to hold a wizard.
+
+It cost frames too: the spell light's atlas grows to the widest picture shown and keeps that size, so from the second door on it was 512 × 512 cells in place of 160 × 90 for the rest of the session.
+
+## 2026-12-25: A line of fire asks the props near it
+
+Each time a foe decides, it asks whether a prop stands in its line of fire, and that asked every prop of every laid room, one by one: hundreds, now that the rooms round a wizard are laid ahead. It asks the target grid's cells near the line now, or the props one by one where they are no more than those cells (`ProjectileTargets.world_near_line`). On the web, both ways timed on the same questions: 1.98 to 0.08 ms a frame with four players apart, 1.12 to 0.03 with one. The answers are the same.
+
+## 2026-12-25: The world's bosses at their lengths
+
+A place further on makes foes an eighth harder, and a boss down another eighth (0.25 each before), so the third place ends 1.5 times as hard as the first, as the second did. The Last Mourner's long fights were mostly the bots' weak staffs: `shot_boss_fight.gd` now gives them their whole build, `--grown=N` the staffs a person could have by the Nth boss, scales the adds with the boss, and says how long it could be hurt and where the damage went. The rest was its adds. Its health and theirs are lower, the Castaway's higher (docs/milestones/third-place.md, "In the world run"). The owner has not judged any of it.
+
+Bots have finished the whole world for the first time: one wizard alone (given 1,000 health) and four, two seeds each. A playtest now says what a fallen wizard fell to: the Mourner can take all 100 health in one hit from close by.
+
+## 2026-12-25: The builds leave out the lists no release reads
+
+A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).
+
+## 2026-12-24: The Lost Shore joins the world run
+
+The beach and jungle is the third place of every world, from the first run on (docs/milestones/third-place.md, BJ4): the Castaway in its hall, the Fishing Rod in the lair, the crypt's special rooms borrowed. The Lower Vaults and their unlock are gone. The last gate opens in the Vaults once all three bosses are down.
+
+A start with three places would have stood still for about 4 s in the benchmark, against 2.9 s with two. The world is now made on a worker thread while the party rises, no room at rest has its ground cover read cell by cell, and a template's own rules, which a test holds, are not checked again at every start.
+
+The bots' own way-finding walked every bridge for every room, each bot, each tick. With three places that took more time than the game. They now keep a list of each room's bridges and make the same choices. `playtest.gd --profile` says where a playtest's time goes.
+
+On the web, the start stands about as long with three places as it did with two on main (3.0 to 3.9 s against 2.2 to 5.2 s, on a machine without a GPU). The page holds about 540 MB in a run against 490 (the budget is 1,024), and the rows of `tools/web_budget.py` hold, by the median of three runs: 13.5 ms a frame in the start room against 13.0, 17.3 against 15.8 near, 23.6 against 22.5 far, 57.7 against 55.2 with four players apart. The boss fights' lengths are in docs/milestones/third-place.md.
+
+## 2026-12-25: The state hash's walk runs natively
+
+The determinism, snapshot and threaded tests hash the whole state at every tick, and that was most of their time. The walk over plain values now runs in C++ (`BodyKernel.state_members`, `native/src/state_walk.cpp`), the same leaves in the same order; whatever is not plain data goes back to `StateWalk`, which holds the rules and stays the reference. A hash of the scripted fight takes 7.4 ms instead of 10.6, of the storm 2.3 instead of 3.5.
+
+## 2026-12-25: The content folders are listed once a process
+
+The Registry walked `res://content` and `res://audio` at every scan, 29 ms, and a test world makes a registry: 2,662 times in one of the four parts of the pit rooms' test alone. The game's own folders do not change while it runs, so they are walked once a process; any other folder, and every one in the editor, is walked at each scan. Making a test world takes 10 ms instead of 40.
+
+## 2026-12-25: Fewer processes for the unit suite
+
+Every test process compiles the game first, about 12 s, and a run started 233 of them. 25 short files now share a process with others, and four files play their shards in one. The test host does not repeat the Registry's content checks (1.5 s a process): they only warn, and tests run all five on the real content.
+
+## 2026-12-25: The light's grid lets go of a far view
+
+The spell light on the web is worked out on a grid of cells, laid in one picture (the atlas) with room for the largest view so far, and that room never got smaller. One frame that showed far, as when four wizards had just been placed rooms apart, left an atlas of 1596 x 468 cells, and every frame after it cleared, baked and uploaded all 747,000 (3 MB) while the four views used 4,600. The atlas is now laid again at the views' size once they have needed at most half of it for 60 frames (`gameplay/feel/light_grid.gd`). On the web, main and this in turn: the light's fill 5.4 to 0.8 ms a frame with four players apart (the whole frame 45 to 40 ms), 1.3 to 0.7 ms with one far from the start and 0.6 to 0.3 ms at a run's start.
+
+The picture is the same to the byte: the readers find their cells by place, whatever the atlas's size.
+
+## 2026-12-24: Floors baked in tiles, a tile a frame
+
+Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.
+
+On the web, three doors on foot, main and this in turn: the largest upload in a frame 15.3 to 5.2 MB with one player and 17.6 to 7.5 MB with four; the draw calls the same. A floor's target is still made in one frame, as before: that part is not spread. A target a tile spread it too, but was 7 draws a frame more with four players and 0.7 ms a frame, so it was dropped. One page switched between this floor and one shown as main shows it, the same fight played with the two swapped (five crossed runs, four players): no more draws, +0.4 ± 0.3 ms a frame, +0.5 ± 0.7 at p95. A run's start holds 133.8 MB of render targets (152.3 before), and the art kept for a floor walked back to (up to 48 MB on the web) is in the game's memory, not the card's. The download grows by 2.2 MB. What the graphics card gains is not measured: the cloud machine has none.
+
+The picture is the same to the pixel, on both renderers.
+
+## 2026-12-24: The web budget speaks of the game, not of its bots
+
+`tools/web_budget.py` held a frame's whole time on the main thread to its budget, the benchmark's bots' thinking with it. The bots' time is now told frame by frame (`bench/bots/bot_times.gd`), taken out of each, and named beside the row: 1 ms a frame with one player fighting, 2 with four at the Spade, 4 with four apart and 5 with four on the beach. The budgets of those rows came down by that share and none went up: one player far 25.0 / 39.0 to 24.0 / 37.8 ms, four apart 63.0 / 95.0 to 59.7 / 88.4, the Spade 29.0 / 42.7 to 27.0 / 40.4 and the beach 38.0 / 56.0 to 32.9 / 50.0 (median / 95th percentile). Four players apart then got a map of their own: their seed laid another crypt each time the crypt gained a room (the Magician's took them from 243 draw calls to 276). It is now the twenty fight rooms named in `bench/play_frames_runner.gd` (`FOUR_ROOMS`), the wizards in the first four, and the budget is set by it: 55.2 / 79.2 ms, 25.5 a tick, 275 draw calls. The neighbours are there because the rooms laid round a wizard cost a frame too: four wizards in the same four rooms took 40 ms a frame with no others about, 58 in the crypt. Rooms far off cost little: 34 rooms or 85, the same within the machine's drift.
+
+## 2026-12-24: The AI knows where a Hammer lands
+
+An AI with a Hammer swung at anyone between its hand and its reach, though its blow strikes only where its head comes down: at a wizard 8 to 16 px off it hit nobody, 24 swings of 24. `CastSense.strikes_at` now says where a blow and its burst strike, from the card's own numbers, and the brain stands and swings by it (gameplay/ai/README.md, "A blow that comes down on one spot"). Health three of a kind cost a bot, over twelve fights: Palm Crook 4.6 before, 3.2 after; Pallbearer 8.3, Paddle 0.7 and Tomb Cudgel (it leaps) 2.4, both. The fights of the Spade, the Bound Three and the Crutch are the same to the line.
+
+## 2026-12-24: The Palm Crook and the Torch
+
+Two more foes of the beach, from player cards alone (docs/milestones/third-place.md). The Palm Crook (`on_expire bigger hammer nova slow bolt`; planned as the Coconut Club) slams its coconut a step before it, where it bursts: step in, not back. A Hammer that bursts in a Nova now marks a ring where it lands, not a lane that ends short of it. The Torch (`bigger fire pool`) burns the hedge you stand by, and leaves you a way; `EnemyBase.most_in_room` keeps it to one a fight room. With four of each among the twelve foes, the "4p beach web" scene had a median of 33.2 ms, against 33.9 with the older four kinds (budget 38).
+
 ## 2026-12-24: The beach's sand and sea
 
 What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.
@@ -775,7 +881,6 @@ A new modifier card for everyone, `content/spells/modifiers/lumber/`: numbers on
 ## 2026-11-15: Run generation RG5, scaling by depth and players
 
 Every room of a run is now harder by one scale, from its depth and the number of players: the run definition's `scaling` (`RunScaling`, core/base), a curve per depth (from the first row to the deepest the rules allow) times one per extra player (from one to four), each a `ScaleCurve` (start, end, easing, as a card's speed curve). The generator stores each room's scale (`RunNode.scale`) and spends its enemy budget at it; the players are the seats joined at the run's start (`run_begun(run_id, players)`), so every machine and replay agrees, and a wizard joining later plays the run as it was made. A new area, `Difficulty` (gameplay/difficulty), hears the scale as the party enters the room (`run_room_scaled`) and sets every enemy and boss Flow is about to stand to it (`enemy_standing`, `Actor.stat_scale` on its data's health), so the hub and the sandbox scale nothing. The crypt: 1.5 times by its deepest row, 1.3 times with four players. Two fresh-context reviews: the first found `difficulty_changed` was planned for the enemies' skill (AI10), so the room's scale no longer goes out on it, and docs out of step; the second found two tests proving less than they said; all fixed. The full suite's 4-bot smoke failed at a first four-player factor of 1.75 (three of its four seats fight); the smoke now plays the run unscaled, and measured here main passes it 20 of 22 times, the branch unscaled 18 of 22. Power, spell size and adds wait for the boss plan's OB7 and OB13. RG6 (meta progression's hook) is next.
-
 
 ## 2026-11-15: Run generation RG3b, more crypt fight rooms
 

@@ -6,15 +6,19 @@ extends "res://tests/support/screenshot.gd"
 ## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`), and what it
 ## drew (`drawn`, the means: draw calls and canvas items on a display, live motes). A boss with
 ## partners (`EnemyBase.partners`) is followed to the last of them: each one's attacks are said as they
-## begin, and as the one followed falls, the next that stands is.
+## begin, and as the one followed falls, the next that stands is. So are the pieces of one that bursts.
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
+## At its end, and at each phase's: how long it could be hurt, was held unhurt, and had adds circling it,
+## and the damage a second the players did to it and to its adds (`pace`).
+##
 ## `--boss=<id>` (none: a still of each boss of a biome, a few seconds into its fight), `--room=<id>` (its
-## room; a crypt arena), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
+## room; a crypt arena), `--run=<id>` (in place of a room: a run whose first room stands the boss itself, as the
+## castle's trials do), `--players=N` (1), `--limit=S` (most seconds of fight, 420), `--sturdy` (the
 ## wizards are healed as they are hurt, so nobody goes down), `--phase=N` (the fight starts with that phase of
-## its data, 0 its first, at the health it begins at), `--read` (the bots read the shots of the whole
-## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health that many times as much, as it is met deeper in a run), `--clip=FROM,TO` (every `--every`-th frame,
+## its data, 0 its first, at the health it begins at), `--dazed=S` (with `--phase`: it is dazed first, and the phase begins S seconds into the fight), `--read` (the bots read the shots of the whole
+## room and walk by that, as a player does who dodges: `pattern_reader.gd`), `--seed=N` (the run's), `--scale=S` (its health, and its adds', that many times as much, as it is met deeper in a run), `--grown=N` (the bots' attack staffs as a person has them by the Nth boss of a world run, 1 to 3: grown_builds.gd; 0, as the hub gives them), `--clip=FROM,TO` (every `--every`-th frame,
 ## 3, of those seconds of the fight as `clip_fight_<id>_<players>_<n>`; needs a display), `--bare` (the clip
 ## without the HUD and the banners), `--close` (the picture stays on the boss, whole, for a strip of its
 ## moves: cut `CLOSE` px round it), `--fell=S` (it is killed S seconds into the fight, and the clip goes on
@@ -22,7 +26,7 @@ extends "res://tests/support/screenshot.gd"
 ## `clip_wakes_<id>_<n>`).
 
 const BotScript := preload("res://bench/bots/bot.gd")
-const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 const ALONE: StringName = &"shot_fight_alone"
@@ -34,6 +38,8 @@ const CLOSE := Vector2i(130, 125)
 const CLOSE_UP: float = 78.0
 ## A frame slower than this is told (microseconds).
 const SLOW: int = 60000
+## How far down the boss bar reaches (px of the picture).
+const BAR: float = 36.0
 
 var _flow: Node = null
 var _events: EventBus = null
@@ -61,11 +67,20 @@ var _hits: Dictionary = {}
 var _downs: int = 0
 ## Ticks the HUD's red vignette was over 0.2, and over 0.5.
 var _red: Array[int] = [0, 0]
+## Ticks its eyes were out of the picture or under the boss bar, all told and while it wound up.
+var _hidden: Array[int] = [0, 0]
 var _seed: int = 0
+var _run: StringName = &""
 var _scale: float = 1.0
+## Which boss of a world run the bots' builds have grown to (`--grown`; 0: as they leave the hub).
+var _grown: int = 0
+## Of the phase under way and of the whole fight: ticks it could be hurt, ticks it was held or protected,
+## ticks adds circled it, the players' damage to it and to its adds.
+var _pace: Dictionary[StringName, PackedFloat64Array] = {&"phase": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0]), &"fight": PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])}
 ## Summed over a phase's frames: draw calls, canvas items, live motes, and the frames.
 var _drawn := PackedInt64Array([0, 0, 0, 0])
 var _from_phase: int = -1
+var _dazed: float = 0.0
 var _boss_hurt: Dictionary[String, float] = {}
 ## What its adds took, by the players and by the attack the rest came from.
 var _adds_hurt: Dictionary[String, float] = {}
@@ -120,6 +135,7 @@ func take() -> void:
 		match arg.get_slice("=", 0):
 			"--boss": wanted = StringName(value)
 			"--room": template = registry.call("get_resource", &"rooms", StringName(value)) as RoomBase
+			"--run": _run = StringName(value)
 			"--players": _players = clampi(value.to_int(), 1, 4)
 			"--limit": _limit = value.to_float()
 			"--every": _every = maxi(value.to_int(), 1)
@@ -130,8 +146,10 @@ func take() -> void:
 			"--wakes": _wakes = true
 			"--read": _reads = true
 			"--phase": _from_phase = value.to_int()
+			"--dazed": _dazed = value.to_float()
 			"--seed": _seed = value.to_int()
 			"--scale": _scale = value.to_float()
+			"--grown": _grown = value.to_int()
 			"--clip": _clip = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
 	SessionRules.machine().boss_intros = 0
 	_events.player_downed.connect(_on_downed)
@@ -142,12 +160,10 @@ func take() -> void:
 			fail("bot %d could not join" % (index + 1))
 			return
 		_bots.append(bot)
-	var had: Array[StringName] = BuildsScript.stock(_flow)
 	for id: StringName in registry.call("get_ids", &"bosses"):
 		var data := registry.call("get_resource", &"bosses", id) as EnemyBase
 		if id == wanted or (wanted == &"" and not data.biomes.is_empty()):
 			await _play(registry, data, template, wanted == &"")
-	_flow.set(&"play_bag", had)
 	for bot in _bots:
 		bot.leave()
 
@@ -160,14 +176,16 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	# (A run of one room is at the first depth.)
 	var depth: int = data.min_depth
 	data.min_depth = 0
-	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
+	_flow.set("run_id_to_play", _run if _run != &"" else PinnedRun.pin(registry, room, ALONE, RoomKind.FILL_MINI_BOSS if data.is_mini_boss() else RoomKind.FILL_BOSS))
 	if _seed != 0:
 		seed(_seed)
 	_flow.call("start_run", 0)
 	_boss = null
 	if await wait_for(_find.bind(data.id), 600):
 		for bot in _bots:
-			bot.build_drawn(_players)
+			# Its whole build, the premade staff the hub's errand would put on its hand with it.
+			if not bot.draw(_players) or not GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, _grown):
+				fail("P%d has no build" % (bot.player + 1))
 		await _fight(data, STILL_AT if still else _limit)
 		if still:
 			await shot("fight_%s" % data.id)
@@ -180,8 +198,9 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 
 
 func _find(id: StringName) -> bool:
-	for enemy: Node in _flow.get("_enemies"):
-		var actor := enemy as Actor
+	# One a room stands itself is among its bodies.
+	for enemy: Variant in (_flow.get("_enemies") as Array) + Array(_flow.get("contents").bodies):
+		var actor: Actor = enemy as Actor if is_instance_valid(enemy) else null
 		if actor != null and actor.data != null and actor.data.id == id:
 			_boss = actor
 	return _boss != null and _flow.call("get_wizard", _players - 1) != null
@@ -209,11 +228,18 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			bot.floor_box = (grid.place_rect(grid.place_at(_boss.place())) if grid.places() > 0 else grid.bounds()).grow(-48.0)
 	_follow(_boss)
 	if _scale != 1.0:
+		# Its adds are scaled as they stand, by the room's level.
+		root.get_node("Difficulty").set("level", _scale)
 		_boss.health.max_health *= _scale
 		_boss.health.health = _boss.health.max_health
 	if _from_phase >= 0 and _from_phase < data.phases.size():
 		_boss.health.health = _boss.health.max_health * data.phases[_from_phase].health_below
-		_boss.phases.begin(_from_phase)
+		if _dazed > 0.0:
+			# Its phases wait for the last one's daze: they are held back by it, not by its own.
+			_boss.phases.daze_left = _dazed + 1.0
+			_boss.combat.daze(_boss, _dazed + 1.0)
+		else:
+			_boss.phases.begin(_from_phase)
 	var phase: int = -2
 	var spent: Array[int] = [0, 0, 0]
 	_drawn.fill(0)
@@ -225,12 +251,17 @@ func _fight(data: EnemyBase, limit: float) -> void:
 		spent = [spent[0] + took, spent[1] + 1, maxi(spent[2], took)]
 		_ticks += 1
 		_count_drawn()
+		if _dazed > 0.0 and _seconds() >= _dazed and is_instance_valid(_boss):
+			_dazed = 0.0
+			_boss.phases.begin(_from_phase)
 		if took > SLOW:
 			_say("a frame of %.0f ms" % (took / 1000.0))
 		if _panels != null:
 			var red: float = _panels.call("get_vignette").get("strength")
 			_red[0] += int(red > 0.2)
 			_red[1] += int(red > 0.5)
+		if is_instance_valid(_boss):
+			_count_hidden()
 		if _reads and is_instance_valid(_boss):
 			_reader.look(_boss.projectiles, _boss.spells, _boss)
 			if _ticks % ReaderScript.LOOK_EVERY == 0:
@@ -239,7 +270,10 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			phase = -2
 			continue
 		_watch_team()
+		_count_pace()
 		if _boss.phases != null and _boss.phases.current != phase:
+			if phase > -2:
+				_say_pace(&"phase")
 			phase = _boss.phases.current
 			_say("phase %d, %.0f health; hurt so far %s" % [phase, _boss.health.health, _hurt.slice(0, _players)])
 			_say_cost(spent)
@@ -276,14 +310,53 @@ func _fight(data: EnemyBase, limit: float) -> void:
 			await physics_frame
 			if tick % _every == 0:
 				await _clip_to("clip_fell_%s_%04d" % [data.id, tick / _every])
+	_say_pace(&"phase")
+	_say_pace(&"fight")
 	_say("hurt by card: %s, in hits: %s" % [_by_card, _hits])
 	_say("hits by its attack: %s" % _by_attack)
 	_say("the red edge: over 0.2 for %.0f%% of the time, over 0.5 for %.0f%%" % [100.0 * _red[0] / maxi(_ticks, 1), 100.0 * _red[1] / maxi(_ticks, 1)])
+	_say("its eyes were out of the picture or under the boss bar for %.0f%% of the time (%.0f%% while it wound up)" % [100.0 * _hidden[0] / maxi(_ticks, 1), 100.0 * _hidden[1] / maxi(_ticks, 1)])
 	_say("the boss was hurt by %s" % _boss_hurt)
 	_say("its adds were hurt by %s" % _adds_hurt)
 
 
-## Whether the boss followed stands, or another of its team, who is followed from then on.
+## Counts a tick by whether the boss could be hurt in it, and whether adds circled it.
+func _count_pace() -> void:
+	var shut: bool = _boss.health.invincible or _boss.health.is_protected()
+	for of: StringName in _pace:
+		_pace[of][1 if shut else 0] += 1.0
+		_pace[of][2] += float(_boss.circled_by > 0)
+
+
+## The players' damage to the boss (3) or to its adds (4).
+func _add_pace(which: int, amount: float) -> void:
+	for of: StringName in _pace:
+		_pace[of][which] += amount
+
+
+## Says how the phase or the whole fight went (`of`), and starts it anew.
+func _say_pace(of: StringName) -> void:
+	var told: PackedFloat64Array = _pace[of]
+	var open: float = told[0] / 60.0
+	var whole: float = maxf((told[0] + told[1]) / 60.0, 1.0)
+	_say("pace of the %s: %.0f s, %.0f s it could be hurt, %.0f s circled; players' damage %.0f to it (%.1f a second it could be hurt), %.0f to its adds (%.0f%%), %.1f a second in all" % [of, whole, open, told[2] / 60.0, told[3], told[3] / maxf(open, 1.0), told[4], 100.0 * told[4] / maxf(told[3] + told[4], 1.0), (told[3] + told[4]) / whole])
+	_pace[of] = PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])
+
+
+## Counts a tick its eyes cannot be seen in: past the picture's edge, or behind the boss bar at its top.
+func _count_hidden() -> void:
+	var eyes: Face = _boss.get_node_or_null("Face")
+	if eyes == null:
+		return
+	var at: Vector2 = root.canvas_transform * (eyes.global_position + Vector2(0.0, eyes.anchor.y + eyes.middle.y * 0.5))
+	var clear: Rect2 = root.get_visible_rect().grow_side(SIDE_TOP, -BAR)
+	if not clear.has_point(at):
+		_hidden[0] += 1
+		_hidden[1] += int(_boss.controller.telegraph_progress() > 0.0)
+
+
+## Whether the boss followed stands, or another of its team or a piece of one that burst (`EnemyPhase.bursts`),
+## who is followed from then on.
 func _find_standing() -> bool:
 	if is_instance_valid(_boss) and not _boss.is_dying():
 		return true
@@ -291,6 +364,12 @@ func _find_standing() -> bool:
 		if is_instance_valid(_team[at]) and not _team[at].is_dying():
 			_say("one of them fell; on with %s, %.0f health" % [_team[at].data.shown_name(), _team[at].health.health])
 			_follow(_team[at])
+			return true
+	for piece: Node in (_flow.get("bursts") as BurstLines).pieces:
+		var body: Actor = piece as Actor if is_instance_valid(piece) else null
+		if body != null and not body.is_dying():
+			_say("on with a piece of it, %s, %.0f health" % [body.data.shown_name(), body.health.health])
+			_follow(body)
 			return true
 	return false
 
@@ -374,7 +453,7 @@ func _heal() -> void:
 func _anyone_stands() -> bool:
 	for seat in _players:
 		var wizard := _flow.call("get_wizard", seat) as Actor
-		if wizard != null and not wizard.is_down():
+		if wizard != null and not wizard.is_downed():
 			return true
 	return false
 
@@ -397,11 +476,15 @@ func _on_hit(caster: int, target: Node, amount: float, _at: Vector2, kind: Strin
 		return
 	if is_instance_valid(_boss) and target == _boss:
 		var from: String = "itself (%s, %s)" % [card, _attack_now()] if caster == _boss.id else "players" if _is_mate(caster) else "others"
+		if from == "players":
+			_add_pace(3, amount)
 		_boss_hurt[from] = snappedf(float(_boss_hurt.get(from, 0.0)) + amount, 0.1)
 		return
 	var struck := target as Actor
 	if struck != null and struck.is_add:
 		var whose: String = "players" if _is_mate(caster) else "its %s" % _attack_now()
+		if whose == "players":
+			_add_pace(4, amount)
 		_adds_hurt[whose] = snappedf(float(_adds_hurt.get(whose, 0.0)) + amount, 0.1)
 		return
 	for seat in _players:

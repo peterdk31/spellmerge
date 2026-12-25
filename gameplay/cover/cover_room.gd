@@ -486,7 +486,7 @@ func _enter(cell: int, to: int, actor: int, tag: int) -> void:
 		_danger_columns[column] += danger
 		_set_bit(_column_bits, column, _danger_columns[column] > 0)
 	if lends != null:
-		lends.put(cell, _moves.lends_table[row + to])
+		lends.put(cell, _moves.lends_table[row + to], _moves.mends_table[row + to])
 	_state[cell] = to
 	_age[cell] = 0.0
 	if to == 0:
@@ -569,7 +569,8 @@ func _count_harming() -> void:
 	var harms_table: PackedByteArray = _moves.harms_table
 	var danger_table: PackedByteArray = _moves.danger_table
 	var width: int = _moves.width
-	for cell in _state.size():
+	# At rest (every room as its world is laid) most rooms hold nothing that gives or is danger: no cell read.
+	for cell in _state.size() if _any_harms() else 0:
 		if cells[cell] == 0:
 			continue
 		var row: int = (cells[cell] - 1) * width + _state[cell]
@@ -585,34 +586,33 @@ func _count_harming() -> void:
 			_danger_columns[column] += 1
 	if lends != null:
 		var lends_table: PackedByteArray = _moves.lends_table
+		var mends_table: PackedByteArray = _moves.mends_table
 		for cell in _state.size():
-			lends.put(cell, lends_table[(cells[cell] - 1) * width + _state[cell]] if cells[cell] != 0 else 0)
+			var row: int = (cells[cell] - 1) * width + _state[cell]
+			lends.put(cell, lends_table[row] if cells[cell] != 0 else 0, mends_table[row] if cells[cell] != 0 else 0)
 	for row in layout.rows:
 		_set_bit(_row_bits, row, _danger_rows[row] > 0)
 	for column in columns:
 		_set_bit(_column_bits, column, _danger_columns[column] > 0)
 
 
+## Whether a cell may be in a state that gives something or is danger: any while one is not at rest, else
+## by the kinds that have a cell here.
+func _any_harms() -> bool:
+	if _state.count(0) != _state.size():
+		return true
+	for kind in layout.kinds.size():
+		var row: int = kind * _moves.width
+		if (_moves.harms_table[row] != 0 or _moves.danger_table[row] != 0) and layout.cells.has(kind + 1):
+			return true
+	return false
+
+
 ## The room's `lends`, laid out for its layout with nothing lent yet (`_count_harming` fills it): none
 ## when no cell of it is of a kind that lends.
 func _lay_lends() -> void:
 	var had: bool = lends != null
-	lends = null
-	var box := Rect2()
-	if _moves.kind_lends.has(1):
-		for cell in layout.cells.size():
-			var kind: int = layout.cells[cell] - 1
-			if kind >= 0 and _moves.kind_lends[kind] != 0:
-				var rect: Rect2 = layout.cell_rect(cell)
-				box = box.merge(rect) if box.has_area() else rect
-	if box.has_area():
-		lends = FloorLends.new()
-		lends.origin = layout.origin
-		lends.columns = layout.columns
-		lends.rows = layout.rows
-		lends.elements = _moves.lent
-		lends.cells.resize(layout.cells.size())
-		lends.bounds = box
+	lends = FloorLends.over(layout, _moves.lent, _moves.elements)
 	_lends_due = had or lends != null
 
 
@@ -635,6 +635,8 @@ func _tell(cell: int, state: int) -> void:
 ## Every cell whose state the view was told otherwise (all at rest for a room with no cover).
 func tell_all() -> void:
 	if layout == null or _said.size() != layout.cells.size():
+		return
+	if _state == _said:
 		return
 	if _state.size() == _said.size():
 		# `_tell` of every cell, its test made here (a room's cells are thousands, and most are told

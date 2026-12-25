@@ -113,6 +113,8 @@ func test_every_collision_shape_has_a_wall_sprite() -> void:
 			if ground_walls.has(rect):
 				var middle: Vector2i = Vector2i(rect.get_center())
 				if art != null:
+					# Its art is drawn at 2x where the room is.
+					middle = Vector2i(rect.get_center() * float(art.get_width()) / float(floor_art.get_width()))
 					check(art.get_pixelv(middle).a > 0.5, "%s: the ground's wall %s is drawn by its wall art" % [room.id, rect])
 				else:
 					check(_clear_at_cell_middles(floor_art, rect), "%s: the ground's edge %s lies off its slab, over the dark" % [room.id, rect])

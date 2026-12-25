@@ -200,13 +200,13 @@ var looks_asked: Signal:
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); its components' list,
 ## found again from its children (`_find_components`; each component is walked as its member).
 ## The touch areas it overlapped after its last move (`_touch`), scratch.
-const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_play_parent_xforms", &"play_parent_asks", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_join_order", &"_joins"]
+const DERIVED: Array[StringName] = [&"_signals", &"events", &"combat", &"projectiles", &"spells", &"actors", &"registry", &"sim", &"_components", &"_touching", &"_velocity", &"views_later", &"views_later_for", &"downed", &"_entered_early", &"_left_early", &"_play_parent", &"_play_parent_xforms", &"play_parent_asks", &"_set_up_early", &"_closing_place", &"_closing_due", &"_rest_parent", &"_resting", &"_aside", &"_join_order", &"_joins"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
 const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_back", &"write_back_views", &"swap_views", &"_take_into", &"retake_view_shape", &"take_drawn", &"_mark_node_moved", &"_asleep_takes", &"_taken_place", &"_taken_health", &"_under_body", &"view_due", &"write_view", &"_hand_look_time", &"write_views", &"_look_time", &"_look_ticked", &"_looks_later", &"_stop_ticked", &"_stop_due", &"_on_look_asked", &"_set_up_looks", &"_stops_ticked", &"_stop_ids", &"_hand_stops", &"_unmark_stop", &"_play_stops", &"step_looks_due", &"_on_screen", &"step_all_looks", &"looks_due", &"gd_looks_due", &"_due_ids", &"_due_seconds", &"looks_native", &"_NO_CELL_POINTS", &"_NO_CELL_COUNTS"]
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
-const REFS: Array[StringName] = [&"controller", &"partners"]
+const REFS: Array[StringName] = [&"controller", &"partners", &"half_of"]
 ## The most seconds of ticks its looks catch up at once (`step_looks_due`): a body back on screen
 ## after a long while off it plays a moment, not all of it.
 const LOOK_TIME_MOST: float = 0.25
@@ -319,6 +319,10 @@ var inventory: Inventory = null
 var footprint: Footprint = null
 ## What it carries before it that stops shots, and how slowly it turns (null: neither).
 var front_guard: FrontGuard = null
+## Its call of the storm and the charge it gets from it (null: none).
+var sky_call: SkyCall = null
+## The fences it makes between the props of its room (null: none).
+var rod_fences: RodFences = null
 ## The hooks it has out (`Hooks`; null: none of its attacks hooks).
 var hooks: Hooks = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
@@ -384,6 +388,8 @@ var bursting: bool = false
 var partners: Array[Actor] = []
 var partners_fallen: int = 0
 var partner_fell_at: Vector2 = Vector2.ZERO
+## The body it is a half of (`EnemyAdds.halves`; null: it is whole): what hurts it hurts that one. State.
+var half_of: Actor = null
 ## Seconds nothing hurts it as a partner falls, so its phase for it starts before anything else can end it.
 const PARTNER_FALL_PROTECTION: float = 0.1
 
@@ -404,6 +410,20 @@ func count_circling(more: int, more_coming: int) -> void:
 ## Whether adds circle it and all of them have reached their places (`EnemyAdds.circle_radius`).
 func is_circled() -> bool:
 	return circled_by > 0 and circled_coming == 0
+
+
+## It is the other half of `whole` from now on: they have one health, and are partners.
+func become_half(whole: Actor) -> void:
+	half_of = whole
+	partners.append(whole)
+	whole.partners.append(self)
+	view_due = true
+	whole.view_due = true
+
+
+## The health a hit on it takes: its own, or that of the body it is a half of.
+func health_hit() -> Health:
+	return half_of.health if half_of != null and is_instance_valid(half_of) else health
 
 
 ## Its partner `body` fell.
@@ -455,6 +475,8 @@ var phases: Phases = null
 var fade: FadeAway = null
 ## The props it dug (`Digs`; null: none of its attacks digs).
 var digs: Digs = null
+## How it lies in wait (`Ambush`; null: none of its attacks does).
+var ambush: Ambush = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -538,6 +560,9 @@ var _rest_parent: Node = null
 ## True while it leaves or joins the tree to rest (`rest`, `unrest`): it keeps its id, its components
 ## and its hearing, so its own and its controllers' enter and exit do nothing of play.
 var _resting: bool = false
+## True while it stands aside (`stand_aside`, `give_up_id`): a far prop with no actor id, set up but
+## in no system, resting out of the tree. Its row in Flow's `FarProps` is the state.
+var _aside: bool = false
 ## When it last joined a parent's children (`_joins` then; resting and coming back keep it): every
 ## body joins its parent last, so its parent's bodies stand in this order, and one that comes back
 ## from resting is put back among them by it (`_take_join_place`): the world draws its bodies by
@@ -584,7 +609,8 @@ var home_room: int = RoomGrid.NO_PLACE
 func _enter_tree() -> void:
 	_leaving = false
 	_find_services()
-	_listen()
+	if not _aside:
+		_listen()
 	if not _resting:
 		_joins += 1
 		_join_order = _joins
@@ -639,6 +665,9 @@ func _set_up() -> void:
 	if home_controller != null:
 		home_controller.home_actor = self
 	_is_ready = true
+	if _aside:
+		# Set up and no more: it opens its id and attaches as it is first laid (`take_id`).
+		return
 	_open_id()
 	_carry_coins()
 	if controller != null:
@@ -782,11 +811,16 @@ func _leave() -> void:
 		_tell_controller_leaving()
 	_leaving = true
 	_end_possessions()
+	_let_go()
+
+
+## It hears the bus no more, its components detach and its id closes (`kept`: `Actors.close`).
+func _let_go(kept: bool = false) -> void:
 	if events != null and is_instance_valid(events) and events.possess_requested.is_connected(_on_possess_requested):
 		events.possess_requested.disconnect(_on_possess_requested)
 	for at in range(_components.size() - 1, -1, -1):
 		_components[at].detach()
-	_close_id()
+	_close_id(kept)
 
 
 ## One tick of the body (core/sim/tick.gd steps every actor's body by id): its step, then its move
@@ -1430,17 +1464,38 @@ func is_still() -> bool:
 ## are what may differ between two bodies made alike: where it stands and aims, its size, the staff
 ## on show, its health and whether hits take any.
 func rest_leaf() -> Variant:
-	if _down or _dying or _leaving or fall_left > 0.0 or spawn_left > 0.0 or not is_still() or possessed_by != null or phases != null:
-		return null
-	# What a step it took while driven may have left (a possession that ended).
-	if _hold_shown or velocity != Vector2.ZERO or intent.pressed_bits != 0 or intent.held_bits != 0:
-		return null
-	if health != null and health.health != health.max_health:
+	if not _rests():
 		return null
 	for component in _components:
 		if not component.at_rest():
 			return null
 	return [state_position(), aim, size, ticking, health.health if health != null else -1.0, health.invincible if health != null else false, caster.current if caster != null else -1]
+
+
+## Whether the body itself is as made, its components left out (`rest_leaf`).
+func _rests() -> bool:
+	if _down or _dying or _leaving or fall_left > 0.0 or spawn_left > 0.0 or not is_still() or possessed_by != null or phases != null:
+		return false
+	# What a step it took while driven may have left (a possession that ended).
+	if _hold_shown or velocity != Vector2.ZERO or intent.pressed_bits != 0 or intent.held_bits != 0:
+		return false
+	return health == null or health.health == health.max_health
+
+
+## Whether it is exactly as `PropBody` made it, started in the state `in_state` (a prop placed in its
+## layout: `FarProps`): at rest as `rest_leaf` has it, with the values that one tells apart as made too.
+## Where it stands and what the systems hold of it (Combat's row) are the caller's to ask.
+func is_as_made(in_state: StringName) -> bool:
+	if prop == null or not _rests() or aim != Vector2.DOWN or size != 1.0 or not ticking:
+		return false
+	if health != null and health.invincible != prop.invincible:
+		return false
+	if caster != null and caster.current != 0:
+		return false
+	for component in _components:
+		if component != state_triggers and not component.at_rest():
+			return false
+	return state_triggers == null or state_triggers.is_as_started(in_state)
 
 
 ## Move the body by `velocity` for `delta` seconds, sliding along the walls (see the class doc); when
@@ -1755,6 +1810,11 @@ func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
 
 
+## Whether it lies flat on the floor, where shots pass over it (`Ambush`, `ProjectileManager.LAYER_LOW`).
+func lies_flat() -> bool:
+	return ambush != null and ambush.is_flat()
+
+
 ## It comes back to the floor, out of the ground, the air, a fall or its spawn: never in the wall of a bell that fell there
 ## meanwhile, and a boss lifts one it comes up in (`ProjectileWalls.stand_clear`).
 func stand_clear() -> void:
@@ -1946,8 +2006,14 @@ func step(delta: float) -> void:
 		caster.step(delta)
 	if front_guard != null:
 		front_guard.step(delta)
+	if sky_call != null:
+		sky_call.step(delta)
+	if rod_fences != null:
+		rod_fences.step(delta)
 	if hooks != null:
 		hooks.step(delta)
+	if ambush != null:
+		ambush.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2010,6 +2076,8 @@ func drive(guest: ActorController) -> void:
 	if caster != null:
 		# A cast the old driver wound up was its decision: it leaves no more (cast timing).
 		caster.cancel_winds()
+	if ambush != null:
+		ambush.cancel()
 	if controller != null:
 		controller.driving = self
 		controller.started(self)
@@ -2103,6 +2171,8 @@ func die(killer: int) -> void:
 		return
 	_end_rest()
 	_dying = true
+	# Its other half goes with it: none is left to fight on.
+	partners = partners.filter(func(body: Actor) -> bool: return body.half_of != self)
 	if not partners.is_empty():
 		# Its fight goes on with those that stand: its payoff waits for the last of them.
 		begin_burst(true)
@@ -2229,6 +2299,36 @@ func _end_rest() -> void:
 	if actors != null and id != ActorsScript.NONE:
 		actors.set_dormant(id, false)
 	unrest()
+
+
+## Before it first enters the tree: it is set up there with no actor id and nothing attached, until
+## `take_id` (a far prop at a run's start, `FarProps`).
+func stand_aside() -> void:
+	_aside = true
+
+
+## Gives its actor id back while it rests (`rest`; a far prop exactly as made, `FarProps`): its
+## components let go of every system and it hears nothing. Returns its birth, for `take_id`. Only a
+## laying calls it (main thread, the tick parked).
+func give_up_id() -> int:
+	var birth: int = actors.birth_of(id)
+	_aside = true
+	_let_go(true)
+	return birth
+
+
+## Back in the tree under the lowest free actor id, with the birth it had (`give_up_id`, or the one
+## counted for it at the run's start), attached as any body that enters play. The caller sees that the
+## table has room. Only a laying calls it.
+func take_id(birth: int) -> void:
+	_aside = false
+	unrest()
+	if not is_inside_tree():
+		return
+	_open_id(birth)
+	for component in _components:
+		component.attach()
+	find_room()
 
 
 ## True while it rests out of the tree (`rest`).
@@ -2421,6 +2521,10 @@ func _find_components() -> void:
 			footprint = _first(footprint, child) as Footprint
 		elif child is FrontGuard:
 			front_guard = _first(front_guard, child) as FrontGuard
+		elif child is SkyCall:
+			sky_call = _first(sky_call, child) as SkyCall
+		elif child is RodFences:
+			rod_fences = _first(rod_fences, child) as RodFences
 		elif child is Hooks:
 			hooks = _first(hooks, child) as Hooks
 		elif child is Stats:
@@ -2432,6 +2536,8 @@ func _find_components() -> void:
 			fade = _first(fade, child) as FadeAway
 		elif child is Digs:
 			digs = _first(digs, child) as Digs
+		elif child is Ambush:
+			ambush = _first(ambush, child) as Ambush
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2468,7 +2574,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, inventory, state_triggers, fade, digs]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2493,6 +2599,8 @@ func _apply_data() -> void:
 		return
 	if health != null:
 		health.max_health = _full_health()
+		health.weak_to = data.weak_to
+		health.weak_takes = data.weak_takes
 	if mover != null:
 		mover.speed = data.move_speed
 	if contact != null:
@@ -2512,6 +2620,9 @@ func _apply_data() -> void:
 	if fade == null and (not data.relics.is_empty() or plays.any(func(one: AIProfile) -> bool: return one.burrows_any())):
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")
+	if ambush == null and plays.any(func(one: AIProfile) -> bool: return one.lies_any()):
+		ambush = Ambush.new()
+		_add_component(ambush, "Ambush")
 	if is_elite() and _elite_look() == null:
 		# An elite's outline (connected biomes CB11): a look, added as a boss's presence is.
 		var outline := EliteLook.new()
@@ -2647,6 +2758,8 @@ func set_size(factor: float) -> void:
 		footprint.scale_by(by)
 	if front_guard != null:
 		front_guard.scale_by(by)
+	if sky_call != null:
+		sky_call.scale_by(by)
 	if hurtbox != null:
 		hurtbox.radius *= by
 		hurtbox.size *= by
@@ -2664,10 +2777,10 @@ func _add_component(part: ActorComponent, called: String) -> void:
 	_components.append(part)
 
 
-func _open_id() -> void:
+func _open_id(birth: int = 0) -> void:
 	if actors == null or id != ActorsScript.NONE:
 		return
-	id = actors.open(team(), ramp, seat())
+	id = actors.open(team(), ramp, seat(), birth)
 	if id == ActorsScript.NONE:
 		push_warning("Actor %s: the actor table is full, so this actor has no id." % name)
 		return
@@ -2697,7 +2810,7 @@ func _open_id() -> void:
 		actors.set_home(id, home_controller.seat)
 
 
-func _close_id() -> void:
+func _close_id(kept: bool = false) -> void:
 	# A stop not shown yet is no stop of its next life (a pooled totem opens again).
 	_unmark_stop()
 	# `_stop_due` is the frame's (its looks pass reads and clears it): not written by the tick's own
@@ -2710,7 +2823,7 @@ func _close_id() -> void:
 		# row empties, and opens again from the node: a move this tick wrote the row alone).
 		_velocity = actors.velocities[id]
 		_show_closing_place(actors.places[id])
-		actors.close(id)
+		actors.close(id, kept)
 	id = ActorsScript.NONE
 
 
@@ -2724,6 +2837,9 @@ func _show_closing_place(at: Vector2) -> void:
 	elif _left_early:
 		_closing_place = at
 		_closing_due = true
+	elif is_resting():
+		# Out of its parent, which it stood still under: its node is where its row had it.
+		pass
 	elif global_position != at:
 		global_position = at
 

@@ -9,6 +9,14 @@ const RunnerScript := preload("res://bench/biome_frames_runner.gd")
 const StressScript := preload("res://bench/stress_runner.gd")
 
 
+## A runner in the tree that starts no scenario: the real one's `_ready` begins the first, a whole world with it.
+class StillRunner:
+	extends RunnerScript
+
+	func _ready() -> void:
+		pass
+
+
 func test_every_seed_has_both_loads_together_and_apart_in_each_split() -> void:
 	var rows: Array[Dictionary] = RunnerScript.scenario_rows()
 	check_equal(rows.size(), RunnerScript.SEEDS.size() * 2 * 3, "three scenarios a seed and load")
@@ -48,7 +56,7 @@ func test_a_viewport_is_timed_only_while_it_draws() -> void:
 
 
 func test_a_viewport_that_comes_later_is_timed_once() -> void:
-	var runner := own(RunnerScript.new()) as RunnerScript
+	var runner := own(StillRunner.new()) as StillRunner
 	runner.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(runner)
 	runner._watch_viewports()

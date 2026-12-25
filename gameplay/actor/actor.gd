@@ -206,7 +206,7 @@ const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_b
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
-const REFS: Array[StringName] = [&"controller", &"partners"]
+const REFS: Array[StringName] = [&"controller", &"partners", &"half_of"]
 ## The most seconds of ticks its looks catch up at once (`step_looks_due`): a body back on screen
 ## after a long while off it plays a moment, not all of it.
 const LOOK_TIME_MOST: float = 0.25
@@ -384,6 +384,8 @@ var bursting: bool = false
 var partners: Array[Actor] = []
 var partners_fallen: int = 0
 var partner_fell_at: Vector2 = Vector2.ZERO
+## The body it is a half of (`EnemyAdds.halves`; null: it is whole): what hurts it hurts that one. State.
+var half_of: Actor = null
 ## Seconds nothing hurts it as a partner falls, so its phase for it starts before anything else can end it.
 const PARTNER_FALL_PROTECTION: float = 0.1
 
@@ -404,6 +406,20 @@ func count_circling(more: int, more_coming: int) -> void:
 ## Whether adds circle it and all of them have reached their places (`EnemyAdds.circle_radius`).
 func is_circled() -> bool:
 	return circled_by > 0 and circled_coming == 0
+
+
+## It is the other half of `whole` from now on: they have one health, and are partners.
+func become_half(whole: Actor) -> void:
+	half_of = whole
+	partners.append(whole)
+	whole.partners.append(self)
+	view_due = true
+	whole.view_due = true
+
+
+## The health a hit on it takes: its own, or that of the body it is a half of.
+func health_hit() -> Health:
+	return half_of.health if half_of != null and is_instance_valid(half_of) else health
 
 
 ## Its partner `body` fell.
@@ -2103,6 +2119,8 @@ func die(killer: int) -> void:
 		return
 	_end_rest()
 	_dying = true
+	# Its other half goes with it: none is left to fight on.
+	partners = partners.filter(func(body: Actor) -> bool: return body.half_of != self)
 	if not partners.is_empty():
 		# Its fight goes on with those that stand: its payoff waits for the last of them.
 		begin_burst(true)

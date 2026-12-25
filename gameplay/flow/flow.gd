@@ -2400,6 +2400,8 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 	else:
 		if prop != null:
 			at = _world_local(Actor.place_of(prop))
+		elif entry.halves > 0.0:
+			at = _world_local(Actor.place_of(caller))
 		else:
 			var reach: float = caller.hurtbox.outer_radius() if caller.hurtbox != null else caller.wall_radius()
 			var slide: Callable = projectiles.grid().slide_body if projectiles != null else Callable()
@@ -2408,10 +2410,14 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 			# A spot over a hole takes the nearest ground (hub rework HR-H2).
 			at = _world_local(projectiles.grid().nearest_ground(_world_global(at), radius))
 	# An add spawns in as the room's enemies do (enemy spawning, the owner's question 3).
-	var add: Actor = _stand_enemy(world, data, at, not data.boss, &"", true, RoomGrid.NO_PLACE, [], entry, prop.prop if prop != null else null)
+	var add: Actor = _stand_enemy(world, data, at, not data.boss and entry.halves == 0.0, &"", true, RoomGrid.NO_PLACE, [], entry, prop.prop if prop != null else null)
 	if add == null:
 		return null
 	add.called_from = Actor.place_of(caller)
+	if entry.halves > 0.0:
+		add.become_half(caller)
+		combat.tow(EventsScript.NO_PLAYER, add, Vector2(entry.halves, 0.0))
+		combat.tow(EventsScript.NO_PLAYER, caller, Vector2(-entry.halves, 0.0))
 	if prop != null:
 		_replace_prop(caller.id, prop)
 	adds.track(add, caller, key, entry.stays)

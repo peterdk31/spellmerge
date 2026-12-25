@@ -39,7 +39,7 @@ static func restart(brain: AIBrain) -> void:
 	brain.attack_waits.fill(1)
 	for at in plans.size():
 		if plans[at].opens:
-			_take(brain, at)
+			take(brain, at)
 			return
 
 
@@ -63,7 +63,7 @@ static func draw(brain: AIBrain) -> void:
 		brain.attack_next = -1
 		return
 	if brain.attack_waits[longest] >= overdue or sum <= 0.0:
-		_take(brain, longest)
+		take(brain, longest)
 		return
 	var left: float = brain.next_roll() * sum
 	var chosen: int = longest
@@ -73,7 +73,7 @@ static func draw(brain: AIBrain) -> void:
 			chosen = at
 			break
 		left -= weight
-	_take(brain, chosen)
+	take(brain, chosen)
 
 
 ## The door `plan` goes under at: the nearest its body has, or NONE.
@@ -94,7 +94,9 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
-	if plan.takes_turn and not has_turn(brain):
+	if plan.takes_turn and not has_turn(brain) and not (plan.no_turns_from > 0 and brain.actor.players >= plan.no_turns_from):
+		return false
+	if plan.shuts > 0.0 and not AIShut.serves(brain):
 		return false
 	if plan.digs != null and (brain.actor.digs == null or not brain.actor.digs.may_add(plan.digs)):
 		return false
@@ -113,7 +115,7 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 ## one, and it did not make the last one itself, but where its partners let TURN_PATIENCE go by.
 static func has_turn(brain: AIBrain) -> bool:
 	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = _brain_of(partner)
+		var other: AIBrain = brain_of(partner)
 		if other == null:
 			continue
 		if _in_big(other) or other.clock < other.opening_until:
@@ -126,7 +128,7 @@ static func has_turn(brain: AIBrain) -> bool:
 ## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.
 static func _partner_open(brain: AIBrain, seconds: float) -> bool:
 	for partner: Actor in brain.actor.partners:
-		var other: AIBrain = _brain_of(partner)
+		var other: AIBrain = brain_of(partner)
 		if other != null and other.clock + seconds < other.opening_until and not _in_big(other):
 			return true
 	return false
@@ -137,12 +139,13 @@ static func _in_big(brain: AIBrain) -> bool:
 
 
 ## The brain that drives `body` (null: something else does, a wizard who possesses it).
-static func _brain_of(body: Actor) -> AIBrain:
+static func brain_of(body: Actor) -> AIBrain:
 	var mind := body.controller as AIController
 	return mind.brain if mind != null else null
 
 
-static func _take(brain: AIBrain, chosen: int) -> void:
+## The plan `chosen` is its next.
+static func take(brain: AIBrain, chosen: int) -> void:
 	for at in brain.attack_waits.size():
 		brain.attack_waits[at] += 1
 	brain.attack_waits[chosen] = 0
@@ -173,6 +176,7 @@ static func begin(brain: AIBrain) -> bool:
 	if brain.attack_waits.size() != brain.profile.attack_plans.size():
 		# Its profile was handed to it since it began.
 		restart(brain)
+	AIShut.hear(brain)
 	if not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
 		draw(brain)
 	var plan: AttackPlan = current(brain)
@@ -181,6 +185,8 @@ static func begin(brain: AIBrain) -> bool:
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
 	if plan.burrows != null and not (AIStation.is_there(brain) and brain.actor.fade.ready_for(plan.burrows)):
+		return false
+	if plan.shuts > 0.0 and not AIShut.ready(brain):
 		return false
 	if plan.by_circle and brain.actor.circled_coming > 0:
 		# Its circle is still closing.
@@ -200,7 +206,7 @@ static func begin(brain: AIBrain) -> bool:
 		# Should a daze end it before `finish`, its partners' patience counts from here.
 		brain.turn_since = brain.clock + plan.seconds
 		for partner: Actor in brain.actor.partners:
-			var other: AIBrain = _brain_of(partner)
+			var other: AIBrain = brain_of(partner)
 			if other != null:
 				other.went_last = false
 	brain.begin_attack(plan.seconds)
@@ -219,6 +225,8 @@ static func begin(brain: AIBrain) -> bool:
 ## The attack under way is over: the next is drawn, due after this one's pause.
 static func finish(brain: AIBrain) -> void:
 	brain.attack_due = brain.clock + pause_after(brain, current(brain))
+	if current(brain).stuck > 0.0 and brain.actor.combat != null:
+		brain.actor.combat.daze(brain.actor, current(brain).stuck, current(brain).stuck_takes)
 	if current(brain).takes_turn:
 		brain.opening_until = brain.attack_due
 		brain.turn_since = brain.attack_due

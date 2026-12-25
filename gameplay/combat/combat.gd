@@ -1315,6 +1315,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	# A listener may have forgotten the body: it is not killed by Combat then.
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
+	var whole: Actor = (node as Actor).half_of if node is Actor else null
+	if whole != null and is_instance_valid(whole) and whole.health.is_depleted() and _row_of_node(whole) != ActorsScript.NONE:
+		# The last of the health they share: the whole falls, and its half with it.
+		_die(_row_of_node(whole), by, _position_of(whole), team)
 	if discharge_share > 0.0:
 		# A charged actor is a lightning rod: the charge leaves in one step to someone near.
 		_discharge(actor, node, centre, amount * one_share * discharge_share / 100.0, charger)
@@ -1429,6 +1433,10 @@ func _take(row: int, by: int, amount: float, quiet: bool) -> float:
 				if NOT_HITS.has(_last_kind[row]):
 					return kit.health.health
 				amount = kit.health.per_hit
+			if kit.half_of != null:
+				# Its hits are its whole's (`Actor.half_of`); that one's death is told by `_hit`.
+				kit.health_hit().take(amount, by)
+				return kit.health.health
 			kit.health.take(amount, by)
 			return kit.health.health
 	_health[row] = maxf(_health[row] - amount, 0.0)
@@ -2939,7 +2947,8 @@ func _can_hurt(row: int) -> bool:
 			var kit: Actor = node as Actor
 			if kit.is_down() or kit.is_dying():
 				return false
-			return kit.health == null or (not kit.health.is_depleted() and not kit.health.is_protected())
+			var life: Health = kit.health_hit()
+			return life == null or (not life.is_depleted() and not life.is_protected())
 	return _health[row] > 0
 
 

@@ -19,6 +19,8 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	if plan != null and plan.burrows != null:
 		var door: int = AIAttackPlans.door_of(brain, plan)
 		return actor.digs.spot(door, plan.burrows) if door != AIBrain.ActorsScript.NONE else Vector2.INF
+	if plan != null and plan.shuts > 0.0:
+		return AIShut.spot(brain)
 	if not brain.profile.has_rest() or actor.projectiles == null:
 		return Vector2.INF
 	var grid: RoomGrid = actor.projectiles.grid()
@@ -55,6 +57,9 @@ static func is_there(brain: AIBrain) -> bool:
 ## next one is made there.
 static func goes_next(brain: AIBrain) -> bool:
 	var plan: AttackPlan = AIAttackPlans.current(brain)
+	if plan != null and plan.shuts > 0.0:
+		# At its target's side until it starts; then it stands, and goes as its cards take it.
+		return brain.state != AIBrain.State.ATTACK
 	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null))
 
 

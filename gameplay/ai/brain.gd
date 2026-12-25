@@ -1884,6 +1884,8 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		AIAttackPlans.finish(self)
 		_attack_over()
 		return
+	if plan.shuts > 0.0:
+		AIShut.meet(self)
 	if plan.casts_once():
 		_note_wound(plan)
 	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
@@ -1961,7 +1963,9 @@ func _aim_attack() -> void:
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now == Vector2.ZERO:
 		return
-	if AIAttackPlans.current(self).on_wave > 0.0:
+	if AIAttackPlans.current(self).shuts > 0.0:
+		_locked_aim = AIShut.way(self)
+	elif AIAttackPlans.current(self).on_wave > 0.0:
 		_locked_aim = look_tide().way
 	elif AIAttackPlans.current(self).by_circle or AIAttackPlans.current(self).staffs.is_empty():
 		_locked_aim = now.normalized()

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A run's world as data (open-world OW11a, docs/milestones/open-world.md, "C. The world";
 ## `WorldGenerator`, `WorldMap`, `GraphBuilder`): over many seeds of the crypt's world (the Vaults, the
-## Graveyard and the beach and jungle: three places), every
+## Graveyard, the beach and jungle and the gardens: four places), every
 ## world keeps its rules at both levels (`WorldGenerator.rule_problems`, which reads each biome by
 ## `BiomeGenerator.rule_problems`, both through the one graph builder): every biome reached by the main
 ## joins, no room of two biomes overlapping, every join an ordinary bridge, each main join leaving its
@@ -17,6 +17,8 @@ const WorldHashes := preload("res://tests/support/world_hashes.gd")
 
 ## Seeds each world size is made from.
 const SEEDS: int = 24
+## Seeds the whole world, every place of it, is made from (each takes seconds).
+const WHOLE_SEEDS: int = 12
 ## The most seeds looked through for worlds with hidden joins (their free border doorways line up a
 ## walkway apart), and how many such worlds are checked.
 const HIDDEN_SEEDS: int = 20
@@ -56,17 +58,17 @@ func _world(definition: RunDefinition, seed_value: int) -> WorldMap:
 	return WorldGenerator.generate(definition, _content, _shapes, Sim.seeded(seed_value), 1)
 
 
-func test_the_crypt_s_world_is_its_three_levels() -> void:
+func test_the_crypt_s_world_is_its_four_levels() -> void:
 	check(_crypt.world != null, "the crypt run has world rules")
 	var levels: Array[StringName] = []
 	for rules: MapRules in _crypt.biomes:
 		levels.append(rules.level_id())
-	check_equal(levels, [&"vaults", &"deep_vaults", &"lower_vaults"] as Array[StringName], "the Vaults, the Graveyard and the Lost Shore (their levels keep the ids of the Vaults that stood there)")
+	check_equal(levels, [&"vaults", &"deep_vaults", &"lower_vaults", &"gardens"] as Array[StringName], "the Vaults, the Graveyard, the Lost Shore and the Castle Gardens (the first three levels keep the ids of the Vaults that stood there)")
 	var biomes: Array[StringName] = []
 	for rules: MapRules in _crypt.biomes:
 		biomes.append(rules.biome)
-	check_equal(biomes, [&"crypt", &"graveyard", &"shore"] as Array[StringName], "three places")
-	check_equal(_crypt.world_biomes(), 3, "every world holds all of them, the first run's too")
+	check_equal(biomes, [&"crypt", &"graveyard", &"shore", &"gardens"] as Array[StringName], "four places")
+	check_equal(_crypt.world_biomes(), 4, "every world holds all of them, the first run's too")
 	check_equal(_crypt.biomes[1].start_kind, _crypt.world.rest_kind, "the Graveyard starts at a rest room")
 	check_equal(_crypt.biome_problems(_content, _shapes), PackedStringArray(), "the crypt's world can be made")
 
@@ -79,11 +81,15 @@ func test_three_biome_worlds_keep_their_rules() -> void:
 	_sound_worlds(3)
 
 
-## Every world holding `held` biomes over SEEDS seeds keeps every rule.
-func _sound_worlds(held: int) -> void:
+func test_worlds_of_every_place_keep_their_rules() -> void:
+	_sound_worlds(4, WHOLE_SEEDS)
+
+
+## Every world holding `held` biomes over `seeds` seeds keeps every rule.
+func _sound_worlds(held: int, seeds: int = SEEDS) -> void:
 	var definition: RunDefinition = _holding(held)
 	var styles: Dictionary = {}
-	for seed_value in SEEDS:
+	for seed_value in seeds:
 		var world: WorldMap = _world(definition, seed_value)
 		var problems: PackedStringArray = WorldGenerator.rule_problems(world, definition, _content, _shapes)
 		check_equal(problems, PackedStringArray(), "seed %d's %d-biome world keeps its rules" % [seed_value, held])

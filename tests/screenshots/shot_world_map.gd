@@ -1,20 +1,22 @@
 extends "res://tests/support/screenshot.gd"
 ## A debug picture of a run's world as data (open-world OW11a, `WorldGenerator`, `WorldMap`): not a
-## game screen (nothing is laid yet: OW11b), the crypt's world of three biomes (the Vaults, the
-## Graveyard and the Lost Shore) drawn as rectangles in one world space, each biome's rooms in a colour
+## game screen (nothing is laid yet: OW11b), the crypt's world of four biomes (the Vaults, the
+## Graveyard, the Lost Shore and the Castle Gardens) drawn as rectangles in one world space, each biome's rooms in a colour
 ## of its own, its bridges darker, each main join white, each hidden join magenta, each rest room
 ## ringed in gold and the start room ringed white.
 ##
-## Shot: `world_map_3`, the first seed from 0 whose 3-biome world has a hidden join (else seed 0).
+## Shot: `world_map_4`, the first seed from 0 whose 4-biome world has a hidden join (else seed 0).
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 ## The most seeds looked through for a world with a hidden join.
 const SEEDS: int = 80
 ## The picture's longest side, in pixels.
 const SIDE: float = 1600.0
+## The places a world holds.
+const PLACES: int = 4
 const MARGIN: float = 24.0
 const VOID := Color(0.055, 0.047, 0.094)
-const BIOME_COLOURS: Array[Color] = [Color(0.36, 0.52, 0.78), Color(0.42, 0.7, 0.44), Color(0.78, 0.5, 0.34)]
+const BIOME_COLOURS: Array[Color] = [Color(0.36, 0.52, 0.78), Color(0.42, 0.7, 0.44), Color(0.78, 0.5, 0.34), Color(0.62, 0.78, 0.36)]
 const MAIN := Color(1, 1, 1)
 const HIDDEN := Color(0.95, 0.3, 0.85)
 const REST := Color(1.0, 0.82, 0.3)
@@ -25,7 +27,7 @@ func take() -> void:
 		return
 	var registry := root.get_node("Registry") as RegistryScript
 	var crypt: RunDefinition = (registry.get_resource(&"runs", &"crypt") as RunDefinition).copied()
-	crypt.world.biomes_held = 3
+	crypt.world.biomes_held = PLACES
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.run_shapes(crypt)
 	var picked: WorldMap = null
@@ -39,9 +41,9 @@ func take() -> void:
 			picked = world
 			break
 	if picked == null:
-		fail("no 3-biome world was made")
+		fail("no 4-biome world was made")
 		return
-	if not save(_draw(picked, shapes), "world_map_3"):
+	if not save(_draw(picked, shapes), "world_map_4"):
 		fail("the picture was not saved")
 
 

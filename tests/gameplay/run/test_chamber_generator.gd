@@ -101,10 +101,10 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
 	_only_the_stand_in()
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod", &"rake"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
-		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID, &"fishing_rod"] as Array[StringName], "seed %d: the Graveyard's own, and the others keep theirs" % seed_value)
+		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID, &"fishing_rod", &"rake"] as Array[StringName], "seed %d: the Graveyard's own, and the others keep theirs" % seed_value)
 	check_equal(_content.mini_boss_pool(&"graveyard", EnemyBase.MOST_MIN_DEPTH).size(), 2, "the world run's lair still takes any that fights there")
 
 
@@ -113,13 +113,13 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
 	_only_the_stand_in()
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod"] as Array[StringName], "too deep for the row: the Bound Three stands in")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod", &"rake"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
 
 
 ## No mini boss is left but the Bound Three, who fights in the Graveyard too: a guest there, for a level that
-## has none of its own; and the beach's, which is the only one there.
+## has none of its own; and the beach's and the gardens', the only ones there.
 func _only_the_stand_in() -> void:
 	var left: Array[EnemyBase] = []
 	for foe: EnemyBase in _content.enemies:
@@ -127,7 +127,7 @@ func _only_the_stand_in() -> void:
 			var guest := foe.duplicate() as EnemyBase
 			guest.biomes = [foe.biomes[0], &"graveyard"] as Array[StringName]
 			left.append(guest)
-		elif not foe.is_mini_boss() or foe.id == &"fishing_rod":
+		elif not foe.is_mini_boss() or foe.id in [&"fishing_rod", &"rake"]:
 			left.append(foe)
 	_content.enemies = left
 

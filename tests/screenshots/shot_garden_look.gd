@@ -76,12 +76,15 @@ func _fight(asked: String, wizard: Actor, at: Vector2, places: Array) -> void:
 		foe.mover.speed = 0.0
 		foes.append(foe)
 	_install(wizard, [&"plus_two", &"bolt"])
-	await wait_for(func() -> bool: return foes.filter(func(foe: Actor) -> bool: return is_instance_valid(foe) and foe.seen.is_telegraphing() and foe.seen.telegraph_progress() > 0.45).size() >= 2, 700)
+	# The warnings are on ("Enemy attack warnings"), and two foes at least are well into a wind-up.
+	(root.get_node("Feel").find_child("Lanes", true, false) as Node).call("set_shown", TelegraphLanes.Kind.ENEMY, true)
+	var warned: Callable = func(from: float) -> bool: return foes.filter(func(foe: Actor) -> bool: return is_instance_valid(foe) and foe.seen.is_telegraphing() and foe.seen.telegraph_progress() > from).size() >= 2
 	# Its shots go through the flowers on the right and at the nearest foe.
+	await wait_for(warned.bind(0.3), 900)
 	for way: Vector2 in [Vector2(1.0, -0.36), Vector2(1.0, 0.05), Vector2(1.0, 0.38)]:
 		_cast(wizard, at + way.normalized() * 14.0, way.normalized())
-		await settle(7)
-	await settle(3)
+		await settle(4)
+	await settle(2)
 	await shot("look_%s_fight" % asked)
 	for foe in foes:
 		if is_instance_valid(foe):

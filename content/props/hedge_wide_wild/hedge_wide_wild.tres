@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Resource" path="res://content/props/hedge/hedge_states.tres" id="states"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/hedge/hedge_stats.tres" id="stats"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Texture2D" path="res://content/props/hedge_wide_wild/tall@2x.png" id="tall"]
+[ext_resource type="Texture2D" path="res://content/props/hedge_wide_wild/low@2x.png" id="low"]
+[ext_resource type="Texture2D" path="res://content/props/hedge_wide/clippings@2x.png" id="clippings"]
+
+[sub_resource type="Resource" id="tall_body"]
+script = ExtResource("layer")
+texture = ExtResource("tall")
+
+[sub_resource type="Resource" id="low_body"]
+script = ExtResource("layer")
+texture = ExtResource("low")
+
+[sub_resource type="Resource" id="clips"]
+script = ExtResource("layer")
+texture = ExtResource("clippings")
+offset = Vector2(0, 8)
+drawn = 2
+
+[sub_resource type="Resource" id="tall_look"]
+script = ExtResource("look")
+state_id = &"tall"
+layers = Array[ExtResource("layer")]([SubResource("tall_body")])
+fade = 0.2
+casts = 26.0
+
+[sub_resource type="Resource" id="cut_look"]
+script = ExtResource("look")
+state_id = &"cut"
+layers = Array[ExtResource("layer")]([SubResource("low_body"), SubResource("clips")])
+fade = 0.25
+casts = 9.0
+
+[resource]
+script = ExtResource("base")
+id = &"hedge_wide_wild"
+display_name = "Hedge, a row across"
+scene = ExtResource("scene")
+invincible = true
+size = Vector2(128, 46)
+offset = Vector2(0, -23)
+footprint_size = Vector2(128, 32)
+footprint_offset = Vector2(0, -16)
+mirrors_ground = true
+stats = ExtResource("stats")
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("tall_look"), SubResource("cut_look")])

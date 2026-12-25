@@ -19,7 +19,7 @@ extends Node2D
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 ## How far a shade reaches for each pixel its thing is high, east and south.
 const SUN: Vector2 = Vector2(1.5, 0.5)
-const COLOUR: Color = Color8(18, 14, 44, 120)
+const COLOUR: Color = Color8(10, 18, 16, 130)
 ## Edges nearer than this (px) are one.
 const SAME: float = 0.001
 

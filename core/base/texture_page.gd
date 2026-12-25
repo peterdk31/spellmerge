@@ -388,8 +388,9 @@ class SharedBuild:
 				if int(property.usage) & PROPERTY_USAGE_STORAGE and property.name != "script":
 					gather((what as Resource).get(property.name))
 
-	## Every texture of `what` (as `gather` finds them) is kept in memory (`kept_image_of`) though it goes on no
-	## page: a boss's, a wizard's staff's, measured and broken into motes while playing.
+	## Every imported picture of `what` (as `gather` finds them; not a frame cut from one, an `AtlasTexture`) is
+	## kept in memory (`kept_image_of`) though it goes on no page: a boss's, a wizard's staff's, measured and
+	## broken into motes while playing. After the pages' own are gathered.
 	func keep(what: Variant) -> void:
 		_seen = _seen_beside
 		_keeping = true
@@ -397,10 +398,10 @@ class SharedBuild:
 		_keeping = false
 		_seen = _seen_in.get(_place, {})
 
-	## One texture `keep` found, or one of a page's that is too big for it.
+	## Keeps `texture`: one `keep` found that is on no page, or one gathered for a page and too big for it.
 	func _keep(texture: Texture2D) -> void:
 		var size: Vector2 = texture.get_size()
-		if texture is CompressedTexture2D and size.x * size.y <= KEPT_MOST and not _beside.has(texture):
+		if texture is CompressedTexture2D and size.x * size.y <= KEPT_MOST and not _beside.has(texture) and not _numbers.has([texture, Color.WHITE]):
 			_beside.append(texture)
 
 	## A copy of `texture` with `tint` multiplied in, on the pages too (`tinted_of`). White adds none.

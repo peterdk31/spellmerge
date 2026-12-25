@@ -2,6 +2,24 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The new fights on the web, and what still asked the GPU for its pictures
+
+The roof, the King, the Shears in two and the Rake were measured on the web beside the Old Broom (a new row, `4p broom web`), four players, the last phase where the fight has one (two runs each but the Broom's one; main thread without the bots, software drawing, a 4-core machine):
+
+| Fight | Median ms | p95 ms | Tick ms | Draws | Targets (screens) | Shaded rects (screens) |
+|---|---|---|---|---|---|---|
+| The Old Broom | 17.3 | 25.1 | 5.5 | 129 | 1.50 | 3.25 |
+| The Lightning Rod's roof | 14.2, 14.2 | 21.8, 22.2 | 4.9 | 123 | 1.25 | 2.06 |
+| The King | 15.7, 15.7 | 23.4, 23.5 | 5.1 | 117 | 1.25 | 2.06 |
+| The Shears in two | 20.7, 20.0 | 29.3, 27.9 | 6.4, 6.1 | 121 | 1.25 | 2.13 |
+| The Rake | 17.9, 16.6 | 26.9, 23.7 | 5.8, 5.3 | 116 | 1.25 | 2.10 |
+| 40 garden foes | 32.5, 33.6 | 46.9, 46.5 | 14.7, 14.5 | 304 | 3.16 (split) | 8.10 |
+| 40 imps in their place | 30.4, 30.4 | 41.7, 43.1 | 13.6 | 275 | not taken | not taken |
+
+None is out of line on average: the Shears' 3 ms more are the hits' looks of two bodies, and the garden foes' cost is the crowd's, which plain imps have too. The single frames were: the first status on a body, or its death, still read art back from the GPU where it is on no shared page. That was every wizard's staff (6 to 20 ms, in any run), nearly every boss's parts and the bigger foes' sheets. Loading now keeps a squeezed copy of those too (593 pictures in 2.0 MB; the loading screen is about 0.4 s longer on the web here). A body's outline is also measured from the ends of its art's rows, a third of the work for the same outline, and reading a frame no longer copies its whole sheet. The frame it fell in, three runs each, before and after: on the roof 47, 52, 62 and 29, 29, 29 ms; at the King 39, 39, 42 and 35, 25 (one run cut short); at the Rake 36, 36, 37 and 27, 38, 40, no gain to be told from the noise.
+
+Left as they are: a sound's start (1.3 to 3 ms each, the engine's), and the first split into three or four views, about 27 ms once a run, about 14 of them the light's copies for the third and fourth view.
+
 ## 2026-12-25: No stop at the first burn, freeze or poison
 
 On the web the game stood still for about 90 ms the first time a kind of body wore a status: its outline is measured from its art, and asking a picture on a shared page for its pixels fetched the whole page back from the GPU. The frame it fell in: 162 ms before, 77 ms now, as its neighbours. Five looks read art so (a status' outline, a body part's box, a staff's outline, a loot silhouette, where a face's eyes are). They read a copy kept in memory now, as do a dying body's break and colours and a copied body's picture (`ArtPixels.image_of`), and the pixels are counted from plain numbers.

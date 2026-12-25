@@ -366,7 +366,7 @@ func _lie(body: BodyPose) -> void:
 func _take_element(body: BodyPose, delta: float) -> void:
 	var to: float = 0.0
 	if not body.copied.is_empty():
-		if body.copied != _of_cards and _tinted < 0.02:
+		if body.copied != _of_cards and _tinted <= 0.0:
 			_of_cards = body.copied
 			_shades = _shades_of(_of_cards)
 		if body.copied == _of_cards and not _shades.is_empty():

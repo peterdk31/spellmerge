@@ -1,5 +1,5 @@
 {
-	"about": "A fight room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): tall hedges set round a frost bed as a pinwheel, open at each corner, and short ones that shut the long looks: walk round, and find the lane that has a line of fire. tools/ground_shape.py draws gardens_maze_ground.tscn and its art from this.",
+	"about": "A fight room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): tall hedges set round a frost bed as a pinwheel, open at each corner, and short ones that shut the long looks: walk round, and find the lane that has a line of fire. One hedge is half clipped, the ladder still by it. tools/ground_shape.py draws gardens_maze_ground.tscn and its art from this.",
 	"size": [
 		896,
 		576
@@ -25,8 +25,16 @@
 					512
 				],
 				[
-					64,
+					192,
 					512
+				],
+				[
+					192,
+					432
+				],
+				[
+					64,
+					432
 				]
 			],
 			"centre": [

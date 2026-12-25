@@ -221,7 +221,7 @@ Eight fight rooms, each with one idea (picture 06):
 | **The Long Walk** | One long lane with two beds right across it. Teaches the rule |
 | **The Crossing** | A statue in the middle, and a bed on each way in |
 | **The Small Maze** | Tall hedges: walk round, and find the lane that has a line of fire |
-| **The Avenue** | Two rows of bushes. Two of them are Topiaries |
+| **The Avenue** | A lane between four ranks of bushes to the wizard's statue. Two of the bushes are Topiaries |
 | **The Kitchen Garden** | Many small beds in rows: line up two and get both |
 | **The Knot** | Low hedges only: every shot passes, no feet do |
 | **The Blind Corner** | Tall hedges hide what is next, and Rakes lie in the gravel |
@@ -231,7 +231,9 @@ Eight fight rooms, each with one idea (picture 06):
 - **The boss's hall, the Great Lawn:** tall hedges on every side. Behind the ones to the north is the view.
 - **Statues** of the wizard stop everything and cannot be broken. Each one is a little more flattering than the last.
 - **The fountain room** is the first special room of its own: a stone wizard pouring water from a hat.
-- **The rest are borrowed** from the crypt at first, as the Graveyard did. A potting shed as the shop, and a secret room of its own, can follow.
+- **The rest** (built with CG5): a potting shed as the shop, a Spellmerger, a challenge, three treasure rooms and two secret ones, each as big and with the same doorways as the Graveyard's.
+- **No two rooms have one outline** (the orchestrating session, 2026-12-25): a round end, a cut corner, a step in the edge.
+- **One small untidy thing in each room**, the garden forgotten for a while: a fallen pot, a rake left lying, a hedge half clipped with the ladder still by it, weeds in a corner. Nobody has kept it since the Shears was thrown out.
 
 How many rooms a run gets here is still decided after the playtest, for all places at once.
 
@@ -255,7 +257,7 @@ A session each.
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
 | **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI | CG1 |
-| **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG5** (built, but the boss's hall and the place in every run, which wait for the foes and the Shears: the rooms, content/rooms/README.md, "The castle gardens") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

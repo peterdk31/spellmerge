@@ -1,0 +1,198 @@
+{
+	"about": "A secret room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a nook behind the hedges, no bigger than a flower bed. tools/ground_shape.py draws gardens_nook_ground.tscn and its art from this.",
+	"size": [
+		320,
+		256
+	],
+	"seed": 187,
+	"edge": "garden_edge",
+	"ground": "lawn",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					80
+				],
+				[
+					80,
+					32
+				],
+				[
+					240,
+					32
+				],
+				[
+					288,
+					80
+				],
+				[
+					288,
+					224
+				],
+				[
+					32,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		}
+	],
+	"areas": [
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					64,
+					32
+				],
+				[
+					96,
+					32
+				],
+				[
+					96,
+					224
+				],
+				[
+					64,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					128,
+					32
+				],
+				[
+					160,
+					32
+				],
+				[
+					160,
+					224
+				],
+				[
+					128,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					192,
+					32
+				],
+				[
+					224,
+					32
+				],
+				[
+					224,
+					224
+				],
+				[
+					192,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					256,
+					32
+				],
+				[
+					288,
+					32
+				],
+				[
+					288,
+					224
+				],
+				[
+					256,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					117,
+					149
+				],
+				[
+					203,
+					149
+				],
+				[
+					203,
+					224
+				],
+				[
+					117,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					120,
+					152
+				],
+				[
+					200,
+					152
+				],
+				[
+					200,
+					224
+				],
+				[
+					120,
+					224
+				]
+			],
+			"centre": [
+				160,
+				128
+			]
+		}
+	]
+}

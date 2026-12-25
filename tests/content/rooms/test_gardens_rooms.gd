@@ -13,7 +13,13 @@ const HEDGES: Array[StringName] = [&"hedge", &"hedge_wide", &"hedge_long"]
 ## Each shade picture and the prop it is of.
 const SHADES: Dictionary[String, StringName] = {
 	"shade_statue": &"garden_statue", "shade_lamp": &"garden_lamp", "shade_bush_cone": &"bush_cone", "shade_bush_balls": &"bush_balls",
+	"shade_bush_cone_2": &"bush_cone", "shade_bush_cone_3": &"bush_cone",
 }
+## The shades drawn for a whole rank: how many stand in it, `RANK` apart, the picture in their middle.
+const RANKS: Dictionary[String, int] = {"shade_bush_cone_2": 2, "shade_bush_cone_3": 3}
+const RANK: float = 44.0
+## What was left lying (or a hedge half clipped).
+const UNTIDY: Array[String] = ["fallen_pot", "left_rake", "weeds", "weeds_b"]
 ## How far from what stands there a body starts, in pixels.
 const CLEAR: float = 10.0
 ## A cell of the walk through a room, and half a wizard's footprint.
@@ -60,11 +66,38 @@ func test_the_rake_leaves_its_lines_on_the_gravel_alone() -> void:
 		for area: Dictionary in (room.ground_shape as JSON).data["areas"]:
 			if area["ground"] == "raked_gravel":
 				var points: Array = area["points"]
-				gravel.append(Rect2(Vector2(points[0][0], points[0][1]), Vector2(points[2][0] - points[0][0], points[2][1] - points[0][1])))
+				var box := Rect2(Vector2(points[0][0], points[0][1]), Vector2.ZERO)
+				for point: Array in points:
+					box = box.expand(Vector2(point[0], point[1]))
+				gravel.append(box)
 		for thing: Sprite2D in BakeScript.lying(own(room.build())):
 			if _picture(thing).begins_with("rake"):
 				var at: Rect2 = thing.transform * thing.get_rect()
 				check(gravel.any(func(walk: Rect2) -> bool: return walk.encloses(at)), "%s: %s at %s lies on gravel" % [room.id, thing.name, at])
+
+
+## No shade nor a lamp's light falls on the void beside the floor: the bake keeps it on (`FloorBake.ON_FLOOR`).
+func test_every_shade_and_light_stays_on_the_floor() -> void:
+	for room in _rooms():
+		for thing: Sprite2D in BakeScript.lying(own(room.build())):
+			var falls: bool = _picture(thing).begins_with("shade_") or _picture(thing) == "lamp_light"
+			check_equal(thing.is_in_group(BakeScript.ON_FLOOR), falls, "%s: %s" % [room.id, thing.name])
+
+
+## Decided 2026-12-25 (docs/milestones/castle-gardens.md, "Rooms"): one small untidy thing in each room, since nobody has kept the garden since the
+## Shears was thrown out; and no two rooms with one outline.
+func test_every_room_is_a_little_forgotten_and_has_an_outline_of_its_own() -> void:
+	var outlines: Dictionary[String, StringName] = {}
+	for room in _rooms():
+		if room.kinds.is_empty() or room.id == &"gardens_trial":
+			continue
+		var untidy: bool = room.places().placed_of(PropBase).any(func(prop: Resource) -> bool: return (prop as PropBase).id == &"hedge_ladder")
+		for thing: Sprite2D in BakeScript.lying(own(room.build())):
+			untidy = untidy or UNTIDY.has(_picture(thing))
+		check(untidy, "%s: something lies as it was left" % room.id)
+		var outline: String = str((room.ground_shape as JSON).data["outlines"][0]["points"])
+		check(not outlines.has(outline), "%s: an outline of its own, not %s's" % [room.id, outlines.get(outline, &"")])
+		outlines[outline] = room.id
 
 
 ## Every way a room is laid (`PieceShape.MIRRORINGS`): the sun never turns, so what lies clear one way may not another.
@@ -140,12 +173,15 @@ func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_o
 			if not picture.begins_with("shade_"):
 				continue
 			var id: StringName = SHADES.get(picture, &"")
-			var found: int = -1
-			for i in props.size():
-				if (props[i] as PropBase).id == id and at[i].distance_to(thing.position) < 1.0:
-					found = i
-			check(found >= 0, "%s: a %s stands where %s starts, at %s" % [room.id, id, picture, thing.position])
-			casting[found] = casting.get(found, 0) + 1
+			var rank: int = RANKS.get(picture, 1)
+			for k in rank:
+				var foot: Vector2 = thing.position + Vector2((k - (rank - 1) * 0.5) * RANK, 0.0)
+				var found: int = -1
+				for i in props.size():
+					if (props[i] as PropBase).id == id and at[i].distance_to(foot) < 1.0:
+						found = i
+				check(found >= 0, "%s: a %s stands where %s starts, at %s" % [room.id, id, picture, foot])
+				casting[found] = casting.get(found, 0) + 1
 		for i in props.size():
 			if SHADES.values().has((props[i] as PropBase).id):
 				check_equal(casting.get(i, 0), 1, "%s: the %s at %s casts one shade" % [room.id, (props[i] as PropBase).id, at[i]])

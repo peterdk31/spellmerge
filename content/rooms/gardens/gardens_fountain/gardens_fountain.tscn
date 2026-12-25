@@ -1,0 +1,290 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_fountain/gardens_fountain_ground.tscn" id="ground"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake@2x.png" id="lying_rake"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short@2x.png" id="lying_rake_short"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_square@2x.png" id="lying_rake_square"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="lying_leaves"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="lying_weeds"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="lying_petals_frost"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="lying_shade_bush_cone"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_balls@2x.png" id="lying_shade_bush_balls"]
+[ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
+[ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
+[ext_resource type="Resource" path="res://content/props/garden_spout/garden_spout.tres" id="garden_spout"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
+[ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
+[ext_resource type="Resource" path="res://content/props/bush_balls/bush_balls.tres" id="bush_balls"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+
+[node name="GardensFountain" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Rake1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(64, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake")
+
+[node name="RakeShort1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(100, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(108, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(116, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(124, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort5" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(132, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort6" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(140, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="Rake2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(336, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake")
+
+[node name="RakeShort7" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(372, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort8" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(380, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort9" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(388, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort10" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(396, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort11" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(404, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeShort12" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(412, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short")
+
+[node name="RakeDown1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 64)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_down")
+
+[node name="RakeShortDown1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 100)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 108)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeDown2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 304)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_down")
+
+[node name="RakeShortDown3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 340)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeShortDown4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 348)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_short_down")
+
+[node name="RakeSquare1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(224, 192)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_rake_square")
+
+[node name="Leaves1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(330, 130)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_leaves")
+
+[node name="Weeds1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(90, 318)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_weeds")
+
+[node name="PetalsFrost1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(340, 270)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_petals_frost")
+
+[node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(320, 310)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_lamp_light")
+
+[node name="ShadeBushCone1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(330, 116)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_bush_cone")
+
+[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(320, 310)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_lamp")
+
+[node name="ShadeBushBalls1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(110, 290)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_bush_balls")
+
+[node name="Cover" type="Node2D" parent="."]
+
+[node name="CoverPreview" type="Node2D" parent="."]
+script = ExtResource("preview")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="GardenSpout1" type="Node2D" parent="Props"]
+position = Vector2(98, 136)
+script = ExtResource("prop")
+prop = ExtResource("garden_spout")
+
+[node name="BushCone1" type="Node2D" parent="Props"]
+position = Vector2(330, 116)
+script = ExtResource("prop")
+prop = ExtResource("bush_cone")
+
+[node name="GardenLamp1" type="Node2D" parent="Props"]
+position = Vector2(320, 310)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
+
+[node name="BushBalls1" type="Node2D" parent="Props"]
+position = Vector2(110, 290)
+script = ExtResource("prop")
+prop = ExtResource("bush_balls")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(192, 240)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(256, 240)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(192, 288)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(256, 288)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 340.0
+offset_top = 278.0
+offset_right = 364.0
+offset_bottom = 302.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="Fountain1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 184.0
+offset_top = 152.0
+offset_right = 264.0
+offset_bottom = 216.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"fountain"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 192)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(416, 192)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(224, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(224, 352)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

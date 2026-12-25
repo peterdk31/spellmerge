@@ -1,5 +1,5 @@
 {
-	"about": "A fight room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): one long gravel walk between hedges, with a flower bed right across it on either side of its middle, so nearly every shot along it takes an element. tools/ground_shape.py draws gardens_long_walk_ground.tscn and its art from this.",
+	"about": "A fight room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): one long gravel walk between hedges, its corners cut, with a flower bed right across it on either side of its middle, so nearly every shot along it takes an element. tools/ground_shape.py draws gardens_long_walk_ground.tscn and its art from this.",
 	"size": [
 		960,
 		448
@@ -14,19 +14,35 @@
 			"points": [
 				[
 					64,
+					120
+				],
+				[
+					120,
+					64
+				],
+				[
+					840,
 					64
 				],
 				[
 					896,
-					64
+					120
 				],
 				[
 					896,
+					328
+				],
+				[
+					840,
+					384
+				],
+				[
+					120,
 					384
 				],
 				[
 					64,
-					384
+					328
 				]
 			],
 			"centre": [

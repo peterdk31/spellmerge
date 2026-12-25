@@ -19,6 +19,7 @@
 [ext_resource type="Resource" path="res://content/props/hedge_long/hedge_long.tres" id="hedge_long"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
+[ext_resource type="Resource" path="res://content/props/hedge_ladder/hedge_ladder.tres" id="hedge_ladder"]
 [ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
 [ext_resource type="Resource" path="res://content/props/bush_balls/bush_balls.tres" id="bush_balls"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
@@ -209,49 +210,49 @@ position = Vector2(400, 450)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_leaves_b")
 
-[node name="LampLight1" type="Sprite2D" parent="Lying"]
+[node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(250, 236)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="LampLight2" type="Sprite2D" parent="Lying"]
+[node name="LampLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(640, 340)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="ShadeBushCone1" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushCone1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(104, 128)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ShadeBushCone2" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushCone2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(104, 204)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ShadeBushBalls1" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushBalls1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(104, 404)
+position = Vector2(104, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_balls")
 
-[node name="ShadeBushBalls2" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushBalls2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(104, 478)
+position = Vector2(104, 412)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_balls")
 
-[node name="ShadeLamp1" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(250, 236)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeLamp2" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(640, 340)
 scale = Vector2(0.5, 0.5)
@@ -342,10 +343,10 @@ position = Vector2(576, 280)
 script = ExtResource("prop")
 prop = ExtResource("hedge_long")
 
-[node name="HedgeWide2" type="Node2D" parent="Props"]
+[node name="HedgeLadder1" type="Node2D" parent="Props"]
 position = Vector2(512, 424)
 script = ExtResource("prop")
-prop = ExtResource("hedge_wide")
+prop = ExtResource("hedge_ladder")
 
 [node name="HedgeLong6" type="Node2D" parent="Props"]
 position = Vector2(320, 424)
@@ -363,12 +364,12 @@ script = ExtResource("prop")
 prop = ExtResource("bush_cone")
 
 [node name="BushBalls1" type="Node2D" parent="Props"]
-position = Vector2(104, 404)
+position = Vector2(104, 372)
 script = ExtResource("prop")
 prop = ExtResource("bush_balls")
 
 [node name="BushBalls2" type="Node2D" parent="Props"]
-position = Vector2(104, 478)
+position = Vector2(104, 412)
 script = ExtResource("prop")
 prop = ExtResource("bush_balls")
 
@@ -385,16 +386,16 @@ prop = ExtResource("garden_lamp")
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(100, 270)
+position = Vector2(100, 268)
 
 [node name="Player2" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(100, 306)
+position = Vector2(100, 304)
 
 [node name="Player3" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(148, 270)
+position = Vector2(148, 268)
 
 [node name="Player4" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(148, 306)
+position = Vector2(148, 304)
 
 [node name="EnemySpawns" type="Node2D" parent="."]
 

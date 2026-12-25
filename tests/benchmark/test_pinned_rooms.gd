@@ -39,3 +39,12 @@ func test_the_web_s_four_apart_play_on_the_pinned_map() -> void:
 		check_equal(row.has("pinned"), row["label"] == "4p apart equal web", "%s: pinned or not" % row["label"])
 		if row.has("pinned"):
 			check((row["pinned"] as Array).size() > int(row["players"]), "a room a wizard, and neighbours")
+
+
+func test_the_web_s_gardens_row_plays_a_room_of_the_gardens() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var rows: Array[Dictionary] = PlayRunner.play_rows().filter(func(row: Dictionary) -> bool: return row.has("alone"))
+	check_equal(rows.map(func(row: Dictionary) -> String: return row["label"]), ["4p gardens web"], "the one row of a room alone")
+	var room := registry.call(&"get_resource", &"rooms", PlayRunner.GARDENS) as RoomBase
+	check(room != null and room.biome == &"gardens", "it is there, and the gardens'")

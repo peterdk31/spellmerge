@@ -42,6 +42,7 @@ extends RefCounted
 ## changes no node the simulation reads (the walls, holes and places stay the layout's).
 
 const SHADER: Shader = preload("res://gameplay/feel/ground/floor_bake.gdshader")
+const ON_FLOOR_SHADER: Shader = preload("res://gameplay/feel/ground/on_floor.gdshader")
 const FloorTilesScript := preload("res://gameplay/feel/ground/floor_tiles.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 
@@ -54,6 +55,9 @@ const UNDERSIDE: StringName = &"Underside"
 const SHADE: StringName = &"Shade"
 ## The template's flat things that are part of the ground, plain sprites (content/rooms/README.md, "Lying").
 const LYING: StringName = &"Lying"
+## The group of what lies there and is drawn only where the floor is (a long shade by the edge), so none falls
+## on the void (`on_floor.gdshader`).
+const ON_FLOOR: StringName = &"on_floor"
 ## The bake's name on the layout root (one a layout; `floor_tiles.gd`).
 const BAKE: StringName = &"FloorBake"
 ## The floor's own texture, kept on it while `keep_layers` is on.
@@ -101,6 +105,7 @@ static var _glow_material: ShaderMaterial = null
 
 func _init() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(ON_FLOOR_SHADER, ShaderWarmupScript.RECT)
 
 
 func _notification(what: int) -> void:
@@ -154,8 +159,12 @@ func bake(root: Node, pictures: Dictionary = {}) -> FloorTilesScript:
 	for layer: Sprite2D in layers(root, pictures):
 		var picture: Image = pictures.get(root.get_path_to(layer), null) if layer.texture == null else null
 		tiles.add(layer, base * to_floor * _in(layer, root), glow_material() if layer.name == GLOW else null, picture)
+	var kept_on: ShaderMaterial = null
 	for thing: Sprite2D in lying(root):
-		tiles.add(thing, base * to_floor * _in(thing, root))
+		var stays: bool = thing.is_in_group(ON_FLOOR)
+		if stays and kept_on == null:
+			kept_on = _on_floor_material(ground.texture, Vector2(tiles.size))
+		tiles.add(thing, base * to_floor * _in(thing, root), kept_on if stays else null)
 	for shade: Polygon2D in shades(root):
 		tiles.add(shade, base * to_floor * _in(shade, root))
 	var piece := root as Node2D
@@ -426,6 +435,15 @@ static func shades(root: Node) -> Array[Polygon2D]:
 		if child is Polygon2D:
 			found.append(child as Polygon2D)
 	return found
+
+
+## The material of a copy drawn only where the floor `ground` is, in a bake `size` pixels big.
+static func _on_floor_material(ground: Texture2D, size: Vector2) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = ON_FLOOR_SHADER
+	material.set_shader_parameter(&"ground", ground)
+	material.set_shader_parameter(&"size", size)
+	return material
 
 
 static func shown_material() -> ShaderMaterial:

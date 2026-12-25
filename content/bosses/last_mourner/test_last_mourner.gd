@@ -255,7 +255,7 @@ func _check_ghost(ghost: EnemyPhase) -> void:
 			check(entry.holds and entry.dazes, "each holds it")
 			check_equal(entry.burst_for(players), 1, "however many players")
 			var data := root.get_node("Registry").call("get_resource", &"enemies", entry.enemy) as EnemyBase
-			check(absf(entry.health_for(data, players) - [60.0, 100.0, 140.0, 180.0][players - 1]) < 0.1, "their health for %d" % players)
+			check(absf(entry.health_for(data, players) - [40.0, 66.67, 93.33, 120.0][players - 1]) < 0.1, "their health for %d" % players)
 
 
 func test_the_waking_raises_more_for_more_players_and_all_lend() -> void:
@@ -310,6 +310,17 @@ func test_its_last_form_is_a_ring_that_fits_its_hall() -> void:
 	var rest: Vector2 = rites.profile.rest_at * size
 	check(Rect2(Vector2.ZERO, size).grow(-32.0 - 6.0).encloses(Rect2(rest, Vector2.ZERO).grow(ring.circle_radius)), "the ring turns clear of the walls: %s" % rest)
 	check(rites.profile.rests, "where it stays")
+
+
+## Its fight went on for its adds, not for itself: a wave of its ring had as much health as it had left
+## itself, and took seven tenths of what the wizards dealt from there on (2026-12-25).
+func test_a_wave_of_its_ring_has_less_health_than_it_has_left() -> void:
+	var ring: EnemyAdds = _ring()
+	var staff := root.get_node("Registry").call("get_resource", &"enemies", ring.enemy) as EnemyBase
+	for players in [1, 2, 3, 4]:
+		var left: float = MOURNER.health_for(players) * MOURNER.phases[RITES].health_below
+		var wave: float = ring.health_for(staff, players) * ring.wave_for(players)
+		check(wave <= 0.75 * left, "%d players: a wave of %.0f, and %.0f left of it" % [players, wave, left])
 
 
 ## A ring closer than this shot its bolts into the body it circles: the staffs behind it stand at the height

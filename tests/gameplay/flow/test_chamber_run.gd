@@ -185,9 +185,9 @@ func test_every_boss_down_earns_nothing() -> void:
 	if not _start():
 		return
 	var map := run.get(&"map") as ChamberMap
-	check_equal(map.world_biomes(), 3, "the Vaults, the Graveyard and the Lost Shore")
+	check_equal(map.world_biomes(), 4, "the Vaults, the Graveyard, the Lost Shore and the gardens")
 	check_equal(run.get(&"unlock_flag"), &"", "every place is in the first run: nothing is watched")
-	for boss: int in [map.first_room(1) - 1, map.first_room(2) - 1, map.rooms() - 1]:
+	for boss: int in [map.first_room(1) - 1, map.first_room(2) - 1, map.first_room(3) - 1, map.rooms() - 1]:
 		check_equal(map.room_kinds[boss], &"boss", "room %d ends its level" % boss)
 		events.room_cleared.emit(map.room_templates[boss], boss)
 	check_equal(_flags, [] as Array[StringName], "and nothing earned")

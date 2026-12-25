@@ -8,6 +8,12 @@ On the web the game stood still for about 90 ms the first time a kind of body wo
 
 A puzzle room's board at rest is no longer stepped each frame. And the frame benchmark no longer looks through the whole tree for viewports every half second: 7 ms of a frame on the web, in the rows it measured.
 
+## 2026-12-25: The castle gardens are the chamber runs' fourth level
+
+After the Castaway a door leads on into the castle gardens: twelve rows more, with the Rake halfway and the Shears at the end, by the scaling the first three levels had (docs/milestones/castle-gardens.md, "In the chamber runs"). The world run does not have them yet. The Rake went from 200 to 400 health and the Shears from 800 to 1,200, each by whole bot runs and single fights with one, two and four: the staffs that come there are better than those they were first tuned with. Bots with 1,000 health win every run; the gardens add 5 to 7 minutes. The owner has not judged the length.
+
+`playtest.gd` counts every level of a run, not only the first two, and the bots' grown builds have a fourth step.
+
 ## 2026-12-25: The camera jumps in the dark of a far move
 
 A chamber's door, a teleport from the map or any other far move darkens the view, moves the wizard and lightens it again. The camera did not jump with the wizard: it zoomed out until it held both the place left and the wizard, then eased in for over half a second, in plain view. In a chamber run that was a picture up to 11,800 px of the world wide (640 is usual), still 2,400 to 7,300 as the dark lifted. With two players on one screen, the one who stayed saw their picture jump from 640 to 2,278 px wide in one frame. Now a view that is fully dark jumps to where it is going, the view of a player who stays starts from the picture they had, at the same zoom, and the camera never zooms out past its own limit (`MIN_ZOOM`, 1,280 px) to hold a wizard.

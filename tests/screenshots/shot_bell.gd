@@ -1,7 +1,8 @@
 extends "res://tests/support/screenshot.gd"
 ## The Bell's look (content/spells/carriers/bell/; the owner, 2026-12-24), in the crypt's first arena,
 ## each a strip of moments left to right:
-## - `bell_lands`: it falls onto a foe, its shadow and its ring on the floor first, and stands over it;
+## - `bell_on_you`: it falls onto the wizard who casts it, going along as they walk, and stands over them;
+## - `bell_lands`: a homing one falls onto a foe, its shadow and its ring on the floor first;
 ## - `bell_struck`: struck three times by the wizard's shots: it rocks, rings and hurts the foes near;
 ## - `bell_guard`: over the wizard while an enemy's shots hit it, and its lifting off at the end;
 ## - `bell_elements`: rung with Fire, Frost, Lightning and Void, and a Bigger one (each its own colour).
@@ -69,6 +70,7 @@ func take() -> void:
 		_actors.call("set_asleep", body.id, true)
 	_foe = _others[0]
 	input.call("send_virtual_aim", 0, Vector2.RIGHT)
+	await _on_you()
 	await _lands()
 	await _struck()
 	await _guard()
@@ -113,10 +115,21 @@ func _strip(shown: Array[int], name: String, at_step: Dictionary = {}) -> void:
 	_save_strip(cells, name)
 
 
+func _on_you() -> void:
+	await _set_up()
+	var start: Vector2 = _at - Vector2(30.0, 0.0)
+	Actor.set_place_of(_wizard, start)
+	_cast(_wizard.id, BELL_STAFF, [&"bell"], start, Vector2.RIGHT)
+	var steps: Dictionary = {}
+	for step in 30:
+		steps[step + 1] = func() -> void: Actor.set_place_of(_wizard, start.lerp(_at, float(step + 1) / 30.0))
+	await _strip(LANDS, "bell_on_you", steps)
+
+
 func _lands() -> void:
 	await _set_up()
 	Actor.set_place_of(_foe, _at + Vector2(0.0, 4.0))
-	_cast(_wizard.id, BELL_STAFF, [&"bell"], _at - Vector2(REACH, 0.0), Vector2.RIGHT)
+	_cast(_wizard.id, BELL_STAFF, [&"homing", &"bell"], _at - Vector2(REACH, 0.0), Vector2.RIGHT)
 	await _strip(LANDS, "bell_lands")
 
 
@@ -125,7 +138,7 @@ func _struck() -> void:
 	Actor.set_place_of(_foe, _at + Vector2(0.0, 4.0))
 	if _others.size() > 1:
 		Actor.set_place_of(_others[1], _at + Vector2(44.0, 30.0))
-	_cast(_wizard.id, BELL_STAFF, [&"bell"], _at - Vector2(REACH, 0.0), Vector2.RIGHT)
+	_cast(_wizard.id, BELL_STAFF, [&"homing", &"bell"], _at - Vector2(REACH, 0.0), Vector2.RIGHT)
 	var strikes: Dictionary = {}
 	for when in STRUCK_AT:
 		strikes[when] = func() -> void: _cast(_wizard.id, SHOT_STAFF, [&"bolt"], _at - Vector2(REACH, 6.0), Vector2.RIGHT)
@@ -134,15 +147,17 @@ func _struck() -> void:
 
 func _guard() -> void:
 	await _set_up()
-	var foe: Vector2 = _at + Vector2(68.0, -26.0)
+	var foe: Vector2 = _at + Vector2(50.0, 16.0)
+	# Its own mind would aim elsewhere.
+	_foe.drive(ActorController.new())
 	Actor.set_place_of(_foe, foe)
-	_cast(_wizard.id, BELL_STAFF, [&"bell"], _at - Vector2(REACH, 0.0), Vector2.RIGHT)
-	# It falls ahead of the wizard, who steps in under it.
+	Actor.set_place_of(_wizard, _at)
+	_cast(_wizard.id, BELL_STAFF, [&"bell"], _at, Vector2.RIGHT)
 	var strikes: Dictionary = {}
-	for step in 14:
-		var share: float = float(step + 1) / 14.0
-		strikes[10 + step] = func() -> void: Actor.set_place_of(_wizard, (_at - Vector2(REACH + 16.0, 0.0)).lerp(_at + Vector2(0.0, 4.0), share))
 	for when: int in [58, 72, 86, 106]:
+		strikes[when - 1] = func() -> void:
+			Actor.set_place_of(_foe, foe)
+			_foe.aim = foe.direction_to(_at)
 		strikes[when] = func() -> void: _cast(_foe.id, SHOT_STAFF, [&"bolt"], foe, foe.direction_to(_at))
 	await _strip(GUARD, "bell_guard", strikes)
 
@@ -151,7 +166,8 @@ func _elements() -> void:
 	var cells: Array[Image] = []
 	for cards: Array in ELEMENTS:
 		await _set_up()
-		_cast(_wizard.id, BELL_STAFF, cards, _at - Vector2(REACH, 0.0), Vector2.RIGHT)
+		Actor.set_place_of(_wizard, _at)
+		_cast(_wizard.id, BELL_STAFF, cards, _at, Vector2.RIGHT)
 		await settle(60)
 		_shots.call("sweep", _wizard.id, _at - Vector2(REACH, 0.0), Vector2.RIGHT, 1, -0.4, 0.4, 60.0)
 		for frame in 8:

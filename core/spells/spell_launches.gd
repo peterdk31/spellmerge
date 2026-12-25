@@ -95,10 +95,11 @@ func _launch(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, direct
 
 
 ## True for a carrier that takes a flower bed's element where its caster stands as it is cast: what
-## stays on its caster (a swing, a slam, a spray), a wave out from it, a strike from the sky. The others
+## stays on its caster (a swing, a slam, a spray), a wave out from it, a strike from the sky that is over at
+## once (not one that stays where it falls, a bell). The others
 ## take it on their way or where they land (docs/CARRIERS.md, "Flower beds").
 static func _lent_as_cast(carrier: Carrier) -> bool:
-	return carrier.has(CarrierTraits.WAVE) or carrier.has(CarrierTraits.SKY) or (carrier.has(CarrierTraits.ATTACHED) and not carrier.has(CarrierTraits.MOVEMENT))
+	return carrier.has(CarrierTraits.WAVE) or (carrier.has(CarrierTraits.SKY) and not carrier.has(CarrierTraits.STAYS)) or (carrier.has(CarrierTraits.ATTACHED) and not carrier.has(CarrierTraits.MOVEMENT))
 
 
 ## `_launch`'s launch by `carrier`, with what the bed its caster stands in lends (an echo's stays an echo).
@@ -682,8 +683,9 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 		if beds:
 			if is_finite(projectiles.get_floor_of(slot)):
 				_lend_falling(slot, tag)
-			else:
-				# Let go or placed in a bed, it has its element at once.
+			elif not spell.has_trait(CarrierTraits.SKY):
+				# Let go or placed in a bed, it has its element at once. (What comes from the sky takes
+				# it as it lands: `CarrierBell`.)
 				rt._beds.lend_shot(slot, tag, rt._beds.at(projectiles.get_position_of(slot)))
 	return made
 

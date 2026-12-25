@@ -210,11 +210,13 @@ const ArmoryLooksScript := preload("res://gameplay/feel/armory_looks.gd")
 const RewardItemsScript := preload("res://gameplay/feel/reward_items.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
+const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
+const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const TidesScript := preload("res://gameplay/feel/tides.gd")
 const GroundLayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
@@ -449,6 +451,8 @@ var registry: RegistryScript = null:
 	set(value):
 		registry = value
 		_status_cards.clear()
+		if _status_looks != null:
+			_status_looks.take_looks(value)
 		if _flash_node != null:
 			_job_flashes._read_flash_kinds()
 		if _spectacle != null:
@@ -654,6 +658,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
+## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
+var _bed_aim: BedAimScript = null
 ## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
 var _tides: TidesScript = null
 ## The flat looks' version last handed to the light as readers (`CoverRooms.flats_version`).
@@ -853,6 +859,8 @@ var _reward_items: RewardItemsScript = null
 var _away_bars: AwayBarsScript = null
 ## The stagger meters' bars under bodies and the dazes over their heads (`stagger_bars.gd`).
 var _stagger_bars: StaggerBarsScript = null
+## The statuses drawn on their bodies (`status_looks.gd`).
+var _status_looks: StatusLooksScript = null
 ## The lines of the bodies the Reel card draws in (`reel_lines.gd`).
 var _reel_lines: ReelLinesScript = null
 ## Where the bodies with a bar are drawn on the screen, for the HUD (`boss_drawn`).
@@ -1258,6 +1266,10 @@ func _ready() -> void:
 	_cover_rooms.near = _near_bodies
 	_cover_rooms.later = _laid_looks
 	add_child(_cover_rooms)
+	_bed_aim = BedAimScript.new()
+	_bed_aim.name = "BedAim"
+	_bed_aim.icon_of = _card_icon
+	add_child(_bed_aim)
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()
 	_spectacle.name = "Spectacle"
@@ -1586,6 +1598,10 @@ func _ready() -> void:
 	_stagger_bars = StaggerBarsScript.new()
 	_stagger_bars.name = "StaggerBars"
 	add_child(_stagger_bars)
+	_status_looks = StatusLooksScript.new()
+	_status_looks.events = events
+	add_child(_status_looks)
+	_status_looks.take_looks(registry)
 	_reel_lines = ReelLinesScript.new()
 	_reel_lines.name = "ReelLines"
 	_reel_lines.ramp_of = _ramp_of
@@ -1866,6 +1882,10 @@ func step(real_delta: float) -> void:
 	if _stagger_bars != null:
 		_stagger_bars.combat = combat
 		_stagger_bars.step(real_delta)
+	if _status_looks != null:
+		_status_looks.combat = combat
+		var table: ActorsView = _actor_view()
+		_status_looks.step(real_delta, _clock, _spectacle.view_boxes(), table.drawn if table != null else null)
 	if _reel_lines != null:
 		_reel_lines.combat = combat
 		_reel_lines.step(real_delta)
@@ -1911,7 +1931,6 @@ func step(real_delta: float) -> void:
 		_profile_mark(PROFILE_WISPS)
 	if _portal_look != null:
 		_job_view._step_portals()
-	_job_statuses._status_motes(real_delta)
 	_job_statuses._status_plumes(real_delta)
 	if not _fall_motes.is_valid():
 		_fall_motes = _job_statuses._throw_fall_motes
@@ -1938,6 +1957,8 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
+	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
+	_cover_rooms.hand_aim(_bed_aim)
 	_tides.step(real_delta, _actor_view(), _near_bodies)
 	if _spectacle != null and _spectacle.marks != null:
 		_spectacle.marks.step_washed(real_delta)
@@ -2043,12 +2064,6 @@ func live_arcs() -> int:
 ## cards.
 func _status_card(id: StringName) -> Array:
 	return _job_statuses._status_card(id)
-
-
-## The colour status `id` glows in and its motes cool from: its card's tint, `status_deep_white` of
-## the way to white for a deep one (freeze); white for a status with no card.
-func status_color(id: StringName) -> Color:
-	return _job_statuses.status_color(id)
 
 
 ## The status shown on `enemy` (empty for none), for tests.
@@ -2486,6 +2501,16 @@ func away_bars() -> AwayBarsScript:
 	return _away_bars
 
 
+## The seats' aim lines over the flower beds (for tests).
+func bed_aim() -> BedAimScript:
+	return _bed_aim
+
+
+## The statuses drawn on their bodies (for tests and screenshots).
+func status_looks() -> StatusLooksScript:
+	return _status_looks
+
+
 ## The stagger meters' bars and dazes (for tests and screenshots).
 func stagger_bars() -> StaggerBarsScript:
 	return _stagger_bars
@@ -2695,11 +2720,6 @@ func flash_dress(id: StringName) -> Array:
 ## look, seconds and room light, or an empty dictionary when none shows.
 func flash_info(id: StringName) -> Dictionary:
 	return _job_flashes.flash_info(id)
-
-
-## The newest status glow shown (for tests), as `flash_info`.
-func status_info() -> Dictionary:
-	return _job_flashes.status_info()
 
 
 ## The actor id of a hit body (a kit Actor's `id`), or Actors.NONE for anything else.

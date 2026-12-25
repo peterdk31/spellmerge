@@ -1,0 +1,75 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 35,
+ "layers": [
+  {
+   "name": "leaves",
+   "source": "wind_open",
+   "rate": 0.1,
+   "last": 3.4,
+   "calm": 0.85,
+   "gain": -6
+  },
+  {
+   "name": "near",
+   "source": "chatter",
+   "pitch": 2900,
+   "rate": {
+    "from": 15,
+    "to": 13
+   },
+   "bouts": 0.45,
+   "last": 1.1,
+   "uneven": 0.12,
+   "material": "wood",
+   "hardness": 0.35,
+   "ring": 0.25,
+   "gain": -6
+  },
+  {
+   "name": "far",
+   "source": "chatter",
+   "pitch": 2300,
+   "rate": {
+    "from": 10,
+    "to": 11
+   },
+   "bouts": 0.3,
+   "last": 1.7,
+   "uneven": 0.15,
+   "material": "wood",
+   "hardness": 0.25,
+   "ring": 0.25,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   },
+   {
+    "type": "low",
+    "hz": 5000,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2,
+   "attack": 0.2,
+   "release": 1.5
+  },
+  "limit": 11
+ },
+ "gain": -8,
+ "notes": "A warm evening between hedges: two crickets that answer each other and stop, and now and then a breath of air through clipped leaves. 35 s round."
+}

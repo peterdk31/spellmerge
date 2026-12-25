@@ -1,0 +1,99 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.4,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.1,
+  "seed": 4103
+ },
+ "layers": [
+  {
+   "name": "one",
+   "source": "plop",
+   "pitch": 620,
+   "last": 0.09
+  },
+  {
+   "name": "two",
+   "source": "plop",
+   "pitch": 760,
+   "last": 0.07,
+   "start": 0.34,
+   "gain": -3
+  },
+  {
+   "name": "three",
+   "source": "plop",
+   "pitch": 540,
+   "last": 0.11,
+   "start": 0.95,
+   "gain": -2
+  },
+  {
+   "name": "run",
+   "source": "fly_drops",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 7,
+   "over": 0.7,
+   "start": 0.05,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.4,
+  "mix": -7
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   },
+   {
+    "type": "low",
+    "hz": 5200,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -3,
+ "notes": "A can or a stone basin somewhere, not quite empty: a few round drops into deep water.",
+ "each": [
+  {
+   "notes": "three drops",
+   "layers": {}
+  },
+  {
+   "notes": "two, lower",
+   "layers": {
+    "one": {
+     "pitch": 470
+    },
+    "two": {
+     "pitch": 560,
+     "start": 0.7
+    },
+    "three": null
+   }
+  },
+  {
+   "notes": "a trickle that ends",
+   "layers": {
+    "two": {
+     "start": 0.2
+    },
+    "three": {
+     "start": 0.52
+    }
+   }
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 {
   "id": "bell_frost_toll",
   "name": "Frost toll",
-  "does": "A frost bell is struck by a bolt: its ring chills the imps round it.",
+  "does": "A frost bell over you, struck from inside by your bolt: its ring chills the enemies round you.",
   "needs": "bell",
   "casts": [
     {
@@ -21,11 +21,11 @@
   ],
   "imps": [
     [
-      44,
+      0,
       46
     ],
     [
-      44,
+      0,
       -46
     ]
   ],

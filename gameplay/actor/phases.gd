@@ -41,6 +41,8 @@ extends ActorComponent
 ## **A phase that clears the air** (`EnemyPhase.clears_air`): before anything else of it, the body's live
 ## spells end (`Spells.clear_air`) and the adds of its earlier phases are let go.
 ##
+## **A phase that throws off a daze** (`EnemyPhase.ends_daze`, `Combat.undaze`): whatever dazed the body ends.
+##
 ## **A phase that bursts** (`EnemyPhase.bursts`: a mini boss shattering into smaller ones): the body
 ## stands its `transition` out, protected, as any phase's; then it asks for its burst
 ## (`burst_requested`): Flow stands its adds (not as the phase starts) and, if any stood, crumbles the
@@ -130,6 +132,8 @@ func begin(index: int) -> void:
 		# The phase shows itself: a fade that has not gone yet is called off.
 		actor.fade.cancel()
 	_let_go()
+	if phase.ends_daze and actor.combat != null:
+		actor.combat.undaze(actor)
 	if phase.clears_air:
 		_clear_air(index)
 	# The stats first: the staffs below are built at their spell scale.

@@ -316,7 +316,7 @@ func test_the_run_s_second_level_is_the_graveyard() -> void:
 	var rules: MapRules = run.biomes[1]
 	check_equal([rules.biome, rules.level], [BIOME, &"deep_vaults"], "the second level, its id kept for the saves and the tests")
 	check_equal(rules.borrows, [&"crypt"] as Array[StringName], "the kinds it has no room for are old vaults")
-	check_equal([run.biomes[0].biome, run.biomes[2].biome], [&"crypt", &"crypt"], "the levels round it stay the crypt")
+	check_equal([run.biomes[0].biome, run.biomes[2].biome], [&"crypt", &"shore"], "between the Vaults and the Lost Shore")
 	check_equal(rules.pocket_rules.biome, BIOME, "a pocket opened from it is of it")
 	var content: RunContent = _registry.run_content()
 	check(not content.boss_pool(BIOME, EnemyBase.MOST_MIN_DEPTH).is_empty(), "a boss for its hall")

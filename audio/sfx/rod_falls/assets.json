@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/rod_falls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_falls/rod_falls.sound.json",
+			"recipe_hash": "sha256:f905800ad86dcb1077d43cb78c47afd4d3632d112f0c875daac66178211a11a3",
+			"audio_hash": "sha256:a867aee8eefb52655da0f6039d173cda999ed32d6ea6e6d2149080bbbc0d8dc2",
+			"loudness": -16.0,
+			"peak": -2.1
+		},
+		{
+			"path": "audio/sfx/rod_falls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_falls/rod_falls.sound.json",
+			"recipe_hash": "sha256:f905800ad86dcb1077d43cb78c47afd4d3632d112f0c875daac66178211a11a3",
+			"audio_hash": "sha256:7bafd3e38f5fb62a0a64a7608a3b41cd171cabcf5bf54a347ed1154726a8713b",
+			"loudness": -16.0,
+			"peak": -2.8
+		},
+		{
+			"path": "audio/sfx/rod_falls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_falls/rod_falls.sound.json",
+			"recipe_hash": "sha256:f905800ad86dcb1077d43cb78c47afd4d3632d112f0c875daac66178211a11a3",
+			"audio_hash": "sha256:74fe5db76e81cad8b694a520069eb373e06b84bd66f0fe8f128fe22af26fc313",
+			"loudness": -16.0,
+			"peak": -3.0
+		}
+	]
+}

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_lightning_rod/boss_lightning_rod.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_lightning_rod/boss_lightning_rod.score.json",
+			"recipe_hash": "sha256:ba0e9127c09dbc157fac73ef9f975edad06b7bad5c7e80fe7993619218bfb1c4",
+			"audio_hash": "sha256:f8e635ecc74aee11106d3ca67fc7fb94e7224b3b588b08c60874afd341c396d8",
+			"loudness": -26.2,
+			"peak": -10.5
+		},
+		{
+			"path": "audio/music/boss_lightning_rod/boss_lightning_rod_rain.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_lightning_rod/boss_lightning_rod.score.json",
+			"recipe_hash": "sha256:ba0e9127c09dbc157fac73ef9f975edad06b7bad5c7e80fe7993619218bfb1c4",
+			"audio_hash": "sha256:cdf2020507c388ca9e3bcf1e0b6f3bb8506771b542f54cefa470a2949a1f7b82",
+			"loudness": -31.4,
+			"peak": -15.1
+		},
+		{
+			"path": "audio/music/boss_lightning_rod/boss_lightning_rod_storm.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_lightning_rod/boss_lightning_rod.score.json",
+			"recipe_hash": "sha256:ba0e9127c09dbc157fac73ef9f975edad06b7bad5c7e80fe7993619218bfb1c4",
+			"audio_hash": "sha256:d387ac996b2b7082596f2d2a7a36b282145f4f65410c6e5623b3e1145bdb388f",
+			"loudness": -27.1,
+			"peak": -12.0
+		}
+	]
+}

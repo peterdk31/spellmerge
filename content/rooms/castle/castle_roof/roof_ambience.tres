@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="Ambience" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="1_ambience"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="2_layer"]
+[ext_resource type="Script" path="res://core/base/ambience_accent.gd" id="3_accent"]
+
+[sub_resource type="Resource" id="Rain"]
+script = ExtResource("2_layer")
+sound = &"amb_roof_rain"
+volume = 0.0
+
+[sub_resource type="Resource" id="Thunder"]
+script = ExtResource("3_accent")
+sounds = Array[StringName]([&"amb_roof_thunder"])
+volume = -2.0
+volume_spread = 4.0
+pitch_spread = 0.1
+gap_min = 9.0
+gap_max = 24.0
+wide = 280.0
+
+[resource]
+script = ExtResource("1_ambience")
+layers = Array[ExtResource("2_layer")]([SubResource("Rain")])
+accents = Array[ExtResource("3_accent")]([SubResource("Thunder")])
+volume = -8.0
+fade = 2.0

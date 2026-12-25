@@ -73,6 +73,19 @@ func test_a_boss_changes_phase_under_half_health() -> void:
 	check_equal(started, [0], "a phase starts once")
 
 
+func test_a_phase_throws_off_a_daze_only_if_it_says_so() -> void:
+	for ends: bool in [false, true] as Array[bool]:
+		var data: EnemyBase = _boss()
+		data.phases[0].ends_daze = ends
+		# (A body that changes its size is registered anew, its meter with it.)
+		data.phases[0].look = null
+		var boss: Actor = fx.imp(Vector2.ZERO, data)
+		fx.combat.daze(boss, 5.0, 2.0)
+		check(fx.combat.dazed_left(boss) > 0.0, "it is dazed")
+		boss.phases.begin(0)
+		check_equal(fx.combat.dazed_left(boss) > 0.0, not ends, "ends_daze %s" % ends)
+
+
 func test_a_phase_by_time() -> void:
 	fx.players[0].set_local_place(Vector2(150.0, 0.0))
 	var boss: Actor = fx.imp(Vector2.ZERO, _boss())

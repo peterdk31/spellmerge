@@ -1220,6 +1220,7 @@ func _ready() -> void:
 	add_child(_lob_looks)
 	_sky_strikes = SkyStrikes.new()
 	add_child(_sky_strikes)
+	_sky_strikes.play_cue = _play_look_cue
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()
@@ -1376,6 +1377,7 @@ func _ready() -> void:
 	_pickup_sounds.audio = audio
 	_loot_landings.audio = audio
 	_job_cues.add_cue_part(&"held", _job_casts._play_held)
+	_job_cues.add_cue_part(&"sky_strike", _sky_strikes.play_part)
 	_numbers = DamageNumberDrawerScript.new()
 	_numbers.name = "DamageNumbers"
 	_numbers.events = events
@@ -1902,7 +1904,7 @@ func step(real_delta: float) -> void:
 		var bolts: ThunderboltView = seen.bolts() if seen != null else null
 		_sky_strikes.flashes = flash_enabled
 		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
-		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled)
+		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled, _sky_strikes.torn())
 		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
 	if _bell_looks != null:

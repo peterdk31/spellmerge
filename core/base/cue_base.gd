@@ -45,6 +45,9 @@ extends Resource
 ##   `way`        the way its puffs are pushed off (`WAYS`: `back` out behind a cast, a rocket's
 ##                back-blast); each its own way out when not given
 ##
+## A `sky_strike` part draws one strike of the storm on its caster (a body with a crown, `SkyStrikes`), of no
+## carrier and with no hit: the storm's own. It has no keys.
+##
 ## A `held` part (boss plan OB15) is a sound that lasts while its moment lasts, the `stream` part's
 ## counterpart: looping from its caster's body as it goes (or where it was played, with none) until
 ## the moment ends: a wind-up cue's until the cast leaves or is cancelled (`Spells.is_winding`), a
@@ -237,6 +240,7 @@ const STREAM_KEYS: Array[String] = ["part", "kind", "rate", "side", "ahead", "fe
 const LANE_KEYS: Array[String] = ["part", "reach"]
 const HELD_KEYS: Array[String] = ["part", "sound", "seconds", "volume", "with_carrier"]
 const SPIRAL_KEYS: Array[String] = ["part", "reach", "pace"]
+const SKY_STRIKE_KEYS: Array[String] = ["part"]
 const PLUME_KEYS: Array[String] = ["part", "kind", "reach", "radius", "seconds", "along", "way"]
 ## A `plume` part's seconds when not given, and the most it stands.
 const PLUME_SECONDS: float = 1.5
@@ -252,7 +256,7 @@ const HELD_VOLUME: float = 24.0
 ## The deepest `duck` (decibels; core/audio's buses hold the same).
 const DUCK_MOST: float = -24.0
 ## The part types a cue may have (a part's `part`; none is `flash`), each with the keys it may have.
-const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"plume": PLUME_KEYS}
+const PART_TYPES: Dictionary = {&"flash": PART_KEYS, &"motes": MOTE_KEYS, &"mark": MARK_KEYS, &"light": LIGHT_KEYS, &"stream": STREAM_KEYS, &"lane": LANE_KEYS, &"held": HELD_KEYS, &"spiral": SPIRAL_KEYS, &"plume": PLUME_KEYS, &"sky_strike": SKY_STRIKE_KEYS}
 ## What a `stream` part gives off (its `kind`).
 const STREAM_KINDS: Array[StringName] = [&"dash_path", &"spell"]
 ## The kinds a `motes` part names besides a kind's id, and a mark part's turns.

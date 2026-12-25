@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_cloak_tears"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "count": 12, "radius": 44.0, "spread": 360.0, "up": 0.6, "color": Color(0.294, 0.408, 0.878, 1)}])

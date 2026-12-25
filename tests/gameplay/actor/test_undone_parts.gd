@@ -135,6 +135,35 @@ func test_a_copied_card_flies_from_its_wizard() -> void:
 	check(not pinned.flying() and pinned.shown() == 1, "and pinned on")
 
 
+func test_each_moment_asks_for_its_cue_once() -> void:
+	LookCues.clear()
+	var coil: CoilPart = _coil()
+	coil.leaves_at = PackedFloat32Array([0.3, 0.6])
+	coil.leaves_go = PackedFloat32Array([0.2, 0.5])
+	coil.leaf_cue = &"a_leaf"
+	var shed: ShedPart = _shed()
+	shed.sheds_cue = &"a_tear"
+	var pinned := own(PinnedCards.new()) as PinnedCards
+	root.add_child(pinned)
+	pinned.takes_cue = &"taken"
+	pinned.pins_cue = &"pinned"
+	var pose := BodyPose.new()
+	for part: BodyPart in [coil, shed, pinned]:
+		_run(part, pose, 0.2)
+	coil.take_phase(_undoes(&"Coil"))
+	shed.take_phase(_undoes(StringName(shed.name)))
+	pose.copied = [&"plus_two", &"bolt"]
+	pose.copied_from = Vector2(-200.0, 40.0)
+	for part: BodyPart in [coil, shed, pinned]:
+		_run(part, pose, 3.0)
+	var heard: Dictionary[StringName, int] = {}
+	LookCues.play(func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: heard[cue] = heard.get(cue, 0) + 1)
+	check_equal(heard.get(&"a_leaf", 0), 2, "each leaf as it goes")
+	check_equal(heard.get(&"a_tear", 0), 1, "the cloth as it tears")
+	check_equal(heard.get(&"taken", 0), 1, "a spell taken")
+	check_equal(heard.get(&"pinned", 0), 2, "each card pinned on")
+
+
 func test_it_falls_over_whole() -> void:
 	var shaft := own(BodyPart.new()) as BodyPart
 	shaft.texture = _art()

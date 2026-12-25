@@ -92,6 +92,8 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 ## It falls over its foot as its body dies (`PartToppling`), so many px down to the floor (below 0: it flies
 ## off as the others do).
 @export var topples: float = -1.0
+## The cue as it hits the floor, at its foot (empty: none).
+@export var topples_cue: StringName = &""
 ## Seconds it then lies there before it fades.
 @export var lies_for: float = 1.7
 ## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is

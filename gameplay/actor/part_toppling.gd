@@ -27,12 +27,15 @@ var _lies_for: float = 0.0
 var _drop: float = 0.0
 var _dropped: float = 0.0
 var _placed: bool = false
+## The cue as it first hits the floor (`BodyPart.topples_cue`).
+var _lands_cue: StringName = &""
 
 
 ## The leaving of `part`, whose foot is `over_floor` px over the floor's line, to lie there `lies_for` seconds.
 static func of(part: BodyPart, over_floor: float, lies_for: float) -> PartToppling:
 	var going := PartToppling.new()
 	going._lies_for = lies_for
+	going._lands_cue = part.topples_cue
 	going.texture = part.last_texture if part.last_texture != null else part.texture
 	going.region_enabled = part.region_enabled
 	going.region_rect = part.region_rect
@@ -82,6 +85,8 @@ func step(delta: float) -> bool:
 	if absf(_turn) >= PI * 0.5:
 		_turn = _side * PI * 0.5
 		_speed = -_speed * KEEPS
+		LookCues.ask(_lands_cue, -1, global_position, Vector2.RIGHT * _side)
+		_lands_cue = &""
 		if absf(_speed) < STILL:
 			_lies = 0.0
 			z_index = LIES_Z

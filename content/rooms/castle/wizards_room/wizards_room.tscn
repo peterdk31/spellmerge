@@ -144,6 +144,18 @@ script = ExtResource("prop")
 prop = ExtResource("hall_candle")
 starts = &"lit"
 
+[node name="Candle5" type="Node2D" parent="Props"]
+position = Vector2(330, 494)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Candle6" type="Node2D" parent="Props"]
+position = Vector2(530, 494)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
 [node name="Foes" type="Node2D" parent="."]
 
 [node name="Boss" type="Node2D" parent="Foes"]

@@ -522,13 +522,17 @@ func test_a_gust_rocks_a_blown_layer() -> void:
 	check(is_zero_approx(sprite.rotation), "still")
 	Gusts.blow(body.global_position - Vector2(80.0, 0.0), 400.0)
 	var most: float = 0.0
+	var dimmest: float = 1.0
 	for n in 60:
 		_look(body)._process(1.0 / 60.0)
 		most = maxf(most, absf(sprite.rotation))
+		dimmest = minf(dimmest, _look(body)._guttering())
+	check(dimmest < 0.95 and dimmest > 0.3, "its light gutters (%s)" % dimmest)
 	check(most > deg_to_rad(2.0) and most <= deg_to_rad(6.0), "rocked (%s degrees)" % rad_to_deg(most))
 	for n in 60:
 		_look(body)._process(1.0 / 60.0)
 	check(is_zero_approx(sprite.rotation), "and at rest again")
+	check_equal(_look(body)._guttering(), 1.0, "its light too")
 
 
 ## Far past every view only the clocks run: the layers are left as they were, and the frame the prop comes

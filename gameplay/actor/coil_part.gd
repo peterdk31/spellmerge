@@ -36,6 +36,8 @@ extends BodyPart
 @export var leaves_go: PackedFloat32Array = PackedFloat32Array()
 ## As it opens it is out straight for so long (s; 0: it is not), goes so many times round its body meanwhile, and is
 ## drawn out by so much of its length.
+## The cue as each of those goes, from where it sat (empty: none).
+@export var leaf_cue: StringName = &""
 @export_range(0.0, 3.0) var whips_for: float = 0.0
 @export var whips_round: float = 1.0
 @export var whips_out: float = 0.0
@@ -157,6 +159,12 @@ func show_pose(body: BodyPose) -> void:
 		LookCues.ask(opens_cue, on.id if on != null else -1, to_global(_middle()), Vector2.UP)
 		if gust > 0.0:
 			Gusts.blow(to_global(_middle()), gust)
+	if leaf_cue != &"" and _since >= 0.0 and delta > 0.0:
+		var into: float = body.time - _since
+		for i in mini(leaves_go.size(), leaves_at.size()):
+			if into >= leaves_go[i] and into - delta < leaves_go[i]:
+				var by: Actor = _actor()
+				LookCues.ask(leaf_cue, by.id if by != null else -1, to_global(_place_on(leaves_at[i])), Vector2.UP)
 	if takes_element:
 		_take_element(body, delta)
 	var left: float = delta

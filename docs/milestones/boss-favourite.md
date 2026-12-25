@@ -47,3 +47,15 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **Its end:** it falls over whole, wide-eyed, and lies there for 14 s. The wizard's ending (he picks up a new staff) is not built.
 - **The wizard's room** is his study: a round carpet with the hole you came up through (it says so in its intro), his desk and his back, shelves of books and jars along the wall, two windows with the night and the rain in them, his bed, the stand of new staffs, heaps of those he threw aside, rolled papers, and a cat that is not involved. The middle is clear. He notices nothing.
 - **Not here yet:** music and sounds; the runs; the dark.
+
+## Its moments, for the sounds
+
+Each is a cue in `content/cues/`. Times are seconds from the start of the attack or the change.
+
+- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1, `king_copy` 1.4, `king_sniffs` 1.1 (it turns a harmless spell down), and undone `king_fling` 0.6 and `king_swing` 0.75, which may overlap.
+- **Blows:** `king_bow_lands` (its head hits the floor), `king_curl_springs` (the ring lets go).
+- **Admired:** `king_adored`, a few times while its eyes are shut.
+- **Copying:** `king_card_taken` as the cards leave the wizard, then `king_card_pinned` for each card from 0.42 on, 0.09 apart, five at most.
+- **Undone** (5.6 in all): `king_strains` 0, `king_horn_drops` 0.75 and twice at 1.45, `king_undone` 2.0 (the whip lasts till 2.95), `king_cloak_tears` 2.85, then nothing but rain; it looks at its curl 3.5, its cloak 4.1, the desk 4.75.
+- **Its end:** `king_falls` as it hits the floor. **Intro:** `king_intro_dark`.
+- The wizard's pen never stops, not even then.

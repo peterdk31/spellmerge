@@ -13,6 +13,8 @@ extends BodyPart
 @export var blown: float = 20.0
 ## How far its pivot lies over the floor's line then (px).
 @export var lies_over: float = 16.0
+## The cue as it lets go, from where it hung (empty: none).
+@export var sheds_cue: StringName = &""
 
 var _since: float = NAN
 var _let_go: float = -1.0
@@ -53,6 +55,7 @@ func show_pose(body: BodyPose) -> void:
 		_let_go = body.time
 		_from = global_transform
 		top_level = true
+		LookCues.ask(sheds_cue, -1, _from.origin, Vector2.DOWN)
 	var into: float = body.time - _let_go
 	var fell: float = clampf(into / maxf(falls_for, 0.01), 0.0, 1.0)
 	var at: Vector2 = _from.origin

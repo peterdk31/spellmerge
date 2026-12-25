@@ -104,6 +104,8 @@ var _fades_in: PackedByteArray = PackedByteArray()
 ## A gust that passed (`Gusts`): how it rocks what it blew (its side and strength), and for how long yet (s).
 const ROCKS_FOR: float = 1.4
 const ROCKS_RATE: float = 9.0
+## The share of its light a gust takes at most.
+const GUTTERS: float = 0.6
 var _felt: Gusts.Felt = Gusts.Felt.new()
 var _rocks: float = 0.0
 var _rocks_for: float = 0.0
@@ -522,7 +524,15 @@ func _show_light() -> void:
 		_light.queue_free()
 		_light = null
 	if _light != null:
-		LightSpot.set_strength(_light, shown.light_strength * _come())
+		LightSpot.set_strength(_light, shown.light_strength * _come() * _guttering())
+
+
+## How bright its light burns as a gust passes a prop that is `blown` by them: low at first, up and down till it rests.
+func _guttering() -> float:
+	if _rocks_for <= 0.0 or _rocks == 0.0 or shown.layers.is_empty() or shown.layers[0].blown <= 0.0:
+		return 1.0
+	var into: float = ROCKS_FOR - _rocks_for
+	return 1.0 - absf(_rocks) * GUTTERS * absf(sin(into * ROCKS_RATE)) * _rocks_for / ROCKS_FOR
 
 
 ## How far its light has come up as the prop spawns in (1: it stands).

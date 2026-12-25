@@ -23,6 +23,10 @@ const PINS_AFTER: float = 0.09
 const DROPS_FOR: float = 0.5
 const DROPS: float = 46.0
 
+## The cues as new ones are taken, from whom (once a spell), and as each is pinned on (empty: none).
+@export var takes_cue: StringName = &""
+@export var pins_cue: StringName = &""
+
 var _paper: Color = Palette.shades_of(&"bone")[2]
 var _pin: Color = Palette.shades_of(&"spark")[1]
 
@@ -32,6 +36,8 @@ var _old: Array[Texture2D] = []
 var _since: float = 0.0
 var _from: Vector2 = Vector2.INF
 var _clock: float = 0.0
+## How many of them are pinned on.
+var _pinned: int = 0
 
 
 func show_pose(body: BodyPose) -> void:
@@ -39,9 +45,14 @@ func show_pose(body: BodyPose) -> void:
 	if body.copied != _held:
 		_take(body.copied, body.time)
 		_from = body.copied_from
+		if _from.is_finite() and not _icons.is_empty():
+			LookCues.ask(takes_cue, -1, _from, Vector2.UP)
 	if _icons.is_empty() and _old.is_empty():
 		return
 	_clock = body.time
+	while _pinned < _icons.size() and _clock - _since >= _pins_at(_pinned):
+		LookCues.ask(pins_cue, -1, to_global(_place(_pinned, _icons.size())), Vector2.UP)
+		_pinned += 1
 	if not _old.is_empty() and _clock - _since > DROPS_FOR:
 		_old = []
 	queue_redraw()
@@ -57,10 +68,16 @@ func flying() -> bool:
 	return _from.is_finite() and not _icons.is_empty() and _clock - _since < FLIES_FOR + (_icons.size() - 1) * PINS_AFTER
 
 
+## Seconds after they were taken that card `k` starts to be pinned on.
+func _pins_at(k: int) -> float:
+	return k * PINS_AFTER + (FLIES_FOR if _from.is_finite() else DROPS_FOR * 0.4)
+
+
 func _take(cards: Array[StringName], now: float) -> void:
 	_held = cards
 	_old = _icons
 	_icons = []
+	_pinned = 0
 	_since = now
 	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript if is_inside_tree() else null
 	for id: StringName in cards.slice(maxi(cards.size() - MOST, 0)):
@@ -74,16 +91,12 @@ func _draw() -> void:
 	for k in _old.size():
 		_card(_old[k], _place(k, _old.size()) + Vector2(0.0, DROPS * fell * fell), (k - 1.0) * 0.5 * fell, 1.0, 1.0 - fell)
 	for k in _icons.size():
-		var wait: float = k * PINS_AFTER
 		var pin: Vector2 = _place(k, _icons.size())
 		if _from.is_finite():
-			var way: float = (into - wait) / FLIES_FOR
-			wait += FLIES_FOR
+			var way: float = (into - k * PINS_AFTER) / FLIES_FOR
 			if way > 0.0 and way < 1.0:
 				_fly(_icons[k], pin, way)
-		else:
-			wait += DROPS_FOR * 0.4
-		var on: float = clampf((into - wait) / PINS_FOR, 0.0, 1.0)
+		var on: float = clampf((into - _pins_at(k)) / PINS_FOR, 0.0, 1.0)
 		if on > 0.0:
 			_card(_icons[k], pin, 0.09 * sin(_clock * 2.6 + k * 1.7), lerpf(1.9, 1.0, on * (2.0 - on)), on)
 

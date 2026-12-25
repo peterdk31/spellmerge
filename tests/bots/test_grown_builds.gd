@@ -91,7 +91,14 @@ func test_at_step_nought_every_bot_holds_what_the_hub_gives() -> void:
 	check(_flow.start_run(0), "a run starts")
 	var wizard := _flow.get_wizard(0) as Actor
 	var bot := BotScript.new()
-	for build: Dictionary in BuildsScript.all():
+	var builds: Array[Dictionary] = BuildsScript.all()
+	# The first and the third fighter have a premade staff too, as their seats are given it.
+	for staff: StaffItem in BuildsScript.FIGHTER_STAFFS:
+		if staff != null:
+			var build: Dictionary = BuildsScript.FIGHTERS[0].duplicate()
+			build["premade"] = staff
+			builds.append(build)
+	for build: Dictionary in builds:
 		bot.build = build
 		for time in 2:
 			check(GrownScript.grow(wizard, build, 0), "%s is put on" % build["name"])

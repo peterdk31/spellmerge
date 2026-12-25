@@ -8,6 +8,7 @@ extends RefCounted
 ## is merged. Every build is one its staff can hold and wastes no card (tests/bots/test_grown_builds.gd).
 ##
 ##     Grown.grow(wizard, bot.build, 2)   # as it stands at the second boss
+##     Grown.grow(wizard, bot.build, 0)   # as the hub gives it: for a fight that starts without the hub
 ##
 ## It sets the staffs at once, not by a command, so a run it is used in cannot be replayed.
 

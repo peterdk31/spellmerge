@@ -296,7 +296,7 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 | two fighters | 33 s | 23, 50 s | 0 |
 | four (one of them a healer), thirty fights | 39 s | 23, 81 s | 5, one each in five fights |
 
-The bots of that table held no ready-made staff, and its healers no attack. Since 2026-12-25 `mini_boss_fights.gd` hands it to them, a stronger start than a chamber run gives: ten fights each, one takes 25 s (20, 61) and one with a healer 24 s (16, 36), where the same dice took 40 s (31, 66) and 53 s (41, 120) without. No health was changed for it.
+The bots of that table held no ready-made staff, and its healers no attack. Since 2026-12-25 `mini_boss_fights.gd` hands it to them, a stronger start than a chamber run gives: ten fights each, one takes 25 s (20, 61) and a fighter with a healer 24 s (16, 36), where the same dice took 40 s (31, 66) and 53 s (41, and one not over at 120) without. No health was changed for it.
 
 Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 

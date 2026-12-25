@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/frost/sounds/frost_chime/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/frost/sounds/frost_chime/frost_chime.sound.json",
+			"recipe_hash": "sha256:87a704fd4f6f08740a26600f303806dca75d978c174b8af5ef91f7553eb4c78a",
+			"audio_hash": "sha256:fbba1d67450323f5dd9bfd0761de679775532b4cd2e70e285bbb3f4479d962b6",
+			"loudness": -31.0,
+			"peak": -11.8
+		},
+		{
+			"path": "content/spells/elements/frost/sounds/frost_chime/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/frost/sounds/frost_chime/frost_chime.sound.json",
+			"recipe_hash": "sha256:87a704fd4f6f08740a26600f303806dca75d978c174b8af5ef91f7553eb4c78a",
+			"audio_hash": "sha256:d14bdc273100fb96b60d533b5273113a686ce570f976695d718f8a3dcb1ea601",
+			"loudness": -31.0,
+			"peak": -10.6
+		},
+		{
+			"path": "content/spells/elements/frost/sounds/frost_chime/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/frost/sounds/frost_chime/frost_chime.sound.json",
+			"recipe_hash": "sha256:87a704fd4f6f08740a26600f303806dca75d978c174b8af5ef91f7553eb4c78a",
+			"audio_hash": "sha256:6f10076898950bf25c5c35212d7d2d5db81a215db0b9ed4a685d8edd80dc5f29",
+			"loudness": -31.0,
+			"peak": -9.1
+		},
+		{
+			"path": "content/spells/elements/frost/sounds/frost_chime/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/frost/sounds/frost_chime/frost_chime.sound.json",
+			"recipe_hash": "sha256:87a704fd4f6f08740a26600f303806dca75d978c174b8af5ef91f7553eb4c78a",
+			"audio_hash": "sha256:74f63791ec7ab40a7e49a2fb7176a36ab6a1c1c13aca12fedcb0951e6735ca69",
+			"loudness": -31.0,
+			"peak": -10.0
+		}
+	]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/dibber/sounds/dibber_petals/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/dibber/sounds/dibber_petals/dibber_petals.sound.json",
+			"recipe_hash": "sha256:03fe009311a96a3a372fddc8fa4fe100052c0548a777cd9745a949d503980c89",
+			"audio_hash": "sha256:b27e425f34a5cbe35ba1053a75dc6eeb81137ca8c29163f4c4f4309feaca0039",
+			"loudness": -28.0,
+			"peak": -6.7
+		},
+		{
+			"path": "content/enemies/dibber/sounds/dibber_petals/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/dibber/sounds/dibber_petals/dibber_petals.sound.json",
+			"recipe_hash": "sha256:03fe009311a96a3a372fddc8fa4fe100052c0548a777cd9745a949d503980c89",
+			"audio_hash": "sha256:5b9fd42d0614bf99d6cafeb90985c654d37c812d6547a8974572a86227b96f63",
+			"loudness": -28.0,
+			"peak": -6.7
+		},
+		{
+			"path": "content/enemies/dibber/sounds/dibber_petals/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/dibber/sounds/dibber_petals/dibber_petals.sound.json",
+			"recipe_hash": "sha256:03fe009311a96a3a372fddc8fa4fe100052c0548a777cd9745a949d503980c89",
+			"audio_hash": "sha256:9746f7da6c618f2dd8effdf75c6d5ec4ec116e3d51541ba6263bc5a60162d084",
+			"loudness": -28.0,
+			"peak": -6.3
+		},
+		{
+			"path": "content/enemies/dibber/sounds/dibber_petals/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/dibber/sounds/dibber_petals/dibber_petals.sound.json",
+			"recipe_hash": "sha256:03fe009311a96a3a372fddc8fa4fe100052c0548a777cd9745a949d503980c89",
+			"audio_hash": "sha256:3d9decbb0525bbb0105d1998b865f79c41b383d31c67853d19a0cb91a6edef45",
+			"loudness": -28.0,
+			"peak": -7.8
+		}
+	]
+}

@@ -912,6 +912,11 @@ signal cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Arra
 ## Null: the room lends nothing any more. Never sent for a room with no cover that lends. Heard by
 ## core/spells (`SpellBeds`).
 signal floor_lends_told(room: int, lends: FloorLends)
+## Sender: core/spells (`SpellBeds`). A shot took `element` from the floor it crossed or started on at `at`
+## (a flower bed's), on top of what it had; not one that falls from the sky, nor a spell with no shot. Once a
+## tick an element, for the first shot that does. Heard by
+## feel (the element's chime, `element_sounds.gd`).
+signal element_lent(element: StringName, at: Vector2)
 ## Sender: ai (an actor's brain; ground cover GC7, rule 8). The actor `actor` looks at where the floor
 ## within `reach` of `at` would harm a body standing on it: the cover area fills `sight` at once
 ## (`CoverSight`: a window of the room's cover cells, each marked where its state gives a status, as

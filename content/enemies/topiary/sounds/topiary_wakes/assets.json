@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/topiary/sounds/topiary_wakes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_wakes/topiary_wakes.sound.json",
+			"recipe_hash": "sha256:ac202c701dd6702d80382c50b17c30f0b364a33557cabca8fa860afc7ea3ab76",
+			"audio_hash": "sha256:9e5b1de528afb9b495c6b8bc6ccc237d9d6923a35ebe83a38e627819c4096749",
+			"loudness": -21.0,
+			"peak": -4.4
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_wakes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_wakes/topiary_wakes.sound.json",
+			"recipe_hash": "sha256:ac202c701dd6702d80382c50b17c30f0b364a33557cabca8fa860afc7ea3ab76",
+			"audio_hash": "sha256:d214b066e7cf47db6ad9a9303c2399d320d7e5d9a06489faaec9f7ab1707214f",
+			"loudness": -21.0,
+			"peak": -4.4
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_wakes/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_wakes/topiary_wakes.sound.json",
+			"recipe_hash": "sha256:ac202c701dd6702d80382c50b17c30f0b364a33557cabca8fa860afc7ea3ab76",
+			"audio_hash": "sha256:52a9594387ccd2135ce337a749f0899c97045de24538a0bc058959ad0f4d6b6e",
+			"loudness": -21.0,
+			"peak": -4.0
+		}
+	]
+}

@@ -35,6 +35,9 @@ extends SpellComponent
 ## The quiet loop of a body that has its status (a sound id; empty: none): held while any body heard
 ## has it, one loop for all of them (`gameplay/feel/element_sounds.gd`), so a burning crowd is one fire.
 @export var status_hum: StringName = &""
+## Its soft chime as a flying shot takes it from the floor, a flower bed's (a sound id; empty: none;
+## `Events.element_lent`, `gameplay/feel/element_sounds.gd`).
+@export var lent_chime: StringName = &""
 
 # --- Look (staffs B6a) ----------------------------------------------------------------
 

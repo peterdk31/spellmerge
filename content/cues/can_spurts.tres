@@ -6,3 +6,4 @@
 script = ExtResource("1_base")
 id = &"can_spurts"
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"droplet", "count": 6, "color": Color(0.56, 0.94, 0.94, 1), "radius": 20.0, "spread": 60.0, "way": &"aim"}])
+sound = &"can_spurts"

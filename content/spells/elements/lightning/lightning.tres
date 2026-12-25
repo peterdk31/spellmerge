@@ -26,4 +26,5 @@ cast_hint = &"lightning_hint"
 held_hint = &"lightning_hum"
 hit_hint = &"lightning_hit"
 status_hum = &"lightning_hum"
+lent_chime = &"lightning_chime"
 blueprint = SubResource("Resource_blueprint")

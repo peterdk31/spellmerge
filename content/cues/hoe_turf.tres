@@ -6,3 +6,4 @@
 script = ExtResource("1_base")
 id = &"hoe_turf"
 parts = Array[Dictionary]([{"part": &"mark", "mark": &"furrow", "radius": 27.0, "rot": &"aim"}, {"part": &"motes", "kind": &"chip", "count": 14, "color": Color(0.29, 0.216, 0.161, 1), "radius": 34.0, "spread": 150.0, "up": 1.5, "way": &"back"}, {"part": &"motes", "kind": &"torn_leaf", "count": 9, "color": Color(0.627, 0.722, 0.325, 1), "radius": 30.0, "spread": 170.0, "up": 1.2, "way": &"back"}])
+sound = &"hoe_bites"

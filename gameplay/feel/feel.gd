@@ -1686,6 +1686,7 @@ func _ready() -> void:
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
 	ViewLater.hear(events.prop_woken, _woken.on_woken)
 	ViewLater.hear(events.boss_buried, _burials.dig)
+	ViewLater.hear(events.element_lent, _on_element_lent)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
 	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
@@ -2258,6 +2259,11 @@ func set_flash_native(on: bool) -> void:
 ## number taken.
 func set_effect_slots(slots: int) -> int:
 	return _job_flashes.set_effect_slots(slots)
+
+
+## A shot took `element` from a flower bed at `at`: its chime (`element_sounds.gd`).
+func _on_element_lent(element: StringName, at: Vector2) -> void:
+	_element_sounds.lent(element, at, _clock)
 
 
 ## A spell's last carrier is gone (`carrier_spell_ended`): the held sounds that last as long as any of them end.

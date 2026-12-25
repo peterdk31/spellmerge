@@ -686,7 +686,7 @@ func _register_shots(slots: PackedInt32Array, count: int, tag: int, spell: Compi
 			elif not spell.has_trait(CarrierTraits.SKY):
 				# Let go or placed in a bed, it has its element at once. (What comes from the sky takes
 				# it as it lands: `CarrierBell`.)
-				rt._beds.lend_shot(slot, tag, rt._beds.at(projectiles.get_position_of(slot)))
+				rt._beds.start_shot(slot, tag, projectiles.get_position_of(slot))
 	return made
 
 

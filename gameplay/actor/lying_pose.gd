@@ -45,6 +45,10 @@ const LAUGH_BEND: float = 22.0
 ## How fast its eyes shut as it lies, and fly open (shares a second).
 const SHUTS: float = 3.0
 const OPENS: float = 14.0
+## And how fast one eye opens for somebody near, and shuts again.
+const PEEKS: Vector2 = Vector2(5.0, 2.5)
+## How fast its ringing swells and dies (shares a second).
+const RINGS: float = 9.0
 ## This near to upright and this slow it is still.
 const STILL: Vector2 = Vector2(0.15, 1.0)
 
@@ -61,6 +65,8 @@ var flat: float = 0.0
 ## How far shut its eyes are (0 to 1), and how far up its laugh throws it (px).
 var shut: float = 0.0
 var lifted: float = 0.0
+## How far open the one eye is that it keeps on whoever comes near as it lies (0 to 1).
+var peek: float = 0.0
 ## Its angle to the floor, and how fast that goes (degrees; a second).
 var rise: float = UPRIGHT
 var speed: float = 0.0
@@ -71,14 +77,25 @@ var _side: float = 1.0
 var _stage: int = Ambush.Stage.NONE
 var _from: float = UPRIGHT
 var _tremble: float = 0.0
+var _rings: float = 0.0
 
 
 ## Whether it stands as any staff does: nothing to draw by it.
 func is_still() -> bool:
-	return _stage == Ambush.Stage.NONE and rise == UPRIGHT and bent == 0.0 and _tremble == 0.0 and shut == 0.0
+	return _stage == Ambush.Stage.NONE and rise == UPRIGHT and bent == 0.0 and _tremble == 0.0 and _rings == 0.0 and shut == 0.0
 
 
-func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, delta: float) -> void:
+## How fast it whips up (degrees a second; 0 while it falls or lies).
+func whips() -> float:
+	return absf(speed) if _stage == Ambush.Stage.WHIPS or _stage == Ambush.Stage.NONE else 0.0
+
+
+## How loud it still rings from its blow (0 to 1).
+func ringing() -> float:
+	return _rings
+
+
+func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, near: bool, delta: float) -> void:
 	if stage != _stage:
 		if dazed and _stage == Ambush.Stage.WHIPS:
 			_tremble = TREMBLE_FOR
@@ -95,6 +112,7 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 	lifted = 0.0
 	var asleep: bool = stage == Ambush.Stage.LIES
 	shut = move_toward(shut, 1.0 if asleep else 0.0, (SHUTS if asleep else OPENS) * delta)
+	peek = move_toward(peek, 1.0 if asleep and near else 0.0, (PEEKS.x if near else PEEKS.y) * delta)
 	match stage:
 		Ambush.Stage.DOWN:
 			_go(_fallen(share), delta)
@@ -121,6 +139,7 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 		var left: float = _tremble / TREMBLE_FOR
 		wanted += TREMBLES * left * left * sin(_tremble * TREMBLE_RATE)
 	_bend_to(wanted, delta)
+	_rings = move_toward(_rings, maxf(smoothstep(300.0, 900.0, whips()), _tremble / TREMBLE_FOR), RINGS * delta)
 	_draw()
 
 

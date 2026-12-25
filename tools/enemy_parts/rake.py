@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 
 from boss_designs.shapes import along, band, clip, curve, eye, lidded, limb, mass, relit, stretch, tuft, turned
-from sprite_rules import Part, Point, ball, ring, rod
+from sprite_rules import Part, Point, ball, poly, ring, rod
 import sprite_rules as sr
 
 from . import LoosePart
@@ -123,13 +123,12 @@ def _brows() -> list[Part]:
     return _on_head(parts)
 
 
-def _lids() -> list[Part]:
-    """Its eyes shut to a slit, their lashes of straw."""
-    parts: list[Part] = []
-    for c, rx, ry in _EYES:
-        parts += lidded(c, rx, ry, (0.8, 0.8), "Wood")
-        parts.append(rod((c[0] - rx, c[1] + ry * 0.6), (c[0] + rx, c[1] + ry * 0.6), 1.0, material="Oil"))
-    return _on_head(parts)
+def _lid(n: int) -> LoosePart:
+    """Its eye `n` shut, with its lashes of straw: a lid for each, so that one can open alone."""
+    c, rx, ry = _EYES[n]
+    lash = rod((c[0] - rx, c[1] + ry * 0.6), (c[0] + rx, c[1] + ry * 0.6), 1.0, material="Oil")
+    at = _half((_NECK[0] + c[0] * _SIZE, _NECK[1] - 27 * _SIZE))
+    return LoosePart(_on_head([*lidded(c, rx, ry, (0.8, 0.8), "Wood"), lash]), at, "head", room=_TALL)
 
 
 # Where the tines sink into the turf (about the head), and how big the tuft over each is.
@@ -141,6 +140,25 @@ def _turf(n: int) -> LoosePart:
     at = _half((_NECK[0] + x * _SIZE, _NECK[1] + y * _SIZE))
     clods = [ball((at[0] + dx * size, at[1] + dy), size * wide, 2.6, material="Oil", surface="pores", seed=20 + n) for dx, dy, wide in ((-0.45, 0.8, 0.4), (0.4, 1.2, 0.45), (0.0, 1.8, 0.4))]
     return LoosePart([*clods, *tuft((at[0], at[1] + 2), size, 0.12 * (n - 1.5), 5)], at, "head", room=_TALL)
+
+
+# The grass that stands over it as it lies: where on it, how tall, and which part it hangs from.
+_OVER = [(0.13, 17.0, "shaft_1"), (0.3, 20.0, "shaft_1"), (0.47, 17.0, "shaft_2"), (0.63, 20.0, "shaft_2"), (0.86, 18.0, "shaft_3")]
+
+
+def _grass(at: Point, size: float, under: str, n: int) -> LoosePart:
+    """Long grass in front of it, in the lawn's own greens: the blades behind darker, those in front lit."""
+    at = _half(at)
+    blades = []
+    for row, (count, long, dark, light) in enumerate(((9, 1.0, 0.45, 2.0), (10, 0.74, 0.0, 0.7), (9, 0.5, 0.0, 0.5))):
+        for i in range(count):
+            share = (i - (count - 1) / 2) / count
+            lean = share * 1.3 + 0.1 * math.sin(2.1 * i + n)
+            tall = size * long * (1.0 - 0.5 * abs(share)) * (0.85 + 0.15 * math.sin(1.7 * i + 2 * n))
+            x, y = at[0] + share * size * 1.9, at[1] + 4 + 2 * row
+            tip = (x + math.sin(lean) * tall, y - math.cos(lean) * tall)
+            blades.append(relit(poly([(x - 1.7, y), tip, (x + 1.7, y)], material="Leaf", bevel=0.3), dark, light))
+    return LoosePart(blades, at, under, room=_TALL, outlined=False)
 
 
 def _root(k: int) -> Point:
@@ -164,8 +182,11 @@ PARTS = {
     "pupils": LoosePart(_on_head([p for c, rx, ry in _EYES for p in eye(c, rx, ry)[3:]]), _MIDDLE, "head", room=_TALL),
     "dazed": LoosePart(_on_head([p for c, rx, ry in _EYES for p in eye(c, rx, ry, dazed=True)[3:]]), _MIDDLE, "head", room=_TALL),
     "brows": LoosePart(_brows(), _MIDDLE, "head", room=_TALL),
-    "lids": LoosePart(_lids(), _half((_NECK[0], _NECK[1] - 27 * _SIZE)), "head", room=_TALL),
+    "lid_left": _lid(0),
+    "lid_right": _lid(1),
     **{f"turf_{n + 1}": _turf(n) for n in range(4)},
+    **{f"grass_{n + 1}": _grass(along(_LINE, t)[0], size, under, n) for n, (t, size, under) in enumerate(_OVER)},
+    **{f"grass_{n + 6}": _grass((_NECK[0] + x * _SIZE, _NECK[1] + y * _SIZE), 20.0, "head", n) for n, (x, y) in enumerate(((-24, -14), (22, -12)))},
     "torn_left": LoosePart(_fan(_tine(-4, 0.4), _tine(-3), _tine(-2, 1.0, -0.6)), _root(-3), "head", room=_TALL, like="tines_left"),
     "torn_right": LoosePart(_fan(_tine(4), _tine(3, 0.28), _tine(2, 0.35)), _root(3), "head", room=_TALL, like="tines_right"),
     "torn_middle": LoosePart(_fan(_tine(-1), _tine(1, 0.45), _tine(0, 1.0, 0.35)), _root(0), "head", room=_TALL, like="tines_middle"),

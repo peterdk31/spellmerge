@@ -52,11 +52,12 @@ func _comb() -> void:
 		_rake.set_place(OPEN)
 		_wizard.set_place(OPEN + Vector2(-190.0, 40.0))
 		return _rake.caster.is_winding(1), 3000)
-	var found: Array[Image] = await _wides(6, 13)
+	var found: Array[Image] = await _wides(4, 19)
 	await wait_for(func() -> bool: return not _rake.caster.is_winding(1), 120)
-	found.append_array(await _wides(1, 14))
+	await settle(5)
+	found.append_array(await _wides(2, 5))
 	await shot("rake_combed")
-	found.append_array(await _wides(1, 14))
+	found.append_array(await _wides(2, 5))
 	save(_sheet_of(found), "rake_combs")
 
 
@@ -78,9 +79,9 @@ func _half() -> void:
 	var fell: Vector2 = _rake.global_position + OVER
 	_rake.combat.hit(_wizard.id, _rake, 100000.0)
 	var found: Array[Image] = []
-	for n in 8:
+	for n in 16:
 		found.append(crop_round(await grab(), on_screen(fell), WIDE))
-		await settle(13)
+		await settle(13 if n < 5 else (5 if n < 9 else 24))
 	save(_sheet_of(found), "rake_dies")
 
 

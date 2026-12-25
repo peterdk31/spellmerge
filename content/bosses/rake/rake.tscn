@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=50 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -17,6 +17,10 @@
 [ext_resource type="Script" path="res://gameplay/actor/pupils_part.gd" id="pupils"]
 [ext_resource type="Script" path="res://gameplay/actor/lying_part.gd" id="lying"]
 [ext_resource type="Script" path="res://gameplay/ai/furrow_look.gd" id="furrows"]
+[ext_resource type="Script" path="res://gameplay/ai/ambush_look.gd" id="ambush"]
+[ext_resource type="Script" path="res://gameplay/ai/self_struck_part.gd" id="struck"]
+[ext_resource type="Script" path="res://gameplay/actor/whip_trace.gd" id="whip"]
+[ext_resource type="Script" path="res://gameplay/actor/glint_part.gd" id="glint"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_1@2x.png" id="t_shaft_1"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_2@2x.png" id="t_shaft_2"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_3@2x.png" id="t_shaft_3"]
@@ -29,7 +33,15 @@
 [ext_resource type="Texture2D" path="res://content/bosses/rake/pupils@2x.png" id="t_pupils"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/dazed@2x.png" id="t_dazed"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/brows@2x.png" id="t_brows"]
-[ext_resource type="Texture2D" path="res://content/bosses/rake/lids@2x.png" id="t_lids"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/lid_left@2x.png" id="t_lid_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/lid_right@2x.png" id="t_lid_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_1@2x.png" id="t_grass_1"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_2@2x.png" id="t_grass_2"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_3@2x.png" id="t_grass_3"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_4@2x.png" id="t_grass_4"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_5@2x.png" id="t_grass_5"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_6@2x.png" id="t_grass_6"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/grass_7@2x.png" id="t_grass_7"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/turf_1@2x.png" id="t_turf_1"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/turf_2@2x.png" id="t_turf_2"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/turf_3@2x.png" id="t_turf_3"]
@@ -107,17 +119,35 @@ combs = &"rake_draws"
 from = 0.1
 tines = [NodePath("../Sprite/Shaft/Middle/Top/Head/TinesLeft"), NodePath("../Sprite/Shaft/Middle/Top/Head/TinesMiddle"), NodePath("../Sprite/Shaft/Middle/Top/Head/TinesRight")]
 tips = PackedVector2Array(-52, -44, 0, -92, 54, -44)
+dents_at = 118.0
+dent_wide = 46.0
+turf_cue = &"rake_turf"
+bed_cue = &"rake_petals"
+
+[node name="AmbushLook" type="Node2D" parent="." node_paths=PackedStringArray("grass")]
+script = ExtResource("ambush")
+grass = [NodePath("../Sprite/Shaft/Grass1"), NodePath("../Sprite/Shaft/Grass2"), NodePath("../Sprite/Shaft/Middle/Grass3"), NodePath("../Sprite/Shaft/Middle/Grass4"), NodePath("../Sprite/Shaft/Middle/Top/Grass5"), NodePath("../Sprite/Shaft/Middle/Top/Head/Grass6"), NodePath("../Sprite/Shaft/Middle/Top/Head/Grass7")]
+rustle_cue = &"rake_rustles"
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -14)
 
-[node name="Shaft" type="Sprite2D" parent="Sprite"]
+[node name="Shaft" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("ground", "around")]
 use_parent_material = true
 position = Vector2(0, 12)
 texture = ExtResource("t_shaft_1")
 offset = Vector2(-2, -24)
-script = ExtResource("11_plain")
+script = ExtResource("struck")
+ground = NodePath("../../FurrowLook")
+around = NodePath("../../AmbushLook")
+bends = Array[StringName]([&"Middle", &"Top", &"Head"])
+fan = &"TinesLeft"
+springy = Array[StringName]([&"TinesMiddle", &"TinesRight", &"Bar"])
+leaves = &"Leaves"
+struck_cue = &"rake_bonks"
+falls_cue = &"rake_falls"
+springs_cue = &"rake_pings"
 comes = &"rise"
 buried = 175.0
 topples = 2.0
@@ -277,10 +307,21 @@ looks = 6.0
 dazed_art = ExtResource("t_dazed")
 last_texture = ExtResource("t_dazed")
 
-[node name="Lids" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+[node name="LidLeft" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
-position = Vector2(0, -44)
-texture = ExtResource("t_lids")
+position = Vector2(-18, -44)
+texture = ExtResource("t_lid_left")
+offset = Vector2(1, 12)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+shows = 1
+peeks = true
+
+[node name="LidRight" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(18, -44)
+texture = ExtResource("t_lid_right")
 offset = Vector2(0, 12)
 script = ExtResource("lying")
 comes = &"rise"
@@ -336,3 +377,79 @@ offset = Vector2(0, -6)
 script = ExtResource("lying")
 comes = &"rise"
 buried = 1.0
+
+[node name="Grass1" type="Sprite2D" parent="Sprite/Shaft"]
+use_parent_material = true
+position = Vector2(-2, -10)
+texture = ExtResource("t_grass_1")
+offset = Vector2(0, -3)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Grass2" type="Sprite2D" parent="Sprite/Shaft"]
+use_parent_material = true
+position = Vector2(-9, -42)
+texture = ExtResource("t_grass_2")
+offset = Vector2(-1, -6)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Grass3" type="Sprite2D" parent="Sprite/Shaft/Middle"]
+use_parent_material = true
+position = Vector2(-1, -15)
+texture = ExtResource("t_grass_3")
+offset = Vector2(1, -1)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Grass4" type="Sprite2D" parent="Sprite/Shaft/Middle"]
+use_parent_material = true
+position = Vector2(0, -45)
+texture = ExtResource("t_grass_4")
+offset = Vector2(3, -6)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Grass5" type="Sprite2D" parent="Sprite/Shaft/Middle/Top"]
+use_parent_material = true
+position = Vector2(6, -31)
+texture = ExtResource("t_grass_5")
+offset = Vector2(0, -5)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Grass6" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(-39, -23)
+texture = ExtResource("t_grass_6")
+offset = Vector2(1, -6)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Grass7" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(36, -20)
+texture = ExtResource("t_grass_7")
+offset = Vector2(-1, -6)
+script = ExtResource("lying")
+comes = &"rise"
+buried = 1.0
+
+[node name="Glints" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
+use_parent_material = true
+position = Vector2(0, -56)
+script = ExtResource("glint")
+big = 14.0
+tips = PackedVector2Array(-80, -46, -58, -66, -32, -76, -26, -86, 2, -98, 30, -86, 34, -76, 60, -66, 82, -46)
+
+[node name="Swish" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("head")]
+show_behind_parent = true
+position = Vector2(0, 12)
+script = ExtResource("whip")
+head = NodePath("../Shaft/Middle/Top/Head")

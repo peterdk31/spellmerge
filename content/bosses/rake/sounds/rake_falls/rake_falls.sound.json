@@ -1,0 +1,104 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5216
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 7500
+   },
+   "last": 0.009,
+   "gain": 5
+  },
+  {
+   "name": "lands",
+   "source": "sharp_tap",
+   "pitch": 150,
+   "ring": 0.14,
+   "gain": 2
+  },
+  {
+   "name": "shaft",
+   "source": "body",
+   "material": "wood",
+   "pitch": 196,
+   "hardness": 0.7,
+   "ring": 0.2,
+   "gain": 0
+  },
+  {
+   "name": "rattle",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 560,
+    "to": 1300
+   },
+   "count": 9,
+   "over": 0.35,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.5,
+   "start": 0.01,
+   "gain": -7
+  },
+  {
+   "name": "grass",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 1100,
+    "to": 3200
+   },
+   "count": 20,
+   "over": 0.4,
+   "bunch": 1.0,
+   "hardness": 0.12,
+   "ring": 0.06,
+   "start": 0.0,
+   "gain": -5
+  },
+  {
+   "name": "again",
+   "source": "sharp_tap",
+   "pitch": 175,
+   "ring": 0.09,
+   "gain": -7,
+   "start": 0.21
+  },
+  {
+   "name": "rests",
+   "source": "sharp_tap",
+   "pitch": 190,
+   "ring": 0.07,
+   "gain": -12,
+   "start": 0.34
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 55
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4.5,
+ "notes": "It lies flat on the lawn at last: the long shaft, two small bounces, every tine rattling."
+}

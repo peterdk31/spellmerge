@@ -53,6 +53,14 @@ func told(room: int, lends: FloorLends) -> void:
 	live = not _maps.is_empty()
 
 
+## The box round each flower bed of every room that has any (world pixels, a new list).
+func boxes() -> Array[Rect2]:
+	var all: Array[Rect2] = []
+	for map in _maps:
+		all.append_array(map.beds)
+	return all
+
+
 ## A new run: no room lends yet (the next is told as it is laid), and nothing is worked out.
 func forget() -> void:
 	_rooms.clear()

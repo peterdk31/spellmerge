@@ -5,6 +5,8 @@ extends "res://tests/support/suite.gd"
 ##
 ## This test is the Rake's own: deleting its folder deletes it (decision 28).
 
+## The moments its looks tell of: a shot passing over it, and its last joke, blow by blow.
+const LOOKS: Array[StringName] = [&"rake_rustles", &"rake_bonks", &"rake_falls", &"rake_pings"]
 const OWN: String = "res://content/bosses/rake/sounds/"
 
 var registry: Node
@@ -40,6 +42,7 @@ func _cues() -> Array[StringName]:
 		cues.append(stage.cue)
 	for phase in rake.phases:
 		cues.append(phase.look.cue)
+	cues.append_array(LOOKS)
 	return cues
 
 
@@ -71,6 +74,14 @@ func test_each_moment_has_a_sound_of_its_own() -> void:
 		for sound in sounds:
 			_own_sound(sound)
 			check_equal(by_sound.get_or_add(sound, cue_id), cue_id, "%s is one moment's" % sound)
+
+
+## Its last blow is heard once, as its death's own sound: the cue shown with it says nothing. Nor does what comes
+## many at once.
+func test_what_should_be_silent_is() -> void:
+	for id: StringName in [rake.death_cue, &"rake_turf", &"rake_petals"]:
+		check(registry.call("get_resource", &"cues", id) != null, "there is a cue %s" % id)
+		check(_sounds_of(id).is_empty(), "%s is silent" % id)
 
 
 func test_its_long_warnings_last_until_the_blow() -> void:

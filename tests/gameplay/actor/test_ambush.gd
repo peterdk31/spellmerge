@@ -185,6 +185,9 @@ func _struck_lying(card: StringName, far: float, cards: Array[StringName] = []) 
 	var health: float = body.health.health
 	cards = cards + ([card] as Array[StringName])
 	StaffKit.build(fx.spells, wizard.id, 0, cards)
+	# (A bell falls on its caster, but where one is told to come down elsewhere: a chained one, on the next foe.)
+	if card == &"bell":
+		fx.spells.set_strike_place(wizard.id, head)
 	fx.spells.cast_staff(wizard.id, 0, from, Vector2.UP, 1000.0)
 	var sprung: bool = false
 	for i in roundi(3.0 / STEP):
@@ -346,6 +349,46 @@ func test_a_snapshot_of_it_lying_plays_on_the_same() -> void:
 		before_each()
 
 
+func test_it_keeps_an_eye_on_who_comes_near() -> void:
+	lie.peeks_at = 60.0
+	var body: Actor = _waiter()
+	var wizard: Actor = fx.players[0]
+	wizard.set_place(START + Vector2(160.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	var head: Vector2 = body.place() + body.ambush.way * lie.head_from
+	wizard.set_place(head + Vector2(0.0, 90.0))
+	check(not body.ambush.is_neared(), "nobody is near its head")
+	wizard.set_place(head + Vector2(0.0, 50.0))
+	check(body.ambush.is_neared(), "somebody is")
+	var pose := LyingPose.new()
+	for i in 120:
+		pose.step(Ambush.Stage.LIES, 0.5, 0.0, Vector2.RIGHT, false, i >= 60, 1.0 / 60.0)
+		if i == 59:
+			check(pose.shut > 0.99 and pose.peek == 0.0, "both its eyes are shut")
+	check(pose.shut > 0.99 and pose.peek > 0.99, "one of them opens")
+
+
+func test_grass_stirred_again_and_again_never_jumps() -> void:
+	var grass := own(LyingPart.new()) as LyingPart
+	grass.texture = PlaceholderTexture2D.new()
+	root.add_child(grass)
+	var body := BodyPose.new()
+	body.lying = LyingPose.new()
+	body.lying.flat = 1.0
+	var was: float = 0.0
+	var most: float = 0.0
+	for i in 90:
+		body.time = i / 60.0
+		if i % 7 == 0 and i < 60:
+			grass.stir(grass.global_position)
+		grass.show_pose(body)
+		check(absf(grass.global_rotation - was) < 0.3, "from %.2f to %.2f in a frame" % [was, grass.global_rotation])
+		was = grass.global_rotation
+		most = maxf(most, absf(was))
+	check(most > 0.2, "it sways")
+	check_equal(was, 0.0, "and stands still again")
+
+
 func test_unsound_numbers_are_named() -> void:
 	check_equal(lie.problems(), PackedStringArray(), "the default is sound")
 	lie.turns = 10.0
@@ -361,13 +404,16 @@ func test_drawn_it_never_jumps() -> void:
 		var turned: float = 0.0
 		var most: float = 0.0
 		var over: float = 0.0
+		var rang: float = 0.0
 		for one: Array in stages:
 			var seconds: float = one[1]
 			for i in roundi(seconds / delta):
 				var share: float = (i + 1) * delta / seconds
-				pose.step(one[0], share, share if one[0] == Ambush.Stage.SPRUNG else 0.0, way, one[0] == Ambush.Stage.NONE, delta)
+				pose.step(one[0], share, share if one[0] == Ambush.Stage.SPRUNG else 0.0, way, one[0] == Ambush.Stage.NONE, false, delta)
 				most = maxf(most, absf(wrapf(pose.turn - turned, -180.0, 180.0)))
 				turned = pose.turn
+				check(absf(pose.ringing() - rang) < 0.1, "it does not ring all at once")
+				rang = pose.ringing()
 				over = maxf(over, pose.rise)
 		check(most < 30.0, "%s: at most %.1f degrees in a 120th of a second" % [way, most])
 		check(over > 120.0, "%s: it whips well over its foot (%.0f degrees)" % [way, over])

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfygarbqh00qd"
-path="res://.godot/imported/lids@2x.png-e2f5a67913f2c36feb2fc5166807eb54.ctex"
+uid="uid://b7x5lw1vflp5b"
+path="res://.godot/imported/grass_4@2x.png-83e9c47b2e51ab9f37e43dd7426c5819.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/rake/lids@2x.png"
-dest_files=["res://.godot/imported/lids@2x.png-e2f5a67913f2c36feb2fc5166807eb54.ctex"]
+source_file="res://content/bosses/rake/grass_4@2x.png"
+dest_files=["res://.godot/imported/grass_4@2x.png-83e9c47b2e51ab9f37e43dd7426c5819.ctex"]
 
 [params]
 

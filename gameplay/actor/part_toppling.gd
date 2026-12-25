@@ -32,24 +32,29 @@ var _placed: bool = false
 ## The leaving of `part`, whose foot is `over_floor` px over the floor's line.
 static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	var going := PartToppling.new()
-	going.texture = part.last_texture if part.last_texture != null else part.texture
-	going.region_enabled = part.region_enabled
-	going.region_rect = part.region_rect
-	going.offset = part.offset
-	going.centered = part.centered
-	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	going._drop = maxf(over_floor, 0.0)
-	_take_along(part, going)
+	going._leave(part, over_floor)
 	return going
 
 
-## Copies of the parts hung from `from` that go along, hung from `onto` as they hang now.
+func _leave(part: BodyPart, over_floor: float) -> void:
+	texture = part.last_texture if part.last_texture != null else part.texture
+	region_enabled = part.region_enabled
+	region_rect = part.region_rect
+	offset = part.offset
+	centered = part.centered
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_drop = maxf(over_floor, 0.0)
+	_take_along(part, self)
+
+
+## Copies of the parts hung from `from` that go along, hung from `onto` as they hang now, each by its name.
 static func _take_along(from: BodyPart, onto: Sprite2D) -> void:
 	for child: Node in from.get_children():
 		var part := child as BodyPart
 		if part == null or not part.goes_along or not part.has_picture() or not part.visible:
 			continue
 		var copy: Sprite2D = part.last_picture()
+		copy.name = part.name
 		copy.transform = part.transform
 		copy.show_behind_parent = part.show_behind_parent
 		onto.add_child(copy)

@@ -243,7 +243,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	if ambush != Ambush.Stage.NONE and lying == null:
 		lying = LyingPose.new()
 	if lying != null:
-		lying.step(ambush, seen.ambush_share(), progress, seen.ambush_way(), is_dazed(actor), delta)
+		lying.step(ambush, seen.ambush_share(), progress, seen.ambush_way(), is_dazed(actor), seen.ambush_near(), delta)
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())

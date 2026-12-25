@@ -26,6 +26,8 @@ extends Resource
 ## (0: it lies still).
 @export_range(0.0, 200.0) var creeps: float = 0.0
 @export_range(0.0, 360.0) var turns: float = 0.0
+## One of its eyes opens for whoever comes this near its head as it lies (px; 0: for nobody).
+@export_range(0.0, 400.0) var peeks_at: float = 0.0
 ## Seconds after its blow in which it is judged, how long it is dazed if that struck nobody, and what each hit takes
 ## from it then (`Combat.daze`).
 @export_range(0.05, 1.0) var judged_after: float = 0.3

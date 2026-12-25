@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
+#include "res://core/projectiles/prop_tops.gdshaderinc"
 // Ball lightning (`OrbLooks`): a white core, a halo that breathes, a jagged rim at the radius it hits with, and a
 // tail; or, `on_floor`, the light it throws under it. A row's custom data: its radius (world px), how near its end it
 // is (0 to 1), its seed and how far it has grown; its colour's red and green, the way it flies.
@@ -21,6 +22,7 @@ varying flat vec2 way;
 void vertex() {
 	ball = INSTANCE_CUSTOM;
 	way = COLOR.xy * 2.0 - 1.0;
+	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);
 }
 
 float dice(float n) {
@@ -80,4 +82,8 @@ void fragment() {
 		}
 	}
 	COLOR = drawn * ball.w;
+	// Its light lies under the props; the ball passes behind a tall one's top.
+	if (on_floor < 0.5) {
+		COLOR *= tops_shown();
+	}
 }

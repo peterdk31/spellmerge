@@ -22,7 +22,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
-##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p gardens
+##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p garden
 ##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
@@ -122,7 +122,7 @@ static func play_rows() -> Array[Dictionary]:
 	foes_row["foes"] = GARDEN_FOES
 	out.append(foes_row)
 	var imps: Dictionary = foes_row.duplicate()
-	imps["label"] = "4p gardens imps web"
+	imps["label"] = "4p garden imps web"
 	imps["foes"] = [] as Array[StringName]
 	out.append(imps)
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)

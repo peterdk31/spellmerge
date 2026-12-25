@@ -10,6 +10,7 @@ def ground(im,x,y,rx,ry=None,k=.42):
     ry=ry or rx*.36;a=np.asarray(im,float).copy();yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]]
     d=((xx-x)/rx)**2+((yy-y)/ry)**2;m=(np.clip(1.25-d,0,.5)*2*k)[...,None];return Image.fromarray((a*(1-m)+np.array([14,14,24])*m).astype(np.uint8))
 def glow(im,b,x,y,under):
+    if not b.glow: return im
     a=np.asarray(im,float).copy();yy,xx=np.mgrid[0:a.shape[0],0:a.shape[1]]
     for (px,py),r,c,k in b.glow:
         d=np.hypot(xx-x-px,yy-y-py)/(r*2 if under else r);g=(np.clip(1-d,0,1)**2*k*(1 if under else .5))[...,None];a=a+g*(np.array(c)-a*.3)

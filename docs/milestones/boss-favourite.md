@@ -1,6 +1,6 @@
 # The Favourite (the King): the last boss
 
-The wizard's own staff, and the only boss that was never thrown out. Look: "B, the King" (docs/BOSS-DESIGN.md, `favourite.king`). Its place in the story, its lines and the ending: [wizards-castle.md](wizards-castle.md). It is built and tried in a hall of its own, from the developer menu only ("The Favourite, a trial"), until the owner opens the castle.
+The wizard's own staff, and the only boss that was never thrown out. Look: "B, the King" (docs/BOSS-DESIGN.md, `favourite.king`). Its place in the story, its lines and the ending: [wizards-castle.md](wizards-castle.md). It is built and tried in the wizard's room, lit, from the developer menu only ("The wizard's room", `king_trial`), until the owner opens the castle.
 
 ## The fight
 
@@ -34,4 +34,12 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 - One wizard always chooses what it copies. With four it is the closest one, so somebody can step in with a harmless spell on purpose.
 - It turns to another wizard after every attack; no attack asks for a second player.
-- Health 70% more a player, damage the same. Its openings are as long for four as for one.
+- Health 60% more a player, damage the same. Its openings are as long for four as for one.
+
+## As built
+
+- **Health is 1250,** and 60% more for each extra player. Dodging bots take 95 s alone, 154 s as two, 109 s as three and 88 s as four. Two are slow because the bots' second player always carries the healing build, so one of them does the hurting; four are just under the 90 s asked for.
+- **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
+- **Its end:** it falls over whole, wide-eyed, and lies there for 14 s. The wizard's ending (he picks up a new staff) is not built.
+- **The wizard's room** is a first version: boards, a round carpet, the hole, his desk and his back, a bed, two shelves, a staff stand and four candles. He notices nothing.
+- **Not here yet:** music and sounds; the runs; the dark.

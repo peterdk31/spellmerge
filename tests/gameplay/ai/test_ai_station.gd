@@ -224,11 +224,23 @@ func test_two_held_bodies_are_both_looked_past() -> void:
 	check(AIBrain.nearest_foe(fx.players[0], lures) == holder, "their holder")
 
 
+func test_a_tall_one_keeps_below_them() -> void:
+	var profile: AIProfile = _profile()
+	profile.rest_at = Vector2(-1.0, -1.0)
+	profile.most_below = -30.0
+	profile.press_on = 1.0
+	_stand(Vector2(120.0, 60.0), Vector2(300.0, 100.0))
+	var body: Actor = _enemy([[[&"bolt"], 0.3]], profile, Vector2(100.0, 80.0))
+	for i in 150:
+		_tick(body)
+	check(absf(body.place().y - 130.0) <= 5.0, "it stands 30 px below the lowest of them: %s" % body.place())
+
+
 func test_a_profile_says_what_is_wrong_with_its_places() -> void:
 	var profile := AIProfile.new()
 	profile.rests = true
-	profile.most_below = -1.0
-	check_equal(profile.place_problems(50.0).size(), 2, "a limit below 0, a rest with no place: %s" % profile.place_problems(50.0))
+	profile.most_below = INF
+	check_equal(profile.place_problems(50.0).size(), 2, "no such limit, a rest with no place: %s" % profile.place_problems(50.0))
 	profile.most_below = 0.0
 	profile.rest_at = Vector2(0.5, 1.5)
 	check_equal(profile.place_problems(50.0).size(), 1, "a place outside its room")

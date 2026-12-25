@@ -213,6 +213,9 @@ func _make() -> void:
 		list.resize(JOINTS)
 	_headings(made, _heads, _long)
 	_headings(loose, _loose_heads, _loose_long)
+	if _open and is_nan(_since):
+		# A snapshot showed it undone before it was made.
+		_bend.fill(1.0)
 	_at.resize(JOINTS + 1)
 	_turn.resize(JOINTS + 1)
 	_points.resize(ROWS * BANDS * 2)

@@ -69,6 +69,12 @@ A **layered body**: its `Sprite` shows no art and holds `BodyPart` nodes (gamepl
 
 **A body that calls the storm** (`SkyCall`, a component in its scene; gameplay/actor/README.md): its call is a staff that winds up `call_cue` and holds a carrier from the sky. Its attacks say which charges they need (`AttackPlan.charge_least`, `charge_most`), a call comes by its clock (`every`, `urgent`), a phase may start with charges (`EnemyPhase.charges`). The Lightning Rod's is the example; it is fought in the developer menu's trial run `roof_trial` and in no run yet.
 
+**A body that comes undone** (a curl, a crown, a cloak): `CoilPart` is a metal spring along a line of points, drawn as it bends, which a `CoilGesture` winds up and lets go; `ShedPart` is cloth or a plate that comes off. The phase's `PhaseLook.undoes` names the parts that do so for good.
+
+**A body that copies** (a staff with the Copycat sigil): `StaffBase.copies_at_most` makes the copy fair (`CopyRules`, core/spells/copy_rules.gd): cards that say `foes_copy` "no" are left out, and no cast takes more of one body than that. `PinnedCards` shows the copied cards on the body. A phase's staffs carry sigils as the first ones do.
+
+**A body that falls over whole** as it dies: `topples` on the part all others hang from, `lies_for` for how long it lies there, `goes_along` on each part that stays on it.
+
 **A body that makes fences** (`RodFences`, a component in its scene; gameplay/actor/README.md): lightning that stays for a moment between two props of its room. The prop's own first staff is the fence (its cards, wind-up and damage in the prop's data), and such a prop says `warns_for_boss`, so that its warning shows with the boss's.
 
 **Its moments** (optional, `moments.tres`, a `BodyMoments`): everything the body can be seen doing, one plain list by name, with the wind-up cue, phase or state that shows it. The body can so be made and reviewed before its fight: `godot --path . res://tests/body_moments/body_moments_room.tscn` plays the list, `tests/screenshots/shot_body_moments.gd` films a strip of each (tests/README.md). `castaway/` has only its body so far (docs/milestones/third-place.md, BJ5): no `.tres` of its own, so nothing of the game finds it yet. Its fight names the list's cues on its staffs (`StaffBase.wind_cue`), its `looks` on its phases and its `entrance`:

@@ -18,8 +18,8 @@ const PINS_AFTER: float = 0.09
 const DROPS_FOR: float = 0.5
 const DROPS: float = 46.0
 
-static var _paper: Color = Palette.shades_of(&"bone")[2]
-static var _pin: Color = Palette.shades_of(&"spark")[1]
+var _paper: Color = Palette.shades_of(&"bone")[2]
+var _pin: Color = Palette.shades_of(&"spark")[1]
 
 var _held: Array[StringName] = []
 var _icons: Array[Texture2D] = []

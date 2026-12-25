@@ -19,12 +19,12 @@
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Desk" type="Node2D" parent="Props"]
-position = Vector2(540, 146)
+position = Vector2(668, 236)
 script = ExtResource("prop")
 prop = ExtResource("wizards_desk")
 
 [node name="Bed" type="Node2D" parent="Props"]
-position = Vector2(752, 156)
+position = Vector2(764, 150)
 script = ExtResource("prop")
 prop = ExtResource("wizards_bed")
 
@@ -50,7 +50,7 @@ prop = ExtResource("hall_candle")
 starts = &"lit"
 
 [node name="Candle2" type="Node2D" parent="Props"]
-position = Vector2(664, 124)
+position = Vector2(520, 124)
 script = ExtResource("prop")
 prop = ExtResource("hall_candle")
 starts = &"lit"

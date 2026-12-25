@@ -40,7 +40,7 @@ A profile (`AIProfile`, a phase's own too) may say where in its room its body be
 
 - **A resting place:** `rest_at`, shares of its room's rectangle, walls and all (`(0.5, 0.5)` the middle; below 0, the default: none). It walks there, round what stands in the way, in time for an attack made there ("Attacks in turn"), stays till that attack is over and while a beam, a swing or a burst of its own is out, and is its behaviours' to move for the rest; a relic that takes it elsewhere takes it there when that attack is next. With `rests` it goes there and stays, for a whole phase. The place is the room's as it stands in the world: a room laid mirrored does not mirror it, so a body meant to rest low in the picture does so in every mirroring. A place its body could not stand on (another room's wall, a hole) is no place: its attacks are made from anywhere.
 - **`holds_fire`:** it casts nothing (a phase that only waits).
-- **In view of those below:** `most_below`, the most pixels a wizard of its room may be below it, for its walk and for where a relic takes it (0: no limit). A picture shows less above a wizard than the room holds, and a boss's bar covers the top of it. Farther below, it comes down to them.
+- **In view of those below:** `most_below`, the most pixels a wizard of its room may be below it, for its walk and for where a relic takes it (0: no limit; below 0: it keeps that far below the lowest of them, for a body so tall that its face would be under the bar). A picture shows less above a wizard than the room holds, and a boss's bar covers the top of it. Farther below, it comes down to them.
 - **Checked:** `AIProfile.place_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
 
 Test: `tests/gameplay/ai/test_ai_station.gd`.
@@ -74,6 +74,8 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBase.partners`; content/bosses/README.md, "Partners") read each other's brain, each compared on its own clock:
 
 - **`takes_turn`** marks a big attack. It starts only while no partner is in a big one, nor in the pause after one (its opening, `AIBrain.opening_until`), and not twice running from the same body (`went_last`), but where its partners let `AIAttackPlans.TURN_PATIENCE` seconds go by (dazed, or out of reach). Alone, every turn is its own.
+- **`opening`** (an `AttackOpening`): the attack leaves its body open. When its last cast is out the brain stands still in `State.OPEN` for `seconds`, showing its gesture `cue`, and every hit counts `takes` times (`Combat.open_guard`). A daze, a freeze or a new phase ends it.
+- **A staff that copies** is not drawn while it holds no spell, or holds one that does not reach.
 - **`covers`** marks a small one made only in a partner's opening. Keep it shorter than the opening, or nobody has a moment to strike.
 - **`AIProfile.parts_targets`:** it goes for the nearest foe no partner is after, while there is one; what taunts is still gone for first.
 

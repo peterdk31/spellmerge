@@ -169,8 +169,8 @@ func has_rest() -> bool:
 ## What is wrong with its places in its room, one line each, for a body that walks at `speed`.
 func place_problems(speed: float) -> PackedStringArray:
 	var found := PackedStringArray()
-	if not is_finite(most_below) or most_below < 0.0:
-		found.append("most_below is %s; 0 (no limit) or more pixels." % most_below)
+	if not is_finite(most_below):
+		found.append("most_below is %s; pixels, 0 for no limit." % most_below)
 	if has_rest() and not Rect2(0.0, 0.0, 1.0, 1.0).has_point(rest_at):
 		found.append("rest_at is %s; shares of its room, 0 to 1." % rest_at)
 	if has_rest() and speed <= 0.0:

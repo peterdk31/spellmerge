@@ -2325,8 +2325,8 @@ func _count_players() -> void:
 	var players: int = _players_in_play()
 	contents.count_players(players)
 	for enemy: Node in _enemies:
-		var actor := enemy as Actor
-		if actor != null and is_instance_valid(actor):
+		var actor := enemy as Actor if is_instance_valid(enemy) else null
+		if actor != null:
 			actor.count_players(players)
 
 
@@ -2762,8 +2762,8 @@ func _tell_callers() -> void:
 ## The enemy standing in the room whose actor id is `actor`, or null.
 func _enemy_of(actor: int) -> Actor:
 	for enemy: Node in _enemies:
-		var body := enemy as Actor
-		if actor >= 0 and body != null and is_instance_valid(body) and body.id == actor:
+		var body := enemy as Actor if is_instance_valid(enemy) else null
+		if actor >= 0 and body != null and body.id == actor:
 			return body
 	return null
 

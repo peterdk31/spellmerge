@@ -1,0 +1,26 @@
+{
+	"about": "The castle's roof (docs/milestones/boss-lightning-rod.md, LR1), where the Lightning Rod is fought: one flat square roof of wet slates with a wall all round, so nobody falls (the owner, 2026-12-24), a band of storm sky behind the far wall, four chimneys near the corners for cover and four small copper rods round the middle. Rough: to be made whole in LR3. tools/ground_shape.py draws castle_roof_ground.tscn and its art from this.",
+	"size": [
+		832,
+		544
+	],
+	"seed": 91,
+	"edge": "crypt_wall",
+	"ground": "roof_slates",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 64,
+		"corner": 10,
+		"wander": [
+			0,
+			0
+		],
+		"rough": [
+			60,
+			20,
+			1
+		],
+		"seed": 92
+	}
+}

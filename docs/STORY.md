@@ -122,6 +122,9 @@ The characters and the story were rewritten on 2026-10-28 at the owner's word (d
      - **They wear the same bandage,** and neither goes anywhere without the other. When one falls, the other picks it up, ties it on with what is left of the bandage, and goes on for both.
      - **Beaten, they go down together,** the one still holding the other. They lie at the door side by side. It is the nearest to home they have been.
      - Their one-line story: *The day the leg healed, the wizard danced all night. They watched from the umbrella stand.*
+   - **The Lightning Rod** (on the castle's roof, docs/milestones/boss-lightning-rod.md): a staff with a copper weathercock for a head, which crowed at every flash until the wizard threw it out in the middle of a storm. The storm came down after it. Nobody else has ever come looking for a staff that was thrown out. It went back up to the roof, because the storm did not fit indoors.
+     - **How it talks:** it shouts, and it crows. Years of thunder have left it half deaf, and it hears you wrong. It wants to be the tallest thing around, and it notices height first.
+     - Its one-line story: *It crowed at every flash until the wizard threw it out. The storm followed it down.*
 7. **The stakes and the ending.** If a run ends, the staff lands at the bottom of the shaft again: on the Landing, in the dark, where the island has gone back to sleep and has to be struck awake once more, every time. If the staffs win, the wizard picks one of them up, says "Huh. Still works.", and drops the Favourite down the hole. New is better; or is it?
 8. **Relics** are other things the wizard dropped down the hole. Each has a short, odd history of when and why.
 

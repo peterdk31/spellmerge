@@ -245,8 +245,8 @@ func test_an_add_whose_ring_spot_is_over_a_hole_stands_at_the_nearest_ground() -
 		check(not projectiles.call("touches_hole", imp.global_position, imp.wall_radius()), "an add stands on the ground: %s" % imp.global_position)
 
 
-## A body freed stays listed until Flow's next tidying: what goes through the list before that goes on past
-## it, to the boss behind it (the adds it lets go, the players it is counted for).
+## A body freed may stay listed (Flow tidies the list only with orphaned adds): what goes through the
+## list goes on past it, to the boss behind it (the adds it lets go, the players it is counted for).
 func test_a_freed_body_still_listed_stops_nobody_behind_it() -> void:
 	_start(2)
 	var boss: Actor = _boss()

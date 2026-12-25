@@ -318,7 +318,7 @@ func depart() -> PartLeaving:
 		return PartPlanting.of(self, plants)
 	if rolls > 0.0:
 		return PartRolling.of(self, rolls)
-	return PartToppling.of(self, topples, lies_for) if topples >= 0.0 else null
+	return PartToppling.of(self, topples) if topples >= 0.0 else null
 
 
 ## Whether it leaves something as its body dies (`depart`) though it is not drawn on it: it lies elsewhere.

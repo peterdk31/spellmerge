@@ -7,14 +7,14 @@
 
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
-the common fight (12 foes), four players apart, each in a fight, four together at a mini boss, four together on the beach, four together in the castle gardens, four on the castle's roof with the Lightning Rod, four with the Shears in two, and four
+the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, and four
 in the wizard's room with the Favourite undone. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
   simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
-  median never shows (only the Spade's row has a budget for it);
+  median never shows (only the Spade's and the Rake's rows have a budget for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
 - the WebGL draw calls a frame.

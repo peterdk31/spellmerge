@@ -31,11 +31,10 @@ var _placed: bool = false
 var _lands_cue: StringName = &""
 
 
-## The leaving of `part`, whose foot is `over_floor` px over the floor's line, to lie there `lies_for` seconds.
-static func of(part: BodyPart, over_floor: float, lies_for: float) -> PartToppling:
+## The leaving of `part`, whose foot is `over_floor` px over the floor's line, to lie there its `lies_for` seconds.
+static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	var going := PartToppling.new()
 	going._leave(part, over_floor)
-	going._lies_for = lies_for
 	return going
 
 

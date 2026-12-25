@@ -223,7 +223,7 @@ func test_a_copy_of_a_body_lays_its_parts_regions() -> void:
 ## A toppling body cut out of one picture showed the whole picture for each part: two heads.
 func test_a_toppling_body_keeps_its_parts_regions() -> void:
 	_head.goes_along = true
-	var going := own(PartToppling.of(_limb, 0.0, 1.7)) as PartToppling
+	var going := own(PartToppling.of(_limb, 0.0)) as PartToppling
 	check(going.region_enabled and going.region_rect == _limb.region_rect, "the part that topples")
 	var along := going.get_child(0) as Sprite2D
 	check(along.region_enabled and along.region_rect == _head.region_rect, "and what goes along with it")

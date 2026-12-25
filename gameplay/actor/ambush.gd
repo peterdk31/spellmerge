@@ -43,11 +43,13 @@ var _ids: PackedInt32Array = PackedInt32Array()
 func attach() -> void:
 	if actor.events != null and not actor.events.damage_dealt.is_connected(_on_damage_dealt):
 		actor.events.damage_dealt.connect(_on_damage_dealt)
+		actor.events.body_pressed.connect(_on_body_pressed)
 
 
 func detach() -> void:
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.damage_dealt.is_connected(_on_damage_dealt):
 		actor.events.damage_dealt.disconnect(_on_damage_dealt)
+		actor.events.body_pressed.disconnect(_on_body_pressed)
 
 
 func at_rest() -> bool:
@@ -237,6 +239,10 @@ func _on_damage_dealt(caster: int, target: Node, _amount: float, _position: Vect
 		pressed = pressed or actor.combat.push_on(actor) >= lie.sprung_by
 	elif stage == Stage.WHIPS or stage == Stage.SPRUNG:
 		struck = struck or (caster == actor.id and target != actor and target is Actor and (target as Actor).prop == null)
+
+
+func _on_body_pressed(body: int) -> void:
+	pressed = pressed or (stage == Stage.LIES and body == actor.id)
 
 
 func _enter(next: Stage) -> void:

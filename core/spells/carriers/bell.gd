@@ -294,6 +294,8 @@ func _settle(i: int) -> Vector2:
 		if body < 0 or table.in_air(body):
 			continue
 		if projectiles.lies_low(_near[n]) and _near_centres[n].distance_to(at) < _bl_radius[i]:
+			if kit.events != null:
+				kit.events.body_pressed.emit(body)
 			return _near_centres[n]
 		var place: Vector2 = table.places[body]
 		if place.distance_to(at) < _bl_radius[i] and (table.body_flags[body] & SpellRuntime.ActorsScript.FLAG_BOSS != 0 or table.radii[body] > room):

@@ -1,8 +1,9 @@
 extends "res://tests/support/suite.gd"
 ## Lying in wait for a foot (`LieInWait`, `Ambush`; docs/milestones/mini-bosses.md, the Rake): shots pass over the body
-## while it lies, a foot on it springs its blow, who stays is thrown back over it, a miss dazes it, and nobody's foot
-## has it get up again.
+## while it lies and what strikes along the floor reaches it, any weight on it springs its blow, who stays is thrown
+## back over it, a miss dazes it, nobody's foot has it get up again, and it falls toward who trod on it least.
 
+const StaffKit := preload("res://tests/support/staff_kit.gd")
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const STEP: float = 1.0 / 60.0
 const START := Vector2(320.0, 240.0)
@@ -163,6 +164,97 @@ func test_it_creeps_after_its_target() -> void:
 	_run(1.5)
 	check((body.place() - from).length() > 20.0, "it drags itself on (%.0f px)" % (body.place() - from).length())
 	check(body.ambush.way.y > 0.4, "and turns to them (%s)" % body.ambush.way)
+
+
+## What flies passes over it; what strikes along the floor or comes down on it does not.
+const OVER: Array[StringName] = [&"bolt", &"beam", &"atom", &"wisps"]
+const REACHES: Array[StringName] = [&"katana", &"hammer", &"claws", &"whip", &"flail", &"scythe", &"javelin", &"chakram", &"spray", &"pulse", &"pool", &"rune", &"lob", &"thunderbolt", &"saw", &"black_hole", &"bell"]
+
+
+## What a wizard's `card` cast at the lying body's head from `far` px beside it takes from it, and whether it sprang it.
+func _struck_lying(card: StringName, far: float, cards: Array[StringName] = []) -> Array:
+	lie.most_seconds = 8.0
+	var body: Actor = _waiter()
+	var wizard: Actor = fx.players[0]
+	wizard.set_place(START + Vector2(160.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "%s: it lies" % card)
+	var head: Vector2 = body.place() + body.ambush.way * lie.hit_at
+	var from: Vector2 = head + Vector2(0.0, far)
+	wizard.set_place(from)
+	_run(STEP)
+	var health: float = body.health.health
+	cards = cards + ([card] as Array[StringName])
+	StaffKit.build(fx.spells, wizard.id, 0, cards)
+	fx.spells.cast_staff(wizard.id, 0, from, Vector2.UP, 1000.0)
+	var sprung: bool = false
+	for i in roundi(3.0 / STEP):
+		# (What its caster would tell each step: a cast that winds up leaves by it.)
+		fx.spells.set_aim(wizard.id, from, Vector2.UP)
+		fx.projectiles.set_anchor(wizard.id, from)
+		body.tick_step(STEP)
+		fx.combat.step(STEP)
+		fx.projectiles.step(STEP)
+		fx.spells.step(STEP)
+		sprung = sprung or body.ambush.stage == Ambush.Stage.SPRUNG
+		if body.ambush.stage == Ambush.Stage.WHIPS:
+			break
+	return [health - body.health.health, sprung]
+
+
+func test_shots_fly_over_it_and_what_is_on_the_floor_reaches_it() -> void:
+	for card in OVER:
+		check_equal(_struck_lying(card, 60.0)[0], 0.0, "%s flies over it" % card)
+		after_each()
+		before_each()
+	for card in REACHES:
+		# (A lob comes down where it was thrown to, and a rune is laid at its caster's feet.)
+		var best: float = 0.0
+		for far: float in [40.0, 60.0, 120.0]:
+			best = maxf(best, _struck_lying(card, far)[0])
+			after_each()
+			before_each()
+			if best > 0.0:
+				break
+		check(best > 0.0, "%s reaches it" % card)
+
+
+func test_a_heavy_push_springs_it_and_a_light_one_does_not() -> void:
+	for card: StringName in [&"hammer", &"bell", &"katana", &"claws"]:
+		var sprung: bool = false
+		for far: float in [40.0, 60.0, 120.0]:
+			sprung = sprung or _struck_lying(card, far)[1]
+			after_each()
+			before_each()
+		check_equal(sprung, card == &"hammer" or card == &"bell", "%s springs it" % card)
+
+
+func test_a_summoned_thing_springs_it_too() -> void:
+	var body: Actor = _waiter()
+	fx.players[0].set_place(START + Vector2(160.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	var other: Actor = fx.imp(body.place() + body.ambush.way * 90.0)
+	check(_until(body, Ambush.Stage.SPRUNG, 0.1), "whoever stands on it (%s)" % other.id)
+
+
+func test_it_falls_toward_who_trod_on_it_least() -> void:
+	after_each()
+	_world(2)
+	var body: Actor = _waiter()
+	var near: Actor = fx.players[0]
+	var far: Actor = fx.players[1]
+	var place: Callable = func() -> void:
+		near.set_place(body.place() + Vector2(150.0, 0.0))
+		far.set_place(body.place() + Vector2(-200.0, 0.0))
+	place.call()
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	check_equal(body.ambush.after, near.id, "nobody has yet: toward the nearest")
+	near.set_place(body.place() + body.ambush.way * 90.0)
+	check(_until(body, Ambush.Stage.SPRUNG, 0.1), "they tread on it")
+	near.set_place(body.place() + Vector2(0.0, 150.0))
+	place.call()
+	check(_until(body, Ambush.Stage.DOWN, 8.0), "it falls again")
+	check_equal(body.ambush.after, far.id, "toward the other")
+	check(body.ambush.way.x < -0.9, "that way (%s)" % body.ambush.way)
 
 
 func test_a_phase_calls_it_off() -> void:

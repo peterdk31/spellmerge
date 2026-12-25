@@ -477,7 +477,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).hands_back(hand_back_view, trade_view).detaches_views(detach_view)
+	SimArea.join(self, &"Combat").steps(&"Combat", step).renewed_by(begin_run).hands_views(hand_view).hands_laid(hand_view).hands_back(hand_back_view, trade_view).detaches_views(detach_view)
 	setup()
 
 
@@ -2871,6 +2871,23 @@ func _clear_state(row: int) -> void:
 	reels.let_go(row)
 	# The meter empties, its kind kept (`CombatStagger.empty`); `_free_row` forgets its kind.
 	stagger.empty(row)
+
+
+## Whether Combat holds nothing of the actor `id` but what registering it set (a prop as its layout
+## placed it, `FarProps`): no hit, status, push, barrier, pin or slam. True with no row at all.
+func is_untouched(id: int) -> bool:
+	if id < 0 or id >= ACTORS or _body[id] == BODY_NONE:
+		return true
+	if _health[id] != _max_health[id] or _last_by[id] != EventsScript.NO_PLAYER or _last_kind[id] != &"" or _air[id] != 0:
+		return false
+	if _knock[id] != Vector2.ZERO or _contact_left[id] != 0.0 or _react_wait[id] != 0.0 or _burn_carry[id] != 0.0 or _chill_stacks[id] != 0:
+		return false
+	if _shield[id] != 0 or _shield_left[id] != 0.0 or _slam[id] != 0 or _pin[id] != 0 or _carried_by[id] != ActorsScript.NONE or reels.holds(id):
+		return false
+	for st in STATUS_COUNT:
+		if _status_left[id * STATUS_COUNT + st] != 0.0:
+			return false
+	return stagger.is_empty(id)
 
 
 ## The row of `actor`: an actor id (the row itself, or the row of the body that casts under that

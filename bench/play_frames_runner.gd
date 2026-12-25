@@ -22,6 +22,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
+##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
@@ -129,6 +130,12 @@ static func play_rows() -> Array[Dictionary]:
 	spade["room"] = "start"
 	spade["boss_phase"] = 0
 	out.append(spade)
+	# The Lightning Rod's last phase on its roof, under its storm.
+	var roof: Dictionary = _row("4p roof web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	roof["run"] = &"roof_trial"
+	roof["room"] = "start"
+	roof["boss_phase"] = 1
+	out.append(roof)
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -268,7 +275,12 @@ func _pin_lair(scenario: Dictionary) -> void:
 func _wake_boss(scenario: Dictionary) -> void:
 	if not scenario.has("boss_phase"):
 		return
-	for body: Node in ((_flow.get(&"entrances") as Object).get(&"bodies") as Array).duplicate():
+	var bodies: Array = ((_flow.get(&"entrances") as Object).get(&"bodies") as Array).duplicate()
+	# (A boss its room stands itself, with no entrance.)
+	for body: Node in (_flow.get(&"contents") as Object).get(&"bodies"):
+		if body is Actor and (body as Actor).phases != null and not bodies.has(body):
+			bodies.append(body)
+	for body: Node in bodies:
 		var boss := body as Actor
 		boss.spawn_waits = false
 		boss.spawn_left = minf(boss.spawn_left, 0.01)

@@ -56,10 +56,11 @@ const ON_MAIN: Dictionary[String, Array] = {
 	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then"],
 	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_place"],
 	"res://gameplay/flow/room_contents.gd": ["make_body"],
+	"res://gameplay/flow/far_props.gd": ["stand", "rebuild", "_free_bodies"],
 }
 ## Functions that lay or free part of a world in play, by script (open-world OW10a, a biome's pieces
 ## round the players): they run only at a tick's boundary (`TreeLater.lay`'s work, made at the close
-## on the main thread; Flow's `_lay_pieces`, the one work asked: `test_pieces_are_laid_at_a_boundary_only`)
+## on the main thread; the works asked are named in LAID: `test_pieces_are_laid_at_a_boundary_only`)
 ## or between ticks (a restore), and say so at run time (BiomeWorld's own check).
 const AT_BOUNDARY: Dictionary[String, Array] = {
 	# The laying and its helpers, called only by it and by the world's `clear` and `_lay_now` (ON_MAIN):
@@ -76,11 +77,12 @@ const AT_BOUNDARY: Dictionary[String, Array] = {
 	"res://gameplay/flow/hub_islets.gd": ["lay"],
 	"res://gameplay/flow/flow.gd": ["_lay_islets"],
 }
-## The works asked of `TreeLater.lay`, by script: Flow's laying of the pieces, and a body back from
+## The works asked of `TreeLater.lay`, by script: Flow's laying of the pieces and of its far props (those
+## that take an actor id or give one back, `FarProps`), and a body back from
 ## resting in the steps put back in its place once it has joined the tree at the close (`Actor.unrest`).
-const LAID: Dictionary[String, String] = {
-	"res://gameplay/flow/flow.gd": "TreeLater.lay(_lay_pieces)",
-	"res://gameplay/actor/actor.gd": "TreeLater.lay(_take_join_place)",
+const LAID: Dictionary[String, Array] = {
+	"res://gameplay/flow/flow.gd": ["TreeLater.lay(_lay_pieces)", "TreeLater.lay(_lay_far_props)", "TreeLater.lay(_lay_far_props_for_moves)"],
+	"res://gameplay/actor/actor.gd": ["TreeLater.lay(_take_join_place)"],
 }
 const KINDS: Array[String] = ["tree", "lookups", "props", "transforms"]
 const PATTERNS: Dictionary[String, String] = {
@@ -196,7 +198,7 @@ func test_pieces_are_laid_at_a_boundary_only() -> void:
 		for at in lines.size():
 			if lines[at].contains("TreeLater.lay("):
 				calls.append("%s:%d" % [path, at + 1])
-				check(LAID.has(path) and lines[at].contains(LAID.get(path, "")), "only Flow's _lay_pieces and a resting body's _take_join_place are laid at the boundary: %s:%d" % [path, at + 1])
+				check(LAID.get(path, []).any(func(work: String) -> bool: return lines[at].contains(work)), "only Flow's _lay_pieces, its far props' share and a resting body's _take_join_place are laid at the boundary: %s:%d" % [path, at + 1])
 	check(Array(calls).any(func(call: String) -> bool: return call.begins_with("res://gameplay/flow/flow.gd:")), "Flow lays its pieces through TreeLater.lay")
 	var made: Array[int] = [0]
 	var work: Callable = func() -> void: made[0] += 1

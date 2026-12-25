@@ -116,7 +116,7 @@ var _players: int = 4
 var _seed: int = 11
 var _limit: float = DEFAULT_LIMIT
 ## With `--profile`: what the wall time went to, and the clock at the last line (microseconds).
-var _profile: bool = false
+var _time_told: bool = false
 var _parts: FramePartsScript = null
 var _profiled_at: int = 0
 var _shots: bool = false
@@ -256,7 +256,7 @@ func take() -> void:
 		elif arg.begins_with("--minutes="):
 			_minutes = arg.trim_prefix("--minutes=").to_float()
 		elif arg == "--profile":
-			_profile = true
+			_time_told = true
 		elif arg == "--farm":
 			_farm = true
 		elif arg == "--measure":
@@ -522,7 +522,7 @@ func _play_run() -> void:
 			break
 		if _measures != null and not (root.get_node("Tick").get("sim") as Sim).is_stopped():
 			_measures.step(_rooms_of_wizards())
-		if _profile:
+		if _time_told:
 			_say_profile()
 		_count_ids()
 		_watch()

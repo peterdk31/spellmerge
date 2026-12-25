@@ -137,7 +137,7 @@ charges_at = 0.64
 
 [node name="LightningRod" type="Node2D"]
 script = ExtResource("actor")
-body_offset = Vector2(0, -80)
+body_offset = Vector2(0, -34)
 hand_offset = Vector2(0, -126)
 staff_reach = 34.0
 

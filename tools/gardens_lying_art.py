@@ -199,6 +199,9 @@ def leaves(seed: int) -> Sheet:
 KERB = 5
 # How wide a bed's clipped border is, inside the kerb.
 BORDER = 10
+# How much wider it is along the front: the flowers rise from their feet, so the soil before them would show bare
+# and none behind them.
+FRONT = 5
 SOIL = ("#4a3128", "#5e4032", "#382420")
 
 
@@ -229,7 +232,9 @@ def bed(w: int, h: int, seed: int) -> Sheet:
     leaf = [_rgb(c) for c in PALETTE["Leaf"]]
     for y in range(k, sheet.h - k):
         for x in range(k, sheet.w - k):
-            inside = min(x - k, y - k, sheet.w - k - 1 - x, sheet.h - k - 1 - y)
+            south = sheet.h - k - 1 - y
+            south = south if south < 4 else max(4, south - FRONT * 2)
+            inside = min(x - k, y - k, sheet.w - k - 1 - x, south)
             if inside < 2 or inside >= BORDER * 2 + dice.randrange(2):
                 if inside < BORDER * 2 + 4 and inside > 2:
                     sheet.put(x, y, _rgb(SOIL[2]))
@@ -268,6 +273,7 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         TILES / "bed_tall@2x.png": lambda: bed(96, 160, 11),
         TILES / "bed_wide@2x.png": lambda: bed(160, 96, 12),
         TILES / "bed_square@2x.png": lambda: bed(96, 96, 13),
+        TILES / "bed_small@2x.png": lambda: bed(80, 80, 14),
     }
     return found
 

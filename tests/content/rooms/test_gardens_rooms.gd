@@ -258,6 +258,33 @@ func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_o
 				check_equal(casting.get(i, 0), 1, "%s: the %s at %s casts one shade" % [room.id, (props[i] as PropBase).id, at[i]])
 
 
+## The flowers grow in the room's cover cells, so a bed's picture lies on their grid: off it, bare soil shows on
+## one side of the flowers and none on the other (the orchestrator, 2026-12-25). A room mirrors about its middle,
+## so its size is whole cells too.
+func test_the_flowers_grow_in_the_middle_of_their_beds() -> void:
+	var beds: int = 0
+	for room: RoomBase in _rooms():
+		var layout: Node2D = own(room.scene.instantiate()) as Node2D
+		var size: Vector2 = PieceShape.of_room(room).size
+		check(size.posmod(float(CoverLayout.CELL)) == Vector2.ZERO, "%s is whole cells, mirrored too: %s" % [room.id, size])
+		var fields: Array[Rect2] = []
+		for field: Node in layout.find_children("Flowers*", "ReferenceRect", true, false):
+			fields.append((field as Control).get_rect())
+		var pictures: int = 0
+		for thing: Node in layout.find_children("Bed*", "Sprite2D", true, false):
+			pictures += 1
+			var bed := thing as Sprite2D
+			var soil := Rect2(bed.position - bed.get_rect().size * bed.scale * 0.5, bed.get_rect().size * bed.scale)
+			var grown: Array[Rect2] = fields.filter(func(field: Rect2) -> bool: return field.get_center() == bed.position)
+			check(grown.size() == 1, "%s: %s at %s has its flowers about its middle" % [room.id, bed.name, bed.position])
+			for field: Rect2 in grown:
+				check(field.position.posmod(float(CoverLayout.CELL)) == Vector2.ZERO and field.size.posmod(float(CoverLayout.CELL)) == Vector2.ZERO, "%s: %s's flowers lie on the cells' grid: %s" % [room.id, bed.name, field])
+				check(soil.encloses(field), "%s: %s's flowers grow in it" % [room.id, bed.name])
+		check(pictures == fields.size(), "%s: a picture for each bed's flowers" % room.id)
+		beds += pictures
+	check(beds > 20, "the beds are found (%d)" % beds)
+
+
 ## Nobody starts inside a lamp, a bush or a hedge: every spawn and every enemy placed stands `CLEAR` or
 ## more from what stands there.
 func test_nobody_starts_inside_what_stands_there() -> void:

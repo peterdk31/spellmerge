@@ -12,7 +12,9 @@ extends RefCounted
 ## crack; **the line of fire and cover** do not (`line_clear`, `ground_clear`, `shot_clear`, and
 ## `cover`'s wall), so it shoots across a crack and never hides behind one. The line of fire
 ## (`fire_clear`) also minds a prop's hit shape, which a shot stops on: a pillar's foot, a little higher
-## than its ground (`PropBase.hurt_rect`), so a shot past its shaft is clear. **Wells** (a black hole,
+## than its ground (`PropBase.hurt_rect`), so a shot past its shaft is clear. **What stops feet and not
+## shots** (a pond, a low wall, a fence, a cut hedge: a prop's state that is not `hittable`,
+## `Footprint.low`) holds up a walk alone: it is in no line of fire and is no cover. **Wells** (a black hole,
 ## docs/milestones/black-hole-carrier.md BH6: the projectile manager's `well_core`, `well_reach`)
 ## are seen by the line of fire and the walk: a shot is not clear through a well's core and the inner
 ## part of its pull (`wells_clear`: it would be bent in and eaten, whoever's shot it is), and a body
@@ -274,8 +276,8 @@ static func _segment_distance_squared(point: Vector2, from: Vector2, to: Vector2
 	return point.distance_squared_to(from + way * along)
 
 
-## True when no ground of a body that cannot move (a pillar's footprint) lies between `from` and
-## `to`: a body's feet to another's. Without a projectile manager nothing blocks.
+## True when no ground of a body that cannot move and that shots stop at (a pillar's footprint, not a
+## pond's) lies between `from` and `to`: a body's feet to another's. Without a projectile manager nothing blocks.
 static func ground_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:
 	return projectiles == null or projectiles.grid().ground_clear(from, to)
 
@@ -300,7 +302,7 @@ static func feet_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector
 
 
 ## True when nothing a shot would stop at lies from `from` to `to`: no wall and no blocking body's
-## ground; a hole is no cover (HR-H2). What `cover` looks for between an end and the threat.
+## ground (`ground_clear`); a hole and what shots pass over are no cover (HR-H2). What `cover` looks for between an end and the threat.
 static func shot_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:
 	return projectiles == null or (projectiles.grid().line_clear(from, to) and projectiles.grid().ground_clear(from, to))
 

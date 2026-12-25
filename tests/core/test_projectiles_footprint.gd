@@ -128,3 +128,23 @@ func test_a_piercing_shot_hits_the_body_over_it_and_goes_on() -> void:
 		mgr.step(DT)
 	check_equal(_hits, [[1, "prop"], [1, "behind"]], "it hit the prop and went on to the body behind")
 	check_equal(mgr.wall_hits, 0, "it met no wall")
+
+
+## The other half of the one question (what stops feet, what stops shots; 2026-12-25): a low one holds up
+## a walk as any, and no line of fire.
+func test_a_low_one_stops_feet_and_no_line_of_fire() -> void:
+	_lay()
+	check(not mgr.ground_clear(ACROSS_FROM, ACROSS_TO), "shots stop at a prop: it is in the line")
+	mgr.set_footprint(PROP, CENTRE, SIZE, 0.0, true)
+	check(_blocks() and mgr.circle_blocked(CENTRE, 2.0) and not mgr.walk_clear(ACROSS_FROM, ACROSS_TO), "low, it still stops feet")
+	check(mgr.ground_clear(ACROSS_FROM, ACROSS_TO), "and shots pass over it")
+	_lay(3, CENTRE + Vector2(4.0, 0.0))
+	check(not mgr.ground_clear(ACROSS_FROM, ACROSS_TO), "one that is not, over the same cells, is in the line")
+	mgr.set_bounds(Rect2(-100.0, -100.0, 840.0, 560.0))
+	mgr.grid().rebuild_derived()
+	check(not mgr.ground_clear(ACROSS_FROM, ACROSS_TO), "laid again in a new grid and after a restore")
+	_lift(3)
+	check(mgr.ground_clear(ACROSS_FROM, ACROSS_TO) and _blocks(), "and lifted, the low one left")
+	_lift()
+	check(not _blocks(), "both lifted")
+	check_equal((mgr.grid().get(&"_cover_cells") as PackedByteArray).count(0), (mgr.grid().get(&"_cover_cells") as PackedByteArray).size(), "nothing is left on any cell")

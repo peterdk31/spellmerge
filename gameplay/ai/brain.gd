@@ -71,7 +71,7 @@ extends RefCounted
 ## (`Caster.wind_left`), and it tells the lane so (`aim_locked`). **Turns** (`AIProfile.turns`):
 ## after an attack it may turn to the foe it aimed at longest ago, and keeps that one its target
 ## until its next attack. **Round blocking props** (decision 36): a pillar's ground stands in its
-## line as a wall does (`AISight.ground_clear`, feet to feet), and a walk at the target or to a
+## line as a wall does (`AISight.ground_clear`, feet to feet; not what shots pass over), and a walk at the target or to a
 ## point that would meet one goes round it instead.
 ## **Ways** (the owner, 2026-12-10): a walk at the target or to a point that a wall, a prop's ground
 ## or a hole would hold up goes its way over the ground (`walk_round`: `AIWays`, an A* over the room
@@ -1351,7 +1351,7 @@ func _perceive() -> void:
 		to_target = Actor.place_of(target) - actor.place()
 		distance = to_target.length()
 		ground_clear = _ground_clear_now()
-		# A hole is no wall to a shot (HR-H2): the line of fire minds only a blocking body's ground.
+		# A hole or a pond is no wall to a shot (HR-H2): the line of fire minds only ground shots stop at.
 		line_clear = ((ground_clear and not actor.hovers_on()) or _ground_clear_now(false)) and _line_clear()
 		_note_attack()
 		if _skip_stuck():

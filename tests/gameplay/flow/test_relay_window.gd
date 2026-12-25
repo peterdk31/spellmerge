@@ -54,6 +54,7 @@ static func layers(grid: RoomGrid) -> Dictionary:
 		"holes": (grid.get(&"_hole_cells") as PackedByteArray).duplicate(),
 		"walk": (grid.get(&"_walk_cells") as PackedByteArray).duplicate(),
 		"ground": (grid.get(&"_ground_cells") as PackedByteArray).duplicate(),
+		"cover": (grid.get(&"_cover_cells") as PackedByteArray).duplicate(),
 		"shut": shut,
 		"has holes": grid.has_holes(),
 	}

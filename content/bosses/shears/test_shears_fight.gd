@@ -173,7 +173,8 @@ func test_it_comes_apart_and_together_and_cuts_all_that_is_left() -> void:
 	_begin(2, Vector2(90.0, 40.0))
 	_to_phase(TWO)
 	check(_until(func() -> bool: return _half() != null, 6.0) >= 0.0, "its other half stands")
-	_wait(1.0)
+	# (Until its change is over nothing hurts it.)
+	_wait(1.4)
 	check(_half().place().distance_to(boss.place()) > 40.0, "well apart: %.0f px" % _half().place().distance_to(boss.place()))
 	var before: float = boss.health.health
 	root.get_node("Combat").call("hit", -1, _half(), 20.0)

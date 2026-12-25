@@ -4827,6 +4827,11 @@ func targets_near(point: Vector2, radius: float, layers: int, team: int, out: Ar
 	return _job_targets.targets_near(point, radius, layers, team, out, centres, radii, to, keep)
 
 
+## See `ProjectileTargets.bodies_near`.
+func bodies_near(point: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array) -> int:
+	return _job_targets.bodies_near(point, radius, layers, team, out, centres, radii)
+
+
 ## See `ProjectileTargets.targets_in`.
 func targets_in(point: Vector2, radius: float, layers: int, out: Array[Node2D], to: Vector2 = Vector2.INF) -> int:
 	return _job_targets.targets_in(point, radius, layers, out, to)

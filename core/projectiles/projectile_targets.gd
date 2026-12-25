@@ -479,6 +479,27 @@ func targets_near(point: Vector2, radius: float, layers: int, team: int, out: Ar
 	return _gd_targets_near(point, end, radius, layers, team, out, centres, radii, keep)
 
 
+## `targets_near` round a point for what lands on whoever is there and seeks nobody (a bell's ring, its rim): the
+## actors aim passes over (`Actors.set_passed_over`) are in it too, last; the world's own things are not, as ever.
+func bodies_near(point: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array) -> int:
+	var found: int = targets_near(point, radius, layers, team, out, centres, radii)
+	if not point.is_finite() or not is_finite(radius):
+		return found
+	# Aimed at as the world's, they are among its rows: few, whatever the number of bodies.
+	for t: int in _world_rows:
+		var own_team: int = pm._team_of(_target_owner[t]) if t < _targets.size() else Manager.ActorsScript.NONE
+		if own_team == Manager.ActorsScript.NONE or not Manager.ActorsScript.is_foe(team, own_team) or not _target_pos[t].is_finite() or not _query_match(t, point, radius, layers, -1):
+			continue
+		if centres.size() <= found:
+			centres.resize(maxi(found * 2, 8))
+			radii.resize(centres.size())
+		centres[found] = _target_pos[t]
+		radii[found] = HitShape.outer_radius(_target_half[t], _target_radius[t])
+		out.append(_targets[t])
+		found += 1
+	return found
+
+
 ## `targets_near`'s search in GDScript (`point` to `end`, `out` cleared unless `keep`): the native
 ## kernel's reference (`ShotKernel.targets_near`, round a point) and the search along a line.
 func _gd_targets_near(point: Vector2, end: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array, keep: bool) -> int:

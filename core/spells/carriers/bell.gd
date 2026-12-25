@@ -401,7 +401,7 @@ func _settle(i: int) -> Vector2:
 	var at: Vector2 = _bl_at[i]
 	var wide: float = ProjectileWalls.reach_of_rim(SpellLimits.BELL_RIM)
 	var room: float = _bl_radius[i] - wide
-	var found: int = projectiles.targets_near(at, _bl_radius[i] + wide, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
+	var found: int = projectiles.bodies_near(at, _bl_radius[i] + wide, SpellRuntime.ProjectilesScript.ACTOR_LAYERS, SpellRuntime.ActorsScript.NONE, _near, _near_centres, _near_radii)
 	for n in found:
 		var body: int = table.id_of_key(projectiles.key_of(_near[n]))
 		if body < 0 or table.in_air(body):
@@ -480,7 +480,7 @@ func _run_wave(i: int, delta: float) -> void:
 	# A ring that hurts spares the caster's own side; one that helps (Mend, Barrier) is for them too.
 	var hit: HitProfile = _bl_spell[i].hit
 	var spared: int = SpellRuntime.ActorsScript.NONE if hit != null and (hit.heal > 0 or hit.barrier > 0) else _bl_team[i]
-	var found: int = projectiles.targets_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.HITS), spared, _near, _near_centres, _near_radii)
+	var found: int = projectiles.bodies_near(at, now, projectiles.hits_of(_bl_actor[i], SpellRuntime.HITS), spared, _near, _near_centres, _near_radii)
 	_hit_nodes.clear()
 	_hit_points.clear()
 	_hit_heads.clear()

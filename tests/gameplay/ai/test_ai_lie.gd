@@ -128,6 +128,36 @@ func test_a_shot_that_comes_its_way_hits_it_and_wakes_it() -> void:
 	check(not Fixture.ai(body).is_lying(), "awake")
 
 
+## A bell's ring lands on whoever stands in it, seeking nobody; its props it leaves, as ever.
+func test_a_bells_ring_finds_it() -> void:
+	var at := Vector2(500.0, 500.0)
+	var body: Actor = _lying(at)
+	fx.staffed_enemy([["bolt"]], Vector2(0.0, 900.0))
+	fx.run_all(4)
+	var found: Array[Node2D] = []
+	var centres := PackedVector2Array()
+	var radii := PackedFloat32Array()
+	for team: int in [ActorsScript.TEAM_WIZARDS, ActorsScript.NONE]:
+		check_equal(fx.projectiles.bodies_near(at, 30.0, ProjectileManagerScript.ACTOR_LAYERS, team, found, centres, radii), 1, "in the ring")
+		check(found == ([body] as Array[Node2D]) and centres[0].distance_to(at) < 30.0 and radii[0] > 0.0, "it")
+	check_equal(fx.projectiles.bodies_near(at, 30.0, ProjectileManagerScript.ACTOR_LAYERS, ActorsScript.TEAM_ENEMIES, found, centres, radii), 0, "its own side's spares it")
+	# One stands past where a foe wakes this one, a bell over them, struck from inside: only its ring gets there.
+	Fixture.ai(body).brain.profile.wakes_within = 20.0
+	var shooter: Actor = fx.wizard(1, at - Vector2(55.0, 0.0), null, null, [["bell"], [], [], []])
+	fx.run_all(4)
+	fx.spells.call("cast_staff", shooter.id, 0, shooter.place(), Vector2.RIGHT, 1000.0)
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	for n in 240:
+		if bells.bell_stands(0):
+			break
+		fx.run_all(1)
+	check(bells.bell_count() == 1 and bells.bell_stands(0) and Fixture.ai(body).is_lying(), "the bell stands, it lies")
+	bells._ring(0, bells._bl_slot[0], ProjectileManagerScript.STRUCK_INSIDE, shooter.place())
+	fx.run_all(60)
+	check(body.health.health < body.health.max_health, "rung")
+	check(not Fixture.ai(body).is_lying(), "awake")
+
+
 func test_another_who_drives_it_is_aimed_at() -> void:
 	var body: Actor = _lying(Vector2(500.0, 500.0))
 	fx.staffed_enemy([["bolt"]], Vector2(0.0, 900.0))

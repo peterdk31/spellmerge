@@ -683,6 +683,24 @@ H1 starts with the listeners' profile in the 4p fight, which this report lacks.
 - **A native walk for rays that hit** (later, the owner's call of 2026-11-29): a ray that hits (a zap, a chain's jump, a beam's hit) walks the crowd's cells in GDScript (`ProjectileRays._ray_path`), about 22 µs for a zap's 60 px ray in a crowd of 100, and sends its hit, about 26 µs more (#1024's `tests/benchmark/zap_cost.gd`). `ShotKernel.ray_walks` already walks rays between hits; a walk for rays that hit, handing the bodies back to the GDScript that sends their hits, would cut the first part for zaps, chains and beams alike, with no change in play. Not now: a task for later.
 - **The renderer setting:** the desktop already draws with Mobile (Vulkan or Direct3D 12) and the web with Compatibility. Whether Mobile beats Compatibility on the owner's PC can be one more run of the owner's benchmark (`--rendering-method gl_compatibility`). It is not a change.
 
+## Tried and dropped: rooms out of sight off the tree (2026-12-25)
+
+The question: a world run's frame on the web costs about twice a chamber run's with one player standing still (main thread 14.4 against 8.1 ms, 9,700 nodes against 1,470). Would taking the drawn nodes of rooms out of sight off the tree win it back? No: about 1 ms, where 3 was the least worth its two or three PRs. Measured by a throwaway patch (web release build, `1p near web`, software drawing on a 4-core machine; the frame as it is: 14.2, 14.8 and 15.0 ms, 9,500 nodes).
+
+| Taken away | Nodes left | Gain a frame |
+|---|---|---|
+| The looks of the bodies out of view | 8,550 | about 0.6 ms (one run, near the noise) |
+| The layouts of the rooms out of view | 5,870 | about 0.4 ms (one run, near the noise) |
+| Both (two runs, off and on again within each) | 4,790 | 1.0 and 1.3 ms |
+| All of it, simulation too: rooms laid to 500 + 100 px in place of 1,472 + 640 (two runs) | 3,740 | 2.0 ms, and the tick 4.5 to 3.6 |
+| Rooms laid to 900 + 300 px (one run) | 5,460 | about 0.8 ms |
+
+- The fourth row is the ceiling, not a choice: 500 px is too short a reach once the camera zooms out.
+- Why so little: `PieceLaying` frees the rooms further off and rests their bodies already, many of the nearer ones are hidden, and a node that stands still costs next to nothing.
+- Video memory: off the tree saves 3 MB; the layouts deleted too, about 150 of 1,013 MB, but then a room that comes back makes its textures again (not measured).
+- Putting a room back, its nodes kept: 0.3 to 0.6 ms, 2.9 at worst.
+- Where the gap is instead: spread over Feel's cover and spectacle (about 1.2 ms each over a chamber), the status looks, the light, the props' and the puzzles' looks; none is worth more than about 1.3 ms.
+
 ## Open questions for the owner
 
 - **Q1. Which is the frame on your PC?** Run `Spellmerge.exe -- --benchmark` and send the table, or its screenshot. If the GPU's ms is most of the frame, the drawing (change 5) comes first. If the simulation plus Feel are most of it, changes 1 to 3 come first.

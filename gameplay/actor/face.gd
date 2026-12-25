@@ -430,7 +430,8 @@ func eyes_box() -> Rect2:
 static func _measure_eyes(eyes: Sprite2D) -> Dictionary[int, Rect2]:
 	var frame: Rect2 = eyes.get_rect()
 	var size := Vector2i(frame.size)
-	var sheet: Image = ArtPixels.image_of(eyes.texture)
+	# (The faces' own page holds a copy of the sheet: read from the sheet, never back from the GPU.)
+	var sheet: Image = ArtPixels.image_of(EYES_SHEET if eyes.texture == shared_sheets()[0] else eyes.texture)
 	var boxes: Dictionary[int, Rect2] = {}
 	for row in eyes.vframes:
 		boxes[row] = frame

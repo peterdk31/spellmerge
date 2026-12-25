@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## once made, so what still reads its page finds nothing.
 
 const BodyOutlinesScript := preload("res://gameplay/feel/body_outlines.gd")
+const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const CRYSTAL: Texture2D = preload("res://art/tilesets/crypt/puzzle/puzzle_crystal@2x.svg")
 
@@ -69,6 +70,19 @@ func test_where_the_eyes_are() -> void:
 	check_equal(Face._measure_eyes(eyes)[0].size, Vector2(9.0, 4.0), "the eyes' own box")
 
 
+func test_where_the_eyes_of_the_faces_own_page_are() -> void:
+	var region := Face.shared_sheets()[0] as AtlasTexture
+	var page: Texture2D = region.atlas
+	region.atlas = _blank(page)
+	var eyes := own(Sprite2D.new()) as Sprite2D
+	eyes.texture = region
+	eyes.hframes = 10
+	eyes.vframes = 6
+	var boxes: Dictionary[int, Rect2] = Face._measure_eyes(eyes)
+	check(boxes[0].size.x < eyes.get_rect().size.x, "found on the sheet it is a copy of (%s)" % boxes[0].size)
+	region.atlas = page
+
+
 ## Art on a shared page is read from the page's copy in memory, from the picture itself or any region of it,
 ## with no asking of the GPU.
 func test_shared_art_is_read_from_the_copy_in_memory() -> void:
@@ -90,6 +104,40 @@ func test_shared_art_is_read_from_the_copy_in_memory() -> void:
 		check(kept != null and kept.get_data() == image.get_data(), "its own pixels")
 		check(ArtPixels.image_of(asked).get_data() == image.get_data(), "and so read")
 	TexturePage.forget_shared()
+
+
+## Every staff's head, and all a foe or a boss is drawn with that is too big for a page, is kept beside the
+## pages: asked of the GPU, a head took 6 to 19 ms of the frame a wizard first burned in (2026-12-25).
+func test_art_too_big_for_a_page_is_kept_too() -> void:
+	SharedPageTask.built = false
+	SharedPageTask.build_now(root)
+	var registry: Node = root.get_node(^"/root/Registry")
+	var worn: Array[Texture2D] = []
+	for item: Resource in registry.call(&"get_all", &"wizard"):
+		if item is StaffBase and (item as StaffBase).head != null:
+			worn.append((item as StaffBase).head)
+	check(worn.size() >= 3, "staffs to look at (%d)" % worn.size())
+	for folder: StringName in [&"enemies", &"bosses"]:
+		for one: Resource in registry.call(&"get_all", folder):
+			var scene: PackedScene = (one as EnemyBase).scene
+			var body: Node = own(scene.instantiate()) if scene != null else null
+			if body != null:
+				for sprite: Sprite2D in body.find_children("*", "Sprite2D", true, false):
+					if sprite.texture is CompressedTexture2D:
+						worn.append(sprite.texture)
+	var beside: int = 0
+	for texture: Texture2D in worn:
+		beside += 0 if TexturePage.is_shared(texture) else 1
+		var kept: Image = TexturePage.kept_image_of(texture)
+		check(kept != null and Vector2(kept.get_size()) == texture.get_size(), "%s: kept" % texture.resource_path)
+	check(beside >= 3, "some of it on no page (%d)" % beside)
+	var most: int = 0
+	for squeezed: PackedByteArray in TexturePage._kept.values():
+		most += squeezed.size()
+	check(most < 3 * 1024 * 1024, "all of it in %d KB" % (most / 1024))
+	print("kept: %d pictures, %d KB" % [TexturePage._kept.size(), most / 1024])
+	TexturePage.forget_shared()
+	SharedPageTask.built = false
 
 
 ## The pixels that show and the colours they have, against each asked of the image alone; in a picture with

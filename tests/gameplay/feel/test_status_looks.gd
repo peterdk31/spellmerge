@@ -299,6 +299,54 @@ func test_every_body_is_measured() -> void:
 			check(kept * 2.0 >= eyes.size.x and kept * 0.5 + 3.0 >= eyes.size.y * 0.5, "%s: the box kept clear (%s) holds its eyes (%s)" % [data.id, kept, eyes.size])
 
 
+## A turned part's rows run aslant across the body's, so all of its pixels are looked at, not their ends.
+func test_a_turned_part_is_measured_by_all_of_it() -> void:
+	var image := Image.create_empty(20, 20, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var part := BodyPart.new()
+	part.texture = ImageTexture.create_from_image(image)
+	sprite.add_child(part)
+	var outlines := BodyOutlinesScript.new()
+	outlines._look_at(sprite, Transform2D.IDENTITY, true)
+	check_equal(outlines._points.size(), 40, "level, the two ends of each row")
+	outlines._points.clear()
+	part.rotation = 0.4
+	outlines._look_at(sprite, Transform2D.IDENTITY, true)
+	check_equal(outlines._points.size(), 400, "turned, every pixel")
+
+
+## An upright body's outline is measured from the ends of its art's rows alone (a boss of 24 parts stood the
+## web's game still for up to 18 ms at its first status, 2026-12-25): the same as from every pixel of them.
+func test_the_ends_of_the_rows_measure_a_body_as_all_of_it() -> void:
+	var by_ends: int = 0
+	var by_all: int = 0
+	for folder: StringName in [&"enemies", &"bosses"]:
+		for one: Resource in _world.registry.get_all(folder):
+			var data := one as EnemyBase
+			if data == null or data.scene == null:
+				continue
+			var body := own(data.scene.instantiate()) as Actor
+			body.data = data
+			root.add_child(body)
+			var sprite := body.get_node_or_null(^"Sprite") as Sprite2D
+			if sprite == null:
+				continue
+			var outlines := BodyOutlinesScript.new()
+			var row: int = outlines.measure(7, sprite)
+			by_ends += outlines._points.size()
+			outlines._points.clear()
+			outlines._look_at(sprite, Transform2D.IDENTITY, false)
+			by_all += outlines._points.size()
+			var whole: int = outlines._measure(Vector2.ZERO)
+			check(row > 0 and whole > row, "%s: measured both ways" % data.id)
+			check(outlines.tail[row] == outlines.tail[whole] and outlines.head[row] == outlines.head[whole], "%s: the same line" % data.id)
+			check(outlines.common[row] == outlines.common[whole] and outlines.widest[row] == outlines.widest[whole], "%s: the same widths" % data.id)
+			for band in BodyOutlinesScript.BANDS:
+				check(outlines._image.get_pixel(band, row) == outlines._image.get_pixel(band, whole), "%s: band %d the same" % [data.id, band])
+	check(by_ends * 3 < by_all, "from far fewer points (%d of %d)" % [by_ends, by_all])
+
+
 func test_an_outline_is_as_wide_as_the_art() -> void:
 	var image := Image.create_empty(20, 40, false, Image.FORMAT_RGBA8)
 	image.fill_rect(Rect2i(8, 0, 4, 20), Color.WHITE)

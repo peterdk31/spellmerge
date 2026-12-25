@@ -37,7 +37,7 @@ func test_it_flies_the_way_it_was_cut_lands_and_fades() -> void:
 	check(highest < 60.0, "up (%.0f)" % highest)
 	check(top.global_position.x > 115.0, "and along the cut (%.0f)" % top.global_position.x)
 	check(is_equal_approx(top.global_position.y, 100.0), "down to its floor (%.0f)" % top.global_position.y)
-	check(_cues.has(LoppedTops.SHEDS) and _cues.count(LoppedTops.LANDS) == 1, "it sheds, and lands once")
+	check(_cues.has(LoppedTops.SHEDS) and _cues.count(LoppedTops.LANDS) == 2, "it sheds, lands, and goes to pieces")
 	check_equal(_tops.count(), 0, "and is gone (%.1f s)" % seconds)
 
 

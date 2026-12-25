@@ -531,7 +531,7 @@ signal prop_state_requested(actor: int, state: StringName)
 ## Sender: combat. A hit of the actor `by` that cuts (`StaffBase.cuts`) landed on the prop `actor` along `direction` (a unit
 ## vector, or zero). Heard by actor (that prop's `PropStateTriggers`: its `cut` triggers) and feel (which way what is cut
 ## off it flies).
-signal prop_cut(by: int, actor: int, direction: Vector2)
+signal prop_cut(caster: int, actor: int, direction: Vector2)
 ## Sender: actor (a prop's look, as it is drawn: `PropState.stump`). The top of the prop `actor` came off: its `picture`'s
 ## `region` (art pixels), whose middle was at `at` (world pixels), over the floor at `feet`. Heard by feel, which has it fly.
 signal prop_lopped(actor: int, picture: Texture2D, region: Rect2, at: Vector2, feet: float)

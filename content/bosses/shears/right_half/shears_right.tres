@@ -15,7 +15,7 @@
 
 [sub_resource type="Resource" id="Staff_nip"]
 script = ExtResource("staff")
-id = &"shears"
+id = &"right_half"
 display_name = "Nip"
 slots = 3
 draw = 1
@@ -38,7 +38,7 @@ cards = Array[StringName]([&"bigger", &"reach", &"katana"])
 
 [sub_resource type="Resource" id="Staff_throw"]
 script = ExtResource("staff")
-id = &"shears"
+id = &"right_half"
 display_name = "Throw"
 slots = 3
 draw = 1
@@ -58,7 +58,7 @@ cards = Array[StringName]([&"slow", &"bigger", &"chakram"])
 
 [sub_resource type="Resource" id="Staff_shut"]
 script = ExtResource("staff")
-id = &"shears"
+id = &"right_half"
 display_name = "Shut"
 slots = 6
 draw = 1

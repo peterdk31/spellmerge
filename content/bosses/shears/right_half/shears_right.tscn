@@ -234,6 +234,7 @@ script = ExtResource("eyes")
 hframes = 12
 gazes = 4
 shut = 3
+eyes = Rect2(0, 0.1, 1, 0.8)
 meets = Vector2(-1, 0)
 goes_along = true
 last_frame = 3

@@ -660,7 +660,7 @@ func _on_entered(state_id: StringName) -> void:
 	var look: PropStateLook = actor.prop.look_of(state_id) if actor != null and actor.prop != null else null
 	var passage: PropStateLook = look.passage_from(was) if look != null else null
 	if passage == null:
-		_lop(actor.state_triggers.states.stump_of(state_id))
+		_lop(actor.prop.states.stump_of(state_id) if actor.prop != null and actor.prop.states != null else 0.0)
 		show_state(state_id, true)
 		return
 	_show(passage, true)
@@ -670,12 +670,12 @@ func _on_entered(state_id: StringName) -> void:
 
 ## Whether a hit flashes and squashes its body (`PropStates.hit_flashes`).
 func _hit_flashes() -> bool:
-	return actor.state_triggers == null or actor.state_triggers.states == null or actor.state_triggers.states.hit_flashes
+	return actor.prop == null or actor.prop.states == null or actor.prop.states.hit_flashes
 
 
 ## What a hit shows where it lands in place of that (`PropStates.hit_cue`).
 func _hit_cue() -> StringName:
-	return actor.state_triggers.states.hit_cue if actor.state_triggers != null and actor.state_triggers.states != null else &""
+	return actor.prop.states.hit_cue if actor.prop != null and actor.prop.states != null else &""
 
 
 ## All of the body's picture over its lowest `stump` pixels comes off (`PropState.stump`; 0: nothing does), and nothing of

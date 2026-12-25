@@ -741,7 +741,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.spread = carrier_card.spread
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
-	if _snips and on is CarrierSwing:
+	if _snips and on.can_snip():
 		spell.snips = true
 		spell.arc = minf(spell.arc, SpellLimits.SNIP_ARC)
 		spell.look_shader = SNIP_SHADER

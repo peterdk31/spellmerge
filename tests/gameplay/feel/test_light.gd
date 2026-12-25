@@ -193,6 +193,10 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if item == feel._swallowed or feel._swallowed.is_ancestor_of(item):
 			check(_drawn_z(item) < at, "a swallowed prop's %s (z %d) is under the light, as a body is" % [feel.get_path_to(item), _drawn_z(item)])
 			continue
+		# The tops cut off props fly and lie as those props' art (lopped_tops.gd), lit as they stood.
+		if item == feel._lopped or feel._lopped.is_ancestor_of(item):
+			check(_drawn_z(item) < at, "a lopped top's %s (z %d) is under the light, as its prop is" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
 		# The hub's magic field (HA-R) is over the light at the light's own z, drawn after its rect
 		# (Godot draws an equal z in tree order), with the veil it sits in.
 		var field: CanvasItem = feel.hub_dark().field()

@@ -71,7 +71,7 @@ wind_cue = &"shears_leaves_wind"
 cast_cue = &"shears_sheds"
 cooldown = 0.5
 damage_mult = 0.45
-spread = 60.0
+spread = 45.0
 max_mana = 400.0
 mana_regen = 200.0
 

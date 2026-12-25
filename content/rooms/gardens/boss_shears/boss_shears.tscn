@@ -381,7 +381,7 @@ script = ExtResource("prop")
 prop = ExtResource("clippings")
 
 [node name="CastleView1" type="Node2D" parent="Props"]
-position = Vector2(448, 66)
+position = Vector2(448, 78)
 script = ExtResource("prop")
 prop = ExtResource("castle_view")
 

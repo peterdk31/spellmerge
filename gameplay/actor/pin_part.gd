@@ -36,6 +36,7 @@ var _clock: float = -1.0
 var _from: Vector2 = Vector2.ZERO
 var _lies: Vector2 = Vector2.ZERO
 var _landed: bool = false
+var _at: Vector2 = Vector2.ZERO
 ## It off its body, and its tail (made as it first springs out).
 var _loose: Sprite2D = null
 var _tail: Line2D = null
@@ -118,9 +119,9 @@ func _leave(now: Is) -> void:
 	if _loose == null:
 		_make(stands)
 	_from = global_position
-	_lies = (stands as Node2D).global_position + lands
+	_lies = BodyView.drawn_of(stands as Node2D) + lands
 	_become(now)
-	_loose.global_position = _from if now == Is.FLYING else _lies
+	_put(_from if now == Is.FLYING else _lies)
 
 
 ## On the body's own node, so it goes with it, but by the world's coordinates and in none of the body's flashes.
@@ -148,13 +149,13 @@ func _make(on: Node) -> void:
 func _fly() -> void:
 	var share: float = _for / FLIES
 	if share < 1.0:
-		_loose.global_position = _from.lerp(_lies, share) + Vector2.UP * HIGH * 4.0 * share * (1.0 - share)
+		_put(_from.lerp(_lies, share) + Vector2.UP * HIGH * 4.0 * share * (1.0 - share))
 	else:
 		if not _landed:
 			_landed = true
 			LookCues.ask(lands_cue, -1, _lies, Vector2.UP, 0.0)
 		share = minf((_for - FLIES) / BOUNCES, 1.0)
-		_loose.global_position = _lies + Vector2.UP * BOUNCE_HIGH * 4.0 * share * (1.0 - share)
+		_put(_lies + Vector2.UP * BOUNCE_HIGH * 4.0 * share * (1.0 - share))
 	_loose.rotation = TAU * TUMBLES * minf(_for / (FLIES + BOUNCES), 1.0)
 	_trail()
 	if _for >= FLIES + BOUNCES:
@@ -164,14 +165,19 @@ func _fly() -> void:
 func _return() -> void:
 	var share: float = minf(_for / RETURNS, 1.0)
 	share *= share
-	_loose.global_position = _lies.lerp(global_position, share) + Vector2.UP * HIGH * 2.0 * share * (1.0 - share)
+	_put(_lies.lerp(global_position, share) + Vector2.UP * HIGH * 2.0 * share * (1.0 - share))
 	_loose.rotation = -TAU * 2.0 * share + global_rotation * share
 	_trail()
 	if share >= 1.0:
 		_become(Is.HOME)
 
 
+func _put(at: Vector2) -> void:
+	_at = at
+	_loose.global_position = at
+
+
 func _trail() -> void:
-	_tail.add_point(_loose.global_position)
+	_tail.add_point(_at)
 	if _tail.get_point_count() > TAIL:
 		_tail.remove_point(0)

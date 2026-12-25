@@ -8,6 +8,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
+const WatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const BIOME: StringName = &"gardens"
 const HEDGES: Array[StringName] = [&"hedge", &"hedge_wide", &"hedge_long", &"hedge_ladder"]
 ## Each shade picture and the prop it is of.
@@ -18,6 +19,14 @@ const SHADES: Dictionary[String, StringName] = {
 ## The shades drawn for a whole rank: how many stand in it, `RANK` apart, the picture in their middle.
 const RANKS: Dictionary[String, int] = {"shade_bush_cone_2": 2, "shade_bush_cone_3": 3}
 const RANK: float = 44.0
+## The one that is a dead lamp's too: gone out, it stands where a lit one would.
+const DEAD_LAMP: StringName = &"garden_lamp_dead"
+## What falls or grows over a room's floor and is kept on it (`FloorBake.ON_FLOOR`), by how its picture's name begins.
+const FALLS: Array[String] = ["shade_", "lamp_light", "window_", "dew", "thicket"]
+## The window pictures the wizard's shadow stands in (gameplay/feel/window_watcher.gd).
+const HIS_WINDOWS: Array[String] = ["window_great", "window_great_short"]
+## How much of a window's light on the floor a room may keep the players from seeing him by, at most (a share).
+const HIDDEN: float = 0.25
 ## What was left lying (or a hedge half clipped).
 const UNTIDY: Array[String] = ["fallen_pot", "left_rake", "weeds", "weeds_b"]
 ## How far from what stands there a body starts, in pixels.
@@ -76,11 +85,11 @@ func test_the_rake_leaves_its_lines_on_the_gravel_alone() -> void:
 				check(gravel.any(func(walk: Rect2) -> bool: return walk.encloses(at)), "%s: %s at %s lies on gravel" % [room.id, thing.name, at])
 
 
-## No shade nor a lamp's light falls on the void beside the floor: the bake keeps it on (`FloorBake.ON_FLOOR`).
+## No shade nor light falls, and nothing grows, on the void beside the floor: the bake keeps it on (`FloorBake.ON_FLOOR`).
 func test_every_shade_and_light_stays_on_the_floor() -> void:
 	for room in _rooms():
 		for thing: Sprite2D in BakeScript.lying(own(room.build())):
-			var falls: bool = _picture(thing).begins_with("shade_") or _picture(thing) == "lamp_light"
+			var falls: bool = FALLS.any(func(begins: String) -> bool: return _picture(thing).begins_with(begins))
 			check_equal(thing.is_in_group(BakeScript.ON_FLOOR), falls, "%s: %s" % [room.id, thing.name])
 
 
@@ -251,13 +260,81 @@ func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_o
 				var foot: Vector2 = thing.position + Vector2((k - (rank - 1) * 0.5) * RANK, 0.0)
 				var found: int = -1
 				for i in props.size():
-					if (props[i] as PropBase).id == id and at[i].distance_to(foot) < 1.0:
+					if _lamp_or(props[i] as PropBase) == id and at[i].distance_to(foot) < 1.0:
 						found = i
 				check(found >= 0, "%s: a %s stands where %s starts, at %s" % [room.id, id, picture, foot])
 				casting[found] = casting.get(found, 0) + 1
 		for i in props.size():
-			if SHADES.values().has((props[i] as PropBase).id):
+			if SHADES.values().has(_lamp_or(props[i] as PropBase)):
 				check_equal(casting.get(i, 0), 1, "%s: the %s at %s casts one shade" % [room.id, (props[i] as PropBase).id, at[i]])
+
+
+## What `prop` is, a dead lamp being a lamp.
+func _lamp_or(prop: PropBase) -> StringName:
+	return &"garden_lamp" if prop.id == DEAD_LAMP else prop.id
+
+
+## The owner's picks of 2026-12-25 (docs/milestones/castle-gardens.md, "He is watching"): the castle's lit windows lie
+## in every room, he stands in one of them at most and not in every room, and every room has its neglected corner.
+func test_the_windows_lie_in_every_room_and_he_stands_in_some() -> void:
+	var watched: int = 0
+	var rooms: Array[RoomBase] = _rooms()
+	for room in rooms:
+		var windows: int = 0
+		var his: int = 0
+		var thickets: int = 0
+		for thing: Sprite2D in BakeScript.lying(own(room.build())):
+			windows += int(_picture(thing).begins_with("window_"))
+			thickets += int(_picture(thing).begins_with("thicket"))
+			his += int(HIS_WINDOWS.has(_picture(thing)))
+			check_equal(thing.is_in_group(WatchersScript.WINDOW), HIS_WINDOWS.has(_picture(thing)), "%s: he is stood in %s" % [room.id, thing.name])
+		check(windows > 0, "%s: the castle's windows lie in it" % room.id)
+		check(his <= 1, "%s: he stands in one window at most (%d)" % [room.id, his])
+		check_equal(thickets, 1, "%s: one neglected corner" % room.id)
+		watched += his
+	check(watched > 0 and watched * 2 < rooms.size(), "he is seen in some rooms, not in most (%d of %d)" % [watched, rooms.size()])
+
+
+## A thicket is only looks: it lies over no flower bed, whose edge must be seen, and at no doorway's landing, in every
+## mirroring (it moves by its middle).
+func test_a_thicket_hides_no_bed_and_no_doorway() -> void:
+	for room in _rooms():
+		var shape: PieceShape = PieceShape.of_room(room)
+		var layout: Node = own(room.build())
+		for mirror in PieceShape.MIRRORINGS:
+			var laid: PieceShape = shape.mirrored(mirror)
+			for thing: Sprite2D in BakeScript.lying(layout):
+				if not _picture(thing).begins_with("thicket"):
+					continue
+				var size: Vector2 = thing.get_rect().size * thing.scale
+				var middle: Vector2 = shape.flip_rect(Rect2(thing.position, Vector2.ZERO), mirror).position
+				# Its picture fades out in its outer eighth.
+				var grown := Rect2(middle - size * 0.375, size * 0.75)
+				for field: Node in layout.find_children("Flowers*", "ReferenceRect", true, false):
+					check(not grown.intersects(shape.flip_rect((field as Control).get_rect(), mirror)), "%s, mirrored %d: %s clear of %s" % [room.id, mirror, thing.name, field.name])
+				for i in laid.sockets():
+					check(not grown.has_point(laid.socket_at[i] - laid.way_of(i) * PieceShape.LANDING), "%s, mirrored %d: %s clear of doorway %d" % [room.id, mirror, thing.name, i])
+
+
+## He is seen: no statue, hedge or lamp stands before more than HIDDEN of his window, however the room is laid.
+func test_nothing_stands_before_his_window() -> void:
+	for room in _rooms():
+		var shape: PieceShape = PieceShape.of_room(room)
+		for thing: Sprite2D in BakeScript.lying(own(room.build())):
+			if not HIS_WINDOWS.has(_picture(thing)):
+				continue
+			var size: Vector2 = thing.get_rect().size * thing.scale
+			for mirror in PieceShape.MIRRORINGS:
+				var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, shape.size)
+				# He stands in its middle, half as wide as the picture.
+				var corner: Vector2 = shape.flip_rect(Rect2(thing.position, Vector2.ZERO), mirror).position - size * Vector2(0.25, 0.5)
+				var hidden: int = 0
+				var all: int = 0
+				for y in range(2, int(size.y), 8):
+					for x in range(2, int(size.x * 0.5), 8):
+						all += 1
+						hidden += int(_is_behind(places, corner + Vector2(x, y)))
+				check(hidden <= all * HIDDEN, "%s, mirrored %d: he is seen, %d of %d hidden" % [room.id, mirror, hidden, all])
 
 
 ## The flowers grow in the room's cover cells, so a bed's picture lies on their grid: off it, bare soil shows on

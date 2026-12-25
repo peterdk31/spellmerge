@@ -22,7 +22,7 @@ The pictures are on the branch `shots/claude/gardens-plan` (not for merging). Wh
 
 ## What it is
 
-**Dusk.** Hedges cut dead straight, raked gravel, lawn in stripes, and stone statues of the wizard looking wise. The staffs here still have a job, and would like you off the grass.
+**Night** (dusk until 2026-12-25; "He is watching", below). Hedges cut dead straight, raked gravel, lawn in stripes, and stone statues of the wizard looking wise. The staffs here still have a job, and would like you off the grass.
 
 | Place | What you play with |
 | --- | --- |
@@ -296,12 +296,26 @@ How many rooms a run gets here is still decided after the playtest, for all plac
 ## Look, light and sound
 
 - **Look.** Straight lines everywhere, unlike every place before. Three quiet materials: striped lawn, raked gravel, dark hedge. The flowers are the only strong colours on the ground, so you find them at once.
-- **Light.** Low sun from the west: long shadows, painted into the room's floor (a hedge's is drawn live and shortens as it is cut), and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
+- **Light.** Night, since 2026-12-25 ("He is watching", below; before that a low sun). The moon stands in the west: long shadows to the east, painted into the room's floor (a hedge's is drawn live and shortens as it is cut). The room is dim (`ambient` 0.6), and the lamps along the walks, the beds and the castle's windows truly light the ground round them. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
 - **Moving things.** Flowers sway, petals lift when a shot passes, moths circle the lamps, leaves fall from a cut hedge.
 - **Music** (built: `audio/music/gardens_rooms/`, played by a room that names `content/rooms/gardens/gardens_music.tres`). Written as a score and made by the game's own tool (`tools/sound.py`). A slow, polite minuet in G minor: a small music box and plucked strings, a little too neat, over a bass that sinks by half steps. Once in every round the dance stops for eight bars, and what is under the lawn is heard. A fight adds low strings, drums, horns and a ticking snip on the beat. The Shears has its own ("As built", above).
 - **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Hoe leaps, a soft chime when a shot takes an element, one for each element. Evening insects behind it all. Built: the evening (`content/rooms/gardens/gardens_ambience.tres`): crickets and the flowers' faint hum all the time, and now and then gravel raked, shears clipping behind a hedge, and drops of water. The foes' own (each in its folder's `sounds/`): the Hoe creaks, springs and bites, the Can tips, spurts and pours, the Dibber's flower opens a note a petal, the Topiary bristles and sheds. A shot that takes a bed's element chimes softly, a chime for each element (`lent_chime` of `ElementBase`), at most one in 0.2 s.
 
 Nothing comes from other files or other games.
+
+### He is watching
+
+**Decided 2026-12-25.** The owner: "the garden look extremely bland". Of three pictures they picked "He is watching", with both extras asked about: "An overgrown corner in each room" and "The wizard's shadow moves". It takes the place of the dusk and the low sun of CG3.
+
+**A moonlit garden kept too perfectly, with the castle's tall lit windows lying across the lawn, and in one of them the wizard's own shadow.** How each part is laid: content/rooms/README.md, "The castle gardens".
+
+- **The materials.** Blue-green lawn, slate gravel in raked furrows, and yew: dark blue-green, moonlight only on its edges. Yew, Moonlight and Slate are rows of their own in the palette ([STYLE.md](../STYLE.md)). The flowers are still the only strong colours on the ground.
+- **Hedges are cut like battlements,** and low ones shallower. The Shears cuts them as before.
+- **The castle's own wall** stands along the north edge of every room, with its towers and lit windows.
+- **The windows** lie across the ground, two to four in a fight room, one or two in a small one, placed by hand: the biggest where the walks lead.
+- **The wizard's shadow** stands in one of them in five of the twenty rooms (and in the trial room): the Long Walk, the Knot, the Corner, the Rake's lawn and one treasure room. So he is met now and then, and never twice in a room. Mostly he only stands there. Every 12 to 28 seconds he turns his head, leans closer, or walks off and leaves the window empty for a while. It is drawn only: he sees nothing, and no rule of the game knows of him.
+- **One neglected corner in each room:** high grass, thorns, ivy, and often a lamp that has gone out. It stops nobody and hides nobody: bodies walk over it, and it lies on no flower bed and at no doorway.
+- **What may come,** not built: he is gone while the Rake lies in wait, and he comes to the window as a boss fight starts.
 
 ## The steps
 
@@ -311,7 +325,7 @@ A session each.
 | --- | --- | --- |
 | **CG1** (built: developer menu, Tools, Trial runs, "The gardens' trial") | The bed rule for shots that fly, three beds, and one hedge, in a test room with rough art. Every element over every bed. Measured | nothing |
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
-| **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
+| **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24; night since 2026-12-25, "He is watching"). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Built first (2026-12-25): what stops feet and what stops shots are one question for every prop, by its state (`PropState.blocks`, `hittable`), so a foe shoots across the pond, a low wall, a cut hedge and a bed and takes none for cover | CG1 |
 | **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; and the fourth place of the world run, "In the world run") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |

@@ -1,0 +1,103 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/gardens/night/window_pair@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The light of a tall lit castle window lying across a lawn at night, its sill at the top and its arch at the bottom, wider the farther it falls: two arched lights with a round one between their heads, their leads dark lines. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/window_pair_short@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The light of a tall lit castle window lying across a lawn at night, its sill at the top and its arch at the bottom, wider the farther it falls: two arched lights with a round one between their heads, shorter. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/window_lancet@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The light of a tall lit castle window lying across a lawn at night, its sill at the top and its arch at the bottom, wider the farther it falls: one narrow arched light. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/window_rose@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The light of a round castle window lying on a lawn at night: eight petals of light round a middle, their stone ribs dark. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/window_great@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The light of a tall lit castle window lying across a lawn at night, its sill at the top and its arch at the bottom, wider the farther it falls: one great light of many panes, empty; the shadow of the wizard who stands in it is drawn by the game. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/window_great_short@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The light of a tall lit castle window lying across a lawn at night, its sill at the top and its arch at the bottom, wider the farther it falls: one great light of many panes, shorter, empty; the shadow of the wizard who stands in it is drawn by the game. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/dew@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The moon on a wet lawn: a faint broken band of pale blue light and a few glints. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/dew_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The moon on a wet lawn, another patch: a faint broken band of pale blue light and a few glints. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "A neglected corner of a night garden seen from above: high dark blue-green grass, ivy, a few thorny dark red canes in its middle. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "Another neglected corner of a night garden seen from above: high dark blue-green grass, ivy, a few thorny dark red canes in its middle. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_small@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "A small neglected corner of a night garden seen from above: high dark blue-green grass, ivy and one thorny dark red cane. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		}
+	]
+}

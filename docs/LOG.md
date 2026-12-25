@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-25: He is watching: the castle gardens by night
 
-The owner found the gardens' look bland, and picked "He is watching" of three pictures. Every garden room is drawn anew: a moonlit blue-green lawn, slate gravel, hedges cut like battlements, the castle's wall along the north edge, and its tall lit windows lying across the ground (docs/milestones/castle-gardens.md, "He is watching"). In five rooms the wizard's own shadow stands in one of them, and now and then turns its head, leans closer or walks off. One corner in every room has gone wild. The lamps, the beds and the windows now light a dim room. No room's shape, walls, doors, beds, hedges, foes or runes changed, and no rule of play.
+The owner found the gardens' look bland, and picked "He is watching" of three pictures. Every garden room is drawn anew: a moonlit blue-green lawn, slate gravel, hedges cut like battlements, the castle's wall along the north edge (not in the Shears's hall), and its tall lit windows lying across the ground (docs/milestones/castle-gardens.md, "He is watching"). In five rooms the wizard's own shadow stands in one of them, and now and then turns its head, leans closer or walks off. One corner in every room has gone wild. The lamps, the beds and the windows now light a dim room. No room's shape, walls, doors, beds, hedges, foes or runes changed, and no rule of play.
 
 The palette has three new materials (Yew, Moonlight, Slate). Each room's ground carries a stamp of the palette it was drawn with, so every room's stamp is new; no other place's art changed.
 

@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/boss_shears/boss_shears.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/gardens/boss_shears/boss_shears.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/gardens/evening_air.tres" id="air"]
-[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_rim.tres" id="rim"]
 
 [resource]
 script = ExtResource("base")
@@ -24,6 +23,5 @@ shade = Color(0.74, 0.9, 1, 1)
 ambience = ExtResource("ambience")
 music = ExtResource("music")
 air = ExtResource("air")
-rim = ExtResource("rim")
 floor_mark_colors = PackedColorArray(0.498039, 0.541176, 0.619608, 1, 0.309804, 0.341176, 0.403922, 1, 0.145098, 0.290196, 0.282353, 1)
 debris_colors = PackedColorArray(0.498039, 0.541176, 0.619608, 1, 0.309804, 0.341176, 0.403922, 1, 0.145098, 0.290196, 0.282353, 1)

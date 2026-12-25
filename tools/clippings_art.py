@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The heap of hedge clippings (docs/milestones/castle-gardens.md, "The Shears"; content/props/clippings), at 2x detail:
-swept but for a few leaves, lying, its flames in a strip, and burnt. Leaves as the gardens' hedges are drawn with (tools/gardens_art.py).
+swept but for a few leaves, lying, its flames in a strip, and burnt. Leaves as the gardens' hedges are drawn with (tools/garden_night.py).
 
     python3 tools/clippings_art.py            # writes every file
     python3 tools/clippings_art.py --check    # fails when a file differs from what the rules draw
@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from gardens_art import LEAVES, SMALL  # noqa: E402
+from garden_night import LEAVES, NIGHT, SMALL  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, ROOT  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
@@ -95,10 +95,10 @@ def flames() -> Canvas:
 
 
 def files() -> dict[str, Canvas]:
-    leaf, wood, stone = PALETTE["Leaf"], PALETTE["Wood"], PALETTE["Stone"]
+    leaf, wood, stone = NIGHT[1:4], PALETTE["Wood"], PALETTE["Stone"]
     return {
-        "swept": heap((leaf[0], leaf[1], leaf[2]), wood[1], 5, 0.07),
-        "lying": heap((leaf[0], leaf[1], leaf[2]), wood[1], 5, 0.95),
+        "swept": heap(leaf, wood[1], 5, 0.07),
+        "lying": heap(leaf, wood[1], 5, 0.95),
         "burnt": heap((OUTLINE, stone[0], stone[1]), OUTLINE, 5, 0.6),
         "flames": flames(),
     }

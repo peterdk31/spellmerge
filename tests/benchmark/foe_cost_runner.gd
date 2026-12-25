@@ -15,6 +15,8 @@ const BEACH: Array[EnemyBase] = [
 	preload("res://content/enemies/paddle/paddle.tres"),
 	preload("res://content/enemies/blowpipe/blowpipe.tres"),
 	preload("res://content/enemies/rain_stick/rain_stick.tres"),
+	preload("res://content/enemies/palm_crook/palm_crook.tres"),
+	preload("res://content/enemies/torch/torch.tres"),
 ]
 const CRYPT: Array[EnemyBase] = [
 	preload("res://content/enemies/spitter/spitter.tres"),

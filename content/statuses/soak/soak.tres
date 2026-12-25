@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="StatusLook" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/base/status_look.gd" id="1_base"]
+[ext_resource type="Shader" path="res://content/statuses/soak/soak.gdshader" id="2_front"]
+[ext_resource type="Shader" path="res://content/statuses/soak/soak_floor.gdshader" id="3_floor"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"soak"
+front = ExtResource("2_front")
+floor = ExtResource("3_floor")
+material = &"water"
+second = &"mana"
+order = 1
+aside = 8.0
+above = 4.0
+below = 6.0
+around = 20.0
+arrives = 0.35
+leaves = 0.7
+full_at = 50.0
+ebbs = 1.2

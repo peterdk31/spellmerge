@@ -1,5 +1,5 @@
 class_name CarrierThunderbolt
-extends Carrier
+extends CarrierSky
 ## The Thunderbolt card's carrier (`&"thunderbolt"`; the owner, 2026-12-20: "A lightning strike. It
 ## strikes from above"; docs/milestones/thunderbolt.md).
 ##
@@ -12,18 +12,9 @@ extends Carrier
 ## `ThunderboltView`; gameplay/feel/thunderbolt_looks.gd), and Hold's repeat. It meets no wall and
 ## nothing meets it: it is no row of the projectile manager.
 ##
-## Where it strikes (`_spot`), the cards around it decide:
-## - bare: where its caster stands (`CarrierKit.caster_place`: the wizard's body, a totem's, the
-##   shot that cast it, a point), or where that body has it strike (`Spells.set_strike_place`);
-## - **Homing** (`CarrierTraits.STEERABLE`, `homes_at_once`): on the nearest foe within its homing
-##   reach of that spot; none in reach, the spot itself;
-## - **Nova**: each of its firings one strike-width out along its own way (`NOVA_OUT`), a ring of
-##   strikes round its caster (the owner's exception to "stacked");
-## - **Skyfall**: on the floor under the hole (`CarrierKit.on_floor`), after the hole's delay;
-## - **+2, +3, Mirror, spread**: every extra bolt of the same cast lands on the same spot, at once:
-##   one row, its `stack` counted up, each bolt striking with the spell's whole damage, drawn as
-##   one bolt with more strands (the owner);
-## - a Penta's points, a totem, an `on hit`: each its own caster, so its own spot.
+## Where it strikes, the cards around it decide (`CarrierSky`). Every extra bolt of one cast (+2, +3,
+## Mirror, spread) that lands on the same spot is one row, its `stack` counted up, each bolt striking
+## with the spell's whole damage, drawn as one bolt with more strands (the owner).
 ## **Chain** (`CarrierTraits.SKY`): when its strike caught a foe, the next foe in reach of the spot
 ## (`CarrierKit.chain_target`, never that one nor the one before) is struck from the sky the next
 ## step, a row of its own, once a jump (`_chain_on`). **Hold** (`CarrierTraits.REPEATING`) strikes
@@ -37,10 +28,6 @@ extends Carrier
 
 ## Bolt rows made at once; more when every one is on.
 const ROWS_START: int = 16
-## How far out a Nova's strikes land, in strike radii (two: one strike-width out).
-const NOVA_OUT: float = 2.0
-## How near two strikes of one cast must land to stack on one row (pixels).
-const SAME_SPOT: float = 0.5
 
 ## The bolts: ROWS_START rows at first, more when every one is on. Each keeps its spell and tag, the
 ## actor whose card it is, who casts it (`Spells._caster`, and its seq: what its strikes are cast
@@ -96,36 +83,9 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.STEERABLE | CarrierTraits.REPEATING | CarrierTraits.SKY
 
 
-## Only added shots count on it (they stack on its spot): it is not aimed, flies no way and has no
-## reach of its own to stretch (but `numbers_with_cards`).
-func numbers() -> int:
-	return CarrierNumbers.SHOTS
-
-
-## A reach card stretches its Homing's reach and its Chain's reach (the owner, 2026-12-20;
-## docs/milestones/thunderbolt.md): wasted alone, working with one of them.
-func numbers_with_cards() -> Dictionary:
-	return {CarrierNumbers.REACH: [ModifierBase.Behaviour.HOMING, ModifierBase.Behaviour.CHAIN]}
-
-
-## A reach card stretches what its other cards reach (`CompiledSpell.reach_scale`, read where it strikes).
-func stretch_reach(spell: CompiledSpell, mult: float) -> void:
-	spell.reach_scale *= mult
-
-
-## Where it strikes is known at once: a homing one is placed on its target as it is cast.
-func homes_at_once() -> bool:
-	return true
-
-
 ## After the lobs (7), beside the saw discs (8): neither reads the other's rows.
 func step_order() -> int:
 	return 8
-
-
-## Its hits feel like an explosion (`HitProfile.kind`).
-func hit_kind() -> StringName:
-	return &"burst"
 
 
 func required_fields() -> Dictionary:
@@ -133,16 +93,6 @@ func required_fields() -> Dictionary:
 		"radius": "A thunderbolt needs a `radius` (how far round its spot it strikes) above 0.",
 		"lifetime": "A thunderbolt needs a `lifetime` (its look's time, and a held one's repeat) above 0.",
 	}
-
-
-## An enemy's telegraph: a ring as wide as it strikes, round its feet, for its wind-up (the owner,
-## 2026-12-20: "Enemies who cast it have their own wind-up, and that wind-up is the warning"). A
-## homing one's spot is picked only as it is cast, and one cast round a ring (a Nova)
-## is not on the feet: none.
-func landing_radius(spell: CompiledSpell) -> float:
-	if spell.homing_range > 0.0 or spell.nova_ways() > 1:
-		return 0.0
-	return spell.radius
 
 
 ## Makes this carrier's rows for `runtime`, which casts it.
@@ -167,22 +117,6 @@ func shoot(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, directio
 		at = _row(spell, tag, actor, spot, hit, chain, prev)
 	_strike(at)
 	return 1
-
-
-## Where a bolt of `spell` cast from `origin` along `direction` strikes (the class doc).
-func _spot(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2) -> Vector2:
-	if is_finite(kit.floor_now()):
-		# Skyfall: on the floor under the hole.
-		return kit.on_floor(spell, origin)
-	var centre: Vector2 = kit.strike_place(actor, origin)
-	if spell.nova_ways() > 1:
-		return centre + direction.normalized() * spell.radius * NOVA_OUT
-	if spell.homing_range > 0.0:
-		var foe: Node2D = kit.chain_target(actor, centre, null, 0, spell.homing_range * spell.reach_scale)
-		var goal: Vector2 = kit.chain_point() if foe != null else Vector2.INF
-		if goal.is_finite():
-			return goal
-	return centre
 
 
 ## The row with `tag` that struck `spot` with `hit` in this step, -1 for none (the first such row).

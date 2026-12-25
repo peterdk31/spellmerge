@@ -193,6 +193,7 @@ position = Vector2(0, -26)
 texture = ExtResource("t_blade")
 offset = Vector2(0, -37)
 script = ExtResource("head")
+eyes = Rect2(0.17, 0.325, 0.66, 0.25)
 glows = Color(0.55, 0.42, 0.3, 1)
 fling = 1.2
 comes = &"rise"

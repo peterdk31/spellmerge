@@ -30,7 +30,7 @@ def _neck(line: list[Point], radii: list[float]) -> list[Part]:
         (ax, ay), (bx, by), (x, y) = way[i - 1], way[i + 1], way[i]
         long = math.hypot(bx - ax, by - ay)
         ux, uy = -(by - ay) / long, (bx - ax) / long
-        parts.append(limb([(x - ux * 2.4, y - uy * 2.4), (x + ux * 2.4, y + uy * 2.4)], [0.55, 0.55], **GOLD))  # type: ignore[arg-type]
+        parts.append(limb([(x - ux * 2.4, y - uy * 2.4), (x + ux * 2.4, y + uy * 2.4)], [0.7, 0.7], **GOLD))  # type: ignore[arg-type]
     return parts
 
 

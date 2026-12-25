@@ -21,6 +21,7 @@ const BESIDE: Dictionary[String, Array] = {
 	"on the floor, under the props": [
 		"telegraph", "telegraph_ring", "wet_sand", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
 		"fountain_pool", "floor_bake", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
+		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 	],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }
@@ -272,7 +273,18 @@ func _files_in(folder: String, ending: String, found: Array[String]) -> void:
 ## Whether the shader of `path` says where it is and is hidden there (in itself or in what it includes).
 func _reads_tops(path: String) -> bool:
 	var code: String = _code_of(path, {})
-	return code.contains("tops_shown_at(") or (code.contains("TOPS_PLACE(") and code.contains("*= tops_shown()"))
+	# A macro of its own that places it counts where it is used, not where it is written.
+	var used: String = ""
+	var placing: PackedStringArray = PackedStringArray(["TOPS_PLACE("])
+	for line in code.split("\n"):
+		if line.begins_with("#define ") and line.contains("TOPS_PLACE("):
+			placing.append(line.get_slice(" ", 1))
+		else:
+			used += line.get_slice("//", 0) + "\n"
+	var places: bool = false
+	for one in placing:
+		places = places or used.contains(one)
+	return code.contains("tops_shown_at(") or (places and code.contains("*= tops_shown()"))
 
 
 ## The code of `path` with what it includes, but for the tops' own.

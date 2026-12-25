@@ -260,7 +260,7 @@ func test_a_bigger_bell_stands_as_wide_as_it_is_drawn() -> void:
 			var grid: RoomGrid = arena.projectiles.grid()
 			var rim: Vector2 = view.at[0] + Vector2(view.radius[0], 0.0)
 			check(not grid.line_clear(view.at[0], view.at[0] + Vector2(view.radius[0] * 1.6, 0.0)), "its wall is there")
-			check(grid.clip_to_walls(view.at[0], rim + Vector2(40.0, 0.0)).distance_to(rim) < 10.0, "at its rim")
+			check(grid.clip_to_walls(view.at[0], rim + Vector2(40.0, 0.0)).distance_to(rim) < ProjectileWalls.reach_of_rim(SpellLimits.BELL_RIM), "at its rim")
 		arena.free_all()
 	if stood.size() == 2:
 		check(_near(stood[1] / stood[0], _factor()), "a bigger one as many times as wide")

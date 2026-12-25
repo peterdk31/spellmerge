@@ -254,6 +254,13 @@ func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
 				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])
 
 
+## Where `part` stands at rest, from its body's feet: through each part it hangs from.
+func _rest_of(part: BodyPart) -> Transform2D:
+	var rest := Transform2D(part.rest_rotation, part.rest_scale, 0.0, part.rest_position)
+	var above := part.get_parent() as BodyPart
+	return _rest_of(above) * rest if above != null else Transform2D(0.0, CELL_MIDDLE) * rest
+
+
 ## A face that rides a loose part (a skull) keeps to the place of its art it is drawn on, however far the
 ## part is thrown: its eyes stay in their sockets.
 func test_a_face_stays_on_the_part_it_rides() -> void:
@@ -269,14 +276,7 @@ func test_a_face_stays_on_the_part_it_rides() -> void:
 				continue
 			seen_any += 1
 			var middle: Vector2 = face.position + face.anchor + face.middle_drawn()
-			# (Hung from another part, its place is in that one's art pixels.)
-			var rest := Vector2.ZERO
-			var hung: BodyPart = part
-			while hung != null:
-				var above: BodyPart = hung.get_parent() as BodyPart
-				rest += hung.rest_position / (float(ArtDetail.DETAIL) if above != null else 1.0)
-				hung = above
-			var at_rest: Vector2 = Transform2D(0.0, Vector2.ONE / float(ArtDetail.DETAIL), 0.0, Vector2(0.0, -14.0) + rest).affine_inverse() * middle
+			var at_rest: Vector2 = _rest_of(part).affine_inverse() * middle
 			var furthest: float = 0.0
 			look.motion().struck(Vector2.LEFT)
 			for i in 40:

@@ -227,6 +227,8 @@ func _scenario_started(scenario: Dictionary) -> void:
 	var biome: Object = _flow.get(&"biome")
 	if room_rule == "start":
 		_rooms = PackedInt32Array([_room_of(map, _wizards[0].global_position)])
+	elif scenario.has("room_ids"):
+		_rooms = _rooms_named(map, scenario["room_ids"])
 	else:
 		_rooms = _fight_rooms(map, 1 if scenario.get("spread", "apart") == "together" else _wizards.size(), room_rule == "smallest")
 	_room_rects.clear()
@@ -325,6 +327,18 @@ func _fight_rooms(map: BiomeMap, count: int, smallest: bool = false) -> PackedIn
 				best_far = nearest
 				best = room
 		out.append(best)
+	return out
+
+
+## The first room of `map` of each template in `ids`, in their order (one that is not there is a failure).
+func _rooms_named(map: BiomeMap, ids: Array[StringName]) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for id: StringName in ids:
+		var room: int = map.room_templates.find(id)
+		if room < 0:
+			_failures.append("the map has no room %s" % id)
+			room = 0
+		out.append(room)
 	return out
 
 

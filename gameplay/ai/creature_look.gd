@@ -107,6 +107,8 @@ const LEFT_FROM: float = 0.98
 const LONG_AGO: float = 0.1
 ## The status that holds a body (gameplay/combat): its motion waits.
 const FREEZE: StringName = &"freeze"
+## The status that puts its flame low (`FlamePart.drowns`).
+const SOAK: StringName = &"soak"
 ## How much of its cast's staff animation's stretch a body with a manner takes (its own crouch and spring
 ## are the rest).
 const POSE_STRETCH: float = 0.5
@@ -220,6 +222,8 @@ var _loose: bool = false
 var _movers: Array[StaffPart] = []
 var _springs: StaffSprings = null
 var _swinging: int = 0
+## Whether it has a flame that water puts low.
+var _drowns: bool = false
 ## What it holds out before it (`TurnedPart`s): drawn where it stands every step, a waiting one's too.
 var _held: Array[TurnedPart] = []
 var _detail_of: Texture2D = null
@@ -321,6 +325,7 @@ func setup(owner_actor: Actor) -> void:
 				continue
 			if loose.moves_by_itself():
 				_movers.append(loose)
+				_drowns = _drowns or (loose is FlamePart and (loose as FlamePart).drowns > 0.0)
 			if loose.swings():
 				loose.swing_in(_springs)
 				_swinging += 1
@@ -731,6 +736,8 @@ func _step_motion(delta: float, progress: float) -> void:
 		_dazed = BodyPose.is_dazed(actor)
 		# A frozen body is held as it stands.
 		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
+		if _drowns:
+			_motion.wet = actor.combat != null and actor.combat.view.has_status(actor.id, SOAK)
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
 
 

@@ -2,8 +2,8 @@ extends AIBehaviour
 ## Something that shuts a place in stands round it (a bell, `AIBrain.shut_in`) and its target is not in
 ## there with it: strike the wall from inside until it breaks, with the staff that is ready and strikes
 ## soonest again (its wind-up and its delay), whichever way it aims, as the wall is all round it. Never a
-## blast that would catch itself in there, nor a cast that moves it or only leaves something on the
-## floor: those strike no wall. With none ready it stands and waits; with none that serves, the wall's
+## blast that would catch itself in there, nor a cast that moves it, only leaves something on the floor or
+## comes down on its target from above: those strike no wall. With none ready it stands and waits; with none that serves, the wall's
 ## own end lets it out.
 
 const READY: float = 1.0
@@ -51,7 +51,7 @@ func act(brain: AIBrain) -> void:
 static func _strikes(brain: AIBrain, sense: CastSense, at: int) -> bool:
 	if sense == null or sense.empty or not sense.harms() or brain.holding[at] != 0 or sense.moves_caster:
 		return false
-	if sense.places and sense.reach <= 0.0:
+	if sense.from_above or (sense.places and sense.reach <= 0.0):
 		return false
 	if sense.blast_on_caster or (sense.blast > 0.0 and brain.shut_in < sense.blast + AIBrain.BLAST_MARGIN):
 		return false

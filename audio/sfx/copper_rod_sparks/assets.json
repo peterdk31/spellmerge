@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/copper_rod_sparks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/copper_rod_sparks/copper_rod_sparks.sound.json",
+			"recipe_hash": "sha256:5c9c6d0f2daf3012846b5d9426f652d68e5e3c06b2a6127729c5f4f9318164d7",
+			"audio_hash": "sha256:0e4d663d5ec290a21db74d2692bff87028265b4c10c7829ef029054bb6b52539",
+			"loudness": -29.0,
+			"peak": -11.7
+		},
+		{
+			"path": "audio/sfx/copper_rod_sparks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/copper_rod_sparks/copper_rod_sparks.sound.json",
+			"recipe_hash": "sha256:5c9c6d0f2daf3012846b5d9426f652d68e5e3c06b2a6127729c5f4f9318164d7",
+			"audio_hash": "sha256:b8abd58b52c9c9f35bc31d1c54fe5a34ffe52a56a867fa5092aa6172e2822731",
+			"loudness": -29.0,
+			"peak": -12.5
+		},
+		{
+			"path": "audio/sfx/copper_rod_sparks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/copper_rod_sparks/copper_rod_sparks.sound.json",
+			"recipe_hash": "sha256:5c9c6d0f2daf3012846b5d9426f652d68e5e3c06b2a6127729c5f4f9318164d7",
+			"audio_hash": "sha256:a20266cc9b392d0108194ce95a04fcf4cc509aed814fae5fa4321523f8b9841a",
+			"loudness": -29.0,
+			"peak": -12.1
+		},
+		{
+			"path": "audio/sfx/copper_rod_sparks/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/copper_rod_sparks/copper_rod_sparks.sound.json",
+			"recipe_hash": "sha256:5c9c6d0f2daf3012846b5d9426f652d68e5e3c06b2a6127729c5f4f9318164d7",
+			"audio_hash": "sha256:ee46bdf50b1916a6b33ba3a905f3be93a901a73024267643b55589582c84ba06",
+			"loudness": -29.0,
+			"peak": -12.1
+		}
+	]
+}

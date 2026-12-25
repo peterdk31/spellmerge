@@ -839,6 +839,13 @@ func open_left(actor: Variant) -> float:
 	return stagger.open_left(row) if row != ActorsScript.NONE else 0.0
 
 
+## Any daze of the body `actor` (an id or its node) ends now and its stagger meter empties (`EnemyPhase.ends_daze`).
+func undaze(actor: Variant) -> void:
+	var row: int = _row_of(actor)
+	if row != ActorsScript.NONE:
+		stagger.empty(row)
+
+
 ## What fills the stagger meter of `actor` (an id or its node) counts `rate` times from now on (1: as it is; a
 ## body whose front is shut, `FrontGuard.shut_stagger`), until it says otherwise or is registered again.
 func set_stagger_rate(actor: Variant, rate: float) -> void:

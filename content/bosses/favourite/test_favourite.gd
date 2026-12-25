@@ -109,8 +109,9 @@ func _in_the_room(intros: int) -> Actor:
 	flow.step(DT)
 	EventBus.of(root).apply_command(&"dev_run_requested", [0, TRIAL])
 	await _until(func() -> bool: return flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING and _boss() != null, 15.0)
-	await _until(func() -> bool: return flow.placed_intro_left < 0.0, 2.0)
 	var boss: Actor = _boss()
+	await _until(func() -> bool: return boss == null or not boss.is_spawning(), 4.0)
+	await physics_frame
 	check(boss != null, "the room and the King")
 	if boss != null:
 		(flow.get_wizard(0) as Actor).health.invincible = true

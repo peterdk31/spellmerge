@@ -373,10 +373,6 @@ var adds_circles: AddsCircles = AddsCircles.new()
 var bursts: BurstLines = BurstLines.new()
 ## The boss's intro of the room (docs/milestones/boss-intro.md, `BossIntroHold`).
 var boss_intro: BossIntroHold = BossIntroHold.new()
-## Seconds until a boss that the scene of the room entered last places (a trial's) introduces itself, as one of a
-## fight does at once: it is seen standing first (below 0: none is looked for).
-var placed_intro_left: float = -1.0
-const PLACED_INTRO: float = 0.05
 ## The bosses still asleep or on their way in (`BossEntrances`).
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
@@ -607,7 +603,6 @@ func step(delta: float) -> void:
 		_swap_world(_depart)
 		return
 	if world != null and state != State.IDLE:
-		_count_placed_intro(delta)
 		_crumble_orphans()
 		if adds_calls.step(delta, _stand_add):
 			adds.changed = true
@@ -867,6 +862,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	_spawn_players(new_world, room, players, party)
 	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
+	entrances.lay_placed(contents.bodies)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
 	if mode == MODE_RUN:
@@ -3900,13 +3896,12 @@ func _enter_biome_room(room: int) -> void:
 		# Its placed enemies (a dummy, a stand-in) stand now, as the party first comes (connected
 		# biomes CB8); the start room's stood with the world.
 		contents.problems.clear()
-		contents.stand_enemies(world, biome.room_places(room), _actor_services())
+		entrances.lay_placed(contents.stand_enemies(world, biome.room_places(room), _actor_services()))
 		_stand_run_props(room)
 		for problem in contents.problems:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:
 		events.room_entered.emit(biome.map.room_templates[room], room)
-	placed_intro_left = PLACED_INTRO
 	_follow_joins()
 	_open_secret_pocket(room)
 	_open_special_room(room)
@@ -3976,20 +3971,6 @@ func _tell_fight_begun(room: int) -> void:
 		if body != null and body.room == room:
 			seats.append(seat)
 	events.room_fight_begun.emit(room, seats)
-
-
-## The bosses the entered room's scene places introduce themselves once they have been seen (`placed_intro_left`).
-func _count_placed_intro(delta: float) -> void:
-	if placed_intro_left < 0.0:
-		return
-	placed_intro_left -= delta
-	if placed_intro_left >= 0.0:
-		return
-	var bosses: Array[Node] = []
-	for body: Variant in contents.bodies:
-		if is_instance_valid(body) and body is Actor and (body as Actor).data != null and (body as Actor).data.boss:
-			bosses.append(body as Actor)
-	_open_boss_intro(bosses)
 
 
 ## `bosses` stand and their fight starts (a room's as it is entered, one with an entrance once it has

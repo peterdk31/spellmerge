@@ -1799,10 +1799,28 @@ func wall_hit(from: Vector2, to: Vector2) -> float:
 		var row1: int = end_y * _wall_w
 		if _wall_cells[row0 + cx] == 0 and _wall_cells[row0 + end_x] == 0 and _wall_cells[row1 + cx] == 0 and _wall_cells[row1 + end_x] == 0:
 			return -1.0
+	return _first_filled(_wall_cells, from, to)
+
+
+## As `wall_hit`, of the rooms' walls that are no mouth alone (`is_void_wall`'s grid, which only a laying
+## writes): no door and no solid shot stops it. The frame asks it through `view` (`RoomGridView.clip_to_void_walls`).
+func void_wall_hit(from: Vector2, to: Vector2) -> float:
+	return _first_filled(_void_cells, from, to) if _has_walls else -1.0
+
+
+## How far along `from`->`to` (0 to 1) the path first enters a cell of `cells` (a byte a cell of the wall
+## grid) that is not 0, or -1.0.
+func _first_filled(cells: PackedByteArray, from: Vector2, to: Vector2) -> float:
+	var start: Vector2 = (from - _bounds.position) / WALL_CELL
+	var delta: Vector2 = (to - from) / WALL_CELL
+	var cx: int = floori(start.x)
+	var cy: int = floori(start.y)
+	var end_x: int = floori(start.x + delta.x)
+	var end_y: int = floori(start.y + delta.y)
 	if absi(end_x - cx) + absi(end_y - cy) > NATIVE_RAY_CELLS and WallSlide.native_on():
 		# A long ray (an AI's sight and line of fire) in C++ (sim-native SN4), the walk below to the bit;
 		# -2 only for a grid the kernel refused.
-		var hit: float = WallSlide.wall_hit(_wall_cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, to)
+		var hit: float = WallSlide.wall_hit(cells, _wall_w, _wall_h, WALL_CELL, _bounds.position, from, to)
 		if hit != -2.0:
 			return hit
 	var step_x: int = 1 if delta.x > 0.0 else -1
@@ -1822,7 +1840,7 @@ func wall_hit(from: Vector2, to: Vector2) -> float:
 	# reaches is hit, and open air is never taken for one.
 	var full: int = absi(end_x - cx) + absi(end_y - cy) + 1
 	for _n in full:
-		if cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h and _wall_cells[cy * _wall_w + cx] != 0:
+		if cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h and cells[cy * _wall_w + cx] != 0:
 			return t
 		if next_x < next_y:
 			t = next_x

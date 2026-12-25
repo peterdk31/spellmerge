@@ -1243,7 +1243,7 @@ func _ready() -> void:
 	add_child(_cover_rooms)
 	_bed_aim = BedAimScript.new()
 	_bed_aim.name = "BedAim"
-	_bed_aim.registry = registry
+	_bed_aim.icon_of = _card_icon
 	add_child(_bed_aim)
 	add_child(_tides)
 	_spectacle = SpectacleScript.new()

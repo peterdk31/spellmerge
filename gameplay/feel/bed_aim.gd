@@ -1,15 +1,15 @@
 extends Node2D
 ## What a seat's aim says about the flower beds (docs/milestones/castle-gardens.md, "How you see it before
-## you cast"): each seat's aim line, from its hand to the first wall, the first prop a shot ends on (a hedge, a crate) or REACH, along which the open flowers
-## lean and glow (`lines`, `strengths`: handed to the covers' shader by `cover_rooms.gd`), and the icon of
+## you cast"): each seat's aim line, from its hand to the first wall, the first prop a shot ends on (a hedge, a
+## crate), its room's edge (a shot ends in a doorway) or REACH, along which the open flowers lean and glow (`lines`, `strengths`: handed to the covers' shader by `cover_rooms.gd`), and the icon of
 ## each element its shot would take, drawn beyond its aim mark, first met first.
 ##
-## The beds are the ones shown (`CoverBeds.lends`), never the simulation's. With no bed in the world and
+## The beds are the ones shown (`CoverBeds.lends`), never the simulation's, and the walls the room's own
+## (`RoomGridView.clip_to_void_walls`): a Wall card's stones do not end the line. With no bed in the world and
 ## nothing fading, `step` is one comparison. Pure view: nothing in the game reads it; nothing is allocated a
 ## frame once each element's icon has been asked for.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
-const RegistryScript := preload("res://core/registry/registry.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 
 ## Over the bodies, as the bars.
@@ -27,8 +27,8 @@ const SLIDE: float = 5.0
 ## The most elements a seat's icons show.
 const ELEMENTS: int = 4
 
-## The registry (Feel's), for the elements' icons.
-var registry: RegistryScript = null
+## `(id: StringName) -> Texture2D`: a card's icon, for the elements' (Feel's `_card_icon`).
+var icon_of: Callable = Callable()
 ## By seat: its line (from x, y to z, w; world pixels) and how strongly it shows (0 to 1). `version` counts
 ## their changes: each is told in the other of two pairs of arrays, so the pair the materials hold is never
 ## the one written. Read only.
@@ -102,7 +102,7 @@ func step(delta: float, table: ActorsView, beds: Array[FloorLends], grid: RoomGr
 			var hand: Vector2 = body.seen.place_seen() + body.hand_offset
 			var end: Vector2 = hand + body.seen.aim * REACH
 			if grid != null:
-				end = grid.clip_to_walls(hand, end)
+				end = _clip_to_room(grid, hand, grid.view.clip_to_void_walls(hand, end))
 			end = _clip_to_props(hand, end)
 			var line := Vector4(hand.x, hand.y, end.x, end.y)
 			changed = changed or (strengths[seat] > 0.0 and line != lines[seat])
@@ -142,6 +142,20 @@ func _find_props(table: ActorsView, near: NearBodiesScript) -> void:
 		if body != null and body.prop != null and body.seen.hurt_radius() >= 0.0:
 			_props.append(body)
 			_boxes.append(body.prop.hurt_rect())
+
+
+## `end`, or where the way there from `hand` leaves the place `hand` is in.
+static func _clip_to_room(grid: RoomGrid, hand: Vector2, end: Vector2) -> Vector2:
+	var place: int = grid.place_at(hand)
+	if place == RoomGrid.NO_PLACE:
+		return end
+	var rect: Rect2 = grid.place_rect(place)
+	var way: Vector2 = end - hand
+	var first: float = 1.0
+	for axis in 2:
+		if not is_zero_approx(way[axis]):
+			first = minf(first, ((rect.end[axis] if way[axis] > 0.0 else rect.position[axis]) - hand[axis]) / way[axis])
+	return hand.lerp(end, first)
 
 
 ## `end`, or where the way there from `hand` first meets a prop a shot ends on as it stands now (a cut
@@ -240,9 +254,8 @@ func _draw() -> void:
 			draw_texture_rect(icon, Rect2(corner, Vector2(ICON_SIZE, ICON_SIZE)), false, Color(1.0, 1.0, 1.0, share))
 
 
-## The card icon of `element` (null for none), asked of the registry once.
+## The card icon of `element` (null for none), asked for once.
 func _icon(element: StringName) -> Texture2D:
 	if not _icons.has(element):
-		var card: ElementBase = registry.get_resource(&"spells", element) as ElementBase if registry != null else null
-		_icons[element] = card.icon if card != null else null
+		_icons[element] = icon_of.call(element) as Texture2D if icon_of.is_valid() else null
 	return _icons[element]

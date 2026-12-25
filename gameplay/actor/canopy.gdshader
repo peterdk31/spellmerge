@@ -124,14 +124,16 @@ bool hole(float s, float a) {
 }
 
 float leaf_edge(float down) {
-	return sin(pow(min(1.0, down), 0.7) * PI);
+	return sin(pow(min(1.0, down), 0.55) * PI);
 }
 
-// How far down a leaf the line round its tip starts: over its stalk's end there is none, nor a rib down it, or a
-// canopy grown over reads as stripes.
+// How far down a leaf the line round its tip starts (broader on its shaded side), and how many leaves lie in the shade
+// of others. No rib runs down a leaf and no line round its stalk, or a canopy grown over reads as stripes.
 const float LEAF_TIP = 0.45;
+const float LEAF_SHADED = 0.2;
 
-// The leaf there, each row's tips over the next row's stalks: x its own number (below 0: none), y how far across it (-1 to 1), z how far down it.
+// The leaf there, each row's tips over the next row's stalks: x its own number (below 0: none), y how far across it (-1
+// to 1), z how far down it.
 vec3 leaf(float s, float a) {
 	vec3 found = vec3(-1.0);
 	if (s >= 0.12 && look.x > 0.0) {
@@ -330,7 +332,7 @@ vec3 colour(vec4 at, vec2 p) {
 	float level = dot(normalize(n), light);
 	vec3 grows = leaf(s, a);
 	if (grows.x >= 0.0) {
-		if (grows.z > LEAF_TIP && abs(grows.y) > 0.8 * leaf_edge(grows.z)) {
+		if (grows.x < LEAF_SHADED || (grows.z > LEAF_TIP && max(grows.y, -0.8 * grows.y) > 0.7 * leaf_edge(grows.z))) {
 			return leaf_low;
 		}
 		float shown = level + 0.35 * (grows.x - 0.5) - 0.25 * grows.y;

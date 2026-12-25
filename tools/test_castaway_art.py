@@ -50,7 +50,7 @@ class CastawayArtTest(unittest.TestCase):
 
     def test_the_still_and_the_shader_have_one_set_of_rules(self) -> None:
         text = SHADER.read_text(encoding="utf-8")
-        for name in ("STEPS", "REACH", "PANELS", "LEAF_LANES", "LEAF_ROWS", "GROWS_AT", "LEAF_TIP", "PATCHED"):
+        for name in ("STEPS", "REACH", "PANELS", "LEAF_LANES", "LEAF_ROWS", "GROWS_AT", "LEAF_TIP", "LEAF_SHADED", "PATCHED"):
             value = float(re.search(rf"const \w+ {name} = ([0-9.]+);", text).group(1))
             self.assertAlmostEqual(value, float(getattr(canopy_art, name)), msg=name)
 

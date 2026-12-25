@@ -241,6 +241,12 @@ const LEFT_STYLE: StringName = &"fade"
 const GRAVE_OFF_PORTAL: float = 40.0
 ## And off the place a boss's drops land round.
 const GRAVE_OFF_DROPS: float = 36.0
+## How far from its place in the room the portal home may open (px), and how far its middle keeps off an
+## item or a body (its half and a chest's), off a boss's drops and off another portal or a way out.
+const PORTAL_REACH: float = 192.0
+const PORTAL_OFF_ITEM: float = 38.0
+const PORTAL_OFF_DROPS: float = 48.0
+const PORTAL_OFF_PORTAL: float = 56.0
 const SPAWN_LAP_OFFSET: Vector2 = Vector2(-14.0, 14.0)
 ## Seconds from the last wizard going down until the room restarts (under 3).
 const RESTART_DELAY: float = 1.5
@@ -1822,6 +1828,7 @@ func _on_player_left(player: int) -> void:
 func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> void:
 	contents.forget(enemy)
 	_leave_prop(enemy as Actor)
+	_note_drops(enemy as Actor)
 	_dig_grave(enemy as Actor)
 	_fill_in(enemy as Actor)
 	adds.orphan(enemy)
@@ -2514,6 +2521,13 @@ func _leave_prop(add: Actor) -> void:
 			push_warning("Flow: the prop '%s' an add leaves has no state '%s'." % [add.woke_from.id, add.called_as.leaves_state])
 
 
+## The body `fallen` fell: a boss's drops lie beside where it did (`BossBurial.beside`, as the Items area lays them).
+func _note_drops(fallen: Actor) -> void:
+	if fallen == null or fallen.data == null or not fallen.data.boss or world == null or projectiles == null or state == State.IDLE:
+		return
+	graves.fell(_world_local(BossBurial.beside(fallen.data, Actor.place_of(fallen), projectiles.grid())))
+
+
 ## The boss `boss` fell: its grave is where it lies, or as near as there is ground to walk round it, clear of
 ## what the room lays out as it is cleared and of what the boss dropped (`Graves`). With no such ground near it
 ## lies on the nearest there is, and nothing is left there.
@@ -2553,7 +2567,7 @@ func _laid_out(room: int) -> Array[Rect2]:
 	if locks.key_drops.has(room):
 		for spot: Vector2 in _key_spots(room, locks.key_drops.count(room)):
 			off.append(Rect2(spot, Vector2.ZERO).grow(SpecialPlaces.KEY_OFF_ITEM))
-	if gates.opens_home(room) or (world_joins.joins() > 0 and world_joins.last_gate_room() == room):
+	if gates.opens_home(room):
 		off.append(Rect2(_portal_middle(room), Vector2.ZERO).grow(GRAVE_OFF_PORTAL))
 	return off
 
@@ -2991,7 +3005,6 @@ func _lay_biome(into: Node2D) -> bool:
 	world_scaling.begin(biome.map)
 	chamber_doors.begin(biome)
 	boss_joins.clear()
-	_place_last_gate()
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 		_add_camera_over(into, biome.area())
@@ -4091,15 +4104,9 @@ func _clear_biome_room(room: int) -> void:
 		# A run of one biome ends at its boss's portal home, as always.
 		if gates.opens_home(room) and chamber_doors.may_end_in(room):
 			_open_portal_home(room)
-	elif world_joins.all_bosses_down(life) and world_joins.last_gate_room() != WorldJoins.NONE:
-		# A world's run ends through the last gate (open-world OW12): the start biome's boss room's
-		# portal home, open once every biome's boss is down, wherever the last one fell.
-		var last: int = world_joins.last_gate_room()
-		if gates.portal_room == last:
-			# Placed shut as the world began: it opens where it stands.
-			gates.open_portal(last, gates.portal_area.get_center())
-		else:
-			_open_portal_home(last)
+	elif world_joins.last_gate_opens_in(room, life):
+		# A world's run ends through the last gate (open-world OW12), here, where its last boss fell.
+		_open_portal_home(room)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
@@ -4188,14 +4195,62 @@ func _key_spots(room: int, count: int) -> PackedVector2Array:
 	return spots
 
 
-## Room `room`, cleared, opens the portal home on its floor (connected biomes CB7): at its zone
-## `ZONE_PORTAL` when its template has one, else at its middle, on the nearest clear ground.
+## Room `room`, cleared, opens the portal home on its floor (connected biomes CB7; `_portal_spot`).
 func _open_portal_home(room: int) -> void:
-	gates.open_portal(room, _portal_middle(room))
+	gates.open_portal(room, _portal_spot(room))
 
 
-## Where room `room`'s portal home stands: its zone `ZONE_PORTAL` when its template has one, else its
-## middle, on the nearest clear ground.
+## Where room `room`'s portal home opens: as near `_portal_middle` as its floor is free, with ground all
+## round it (no wall, pit or prop) and nothing of the room's under it (`_kept_off_portal`); with no such
+## floor near, `_portal_middle` itself.
+func _portal_spot(room: int) -> Vector2:
+	var middle: Vector2 = _portal_middle(room)
+	if projectiles == null or world == null:
+		return middle
+	var grid: RoomGrid = projectiles.grid()
+	var off: Array[Rect2] = _kept_off_portal(room)
+	var is_free: Callable = func(at: Vector2) -> bool:
+		return SpecialPlaces.clear_of(at, off) and grid.place_at(_world_global(at)) == room and Graves.room_round(_world_global(at), grid)
+	var spot: Vector2 = Graves.spot(middle, is_free, PORTAL_REACH)
+	return spot if spot != Vector2.INF else middle
+
+
+## What the portal home's middle keeps off in `room` as it opens (world-local boxes): the players' rewards
+## and the keys, what the dead bosses dropped, a grave whose stone is still to rise, the ways out, the
+## runes and the pocket worlds' portals, and the wizards (none is to stand in it unasked).
+func _kept_off_portal(room: int) -> Array[Rect2]:
+	var off: Array[Rect2] = []
+	var kind: RoomKind = _kind_of(room)
+	if kind != null and kind.rewards != &"":
+		_keep_off(off, _reward_spots(room), PORTAL_OFF_ITEM)
+	if locks.key_drops.has(room):
+		_keep_off(off, _key_spots(room, locks.key_drops.count(room)), PORTAL_OFF_ITEM)
+	_keep_off(off, graves.drops, PORTAL_OFF_DROPS)
+	_keep_off(off, runes.spots, PORTAL_OFF_ITEM)
+	_keep_off(off, pockets.entries, PORTAL_OFF_PORTAL)
+	for row in graves.rooms.size():
+		var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, graves.props[row]) as PropBase if registry != null and graves.props[row] != &"" else null
+		off.append(Rect2(graves.places[row], Vector2.ZERO).grow(GRAVE_OFF_PORTAL).grow_side(SIDE_TOP, data.extent().size.y if data != null else 0.0))
+	for bridge in biome.map.bridges():
+		for end in 2:
+			if biome.map.end_room(bridge, end) == room:
+				off.append(biome.mouth_rect(bridge, end).grow(PORTAL_OFF_PORTAL))
+	for wizard: Node2D in _wizards:
+		var actor := wizard as Actor if is_instance_valid(wizard) else null
+		if actor != null:
+			off.append(Rect2(actor.local_place(), Vector2.ZERO).grow(PORTAL_OFF_ITEM))
+	return off
+
+
+## Each of `spots` grown by `by` added to `off`.
+static func _keep_off(off: Array[Rect2], spots: PackedVector2Array, by: float) -> void:
+	for spot: Vector2 in spots:
+		if spot.is_finite():
+			off.append(Rect2(spot, Vector2.ZERO).grow(by))
+
+
+## About where room `room`'s portal home stands: its zone `ZONE_PORTAL` when its template has one, else
+## its middle, on the nearest clear ground.
 func _portal_middle(room: int) -> Vector2:
 	var places: RoomPlaces = biome.room_places(room)
 	var zone: Rect2 = places.zone(ZONE_PORTAL) if places != null else Rect2()
@@ -4390,17 +4445,6 @@ func _close_pocket(pocket: int) -> void:
 
 
 # --- The run's end and the boss's invitation in a world (open-world OW12) ---------------------
-
-## The last gate placed shut as a world of more than one biome begins (open-world OW12,
-## docs/milestones/open-world.md, "C. The world"): the start biome's boss room's portal home, shown
-## shut (`GatherDoors.place_portal`) until every biome's boss is down. Until a real last boss exists
-## (M6) the last gate is that portal. A run of one biome has none: its boss's portal opens as always.
-func _place_last_gate() -> void:
-	var room: int = world_joins.last_gate_room()
-	if world_joins.joins() == 0 or room == WorldJoins.NONE or not gates.opens_home(room):
-		return
-	gates.place_portal(room, _portal_middle(room))
-
 
 ## The biome wizard `actor` counts in (open-world OW12: a gather door, the gate and the last gate
 ## count their own biome's wizards): its room's, its bridge's (a join between two biomes: none), else,

@@ -243,7 +243,7 @@ A world holds two places at first today, and a third once a run has downed every
 **What must change in the open world:**
 
 - **The unlock goes,** in BJ4 and not before, or the stand-in would be in every run. `biomes_held` becomes 0 (all) and `bosses_unlock` empty in `content/runs/crypt.tres`. This replaces decision 18 of [open-world.md](open-world.md) (a world that grows with progress) and the flag `world_lower_vaults`; a save that has the flag simply no longer needs it.
-- **The last gate moves** from the first place to the castle, once a world holds the castle (answer 7). Until then it stays where it is, as the portal home. It still brings every standing wizard.
+- **The last gate moves** to the castle, once a world holds the castle (answer 7). Until then it is the portal home of the hall the last boss fell in (the owner, 2026-12-25). It still brings every standing wizard.
 - **The castle gets a rule of its own,** next.
 
 ### The castle is last in every layout

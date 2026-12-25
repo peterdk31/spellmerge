@@ -197,6 +197,7 @@ const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
 const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
+const HomeMarkScript := preload("res://gameplay/feel/home_mark.gd")
 const GateWorldMarksScript := preload("res://gameplay/feel/gate_world_marks.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -839,6 +840,8 @@ var _mouth_symbols: MouthSymbolsScript = null
 var _party_map: PartyMapViewScript = null
 ## The gates' need marks the Y map draws (open-world OW4, `gate_marks.gd`).
 var _gate_marks: GateMarksScript = null
+## The open portal home the Y map marks (`home_mark.gd`).
+var _home_mark: HomeMarkScript = null
 ## The same marks over the key doors and rocks in the world (`gate_world_marks.gd`).
 var _gate_world_marks: GateWorldMarksScript = null
 ## The items on the ground (`ground_items.gd`, items I6).
@@ -1556,6 +1559,9 @@ func _ready() -> void:
 	_gate_marks.registry = registry
 	_gate_marks.bind(events)
 	_party_map.marks = _gate_marks
+	_home_mark = HomeMarkScript.new()
+	_home_mark.bind(events)
+	_party_map.home = _home_mark
 	_gate_world_marks = GateWorldMarksScript.new()
 	_gate_world_marks.name = "GateWorldMarks"
 	_gate_world_marks.marks = _gate_marks

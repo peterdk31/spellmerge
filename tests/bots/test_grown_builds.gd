@@ -74,7 +74,7 @@ func test_grow_puts_the_build_on_with_its_attack_grown() -> void:
 	check(GrownScript.grow(wizard, build, 3), "it grows")
 	check_equal(wizard.caster.cards_of(0).slice(0, 1), [&"dash"] as Array[StringName], "the other staff has the build's cards")
 	var cards: Array[StringName] = GrownScript.cards_of(build, 3)
-	check_equal(wizard.caster.cards_of(1).slice(0, cards.size()), cards, "the attack staff has the last step's")
+	check_equal(wizard.caster.cards_of(1).slice(0, cards.size()), cards, "the attack staff has the third step's")
 	check_equal(wizard.caster.levels_of(1).slice(0, cards.size()), GrownScript.levels_of(build, 3), "at their levels")
 	check(not wizard.caster.holds(2), "a build with no premade staff holds no third")
 	check(GrownScript.grow(wizard, BuildsScript.MENDER, 1), "the mender's grows")

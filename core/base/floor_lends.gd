@@ -20,6 +20,8 @@ var elements: Array[StringName] = []
 var open: int = 0
 ## The box round every cell that may ever lend (world pixels): what misses it crosses no bed.
 var bounds: Rect2 = Rect2()
+## The box round each bed: the cells that may ever lend and touch (world pixels). It never changes.
+var beds: Array[Rect2] = []
 
 
 ## The map of the room `layout` lays with nothing lent yet, for `lent` (the elements, as `cells` numbers
@@ -45,7 +47,36 @@ static func over(layout: CoverLayout, lent: Array[StringName]) -> FloorLends:
 	made.elements = lent
 	made.cells.resize(layout.cells.size())
 	made.bounds = box
+	made.beds = _beds_of(layout, lending)
 	return made
+
+
+## The boxes round the cells of `layout` whose kind lends (by `lending`), those side by side in one.
+static func _beds_of(layout: CoverLayout, lending: PackedByteArray) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	var seen := PackedByteArray()
+	seen.resize(layout.cells.size())
+	var waiting: Array[int] = []
+	for first in layout.cells.size():
+		if seen[first] != 0 or not _may_lend(layout, lending, first):
+			continue
+		var box: Rect2 = layout.cell_rect(first)
+		seen[first] = 1
+		waiting.append(first)
+		while not waiting.is_empty():
+			var cell: int = waiting.pop_back()
+			box = box.merge(layout.cell_rect(cell))
+			var x: int = cell % layout.columns
+			for next: int in [cell - 1 if x > 0 else -1, cell + 1 if x < layout.columns - 1 else -1, cell - layout.columns, cell + layout.columns]:
+				if next >= 0 and next < seen.size() and seen[next] == 0 and _may_lend(layout, lending, next):
+					seen[next] = 1
+					waiting.append(next)
+		found.append(box)
+	return found
+
+
+static func _may_lend(layout: CoverLayout, lending: PackedByteArray, cell: int) -> bool:
+	return layout.cells[cell] != 0 and lending[layout.cells[cell] - 1] != 0
 
 
 ## Cell `cell` lends `element` (its index in `elements` plus 1; 0 for nothing) from now on.

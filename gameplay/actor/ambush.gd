@@ -142,6 +142,18 @@ func step(delta: float) -> void:
 				_enter(Stage.NONE)
 
 
+## Whether somebody of the other side stands near its head as it lies (`LieInWait.peeks_at`). For looks.
+func is_neared() -> bool:
+	if stage != Stage.LIES or lie.peeks_at <= 0.0 or actor.actors == null:
+		return false
+	var head: Vector2 = actor.place() + way * lie.head_from
+	for at in actor.actors.open_ids(_ids):
+		var id: int = _ids[at]
+		if id != actor.id and actor.actors.team_of(id) != actor.team() and actor.actors.places[id].distance_squared_to(head) < lie.peeks_at * lie.peeks_at and _standing(id) != null:
+			return true
+	return false
+
+
 ## How far through its stage it is, 0 to 1. For looks.
 func share() -> float:
 	var whole: float = 0.0

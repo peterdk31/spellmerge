@@ -131,9 +131,20 @@
 		],
 		"under": "head"
 	},
-	"lids": {
+	"lid_left": {
 		"position": [
-			0.0,
+			-18.0,
+			-44.0
+		],
+		"offset": [
+			1.0,
+			12.0
+		],
+		"under": "head"
+	},
+	"lid_right": {
+		"position": [
+			18.0,
 			-44.0
 		],
 		"offset": [
@@ -182,6 +193,83 @@
 		],
 		"offset": [
 			0.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"grass_1": {
+		"position": [
+			-2.0,
+			-10.0
+		],
+		"offset": [
+			0.0,
+			-3.0
+		],
+		"under": "shaft_1"
+	},
+	"grass_2": {
+		"position": [
+			-9.0,
+			-42.0
+		],
+		"offset": [
+			-1.0,
+			-6.0
+		],
+		"under": "shaft_1"
+	},
+	"grass_3": {
+		"position": [
+			-1.0,
+			-15.0
+		],
+		"offset": [
+			1.0,
+			-1.0
+		],
+		"under": "shaft_2"
+	},
+	"grass_4": {
+		"position": [
+			0.0,
+			-45.0
+		],
+		"offset": [
+			3.0,
+			-6.0
+		],
+		"under": "shaft_2"
+	},
+	"grass_5": {
+		"position": [
+			6.0,
+			-31.0
+		],
+		"offset": [
+			0.0,
+			-5.0
+		],
+		"under": "shaft_3"
+	},
+	"grass_6": {
+		"position": [
+			-39.0,
+			-23.0
+		],
+		"offset": [
+			1.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"grass_7": {
+		"position": [
+			36.0,
+			-20.0
+		],
+		"offset": [
+			-1.0,
 			-6.0
 		],
 		"under": "head"

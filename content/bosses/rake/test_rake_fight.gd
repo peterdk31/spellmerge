@@ -107,7 +107,13 @@ func test_its_comb_scratches_where_its_shots_fly_and_leaves_room_between() -> vo
 	for n in range(1, 6):
 		check(absf(way.cross(ways[n * 2] - ways[n * 2 - 2])) >= 44.0, "room for a wizard between two (%.0f px)" % absf(way.cross(ways[n * 2] - ways[n * 2 - 2])))
 	check_equal(look.furrows().lying(), 6, "the furrows stay")
+	check_equal(look.furrows().beds.size(), 3, "it knows the lawn's three flower beds, each in one piece")
 	check(look.furrows().length_of(0) > 100.0, "as long as its shots fly (%.0f px)" % look.furrows().length_of(0))
+	for i in 60:
+		if look.furrows().surging() > 0:
+			break
+		await physics_frame
+	check_equal(look.furrows().surging(), 6, "and the lawn rises along each as they fly")
 	# One who stands in a furrow is hit; one who stands between two is not.
 	for hand in 2:
 		_wizard(hand).health.invincible = false
@@ -169,3 +175,66 @@ func test_it_falls_where_it_stands_and_leaves_nothing() -> void:
 	check(boss.is_dying(), "it is down")
 	_until(func() -> bool: return false, 3.0)
 	check(flow.entrances.bodies.is_empty() or not is_instance_valid(flow.entrances.bodies[0]), "and gone")
+
+
+func test_whom_it_hits_sees_stars_and_a_shot_over_it_rustles() -> void:
+	_begin([Vector2(150.0, 0.0)] as Array[Vector2])
+	var around: AmbushLook = boss.get_node("AmbushLook") as AmbushLook
+	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.LIES, 40.0) >= 0.0, "it lies")
+	await physics_frame
+	await physics_frame
+	LookCues.clear()
+	around.step(STEP)
+	check_equal(_asked(), [] as Array[StringName], "quiet as it lies")
+	var over: Vector2 = boss.place() + boss.ambush.way * around.over_at
+	boss.projectiles.spawn(_wizard(0).id, over, Vector2(0.0, 1.0), 2.0)
+	around.step(STEP)
+	around.step(STEP)
+	check_equal(_asked(), [&"rake_rustles"] as Array[StringName], "a shot over it rustles, once for a while")
+	_wizard(0).set_place(boss.place() + boss.ambush.way * 90.0)
+	check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.WHIPS, 5.0) >= 0.0, "it whips up")
+	_until(func() -> bool: return false, 0.2)
+	await physics_frame
+	await physics_frame
+	check_equal(around.dizzy(), 1, "who stood on it sees stars")
+	check_equal(look.furrows().dents(), 1, "and the lawn keeps a dent")
+
+
+func test_its_last_joke_is_on_itself() -> void:
+	_begin([Vector2(-150.0, 0.0)] as Array[Vector2])
+	var shaft: SelfStruckPart = boss.get_node("Sprite/Shaft") as SelfStruckPart
+	for free: float in [-1.0, 1.0]:
+		var beds: Array[Rect2] = [Rect2(shaft.global_position + Vector2(-60.0 - free * 90.0, -80.0), Vector2(120.0, 160.0))]
+		look.furrows().beds = beds
+		LookCues.clear()
+		var going: PartSelfStruck = shaft.depart() as PartSelfStruck
+		check_equal(going.side(), free, "it falls to the side with no flower bed")
+		root.add_child(going)
+		going.global_transform = shaft.global_transform
+		going.feet = boss.place().y
+		var said: Array[StringName] = []
+		var when: PackedFloat32Array = PackedFloat32Array()
+		var most: float = 0.0
+		var time: float = 0.0
+		var was: Transform2D = going.global_transform
+		while time < 10.0 and going.step(STEP):
+			time += STEP
+			most = maxf(most, going.global_position.distance_to(was.origin) + 60.0 * absf(angle_difference(going.global_rotation, was.get_rotation())))
+			was = going.global_transform
+			for cue: StringName in _asked():
+				said.append(cue)
+				when.append(time)
+		check_equal(said, [&"rake_bonks", &"rake_falls", &"rake_pings", &"rake_pings", &"rake_pings"] as Array[StringName], "struck, flat, and its tines one by one")
+		check(most < 18.0, "it never jumps (%.1f px in a frame)" % most)
+		check(absf(when[0] - PartSelfStruck.STRUCK) < 0.05 and when[1] > 2.2 and when[1] < 3.2, "struck at %.2f s, flat at %.2f s" % [when[0], when[1]])
+		check(time < 6.0, "and it is over (%.1f s)" % time)
+		check(signf(going.rotation) == free and absf(absf(going.rotation) - PI * 0.5) < 0.01, "flat on that side")
+		check_equal(going.come_off(), 6, "one fan, two leaves, two fans and the bar came off")
+		going.free()
+
+
+## The cues its looks have asked for since the last time.
+func _asked() -> Array[StringName]:
+	var found: Array[StringName] = []
+	LookCues.play(func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: found.append(cue))
+	return found

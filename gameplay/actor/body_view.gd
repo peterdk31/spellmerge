@@ -77,6 +77,7 @@ var _under: bool = false
 var _ambush_stage: int = Ambush.Stage.NONE
 var _ambush_share: float = 0.0
 var _ambush_way: Vector2 = Vector2.RIGHT
+var _ambush_near: bool = false
 var _tunnels: bool = false
 var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
@@ -384,6 +385,11 @@ func ambush_share() -> float:
 
 func ambush_way() -> Vector2:
 	return _ambush_way if _of != null and _of.detached else (_body.ambush.way if _body.ambush != null else Vector2.RIGHT)
+
+
+## Whether somebody comes near it as it lies in wait (`Ambush.is_neared`).
+func ambush_near() -> bool:
+	return _ambush_near if _of != null and _of.detached else (_body.ambush != null and _body.ambush.is_neared())
 
 
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
@@ -738,6 +744,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_ambush_stage = body.ambush.stage
 		_ambush_share = body.ambush.share()
 		_ambush_way = body.ambush.way
+		_ambush_near = body.ambush.is_neared()
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

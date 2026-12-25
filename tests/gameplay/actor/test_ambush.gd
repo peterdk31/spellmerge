@@ -185,6 +185,9 @@ func _struck_lying(card: StringName, far: float, cards: Array[StringName] = []) 
 	var health: float = body.health.health
 	cards = cards + ([card] as Array[StringName])
 	StaffKit.build(fx.spells, wizard.id, 0, cards)
+	# (A bell falls on its caster, but where one is told to come down elsewhere: a chained one, on the next foe.)
+	if card == &"bell":
+		fx.spells.set_strike_place(wizard.id, head)
 	fx.spells.cast_staff(wizard.id, 0, from, Vector2.UP, 1000.0)
 	var sprung: bool = false
 	for i in roundi(3.0 / STEP):
@@ -346,6 +349,25 @@ func test_a_snapshot_of_it_lying_plays_on_the_same() -> void:
 		before_each()
 
 
+func test_it_keeps_an_eye_on_who_comes_near() -> void:
+	lie.peeks_at = 60.0
+	var body: Actor = _waiter()
+	var wizard: Actor = fx.players[0]
+	wizard.set_place(START + Vector2(160.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	var head: Vector2 = body.place() + body.ambush.way * lie.head_from
+	wizard.set_place(head + Vector2(0.0, 90.0))
+	check(not body.ambush.is_neared(), "nobody is near its head")
+	wizard.set_place(head + Vector2(0.0, 50.0))
+	check(body.ambush.is_neared(), "somebody is")
+	var pose := LyingPose.new()
+	for i in 120:
+		pose.step(Ambush.Stage.LIES, 0.5, 0.0, Vector2.RIGHT, false, i >= 60, 1.0 / 60.0)
+		if i == 59:
+			check(pose.shut > 0.99 and pose.peek == 0.0, "both its eyes are shut")
+	check(pose.shut > 0.99 and pose.peek > 0.99, "one of them opens")
+
+
 func test_unsound_numbers_are_named() -> void:
 	check_equal(lie.problems(), PackedStringArray(), "the default is sound")
 	lie.turns = 10.0
@@ -365,7 +387,7 @@ func test_drawn_it_never_jumps() -> void:
 			var seconds: float = one[1]
 			for i in roundi(seconds / delta):
 				var share: float = (i + 1) * delta / seconds
-				pose.step(one[0], share, share if one[0] == Ambush.Stage.SPRUNG else 0.0, way, one[0] == Ambush.Stage.NONE, delta)
+				pose.step(one[0], share, share if one[0] == Ambush.Stage.SPRUNG else 0.0, way, one[0] == Ambush.Stage.NONE, false, delta)
 				most = maxf(most, absf(wrapf(pose.turn - turned, -180.0, 180.0)))
 				turned = pose.turn
 				over = maxf(over, pose.rise)

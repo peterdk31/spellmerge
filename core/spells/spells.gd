@@ -1100,6 +1100,12 @@ func combo_index() -> ComboIndex:
 	return _combo_index
 
 
+## The box round each flower bed the floor has (world pixels), open or not: for a look that keeps off them, read in
+## a moment (`FurrowLook`).
+func flower_beds() -> Array[Rect2]:
+	return _beds.boxes()
+
+
 ## How far the carrier of `tag` reaches along its aim (its flight, a beam's or swing's length;
 ## 0 for one that is not aimed) and its hit radius: a telegraph lane's length
 ## and width (gameplay/feel/lanes.gd). 0 for a tag with no carrier.

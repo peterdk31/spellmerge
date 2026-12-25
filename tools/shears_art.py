@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The Shears's art (content/bosses/shears/), at 2x detail: the picked design (tools/boss_designs/shears.py, "the Closed
-Leaf"), standing, taken apart into the pieces the game moves. Every piece is cut to its own pixels.
+Leaf"), standing, taken apart into the pieces the game moves. Every piece is cut to its box
+(`BOXES`), which the scene hangs it by.
 
     tools/shears_art.py            # writes every file, and prints where each piece hangs
     tools/shears_art.py --check    # fails when a file differs from what the design draws
@@ -19,12 +20,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "boss_designs"))
 import shears  # noqa: E402
 import shapes  # noqa: E402  (sets the path to sprite_rules)
 import sprite_rules as sr  # noqa: E402
+from finish import dressed  # noqa: E402
 from sprite_rules import PALETTE  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 OUT = sr.ROOT / "content/bosses/shears"
 DETAIL = 2
 SIDES = ("right", "left")
+# The box each piece is cut to (left, top, wide, high, in art pixels of the design's canvas): the scene hangs its sprites
+# by these, so a piece whose drawing shrinks stays where it is.
+BOXES: dict[str, tuple[int, int, int, int]] = {
+    "handle_right": (157, 213, 42, 178),
+    "blade_right": (174, 80, 40, 158),
+    "socket_right": (175, 178, 50, 54),
+    "eye_right": (184, 184, 36, 36),
+    "lid_right": (184, 186, 12, 28),
+    "handle_left": (136, 213, 58, 178),
+    "blade_left": (157, 80, 38, 158),
+    "socket_left": (145, 176, 50, 52),
+    "eye_left": (150, 181, 36, 38),
+    "lid_left": (141, 170, 30, 58),
+    "wrap": (150, 274, 54, 64),
+    "leaves": (139, 225, 86, 38),
+    "pin": (172, 212, 22, 22),
+}
 
 
 def standing() -> shapes.Staff:
@@ -35,9 +54,9 @@ def eyes(side: str) -> list[list[sr.Part]]:
     """An eye open, narrowed, going round, shut, and looking eight ways (right, then clockwise)."""
     narrow, still = shears.leaf("narrow").pieces, standing().pieces
     ball = still[f"eye_{side}"]
-    shut = [ball[0], replace(ball[1], material="Wood", colour=None)]
+    shut = [ball[0], dressed(replace(ball[1], material="Wood", colour=None, surface="calm"))]
     gazes = [shears.leaf("still", n * math.tau / 8).pieces[f"eye_{side}"] for n in range(8)]
-    return [still[f"eye_{side}"], narrow[f"eye_{side}"] + narrow[f"lid_{side}"], shears.leaf("dazed").pieces[f"eye_{side}"], shut, *gazes]
+    return [still[f"eye_{side}"], narrow[f"eye_{side}"], shears.leaf("dazed").pieces[f"eye_{side}"], shut, *gazes]
 
 
 def drawings() -> dict[str, list[list[sr.Part]]]:
@@ -55,19 +74,20 @@ def drawings() -> dict[str, list[list[sr.Part]]]:
     return out
 
 
-def cut(frames: list[list[sr.Part]]) -> tuple[Canvas, tuple[float, float]]:
-    """The frames side by side, all cut to one box; and the box's middle, in art pixels of the design's canvas."""
-    drawn = [sr.draw(parts, *shears.SIZE) for parts in frames]
-    wide, high = shears.SIZE[0] * DETAIL, shears.SIZE[1] * DETAIL
-    seen = [(x, y) for one in drawn for y in range(high) for x in range(wide) if one.pixels[y][x] is not None]
-    left, top = min(x for x, _ in seen), min(y for _, y in seen)
-    w, h = max(x for x, _ in seen) + 1 - left, max(y for _, y in seen) + 1 - top
-    w, h = w + w % 2, h + h % 2
-    sheet = Canvas(w * len(drawn), h)
-    for n, one in enumerate(drawn):
+def cut(name: str, frames: list[list[sr.Part]]) -> tuple[Canvas, tuple[float, float]]:
+    """The frames side by side, all cut to the piece's box; and the box's middle, in art pixels of the design's canvas."""
+    left, top, w, h = BOXES[name]
+    sheet = Canvas(w * len(frames), h)
+    for n, parts in enumerate(frames):
+        rows = sr.draw(parts, *shears.SIZE).pixels
         part = Canvas(w, h)
-        for y in range(min(h, high - top)):
-            part.pixels[y][: min(w, wide - left)] = one.pixels[top + y][left : left + w]
+        for y, row in enumerate(rows):
+            for x, colour in enumerate(row):
+                if colour is None:
+                    continue
+                if not (left <= x < left + w and top <= y < top + h):
+                    raise ValueError(f"{name} is drawn outside its box, at {x}, {y}")
+                part.pixels[y - top][x - left] = colour
         sheet.blit(part, n * w, 0)
     return sheet, (left + w / 2, top + h / 2)
 
@@ -100,7 +120,7 @@ def portrait() -> Canvas:
 
 
 def files() -> dict[str, tuple[Canvas, tuple[float, float]]]:
-    return {name: cut(frames) for name, frames in drawings().items()}
+    return {name: cut(name, frames) for name, frames in drawings().items()}
 
 
 def main() -> int:

@@ -4,7 +4,8 @@ extends Resource
 ## "Scaling"), as a card's speed over life does: `start` at the span's start, `end` at its end, and
 ## `easing` how it goes from one to the other (1 evenly, above 1 most of the change early, below 1
 ## late; the same shape as `ModifierBase.speed_ease`). A sub-resource of `RunScaling`: the run's
-## scale per depth (from its first row to its deepest) and per extra player (from one player to four).
+## scale per depth (from its first row to its deepest) and per extra player (from one player to four);
+## and of a chamber level that weighs its boss's room by the players (`ChamberRules.boss_per_player`).
 ## Read-only content, shared like a card; `at` is a pure function, through `DMath`, so it is the same
 ## to the bit on every machine.
 

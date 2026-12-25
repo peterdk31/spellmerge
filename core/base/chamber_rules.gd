@@ -51,6 +51,10 @@ const LEAST_OFFERS: int = 3
 ## The kinds of room a folk's cage may stand in here (`FolkCages.chamber_for`): the boss's, which every
 ## party passes.
 @export var cage_kinds: Array[StringName] = [&"boss"]
+## A factor more on its boss's room's scale by the players, from one (its start) to four (its end), over
+## the run's own (`RunScaling.per_player`; null: 1): below 1 for a boss whose health would grow faster
+## than a party's strength does. It weighs whatever stands in that room, a boss's adds too.
+@export var boss_per_player: ScaleCurve = null
 
 
 ## A copy of its own, down to its rules (`MapRules.copied`), for `RunDefinition.copied`.
@@ -93,6 +97,11 @@ func breather_at(row: int) -> BreatherRow:
 ## True when the level's row `row` is its mini boss's.
 func is_mini_boss_row(row: int) -> bool:
 	return mini_boss_row != 0 and KindRule.row_at(mini_boss_row, rows) == row
+
+
+## The factor the level adds to the scale of its row `row` in a run of `players` players (`boss_per_player`).
+func row_scale(row: int, players: int) -> float:
+	return RunScaling.for_players(boss_per_player, players) if row == rows - 1 else 1.0
 
 
 ## True when the level's row `row` is one room of a kind named for it: its first room's, its mini boss's
@@ -171,6 +180,8 @@ func problems(content: RunContent, shapes: Dictionary, depth: int = 0) -> Packed
 	found.append_array(rules.level_problems(content))
 	found.append_array(_table_problems(content.kind_ids(), name))
 	found.append_array(_mini_boss_problems(content, name))
+	if boss_per_player != null:
+		found.append_array(boss_per_player.problems("%s: boss_per_player" % name))
 	if found.is_empty():
 		found.append_array(_row_problems(content, shapes, depth, name))
 	return found

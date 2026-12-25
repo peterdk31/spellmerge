@@ -28,6 +28,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
+##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
+##    fights' cost is told by;
 ##  - **4p king web**: four wizards at the Favourite in its last phase, in the wizard's room;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
@@ -172,6 +174,10 @@ static func play_rows() -> Array[Dictionary]:
 	rake["room"] = "start"
 	rake["boss_phase"] = 0
 	out.append(rake)
+	# The first boss's last phase, in its own hall (`_pin_lair`): the yardstick of the others.
+	var broom: Dictionary = _boss_row("4p broom web", &"", 1)
+	broom["lair"] = &"boss_broom"
+	out.append(broom)
 	# The Lightning Rod's last phase on its roof, under its storm.
 	out.append(_boss_row("4p roof web", &"roof_trial", 1))
 	# The Favourite's last phase, in the wizard's room.
@@ -326,13 +332,16 @@ func _scenario_started(scenario: Dictionary) -> void:
 
 
 ## A row with a "lair": its run is that room alone (`PinnedRun`), its "mini_boss" in it, which for this process
-## stands at any depth.
+## stands at any depth, or with none named the biome's boss.
 func _pin_lair(scenario: Dictionary) -> void:
 	if not scenario.has("lair"):
 		return
 	var registry: Node = get_tree().root.get_node("Registry")
-	(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
-	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", RoomKind.FILL_MINI_BOSS)
+	var fill: StringName = RoomKind.FILL_BOSS
+	if scenario.has("mini_boss"):
+		(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
+		fill = RoomKind.FILL_MINI_BOSS
+	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", fill)
 
 
 ## A row with a room "alone": its run is that room (`PinnedRun`), with the row's own foes in it.

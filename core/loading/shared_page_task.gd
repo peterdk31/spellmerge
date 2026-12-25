@@ -68,6 +68,10 @@ func _step() -> void:
 	if _steps == 0:
 		if _registry != null:
 			gather(_build, PlaceContent.of(_registry))
+			# The wizards' staffs and the bosses are measured and broken in play as the foes are.
+			for folder: StringName in [&"wizard", &"bosses"]:
+				for item: Resource in _registry.call(&"get_all", folder):
+					_build.keep(item)
 		_units = 1 + ceili(float(_build.count()) / float(READ_A_UNIT)) + _build.places()
 	elif not _read:
 		_read = _build.read(READ_A_UNIT)

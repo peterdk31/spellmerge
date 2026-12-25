@@ -383,6 +383,12 @@ elite_depth = 34
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
 
+[sub_resource type="Resource" id="castaway_per_player"]
+script = ExtResource("5_curve")
+start = 1.0
+end = 0.75
+easing = 4.0
+
 [sub_resource type="Resource" id="shore"]
 script = ExtResource("7_chambers")
 rules = SubResource("shore_rules")
@@ -391,6 +397,7 @@ mini_boss_row = 7
 doors_least = 2
 doors_most = 3
 breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
+boss_per_player = SubResource("castaway_per_player")
 
 [sub_resource type="Resource" id="gardens_rules"]
 script = ExtResource("2_rules")

@@ -76,6 +76,22 @@ def rake_square(side: int, seed: int) -> Sheet:
     return sheet
 
 
+# How far from its middle the gravel round the pond reaches.
+ROUND = 136
+
+
+def rake_round(radius: int, seed: int) -> Sheet:
+    """A round place raked in rings about its middle."""
+    sheet = Sheet(radius * 2, radius * 2)
+
+    def ring(x: int, y: int) -> int | None:
+        far = math.hypot(x + 0.5 - sheet.w / 2, y + 0.5 - sheet.h / 2)
+        return round(radius * 2 - far) if far < radius * 2 else None
+
+    _furrows(sheet, seed, ring)
+    return sheet
+
+
 # --- light and shade --------------------------------------------------------------------------------
 
 
@@ -117,6 +133,26 @@ def cast_up(sheet: Sheet, up: float) -> Sheet:
             if sheet.pixels[y * sheet.w + x][3]:
                 out.pixels[(y + 2 * dy) * out.w + x + 2 * dx] = sheet.pixels[y * sheet.w + x]
     return out
+
+
+def in_row(sheet: Sheet, many: int, every: int) -> Sheet:
+    """`sheet`, the shade of one thing, for a row of `many` standing `every` apart, no darker where two meet: the feet
+    of the middle one are the picture's middle, so the row's is where it is laid, mirrored or not."""
+    out = Sheet(sheet.w // 2 + (many - 1) * every, sheet.h // 2)
+    for i in range(many):
+        for y in range(sheet.h):
+            for x in range(sheet.w):
+                if sheet.pixels[y * sheet.w + x][3]:
+                    out.pixels[y * out.w + x + i * every * 2] = sheet.pixels[y * sheet.w + x]
+    return out
+
+
+# How far apart the bushes of a rank stand.
+RANK = 44
+
+
+def cone_shade() -> Sheet:
+    return join(shade(13, 8, 12), cast_up(shade(18, 10, 40, 0.1), 11))
 
 
 def lamp_light() -> Sheet:
@@ -213,6 +249,9 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         LYING / "rake_short@2x.png": lambda: rake(8, 80, 9),
         LYING / "rake_short_down@2x.png": lambda: rake(8, 80, 10).turned(),
         LYING / "rake_square@2x.png": lambda: rake_square(160, 3),
+        LYING / "rake_lane@2x.png": lambda: rake(64, 48, 12),
+        LYING / "rake_lane_short@2x.png": lambda: rake(8, 48, 13),
+        LYING / "rake_round@2x.png": lambda: rake_round(ROUND, 14),
         LYING / "lamp_light@2x.png": lamp_light,
         LYING / "petals_fire@2x.png": lambda: petals("Fire", 4),
         LYING / "petals_frost@2x.png": lambda: petals("Bone", 5),
@@ -220,8 +259,11 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         LYING / "leaves@2x.png": lambda: leaves(7),
         LYING / "leaves_b@2x.png": lambda: leaves(8),
         LYING / "shade_statue@2x.png": lambda: join(shade(50, 20, 13), cast_up(shade(26, 12, 34, 0.7), 10), cast_up(shade(26, 12, 30, 0.1), 42)),
+        LYING / "shade_spout@2x.png": lambda: join(shade(52, 18, 12), cast_up(shade(24, 10, 30, 0.6), 10)),
         LYING / "shade_lamp@2x.png": lambda: join(shade(3, 3, 38), cast_up(shade(11, 6, 12), 38)),
-        LYING / "shade_bush_cone@2x.png": lambda: join(shade(13, 8, 12), cast_up(shade(18, 10, 40, 0.1), 11)),
+        LYING / "shade_bush_cone@2x.png": cone_shade,
+        LYING / "shade_bush_cone_2@2x.png": lambda: in_row(cone_shade(), 2, RANK),
+        LYING / "shade_bush_cone_3@2x.png": lambda: in_row(cone_shade(), 3, RANK),
         LYING / "shade_bush_balls@2x.png": lambda: join(shade(13, 8, 14), cast_up(shade(17, 10, 14), 11), cast_up(shade(12, 8, 10), 28), cast_up(shade(7, 6, 7), 42)),
         TILES / "bed_tall@2x.png": lambda: bed(96, 160, 11),
         TILES / "bed_wide@2x.png": lambda: bed(160, 96, 12),

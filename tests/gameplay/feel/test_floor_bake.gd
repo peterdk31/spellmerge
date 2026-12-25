@@ -730,6 +730,37 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	root.remove_child(layout)
 
 
+## A shade by a room's edge (`ON_FLOOR`) is copied with a material that shows it only where the floor's own
+## picture is; anything else that lies there is copied plainly.
+func test_what_must_stay_on_the_floor_is_masked_by_its_picture() -> void:
+	var layout: Node = own(_built(_room()))
+	var lying := Node2D.new()
+	lying.name = BakeScript.LYING
+	layout.add_child(lying)
+	for i in 3:
+		var thing := Sprite2D.new()
+		thing.texture = PlaceholderTexture2D.new()
+		lying.add_child(thing)
+		if i > 0:
+			thing.add_to_group(BakeScript.ON_FLOOR)
+	var bake: BakeScript = _bake(2)
+	var tiles: TilesScript = bake.bake(layout)
+	check(tiles != null, "baked")
+	if tiles == null:
+		return
+	root.add_child(layout)
+	bake.step(10)
+	var tile: Node = tiles.viewport.get_child(0)
+	check((tile.get_child(4) as Sprite2D).material == null, "a plain thing: plainly")
+	var kept := (tile.get_child(5) as Sprite2D).material as ShaderMaterial
+	check(kept != null and kept.shader == BakeScript.ON_FLOOR_SHADER, "a shade: masked")
+	if kept != null:
+		check_equal(kept.get_shader_parameter(&"ground"), (layout.get_node("Floor") as Sprite2D).texture, "by the floor's picture")
+		check_equal(kept.get_shader_parameter(&"size"), Vector2(tiles.viewport.size), "laid over the whole bake")
+		check((tile.get_child(6) as Sprite2D).material == kept, "one material a floor")
+	root.remove_child(layout)
+
+
 func test_a_layout_the_bake_cannot_draw_whole_is_left_as_it_is() -> void:
 	var layout: Node = own(_built(_room()))
 	check(BakeScript.bakeable(layout), "the crypt room bakes")

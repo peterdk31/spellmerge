@@ -22,9 +22,10 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
-##  - **4p gardens web**: four wizards in that room against forty of the gardens' own four foes, and **4p gardens
+##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p gardens
 ##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
+##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
@@ -53,6 +54,8 @@ const FOUR_ROOMS: Array[StringName] = [
 	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_06", &"arena_07", &"arena_08", &"arena_11",
 	&"arena_12", &"arena_13", &"arena_14", &"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_20",
 ]
+## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
+const GARDENS: StringName = &"gardens_kitchen"
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
 ## How many times over a boss's health lasts in a row that measures one of its phases.
@@ -112,7 +115,7 @@ static func play_rows() -> Array[Dictionary]:
 		beds["room"] = "start"
 		beds["beds_off"] = label == "1p beds off web"
 		out.append(beds)
-	var gardens: Dictionary = _row("4p gardens web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	var gardens: Dictionary = _row("4p garden foes web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	gardens["run"] = &"gardens_trial"
 	gardens["room"] = "start"
 	gardens["foes"] = GARDEN_FOES
@@ -144,6 +147,11 @@ static func play_rows() -> Array[Dictionary]:
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
 	out.append(beach)
+	# The gardens' dearest room, alone (`_pin_alone`), whatever run it is in one day.
+	var gardens: Dictionary = _row("4p gardens web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	gardens["room"] = "start"
+	gardens["alone"] = GARDENS
+	out.append(gardens)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
 	for on: Array in [["4p castaway jungle web", 0], ["4p castaway tide web", 1]]:
 		var boss: Dictionary = _row(String(on[0]), 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
@@ -238,6 +246,7 @@ func _start_play(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
 	_pin_lair(scenario)
+	_pin_alone(scenario)
 	_pin_rooms(scenario)
 	_plain_hall(scenario)
 	if bool(scenario.get("hub", false)):
@@ -311,6 +320,18 @@ func _pin_lair(scenario: Dictionary) -> void:
 	var registry: Node = get_tree().root.get_node("Registry")
 	(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
 	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", RoomKind.FILL_MINI_BOSS)
+
+
+## A row with a room "alone": its run is that room (`PinnedRun`), with the row's own foes in it.
+func _pin_alone(scenario: Dictionary) -> void:
+	if not scenario.has("alone"):
+		return
+	scenario["run"] = alone_run(get_tree().root.get_node("Registry"), scenario["alone"])
+
+
+## The run of the room `id` alone, nobody in it by itself.
+static func alone_run(registry: Node, id: StringName) -> StringName:
+	return PinnedRun.pin(registry, registry.call("get_resource", &"rooms", id) as RoomBase, &"", RoomKind.FILL_NONE)
 
 
 ## A row with "pinned" rooms: its run's map is those alone past the start room (`PinnedRun.pin_rooms`), a wizard

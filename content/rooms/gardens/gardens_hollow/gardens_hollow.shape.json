@@ -1,0 +1,198 @@
+{
+	"about": "A secret room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): where the last gardener slept, by the look of the bench. tools/ground_shape.py draws gardens_hollow_ground.tscn and its art from this.",
+	"size": [
+		320,
+		320
+	],
+	"seed": 188,
+	"edge": "garden_edge",
+	"ground": "lawn",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					32
+				],
+				[
+					288,
+					32
+				],
+				[
+					288,
+					224
+				],
+				[
+					224,
+					288
+				],
+				[
+					96,
+					288
+				],
+				[
+					32,
+					224
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		}
+	],
+	"areas": [
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					64,
+					32
+				],
+				[
+					96,
+					32
+				],
+				[
+					96,
+					288
+				],
+				[
+					64,
+					288
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					128,
+					32
+				],
+				[
+					160,
+					32
+				],
+				[
+					160,
+					288
+				],
+				[
+					128,
+					288
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					192,
+					32
+				],
+				[
+					224,
+					32
+				],
+				[
+					224,
+					288
+				],
+				[
+					192,
+					288
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					256,
+					32
+				],
+				[
+					288,
+					32
+				],
+				[
+					288,
+					288
+				],
+				[
+					256,
+					288
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					117,
+					32
+				],
+				[
+					203,
+					32
+				],
+				[
+					203,
+					155
+				],
+				[
+					117,
+					155
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					120,
+					32
+				],
+				[
+					200,
+					32
+				],
+				[
+					200,
+					152
+				],
+				[
+					120,
+					152
+				]
+			],
+			"centre": [
+				160,
+				160
+			]
+		}
+	]
+}

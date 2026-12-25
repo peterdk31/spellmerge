@@ -400,97 +400,97 @@ position = Vector2(800, 262)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_leaves")
 
-[node name="LampLight1" type="Sprite2D" parent="Lying"]
+[node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(412, 238)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="LampLight2" type="Sprite2D" parent="Lying"]
+[node name="LampLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(548, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="LampLight3" type="Sprite2D" parent="Lying"]
+[node name="LampLight3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(676, 240)
+position = Vector2(676, 344)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="LampLight4" type="Sprite2D" parent="Lying"]
+[node name="LampLight4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(300, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="LampLight5" type="Sprite2D" parent="Lying"]
+[node name="LampLight5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(940, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
-[node name="ShadeStatue1" type="Sprite2D" parent="Lying"]
+[node name="ShadeStatue1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(480, 120)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_statue")
 
-[node name="ShadeBushCone1" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushCone1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(436, 60)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ShadeBushCone2" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushCone2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(524, 60)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ShadeBushCone3" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushCone3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(90, 420)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ShadeBushBalls1" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushBalls1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(162, 420)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_balls")
 
-[node name="ShadeBushCone4" type="Sprite2D" parent="Lying"]
+[node name="ShadeBushCone4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(234, 420)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ShadeLamp1" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(412, 238)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeLamp2" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(548, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeLamp3" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(676, 240)
+position = Vector2(676, 344)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeLamp4" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(300, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeLamp5" type="Sprite2D" parent="Lying"]
+[node name="ShadeLamp5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(940, 372)
 scale = Vector2(0.5, 0.5)
@@ -639,7 +639,7 @@ script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="GardenLamp3" type="Node2D" parent="Props"]
-position = Vector2(676, 240)
+position = Vector2(676, 344)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 

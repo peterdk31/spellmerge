@@ -1,0 +1,344 @@
+{
+	"about": "The rest room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a quiet corner with one bed of each flower and a bench to sit on. tools/ground_shape.py draws gardens_rest_ground.tscn and its art from this.",
+	"size": [
+		448,
+		352
+	],
+	"seed": 179,
+	"edge": "garden_edge",
+	"ground": "lawn",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					32
+				],
+				[
+					416,
+					32
+				],
+				[
+					416,
+					272
+				],
+				[
+					368,
+					320
+				],
+				[
+					32,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		}
+	],
+	"areas": [
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					64,
+					32
+				],
+				[
+					96,
+					32
+				],
+				[
+					96,
+					320
+				],
+				[
+					64,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					128,
+					32
+				],
+				[
+					160,
+					32
+				],
+				[
+					160,
+					320
+				],
+				[
+					128,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					192,
+					32
+				],
+				[
+					224,
+					32
+				],
+				[
+					224,
+					320
+				],
+				[
+					192,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					256,
+					32
+				],
+				[
+					288,
+					32
+				],
+				[
+					288,
+					320
+				],
+				[
+					256,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					320,
+					32
+				],
+				[
+					352,
+					32
+				],
+				[
+					352,
+					320
+				],
+				[
+					320,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					384,
+					32
+				],
+				[
+					416,
+					32
+				],
+				[
+					416,
+					320
+				],
+				[
+					384,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					32,
+					149
+				],
+				[
+					416,
+					149
+				],
+				[
+					416,
+					235
+				],
+				[
+					32,
+					235
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					181,
+					32
+				],
+				[
+					267,
+					32
+				],
+				[
+					267,
+					320
+				],
+				[
+					181,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					141,
+					109
+				],
+				[
+					307,
+					109
+				],
+				[
+					307,
+					275
+				],
+				[
+					141,
+					275
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					32,
+					152
+				],
+				[
+					416,
+					152
+				],
+				[
+					416,
+					232
+				],
+				[
+					32,
+					232
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					184,
+					32
+				],
+				[
+					264,
+					32
+				],
+				[
+					264,
+					320
+				],
+				[
+					184,
+					320
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					144,
+					112
+				],
+				[
+					304,
+					112
+				],
+				[
+					304,
+					272
+				],
+				[
+					144,
+					272
+				]
+			],
+			"centre": [
+				224,
+				176
+			]
+		}
+	]
+}

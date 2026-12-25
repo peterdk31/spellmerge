@@ -192,7 +192,7 @@ func test_a_hit_leaves_its_head_under_its_eyes() -> void:
 		return
 	var hits: FeelHits = (root.get_node("Feel") as Node).get("_job_hits")
 	var sprite: Sprite2D = boss.get_node("Sprite")
-	hits._react(boss)
+	hits._react(boss, Vector2.ZERO)
 	hits._step_reactions(0.0)
 	var down: float = (1.0 - sprite.scale.y) * float(sprite.get_meta(FeelHits.DRAWN_TALL))
 	check(float(sprite.get_meta(FeelHits.DRAWN_TALL)) > 130.0, "it is measured (%s px)" % sprite.get_meta(FeelHits.DRAWN_TALL))

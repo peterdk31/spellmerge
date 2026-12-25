@@ -82,6 +82,7 @@
 	],
 	"pits": [
 		{
+			"shaft": [{"kind": "beam", "at": 28}, {"kind": "beam", "at": 66}],
 			"centre": [
 				432,
 				296

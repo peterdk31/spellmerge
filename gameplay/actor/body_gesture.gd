@@ -93,4 +93,4 @@ extends Resource
 func look_at(share: float) -> Vector2:
 	if looks == Vector2.ZERO or looks_to == Vector2.ZERO:
 		return looks
-	return Vector2.from_angle(lerp_angle(looks.angle(), looks_to.angle(), clampf(share, 0.0, 1.0)))
+	return DMath.from_angle(DMath.lerp_angle(DMath.angle(looks), DMath.angle(looks_to), clampf(share, 0.0, 1.0)))

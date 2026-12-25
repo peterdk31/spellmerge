@@ -552,7 +552,7 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 		motion.x += stirred.y
 	if layer.blown > 0.0 and _rocks_for > 0.0:
 		var rocked: float = ROCKS_FOR - _rocks_for
-		motion.x += layer.blown * _rocks * sin(rocked * ROCKS_RATE) * _rocks_for / ROCKS_FOR
+		motion.x += deg_to_rad(layer.blown) * _rocks * sin(rocked * ROCKS_RATE) * _rocks_for / ROCKS_FOR
 	if layer.smoulders:
 		motion.z *= BodySweep.hottest()
 	var shown_share: float = motion.z

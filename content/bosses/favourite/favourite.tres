@@ -304,7 +304,8 @@ within = 135.0
 script = ExtResource("plan")
 staffs = PackedInt32Array(3)
 seconds = 1.35
-pause = 0.8
+pause = 1.5
+opening = SubResource("Admired_2")
 urgent = true
 instead_of = 0
 

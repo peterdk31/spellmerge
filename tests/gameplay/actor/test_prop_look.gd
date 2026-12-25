@@ -506,6 +506,31 @@ func test_a_layer_sways_bobs_and_breathes_round_its_feet() -> void:
 	check(not _look(still).is_processing(), "a look that does not move runs nothing")
 
 
+## A gust that passes (`Gusts`) rocks a layer that is `blown`, no farther than it says, and it comes to rest.
+func test_a_gust_rocks_a_blown_layer() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var look := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.bob = 0.25
+	layer.blown = 6.0
+	look.layers = [layer]
+	data.looks = [look]
+	var body: Actor = _barrel(data, (root.get_canvas_transform().affine_inverse() * root.get_visible_rect()).get_center())
+	var sprite := body.get_node("Sprite") as Sprite2D
+	_look(body)._process(0.1)
+	check(is_zero_approx(sprite.rotation), "still")
+	Gusts.blow(body.global_position - Vector2(80.0, 0.0), 400.0)
+	var most: float = 0.0
+	for n in 60:
+		_look(body)._process(1.0 / 60.0)
+		most = maxf(most, absf(sprite.rotation))
+	check(most > deg_to_rad(2.0) and most <= deg_to_rad(6.0), "rocked (%s degrees)" % rad_to_deg(most))
+	for n in 60:
+		_look(body)._process(1.0 / 60.0)
+	check(is_zero_approx(sprite.rotation), "and at rest again")
+
+
 ## Far past every view only the clocks run: the layers are left as they were, and the frame the prop comes
 ## into view they are where they would have been. A strip that comes to rest out of sight rests on its last.
 func test_out_of_sight_only_the_clocks_run() -> void:

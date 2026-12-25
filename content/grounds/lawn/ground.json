@@ -1,8 +1,8 @@
 {
 	"about": "Picture round of the gardens' new look (2026-12-25).",
-	"base": "#3c5236",
+	"base": "#23453f",
 	"patches": {
-		"colour": "#364a33",
+		"colour": "#1f3c3a",
 		"scales": [
 			90,
 			40,
@@ -12,19 +12,19 @@
 	},
 	"speckle": [
 		[
-			"#50643f",
+			"#425141",
 			0.012
 		],
 		[
-			"#2a392a",
+			"#1a3030",
 			0.02
 		]
 	],
 	"fine": {
 		"grains": [
 			[
-				"#596b43",
-				"#2a392a",
+				"#4f5741",
+				"#1a3030",
 				0.035
 			]
 		]

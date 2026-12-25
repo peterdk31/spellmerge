@@ -14,11 +14,9 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
 
-[ext_resource type="Resource" path="res://content/props/hedge_wide_wild/hedge_wide_wild.tres" id="hedge_wide_wild"]
-[ext_resource type="Resource" path="res://content/props/hedge_long_wild/hedge_long_wild.tres" id="hedge_long_wild"]
-[ext_resource type="Resource" path="res://content/props/garden_lamp_dead/garden_lamp_dead.tres" id="garden_lamp_dead"]
-
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/overgrown@2x.png" id="overgrown"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/last_light@2x.png" id="last_light"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/lantern@2x.png" id="lantern"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/lantern_pool@2x.png" id="lantern_pool"]
 
 [node name="RakeLawn" type="Node2D"]
 
@@ -47,40 +45,187 @@ metadata/light_reach = 130
 metadata/light_strength = 0.62
 metadata/light_flicker = 0
 
-[node name="Fireflies0" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(560, 120)
-metadata/light_tint = Color(0.98, 0.9, 0.46, 1)
-metadata/light_reach = 104
-metadata/light_strength = 0.46
-metadata/light_flicker = 0.12
+[node name="Sun0" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(170, 164.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
 
-[node name="Fireflies1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(700, 250)
-metadata/light_tint = Color(0.98, 0.9, 0.46, 1)
-metadata/light_reach = 104
-metadata/light_strength = 0.46
-metadata/light_flicker = 0.12
+[node name="Sun1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(248, 190.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
 
-[node name="Fireflies2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(500, 470)
-metadata/light_tint = Color(0.98, 0.9, 0.46, 1)
-metadata/light_reach = 104
-metadata/light_strength = 0.46
-metadata/light_flicker = 0.12
+[node name="Sun2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(326, 216.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
 
-[node name="Fireflies3" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(740, 440)
-metadata/light_tint = Color(0.98, 0.9, 0.46, 1)
-metadata/light_reach = 104
-metadata/light_strength = 0.46
-metadata/light_flicker = 0.12
+[node name="Sun3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(404, 242.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
 
-[node name="Fireflies4" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(640, 300)
-metadata/light_tint = Color(0.98, 0.9, 0.46, 1)
-metadata/light_reach = 104
-metadata/light_strength = 0.46
-metadata/light_flicker = 0.12
+[node name="Sun4" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(482, 268.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun5" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(560, 294.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun6" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(638, 320.667)
+metadata/light_tint = Color(1, 0.66, 0.34, 1)
+metadata/light_reach = 74
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sunlit470_270" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(470, 270)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit560_360" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(560, 360)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit560_450" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(560, 450)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit650_180" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(650, 180)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit650_360" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(650, 360)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit650_450" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(650, 450)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit740_180" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(740, 180)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit740_270" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(740, 270)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit740_360" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(740, 360)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit830_180" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(830, 180)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit830_270" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(830, 270)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit830_360" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(830, 360)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="Sunlit830_450" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(830, 450)
+metadata/light_tint = Color(1, 0.68, 0.36, 1)
+metadata/light_reach = 92
+metadata/light_strength = 0.42
+metadata/light_flicker = 0
+
+[node name="LanternLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(249, 164)
+metadata/light_tint = Color(1, 0.68, 0.34, 1)
+metadata/light_reach = 96
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.06
+
+[node name="LanternLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(167, 316)
+metadata/light_tint = Color(1, 0.68, 0.34, 1)
+metadata/light_reach = 96
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.06
+
+[node name="LanternLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(381, 446)
+metadata/light_tint = Color(1, 0.68, 0.34, 1)
+metadata/light_reach = 96
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.06
+
+[node name="LanternLight3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(515, 354)
+metadata/light_tint = Color(1, 0.68, 0.34, 1)
+metadata/light_reach = 96
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.06
+
+[node name="LanternLight4" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(729, 412)
+metadata/light_tint = Color(1, 0.68, 0.34, 1)
+metadata/light_reach = 96
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.06
+
+[node name="LanternLight5" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(647, 260)
+metadata/light_tint = Color(1, 0.68, 0.34, 1)
+metadata/light_reach = 96
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.06
 
 [node name="Glow1" type="Node2D" parent="Decor"]
 position = Vector2(208, 240)
@@ -108,6 +253,48 @@ metadata/light_strength = 0.01
 
 [node name="Lying" type="Node2D" parent="."]
 z_index = -2
+
+[node name="LastLight" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(448, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("last_light")
+
+[node name="LanternPool0" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(249, 164)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern_pool")
+
+[node name="LanternPool1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(167, 316)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern_pool")
+
+[node name="LanternPool2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(381, 446)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern_pool")
+
+[node name="LanternPool3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(515, 354)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern_pool")
+
+[node name="LanternPool4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(729, 412)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern_pool")
+
+[node name="LanternPool5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(647, 260)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern_pool")
 
 [node name="Bed1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -157,11 +344,41 @@ position = Vector2(300, 440)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("weeds")
 
-[node name="Overgrown" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="Lantern0" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(448, 288)
+position = Vector2(249, 159)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("overgrown")
+texture = ExtResource("lantern")
+
+[node name="Lantern1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(167, 311)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
+
+[node name="Lantern2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(381, 441)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
+
+[node name="Lantern3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(515, 349)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
+
+[node name="Lantern4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(729, 407)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
+
+[node name="Lantern5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(647, 255)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
 
 [node name="Cover" type="Node2D" parent="."]
 
@@ -226,7 +443,7 @@ prop = ExtResource("hedge_wide")
 [node name="HedgeWide2" type="Node2D" parent="Props"]
 position = Vector2(704, 96)
 script = ExtResource("prop")
-prop = ExtResource("hedge_wide_wild")
+prop = ExtResource("hedge_wide")
 
 [node name="HedgeWide3" type="Node2D" parent="Props"]
 position = Vector2(192, 496)
@@ -236,7 +453,7 @@ prop = ExtResource("hedge_wide")
 [node name="HedgeWide4" type="Node2D" parent="Props"]
 position = Vector2(704, 496)
 script = ExtResource("prop")
-prop = ExtResource("hedge_wide_wild")
+prop = ExtResource("hedge_wide")
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

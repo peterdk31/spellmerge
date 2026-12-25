@@ -5,7 +5,7 @@
 over the gardens' grounds, edge, hedges, beds, what lies on the floor, the rim, the air and the light, and lays them in
 gardens_knot and rake_lawn. It needs numpy and Pillow; what is picked is built in the gardens' own tools instead.
 
-    python3 tools/garden_look_round.py shadow|window|wild
+    python3 tools/garden_look_round.py shadow|window|wild [framed]
 
 It starts from the files as they are in `BASE`, so one look never lies over another.
 """
@@ -36,10 +36,10 @@ MOON = np.array([-0.38, -0.62, 0.68])
 LOOKS: dict[str, dict] = {
     # The castle's shadow has already reached the lawn.
     "shadow": dict(
-        lawn=("#233f48", "#1f3743"), light=("#29494f", "#24424a"), gravel=("#5b4c5e", "#524458"), kerb="#33293a",
+        lawn=("#23453f", "#1f3c3a"), light=("#2c5548", "#274c43"), gravel=("#5e4f60", "#54465a"), kerb="#33293a",
         yew=["#0f1a22", "#17292d", "#213c38", "#325343", "#4d6f49"], rim=(255, 158, 74), sun=WEST, rake=(214, 178, 170), stone="#5a4a5e",
-        ambient=0.6, shade=(0.86, 0.86, 1.0), lift=1.5, mist=((0.55, 0.44, 0.7), 0.24), motes=("spark", "fire"), rate=9.0,
-        lamp=(1.0, 0.68, 0.34), pool=(255, 176, 88), dark=(18, 14, 44, 120), edge=("#2c2234", "#43334a", "#150e1c")),
+        blaze=1.7, ambient=0.58, shade=(0.84, 0.86, 1.0), lift=1.55, mist=((0.55, 0.44, 0.7), 0.14), motes=("spark", "fire"), rate=9.0,
+        lamp=(1.0, 0.68, 0.34), pool=(255, 190, 96), throw=100, dark=(18, 14, 44, 120), edge=("#2c2234", "#43334a", "#150e1c")),
     # He is watching you from the window.
     "window": dict(
         lawn=("#254a48", "#214240"), light=("#30605a", "#2b5751"), gravel=("#7f8a9e", "#768196"), kerb="#2a3040",
@@ -124,7 +124,7 @@ def foliage(mask: np.ndarray, nx: np.ndarray, ny: np.ndarray, look: dict, seed: 
     # The last light, or the moon's, caught along the sides that face it.
     facing = (nx * sun[0] + ny * sun[1])
     edge = (facing > 0.3) & (lit > 0.62) & mask
-    much = (0.18 + np.clip((lit - 0.62) * 1.1, 0, 0.5))[edge][:, None]
+    much = np.minimum((0.18 + np.clip((lit - 0.62) * 1.1, 0, 0.5)) * look.get("blaze", 1.0), 0.85)[edge][:, None]
     found[edge, :3] = found[edge, :3] * (1 - much) + np.array(look["rim"], np.float32) * much
     found[~mask] = 0
     return found
@@ -268,44 +268,81 @@ def floor_grid(w: int, h: int) -> tuple[np.ndarray, np.ndarray]:
     return xs / 2, ys / 2
 
 
-# Where the sun still gets past the castle: (how far down, how wide, how far from the west its light begins).
-GAPS = ((112, 12, -110), (334, 12, -90))
+# The sun comes in low from the west: for three across, one down. What stands lies three times its height long.
+SLOPE = 1 / 3
+# Where the one gap in the castle lets the sun through, as the row (y - x * SLOPE) its light runs along, and where it starts:
+# in the knot it ends on the statue, on the great lawn it runs from the tulips to the frost flowers.
+BEAM = {"gardens_knot": (151, 58, 170), "rake_lawn": (108, 54, 170)}
+# The castle's outline, thrown on the grass: (from the beam, how wide, how far, how high its roof is; 0 for battlements).
+TOWERS = ((-250, 76, 800, 120), (-82, 92, 650, 130), (88, 100, 655, 0), (206, 40, 590, 80), (320, 90, 560, 0))
+WALL = 500
 
 
-def last_light(w: int, h: int, from_x: float, dice: np.random.Generator) -> np.ndarray:
-    """The lawn the sun is still on: all of it but the castle's shadow, whose towers lie across the grass from the west."""
-    xs, ys = floor_grid(w, h)
-    # The sun's own slope: a tower's shadow runs east and a little south. The parapet first, then the towers over it, then
-    # the gate and the gaps the sun still comes through.
-    row = ys - xs / 3 + from_x / 3
-    reach = np.full(xs.shape, from_x + 90, np.float32) + 9 * (((row // 9) % 2) == 0)
-    towers = [(-200, 60, 250, 100), (-20, 66, 300, 120), (62, 40, 170, 0), (176, 84, 370, 150), (292, 44, 190, 0), (376, 62, 290, 120), (570, 70, 260, 120)]
-    for at, wide, long, roof in towers:
-        off = np.abs(row - at)
-        wall = from_x + long + (8 * (((row - at + 200) // 9) % 2 == 0) if roof == 0 else 0)
-        reach = np.where(off < wide / 2, np.maximum(reach, wall), reach)
-        if roof:
-            reach = np.where(off < wide / 2 + 6, np.maximum(reach, from_x + long + roof * (1 - off / (wide / 2 + 6))), reach)
-    for at, wide, start in GAPS:
-        # An opening's light starts in an arch and runs all the way.
-        off = np.abs(row - at) / (wide / 2)
-        reach = np.where(off < 1, from_x + start + 22 * off ** 2, reach)
-    past = xs - reach
-    # The farther a shadow falls the softer its edge.
-    soft = 2.0 + np.clip(xs - from_x, 0, 400) / 90
-    lit = np.clip(past / soft + 0.5, 0, 1)
-    # Leaves of trees over the wall break the light up; it thins toward the east.
-    dapple = noise(h * 2, w * 2, 34, dice) * 0.6 + noise(h * 2, w * 2, 13, dice) * 0.4
-    lit *= 0.86 + 0.14 * np.clip((dapple - 0.36) * 7, 0, 1)
-    # Hottest where it leaves the skyline, burnt down to an ember at the garden's far side.
-    lit *= 1 - 0.72 * np.clip(past / 380, 0, 1)
-    found = blank(w, h)
-    grain = np.repeat(np.repeat(dice.uniform(0.92, 1.0, (h, w)), 2, 0), 2, 1)
-    warm = np.stack([np.full(xs.shape, 255.0), 122 + 34 * lit, 58 + 16 * lit], -1)
-    over(found, warm, np.minimum(lit * 0.8, 0.74) * grain)
-    # A hot line right where the light ends.
-    over(found, (255, 200, 118), np.clip(1 - np.abs(past - 1) / 1.6, 0, 1) * 0.4)
+def standing(text: str) -> list[tuple[float, float, float, float, float]]:
+    """What stands in a room and how long it lies in this sun: (left, right, top, foot, long)."""
+    found = []
+    for px, py, kind in re.findall(r'position = Vector2\((\d+), (\d+)\)\nscript = ExtResource\("prop"\)\nprop = ExtResource\("(\w+?)(?:_new)?"\)', text):
+        x, y = float(px), float(py)
+        if kind in HEDGES:
+            wide, deep = HEDGES[kind]
+            found.append((x - wide / 2, x + wide / 2, y - deep, y, 105))
+        elif kind == "garden_statue":
+            found += [(x - 22, x + 22, y - 26, y, 60), (x - 14, x + 14, y - 22, y - 4, 190), (x - 5, x + 5, y - 17, y - 9, 240)]
+        elif kind == "garden_lamp":
+            found += [(x - 2, x + 2, y - 5, y - 1, 130)]
     return found
+
+
+def last_light(room: str, stands: list, dice: np.random.Generator) -> np.ndarray:
+    """The grass the sun is still on: past the castle's shadow, but for one beam through its gate and what stands in the way."""
+    w, h = SIZES[room]
+    xs, ys = floor_grid(w, h)
+    at, wide, start = BEAM[room]
+    row, along = ys - xs * SLOPE - at, xs + ys * SLOPE
+    teeth = 9.0 * ((row // 11) % 2 == 0)
+    reach = WALL + teeth
+    for off, broad, long, roof in TOWERS:
+        side = np.abs(row - off)
+        reach = np.where(side < broad / 2, np.maximum(reach, long + (teeth if roof == 0 else 0)), reach)
+        if roof:
+            eaves = broad / 2 + 7
+            reach = np.where(side < eaves, np.maximum(reach, long + roof * (1 - side / eaves)), reach)
+    off = np.abs(row) / (wide / 2)
+    soft = 1.5 + np.clip(along - 200, 0, 600) / 150
+    beam = np.clip((along - start - 26 * off ** 2) / soft + 0.5, 0, 1) * np.clip((1 - off) * 14, 0, 1)
+    lit = np.maximum(np.clip((along - reach) / soft + 0.5, 0, 1), beam)
+    shade = np.zeros(xs.shape, np.float32)
+    for x0, x1, y0, y1, long in stands:
+        for s in np.arange(0, long, 1.5):
+            thin = 0.25 * s / long * min(x1 - x0, y1 - y0) if x1 - x0 < 60 else 0
+            back_x, back_y = xs - s, ys - s * SLOPE
+            shade = np.maximum(shade, (back_x > x0) & (back_x < x1) & (back_y > y0 + thin) & (back_y < y1 - thin))
+    lit *= 1 - 0.92 * shade
+    # A tree over the wall breaks it a little; it burns down toward the garden's far side.
+    dapple = noise(h * 2, w * 2, 44, dice) * 0.6 + noise(h * 2, w * 2, 15, dice) * 0.4
+    lit *= 0.84 + 0.16 * np.clip((dapple - 0.38) * 6, 0, 1)
+    lit *= 1 - 0.3 * np.clip((along - 640) / 400, 0, 1)
+    found = blank(w, h)
+    grain = np.repeat(np.repeat(dice.uniform(0.9, 1.0, (h, w)), 2, 0), 2, 1)
+    over(found, (255, 186, 90), lit * 0.72 * grain)
+    return found
+
+
+def lantern(look: dict) -> np.ndarray:
+    """A little lantern left standing on a bed's border: a hood, a flame behind three bars, a foot."""
+    found = blank(14, 20)
+    h, w = found.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+    x = np.abs(xs - (w - 1) / 2)
+    iron, lit = np.array(rgb("#4a3f52"), np.float32), np.array(look["rim"], np.float32)
+    for part, colour in (((ys >= 4) & (ys < 14) & (x < (ys - 2)), iron), ((ys >= 14) & (ys < 32) & (x < 9), iron), ((ys >= 32) & (ys < 38) & (x < 12), iron), ((ys < 5) & (x < 2.5), iron)):
+        found[part, :3], found[part, 3] = colour, 255
+    west = (found[..., 3] > 0) & (xs < w / 2 - 6)
+    found[west, :3] = found[west, :3] * 0.4 + lit * 0.6
+    pane = (ys >= 16) & (ys < 31) & (x < 7)
+    found[pane, :3] = np.where((np.hypot(x, (ys - 24) * 0.7) < 4)[..., None], (255, 246, 206), (255, 190, 92))[pane]
+    found[pane & (x > 2.5) & (x < 4.5), :3] = (120, 66, 44)
+    return outlined(found)
 
 
 def window_light(long: int, seed: int, him: bool = False) -> np.ndarray:
@@ -399,11 +436,19 @@ def bed_ring(w: int, h: int, look: dict, seed: int, wild: bool) -> np.ndarray:
 
 
 def lamp_pool(look: dict) -> np.ndarray:
-    found = blank(150, 150)
-    xs, ys = floor_grid(150, 150)
-    far = np.hypot(xs - 75, (ys - 75)) / 75
-    near = np.clip(1 - far, 0, 1)
-    over(found, look["pool"], near ** 1.7 * 0.62)
+    """What a lamp throws on the ground: a hot middle, a wide fall, and the thin shades of its own four bars."""
+    long = look.get("throw", 75)
+    found = blank(long * 2, long * 2)
+    xs, ys = floor_grid(long * 2, long * 2)
+    dx, dy = xs - long, (ys - long) * 1.15
+    far = np.hypot(dx, dy)
+    near = np.clip(1 - far / long, 0, 1)
+    if "throw" not in look:
+        over(found, look["pool"], near ** 1.7 * 0.62)
+        return found
+    bars = np.abs(np.sin(2 * (np.arctan2(dy, dx) + 0.5)))
+    bar = 1 - 0.34 * np.clip(1 - bars / 0.16, 0, 1) * np.clip((far - 12) / 14, 0, 1)
+    over(found, look["pool"], (near ** 1.5 * 0.62 + 0.3 * np.exp(-((far / 26) ** 2))) * bar)
     return found
 
 
@@ -568,9 +613,20 @@ BEDS = {
 GLOW = {"fire": (1.0, 0.52, 0.24), "frost": (0.55, 0.92, 1.0), "lightning": (0.78, 1.0, 0.3)}
 
 
+def framed(text: str) -> str:
+    """PROPOSAL, not a look: the great lawn with its four hedges turned into corners and one landmark at its end."""
+    text = text.replace("\n[node name=", "\n" + "".join(f'[ext_resource type="Resource" path="res://content/props/{n}/{n}.tres" id="{n}_new"]\n' for n in ("hedge_long", "garden_statue", "garden_lamp")) + "\n[node name=", 1)
+    script = '\nscript = ExtResource("prop")\nprop = ExtResource("%s_new")\n'
+    added = [("hedge_long", 112, 192), ("hedge_long", 784, 192), ("hedge_long", 112, 496), ("hedge_long", 784, 496), ("garden_statue", 448, 150), ("garden_lamp", 376, 150), ("garden_lamp", 520, 150)]
+    return text.rstrip() + "\n" + "".join(f'\n[node name="New{i}" type="Node2D" parent="Props"]\nposition = Vector2({x}, {y})' + script % kind for i, (kind, x, y) in enumerate(added))
+
+
 def lay(room: str, look_name: str, look: dict) -> None:
     path = f"content/rooms/gardens/{room}/{room}.tscn"
     text = base(path)
+    if room == "rake_lawn" and "framed" in sys.argv:
+        text = framed(text)
+        BEAM[room] = (6, 54, 380)
     w, h = SIZES[room]
     dice = np.random.default_rng(len(room))
     # The beds' own light, one each: they are what one steers by.
@@ -579,11 +635,23 @@ def lay(room: str, look_name: str, look: dict) -> None:
     lights = "".join(light(f"BedLight{i}", (x, y), GLOW[kind], 104 if hx == hy else 130, 0.62) for i, (kind, x, y, hx, hy) in enumerate(BEDS[room]))
     first, last, files = "", "", {}
     if look_name == "shadow":
-        files["last_light"] = last_light(w, h, 190 if room == "gardens_knot" else 230, dice)
+        files["last_light"] = last_light(room, standing(text), dice)
         first += lying("LastLight", "last_light", (w / 2, h / 2))
-        lights += "".join(
-            light(f"Sun{i}_{x}", (x, at + (x - (190 if room == "gardens_knot" else 230)) / 3), (1, 0.6, 0.3), 70, 0.3)
-            for i, (at, _, start) in enumerate(GAPS) for x in range(230 + max(0, start), w - 200, 130) if 60 < at + (x - 200) / 3 < h - 60)
+        at = BEAM[room][0]
+        lights += "".join(light(f"Sun{i}", (x, at + x * SLOPE), (1, 0.66, 0.34), 74, 0.3) for i, x in enumerate(range(170, 640, 78)))
+        # And over the open sunlit lawn, wherever a whole patch of it is lit.
+        alpha = files["last_light"][..., 3]
+        for x in range(380, w - 60, 90):
+            for y in range(90, h - 60, 90):
+                if alpha[(y - 28) * 2:(y + 28) * 2, (x - 28) * 2:(x + 28) * 2].mean() > 105:
+                    lights += light(f"Sunlit{x}_{y}", (x, y), (1, 0.68, 0.36), 92, 0.42)
+        if room == "rake_lawn":
+            # No lamp stands on the great lawn: the staffs left a lantern burning on every bed.
+            files["lantern"], files["lantern_pool"] = lantern(look), lamp_pool(look)
+            for i, (x, y) in enumerate([(249, 164), (167, 316), (381, 446), (515, 354), (729, 412), (647, 260)]):
+                first += lying(f"LanternPool{i}", "lantern_pool", (x, y))
+                last += lying(f"Lantern{i}", "lantern", (x, y - 5))
+                lights += light(f"LanternLight{i}", (x, y), look["lamp"], 96, 0.7, 0.06)
     elif look_name == "window":
         files["moon_sheen"] = moon_sheen(w, h, dice)
         first += lying("MoonSheen", "moon_sheen", (w / 2, h / 2))
@@ -695,6 +763,15 @@ def recolour(path: Path, look: dict, dim: float) -> None:
     picture[cold, :3] = picture[cold, :3] * dim
     lit = near & cold
     picture[lit, :3] = picture[lit, :3] * 0.35 + np.array(look["rim"], np.float32) * 0.65
+    if "blaze" in look:
+        # The low sun full on its west side: every fold that faces west, fading round the body.
+        for step in range(5, 15):
+            face = np.zeros(body.shape, bool)
+            face[:, step:] = gone[:, :-step]
+            face &= cold & ~near
+            near |= face
+            much = 0.62 * (1 - (step - 5) / 10)
+            picture[face, :3] = picture[face, :3] * (1 - much) + np.array(look["rim"], np.float32) * much * (0.55 + picture[face, :3].mean(-1, keepdims=True) / 200)
     save(picture, path)
 
 

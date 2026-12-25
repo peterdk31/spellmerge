@@ -18,7 +18,7 @@ layers = Array[ExtResource("layer")]([SubResource("still_layer")])
 light_reach = 150.0
 light_strength = 1.0
 light_at = Vector2(0, -46)
-light_tint = Color(1, 0.78, 0.4, 1)
+light_tint = Color(1, 0.68, 0.34, 1)
 light_flicker = 0.05
 
 [resource]

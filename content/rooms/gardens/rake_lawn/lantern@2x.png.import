@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://co7ecv4wc23mt"
-path="res://.godot/imported/tall@2x.png-a60a22d4b59206d3623d4a682c068d3c.ctex"
+uid="uid://bhf28ke84ae5g"
+path="res://.godot/imported/lantern@2x.png-cc8c392abce4e2d5cdbaff608200f4f6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/hedge_long_wild/tall@2x.png"
-dest_files=["res://.godot/imported/tall@2x.png-a60a22d4b59206d3623d4a682c068d3c.ctex"]
+source_file="res://content/rooms/gardens/rake_lawn/lantern@2x.png"
+dest_files=["res://.godot/imported/lantern@2x.png-cc8c392abce4e2d5cdbaff608200f4f6.ctex"]
 
 [params]
 

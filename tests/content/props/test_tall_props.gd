@@ -6,12 +6,12 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 
 ## The props whose top is passed behind. A prop that joins or leaves this list was changed on purpose.
 const TALL: Array[StringName] = [
-	&"bare_tree", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"great_trunk", &"hall_candle", &"iron_fence", &"iron_fence_bent",
+	&"bare_tree", &"bush_balls", &"bush_cone", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"garden_lamp", &"garden_statue", &"great_trunk", &"hall_candle", &"iron_fence", &"iron_fence_bent",
 	&"iron_lantern", &"palm", &"runekeeper", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab",
 ]
 ## Props that stop what flies with all of themselves by the owner's design (docs/milestones/castle-gardens.md:
 ## "A tall hedge is a wall"), and low ones.
-const WHOLE: Array[StringName] = [&"hedge", &"thicket", &"crate", &"exploding_barrel", &"burial_jar", &"beach_rock", &"driftwood"]
+const WHOLE: Array[StringName] = [&"hedge", &"hedge_long", &"hedge_wide", &"thicket", &"crate", &"exploding_barrel", &"burial_jar", &"beach_rock", &"driftwood"]
 ## How high over its feet a body holds its staff, so how high a shot flies (`Actor.hand_offset`).
 const HAND: float = 12.0
 

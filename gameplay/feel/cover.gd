@@ -987,7 +987,7 @@ func _lay_kind(index: int) -> MultiMeshInstance2D:
 		_first_slot[cell] = slot
 		for tuft in per_cell:
 			rolls[slot] = CoverTufts.roll(layout, kind_key, cell, tuft)
-			feet[slot] = CoverTufts.foot(layout, cell, tuft, per_cell, rolls[slot])
+			feet[slot] = CoverTufts.foot(layout, cell, tuft, per_cell, rolls[slot], kind.in_rows)
 			# Keyed by its foot in the room (a biome's room may lie anywhere in the world).
 			keys[slot] = CoverTufts.draw_key(feet[slot] - layout.origin, slot)
 			slot += 1
@@ -1002,7 +1002,7 @@ func _lay_kind(index: int) -> MultiMeshInstance2D:
 		slot_row[at_slot] = row
 		var foot: Vector2 = feet[at_slot]
 		var at: int = row * STRIDE
-		rows[at] = -1.0 if CoverTufts.mirrored(rolls[at_slot]) else 1.0
+		rows[at] = -1.0 if CoverTufts.mirrored(rolls[at_slot], kind.in_rows) else 1.0
 		rows[at + 1] = 0.0
 		rows[at + 2] = 0.0
 		rows[at + 3] = foot.x

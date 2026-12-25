@@ -4943,10 +4943,11 @@ func hand_views() -> void:
 		_job_draw.take_log()
 
 
-## After a laying (`SimArea.hands_laid`): the grid's answers alone, the hits and the shots are as the
-## tick's end handed them.
+## After a laying (`SimArea.hands_laid`): the grid's answers and the actors' anchors alone, the
+## hits and the shots are as the tick's end handed them.
 func hand_laid() -> void:
 	_room_grid.hand_view()
+	shot_view.copy_anchors(self)
 
 
 ## The hit table's rows handed to the view's table (`HitTable.hand`, perf plan T4-10b): the Tick

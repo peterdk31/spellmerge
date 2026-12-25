@@ -54,7 +54,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `actor_dazed` | `combat` | `feel` |
 | `stagger_changed` | `combat` | `hud` |
 | `boss_drawn` | `feel` | `hud` |
-| `shield_blocked`, `kill_landed`, `actor_hurt`, `reaction_landed` | `combat` | `core/spells` |
+| `shield_blocked`, `kill_landed`, `reaction_landed` | `combat` | `core/spells` |
+| `actor_hurt` | `combat` | `core/spells`, `actor` (a prop's `hit` triggers) |
 | `hit_landed` | `combat` | `feel` |
 | `heal_dealt` | `combat` | `feel` |
 | `wizard_shield_requested`, `pull_requested` | `core/spells` | `combat` |

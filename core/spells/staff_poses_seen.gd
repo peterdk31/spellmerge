@@ -56,6 +56,12 @@ func forget_lists() -> void:
 	_keys_at = -1
 
 
+## Where each actor aims alone (after a laying: `SpellsView.hand_aims`).
+func take_aims(aim_dirs: PackedVector2Array) -> void:
+	aims.clear()
+	aims.append_array(aim_dirs)
+
+
 ## Takes `from`'s animations as they are now, at the clock `now` with the aims `aim_dirs` (the
 ## runtime's `_aim_dir`): each array filled in place (`clear` and `append_array`), the two lists of
 ## each actor's pose and spell only when `from` wrote them since (`StaffPoses._pose_edits`, perf plan
@@ -77,8 +83,7 @@ func copy_from(from: StaffPoses, now: float, aim_dirs: PackedVector2Array) -> vo
 		_pose_spell.assign(from._pose_spell)
 	_pose_ended.clear()
 	_pose_ended.append_array(from._pose_ended)
-	aims.clear()
-	aims.append_array(aim_dirs)
+	take_aims(aim_dirs)
 	clock = now
 	_pose_out_actor = -1
 	_pose_out_clock = -1.0

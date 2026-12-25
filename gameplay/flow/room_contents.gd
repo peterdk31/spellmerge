@@ -25,7 +25,14 @@ const REFS: Array[StringName] = [&"bodies"]
 const DERIVED: Array[StringName] = [&"problems", &"_in_play", &"_in_play_for", &"_slots", &"_gone_for"]
 
 ## The bodies standing, a slot a placement in `RoomPlaces.placed`'s order (null: none or it went).
+## A far prop with no actor id (`FarProps`) is null here too, until it has one again.
 var bodies: Array[Node] = []
+## The slot of each room's first placement, by room, in the order they stood (`stand_more`): a slot is
+## then a room and a number in its layout (`room_of`), however a far prop is named.
+var starts: PackedInt32Array = PackedInt32Array()
+## The wizards in play: what the enemies a room places itself (a boss on its roof) count their health for, as one of
+## a room's fight does (`EnemyBase.health_per_player`).
+var players: int = 1
 ## What was wrong as the room was laid (`stand`): a body whose footprint reaches over a hole (hub
 ## rework HR-H2), one line each.
 var problems: PackedStringArray = PackedStringArray()
@@ -95,8 +102,14 @@ func stand(world: Node2D, places: RoomPlaces, registry: RegistryScript) -> void:
 ## As `stand`, keeping what stands already (a biome's every room, one after another: connected
 ## biomes CB3). With `enemies` false the placed enemies are left for later (a biome's later room:
 ## they stand as the room is entered, `stand_enemies`; connected biomes CB8), each its slot empty.
-func stand_more(world: Node2D, places: RoomPlaces, registry: RegistryScript, enemies: bool = true) -> void:
+## With `far` the props it may keep stand aside with no actor id until their room is laid.
+func stand_more(world: Node2D, places: RoomPlaces, registry: RegistryScript, enemies: bool = true, far: FarProps = null) -> void:
+	starts.append(bodies.size())
 	for i in places.placed.size():
+		if far != null and FarProps.may_keep(places, i):
+			far.stand(world, bodies.size(), make_placed(places, i))
+			bodies.append(null)
+			continue
 		bodies.append(_stand(world, places, i) if enemies or not places.placed[i] is EnemyBase else null)
 	stand_in_role_zones(world, places, registry)
 
@@ -163,6 +176,15 @@ static func first_of_role(registry: RegistryScript, role: StringName) -> PropBas
 	return found
 
 
+## `count` wizards are in play now: every placed enemy standing counts them again, as do those still to come.
+func count_players(count: int) -> void:
+	players = count
+	for body in bodies:
+		var actor := body as Actor if body != null and is_instance_valid(body) else null
+		if actor != null and actor.data != null:
+			actor.count_players(count)
+
+
 ## The bodies standing whose data is of class `kind`, in order.
 func of_kind(kind: Script) -> Array[Node]:
 	var found: Array[Node] = []
@@ -201,6 +223,23 @@ func forget(body: Node) -> void:
 	var at: int = bodies.find(body)
 	if at >= 0:
 		bodies[at] = null
+
+
+## Slot `slot` holds `body`, back in play, from now on (a far prop that took an actor id: `FarProps`).
+func put(slot: int, body: Node) -> void:
+	bodies[slot] = body
+	_slots += 1
+
+
+## The room slot `slot` is a placement of, by `starts`; a slot past a room's placements (a role's zone, a
+## body stood later) counts to that room too, with a number its layout has not.
+func room_of(slot: int) -> int:
+	return starts.bsearch(slot, false) - 1
+
+
+## The slots of room `room` run from `starts[room]` to this one.
+func end_of(room: int) -> int:
+	return starts[room + 1] if room + 1 < starts.size() else bodies.size()
 
 
 ## Bodies that went (freed, or dying: freed at the frame's end) are forgotten, their slots kept, so
@@ -253,16 +292,26 @@ func _forget_if_gone(i: int) -> void:
 ## Nothing stands (the world they stood in goes with them).
 func clear() -> void:
 	bodies.clear()
+	starts.clear()
 	problems.clear()
 	_slots += 1
 
 
-func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices = null) -> Node:
+## The body of placement `i` of `places`, at its place and in the state it starts in, not yet in the
+## tree (null: none is made of it).
+static func make_placed(places: RoomPlaces, i: int) -> Node2D:
 	var body: Node2D = make_body(places.placed[i])
+	if body != null:
+		body.position = places.placed_at[i]
+		PropBody.start_in(body as Actor, places.starts_in(i))
+	return body
+
+
+func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices = null) -> Node:
+	var body: Node2D = make_placed(places, i)
 	if body == null:
 		return null
-	body.position = places.placed_at[i]
-	PropBody.start_in(body as Actor, places.starts_in(i))
+	(body as Actor).players = players
 	_enter(world, body, services)
 	_check_ground(body, places)
 	return body

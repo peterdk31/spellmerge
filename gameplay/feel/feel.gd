@@ -1847,6 +1847,9 @@ func step(real_delta: float) -> void:
 	party_camera.follow(_job_view._live_camera())
 	var seats_here: int = _job_view._seats_here()
 	party_camera.scene = _tricks.scene_at(party_camera.party_middle()) if _tricks != null else Rect2()
+	# The views in the dark, before they lighten below: a far move's cameras jump, unseen.
+	var dark_seats: int = _view_fades.dark_seats() if _view_fades != null else 0
+	party_camera.hidden_seats = dark_seats
 	party_camera.look(_actor_table(), seats_here)
 	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)
@@ -1860,6 +1863,7 @@ func step(real_delta: float) -> void:
 			# Copied a seat at a time into the split screen's own (no array made a frame).
 			for seat in split_screen.seat_darkness.size():
 				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
+		split_screen.camera.hidden_seats = dark_seats
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
 		_job_view._tell_hud_corners()

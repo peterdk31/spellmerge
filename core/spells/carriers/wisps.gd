@@ -177,6 +177,10 @@ func traits() -> int:
 	return CarrierTraits.HIT | CarrierTraits.DURATION | CarrierTraits.STEERABLE | CarrierTraits.FLIES
 
 
+func keeps_low() -> bool:
+	return true
+
+
 func numbers() -> int:
 	return CarrierNumbers.SPEED | CarrierNumbers.SHOTS | CarrierNumbers.SPREAD | CarrierNumbers.PIERCE | CarrierNumbers.REACH | CarrierNumbers.SWARMS
 

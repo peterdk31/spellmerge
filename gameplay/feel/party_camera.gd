@@ -15,7 +15,12 @@ extends RefCounted
 ##
 ## While it eases it also zooms out as far as needed to keep the party's box in the picture, so
 ## nobody of this machine leaves it while the camera catches up (the view is fitted for where the
-## camera is heading, the box is checked against where it is).
+## camera is heading, the box is checked against where it is). Never past MIN_ZOOM: a box too far off
+## for that is eased to as it is, and held again once the picture has it.
+##
+## **A far move is jumped to in the dark** (`hidden_seats`): while every wizard held is one of a seat
+## whose view is drawn fully dark (a far move's fade, `ViewFades.dark_seats`), the camera stands on its
+## target instead of easing across the world, so the view that lightens is the arrival's.
 ##
 ## **Wizards only** (the owner, 2026-11-23): no enemy moves or zooms it. It framed the enemies close
 ## to its wizards for four days (2026-11-19) and that made the picture jump around; the foes of a
@@ -65,10 +70,18 @@ var target_zoom: float = MAX_ZOOM
 var pull_zoom: float = MAX_ZOOM
 ## What the view holds besides the wizards, where it fits (world pixels; no area: nothing).
 var scene: Rect2 = Rect2()
+## The seats whose view is drawn fully dark this frame (a bit a seat; Feel's, before `step`).
+var hidden_seats: int = 0
 
 ## The box round this machine's wizards, kept in the picture while it eases; a negative size
 ## before the first one found.
 var _party: Rect2 = Rect2(Vector2.ZERO, -Vector2.ONE)
+## The seats asked for whose wizards the box holds (a bit a seat; `look`): none while it holds everyone
+## for want of them.
+var _held: int = 0
+## The box went too far off to hold (past MIN_ZOOM): not held again until the eased picture has it, or the
+## zoom would drop at once as it comes within reach.
+var _let_go: bool = false
 ## Jump to the next box found (a new room), instead of easing.
 var _snap_next: bool = true
 
@@ -94,10 +107,21 @@ func look(table: ActorsScript, seats: int) -> void:
 	if table == null:
 		return
 	var party: Rect2 = party_box(table, seats)
+	_held = _standing(table, seats)
 	if party.size.x < 0.0 and seats != 0:
+		# Everyone else's wizards: none of a seat here, whose dark is the only one this picture shows.
 		party = party_box(table, 0)
 	if party.size.x >= 0.0:
 		hold(party)
+
+
+## Which of `seats` (a bit a seat; 0 for every seat) have a wizard in the world, as `party_box` asks.
+static func _standing(table: ActorsScript, seats: int) -> int:
+	var standing: int = 0
+	for seat in ActorsScript.SEATS:
+		if (seats == 0 or seats & (1 << seat) != 0) and party_box(table, 1 << seat).size.x >= 0.0:
+			standing |= 1 << seat
+	return standing
 
 
 ## Head for the view that holds the box `party` (world pixels).
@@ -139,13 +163,17 @@ func snap() -> void:
 	if not _valid() or _party.size.x < 0.0:
 		return
 	_aim()
+	_let_go = false
 	camera.zoom = Vector2.ONE * (target_zoom * _grid())
 	camera.position = _clamp_centre(target_position, target_zoom)
 
 
-## Ease the camera towards its target by `delta` seconds of real time.
+## Ease the camera towards its target by `delta` seconds of real time (at once in the dark: `hidden_seats`).
 func step(delta: float) -> void:
 	if not _valid() or _party.size.x < 0.0 or delta <= 0.0:
+		return
+	if _held != 0 and _held & ~hidden_seats == 0:
+		snap()
 		return
 	_aim()
 	var weight: float = 1.0 - exp(-FOLLOW_SPEED * delta)
@@ -199,7 +227,8 @@ func party_middle() -> Vector2:
 	return _party.get_center() if _party.size.x >= 0.0 else Vector2.INF
 
 
-## `zoom`, lowered if needed so the party's box is inside a picture centred on `at`.
+## `zoom`, lowered if needed so the party's box is inside a picture centred on `at`; as it is where that
+## takes a picture wider than MIN_ZOOM's (a wizard moved far at once).
 func _zoom_to_hold(at: Vector2, zoom: float) -> float:
 	var half: Vector2 = _picture() * 0.5
 	var gap: Vector2 = (_party.position - at).abs().max((_party.end - at).abs())
@@ -208,7 +237,11 @@ func _zoom_to_hold(at: Vector2, zoom: float) -> float:
 		fit = minf(fit, half.x / gap.x * 0.999)
 	if gap.y > 0.0:
 		fit = minf(fit, half.y / gap.y * 0.999)
-	return maxf(fit, _min_zoom())
+	if fit >= zoom:
+		_let_go = false
+	elif fit < maxf(MIN_ZOOM, _min_zoom()):
+		_let_go = true
+	return maxf(zoom if _let_go else fit, _min_zoom())
 
 
 ## The smallest zoom the camera's limits allow: never a picture bigger than the room (0 for none).

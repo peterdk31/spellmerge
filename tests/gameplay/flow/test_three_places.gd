@@ -87,6 +87,14 @@ func test_every_run_holds_the_three_places_with_their_own_bosses() -> void:
 	check(_room(_place_of(&"shore"), &"rest") >= 0, "a rest room to come into the shore by")
 
 
+## A third place makes the end of the run no harder than the end of two was: its steps are half as big
+## (docs/milestones/third-place.md, "In the world run").
+func test_the_last_place_is_as_hard_as_the_last_of_two_was() -> void:
+	var rules: WorldRules = (registry.call("get_resource", &"runs", &"crypt") as RunDefinition).world
+	var before: int = PLACES.size() - 1
+	check_equal(WorldRules.biome_scale(before, before, rules.depth_step, rules.boss_step), 1.5, "half as hard again, every boss before it down")
+
+
 func test_the_last_gate_opens_with_the_third_boss() -> void:
 	check(flow.start_run(0), "the run starts")
 	var home: int = _room(0, &"boss")

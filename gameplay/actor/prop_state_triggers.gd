@@ -507,7 +507,8 @@ func _enter(at: int, cast_bits: int) -> void:
 
 
 ## The hurt shape and the footprint as the state wants them (`hittable`, `blocks`): `live` in play
-## (registered or laid at once), else only their fields, before they are attached.
+## (registered or laid at once), else only their fields, before they are attached. What no hit lands on
+## shots pass over, so its ground is `Footprint.low`: the one place that says so, for every prop.
 func _shape_body(live: bool) -> void:
 	var now: PropState = current()
 	if now == null:
@@ -519,9 +520,10 @@ func _shape_body(live: bool) -> void:
 			actor.hurtbox.enabled = now.hittable
 	if actor.footprint != null:
 		if live:
-			actor.footprint.set_solid(now.blocks)
+			actor.footprint.set_ground(now.blocks, not now.hittable)
 		else:
 			actor.footprint.solid = now.blocks
+			actor.footprint.low = not now.hittable
 
 
 ## Whether no body that walks stands on its ground, solid or not: where it could close on nobody. A

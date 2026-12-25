@@ -2,6 +2,22 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The camera jumps in the dark of a far move
+
+A chamber's door, a teleport from the map or any other far move darkens the view, moves the wizard and lightens it again. The camera did not jump with the wizard: it zoomed out until it held both the place left and the wizard, then eased in for over half a second, in plain view. In a chamber run that was a picture up to 11,800 px of the world wide (640 is usual), still 2,400 to 7,300 as the dark lifted. With two players on one screen, the one who stayed saw their picture jump from 640 to 2,278 px wide in one frame. Now a view that is fully dark jumps to where it is going, the view of a player who stays starts from the picture they had, at the same zoom, and the camera never zooms out past its own limit (`MIN_ZOOM`, 1,280 px) to hold a wizard.
+
+It cost frames too: the spell light's atlas grows to the widest picture shown and keeps that size, so from the second door on it was 512 × 512 cells in place of 160 × 90 for the rest of the session.
+
+## 2026-12-25: A line of fire asks the props near it
+
+Each time a foe decides, it asks whether a prop stands in its line of fire, and that asked every prop of every laid room, one by one: hundreds, now that the rooms round a wizard are laid ahead. It asks the target grid's cells near the line now, or the props one by one where they are no more than those cells (`ProjectileTargets.world_near_line`). On the web, both ways timed on the same questions: 1.98 to 0.08 ms a frame with four players apart, 1.12 to 0.03 with one. The answers are the same.
+
+## 2026-12-25: The world's bosses at their lengths
+
+A place further on makes foes an eighth harder, and a boss down another eighth (0.25 each before), so the third place ends 1.5 times as hard as the first, as the second did. The Last Mourner's long fights were mostly the bots' weak staffs: `shot_boss_fight.gd` now gives them their whole build, `--grown=N` the staffs a person could have by the Nth boss, scales the adds with the boss, and says how long it could be hurt and where the damage went. The rest was its adds. Its health and theirs are lower, the Castaway's higher (docs/milestones/third-place.md, "In the world run"). The owner has not judged any of it.
+
+Bots have finished the whole world for the first time: one wizard alone (given 1,000 health) and four, two seeds each. A playtest now says what a fallen wizard fell to: the Mourner can take all 100 health in one hit from close by.
+
 ## 2026-12-25: The builds leave out the lists no release reads
 
 A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).
@@ -27,6 +43,12 @@ The Registry walked `res://content` and `res://audio` at every scan, 29 ms, and 
 ## 2026-12-25: Fewer processes for the unit suite
 
 Every test process compiles the game first, about 12 s, and a run started 233 of them. 25 short files now share a process with others, and four files play their shards in one. The test host does not repeat the Registry's content checks (1.5 s a process): they only warn, and tests run all five on the real content.
+
+## 2026-12-25: The light's grid lets go of a far view
+
+The spell light on the web is worked out on a grid of cells, laid in one picture (the atlas) with room for the largest view so far, and that room never got smaller. One frame that showed far, as when four wizards had just been placed rooms apart, left an atlas of 1596 x 468 cells, and every frame after it cleared, baked and uploaded all 747,000 (3 MB) while the four views used 4,600. The atlas is now laid again at the views' size once they have needed at most half of it for 60 frames (`gameplay/feel/light_grid.gd`). On the web, main and this in turn: the light's fill 5.4 to 0.8 ms a frame with four players apart (the whole frame 45 to 40 ms), 1.3 to 0.7 ms with one far from the start and 0.6 to 0.3 ms at a run's start.
+
+The picture is the same to the byte: the readers find their cells by place, whatever the atlas's size.
 
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 

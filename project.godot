@@ -427,3 +427,4 @@ driver/threads/thread_model.render_thread=2
 rendering_device/fallback_to_opengl3=true
 environment/defaults/default_clear_color=Color(0.105882, 0.0941176, 0.188235, 1)
 textures/canvas_textures/default_texture_filter=0
+textures/webp_compression/lossless_compression_factor=100.0

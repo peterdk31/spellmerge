@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The textures packed harder, the same to the pixel
+
+Godot packs a lossless texture as WebP at a quarter of the effort it can. It is at the full effort now (`textures/webp_compression/lossless_compression_factor` in `project.godot`): the 1,062 textures take 4.22 MB instead of 4.52, the web zip 69.5 MB instead of 69.8, and a decode takes as long as before. Every texture is the same to the pixel, the main menu's two lossy ones too. The highest `compression_method` would have saved another 0.12 MB, but it changes those two pictures, so it is left alone.
+
+The floors at 2x and their rock faces (10.7 MB) are not in this. They are imported as images, and Godot packs an image as the PNG it is. As WebP they would take 7.7 MB and decode about a third faster on a desktop, but Godot has no import that keeps WebP off the graphics card: it would take committing each picture a second time inside a text resource, which gets round the file types AGENTS.md allows.
+
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 
 Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.

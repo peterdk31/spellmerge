@@ -41,18 +41,18 @@ POLE_FOOT = (28.0, 117.0)
 BURL = (28.0, 64.0)
 
 
-def leaf(at: Point, long: float, turn: float, wide: float = 0.36, **kw: object) -> Part:
+def leaf(at: Point, long: float, turn: float, wide: float = 0.36, light: int = 1) -> Part:
     """A pointed leaf from its stalk at `at`, `long`, turned `turn` radians from pointing right: folded along its
-    rib, the half that faces the light a shade over the other."""
+    rib, the half that faces the light (its shade `light`) a shade over the other."""
     shape = [(0.0, 0.0), (0.22, -wide * 0.8), (0.5, -wide), (0.8, -wide * 0.55), (1.0, 0.0), (0.8, wide * 0.55), (0.5, wide), (0.22, wide * 0.8)]
-    part = moved(poly([(x * long, y * long) for x, y in shape], bevel=0.0, material="Leaf", **kw), at[0], at[1], 1.0, turn)
+    part = moved(poly([(x * long, y * long) for x, y in shape], bevel=0.0, material="Leaf"), at[0], at[1], 1.0, turn)
     inner = part.test
     # Which side of its rib the light comes from.
     faces = 1.0 if math.cos(turn) * LIGHT[1] - math.sin(turn) * LIGHT[0] > 0.0 else -1.0
 
     def test(x: float, y: float) -> Hit | None:
         hit = inner(x, y)
-        return None if hit is None else Hit(_FACING[1 if hit.v * faces > 0.0 else 0], hit.u, hit.v)
+        return None if hit is None else Hit(_FACING[light if hit.v * faces > 0.0 else light - 1], hit.u, hit.v)
 
     part.test = test
     return part
@@ -71,14 +71,15 @@ def pole() -> list[Part]:
     whatever the jungle did to it. The paint is gone in two places: where the runner scraped it and where the
     sand did."""
     x = POLE_TOP[0]
+    lower, upper = rod((x, 76.0), (x + 0.3, 101.0), 3.7, 3.5, material="Bone"), rod((x, 5.0), (x, 56.0), 2.9, 3.6, material="Bone")
     parts = [
         # The iron point it stands on: two flat planes to a ridge.
         poly([(x - 3.6, 100.0), (x + 3.6, 100.0), (x + 0.6, 117.0), (x - 0.6, 117.0)], bevel=0.0, material="Stone", raised=True, surface="ridge"),
-        rod((x, 76.0), (x + 0.3, 101.0), 3.7, 3.5, material="Bone"),
-        rod((x, 5.0), (x, 56.0), 2.9, 3.6, material="Bone"),
+        lower,
+        upper,
         # Where the paint is gone: under the runner, and as deep as it stands in the sand.
-        poly([(x - 3.6, 32.0), (x + 3.6, 32.0), (x + 3.6, 34.6), (x + 1.6, 36.0), (x + 0.6, 39.4), (x - 0.8, 36.4), (x - 2.0, 42.6), (x - 3.6, 44.0)], bevel=0.0, seam=False, material="Wood", surface="calm"),
-        poly([(x - 3.6, 93.4), (x - 1.8, 91.6), (x - 0.4, 94.4), (x + 1.4, 89.8), (x + 3.7, 88.2), (x + 3.7, 98.0), (x - 3.6, 98.0)], bevel=0.0, seam=False, material="Wood", surface="calm"),
+        _bare(upper, [(x - 5.0, 32.0), (x + 5.0, 32.0), (x + 5.0, 34.0), (x + 1.6, 36.0), (x + 0.6, 39.4), (x - 0.8, 36.4), (x - 2.0, 42.6), (x - 5.0, 44.6)]),
+        _bare(lower, [(x - 5.0, 94.0), (x - 1.8, 91.6), (x - 0.4, 94.4), (x + 1.4, 89.8), (x + 5.0, 87.6), (x + 5.0, 98.0), (x - 5.0, 98.0)]),
         box(x - 4.6, 97.4, x + 4.6, 101.6, corner=1.0, material="Stone", raised=True, surface="calm"),
         # The runner its ribs slid on.
         box(x - 5.2, 27.0, x + 5.2, 32.0, corner=1.4, material="Spark", surface="calm"),
@@ -89,11 +90,16 @@ def pole() -> list[Part]:
         knots(mass(_burl(), rim=6.0, lean=0.5, smooth=False, wobble=0.1, material="Wood", seed=21), [(BURL[0] + at - FACE_SIZE[0] / 2.0, BURL[1] + 1.0) for at in EYES_AT]),
     ]
     # The creeper wound up its foot, and leaves on its head.
-    for y in (82.0, 92.0):
-        parts.append(limb([(x - 4.4, y + 2.6), (x, y + 1.6), (x + 4.4, y - 1.8)], [1.0, 1.2, 0.9], material="Leaf", surface="calm"))
-    parts += [leaf((x + 4.0, 90.0), 7.0, -0.5), leaf((x - 3.8, 84.4), 6.4, math.pi + 0.5), leaf((x + 4.0, 80.0), 5.6, 0.25)]
-    parts += [leaf((x + 9.0, 53.0), 8.6, -1.5), leaf((x + 15.0, 58.0), 10.0, 0.1), leaf((x + 11.0, 54.6), 12.0, -0.7)]
+    parts.append(limb([(x - 4.4, 92.6), (x, 90.6), (x + 4.6, 84.6)], [1.1, 1.3, 1.0], material="Leaf", surface="calm"))
+    parts += [leaf((x - 4.0, 92.4), 7.6, math.pi + 0.45), leaf((x + 4.2, 85.0), 8.6, -0.45)]
+    parts += [leaf((x + 14.0, 57.4), 11.0, 0.05), leaf((x + 11.0, 54.6), 13.0, -0.85)]
     return [dressed(_ridged(part)) for part in parts]
+
+
+def _bare(pole_: Part, edge: list[Point]) -> Part:
+    """The wood of `pole_` where its paint is gone, inside `edge`."""
+    worn = poly(edge).test
+    return replace(pole_, test=lambda x, y: pole_.test(x, y) if worn(x, y) else None, material="Wood", surface="calm", seam=False)
 
 
 def _ridged(part: Part) -> Part:
@@ -200,7 +206,8 @@ def hollow() -> list[Part]:
 
 # Its parasol's own cloth, as its scene's material has it (castaway.tscn, `ShaderMaterial_canopy`): plain stripes with no
 # blotches, mended with a piece of its towel, and leaves of two shades.
-DYES = {**canopy_art.DYES, "worn": PALETTE["Fire"], "patch": PALETTE["Skin"], "leaf": (PALETTE["Leaf"][0], PALETTE["Leaf"][1], PALETTE["Leaf"][1])}
+FLAT_FIRE = (PALETTE["Fire"][0], PALETTE["Fire"][1], PALETTE["Fire"][1])
+DYES = {**canopy_art.DYES, "cloth": FLAT_FIRE, "worn": FLAT_FIRE, "patch": PALETTE["Skin"], "leaf": (PALETTE["Leaf"][0], PALETTE["Leaf"][1], PALETTE["Leaf"][1])}
 
 
 def canopy() -> Canvas:
@@ -257,7 +264,7 @@ def _eye(look: tuple[int, int], cx: float, inner: float, mood: int, shut: bool) 
     parts.append(ball((px, py), size, size * 1.1, colour=OUTLINE, seam=False))
     parts.append(box(px - size * 0.75, py - size * 0.85, px - size * 0.75 + 1.0, py - size * 0.85 + 1.0, colour=white, seam=False))
     # A heavy lid over each, lower at the nose; the small one is screwed up from below as well.
-    drop, slant = (3.0, 0.9) if big else (4.2, 0.5)
+    drop, slant = (3.4, 1.2) if big else (4.2, 0.5)
     if mood == WILD:
         # Both as wide as its lids will go.
         drop, slant = 2.8, 1.2
@@ -295,10 +302,10 @@ def _brow(outer: Point, inner: Point, wild: bool) -> list[Part]:
     """A brow: a long leaf laid from its inner end out, with a second one sprouting as it grows wild."""
     long = math.hypot(outer[0] - inner[0], outer[1] - inner[1])
     turn = math.atan2(outer[1] - inner[1], outer[0] - inner[0])
-    parts = [leaf(inner, long, turn, 0.2)]
+    parts = [leaf(inner, long, turn, 0.2, 2)]
     if wild:
         side = 1.0 if outer[0] > inner[0] else -1.0
-        parts.insert(0, leaf((inner[0] + 0.45 * (outer[0] - inner[0]), inner[1] + 0.45 * (outer[1] - inner[1])), long * 0.62, turn + 0.55 * side * -1.0, 0.26))
+        parts.insert(0, leaf((inner[0] + 0.45 * (outer[0] - inner[0]), inner[1] + 0.45 * (outer[1] - inner[1])), long * 0.62, turn + 0.55 * side * -1.0, 0.26, 2))
     return parts
 
 

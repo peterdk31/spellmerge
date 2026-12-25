@@ -7,7 +7,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its pole (56x120 world units): the white-painted shaft of a beach parasol, the paint gone where its brass runner scraped it and where it stood in the sand, an iron ferrule and point, a creeper wound up its foot, and a burl of driftwood low on it that is its head, the grain in rings round its two eyes, leaves for hair. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its pole (56x120 world units): the white-painted shaft of a beach parasol, the paint gone where its brass runner scraped it and where it stood in the sand, an iron ferrule and point, one creeper wound up its foot, and a burl of driftwood low on it that is its head, the grain in rings round its two eyes, leaves for hair. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/canopy@2x.png",

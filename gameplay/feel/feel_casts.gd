@@ -221,7 +221,7 @@ func _play_lane(part: Variant, cue: CueContextScript) -> void:
 	lanes.spells = feel.spells
 	# Whose lane it is is told by what its body is (its view row's `stagger_kind`, its data), never by an id.
 	var body: Actor = (feel._actor_view().node_of(cue.caster) if feel._actor_view() != null else null) as Actor
-	var kind: TelegraphLanes.Kind = TelegraphLanes.kind_of(body.seen.stagger_kind(), body.data) if body != null else TelegraphLanes.Kind.ENEMY
+	var kind: TelegraphLanes.Kind = TelegraphLanes.kind_of(body.seen.stagger_kind(), body.data, body.prop) if body != null else TelegraphLanes.Kind.ENEMY
 	lanes.play(cue.caster, cue.tag, cue.size, cue.tint, reach, feel._moment_landing, feel._moment_pass, kind)
 
 

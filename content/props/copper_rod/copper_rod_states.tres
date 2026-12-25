@@ -1,0 +1,121 @@
+[gd_resource type="Resource" script_class="PropStates" format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="trigger"]
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
+
+[sub_resource type="Resource" id="heavy"]
+script = ExtResource("trigger")
+when = 11
+at_least = 20.0
+then = &"fallen"
+
+[sub_resource type="Resource" id="leaned"]
+script = ExtResource("trigger")
+when = 12
+seconds = 0.8
+by_player = true
+then = &"fallen"
+
+[sub_resource type="Resource" id="first_hit"]
+script = ExtResource("trigger")
+when = 11
+then = &"loose"
+
+[sub_resource type="Resource" id="second_hit"]
+script = ExtResource("trigger")
+when = 11
+then = &"looser"
+
+[sub_resource type="Resource" id="third_hit"]
+script = ExtResource("trigger")
+when = 11
+then = &"fallen"
+
+[sub_resource type="Resource" id="stirs"]
+script = ExtResource("trigger")
+when = 9
+seconds = 8.0
+then = &"rocking"
+
+[sub_resource type="Resource" id="gets_up"]
+script = ExtResource("trigger")
+when = 9
+seconds = 2.0
+then = &"rising"
+
+[sub_resource type="Resource" id="stands"]
+script = ExtResource("trigger")
+when = 9
+seconds = 0.25
+clear = true
+then = &"standing"
+
+[sub_resource type="Resource" id="replanted"]
+script = ExtResource("trigger")
+when = 9
+seconds = 4.5
+then = &"planting"
+
+[sub_resource type="Resource" id="planted"]
+script = ExtResource("trigger")
+when = 9
+seconds = 1.5
+clear = true
+then = &"standing"
+
+[sub_resource type="Resource" id="standing"]
+script = ExtResource("state")
+state_id = &"standing"
+triggers = Array[ExtResource("trigger")]([SubResource("heavy"), SubResource("leaned"), SubResource("first_hit")])
+
+[sub_resource type="Resource" id="loose"]
+script = ExtResource("state")
+state_id = &"loose"
+keeps_winds = true
+triggers = Array[ExtResource("trigger")]([SubResource("heavy"), SubResource("leaned"), SubResource("second_hit")])
+
+[sub_resource type="Resource" id="looser"]
+script = ExtResource("state")
+state_id = &"looser"
+keeps_winds = true
+triggers = Array[ExtResource("trigger")]([SubResource("leaned"), SubResource("third_hit")])
+
+[sub_resource type="Resource" id="fallen"]
+script = ExtResource("state")
+state_id = &"fallen"
+triggers = Array[ExtResource("trigger")]([SubResource("stirs")])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="rocking"]
+script = ExtResource("state")
+state_id = &"rocking"
+triggers = Array[ExtResource("trigger")]([SubResource("gets_up")])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="rising"]
+script = ExtResource("state")
+state_id = &"rising"
+triggers = Array[ExtResource("trigger")]([SubResource("stands")])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="burnt"]
+script = ExtResource("state")
+state_id = &"burnt"
+triggers = Array[ExtResource("trigger")]([SubResource("replanted")])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="planting"]
+script = ExtResource("state")
+state_id = &"planting"
+triggers = Array[ExtResource("trigger")]([SubResource("planted")])
+blocks = false
+hittable = false
+
+[resource]
+script = ExtResource("states")
+list = Array[ExtResource("state")]([SubResource("standing"), SubResource("loose"), SubResource("looser"), SubResource("fallen"), SubResource("rocking"), SubResource("rising"), SubResource("burnt"), SubResource("planting")])

@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="PackedScene" path="res://content/bosses/lightning_rod/lightning_rod.tscn" id="body"]
+
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 4.0
+
+
+[sub_resource type="Resource" id="Moment_turning"]
+script = ExtResource("body_moment")
+id = &"turning"
+seconds = 3.0
+aim = Vector2(-1, 0)
+aim_to = Vector2(1, 0)
+
+[sub_resource type="Resource" id="Moment_charges"]
+script = ExtResource("body_moment")
+id = &"charges"
+seconds = 4.0
+charges = 0
+charges_to = 3
+cue = &"rod_fork"
+wind_up = 1.0
+aim = Vector2(-1, 0.2)
+
+[sub_resource type="Resource" id="Moment_fork"]
+script = ExtResource("body_moment")
+id = &"fork"
+seconds = 1.8
+cue = &"rod_fork"
+wind_up = 0.6
+aim = Vector2(1, 0.25)
+charges = 1
+
+[sub_resource type="Resource" id="Moment_clap"]
+script = ExtResource("body_moment")
+id = &"clap"
+seconds = 2.0
+cue = &"rod_clap"
+wind_up = 0.7
+aim = Vector2(-1, 0.3)
+charges = 1
+
+[sub_resource type="Resource" id="Moment_call"]
+script = ExtResource("body_moment")
+id = &"call"
+seconds = 4.0
+cue = &"rod_call"
+wind_up = 2.2
+aim = Vector2(-0.6, 0.7)
+charges = 1
+charges_to = 2
+
+[sub_resource type="Resource" id="Moment_staggered"]
+script = ExtResource("body_moment")
+id = &"staggered"
+seconds = 4.0
+dazed = true
+aim = Vector2(-1, 0.2)
+
+[sub_resource type="Resource" id="Moment_hurt"]
+script = ExtResource("body_moment")
+id = &"hurt"
+seconds = 0.8
+pose = 4
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_charges"), SubResource("Moment_fork"), SubResource("Moment_clap"), SubResource("Moment_call"), SubResource("Moment_staggered"), SubResource("Moment_hurt")])

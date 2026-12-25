@@ -20,6 +20,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune@2x.png" id="lying_dune"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_b@2x.png" id="lying_dune_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="lying_dune_c"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/lagoon@2x.png" id="lying_lagoon"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter@2x.png" id="lying_litter"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss@2x.png" id="lying_moss"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="lying_moss_b"]
@@ -27,7 +28,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_b@2x.png" id="lying_pool_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/ribs@2x.png" id="lying_ribs"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/root_run@2x.png" id="lying_root_run"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/staff_shade@2x.png" id="lying_staff_shade"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still_b@2x.png" id="lying_still_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
@@ -134,11 +134,11 @@ position = Vector2(520, 110)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_dune")
 
-[node name="StaffShade1" type="Sprite2D" parent="Lying"]
+[node name="Lagoon1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(400, 320)
+position = Vector2(420, 330)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_staff_shade")
+texture = ExtResource("lying_lagoon")
 
 [node name="WrackDown1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

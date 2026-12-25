@@ -23,7 +23,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_b@2x.png" id="lying_pool_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_c@2x.png" id="lying_pool_c"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/ribs@2x.png" id="lying_ribs"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/staff_shade@2x.png" id="lying_staff_shade"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/stranded@2x.png" id="lying_stranded"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="lying_tuft_c"]
@@ -69,12 +69,6 @@ position = Vector2(420, 130)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_dune_b")
 
-[node name="StaffShade1" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(452, 196)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_staff_shade")
-
 [node name="Wrack1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(146, 388)
@@ -87,11 +81,11 @@ position = Vector2(300, 308)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_wrack_b")
 
-[node name="Wrack2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="Stranded1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(470, 272)
+position = Vector2(430, 206)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_wrack")
+texture = ExtResource("lying_stranded")
 
 [node name="WrackB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -99,7 +93,7 @@ position = Vector2(650, 316)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_wrack_b")
 
-[node name="Wrack3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="Wrack2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(750, 376)
 scale = Vector2(0.5, 0.5)

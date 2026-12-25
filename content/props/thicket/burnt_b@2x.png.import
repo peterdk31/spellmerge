@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://piq047yo4t5b"
-path="res://.godot/imported/leaf_shade@2x.png-6490b60edb620ebc1cfdd663e121f116.ctex"
+uid="uid://wcioigd6aqhw"
+path="res://.godot/imported/burnt_b@2x.png-8199582ecfb585aa8be06d4d7b6e97cd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/shore/lying/leaf_shade@2x.png"
-dest_files=["res://.godot/imported/leaf_shade@2x.png-6490b60edb620ebc1cfdd663e121f116.ctex"]
+source_file="res://content/props/thicket/burnt_b@2x.png"
+dest_files=["res://.godot/imported/burnt_b@2x.png-8199582ecfb585aa8be06d4d7b6e97cd.ctex"]
 
 [params]
 

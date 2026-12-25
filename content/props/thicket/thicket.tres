@@ -13,11 +13,17 @@
 [ext_resource type="Texture2D" path="res://content/props/thicket/closing_b@2x.png" id="closing_b"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/closing_c@2x.png" id="closing_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/shoots@2x.png" id="shoots"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/shoots_b@2x.png" id="shoots_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/shoots_c@2x.png" id="shoots_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/charred@2x.png" id="charred"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/charred_b@2x.png" id="charred_b"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/charred_c@2x.png" id="charred_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/burnt@2x.png" id="burnt"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/burnt_b@2x.png" id="burnt_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/burnt_c@2x.png" id="burnt_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/cut@2x.png" id="cut"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/cut_b@2x.png" id="cut_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/cut_c@2x.png" id="cut_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/flames@2x.png" id="flames"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/rustle@2x.png" id="rustle"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/rustle_b@2x.png" id="rustle_b"]
@@ -87,15 +93,18 @@ motes = Array[ExtResource("motes")]([SubResource("embers")])
 [sub_resource type="Resource" id="burnt_body"]
 script = ExtResource("layer")
 texture = ExtResource("burnt")
+others = Array[Texture2D]([ExtResource("burnt_b"), ExtResource("burnt_c")])
 motes = Array[ExtResource("motes")]([SubResource("ash")])
 
 [sub_resource type="Resource" id="cut_body"]
 script = ExtResource("layer")
 texture = ExtResource("cut")
+others = Array[Texture2D]([ExtResource("cut_b"), ExtResource("cut_c")])
 
 [sub_resource type="Resource" id="shoots_body"]
 script = ExtResource("layer")
 texture = ExtResource("shoots")
+others = Array[Texture2D]([ExtResource("shoots_b"), ExtResource("shoots_c")])
 
 [sub_resource type="Resource" id="closing_body"]
 script = ExtResource("layer")

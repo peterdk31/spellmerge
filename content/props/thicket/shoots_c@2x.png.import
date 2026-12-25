@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oyyqgmvvfm6j"
-path="res://.godot/imported/staff_shade@2x.png-643e9d4563380e0fc10fa7a32c9e9ae5.ctex"
+uid="uid://d1eajoa58gwrh"
+path="res://.godot/imported/shoots_c@2x.png-c6f5b6f201ea3320dde813660259b5cc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/shore/lying/staff_shade@2x.png"
-dest_files=["res://.godot/imported/staff_shade@2x.png-643e9d4563380e0fc10fa7a32c9e9ae5.ctex"]
+source_file="res://content/props/thicket/shoots_c@2x.png"
+dest_files=["res://.godot/imported/shoots_c@2x.png-c6f5b6f201ea3320dde813660259b5cc.ctex"]
 
 [params]
 

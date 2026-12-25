@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## How well shots read on bright ground (docs/milestones/third-place.md, "Bright sand"): every element's
-## bolts, beam and slam, on the crypt's floor, dry sand, damp sand, the sea and moss, the gardens' raked gravel and lawn, on the sand
+## bolts, beam and slam, on the crypt's floor, dry sand (a dune's pale ripples), damp sand, the sea and moss, the gardens' raked gravel and lawn, on the sand
 ## with the ground's glare handed to the shots' looks and without it.
 ##
 ## Prints `CONTRAST: <ground> <element> <shot>` with how far the shot's pixels are from the bare ground's
@@ -15,7 +15,7 @@ const ELEMENTS: Array[StringName] = [&"", &"fire", &"frost", &"lightning", &"sto
 const SHOTS: Array[StringName] = [&"bolt", &"beam", &"hammer"]
 const HALF := Vector2i(66, 34)
 const GAP: int = 4
-const DRY: Vector2 = Vector2(440.0, 350.0)
+const DRY: Vector2 = Vector2(470.0, 118.0)
 const WET: Vector2 = Vector2(125.0, 330.0)
 const SEA: Vector2 = Vector2(60.0, 300.0)
 const MOSS: Vector2 = Vector2(720.0, 330.0)

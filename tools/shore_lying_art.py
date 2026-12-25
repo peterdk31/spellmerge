@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What lies on the beach's sand (docs/milestones/third-place.md, "White noon, green cave"): dunes and wind ripples, the
 wrack the sea left with its washed-up staffs, tide pools, tracks, a wreck's ribs, and one big shape a room that means
-something (a giant staff's shadow, the groove of a boat dragged to the sea...), in content/rooms/shore/lying/ at 2x detail.
+something (a great washed-up staff, the groove of a boat dragged to the sea...), in content/rooms/shore/lying/ at 2x detail.
 
     python3 tools/shore_lying_art.py [names]    # writes every file, or those named
     python3 tools/shore_lying_art.py --check    # fails when a file differs from what the rules draw
@@ -24,14 +24,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graveyard_art as ga  # noqa: E402
 import sprite_rules as sr  # noqa: E402
-from shore_paint import CLEAR, RGB, ROOT, Looks, Noise, Point, Sheet, curved, fill, frond, leaf, rgb, run, smooth, stroke  # noqa: E402
+from shore_paint import CLEAR, RGB, ROOT, Looks, Noise, Point, Sheet, fill, frond, leaf, rgb, run, smooth, stroke  # noqa: E402
 
 HERE = ROOT / "content/rooms/shore/lying"
 # The sand's own shades (content/grounds/sand/ground.json), and two deeper.
 WHITE, PALE, GOLD, DEEP, DARK = (255, 246, 222), (250, 233, 198), (214, 178, 118), (190, 150, 92), (140, 104, 62)
 # Every shade on the sand: a cool violet under the white sun.
 SHADE: RGB = (62, 58, 112)
-SHADED, SHADE_RIM = 0.44, 0.26
 WOOD = ((94, 66, 44), (128, 92, 60), (160, 120, 80))
 WEED = ((46, 74, 44), (74, 106, 52), (112, 138, 66))
 BONE = ((176, 160, 134), (226, 214, 188), (255, 249, 232))
@@ -145,9 +144,9 @@ def wrack(seed: int, heads: tuple[str, ...], down: bool = False) -> Sheet:
     return sheet
 
 
-def pool(seed: int, w: int, h: int) -> Sheet:
+def pool(seed: int, w: int, h: int, wide: float = 1.0) -> Sheet:
     """A pool the tide left, sunk in the sand: its upper left bank in shade, its lower right one in the light, clear
-    water in steps with nets of light, and small stones on its bed, blue with depth, never standing out of it."""
+    water in steps with nets of light, and small stones on its bed, blue with depth, never standing out of it. A bigger one slopes and ripples `wide` times as wide."""
     dice, noise, sheet = random.Random(seed), Noise(seed), Sheet(w, h)
     turns = [dice.uniform(0, math.tau) for _ in range(3)]
     small = min(sheet.w, sheet.h) / 2 - 10
@@ -172,15 +171,15 @@ def pool(seed: int, w: int, h: int) -> Sheet:
             if deep(x - 3, y - 4) <= 0.0:
                 sheet.put(x, y, DARK if deep(x - 1, y - 2) <= 0.0 else (96, 92, 84))
                 continue
-            shade = min(len(POOL) - 1, max(0, math.floor(far / 6.5 + 1.4 * (noise.deep(x / 44, y / 30, 2) - 0.5) + 0.35)))
+            shade = min(len(POOL) - 1, max(0, math.floor(far / (6.5 * wide) + 1.4 * (noise.deep(x / 44, y / 30, 2) - 0.5) + 0.35)))
             colour = POOL[shade]
             for i, (sx, sy, r) in enumerate(stones):
                 off = math.hypot((x - sx) / 1.25, y - sy)
                 if off < r and deep(sx, sy) > 9:
                     pale = POOL[max(0, shade - 1)]
                     colour = pale if (x - sx) + (y - sy) < -r * 0.3 else tuple((c * 3 + d) // 4 for c, d in zip(POOL[min(4, shade + 1)], (70, 80, 96)))  # type: ignore[assignment]
-            net = min(abs(noise.at(x / 30 + 9, y / 21) - 0.5), abs(noise.at(x / 24, y / 17 + 31) - 0.5))
-            if net < 0.022 and far > 5:
+            net = min(abs(noise.at(x / (30 * wide**0.4) + 9, y / (21 * wide**0.4)) - 0.5), abs(noise.at(x / (24 * wide**0.4), y / (17 * wide**0.4) + 31) - 0.5))
+            if net < 0.022 / wide**0.5 and far > 5:
                 colour = POOL[0] if shade > 1 else (240, 255, 248)
             sheet.put(x, y, colour)
     return sheet
@@ -189,77 +188,56 @@ def pool(seed: int, w: int, h: int) -> Sheet:
 # --- one big shape a room -----------------------------------------------------------------------
 
 
-def staff_shade() -> Sheet:
-    """The shadow of a staff as tall as a tower, thrown right across the sand: its foot, its grip's wrap, two holes
-    of light where its eyes are, and its curl. It looks at whoever fights on it."""
-    sheet = Sheet(432, 240)
-    foot, neck = (26.0, 26.0), (600.0, 330.0)
+def stranded(head: str, seed: int) -> Sheet:
+    """A staff far bigger than the others the sea brought back, sunk to its half in the sand along the wrack: its shaft
+    split by salt, its grip's wrap, its head (a `crook` or a `ring`) round a dull stone, weed over it. Paled, with no
+    dark outline and sand crept over it, so it reads as ground."""
+    sheet, dice, drift = Sheet(224, 92), random.Random(seed), Noise(seed)
+    foot, neck = (22.0, 132.0), (322.0, 88.0)
     turn = math.atan2(neck[1] - foot[1], neck[0] - foot[0])
-    c, s = math.cos(turn), math.sin(turn)
-
-    def on(along: float, off: float) -> Point:
-        return (foot[0] + along * c - off * s, foot[1] + along * s + off * c)
-
     long = math.dist(foot, neck)
-    held = stroke([on(long * t / 24, 9 * math.sin(t * math.pi / 12) * (1 - t / 24)) for t in range(25)], lambda t: 13 + 9 * t)
-    # The wrap's turns stand out of the shaft.
-    for i in range(5):
-        held |= stroke([on(long * 0.40 + i * 17, -25), on(long * 0.40 + i * 17 + 7, 25)], lambda t: 5.5)
-    # The curl: a spiral on from the neck, drawing in.
-    spiral = []
-    for i in range(64):
-        t = i / 63
-        r = 91 * (1 - t) ** 0.75 + 15
-        a = turn + math.pi / 2 - t * 5.1 * math.pi / 2 * 1.35
-        spiral.append((on(long, -104)[0] + math.cos(a) * r, on(long, -104)[1] + math.sin(a) * r))
-    held |= stroke(spiral, lambda t: 21 - 8 * t)
-    held = {(x, y) for x, y in held if 0 <= x < sheet.w and 0 <= y < sheet.h}
-    # Its eyes: round holes, each with its pupil.
-    for side in (-1, 1):
-        ex, ey = on(long * 0.70, side * 25)
-        held |= {(x, y) for x in range(int(ex) - 26, int(ex) + 27) for y in range(int(ey) - 26, int(ey) + 27) if math.hypot(x - ex, y - ey) < 25}
-        held -= {(x, y) for x in range(int(ex) - 26, int(ex) + 27) for y in range(int(ey) - 26, int(ey) + 27) if 9 < math.hypot(x - ex - 4, y - ey - 3) and math.hypot(x - ex, y - ey) < 19}
-    sheet.lay(held, SHADE, SHADED, SHADE_RIM)
-    return sheet
 
+    def on(along: float, off: float = 0.0) -> Point:
+        bow = 5 * math.sin(along / long * math.pi)
+        return (foot[0] + along * math.cos(turn) - (off + bow) * math.sin(turn), foot[1] + along * math.sin(turn) + (off + bow) * math.cos(turn))
 
-def hat_shade() -> Sheet:
-    """The shadow of a wizard's hat far too big for any wizard: its brim, its band, its tip bent over."""
-    sheet = Sheet(336, 200)
-    brim = [(330 + 300 * math.cos(math.tau * i / 48), 262 + 82 * math.sin(math.tau * i / 48) + 12 * math.sin(math.tau * i / 16)) for i in range(48)]
-    cone = [(168, 258), (206, 176), (236, 96), (276, 44), (338, 20), (420, 26), (486, 62), (520, 108), (500, 122), (458, 92), (418, 82), (408, 108), (440, 178), (486, 262)]
-    held = fill(brim) | fill(curved(cone))
-    # Light through the band, and a star's hole.
-    held -= stroke([(184, 236), (250, 254), (330, 260), (410, 254), (472, 236)], lambda t: 4.5)
-    star = [(338 + (26 if i % 2 == 0 else 10) * math.sin(math.tau * i / 10), 156 - (26 if i % 2 == 0 else 10) * math.cos(math.tau * i / 10)) for i in range(10)]
-    held -= fill(star)
-    sheet.lay({(x, y) for x, y in held if 0 <= x < sheet.w and 0 <= y < sheet.h}, SHADE, SHADED, SHADE_RIM)
-    return sheet
+    shaft = [on(long * i / 16) for i in range(17)]
+    if head == "crook":
+        middle = (neck[0] + 38, neck[1] - 12)
+        bent = [(middle[0] + math.cos(a) * r, middle[1] + math.sin(a) * r) for a, r in ((3.0 + 5.4 * i / 28, 60 - 36 * (i / 28) ** 1.4) for i in range(29))]
+        bent = [(x, y + 8 * (1 - min(1.0, i / 6))) for i, (x, y) in enumerate(bent)]
+    else:
+        middle = (neck[0] + 54, neck[1] - 8)
+        bent = [(middle[0] + 56 * math.cos(math.pi - math.tau * i / 32), middle[1] + 50 * math.sin(math.pi - math.tau * i / 32)) for i in range(33)]
+    body = stroke(shaft, lambda t: 9.0 + 4.0 * t) | stroke(bent, (lambda t: 12.5 - 5.5 * t) if head == "crook" else (lambda t: 11.0))
+    stone = {(x, y) for x in range(sheet.w) for y in range(sheet.h) if math.hypot(x + 0.5 - middle[0], (y + 0.5 - middle[1]) * 1.05) < 17}
 
+    def buried(x: int, y: int) -> bool:
+        return drift.at(x / 44.0, y / 17.0) > 0.64 or drift.at(x / 9.0 + 40, y / 6.0) > 0.78
 
-def leaf_shade() -> Sheet:
-    """Where the first trees shade the sand: one leaf's shadow as long as a room is high, cut deep between its ribs."""
-    sheet = Sheet(400, 176)
-    held: set[tuple[int, int]] = set()
-    for y in range(sheet.h):
-        for x in range(sheet.w):
-            t = (x - 90) / (sheet.w - 110)
-            off = (y + 0.5 - sheet.h / 2 - 16 * math.sin(t * 3)) / (sheet.h / 2 - 20)
-            far = abs(off)
-            if -0.09 < t < 1:
-                # Its two lobes reach back past the stalk.
-                half = (max(0.0, math.sin(math.pi * min(1.0, (t + 0.09) / 1.09) ** 0.62))) ** 0.75
-                if far < half and not (t < 0.06 and far < 0.12 + (0.06 - t) * 1.5):
-                    # The cuts run in from its edge between the ribs, wider toward the edge, rounded within.
-                    rib = (t - 0.20 * far / 1.0 + (0.045 if off > 0 else 0.0)) * 6.4
-                    apart = abs(rib - math.floor(rib) - 0.5)
-                    depth = far / max(half, 0.01)
-                    if not (depth > 0.5 and apart < 0.05 + 0.30 * (depth - 0.5) and 0.05 < t < 0.93) and not (0.17 < depth < 0.34 and apart < 0.10 and 0.12 < t < 0.8):
-                        held.add((x, y))
-    middle = lambda t: sheet.h / 2 + 16 * math.sin(t * 3)  # noqa: E731
-    held -= stroke([(100 + (sheet.w - 170) * k / 12, middle((10 + (sheet.w - 170) * k / 12) / (sheet.w - 110))) for k in range(13)], lambda t: 2.6 * (1 - t) + 0.8)
-    held |= stroke([(14, sheet.h / 2 + 34), (44, sheet.h / 2 + 10), (78, sheet.h / 2 + 1), (104, middle(0.02))], lambda t: 5.0)
-    sheet.lay(held, SHADE, SHADED, SHADE_RIM)
+    seen = {(x, y) for x, y in body | stone if 0 <= x < sheet.w and 0 <= y < sheet.h and not buried(x, y)}
+    # Its shade on the sand, and the sand heaped against its lower side.
+    sheet.lay({(x + 6, y + 8) for x, y in seen} - seen, SHADE, 0.30)
+    sheet.lay({(x - 2, y - 3) for x, y in seen} - seen, WHITE, 0.55)
+    wraps = [stroke([on(long * 0.42 + i * 15 - 4, -15), on(long * 0.42 + i * 15 + 6, 15)], lambda t: 4.0) for i in range(6)]
+    wrapped = set().union(*wraps)
+    dry = ((112, 86, 64), (150, 120, 88), (184, 154, 116), (216, 190, 150))
+    for x, y in sorted(seen):
+        if (x, y) in stone and (x, y) not in body:
+            glint = (x - middle[0]) + (y - middle[1])
+            sheet.put(x, y, (206, 240, 226) if glint < -9 else (122, 186, 178) if glint < 5 else (84, 138, 142))
+            continue
+        lit = (x - 4, y - 5) not in body
+        dark = (x + 4, y + 4) not in body
+        grain = drift.at(x / 26.0 + 7, (y - x * math.tan(turn)) / 2.6)
+        colour = dry[3] if lit else dry[0] if dark else dry[1] if grain < 0.42 else dry[2]
+        if (x, y) in wrapped:
+            colour = (176, 104, 74) if not dark else (128, 74, 58)
+        sheet.put(x, y, colour)
+    for along in (0.08, 0.3, 0.72, 0.94):
+        for _ in range(3):
+            x, y = on(long * along + dice.gauss(0, 12), dice.gauss(3, 5))
+            _weed(sheet, dice, x, y, dice.uniform(26, 48))
     return sheet
 
 
@@ -527,9 +505,9 @@ def looks() -> Looks:
         HERE / "pool@2x.png": lambda: pool(3, 144, 84),
         HERE / "pool_b@2x.png": lambda: pool(5, 72, 44),
         HERE / "pool_c@2x.png": lambda: pool(8, 40, 26),
-        HERE / "staff_shade@2x.png": staff_shade,
-        HERE / "hat_shade@2x.png": hat_shade,
-        HERE / "leaf_shade@2x.png": leaf_shade,
+        HERE / "lagoon@2x.png": lambda: pool(11, 232, 104, 1.9),
+        HERE / "stranded@2x.png": lambda: stranded("crook", 5),
+        HERE / "stranded_b@2x.png": lambda: stranded("ring", 9),
         HERE / "keel@2x.png": keel,
         HERE / "spiral@2x.png": spiral,
         HERE / "bones@2x.png": bones,

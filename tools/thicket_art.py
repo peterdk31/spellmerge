@@ -120,30 +120,31 @@ def _stubs(sheet: Sheet, ramp: tuple[RGB, ...], seed: int, tall: tuple[float, fl
         sheet.dab(top[0], top[1], 1.7, ends)
 
 
-def cut() -> Sheet:
+def cut(seed: int = 0) -> Sheet:
     """Cut or washed down: its leaves lie flat, stalks to the middle, and nothing of it stands in the way."""
-    sheet, dice = Sheet(*FRAME), random.Random(19)
+    sheet, dice = Sheet(*FRAME), random.Random(19 + seed)
     middle, foot = sheet.w / 2, sheet.h - 14.0
     sheet.lay(fill([(middle + 24 * math.cos(k * 0.5), foot + 7 * math.sin(k * 0.5)) for k in range(13)]), GREEN[0], 1.0)
-    _stubs(sheet, GREEN, 3, (6, 10), GREEN[5])
+    _stubs(sheet, GREEN, 3 + seed, (6, 10), GREEN[5])
+    big = (1.0, 0.84, 1.1)[seed % 3]
     for i in range(17):
         a = math.tau * (i + dice.uniform(-0.3, 0.3)) / 17
         at = (middle + math.cos(a) * dice.uniform(0, 14), foot + math.sin(a) * dice.uniform(0, 4))
         flat = math.atan2(math.sin(a) * 0.32, math.cos(a))
-        _drawn_leaf(sheet, at, flat, dice.uniform(15, 24), dice.uniform(3.6, 5.2), GREEN, dice.choice((2, 2, 3)))
+        _drawn_leaf(sheet, at, flat, dice.uniform(15, 24) * big, dice.uniform(3.6, 5.2), GREEN, dice.choice((2, 2, 3)))
     return sheet
 
 
-def burnt() -> Sheet:
+def burnt(seed: int = 0) -> Sheet:
     """Burnt down: black stalks in a bed of ash, embers in it."""
-    sheet, dice = Sheet(*FRAME), random.Random(23)
+    sheet, dice = Sheet(*FRAME), random.Random(23 + seed)
     middle, foot = sheet.w / 2, sheet.h - 11.0
     for y in range(sheet.h - 26, sheet.h):
         for x in range(sheet.w):
             far = math.hypot((x + 0.5 - middle) / 42, (y + 0.5 - foot) / 10) + 0.22 * math.sin(x * 0.4) * math.sin(y * 0.9 + x * 0.13)
             if far < 0.95:
                 sheet.put(x, y, CHAR[1] if far > 0.72 else (ASH[0] if dice.random() < 0.34 else CHAR[2]))
-    _stubs(sheet, CHAR, 5, (7, 17), CHAR[4])
+    _stubs(sheet, CHAR, 5 + seed, (7, 17), CHAR[4])
     for _ in range(15):
         sheet.dab(middle + dice.gauss(0, 16), foot + dice.uniform(-6, 5), dice.choice((0.9, 1.3)), FIRE[dice.choice((1, 1, 2))])
     for _ in range(9):
@@ -151,9 +152,9 @@ def burnt() -> Sheet:
     return sheet
 
 
-def shoots() -> Sheet:
+def shoots(seed: int = 0) -> Sheet:
     """Coming up again: pairs of new leaves, bright, so it is seen before it closes."""
-    sheet, dice = cut_bed(), random.Random(29)
+    sheet, dice = cut_bed(seed), random.Random(29 + seed)
     foot = sheet.h - 6.0
     for i in range(6):
         x, y = sheet.w / 2 - 32 + i * 12.5 + dice.uniform(-2, 2), foot - dice.uniform(0, 8)
@@ -164,9 +165,9 @@ def shoots() -> Sheet:
     return sheet
 
 
-def cut_bed() -> Sheet:
+def cut_bed(seed: int = 0) -> Sheet:
     """A few of the old leaves, gone dark."""
-    sheet, dice = Sheet(*FRAME), random.Random(31)
+    sheet, dice = Sheet(*FRAME), random.Random(31 + seed)
     for i in range(9):
         a = math.tau * i / 9
         _drawn_leaf(sheet, (sheet.w / 2 + math.cos(a) * 14, sheet.h - 13 + math.sin(a) * 4), math.atan2(math.sin(a) * 0.3, math.cos(a)), dice.uniform(13, 19), 4.0, GREEN, 1 + i % 2)
@@ -218,10 +219,10 @@ def looks() -> Looks:
         found[HERE / f"closing{mark}@2x.png"] = lambda seed=seed: strip([bush(seed, g) for g in CLOSING])  # type: ignore[misc]
         found[HERE / f"charred{mark}@2x.png"] = lambda seed=seed: bush(seed, 1.0, CHAR, 0.55)  # type: ignore[misc]
         found[HERE / f"rustle{mark}@2x.png"] = lambda seed=seed: rustle(seed)  # type: ignore[misc]
+    for i, mark in enumerate(("", "_b", "_c")):
+        for name, draw in (("burnt", burnt), ("cut", cut), ("shoots", shoots)):
+            found[HERE / f"{name}{mark}@2x.png"] = lambda draw=draw, i=i: draw(i * 100)  # type: ignore[misc]
     return found | {
-        HERE / "burnt@2x.png": burnt,
-        HERE / "cut@2x.png": cut,
-        HERE / "shoots@2x.png": shoots,
         HERE / "flames@2x.png": flames,
     }
 

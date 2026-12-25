@@ -10,6 +10,24 @@
 			"prompt": "The thicket burnt down: black stalks in a bed of ash, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
 		},
 		{
+			"path": "content/props/thicket/burnt_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
+			"prompt": "The thicket burnt down: black stalks in a bed of ash, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
+		},
+		{
+			"path": "content/props/thicket/burnt_c@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
+			"prompt": "The thicket burnt down: black stalks in a bed of ash, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
+		},
+		{
 			"path": "content/props/thicket/charred@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -73,6 +91,24 @@
 			"prompt": "The thicket cut down, its leaves flat on the ground, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
 		},
 		{
+			"path": "content/props/thicket/cut_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
+			"prompt": "The thicket cut down, its leaves flat on the ground, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
+		},
+		{
+			"path": "content/props/thicket/cut_c@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
+			"prompt": "The thicket cut down, its leaves flat on the ground, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
+		},
+		{
 			"path": "content/props/thicket/flames@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -110,6 +146,24 @@
 		},
 		{
 			"path": "content/props/thicket/shoots@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
+			"prompt": "New pairs of leaves coming up from old ones, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
+		},
+		{
+			"path": "content/props/thicket/shoots_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/thicket_art.py from rules of its own; 2026-12-25)",
+			"prompt": "New pairs of leaves coming up from old ones, for a top-down pixel game, at 2x detail, dark outline, light from the upper left."
+		},
+		{
+			"path": "content/props/thicket/shoots_c@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",

@@ -16,7 +16,7 @@ const FIGHT_MOST := Vector2(960.0, 576.0)
 const CELL: float = 8.0
 const HALF_BODY: float = 8.0
 ## What a room is known by, in content/rooms/shore/lying.
-const LANDMARKS: PackedStringArray = ["staff_shade", "hat_shade", "leaf_shade", "keel", "spiral", "bones", "tallies", "sun_round", "sun_star", "sun_slash", "sun_way"]
+const LANDMARKS: PackedStringArray = ["lagoon", "stranded", "stranded_b", "keel", "spiral", "bones", "tallies", "sun_round", "sun_star", "sun_slash", "sun_way"]
 
 var _registry: RegistryScript = null
 

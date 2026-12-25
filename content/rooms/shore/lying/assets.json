@@ -73,15 +73,6 @@
 			"prompt": "Dark leaves lying along the jungle's edge. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
-			"path": "content/rooms/shore/lying/hat_shade@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
-			"prompt": "The shadow of a giant wizard's hat on the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
-		},
-		{
 			"path": "content/rooms/shore/lying/hops@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -100,13 +91,13 @@
 			"prompt": "The groove a boat's keel left, footprints beside it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
-			"path": "content/rooms/shore/lying/leaf_shade@2x.png",
+			"path": "content/rooms/shore/lying/lagoon@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
-			"prompt": "The shadow of one giant split leaf on the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+			"prompt": "A wide clear pool the tide left, sunk in the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
 			"path": "content/rooms/shore/lying/litter@2x.png",
@@ -253,15 +244,6 @@
 			"prompt": "A spiral raked into the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
-			"path": "content/rooms/shore/lying/staff_shade@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
-			"prompt": "The shadow of a giant staff with two eyes and a curl, fallen across the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
-		},
-		{
 			"path": "content/rooms/shore/lying/still@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -278,6 +260,24 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
 			"prompt": "Still dark water in a hollow of the moss, leaves and sky mirrored in it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/stranded@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "One great washed-up staff, half sunk in the sand, weed over it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/stranded_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "One great washed-up staff, half sunk in the sand, weed over it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
 			"path": "content/rooms/shore/lying/stump@2x.png",

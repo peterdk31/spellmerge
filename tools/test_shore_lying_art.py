@@ -25,12 +25,12 @@ class ShoreLyingArtTest(unittest.TestCase):
         listed = {ROOT / asset["path"] for asset in json.loads((sla.HERE / "assets.json").read_text())["assets"]}
         self.assertEqual([str(path) for path in listed if not path.exists()], [])
 
-    def test_a_shadow_is_one_shade(self) -> None:
-        for path in ("staff_shade@2x.png", "hat_shade@2x.png", "leaf_shade@2x.png"):
+    def test_a_great_staff_is_half_gone_in_the_sand(self) -> None:
+        for path in ("stranded@2x.png", "stranded_b@2x.png"):
             sheet = sla.looks()[sla.HERE / path]()
-            shades = {pixel[:3] for pixel in sheet.pixels if pixel != CLEAR}
-            self.assertEqual(shades, {sla.SHADE}, path)
-            self.assertTrue(all(pixel[3] < 160 for pixel in sheet.pixels), f"{path}: the sand shows through it")
+            solid = [pixel for pixel in sheet.pixels if pixel[3] == 255]
+            self.assertGreater(len(solid), 1500, path)
+            self.assertGreater(min(sum(pixel[:3]) for pixel in solid), 120, f"{path}: no dark outline, as what stands has")
 
 
 if __name__ == "__main__":

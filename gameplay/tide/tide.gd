@@ -231,10 +231,12 @@ func _on_tide_looked(_actor: int, at: Vector2, look: TideLook) -> void:
 		var shore: TideShore = _shore(run)
 		if shore == null or not shore.area.has_point(at):
 			continue
+		# With no body calling, the waves still to come are the room's own, whoever called the one coming in.
+		var next: TideShore = shore if run.caller >= 0 else shore_of(run.room)
+		look.washed = look.washed or next.far_of(at) <= next.tide.reach
 		var far: float = shore.far_of(at)
 		var lane: int = shore.lane_of(at)
 		var runs: float = shore.tide.reach
-		look.washed = look.washed or far <= runs
 		if run.phase == TideRun.Phase.COMING:
 			runs = run.reaches[lane] if lane >= 0 and lane < run.reaches.size() else -1.0
 		if far <= runs:

@@ -11,6 +11,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
+const TideScript := preload("res://gameplay/tide/tide.gd")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60
 const HALLS: int = 4
@@ -24,6 +25,8 @@ var input: Node
 var events: EventBus
 ## The portal homes told (`gather_door_shown`).
 var _told: Array[Rect2] = []
+## The waves the last boss calls before it falls, one of them on its way in as it does (null: none).
+var _high_tide: RoomTide = null
 
 
 func before_each() -> void:
@@ -40,6 +43,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	_high_tide = null
 	events.gather_door_shown.disconnect(_on_door)
 	flow.stop_run()
 	flow.world_parent = null
@@ -117,6 +121,8 @@ func _fell_last(last: int, players: int) -> int:
 				continue
 			if foe.data.boss:
 				foe.set_local_place(_grid().nearest_ground(middle, 16.0))
+				if _high_tide != null and not _high_tide_comes(foe):
+					continue
 			foe.combat.call("hit", _wizard(0).id, foe, 1.0e6, Vector2.RIGHT)
 		if flow.life.has(hall, RoomLife.CLEARED):
 			return hall
@@ -256,6 +262,27 @@ func test_it_never_opens_where_the_waves_reach() -> void:
 			flow.graves.fell(middle + Vector2(-x * sea, y))
 	var spot: Vector2 = flow.call(&"_portal_spot", hall)
 	check(not bool(flow.call(&"_is_washed", _to_global(spot))), "dry at %s of the middle" % (spot - middle))
+
+
+## The Castaway falls while a wave it called, over the whole hall, still comes in: the gate opens as well as
+## ever, dry of the hall's own waves and off what lies there.
+func test_a_called_high_tide_does_not_misplace_it() -> void:
+	_high_tide = (load("res://content/rooms/shore/boss_castaway/boss_castaway.tres") as RoomBase).tide.duplicate() as RoomTide
+	_high_tide.reach = 864.0
+	var hall: int = _fell_last(2, 1)
+	if hall < 0:
+		return
+	var tide := root.get_node("Tide") as TideScript
+	check(tide.run_of(hall).phase == TideRun.Phase.COMING and tide.run_of(hall).tide == _high_tide, "its wave still comes in")
+	_check_gate(hall, "in a high tide")
+
+
+## `boss` calls the high tide; true once a wave of it is on its way in.
+func _high_tide_comes(boss: Actor) -> bool:
+	var run: TideRun = (root.get_node("Tide") as TideScript).run_of(boss.room)
+	if run.caller != boss.id:
+		events.tides_called.emit(boss.id, [_high_tide] as Array[RoomTide])
+	return run.phase == TideRun.Phase.COMING and run.tide == _high_tide
 
 
 func _to_global(at: Vector2) -> Vector2:

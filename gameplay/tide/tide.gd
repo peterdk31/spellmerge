@@ -234,6 +234,7 @@ func _on_tide_looked(_actor: int, at: Vector2, look: TideLook) -> void:
 		var far: float = shore.far_of(at)
 		var lane: int = shore.lane_of(at)
 		var runs: float = shore.tide.reach
+		look.washed = look.washed or far <= runs
 		if run.phase == TideRun.Phase.COMING:
 			runs = run.reaches[lane] if lane >= 0 and lane < run.reaches.size() else -1.0
 		if far <= runs:

@@ -241,6 +241,27 @@ func test_the_gardens_boss_last_with_four() -> void:
 	_check_four(3)
 
 
+## Kept off the ground landward of the Shore's middle (as by drops there), it goes elsewhere but never where the
+## waves of that hall run in.
+func test_it_never_opens_where_the_waves_reach() -> void:
+	var hall: int = _fell_last(2, 1)
+	if hall < 0:
+		return
+	var middle: Vector2 = flow.biome.room_rect(hall).get_center()
+	# The hall may be laid mirrored: the sea is on either side.
+	var sea: float = -1.0 if bool(flow.call(&"_is_washed", _to_global(middle + Vector2(-190.0, 0.0)))) else 1.0
+	check(bool(flow.call(&"_is_washed", _to_global(middle + Vector2(190.0 * sea, 0.0)))) and not bool(flow.call(&"_is_washed", _to_global(middle))), "the waves reach one side of the middle, not the middle")
+	for x in range(-120, 201, 40):
+		for y in range(-200, 201, 40):
+			flow.graves.fell(middle + Vector2(-x * sea, y))
+	var spot: Vector2 = flow.call(&"_portal_spot", hall)
+	check(not bool(flow.call(&"_is_washed", _to_global(spot))), "dry at %s of the middle" % (spot - middle))
+
+
+func _to_global(at: Vector2) -> Vector2:
+	return flow.call(&"_world_global", at)
+
+
 ## What a machine that joins again late is sent: the gate where it is, told and marked at once.
 func test_a_snapshot_keeps_it_and_the_map_marks_it() -> void:
 	var hall: int = _fell_last(1, 4)

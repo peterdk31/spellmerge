@@ -4201,18 +4201,31 @@ func _open_portal_home(room: int) -> void:
 
 
 ## Where room `room`'s portal home opens: as near `_portal_middle` as its floor is free, with ground all
-## round it (no wall, pit or prop) and nothing of the room's under it (`_kept_off_portal`); with no such
-## floor near, `_portal_middle` itself.
+## round it (no wall, pit or prop), a straight walk from there, out of the waves' reach and with nothing of
+## the room's under it (`_kept_off_portal`); with no such floor near, `_portal_middle` itself.
 func _portal_spot(room: int) -> Vector2:
 	var middle: Vector2 = _portal_middle(room)
 	if projectiles == null or world == null:
 		return middle
 	var grid: RoomGrid = projectiles.grid()
+	var from: Vector2 = _world_global(middle)
 	var off: Array[Rect2] = _kept_off_portal(room)
 	var is_free: Callable = func(at: Vector2) -> bool:
-		return SpecialPlaces.clear_of(at, off) and grid.place_at(_world_global(at)) == room and Graves.room_round(_world_global(at), grid)
+		var there: Vector2 = _world_global(at)
+		return SpecialPlaces.clear_of(at, off) and grid.place_at(there) == room and Graves.room_round(there, grid) and grid.walk_clear(from, there) and not _is_washed(there)
 	var spot: Vector2 = Graves.spot(middle, is_free, PORTAL_REACH)
 	return spot if spot != Vector2.INF else middle
+
+
+## True when the waves of a room's tide reach a portal home whose middle is `there` (world pixels; asked of
+## the tide area, `tide_looked`).
+func _is_washed(there: Vector2) -> bool:
+	if events == null:
+		return false
+	var look := TideLook.new()
+	for corner: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5)]:
+		events.tide_looked.emit(EventsScript.NO_PLAYER, there + corner * GatherDoors.PORTAL_SIZE, look)
+	return look.washed
 
 
 ## What the portal home's middle keeps off in `room` as it opens (world-local boxes): the players' rewards
@@ -4227,7 +4240,9 @@ func _kept_off_portal(room: int) -> Array[Rect2]:
 		_keep_off(off, _key_spots(room, locks.key_drops.count(room)), PORTAL_OFF_ITEM)
 	_keep_off(off, graves.drops, PORTAL_OFF_DROPS)
 	_keep_off(off, runes.spots, PORTAL_OFF_ITEM)
-	_keep_off(off, pockets.entries, PORTAL_OFF_PORTAL)
+	for pocket in pockets.pockets():
+		if pockets.is_open(pocket):
+			_keep_off(off, PackedVector2Array([pockets.entries[pocket]]), PORTAL_OFF_PORTAL)
 	for row in graves.rooms.size():
 		var data: PropBase = registry.get_resource(RoomContents.PROP_FOLDER, graves.props[row]) as PropBase if registry != null and graves.props[row] != &"" else null
 		off.append(Rect2(graves.places[row], Vector2.ZERO).grow(GRAVE_OFF_PORTAL).grow_side(SIDE_TOP, data.extent().size.y if data != null else 0.0))

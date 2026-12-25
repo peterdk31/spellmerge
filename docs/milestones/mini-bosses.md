@@ -282,7 +282,7 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 - **It lies shut-eyed,** its tines a little in the turf. Its eyes fly open when it is trodden on.
 - **At its end** it stands straight, tips, and falls flat on the lawn.
 - **The Comb through a bed** takes the bed's element, as every shot does. It does not look for a bed to get up behind.
-- **Its sounds and its music are borrowed.**
+- **Its sounds and its boss music are borrowed.**
 
 **Measured with bots** that walk clear of the shots and carry cards drawn at random, at the health it has halfway through the third place, ten fights each (`tests/bots/mini_boss_fights.gd --treads`: the one it lies in wait for steps on it and aside, as a player who knows the joke would):
 

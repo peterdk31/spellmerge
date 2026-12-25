@@ -1850,11 +1850,14 @@ func step(real_delta: float) -> void:
 	# The views in the dark, before they lighten below: a far move's cameras jump, unseen.
 	var dark_seats: int = _view_fades.dark_seats() if _view_fades != null else 0
 	party_camera.hidden_seats = dark_seats
+	# Which body each seat's picture follows, the pictures still last frame's; with no fades a cut is made at once.
+	party_camera.followed.step(_actor_table(), dark_seats if _view_fades != null else -1, _spectacle.view_boxes())
 	party_camera.look(_actor_table(), seats_here)
 	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)
 	var grid_now: RoomGrid = projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null
 	if _view_fades != null:
+		_view_fades.asked = party_camera.followed.cut_seats
 		_view_fades.advance(real_delta)
 	if split_screen != null:
 		var world_camera: Camera2D = party_camera.camera if is_instance_valid(party_camera.camera) else null
@@ -1864,6 +1867,7 @@ func step(real_delta: float) -> void:
 			for seat in split_screen.seat_darkness.size():
 				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
 		split_screen.camera.hidden_seats = dark_seats
+		split_screen.camera.followed = party_camera.followed
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
 		_job_view._tell_hud_corners()

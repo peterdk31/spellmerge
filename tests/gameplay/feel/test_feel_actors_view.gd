@@ -18,7 +18,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const MarkersScript := preload("res://gameplay/feel/teammate_markers.gd")
 const AwayBarsScript := preload("res://gameplay/feel/away_bars.gd")
 const GatherDoorsScript := preload("res://gameplay/feel/gather_door_looks.gd")
-const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
+const FollowedBodiesScript := preload("res://gameplay/feel/followed_bodies.gd")
 const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 
 const FRAME: float = 0.001
@@ -183,8 +183,8 @@ func _shown(bodies: Array[Actor]) -> Array:
 	shown.append(away)
 	doors.see(actors)
 	shown.append([doors._seen, doors._standing_ramps.slice(0, doors._seen), doors._standing_at.slice(0, doors._seen)])
-	shown.append(PartyCameraScript.party_box(actors, 0))
-	shown.append(PartyCameraScript.party_box(actors, 0b0010))
+	shown.append(FollowedBodiesScript.new().box(actors, 0, true))
+	shown.append(FollowedBodiesScript.new().box(actors, 0b0010, true))
 	var view: ActorsView = actors.view
 	var n: int = view.open_ids(_ids)
 	shown.append(_ids.slice(0, n))
@@ -247,7 +247,7 @@ func test_a_drawn_frame_asks_the_table_nothing() -> void:
 	markers.step(actors, 0b0001, _one(), 0.0)
 	bars.step(actors)
 	doors.see(actors)
-	PartyCameraScript.party_box(actors, 0)
+	FollowedBodiesScript.new().box(actors, 0, true)
 	feel._ramp_of(1)
 	feel._budget_of(1)
 	actors.counts = false

@@ -59,24 +59,28 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 ## is hidden (`WorldJoins.held_pieces`, from Flow's state): no body wants it, it waits for no move
 ## (`ready_at`), and it keeps none of its rooms laid.
 
-## How far from a body of the party a piece is laid, in world pixels: at least what a view can show
-## round its wizards, so nothing laid late is ever on screen. The picture at the farthest zoom
-## (`PartyCamera.MIN_ZOOM` 0.5 over `PictureGrid.SIZE`: 1280 by 720) is 1469 across its diagonal;
-## a view kept to the biome's area (its limits) may hold a wizard at its corner, so the whole
-## diagonal, rounded up to the 32 px grid (tests/gameplay/flow/test_piece_laying.gd checks it).
-const LAY_DISTANCE: float = 1472.0
-## How much farther than LAY_DISTANCE a piece is laid early, one at a time, and kept laid (world px:
-## 40 ticks of tests/benchmark/world_crossing.gd's walk, 16 px a tick, ten times a wizard's walk, so a
-## walk's pieces are laid before they must be; see the class doc). At 384, with a piece's four stages
-## and a free's two, that walk reached 6 or 7 pieces of seeds 0 to 2 before their stages were done (laid
-## whole at once, 2 to 4 ms); at 640, 0 or 1 (the laying's dips, 2026-12-14).
-const EARLY: float = 640.0
+## How far from a body of the party a piece is laid, each way (world px, a box round it, as a picture is one):
+## at least what a view can show round its wizards, so nothing laid late is ever on screen. The picture
+## at the farthest zoom (`PartyCamera.MIN_ZOOM` 0.5 over `PictureGrid.SIZE`) is 1280 by 720 of the
+## world, and a view kept to the biome's area (its limits) may hold a wizard at its corner, so the whole
+## picture each way, and two cells more for what is drawn past a piece's box
+## (tests/gameplay/flow/test_piece_laying.gd checks both). It was a circle of the picture's diagonal
+## (1472 px): twice the rooms above and below, for nothing a view can show.
+const LAY_DISTANCE: Vector2 = Vector2(1344.0, 784.0)
+## How much farther than LAY_DISTANCE, each way, a piece is laid early, one at a time, and kept laid (world px):
+## about 170 ticks of a wizard's walk, and a piece takes 8 to lay. It was 640; every room it adds costs its
+## bodies' actor ids, and four players in four places filled the table (2026-12-25). On
+## tests/benchmark/world_crossing.gd's walk no piece is laid whole at once at 8 px a tick (five times a
+## wizard's walk), as with 640; at 16 a few are.
+const EARLY: float = 256.0
+## The two together: a laid piece is kept while it stays within this.
+const KEEP_DISTANCE: Vector2 = LAY_DISTANCE + Vector2(EARLY, EARLY)
 ## Ticks between two layings of a piece laid early or freed (`wait`; the class doc): a frame at 60 plays
 ## one tick, and a slow one that plays two lays at most one stage (one playing three, the Tick's most,
 ## may lay two). At 4 a piece took 12 ticks in its stages, and tests/benchmark/world_crossing.gd's walk
 ## (16 px a tick) reached 29 pieces of seeds 0 to 2 before their stages were done, laid whole at once;
 ## at 2, 3 (the frame-dips task of 2026-12-13). A piece comes in four stages (8 ticks) and goes in two
-## (4 ticks). A wizard walks 1.5 px a tick, so it takes 256 ticks to cross the early band; a dash
+## (4 ticks). A wizard walks 1.5 px a tick, so it takes 170 ticks to cross the early band; a dash
 ## (~81 px), a leap (~96 px) and a blink (96 px) are each far inside it.
 const SPREAD_TICKS: int = 2
 ## Ticks a piece out of reach and asleep waits before it is freed (3 s at 60 ticks a second).
@@ -94,7 +98,7 @@ const STAGE_TOLD: int = 4
 const BUCKET: float = 1024.0
 const NONE: int = -1
 ## No reach (`_near_reach`): nothing was looked for yet, or what it was found for changed.
-const NOT_FOUND: float = -1.0
+const NOT_FOUND: Vector2 = Vector2(-1.0, -1.0)
 
 ## Not state: the boxes and the bridges' rooms (the map's), the buckets worked out from them, and
 ## scratch.
@@ -148,8 +152,8 @@ var _near_count: int = 0
 ## What `_find_near` last looked for (the points, the reaches; `_near_reach` NOT_FOUND: nothing): the
 ## same asked again, a party standing still, is answered already.
 var _near_points: PackedVector2Array = PackedVector2Array()
-var _near_reach: float = NOT_FOUND
-var _near_inner: float = 0.0
+var _near_reach: Vector2 = NOT_FOUND
+var _near_inner: Vector2 = Vector2.ZERO
 var _walk: PackedInt32Array = PackedInt32Array()
 
 
@@ -195,7 +199,7 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	var whole: Rect2 = rects[0]
 	for rect: Rect2 in rects:
 		whole = whole.merge(rect)
-	whole = whole.grow(LAY_DISTANCE + EARLY)
+	whole = grown(whole, KEEP_DISTANCE)
 	_origin = whole.position
 	_columns = maxi(ceili(whole.size.x / BUCKET), 1)
 	_rows = maxi(ceili(whole.size.y / BUCKET), 1)
@@ -203,11 +207,11 @@ func rebuild(rects: Array[Rect2], ends: PackedInt32Array = PackedInt32Array(), r
 	for at in _buckets.size():
 		_buckets[at] = PackedInt32Array()
 	for piece in rects.size():
-		var grown: Rect2 = rects[piece].grow(LAY_DISTANCE + EARLY)
-		var x0: int = clampi(floori((grown.position.x - _origin.x) / BUCKET), 0, _columns - 1)
-		var y0: int = clampi(floori((grown.position.y - _origin.y) / BUCKET), 0, _rows - 1)
-		var x1: int = clampi(floori((grown.end.x - _origin.x) / BUCKET), 0, _columns - 1)
-		var y1: int = clampi(floori((grown.end.y - _origin.y) / BUCKET), 0, _rows - 1)
+		var reach: Rect2 = grown(rects[piece], KEEP_DISTANCE)
+		var x0: int = clampi(floori((reach.position.x - _origin.x) / BUCKET), 0, _columns - 1)
+		var y0: int = clampi(floori((reach.position.y - _origin.y) / BUCKET), 0, _rows - 1)
+		var x1: int = clampi(floori((reach.end.x - _origin.x) / BUCKET), 0, _columns - 1)
+		var y1: int = clampi(floori((reach.end.y - _origin.y) / BUCKET), 0, _rows - 1)
 		for y in range(y0, y1 + 1):
 			for x in range(x0, x1 + 1):
 				_buckets[y * _columns + x].append(piece)
@@ -286,11 +290,21 @@ func _follow_staged() -> void:
 		_unstage()
 
 
-## True when `point` is within `reach` of `rect` (squared, no root: the same on every machine).
-static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
-	var dx: float = maxf(maxf(rect.position.x - point.x, point.x - rect.end.x), 0.0)
-	var dy: float = maxf(maxf(rect.position.y - point.y, point.y - rect.end.y), 0.0)
-	return dx * dx + dy * dy <= reach * reach
+## True when `point` is within `reach` of `rect`, each way (plain arithmetic: the same on every machine).
+static func reaches(point: Vector2, rect: Rect2, reach: Vector2) -> bool:
+	return past(point, rect, reach) <= 0.0
+
+
+## How far `rect` lies out of the box `reach` each way round `point` (0 or less: it touches it).
+static func past(point: Vector2, rect: Rect2, reach: Vector2) -> float:
+	var dx: float = maxf(rect.position.x - point.x, point.x - rect.end.x)
+	var dy: float = maxf(rect.position.y - point.y, point.y - rect.end.y)
+	return maxf(dx - reach.x, dy - reach.y)
+
+
+## `rect` with `reach` more on each side.
+static func grown(rect: Rect2, reach: Vector2) -> Rect2:
+	return rect.grow_individual(reach.x, reach.y, reach.x, reach.y)
 
 
 ## One tick's count (Flow's step, after room life's `wake`): every piece within reach of `points`
@@ -301,7 +315,7 @@ static func reaches(point: Vector2, rect: Rect2, reach: float) -> bool:
 ## lay at the boundary).
 func step(points: PackedVector2Array, awake: PackedByteArray, count: int = -1) -> bool:
 	_follow_counts()
-	_find_near(points, LAY_DISTANCE + EARLY, count, LAY_DISTANCE)
+	_find_near(points, KEEP_DISTANCE, count, LAY_DISTANCE)
 	var changed: bool = false
 	var early: int = NONE
 	var early_far: float = INF
@@ -440,16 +454,12 @@ func _early_piece(piece: int) -> int:
 	return piece
 
 
-## How far piece `piece`'s box lies from the nearest of the first `count` of `points` (-1: all), squared
-## (plain arithmetic, as `reaches`).
+## How far piece `piece`'s box is from being wanted at once by the nearest of the first `count` of `points`
+## (-1: all): the first a view could show is the first laid.
 func _farness(points: PackedVector2Array, count: int, piece: int) -> float:
-	var rect: Rect2 = _rects[piece]
 	var nearest: float = INF
 	for at in (points.size() if count < 0 else mini(count, points.size())):
-		var point: Vector2 = points[at]
-		var dx: float = maxf(maxf(rect.position.x - point.x, point.x - rect.end.x), 0.0)
-		var dy: float = maxf(maxf(rect.position.y - point.y, point.y - rect.end.y), 0.0)
-		nearest = minf(nearest, dx * dx + dy * dy)
+		nearest = minf(nearest, past(points[at], _rects[piece], LAY_DISTANCE))
 	return nearest
 
 
@@ -484,7 +494,7 @@ func ready_at(point: Vector2, laid_now: PackedByteArray) -> bool:
 
 
 ## True when one of the first `count` of `points` is within `reach` of piece `piece`.
-func is_within(piece: int, points: PackedVector2Array, count: int, reach: float) -> bool:
+func is_within(piece: int, points: PackedVector2Array, count: int, reach: Vector2) -> bool:
 	for at in mini(count, points.size()):
 		if reaches(points[at], _rects[piece], reach):
 			return true
@@ -492,7 +502,7 @@ func is_within(piece: int, points: PackedVector2Array, count: int, reach: float)
 
 
 ## How many pieces lie within `reach` of `points` (a benchmark's and a test's count).
-func reach_count(points: PackedVector2Array, reach: float) -> int:
+func reach_count(points: PackedVector2Array, reach: Vector2) -> int:
 	if reach != LAY_DISTANCE:
 		var count: int = 0
 		for rect: Rect2 in _rects:
@@ -507,7 +517,7 @@ func reach_count(points: PackedVector2Array, reach: float) -> int:
 
 ## `_near` set to the pieces within `reach` (at most LAY_DISTANCE and EARLY: the buckets hold them) of
 ## any of the first `count` of `points` (-1: all): 1, or 2 where one is within `inner` too (0: none).
-func _find_near(points: PackedVector2Array, reach: float, count: int = -1, inner: float = 0.0) -> void:
+func _find_near(points: PackedVector2Array, reach: Vector2, count: int = -1, inner: Vector2 = Vector2.ZERO) -> void:
 	var asked: int = points.size() if count < 0 else mini(count, points.size())
 	if _found_already(points, asked, reach, inner):
 		return
@@ -523,17 +533,17 @@ func _find_near(points: PackedVector2Array, reach: float, count: int = -1, inner
 		if x < 0 or y < 0 or x >= _columns or y >= _rows:
 			continue
 		for piece: int in _buckets[y * _columns + x]:
-			if _near[piece] == 2 or (_near[piece] != 0 and inner <= 0.0) or is_held(piece) or not reaches(point, _rects[piece], reach):
+			if _near[piece] == 2 or (_near[piece] != 0 and inner == Vector2.ZERO) or is_held(piece) or not reaches(point, _rects[piece], reach):
 				continue
 			if _near[piece] == 0:
 				_near_list[_near_count] = piece
 				_near_count += 1
-			_near[piece] = 2 if inner > 0.0 and reaches(point, _rects[piece], inner) else 1
+			_near[piece] = 2 if inner != Vector2.ZERO and reaches(point, _rects[piece], inner) else 1
 
 
 ## True when `_near` answers this already: the same `asked` first `points` and the same reaches as it
 ## was last found for; else they are kept as what it is found for now.
-func _found_already(points: PackedVector2Array, asked: int, reach: float, inner: float) -> bool:
+func _found_already(points: PackedVector2Array, asked: int, reach: Vector2, inner: Vector2) -> bool:
 	var same: bool = _near_reach == reach and _near_inner == inner and _near_points.size() == asked
 	for at in asked:
 		if not same:

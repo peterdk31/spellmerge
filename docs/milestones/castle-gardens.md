@@ -186,6 +186,17 @@ Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_lo
 - **One gets there** as to every level: the boss before it down, its door leads on.
 - **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run is at its hardest here. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
 - **No prices of its own;** what the gardens have no room for (a Rune Hollow among them) is borrowed from the crypt.
+- **Its two bosses** have the health a wizard of the fourth level needs: the Rake 400 and 55% more for each extra player, the Shears 1,200 and 35% more.
+- **Bots play it to the end** (`tests/bots/playtest.gd --run=chambers --measure --grown`, 2026-12-25; staffs grown as a person's might be, healed as they go). With 1,000 health each, nobody fell:
+
+  | Players | Runs won | The gardens level | The Rake's room | The Shears | A whole run |
+  | --- | --- | --- | --- | --- | --- |
+  | one | 2 of 2 | 6.7 to 6.9 min | 35 s | 107, 109 s | 21.6 to 22.8 min |
+  | two | 3 of 3 | 5.4 to 6.4 min | 36 to 43 s | 99, 99, 144 s | 19.8 to 23.7 min |
+  | four | 3 of 3 | 4.9 to 6.3 min | 31 to 38 s | 89, 97, 184 s | 20.4 to 21.2 min |
+
+  With their own 100 health (healed, the Shears's share then 28%): one never got past the Castaway (0 of 2), two won 1 of 2, four 2 of 2, with 17 and 24 falls.
+- **A start** of the run takes about 0.7 s longer than with three levels (about 2.8 to 3.5 s for the longest tick, headless, other work running beside it).
 - **Taking turns with the Shore** instead, if a playtest says four levels are too long: the run's `chambers` list, one entry fewer, and `scale_depth` 35 with the curve's end 2.9 again.
 
 ## The boss: the Shears
@@ -214,13 +225,13 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
-- **Health:** 800, plus 45% for each extra player. 1,300 took bots over two minutes. Phases at 70% and 25%.
+- **Health:** 1,200, plus 35% for each extra player (800 and 75% until the gardens joined the chamber runs, 2026-12-25). Bots' damage grows far less than their number: about 37, 54 and 77 a second for one, two and four. Phases at 70% and 25%.
 - **Openings:** 1.5 s stuck after a Hedge run, 2 s after a Shut.
 - **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
 - **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
-- **How long it lasts:** bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Its health is 0.75 of one player's more for each other. Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
+- **How long it lasts** in a whole run: "In the chamber runs", above. Before, at 800 health: bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
 - **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
 - **Its sounds** (`content/bosses/shears/sounds/`, a recipe each): two blades shutting on one bright note, D, and everything else round it. A wind-up is held until its blow: the pin ticking as the blades part, a lower strain before a run or a Shut, leaves gathering, one blade drawn back for a Nip or a Throw, air cut round and round for the Mow, and blades chattering for Both blades and Clippings. When it splits, the pin flies up, tinkles down on the gravel, and the two halves ring a half step apart; whole again, they shut on one D. A cut hedge lands softly under it (`hedge_lands`, at most one in 0.1 s).
 - **Its music** (`audio/music/boss_shears/`, `content/bosses/shears/music.tres`) is the gardens' own minuet, loud, level and cut on the beat. While it is one staff the tune is in one piece; in two, the same tune is dealt out a note each, a clarinet far left and a bassoon far right, their blades a half step apart; whole again, the tune is back with strings running, drums, trombones and voices.

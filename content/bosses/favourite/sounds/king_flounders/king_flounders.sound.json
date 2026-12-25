@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "loose",
+   "source": "creaks",
+   "pitch": 392,
+   "rate": {
+    "from": 13,
+    "to": 30
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 3,
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "creaks",
+   "pitch": 740,
+   "rate": {
+    "from": 9,
+    "to": 22
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 4,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 130
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "Nothing holds the curl any more: a loose spring rattling on bare wood, in a hurry (0.6 to 0.75 s)."
+}

@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "velvet",
+   "source": "dragged",
+   "pitch": 300,
+   "speed": {
+    "from": 0.5,
+    "to": 1.0
+   },
+   "catches": 16,
+   "stroke": 1.2,
+   "straw": 0.5,
+   "weight": 0.3,
+   "gain": -3
+  },
+  {
+   "name": "wood",
+   "source": "creaks",
+   "pitch": 262,
+   "rate": {
+    "from": 5,
+    "to": 18
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.08,
+   "edge": 2,
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -1.5,
+ "notes": "A king begins to bow: heavy velvet drawn over the floor, and the good old wood under it (1.05 s)."
+}

@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"king_intro_dark"
+sound = &"king_intro_dark"
 parts = Array[Dictionary]([{"flash": &"rays_in", "zoom": 2, "color": Color(0.949, 0.761, 0.188, 1)}])

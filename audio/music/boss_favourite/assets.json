@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_favourite/boss_favourite.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_favourite/boss_favourite.score.json",
+			"recipe_hash": "sha256:0a705d885e246ca4c1a0f4ed494fbe302cf0289f8066766598e55422c5dd4187",
+			"audio_hash": "sha256:9536f88c322a45a0805948a6f048ebc49de134b6a88ca04d36c01795f71f3037",
+			"loudness": -29.9,
+			"peak": -13.4
+		},
+		{
+			"path": "audio/music/boss_favourite/boss_favourite_copy.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_favourite/boss_favourite.score.json",
+			"recipe_hash": "sha256:0a705d885e246ca4c1a0f4ed494fbe302cf0289f8066766598e55422c5dd4187",
+			"audio_hash": "sha256:386d763e84e3fff256c15cd852c04cded2cbba58fc8d476014fde7e0f3ea5fe9",
+			"loudness": -29.2,
+			"peak": -13.4
+		},
+		{
+			"path": "audio/music/boss_favourite/boss_favourite_court.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_favourite/boss_favourite.score.json",
+			"recipe_hash": "sha256:0a705d885e246ca4c1a0f4ed494fbe302cf0289f8066766598e55422c5dd4187",
+			"audio_hash": "sha256:e6aef0258f9ab6fd0c406d23652cc578b88f899c28a34ab115488fc4811bdd89",
+			"loudness": -30.7,
+			"peak": -16.2
+		},
+		{
+			"path": "audio/music/boss_favourite/boss_favourite_undone.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_favourite/boss_favourite.score.json",
+			"recipe_hash": "sha256:0a705d885e246ca4c1a0f4ed494fbe302cf0289f8066766598e55422c5dd4187",
+			"audio_hash": "sha256:51465b56a1076964fed5faa96fce3db55b80c79209794bcec3365289ac64c54a",
+			"loudness": -26.9,
+			"peak": -11.4
+		}
+	]
+}

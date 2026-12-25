@@ -5,5 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"king_curl_springs"
+sound = &"king_curl_springs"
 shake = 0.15
 parts = Array[Dictionary]([{"flash": &"rays_out", "zoom": 2, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"spark", "count": 36, "radius": 110.0, "spread": 360.0, "up": 0.8, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"light", "radius": 210.0, "strength": 0.8, "seconds": 0.5, "color": Color(0.949, 0.761, 0.188, 1)}])

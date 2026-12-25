@@ -1,0 +1,81 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "variants": 5,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5420
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 8500
+   },
+   "last": 0.004,
+   "gain": -1
+  },
+  {
+   "name": "flutter",
+   "source": "flaps",
+   "pitch": 2100,
+   "rate": {
+    "from": 30,
+    "to": 44
+   },
+   "over": 0.28,
+   "gain": 0
+  },
+  {
+   "name": "pull",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1200
+    ],
+    [
+     0.16,
+     3000
+    ]
+   ],
+   "wide": 0.6,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.18
+   },
+   "gain": -3
+  },
+  {
+   "name": "gold",
+   "source": "body",
+   "material": "metal",
+   "pitch": 1175,
+   "hardness": 0.6,
+   "ring": 0.35,
+   "gain": -7,
+   "start": 0.02
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 170
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "A card is snatched: a flick of paper, pulled away from you."
+}

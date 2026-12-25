@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_cloak_tears/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_cloak_tears/king_cloak_tears.sound.json",
+			"recipe_hash": "sha256:7b2501df24de205c6024a39854be45e0f1d888c6204f62a5bb71c11d6dcef471",
+			"audio_hash": "sha256:3835398cf477691a52e662989135eb03a41fce8499732274743350b04bc9d372",
+			"loudness": -21.0,
+			"peak": -9.4
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_cloak_tears/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_cloak_tears/king_cloak_tears.sound.json",
+			"recipe_hash": "sha256:7b2501df24de205c6024a39854be45e0f1d888c6204f62a5bb71c11d6dcef471",
+			"audio_hash": "sha256:b5de2aa22a58bb6c1ae7967bb918ebca3e18058f5d8c812803af9a4eeaa0dca4",
+			"loudness": -21.0,
+			"peak": -9.8
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_cloak_tears/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_cloak_tears/king_cloak_tears.sound.json",
+			"recipe_hash": "sha256:7b2501df24de205c6024a39854be45e0f1d888c6204f62a5bb71c11d6dcef471",
+			"audio_hash": "sha256:113a526343e203cf6b3a1e9face8af8f739d2929ba93f343675340831a138b5b",
+			"loudness": -21.0,
+			"peak": -9.8
+		}
+	]
+}

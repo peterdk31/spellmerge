@@ -46,7 +46,10 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **Coming undone takes 5.6 s:** the curl strains and trembles; one horn goes (0.75 s), then two (1.45 s); at 2 s it springs open and whips once round the hall, and its gust (`Gusts`) rocks the candles and the papers and throws the wizards' own staffs about; half the cloak tears off; it is quiet; it looks at its curl, at its cloak, and at the desk. Nobody turned round.
 - **Its end:** it falls over whole, wide-eyed, and lies there for 14 s. The wizard's ending (he picks up a new staff) is not built.
 - **The wizard's room** is his study: a round carpet with the hole you came up through (it says so in its intro), his desk and his back, shelves of books and jars along the wall, two windows with the night and the rain in them, his bed, the stand of new staffs, heaps of those he threw aside, rolled papers, and a cat that is not involved. The middle is clear. He notices nothing.
-- **Not here yet:** music and sounds; the runs; the dark.
+- **Its sounds** (`content/bosses/favourite/sounds/`, a recipe each): gold, velvet, and good old wood under it, all round one chord, F. A silvery chord as it admires itself, a flick of paper and a small gold note as your cards are taken and pinned, a clock spring for the curl, a dry tutting when it turns a spell down. Undone, a wind-up is a loose spring rattling on bare wood. Every wind-up lasts until its blow.
+- **Its music** (`audio/music/boss_favourite/`, `content/bosses/favourite/music.tres`): a pompous court march with a shake on every note. In phase 2 it plays your own tune back at you, the hub's: a felt piano has it as you know it, and the King plays along in gold, with shakes. Undone, nothing of the march is left: the King's own tune once more, plain, on one cello, over running strings in D minor.
+- **The quiet:** the music stops as the curl strains and stays down until the fight goes on (the `duck` of `king_strains`, `king_undone` and `king_cloak_tears`, each at least as long as the time to the next). What is left is rain on the windows and the wizard's pen (`content/rooms/castle/wizards_room/study_ambience.tres`). The pen writes through the whole fight, and after it.
+- **Not here yet:** the runs; the dark.
 
 ## Its moments, for the sounds
 

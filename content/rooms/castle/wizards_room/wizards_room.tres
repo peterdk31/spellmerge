@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/wizards_room/wizards_room.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/wizards_room/wizards_room.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/castle/wizards_room/study_ambience.tres" id="ambience"]
 
 [resource]
 script = ExtResource("base")
@@ -12,6 +13,7 @@ biome = &"wizards_room"
 kinds = Array[StringName]([&"start"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
+ambience = ExtResource("ambience")
 ambient = 0.76
 soft_light = 1.0
 body_lift = 1.12

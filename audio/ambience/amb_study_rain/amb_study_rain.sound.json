@@ -1,0 +1,63 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 21,
+ "layers": [
+  {
+   "name": "pane",
+   "source": "element_drops",
+   "pitch": {
+    "from": 700,
+    "to": 2200
+   },
+   "rate": 26,
+   "gain": 0
+  },
+  {
+   "name": "sill",
+   "source": "element_drops",
+   "pitch": {
+    "from": 350,
+    "to": 900
+   },
+   "rate": 6,
+   "gain": -2
+  },
+  {
+   "name": "wind",
+   "source": "wind_open",
+   "rate": 0.1,
+   "last": 3.5,
+   "calm": 0.6,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.3,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   },
+   {
+    "type": "low",
+    "hz": 2600,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2,
+   "attack": 0.2,
+   "release": 1.5
+  },
+  "limit": 12
+ },
+ "gain": -6,
+ "notes": "Rain on two tall windows, heard from inside, where it is warm. 21 s round."
+}

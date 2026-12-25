@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_undone/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_undone/king_undone.sound.json",
+			"recipe_hash": "sha256:4e45d653f233f374c299f381a2a058c8c0d57871995448cb2188a61ac8d769fd",
+			"audio_hash": "sha256:a24636e77d0a42dc17828346e6e88313155521f11beba5472702341f463cdc6c",
+			"loudness": -19.5,
+			"peak": -8.1
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_undone/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_undone/king_undone.sound.json",
+			"recipe_hash": "sha256:4e45d653f233f374c299f381a2a058c8c0d57871995448cb2188a61ac8d769fd",
+			"audio_hash": "sha256:eb2e59e5be7c11c564fc4690f69c9aea493defe3bf1c8bf77379a23f39f3af8c",
+			"loudness": -19.5,
+			"peak": -8.1
+		},
+		{
+			"path": "content/bosses/favourite/sounds/king_undone/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_undone/king_undone.sound.json",
+			"recipe_hash": "sha256:4e45d653f233f374c299f381a2a058c8c0d57871995448cb2188a61ac8d769fd",
+			"audio_hash": "sha256:c05050e8e1a5887ff07ebfead1ec34b27a934df2b73b386cdbeeca4deec1c0c9",
+			"loudness": -19.5,
+			"peak": -8.0
+		}
+	]
+}

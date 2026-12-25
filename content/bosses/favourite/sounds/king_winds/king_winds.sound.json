@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "spring",
+   "source": "creaks",
+   "pitch": 523,
+   "rate": {
+    "from": 10,
+    "to": 44
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "high",
+   "source": "creaks",
+   "pitch": 1318,
+   "rate": {
+    "from": 10,
+    "to": 44
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.06,
+   "edge": 0,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "Its curl winds itself up like the spring of a clock, tooth by tooth, until it lets go (1.1 s)."
+}

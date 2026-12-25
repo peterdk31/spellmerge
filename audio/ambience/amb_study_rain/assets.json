@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_study_rain/amb_study_rain.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_study_rain/amb_study_rain.sound.json",
+			"recipe_hash": "sha256:f517bacb6be1658b6be6e62e0f647a6905e55adb9c70614192b56abfe82afa6e",
+			"audio_hash": "sha256:9dd5bd87c6a76a3c137cabe4ea1b95d4d079ac8489a824a58ff9ae1251dd8c53",
+			"loudness": -30.0,
+			"peak": -12.2
+		}
+	]
+}

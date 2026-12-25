@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_presents/king_presents.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_presents/king_presents.sound.json",
+			"recipe_hash": "sha256:50221c02a8589d8287b5511618bc76728285c3464688cc56430f0144443360c2",
+			"audio_hash": "sha256:2a4311f8fe577a797432c5f01486598da057c29550801225d3527816d7a4b2a8",
+			"loudness": -24.0,
+			"peak": -10.8
+		}
+	]
+}

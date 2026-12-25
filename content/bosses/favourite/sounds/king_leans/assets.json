@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_leans/king_leans.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_leans/king_leans.sound.json",
+			"recipe_hash": "sha256:d57517ddeb54aeffbfb40950a95cb68798f88274f1c8288eee228deacd47d6e8",
+			"audio_hash": "sha256:c6abe3ebcc1a8e20c140615faf3bf6da7da840452cb86cda50ba0013b66f2063",
+			"loudness": -25.5,
+			"peak": -7.6
+		}
+	]
+}

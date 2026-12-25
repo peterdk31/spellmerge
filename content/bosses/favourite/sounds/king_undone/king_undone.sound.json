@@ -1,0 +1,121 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5414
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 9000
+   },
+   "last": 0.013,
+   "gain": 4
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.6,
+   "gain": 0
+  },
+  {
+   "name": "spring",
+   "source": "body",
+   "material": "metal",
+   "pitch": 349,
+   "hardness": 0.6,
+   "ring": 1.4,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "sour",
+   "source": "body",
+   "material": "metal",
+   "pitch": 370,
+   "hardness": 0.6,
+   "ring": 1.2,
+   "gain": -6,
+   "start": 0.02
+  },
+  {
+   "name": "round",
+   "source": "flaps",
+   "pitch": 900,
+   "rate": {
+    "from": 26,
+    "to": 9
+   },
+   "over": 1.1,
+   "gain": 0,
+   "start": 0.02
+  },
+  {
+   "name": "gust",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.45,
+     2200
+    ],
+    [
+     1.1,
+     500
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.25,
+    "decay": 0.7
+   },
+   "gain": -2
+  },
+  {
+   "name": "gold",
+   "source": "debris",
+   "material": "coin",
+   "pitch": {
+    "from": 1400,
+    "to": 3400
+   },
+   "count": 26,
+   "over": 1.2,
+   "bunch": 1.0,
+   "hardness": 0.3,
+   "ring": 0.25,
+   "start": 0.1,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 46
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4.5,
+ "notes": "The curl springs open and whips once round the whole hall. The music is held down while it lasts (its cue's duck)."
+}

@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_base")
 id = &"shears_nip_wind"
-parts = Array[Dictionary]([{"part": &"held", "sound": &"shears_draws", "seconds": 2.0}, {"part": &"lane"}])
+parts = Array[Dictionary]([{"part": &"held", "sound": &"shears_draws", "seconds": 4.0}, {"part": &"lane"}])

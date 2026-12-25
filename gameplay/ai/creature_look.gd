@@ -465,6 +465,8 @@ func step(delta: float) -> void:
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
 		_body.hurting = is_hurt()
+		var beside: Actor = seen.partner()
+		_body.halved = beside != null and is_instance_valid(beside) and beside.half_of == actor
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if transition and _change != null:
 			_change_into += delta

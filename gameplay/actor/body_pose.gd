@@ -144,6 +144,8 @@ const FLINCH: float = 0.25
 var spun: float = 0.0
 var spun_at: float = 0.0
 var pressed: float = 0.0
+## Its other half stands beside it (`Actor.half_of`): it is drawn without what came off.
+var halved: bool = false
 ## The spring it is pressed on, and how fast a spin cut short comes round to upright (degrees a second).
 const PRESS: Vector2 = Vector2(520.0, 17.0)
 const SPIN_HOME: float = 900.0

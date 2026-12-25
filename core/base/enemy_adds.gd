@@ -106,7 +106,8 @@ const SLIDE_OVER: float = 1.25
 
 @export_group("Their sounds")
 ## The moments (content/cues; none: nothing more than any add's coming shows): as each call of theirs begins,
-## shown on their caller, and as each that lends or holds stands and its thread is tied, shown on it.
+## shown on their caller, and as each that lends or holds stands and its thread is tied, shown on it (a half: as it
+## comes off, shown on its caller).
 @export var called_cue: StringName = &""
 @export var tied_cue: StringName = &""
 ## The sound held on their caller while they circle it, from when all have reached their places until none
@@ -214,7 +215,7 @@ func problems() -> PackedStringArray:
 	found.append_array(StaffCards.list_problems("its adds", staffs, EnemyBase.MAX_STAFFS))
 	found.append_array(_circle_problems())
 	found.append_array(_hold_problems())
-	if tied_cue != &"" and not ties():
+	if tied_cue != &"" and not ties() and halves == 0.0:
 		found.append("tied_cue '%s', but its adds neither lend nor hold, so none is tied." % tied_cue)
 	if circle_sound != &"" and not circles():
 		found.append("circle_sound '%s' with no circle_radius." % circle_sound)

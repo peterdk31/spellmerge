@@ -1,0 +1,242 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="part"]
+[ext_resource type="Script" path="res://gameplay/actor/lean_part.gd" id="limb"]
+[ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
+[ext_resource type="Script" path="res://gameplay/actor/eyes_part.gd" id="eyes"]
+[ext_resource type="Script" path="res://gameplay/actor/part_lean.gd" id="lean"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/handle_right@2x.png" id="t_handle_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/blade_right@2x.png" id="t_blade_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/socket_right@2x.png" id="t_socket_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/eye_right@2x.png" id="t_eye_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/lid_right@2x.png" id="t_lid_right"]
+
+[sub_resource type="Resource" id="G_shears_throw_wind"]
+script = ExtResource("gesture")
+cue = &"shears_throw_wind"
+back = 30.0
+strike = 34.0
+lift = -6.0
+gathers = 0.12
+slams = -0.1
+quiver = 1.0
+follows = 0.45
+
+[sub_resource type="Resource" id="L_shears_throw_wind_blade_right"]
+script = ExtResource("lean")
+cue = &"shears_throw_wind"
+own = true
+wind = Vector2(10.0, 10.0)
+strike = Vector2(-6.0, -6.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_shears_throw_wind_handle_right"]
+script = ExtResource("lean")
+cue = &"shears_throw_wind"
+own = true
+wind = Vector2(-5.0, -5.0)
+strike = Vector2(3.0, 3.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="G_shears_nip_wind"]
+script = ExtResource("gesture")
+cue = &"shears_nip_wind"
+points = true
+draw = 12.0
+thrust = 24.0
+quiver = 0.8
+gathers = 0.04
+slams = -0.05
+follows = 0.35
+
+[sub_resource type="Resource" id="L_shears_nip_wind_blade_right"]
+script = ExtResource("lean")
+cue = &"shears_nip_wind"
+own = true
+wind = Vector2(24.0, 24.0)
+strike = Vector2(-6.0, -6.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_shears_nip_wind_handle_right"]
+script = ExtResource("lean")
+cue = &"shears_nip_wind"
+own = true
+wind = Vector2(-12.0, -12.0)
+strike = Vector2(3.0, 3.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="G_shears_shut_wind"]
+script = ExtResource("gesture")
+cue = &"shears_shut_wind"
+points = true
+draw = 26.0
+thrust = 20.0
+quiver = 2.2
+holds = 0.12
+gathers = 0.08
+slams = -0.1
+works_cue = &"shears_scrapes"
+works = 3
+follows = 0.9
+tugs = 2
+free_cue = &"shears_pulls_free"
+
+[sub_resource type="Resource" id="L_shears_shut_wind_blade_right"]
+script = ExtResource("lean")
+cue = &"shears_shut_wind"
+own = true
+wind = Vector2(26.0, 26.0)
+strike = Vector2(-6.0, -6.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_shears_shut_wind_handle_right"]
+script = ExtResource("lean")
+cue = &"shears_shut_wind"
+own = true
+wind = Vector2(-13.0, -13.0)
+strike = Vector2(3.0, 3.0)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[node name="ShearsRight" type="Node2D"]
+script = ExtResource("actor")
+body_offset = Vector2(14, -70)
+hand_offset = Vector2(14, -60)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 26.0
+offset = Vector2(14, -66)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("footprint")
+radius = 14.0
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+gestures = Array[ExtResource("gesture")]([SubResource("G_shears_throw_wind"), SubResource("G_shears_nip_wind"), SubResource("G_shears_shut_wind")])
+steady = true
+full_speed = 120.0
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Stand" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+script = ExtResource("part")
+gestures = true
+lean = 9.0
+tap = 2.0
+taps = 2
+tap_every = 2.2
+sway = 1.2
+wall_squash = 0.15
+shudder = 1.2
+slump = 2.0
+
+[node name="HalfRight" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+script = ExtResource("part")
+comes_off = false
+stands = 78.0
+taken_up = true
+
+[node name="HandleRight" type="Sprite2D" parent="Sprite/Stand/HalfRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_handle_right")
+offset = Vector2(-5, 79)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("L_shears_throw_wind_handle_right"), SubResource("L_shears_nip_wind_handle_right"), SubResource("L_shears_shut_wind_handle_right")])
+swish = 2.0
+fling = 1.8
+wide = -14.0
+clash = 2.0
+droops = -6.0
+taken_up = true
+
+[node name="BladeRight" type="Sprite2D" parent="Sprite/Stand/HalfRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_blade_right")
+offset = Vector2(11, -64)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("L_shears_throw_wind_blade_right"), SubResource("L_shears_nip_wind_blade_right"), SubResource("L_shears_shut_wind_blade_right")])
+sway = 0.8
+sway_rate = 0.7
+phase = 0.0
+fling = 2.6
+plants = 78.0
+wide = 34.0
+clash = -4.0
+droops = 16.0
+taken_up = true
+
+[node name="SocketRight" type="Sprite2D" parent="Sprite/Stand/HalfRight/BladeRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_socket_right")
+offset = Vector2(17, -18)
+script = ExtResource("head")
+nods = 0.0
+glows = Color(0.3, 0.3, 0.25, 1)
+goes_along = true
+taken_up = true
+
+[node name="EyeRight" type="Sprite2D" parent="Sprite/Stand/HalfRight/BladeRight/SocketRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_eye_right")
+offset = Vector2(19, -21)
+script = ExtResource("eyes")
+hframes = 3
+goes_along = true
+last_frame = 1
+taken_up = true
+
+[node name="LidRight" type="Sprite2D" parent="Sprite/Stand/HalfRight/BladeRight/SocketRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_lid_right")
+offset = Vector2(7, -23)
+script = ExtResource("part")
+goes_along = true
+taken_up = true

@@ -91,6 +91,15 @@
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The brass pin with a slot that holds the halves together (pin, 22x22). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
+			"path": "content/bosses/shears/portrait@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, 2026-12-25)",
+			"prompt": "The garden shears from close by, for its intro, three 96x96-unit frames: calm, its eyes narrowed at you, and its eyes alone glowing in the dark. Lit from the top-left in three shades of each material. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
 			"path": "content/bosses/shears/socket_left@2x.png",
 			"origin": "ai",
 			"author": "Claude",

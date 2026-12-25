@@ -32,15 +32,20 @@ var _placed: bool = false
 ## The leaving of `part`, whose foot is `over_floor` px over the floor's line.
 static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	var going := PartToppling.new()
+	copy_onto(going, part)
+	going._drop = maxf(over_floor, 0.0)
+	return going
+
+
+## Give `going` the picture of `part` as it goes, with the parts hung from it that go along.
+static func copy_onto(going: PartLeaving, part: BodyPart) -> void:
 	going.texture = part.last_texture if part.last_texture != null else part.texture
 	going.region_enabled = part.region_enabled
 	going.region_rect = part.region_rect
 	going.offset = part.offset
 	going.centered = part.centered
 	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	going._drop = maxf(over_floor, 0.0)
 	_take_along(part, going)
-	return going
 
 
 ## Copies of the parts hung from `from` that go along, hung from `onto` as they hang now.

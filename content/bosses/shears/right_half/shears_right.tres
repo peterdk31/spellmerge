@@ -1,0 +1,147 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://core/base/phase_props.gd" id="props"]
+[ext_resource type="Script" path="res://core/base/enemy_adds.gd" id="adds"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
+[ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="attack"]
+[ext_resource type="PackedScene" path="res://content/bosses/shears/right_half/shears_right.tscn" id="scene"]
+
+[sub_resource type="Resource" id="Staff_nip"]
+script = ExtResource("staff")
+id = &"shears"
+display_name = "Nip"
+slots = 3
+draw = 1
+wind_up = 0.7
+wind_cue = &"shears_nip_wind"
+cast_cue = &"shears_nips"
+cast_cue_ahead = 60.0
+cooldown = 0.5
+damage_mult = 0.8
+spread = 0.0
+max_mana = 400.0
+mana_regen = 200.0
+cuts = true
+
+[sub_resource type="Resource" id="Cards_nip"]
+script = ExtResource("entry")
+staff = SubResource("Staff_nip")
+cards = Array[StringName]([&"bigger", &"reach", &"katana"])
+
+[sub_resource type="Resource" id="Staff_throw"]
+script = ExtResource("staff")
+id = &"shears"
+display_name = "Throw"
+slots = 3
+draw = 1
+wind_up = 0.8
+wind_cue = &"shears_throw_wind"
+cast_cue = &"shears_throws"
+cooldown = 0.5
+damage_mult = 0.9
+spread = 0.0
+max_mana = 400.0
+mana_regen = 200.0
+
+[sub_resource type="Resource" id="Cards_throw"]
+script = ExtResource("entry")
+staff = SubResource("Staff_throw")
+cards = Array[StringName]([&"slow", &"bigger", &"chakram"])
+
+[sub_resource type="Resource" id="Staff_shut"]
+script = ExtResource("staff")
+id = &"shears"
+display_name = "Shut"
+slots = 6
+draw = 1
+wind_up = 1.0
+wind_cue = &"shears_shut_wind"
+cast_cue = &"shears_runs"
+cooldown = 0.5
+damage_mult = 1.0
+spread = 0.0
+max_mana = 400.0
+mana_regen = 200.0
+cuts = true
+
+[sub_resource type="Resource" id="Cards_shut"]
+script = ExtResource("entry")
+staff = SubResource("Staff_shut")
+cards = Array[StringName]([&"on_expire", &"reach", &"plow", &"dash", &"bigger", &"katana"])
+
+[sub_resource type="Resource" id="Attack_nip"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(0)
+seconds = 2.0
+pause = 0.6
+follows = true
+within = 150.0
+
+[sub_resource type="Resource" id="Attack_throw"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(1)
+seconds = 2.4
+pause = 0.7
+far_lean = 0.5
+takes_turn = true
+no_turns_from = 4
+
+[sub_resource type="Resource" id="Attack_shut"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(2)
+seconds = 1.7
+pause = 1.0
+follows = true
+once = true
+weight = 1.4
+shuts = 120.0
+stuck = 2.0
+stuck_takes = 1.5
+
+[sub_resource type="Resource" id="Profile_halves"]
+script = ExtResource("profile")
+name = "shears: in two"
+aggression = 0.9
+caution = 0.0
+lead = 0.3
+dodge = 0.0
+aim_lock = 0.3
+turns = 0.4
+teamwork = 0.0
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_nip"), SubResource("Attack_throw"), SubResource("Attack_shut")])
+attack_pause_least = 0.5
+
+[sub_resource type="Resource" id="Stats"]
+script = ExtResource("stats")
+power = 2.7
+mass = 6.0
+spell_scale = 1.3
+resist_burn = 0.2
+resist_chill = 0.6
+resist_possess = 0.7
+
+[resource]
+script = ExtResource("base")
+id = &"shears_right"
+display_name = "The Shears' right half"
+lore = "It never liked going first."
+max_health = 1300.0
+health_per_player = 0.7
+move_speed = 62.0
+contact_damage = 0
+scene = ExtResource("scene")
+coins = 0
+size = 1.0
+stagger = &"boss"
+hit_color = Color(0.957, 0.945, 0.918, 1)
+staffs = Array[ExtResource("entry")]([SubResource("Cards_nip"), SubResource("Cards_throw"), SubResource("Cards_shut")])
+profile = SubResource("Profile_halves")
+stats = SubResource("Stats")
+cost = 1

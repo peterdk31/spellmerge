@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/boss_shears/boss_shears_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The floor of The Great Lawn, drawn per pixel by tools/ground_shape.py from content/rooms/gardens/boss_shears/boss_shears.shape.json: a lawn in dead straight stripes, a square of raked gravel in the middle and short walks from its doors, each in a narrow kerb, its edge a thin stone lip; clear wherever a body may not stand."
+		},
+		{
+			"path": "art/grounds/boss_shears/boss_shears_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The same floor of The Great Lawn at 2x detail, by tools/ground_shape.py from content/rooms/gardens/boss_shears/boss_shears.shape.json."
+		},
+		{
+			"path": "art/grounds/boss_shears/boss_shears_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The green of the lawns below, falling off into the dusk round The Great Lawn's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/boss_shears/boss_shears.shape.json."
+		},
+		{
+			"path": "art/grounds/boss_shears/boss_shears_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The old terrace wall under the south edge of The Great Lawn, with creepers, at 2x detail, by tools/ground_shape.py from content/rooms/gardens/boss_shears/boss_shears.shape.json."
+		}
+	]
+}

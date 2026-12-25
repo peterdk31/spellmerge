@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "boss_designs"))
 import shears  # noqa: E402
 import shapes  # noqa: E402  (sets the path to sprite_rules)
 import sprite_rules as sr  # noqa: E402
+from sprite_rules import PALETTE  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 OUT = sr.ROOT / "content/bosses/shears"
@@ -66,6 +67,33 @@ def cut(frames: list[list[sr.Part]]) -> tuple[Canvas, tuple[float, float]]:
     return sheet, (left + w / 2, top + h / 2)
 
 
+# The intro portrait: three square frames (BossIntro), how much bigger than its body it is drawn, and where its pin is.
+FACE = 96
+CLOSE, PIN_AT = 1.9, (45.0, 78.0)
+
+
+def close_by(parts: list[sr.Part], pin: tuple[float, float]) -> list[sr.Part]:
+    return [sr.moved(part, PIN_AT[0] - CLOSE * pin[0], PIN_AT[1] - CLOSE * pin[1], CLOSE) for part in parts]
+
+
+def portrait() -> Canvas:
+    """Closed and calm, narrowed at you, and its eyes alone in the dark."""
+    sheet = Canvas(FACE * DETAIL * 3, FACE * DETAIL)
+    for n, pose in enumerate(("still", "narrow")):
+        staff = shears.leaf(pose)
+        parts = [part for piece in staff.pieces.values() for part in piece]
+        sheet.blit(sr.draw(close_by(parts, staff.points["neck"]), FACE, FACE), n * FACE * DETAIL, 0)
+    staff = shears.leaf("narrow")
+    eyes_alone = sr.draw(close_by(staff.pieces["eye_left"] + staff.pieces["eye_right"], staff.points["neck"]), FACE, FACE, outline=False)
+    lids = sr.draw(close_by(staff.pieces["lid_left"] + staff.pieces["lid_right"], staff.points["neck"]), FACE, FACE)
+    glow = {shade: PALETTE["Spark"][max(1, n)] for n, shade in enumerate(PALETTE["Bone"])}
+    for y, row in enumerate(eyes_alone.pixels):
+        for x, colour in enumerate(row):
+            if colour is not None and lids.pixels[y][x] is None:
+                sheet.pixels[y][2 * FACE * DETAIL + x] = glow.get(colour)
+    return sheet
+
+
 def files() -> dict[str, tuple[Canvas, tuple[float, float]]]:
     return {name: cut(frames) for name, frames in drawings().items()}
 
@@ -77,6 +105,12 @@ def main() -> int:
     points = standing().points
     print("foot", points["foot"], "pin", points["neck"])
     stale = 0
+    path, data = OUT / "portrait@2x.png", portrait().png()
+    if not check:
+        path.write_bytes(data)
+    elif not path.exists() or path.read_bytes() != data:
+        print(f"{path} is not what the design draws")
+        stale += 1
     for name, (sheet, middle) in files().items():
         path = OUT / f"{name}@2x.png"
         data = sheet.png()

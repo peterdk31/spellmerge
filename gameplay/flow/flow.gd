@@ -2416,6 +2416,7 @@ func _stand_add(caller: Actor, entry: EnemyAdds, key: int, n: int, of: int, turn
 	add.called_from = Actor.place_of(caller)
 	if entry.halves > 0.0:
 		add.become_half(caller)
+		caller.show_cue(entry.tied_cue)
 		combat.tow(EventsScript.NO_PLAYER, add, Vector2(entry.halves, 0.0))
 		combat.tow(EventsScript.NO_PLAYER, caller, Vector2(-entry.halves, 0.0))
 	if prop != null:

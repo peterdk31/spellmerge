@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="PropStates" format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="trigger"]
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
+
+[sub_resource type="Resource" id="fire_hit"]
+script = ExtResource("trigger")
+element = &"fire"
+then = &"smokes"
+
+[sub_resource type="Resource" id="burn"]
+script = ExtResource("trigger")
+when = 1
+status = &"burn"
+then = &"smokes"
+
+[sub_resource type="Resource" id="spreads"]
+script = ExtResource("trigger")
+when = 10
+neighbour = &"burns"
+within = 52.0
+then = &"smokes"
+
+[sub_resource type="Resource" id="swept"]
+script = ExtResource("state")
+state_id = &"swept"
+triggers = Array[ExtResource("trigger")]([])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="lying"]
+script = ExtResource("state")
+state_id = &"lying"
+triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("burn"), SubResource("spreads")])
+blocks = false
+
+[sub_resource type="Resource" id="catches"]
+script = ExtResource("trigger")
+when = 9
+seconds = 1.5
+cast = 1
+then = &"burns"
+
+[sub_resource type="Resource" id="smokes"]
+script = ExtResource("state")
+state_id = &"smokes"
+triggers = Array[ExtResource("trigger")]([SubResource("catches")])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="burns_out"]
+script = ExtResource("trigger")
+when = 9
+seconds = 4.0
+then = &"burnt"
+
+[sub_resource type="Resource" id="burns"]
+script = ExtResource("state")
+state_id = &"burns"
+triggers = Array[ExtResource("trigger")]([SubResource("burns_out")])
+blocks = false
+hittable = false
+
+[sub_resource type="Resource" id="burnt"]
+script = ExtResource("state")
+state_id = &"burnt"
+triggers = Array[ExtResource("trigger")]([])
+blocks = false
+hittable = false
+
+[resource]
+script = ExtResource("states")
+list = Array[ExtResource("state")]([SubResource("swept"), SubResource("lying"), SubResource("smokes"), SubResource("burns"), SubResource("burnt")])

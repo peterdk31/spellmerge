@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="attack"]
+[ext_resource type="PackedScene" path="res://content/bosses/shears/shears.tscn" id="scene"]
+
+[sub_resource type="Resource" id="Staff_snip"]
+script = ExtResource("staff")
+id = &"shears"
+display_name = "Snip"
+slots = 4
+wind_up = 0.9
+wind_cue = &"shears_snip_wind"
+cast_cue = &"shears_snips"
+cast_cue_ahead = 70.0
+cooldown = 0.5
+damage_mult = 1.0
+spread = 0.0
+max_mana = 400.0
+mana_regen = 200.0
+cuts = true
+
+[sub_resource type="Resource" id="Cards_snip"]
+script = ExtResource("entry")
+staff = SubResource("Staff_snip")
+cards = Array[StringName]([&"bigger", &"reach", &"deflect", &"katana"])
+
+[sub_resource type="Resource" id="Attack_snip"]
+script = ExtResource("attack")
+staffs = PackedInt32Array(0)
+seconds = 3.0
+pause = 0.8
+opens = true
+follows = true
+within = 190.0
+
+[sub_resource type="Resource" id="Profile_trim"]
+script = ExtResource("profile")
+name = "shears: a light trim"
+aggression = 0.9
+caution = 0.0
+lead = 0.3
+dodge = 0.0
+aim_lock = 0.35
+turns = 0.4
+teamwork = 0.0
+attack_plans = Array[ExtResource("attack")]([SubResource("Attack_snip")])
+attack_pause_least = 0.6
+attack_first = 1.5
+
+[sub_resource type="Resource" id="Stats"]
+script = ExtResource("stats")
+power = 2.7
+mass = 6.0
+spell_scale = 1.3
+resist_burn = 0.2
+resist_chill = 0.6
+resist_possess = 0.7
+
+[resource]
+script = ExtResource("base")
+id = &"shears"
+display_name = "The Shears"
+lore = "Its hedges were perfect. The wizard wanted a view."
+max_health = 1300.0
+health_per_player = 0.7
+move_speed = 52.0
+contact_damage = 0
+scene = ExtResource("scene")
+boss = true
+coins = 25
+size = 1.0
+stagger = &"boss"
+biomes = Array[StringName]([&"gardens"])
+min_depth = 1
+staffs = Array[ExtResource("entry")]([SubResource("Cards_snip")])
+profile = SubResource("Profile_trim")
+stats = SubResource("Stats")

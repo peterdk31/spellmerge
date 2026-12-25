@@ -80,6 +80,8 @@ var _damage_mult: float = 1.0
 var _throws_clods: bool = false
 ## Its hits hurt what its holder dug (`StaffBase.breaks_own`).
 var _breaks_own: bool = false
+## Its hits cut what can be cut (`StaffBase.cuts`).
+var _cuts: bool = false
 ## Its hammers strike along their length (`StaffBase.strikes_along`).
 var _strikes_along: bool = false
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
@@ -104,6 +106,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_spell_scale = spell_scale if spell_scale > 0.0 else 1.0
 	_damage_mult = staff.damage_mult if staff != null else 1.0
 	_breaks_own = staff != null and staff.breaks_own
+	_cuts = staff != null and staff.cuts
 	_strikes_along = staff != null and staff.strikes_along
 	_throws_clods = staff != null and staff.throws_clods
 	_out = CompiledStaff.new()
@@ -879,6 +882,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.knockback = carrier_card.knockback if carrier_card.knockback > 0.0 else SpellLimits.KNOCKBACK
 	spell.hit.stagger = stagger
 	spell.hit.breaks_own = _breaks_own
+	spell.hit.cuts = _cuts
 	spell.hit.element_id = spell.element_id
 	spell.hit.element_ids = spell.element_ids
 	spell.hit.status_id = spell.status_id

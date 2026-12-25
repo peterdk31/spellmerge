@@ -1,0 +1,272 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="part"]
+[ext_resource type="Script" path="res://gameplay/actor/lean_part.gd" id="limb"]
+[ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
+[ext_resource type="Script" path="res://gameplay/actor/eyes_part.gd" id="eyes"]
+[ext_resource type="Script" path="res://gameplay/actor/part_lean.gd" id="lean"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/handle_right@2x.png" id="t_handle_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/blade_right@2x.png" id="t_blade_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/socket_right@2x.png" id="t_socket_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/eye_right@2x.png" id="t_eye_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/lid_right@2x.png" id="t_lid_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/handle_left@2x.png" id="t_handle_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/blade_left@2x.png" id="t_blade_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/socket_left@2x.png" id="t_socket_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/eye_left@2x.png" id="t_eye_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/lid_left@2x.png" id="t_lid_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/wrap@2x.png" id="t_wrap"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/leaves@2x.png" id="t_leaves"]
+[ext_resource type="Texture2D" path="res://content/bosses/shears/pin@2x.png" id="t_pin"]
+
+[sub_resource type="Resource" id="G_snip"]
+script = ExtResource("gesture")
+cue = &"shears_snip_wind"
+points = true
+quiver = 1.2
+draw = 16.0
+thrust = 30.0
+holds = 0.1
+gathers = 0.04
+slams = -0.05
+strikes_at = 70.0
+follows = 0.5
+
+[sub_resource type="Resource" id="L_snip_blade_left"]
+script = ExtResource("lean")
+cue = &"shears_snip_wind"
+own = true
+wind = Vector2(-40, -40)
+strike = Vector2(3, 3)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_snip_blade_right"]
+script = ExtResource("lean")
+cue = &"shears_snip_wind"
+own = true
+wind = Vector2(40, 40)
+strike = Vector2(-3, -3)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_snip_handle_left"]
+script = ExtResource("lean")
+cue = &"shears_snip_wind"
+own = true
+wind = Vector2(20, 20)
+strike = Vector2(-1, -1)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[sub_resource type="Resource" id="L_snip_handle_right"]
+script = ExtResource("lean")
+cue = &"shears_snip_wind"
+own = true
+wind = Vector2(-20, -20)
+strike = Vector2(1, 1)
+shakes = 1.6
+shaken = 5.0
+strikes_in = 0.05
+
+[node name="Shears" type="Node2D"]
+script = ExtResource("actor")
+body_offset = Vector2(6, -70)
+hand_offset = Vector2(6, -60)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 26.0
+offset = Vector2(6, -66)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("footprint")
+radius = 14.0
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+gestures = Array[ExtResource("gesture")]([SubResource("G_snip")])
+steady = true
+full_speed = 120.0
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Stand" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+script = ExtResource("part")
+gestures = true
+lean = 9.0
+tap = 2.0
+taps = 2
+tap_every = 2.2
+sway = 1.2
+wall_squash = 0.15
+shudder = 1.2
+slump = 2.0
+
+[node name="HandleRight" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+texture = ExtResource("t_handle_right")
+offset = Vector2(-5, 79)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("L_snip_handle_right")])
+swish = 2.0
+fling = 1.8
+wide = -14.0
+clash = 2.0
+droops = -6.0
+
+[node name="BladeRight" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+texture = ExtResource("t_blade_right")
+offset = Vector2(11, -64)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("L_snip_blade_right")])
+sway = 0.8
+sway_rate = 0.7
+phase = 0.0
+fling = 2.6
+wide = 34.0
+clash = -4.0
+droops = 16.0
+
+[node name="SocketRight" type="Sprite2D" parent="Sprite/Stand/BladeRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_socket_right")
+offset = Vector2(17, -18)
+script = ExtResource("head")
+nods = 0.0
+glows = Color(0.3, 0.3, 0.25, 1)
+fling = 2.0
+
+[node name="EyeRight" type="Sprite2D" parent="Sprite/Stand/BladeRight/SocketRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_eye_right")
+offset = Vector2(19, -21)
+script = ExtResource("eyes")
+hframes = 3
+fling = 2.0
+
+[node name="LidRight" type="Sprite2D" parent="Sprite/Stand/BladeRight/SocketRight"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_lid_right")
+offset = Vector2(7, -23)
+script = ExtResource("part")
+fling = 2.0
+
+[node name="HandleLeft" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+texture = ExtResource("t_handle_left")
+offset = Vector2(-18, 79)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("L_snip_handle_left")])
+swish = 2.0
+fling = 1.8
+wide = 14.0
+clash = -2.0
+droops = 6.0
+
+[node name="Wrap" type="Sprite2D" parent="Sprite/Stand/HandleLeft"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_wrap")
+offset = Vector2(-6, 83)
+script = ExtResource("part")
+fling = 2.0
+
+[node name="BladeLeft" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+texture = ExtResource("t_blade_left")
+offset = Vector2(-7, -64)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("L_snip_blade_left")])
+sway = 0.8
+sway_rate = 0.7
+phase = 0.5
+fling = 2.6
+wide = -34.0
+clash = 4.0
+droops = -16.0
+
+[node name="SocketLeft" type="Sprite2D" parent="Sprite/Stand/BladeLeft"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_socket_left")
+offset = Vector2(-13, -21)
+script = ExtResource("head")
+nods = 0.0
+glows = Color(0.3, 0.3, 0.25, 1)
+fling = 2.0
+
+[node name="EyeLeft" type="Sprite2D" parent="Sprite/Stand/BladeLeft/SocketLeft"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_eye_left")
+offset = Vector2(-15, -23)
+script = ExtResource("eyes")
+hframes = 3
+fling = 2.0
+
+[node name="LidLeft" type="Sprite2D" parent="Sprite/Stand/BladeLeft/SocketLeft"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_lid_left")
+offset = Vector2(-27, -24)
+script = ExtResource("part")
+fling = 2.0
+
+[node name="Leaves" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+texture = ExtResource("t_leaves")
+offset = Vector2(-1, 21)
+script = ExtResource("part")
+swish = 6.0
+sway = 3.0
+sway_rate = 0.6
+fling = 2.5
+
+[node name="Pin" type="Sprite2D" parent="Sprite/Stand"]
+use_parent_material = true
+position = Vector2(11.466, -78.455)
+texture = ExtResource("t_pin")
+offset = Vector2(0, 0)
+script = ExtResource("part")
+fling = 3.0

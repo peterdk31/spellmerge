@@ -747,3 +747,11 @@ func test_a_staff_that_throws_clods_marks_its_shots() -> void:
 	check(clod.look & ProjectilesScript.LOOK_CLOD != 0 and clod.tint == ProjectilesScript.CLOD_TINT, "a clod, in earth's colour")
 	check(clod.hit.breaks_own and clod.hit.copy().breaks_own, "its hit breaks its own, a copy of it too")
 	check_equal(clod.damage, plain.damage, "and hurts as much")
+
+
+## A blade that cuts (the garden shears): its hits say so, and only its own.
+func test_a_staff_that_cuts_marks_its_hits() -> void:
+	check(not _compile("bolt").casts[0].group.spells[0].hit.cuts, "a staff's hits cut nothing")
+	_staff.cuts = true
+	var spell: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
+	check(spell.hit.cuts and spell.hit.copy().cuts, "a blade's do, a copy of one too")

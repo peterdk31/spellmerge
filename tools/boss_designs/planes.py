@@ -1,7 +1,10 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Flat planes and placed marks for a mini boss's loose parts (tools/enemy_parts/): each function says
-which of its material's three shades a place takes (0 shadow, 1 base, 2 light), and never changes what a part covers."""
+which of its material's three shades a place takes (0 shadow, 1 base, 2 light), and never changes what a part covers.
+
+finish.py marks a surface that is given its shades once a whole pose stands; a loose part stands as it is drawn, so
+here each place takes its shade at once, and every mark is put by hand."""
 
 from __future__ import annotations
 

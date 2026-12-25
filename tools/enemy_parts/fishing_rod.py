@@ -17,9 +17,6 @@ from sprite_rules import OUTLINE, Hit, Part, Point, ball, lit, poly, ring
 
 from . import LoosePart
 
-# The two draughts of its finish, till the owner has picked one.
-_FIRM = True
-
 _CANE = dict(material="Wood")
 _THREAD = dict(material="Water")
 _BRASS = dict(material="Spark")
@@ -118,7 +115,7 @@ def _length(n: int) -> list[Part]:
     if n == 0:
         return [cane]
     (x, y), (dx, dy) = along(_ARC, a)
-    return [clip(cane, lambda px, py: (px - x) * dx + (py - y) * dy > -0.8), *([_whipping(a)] if _FIRM else []), _ring(a)]
+    return [clip(cane, lambda px, py: (px - x) * dx + (py - y) * dy > -0.8), _whipping(a), _ring(a)]
 
 
 # Where a bit of the cork has crumbled out: how far along the grip, how far across.
@@ -130,7 +127,7 @@ def _grip() -> list[Part]:
     x, y = _FOOT
 
     def cork(_x: float, _y: float, hit: Hit) -> int:
-        if _FIRM and hit.u % 3.6 < 0.55 or any(abs(hit.u - u) < 0.6 and abs(hit.v - v) < 0.1 for u, v in _CRUMBLED):
+        if hit.u % 3.6 < 0.55 or any(abs(hit.u - u) < 0.6 and abs(hit.v - v) < 0.1 for u, v in _CRUMBLED):
             return 0
         level = lit(hit.normal)
         return 0 if level < 0.3 else 2 if level > 0.88 else 1
@@ -147,9 +144,7 @@ def _on_reel(parts: list[Part]) -> list[Part]:
 def _feather(at: Point, turn: float, size: float, flip: int) -> list[Part]:
     """One side of a tied fly: a feather split along its rib, the lower half in its own shadow, and the bead it is tied behind."""
     f = flip
-    points = [(0, -2.6), (8 * f, -6.4), (17 * f, -4.4), (12 * f, -2.6), (18.6 * f, 0.4), (11 * f, 0.8), (14 * f, 4.0), (6 * f, 3.4), (0, 2.6)]
-    if _FIRM:
-        points = [(0, -2.4), (7 * f, -6.5), (14 * f, -6.3), (16.6 * f, -4.2), (12.8 * f, -2.2), (18.2 * f, 0.2), (12 * f, 1.6), (14 * f, 4.0), (6 * f, 3.6), (0, 2.6)]
+    points = [(0, -2.4), (7 * f, -6.5), (14 * f, -6.3), (16.6 * f, -4.2), (12.8 * f, -2.2), (18.2 * f, 0.2), (12 * f, 1.6), (14 * f, 4.0), (6 * f, 3.6), (0, 2.6)]
     vane = shaded(poly(points, **_THREAD), lambda x, y, _hit: 1 if y < 1.7 - abs(x) * 0.12 else 0)
     return turned([vane, undercut(ball((-1 * f, 0), 3.2, 2.8, **_BRASS), 1.0, 1.1)], (0, 0), turn, at, size)
 
@@ -161,8 +156,7 @@ def _line_wound(x: float, y: float, _hit: Hit) -> int:
 
 def _spool() -> list[Part]:
     """What is wound on the reel, its screws, and the whites of its eyes: all that spins."""
-    step = 2 if _FIRM else 1
-    screws = [plain(ball((math.cos(a * math.pi / 4 + 0.3) * 23.7, math.sin(a * math.pi / 4 + 0.3) * 23.7), 1.3, 1.3, **_IRON)) for a in range(0, 8, step)]
+    screws = [plain(ball((math.cos(a * math.pi / 2 + 0.3) * 23.7, math.sin(a * math.pi / 2 + 0.3) * 23.7), 1.3, 1.3, **_IRON)) for a in range(4)]
     whites = [p for c, rx, ry in _EYES for p in eye(c, rx, ry)[:3]]
     return _on_reel([shaded(ball((0, 0), 21.4, 21.4, material="Bone"), _line_wound), *screws, *whites])
 

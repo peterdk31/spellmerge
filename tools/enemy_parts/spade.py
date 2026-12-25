@@ -14,9 +14,6 @@ from . import LoosePart
 
 # How far past the cell its blade reaches.
 _TALL = 72
-# The two draughts of its finish, till the owner has picked one.
-_FIRM = True
-
 _SHOULDER = [(29.0, -34.4), (21.0, -33.6), (19.4, -31.6), (12.6, -31.6), (11.0, -33.6), (3.0, -34.4)]
 _LEFT = [(3.0, -41.6), (3.8, -50.4), (5.8, -54.0), (7.8, -54.2), (8.4, -57.4), (11.4, -61.4)]
 _RIGHT = [(16.0, -64.6), (20.6, -61.4), (25.4, -56.4), (28.2, -50.0), (29.0, -41.6)]
@@ -35,13 +32,7 @@ def _wood(a: tuple[float, float], b: tuple[float, float], r: float, r_end: float
 
 def _iron() -> Part:
     """The blade beaten in two planes that meet in its middle, the left one in the light."""
-
-    def shade(x: float, y: float, _hit: Hit) -> int:
-        # Lightly: only the strip along its left side turns to the light.
-        turn = 15.7 if _FIRM else 7.2 + max(0.0, -52.0 - y) * 0.7
-        return 2 if x < turn else 1
-
-    return shaded(poly(_BLADE, material="Stone", bevel=0.0), shade)
+    return shaded(poly(_BLADE, material="Stone", bevel=0.0), lambda x, _y, _hit: 2 if x < 15.7 else 1)
 
 
 def _worn() -> Part:
@@ -94,8 +85,7 @@ def _split() -> Part:
 
 
 def _rivets() -> list[Part]:
-    if not _FIRM:
-        return [plain(ball((16.0, -27.4), 1.0, 1.0, material="Spark"))]
+    """What holds the blade's socket to the shaft."""
     return [ball((16.0, y), 0.9, 0.9, colour=PALETTE["Bone"][0]) for y in (-29.3, -26.3)]
 
 
@@ -120,7 +110,8 @@ PARTS = {
             _wood((23.0, 24.0), (23.4, 27.4), 1.9),
             _wood((7.8, 28.0), (24.2, 28.0), 2.1, grain=[(0.1, 2.0, 9.0), (-0.3, 8.0, 15.0)]),
             bound(box(12.2, -1.0, 19.8, 6.6, corner=1.0, material="Leaf"), 2.6, 0.32, 18.0),
-            *([undercut(ball((18.6, 3.2), 1.7, 1.5, material="Leaf"), 0.6, 0.7)] if _FIRM else []),
+            # The knot.
+            undercut(ball((18.6, 3.2), 1.7, 1.5, material="Leaf"), 0.6, 0.7),
         ],
         (16.0, 28.0),
         room=_TALL,
@@ -131,7 +122,7 @@ PARTS = {
             *_rivets(),
             _whole(_iron()),
             _whole(_worn()),
-            *(_scuffs() if _FIRM else []),
+            *_scuffs(),
             _tread(-1),
             _tread(1),
             *[shape for x in _EYES for shape in (_bag(x), *_eye(x))],

@@ -2285,8 +2285,8 @@ func _aim_for(sense: CastSense, now: Vector2, lead: float) -> Vector2:
 		if aimed_actor != null and lead > 0.0:
 			point += aimed_actor.velocity * sense.land_time * lead
 	elif aimed_actor != null:
-		# (From the hand, where a spell leaves: a tall body's is far over its middle.)
-		point += aimed_actor.body_offset - actor.hand_offset
+		# From where the cast leaves: the hand, which a tall body may hold far over its middle (a move is its body's).
+		point += aimed_actor.body_offset - (actor.body_offset if sense != null and sense.moves_caster else actor.hand_offset)
 		if sense != null and sense.places and sense.reach <= 0.0 and not sense.place_walls and lead > 0.0:
 			# A rune is laid where the target is heading: ahead of it by the time it takes to arm.
 			point += aimed_actor.velocity * SpellLimits.RUNE_ARM * lead

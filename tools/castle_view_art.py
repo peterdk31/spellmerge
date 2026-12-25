@@ -22,7 +22,8 @@ from staff_art import Canvas  # noqa: E402
 
 OUT = ROOT / "content/props/castle_view"
 WIDE, HIGH = 1400, 150
-SUN = (560, 122, 40)
+# Low in the west, where the gardens' shadows come from.
+SUN = (330, 122, 40)
 CASTLE = 860
 # Dots of a 4x4 pattern: where a shade gives way to the next.
 DOTS = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))

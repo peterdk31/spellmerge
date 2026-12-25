@@ -14,6 +14,30 @@
 
 [node name="Decor" type="Node2D" parent="."]
 
+[node name="Glow1" type="Node2D" parent="Decor"]
+position = Vector2(208, 240)
+
+[node name="Light" type="Marker2D" parent="Decor/Glow1" groups=["light_spot"]]
+metadata/light_tint = Color(1, 0.64, 0.4, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.4
+
+[node name="Glow2" type="Node2D" parent="Decor"]
+position = Vector2(688, 336)
+
+[node name="Light" type="Marker2D" parent="Decor/Glow2" groups=["light_spot"]]
+metadata/light_tint = Color(0.6, 0.85, 1, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.4
+
+[node name="Glow3" type="Node2D" parent="Decor"]
+position = Vector2(448, 432)
+
+[node name="Light" type="Marker2D" parent="Decor/Glow3" groups=["light_spot"]]
+metadata/light_tint = Color(1, 0.92, 0.5, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.4
+
 [node name="Cover" type="Node2D" parent="."]
 
 [node name="Rim1" type="ReferenceRect" parent="Cover"]

@@ -98,10 +98,11 @@ static func _span(ground: Rect2, height: float, y: float) -> Vector2:
 ## The shades of `group` cut into bands and joined within each, added to `found`.
 static func _cut(group: PackedInt32Array, grounds: Array[Rect2], heights: PackedFloat32Array, found: PackedVector2Array) -> void:
 	var slope: float = SUN.x / SUN.y
-	var uprights := PackedFloat32Array()
+	var sides: Dictionary[float, bool] = {}
 	for i in group:
-		uprights.append(grounds[i].position.x)
-		uprights.append(grounds[i].end.x + SUN.x * heights[i])
+		sides[grounds[i].position.x] = true
+		sides[grounds[i].end.x + SUN.x * heights[i]] = true
+	var uprights: Array[float] = sides.keys()
 	var cuts := PackedFloat32Array()
 	for i in group:
 		var ground: Rect2 = grounds[i]
@@ -114,22 +115,33 @@ static func _cut(group: PackedInt32Array, grounds: Array[Rect2], heights: Packed
 				if over > 0.0 and over < down:
 					cuts.append(corner.y + over)
 	cuts.sort()
+	# Those that begin further down wait (`waiting`), those that ended are let go: a band looks only at its own.
+	var waiting: Array[int] = []
+	waiting.assign(group)
+	waiting.sort_custom(func(a: int, b: int) -> bool: return grounds[a].position.y > grounds[b].position.y)
+	var here := PackedInt32Array()
 	for n in range(1, cuts.size()):
 		var top: float = cuts[n - 1]
 		var bottom: float = cuts[n]
 		if bottom - top < SAME:
 			continue
-		_join(group, grounds, heights, top, bottom, found)
+		var middle: float = (top + bottom) * 0.5
+		while not waiting.is_empty() and grounds[waiting.back()].position.y < middle:
+			here.append(waiting.pop_back())
+		for at in range(here.size() - 1, -1, -1):
+			if grounds[here[at]].end.y + SUN.y * heights[here[at]] <= middle:
+				here.remove_at(at)
+		_join(here, grounds, heights, top, bottom, found)
 
 
-## The shades of `group` in the band from `top` to `bottom`, where no two edges cross, joined where they meet.
+## The shades of `group`, all of which reach over the band from `top` to `bottom`, where
+## no two edges cross: joined where they meet, added to `found`.
 static func _join(group: PackedInt32Array, grounds: Array[Rect2], heights: PackedFloat32Array, top: float, bottom: float, found: PackedVector2Array) -> void:
 	var middle: float = (top + bottom) * 0.5
 	var spans: Array[Vector3] = []
 	for i in group:
-		if middle > grounds[i].position.y and middle < grounds[i].end.y + SUN.y * heights[i]:
-			var span: Vector2 = _span(grounds[i], heights[i], middle)
-			spans.append(Vector3(span.x, span.y, i))
+		var span: Vector2 = _span(grounds[i], heights[i], middle)
+		spans.append(Vector3(span.x, span.y, i))
 	spans.sort()
 	var at: int = 0
 	while at < spans.size():

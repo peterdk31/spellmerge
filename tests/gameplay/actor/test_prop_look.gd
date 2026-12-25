@@ -737,3 +737,25 @@ func test_a_hedges_shade_shortens_as_it_is_cut() -> void:
 	check_equal(_in_group(_barrel(), CastShade.GROUP).size(), 0, "a barrel casts none")
 	_look(body).show_state(&"tall", false)
 	check_equal(shade.height, tall, "only shown: at once")
+
+
+## A passage between two states (`PropStateLook.passages`) leaves the shade as it was; the state's look eases it.
+func test_a_passage_leaves_the_shade_as_it_was() -> void:
+	var hedge: PropBase = (load("res://content/props/hedge/hedge.tres") as PropBase).duplicate()
+	var tall: PropStateLook = hedge.look_of(&"tall")
+	var cut: PropStateLook = hedge.look_of(&"cut").duplicate()
+	var passage: PropStateLook = tall.duplicate()
+	passage.casts = 0.0
+	var strip: PropLayer = passage.layers[0].duplicate()
+	passage.layers = [strip]
+	cut.passages = [passage]
+	hedge.looks = [tall, cut]
+	var body: Actor = _barrel(hedge)
+	var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+	_enter(body, &"cut")
+	check_equal(_look(body).shown, passage, "the passage plays")
+	check_equal(shade.height, tall.casts, "the shade as tall as before")
+	for i in 60:
+		_look(body)._process(0.05)
+	check_equal(_look(body).shown, cut, "then the cut look")
+	check_equal(shade.height, cut.casts, "and its short shade")

@@ -116,6 +116,8 @@ var _jerked: Vector2 = Vector2.ZERO
 ## high it stood as the look shown began.
 var _shade: CastShade = null
 var _shade_from: float = 0.0
+## How high the look shown has it stand; a passage leaves it as it was.
+var _shade_to: float = 0.0
 ## The place it was set up in, whose shared page its layers are drawn from (`TexturePage`).
 var _place: StringName = &""
 
@@ -259,6 +261,7 @@ func _cast_shade(look: PropStateLook) -> void:
 		_shade.ground = actor.prop.ground_rect()
 		add_child(_shade)
 	_shade_from = _shade.height
+	_shade_to = look.casts if _next == &"" else _shade_from
 	_show_shade()
 
 
@@ -267,7 +270,7 @@ func _show_shade() -> void:
 	if _shade == null or shown == null:
 		return
 	var into: float = 1.0 if _rested or shown.fade <= 0.0 else smoothstep(0.0, shown.fade, _clock)
-	_shade.height = lerpf(_shade_from, shown.casts, into)
+	_shade.height = lerpf(_shade_from, _shade_to, into)
 
 
 ## A sprite of the frame `layer` cross-fades into, over `sprite` (null: it does not blend).
@@ -687,8 +690,8 @@ func _on_entered(state_id: StringName) -> void:
 	if passage == null:
 		show_state(state_id, true)
 		return
-	_show(passage, true)
 	_next = state_id
+	_show(passage, true)
 	set_process(true)
 
 

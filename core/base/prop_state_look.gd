@@ -38,13 +38,13 @@ extends Resource
 ## that runs on from the look before (`PropLook`) neither fades out nor in. A look only shown (set up,
 ## a snapshot's state given back) shows whole at once.
 @export_range(0.0, 2.0, 0.05) var fade: float = 0.0
+## How high it stands for the long shade it casts away from a low sun (px; 0: none), drawn live and eased
+## to this over `fade` as its state is entered (`CastShade`; a passage leaves it as it was): for a thing that changes; one that never does has
+## its shade baked into the floor.
+@export_range(0.0, 128.0, 1.0) var casts: float = 0.0
 ## The cue (`content/cues/<cue>.tres`) played where the prop stands as the state is entered (not
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
-## How high it stands for the long shade it casts away from a low sun (px; 0: none), drawn live and eased
-## to this over `fade` as its state is entered (`CastShade`): for a thing that changes; one that never does has
-## its shade baked into the floor.
-@export_range(0.0, 128.0, 1.0) var casts: float = 0.0
 @export var cue: StringName = &""
 ## The looks played on the way into this state from another (hub awakening HA3, the great rune
 ## circle: a circle lit while still asleep wakes on the way, and one left sinks its column of light

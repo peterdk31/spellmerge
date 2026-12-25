@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
 [ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
 [ext_resource type="PackedScene" path="res://content/bosses/shears/shears.tscn" id="body"]
+[ext_resource type="Resource" path="res://content/spells/carriers/scythe/scythe.tres" id="scythe"]
 
 [sub_resource type="Resource" id="idle"]
 script = ExtResource("body_moment")
@@ -40,6 +41,7 @@ id = &"mow"
 seconds = 1.7000000000000002
 cue = &"shears_mow_wind"
 wind_up = 0.9
+carrier = ExtResource("scythe")
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="both"]

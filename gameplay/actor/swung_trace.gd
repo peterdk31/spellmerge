@@ -18,7 +18,10 @@ const PLACES: int = 24
 ## How much lighter the middle of the light is than its edge.
 const HEART: float = 0.2
 ## Farther than this in one step it was moved, not swung (px).
-const MOVED: float = 90.0
+const MOVED: float = 150.0
+## A step this long (px) is drawn in so many pieces round the bend it goes, so a fast swing leaves an arc and no corners.
+const ROUNDED: float = 14.0
+const PIECES: int = 5
 
 var _at: PackedVector2Array = PackedVector2Array()
 var _when: PackedFloat32Array = PackedFloat32Array()
@@ -98,18 +101,35 @@ func _draw() -> void:
 			continue
 		var left: float = 1.0 - old
 		var before: float = 1.0 - maxf(_now - _when[a], 0.0) / seconds
-		_band(a, b, Color(colour, colour.a * _bright[a] * before), Color(colour, colour.a * _bright[b] * left), wide * before, wide * left)
-		_band(a, b, Color(heart, 0.4 * _bright[a] * before), Color(heart, 0.4 * _bright[b] * left), wide * before * 0.35, wide * left * 0.35)
+		var pieces: int = PIECES if _at[a].distance_to(_at[b]) > ROUNDED else 1
+		var later: Vector2 = _at[posmod(a + 1, PLACES)] if i > 0 else _at[a]
+		var sooner: Vector2 = _at[posmod(b - 1, PLACES)] if i < _kept - 2 else _at[b]
+		var from: Vector2 = _at[a]
+		var from_across: Vector2 = _across(a)
+		for piece in pieces:
+			var here: float = float(piece) / float(pieces)
+			var there: float = float(piece + 1) / float(pieces)
+			var to: Vector2 = _at[a].cubic_interpolate(_at[b], later, sooner, there)
+			var to_across: Vector2 = _across(a).slerp(_across(b), there) if piece + 1 < pieces else _across(b)
+			var bright: float = lerpf(_bright[a] * before, _bright[b] * left, here)
+			var dim: float = lerpf(_bright[a] * before, _bright[b] * left, there)
+			var broad: float = lerpf(before, left, here) * wide
+			var thin: float = lerpf(before, left, there) * wide
+			_band(from, to, from_across, to_across, Color(colour, colour.a * bright), Color(colour, colour.a * dim), broad, thin)
+			_band(from, to, from_across, to_across, Color(heart, 0.4 * bright), Color(heart, 0.4 * dim), broad * 0.35, thin * 0.35)
+			from = to
+			from_across = to_across
 
 
-## The light between the places `a` and `b`, so bright and so wide at each: its sides meet the next one's.
-func _band(a: int, b: int, bright: Color, dim: Color, broad: float, thin: float) -> void:
-	var over: Vector2 = _across(a) * broad * 0.5
-	var under: Vector2 = _across(b) * thin * 0.5
-	_corners[0] = _at[a] + over
-	_corners[1] = _at[b] + under
-	_corners[2] = _at[b] - under
-	_corners[3] = _at[a] - over
+## The light from `from` to `to`, so bright and so wide at each and square to the way it goes there: its sides meet the
+## next one's.
+func _band(from: Vector2, to: Vector2, from_across: Vector2, to_across: Vector2, bright: Color, dim: Color, broad: float, thin: float) -> void:
+	var over: Vector2 = from_across * broad * 0.5
+	var under: Vector2 = to_across * thin * 0.5
+	_corners[0] = from + over
+	_corners[1] = to + under
+	_corners[2] = to - under
+	_corners[3] = from - over
 	_colours[0] = bright
 	_colours[1] = dim
 	_colours[2] = dim

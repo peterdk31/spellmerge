@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" path="res://content/bosses/rake/torn_right@2x.png" id="torn_right"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/torn_middle@2x.png" id="torn_middle"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/torn_bar@2x.png" id="torn_bar"]
+[ext_resource type="Resource" path="res://content/spells/carriers/claws/claws.tres" id="claws"]
 
 [sub_resource type="Resource" id="Look_more"]
 script = ExtResource("look")
@@ -43,6 +44,7 @@ id = &"drags"
 seconds = 1.1
 cue = &"rake_drags"
 wind_up = 0.5
+carrier = ExtResource("claws")
 aim = Vector2(1, 0.3)
 
 [sub_resource type="Resource" id="Moment_dazed"]

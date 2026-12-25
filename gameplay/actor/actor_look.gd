@@ -145,6 +145,27 @@ func pose_turn() -> float:
 	return _poses.look_rows[_pose_row + StaffPoses.Look.TURN]
 
 
+## The way the animation `dir` (as for `pose_turn`) swings its staff: 1 clockwise, -1 back.
+func pose_side() -> int:
+	assert(_poses != null, "pose_side: asked before this step's pose_dir()")
+	return _poses.staff_side(actor.id)
+
+
+## Which way the blow its staff plays its animation for points now (radians: a swing, a rake of claws), as its trail is
+## drawn, which the animation follows a tick or two later; NAN while none is out.
+func blade_heading() -> float:
+	var tag: int = _poses.played_tag(actor.id)
+	var heading: float = _heading_in(_spells_seen.swings(), tag)
+	return heading if not is_nan(heading) else _heading_in(_spells_seen.rakes(), tag)
+
+
+func _heading_in(blows: SwingView, tag: int) -> float:
+	for at in blows.rows:
+		if blows.on[at] != 0 and blows.actor[at] == actor.id and blows.tag[at] == tag:
+			return blows.dir[at].angle() + blows.turned[at] * float(blows.side[at])
+	return NAN
+
+
 ## How far the animation moves the body now: up by its lift, along the aim by its push and about by
 ## its shake (at `time`, the look's own clock), in whole pixels; zero while it plays none.
 ##

@@ -251,6 +251,8 @@ var _face_shows: float = 1.0
 var _stretched: Vector2 = Vector2.ONE
 var _turned: float = 0.0
 var _skewed: float = 0.0
+## How it walks, in steps of its own (null: it hops along; `StaffManner.stride`).
+var _stride: StaffStride = null
 ## What `_motion` moves, its place at rest in the body's frame, and where the node it hangs from stands there.
 var _moved: Sprite2D = null
 var _moved_rest: Vector2 = Vector2.ZERO
@@ -354,6 +356,7 @@ func setup(owner_actor: Actor) -> void:
 func _set_motion() -> void:
 	if _motion == null:
 		_motion = StaffMotion.new(manner)
+		_stride = StaffStride.new(manner) if manner.stride > 0.0 else null
 		_body.motion = _motion
 		_moved = sprite
 		_moved_rest = _sprite_position
@@ -523,6 +526,7 @@ func step(delta: float) -> void:
 		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
+			_follow_staff(dir, telegraphing)
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
 		_throw_up()
 		for part in _parts:
@@ -623,6 +627,19 @@ func _throw_up() -> void:
 	_beaten = beaten
 
 
+## Where the staff is that its body may go round with (`BodySwing`): where its staff animation (aimed along `dir`) has
+## it, and once its blow is out, where that is.
+func _follow_staff(dir: Vector2, telegraphing: bool) -> void:
+	if dir.is_zero_approx():
+		_body.swing.lose()
+		return
+	var blade: float = NAN if telegraphing or _body.acting == null or not _body.acting.swings else blade_heading()
+	if is_nan(blade):
+		_body.swing.read(dir.angle() + pose_turn(), pose_side(), false)
+	else:
+		_body.swing.read(blade, pose_side(), true)
+
+
 ## The gesture of the staff that winds up (null: it has none).
 func _gesture_now() -> BodyGesture:
 	if seen.winds_by() != &"":
@@ -660,6 +677,8 @@ func sync() -> void:
 	_body.forget()
 	if _motion != null:
 		_motion.forget()
+		if _stride != null:
+			_stride.forget()
 		# Up or lying as it is now: nothing gets up again.
 		_lay = seen.is_lying()
 		_motion.rise(0.0, _lay)
@@ -791,7 +810,10 @@ func _step_motion(delta: float, progress: float) -> void:
 		_motion.held = actor.combat != null and actor.combat.view.has_status(actor.id, FREEZE)
 		if _drowns:
 			_motion.wet = actor.combat != null and actor.combat.view.has_status(actor.id, SOAK)
-	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops, planted, arriving)
+	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops and _stride == null, planted, arriving)
+	if _stride != null:
+		# (Frozen, its foot is held where it is too.)
+		_stride.step(0.0 if _motion.held else delta, BodyView.drawn_of(actor), seen.velocity)
 
 
 ## Its face comes with the last of its getting up (`risen`).
@@ -857,6 +879,10 @@ func _carry(dir: Vector2) -> void:
 		at += _motion.moved_drawn()
 	var turn: float = _motion.turn_drawn()
 	var skewed: float = _motion.bend_drawn()
+	if _stride != null:
+		at += _stride.foot - Vector2(0.0, _stride.lifted)
+		turn += _stride.leans(seen.drawn_tall)
+		stretch *= _stride.stretch(seen.drawn_tall)
 	var flat: float = _body.flat()
 	if flat > 0.0:
 		# On the floor nothing sways, hops or breathes.

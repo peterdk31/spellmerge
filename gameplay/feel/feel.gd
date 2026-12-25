@@ -624,6 +624,10 @@ var _no_rings: PulseView = PulseView.new()
 ## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
 ## lands, every frame, from one typed read of them (`SpellsView.lobs`, a `LobView`).
 var _lob_looks: LobLooksScript = null
+## The strikes a body calls down (`sky_strikes.gd`), in place of their card's bolt.
+var _sky_strikes: SkyStrikes = null
+## The storms over the rooms that have one (`storm_weather.gd`), lit by those strikes.
+var _storms: StormWeather.Laying = StormWeather.Laying.new()
 ## The thunderbolts (`thunderbolt_looks.gd`, the Thunderbolt card): each bolt from the sky, its
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
@@ -1191,6 +1195,12 @@ func _ready() -> void:
 	ShaderWarmupScript.want(HIT_FLASH_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(BodyPart.GROUND_CUT, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(CanopyBody.SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(StormStrike.BOLT, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.LIGHT, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.HALO, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormStrike.SLATES, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
+	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1203,6 +1213,8 @@ func _ready() -> void:
 	add_child(_portal_look)
 	_lob_looks = LobLooksScript.new()
 	add_child(_lob_looks)
+	_sky_strikes = SkyStrikes.new()
+	add_child(_sky_strikes)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()
@@ -1474,6 +1486,7 @@ func _ready() -> void:
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
 	_rim_ruins.bind(events, registry)
+	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
 	_teleports = TeleportLooksScript.new()
@@ -1496,6 +1509,7 @@ func _ready() -> void:
 		_spectacle.kind_air.pieces = _hearing
 		_spectacle.room_lights.pieces = _hearing
 		_dark_halls.pieces = _hearing
+		_sky_strikes.pieces = _hearing
 	_mouth_symbols = MouthSymbolsScript.new()
 	_mouth_symbols.name = "MouthSymbols"
 	_mouth_symbols.pieces = _hearing
@@ -1872,7 +1886,11 @@ func step(real_delta: float) -> void:
 		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _thunderbolt_looks != null:
 		_profile_mark(2)
-		_thunderbolt_looks.step(seen.bolts() if seen != null else null, _job_beams._swing_ramp)
+		var bolts: ThunderboltView = seen.bolts() if seen != null else null
+		_sky_strikes.flashes = flash_enabled
+		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
+		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled)
+		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
 	if _bell_looks != null:
 		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)

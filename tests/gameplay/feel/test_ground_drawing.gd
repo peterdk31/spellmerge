@@ -133,7 +133,8 @@ func _check_baked(room: Dictionary, spec: Dictionary, art: Dictionary) -> void:
 			check(drawn.is_empty() or kind != "fine_wall", "%s: no wall art baked, none drawn" % room["id"])
 			continue
 		var image := Image.new()
-		image.load_png_from_buffer(FileAccess.get_file_as_bytes(sprite.texture.resource_path))
+		# The file its scene names, else its texture's own (the 1x floor's).
+		image.load_png_from_buffer(FileAccess.get_file_as_bytes(String(sprite.get_meta(GroundArtScript.ART_META, sprite.texture.resource_path))))
 		image.convert(Image.FORMAT_RGBA8)
 		if dressed and kind in ["floor", "fine_floor"]:
 			art[kind] = _dressed(drawn, image.get_data())

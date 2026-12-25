@@ -154,6 +154,9 @@ const FACE_FROM: float = 0.55
 ## True: a hit does not shake a layered body out of its wind-up's pose (a heavy body: under steady fire it
 ## would hardly show one).
 @export var steady: bool = false
+## True: its casts' staff animations neither stretch nor squash it (a tall, stiff body, whose gestures show its
+## wind-ups).
+@export var stiff: bool = false
 ## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
 @export var gestures: Array[BodyGesture] = []
 ## What a layered body does of its own accord between its casts (null: it stands).
@@ -664,7 +667,7 @@ func _hop(delta: float, dir: Vector2) -> void:
 	# The staff animation of its cast (ActorLook's pose: lift, push, shake) on top: none to show
 	# while it plays none and left nothing to put back (`show_pose`'s own test, without its call).
 	if not dir.is_zero_approx() or _pose_stretched or _glow_material != null:
-		var pushed: Vector2 = show_pose(sprite, _face, planted, _hop_time, dir)
+		var pushed: Vector2 = show_pose(sprite, _face, planted or stiff, _hop_time, dir)
 		# A planted body glows and scowls with its cast, but its earth stays where it is.
 		if not planted:
 			at += pushed

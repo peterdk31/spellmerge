@@ -9,7 +9,7 @@ extends Resource
 
 ## The states; the first is the one a body starts in.
 @export var list: Array[PropState] = []
-## True: a body with timer rows is stepped only in the states that have one, and is still in the others,
+## True: a body with timer or leaned rows is stepped only in the states that have one, and is still in the others,
 ## costing nothing (a thicket standing). False: it is stepped in every state, so its staffs' pools
 ## always refill.
 @export var rests: bool = false
@@ -36,6 +36,16 @@ func listens(kind: PropTrigger.When) -> bool:
 		if state != null and state.listens(kind):
 			return true
 	return false
+
+
+## True when a row of any state counts time (`PropState.keeps_time`).
+func keeps_time() -> bool:
+	return listens(PropTrigger.When.TIMER) or listens(PropTrigger.When.LEANED)
+
+
+## True when a row of any state hears a body walk into its area.
+func hears_touch() -> bool:
+	return listens(PropTrigger.When.TOUCHED) or listens(PropTrigger.When.LEANED)
 
 
 ## What is wrong with the states, one line each after `owner` (empty when they are fine), for a body

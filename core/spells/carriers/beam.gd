@@ -562,7 +562,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_bm_side[at] = side
 	_bm_reach[at] = 0.0
 	_bm_hit_at[at] = kit.clock()
-	_bm_length[at] = spell.ray_length
+	_bm_length[at] = minf(spell.ray_length, kit.ray_most(actor))
 	# Skyfall: a beam cast down from its hole reaches its floor line and no further.
 	_bm_floor[at] = kit.floor_now()
 	if is_finite(_bm_floor[at]) and _bm_dir[at].y > 0.0:

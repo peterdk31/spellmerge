@@ -352,6 +352,12 @@ func brought_already() -> void:
 		_bring_for = 0.0
 
 
+## The body's drive as this part feels it: the way its `lean` and `lag` take it (a part on something mirrored
+## feels it the other way round: `VanePart`).
+func driven_by(body: BodyPose) -> Vector2:
+	return body.drive
+
+
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
@@ -360,14 +366,15 @@ func show_pose(body: BodyPose) -> void:
 		_scene_lit = true
 		z_index = 0 if body.landed > 0.5 else RoomBase.LIT_Z
 	var loose: float = smoothstep(0.0, 1.0, body.loosened(comes))
-	var degrees: float = lean * body.drive.x
+	var drive: Vector2 = driven_by(body)
+	var degrees: float = lean * drive.x
 	degrees += swish * body.going * sin(body.swish_time * TAU * swish_rate)
 	degrees += sway * loose * (1.0 - body.going) * sin((body.time * sway_rate - phase) * TAU)
 	degrees += slump_turn * body.daze + turned_by(body)
 	if lies != 0.0:
 		degrees += lies * (1.0 - heaved(body.came(comes)))
 	degrees += body.bent * bend_share
-	var at: Vector2 = -body.drive * lag
+	var at: Vector2 = -drive * lag
 	at.y += slump * body.daze
 	if gestures:
 		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed

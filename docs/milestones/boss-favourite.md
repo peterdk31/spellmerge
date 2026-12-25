@@ -39,7 +39,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 ## As built
 
-- **Health is 1250,** and 50% more for each extra player. Dodging bots holding their ready-made staffs (`Bot.take_premade`, the Shears's branch): alone they win 5 of 6, in 66 s (standard deviation 5); two win 6 of 6 in 86 s (12). Three (104 s) and four (92 s) were measured without those staffs, 6 of 6 each.
+- **Health is 1920,** and 50% more for each extra player. Dodging bots holding their ready-made staffs (`Bot.take_premade`; six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

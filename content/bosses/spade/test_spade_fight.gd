@@ -13,6 +13,9 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const LAIR: StringName = &"test_spade_lair"
 const STEP: float = 1.0 / 60.0
+## The machine's chance as a fight begins, which deals its run's seed (`SimSeed.fresh`): every run of this file plays the
+## same fights.
+const CHANCE: int = 0x5bade
 ## The moments of its fight that are heard.
 const CUES: Array[StringName] = [
 	&"spade_dig", &"spade_filled", &"spade_shakes", &"spade_under", &"spade_up", &"spade_stuck", &"spade_smack",
@@ -60,6 +63,7 @@ func after_each() -> void:
 func _begin(count: int, off: Vector2 = Vector2(0.0, 150.0)) -> void:
 	for seat in count:
 		input.call("add_virtual_device", seat)
+	seed(CHANCE)
 	EventBus.of(root).play_requested.emit(0)
 	boss = flow.entrances.bodies[0] as Actor
 	for seat in count:
@@ -388,20 +392,37 @@ func test_its_smack_hits_under_the_blade() -> void:
 	check(_smacked(80.0) > 0.0, "the blade strikes at 80 px")
 
 
-## Its own aim is held from the moment it warns: a step aside in that second is enough.
-func test_its_smack_misses_who_steps_off_its_lane() -> void:
-	_begin(1, Vector2(50.0, 20.0))
+## What its own smack takes from a wizard who stands `off` it until it winds up, and then steps off the lane it warns
+## of. Its aim is held from that moment on.
+func _stepped_aside(off: Vector2) -> float:
+	_begin(1, off)
 	var wizard := flow.get_wizard(0) as Actor
-	check(_until(func() -> bool: return boss.caster.is_winding(3), 25.0) >= 0.0, "it winds up its smack")
+	var stands: Callable = func() -> bool:
+		if boss.caster.is_winding(3):
+			return true
+		wizard.set_place(boss.place() + off)
+		return false
+	check(_until(stands, 25.0) >= 0.0, "it winds up its smack")
 	wizard.health.invincible = false
-	var way: Vector2 = (wizard.place() - boss.place()).normalized()
-	var to: Vector2 = wizard.place() + way.orthogonal() * 45.0
-	var before: float = wizard.health.health
+	# Off the lane, which is not always the way from its feet to theirs: it aims from its blade.
+	var lane: Vector2 = boss.aim
+	var to: Vector2 = wizard.place() + lane.orthogonal() * 45.0
 	for i in 100:
 		if i > 20:
 			wizard.set_place(to)
+		if boss.caster.is_winding(3):
+			check(boss.aim.is_equal_approx(lane), "its lane stays where it was warned of")
 		tick.run(STEP)
-	check_equal(wizard.health.health, before, "a step aside is enough")
+	return wizard.health.max_health - wizard.health.health
+
+
+func test_its_smack_misses_who_steps_off_its_lane() -> void:
+	check_equal(_stepped_aside(Vector2(50.0, 20.0)), 0.0, "a step aside is enough")
+
+
+## It came up right where they stand: its lane may point any way, and a step off it is still enough.
+func test_its_smack_misses_who_steps_off_it_from_under_it() -> void:
+	check_equal(_stepped_aside(Vector2(1.0, 0.0)), 0.0, "a step aside is enough")
 
 
 ## Its throws take nothing from its own heap; its smack does, and the grave is shut with it.

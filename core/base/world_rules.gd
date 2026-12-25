@@ -58,8 +58,8 @@ const MOST_HIDDEN: int = 8
 @export_range(0, 8) var biomes_held: int = 0
 ## A biome's scaling (decision 16, `biome_scale`): added for each main join between it and the start
 ## biome, and for each biome's boss down as it is first entered.
-@export_range(0.0, 4.0, 0.05) var depth_step: float = 0.0
-@export_range(0.0, 4.0, 0.05) var boss_step: float = 0.0
+@export_range(0.0, 4.0, 0.025) var depth_step: float = 0.0
+@export_range(0.0, 4.0, 0.025) var boss_step: float = 0.0
 ## The save flag a run earns once every biome's boss of its world is down, win or not, in a world of
 ## more than one biome (OW12). The Run area says it (`unlock_gained`) and the view writes it to the save
 ## (hud/panels/save_keeper.gd). Empty: none, as in every run since the first world holds every place

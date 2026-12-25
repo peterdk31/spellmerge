@@ -12,7 +12,9 @@ extends RefCounted
 ## crack; **the line of fire and cover** do not (`line_clear`, `ground_clear`, `shot_clear`, and
 ## `cover`'s wall), so it shoots across a crack and never hides behind one. The line of fire
 ## (`fire_clear`) also minds a prop's hit shape, which a shot stops on: a pillar's foot, a little higher
-## than its ground (`PropBase.hurt_rect`), so a shot past its shaft is clear. **Wells** (a black hole,
+## than its ground (`PropBase.hurt_rect`), so a shot past its shaft is clear. **What stops feet and not
+## shots** (a pond, a low wall, a fence, a cut hedge: a prop's state that is not `hittable`,
+## `Footprint.low`) holds up a walk alone: it is in no line of fire and is no cover. **Wells** (a black hole,
 ## docs/milestones/black-hole-carrier.md BH6: the projectile manager's `well_core`, `well_reach`)
 ## are seen by the line of fire and the walk: a shot is not clear through a well's core and the inner
 ## part of its pull (`wells_clear`: it would be bent in and eaten, whoever's shot it is), and a body
@@ -274,10 +276,11 @@ static func _segment_distance_squared(point: Vector2, from: Vector2, to: Vector2
 	return point.distance_squared_to(from + way * along)
 
 
-## True when no ground of a body that cannot move (a pillar's footprint) lies between `from` and
-## `to`: a body's feet to another's. Without a projectile manager nothing blocks.
-static func ground_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:
-	return projectiles == null or projectiles.grid().ground_clear(from, to)
+## True when no ground of a body that cannot move and that shots stop at (a pillar's footprint, not a
+## pond's) lies between `from` and `to`: a body's feet to another's. A `low` line, of a cast
+## that keeps to the floor (`CastSense.keeps_low`), minds a pond's too. Without a projectile manager nothing blocks.
+static func ground_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2, low: bool = false) -> bool:
+	return projectiles == null or projectiles.grid().ground_clear(from, to, low)
 
 
 ## True when a body could walk from `from` to `to` in a line: no wall (room or spell), no ground
@@ -300,7 +303,7 @@ static func feet_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector
 
 
 ## True when nothing a shot would stop at lies from `from` to `to`: no wall and no blocking body's
-## ground; a hole is no cover (HR-H2). What `cover` looks for between an end and the threat.
+## ground (`ground_clear`); a hole and what shots pass over are no cover (HR-H2). What `cover` looks for between an end and the threat.
 static func shot_clear(projectiles: ProjectilesScript, from: Vector2, to: Vector2) -> bool:
 	return projectiles == null or (projectiles.grid().line_clear(from, to) and projectiles.grid().ground_clear(from, to))
 
@@ -372,11 +375,11 @@ static func detour(projectiles: ProjectilesScript, from: Vector2, goal: Vector2,
 ## The way (unit length) to a place its target can be shot from: of the eight ways whose first
 ## `probe` pixels can be walked, one from whose end a shot `width` either side would reach `aim` (the
 ## target's body, `short` of it; `fire_clear`, from the end's body, `eye` above its feet) and no blocking body's
-## ground lies on to `goal` (the target's feet; `ground_clear`), as the brain's line of fire asks;
+## ground lies on to `goal` (the target's feet; `ground_clear`, `low` as there), as the brain's line of fire asks;
 ## the end whose distance to `aim` is nearest its own now (a step round, not a walk past the prop
 ## into the target). With none, the same `FLANK_REACH` times as far (a wizard right behind a pillar
 ## is hidden in a wide shadow); ZERO when none is near, or with no projectile manager.
-static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, aim: Vector2, eye: Vector2, probe: float, width: float = 0.0, short: float = 0.0, hovers: bool = false) -> Vector2:
+static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, aim: Vector2, eye: Vector2, probe: float, width: float = 0.0, short: float = 0.0, hovers: bool = false, low: bool = false) -> Vector2:
 	if projectiles == null:
 		return Vector2.ZERO
 	var now: float = (from + eye).distance_to(aim)
@@ -386,7 +389,7 @@ static func flank(projectiles: ProjectilesScript, from: Vector2, goal: Vector2, 
 		var best_change: float = INF
 		for way: Vector2 in DIRECTIONS:
 			var end: Vector2 = from + way * length
-			if not walk_clear(projectiles, from, end, hovers) or not ground_clear(projectiles, end, goal) or not fire_clear(projectiles, end + eye, aim, width, short):
+			if not walk_clear(projectiles, from, end, hovers) or not ground_clear(projectiles, end, goal, low) or not fire_clear(projectiles, end + eye, aim, width, short):
 				continue
 			var change: float = absf((end + eye).distance_to(aim) - now)
 			if change < best_change:

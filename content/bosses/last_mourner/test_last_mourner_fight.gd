@@ -314,6 +314,8 @@ func test_the_second_ghost_form_and_its_last_rites() -> void:
 func test_a_wizard_in_the_ring_and_everybody_down_and_up_again() -> void:
 	_begin(2, Vector2(20.0, 10.0))
 	_to_phase(3)
+	# Its ring's shots hurt it too, and would fell it before the run is lost.
+	boss.health.invincible = true
 	check(_until(func() -> bool: return _attack_of() != null, 8.0) >= 0.0, "it begins with them inside")
 	for seat in 2:
 		var wizard := flow.get_wizard(seat) as Actor

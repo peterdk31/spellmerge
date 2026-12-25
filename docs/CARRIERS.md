@@ -55,7 +55,7 @@ Two other things a carrier says are not tags, because no card's need names them:
   otherwise: `shield_on_touch` (its shield stops only the shots that touch it), `payload_outward`
   (a payload leaves outward from the shot's caster: a rune, a pool), `homes_at_once` (a beam, a
   teleport, a leap), `holds_staff` (a beam, a dash, a leap; one that circles leaves the staff free, `StaffPoses.strike_of`), `strikes_point` (a hammer, a javelin),
-  `blocks_shots` (a wall, a bell, for the AI), `changes_infusions` (a beam: burning, it can take on other elements, `change_tag`) and `poses_itself` (a swing, a hammer, a javelin, a whip, a flail, claws and a chakram start their own staff
+  `blocks_shots` (a wall, a bell, for the AI), `keeps_low` (a saw disc, wisps: what stops feet stops them, for the AI's line of fire), `changes_infusions` (a beam: burning, it can take on other elements, `change_tag`) and `poses_itself` (a swing, a hammer, a javelin, a whip, a flail, claws and a chakram start their own staff
   animation); and `own_blast`, the blast it carries of its own (0 but a rocket's burst).
 
 Each kind of card says, next to its own definition and once for every carrier, what it needs from a

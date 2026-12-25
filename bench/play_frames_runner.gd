@@ -22,7 +22,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
-##  - **4p gardens web**: four wizards in that room against forty of the gardens' own four foes, and **4p gardens
+##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p garden
 ##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
@@ -112,13 +112,13 @@ static func play_rows() -> Array[Dictionary]:
 		beds["room"] = "start"
 		beds["beds_off"] = label == "1p beds off web"
 		out.append(beds)
-	var gardens: Dictionary = _row("4p gardens web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	var gardens: Dictionary = _row("4p garden foes web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	gardens["run"] = &"gardens_trial"
 	gardens["room"] = "start"
 	gardens["foes"] = GARDEN_FOES
 	out.append(gardens)
 	var imps: Dictionary = gardens.duplicate()
-	imps["label"] = "4p gardens imps web"
+	imps["label"] = "4p garden imps web"
 	imps["foes"] = [] as Array[StringName]
 	out.append(imps)
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)

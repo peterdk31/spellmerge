@@ -36,7 +36,8 @@ extends "res://tests/support/screenshot.gd"
 ## `--biomes=N` makes the run's world of N of its listed biomes (`WorldRules.biomes_held`, for this
 ## process alone), as tests/benchmark/biome_start.gd does.
 ##
-## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
+## `--sturdy` heals the standing wizards every half second (`--sturdy=N`: every N ticks; 1 for a run that
+## is to reach its end whatever it meets): a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
 ## `--grown` gives the bots stronger staffs as the run goes on, as a person's grow (grown_builds.gd: the
@@ -127,6 +128,8 @@ var _parts: FramePartsScript = null
 var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
+## Ticks between two of its heals.
+var _heal_every: int = 30
 var _grown: bool = false
 ## Which boss the bots' builds are grown for so far (`--grown`).
 var _grown_for: int = 0
@@ -242,6 +245,9 @@ func take() -> void:
 			_every = arg.trim_prefix("--every=").to_int() * 60
 		elif arg == "--sturdy":
 			_sturdy = true
+		elif arg.begins_with("--sturdy="):
+			_sturdy = true
+			_heal_every = maxi(arg.trim_prefix("--sturdy=").to_int(), 1)
 		elif arg == "--grown":
 			_grown = true
 		elif arg == "--direct":
@@ -543,7 +549,7 @@ func _play_run() -> void:
 			_use_shard()
 		if _grown:
 			_grow()
-		if _sturdy and _ticks % 30 == 0:
+		if _sturdy and _ticks % _heal_every == 0:
 			for index in _bots.size():
 				var wizard := _flow.call("get_wizard", index) as Actor
 				if wizard != null and not wizard.is_down() and wizard.health != null:
@@ -702,10 +708,9 @@ func _say_builds(when: String) -> void:
 		_say("builds %s: P%d picked %d rewards, took %d, bought %d, rerolled %d, merged %d, sold %d, gathered %d, healed at %d pools; levels %d, relics %d, coins %d" % [when, bot.player + 1, _picked[bot.player], bot.shop.takes, bot.shop.buys, bot.shop.altar_rerolls, bot.shop.merges, bot.shop.sales, bot.shop.gathers, bot.shop.heals, int(grown["levels"]), int(grown["relics"]), coins])
 
 
-## The bots' wizards, by seat.
 ## `--grown`: every bot's build as it is by the next boss, once a boss (between two ticks, never in one).
 func _grow() -> void:
-	if not _built or _grown_for > _boss_times.size():
+	if not _run_started or _grown_for > _boss_times.size() or _grown_for == GrownScript.STEPS:
 		return
 	_grown_for = _boss_times.size() + 1
 	for bot in _bots:
@@ -715,6 +720,7 @@ func _grow() -> void:
 		_say("P%d holds %s%s, grown for boss %d" % [bot.player + 1, "" if held else "NOT ", bot.build.get("name", "no build"), _grown_for])
 
 
+## The bots' wizards, by seat.
 func _wizards() -> Array[Actor]:
 	var out: Array[Actor] = []
 	for bot in _bots:

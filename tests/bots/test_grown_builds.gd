@@ -70,6 +70,7 @@ func test_grow_puts_the_build_on_with_its_attack_grown() -> void:
 	check(_flow.start_run(0), "a run starts")
 	var wizard := _flow.get_wizard(0) as Actor
 	var build: Dictionary = BuildsScript.FIGHTERS[0]
+	wizard.inventory.replace_hands([_staff(build)] as Array[StaffBase], [[&"bolt"] as Array[StringName]])
 	check(GrownScript.grow(wizard, build, 3), "it grows")
 	check_equal(wizard.caster.cards_of(0).slice(0, 1), [&"dash"] as Array[StringName], "the other staff has the build's cards")
 	var cards: Array[StringName] = GrownScript.cards_of(build, 3)

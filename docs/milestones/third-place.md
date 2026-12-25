@@ -103,7 +103,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 **As built (BJ7),** `content/bosses/castaway/castaway.tres`, in its hall `content/rooms/shore/boss_castaway/`; tried from the developer menu (Tools, Trial runs, "The Castaway"):
 
-- **1,200 health** (2026-12-25; 850 before, of a first 1,150): as the last of three it is the longest fight ("In the world run", below).
+- **1,200 health** (2026-12-25; 850 before, of a first 1,150): as the last of three it is the longest fight, but for one wizard alone, whom the Last Mourner keeps about as long ("In the world run", below).
 - **At Low Tide it stays on its towel.** Its patterns overlap in pairs of its own cards: Sunshade then Ribs (`nova plus_two slow bolt`), Twirl with Ribs through it, Rain with Coconuts, Spray with Curls.
 - **The parasol stops its own shots too:** ribs that come home from any side, others from its front (`FrontGuard.catches_own`). Shut, for the lunge, they hit it: no shot spares its caster.
 - **The jungle:** four hedges of thickets in a pinwheel round the towel, cut flat until it calls them (a thicket's state `flat`).
@@ -119,7 +119,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
-**In the world run (2026-12-25).** Each place multiplies its foes' and bosses' health (the bosses' adds' too): 1.5 at the end of the Vaults, 1.88 in the Graveyard, 2.25 on the beach for one player, a tenth more for two and three tenths more for four. The steps between places are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), **0.125 each**; they were 0.25 with two places. **The owner has not judged either, nor the two bosses' new health below:** taken for now, to be played.
+**In the world run (2026-12-25).** Each place multiplies its foes' and bosses' health (the bosses' adds' too): 1.5 at the end of the Vaults, 1.88 in the Graveyard, 2.25 on the beach for one player (2.06 where the beach is joined to the Vaults themselves), a tenth more for two and three tenths more for four. The steps between places are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), **0.125 each**; they were 0.25 with two places. A pocket world, two steps harder than the place it opens in, is now a quarter harder and no longer a half. **The owner has not judged either, nor the two bosses' new health below:** taken for now, to be played.
 
 A fight as healed bots that read the shots play it, each boss at its own place. "Grown" is the staffs a person could have by then, chosen low (`bench/bots/grown_builds.gd`: one to two more cards on the attack staff, one of them merged by the third boss); "hub" is what a bot leaves the hub with and never changes. Means of three fights (grown; the Old Broom two) or two (hub; the Old Broom one, and none with four):
 
@@ -254,18 +254,18 @@ So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and
 
 **The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word.
 
-**Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.25 for each join between it and the Vaults, and by 0.25 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
+**Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.125 for each join between it and the Vaults, and by 0.125 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
 
 | | 1st place | 2nd | 3rd | 4th | Castle |
 | --- | --- | --- | --- | --- | --- |
-| `long`, `loop` | 1.0 | 1.5 | 2.0 | 2.5 | 3.0 |
-| `hub` | 1.0 | 1.5 | 1.75 | 2.0 | 2.5 |
-| `branching` | 1.0 | 1.5 | 1.75 to 2.0 | 2.0 to 2.5 | 2.5 to 3.0 |
+| `long`, `loop` | 1.0 | 1.25 | 1.5 | 1.75 | 2.0 |
+| `hub` | 1.0 | 1.25 | 1.38 | 1.5 | 1.75 |
+| `branching` | 1.0 | 1.25 | 1.38 to 1.5 | 1.5 to 1.75 | 1.75 to 2.0 |
 
 - **The castle is always the hardest place,** and always entered with four bosses down.
-- **A `hub` world ends gentler than a `long` one,** though the party has won as many fights. I would leave it and look at it in the playtest. If it shows, count the castle as four joins deep in every layout, which makes it 3.0 everywhere.
+- **A `hub` world ends gentler than a `long` one,** though the party has won as many fights. I would leave it and look at it in the playtest. If it shows, count the castle as four joins deep in every layout, which makes it 2.0 everywhere.
 - **No place may be built harder because it is late in the list.** The gardens can be the second place, and the Graveyard the fourth. Every foe's and boss's own numbers are written for a scale of 1, and the scale does the rest.
-- **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.5. That is possible today too, but three places make it worth more.
+- **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.25. That is possible today too, but three places make it worth more.
 
 **What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway comes sooner, with the gardens. **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
 

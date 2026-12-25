@@ -286,17 +286,17 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 - **Its sounds are its own** (`content/bosses/rake/sounds/`, a recipe each): the tines combing through the grass as it lies down, one bright tooth of brass as a foot springs it, the shaft bowing catch by catch, and the smack, a round wooden bonk with the whip in the air behind it. It laughs in rattles, trembles for as long as it is dazed, and gets up cross when nobody came. The Comb is heard being drawn through the lawn, catching quicker and quicker, until it tears out. Both long warnings last until their blow. Its last joke is the same bonk, a little higher, as it treads on itself; then it lies flat, and three tines spring off, a small note each.
 - **Its music** (`audio/music/boss_rake/`) is the gardens' own minuet (`gardens_rooms`) on tiptoe and half as fast again: a bassoon has the tune, its steps cut short with holes between them, and a small, dry wood block falls into the holes, now and then on the wrong beat (never the smack's own bonk, which is low and round). From half health a second layer runs under it: low strings, drums, horns, a snip of brass.
 
-**Measured with bots** that walk clear of the shots and carry cards drawn at random, at the health it has halfway through the third place, ten fights each (`tests/bots/mini_boss_fights.gd --treads`: the one it lies in wait for steps on it and aside, as a player who knows the joke would):
+**Measured with bots** that walk clear of the shots and carry cards drawn at random, at the health it has halfway through the third place, ten fights each but for four players (`tests/bots/mini_boss_fights.gd --treads`: the one it lies in wait for steps on it and aside, as a player who knows the joke would):
 
 | Players | Median | Shortest and longest | Bots downed |
 | --- | --- | --- | --- |
-| one | 40 s | 31, 66 s | 0 |
-| two fighters | 32 s | 22, 51 s | 0 |
-| four (one of them a healer) | 42 s | 23, 68 s | 0 |
+| one | 40 s | 32, 73 s | 0 |
+| two fighters | 33 s | 23, 50 s | 0 |
+| four (one of them a healer), thirty fights | 39 s | 23, 81 s | 5, one each in five fights |
 
 Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 
-**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 17.4 ms a frame, the worst second 21.3, 110 draw calls. The Spade on the same machine in the same hour: 18.3, 21.1 and 106.
+**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
 
 ## Decided, and still open
 

@@ -453,6 +453,7 @@ export_preset() { # export_preset <preset>: a release export to the preset's exp
   # blit (ci/smbot/webswap.py; the owner's request of 2026-12-14).
   if [[ "$platform" == web ]]; then
     PYTHONPATH=ci python3 -m smbot.webswap "${out%.html}.js"
+    PYTHONPATH=ci python3 -m smbot.websw "${out%.html}.service.worker.js"  # a newer build takes over safely
   fi
 }
 
@@ -521,6 +522,7 @@ export_all() {
   godot_checked export-web-test "$GODOT" --headless --path . --export-release "Web Test" build/web-test/index.html
   [[ -s build/web-test/index.html ]] || { echo "::error::Web Test export produced no index.html"; exit 1; }
   PYTHONPATH=ci python3 -m smbot.webswap build/web-test/index.js
+  PYTHONPATH=ci python3 -m smbot.websw build/web-test/index.service.worker.js
   check_webrtc_export web build/web-test
   while IFS=$'\t' read -r name arg label linux_ok web_ok web_timeout; do
     step "$label (exported web build with tests, headless Chrome)"

@@ -101,6 +101,8 @@ body {
 			// host sends no headers (GitHub Pages). Godot's page below reloads before the worker is active,
 			// so a first visit is left without the headers: once the worker is ready, reload once (once a
 			// tab: a page that is isolated clears the mark).
+			// The worker that serves this page's files (`newerWorker`, below).
+			window.spellmergeLoadedBy = navigator.serviceWorker ? navigator.serviceWorker.controller : null;
 			if (self.crossOriginIsolated) {
 				try { sessionStorage.removeItem('spellmerge-isolation-reload'); } catch (e) {}
 			} else if ('serviceWorker' in navigator) {
@@ -136,6 +138,59 @@ body {
 
 		<script src="$GODOT_URL"></script>
 		<script>
+// A build published since the last visit: its service worker waits while a page of the game is open, and
+// the old worker goes on serving the old files. Before the game starts, let the new one take over and load
+// the page again (true: it is loading again). Never under another open page of the game (the worker answers
+// `busy`: ci/smbot/websw.py), never offline, and never twice in a row: any doubt starts the game there is.
+async function newerWorker() {
+	const MARK = 'spellmerge-update-reload';
+	const workers = navigator.serviceWorker;
+	if (!workers || !workers.controller || !navigator.onLine) {
+		return false;
+	}
+	if (sessionStorage.getItem(MARK)) {
+		sessionStorage.removeItem(MARK);
+		return false;
+	}
+	const within = (ms, promise) => Promise.race([promise, new Promise((resolve) => {
+		setTimeout(() => resolve(false), ms);
+	})]);
+	const again = () => {
+		sessionStorage.setItem(MARK, '1');
+		window.location.reload();
+		return true;
+	};
+	const registration = await within(2000, workers.getRegistration());
+	// No answer from the server: the files at hand are all there is, so nothing takes their place.
+	if (!registration || !await within(5000, registration.update().then(() => true, () => false))) {
+		return false;
+	}
+	if (workers.controller !== window.spellmergeLoadedBy) {
+		return again();
+	}
+	const worker = registration.installing || registration.waiting;
+	if (!worker) {
+		return false;
+	}
+	const listening = new AbortController();
+	const taken = await within(10000, new Promise((resolve) => {
+		const on = { signal: listening.signal };
+		const ask = () => {
+			if (worker.state === 'installed') {
+				worker.postMessage('claim');
+			} else if (worker.state === 'redundant') {
+				resolve(false);
+			}
+		};
+		workers.addEventListener('controllerchange', () => resolve(true), on);
+		workers.addEventListener('message', (event) => event.data === 'busy' && resolve(false), on);
+		workers.startMessages();
+		worker.addEventListener('statechange', ask, on);
+		ask();
+	}));
+	listening.abort();
+	return taken ? again() : false;
+}
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 // The GPU's name, for the performance report (F7): Chrome tells the game only "WebKit WebGL". The
@@ -237,7 +292,7 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
+		newerWorker().catch(() => false).then((loadingAgain) => loadingAgain || engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
@@ -249,7 +304,7 @@ const engine = new Engine(GODOT_CONFIG);
 			},
 		}).then(() => {
 			setStatusMode('hidden');
-		}, displayFailureNotice);
+		}, displayFailureNotice));
 	}
 }());
 		</script>

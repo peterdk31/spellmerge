@@ -456,7 +456,7 @@ func _light_grid(count: int) -> void:
 		grid.use_tints(InfusionTableScript.published)
 	grid.fit(_view_boxes, count)
 	if grid.texture != _bound_texture:
-		# The atlas grew: a texture of its new size.
+		# The atlas was laid again: a texture of its new size.
 		_bound_texture = grid.texture
 		_each_reader(GRID_TEXTURE, grid.texture)
 	grid.clear()

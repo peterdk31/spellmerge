@@ -13,7 +13,9 @@ extends RefCounted
 ## - **The views:** a grid a view (`fit`: up to VIEWS_MOST world boxes), its first cell's corner on a
 ##   multiple of the cell (the world's grid: the light does not swim as the camera moves), laid side by
 ##   side in one picture (the atlas): view k's cells from `view_at[k]`, `view_size[k]` of them. The
-##   atlas's room only grows (`texture` made again then), so a frame makes nothing.
+##   atlas is laid again (`texture` made again) only when the views need more room, or have needed
+##   less than half of it for SHRINK_AFTER frames: every frame clears, bakes and uploads all of it, so
+##   one frame that shows far (a camera on its way between two rooms) is not paid for ever after.
 ## - **A frame:** `clear`, then `add_rows` for each batch of rows, then
 ##   `bake` writes the bytes and hands them to the texture. Each light adds its colour times
 ##   (1 - its distance from its middle as a share of its reach)² at every cell whose middle it reaches
@@ -53,6 +55,14 @@ const VIEWS_MOST: int = 4
 ## The most cells a view's grid may have each way (a view zoomed out past this is cut at its right and
 ## bottom).
 const VIEW_CELLS_MOST: int = 512
+## The atlas's sides are multiples of this many cells, so a view a cell wider lays none again.
+const ATLAS_STEP: int = 16
+## The atlas is laid smaller once the views need at most a SHRINK_PAST-th of its cells for this many
+## `fit`s (frames) in a row, at the most they needed in them.
+const SHRINK_AFTER: int = 60
+const SHRINK_PAST: int = 2
+## A dark cell's bytes (0, 0, 0, 255) as a little-endian int32, for a whole atlas's fill.
+const DARK_CELL: int = -16777216
 ## Floats a light row holds (SpellLight.STRIDE: a 2D transform, a colour, custom data).
 const STRIDE: int = 16
 ## How the rows of `add_rows` read (SpellLight.ROWS_*; the GPU light's once).
@@ -101,7 +111,7 @@ var view_count: int = 0
 var view_origin: PackedFloat64Array = PackedFloat64Array()
 var view_size: PackedInt32Array = PackedInt32Array()
 var view_at: PackedInt32Array = PackedInt32Array()
-## The atlas's room (cells each way; it only grows). Read only.
+## The atlas's room (cells each way: `_lay_atlas`). Read only.
 var atlas_width: int = 1
 var atlas_height: int = 1
 ## The light at every cell of the atlas this frame (r, g, b), and the bytes handed to the texture
@@ -116,7 +126,7 @@ var blocker_bodies: PackedVector4Array = PackedVector4Array()
 var blocker_count: int = 0
 ## The infusion table (InfusionTable's, `use_tints`; every layer none until handed). Read only.
 var tints: PackedColorArray = PackedColorArray()
-## The atlas as a texture (made again only when the atlas grows; the GPU's atlas while `gpu`). Read only.
+## The atlas as a texture (made again only when the atlas is laid again; the GPU's atlas while `gpu`). Read only.
 var texture: Texture2D = null
 ## The kernel these calls run in (null: here). Read only.
 var kernel: Object = null
@@ -126,6 +136,9 @@ var gpu: LightGridGpuScript = null
 var _first_lit: int = 0
 var _last_lit: int = 0
 var _image: Image = null
+## How many `fit`s in a row left the atlas too large, and the most room (cells each way) they needed.
+var _loose_fits: int = 0
+var _loose_most: Vector2i = Vector2i.ZERO
 ## The texture's one upload point (core/base/texture_upload.gd).
 var _upload: TextureUpload = TextureUpload.new()
 
@@ -135,7 +148,7 @@ func _init() -> void:
 	view_size.resize(VIEWS_MOST * 2)
 	view_at.resize(VIEWS_MOST * 2)
 	tints.resize(32)
-	_grow(1, 1)
+	_lay_atlas(1, 1)
 
 
 ## `add_rows` and `bake` run in the native module from now on while `on` and it is loaded
@@ -210,8 +223,7 @@ func fit(boxes: PackedVector4Array, count: int) -> void:
 		view_at[k * 2 + 1] = 0
 		across += columns
 		down = maxi(down, lines)
-	if across > atlas_width or down > atlas_height:
-		_grow(maxi(across, atlas_width), maxi(down, atlas_height))
+	_fit_atlas(across, down)
 
 
 ## Every cell dark again (the frame's start).
@@ -308,23 +320,51 @@ func light_at(view: int, at: Vector2) -> Color:
 	return Color(rgb[c], rgb[c + 1], rgb[c + 2])
 
 
-## The atlas's room made `width` by `height` cells (cleared), and its texture made again.
-func _grow(width: int, height: int) -> void:
+## The atlas laid for views that need `across` by `down` cells: larger at once, smaller only after
+## SHRINK_AFTER `fit`s that all left it too large (the GPU's is made at its most once, and bakes only
+## the views' cells: it stays).
+func _fit_atlas(across: int, down: int) -> void:
+	var need := Vector2i(_stepped(across), _stepped(down))
+	if across > atlas_width or down > atlas_height:
+		_lay_atlas(maxi(need.x, atlas_width), maxi(need.y, atlas_height))
+		return
+	if gpu != null or need.x * need.y * SHRINK_PAST > atlas_width * atlas_height:
+		_loose_fits = 0
+		_loose_most = Vector2i.ZERO
+		return
+	_loose_fits += 1
+	_loose_most = _loose_most.max(need)
+	if _loose_fits < SHRINK_AFTER:
+		return
+	var most: Vector2i = _loose_most.min(Vector2i(atlas_width, atlas_height))
+	_loose_fits = 0
+	_loose_most = Vector2i.ZERO
+	# (Views by turns wide and tall may need all of it between them.)
+	if most.x * most.y * SHRINK_PAST <= atlas_width * atlas_height:
+		_lay_atlas(most.x, most.y)
+
+
+## `cells` rounded up to whole ATLAS_STEPs.
+static func _stepped(cells: int) -> int:
+	return maxi(ceili(float(cells) / float(ATLAS_STEP)), 1) * ATLAS_STEP
+
+
+## The atlas laid anew at `width` by `height` cells, dark, its texture made again.
+func _lay_atlas(width: int, height: int) -> void:
+	_loose_fits = 0
+	_loose_most = Vector2i.ZERO
 	atlas_width = width
 	atlas_height = height
 	rgb.resize(width * height * 3)
 	rgb.fill(0.0)
-	bytes = PackedByteArray()
-	bytes.resize(width * height * 4)
-	bytes.fill(255)
-	for c in width * height:
-		bytes[c * 4] = 0
-		bytes[c * 4 + 1] = 0
-		bytes[c * 4 + 2] = 0
+	var dark := PackedInt32Array()
+	dark.resize(width * height)
+	dark.fill(DARK_CELL)
+	bytes = dark.to_byte_array()
 	_bytes_other = bytes.duplicate()
 	_image = Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, _bytes_other)
 	var on_cpu: Texture2D = _upload.hand(_image)
-	# The GPU's atlas is made at its most once: it does not grow.
+	# The GPU's atlas is made at its most once: it is never laid again.
 	texture = gpu.texture if gpu != null else on_cpu
 
 

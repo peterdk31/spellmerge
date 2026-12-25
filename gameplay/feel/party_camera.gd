@@ -141,7 +141,7 @@ func _box_held(table: ActorsScript, seats: int) -> Rect2:
 		_left_out = false
 		return all
 	var widest: float = MIN_ZOOM if seats & (seats - 1) == 0 else SHARED_FIT
-	if _fits(all, widest * (BACK_ROOM if _left_out else 1.0)):
+	if _fits(all, widest, BACK_ROOM if _left_out else 1.0):
 		# Back in: eased out to, not held at once.
 		_let_go = _let_go or _left_out
 		_left_out = false
@@ -151,9 +151,9 @@ func _box_held(table: ActorsScript, seats: int) -> Rect2:
 
 
 ## Whether a picture at `zoom` (or the widest the camera's limits allow, where that is closer) holds `box`
-## with CAMERA_MARGIN to spare.
-func _fits(box: Rect2, zoom: float) -> bool:
-	var need: Vector2 = (box.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)) * maxf(zoom, _min_zoom())
+## `room` times over, with CAMERA_MARGIN to spare.
+func _fits(box: Rect2, zoom: float, room: float) -> bool:
+	var need: Vector2 = (box.size + Vector2.ONE * (CAMERA_MARGIN * 2.0)) * (maxf(zoom, _min_zoom()) * room)
 	var picture: Vector2 = _picture()
 	return need.x <= picture.x and need.y <= picture.y
 

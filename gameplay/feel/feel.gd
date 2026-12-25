@@ -1851,7 +1851,7 @@ func step(real_delta: float) -> void:
 	var dark_seats: int = _view_fades.dark_seats() if _view_fades != null else 0
 	party_camera.hidden_seats = dark_seats
 	# Which body each seat's picture follows, the pictures still last frame's; with no fades a cut is made at once.
-	party_camera.followed.step(_actor_table(), dark_seats if _view_fades != null else -1, _spectacle.view_boxes())
+	party_camera.followed.step(_actor_table(), dark_seats if _view_fades != null else -1, seats_here, split_screen.camera.views if split_screen != null else null, party_camera.visible_rect())
 	party_camera.look(_actor_table(), seats_here)
 	var bodies: ActorsView = _actor_view()
 	party_camera.step(real_delta)

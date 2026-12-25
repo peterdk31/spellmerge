@@ -8,12 +8,13 @@ extends RefCounted
 ##   picture is then the driven body's, and the wizard left standing (`left_of`) is held in it only while
 ##   there is room (`PartyCamera.look`).
 ## - **A far change is made in the dark** (`step`): when a possession begins, ends or moves on and the next
-##   body is in no picture shown now, the seat's place stays where it was while its view darkens
+##   body is not in the seat's own picture, the seat's place stays where it was while its view darkens
 ##   (`cut_seats`, to `ViewFades.asked`), changes once it is dark, and its camera jumps there unseen, as after
-##   a far move of a wizard (Flow's `MoveFade`). A body in the picture is eased to.
+##   a far move of a wizard (Flow's `MoveFade`). A body in the picture is eased to. Players who share the one
+##   picture go dark with it, all of them: it jumps, or splits into views that each lighten.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
-const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const ScreenViewsScript := preload("res://core/display/screen_views.gd")
 
 ## The seats whose view is to be drawn dark this frame for a far change (a bit a seat; `step`): from the
 ## change until the frame it is made in, that one too. Read only.
@@ -42,8 +43,9 @@ func reset() -> void:
 
 
 ## A drawn frame, before the cameras look: each seat's body found in `table`, with `dark` the seats whose
-## view is fully dark (a bit a seat) and `seen` what the pictures showed last.
-func step(table: ActorsScript, dark: int, seen: ViewBoxesScript) -> void:
+## view is fully dark and `here` the seats played on this machine (a bit a seat; `here` 0: every seat), and
+## what was shown last: the split's `views`, or with none (null: no split) the one `picture` (world pixels; no area: none yet).
+func step(table: ActorsScript, dark: int, here: int, views: ScreenViewsScript, picture: Rect2) -> void:
 	cut_seats = _waiting
 	if table == null:
 		return
@@ -60,13 +62,30 @@ func step(table: ActorsScript, dark: int, seen: ViewBoxesScript) -> void:
 			if dark & bit == 0:
 				continue
 			_waiting &= ~bit
-		elif _followed[seat] != ActorsScript.NONE and _followed[seat] != id and (away or _away & bit != 0) and not seen.is_empty() and not seen.has_point(at):
+		elif _followed[seat] != ActorsScript.NONE and _followed[seat] != id and (away or _away & bit != 0) and not _shows(views, picture, seat, at):
 			_waiting |= bit
 			cut_seats |= bit
 			continue
 		_followed[seat] = id
 		_last[seat] = at
 		_away = _away | bit if away else _away & ~bit
+	var all: int = here if here != 0 else (1 << ActorsScript.SEATS) - 1
+	cut_seats &= all
+	if cut_seats != 0 and (views == null or views.count == 0):
+		cut_seats = all
+
+
+## Whether seat `seat`'s own picture shows `at` (true with no picture of it yet: nothing to cut from).
+static func _shows(views: ScreenViewsScript, picture: Rect2, seat: int, at: Vector2) -> bool:
+	if views == null or views.count == 0:
+		return not picture.has_area() or picture.has_point(at)
+	var found: bool = false
+	for view in views.count:
+		if views.seats[view] & (1 << seat) != 0:
+			found = true
+			if views.view_world_box(view).has_point(at):
+				return true
+	return not found
 
 
 ## Where seat `seat`'s picture looks (world pixels): the body it drives, as it is drawn, or where it looked

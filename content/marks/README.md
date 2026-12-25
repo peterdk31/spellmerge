@@ -23,7 +23,7 @@ A floor mark is a scorch, a crack, a frost rime, a burn ring, a rune's scar, ich
 | `rune_scar` | rune | none | spell shadow | floor shadow | `rune_burst`, where a rune goes off |
 | `ichor` | blot | none | surface shadow | surface base | `enemy_death`, `boss_death`: the body's own colours, a dull sap |
 | `gouge` | gouge | none | floor shadow | floor light (its lip) | `castaway_stabs`, along the thrust |
-| `furrow` | gouge | none | earth shadow | earth base | `hoe_turf`, along its blow |
+| `furrow` | gouge | none | earth base (dark umber) | earth light (its crumbs), and bits of the floor torn up | `hoe_turf`, along its blow |
 | `speck` | speck | none | spell shadow | spell shadow | a settled mote (`chip`, `fleck`), in its own colours |
 
 ## Allowed files

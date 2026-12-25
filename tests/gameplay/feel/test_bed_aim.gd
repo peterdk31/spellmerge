@@ -23,7 +23,6 @@ var _near: NearBodiesScript
 func before_each() -> void:
 	_world = Fixture.new(root)
 	_aim = own(BedAimScript.new()) as BedAimScript
-	_aim.registry = _world.registry
 	root.add_child(_aim)
 	_beds = []
 	_near = NearBodiesScript.new()
@@ -101,6 +100,20 @@ func test_a_wall_ends_the_line() -> void:
 	_world.projectiles.set_walls([Rect2(150.0, 60.0, 16.0, 80.0)] as Array[Rect2])
 	_frames(FADED, _world.projectiles.grid())
 	check_equal(_aim.shown_of(0), [] as Array[StringName], "the bed is behind a wall")
+
+
+## A shot ends in a doorway, which is no wall to the frame (the full suite's, 2026-12-25).
+func test_the_line_ends_at_its_rooms_edge() -> void:
+	_wizard(Vector2.RIGHT)
+	_bed(&"fire", Vector2(200.0, 70.0))
+	var grid: RoomGrid = _world.projectiles.grid()
+	grid.add_place(Rect2(0.0, 0.0, 180.0, 300.0))
+	grid.add_place(Rect2(180.0, 0.0, 300.0, 300.0))
+	_frames(FADED, grid)
+	check_equal(_aim.shown_of(0), [] as Array[StringName], "the bed is in the next room")
+	_wizard(Vector2.RIGHT).set_local_place(Vector2(190.0, 100.0))
+	_frames(FADED, grid)
+	check_equal(_aim.shown_of(0), [&"fire"] as Array[StringName], "in its own room it shows")
 
 
 ## The review's, 2026-12-24: a hedge is no wall of the grid's, so the line went through it.

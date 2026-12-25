@@ -17,7 +17,7 @@ extends Resource
 ## shot's ramp, picked by the shot shaders' `look_of`; for a settled mote, the mote's own ramp,
 ## a spell's or a surface's) or the surface the cue is about (`surface`: a dying body's own art,
 ## else the room's walls; the ramp table's row, as the surface motes take it) or the soil under a floor
-## that grows (`earth`: the palette's wood), and which shade
+## that grows (`earth`: the palette's Oil, a dark umber, as all the art's turned earth), and which shade
 ## (`base` or `shadow`; `light` only for a crack's lit lip, its edge: docs/STYLE.md lets a floor's
 ## crack be in its light). Pixels are hard: a mark has no partial alpha.
 ##

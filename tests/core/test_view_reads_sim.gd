@@ -122,6 +122,7 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/actor/actor_look.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/air_motes.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/feel.gd": {ViewReads.ANY: 1},
+			"res://gameplay/feel/bed_aim.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/foe_markers.gd": {ViewReads.ANY: 3},
 			"res://gameplay/feel/kind_air.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/marks.gd": {ViewReads.ANY: 8},
@@ -134,6 +135,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/dark_halls.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/room_lights.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/room_tints.gd": {ViewReads.ANY: 2},
+			# The floor a strike lights: its room's, once a strike.
+			"res://gameplay/feel/sky_strikes.gd": {ViewReads.ANY: 3},
 			"res://gameplay/feel/spectacle.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/unseen_dark.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/unseen_rooms.gd": {ViewReads.ANY: 2},

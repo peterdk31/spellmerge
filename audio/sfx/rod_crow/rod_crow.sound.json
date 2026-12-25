@@ -1,0 +1,326 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.2,
+ "layers": [
+  {
+   "name": "voice_cock",
+   "source": "throat",
+   "size": 0.55,
+   "rough": 0.55,
+   "gape": 0.9,
+   "drive": 6,
+   "gain": 2,
+   "pitch": {
+    "from": 430,
+    "to": 530
+   },
+   "start": 0,
+   "length": 0.17,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.10200000000000001,
+      1.0
+     ],
+     [
+      0.16490000000000002,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "voice_a",
+   "source": "throat",
+   "size": 0.55,
+   "rough": 0.55,
+   "gape": 0.9,
+   "drive": 6,
+   "gain": 2,
+   "pitch": {
+    "from": 470,
+    "to": 650
+   },
+   "start": 0.2,
+   "length": 0.16,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.096,
+      1.0
+     ],
+     [
+      0.1552,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "voice_doodle",
+   "source": "throat",
+   "size": 0.55,
+   "rough": 0.55,
+   "gape": 0.9,
+   "drive": 6,
+   "gain": 2,
+   "pitch": {
+    "from": 600,
+    "to": 790
+   },
+   "start": 0.39,
+   "length": 0.2,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.12,
+      1.0
+     ],
+     [
+      0.194,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "voice_doo",
+   "source": "throat",
+   "size": 0.55,
+   "rough": 0.55,
+   "gape": 0.9,
+   "drive": 6,
+   "gain": 2,
+   "pitch": {
+    "from": 900,
+    "to": 430
+   },
+   "start": 0.64,
+   "length": 1.35,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.81,
+      1.0
+     ],
+     [
+      1.3095,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "sheet_cock",
+   "source": "throat",
+   "size": 0.35,
+   "rough": 0.8,
+   "gape": 1.0,
+   "drive": 14,
+   "gain": -8,
+   "pitch": {
+    "from": 645.0,
+    "to": 795.0
+   },
+   "start": 0,
+   "length": 0.17,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.10200000000000001,
+      1.0
+     ],
+     [
+      0.16490000000000002,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "sheet_a",
+   "source": "throat",
+   "size": 0.35,
+   "rough": 0.8,
+   "gape": 1.0,
+   "drive": 14,
+   "gain": -8,
+   "pitch": {
+    "from": 705.0,
+    "to": 975.0
+   },
+   "start": 0.2,
+   "length": 0.16,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.096,
+      1.0
+     ],
+     [
+      0.1552,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "sheet_doodle",
+   "source": "throat",
+   "size": 0.35,
+   "rough": 0.8,
+   "gape": 1.0,
+   "drive": 14,
+   "gain": -8,
+   "pitch": {
+    "from": 900.0,
+    "to": 1185.0
+   },
+   "start": 0.39,
+   "length": 0.2,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.12,
+      1.0
+     ],
+     [
+      0.194,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "sheet_doo",
+   "source": "throat",
+   "size": 0.35,
+   "rough": 0.8,
+   "gape": 1.0,
+   "drive": 14,
+   "gain": -8,
+   "pitch": {
+    "from": 1190,
+    "to": 645.0
+   },
+   "start": 0.64,
+   "length": 1.35,
+   "env": {
+    "points": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.02,
+      0.9
+     ],
+     [
+      0.81,
+      1.0
+     ],
+     [
+      1.3095,
+      0.0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "copper",
+   "source": "body",
+   "material": "metal",
+   "pitch": 620,
+   "hardness": 0.5,
+   "ring": 1.4,
+   "start": 0.66,
+   "gain": -12
+  },
+  {
+   "name": "arcs",
+   "source": "element_arc",
+   "pitch": 2600,
+   "rate": {
+    "from": 30,
+    "to": 240
+   },
+   "start": 0.9,
+   "length": 1.3,
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.2,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 180
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -2,
+ "notes": "The Lightning Rod calls the storm (its 2 s wind-up): a cockerel's crow made by a throat of sheet copper, three short cries and a long one that falls, the copper humming after it and the first small arcs gathering. It says where to look, long before the strike."
+}

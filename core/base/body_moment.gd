@@ -22,6 +22,9 @@ extends Resource
 ## phase begins in it.
 @export var phase: int = 0
 @export var changes: bool = false
+## How many charges it holds as it starts, and once its cast has left (-1: as many as before).
+@export var charges: int = 0
+@export var charges_to: int = -1
 ## How much of its health is left as it starts, and at its end.
 @export var whole: Vector2 = Vector2.ONE
 ## It is dazed; it comes in by its entrance; it dies.

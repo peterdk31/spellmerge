@@ -362,6 +362,8 @@ var attack_next: int = -1
 var attack_due: float = 0.0
 ## Draws since each attack was last drawn, by its place in the profile's list.
 var attack_waits: PackedInt32Array = PackedInt32Array()
+## The clock each of its attacks may be made from (`AttackPlan.every`).
+var attack_from: PackedFloat64Array = PackedFloat64Array()
 ## Its big attacks (`AttackPlan.takes_turn`): whether it made the last one among its partners, the time
 ## (its clock) until which that one's opening lasts, and since when it waits for a partner to take a turn.
 var went_last: bool = false

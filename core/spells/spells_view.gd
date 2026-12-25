@@ -70,7 +70,7 @@ extends RefCounted
 const VIEW_ONLY: bool = true
 
 ## The runtime's arrays by actor and staff, and by actor, that the views read, by the runtime's names.
-const SIM: Array[StringName] = [&"_cooldown", &"_wind_due", &"_cursor", &"_installed", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_cast_count"]
+const SIM: Array[StringName] = [&"_cooldown", &"_wind_due", &"_cursor", &"_installed", &"_aim_origin", &"_aim_dir", &"_aim_seen", &"_ray_most", &"_cast_count"]
 
 ## True while this view holds copies of its own (see the class doc).
 var detached: bool = false
@@ -86,6 +86,7 @@ var _installed: Array[CompiledStaff]
 var _aim_origin: PackedVector2Array
 var _aim_dir: PackedVector2Array
 var _aim_seen: PackedByteArray
+var _ray_most: PackedFloat64Array
 var _cast_count: PackedInt32Array
 ## The spells by tag (`SpellRuntime._profiles`): the runtime's own dictionary attached, a copy
 ## detached, taken again when the runtime's count of its writes is not `_profiles_at`.
@@ -233,12 +234,9 @@ func hand() -> void:
 	_cursor.clear()
 	_cursor.append_array(_rt._cursor)
 	_installed.assign(_rt._installed)
-	_aim_origin.clear()
-	_aim_origin.append_array(_rt._aim_origin)
-	_aim_dir.clear()
-	_aim_dir.append_array(_rt._aim_dir)
-	_aim_seen.clear()
-	_aim_seen.append_array(_rt._aim_seen)
+	_take_aims()
+	_ray_most.clear()
+	_ray_most.append_array(_rt._ray_most)
 	_cast_count.clear()
 	_cast_count.append_array(_rt._cast_count)
 	if _profiles_at != _rt._profile_edits:
@@ -271,6 +269,23 @@ func hand() -> void:
 	_move_goal.clear()
 	_move_goal.append_array(_rt._moves.move_goal)
 	_hand_wound()
+
+
+## After a laying (`SpellRuntime.hand_laid`): only where each actor aims, which a prop that took an actor id
+## or gave one back changed.
+func hand_aims() -> void:
+	if detached and _rt != null:
+		_take_aims()
+		_poses_seen.take_aims(_rt._aim_dir)
+
+
+func _take_aims() -> void:
+	_aim_origin.clear()
+	_aim_origin.append_array(_rt._aim_origin)
+	_aim_dir.clear()
+	_aim_dir.append_array(_rt._aim_dir)
+	_aim_seen.clear()
+	_aim_seen.append_array(_rt._aim_seen)
 
 
 ## The back view takes the runtime as it is now (perf plan T4-11l: the tick's thread, at its steps'
@@ -311,6 +326,9 @@ func trade() -> void:
 	var installed: Array[CompiledStaff] = _installed
 	_installed = b._installed
 	b._installed = installed
+	var ray_most: PackedFloat64Array = _ray_most
+	_ray_most = b._ray_most
+	b._ray_most = ray_most
 	var aim_origin: PackedVector2Array = _aim_origin
 	_aim_origin = b._aim_origin
 	b._aim_origin = aim_origin
@@ -555,7 +573,12 @@ func cards_of(tag: int) -> Array[StringName]:
 ## compiled spell never changes), so nothing of the live state is read.
 func carrier_reach(tag: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag)
-	return _rt._carrier_of(spell).reach_of(spell) if spell != null and _rt != null else 0.0
+	if spell == null or _rt == null:
+		return 0.0
+	var reach: float = _rt._carrier_of(spell).reach_of(spell)
+	# What its caster lets its beams reach (`Spells.set_ray_most`).
+	var caster: int = SpellTag.caster_of(tag)
+	return minf(reach, _ray_most[caster]) if spell.carrier == &"beam" and caster >= 0 and caster < _ray_most.size() else reach
 
 
 func carrier_radius(tag: int) -> float:

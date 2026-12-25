@@ -43,7 +43,7 @@ func _room(rng: RandomNumberGenerator, kind: int, origin: Vector2) -> RoomGrid:
 ## Every ray query of `grid` along `from`->`to`, as bytes.
 func _asks(grid: RoomGrid, from: Vector2, to: Vector2) -> PackedByteArray:
 	var answers: Array = [grid.wall_hit(from, to), grid.line_clear(from, to), grid.clip_to_walls(from, to), grid.sight_clear(from, to),
-			grid.ground_clear(from, to), grid.walk_clear(from, to), grid.clear_run(from, to - from, from.distance_to(to))]
+			grid.ground_clear(from, to), grid.walk_clear(from, to), grid.clear_run(from, to - from, from.distance_to(to)), grid.void_wall_hit(from, to)]
 	return var_to_bytes(answers)
 
 

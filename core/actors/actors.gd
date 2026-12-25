@@ -97,8 +97,9 @@ const FLAG_BOSS: int = 64
 ## ids not open emptied here (`rebuild_derived`).
 ## `view`: what the views read of the table (`ActorsView`), the table's arrays or a copy of them.
 ## `_live`: the ids in play (`open_ids`), worked out from `_open`.
+## `openings`, `_opened_at`: a count of the openings and each id's number in it, for the close's views.
 ## `dormancy_changes`: a count of the changes to which ids are dormant, for the areas that follow them.
-const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"node_moved", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes", &"goings"]
+const DERIVED: Array[StringName] = [&"_node", &"radii", &"body_flags", &"shown", &"node_moved", &"parent_xforms", &"node_places_read", &"doors_watched", &"view", &"_live", &"dormancy_changes", &"goings", &"openings", &"_opened_at"]
 ## State, but not the table's to walk (perf plan C6): each open body's place is walked and saved as
 ## its body's (`Actor.state_position`, its `.position` in the hash and a snapshot), and taken back by
 ## it (`Actor.set_state_position`), and each one's velocity is its body's `velocity`, walked and
@@ -135,8 +136,13 @@ var _held: PackedFloat32Array = PackedFloat32Array()
 var held_count: int = 0
 ## Each open id's birth (`key_of`): `_births` when it was opened; 0 for an id not open.
 var _birth: PackedInt64Array = PackedInt64Array()
-## How many ids this run has opened: the next birth less one.
+## How many births this run has counted: the next one less one.
 var _births: int = 0
+## The ids opened since the game began, and by which of them each id was (`opened_at`): the Tick reads
+## them on either side of the tree's changes to see an id opened there (perf plan T4-11h), one opened
+## with a birth of its own too. Not state: only compared within one tick's close.
+var openings: int = 0
+var _opened_at: PackedInt64Array = PackedInt64Array()
 ## Seconds of each actor's own steps until a plain hold (`hold` with `plain`) takes it again: its
 ## hold and its rest after it (online-ready N4; Feel kept it in real time before), so a stream of
 ## hits cannot keep one body held for ever. Spent by its steps, as its hold is (`spend_hold`), so
@@ -208,6 +214,7 @@ func _init() -> void:
 	_seat.resize(ACTORS)
 	_node.resize(ACTORS)
 	_birth.resize(ACTORS)
+	_opened_at.resize(ACTORS)
 	_held.resize(ACTORS)
 	_rest.resize(ACTORS)
 	still.resize(ACTORS)
@@ -231,8 +238,9 @@ func _init() -> void:
 
 ## Opens an actor and returns its id, the lowest free one, or NONE when every id is taken. A
 ## `seat` of 0-3 makes a seat drive it (taken from the actor that held it); anything else is no
-## seat.
-func open(team: int, ramp: int, seat: int = NONE) -> int:
+## seat. With a `birth` (a body given its id back earlier, `reserve_birth`: a far prop laid again,
+## gameplay/flow/README.md) that body's birth is kept and none is counted.
+func open(team: int, ramp: int, seat: int = NONE, birth: int = 0) -> int:
 	assert(not doors_watched or SimDoors.called(&"Actors.open"))
 	var id: int = _lowest_free
 	while id < ACTORS and _open[id] != 0:
@@ -250,8 +258,11 @@ func open(team: int, ramp: int, seat: int = NONE) -> int:
 	still[id] = 0
 	asleep[id] = 0
 	_empty_row(id)
-	_births += 1
-	_birth[id] = _births
+	if birth <= 0:
+		birth = reserve_birth()
+	_birth[id] = birth
+	openings += 1
+	_opened_at[id] = openings
 	_release_hold(id)
 	_lowest_free = id + 1
 	_high = maxi(_high, id + 1)
@@ -260,8 +271,22 @@ func open(team: int, ramp: int, seat: int = NONE) -> int:
 	return id
 
 
+## The next birth, counted now for a body made without an id (a far prop at a run's start), which
+## `open` is given as it first takes one: so the births are the same as if it had opened one here.
+func reserve_birth() -> int:
+	_births += 1
+	return _births
+
+
+## Which of the `openings` the open id `id` was opened by.
+func opened_at(id: int) -> int:
+	return _opened_at[id]
+
+
 ## Frees an actor's id (its seat too): the next `open` may hand it out again.
-func close(id: int) -> void:
+## `kept`: its body is not gone, it only rests without an id (a far prop's, which opens another with the
+## birth it had: `FarProps`), so it is no going (`goings`).
+func close(id: int, kept: bool = false) -> void:
 	assert(not doors_watched or SimDoors.called(&"Actors.close"))
 	if not is_open(id):
 		return
@@ -284,7 +309,8 @@ func close(id: int) -> void:
 	_release_hold(id)
 	set_touch_area(id, Rect2())
 	_empty_row(id)
-	goings += 1
+	if not kept:
+		goings += 1
 	_count -= 1
 	if id < _lowest_free:
 		_lowest_free = id
@@ -478,8 +504,7 @@ func key_of(id: int) -> int:
 	return _birth[id] * ACTORS + id if is_open(id) else 0
 
 
-## The ids opened since the run began (an id's birth is its number among them, `key_of`): the
-## Tick reads it on either side of the tree's changes to see an id opened there (perf plan T4-11h).
+## The births counted since the run began (an id's birth is its number among them, `key_of`).
 func births() -> int:
 	return _births
 

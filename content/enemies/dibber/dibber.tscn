@@ -30,7 +30,6 @@
 
 [node name="Dibber" type="Node2D"]
 script = ExtResource("actor")
-hand_offset = Vector2(0, -42)
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("health")

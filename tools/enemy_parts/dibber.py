@@ -74,16 +74,18 @@ def _bud() -> list[Part]:
     ]
 
 
-def _petal() -> list[Part]:
+def _petal(material: str) -> list[Part]:
+    """A petal as broad as the bloom is to be read from afar, in the shades of `material`."""
     x, y = _FLOWER
-    return [mass([(x, y + 1.6), (x - 2.5, y - 3.6), (x - 1.1, y - 7.4), (x, y - 8.6), (x + 1.1, y - 7.4), (x + 2.5, y - 3.6)], rim=1.1, lean=0.5, material="Fire", cracks=[[(x, y), (x, y - 5.0)]])]
+    rim = [(x, y + 1.8), (x - 2.6, y - 2.0), (x - 3.7, y - 6.2), (x - 2.0, y - 10.0), (x, y - 12.0), (x + 2.0, y - 10.0), (x + 3.7, y - 6.2), (x + 2.6, y - 2.0)]
+    return [mass(rim, rim=1.4, lean=0.5, material=material, cracks=[[(x, y), (x, y - 7.6)]])]
 
 
 def _middle() -> list[Part]:
     """The open flower's middle, bright, its threads up."""
     x, y = _FLOWER
-    threads = [limb([(x, y), (x + dx, y - 3.6)], [0.35, 0.5], colour=PALETTE["Spark"][2], seam=False) for dx in (-1.7, 0.0, 1.7)]
-    return [ball((x, y + 0.6), 2.4, 1.9, **GOLD), *threads]  # type: ignore[arg-type]
+    threads = [limb([(x, y), (x + dx, y - 4.6)], [0.4, 0.6], colour=PALETTE["Spark"][2], seam=False) for dx in (-2.2, 0.0, 2.2)]
+    return [ball((x, y + 0.6), 3.0, 2.4, **GOLD), *threads]  # type: ignore[arg-type]
 
 
 def _tag() -> list[Part]:
@@ -107,7 +109,10 @@ PARTS = {
         ],
         (16.0, 26.0),
     ),
-    "petal": LoosePart(_petal(), (_FLOWER[0], _FLOWER[1] + 1.0), room=_TALL),
+    **{
+        f"petal{name}": LoosePart(_petal(material), (_FLOWER[0], _FLOWER[1] + 1.0), room=_TALL)
+        for name, material in (("", "Spark"), ("_fire", "Fire"), ("_frost", "Ice"), ("_lightning", "Blight"))
+    },
     "bud": LoosePart(_bud(), (16.0, _Y - 5.0), room=_TALL),
     "middle": LoosePart(_middle(), (_FLOWER[0], _FLOWER[1] + 0.5), room=_TALL),
     "heart": LoosePart(_heart("Spark"), (16.0, _Y + 5.0), room=_TALL),

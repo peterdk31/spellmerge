@@ -28,9 +28,9 @@ func after_each() -> void:
 	fx.free_all()
 
 
-## A bed of `columns` by `rows` cells from `at`, told as the cover area tells it: open and lending fire, or
-## `burnt` and brought back by water.
-func _bed(at: Vector2, columns: int, rows: int, burnt: bool = false) -> FloorLends:
+## A bed of `columns` by `rows` cells from `at` in room `room`, told as the cover area tells it: open and lending
+## fire, or `burnt` and brought back by water.
+func _bed(at: Vector2, columns: int, rows: int, burnt: bool = false, room: int = 0) -> FloorLends:
 	var bed := FloorLends.new()
 	bed.lay(at, columns, rows)
 	bed.elements = [&"fire"] as Array[StringName]
@@ -38,7 +38,7 @@ func _bed(at: Vector2, columns: int, rows: int, burnt: bool = false) -> FloorLen
 	bed.bounds = Rect2(at, Vector2(columns, rows) * CELL)
 	for cell in columns * rows:
 		bed.put(cell, 0 if burnt else 1, 1 if burnt else 0)
-	fx.bus.floor_lends_told.emit(0, bed)
+	fx.bus.floor_lends_told.emit(room, bed)
 	return bed
 
 
@@ -141,3 +141,31 @@ func test_the_kinds_say_what_brings_them_back() -> void:
 	for case: Array in [[0, FROST_BED, &"burnt", &"water"], [0, FROST_BED, &"open", &"water"], [0, FROST_BED, &"watered", &""], [0, FROST_BED, &"sated", &""], [1, FIRE_BED, &"frozen", &"fire"], [1, FIRE_BED, &"open", &"water"]]:
 		var number: int = moves.mends_table[int(case[0]) * moves.width + (case[1] as CoverKind).state_at(case[2])]
 		check_equal(moves.elements[number - 1] if number > 0 else &"", case[3], "%s, %s" % [(case[1] as CoverKind).id, case[2]])
+
+
+## Its throw at a spot is no attack its team is called to: a call would turn it at its target.
+func test_it_calls_nobody_to_a_bed() -> void:
+	var bed: FloorLends = _bed(Vector2(40.0, 120.0), 6, 4, true)
+	var body: Actor = _foe([["bolt"], ["slow", "water", "lob"]], Vector2(80.0, 0.0), 0.0, 1)
+	Fixture.ai(body).brain.profile.teamwork = 1.0
+	fx.staffed_enemy([["bolt"]], Vector2(80.0, -40.0))
+	var wet: Array[Vector2] = []
+	fx.bus.floor_touched.connect(func(_actor: int, element: StringName, at: Vector2, _radius: float, _tag: int) -> void:
+		if element == &"water":
+			wet.append(at))
+	fx.run_all(200)
+	check(not wet.is_empty(), "it throws")
+	check(wet.all(func(at: Vector2) -> bool: return bed.bounds.grow(CELL).has_point(at)), "at the bed: %s in %s" % [wet, bed.bounds])
+
+
+func test_it_takes_the_bed_beside_it_whatever_room_is_told_first() -> void:
+	_bed(Vector2(2000.0, 120.0), 6, 4, true, 0)
+	var near: FloorLends = _bed(Vector2(40.0, 120.0), 6, 4, true, 1)
+	var body: Actor = _foe([["bolt"], ["slow", "water", "lob"]], Vector2(80.0, 0.0), 0.0, 1)
+	var wet: Array[Vector2] = []
+	fx.bus.floor_touched.connect(func(_actor: int, element: StringName, at: Vector2, _radius: float, _tag: int) -> void:
+		if element == &"water":
+			wet.append(at))
+	fx.run_all(200)
+	check(not wet.is_empty() and wet.all(func(at: Vector2) -> bool: return near.bounds.grow(CELL).has_point(at)), "the near one: %s" % [wet])
+	check(body.position.x < 400.0, "it goes to no far bed: %s" % body.position)

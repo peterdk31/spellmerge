@@ -7,7 +7,10 @@ extends AIBehaviour
 ## one a throw away from where it stands: it walks for no such thing. Its staff's cooldown is what keeps it from doing nothing else. Neither bed, or the staff not
 ## ready: nothing.
 ##
-## Its memo is when it set out (-INF: it has not); its pick is the staff; its want finds the spot, which `act` finds again (the beds do not change between).
+## A bed is looked for among those it can walk to in time (`WALKS`), the best placed first, whatever room it is
+## of; with none, it looks again AGAIN seconds later (a look walks a whole bed).
+##
+## Its memo is when it set out (-INF: it has not), or, still to come, when it looks again; its pick is the staff; its want finds the spot, which `act` finds again (the beds do not change between).
 
 ## Its want with the bed a throw away, and as it walks there: both above a ready shot.
 const THROW: float = 1.2
@@ -16,6 +19,12 @@ const WALK: float = 1.1
 const GIVE_UP: float = 4.0
 ## Pixels off the throw's end the spot may be: about half its burst.
 const NEAR_ENOUGH: float = 14.0
+## Seconds until it looks again after it found nothing to throw at.
+const AGAIN: float = 1.0
+## Pixels a bed may be past its throw to be walked to.
+const WALKS: float = 160.0
+## Shut beds, then open ones.
+const KINDS: Array[bool] = [false, true]
 
 
 func name() -> String:
@@ -29,15 +38,14 @@ func use() -> StringName:
 func want(brain: AIBrain) -> float:
 	brain.picks[index] = -1
 	var at: int = _staff(brain)
-	if at < 0:
+	if at < 0 or brain.memo[index] > brain.clock:
 		return 0.0
 	var spot: Vector2 = _spot(brain, brain.senses[at])
 	if spot == Vector2.INF:
+		brain.memo[index] = brain.clock + AGAIN
 		return 0.0
 	brain.picks[index] = at
 	var reached: bool = _reached(brain, brain.senses[at], spot)
-	if not reached and not _any_shut(brain):
-		return 0.0
 	if reached:
 		brain.memo[index] = -INF
 		return THROW
@@ -76,24 +84,24 @@ func _staff(brain: AIBrain) -> int:
 	return -1
 
 
-static func _any_shut(brain: AIBrain) -> bool:
-	for floor_map in brain.floors():
-		if floor_map.shut > 0:
-			return true
-	return false
-
-
-## The spot it would throw at, a shut bed's before an open one's; INF for none.
+## The spot it would throw at, of all rooms' beds the one nearest a throw away: a shut bed's it can walk to
+## before an open one's, which must be a throw away as it stands; INF for none.
 static func _spot(brain: AIBrain, sense: CastSense) -> Vector2:
 	var hand: Vector2 = brain.actor.aim_pivot()
-	for opened: bool in [false, true]:
+	for opened in KINDS:
+		var best: Vector2 = Vector2.INF
+		var best_off: float = NEAR_ENOUGH if opened else WALKS
 		for floor_map in brain.floors():
-			if (floor_map.thirsty if opened else floor_map.shut) == 0:
+			if (floor_map.thirsty if opened else floor_map.shut) == 0 or not floor_map.bounds.grow(sense.reach + best_off).has_point(hand):
 				continue
 			for element in sense.elements:
 				var spot: Vector2 = floor_map.mend_spot(element, hand, sense.reach, opened)
-				if spot != Vector2.INF:
-					return spot
+				var off: float = absf(hand.distance_to(spot) - sense.reach) if spot != Vector2.INF else INF
+				if off <= best_off:
+					best_off = off
+					best = spot
+		if best != Vector2.INF:
+			return best
 	return Vector2.INF
 
 

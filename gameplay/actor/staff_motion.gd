@@ -68,8 +68,10 @@ var numbers: PackedFloat64Array = PackedFloat64Array()
 ## How far it has got up from lying in wait (0 it lies, 1 it is up; `rise`), for the parts that come and go with
 ## that (`MomentPart`).
 var risen: float = 1.0
-## The staff its last cast was of, and the element a bed lends the cast it winds up (&"": none).
+## The staff its last cast that left was of, the one pressed since, and the element a bed lends the cast it winds up
+## (&"": none).
 var staff: int = -1
+var pressed: int = -1
 var lent: StringName = &""
 ## Held as it stands (frozen): neither steps nor hits move it.
 var held: bool = false
@@ -180,6 +182,7 @@ func release(way: Vector2) -> void:
 	row[StaffSprings.Body.SINCE_CAST] = 0.0
 	row[StaffSprings.Body.UNCAST] = -1.0
 	slow = false
+	staff = pressed
 	# (Its loose parts kick as the count grows.)
 	row[StaffSprings.Body.CASTS] += 1.0
 	lean_speed += manner.whip * way.x * kick

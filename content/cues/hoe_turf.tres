@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1_base")
 id = &"hoe_turf"
-parts = Array[Dictionary]([{"part": &"mark", "mark": &"gouge", "radius": 16.0, "rot": &"aim"}, {"part": &"motes", "kind": &"chip", "count": 10, "color": Color(0.42, 0.29, 0.22, 1), "radius": 30.0, "spread": 110.0, "up": 1.3, "way": &"aim"}, {"part": &"motes", "kind": &"torn_leaf", "count": 7, "color": Color(0.627, 0.722, 0.325, 1), "radius": 28.0, "spread": 150.0, "up": 1.0, "way": &"aim"}])
+parts = Array[Dictionary]([{"part": &"mark", "mark": &"furrow", "radius": 27.0, "rot": &"aim"}, {"part": &"motes", "kind": &"chip", "count": 14, "color": Color(0.42, 0.29, 0.22, 1), "radius": 34.0, "spread": 150.0, "up": 1.5, "way": &"back"}, {"part": &"motes", "kind": &"torn_leaf", "count": 9, "color": Color(0.627, 0.722, 0.325, 1), "radius": 30.0, "spread": 170.0, "up": 1.2, "way": &"back"}])

@@ -61,6 +61,8 @@ An enemy is a **living staff**: a stick with a face, standing on its tip. Everyt
 | --- | --- |
 | how an ordinary enemy's whole body stands, walks, winds up, casts and is hurt | `StaffManner` on its `CreatureLook` |
 | a part that swings, opens or grows on such a body | `StaffPart` |
+| a body that jumps as its blow leaves, and what it throws up where it lands | `CreatureLook.leaps`, `lands_cue` |
+| a wind-up at another place than the head, or a glow that would wash pale art out | `CreatureLook.winds_at`, `glows` |
 | a flame on such a body | `FlamePart` |
 | a part of such a body there in some moments only: asleep, up, with one cast, with what a flower bed lends | `MomentPart` |
 | an elite with a look of its own | `EnemyBase.elite_scene`: a second scene, the same body but for its look, its parts in `tools/enemy_parts/<id>_elite.py` and `content/enemies/<id>/elite/` |

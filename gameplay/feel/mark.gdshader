@@ -25,7 +25,7 @@ render_mode blend_mix, world_vertex_coords;
 // Nothing here is a kind or a colour of its own:
 // - the kinds are data (`MarkKind`, content/marks), handed over by marks.gd as `kind_form` (form:
 //   0 blot, 1 crack, 2 rime, 3 ring, 4 rune, 5 speck, 6 gouge; rough; fill; lines) and `kind_colour` (where
-//   the body's colour comes from, 0 the floor, 1 what made it and 2 the surface, its shade, 0 base,
+//   the body's colour comes from, 0 the floor, 1 what made it, 2 the surface and 3 the soil (`earth_ramp`), its shade, 0 base,
 //   1 shadow and 2 light (a crack's lit lip); the same for the edge);
 // - the floor's colours are the room's own art (`floor_ramp`: light, base, shadow;
 //   `RoomBase.floor_colors`), and none is drawn while they are unknown (`floor_known` 0);
@@ -60,6 +60,8 @@ uniform vec4 kind_form[16];
 uniform vec4 kind_colour[16];
 uniform vec3 floor_ramp[3];
 uniform float floor_known = 0.0;
+// The soil's light, base and shadow.
+uniform vec3 earth_ramp[3];
 uniform sampler2D floor_mask : filter_nearest;
 uniform vec2 mask_size = vec2(1.0);
 uniform float mask_cell = 8.0;
@@ -95,11 +97,14 @@ vec4 mark_table(float source, float shade) {
 }
 
 // Shade `shade` (0 base, 1 shadow, 2 light) from `from` (0 the floor, 1 what made it, the spell of `source`
-// with the core colour `c` or its table row, 2 the surface's table row); its alpha is 0 when it
+// with the core colour `c` or its table row, 2 the surface's table row, 3 the soil); its alpha is 0 when it
 // is not known.
 vec4 mark_shade(float from, float shade, float source, float surface, vec3 c, float s) {
 	if (from < 0.5) {
 		return vec4(shade < 0.5 ? floor_ramp[1] : (shade < 1.5 ? floor_ramp[2] : floor_ramp[0]), floor_known);
+	}
+	if (from > 2.5) {
+		return vec4(shade < 0.5 ? earth_ramp[1] : (shade < 1.5 ? earth_ramp[2] : earth_ramp[0]), 1.0);
 	}
 	if (from > 1.5) {
 		return mark_table(surface, shade);

@@ -173,6 +173,7 @@ func started(actor: Actor) -> void:
 ## It stops driving `actor` (a guest took over): it forgets its target and its windup.
 func stopped(actor: Actor) -> void:
 	unbind(actor)
+	brain.woken()
 	brain.reset()
 	_actor = null
 

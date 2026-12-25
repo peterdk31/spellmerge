@@ -48,6 +48,7 @@ script = ExtResource("ai")
 script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
+glows = 0.5
 wake_cue = &"topiary_wakes"
 hops = true
 
@@ -318,7 +319,7 @@ script = ExtResource("moment_part")
 up_to = 0.32
 there = 1
 flutter = 9.0
-flutter_rate = 1.7
+flutter_rate = 5.0
 fling = 0.0
 
 [node name="Face" type="Node2D" parent="."]

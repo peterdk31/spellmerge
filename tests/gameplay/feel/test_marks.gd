@@ -141,6 +141,16 @@ func test_problems_name_what_is_wrong() -> void:
 	check_equal(cue.problems(), PackedStringArray(), "fine mark parts (they take no flash; with cards the mark may be left out)")
 
 
+func test_a_furrow_is_in_the_soils_colours() -> void:
+	var furrow := _kind(&"dug")
+	furrow.form = "gouge"
+	furrow.body_from = "earth"
+	check_equal(furrow.problems(), PackedStringArray(), "the soil is a source")
+	var earth: PackedVector3Array = _layer([furrow] as Array[MarkKind]).shader_parameter(&"earth_ramp")
+	var shadow: Color = Palette.shades_of(&"wood")[0]
+	check(earth.size() == 3 and earth[2].is_equal_approx(Vector3(shadow.r, shadow.g, shadow.b)), "light, base and shadow, as the floor's: %s" % [earth])
+
+
 func test_the_shader_is_handed_each_kinds_numbers() -> void:
 	var crack := _kind(&"crack")
 	crack.form = "crack"

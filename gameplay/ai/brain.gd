@@ -632,6 +632,11 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_steer_off_keep_outs(intent)
 
 
+## Another drives its body: found out, it lies down no more.
+func woken() -> void:
+	_woken = _woken or state == State.LIE
+
+
 ## Lying in wait: nothing is written but the wait, until it wakes; then it stands up (TRANSITION).
 func _lie() -> void:
 	if _decide_left > 0.0 and hurt_left <= 0.0:
@@ -1759,11 +1764,11 @@ func _chase(intent: ActorIntent) -> void:
 	_begin_windup(plan_staff, sense, windup, aim_way, intent)
 
 
-## Before an attack that winds up, with teamwork (as often as `teamwork`), its team not calling
+## Before an attack on its target that winds up, with teamwork (as often as `teamwork`), its team not calling
 ## lately and a teammate within `TeamBoard.CALL_REACH` on the board: it calls (CALL). Returns
 ## whether it did.
 func _begin_call(sense: CastSense, windup: float, intent: ActorIntent) -> bool:
-	if board == null or profile.teamwork <= 0.0 or windup <= 0.0 or plan_target != null:
+	if board == null or profile.teamwork <= 0.0 or windup <= 0.0 or plan_target != null or plan_spot != Vector2.INF:
 		return false
 	var team: int = actor.team()
 	if not board.can_call(team) or board.is_calling(team):

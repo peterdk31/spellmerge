@@ -13,8 +13,12 @@ extends StaffPart
 ##   takes that on its way (a heart that lights in the bed's colour), in its own colour: its body's glow, which
 ##   would wash that out, is taken off it.
 ##
+## `lent_art`: its picture while it grows for a cast a bed lends that element (petals in the bed's colour), put on
+## while nothing of it shows. `sheds`: the cue it asks for as a cast leaves, by the same element (&"": none lent).
+##
 ## `cast_turn`: degrees it is turned while its cast lasts, by the same seconds (a peacock's feather, spread).
-## What grows with the wind-up (`grows`) does as every loose part.
+## What grows with the wind-up (`grows`) does as every loose part. What lies in wait and has a `flutter` trembles now
+## and then, though nothing else of the body stirs.
 ##
 ## Drawn only, as every part.
 
@@ -32,6 +36,8 @@ enum AtCast { NOTHING, COMES, GOES }
 @export var cast_out: float = 0.4
 @export var cast_turn: float = 0.0
 @export var lent: StringName = &""
+@export var lent_art: Dictionary[StringName, Texture2D] = {}
+@export var sheds: Dictionary[StringName, StringName] = {}
 @export_group("")
 
 ## How fast it lights and goes out with what is lent (shares a second).
@@ -44,6 +50,12 @@ const BACK_FROM: float = 0.8
 var _lit: float = 0.0
 var _clock: float = -1.0
 var _alpha: float = -1.0
+## Its own picture, the element whose picture it wears, and its body's casts when it last looked.
+var _own_art: Texture2D = null
+var _wears: StringName = &""
+var _casts: int = 0
+## Its body's clock as the last cast of its own (`of_staff`) left.
+var _cast_at: float = -INF
 var _size: float = -1.0
 
 
@@ -57,8 +69,8 @@ func swings() -> bool:
 
 func swing_in(springs: StaffSprings) -> void:
 	super.swing_in(springs)
-	if cast_turn != 0.0:
-		# (Its own spring may wait a step while its cast turns it.)
+	if cast_turn != 0.0 or there == There.LYING:
+		# (Its own spring may wait a step while its cast turns it, or its body lies still.)
 		springs.rows[_at + StaffSprings.Part.ALWAYS] = 1.0
 
 
@@ -77,9 +89,20 @@ func move_by(motion: StaffMotion) -> void:
 		var up: float = clampf((motion.risen - up_from) / maxf(up_to - up_from, 0.01), 0.0, 1.0)
 		if there == There.LYING:
 			alpha *= 1.0 - smoothstep(0.0, 1.0, up)
+			if flutter != 0.0 and _springs != null:
+				_springs.rows[_at + StaffSprings.Part.EXTRA] = flutter * trembles(motion.time) * (1.0 - up)
 			size *= 1.0 + SWELLS * up
 		else:
 			size *= sprung(up)
+	if not (lent_art.is_empty() and sheds.is_empty()) and not visible and motion.charge > 0.0 and motion.lent != _wears:
+		_wear(motion.lent)
+	if motion.casts != _casts:
+		_casts = motion.casts
+		if of_staff < 0 or motion.staff == of_staff:
+			# (One still going goes on from where it is.)
+			_cast_at = motion.time - cast_in * cast_share(motion)
+			if not sheds.is_empty():
+				_shed()
 	if at_cast != AtCast.NOTHING or cast_turn != 0.0:
 		var cast: float = cast_share(motion)
 		if cast > 0.0 and cast < 1.0:
@@ -88,7 +111,7 @@ func move_by(motion: StaffMotion) -> void:
 			alpha *= cast
 		elif at_cast == AtCast.GOES:
 			alpha *= 1.0 - cast
-			size *= lerpf(1.0, BACK_FROM, cast) if motion.since_cast() > cast_in else 1.0 + SWELLS * cast
+			size *= lerpf(1.0, BACK_FROM, cast) if motion.time - _cast_at > cast_in else 1.0 + SWELLS * cast
 		if cast_turn != 0.0 and _springs != null:
 			_springs.rows[_at + StaffSprings.Part.EXTRA] = cast_turn * cast
 	if lent != &"":
@@ -100,12 +123,34 @@ func move_by(motion: StaffMotion) -> void:
 	_draw_at(alpha, size)
 
 
+## How it trembles as its body lies (-1 to 1): a shiver, over and over, still between two.
+func trembles(time: float) -> float:
+	var shiver: float = maxf(sin((time * 0.45 + phase) * TAU), 0.0)
+	return sin(time * flutter_rate * TAU) * shiver * shiver
+
+
 ## How far it is in its cast's moment now (0 none of it, 1 whole).
 func cast_share(motion: StaffMotion) -> float:
-	var since: float = motion.since_cast()
-	if since >= cast_in + cast_for + cast_out or (of_staff >= 0 and motion.staff != of_staff):
+	var since: float = motion.time - _cast_at
+	if since >= cast_in + cast_for + cast_out:
 		return 0.0
 	return minf(smoothstep(0.0, cast_in, since), 1.0 - smoothstep(cast_in + cast_for, cast_in + cast_for + cast_out, since))
+
+
+## It wears the picture of `element`, from the page its own is on.
+func _wear(element: StringName) -> void:
+	if _own_art == null:
+		_own_art = texture
+	_wears = element
+	if lent_art.is_empty():
+		return
+	texture = TexturePage.shared_of(lent_art[element], TexturePage.place_of(_own_art)) if lent_art.has(element) else _own_art
+
+
+func _shed() -> void:
+	var on := owner as Actor
+	if on != null:
+		LookCues.ask(sheds.get(_wears, sheds.get(&"", &"")), on.id, global_position, on.seen.aim)
 
 
 ## Its body's glow (`Sprite`'s modulate, over 1 as it winds up) taken off its own colour.

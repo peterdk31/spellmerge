@@ -45,6 +45,11 @@ script = ExtResource("ai")
 script = ExtResource("look")
 sprite = NodePath("../Sprite")
 manner = ExtResource("manner")
+glows = 0.5
+leaps = 22.0
+leap_time = 0.34
+lands_cue = &"hoe_turf"
+lands_ahead = 2.0
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

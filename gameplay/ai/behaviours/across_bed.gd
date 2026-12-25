@@ -5,7 +5,7 @@ extends AIBehaviour
 ## fight goes on from there (`fight.gd`). It looks for so many seconds at most, then for as many it shoots
 ## from where it stands: beds all burnt, or a target that keeps stepping off the line, never leave it idle.
 ##
-## Its memo is when it began to look (-INF: it does not); its pick, which of the places round its target.
+## Its memo is when it began to look (-INF: it does not), or, still to come, when it looks again (no place was any good); its pick, which of the places round its target.
 
 ## Its want while it walks there: above a ready shot.
 const SEEK: float = 1.2
@@ -14,6 +14,8 @@ const WAYS: int = 16
 const SHARES: PackedFloat32Array = [0.85, 0.5]
 ## Pixels nearer the place it already walks to counts as, so it does not turn between two alike.
 const KEEP: float = 40.0
+## Seconds until it looks again after no place was any good.
+const AGAIN: float = 1.0
 
 ## Not state: scratch of `FloorLends.crossed`, one for every AI (they think one after another).
 const DERIVED: Array[StringName] = [&"_shares", &"_numbers"]
@@ -36,12 +38,15 @@ func want(brain: AIBrain) -> float:
 	if brain.line_clear and brain.distance <= brain.band_max and _crosses(brain, hand, target):
 		brain.memo[index] = -INF
 		return 0.0
+	if brain.memo[index] > brain.clock:
+		return 0.0
 	if brain.memo[index] > -INF and brain.clock - brain.memo[index] > most:
 		if brain.clock - brain.memo[index] < most * 2.0:
 			return 0.0
 		brain.memo[index] = -INF
 	brain.picks[index] = _best(brain, target, walked_to)
 	if brain.picks[index] < 0:
+		brain.memo[index] = brain.clock + AGAIN
 		return 0.0
 	if brain.memo[index] == -INF:
 		brain.memo[index] = brain.clock

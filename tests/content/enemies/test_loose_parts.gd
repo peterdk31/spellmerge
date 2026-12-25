@@ -91,8 +91,14 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 				var from: Vector2 = (part.get_parent() as Node2D).position - CELL_MIDDLE if part.get_parent().name == &"Sprite" else Vector2.ZERO
 				check_equal(from + part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
 			shown[art] = true
+			if part is MomentPart:
+				# What it wears for a bed's element is cut as its own is.
+				for lent: Texture2D in (part as MomentPart).lent_art.values():
+					var other: String = lent.resource_path.get_file().trim_suffix("@2x.png")
+					check(places.has(other) and places[other] == place, "%s: %s is cut as %s is" % [data.id, other, art])
+					shown[other] = true
 		for art: String in places:
-			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
+			check(shown.has(art), "%s: %s is worn" % [data.id, art])
 
 
 ## Whether it flies lying down: then its shaft trails out of what is hit of it, where its head is
@@ -237,11 +243,13 @@ func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
 		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
 		if look == null or look.manner == null:
 			continue
+		check(look.glows >= 0.5, "%s: its wind-up is seen" % data.id)
 		look._glow_shown = 0.0
 		for i in 60:
 			look._glow_up(1.0 / 60.0, float(i) / 60.0)
 			var shown: Color = look.sprite.modulate
-			var plain: Color = CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST
+			# (Pale art takes less of it, by its look's `glows`, and no less than half.)
+			var plain: Color = Color.WHITE.lerp(CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST, look.glows)
 			if i >= 6:
 				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])
 

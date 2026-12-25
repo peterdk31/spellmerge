@@ -849,12 +849,13 @@ func _on_end_requested(caster: int, tag: int) -> void:
 			_end(row, true)
 
 
-## A new world's room (`room_entered` of FIRST_ROOM): its totems and souls and the board go with
-## the last world; a biome's later rooms keep them (connected biomes CB3).
+## What a room's floor lends (`floors`).
 func _on_floor_lends_told(room: int, lends: FloorLends) -> void:
 	FloorLends.tell(_floor_rooms, floors, room, lends)
 
 
+## A new world's room (`room_entered` of FIRST_ROOM): its totems and souls and the board go with
+## the last world; a biome's later rooms keep them (connected biomes CB3).
 func _on_room_entered(_room_id: StringName, room: int) -> void:
 	if room != EventsScript.FIRST_ROOM:
 		return

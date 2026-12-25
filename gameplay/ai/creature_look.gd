@@ -114,6 +114,8 @@ const POSE_STRETCH: float = 0.5
 const STOOP: float = 0.13
 ## A staff drawn at least this tall (px over its feet) winds up at its head, not at its hand.
 const TALL: float = 40.0
+## How hard it is squashed as it lands from its jump (its height's share a second).
+const LAND_SQUASH: float = 2.4
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
 ## How far it has got up from lying in wait as its face begins to show (a share).
@@ -133,6 +135,16 @@ const FACE_FROM: float = 0.55
 ## no shadow is cast under it, as its art stands in its own earth; its cast's staff animation glows and
 ## sets its mood but neither pushes nor stretches it.
 @export var planted: bool = false
+## How brightly its wind-up shows on its art (a share of every body's), so pale art keeps its colours.
+@export_range(0.0, 1.0, 0.05) var glows: float = 1.0
+## How high it jumps as a cast leaves (px over its shadow; 0: not), for how long (s), and the cue played where it
+## comes down, `lands_ahead` px along its aim. Drawn only: it can be hit all the while.
+@export var leaps: float = 0.0
+@export var leap_time: float = 0.3
+@export var lands_cue: StringName = &""
+@export var lands_ahead: float = 0.0
+## Where it winds up, px from its feet (zero: at its head, a body TALL enough).
+@export var winds_at: Vector2 = Vector2.ZERO
 ## How it carries itself (see the class doc; null: stiff).
 @export var manner: StaffManner = null
 ## The part of a layered body its manner moves, with all it holds (null: the whole `sprite`); what else
@@ -213,6 +225,8 @@ var _detail: float = 1.0
 ## at the last step.
 var _motion: StaffMotion = null
 var _glow_shown: float = 0.0
+## In the air of its jump (`leaps`).
+var _leaping: bool = false
 var _arriving: bool = false
 ## Whether it lay in wait at the last step, and how much of its face shows.
 var _lay: bool = false
@@ -341,7 +355,7 @@ func _measure() -> void:
 	_stands = Transform2D(0.0, _tip)
 	if _face != null and tall >= TALL:
 		var eyes: Vector2 = _face.position + _face.anchor + _face.middle_drawn()
-		_head = Vector2(eyes.x, (eyes.y - tall) * 0.5) - _tip
+		_head = (winds_at if winds_at != Vector2.ZERO else Vector2(eyes.x, (eyes.y - tall) * 0.5)) - _tip
 	actor.take_drawn(tall, self if _head.is_finite() else null)
 
 
@@ -747,10 +761,26 @@ func _let_go(delta: float, progress: float) -> void:
 	_wound = -1.0
 
 
+## How high its jump has it now (px); it comes down hard on what it lands on.
+func _leapt() -> float:
+	if leaps <= 0.0:
+		return 0.0
+	var share: float = _motion.since_cast() / leap_time
+	if share < 1.0:
+		_leaping = true
+		_motion.slow = false
+		return leaps * 4.0 * share * (1.0 - share)
+	if _leaping:
+		_leaping = false
+		_motion.tall_speed -= LAND_SQUASH
+		LookCues.ask(lands_cue, actor.id, BodyView.drawn_of(actor) + seen.aim * lands_ahead, seen.aim)
+	return 0.0
+
+
 ## Its body and its face where its motion has them, with its cast's staff animation on top (its lift,
 ## push and shake; its stretch along the aim).
 func _carry(dir: Vector2) -> void:
-	var lifted: Vector2 = Vector2.ZERO if planted else Vector2(0.0, -_motion.hop)
+	var lifted: Vector2 = Vector2.ZERO if planted else Vector2(0.0, -_motion.hop - _leapt())
 	var stretch: Vector2 = _motion.stretch_drawn()
 	if not dir.is_zero_approx() or _glow_material != null:
 		# The stretch is this look's to set, with its own.
@@ -812,8 +842,8 @@ func _glow_up(delta: float, progress: float) -> void:
 		return
 	_glow_shown = move_toward(_glow_shown, wanted, GLOW_FADE * delta)
 	var tint: Color = _face.glow if _face != null else Color.WHITE
-	var white: float = 1.0 + GLOW_WHITE * _glow_shown
-	var by: float = GLOW_TINT * _glow_shown
+	var white: float = 1.0 + GLOW_WHITE * glows * _glow_shown
+	var by: float = GLOW_TINT * glows * _glow_shown
 	sprite.modulate = Color(white + tint.r * by, white + tint.g * by, white + tint.b * by)
 
 
@@ -979,4 +1009,4 @@ func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = 
 func _on_cast_done(at: int, _origin: Vector2, _direction: Vector2) -> void:
 	_pressed = true
 	if _motion != null:
-		_motion.staff = at
+		_motion.pressed = at

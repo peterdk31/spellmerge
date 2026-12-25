@@ -12,6 +12,7 @@ const HOE: EnemyBase = preload("res://content/enemies/hoe/hoe.tres")
 const CAN: EnemyBase = preload("res://content/enemies/watering_can/watering_can.tres")
 const TOPIARY: EnemyBase = preload("res://content/enemies/topiary/topiary.tres")
 const ALL: Array[EnemyBase] = [DIBBER, HOE, CAN, TOPIARY]
+const LENT: Array[StringName] = [&"fire", &"frost", &"lightning"]
 const TOUGH: float = 100000.0
 
 var _world: AiFixture
@@ -236,3 +237,33 @@ func test_fire_hurts_the_topiary_double() -> void:
 	var body: Actor = _foe(TOPIARY, Vector2(100.0, 100.0))
 	check_equal([body.health.weak_to, body.health.weak_takes], [&"fire", 2.0], "as its data says")
 	check_equal(_foe(HOE, Vector2(0.0, 0.0)).health.weak_to, &"", "and nobody else")
+
+
+## Drawn only: its body stays where it is hit.
+func test_the_hoe_jumps_as_it_hacks_and_lands_in_a_furrow() -> void:
+	LookCues.clear()
+	var body: Actor = _foe(HOE, Vector2.ZERO)
+	_wizard().set_local_place(Vector2(26.0, 0.0))
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	var rest: float = look.sprite.position.y
+	var highest: float = 0.0
+	var landed: Array[StringName] = []
+	for i in 120:
+		_world.run_all(1)
+		highest = maxf(highest, rest - look.sprite.position.y)
+		LookCues.play(func(cue: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: landed.append(cue))
+	check(highest > look.leaps * 0.8, "it is up in the air: %.1f px" % highest)
+	check(landed.has(&"hoe_turf"), "and comes down in the turf")
+
+
+func test_the_dibber_shoots_from_its_bloom_and_sheds_in_the_beds_colour() -> void:
+	var body: Actor = _foe(DIBBER, Vector2.ZERO)
+	var look := body.get_node(^"CreatureLook") as CreatureLook
+	var bloom := look.sprite.get_node(^"Middle") as MomentPart
+	var at: Vector2 = bloom.global_position - body.global_position
+	check(absf(body.hand_offset.y - at.y) < 6.0, "its hand is its bloom: %s, %s" % [body.hand_offset, at])
+	for element: StringName in LENT:
+		check(bloom.sheds.has(element), "petals of %s" % element)
+		for petal: Node in look.sprite.get_children():
+			if String(petal.name).begins_with("Petal"):
+				check((petal as MomentPart).lent_art.has(element), "%s has a picture for %s" % [petal.name, element])

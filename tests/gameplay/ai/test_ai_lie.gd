@@ -54,3 +54,14 @@ func test_the_last_of_its_team_gets_up() -> void:
 	var body: Actor = _lying(Vector2.ZERO)
 	fx.run_all(roundi(AIBrain.LIE_ALONE / Fixture.STEP) + 12)
 	check(not Fixture.ai(body).is_lying(), "nobody has to look for it")
+
+
+func test_once_another_drove_it_it_lies_down_no_more() -> void:
+	var body: Actor = _lying(Vector2.ZERO)
+	fx.staffed_enemy([["bolt"]], Vector2(0.0, 300.0))
+	fx.run_all(8)
+	var mind: AIController = Fixture.ai(body)
+	check(mind.is_lying(), "it lies")
+	mind.stopped(body)
+	mind.started(body)
+	check(not mind.is_lying(), "it was found out")

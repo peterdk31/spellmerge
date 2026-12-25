@@ -158,6 +158,8 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
 
+**The Spade, measured (2026-12-25):** alone in its room at the health its place gives it, with builds picked by the seed and bots that dodge, six fights each: one bot takes 56 s (31 to 110), two take 75 s (51 to 105), and nobody goes down. It has 200 to start from. Its `body_offset`, where bots aim, is 24 px over its feet and not its box's middle (42): from there the gravestones hide it from bots more often, and they hold their fire (74 and 84 s). People aim for themselves, so its health is not set by that. The Bound Three measured the same way in the Vaults: 15 s for one bot, 22 s for two, the three let loose counted, shorter than in a run, where bots have the hub's cards.
+
 The rest are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
 
 ## How a place names its mini boss

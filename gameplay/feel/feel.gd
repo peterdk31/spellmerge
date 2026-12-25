@@ -1212,6 +1212,7 @@ func _ready() -> void:
 	add_child(_lob_looks)
 	_sky_strikes = SkyStrikes.new()
 	add_child(_sky_strikes)
+	_sky_strikes.play_cue = _play_look_cue
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()

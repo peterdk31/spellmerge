@@ -67,8 +67,11 @@ func test_a_cue_brings_a_strike_down_with_no_bolt() -> void:
 	root.add_child(strikes)
 	var cue := SkyStrikes.CueContextScript.new()
 	cue.caster = body.id
+	var played: Array[StringName] = []
+	strikes.play_cue = func(id: StringName, _actor: int, _at: Vector2, _way: Vector2, _size: float) -> void: played.append(id)
 	strikes.play_part({}, cue)
 	strikes.take(null, fx.actors.view, null, STEP)
+	check_equal(played, [SkyStrikes.STRUCK_CUE] as Array[StringName], "heard once, as the storm's")
 	check_equal(strikes.get_child_count(), 1, "its strike")
 	check(strikes.light() > 0.0, "lights the roof")
 	var strike: StormStrike = strikes.get_child(0) as StormStrike

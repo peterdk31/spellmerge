@@ -5,4 +5,5 @@
 [resource]
 script = ExtResource("1_base")
 id = &"rod_ball"
+sound = &"rod_gathers"
 parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"star", "zoom": 1, "lasts_size": true}, {"part": &"motes", "kind": &"spark", "count": 10, "gather": 3.0, "life": 0.6, "lasts_size": true}])

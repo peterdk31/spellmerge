@@ -5,7 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"rod_struck"
-sound = &"thunderbolt_crack"
 shake = 0.6
 duck = -8.0
 parts = Array[Dictionary]([{"part": &"sky_strike"}])

@@ -1,0 +1,68 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.05,
+  "seed": 2607
+ },
+ "layers": [
+  {
+   "name": "tick",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 8500
+   },
+   "last": 0.002,
+   "gain": -2
+  },
+  {
+   "name": "rod",
+   "source": "body",
+   "material": "iron",
+   "pitch": 440,
+   "hardness": 0.7,
+   "ring": 0.25,
+   "gain": -4
+  },
+  {
+   "name": "snaps",
+   "source": "fly_snaps",
+   "pitch": {
+    "from": 1400,
+    "to": 4200
+   },
+   "count": 9,
+   "gap": 0.08,
+   "keep": 0.85,
+   "lose": 0.8,
+   "last": 0.002,
+   "uneven": 0.3,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.4,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   },
+   {
+    "type": "low",
+    "hz": 7000,
+    "q": 0.6
+   }
+  ],
+  "limit": 13
+ },
+ "gain": -3,
+ "notes": "A small copper rod takes the charge: it rings thinly, and sparks climb it until the wall of lightning stands."
+}

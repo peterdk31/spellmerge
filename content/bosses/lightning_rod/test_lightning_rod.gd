@@ -337,3 +337,15 @@ func test_its_intro_opens_as_it_is_shown() -> void:
 	check_equal(told.map(func(one: Array) -> StringName: return one[0]), [&"shown", &"opened"], "shown, then its intro, once each")
 	if told.size() == 2:
 		check_equal(told[0][1], told[1][1], "on one tick")
+
+
+## Its sounds: a layer of its music for each phase, and every one it names has a file.
+func test_its_sounds_are_made() -> void:
+	check_equal(ROD.music.intensities(), ROD.phases.size() + 1, "a layer of music a phase")
+	var ids: Array[StringName] = ROD.music.layers.duplicate()
+	ids.append(ROD.death_sound)
+	var registry: Node = root.get_node("Registry")
+	for cue: StringName in [&"rod_ball", &"rod_burst", &"rod_call", &"rod_clap", &"rod_fence", &"rod_fork", SkyStrikes.STRUCK_CUE, ROD.boss_intro.dark_cue, ROD.boss_intro.reveal_cue]:
+		ids.append((registry.get_resource(&"cues", cue) as CueBase).sound)
+	for id: StringName in ids:
+		check(id != &"" and registry.get_sound(id) != null, "%s is there" % id)

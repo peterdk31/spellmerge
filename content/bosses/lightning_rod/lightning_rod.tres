@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://content/bosses/lightning_rod/lightning_rod.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="music"]
 [ext_resource type="Texture2D" path="res://content/bosses/lightning_rod/portrait@2x.png" id="portrait"]
 
 [sub_resource type="Resource" id="Staff_fork"]
@@ -59,7 +60,7 @@ draw = 1
 wind_up = 2.0
 wind_cue = &"rod_call"
 cooldown = 1.0
-damage_mult = 0.9
+damage_mult = 0.77
 spread = 0.0
 max_mana = 400.0
 mana_regen = 300.0
@@ -354,7 +355,13 @@ script = ExtResource("intro")
 portrait = ExtResource("portrait")
 lines = Array[String](["What? Speak up! I had thunder in this ear.", "You came up by the stairs? Nobody comes up by the stairs.", "Stand back a bit. It always says hello to me first."])
 accent = &"arc"
+dark_cue = &"rod_intro_dark"
 reveal_cue = &"rod_intro_reveal"
+
+[sub_resource type="Resource" id="Music"]
+script = ExtResource("music")
+layers = Array[StringName]([&"boss_lightning_rod", &"boss_lightning_rod_rain", &"boss_lightning_rod_storm"])
+fade = 1.5
 
 [resource]
 script = ExtResource("base")
@@ -362,8 +369,11 @@ id = &"lightning_rod"
 display_name = "The Lightning Rod"
 lore = "It crowed at every flash until the wizard threw it out. The storm followed it down."
 boss_intro = SubResource("Intro")
-max_health = 260.0
-health_per_player = 0.9
+music = SubResource("Music")
+death_sound = &"rod_falls"
+death_cue = &"rod_topples"
+max_health = 235.0
+health_per_player = 1.35
 move_speed = 46.0
 contact_damage = 0
 scene = ExtResource("scene")

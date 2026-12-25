@@ -287,6 +287,8 @@ Then you play it, alone and with others.
 - **Ball lightning,** from the second phase on, about every 10 s: a slow ball that hunts the nearest player, swells as it flies, zaps what comes near and bursts in a ring where it runs out (`on_expire homing slow zap bigger bigger bigger growth lightning bolt · bigger lightning pulse`). A small rod in its way puts it out.
 - **In the last phase three balls come,** joined by lightning (`on_expire fence plus_two homing slow bigger bigger growth lightning bolt · bigger lightning pulse`), in place of the plan's two.
 - **Its intro:** the three lines above, in the Arc green. The portrait is the bird from close by, made of its own parts: a still black weathercock, two eyes that open, then the crow with the lightning in its throat.
+- **Its music** (`audio/music/boss_lightning_rod/`): D minor, a layer a phase. The tune is a cock's crow (two short notes, a long high one, a fall) over a gallop of low strings; the bass climbs a half step a bar as the storm counts, and the tune comes back at full weight as it strikes. Phase 2 adds the rain (racing violas, hide drums), the last phase the storm (low brass, men's voices, great drums).
+- **Its sounds:** a strike of the storm is a crack, a blow and the whole shaft ringing (`sky_strike`, over the card's own crack); a sound for each wind-up (`rod_gathers`, `rod_claps`, `rod_unleashes`), its fall (`rod_falls`), the dark of its intro and the small rods' sparks. The roof has rain and far thunder of its own (`roof_ambience.tres`).
 
 ## Answered by the owner, 2026-12-24
 

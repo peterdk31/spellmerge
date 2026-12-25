@@ -18,6 +18,8 @@ const VIEW_ONLY: bool = true
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const CueContextScript := preload("res://gameplay/feel/cue_context.gd")
 const CROWN: StringName = &"sky_crown"
+## What every strike of the storm sounds like, over its card's own crack.
+const STRUCK_CUE: StringName = &"sky_struck"
 ## The part of the caller's look that stands dark before a strike on it, and how dark.
 const SHADE: StringName = &"sky_shade"
 const SHADED := Color(0.10, 0.11, 0.2)
@@ -32,6 +34,8 @@ const TALL: float = 3.0
 
 ## The rooms' templates by place (Feel's room hearing).
 var pieces: RoomHearingScript = null
+## Plays a cue by its id, for an actor, where, which way and how large (Feel's; unset: none is played).
+var play_cue: Callable = Callable()
 ## The "Flashes" setting.
 var flashes: bool = true
 
@@ -189,6 +193,8 @@ func _strike(caller: Caller, at: Vector2, table: ActorsView, grid: RoomGrid) -> 
 	caller.strike.strike(at, _crown(caller, LOW) if caller.on_it else LOW, _key(body.id, caller), _standing(at, body, table))
 	caller.shown += 1
 	caller.ready = false
+	if play_cue.is_valid():
+		play_cue.call(STRUCK_CUE, body.id, at, Vector2.ZERO, 0.0)
 
 
 ## The caller's crown from where the strike landed, `other` when it has none.

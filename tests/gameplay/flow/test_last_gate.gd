@@ -153,6 +153,7 @@ func _check_gate(hall: int, name_of: String) -> void:
 		check(not area.grow(8.0).has_point(spot), "%s: a reward in it" % name_of)
 		var chest := Rect2(FlowScript.CHEST_COVERS.position + spot, FlowScript.CHEST_COVERS.size)
 		check(not Rect2(area.get_center() - FlowScript.PORTAL_HALF, FlowScript.PORTAL_HALF * 2.0).intersects(chest), "%s: the chest at %s is over the hole" % [name_of, spot - area.get_center()])
+	check(Graves.room_round(_to_global(area.get_center()), _grid(), FlowScript.PORTAL_HALF.x), "%s: clear ground under all the hole" % name_of)
 	check(flow.graves.drops.size() >= 1, "%s: where the boss's drops lie is known" % name_of)
 	for spot: Vector2 in flow.graves.drops:
 		check(not area.grow(16.0).has_point(spot), "%s: the boss's drops in it" % name_of)
@@ -263,6 +264,11 @@ func test_it_never_opens_where_the_waves_reach() -> void:
 		for y in range(-200, 201, 40):
 			flow.graves.fell(middle + Vector2(-x * sea, y))
 	var spot: Vector2 = flow.call(&"_portal_spot", hall)
+	# What the hole covers, not its middle alone, is kept off each chest.
+	var off: Array[Rect2] = flow.call(&"_kept_off_portal", hall)
+	for chest: Vector2 in flow.call(&"_reward_spots", hall):
+		for beside: Vector2 in [Vector2(46.0, -14.0), Vector2(-46.0, -14.0), Vector2(0.0, 26.0), Vector2(0.0, -54.0)]:
+			check(not SpecialPlaces.clear_of(chest + beside, off), "%s from a chest is too near" % beside)
 	check(not bool(flow.call(&"_is_washed", _to_global(spot))), "dry at %s of the middle" % (spot - middle))
 
 

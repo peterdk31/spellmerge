@@ -6,7 +6,7 @@ extends "res://tests/support/suite.gd"
 const RegistryScript := preload("res://core/registry/registry.gd")
 ## A chest as drawn, from its spot (`LootLooks`: 28 px wide, its foot on the spot).
 const CHEST: Rect2 = Rect2(-14.0, -28.0, 28.0, 28.0)
-## The open portal home's ring as drawn, its radius (gameplay/feel/gather_door_looks.gd).
+## The least a chest keeps from the hall's middle, where the way home opens if nothing else lies there.
 const RING: float = 20.0
 
 var _registry: RegistryScript = null

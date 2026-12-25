@@ -1445,6 +1445,7 @@ func _ready() -> void:
 	add_child(_gather_doors)
 	_gather_doors.bind(events)
 	_gather_doors.hole().jolt = _on_hole_burst
+	_gather_doors.hole().audio = audio
 	_chamber_doors = ChamberDoorLooksScript.new()
 	_chamber_doors.name = "ChamberDoors"
 	_chamber_doors.registry = registry

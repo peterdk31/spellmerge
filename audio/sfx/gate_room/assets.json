@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/gate_room/gate_room.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_room/gate_room.sound.json",
+			"recipe_hash": "sha256:ed59541b4fb8d2bfbd641b18e597c17465fb15573fe82330d1c0a29c447c6db4",
+			"audio_hash": "sha256:d0b41ab30dee663d2240c61bd44e3950881e92085bb2164ab1380c7e37a7c6c8",
+			"loudness": -37.0,
+			"peak": -23.5
+		}
+	]
+}

@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A biome's gather doors as the view draws them (connected biomes CB7; gameplay/feel/gather_door_looks.gd):
 ## from the bus alone; Smooth (docs/STYLE.md): a door's bars sink over its frames, never in one jump,
-## each lamp steps through its shades, the portal opens out over frames; door -1 forgets them all.
+## each lamp steps through its shades, the hole of the way home opens over its own; door -1 forgets them all.
 
 const LooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -199,3 +199,55 @@ func test_its_frames_are_its_sheets() -> void:
 	check_equal(hole.PLANK_ART.get_width(), 40 * hole.PLANKS, "the planks'")
 	check_equal(hole.FRAME_AT.size(), hole.FRAMES, "each has its time")
 	check(hole.HOLE_ART.get_width() / hole.FRAMES * 0.5 <= FlowScript.PORTAL_HALF.x * float(ArtDetail.DETAIL), "Flow keeps what it covers free")
+
+
+## A wizard goes down: the candle that was its own becomes another's, but never in one jump.
+func test_a_candle_that_changes_hands_sinks_and_comes_up_again() -> void:
+	_home(1, 2)
+	_pass(3.0)
+	var hole := _looks.hole()
+	check_equal(hole.standing_of(0), 1.0, "it stands")
+	var was: int = hole.ramp_of(0)
+	var other: int = (was + 1) % (hole.RAMPS - 1)
+	hole.show_candles(PackedFloat32Array([1.0, 0.0]), PackedInt32Array([other, other]))
+	check_equal(hole.ramp_of(0), was, "not in one jump")
+	var least: float = 1.0
+	for i in 90:
+		var before: int = hole.ramp_of(0)
+		_pass(1.0 / 60.0)
+		least = minf(least, hole.standing_of(0))
+		check(hole.ramp_of(0) == before or hole.standing_of(0) < 0.1, "it changes colour out of sight")
+	check(least < 0.1, "it sank")
+	check_equal([hole.ramp_of(0), hole.standing_of(0), hole.flame_of(0)], [other, 1.0, 1.0], "up in the other's colour, burning")
+
+
+func test_it_is_heard_as_it_is_seen_and_its_tone_ends_with_it() -> void:
+	var audio := own(LooksScript.TornHoleScript.AudioScript.new()) as LooksScript.TornHoleScript.AudioScript
+	audio.registry = root.get_node("Registry")
+	audio.audible = false
+	root.add_child(audio)
+	var hole := _looks.hole()
+	hole.audio = audio
+	for id: StringName in hole.SOUNDS + ([hole.ROOM_TONE] as Array[StringName]):
+		check(audio.sound(id) != null, "%s is a sound" % id)
+	_home(0, 1)
+	_pass(0.2)
+	check_equal(hole._heard, 1, "the crack alone")
+	check(not audio.is_held(hole._tone), "no tone yet")
+	_pass(0.15)
+	check_equal(hole._heard, 2, "then the knock")
+	_pass(0.5)
+	check_equal(hole._heard, 3, "then the burst")
+	var tone: int = hole._tone
+	check(audio.is_held(tone), "then the room's tone")
+	audio.clear_world()
+	_pass(0.1)
+	check(audio.is_held(hole._tone), "held again after every sound was stopped")
+	tone = hole._tone
+	_bus.gather_door_shown.emit(-1, &"", Rect2(), 0, 0, false, true)
+	check(not audio.is_held(tone), "it ends with it")
+	_bus.gather_door_shown.emit(1, RoomKind.DOOR_PORTAL_HOME, HOME, 0, 1, false, true)
+	_pass(0.1)
+	check(hole._heard == 3 and audio.is_held(hole._tone), "as it stands: the tone alone")
+	hole.close()
+	hole.audio = null

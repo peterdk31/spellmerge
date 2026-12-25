@@ -12,8 +12,12 @@ extends Node2D
 ## out of a dark room are two of the room's own lights (`LightSpot`), one close in and one far round it, and the
 ## warm air over it (`_air`), added over the night and over who stands in it: a dark room's light alone never
 ## brings the art all the way back. **Smooth** (docs/STYLE.md): it opens over its frames, everything else eases.
+## It is heard as it is seen (`audio`): the crack, one knock from below, the boards bursting, each once, then
+## the far room's low tone, hardly there, held while it is open.
+##
 ## View only, on the frame's own time: never state, nothing in the game reads it.
 
+const AudioScript := preload("res://core/audio/audio.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const HOLE_ART: Texture2D = preload("res://art/last_gate/hole@2x.png")
 const ROOM_ART: Texture2D = preload("res://art/last_gate/room@2x.png")
@@ -35,6 +39,10 @@ const HOLE_OFFSET: Vector2 = Vector2(0.0, 2.0)
 ## knocked on, and bursts (BURST, the first frame of the hole itself).
 const FRAME_AT: PackedFloat32Array = [0.0, 0.07, 0.24, 0.32, 0.46, 0.50, 0.54, 0.59, 0.65, 0.72, 0.80]
 const BURST: float = 0.46
+## Its sounds (`audio/sfx`), when each is heard, and the tone held from the burst on.
+const SOUNDS: Array[StringName] = [&"gate_cracks", &"gate_knock", &"gate_bursts"]
+const SOUND_AT: PackedFloat32Array = [0.0, 0.32, BURST]
+const ROOM_TONE: StringName = &"gate_room"
 ## When the candles have come up, and when everything of its opening is over.
 const CANDLES_AT: float = 0.7
 const CANDLE_SECONDS: float = 0.35
@@ -75,6 +83,11 @@ const MOTE_SECONDS: float = 4.5
 ## Told the hole's middle (world pixels) as it bursts open: Feel's one jolt (none: nobody hears it).
 var jolt: Callable = Callable()
 
+## The Audio service it is heard on (Feel's; null: silent), its sounds played so far and the tone's handle.
+var audio: AudioScript = null
+var _heard: int = 0
+var _tone: int = 0
+
 ## Seconds since it began to open (OPENED and past: open), and the frame's time it runs on.
 var _age: float = 0.0
 var _clock: float = 0.0
@@ -92,6 +105,8 @@ var _far: Marker2D = null
 var _planks: Array[Sprite2D] = []
 var _candles: Array[Sprite2D] = []
 var _flames: Array[Sprite2D] = []
+## The colour each candle is to have (a frame of its sheet): another's, it sinks away and comes up in it.
+var _ramps: PackedInt32Array = PackedInt32Array()
 ## Each candle's flame as it is wanted and drawn (0 out ... 1 whole), and whether it stands and how far up it is.
 var _burns: PackedFloat32Array = PackedFloat32Array()
 var _burning: PackedFloat32Array = PackedFloat32Array()
@@ -127,6 +142,7 @@ func _ready() -> void:
 	_air.z_index = SpectacleScript.LIGHT_Z + 1
 	for list: PackedFloat32Array in [_burns, _burning, _stands, _standing]:
 		list.resize(CANDLES.size())
+	_ramps.resize(CANDLES.size())
 	_near = _light(NEAR_LIGHT.x)
 	_far = _light(FAR_LIGHT.x)
 	close()
@@ -163,6 +179,7 @@ func open_at(at: Vector2, as_it_stands: bool) -> void:
 	_age = OPENED if as_it_stands else 0.0
 	_clock = 0.0
 	_passed = 0
+	_heard = SOUNDS.size() if as_it_stands else 0
 	_passes_at = _wait()
 	_standing.fill(0.0)
 	_burning.fill(0.0)
@@ -180,6 +197,9 @@ func open_at(at: Vector2, as_it_stands: bool) -> void:
 func close() -> void:
 	set_process(false)
 	hide()
+	if audio != null and _tone != 0:
+		audio.release(_tone)
+	_tone = 0
 	for spot: Marker2D in [_near, _far]:
 		if spot.is_inside_tree():
 			remove_child(spot)
@@ -199,8 +219,9 @@ func show_candles(lit: PackedFloat32Array, ramps: PackedInt32Array, at_once: boo
 		_stands[k] = 1.0 if there else 0.0
 		_burns[k] = lit[k] if there else 0.0
 		if there:
-			_candles[k].frame = ramps[k] if k < ramps.size() and ramps[k] >= 0 and ramps[k] < RAMPS - 1 else RAMPS - 1
+			_ramps[k] = ramps[k] if k < ramps.size() and ramps[k] >= 0 and ramps[k] < RAMPS - 1 else RAMPS - 1
 		if at_once:
+			_candles[k].frame = _ramps[k]
 			_standing[k] = _stands[k]
 			_burning[k] = _burns[k]
 	_pose()
@@ -215,6 +236,15 @@ func flame_of(k: int) -> float:
 	return _burning[k]
 
 
+## How far up candle `k` stands (0 to 1), and the colour it is drawn in (for tests).
+func standing_of(k: int) -> float:
+	return _standing[k]
+
+
+func ramp_of(k: int) -> int:
+	return _candles[k].frame
+
+
 ## How far the light is dimmed now, 0 to PASS_DEEP (for tests).
 func dimmed() -> float:
 	return _low.modulate.a
@@ -226,14 +256,29 @@ func _process(delta: float) -> void:
 	_clock += delta
 	if before < BURST and _age >= BURST and jolt.is_valid():
 		jolt.call(global_position)
+	_sound()
 	if _clock > _passes_at + PASS_SECONDS:
 		_passed += 1
 		_passes_at = _clock + _wait()
 	for k in CANDLES.size():
-		_burning[k] = move_toward(_burning[k], _burns[k], delta * FLAME_GROWS)
+		if _standing[k] == 0.0:
+			_candles[k].frame = _ramps[k]
+		var its_own: bool = _candles[k].frame == _ramps[k]
+		_burning[k] = move_toward(_burning[k], _burns[k] if its_own else 0.0, delta * FLAME_GROWS)
 		if _age >= CANDLES_AT:
-			_standing[k] = move_toward(_standing[k], _stands[k], delta / CANDLE_SECONDS)
+			_standing[k] = move_toward(_standing[k], _stands[k] if its_own else 0.0, delta / CANDLE_SECONDS)
 	_pose()
+
+
+## The sounds its age has come to; the tone again if Audio let go of it (every sound stopped at once).
+func _sound() -> void:
+	if audio == null:
+		return
+	while _heard < SOUNDS.size() and _age >= SOUND_AT[_heard]:
+		audio.play(SOUNDS[_heard], global_position)
+		_heard += 1
+	if _age >= BURST and not audio.is_held(_tone):
+		_tone = audio.hold(ROOM_TONE, null, global_position, INF)
 
 
 ## How long till somebody passes: a little different each time.

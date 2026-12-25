@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-25: The way home is a hole in the wizard's floor
 
-The open last gate was a plain purple disc. It is now the hole the staffs were dropped through, seen from below (the owner's pick of two takes, "the hole, without the wizard"): the ground cracks with light, something knocks, the boards burst up and rain down, and there is a room far away in it with one candle burning. Once in a while its light dims, as if somebody passed. Each player has a candle on the rim, which takes flame in their colour as they step in. It keeps further off the chests, since it is bigger than the disc. The portal home of a run with one place looks the same, and the Y map's mark is in its light.
+The open last gate was a plain purple disc. It is now the hole the staffs were dropped through, seen from below (the owner's pick of two takes, "the hole, without the wizard"): the ground cracks with light, something knocks, the boards burst up and rain down, and there is a room far away in it with one candle burning. Once in a while its light dims, as if somebody passed. Each player has a candle on the rim, which takes flame in their colour as they step in. It keeps further off the chests, since it is bigger than the disc. The portal home of a run with one place looks the same, and the Y map's mark is in its light. It is heard too, made from code: the crack, one knock from below, the boards bursting, then the far room, hardly there.
 
 ## 2026-12-25: The last gate opens where the last boss fell
 

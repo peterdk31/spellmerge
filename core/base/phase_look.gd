@@ -27,6 +27,9 @@ extends Resource
 @export var sets_alight: bool = false
 ## How its canopy is from this phase on (a body with a `CanopyBody` part; null: keep).
 @export var canopy: CanopyLook = null
+## The parts that come undone for good as this phase starts, by node name: a curl that springs open (`CoilPart`), cloth
+## that tears off (`ShedPart`).
+@export var undoes: Array[StringName] = []
 ## What a layered body does through the change into this phase: the cue of one of its look's gestures
 ## (`CreatureLook.gestures`; empty: it only shudders, as every body does).
 @export var change: StringName = &""

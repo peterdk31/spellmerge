@@ -47,6 +47,8 @@ extends Resource
 ## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
 @export_range(0, 6) var tugs: int = 0
 @export var free_cue: StringName = &""
+## Its eyes are shut meanwhile (it is pleased with itself).
+@export var shuts_eyes: bool = false
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22
 

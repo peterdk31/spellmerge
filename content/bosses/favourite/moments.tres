@@ -1,0 +1,140 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
+[ext_resource type="PackedScene" path="res://content/bosses/favourite/favourite.tscn" id="body"]
+[ext_resource type="Texture2D" path="res://content/bosses/favourite/worn@2x.png" id="art_worn"]
+
+[sub_resource type="Resource" id="Look_minds"]
+script = ExtResource("look")
+face_row = 1
+
+[sub_resource type="Resource" id="Look_undone"]
+script = ExtResource("look")
+face_row = 2
+change = &"king_undone"
+undoes = Array[StringName]([&"Curl", &"CloakRight"])
+parts = Dictionary[StringName, Texture2D]({
+&"Worn": ExtResource("art_worn")
+})
+
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 4.0
+
+[sub_resource type="Resource" id="Moment_admire"]
+script = ExtResource("body_moment")
+id = &"admire"
+seconds = 2.2
+cue = &"king_admire"
+wind_up = 1.8
+
+[sub_resource type="Resource" id="Moment_volley"]
+script = ExtResource("body_moment")
+id = &"volley"
+seconds = 1.6
+cue = &"king_volley"
+wind_up = 0.7
+aim = Vector2(1, 0.25)
+
+[sub_resource type="Resource" id="Moment_bow_right"]
+script = ExtResource("body_moment")
+id = &"bow_right"
+seconds = 2.0
+cue = &"king_bow"
+wind_up = 1.0
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_bow_down"]
+script = ExtResource("body_moment")
+id = &"bow_down"
+seconds = 2.0
+cue = &"king_bow"
+wind_up = 1.0
+aim = Vector2(-0.3, 1)
+
+[sub_resource type="Resource" id="Moment_runes"]
+script = ExtResource("body_moment")
+id = &"runes"
+seconds = 1.8
+cue = &"king_runes"
+wind_up = 1.0
+aim = Vector2(-1, 0.3)
+
+[sub_resource type="Resource" id="Moment_curl"]
+script = ExtResource("body_moment")
+id = &"curl"
+seconds = 2.0
+cue = &"king_curl"
+wind_up = 1.1
+
+[sub_resource type="Resource" id="Moment_copy"]
+script = ExtResource("body_moment")
+id = &"copy"
+seconds = 2.0
+cue = &"king_copy"
+wind_up = 1.1
+aim = Vector2(1, 0.3)
+
+[sub_resource type="Resource" id="Moment_moving"]
+script = ExtResource("body_moment")
+id = &"moving"
+seconds = 2.0
+move_seconds = 1.6
+moves = Vector2(180, 0)
+pose = 2
+aim = Vector2(1, 0)
+
+[sub_resource type="Resource" id="Moment_staggered"]
+script = ExtResource("body_moment")
+id = &"staggered"
+seconds = 3.0
+dazed = true
+
+[sub_resource type="Resource" id="Moment_coming_undone"]
+script = ExtResource("body_moment")
+id = &"coming_undone"
+seconds = 5.0
+phase = 2
+changes = true
+
+[sub_resource type="Resource" id="Moment_undone_idle"]
+script = ExtResource("body_moment")
+id = &"undone_idle"
+seconds = 3.0
+phase = 2
+
+[sub_resource type="Resource" id="Moment_fling"]
+script = ExtResource("body_moment")
+id = &"fling"
+seconds = 1.5
+cue = &"king_fling"
+wind_up = 0.6
+phase = 2
+aim = Vector2(1, 0.3)
+
+[sub_resource type="Resource" id="Moment_swing"]
+script = ExtResource("body_moment")
+id = &"swing"
+seconds = 1.8
+cue = &"king_swing"
+wind_up = 0.8
+phase = 2
+aim = Vector2(-1, 0.4)
+
+[sub_resource type="Resource" id="Moment_stumble"]
+script = ExtResource("body_moment")
+id = &"stumble"
+seconds = 2.0
+cue = &"king_stumble"
+wind_up = 1.5
+phase = 2
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+looks = Array[ExtResource("look")]([SubResource("Look_minds"), SubResource("Look_undone")])
+change_seconds = 3.2
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_admire"), SubResource("Moment_volley"), SubResource("Moment_bow_right"), SubResource("Moment_bow_down"), SubResource("Moment_runes"), SubResource("Moment_curl"), SubResource("Moment_copy"), SubResource("Moment_moving"), SubResource("Moment_staggered"), SubResource("Moment_coming_undone"), SubResource("Moment_undone_idle"), SubResource("Moment_fling"), SubResource("Moment_swing"), SubResource("Moment_stumble")])

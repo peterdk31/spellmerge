@@ -194,8 +194,8 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 | Phase | Health | What happens | Attacks |
 | --- | --- | --- | --- |
-| **1. A Light Trim** | 100 to 60% | One staff. Hedges in its way are cut low | **Snip:** two wide cuts that turn shots back, `bigger deflect katana`. **Hedge run:** it opens, draws a line, runs along it and shuts at the end, `on_expire plow dash bigger katana`. **Leaves:** a slow fan, `plus_three plus_two slow bolt` |
-| **2. In Two** | 60 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
+| **1. A Light Trim** | 100 to 70% | One staff. Hedges in its way are cut low | **Snip:** two wide cuts that turn shots back, `bigger deflect katana`. **Hedge run:** it opens, draws a line, runs along it and shuts at the end, `on_expire plow dash bigger katana`. **Leaves:** a slow fan, `plus_three plus_two slow bolt` |
+| **2. In Two** | 70 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
 | **3. Nothing Left Standing** | 25 to 0% | Together again, loosely. It spins once round the hall, and every hedge left is cut low | **Mow:** `reach bigger heavy scythe`. **Both blades:** `mirror slow bigger chakram`. **Clippings:** `nova slow chakram` |
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
@@ -204,7 +204,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
-- **Health:** 800, plus 45% for each extra player. 1,300 took bots over two minutes. Phases at 70% and 25%.
+- **Health:** 800, plus 75% for each extra player. 1,300 took bots over two minutes. Phases at 70% and 25%.
 - **Openings:** 1.5 s stuck after a Hedge run, 2 s after a Shut.
 - **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.

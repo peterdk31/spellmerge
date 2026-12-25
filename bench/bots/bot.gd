@@ -311,19 +311,6 @@ func draw(team: int) -> bool:
 	return true
 
 
-## Put the premade staff of `build` on its wizard's next free hand, as it is, for a fight that starts with no hub,
-## whose cheat code hands it out (`bot_hub.gd`): without it the mender has no attack at all. True when it holds it,
-## or its build has none.
-func take_premade() -> bool:
-	var wizard := _flow.call("get_wizard", player) as Actor
-	var premade: StaffItem = BuildsScript.premade_of(build)
-	if premade == null:
-		return true
-	if wizard == null or wizard.inventory == null:
-		return false
-	return HubScript.holds_premade(wizard, premade) or wizard.inventory.put_on_hand(premade.stack(), wizard.inventory.free_hand())
-
-
 ## Set `build` on the wizard's staffs, hand by hand (the staff on each hand by its number), each as
 ## one `staff_cards_requested`, as the builder sends it. A hand past the build's list keeps its
 ## cards. The cards come from the wizard's bag (a run stocked with `BuildsScript.bag()`); one it

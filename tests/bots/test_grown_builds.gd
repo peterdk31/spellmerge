@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## them grows, fits its staff, wastes no card and is one cast that hurts; it hurts more at each step than
 ## at the step before; and `grow` puts the whole build on a wizard's hands with only the attack staff grown.
 
+const BotScript := preload("res://bench/bots/bot.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -81,3 +82,32 @@ func test_grow_puts_the_build_on_with_its_attack_grown() -> void:
 	cards = GrownScript.cards_of(BuildsScript.MENDER, 1)
 	check_equal(wizard.caster.cards_of(2).slice(0, cards.size()), cards, "on the premade staff, put on its hand")
 	check(not GrownScript.grow(wizard, {}, 1), "nor a build it does not know")
+
+
+## A fight that starts without the hub gives its bots their builds so: with no premade staff the mender
+## would have no attack at all.
+func test_at_step_nought_every_bot_holds_what_the_hub_gives() -> void:
+	_input.call("add_virtual_device", 0)
+	check(_flow.start_run(0), "a run starts")
+	var wizard := _flow.get_wizard(0) as Actor
+	var bot := BotScript.new()
+	var builds: Array[Dictionary] = BuildsScript.all()
+	# The first and the third fighter have a premade staff too, as their seats are given it.
+	for staff: StaffItem in BuildsScript.FIGHTER_STAFFS:
+		if staff != null:
+			var build: Dictionary = BuildsScript.FIGHTERS[0].duplicate()
+			build["premade"] = staff
+			builds.append(build)
+	for build: Dictionary in builds:
+		bot.build = build
+		for time in 2:
+			check(GrownScript.grow(wizard, build, 0), "%s is put on" % build["name"])
+			check(bot.holds_build(wizard), "%s is held as the hub gives it" % build["name"])
+			check_equal(_held(wizard), BuildsScript.held_hands(build), "%s holds no staff more" % build["name"])
+	var premade: StaffItem = BuildsScript.premade_of(BuildsScript.MENDER)
+	GrownScript.grow(wizard, BuildsScript.MENDER, 0)
+	check_equal(wizard.caster.cards_of(2).slice(0, premade.cards.size()), premade.cards, "the mender's premade staff has its own cards")
+
+
+func _held(wizard: Actor) -> int:
+	return Array(wizard.inventory.hands()).filter(func(id: int) -> bool: return id != Inventory.NO_STAFF).size()

@@ -204,6 +204,8 @@ var swing: BodySwing = BodySwing.new()
 ## Whether it goes with its staff now; whether a blow comes now, and how it stood as that began (its turn, lift and
 ## press, and where it was thrown); and whether it comes back heavily from one.
 var _rides: bool = false
+## Whether it went with it at all in this blow: its staff gone, it is upright again, and struck nothing of its own.
+var _rode: bool = false
 var _blows: bool = false
 var _blow_from: Vector3 = Vector3.ZERO
 var _blow_thrown: Vector2 = Vector2.ZERO
@@ -341,6 +343,7 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	struck = 0.0
 	if one != null and share > 0.0:
 		_heavy = false
+		_rode = false
 		blows = one.blow > 0.0 and share >= 1.0 - one.blow
 		straightens = blows
 		var far: float = 1.0 if one.begins_wound else smoothstep(0.0, 0.7, share)
@@ -411,6 +414,10 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			rides = true
 			tip = swing.ride(tipped, _through.back > 0.0, delta)
 			throw = Vector2.UP.rotated(deg_to_rad(tip)) * _through.thrust
+			_rode = true
+		elif _rode:
+			tip = 0.0
+			throw = Vector2.ZERO
 		if strikes:
 			quivers = maxf(quivers, _through.jolt)
 		press = _through.slams
@@ -434,7 +441,7 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		_blow_from = Vector3(tipped, lifted, pressed)
 		_blow_thrown = thrown
 		_blow_to = _way_to_aim() - 180.0 * _point_side if one.foot_first else one.strike * _through_side
-	var comes_back: bool = _heavy and acting == null
+	var comes_back: bool = _heavy and (acting == null or (_rode and not rides))
 	var turns: Vector2 = HEAVY if comes_back else GESTURE
 	var throws: Vector2 = HEAVY_THROW if comes_back else THROW
 	var stood: float = tipped

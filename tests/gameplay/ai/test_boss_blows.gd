@@ -58,6 +58,7 @@ func test_what_strikes_is_there_as_the_cast_leaves() -> void:
 				continue
 			# (One with no gesture strikes its own way: a line's lash, or `LyingPose`, which has its own tests.)
 			check(gesture == null or gesture.blow > 0.0 or gesture.lands > 0.0, "%s, %s: its body strikes as its cast leaves, not once it has" % [data.id, entry.staff.display_name])
+			var seen: int = 0
 			for way: Vector2 in WAYS:
 				var film: Film = _film(data, entry, way)
 				var name: String = "%s, %s, aimed %s" % [data.id, entry.staff.display_name, way]
@@ -70,8 +71,10 @@ func test_what_strikes_is_there_as_the_cast_leaves() -> void:
 				if goes < (SEEN.x if way.x != 0.0 else SEEN.y):
 					continue
 				measured += 1
+				seen += 1
 				var gone: float = film.ends[film.left - BEFORE][most].distance_to(film.ends[film.left][most]) / goes
 				check(gone > GONE, "%s: as its cast leaves its strike is there (%.0f %% of its %.0f px)" % [name, gone * 100.0, goes])
+			check(seen > 0 or gesture == null, "%s, %s: its body is seen to strike" % [data.id, entry.staff.display_name])
 	check(measured >= 40, "the bosses' melee strikes were found and seen (%d)" % measured)
 
 
@@ -91,6 +94,7 @@ func test_a_body_that_is_the_weapon_goes_round_with_its_blow() -> void:
 				var name: String = "%s, %s, aimed %s" % [data.id, entry.staff.display_name, way]
 				check(not is_nan(film.blade), "%s: its blow is drawn" % name)
 				check(film.beside < BESIDE, "%s: its body is where its blow is all the way (%.0f degrees off at the most)" % [name, film.beside])
+				check(arc > 0.0, "%s: how far round its carrier goes is known (`ROUND`)" % name)
 				check(film.turned > arc * GOES_ROUND, "%s: it goes the whole way with it (%.0f of %.0f degrees)" % [name, film.turned, arc])
 	check(measured >= 3, "bodies that swing were found (%d)" % measured)
 

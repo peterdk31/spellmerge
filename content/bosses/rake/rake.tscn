@@ -11,7 +11,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="9_footprint"]
 [ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
 [ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="11_plain"]
-[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="12_manner"]
+[ext_resource type="Resource" path="res://content/enemies/manners/strides.tres" id="12_manner"]
 [ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
 [ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
 [ext_resource type="Script" path="res://gameplay/actor/pupils_part.gd" id="pupils"]
@@ -52,8 +52,9 @@ script = ExtResource("gesture")
 cue = &"rake_draws"
 back = 26.0
 strike = 34.0
-draw = 6.0
-thrust = 12.0
+blow = 0.1
+thrust = 3.0
+jolt = 1.5
 bends = 26.0
 quiver = 0.5
 follows = 0.45

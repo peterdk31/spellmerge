@@ -141,6 +141,8 @@ var _load: float = 0.0
 var _load_speed: float = 0.0
 ## How far it is thrown over by its cast (0 to 1).
 var _lashed: float = 0.0
+## How it was loaded as its lash began (NAN: none does).
+var _lash_from: float = NAN
 var _startled: float = 0.0
 ## Which way its eyes are turned now.
 var _looks: Vector2 = Vector2.ZERO
@@ -363,9 +365,14 @@ func step(delta: float) -> void:
 	_lashed = lerpf(_lashed, 0.0, minf(delta * LASH_BACK, 1.0))
 	if winds >= 1.0 - LASHES and delta > 0.0:
 		var into: float = minf((winds - 1.0 + LASHES) / (LASHES * LASH_THERE), 1.0)
-		_load = lerpf(DRAWN, LASHED, pow(into, LASH_GROWS))
+		if is_nan(_lash_from):
+			# (A hook still out has it bent the other way.)
+			_lash_from = _load
+		_load = lerpf(_lash_from, LASHED, pow(into, LASH_GROWS))
 		_lashed = pow(into, LASH_GROWS)
 		_load_speed = 0.0
+	else:
+		_lash_from = NAN
 	_looks = _looks.move_toward(_gaze(), delta * LOOKS)
 	if _came > SHOVED and _came < 1.0:
 		startled = 1.0

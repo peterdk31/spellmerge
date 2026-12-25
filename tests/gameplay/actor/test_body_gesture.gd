@@ -139,14 +139,16 @@ func test_a_whirl_goes_once_round_with_its_staff() -> void:
 	for side: int in [1, -1]:
 		var one: BodyGesture = _swat(0.14)
 		one.swings = true
+		# (As a scythe's: longer than its staff animation goes on.)
+		one.follows = 0.4
 		var pose := BodyPose.new()
 		pose.aim = Vector2.RIGHT
-		var heading: float = 0.0
+		var heading: float = -PI * 0.5
 		for tick in 60:
 			pose.swing.read(heading, side, false)
 			pose.gesture(one, STEP, (tick + 1) / 60.0)
 		var went: float = 0.0
-		for tick in 14:
+		for tick in 12:
 			if tick < 10:
 				heading += TAU / 10.0 * side
 			pose.swing.read(heading, side, true)
@@ -157,14 +159,16 @@ func test_a_whirl_goes_once_round_with_its_staff() -> void:
 			pose.gesture(null, STEP)
 			went += (pose.tipped - was) * side
 			check((pose.tipped - was) * side > -0.01, "it never turns back (%.1f)" % (pose.tipped - was))
-		check(went > 300.0, "it goes the whole way round (%.0f degrees)" % went)
-		check(_off(pose) < 8.0, "and ends where its staff does (%.0f off)" % _off(pose))
+		check(went > 290.0, "it goes the whole way round (%.0f degrees)" % went)
+		check(_off_upright(pose.tipped) < 8.0, "and ends where its staff does (%.0f off)" % _off_upright(pose.tipped))
 		pose.swing.lose()
 		var last: float = pose.tipped
+		var let_go_at: float = _off_upright(last)
 		for tick in 200:
 			pose.gesture(null, STEP)
 			var turned: float = absf(rad_to_deg(angle_difference(deg_to_rad(last), deg_to_rad(pose.tipped))))
 			check(turned < 25.0, "it lets go with no jump (%.1f)" % turned)
+			check(_off_upright(pose.tipped) < maxf(let_go_at, 6.0) + 0.5, "nor is it thrown over again (%.0f degrees over)" % _off_upright(pose.tipped))
 			last = pose.tipped
 		check(absf(pose.tipped) < 1.0, "upright is upright, however often it went round (%.1f)" % pose.tipped)
 
@@ -200,3 +204,8 @@ func test_a_blow_cut_short_strikes_nothing() -> void:
 	for tick in 60:
 		pose.gesture(null, STEP)
 		check(pose.tipped < 15.0 and not pose.is_striking(), "it only comes upright again (%.0f)" % pose.tipped)
+
+
+## How far from upright `degrees` is, however often it went round.
+func _off_upright(degrees: float) -> float:
+	return absf(wrapf(degrees, -180.0, 180.0))

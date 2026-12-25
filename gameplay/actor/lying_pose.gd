@@ -7,12 +7,15 @@ extends RefCounted
 ##
 ## The staff stands on its foot at an angle to the floor (`rise`: 0 flat along its way, 90 upright, more: over the other
 ## side), and is drawn as the picture sees that: a way that lies up or down the picture shortens as it rises. From the
-## blow on it is one loose spring, so it goes over, comes back and rings out by itself, and nothing ever jumps.
+## blow on it is one loose spring, which its own weight slows once it is over its foot, so it goes well over, comes back
+## heavily and stands, and nothing ever jumps.
 
 const UPRIGHT: float = 90.0
-## The spring it comes upright on: how hard it pulls, and how much it is damped. From flat it goes about 45 degrees over.
+## The spring it whips up on: how hard it pulls, and how much it is damped.
 const STIFF: float = 420.0
 const DAMP: float = 8.5
+## Once it is over its foot its own weight has it: it goes on over, slower and slower, and comes back once.
+const OVER: Vector2 = Vector2(170.0, 19.0)
 ## The same as it gets up of itself: hardly over at all.
 const CALM: Vector2 = Vector2(150.0, 20.0)
 ## How far the shaft is bowed as it is about to tear loose (degrees over all of it), and how it quivers then (px).
@@ -24,7 +27,12 @@ const LAG_MOST: float = 95.0
 ## Its bend's own spring.
 const BEND: Vector2 = Vector2(700.0, 20.0)
 ## A fall's one bounce (degrees), and the share of the fall it lands at.
-const BOUNCE: float = 9.0
+const BOUNCE: float = 6.0
+## How fast a head still up behind its fall slaps down then, and how hard that bows its middle up (degrees a second).
+const SLAPS: float = 1000.0
+const SLAPPED: float = 160.0
+## Lower than this (degrees) its head is on the floor.
+const TOUCHES: float = 0.5
 const LANDS: float = 0.72
 ## Struck nobody, it trembles: so far (degrees), so fast, dying away over so long (s).
 const TREMBLES: float = 15.0
@@ -32,7 +40,7 @@ const TREMBLE_RATE: float = 62.0
 const TREMBLE_FOR: float = 1.7
 ## The shortest it is ever drawn (a share of its length), and the longest.
 const SHORTEST: float = 0.6
-const LONGEST: float = 1.12
+const LONGEST: float = 1.05
 ## Nearer to straight up or down the picture than this it keeps the side it came by.
 const ASIDE: float = 0.22
 ## Whipped over its foot it turns by at least this (degrees, as if it had lain so far from upright): one that lay
@@ -77,6 +85,8 @@ var _side: float = 1.0
 var _stage: int = Ambush.Stage.NONE
 var _from: float = UPRIGHT
 var _tremble: float = 0.0
+## Whether it has been over its foot since it whipped up.
+var _over: bool = false
 var _rings: float = 0.0
 
 
@@ -101,6 +111,7 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 			_tremble = TREMBLE_FOR
 		_stage = stage
 		_from = rise
+		_over = _over and stage == Ambush.Stage.NONE
 	if stage != Ambush.Stage.NONE:
 		if stage != Ambush.Stage.LIES or absf(way.x) > ASIDE:
 			_side = -1.0 if way.x < 0.0 else 1.0
@@ -131,7 +142,7 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 			lifted = LAUGH_LIFT * swell * absf(sin(share * LAUGHS * PI))
 			bow = -LAUGH_BEND * swell * (0.5 + 0.5 * cos(share * LAUGHS * TAU))
 		_:
-			_spring(STIFF, DAMP, delta)
+			_whip(delta)
 	# Its head trails its foot's turn; flat, its middle comes up instead, its head held down.
 	var wanted: float = _side * (bow + clampf(speed * LAGS * 0.01, -LAG_MOST, LAG_MOST))
 	if _tremble > 0.0:
@@ -139,6 +150,11 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 		var left: float = _tremble / TREMBLE_FOR
 		wanted += TREMBLES * left * left * sin(_tremble * TREMBLE_RATE)
 	_bend_to(wanted, delta)
+	if _lands():
+		# The floor is under its head: it slaps down on it, its middle springs up, and it never goes on through.
+		if bent * _side < 0.0:
+			bent = move_toward(bent, 0.0, SLAPS * delta)
+			_bend_speed = _side * SLAPPED if bent == 0.0 else 0.0
 	_rings = move_toward(_rings, maxf(smoothstep(300.0, 900.0, whips()), _tremble / TREMBLE_FOR), RINGS * delta)
 	_draw()
 
@@ -154,6 +170,20 @@ func _fallen(share: float) -> float:
 	if share < LANDS:
 		return _from * (1.0 - pow(share / LANDS, 2.4))
 	return BOUNCE * sin((share - LANDS) / (1.0 - LANDS) * PI)
+
+
+## Whether it has come down on the floor, or lies there.
+func _lands() -> bool:
+	return rise < TOUCHES and _stage in [Ambush.Stage.DOWN, Ambush.Stage.LIES, Ambush.Stage.SPRUNG]
+
+
+## Up fast, and over its foot heavily.
+func _whip(delta: float) -> void:
+	_over = _over or rise > UPRIGHT
+	if _over:
+		_spring(OVER.x, OVER.y, delta)
+	else:
+		_spring(STIFF, DAMP, delta)
 
 
 func _spring(stiff: float, damp: float, delta: float) -> void:
@@ -189,5 +219,6 @@ func _draw() -> void:
 	var lies: float = _side * rad_to_deg(absf(Vector2.UP.angle_to(_way)))
 	turn = (lies if rise <= UPRIGHT else _side * maxf(absf(lies), OVER_LEAST)) * (1.0 - rise / UPRIGHT)
 	flat = clampf(1.0 - rise / 20.0, 0.0, 1.0)
-	# Bowed, its foot and its head stay where they lie: the foot's piece turns back by half of what the rest bends.
-	turn -= bent * 0.5 * clampf(1.0 - absf(rise) / 45.0, 0.0, 1.0)
+	# Bowed, its foot and its head stay where they lie: the foot's piece turns back by half of what the rest bends. (A head
+	# that only trails behind its fall is held by nothing.)
+	turn -= _side * maxf(bent * _side, 0.0) * 0.5 * clampf(1.0 - absf(rise) / 45.0, 0.0, 1.0)

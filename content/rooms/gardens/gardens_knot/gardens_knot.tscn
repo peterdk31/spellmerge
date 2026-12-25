@@ -139,25 +139,25 @@ texture = ExtResource("lying_rake_square")
 
 [node name="BedSquare1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(250, 200)
+position = Vector2(256, 192)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_bed_square")
 
 [node name="BedSquare2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(582, 200)
+position = Vector2(576, 192)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_bed_square")
 
 [node name="BedSquare3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(250, 376)
+position = Vector2(256, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_bed_square")
 
 [node name="BedSquare4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(582, 376)
+position = Vector2(576, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_bed_square")
 
@@ -248,66 +248,66 @@ texture = ExtResource("lying_shade_lamp")
 [node name="Cover" type="Node2D" parent="."]
 
 [node name="Rim1" type="ReferenceRect" parent="Cover"]
-offset_left = 202.0
-offset_top = 152.0
-offset_right = 298.0
-offset_bottom = 248.0
+offset_left = 208.0
+offset_top = 144.0
+offset_right = 304.0
+offset_bottom = 240.0
 script = ExtResource("field")
 kind = &"fire_bed_rim"
 
 [node name="Flowers1" type="ReferenceRect" parent="Cover"]
-offset_left = 218.0
-offset_top = 168.0
-offset_right = 282.0
-offset_bottom = 232.0
+offset_left = 224.0
+offset_top = 160.0
+offset_right = 288.0
+offset_bottom = 224.0
 script = ExtResource("field")
 kind = &"fire_bed"
 
 [node name="Rim2" type="ReferenceRect" parent="Cover"]
-offset_left = 534.0
-offset_top = 152.0
-offset_right = 630.0
-offset_bottom = 248.0
+offset_left = 528.0
+offset_top = 144.0
+offset_right = 624.0
+offset_bottom = 240.0
 script = ExtResource("field")
 kind = &"frost_bed_rim"
 
 [node name="Flowers2" type="ReferenceRect" parent="Cover"]
-offset_left = 550.0
-offset_top = 168.0
-offset_right = 614.0
-offset_bottom = 232.0
+offset_left = 544.0
+offset_top = 160.0
+offset_right = 608.0
+offset_bottom = 224.0
 script = ExtResource("field")
 kind = &"frost_bed"
 
 [node name="Rim3" type="ReferenceRect" parent="Cover"]
-offset_left = 202.0
-offset_top = 328.0
-offset_right = 298.0
-offset_bottom = 424.0
+offset_left = 208.0
+offset_top = 336.0
+offset_right = 304.0
+offset_bottom = 432.0
 script = ExtResource("field")
 kind = &"frost_bed_rim"
 
 [node name="Flowers3" type="ReferenceRect" parent="Cover"]
-offset_left = 218.0
-offset_top = 344.0
-offset_right = 282.0
-offset_bottom = 408.0
+offset_left = 224.0
+offset_top = 352.0
+offset_right = 288.0
+offset_bottom = 416.0
 script = ExtResource("field")
 kind = &"frost_bed"
 
 [node name="Rim4" type="ReferenceRect" parent="Cover"]
-offset_left = 534.0
-offset_top = 328.0
-offset_right = 630.0
-offset_bottom = 424.0
+offset_left = 528.0
+offset_top = 336.0
+offset_right = 624.0
+offset_bottom = 432.0
 script = ExtResource("field")
 kind = &"lightning_bed_rim"
 
 [node name="Flowers4" type="ReferenceRect" parent="Cover"]
-offset_left = 550.0
-offset_top = 344.0
-offset_right = 614.0
-offset_bottom = 408.0
+offset_left = 544.0
+offset_top = 352.0
+offset_right = 608.0
+offset_bottom = 416.0
 script = ExtResource("field")
 kind = &"lightning_bed"
 
@@ -317,49 +317,49 @@ script = ExtResource("preview")
 [node name="Props" type="Node2D" parent="."]
 
 [node name="HedgeLong1" type="Node2D" parent="Props"]
-position = Vector2(144, 240)
+position = Vector2(144, 232)
 script = ExtResource("prop")
 prop = ExtResource("hedge_long")
 starts = &"cut"
 
 [node name="HedgeWide1" type="Node2D" parent="Props"]
-position = Vector2(224, 144)
+position = Vector2(224, 136)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 starts = &"cut"
 
 [node name="HedgeLong2" type="Node2D" parent="Props"]
-position = Vector2(144, 464)
+position = Vector2(144, 472)
 script = ExtResource("prop")
 prop = ExtResource("hedge_long")
 starts = &"cut"
 
 [node name="HedgeWide2" type="Node2D" parent="Props"]
-position = Vector2(224, 464)
+position = Vector2(224, 472)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 starts = &"cut"
 
 [node name="HedgeLong3" type="Node2D" parent="Props"]
-position = Vector2(688, 240)
+position = Vector2(688, 232)
 script = ExtResource("prop")
 prop = ExtResource("hedge_long")
 starts = &"cut"
 
 [node name="HedgeWide3" type="Node2D" parent="Props"]
-position = Vector2(608, 144)
+position = Vector2(608, 136)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 starts = &"cut"
 
 [node name="HedgeLong4" type="Node2D" parent="Props"]
-position = Vector2(688, 464)
+position = Vector2(688, 472)
 script = ExtResource("prop")
 prop = ExtResource("hedge_long")
 starts = &"cut"
 
 [node name="HedgeWide4" type="Node2D" parent="Props"]
-position = Vector2(608, 464)
+position = Vector2(608, 472)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 starts = &"cut"

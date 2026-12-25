@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_square@2x.png" id="lying_rake_square"]
-[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_square@2x.png" id="lying_bed_square"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_small@2x.png" id="lying_bed_small"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="lying_petals_fire"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/left_rake@2x.png" id="lying_left_rake"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
@@ -173,23 +173,23 @@ position = Vector2(224, 192)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_rake_square")
 
-[node name="BedSquare1" type="Sprite2D" parent="Lying"]
+[node name="BedSmall1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(88, 90)
+position = Vector2(88, 88)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_square")
+texture = ExtResource("lying_bed_small")
 
-[node name="BedSquare2" type="Sprite2D" parent="Lying"]
+[node name="BedSmall2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(360, 90)
+position = Vector2(360, 88)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_square")
+texture = ExtResource("lying_bed_small")
 
-[node name="BedSquare3" type="Sprite2D" parent="Lying"]
+[node name="BedSmall3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(88, 262)
+position = Vector2(88, 264)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_square")
+texture = ExtResource("lying_bed_small")
 
 [node name="PetalsFire1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -230,50 +230,50 @@ texture = ExtResource("lying_shade_lamp")
 [node name="Cover" type="Node2D" parent="."]
 
 [node name="Rim1" type="ReferenceRect" parent="Cover"]
-offset_left = 40.0
-offset_top = 42.0
-offset_right = 136.0
-offset_bottom = 138.0
+offset_left = 48.0
+offset_top = 48.0
+offset_right = 128.0
+offset_bottom = 128.0
 script = ExtResource("field")
 kind = &"fire_bed_rim"
 
 [node name="Flowers1" type="ReferenceRect" parent="Cover"]
-offset_left = 56.0
-offset_top = 58.0
-offset_right = 120.0
-offset_bottom = 122.0
+offset_left = 64.0
+offset_top = 64.0
+offset_right = 112.0
+offset_bottom = 112.0
 script = ExtResource("field")
 kind = &"fire_bed"
 
 [node name="Rim2" type="ReferenceRect" parent="Cover"]
-offset_left = 312.0
-offset_top = 42.0
-offset_right = 408.0
-offset_bottom = 138.0
+offset_left = 320.0
+offset_top = 48.0
+offset_right = 400.0
+offset_bottom = 128.0
 script = ExtResource("field")
 kind = &"frost_bed_rim"
 
 [node name="Flowers2" type="ReferenceRect" parent="Cover"]
-offset_left = 328.0
-offset_top = 58.0
-offset_right = 392.0
-offset_bottom = 122.0
+offset_left = 336.0
+offset_top = 64.0
+offset_right = 384.0
+offset_bottom = 112.0
 script = ExtResource("field")
 kind = &"frost_bed"
 
 [node name="Rim3" type="ReferenceRect" parent="Cover"]
-offset_left = 40.0
-offset_top = 214.0
-offset_right = 136.0
-offset_bottom = 310.0
+offset_left = 48.0
+offset_top = 224.0
+offset_right = 128.0
+offset_bottom = 304.0
 script = ExtResource("field")
 kind = &"lightning_bed_rim"
 
 [node name="Flowers3" type="ReferenceRect" parent="Cover"]
-offset_left = 56.0
-offset_top = 230.0
-offset_right = 120.0
-offset_bottom = 294.0
+offset_left = 64.0
+offset_top = 240.0
+offset_right = 112.0
+offset_bottom = 288.0
 script = ExtResource("field")
 kind = &"lightning_bed"
 

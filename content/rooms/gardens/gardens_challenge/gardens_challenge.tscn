@@ -182,13 +182,13 @@ texture = ExtResource("lying_rake_square")
 
 [node name="BedSquare1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(104, 338)
+position = Vector2(112, 336)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_bed_square")
 
 [node name="BedSquare2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(536, 110)
+position = Vector2(528, 112)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_bed_square")
 
@@ -237,34 +237,34 @@ texture = ExtResource("lying_shade_lamp")
 [node name="Cover" type="Node2D" parent="."]
 
 [node name="Rim1" type="ReferenceRect" parent="Cover"]
-offset_left = 56.0
-offset_top = 290.0
-offset_right = 152.0
-offset_bottom = 386.0
+offset_left = 64.0
+offset_top = 288.0
+offset_right = 160.0
+offset_bottom = 384.0
 script = ExtResource("field")
 kind = &"fire_bed_rim"
 
 [node name="Flowers1" type="ReferenceRect" parent="Cover"]
-offset_left = 72.0
-offset_top = 306.0
-offset_right = 136.0
-offset_bottom = 370.0
+offset_left = 80.0
+offset_top = 304.0
+offset_right = 144.0
+offset_bottom = 368.0
 script = ExtResource("field")
 kind = &"fire_bed"
 
 [node name="Rim2" type="ReferenceRect" parent="Cover"]
-offset_left = 488.0
-offset_top = 62.0
-offset_right = 584.0
-offset_bottom = 158.0
+offset_left = 480.0
+offset_top = 64.0
+offset_right = 576.0
+offset_bottom = 160.0
 script = ExtResource("field")
 kind = &"frost_bed_rim"
 
 [node name="Flowers2" type="ReferenceRect" parent="Cover"]
-offset_left = 504.0
-offset_top = 78.0
-offset_right = 568.0
-offset_bottom = 142.0
+offset_left = 496.0
+offset_top = 80.0
+offset_right = 560.0
+offset_bottom = 144.0
 script = ExtResource("field")
 kind = &"frost_bed"
 

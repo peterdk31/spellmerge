@@ -139,7 +139,7 @@ func harms() -> bool:
 ## True when an aimed cast strikes a body `far` along its aim, `wide` its hurt circle's radius: no farther than it
 ## reaches, and no nearer than its blow comes down.
 func strikes_at(far: float, wide: float) -> bool:
-	return far <= strikes_to * REACH_SURE + wide and far >= strikes_from - wide
+	return far <= maxf(reach, strikes_to) * REACH_SURE + wide and far >= strikes_from - wide
 
 
 ## The summary of `cast`.
@@ -187,7 +187,9 @@ func _read_group(group: CompiledGroup) -> void:
 	if reach > 0.0 and is_finite(from):
 		strikes_from = from
 		blow_at = blow
-	strikes_to = maxf(strikes_to, reach) if reach > 0.0 else 0.0
+		strikes_to = maxf(strikes_to, reach)
+	else:
+		strikes_to = 0.0
 
 
 ## True when `spell` itself strikes someone: its hit hurts or heals, or it explodes.

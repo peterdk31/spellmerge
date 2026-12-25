@@ -80,6 +80,7 @@ var _burrow_earth: StringName = &""
 var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _charges: int = -1
+var _copied: Array[StringName] = []
 var _strikes_at: Vector2 = Vector2.INF
 var _guard_stops: int = 0
 var _guard_stop_at: Vector2 = Vector2.ZERO
@@ -101,6 +102,8 @@ var _muzzle: Vector2 = Vector2.ZERO
 var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
 var _winds_by: StringName = &""
+var _opens_by: StringName = &""
+var _open_progress: float = 0.0
 var _transitioning: bool = false
 var _possessed: bool = false
 var _empty: bool = false
@@ -405,6 +408,11 @@ func charges() -> int:
 	return _charges if _of != null and _of.detached else (_body.sky_call.charges if _body.sky_call != null else -1)
 
 
+## The cards of the spell it copied last (`Caster.shown_copy`; none for a body that copied none). Read only.
+func copied() -> Array[StringName]:
+	return _copied if _of != null and _of.detached or _body.caster == null else _body.caster.shown_copy
+
+
 ## Where the strike it calls will land (`SkyCall.strikes_at`), INF while it calls none.
 func strikes_at() -> Vector2:
 	return _strikes_at if _of != null and _of.detached else (_body.sky_call.strikes_at() if _body.sky_call != null else Vector2.INF)
@@ -588,6 +596,15 @@ func winds_by() -> StringName:
 	return _winds_by if _of != null and _of.detached else (_body.controller.winds_by() if _body.controller != null else &"")
 
 
+## `ActorController.opens_by` and `open_progress` of the controller driving it.
+func opens_by() -> StringName:
+	return _opens_by if _of != null and _of.detached else (_body.controller.opens_by() if _body.controller != null else &"")
+
+
+func open_progress() -> float:
+	return _open_progress if _of != null and _of.detached else (_body.controller.open_progress() if _body.controller != null else 0.0)
+
+
 func is_transitioning() -> bool:
 	return _transitioning if _of != null and _of.detached else (_body.controller != null and _body.controller.is_transitioning())
 
@@ -726,6 +743,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	if body.sky_call != null:
 		_charges = body.sky_call.charges
 		_strikes_at = body.sky_call.strikes_at()
+	if body.caster != null:
+		_copied = body.caster.shown_copy
 	var life: Health = body.health
 	if life != null:
 		_health = life.health
@@ -748,6 +767,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_winds_by = driver.winds_by() if _telegraphing else &""
+	_opens_by = driver.opens_by() if driver != null else &""
+	_open_progress = driver.open_progress() if _opens_by != &"" else 0.0
 	_transitioning = driver != null and driver.is_transitioning()
 
 

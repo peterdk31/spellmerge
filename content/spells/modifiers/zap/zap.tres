@@ -10,6 +10,7 @@ id = &"zap"
 display_name = "Zap"
 description = "Enemies near the next shot have a 50% chance to get zapped."
 complexity = 3
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_mult = 1.5

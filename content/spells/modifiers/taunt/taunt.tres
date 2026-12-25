@@ -22,6 +22,7 @@ id = &"taunt"
 display_name = "Taunt"
 description = "Enemies attack what the next spell leaves behind, such as a wall or a totem."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_add = 5.0

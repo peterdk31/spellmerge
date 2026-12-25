@@ -22,6 +22,7 @@ id = &"bounce"
 display_name = "Bounce"
 description = "The next shot bounces off walls, up to 3 times."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_mult = 1.2

@@ -235,6 +235,15 @@ func winds_by() -> StringName:
 	return brain.winds_by()
 
 
+## The gesture it does while it is open after an attack, and how far through it it is.
+func opens_by() -> StringName:
+	return brain.opens_by()
+
+
+func open_progress() -> float:
+	return brain.open_progress()
+
+
 ## The staff its telegraph is for (the one wound up).
 func telegraph_staff() -> int:
 	return brain.telegraph_staff()

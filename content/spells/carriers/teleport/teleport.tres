@@ -14,6 +14,7 @@ id = &"teleport"
 display_name = "Teleport"
 description = "Teleports you the way you walk and hits what is near where you land."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 1

@@ -4,7 +4,7 @@ extends BodyPart
 ## seconds into the phase it lets go where it is, falls to the floor swinging from side to side, lies there and fades.
 ## What was under it is another part's. After a snapshot it is gone at once.
 ##
-## Drawn only, as every part.
+## (`lies_for`: seconds it lies on the floor before it has faded.) Drawn only, as every part.
 
 @export var after: float = 0.5
 ## Seconds it falls, how far it swings to each side meanwhile (px), and which way it is blown (px).
@@ -13,8 +13,6 @@ extends BodyPart
 @export var blown: float = 20.0
 ## How far its pivot lies over the floor's line then (px).
 @export var lies_over: float = 16.0
-## Seconds it lies on the floor before it has faded.
-@export var lies_for: float = 2.0
 
 var _since: float = NAN
 var _let_go: float = -1.0

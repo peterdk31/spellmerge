@@ -92,6 +92,8 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 ## It falls over its foot as its body dies (`PartToppling`), so many px down to the floor (below 0: it flies
 ## off as the others do).
 @export var topples: float = -1.0
+## Seconds it then lies there before it fades.
+@export var lies_for: float = 1.7
 ## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is
 ## brought it (`PhaseLook.brought`), from where it stood. Or, of a body that bursts (`EnemyPhase.bursts`), it
 ## goes on as one of its pieces.
@@ -286,7 +288,7 @@ func shows_windup() -> bool:
 func depart() -> PartLeaving:
 	if goes_along:
 		return PartLeaving.new()
-	return PartToppling.of(self, topples) if topples >= 0.0 else null
+	return PartToppling.of(self, topples, lies_for) if topples >= 0.0 else null
 
 
 ## Whether there is anything of it to see (`last_picture`): its art, or what it draws without any.

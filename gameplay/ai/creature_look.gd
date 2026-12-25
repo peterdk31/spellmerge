@@ -477,6 +477,9 @@ func step(delta: float) -> void:
 		if transition and _change != null:
 			_change_into += delta
 			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0), _change_way)
+		elif seen.opens_by() != &"":
+			# Open after an attack (`AttackOpening`): the whole of it is the gesture's wind-up.
+			_body.gesture(_gesture_of(seen.opens_by()), delta, maxf(seen.open_progress(), 0.001), seen.aim)
 		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():

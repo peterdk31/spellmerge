@@ -1466,12 +1466,12 @@ func set_hand(number: int, hand: int) -> Refusal:
 	return Refusal.NONE
 
 
-## Hold `new_staffs` (one per button) with `new_cards` (card ids by slot, per staff; `new_levels` theirs, none: the first) on its hands
+## Hold `new_staffs` (one per button) with `new_cards` (card ids by slot, per staff; `new_levels` theirs, none: the first; `new_sigils` a list of SigilBase each) on its hands
 ## in place of the staffs there (items I8: a boss's phase, `Phases`): its Caster's staffs are
 ## replaced (`Caster.replace_staffs`, each pool full), the staffs that were on hands are gone (not
 ## into the bag), and each new one gets a new number and the cards its Caster built. The staff bag
 ## keeps what it holds. Nothing for an empty `new_staffs`.
-func replace_hands(new_staffs: Array[StaffBase], new_cards: Array, new_levels: Array = []) -> void:
+func replace_hands(new_staffs: Array[StaffBase], new_cards: Array, new_levels: Array = [], new_sigils: Array = []) -> void:
 	if new_staffs.is_empty():
 		return
 	var caster: Caster = actor.caster if actor != null else null
@@ -1489,6 +1489,11 @@ func replace_hands(new_staffs: Array[StaffBase], new_cards: Array, new_levels: A
 				continue
 			stack = ItemStack.of_staff(caster.staff_of(at), caster.cards_of(at))
 			stack.levels = stack.fit_levels(caster.levels_of(at))
+			if at < new_sigils.size():
+				var held: Array[SigilBase] = []
+				held.assign(new_sigils[at])
+				caster.set_sigils(at, held)
+				stack.sigils = caster.sigils_of(at)
 		else:
 			if new_staffs[at] == null:
 				continue
@@ -1519,6 +1524,9 @@ func take_up(entry: StaffCards, hand: int) -> void:
 		_say_staff(gone.number)
 	var stack := ItemStack.of_staff(entry.staff, entry.cards)
 	stack.levels = stack.fit_levels(entry.levels)
+	for sigil: SigilBase in entry.sigils:
+		if sigil != null:
+			stack.sigils.append(sigil.id)
 	stack.number = _next_number
 	_next_number += 1
 	_on_hand(stack, hand)

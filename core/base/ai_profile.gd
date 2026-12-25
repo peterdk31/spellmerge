@@ -86,8 +86,9 @@ extends Resource
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
 ## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
 ## that over the lowest of them and comes down when one goes below it, and a relic takes it only to
-## where it holds (`RelicPlan`).
-@export_range(0.0, 1000.0) var most_below: float = 0.0
+## where it holds (`RelicPlan`). Below 0: it keeps that far below the lowest of them, for a body so tall that its
+## face is under the bar when it stands level with them.
+@export_range(-200.0, 1000.0) var most_below: float = 0.0
 ## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
 ## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
 ## and stays till each is over.

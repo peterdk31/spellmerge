@@ -29,6 +29,7 @@ id = &"burst"
 display_name = "Burst"
 description = "Casts the next spell three times in quick succession, for twice the mana."
 complexity = 3
+foes_copy = 1
 rarity = 3
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

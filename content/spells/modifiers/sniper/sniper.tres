@@ -22,6 +22,7 @@ id = &"sniper"
 display_name = "Sniper"
 description = "The next spell is much more accurate."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 spread_mult = 0.25

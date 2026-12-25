@@ -15,6 +15,7 @@ id = &"scythe"
 display_name = "Scythe"
 description = "Spins a blade around you once and hits everything near you."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

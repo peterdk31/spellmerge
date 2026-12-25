@@ -15,6 +15,8 @@ extends Resource
 ## Seconds after it before the next attack starts (shorter as its health falls:
 ## `AIProfile.attack_pause_least`).
 @export_range(0.0, 60.0) var pause: float = 1.0
+## What it is open for once the attack is over (null: nothing). The pause lasts as long at least.
+@export var opening: AttackOpening = null
 ## Made at its profile's resting place (`AIProfile.rest_at`), wherever its target is: a pattern for the
 ## whole room. It is there in time and stays till the attack is over.
 @export var at_rest: bool = false
@@ -104,6 +106,9 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if hooks != null:
 		for line: String in hooks.problems():
 			found.append("hooks: %s" % line)
+	if opening != null:
+		for line: String in opening.problems():
+			found.append("opening: %s" % line)
 	if by_circle and (hooks != null or each_another):
 		found.append("its circle casts it (by_circle), so it hooks nothing and takes no other aim.")
 	if each_another and (staffs.size() < 2 or not (gap > 0.0)):

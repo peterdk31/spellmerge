@@ -25,6 +25,10 @@ extends Resource
 ## A rough measure of the card's power (1-4). There is no complexity budget since the staffs
 ## rework; the validator still keeps it in range, and it may come back as a price.
 @export var complexity: int = 1
+## Whether a foe's staff that copies (`SigilBase.copies` with `StaffBase.copies_at_most`, a boss's) may cast this card
+## out of a spell it copied: no for one that only makes sense in its own wizard's hand (it heals, guards, stands in the
+## way, moves its caster out of the world, waits for a second press). Every card says (`tests/core/test_copy_rules.gd`).
+@export_enum("unsaid", "yes", "no") var foes_copy: int = 0
 ## Its rarity tier when set by hand (`LootTier`: 0 common to 4 fabled; -1, the default: from its
 ## complexity, `LootTier.of_card`). Fabled comes only from here (docs/milestones/run-loop.md,
 ## "Rarity tiers"). Read through `Spells.component_tier`.
@@ -46,6 +50,9 @@ extends Resource
 ## and price, or a deed); null, the default: in the core set, unlocked on every save. Read only by the
 ## run's pool and the meta's checks, never by the spell runtime.
 @export var blueprint: BlueprintRule = null
+
+## `foes_copy` of a card a foe may copy.
+const FOES_COPY_YES: int = 1
 
 ## The smallest and largest allowed complexity of one component.
 const COMPLEXITY_MIN: int = 1

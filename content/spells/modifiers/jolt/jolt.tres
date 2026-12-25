@@ -22,6 +22,7 @@ id = &"jolt"
 display_name = "Jolt"
 description = "The next spell is 4 times as good at interrupting enemies."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 stagger_mult = 4.0

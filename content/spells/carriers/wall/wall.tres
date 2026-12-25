@@ -23,6 +23,7 @@ id = &"wall"
 display_name = "Wall"
 description = "Raises a wall across your aim that blocks everyone and every shot."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 3

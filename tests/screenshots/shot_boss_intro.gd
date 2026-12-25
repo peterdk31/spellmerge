@@ -9,6 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## Each picture is grabbed as it is drawn (no settling: the timeline is real time).
 ##
 ## godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_boss_intro.gd
+## `-- --boss=<id>`: that boss alone; with `--run=<id>` in a run whose first room stands it (a trial's).
 
 const BossIntroScript := preload("res://hud/panels/boss/boss_intro.gd")
 const IntroBoss := preload("res://tests/support/intro_boss.gd")
@@ -34,10 +35,11 @@ func take() -> void:
 	_flow = root.get_node("Flow")
 	_events = EventBus.of(root)
 	root.get_node("PlayerInput").call("add_virtual_device", 0)
+	var only: String = option("boss")
 	var bosses: Array[EnemyBase] = []
 	for id: StringName in _registry.call("get_ids", &"bosses"):
 		var data: EnemyBase = _registry.call("get_resource", &"bosses", id) as EnemyBase
-		if data != null and data.boss_intro != null:
+		if data != null and data.boss_intro != null and (only == "" or data.id == StringName(only)):
 			bosses.append(data)
 	var stand_in: bool = bosses.is_empty()
 	if stand_in:
@@ -45,6 +47,9 @@ func take() -> void:
 		var made: EnemyBase = IntroBoss.make(_registry)
 		IntroBoss.register(_registry, made)
 		bosses.append(made)
+	if option("run") != "" and not stand_in:
+		await _film(bosses[0], null, &"")
+		return
 	for data in bosses:
 		var room: RoomBase = ARENA if stand_in else _boss_room(data)
 		if room == null:
@@ -54,11 +59,13 @@ func take() -> void:
 			return
 
 
-## The filmstrip of `data`'s intro in a run of `room` in `biome`. False when it failed.
+## The filmstrip of `data`'s intro in a run of `room` in `biome` (null: in the run asked for). False when it failed.
 func _film(data: EnemyBase, room: RoomBase, biome: StringName) -> bool:
 	# Automation turns the intros off (rule 4): this run has them on.
 	SessionRules.machine().boss_intros = 1
-	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, biome, RoomKind.FILL_BOSS))
+	# The boss a room's scene places waits for the loading screen to be gone, as in the game.
+	SessionRules.machine().screen_waits = 1
+	_flow.set("run_id_to_play", PinnedRun.pin(_registry, room, biome, RoomKind.FILL_BOSS) if room != null else StringName(option("run")))
 	_flow.call("start_run", 0)
 	var intro: BossIntroScript = root.get_node("Hud").call("get_boss_intro") as BossIntroScript
 	if data.entrance != null and not await _wake():
@@ -128,3 +135,11 @@ func _boss_room(data: EnemyBase) -> RoomBase:
 			if template.hosts(kind):
 				return template
 	return null
+
+
+## What `--<name>=` was given ("": nothing).
+func option(name: String) -> String:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--%s=" % name):
+			return arg.get_slice("=", 1)
+	return ""

@@ -22,6 +22,7 @@ id = &"plow"
 display_name = "Plow"
 description = "The next shot pushes what it hits. Hitting a wall then does damage."
 complexity = 3
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 speed_mult = 0.9

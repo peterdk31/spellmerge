@@ -22,6 +22,7 @@ id = &"charge"
 display_name = "Charge"
 description = "The next spell takes 2 seconds longer to cast and does 4 times the damage."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_mult = 4.0

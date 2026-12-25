@@ -22,6 +22,7 @@ id = &"mend"
 display_name = "Mend"
 description = "The next spell heals instead of doing damage, allies and enemies alike."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_scale = 1.0

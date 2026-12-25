@@ -109,12 +109,12 @@ def _lashes(side: int, x: float) -> list[Part]:
     return [rod((x + side * (8.4 + k), -2 - k * 1.6), (x + side * (14 + k), -4 - k * 3.2), 0.9, 0.5, colour=OUTLINE, seam=False) for k in range(3)]
 
 
-def _eye(side: int, look: Point, row: int, shut: bool) -> list[Part]:
+def _eye(side: int, look: Point, row: int, shut: bool, lids: Point | None = None) -> list[Part]:
     x, y = side * 12.4, -1.0
     if shut:
         return [limb([(x - 9, -2), (x, 4), (x + 9, -2)], [1.6, 2.0, 1.6], colour=OUTLINE, seam=False)] + _lashes(side, x)
     # Looking up, it lifts its lids a little: grand, not asleep.
-    lids = tuple(share - 0.2 * max(0.0, -look[1]) for share in LIDS[min(row, 2)][0 if side < 0 else 1])
+    lids = lids or tuple(share - 0.2 * max(0.0, -look[1]) for share in LIDS[min(row, 2)][0 if side < 0 else 1])
     parts = shapes.eye((x, y), 10.4, 10.0, (look[0] * 0.75, look[1] * 0.7 + 0.12), dazed=row == 3)
     if row != 3:
         parts += shapes.lidded((x, y), 10.4, 10.0, lids, "Void")
@@ -135,16 +135,26 @@ def eyes() -> Canvas:
     return out
 
 
+def face_dropped() -> Canvas:
+    """Its face as it lies on the floor: its eyes and brows are on it, for the face that rides it is gone by then."""
+    plate = small(design._porcelain((0.0, 0.0), "still")["face"], FACE, FACE_PIVOT)
+    looks = [part for side in (-1, 1) for part in _eye(side, (0.0, -0.6), 0, False, lids=(0.0, 0.0)) + [_brow(side, BROWS[4][0])]]
+    return sr.draw(plate + small(looks, FACE, FACE_PIVOT), *FACE_PLATE)
+
+
 # Each mood's two brows (neutral, raised, angry, furious, worried): how high the inner end, the arch and the outer end are.
 BROWS = (((17, 21, 13), (19, 28, 19)), ((20, 26, 17), (22, 31, 22)), ((12, 19, 16), (13, 23, 20)), ((9, 19, 20), (9, 21, 22)), ((23, 21, 12), (23, 21, 12)))
+
+
+def _brow(side: int, high: tuple[int, int, int]) -> Part:
+    inner, arch, outer = high
+    return limb([(side * 3, -inner), (side * 13, -arch), (side * 24, -outer)], [2.0, 3.2, 1.2], material="Oil")
 
 
 def brows() -> Canvas:
     frames = []
     for mood in BROWS:
-        parts = []
-        for side, (inner, arch, outer) in zip((-1, 1), mood):
-            parts.append(limb([(side * 3, -inner), (side * 13, -arch), (side * 24, -outer)], [2.0, 3.2, 1.2], material="Oil"))
+        parts = [_brow(side, high) for side, high in zip((-1, 1), mood)]
         frames.append(small(parts, FACE, FRAME_MIDDLE))
     return sr.strip(frames, *FRAME)
 
@@ -167,6 +177,30 @@ def gem() -> Canvas:
     return sr.draw(small(parts, HEAD, (12, 12)), *GEM_SIZE)
 
 
+# --- its portrait ---------------------------------------------------------------------------------
+
+# One frame (BossIntro.FRAME), how large its head is there and where its neck stands.
+PORTRAIT, PORTRAIT_HEAD, PORTRAIT_NECK = 96, 0.86, (43.0, 90.0)
+
+
+def portrait() -> Canvas:
+    """Its intro portrait: as it stands, then looking down on you, then its eyes alone as they light up."""
+    def shown(pose: str, names: tuple[str, ...]) -> Canvas:
+        staff = design.king(pose)
+        neck = design.king("still").points["neck"]
+        by = (PORTRAIT_NECK[0] - neck[0] * PORTRAIT_HEAD, PORTRAIT_NECK[1] - neck[1] * PORTRAIT_HEAD)
+        parts = [part for name, pieces in staff.pieces.items() if name in names for part in pieces]
+        return sr.draw(small(parts, PORTRAIT_HEAD, by), PORTRAIT, PORTRAIT)
+
+    whole = ("shaft", "cloak_left", "cloak_right", "curl", "face", "eyes", "lids", "brows", "ruff")
+    side = PORTRAIT * sr.DETAIL
+    sheet = Canvas(side * 3, side)
+    sheet.blit(shown("still", whole), 0, 0)
+    sheet.blit(shown("cast", whole), side, 0)
+    sheet.blit(shown("still", ("eyes",)), side * 2, 0)
+    return sheet
+
+
 # --- files ----------------------------------------------------------------------------------------
 
 
@@ -180,11 +214,13 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "cloak_torn": lambda: cloak("cloak_right", True),
         "ruff": ruff,
         "face": face,
+        "face_dropped": face_dropped,
         "eyes": eyes,
         "brows": brows,
         "leaf": leaf,
         "stud": stud,
         "gem": gem,
+        "portrait": portrait,
     }
     return {KING / f"{name}@2x.png": functools.cache(draw) for name, draw in drawn.items()}
 

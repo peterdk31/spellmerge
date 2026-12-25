@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/phased_part.gd" id="phased"]
 [ext_resource type="Script" path="res://gameplay/actor/coil_part.gd" id="coil"]
 [ext_resource type="Script" path="res://gameplay/actor/shed_part.gd" id="shed"]
+[ext_resource type="Script" path="res://gameplay/actor/pinned_cards.gd" id="pinned"]
 [ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="body_gesture"]
 [ext_resource type="Script" path="res://gameplay/actor/coil_gesture.gd" id="gesture"]
 [ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
@@ -23,6 +24,7 @@
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/cloak_torn@2x.png" id="art_cloak_torn"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/ruff@2x.png" id="art_ruff"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/face@2x.png" id="art_face"]
+[ext_resource type="Texture2D" path="res://content/bosses/favourite/face_dropped@2x.png" id="art_face_dropped"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/eyes@2x.png" id="art_eyes"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/brows@2x.png" id="art_brows"]
 [ext_resource type="Texture2D" path="res://content/bosses/favourite/leaf@2x.png" id="art_leaf"]
@@ -60,8 +62,6 @@ slams = 0.1
 winds = 0.2
 springs = 0.35
 follows = 0.4
-strike_cue = &"king_bow"
-strikes_at = 90.0
 
 [sub_resource type="Resource" id="Gesture_runes"]
 script = ExtResource("gesture")
@@ -110,8 +110,8 @@ shuts_eyes = true
 [sub_resource type="Resource" id="Gesture_undone"]
 script = ExtResource("gesture")
 cue = &"king_undone"
-lift = 8.0
-quiver = 2.6
+lift = 20.0
+quiver = 3.4
 gathers = 0.07
 slams = 0.05
 winds = 0.34
@@ -150,7 +150,7 @@ follows = 0.05
 
 [node name="Favourite" type="Node2D"]
 script = ExtResource("actor")
-body_offset = Vector2(0, -80)
+body_offset = Vector2(0, -42)
 hand_offset = Vector2(0, -126)
 staff_reach = 34.0
 
@@ -159,8 +159,8 @@ script = ExtResource("health")
 
 [node name="Hurtbox" type="Node" parent="."]
 script = ExtResource("hurtbox")
-radius = 26.0
-offset = Vector2(0, -34)
+radius = 28.0
+offset = Vector2(0, -42)
 
 [node name="Contact" type="Node" parent="."]
 script = ExtResource("contact")
@@ -194,6 +194,8 @@ texture_filter = 1
 texture = ExtResource("art_shaft")
 offset = Vector2(4, -114)
 script = ExtResource("part")
+topples = 6.0
+lies_for = 14.0
 gestures = true
 lean = 5.0
 sway = 1.6
@@ -205,6 +207,7 @@ slump_turn = 7.0
 offset = Vector2(4, -114)
 hframes = 6
 script = ExtResource("phased")
+goes_along = true
 comes_in = Vector2(1.7, 2.8)
 
 [node name="CloakTorn" type="Sprite2D" parent="Sprite/Shaft"]
@@ -212,6 +215,7 @@ position = Vector2(6, -208)
 texture = ExtResource("art_cloak_torn")
 offset = Vector2(0, 44)
 script = ExtResource("part")
+goes_along = true
 lean = -14.0
 swish = 5.0
 swish_rate = 1.6
@@ -224,6 +228,8 @@ position = Vector2(6, -208)
 texture = ExtResource("art_cloak_right")
 offset = Vector2(0, 44)
 script = ExtResource("shed")
+goes_along = true
+lies_for = 2.0
 after = 1.75
 lean = -14.0
 swish = 5.0
@@ -237,6 +243,7 @@ position = Vector2(6, -208)
 texture = ExtResource("art_cloak_left")
 offset = Vector2(0, 44)
 script = ExtResource("part")
+goes_along = true
 lean = -18.0
 swish = 6.0
 swish_rate = 1.6
@@ -247,6 +254,7 @@ phase = 0.2
 [node name="Head" type="Sprite2D" parent="Sprite/Shaft"]
 position = Vector2(6, -218)
 script = ExtResource("part")
+goes_along = true
 lean = -4.0
 sway = 1.6
 sway_rate = 0.21
@@ -255,6 +263,7 @@ slump_turn = 12.0
 
 [node name="Curl" type="Sprite2D" parent="Sprite/Shaft/Head"]
 script = ExtResource("coil")
+goes_along = true
 wound = PackedVector2Array(5.22, 6.09, -2.61, -0.87, -12.18, -5.22, -22.02, -11.51, -30.86, -21.47, -35.56, -33.75, -35.63, -46.72, -31.18, -58.73, -22.89, -68.26, -11.92, -74.18, 0.26, -75.82, 12.07, -73.1, 22.02, -66.48, 28.89, -56.92, 31.9, -45.71, 30.78, -34.33, 25.8, -24.23, 17.69, -16.66, 7.6, -12.5)
 undone = PackedVector2Array(5.22, 6.09, -5.22, -5.22, -27.84, -19.14, -36.54, -46.98, -19.14, -74.82, 13.92, -80.04, 36.54, -60.9, 43.5, -34.8, 40.02, -17.4)
 thick = PackedFloat32Array(7.8, 8.7, 9.0, 8.9, 8.4, 7.7, 6.8, 5.7, 4.3)
@@ -263,6 +272,7 @@ base = Color(0.9490, 0.7608, 0.1882, 1)
 light = Color(1.0000, 0.9529, 0.6510, 1)
 outline = Color(0.078, 0.071, 0.11, 1)
 opens_after = 1.5
+opens_cue = &"king_undone"
 leaf = ExtResource("art_leaf")
 stud = ExtResource("art_stud")
 gem = ExtResource("art_gem")
@@ -275,13 +285,23 @@ position = Vector2(0, -41.76)
 texture = ExtResource("art_face")
 offset = Vector2(0, 4)
 script = ExtResource("part")
+goes_along = true
+last_texture = ExtResource("art_face_dropped")
 lag = 1.0
 carries_face = true
+
+[node name="Pinned" type="Sprite2D" parent="Sprite/Shaft"]
+position = Vector2(6, -168)
+script = ExtResource("pinned")
+lean = -8.0
+sway = 1.6
+sway_rate = 0.24
 
 [node name="Ruff" type="Sprite2D" parent="Sprite/Shaft"]
 position = Vector2(6, -216)
 texture = ExtResource("art_ruff")
 script = ExtResource("part")
+goes_along = true
 lean = -4.0
 sway = 1.6
 sway_rate = 0.21

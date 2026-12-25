@@ -956,6 +956,16 @@ func component_tier(id: StringName) -> int:
 	return _job_views.component_tier(id)
 
 
+## Whether a foe's staff may cast card `id` out of a spell it copied (`SpellComponent.foes_copy`, `CopyRules`).
+func component_foes_copy(id: StringName) -> bool:
+	return _job_views.component_foes_copy(id)
+
+
+## Whether card `id` makes more shots of a spell (`CopyRules`).
+func component_multiplies(id: StringName) -> bool:
+	return _job_views.component_multiplies(id)
+
+
 ## Card `id`'s icon for a cell `side` layout pixels across: its 1x icon in a cell too small for its
 ## 2x one (`IconDetail.fitting`).
 func component_icon_for(id: StringName, side: float) -> Texture2D:

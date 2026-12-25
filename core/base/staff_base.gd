@@ -69,6 +69,10 @@ extends Resource
 ## a hit, its blast, zap, echo and heal all follow it. 1 as the cards say. No cap but above 0
 ## (`ranges()`); the rolls of biome 1 keep it within 0.5 to 2 (content/staff_rolls).
 @export var damage_mult: float = 1.0
+## A staff that copies (`SigilBase.copies`): what one cast of the spell it copied may take of one body at the most, in
+## points of its health, and so that the spell is fair to those it was copied from (`CopyRules`: cards that are no
+## foe's to cast left out, so many shots, so fast). 0: it casts what it copied as the cards say.
+@export_range(0.0, 100.0) var copies_at_most: float = 0.0
 ## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
 ## that infuses them still colours them.
 @export var throws_clods: bool = false

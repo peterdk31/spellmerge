@@ -341,6 +341,21 @@ func component_icon_small(id: StringName) -> Texture2D:
 	return component.icon_small if component != null else null
 
 
+## Whether a foe's staff may cast card `id` out of a spell it copied (`SpellComponent.foes_copy`).
+func component_foes_copy(id: StringName) -> bool:
+	var component: SpellComponent = _component(id)
+	return component != null and component.foes_copy == SpellComponent.FOES_COPY_YES
+
+
+## Whether card `id` makes more shots of a spell: more side by side, all round, back too, again and again.
+func component_multiplies(id: StringName) -> bool:
+	var component: SpellComponent = _component(id)
+	if component is MulticastBase:
+		return true
+	var modifier := component as ModifierBase
+	return modifier != null and (modifier.shot_add > 0 or modifier.shot_mult > 1 or modifier.behaviour_id in [&"nova", &"penta", &"mirror", &"broadside", &"echo"])
+
+
 ## Card `id`'s rarity tier as it drops (`Spells.component_tier`).
 func component_tier(id: StringName) -> int:
 	var component: SpellComponent = _component(id)

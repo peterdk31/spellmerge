@@ -78,7 +78,7 @@ static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 		if spot.is_finite() and rest_is_due(brain, spot):
 			_walk_to(brain, spot, intent, THERE)
 			return
-	if brain.profile.most_below > 0.0:
+	if brain.profile.most_below != 0.0:
 		_keep_in_view(brain, intent)
 
 

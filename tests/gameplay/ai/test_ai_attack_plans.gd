@@ -487,3 +487,42 @@ func test_it_waits_before_its_first_attack_and_only_that() -> void:
 	check(first >= roundi(1.9 / STEP) and first <= roundi(2.4 / STEP), "its first comes after its wait (%.2f s)" % (first * STEP))
 	var ends: int = held.find(0, first)
 	check(ends > 0 and held.find(1, ends) - ends < roundi(1.0 / STEP), "its next after its pause alone (%.2f s)" % ((held.find(1, ends) - ends) * STEP))
+
+
+## An attack that leaves its body open (`AttackOpening`): it stands, does nothing, is hurt more, and goes on.
+func test_an_attack_may_leave_it_open() -> void:
+	var plan: AttackPlan = _plan([0], 0.5, 0.2)
+	plan.opening = AttackOpening.new()
+	plan.opening.cue = &"proud"
+	plan.opening.seconds = 1.0
+	plan.opening.takes = 1.5
+	var body: Actor = _enemy(1, [plan] as Array[AttackPlan])
+	var brain: AIBrain = Fixture.ai(body).brain
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.OPEN:
+			break
+	check_equal(brain.state, AIBrain.State.OPEN, "open once its attack is over")
+	check_equal(body.seen.opens_by(), &"proud", "its look hears by what gesture")
+	var from: Vector2 = body.place()
+	var health: float = body.health.health
+	fx.combat.hit(0, body, 4.0)
+	check(is_equal_approx(health - body.health.health, 6.0), "a hit takes half as much again (%.1f)" % (health - body.health.health))
+	var steps: int = 0
+	while brain.state == AIBrain.State.OPEN and steps < 100:
+		_tick(body)
+		steps += 1
+	check(absf(steps * STEP - 1.0) <= 0.15, "for as long as it says (%.2f s)" % (steps * STEP))
+	check(body.place().distance_to(from) < 1.0, "it stood")
+	check_equal(body.seen.opens_by(), &"", "then it is over")
+	health = body.health.health
+	fx.combat.hit(0, body, 4.0)
+	check(is_equal_approx(health - body.health.health, 4.0), "and a hit takes what it takes")
+
+
+func test_a_daze_or_a_phase_ends_an_opening() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.2)] as Array[AttackPlan])
+	fx.combat.open_guard(body, 2.0, 1.5)
+	check(fx.combat.open_left(body) > 1.0, "open")
+	fx.combat.daze(body, 0.5)
+	check_equal(fx.combat.open_left(body), 0.0, "dazed, it is not")

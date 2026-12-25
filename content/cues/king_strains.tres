@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_strains"
+shake = 0.2
+parts = Array[Dictionary]([{"flash": &"rays_in", "zoom": 2, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"spark", "count": 20, "gather": 3.0, "life": 1.2, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"light", "radius": 170.0, "strength": 0.6, "seconds": 1.4, "color": Color(0.949, 0.761, 0.188, 1)}])

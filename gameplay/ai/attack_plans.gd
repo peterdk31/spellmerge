@@ -125,11 +125,28 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
+	if not _copies_serve(brain, plan):
+		return false
 	if plan.on_wave > 0.0:
 		var until: float = brain.look_tide().until
 		if until > plan.on_wave + WAVE_PATIENCE or until < plan.on_wave - WAVE_LATE:
 			return false
 	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
+
+
+## Whether each staff of `plan` that copies (`SigilBase.copies`) holds a spell, one that reaches the target from here.
+static func _copies_serve(brain: AIBrain, plan: AttackPlan) -> bool:
+	var caster: Caster = brain.actor.caster
+	if caster == null:
+		return true
+	for at: int in plan.staffs:
+		var hand: int = hand_of(brain, at)
+		if hand < 0 or not caster.copies(hand):
+			continue
+		var sense: CastSense = caster.next_cast_sense(hand) if caster.copied_spell(hand) != null else null
+		if sense == null or (brain.target != null and not brain.reaches(sense)):
+			return false
+	return true
 
 
 ## Whether a big attack of `brain`'s body may start: none of its partners is in one or in the opening after
@@ -242,9 +259,10 @@ static func begin(brain: AIBrain) -> bool:
 	return true
 
 
-## The attack under way is over: the next is drawn, due after this one's pause.
+## The attack under way is over: the next is drawn, due after this one's pause and what its body is open for.
 static func finish(brain: AIBrain) -> void:
-	brain.attack_due = brain.clock + pause_after(brain, current(brain))
+	var opening: AttackOpening = current(brain).opening
+	brain.attack_due = brain.clock + maxf(pause_after(brain, current(brain)), opening.seconds if opening != null else 0.0)
 	if current(brain).takes_turn:
 		brain.opening_until = brain.attack_due
 		brain.turn_since = brain.attack_due

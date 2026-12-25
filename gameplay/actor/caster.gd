@@ -146,7 +146,11 @@ var current: int = 0
 var number: int = -1
 
 ## Not state: the compiled staffs' cache (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
+const DERIVED: Array[StringName] = [&"shown_copy", &"_signals", &"_cache", &"_trials", &"_held_scratch", &"_effects", &"_due_builds", &"_near", &"_near_at", &"_near_radii"]
+
+## The cards of the spell a staff of its copied last, as it casts them, for its look (`BodyView.copied`): none
+## while no staff of it holds one. A new list each time, never changed.
+var shown_copy: Array[StringName] = []
 
 ## Every compiled staff, by "spells id|staff id|cards".
 static var _cache: Dictionary = {}
@@ -608,6 +612,7 @@ func _set_copies(at: int, reach: float) -> void:
 		return
 	_copy_bits ^= 1 << at
 	_copied[at] = null
+	_show_copy()
 	_copy_seen = -1
 	_copy_wait = 0.0
 	_copy_age = 0.0
@@ -660,7 +665,7 @@ func _step_copies(delta: float) -> void:
 ## Staff `at` takes the closest foe's last spell. False when it found another than it holds and may not
 ## change yet (`_hold_spell`).
 func _look_for_spell(at: int) -> bool:
-	return _hold_spell(at, _nearest_spell(_copy_reach[at], max_mana_of(at)))
+	return _hold_spell(at, _nearest_spell(at, _copy_reach[at], max_mana_of(at)))
 
 
 ## Staff `at` holds `spell` from now on (null: what it holds), built of its cards. One of the same cards
@@ -680,8 +685,8 @@ func _hold_spell(at: int, spell: CompiledCast) -> bool:
 
 
 ## The last spell of the closest foe within `reach` pixels and in sight whose last one a pool of `most`
-## mana pays (a dearer one the staff could never cast), or null.
-func _nearest_spell(reach: float, most: float) -> CompiledCast:
+## mana pays (a dearer one the staff could never cast) and staff `at` may cast (`_may_hold`), or null.
+func _nearest_spell(at: int, reach: float, most: float) -> CompiledCast:
 	if actor.projectiles == null or actor.actors == null:
 		return null
 	var eye: Vector2 = actor.place() + actor.body_offset
@@ -694,11 +699,40 @@ func _nearest_spell(reach: float, most: float) -> CompiledCast:
 		if foe == null or away >= nearest:
 			continue
 		var spell: CompiledCast = actor.spells.last_cast(foe.id)
-		if spell != null and spell.mana <= most and actor.projectiles.grid().sight_clear(eye, _near_at[i]):
+		if spell != null and spell.mana <= most and _may_hold(at, spell) and actor.projectiles.grid().sight_clear(eye, _near_at[i]):
 			nearest = away
 			found = spell
 	_near.clear()
 	return found
+
+
+## Whether staff `at` may cast `spell` as a copy: any, but for one that keeps its copies fair
+## (`StaffBase.copies_at_most`), which leaves out what makes no spell for it (`CopyRules`).
+func _may_hold(at: int, spell: CompiledCast) -> bool:
+	return staff_of(at).copies_at_most <= 0.0 or _fair_copy(at, spell) != null
+
+
+## `spell` as staff `at` casts it by `CopyRules` (null: it does not), read once a spell in a game.
+func _fair_copy(at: int, spell: CompiledCast) -> CompiledStaff:
+	var power: float = actor.stats.power if actor.stats != null else 1.0
+	var key: String = "%s|fair%s|%s" % [_key(spell.cards, staff_of(at), spell.cards.size(), spell.card_levels, _effects.key), staff_of(at).copies_at_most, power]
+	if not _cache.has(key):
+		if _cache.size() >= CACHE_SIZE:
+			_cache.clear()
+		var made: CompiledStaff = CopyRules.fit(actor.spells, spell, staff_of(at), _spell_scale(), actor.spells.relics_of(number), power)
+		if made != null:
+			made.copied = true
+		_cache[key] = made
+	return _cache[key] as CompiledStaff
+
+
+## The cards of the spell staff `at` has copied as it casts them, for its look (none: it holds none).
+func copied_cards(at: int) -> Array[StringName]:
+	var none: Array[StringName] = []
+	var spell: CompiledCast = copied_spell(at)
+	if spell == null or not copies(at):
+		return none
+	return _build_of(at).cards
 
 
 ## Staff `at` copies and is asked to cast: it casts the spell it holds, the one its holder sees. A press of
@@ -1426,7 +1460,7 @@ func replace_staffs(new_staffs: Array[StaffBase], new_cards: Array, new_levels: 
 		return
 	var before: int = staff_count
 	_edited = true
-	# The old staffs' sigils go with them (a phase's staffs carry none yet: staff-language L4).
+	# The old staffs' sigils go with them (a phase's own are put on by its Inventory, `replace_hands`).
 	for at in MAX_STAFFS:
 		set_sigils(at, [] as Array[SigilBase])
 	staffs = new_staffs.duplicate()
@@ -1555,6 +1589,15 @@ func set_relic_effects(effects: RelicEffects) -> bool:
 func rebuild_derived() -> void:
 	_due_builds.clear()
 	_sense_relics(true)
+	_show_copy()
+
+
+## `shown_copy`, read again of the staffs it holds.
+func _show_copy() -> void:
+	shown_copy = []
+	for at in staff_count:
+		if copies(at) and copied_spell(at) != null:
+			shown_copy = copied_cards(at)
 
 
 ## Tells Spells the relics that shape its spells (`Spells.sense_relics`, `RelicEffects.shaping`): worked out
@@ -1578,12 +1621,19 @@ func _install(at: int, keep_turn: bool = false) -> void:
 		_has_build[at] = 0
 		return
 	_has_build[at] = 1 if actor.spells.install_staff(number, at, _build_of(at), keep_turn) != 0 else 0
+	if copies(at):
+		shown_copy = copied_cards(at)
 
 
 ## Staff `at` compiled (or found), with the cards it is lent; one that copies, of the spell it holds alone.
 func _build_of(at: int) -> CompiledStaff:
 	if copies(at):
 		var spell: CompiledCast = _copied[at]
+		if spell != null and staff_of(at).copies_at_most > 0.0:
+			var fair: CompiledStaff = _fair_copy(at, spell)
+			if fair != null:
+				return fair
+			spell = null
 		var of: Array[StringName] = spell.cards if spell != null else ([] as Array[StringName])
 		return _compiled(of, staff_of(at), of.size(), spell.card_levels if spell != null else PackedInt32Array(), true)
 	var cards: Array[StringName] = _cards[at]

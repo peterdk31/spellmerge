@@ -27,6 +27,8 @@ extends BodyPart
 ## How far its free end stays behind as its body swings and leans (a share of the turn).
 @export var trails: float = 0.5
 @export var opens_after: float = 1.0
+## The cue from its middle as it springs open for good (empty: none).
+@export var opens_cue: StringName = &""
 @export_group("On it")
 @export var leaf: Texture2D = null
 @export var stud: Texture2D = null
@@ -126,6 +128,9 @@ func show_pose(body: BodyPose) -> void:
 	if _since < 0.0:
 		_since = body.time
 	_swing(body, delta)
+	if _since >= 0.0 and delta > 0.0 and body.time - _since >= opens_after and body.time - delta - _since < opens_after:
+		var on: Actor = _actor()
+		LookCues.ask(opens_cue, on.id if on != null else -1, to_global(_middle()), Vector2.UP)
 	var left: float = delta
 	while left > 0.0:
 		_spring(body, minf(left, SPRING_STEP))
@@ -133,6 +138,18 @@ func show_pose(body: BodyPose) -> void:
 	_lie(body)
 	_dress()
 	queue_redraw()
+
+
+## The middle of its bow (px from its pivot), from its ends and its halfway joint.
+func _middle() -> Vector2:
+	return (_at[0] + _at[JOINTS / 2]) * 0.5 if not _at.is_empty() else Vector2.ZERO
+
+
+func _actor() -> Actor:
+	var up: Node = get_parent()
+	while up != null and not up is Actor:
+		up = up.get_parent()
+	return up as Actor
 
 
 ## How far undone it is at its free end (0 as it is made, 1 undone, past both as it springs), for tests.

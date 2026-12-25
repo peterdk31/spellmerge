@@ -397,7 +397,7 @@ func _heal() -> void:
 func _anyone_stands() -> bool:
 	for seat in _players:
 		var wizard := _flow.call("get_wizard", seat) as Actor
-		if wizard != null and not wizard.is_down():
+		if wizard != null and not wizard.is_downed():
 			return true
 	return false
 

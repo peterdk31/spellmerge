@@ -14,6 +14,7 @@ id = &"atom"
 display_name = "Atom"
 description = "Fires a stream of tiny, very fast shots."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 0.3

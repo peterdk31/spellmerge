@@ -413,8 +413,8 @@ func _free(rect: Rect2, grid: RoomGrid, bodies: Array[Node2D], others: Array[Nod
 		if body != null and is_instance_valid(body) and room.has_point(Actor.local_place_of(body)):
 			return false
 	for node: Node in others:
-		var other := node as Node2D
-		if other != null and is_instance_valid(other) and room.has_point(Actor.local_place_of(other)):
+		var other := node as Node2D if is_instance_valid(node) else null
+		if other != null and room.has_point(Actor.local_place_of(other)):
 			return false
 	return true
 

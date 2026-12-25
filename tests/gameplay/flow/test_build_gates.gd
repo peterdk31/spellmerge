@@ -191,6 +191,18 @@ func test_the_block_never_slides_onto_a_body() -> void:
 	check_equal(flow.build_gates.state_of(0), 0, "it stays all the same")
 
 
+## A foe freed may stay listed in Flow: the block looks past it for bodies in its way, and slides.
+func test_a_freed_foe_still_listed_does_not_hold_the_block() -> void:
+	_start(GateRule.GATE_BLOCK)
+	var gone := Node2D.new()
+	flow._enemies.push_front(gone)
+	gone.free()
+	var way: Vector2 = flow.build_gates.band_way(0)
+	events.emit_signal("floor_shoved", 0, flow.build_gates.block_rect(0).get_center() - way * 9.0, 0.0, false, 0)
+	_ticks(1)
+	check_equal(flow.build_gates.state_of(0), 1, "the shove slides it a cell")
+
+
 func test_the_dark_ways_lamps_light_to_fire_and_lightning() -> void:
 	_start(GateRule.GATE_DARK)
 	var lamps: PackedVector2Array = flow.build_gates.lamps_of(0)

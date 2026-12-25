@@ -178,6 +178,27 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **How they look** (the owner, 2026-12-24): the Dibber is a bulb whose warm heart and whose petals, opening one by one, take the bed's colour when its shots will cross one, and its wind-up gathers in its bloom (its shots start at its hand, 12 px up, as every tall foe's: a shot is drawn where it hits); the Hoe a goose neck of steel with a blade for a face, which jumps as it hacks and leaves a furrow; the Watering Can an enamelled can whose water stays level in its window, a small rainbow over what it waters; the Topiary a bush clipped as the wizard himself, and as an elite a peacock whose tail opens with its ring. No shears on either: those are the boss's.
 
+## In the chamber runs
+
+Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_long` (content/runs), after the Lost Shore. `gardens_chambers` is that level alone, to walk through from a fresh start.
+
+- **Its rows** are every level's: the Gardener's Bench (rest), three fights, a breather, the Rake, a fight, a breather, two fights, a rest room, the Shears.
+- **One gets there** as to every level: the boss before it down, its door leads on.
+- **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run is at its hardest here. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
+- **No prices of its own;** what the gardens have no room for (a Rune Hollow among them) is borrowed from the crypt.
+- **Its two bosses** have the health a wizard of the fourth level needs: the Rake 400 and 55% more for each extra player, the Shears 1,200 and 35% more.
+- **Bots play it to the end** (`tests/bots/playtest.gd --run=chambers --measure --grown`, 2026-12-25; staffs grown as a person's might be, healed as they go). With 1,000 health each, nobody fell:
+
+  | Players | Runs won | The gardens level | The Rake's room | The Shears | A whole run |
+  | --- | --- | --- | --- | --- | --- |
+  | one | 2 of 2 | 6.7 to 6.9 min | 35 s | 107, 109 s | 21.6 to 22.8 min |
+  | two | 3 of 3 | 5.4 to 6.4 min | 36 to 43 s | 99, 99, 144 s | 19.8 to 23.7 min |
+  | four | 3 of 3 | 4.9 to 6.3 min | 31 to 38 s | 89, 97, 184 s | 20.4 to 21.2 min |
+
+  With their own 100 health (healed, the Shears's share then 28%): one never got past the Castaway (0 of 2), two won 1 of 2, four 2 of 2, with 17 and 24 falls.
+- **A start** of the run takes about 0.7 s longer than with three levels (about 2.8 to 3.5 s for the longest tick, headless, other work running beside it).
+- **Taking turns with the Shore** instead, if a playtest says four levels are too long: the run's `chambers` list, one entry fewer, and `scale_depth` 35 with the curve's end 2.9 again.
+
 ## The boss: the Shears
 
 Lore line: *Its hedges were perfect. The wizard wanted a view.*
@@ -194,8 +215,8 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 | Phase | Health | What happens | Attacks |
 | --- | --- | --- | --- |
-| **1. A Light Trim** | 100 to 60% | One staff. Hedges in its way are cut low | **Snip:** two wide cuts that turn shots back, `bigger deflect katana`. **Hedge run:** it opens, draws a line, runs along it and shuts at the end, `on_expire plow dash bigger katana`. **Leaves:** a slow fan, `plus_three plus_two slow bolt` |
-| **2. In Two** | 60 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
+| **1. A Light Trim** | 100 to 70% | One staff. Hedges in its way are cut low | **Snip:** two wide cuts that turn shots back, `bigger deflect katana`. **Hedge run:** it opens, draws a line, runs along it and shuts at the end, `on_expire plow dash bigger katana`. **Leaves:** a slow fan, `plus_three plus_two slow bolt` |
+| **2. In Two** | 70 to 25% | The pin pops out. Left and Right fight apart, one eye each | **Throw:** each blade, in turn, `slow bigger chakram`. **Shut:** they stand on two sides of you, a thin line shows between them, and they snap together along it. Then they are stuck for 2 s: hit them |
 | **3. Nothing Left Standing** | 25 to 0% | Together again, loosely. It spins once round the hall, and every hedge left is cut low | **Mow:** `reach bigger heavy scythe`. **Both blades:** `mirror slow bigger chakram`. **Clippings:** `nova slow chakram` |
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
@@ -204,13 +225,13 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
-- **Health:** 800, plus 45% for each extra player. 1,300 took bots over two minutes. Phases at 70% and 25%.
+- **Health:** 1,200, plus 35% for each extra player (800 and 75% until the gardens joined the chamber runs, 2026-12-25). Bots' damage grows far less than their number: about 37, 54 and 77 a second for one, two and four. Phases at 70% and 25%.
 - **Openings:** 1.5 s stuck after a Hedge run, 2 s after a Shut.
 - **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
 - **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
-- **How long it lasts:** bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Its health is 0.75 of one player's more for each other. Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
+- **How long it lasts** in a whole run: "In the chamber runs", above. Before, at 800 health: bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
 - **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
 - **Its sounds** (`content/bosses/shears/sounds/`, a recipe each): two blades shutting on one bright note, D, and everything else round it. A wind-up is held until its blow: the pin ticking as the blades part, a lower strain before a run or a Shut, leaves gathering, one blade drawn back for a Nip or a Throw, air cut round and round for the Mow, and blades chattering for Both blades and Clippings. When it splits, the pin flies up, tinkles down on the gravel, and the two halves ring a half step apart; whole again, they shut on one D. A cut hedge lands softly under it (`hedge_lands`, at most one in 0.1 s).
 - **Its music** (`audio/music/boss_shears/`, `content/bosses/shears/music.tres`) is the gardens' own minuet, loud, level and cut on the beat. While it is one staff the tune is in one piece; in two, the same tune is dealt out a note each, a clarinet far left and a bassoon far right, their blades a half step apart; whole again, the tune is back with strings running, drums, trombones and voices.
@@ -270,7 +291,7 @@ A session each.
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
 | **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Built first (2026-12-25): what stops feet and what stops shots are one question for every prop, by its state (`PropState.blocks`, `hittable`), so a foe shoots across the pond, a low wall, a cut hedge and a bed and takes none for cover | CG1 |
-| **CG5** (built, but the boss's hall and the place in every run, which wait for the foes and the Shears: the rooms, content/rooms/README.md, "The castle gardens") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; not in the world run, which has no fourth doorway yet) | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

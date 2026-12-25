@@ -287,9 +287,11 @@ static func silhouette_of(texture: Texture2D) -> Texture2D:
 	var key: int = texture.get_instance_id()
 	if _silhouettes.has(key):
 		return _silhouettes[key]
-	var image: Image = texture.get_image()
+	var image: Image = ArtPixels.image_of(texture)
 	var made: ImageTexture = null
 	if image != null:
+		# Its own copy: a texture may hand out the very image it keeps.
+		image = image.duplicate() as Image
 		image.convert(Image.FORMAT_RGBA8)
 		var data: PackedByteArray = image.get_data()
 		for at in range(0, data.size(), 4):

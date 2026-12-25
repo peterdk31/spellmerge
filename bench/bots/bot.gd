@@ -98,8 +98,9 @@ const LANDING: float = 20.0
 ## A route (`bot_route.gd`): how near a fight room's middle a traveller walks to, how far into the
 ## room at a bridge's end its area reaches, and what each route is for.
 const GOAL_REACH: float = 24.0
-## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide).
-const PORTAL_REACH: float = 8.0
+## How near the portal's middle a bot walks to stand in it (`GatherDoors.PORTAL_SIZE`, 48 wide): wide
+## enough for a place to stand beside a small prop on the middle, and still inside its floor.
+const PORTAL_REACH: float = 16.0
 ## How far inside a chamber door's floor (or the portal's) it stops, in pixels.
 const DOOR_INSIDE: float = 8.0
 ## How near a pocket world's portal's middle a bot walks to go through it (open-world OW13; within
@@ -309,19 +310,6 @@ func draw(team: int) -> bool:
 		return false
 	build = BuildsScript.pick(sim, player, team)
 	return true
-
-
-## Put the premade staff of `build` on its wizard's next free hand, as it is, for a fight that starts with no hub,
-## whose cheat code hands it out (`bot_hub.gd`): without it the mender has no attack at all. True when it holds it,
-## or its build has none.
-func take_premade() -> bool:
-	var wizard := _flow.call("get_wizard", player) as Actor
-	var premade: StaffItem = BuildsScript.premade_of(build)
-	if premade == null:
-		return true
-	if wizard == null or wizard.inventory == null:
-		return false
-	return HubScript.holds_premade(wizard, premade) or wizard.inventory.put_on_hand(premade.stack(), wizard.inventory.free_hand())
 
 
 ## Set `build` on the wizard's staffs, hand by hand (the staff on each hand by its number), each as

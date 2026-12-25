@@ -38,8 +38,12 @@ const ANYWHERE: StringName = &""
 static var _made: Dictionary = {}
 ## Each region's own texture (a region given again stands for it).
 static var _source: Dictionary[Texture2D, Texture2D] = {}
-## The pages' images, by page (for tests: a headless run reads these, not the GPU's copy).
+## The pages' images, by page (for tests: a headless run reads these, not the GPU's copy; a release build
+## keeps none of the shared pages').
 static var _images: Dictionary[Texture2D, Image] = {}
+## The pixels (RGBA8, squeezed: a page's would take 14 MB plain) of each texture on the shared pages, in every
+## build (`kept_image_of`).
+static var _kept: Dictionary[Texture2D, PackedByteArray] = {}
 ## The shared pages' side (WebGL 2 promises textures this big), and the biggest texture put on them,
 ## wide (a strip of frames side by side) and tall (a bigger one, a floor or the hub's long strips, keeps
 ## its own).
@@ -165,6 +169,7 @@ static func forget_shared() -> void:
 	for page: Texture2D in shared_pages:
 		_images.erase(page)
 	shared_pages.clear()
+	_kept.clear()
 	_place_of_page.clear()
 	for by_source: Dictionary in _tinted.values():
 		for by_tint: Dictionary in by_source.values():
@@ -215,6 +220,18 @@ static func pixels_of(region: Texture2D) -> Image:
 	var atlas := region as AtlasTexture
 	var page: Image = _images.get(atlas.atlas, null) if atlas != null else null
 	return page.get_region(Rect2i(atlas.region)) if page != null else null
+
+
+## A copy of `texture`'s own pixels (untinted, RGBA8) when it is on a shared page, from memory (null: on none).
+## `Texture2D.get_image` asks the GPU for them, which in a browser waits for all it has yet to draw; so what
+## reads art while playing asks here first (`ArtPixels.image_of`).
+static func kept_image_of(texture: Texture2D) -> Image:
+	var source: Texture2D = source_of(texture)
+	if source == null or not _kept.has(source):
+		return null
+	var size := Vector2i(source.get_size())
+	var data: PackedByteArray = _kept[source].decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
+	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
 
 
 static func _page(sources: Array[Texture2D]) -> Array[Texture2D]:
@@ -415,6 +432,9 @@ class SharedBuild:
 		var end: int = mini(_read + most, _textures.size())
 		while _read < end:
 			var image: Image = TexturePage._image_of(_textures[_read])
+			if image != null and not TexturePage._kept.has(_textures[_read]):
+				image.clear_mipmaps()
+				TexturePage._kept[_textures[_read]] = image.get_data().compress(FileAccess.COMPRESSION_ZSTD)
 			_images.append(_tinted_image(image, _tints[_read]) if image != null else null)
 			_read += 1
 		return _read >= _textures.size()

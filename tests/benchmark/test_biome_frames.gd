@@ -9,6 +9,14 @@ const RunnerScript := preload("res://bench/biome_frames_runner.gd")
 const StressScript := preload("res://bench/stress_runner.gd")
 
 
+## A runner in the tree that starts no scenario: the real one's `_ready` begins the first, a whole world with it.
+class StillRunner:
+	extends RunnerScript
+
+	func _ready() -> void:
+		pass
+
+
 func test_every_seed_has_both_loads_together_and_apart_in_each_split() -> void:
 	var rows: Array[Dictionary] = RunnerScript.scenario_rows()
 	check_equal(rows.size(), RunnerScript.SEEDS.size() * 2 * 3, "three scenarios a seed and load")
@@ -45,3 +53,24 @@ func test_a_viewport_is_timed_only_while_it_draws() -> void:
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	check(RunnerScript._draws(view), "one drawn every frame is")
 	check(RunnerScript._draws(root), "and the root always")
+
+
+func test_a_viewport_that_comes_later_is_timed_once() -> void:
+	var runner := own(StillRunner.new()) as StillRunner
+	runner.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(runner)
+	runner._watch_viewports()
+	runner._time_viewports()
+	var before: int = runner._timed.size()
+	check(runner._timed.has(root), "the root is")
+	var view := own(SubViewport.new()) as SubViewport
+	root.add_child(view)
+	var gone := SubViewport.new()
+	root.add_child(gone)
+	gone.free()
+	runner._time_viewports()
+	runner._time_viewports()
+	check_equal(runner._timed.size(), before + 1, "the one that came and stayed, once")
+	check(runner._timed.has(view), "that one")
+	runner._scenario_ending()
+	check(not root.get_tree().node_added.is_connected(runner._on_node_added), "it listens no longer than its scenario")

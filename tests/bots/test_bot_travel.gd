@@ -351,3 +351,50 @@ func test_a_bot_walks_past_a_walls_corner_on_a_slant() -> void:
 			break
 	check(off < 0.02, "the frame's walk is the one wanted (%.3f off at most)" % off)
 	check(body.global_position.distance_to(foe) < 40.0, "it walks past the corner to the foe (it stands at %s)" % body.global_position)
+
+
+## Regression (the standstill of seed 5 with four, 2026-12-25): a prop stood on the open last gate's
+## middle, no place to stand lay within the bot's reach of it, so its route had no way and it turned
+## left and right 60 px off for good. The gate counts its whole floor: the bot walks onto it beside the prop.
+func test_a_bot_walks_into_a_gate_with_a_prop_on_its_middle() -> void:
+	var map: BiomeMap = BiomeMaps.split(_world.registry)
+	var biome: BiomeWorld = BiomeMaps.laid(_world.registry, _world.projectiles, _into, map)
+	var life := RoomLife.new()
+	life.begin(map.rooms(), biome.places(), [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight])
+	var gates := GatherDoors.new()
+	gates.begin(map, PackedByteArray([GatherDoors.RULE_NONE, GatherDoors.RULE_NONE, GatherDoors.RULE_NONE]), PackedByteArray([0, 0, 0]))
+	gates.lay(biome, _world.projectiles.grid())
+	# On open floor, beside the pillar this room has in its middle.
+	var middle: Vector2 = biome.room_rect(0).get_center() + Vector2(160.0, 0.0)
+	gates.open_portal(0, middle)
+	_flow.biome = biome
+	_flow.life = life
+	_flow.gates = gates
+	var grid: RoomGrid = _world.projectiles.grid()
+	check(not grid.circle_blocked(middle, 60.0), "the gate stands on open floor")
+	# The prop's ground as it lay in that run: three cells beside the middle.
+	grid.set_footprint(1, middle + Vector2(4.0, 4.0), Vector2(24.0, 8.0), 0.0)
+	check(grid.circle_blocked(middle, 6.0), "nobody stands on the gate's middle")
+	for from: Vector2 in [Vector2(63.7, -1.1), Vector2(-63.7, 1.1), Vector2(1.1, 63.7), Vector2(-1.1, -63.7), Vector2(45.0, 45.0), Vector2(-45.0, -45.0)]:
+		var mind := Fixture.Scripted.new()
+		mind.team = ActorsScript.TEAM_WIZARDS
+		mind.seat = 0
+		var wizard: Actor = _world.actor(grid.nearest_ground(middle + from, 6.0), [&"mover"], mind)
+		var bot := BotScript.new()
+		bot.use_flow(_flow)
+		var intent := ActorIntent.new()
+		wizard.tick_step(Fixture.STEP)
+		check(bot.travel(wizard) != Vector2.ZERO, "from %s: a way" % from)
+		check(_route_of(bot).has_way(wizard.global_position), "from %s: a route, not a look round a wall" % from)
+		for _i in 120:
+			intent.clear()
+			intent.move = bot.travel(wizard)
+			bot.send(intent)
+			mind.move = bot.wanted_frame().move_vector()
+			wizard.tick_step(Fixture.STEP)
+		check(gates.portal_area.has_point(wizard.local_place()), "from %s: it stands in the gate (at %s of its middle)" % [from, wizard.local_place() - middle])
+		check_equal(bot.travel(wizard), Vector2.ZERO, "from %s: and stays there" % from)
+
+
+func _route_of(bot: BotScript) -> BotScript.RouteScript:
+	return bot.get(&"_route") as BotScript.RouteScript

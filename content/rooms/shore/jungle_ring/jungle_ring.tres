@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_air.tres" id="look_air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_mist.tres" id="look_mist"]
+[ext_resource type="Resource" path="res://content/rooms/shore/jungle_storm.tres" id="look_storm"]
 
 [resource]
 script = ExtResource("base")
@@ -24,8 +25,9 @@ music = ExtResource("music")
 floor_mark_colors = PackedColorArray(0.435294, 0.352941, 0.247059, 1, 0.364706, 0.290196, 0.2, 1, 0.149020, 0.211765, 0.113725, 1)
 debris_colors = PackedColorArray(0.435294, 0.352941, 0.247059, 1, 0.364706, 0.290196, 0.2, 1, 0.149020, 0.211765, 0.113725, 1)
 ambient = 0.52
-shade = Color(0.84, 0.82, 1, 1)
+shade = Color(0.82, 1, 0.98, 1)
 body_lift = 1.7
 soft_light = 1.0
 air = ExtResource("look_air")
 mist = ExtResource("look_mist")
+weather = ExtResource("look_storm")

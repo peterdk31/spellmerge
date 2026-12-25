@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://core/base/room_tide.gd" id="tide_script"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_air.tres" id="look_air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_mist.tres" id="look_mist"]
+[ext_resource type="Resource" path="res://content/rooms/shore/shore_storm.tres" id="look_storm"]
 
 [sub_resource type="Resource" id="tide"]
 script = ExtResource("tide_script")
@@ -31,9 +32,10 @@ ambience = ExtResource("ambience")
 music = ExtResource("music")
 floor_mark_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
 debris_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
-ambient = 0.62
-shade = Color(0.86, 0.76, 1, 1)
-body_lift = 1.45
+ambient = 0.58
+shade = Color(0.86, 0.97, 1, 1)
+body_lift = 1.4
 soft_light = 1.0
 air = ExtResource("look_air")
 mist = ExtResource("look_mist")
+weather = ExtResource("look_storm")

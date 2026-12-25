@@ -37,11 +37,12 @@
 [sub_resource type="ShaderMaterial" id="surf_look"]
 shader = ExtResource("surf")
 shader_parameter/room = Vector2(896, 512)
-shader_parameter/foam = Color(0.847, 1.000, 0.965, 1)
-shader_parameter/glow = Color(0.220, 0.847, 0.816, 1)
-shader_parameter/face = Color(0.086, 0.141, 0.361, 1)
-shader_parameter/glow_share = 0.8
+shader_parameter/foam = Color(0.957, 0.973, 0.933, 1)
+shader_parameter/glow = Color(0.498, 0.651, 0.612, 1)
+shader_parameter/face = Color(0.039, 0.114, 0.133, 1)
+shader_parameter/glow_share = 0.7
 shader_parameter/strength = 1.0
+shader_parameter/pace = 1.9
 
 [node name="ShoreLong" type="Node2D"]
 
@@ -57,95 +58,46 @@ position = Vector2(448, 288)
 texture = ExtResource("look_sea")
 
 [node name="LookLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(330, 250)
-metadata/light_tint = Color(1.000, 0.753, 0.565, 1)
-metadata/light_reach = 260.0
-metadata/light_strength = 0.6
+position = Vector2(400, 214)
+metadata/light_tint = Color(1.000, 0.902, 0.627, 1)
+metadata/light_reach = 190.0
+metadata/light_strength = 0.75
 metadata/light_flicker = 0.0
 
 [node name="LookLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(70, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
+position = Vector2(270, 190)
+metadata/light_tint = Color(1.000, 0.902, 0.627, 1)
+metadata/light_reach = 130.0
+metadata/light_strength = 0.5
+metadata/light_flicker = 0.0
 
 [node name="LookLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(190, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
+position = Vector2(530, 236)
+metadata/light_tint = Color(1.000, 0.902, 0.627, 1)
+metadata/light_reach = 130.0
+metadata/light_strength = 0.5
+metadata/light_flicker = 0.0
 
 [node name="LookLight3" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(310, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
+position = Vector2(650, 250)
+metadata/light_tint = Color(1.000, 0.902, 0.627, 1)
+metadata/light_reach = 90.0
+metadata/light_strength = 0.35
+metadata/light_flicker = 0.0
 
 [node name="LookLight4" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(430, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
+position = Vector2(584, 330)
+metadata/light_tint = Color(1.000, 0.706, 0.353, 1)
+metadata/light_reach = 84.0
+metadata/light_strength = 0.5
+metadata/light_flicker = 0.35
 
 [node name="LookLight5" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(550, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
-
-[node name="LookLight6" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(670, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
-
-[node name="LookLight7" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(790, 424)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 92.0
-metadata/light_strength = 0.55
-metadata/light_flicker = 0.12
-
-[node name="LookLight8" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(214, 316)
-metadata/light_tint = Color(1.000, 0.816, 0.439, 1)
-metadata/light_reach = 46.0
-metadata/light_strength = 0.6
-metadata/light_flicker = 0.15
-
-[node name="LookLight9" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(806, 316)
-metadata/light_tint = Color(0.439, 0.910, 1.000, 1)
-metadata/light_reach = 52.0
-metadata/light_strength = 0.6
-metadata/light_flicker = 0.15
-
-[node name="LookLight10" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(352, 318)
-metadata/light_tint = Color(0.439, 0.910, 1.000, 1)
-metadata/light_reach = 46.0
-metadata/light_strength = 0.5
-metadata/light_flicker = 0.15
-
-[node name="LookLight11" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(556, 340)
-metadata/light_tint = Color(0.373, 0.941, 0.902, 1)
-metadata/light_reach = 150.0
-metadata/light_strength = 0.75
-metadata/light_flicker = 0.1
-
-[node name="LookLight12" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(556, 340)
-metadata/light_tint = Color(0.784, 1.000, 0.965, 1)
-metadata/light_reach = 70.0
-metadata/light_strength = 0.4
-metadata/light_flicker = 0.1
+metadata/light_tint = Color(1.000, 0.753, 0.439, 1)
+metadata/light_reach = 44.0
+metadata/light_strength = 0.45
+metadata/light_flicker = 0.3
 
 [node name="Front" type="Sprite2D" parent="Decor"]
 z_index = 14

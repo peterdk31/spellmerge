@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## - a room come to has every prop its layout says, where and as it says, with the birth it had (so what it
 ##   drops), and one left again gives the ids back: the world's state is as it was;
 ## - a prop hit, wet, moved, in another state or awaited by a call keeps its id, and comes back as it was;
-## - a few take or give an id a tick, all at once where a body is near; a full table leaves the rest out;
+## - a few take or give an id a tick, all at once where a body is near; a table nearly full leaves the rest out;
 ## - a snapshot brings them back, over the same world and over another, also between two turns, and a rejoin in a world
 ##   of three places plays on as the host does.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -17,6 +17,7 @@ const DT: float = 1.0 / 60.0
 const SEED: int = 3
 ## The room props are put in a bad way in, and how many plain props it has at least.
 const PROPS: int = 6
+const FOE: StringName = &"ember_imp"
 
 var flow: FlowScript
 var tick: TickScript
@@ -79,10 +80,10 @@ func _set_laid(room: int, on: bool) -> void:
 	flow._lay_pieces()
 
 
-## The far props' turns until none is left.
+## The far props' turns until none is left (but those out for want of an id: `short`).
 func _settle() -> void:
 	var turns: int = 0
-	while flow.far_props.is_busy() and turns < 1000:
+	while (flow.far_props.waits or not flow.far_props.due.is_empty()) and turns < 1000:
 		flow._lay_far_props()
 		turns += 1
 	check(turns < 1000, "the turns end")
@@ -313,20 +314,27 @@ func test_laid_again_before_its_turn_a_prop_keeps_its_id() -> void:
 	check_equal(_wrong(), PackedStringArray(), "all in play")
 
 
-func test_a_full_table_leaves_the_rest_out_until_there_is_room() -> void:
+func test_the_last_ids_are_left_for_foes_and_the_rest_come_in_when_there_is_room() -> void:
 	_start()
 	var room: int = _far_room()
 	var held := PackedInt32Array()
-	while actors.open_count() < ActorsScript.ACTORS - 2:
+	while actors.open_count() < ActorsScript.ACTORS - FarProps.SPARE - 2:
 		held.append(actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY))
 	_lay(room, true)
-	check_equal(actors.open_count(), ActorsScript.ACTORS, "two took the last ids")
-	check(not flow.far_props.waits, "nothing waits for the rest: no move is held up")
+	check_equal(actors.open_count(), ActorsScript.ACTORS - FarProps.SPARE, "two came in, and none took an id kept for foes")
+	check(not flow.far_props.waits and flow.far_props.short, "no move is held up for the rest")
+	# Somebody comes near: a few more ids are theirs, never the last.
+	(flow.get_wizard(0) as Actor).set_local_place(flow.biome.room_rect(room).get_center())
+	flow._lay_far_props()
+	check(actors.open_count() > ActorsScript.ACTORS - FarProps.SPARE, "more come in for who is near")
+	check(actors.open_count() <= ActorsScript.ACTORS - FarProps.SPARE_NEAR, "but the last ids stay free")
 	for id in held:
 		actors.close(id)
-	flow._lay_pieces()
-	_settle()
-	check_equal(_wrong(), PackedStringArray(), "with room again the rest stand at the next laying")
+	# Within the ticks after, with no piece laid or freed.
+	for _at in 60:
+		flow._lay_far_props()
+	check(not flow.far_props.short, "none is short of an id")
+	check_equal(_wrong(), PackedStringArray(), "with room again the rest stand")
 
 
 func test_the_end_of_the_run_frees_them() -> void:
@@ -447,3 +455,27 @@ func test_a_rejoin_in_a_world_of_three_places_plays_on_the_same() -> void:
 			at += 1
 		check_equal(_ids(), host[i][1], "at tick %d: the host's ids and births" % ends[i])
 		check_equal(walk.state_hash(), host[i][0], "at tick %d: the host's state" % ends[i])
+
+
+## A foe called while the table is full waits until an id is free. Stood without one, nobody could hurt it
+## and its room would never clear.
+func test_with_the_table_full_a_rooms_foes_wait_for_an_id() -> void:
+	_start()
+	var room: int = 0
+	while flow.biome.room_places(room).enemy_spawns.is_empty():
+		room += 1
+	_lay(room, true)
+	var held := PackedInt32Array()
+	while actors.open_count() < ActorsScript.ACTORS:
+		held.append(actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY))
+	var queue: RoomSpawning = flow.life.fights[room].queue
+	queue.begin([FOE] as Array[StringName], PackedInt32Array([1]), 0, 0, 0.0)
+	flow._call_room_spawning(room, DT)
+	check_equal(flow._enemies.size(), 0, "none stands")
+	check_equal(queue.left(), 1, "it waits its turn")
+	for id in held:
+		actors.close(id)
+	flow._call_room_spawning(room, DT)
+	check(queue.is_done(), "called as soon as an id is free")
+	check_equal(flow._enemies.size(), 1, "it stands")
+	check((flow._enemies[0] as Actor).id != ActorsScript.NONE, "with an id")

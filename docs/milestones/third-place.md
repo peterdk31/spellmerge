@@ -137,6 +137,7 @@ A fight as healed bots that read the shots play it, each boss at its own place. 
 - **What changed in it:** its own health 1,000 to 750, a holding staff's 60 to 40, a ring staff's 75 to 40. Its attacks are as they were.
 - **What it costs:** alone, unhealed and with a grown build, a bot won 4 of 8 fights before and 8 of 8 now. The owner chose "Brutal" for one alone (docs/milestones/graveyard.md).
 - **The Castaway,** 850 to 1,200 health, so the last boss is the longest fight. Alone with a grown build the two are about even: a lone bot seldom breaks the staffs that hold the Mourner and waits its two ghost forms out, 30 s each.
+- **The Castaway in the chamber runs** has twice the scale he has in the world run, for every number of players. A lone wizard is about as much stronger there (120 to 134 s), a party is not: 155 to 196 s with two, 184 to 213 s with four. So the Shore's level weighs him by the players (`ChamberRules.boss_per_player`, 2026-12-25): 80% with two, 75% with three and four. On two of the same seeds: 146 and 159 s with two (182, 196 before), 150 and 151 s with four (195, 213). The world run is as it was.
 - **The Old Broom** is short of the 90 s it was planned for. Not changed.
 - **One hit can take a wizard's whole health:** a dense burst that lands from close by counts as one hit, and the Mourner's Last breath and Winding sheet were measured at 102 of a wizard's 100. That is how a lone bot fell though it was healed. Its attacks are not changed: the owner decides.
 

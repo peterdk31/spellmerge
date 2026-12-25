@@ -379,7 +379,7 @@ func _farthest(map: BiomeMap, from: int) -> int:
 		if away > most:
 			most = away
 			best = room
-	check(most > PieceLaying.LAY_DISTANCE * 1.5, "a room of the start biome lies out of reach of room %d" % from)
+	check(most > PieceLaying.LAY_DISTANCE.x * 1.5, "a room of the start biome lies out of reach of room %d" % from)
 	return best
 
 

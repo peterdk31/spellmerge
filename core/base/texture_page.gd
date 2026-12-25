@@ -41,8 +41,8 @@ static var _source: Dictionary[Texture2D, Texture2D] = {}
 ## The pages' images, by page (for tests: a headless run reads these, not the GPU's copy; a release build
 ## keeps none of the shared pages').
 static var _images: Dictionary[Texture2D, Image] = {}
-## The pixels (RGBA8, squeezed: a page's would take 14 MB plain) of each texture on the shared pages, in every
-## build (`kept_image_of`).
+## The pixels (RGBA8, squeezed: a page's would take 14 MB plain) of each texture on the shared pages, and of
+## what a body wears that is too big for one (`SharedBuild.keep`), in every build (`kept_image_of`).
 static var _kept: Dictionary[Texture2D, PackedByteArray] = {}
 ## The shared pages' side (WebGL 2 promises textures this big), and the biggest texture put on them,
 ## wide (a strip of frames side by side) and tall (a bigger one, a floor or the hub's long strips, keeps
@@ -50,6 +50,9 @@ static var _kept: Dictionary[Texture2D, PackedByteArray] = {}
 const SHARED_SIDE: int = 2048
 const SHARED_WIDEST: int = 1024
 const SHARED_MOST: int = 512
+## The biggest texture kept in memory though on no page (pixels): a staff's head in all its directions, a
+## boss's sheet of eyes, never a floor.
+const KEPT_MOST: int = 2048 * 1024
 ## By place, in the order built: each texture on its page and its region there (`SharedBuild.seal_next`).
 static var _shared_regions: Dictionary[StringName, Dictionary] = {}
 ## The shared pages made, all places' (for tests and the census), and each one's place.
@@ -222,7 +225,8 @@ static func pixels_of(region: Texture2D) -> Image:
 	return page.get_region(Rect2i(atlas.region)) if page != null else null
 
 
-## A copy of `texture`'s own pixels (untinted, RGBA8) when it is on a shared page, from memory (null: on none).
+## A copy of `texture`'s own pixels (untinted, RGBA8) when it is on a shared page or kept beside them, from
+## memory (null: neither).
 ## `Texture2D.get_image` asks the GPU for them, which in a browser waits for all it has yet to draw; so what
 ## reads art while playing asks here first (`ArtPixels.image_of`).
 static func kept_image_of(texture: Texture2D) -> Image:
@@ -321,6 +325,11 @@ class SharedBuild:
 	var _tints: Array[Color] = []
 	var _seen: Dictionary = {}
 	var _images: Array[Image] = []
+	## Textures on no page whose pixels are kept all the same (`keep`), and how many of them are.
+	var _beside: Array[Texture2D] = []
+	var _kept_beside: int = 0
+	var _seen_beside: Dictionary = {}
+	var _keeping: bool = false
 	var _read: int = 0
 	var _sealed: int = 0
 
@@ -379,9 +388,25 @@ class SharedBuild:
 				if int(property.usage) & PROPERTY_USAGE_STORAGE and property.name != "script":
 					gather((what as Resource).get(property.name))
 
+	## Every imported picture of `what` (as `gather` finds them; not a frame cut from one, an `AtlasTexture`) is
+	## kept in memory (`kept_image_of`) though it goes on no page: a boss's, a wizard's staff's, measured and
+	## broken into motes while playing. After the pages' own are gathered.
+	func keep(what: Variant) -> void:
+		_seen = _seen_beside
+		_keeping = true
+		gather(what)
+		_keeping = false
+		_seen = _seen_in.get(_place, {})
+
+	## Keeps `texture`: one `keep` found that is on no page, or one gathered for a page and too big for it.
+	func _keep(texture: Texture2D) -> void:
+		var size: Vector2 = texture.get_size()
+		if texture is CompressedTexture2D and size.x * size.y <= KEPT_MOST and not _beside.has(texture) and not _numbers.has([texture, Color.WHITE]):
+			_beside.append(texture)
+
 	## A copy of `texture` with `tint` multiplied in, on the pages too (`tinted_of`). White adds none.
 	func tint(texture: Texture2D, tint_by: Color) -> void:
-		if texture == null or tint_by == Color.WHITE or not (texture is CompressedTexture2D):
+		if _keeping or texture == null or tint_by == Color.WHITE or not (texture is CompressedTexture2D):
 			return
 		_put(texture, tint_by)
 
@@ -423,21 +448,31 @@ class SharedBuild:
 	func places() -> int:
 		return _pictures.size()
 
-	## How many pictures were gathered, one of several places once.
+	## How many pictures were gathered, one of several places once, and kept beside them.
 	func count() -> int:
-		return _textures.size()
+		return _textures.size() + _beside.size()
 
 	## Reads the next `most` textures' pixels. True once every one is read.
 	func read(most: int) -> bool:
 		var end: int = mini(_read + most, _textures.size())
 		while _read < end:
 			var image: Image = TexturePage._image_of(_textures[_read])
-			if image != null and not TexturePage._kept.has(_textures[_read]):
-				image.clear_mipmaps()
-				TexturePage._kept[_textures[_read]] = image.get_data().compress(FileAccess.COMPRESSION_ZSTD)
+			_squeeze(_textures[_read], image)
 			_images.append(_tinted_image(image, _tints[_read]) if image != null else null)
 			_read += 1
-		return _read >= _textures.size()
+			most -= 1
+		while _read >= _textures.size() and most > 0 and _kept_beside < _beside.size():
+			if not TexturePage._kept.has(_beside[_kept_beside]):
+				_squeeze(_beside[_kept_beside], TexturePage._image_of(_beside[_kept_beside]))
+			_kept_beside += 1
+			most -= 1
+		return _read >= _textures.size() and _kept_beside >= _beside.size()
+
+	## `texture`'s pixels `image` are kept, once.
+	static func _squeeze(texture: Texture2D, image: Image) -> void:
+		if image != null and not TexturePage._kept.has(texture):
+			image.clear_mipmaps()
+			TexturePage._kept[texture] = image.get_data().compress(FileAccess.COMPRESSION_ZSTD)
 
 	## Packs every place at once (`seal_next`). Returns how many pages were made.
 	func seal() -> int:
@@ -449,7 +484,7 @@ class SharedBuild:
 	## Packs the next place's pictures onto its page (a second when they do not fit) and makes their
 	## regions. True once every place is packed.
 	func seal_next() -> bool:
-		read(_textures.size())
+		read(count())
 		if _sealed < _pictures.size():
 			var place: StringName = _pictures.keys()[_sealed]
 			_seal_place(place, _pictures[place])
@@ -540,6 +575,9 @@ class SharedBuild:
 			if art.resource_path.begins_with(dir):
 				return
 		var size: Vector2 = texture.get_size()
-		if size.x < 1.0 or size.y < 1.0 or size.x > SHARED_WIDEST or size.y > SHARED_MOST:
+		if size.x < 1.0 or size.y < 1.0:
+			return
+		if _keeping or size.x > SHARED_WIDEST or size.y > SHARED_MOST:
+			_keep(texture)
 			return
 		_put(texture, Color.WHITE)

@@ -47,11 +47,11 @@ const RectBuckets := preload("res://core/base/rect_buckets.gd")
 const READY_MARGIN: float = 0.5
 ## The time a frame spends on far pieces past the first job (µs).
 const BUDGET_USEC: int = 6000
-## Flow's laying distance (`PieceLaying.LAY_DISTANCE`, world px; Feel names no other area, so it is
+## Flow's laying distance on its longer side (`PieceLaying.LAY_DISTANCE`, world px; Feel names no other area, so it is
 ## written here and tests/gameplay/feel/test_laid_looks.gd holds the two the same), how much farther a
 ## piece's looks are prepared (about a second of a wizard's dash), and how much farther still it goes
 ## before it may be prepared again.
-const LAY_REACH: float = 1472.0
+const LAY_REACH: float = 1344.0
 const AHEAD: float = 1024.0
 const AHEAD_REACH: float = LAY_REACH + AHEAD
 const AHEAD_LEAVE: float = 512.0

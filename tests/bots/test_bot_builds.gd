@@ -291,6 +291,8 @@ func test_the_mend_bot_dashes_from_a_shot() -> void:
 	first.set_place(mender.global_position + Vector2(0.0, 90.0))
 	# A foe far off to own the shots (a shot of the enemies' team is one to dodge).
 	var foe := (load("res://content/enemies/crypt_mite/crypt_mite.tscn") as PackedScene).instantiate() as Actor
+	# Made where it stands: at the world's origin its room is not laid, so it would rest there.
+	foe.position = (_flow.get(&"world") as Node2D).to_local(mender.global_position + Vector2(-400.0, -200.0))
 	(_flow.get(&"world") as Node2D).add_child(foe)
 	await physics_frame
 	var dashes: int = 0

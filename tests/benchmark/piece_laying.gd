@@ -17,9 +17,9 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 ## The tick of the game's run the measure is taken at.
 const GAME_AT: int = 20
 
-## The distances tried beside the rule's own (world units): the camera's half diagonal at its
-## farthest zoom (without the lean of a clamped or shared view).
-const TRIED: PackedFloat32Array = [734.0]
+## The distances tried beside the rule's own (world units, each way): half of it, about what a view
+## centred on its wizard shows at its farthest zoom.
+const TRIED: Array[Vector2] = [Vector2(672.0, 392.0)]
 ## How many times the grid is laid again a seed, for the time.
 const RELAYS: int = 5
 
@@ -35,7 +35,7 @@ func _go() -> void:
 	var crypt := registry.get_resource(&"runs", &"crypt") as RunDefinition
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.run_shapes(crypt)
-	var distances: PackedFloat32Array = TRIED.duplicate()
+	var distances: Array[Vector2] = TRIED.duplicate()
 	distances.append(PieceLaying.LAY_DISTANCE)
 	var pieces_all: Array[float] = []
 	var laid_by: Array = []
@@ -109,10 +109,10 @@ func _go() -> void:
 			free_ms.append(float(Time.get_ticks_usec() - at) / 1000.0)
 		biome.clear()
 		into.free()
-		print("seed %d: %d pieces; laid near a room (mean) %s; nodes all %d, near the start %d; memory all %.1f MB, near the start %.1f MB; grid %d cells laid again in %.1f ms" % [seed_value, pieces, ", ".join(range(distances.size()).map(func(d: int) -> String: return "%.0f u: %.1f (most %d)" % [distances[d], laid_by[d][-1], laid_most[d][-1]])), nodes_all[-1], nodes_start[-1], memory_all[-1], memory_start[-1], cells[-1], grid_ms[-1]])
+		print("seed %d: %d pieces; laid near a room (mean) %s; nodes all %d, near the start %d; memory all %.1f MB, near the start %.1f MB; grid %d cells laid again in %.1f ms" % [seed_value, pieces, ", ".join(range(distances.size()).map(func(d: int) -> String: return "%.0f u: %.1f (most %d)" % [distances[d].x, laid_by[d][-1], laid_most[d][-1]])), nodes_all[-1], nodes_start[-1], memory_all[-1], memory_start[-1], cells[-1], grid_ms[-1]])
 	var lines := PackedStringArray()
 	for d in distances.size():
-		lines.append("%.0f u: %s (most %s)" % [distances[d], _stats(laid_by[d]), _stats(laid_most[d])])
+		lines.append("%.0f u: %s (most %s)" % [distances[d].x, _stats(laid_by[d]), _stats(laid_most[d])])
 	if OS.get_cmdline_user_args().has("--game"):
 		await _game(int(span[0]), int(span[span.size() - 1]))
 	print("PIECE LAYING: pieces %s; laid near a room %s; nodes whole biome %s, near the start %s; memory whole biome %s MB, near the start %s MB; grid cells %s, laid again %s ms; a piece laid (its layout and the grid) %s ms, freed %s ms" % [_stats(pieces_all), "; ".join(lines), _stats(nodes_all), _stats(nodes_start), _stats(memory_all), _stats(memory_start), _stats(cells), _stats(grid_ms), _stats(piece_ms), _stats(free_ms)])

@@ -51,7 +51,7 @@ const ROOM_FOLDER: StringName = &"rooms"
 const FLOOR: StringName = &"Floor"
 ## How far past the picture (world px, each way) a piece's bake is baked again, and how far past it
 ## (farther, so a piece on the edge does not come and go) it is let go (`keep_near`). Flow lays the
-## pieces within `LaidLooks.LAY_REACH` (1472) of a wizard, so a margin near that would let nothing go.
+## pieces within `LaidLooks.LAY_REACH` (1344) of a wizard, so a margin near that would let nothing go.
 ## 512 px is over five seconds of a wizard's walk (90 px/s) and half a second of a dash (about
 ## `LaidLooks.AHEAD` a second), against a few hundred ms at most for a piece's drawing on a worker
 ## thread and a frame a tile for its bake (three on the middle, twelve the largest piece); a floor the

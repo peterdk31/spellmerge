@@ -16,6 +16,10 @@ The bots' own way-finding walked every bridge for every room, each bot, each tic
 
 On the web, the start stands about as long with three places as it did with two on main (3.0 to 3.9 s against 2.2 to 5.2 s, on a machine without a GPU). The page holds about 540 MB in a run against 490 (the budget is 1,024), and the rows of `tools/web_budget.py` hold, by the median of three runs: 13.5 ms a frame in the start room against 13.0, 17.3 against 15.8 near, 23.6 against 22.5 far, 57.7 against 55.2 with four players apart. The boss fights' lengths are in docs/milestones/third-place.md.
 
+## 2026-12-25: The state hash's walk runs natively
+
+The determinism, snapshot and threaded tests hash the whole state at every tick, and that was most of their time. The walk over plain values now runs in C++ (`BodyKernel.state_members`, `native/src/state_walk.cpp`), the same leaves in the same order; whatever is not plain data goes back to `StateWalk`, which holds the rules and stays the reference. A hash of the scripted fight takes 7.4 ms instead of 10.6, of the storm 2.3 instead of 3.5.
+
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 
 Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.

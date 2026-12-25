@@ -418,7 +418,18 @@ double BodyKernel::way_hit(const PackedByteArray &walls, const PackedByteArray &
 	return grid_ray::way_hit(walls.ptr(), ground.ptr(), w, h, cell, origin, from, to, wall_mask, with_walls, with_ground);
 }
 
+void BodyKernel::state_plan(Object *script, const Array &names, const PackedByteArray &how, bool plain, bool idles) {
+	_state.plan(script, names, how, plain, idles);
+}
+
+bool BodyKernel::state_members(Object *walk, const String &path, Object *object, Object *script, const PackedByteArray &skip, const Array &values,
+		const Dictionary &seen) {
+	return _state.members(walk, path, object, script, skip, values, seen);
+}
+
 void BodyKernel::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("state_plan", "script", "names", "how", "plain", "idles"), &BodyKernel::state_plan);
+	ClassDB::bind_method(D_METHOD("state_members", "walk", "path", "object", "script", "skip", "values", "seen"), &BodyKernel::state_members);
 	ClassDB::bind_method(D_METHOD("wall_hit", "cells", "w", "h", "cell", "origin", "from", "to"), &BodyKernel::wall_hit);
 	ClassDB::bind_method(D_METHOD("way_hit", "walls", "ground", "w", "h", "cell", "origin", "from", "to", "wall_mask", "with_walls", "with_ground"),
 			&BodyKernel::way_hit);

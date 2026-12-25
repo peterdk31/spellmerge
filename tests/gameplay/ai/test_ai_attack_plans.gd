@@ -83,6 +83,26 @@ func test_one_after_another_with_a_pause() -> void:
 		check(absf(seen[n].y * STEP - [1.0, 0.5, 0.5, 0.5][n]) <= 0.15, "part %d lasts %.2f s" % [n, seen[n].y * STEP])
 
 
+## Regression: an attack whose staffs cast one time (`once`) never let go of the button, so a staff ready again before
+## the attack's end wound up a second time.
+func test_one_that_casts_once_lets_go() -> void:
+	for once: bool in [false, true]:
+		before_each() if once else null
+		var plan: AttackPlan = _plan([0], 4.0, 1.0)
+		plan.once = once
+		var body: Actor = _enemy(1, [plan] as Array[AttackPlan], 0.4)
+		body.caster.staff_of(0).pours = false
+		var winds: int = 0
+		var was: bool = false
+		for i in roundi(4.0 / STEP):
+			_tick(body)
+			var now: bool = body.caster.is_winding(0)
+			winds += 1 if now and not was else 0
+			was = now
+		check(winds == 1 if once else winds > 1, "once %s: it winds up %d times" % [once, winds])
+		fx.free_all() if not once else null
+
+
 func test_the_first_waits_for_its_fight_to_open() -> void:
 	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.5)] as Array[AttackPlan])
 	var brain: AIBrain = Fixture.ai(body).brain

@@ -19,14 +19,14 @@ id = &"clippings"
 display_name = "Burning clippings"
 slots = 2
 damage_mult = 1.0
-cooldown = 0.0
+cooldown = 0.7
 max_mana = 100.0
 mana_regen = 100.0
 
 [sub_resource type="Resource" id="Cards_fire"]
 script = ExtResource("staff_cards")
 staff = SubResource("Staff_fire")
-cards = Array[StringName]([&"fire", &"field"])
+cards = Array[StringName]([&"fire", &"pulse"])
 
 [sub_resource type="Resource" id="L_swept"]
 script = ExtResource("prop_layer")
@@ -144,6 +144,8 @@ max_health = 10.0
 invincible = true
 size = Vector2(36, 14)
 offset = Vector2(0, -6)
+area_size = Vector2(42, 18)
+area_offset = Vector2(0, -6)
 staffs = Array[ExtResource("staff_cards")]([SubResource("Cards_fire")])
 states = ExtResource("states")
 looks = Array[ExtResource("prop_state_look")]([SubResource("Look_swept"), SubResource("Look_lying"), SubResource("Look_smokes"), SubResource("Look_burns"), SubResource("Look_burnt")])

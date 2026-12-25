@@ -39,7 +39,6 @@ blocks = false
 script = ExtResource("trigger")
 when = 9
 seconds = 1.5
-cast = 1
 then = &"burns"
 
 [sub_resource type="Resource" id="smokes"]
@@ -48,6 +47,13 @@ state_id = &"smokes"
 triggers = Array[ExtResource("trigger")]([SubResource("catches")])
 blocks = false
 hittable = false
+
+[sub_resource type="Resource" id="steps_in"]
+script = ExtResource("trigger")
+when = 8
+by_player = true
+cast = 1
+then = &"burnt"
 
 [sub_resource type="Resource" id="burns_out"]
 script = ExtResource("trigger")
@@ -58,7 +64,7 @@ then = &"burnt"
 [sub_resource type="Resource" id="burns"]
 script = ExtResource("state")
 state_id = &"burns"
-triggers = Array[ExtResource("trigger")]([SubResource("burns_out")])
+triggers = Array[ExtResource("trigger")]([SubResource("steps_in"), SubResource("burns_out")])
 blocks = false
 hittable = false
 

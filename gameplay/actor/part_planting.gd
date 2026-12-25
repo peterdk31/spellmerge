@@ -58,7 +58,6 @@ func step(delta: float) -> bool:
 		material = cut
 		for child: Node in find_children("*", "Sprite2D", true, false):
 			(child as Sprite2D).use_parent_material = true
-		z_index = PartToppling.LIES_Z
 	# It quivers round its point, which stays where it went in.
 	var swing: float = deg_to_rad(QUIVER.x) * exp(-stuck * QUIVER.z) * sin(stuck * QUIVER.y)
 	rotation = ends + swing

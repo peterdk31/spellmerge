@@ -257,7 +257,8 @@ static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
 		if hand < 0:
 			continue
 		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):
-			# It has cast.
+			# It has cast: a button still held would cast again.
+			intent.hold(hand, false)
 			continue
 		if not intent.is_held(hand):
 			intent.press(hand)

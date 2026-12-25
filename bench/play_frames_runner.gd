@@ -49,7 +49,7 @@ const FOUR_ROOMS: Array[StringName] = [
 	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_06", &"arena_07", &"arena_08", &"arena_11",
 	&"arena_12", &"arena_13", &"arena_14", &"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_20",
 ]
-## The gardens' room the "4p gardens web" row plays.
+## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
 const GARDENS: StringName = &"gardens_kitchen"
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
@@ -131,8 +131,8 @@ static func play_rows() -> Array[Dictionary]:
 	beach["room"] = "start"
 	out.append(beach)
 	# The gardens' dearest room, alone (`_pin_alone`), whatever run it is in one day.
-	var gardens: Dictionary = beach.duplicate(true)
-	gardens["label"] = "4p gardens web"
+	var gardens: Dictionary = _row("4p gardens web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	gardens["room"] = "start"
 	gardens["alone"] = GARDENS
 	out.append(gardens)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).

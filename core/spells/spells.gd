@@ -1100,6 +1100,22 @@ func combo_index() -> ComboIndex:
 	return _combo_index
 
 
+## How the shots of `tag` fly, for a look that keeps up with them: their speed (px a second), the factors on it as they
+## leave and at the end of their life, and how long they live (s); `carrier_ease` is how it goes from the one to the
+## other (`ProjectileManager.speed_factor`). Zeros for a tag with no carrier.
+func carrier_pace(tag: int) -> Vector4:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null:
+		return Vector4.ZERO
+	var curve: Vector3 = _job_launches._carrier_of(spell).speed_curve(spell)
+	return Vector4(spell.speed, curve.x, curve.y, spell.lifetime)
+
+
+func carrier_ease(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	return _job_launches._carrier_of(spell).speed_curve(spell).z if spell != null else 1.0
+
+
 ## The box round each flower bed the floor has (world pixels), open or not: for a look that keeps off them, read in
 ## a moment (`FurrowLook`).
 func flower_beds() -> Array[Rect2]:

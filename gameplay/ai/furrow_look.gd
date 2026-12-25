@@ -43,9 +43,10 @@ var _tag: int = 0
 var _staff: int = -1
 var _ways: PackedVector2Array = PackedVector2Array()
 var _rows: PackedInt32Array = PackedInt32Array()
-## How its shots fly: their speed at first and at last (px a second), how that eases, and how long (s); how long the
-## wave has run with them; and whether these furrows still wait for it.
+## How its shots fly (`SpellRuntime.carrier_pace`, `carrier_ease`); how long the wave has run with them; and whether
+## these furrows still wait for it.
 var _pace: Vector4 = Vector4.ZERO
+var _ease: float = 1.0
 var _runs: float = 0.0
 var _waits: bool = false
 ## The furrows a wave runs along, and how far each wave threw up turf last.
@@ -113,14 +114,10 @@ func _on_boss_shown(_actor: int, _boss_name: String, _lore: String, _marks: Pack
 func _winding_moment(sent: Array) -> Variant:
 	if actor == null or sent[0] != actor.id:
 		return null
-	var spell: CompiledSpell = actor.spells.profile(sent[8])
-	var pace := Vector4.ZERO
-	if spell != null:
-		pace = Vector4(spell.speed * spell.speed_start, spell.speed * spell.speed_end, spell.speed_ease, spell.lifetime)
-	return [actor.spells.carrier_ways(sent[8], sent[3], sent[4]), pace, actor.spells.flower_beds()]
+	return [actor.spells.carrier_ways(sent[8], sent[3], sent[4]), actor.spells.carrier_pace(sent[8]), actor.spells.carrier_ease(sent[8]), actor.spells.flower_beds()]
 
 
-func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array, pace: Vector4, beds: Array[Rect2]) -> void:
+func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array, pace: Vector4, ease_power: float, beds: Array[Rect2]) -> void:
 	if _furrows == null:
 		return
 	_know(beds)
@@ -130,6 +127,7 @@ func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vect
 	_staff = staff
 	_ways = ways
 	_pace = pace
+	_ease = ease_power
 	_waits = true
 	_rows.clear()
 
@@ -172,11 +170,10 @@ func _surge() -> void:
 func _throw(delta: float) -> void:
 	if _surging.is_empty():
 		return
-	# (As the shots' own speed goes, `ProjectileManager.set_speed_curve`.)
 	_runs += delta
 	if _runs < 0.0:
 		return
-	var far_on: float = lerpf(_pace.x, _pace.y, pow(clampf(_runs / maxf(_pace.w, 0.01), 0.0, 1.0), _pace.z)) * delta
+	var far_on: float = _pace.x * ProjectileMoves.speed_factor(_pace.y, _pace.z, _ease, clampf(1.0 - _runs / maxf(_pace.w, 0.01), 0.0, 1.0)) * delta
 	var runs: bool = false
 	for n in _surging.size():
 		if not _furrows.is_surging(_surging[n]):

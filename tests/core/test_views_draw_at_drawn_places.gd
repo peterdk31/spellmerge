@@ -25,6 +25,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/body_part.gd": [1, "which side of its own parent part a part lies on as it is brought: a part's sprite, no body"],
 	"res://gameplay/ai/creature_look.gd": [2, "a part against its own body, both as their nodes stand, and the part a hit throws its bits from: parts' sprites, no body"],
 	"res://gameplay/ai/line_look.gd": [1, "where its reel spins, for the sparks: a part's sprite, no body"],
+	"res://gameplay/actor/part_self_struck.gd": [1, "a dead body's own piece as it comes off: a sprite, no body"],
 	"res://gameplay/actor/floating_off.gd": [2, "a dying body's parts against each other, once, as its copies are made: sprites, no body"],
 	"res://gameplay/actor/spirit_leaving.gd": [1, "an afterimage of a dead body, where it stood"],
 	"res://gameplay/feel/mouth_symbols.gd": [2, "which wizard is near a mouth and the place it stands on: a test of reach, worked only on change"],

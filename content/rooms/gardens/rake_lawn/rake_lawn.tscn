@@ -1,5 +1,4 @@
 [gd_scene format=3]
-
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/rake_lawn/rake_lawn_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
@@ -15,38 +14,123 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
 
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/moon_sheen@2x.png" id="moon_sheen"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/window_0@2x.png" id="window_0"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/window_1@2x.png" id="window_1"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/window_2@2x.png" id="window_2"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/rake_lawn/window_3@2x.png" id="window_3"]
+
 [node name="RakeLawn" type="Node2D"]
 
 [node name="Floor" parent="." instance=ExtResource("ground")]
 
 [node name="Decor" type="Node2D" parent="."]
 
+[node name="BedLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(208, 240)
+metadata/light_tint = Color(1, 0.52, 0.24, 1)
+metadata/light_reach = 130
+metadata/light_strength = 0.62
+metadata/light_flicker = 0
+
+[node name="BedLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(688, 336)
+metadata/light_tint = Color(0.55, 0.92, 1, 1)
+metadata/light_reach = 130
+metadata/light_strength = 0.62
+metadata/light_flicker = 0
+
+[node name="BedLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(448, 400)
+metadata/light_tint = Color(0.78, 1, 0.3, 1)
+metadata/light_reach = 130
+metadata/light_strength = 0.62
+metadata/light_flicker = 0
+
+[node name="WindowLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(450, 168)
+metadata/light_tint = Color(1, 0.7, 0.3, 1)
+metadata/light_reach = 120
+metadata/light_strength = 0.4
+metadata/light_flicker = 0
+
+[node name="WindowLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(324, 160)
+metadata/light_tint = Color(1, 0.7, 0.3, 1)
+metadata/light_reach = 120
+metadata/light_strength = 0.4
+metadata/light_flicker = 0
+
+[node name="WindowLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(580, 160)
+metadata/light_tint = Color(1, 0.7, 0.3, 1)
+metadata/light_reach = 120
+metadata/light_strength = 0.4
+metadata/light_flicker = 0
+
+[node name="WindowLight3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(802, 140)
+metadata/light_tint = Color(1, 0.7, 0.3, 1)
+metadata/light_reach = 120
+metadata/light_strength = 0.4
+metadata/light_flicker = 0
+
 [node name="Glow1" type="Node2D" parent="Decor"]
 position = Vector2(208, 240)
 
 [node name="Light" type="Marker2D" parent="Decor/Glow1" groups=["light_spot"]]
 metadata/light_tint = Color(1, 0.64, 0.4, 1)
-metadata/light_reach = 110.0
-metadata/light_strength = 0.4
+metadata/light_reach = 2.0
+metadata/light_strength = 0.01
 
 [node name="Glow2" type="Node2D" parent="Decor"]
 position = Vector2(688, 336)
 
 [node name="Light" type="Marker2D" parent="Decor/Glow2" groups=["light_spot"]]
 metadata/light_tint = Color(0.6, 0.85, 1, 1)
-metadata/light_reach = 110.0
-metadata/light_strength = 0.4
+metadata/light_reach = 2.0
+metadata/light_strength = 0.01
 
 [node name="Glow3" type="Node2D" parent="Decor"]
 position = Vector2(448, 400)
 
 [node name="Light" type="Marker2D" parent="Decor/Glow3" groups=["light_spot"]]
 metadata/light_tint = Color(1, 0.92, 0.5, 1)
-metadata/light_reach = 110.0
-metadata/light_strength = 0.4
+metadata/light_reach = 2.0
+metadata/light_strength = 0.01
 
 [node name="Lying" type="Node2D" parent="."]
 z_index = -2
+
+[node name="MoonSheen" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(448, 288)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("moon_sheen")
+
+[node name="Window0" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(448, 195)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("window_0")
+
+[node name="Window1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(322, 185)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("window_1")
+
+[node name="Window2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(578, 185)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("window_2")
+
+[node name="Window3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(800, 160)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("window_3")
 
 [node name="Bed1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

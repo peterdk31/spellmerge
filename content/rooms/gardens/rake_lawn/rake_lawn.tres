@@ -6,19 +6,22 @@
 [ext_resource type="Resource" path="res://content/rooms/gardens/gardens_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/gardens/gardens_ambience.tres" id="ambience"]
 [ext_resource type="Resource" path="res://content/rooms/gardens/evening_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_rim.tres" id="rim"]
 
 [resource]
 script = ExtResource("base")
+rim = ExtResource("rim")
 id = &"rake_lawn"
 display_name = "The raked lawn"
 biome = &"gardens"
 kinds = Array[StringName]([&"lair"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
-ambient = 1.0
+ambient = 0.58
+body_lift = 1.55
 soft_light = 1.0
 kind_tint = 0.0
-shade = Color(1, 0.96, 0.88, 1)
+shade = Color(0.74, 0.9, 1.0, 1)
 ambience = ExtResource("ambience")
 music = ExtResource("music")
 air = ExtResource("air")

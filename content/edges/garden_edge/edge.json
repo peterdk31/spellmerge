@@ -1,7 +1,7 @@
 {
 	"about": "The edge of the castle gardens' terraces (docs/milestones/castle-gardens.md): a dead straight stone lip, the terrace's old brown wall hanging under its south side, creepers down it, and round it the lawns below, a soft green falling off into the dusk. Its outline stays an invisible wall (a room's shape keeps its void a wall).",
 	"full_width": 12,
-	"deep": "#1a1020",
+	"deep": "#121624",
 	"seam": {
 		"colours": [
 			"leaf"
@@ -12,8 +12,8 @@
 	"lip": {
 		"width": 5,
 		"shades": [
-			"stone.shadow",
-			"stone.base"
+			"#232a3c",
+			"#505d74"
 		]
 	},
 	"rock": {
@@ -22,29 +22,21 @@
 			28
 		],
 		"shades": [
-			"#4d3b36",
-			"#6b5648"
+			"#232a3c",
+			"#36405a"
 		],
-		"strata": "#372a2c",
-		"roots": "leaf.base"
+		"strata": "#121624",
+		"roots": "#1b3a41"
 	},
 	"glow": {
 		"blurs": [
 			[
 				6,
-				1.6
+				0.5
 			],
 			[
 				14,
-				3.2
-			],
-			[
-				22,
-				5.0
-			],
-			[
-				31,
-				6.5
+				0.9
 			]
 		]
 	},

@@ -15,10 +15,10 @@ offset = Vector2(0, 2)
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("look")
 layers = Array[ExtResource("layer")]([SubResource("still_layer")])
-light_reach = 96.0
-light_strength = 0.9
+light_reach = 150.0
+light_strength = 1.0
 light_at = Vector2(0, -46)
-light_tint = Color(1, 0.75, 0.42, 1)
+light_tint = Color(1, 0.76, 0.46, 1)
 light_flicker = 0.05
 
 [resource]

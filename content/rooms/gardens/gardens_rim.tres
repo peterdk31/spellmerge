@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RoomRim" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_rim.gd" id="base"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/rim_0@2x.png" id="rim_0"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/rim_1@2x.png" id="rim_1"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/rim_2@2x.png" id="rim_2"]
+
+[resource]
+script = ExtResource("base")
+standing = Array[Texture2D]([ExtResource("rim_0"), ExtResource("rim_1"), ExtResource("rim_2")])
+gap_least = 0.0
+gap_most = 10.0
+clear = 40.0
+uneven = 8.0

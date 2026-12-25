@@ -1,22 +1,31 @@
 {
-	"about": "The lawn's lighter stripe, where the mower came back the other way (lawn).",
-	"base": "#587736",
+	"about": "Picture round of the gardens' new look (2026-12-25).",
+	"base": "#30605a",
+	"patches": {
+		"colour": "#2b5751",
+		"scales": [
+			90,
+			40,
+			18
+		],
+		"above": 0.5
+	},
 	"speckle": [
 		[
-			"#86a44e",
-			0.008
+			"#45726e",
+			0.012
 		],
 		[
-			"#46622c",
-			0.012
+			"#224242",
+			0.02
 		]
 	],
 	"fine": {
 		"grains": [
 			[
-				"#70913f",
-				"#46622c",
-				0.03
+				"#4e7a77",
+				"#224242",
+				0.035
 			]
 		]
 	}

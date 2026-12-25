@@ -5,10 +5,10 @@ extends Object
 ## the hit sprites' squash (`_react`, `_step_reactions`), and a death's break into motes and its
 ## remnant. Methods working on Feel (`feel`), whose members hold all of it.
 
-## Drawn this tall (px), a body still takes a hit's whole squash.
 ## The least seconds between two shakes of one body no hit flashes (`_shake`), and the meta with its last one.
 const SHAKE_EVERY: float = 0.1
 const SHAKEN: StringName = &"shaken_at"
+## Drawn this tall (px), a body still takes a hit's whole squash.
 const SQUASH_TALL: float = 64.0
 const DRAWN_TALL: StringName = &"drawn_tall"
 const FeelScript := preload("res://gameplay/feel/feel.gd")

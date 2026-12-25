@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## lair stands in place of a secret room by chance, one a biome at most, only while a mini boss fights
 ## in the biome; where none can stand at a secret room's depth, the secret room stays. Every map is
 ## checked by the biome's rules, the secret ways (a hidden bridge, a seam, a rune) among them.
-# unit-test-shards: 2
+# unit-test-heavy
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const StandInMiniBoss := preload("res://tests/support/stand_in_mini_boss.gd")

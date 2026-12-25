@@ -5,7 +5,6 @@ extends "res://tests/support/suite.gd"
 ## mirroring at a place in the world; a second piece of a template works nothing out again; other
 ## kinds, or another resource of the template, are worked out afresh; and a layout that is no piece a
 ## biome laid (no mirror meta: the row run's room) is `of_piece`'s own, never kept.
-# unit-test-heavy
 const RegistryScript := preload("res://core/registry/registry.gd")
 const GRASS: CoverKind = preload("res://tests/core/fixtures/cover_content/cover/test_grass/test_grass.tres")
 

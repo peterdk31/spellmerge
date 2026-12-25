@@ -44,6 +44,7 @@ const FreshGame := preload("res://tests/support/fresh_game.gd")
 const DetachedViews := preload("res://tests/support/detached_views.gd")
 const SuiteScript := preload("res://tests/support/suite.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The environment's word for the threaded mode in every file (see the top).
 const SIM_THREAD_ENVIRONMENT: String = "SPELLMERGE_SIM_THREAD"
@@ -58,6 +59,10 @@ func _initialize() -> void:
 	# unless asked (the argument, or the environment), so a file's game is the same on every machine
 	# and the threaded suite is a run of its own (tools/ptest.sh with SPELLMERGE_SIM_THREAD=1).
 	SimThreadSetting.take(SimThreadSetting.chosen(OS.get_cmdline_user_args(), OS.get_environment(SIM_THREAD_ENVIRONMENT) == "1"))
+	# The Registry's checks of the content (1.5 s) only warn, and a test runs each of them on the
+	# game's own content (test_validators, test_lore, which says what only warns, test_runs, test_item_kinds,
+	# test_meta_content), so no process here says them again.
+	RegistryScript._content_checked = true
 	# The root joins the scene tree only after _initialize returns: wait one frame.
 	await process_frame
 	if SimThreadSetting.at_start():

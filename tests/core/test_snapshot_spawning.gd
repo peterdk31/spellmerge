@@ -8,7 +8,7 @@ extends "res://tests/support/suite.gd"
 ## snapshot and plays the replay on from the next tick, and every tick from there agrees with the
 ## recorded run's (Flow's queue, `RoomSpawning`, is state saved in snapshots). A group's start from
 ## a quiet room is the pure rules' and the flow tests' (test_room_spawning.gd, test_flow_spawning.gd).
-# unit-test-shards: 2
+# unit-test-heavy
 
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")

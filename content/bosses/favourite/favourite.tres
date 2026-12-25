@@ -446,7 +446,7 @@ clears_air = true
 [sub_resource type="Resource" id="Intro"]
 script = ExtResource("intro")
 portrait = ExtResource("portrait")
-lines = Array[String](["So that was you, coming up through the carpet. It was a good carpet.", "I have never been dropped. Not once.", "Quietly, please. We are working."])
+lines = Array[String](["You came up through the carpet. It was a good carpet.", "I have never been dropped. Not once.", "Quietly, please. We are working."])
 accent = &"spark"
 dark_cue = &"king_intro_dark"
 

@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 #include "res://gameplay/feel/slates.gdshaderinc"
+#include "res://gameplay/feel/storm_ring.gdshaderinc"
 // A roof under a storm (`StormWeather`), one quad over the room and far past it: inside the walls the wet slates and
 // the puddles the rain keeps full, round them a gutter; between, the walls' own art shows; and past them the clouds,
 // drifting far below, lit from inside by lightning, with a town's few windows where they part.
@@ -31,6 +32,8 @@ uniform vec4 shine : source_color = vec4(0.42, 0.52, 0.74, 1.0);
 uniform vec4 cloud_dark : source_color = vec4(0.035, 0.039, 0.075, 1.0);
 uniform vec4 cloud_pale : source_color = vec4(0.153, 0.176, 0.282, 1.0);
 uniform vec4 cold : source_color = vec4(0.72, 0.80, 1.0, 1.0);
+// What the storm turns to as it tears open: verdigris, over the clouds and the roof.
+uniform vec4 turned : source_color = vec4(0.16, 0.62, 0.52, 1.0);
 uniform vec4 lamp : source_color = vec4(0.96, 0.67, 0.32, 1.0);
 uniform vec4 warm : source_color = vec4(0.80, 0.52, 0.27, 1.0);
 
@@ -63,7 +66,7 @@ vec3 clouds(vec2 p) {
 	float hole = torn * smoothstep(0.52, 0.34, low);
 	bank -= hole * 0.3;
 	float level = floor(clamp((bank - 0.22) * 1.75, 0.0, 0.99) * 6.0) / 5.0;
-	vec3 seen = mix(cloud_dark.rgb, cloud_pale.rgb, level);
+	vec3 seen = mix(cloud_dark.rgb, mix(cloud_pale.rgb, turned.rgb * 0.55, torn * 0.8), level);
 	seen += cold.rgb * 0.15 * step(0.14, hole) * step(hole, 0.27);
 	vec2 house = floor(p / vec2(9.0, 7.0));
 	vec2 in_house = p - house * vec2(9.0, 7.0);
@@ -138,6 +141,13 @@ void fragment() {
 		drawn = vec4(clouds(p), 1.0);
 	} else if (in_floor < 0.0 && slate.x > 0.0) {
 		vec4 s = slate_at(p, slate);
+		// A ring lifts each slate whole: it is drawn higher, and under its foot it is dark.
+		float lift = 0.0;
+		if (rings > 0.0) {
+			vec2 middle = vec2((s.x + 0.5 - 0.5 * mod(s.y, 2.0)) * slate.x, (s.y + 0.5) * slate.y);
+			lift = ring_lift(middle);
+			s.z += floor(lift * 12.0 + 0.5) * 0.5 / slate.y;
+		}
 		float foot = slate_foot(s.w);
 		float dice = slate_dice(s.xy + 19.0);
 		vec3 seen = mix(dark.rgb, tone.rgb, floor(dice * 4.0) / 3.0 * 0.85);
@@ -149,8 +159,11 @@ void fragment() {
 		float wet = slate_dice(s.xy + 31.0);
 		float run = step(0.8, wet) * step(abs(s.w - 1.2 * (dice - 0.5)), 0.13) * step(fract(s.z * 0.5 - t * (0.5 + dice) + wet * 9.0), 0.22) * step(s.z, foot - 0.11);
 		seen += shine.rgb * run * 0.3;
+		seen += shine.rgb * lift * (s.z <= foot ? 0.55 : 0.0);
 		float moonlit = moon(p);
-		seen = seen * (1.0 + 0.55 * moonlit) + shine.rgb * moonlit * (s.z > foot - 0.11 && s.z <= foot ? 0.22 : 0.07);
+		seen = mix(seen, seen * turned.rgb * 2.1, torn * 0.55);
+		vec3 light = mix(shine.rgb, turned.rgb * 1.15, torn * 0.8);
+		seen = seen * (1.0 + 0.55 * moonlit) + light * moonlit * (s.z > foot - 0.11 && s.z <= foot ? 0.22 : 0.07);
 		// A far lightning grazes the wet lips, most on the side it stands.
 		float far = far_flash * max(1.0 - length(p - far_at) / 1150.0, 0.0);
 		far = floor(far * 6.0 + 0.4) / 6.0;
@@ -181,7 +194,7 @@ void fragment() {
 			if (all(lessThan(abs(off), half_size))) {
 				seen = skylight(off, half_size, float(i));
 			} else {
-				seen = mix(seen, seen * lamp.rgb * 2.4 + warm.rgb * 0.10, spill(off, half_size));
+				seen = mix(seen, seen * lamp.rgb * 2.4 + warm.rgb * (0.10 + 0.10 * torn), spill(off, half_size));
 			}
 		}
 		drawn = vec4(seen, 1.0);

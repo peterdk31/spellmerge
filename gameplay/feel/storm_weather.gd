@@ -30,6 +30,8 @@ const TEARS: float = 0.7
 const CLOSES: float = 0.12
 ## Seconds until a far lightning answers as the clouds begin to tear.
 const ANSWERS: float = 0.9
+## How much more often its far lightnings come once it is wide open.
+const OFTENER: float = 1.5
 ## The shaders' clock starts again after so long, before its steps grow coarse (s).
 const CLOCK_MOST: float = 14400.0
 
@@ -54,11 +56,12 @@ class Laying extends RefCounted:
 			_laid.append(made)
 
 	## `delta` real seconds on; `light` (0 to 1) is how bright a strike at `at` (the world) lights things now.
-	## `torn` (0 to 1) is how far the clouds are to be torn open.
-	func step(delta: float, light: float, at: Vector2, flashes: bool, torn: float = 0.0) -> void:
+	## `torn` (0 to 1) is how far the clouds are to be torn open; `rings` what is crowed out over it (null: nothing).
+	func step(delta: float, light: float, at: Vector2, flashes: bool, torn: float = 0.0, rings: StormRings = null) -> void:
 		for n in range(_laid.size() - 1, -1, -1):
 			if is_instance_valid(_laid[n]):
 				_laid[n].step(delta, light, at, flashes, torn)
+				_laid[n].ring(rings)
 			else:
 				_laid.remove_at(n)
 
@@ -71,6 +74,8 @@ var _clock: float = 0.0
 var _torn: float = 0.0
 var _torn_to: float = 0.0
 var _far_in: float = 0.0
+## How strong the rings over it are now.
+var _ringing: float = 0.0
 var _far_age: float = FAR_SECONDS
 var _dice: RandomNumberGenerator = FeelDice.made(0x5701)
 
@@ -133,7 +138,7 @@ func step(delta: float, light: float, at: Vector2, flashes: bool, torn_to: float
 	_clock = fmod(_clock + delta, CLOCK_MOST)
 	_far_age += delta
 	if weather.far_every.y > 0.0 and flashes:
-		_far_in -= delta
+		_far_in -= delta * (1.0 + OFTENER * _torn)
 		if _far_in <= 0.0:
 			_far_in = _dice.randf_range(weather.far_every.x, weather.far_every.y)
 			_far_age = 0.0
@@ -147,6 +152,24 @@ func step(delta: float, light: float, at: Vector2, flashes: bool, torn_to: float
 		_rain.set_shader_parameter(&"t", _clock)
 		_rain.set_shader_parameter(&"lit", light)
 		_rain.set_shader_parameter(&"wind", smoothstep(0.0, 1.0, _torn))
+
+
+## Lays `rings` over it (null: none).
+func ring(rings: StormRings) -> void:
+	var strength: float = rings.strength() if rings != null else 0.0
+	if strength == 0.0 and _ringing == 0.0:
+		return
+	_ringing = strength
+	_ring_on(_roof, rings)
+	if _rain != null:
+		_ring_on(_rain, rings)
+
+
+func _ring_on(material: ShaderMaterial, rings: StormRings) -> void:
+	material.set_shader_parameter(&"rings", _ringing)
+	if _ringing > 0.0:
+		material.set_shader_parameter(&"ring_far", rings.far)
+		material.set_shader_parameter(&"ring_at", to_local(rings.at))
 
 
 ## How bright the far lightning is now: it swells twice and dies.

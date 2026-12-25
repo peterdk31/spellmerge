@@ -146,7 +146,7 @@ func _look(table: ActorsView) -> void:
 				_torn = by
 				_tearer = body
 		# Made while it calls, and through a change of phase, which may bring one down (`play_part`).
-		if body.sky_call == null or not (body.seen.strikes_at().is_finite() or body.seen.is_transitioning()):
+		if body.seen.charges() < 0 or not (body.seen.strikes_at().is_finite() or body.seen.is_transitioning()):
 			continue
 		var caller: Caller = _caller_of(body)
 		if not caller.ready and caller.stands(body):

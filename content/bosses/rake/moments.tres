@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
+[ext_resource type="PackedScene" path="res://content/bosses/rake/rake.tscn" id="body"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_left@2x.png" id="torn_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_right@2x.png" id="torn_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_middle@2x.png" id="torn_middle"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_bar@2x.png" id="torn_bar"]
+
+[sub_resource type="Resource" id="Look_more"]
+script = ExtResource("look")
+parts = Dictionary[StringName, Texture2D]({&"TinesLeft": ExtResource("torn_left"), &"TinesRight": ExtResource("torn_right"), &"TinesMiddle": ExtResource("torn_middle"), &"Bar": ExtResource("torn_bar")})
+change = &"rake_wakes"
+cue = &"rake_wakes"
+
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 2.0
+aim = Vector2(1, 0.3)
+
+[sub_resource type="Resource" id="Moment_combs"]
+script = ExtResource("body_moment")
+id = &"combs"
+seconds = 1.9
+cue = &"rake_draws"
+wind_up = 1.15
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_combs_left"]
+script = ExtResource("body_moment")
+id = &"combs_left"
+seconds = 1.9
+cue = &"rake_draws"
+wind_up = 1.15
+aim = Vector2(-1, 0.4)
+
+[sub_resource type="Resource" id="Moment_drags"]
+script = ExtResource("body_moment")
+id = &"drags"
+seconds = 1.1
+cue = &"rake_drags"
+wind_up = 0.5
+aim = Vector2(1, 0.3)
+
+[sub_resource type="Resource" id="Moment_dazed"]
+script = ExtResource("body_moment")
+id = &"dazed"
+seconds = 2.6
+aim = Vector2(1, 0.3)
+dazed = true
+
+[sub_resource type="Resource" id="Moment_second_half"]
+script = ExtResource("body_moment")
+id = &"second_half"
+seconds = 1.6
+aim = Vector2(1, 0.3)
+phase = 1
+changes = true
+
+[sub_resource type="Resource" id="Moment_dies"]
+script = ExtResource("body_moment")
+id = &"dies"
+seconds = 2.2
+aim = Vector2(1, 0.3)
+dies = true
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+looks = Array[ExtResource("look")]([SubResource("Look_more")])
+change_seconds = 1.0
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_combs"), SubResource("Moment_combs_left"), SubResource("Moment_drags"), SubResource("Moment_dazed"), SubResource("Moment_second_half"), SubResource("Moment_dies")])

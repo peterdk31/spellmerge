@@ -1,6 +1,6 @@
 # A mini boss for every place
 
-**Status: the owner said yes to the three new ones on 2026-12-24. The Spade is built (MB1, "The Spade, as built"); the other two wait for their places.** What was decided, and the one open question, are at the end.
+**Status: the owner said yes to the three new ones on 2026-12-24. The Spade, the Fishing Rod and the Rake are built (the last two are fought by their trial runs until their places are in the runs).** What was decided, and the one open question, are at the end.
 
 > "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
 
@@ -216,7 +216,7 @@ Small pieces, each general, none for one boss alone.
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
 | **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
 | **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the beach's rooms once they are in the runs. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
-| **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
+| **MB4** | The Rake: built ("The Rake, as built"), fought by its trial run (`rake_trial`) in a room of its own (`rake_lawn`); the halfway fight of the gardens once they are in the runs | the flower beds (CG1) in [castle-gardens.md](castle-gardens.md) |
 | with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 
 docs/STORY.md gets each one with its own PR.
@@ -264,6 +264,26 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 **On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
 
 In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.
+
+## The Rake, as built
+
+`content/bosses/rake/`, its room `content/rooms/gardens/rake_lawn/`, its trial run `rake_trial` (developer menu, Tools, Trial runs). Its look is the Crown (`tools/boss_designs/rake.py`). All of the fight is data; lying in wait (`AttackPlan.lies`) and the furrows (`FurrowLook`) are general (gameplay/ai/README.md).
+
+**What differs from the plan above:**
+
+- **Shots fly over it, but not everything does.** What strikes along the floor or comes down on it reaches it as it lies: a sword, a hammer, a pool, a rune, a lob. So a melee player is not shut out.
+- **Any weight on its tines springs it:** a foot, a summoned thing, one of its own side, a hammer's blow, a bell. The smack goes where the lane shows.
+- **It lies at most 3 s** (not 5), then gets up, cross.
+- **It falls toward the player who has trodden on it least,** so the joke goes round.
+- **The smack is the `hammer` card,** along the whole shaft (`StaffBase.strikes_along`), and it throws you back over its foot (`flings_over`). When it lands, the Rake laughs for a second. When it does not, it trembles for two, with a ring round it.
+- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn.
+- **The second half:** it is torn, two tines gone and the bar broken. It combs twice, each time at another player (alone: once). Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
+- **It lies shut-eyed,** its tines a little in the turf. Its eyes fly open when it is trodden on.
+- **At its end** it stands straight, tips, and falls flat on the lawn.
+- **The Comb through a bed** takes the bed's element, as every shot does. It does not look for a bed to get up behind.
+- **Its sounds and its music are borrowed.**
+
+@@TABLE@@
 
 ## Decided, and still open
 

@@ -1209,7 +1209,7 @@ func foes_round(point: Vector2, radius: float) -> int:
 	var found: int = 0
 	for n in count:
 		var id: int = _open_ids[n]
-		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
+		if id == actor.id or not ActorsScript.is_foe(team, table.aim_team_of(id)):
 			continue
 		var node: Node2D = table.node_of(id) as Node2D
 		if node == null:
@@ -2301,7 +2301,7 @@ func _longest_ago_foe() -> Node2D:
 	var places: PackedVector2Array = table.places
 	for n in count:
 		var id: int = _open_ids[n]
-		if id == actor.id or not ActorsScript.is_foe(team, table.team_of(id)):
+		if id == actor.id or not ActorsScript.is_foe(team, table.aim_team_of(id)):
 			continue
 		var node: Node2D = table.node_of(id) as Node2D
 		if node == null or not can_target(node):

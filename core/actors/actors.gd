@@ -121,6 +121,8 @@ var dormancy_changes: int = 0
 ## is looked through for the gone only when it changed (Flow's `RoomContents`). Not state.
 var goings: int = 0
 var _team: PackedInt32Array = PackedInt32Array()
+## The team each actor is aimed at as (`aim_teams`): its own, or the world's while it is passed over (`set_passed_over`).
+var _aim_team: PackedInt32Array = PackedInt32Array()
 var _ramp: PackedInt32Array = PackedInt32Array()
 var _seat: PackedInt32Array = PackedInt32Array()
 ## The node's instance id, 0 for none.
@@ -210,6 +212,7 @@ var view: ActorsView = null
 func _init() -> void:
 	_open.resize(ACTORS)
 	_team.resize(ACTORS)
+	_aim_team.resize(ACTORS)
 	_ramp.resize(ACTORS)
 	_seat.resize(ACTORS)
 	_node.resize(ACTORS)
@@ -251,6 +254,7 @@ func open(team: int, ramp: int, seat: int = NONE, birth: int = 0) -> int:
 	_open[id] = OPEN
 	_live_add(id)
 	_team[id] = team
+	_aim_team[id] = team
 	_ramp[id] = ramp
 	_seat[id] = NONE
 	_home_seat[id] = NONE
@@ -303,6 +307,7 @@ func close(id: int, kept: bool = false) -> void:
 	still[id] = 0
 	asleep[id] = 0
 	_team[id] = NONE
+	_aim_team[id] = NONE
 	_ramp[id] = NONE
 	_node[id] = 0
 	_birth[id] = 0
@@ -429,6 +434,25 @@ func teams() -> PackedInt32Array:
 	return _team
 
 
+## Every actor's team as aim sees it, by id: `teams`, but the world's for one passed over (`set_passed_over`).
+## What the target grid is filled with, so every search for a foe skips such a body. The table's own array: read only.
+func aim_teams() -> PackedInt32Array:
+	return _aim_team
+
+
+## The team aim sees the actor `id` on (`aim_teams`); NONE for no actor.
+func aim_team_of(id: int) -> int:
+	return _aim_team[id] if is_open(id) else NONE
+
+
+## Whether aim passes the open actor `id` over, as a thing of the world's (one lying in wait, `AIProfile.wakes_within`):
+## nothing seeks it, but a hit lands on it as ever, and its team (`team_of`) stays its own. Its controller says so;
+## a new driver or a new id is aimed at again.
+func set_passed_over(id: int, over: bool) -> void:
+	if is_open(id):
+		_aim_team[id] = TEAM_WORLD if over else _team[id]
+
+
 ## The colour ramp its spells are drawn in (0-3 the hat colours, RAMP_ENEMY); NONE for no actor.
 func ramp_of(id: int) -> int:
 	return _ramp[id] if is_open(id) else NONE
@@ -445,6 +469,7 @@ func set_driver(id: int, team: int, seat: int) -> void:
 	if not is_open(id):
 		return
 	_team[id] = team
+	_aim_team[id] = team
 	_take_seat(id, seat)
 
 
@@ -738,6 +763,7 @@ func clear() -> void:
 	dormancy_changes += 1
 	still.fill(0)
 	_team.fill(NONE)
+	_aim_team.fill(NONE)
 	_ramp.fill(NONE)
 	_seat.fill(NONE)
 	_node.fill(0)

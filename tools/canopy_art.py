@@ -31,6 +31,8 @@ PATCHED = 6
 LEAF_LANES = 2.0
 LEAF_ROWS = 9.0
 GROWS_AT = 1.6
+# How far down a leaf the line round its tip starts.
+LEAF_TIP = 0.45
 CREEPERS = ((0.35, 25.0), (1.0, 17.0), (1.75, 29.0), (2.5, 21.0), (5.2, 14.0))
 
 # The shader's own colours, by the names of its uniforms (`cloth_low`, `cloth_mid`, `cloth_high`...): every other panel,
@@ -152,7 +154,7 @@ def leaf(c: Canopy, s: float, a: float) -> tuple[float, float, float] | None:
     """The leaf there: its own number, how far across it (-1 to 1) and how far down it (0 to 1)."""
     if s < 0.12:
         return None
-    for back in (0, 1):
+    for back in (1, 0):  # each row's tips over the next row's stalks
         row = math.floor(s * LEAF_ROWS + 0.55) - back
         if row > LEAF_ROWS - 1.0:
             continue
@@ -199,7 +201,7 @@ def colour(c: Canopy, found: tuple[float, float, float, bool]) -> str:
     grows = leaf(c, s, a)
     if grows is not None:
         own, side, down = grows
-        if abs(side) > 0.8 * math.sin(min(1.0, down) ** 0.7 * math.pi) or abs(side) < 0.14:
+        if down > LEAF_TIP and abs(side) > 0.8 * math.sin(min(1.0, down) ** 0.7 * math.pi):
             return leaf_[0]
         shown = level + 0.35 * (own - 0.5) - 0.25 * side
         return leaf_[2] if shown > 0.72 else (leaf_[1] if shown > 0.2 else leaf_[0])

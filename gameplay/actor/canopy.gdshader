@@ -127,12 +127,16 @@ float leaf_edge(float down) {
 	return sin(pow(min(1.0, down), 0.7) * PI);
 }
 
-// The leaf there: x its own number (below 0: none), y how far across it (-1 to 1), z how far down it.
+// How far down a leaf the line round its tip starts: over its stalk's end there is none, nor a rib down it, or a
+// canopy grown over reads as stripes.
+const float LEAF_TIP = 0.45;
+
+// The leaf there, each row's tips over the next row's stalks: x its own number (below 0: none), y how far across it (-1 to 1), z how far down it.
 vec3 leaf(float s, float a) {
 	vec3 found = vec3(-1.0);
 	if (s >= 0.12 && look.x > 0.0) {
 		for (int back = 0; back < 2; back++) {
-			float row = floor(s * LEAF_ROWS + 0.55) - float(back);
+			float row = floor(s * LEAF_ROWS + 0.55) - float(1 - back);
 			if (row > LEAF_ROWS - 1.0 || found.x >= 0.0) {
 				continue;
 			}
@@ -326,7 +330,7 @@ vec3 colour(vec4 at, vec2 p) {
 	float level = dot(normalize(n), light);
 	vec3 grows = leaf(s, a);
 	if (grows.x >= 0.0) {
-		if (abs(grows.y) > 0.8 * leaf_edge(grows.z) || abs(grows.y) < 0.14) {
+		if (grows.z > LEAF_TIP && abs(grows.y) > 0.8 * leaf_edge(grows.z)) {
 			return leaf_low;
 		}
 		float shown = level + 0.35 * (grows.x - 0.5) - 0.25 * grows.y;

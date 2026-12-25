@@ -1,7 +1,0 @@
-{
-	"about": "The jungle's floor (docs/milestones/third-place.md): deep moss in green shade, warmer and lighter than the graveyard's grass, quieter than the leaves that stand on it.",
-	"base": "#35492a",
-	"patches": {"colour": "#415a31", "scales": [96, 42, 17], "above": 0.52},
-	"speckle": [["#557040", 0.014], ["#26361d", 0.014], ["#6b5238", 0.003]],
-	"fine": {"grains": [["#5f7d45", "#26361d", 0.016]]}
-}

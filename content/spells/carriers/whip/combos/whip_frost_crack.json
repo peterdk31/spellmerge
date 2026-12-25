@@ -1,9 +1,0 @@
-{
-	"id": "whip_frost_crack",
-	"name": "Frost whip",
-	"does": "A long whip that slows the first enemy it hits and pulls it toward you.",
-	"casts": [{"staff": 0, "cards": ["frost", "whip"]}],
-	"imps": [[70, 0], [130, 0]],
-	"seconds": 1.0,
-	"checks": [{"kind": "status", "imps": [0], "status": "chill"}, {"kind": "lost_at_most", "imps": [1], "max": 0}]
-}

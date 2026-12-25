@@ -1,9 +1,0 @@
-{
-	"id": "growth_far_shot",
-	"name": "Growth far shot",
-	"does": "A fire bolt that gets bigger as it flies, so it is easier to hit an enemy far away.",
-	"casts": [{"staff": 0, "cards": ["growth", "fire", "bolt"]}],
-	"imps": [[230, 18]],
-	"seconds": 1.5,
-	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
-}

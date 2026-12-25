@@ -1,9 +1,0 @@
-{
-	"id": "curl_frost_pincer",
-	"name": "Frost pincer",
-	"does": "Two frost bolts curve in opposite ways and slow an enemy on each side.",
-	"casts": [{"staff": 0, "cards": ["mirror", "curl", "frost", "bolt"]}],
-	"imps": [[151, 79], [-151, 79]],
-	"seconds": 1.5,
-	"checks": [{"kind": "status", "imps": [0, 1], "status": "chill"}]
-}

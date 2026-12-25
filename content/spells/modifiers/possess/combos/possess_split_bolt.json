@@ -1,9 +1,0 @@
-{
-	"id": "possess_split_bolt",
-	"name": "Possess split",
-	"does": "Fires three bolts. For 3 seconds you control the first enemy hit, and the others copy you.",
-	"casts": [{"staff": 0, "cards": ["possess", "plus_two", "bolt"]}],
-	"imps": [[100, -14], [100, 0], [100, 14]],
-	"seconds": 1.5,
-	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
-}

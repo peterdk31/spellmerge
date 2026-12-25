@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"spade_flings"
-kick = 1.2
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"grit", "count": 22, "radius": 46.0, "spread": 70.0, "way": &"aim", "up": 1.0, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"surface", "count": 12, "radius": 34.0, "spread": 60.0, "way": &"aim", "up": 1.4, "color": Color(0.290196, 0.215686, 0.160784, 1)}, {"part": &"motes", "kind": &"dust", "count": 6, "radius": 16.0, "spread": 360.0, "up": 0.4, "color": Color(0.290196, 0.215686, 0.160784, 1)}])

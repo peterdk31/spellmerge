@@ -1,9 +1,0 @@
-{
-	"id": "sniper_frost_beam",
-	"name": "Sniper frost beam",
-	"does": "A very accurate frost beam.",
-	"casts": [{"staff": 0, "cards": ["sniper", "frost", "beam"]}],
-	"imps": [[220, 0]],
-	"seconds": 1.0,
-	"checks": [{"kind": "status", "imps": [0], "status": "chill"}]
-}

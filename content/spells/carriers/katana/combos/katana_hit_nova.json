@@ -1,9 +1,0 @@
-{
-	"id": "katana_hit_nova",
-	"name": "Katana hit nova",
-	"does": "Every enemy your slash hits sends out a ring of frost bolts that slows the enemies near it.",
-	"casts": [{"staff": 0, "cards": ["on_hit", "katana", "frost", "nova", "bolt"]}],
-	"imps": [[20, 0], [10, 40]],
-	"seconds": 1.0,
-	"checks": [{"kind": "status", "imps": [1], "status": "chill"}]
-}

@@ -1,9 +1,0 @@
-{
-	"id": "spray_cone",
-	"name": "Hose",
-	"does": "A short jet that hits the enemies in front of you and pushes them back.",
-	"casts": [{"staff": 0, "cards": ["spray"]}],
-	"imps": [[50, 0], [64, 9], [-30, 0]],
-	"seconds": 0.6,
-	"checks": [{"kind": "damaged", "imps": [0, 1]}, {"kind": "lost_at_most", "imps": [2], "max": 0}]
-}

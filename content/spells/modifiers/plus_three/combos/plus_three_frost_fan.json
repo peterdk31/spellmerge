@@ -1,9 +1,0 @@
-{
-	"id": "plus_three_frost_fan",
-	"name": "Frost wall of four",
-	"does": "Fires four frost bolts at once, spread out in front of you.",
-	"casts": [{"staff": 0, "cards": ["plus_three", "frost", "bolt"]}],
-	"imps": [[120, -31], [120, -10], [120, 10], [120, 31]],
-	"seconds": 1.5,
-	"checks": [{"kind": "status_count", "status": "chill", "min": 3}]
-}

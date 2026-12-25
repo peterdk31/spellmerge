@@ -1,7 +1,0 @@
-{
-	"about": "Where feet went through the jungle: damp earth, roots and old leaves.",
-	"base": "#5d4a33",
-	"patches": {"colour": "#6f5a3f", "scales": [40, 15, 6], "above": 0.54},
-	"speckle": [["#42352a", 0.02], ["#7d8a45", 0.004], ["stone.base", 0.004]],
-	"fine": {"grains": [["#84704f", "#42352a", 0.012]]}
-}

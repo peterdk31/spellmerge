@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="MusicTrack" format=3]
-
-[ext_resource type="Script" path="res://core/base/music_track.gd" id="music"]
-
-[resource]
-script = ExtResource("music")
-layers = Array[StringName]([&"shore_rooms", &"shore_rooms_fight"])
-stacked = true
-fade = 2.0

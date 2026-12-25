@@ -1,9 +1,0 @@
-{
-	"version": 2,
-	"layer": {
-		"source": "piano",
-		"felt": 1.5,
-		"release": 0.35
-	},
-	"notes": "A piano with felt over its strings, played sparely: soft hammers, a long low ring, the knock of the key. A0 to about C6; leave the low strings to ring (hold them long)."
-}

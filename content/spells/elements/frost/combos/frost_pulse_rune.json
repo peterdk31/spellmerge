@@ -1,9 +1,0 @@
-{
-	"id": "frost_pulse_rune",
-	"name": "Frost pulse rune",
-	"does": "A rune that sends out a ring of frost bolts every half second and freezes the enemies around it.",
-	"casts": [{"staff": 0, "cards": ["frost", "timer", "rune", "frost", "nova", "bolt"]}],
-	"imps": [[58, 0], [28, 30], [-2, 0]],
-	"seconds": 2.6,
-	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "freeze"}]
-}

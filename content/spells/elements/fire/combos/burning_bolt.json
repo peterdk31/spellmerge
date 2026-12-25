@@ -1,9 +1,0 @@
-{
-	"id": "burning_bolt",
-	"name": "Burning bolt",
-	"does": "A bolt that sets an enemy on fire, so that it keeps losing health after the hit.",
-	"casts": [{"staff": 0, "cards": ["fire", "bolt"]}],
-	"imps": [[100, 0]],
-	"seconds": 2.5,
-	"checks": [{"kind": "keeps_burning", "imp": 0}]
-}

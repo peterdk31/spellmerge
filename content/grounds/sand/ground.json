@@ -1,7 +1,0 @@
-{
-	"about": "Beach sand under a noon sun (docs/milestones/third-place.md; the owner, 2026-12-24: bright, sunny sand): pale and warm, soft dunes of a deeper gold, flecked with grit and bits of shell. Its brightness is what tells the shots' looks to darken their light (gameplay/feel/ground/ground_glare.gd).",
-	"base": "#e2c58c",
-	"patches": {"colour": "#d6b679", "scales": [120, 46, 18], "above": 0.52},
-	"speckle": [["#c9a567", 0.014], ["#f1dcae", 0.012]],
-	"fine": {"grains": [["#f1dcae", "#c9a567", 0.012]]}
-}

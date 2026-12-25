@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"bound_wakes_flare"
-parts = Array[Dictionary]([{"part": &"light", "radius": 130.0, "strength": 0.8, "seconds": 0.7, "color": Color(1, 0.635, 0.235, 1)}])
-sound = &"bound_rattle"

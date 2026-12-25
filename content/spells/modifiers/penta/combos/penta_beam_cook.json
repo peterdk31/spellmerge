@@ -1,9 +1,0 @@
-{
-	"id": "penta_beam_cook",
-	"name": "Penta beam cook",
-	"does": "When the bolt hits, five fire beams burn that spot from all around it.",
-	"casts": [{"staff": 0, "cards": ["on_hit", "bolt", "penta", "fire", "beam"]}],
-	"imps": [[150, 0]],
-	"seconds": 1.0,
-	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [0], "status": "burn"}]
-}

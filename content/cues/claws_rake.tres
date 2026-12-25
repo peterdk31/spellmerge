@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"claws_rake"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"spark", "count": 3, "radius": 5.0, "spread": 70.0, "way": &"aim", "life": 0.3, "along": 0.85, "bare": true, "often": true}])
-every = 0.05

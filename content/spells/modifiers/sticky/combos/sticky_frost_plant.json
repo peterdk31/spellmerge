@@ -1,9 +1,0 @@
-{
-	"id": "sticky_frost_plant",
-	"name": "Sticky frost plant",
-	"does": "The bolt sticks to an enemy, then sends out a ring of frost bolts.",
-	"casts": [{"staff": 0, "cards": ["sticky", "on_expire", "bolt", "frost", "nova", "bolt"]}],
-	"imps": [[110, 0]],
-	"seconds": 2.0,
-	"checks": [{"kind": "status", "imps": [0], "status": "chill"}]
-}

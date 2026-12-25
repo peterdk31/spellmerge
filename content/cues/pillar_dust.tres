@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"pillar_dust"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"grit", "colours": &"surface", "count": 2, "radius": 10.0, "spread": 60.0, "way": &"aim", "often": true}, {"part": &"motes", "kind": &"falling_dust", "colours": &"surface", "count": 5, "radius": 14.0, "often": true}])
-every = 0.2

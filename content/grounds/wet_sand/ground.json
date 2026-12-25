@@ -1,7 +1,0 @@
-{
-	"about": "The sand the sea has just left (docs/milestones/third-place.md): the beach's sand, darker, cooler and gleaming, in long soft streaks of sky.",
-	"base": "#8c6d47",
-	"patches": {"colour": "#9d7f58", "scales": [110, 30], "above": 0.58},
-	"speckle": [["#fff6dc", 0.004], ["#7a5d3b", 0.012]],
-	"fine": {"grains": [["#fff6dc", "#7a5d3b", 0.004]]}
-}

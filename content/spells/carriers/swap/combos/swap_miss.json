@@ -1,9 +1,0 @@
-{
-	"id": "swap_miss",
-	"name": "Swap miss",
-	"does": "Fires a shot that makes you trade places with what it hits. If it misses, you stay where you are.",
-	"casts": [{"staff": 0, "cards": ["swap"]}],
-	"imps": [[0, 100]],
-	"seconds": 1.0,
-	"checks": [{"kind": "max_shots", "max": 1}, {"kind": "lost_at_most", "imps": [0], "max": 0}]
-}

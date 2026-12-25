@@ -1,9 +1,0 @@
-{
-	"id": "on_kill_bolt_frost",
-	"name": "On kill bolt frost",
-	"does": "When the bolt kills an enemy, a frost explosion slows the ones around it.",
-	"casts": [{"staff": 0, "cards": ["on_kill", "bolt", "frost", "blast", "pulse"]}],
-	"imps": [[40, 0, 3], [55, -20], [30, 20]],
-	"seconds": 1.5,
-	"checks": [{"kind": "killed", "imps": [0]}, {"kind": "status", "imps": [1, 2], "status": "chill"}]
-}

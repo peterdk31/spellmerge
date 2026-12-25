@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"tomb_chips"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"grit", "count": 7, "radius": 22.0, "spread": 160.0, "way": &"aim", "up": 0.6, "color": Color(0.478431, 0.462745, 0.580392, 1)}, {"part": &"motes", "kind": &"dust", "count": 5, "radius": 16.0, "spread": 360.0, "way": &"aim", "up": 0.2, "color": Color(0.639216, 0.623529, 0.721569, 1)}])

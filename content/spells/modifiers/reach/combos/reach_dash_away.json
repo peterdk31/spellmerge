@@ -1,9 +1,0 @@
-{
-	"id": "reach_dash_away",
-	"name": "Reach dash away",
-	"does": "A longer dash.",
-	"casts": [{"staff": 0, "cards": ["reach", "dash"]}],
-	"imps": [[100, 0]],
-	"seconds": 0.8,
-	"checks": [{"kind": "caster_moved", "mode": "dash"}, {"kind": "max_shots", "max": 0}]
-}

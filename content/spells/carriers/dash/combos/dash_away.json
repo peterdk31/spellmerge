@@ -1,9 +1,0 @@
-{
-	"id": "dash_away",
-	"name": "Dash away",
-	"does": "Dashes the way you walk and hits the enemies you pass.",
-	"casts": [{"staff": 0, "cards": ["dash"]}],
-	"imps": [[100, 0]],
-	"seconds": 0.5,
-	"checks": [{"kind": "caster_moved", "mode": "dash"}, {"kind": "max_shots", "max": 0}]
-}

@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"thunderbolt_wind"
-parts = Array[Dictionary]([{"flash": &"star", "zoom": 1, "lasts_size": true}, {"flash": &"arc", "reach": 80.0, "way": &"up"}, {"part": &"motes", "kind": &"spark", "count": 8, "gather": 3.0, "below": 14.0, "up": 0.3, "life": 0.6, "lasts_size": true}])

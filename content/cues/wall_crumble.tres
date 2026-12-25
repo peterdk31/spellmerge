@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"wall_crumble"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 14, "radius": 18.0, "spread": 360.0, "up": 0.3}, {"part": &"plume", "kind": &"pale_dust", "radius": 18.0, "seconds": 0.8}])

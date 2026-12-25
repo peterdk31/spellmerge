@@ -1,9 +1,0 @@
-{
-	"id": "on_cast_rune_bolt",
-	"name": "On cast rune bolt",
-	"does": "Places a rune and fires a fire bolt at the same time.",
-	"casts": [{"staff": 0, "cards": ["on_cast", "rune", "fire", "bolt"]}],
-	"imps": [[120, 0]],
-	"seconds": 1.5,
-	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
-}

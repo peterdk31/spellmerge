@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"bound_burst"
-parts = Array[Dictionary]([{"flash": &"quake", "zoom": 4, "way": &"right", "floor": true}, {"flash": &"ring_out", "zoom": 4, "seconds": 0.3, "way": &"right", "color": Color(1, 0.953, 0.651, 1)}, {"part": &"motes", "kind": &"chip", "count": 46, "radius": 18.0, "spread": 360.0, "up": 2.4, "color": Color(0.478, 0.365, 0.2, 1)}, {"part": &"motes", "kind": &"ember", "count": 34, "radius": 16.0, "spread": 360.0, "up": 2.2}, {"part": &"motes", "kind": &"fleck", "count": 34, "radius": 20.0, "spread": 360.0, "up": 1.6, "color": Color(0.45, 0.85, 0.95, 1)}, {"part": &"motes", "kind": &"grit", "count": 34, "radius": 20.0, "spread": 360.0, "up": 1.4, "color": Color(0.478, 0.463, 0.58, 1)}, {"part": &"mark", "mark": &"crack", "radius": 32.0, "rot": &"right"}, {"part": &"light", "radius": 230.0, "strength": 0.9, "seconds": 0.8, "color": Color(1, 0.8, 0.45, 1)}])
-shake = 0.45

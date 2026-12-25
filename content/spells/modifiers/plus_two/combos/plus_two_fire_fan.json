@@ -1,9 +1,0 @@
-{
-	"id": "plus_two_fire_fan",
-	"name": "Fire fan",
-	"does": "Fires three fire bolts at once, spread out in front of you.",
-	"casts": [{"staff": 0, "cards": ["plus_two", "fire", "bolt"]}],
-	"imps": [[120, -31], [120, 0], [120, 31]],
-	"seconds": 1.5,
-	"checks": [{"kind": "status_count", "status": "burn", "min": 3}]
-}

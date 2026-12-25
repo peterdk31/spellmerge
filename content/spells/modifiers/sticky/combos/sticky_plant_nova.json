@@ -1,9 +1,0 @@
-{
-	"id": "sticky_plant_nova",
-	"name": "Sticky planted nova",
-	"does": "The bolt sticks to an enemy, then sends out a ring of bolts a second later.",
-	"casts": [{"staff": 0, "cards": ["sticky", "on_expire", "bolt", "nova", "bolt"]}],
-	"imps": [[100, 0]],
-	"seconds": 2.0,
-	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 15}]
-}

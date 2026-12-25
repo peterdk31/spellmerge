@@ -1,9 +1,0 @@
-{
-	"id": "charged_bolt",
-	"name": "Charged bolt",
-	"does": "Takes 2 seconds longer to cast, then hits an enemy for 4 times the damage.",
-	"casts": [{"staff": 0, "cards": ["charge", "bolt"]}],
-	"imps": [[100, 0]],
-	"seconds": 3.0,
-	"checks": [{"kind": "damaged", "imps": [0]}]
-}

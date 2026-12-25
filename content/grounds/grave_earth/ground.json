@@ -1,7 +1,0 @@
-{
-	"about": "Trodden earth in the graveyard's night (docs/milestones/graveyard.md, GY8): the earth, darker and greyer, so it lies as quiet as the grass round it.",
-	"base": "#352f2b",
-	"patches": {"colour": "#443d36", "scales": [10, 4], "above": 0.6},
-	"speckle": [["#262225", 0.03], ["stone.base", 0.004]],
-	"fine": {"grains": [["#4b4744", "#262225", 0.012]]}
-}

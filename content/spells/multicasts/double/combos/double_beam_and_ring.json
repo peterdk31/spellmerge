@@ -1,9 +1,0 @@
-{
-	"id": "double_beam_and_ring",
-	"name": "Double beam and ring",
-	"does": "A frost beam and a ring of void bolts at the same time.",
-	"casts": [{"staff": 0, "cards": ["double", "frost", "beam", "void", "nova", "bolt"]}],
-	"imps": [[100, 0], [0, 36]],
-	"seconds": 1.5,
-	"checks": [{"kind": "status", "imps": [0], "status": "chill"}, {"kind": "status", "imps": [1], "status": "hex"}]
-}

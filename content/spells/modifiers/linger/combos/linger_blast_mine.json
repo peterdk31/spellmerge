@@ -1,9 +1,0 @@
-{
-	"id": "linger_blast_mine",
-	"name": "Linger blast mine",
-	"does": "A bolt that stops in the air for 2 seconds and sends out ring after ring.",
-	"casts": [{"staff": 0, "cards": ["timer", "linger", "bolt", "blast", "pulse"]}],
-	"imps": [[200, 57.5]],
-	"seconds": 2.5,
-	"checks": [{"kind": "damaged", "imps": [0]}]
-}

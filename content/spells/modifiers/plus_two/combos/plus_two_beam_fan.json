@@ -1,9 +1,0 @@
-{
-	"id": "plus_two_beam_fan",
-	"name": "Beam fan",
-	"does": "Fires three beams, spread out in front of you. They stay until you cast that staff again.",
-	"casts": [{"staff": 0, "cards": ["hold", "plus_two", "beam"]}],
-	"imps": [[150, -38], [150, 38]],
-	"seconds": 1.0,
-	"checks": [{"kind": "damaged", "imps": [0, 1]}]
-}

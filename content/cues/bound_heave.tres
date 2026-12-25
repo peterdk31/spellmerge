@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"bound_heave"
-parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 2, "lasts_size": true, "color": Color(0.698, 0.478, 0.29, 1)}, {"part": &"held", "sound": &"bound_heave", "seconds": 2.0}, {"part": &"motes", "kind": &"grit", "count": 16, "radius": 20.0, "spread": 360.0, "up": 0.5, "color": Color(0.478, 0.463, 0.58, 1)}])

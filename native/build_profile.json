@@ -1,3 +1,0 @@
-{
-	"enabled_classes": ["Object", "RefCounted", "OS", "Node2D", "RandomNumberGenerator", "CanvasItem", "Sprite2D", "Image"]
-}

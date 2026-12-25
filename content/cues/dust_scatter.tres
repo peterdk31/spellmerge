@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"dust_scatter"
-sound = &"dust_scatter"
-parts = Array[Dictionary]([{"part": &"plume", "kind": &"sweep_dust", "radius": 18.0, "seconds": 0.22}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 14, "radius": 46.0, "spread": 360.0, "up": 0.8}])

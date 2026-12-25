@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"cane_ticks"
-sound = &"cane_ticks"
-parts = Array[Dictionary]([{"flash": &"dot_ring", "zoom": 1, "floor": true, "color": Color(0.55, 0.86, 1, 1)}, {"part": &"motes", "kind": &"fleck", "count": 5, "radius": 18.0, "spread": 360.0, "color": Color(0.55, 0.86, 1, 1)}, {"part": &"light", "radius": 34.0, "strength": 0.45, "seconds": 0.2, "color": Color(0.55, 0.86, 1, 1)}])

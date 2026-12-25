@@ -1,9 +1,0 @@
-{
-	"id": "hold_fire_orbit",
-	"name": "Hold fire orbit",
-	"does": "A ring of fire bolts that circles you until you cast that staff again.",
-	"casts": [{"staff": 0, "cards": ["hold", "fire", "orbit", "nova", "bolt"]}],
-	"imps": [[36, 0, 6]],
-	"seconds": 4.0,
-	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
-}

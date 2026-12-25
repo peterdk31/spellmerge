@@ -1,8 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"reel"
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"tail_streak", "count": 34, "line": true, "spread": 0.0, "way": &"aim", "radius": 6.0}, {"flash": &"cast", "zoom": 1, "bare": true}])

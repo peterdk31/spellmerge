@@ -1,9 +1,0 @@
-{
-	"id": "fire_trap",
-	"name": "Fire trap",
-	"does": "Places a fire rune. If nobody steps on it before it runs out, it ends in a ring of fire bolts.",
-	"casts": [{"staff": 0, "cards": ["fire", "on_expire", "rune", "fire", "nova", "bolt"]}],
-	"imps": [[68, 0], [28, 40], [-12, 0]],
-	"seconds": 10.0,
-	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "burn"}]
-}

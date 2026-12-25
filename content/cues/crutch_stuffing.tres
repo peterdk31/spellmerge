@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
-
-[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
-
-[resource]
-script = ExtResource("1_base")
-id = &"crutch_stuffing"
-every = 0.12
-parts = Array[Dictionary]([{"part": &"motes", "kind": &"stuffing", "count": 5, "radius": 34.0, "color": Color(0.93, 0.9, 0.87, 1), "spread": 110.0}])

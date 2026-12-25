@@ -1,9 +1,0 @@
-{
-	"id": "plus_three_beam_crown",
-	"name": "Crown of six",
-	"does": "Fires six beams, spread out in front of you. They stay until you cast that staff again.",
-	"casts": [{"staff": 0, "cards": ["hold", "plus_two", "plus_three", "beam"]}],
-	"imps": [[150, -38], [150, 38]],
-	"seconds": 1.0,
-	"checks": [{"kind": "damaged", "imps": [0, 1]}]
-}

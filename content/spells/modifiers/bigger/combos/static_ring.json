@@ -1,9 +1,0 @@
-{
-	"id": "static_ring",
-	"name": "Static ring",
-	"does": "A ring of big lightning bolts that charges the enemies around you.",
-	"casts": [{"staff": 0, "cards": ["lightning", "bigger", "nova", "bolt"]}],
-	"imps": [[36, 0], [0, 36], [-36, 0]],
-	"seconds": 1.0,
-	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "static"}]
-}

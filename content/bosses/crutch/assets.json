@@ -6,8 +6,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's frame: two worn wooden uprights out of one leg, a grip wound in white bandage, an iron collar, a rubber foot, a thin warm rim of light down its right side. Palette colours from docs/STYLE.md only."
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's frame: two worn wooden uprights out of one leg, a grip wound in white bandage, an iron collar, a rubber foot, in flat planes of light with a few long lines of grain. Palette colours from docs/STYLE.md only."
 		},
 		{
 			"path": "content/bosses/crutch/tail@2x.png",
@@ -15,7 +15,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the loose ends of the Crutch's bandage. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -24,8 +24,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's red shoulder pad, worn, split at its left end with white stuffing coming out, a green patch sewn on its right, a thin warm rim of light down that side. Palette colours from docs/STYLE.md only."
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's red shoulder pad, worn, split at its left end with white stuffing coming out, a dark leather patch sewn on its right with three large uneven stitches, its top rubbed bright. Palette colours from docs/STYLE.md only."
 		},
 		{
 			"path": "content/bosses/crutch/pad_asleep@2x.png",
@@ -33,7 +33,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the same pad with its two eyes shut. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -42,7 +42,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: a tuft of stuffing hanging out of the pad's split. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -51,8 +51,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane as the Crutch carries it, in three frames: its eyes shut, half open, wide awake and furious, its brass bright. Palette colours from docs/STYLE.md only."
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane as the Crutch carries it, in three frames: its eyes shut, half open, wide awake and furious. Palette colours from docs/STYLE.md only."
 		},
 		{
 			"path": "content/bosses/crutch/wound@2x.png",
@@ -60,7 +60,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: a white bandage winding round the two of them where the Crutch holds the Cane, turn by turn, in 18 frames. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -69,7 +69,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's eyes, heavy red lids: nine looks and a blink, calm, angry and dazed. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -78,8 +78,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's brows, bushy tufts of white stuffing, a mood each. Palette colours from docs/STYLE.md only."
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch's brows, a ragged tuft of white stuffing over each eye, a mood each. Palette colours from docs/STYLE.md only."
 		},
 		{
 			"path": "content/bosses/crutch/portrait@2x.png",
@@ -87,7 +87,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the intro portrait of the two, three 96x96 frames: weary, furious, and only the eyes that light in the dark. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -96,8 +96,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane's shaft: thin dark wood, the same bandage, brass collar and an ice spike in a brass foot, a thin cold rim of light down its right side. Palette colours from docs/STYLE.md only."
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane's shaft: thin dark wood, the same bandage, brass collar and an ice spike in a brass foot, in flat planes of light. Palette colours from docs/STYLE.md only."
 		},
 		{
 			"path": "content/bosses/crutch/cane/tail@2x.png",
@@ -105,7 +105,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the loose ends of the Cane's bandage. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -114,8 +114,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane's white crook: a smooth knob for its face, curling up and over to a brass cap, a crack in it, a thin cold rim of light down its right side. Palette colours from docs/STYLE.md only."
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane's white crook: a smooth knob for its face, curling up and over to a brass cap, in flat planes of light. Palette colours from docs/STYLE.md only."
 		},
 		{
 			"path": "content/bosses/crutch/cane/crook_asleep@2x.png",
@@ -123,7 +123,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the same crook with its two eyes shut. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -132,7 +132,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Crutch as the Cane carries it, in three frames: its eyes shut, half open, wide awake and furious. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -141,7 +141,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: a white bandage winding round the two of them where the Cane carries the Crutch, turn by turn, in 18 frames. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -150,7 +150,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane's eyes, one behind a brass-rimmed glass: nine looks and a blink, calm, angry and dazed. Palette colours from docs/STYLE.md only."
 		},
 		{
@@ -159,7 +159,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/crutch_art.py from shapes of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: the Cane's brows, thin dark strokes, a mood each. Palette colours from docs/STYLE.md only."
 		}
 	]

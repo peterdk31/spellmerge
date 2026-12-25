@@ -49,7 +49,7 @@ _BRASS = dict(material="Spark", surface="calm")
 _IRON = dict(material="Stone", surface="calm", bevel=0.9)
 
 # The surfaces of their own: below the first number a part is in its shadow shade, above the second in its light.
-_SURFACES: dict[str, tuple[float, float]] = {"linen": (0.2, 2.0), "ivory": (0.24, 0.8), "timber": (0.2, 0.84)}
+_SURFACES: dict[str, tuple[float, float]] = {"linen": (0.2, 2.0), "ivory": (0.24, 0.8), "timber": (0.2, 0.75)}
 
 
 def _lit(parts: list[Part]) -> list[Part]:
@@ -71,22 +71,6 @@ def _arc(c: Point, r: float, start: float, end: float, n: int) -> list[Point]:
     return [(c[0] + r * math.cos(math.radians(start + (end - start) * i / n)), c[1] + r * math.sin(math.radians(start + (end - start) * i / n))) for i in range(n + 1)]
 
 
-def _rimmed(sheet: Canvas, colour: str) -> Canvas:
-    """`sheet` with a rim of light down its right side, just inside the dark outline: it stands off a dark floor."""
-    lit = [row[:] for row in sheet.pixels]
-    for y, row in enumerate(sheet.pixels):
-        for x in range(2, len(row)):
-            if row[x] is None and row[x - 1] == OUTLINE and row[x - 2] not in (None, OUTLINE):
-                lit[y][x - 2] = colour
-    sheet.pixels = lit
-    return sheet
-
-
-# Each one's rim: the colour of its spells.
-_WARM = PALETTE["Fire"][2]
-_COLD = PALETTE["Ice"][2]
-
-
 # --- the Crutch ---------------------------------------------------------------------------------
 
 # The middle of its face, on its pad.
@@ -103,7 +87,7 @@ def _frame() -> list[Part]:
         rod((28.6, -42.0), (17.6, 0.0), 3.5, 3.4, **_WOOD),
         *_grain("Wood", ((28.6, -39.0), (24.8, -24.6)), ((22.0, -16.0), (19.6, -7.0))),
         rod((7.0, -20.0), (25.0, -20.0), 2.7, **_WOOD),
-        *[rod((11.0 + i * 2.7, -22.6), (11.6 + i * 2.7, -17.4), 1.6, seed=i, **_BANDAGE) for i in range(5)],
+        *[rod((11.4 + i * 3.4, -22.4), (12.0 + i * 3.4, -17.6), 1.9, **_BANDAGE) for i in range(4)],
         box(10.8, -4.6, 21.2, 2.0, corner=1.0, **_IRON),
         ball((16.0, -1.4), 1.1, 1.1, colour=PALETTE["Stone"][0], seam=False),
         box(11.2, 23.4, 20.8, 30.0, corner=1.8, bevel=1.0, material="Oil", surface="calm"),
@@ -123,15 +107,16 @@ def _pad() -> list[Part]:
             [(x - 21.0, y - 5.0), (x - 17.0, y - 9.4), (x - 6.0, y - 10.4), (x + 7.0, y - 10.2), (x + 18.0, y - 9.0), (x + 22.4, y - 4.4), (x + 22.6, y + 3.6), (x + 19.0, y + 8.6), (x + 6.0, y + 9.6), (x - 9.0, y + 9.6), (x - 13.4, y + 8.6), (x - 15.6, y + 4.6), (x - 18.6, y + 4.0), (x - 19.4, y + 0.6), (x - 22.4, y - 0.4)],
             bevel=2.4, **_LEATHER,
         ),
+        # Its underside, sewn on along the middle of its edge.
+        poly([(x - 14.0, y + 7.8), (x + 20.0, y + 7.4), (x + 19.0, y + 8.6), (x + 6.0, y + 9.6), (x - 9.0, y + 9.6), (x - 13.4, y + 8.6)], colour=PALETTE["Fire"][0], seam=False),
         # Where the arm lay on it: rubbed bright.
         poly([(x - 10.0, y - 9.2), (x - 5.0, y - 9.7), (x + 6.0, y - 9.5), (x + 11.0, y - 8.9), (x + 5.0, y - 8.3), (x - 5.0, y - 8.4)], colour=PALETTE["Fire"][2], seam=False),
         # The leather pulled into two folds where it is torn.
         rod((x - 18.0, y + 0.6), (x - 14.4, y - 1.8), 0.45, colour=PALETTE["Fire"][0], seam=False),
         rod((x - 15.4, y + 4.4), (x - 12.2, y + 3.4), 0.45, colour=PALETTE["Fire"][0], seam=False),
-        # The patch, with its stitches.
-        box(x + 14.0, y - 3.4, x + 21.6, y + 5.0, corner=0.8, bevel=0.6, material="Leaf", surface="calm"),
-        *[rod((x + 13.0, y - 1.6 + i * 2.6), (x + 15.4, y - 1.6 + i * 2.6), 0.4, colour=PALETTE["Bone"][1], seam=False) for i in range(3)],
-        *[rod((x + 15.6 + i * 2.6, y + 4.0), (x + 15.6 + i * 2.6, y + 6.2), 0.4, colour=PALETTE["Bone"][1], seam=False) for i in range(3)],
+        # The patch the Cane sewed on, in its own dark leather and large, uneven stitches, before the thread ran out.
+        poly([(x + 14.6, y - 3.8), (x + 21.8, y - 3.0), (x + 21.4, y + 5.2), (x + 13.8, y + 4.6)], bevel=0.6, material="Oil", surface="calm"),
+        *[rod(a, b, 0.5, colour=PALETTE["Bone"][1], seam=False) for a, b in (((x + 12.8, y - 1.8), (x + 15.8, y - 1.2)), ((x + 12.6, y + 2.2), (x + 15.4, y + 2.0)), ((x + 17.4, y + 3.4), (x + 17.0, y + 6.4)))],
     ]
 
 
@@ -183,7 +168,8 @@ def _crook() -> list[Part]:
     curl = _arc((x + 9.0, y - 13.0), 9.4, 172.0, 380.0, 11)
     return [
         limb([(x - 0.6, y - 4.0), *curl], [5.4, *(4.2 - 0.1 * i for i in range(12))], smooth=False, **_IVORY),
-        ball((x, y), 10.0, 8.4, cracks=[[(x + 6.6, y - 6.0), (x + 5.0, y - 3.6), (x + 7.4, y - 1.6)]], **_IVORY),
+        # (A shade below the whites of its eyes, so they are what is seen first.)
+        ball((x, y), 10.0, 8.4, material="Bone", surface="linen"),
         ball((curl[-1][0], curl[-1][1] + 1.6), 4.6, 3.6, **_BRASS),
         box(x - 4.2, y + 6.8, x + 4.2, y + 11.0, corner=0.9, bevel=0.9, **_BRASS),
     ]
@@ -207,13 +193,13 @@ class Look:
 
 
 def _tufts(outer: Point, inner: Point) -> list[Part]:
-    """A brow of its own stuffing: bushy, white."""
-    parts = []
-    for i in range(5):
-        t = i / 4.0
-        big = 1.5 + 0.8 * math.sin(math.pi * (0.25 + 0.6 * t))
-        parts.append(ball((outer[0] + (inner[0] - outer[0]) * t, outer[1] + (inner[1] - outer[1]) * t - 0.5 * (i % 2)), big + 0.5, big, seam=i == 0, **_STUFFING))
-    return parts
+    """A brow of its own stuffing: one bushy tuft, ragged at its outer end."""
+    long = math.hypot(inner[0] - outer[0], inner[1] - outer[1])
+    side = 1.0 if inner[0] > outer[0] else -1.0
+    ragged = [(-0.14, 0.3), (0.0, -0.9), (0.06, -2.1), (0.2, -1.7), (0.36, -2.5), (0.7, -2.0), (1.0, -1.1), (1.06, 0.6), (0.94, 1.5), (0.66, 1.9), (0.46, 1.5), (0.34, 2.3), (0.2, 1.3), (0.02, 1.7)]
+    way = ((inner[0] - outer[0]) / long, (inner[1] - outer[1]) / long)
+    line = [(outer[0] + way[0] * t * long - side * way[1] * n, outer[1] + way[1] * t * long + side * way[0] * n) for t, n in ragged]
+    return [poly(line, bevel=0.9, **_STUFFING)]
 
 
 def _line(outer: Point, inner: Point) -> list[Part]:
@@ -324,12 +310,12 @@ def _across(shapes: list[Part], face: Look, middle: Point, size: float, long: in
 
 def held_cane() -> Canvas:
     """The Cane as the Crutch wears it: larger than it walked."""
-    return _rimmed(_across(_whole(CANE, ["shaft", "crook"]), FINE, HEAD, 1.25, 108, 64), _COLD)
+    return _across(_whole(CANE, ["shaft", "crook"]), FINE, HEAD, 1.25, 108, 64)
 
 
 def held_crutch() -> Canvas:
     """The Crutch as the Cane carries it."""
-    return _rimmed(_across(_whole(CRUTCH, ["frame", "tuft", "pad"]), OLD, PAD, 1.0, 92, 56), _WARM)
+    return _across(_whole(CRUTCH, ["frame", "tuft", "pad"]), OLD, PAD, 1.0, 92, 56)
 
 
 # How often the bandage goes round the two, and the frames it is wound in.
@@ -401,19 +387,19 @@ def portrait() -> Canvas:
 def files() -> dict[Path, Callable[[], Canvas]]:
     """Each file and what draws it, once however often it is asked."""
     drawn: dict[Path, Callable[[], Canvas]] = {}
-    for folder, parts, rim in ((FOLDER, CRUTCH, _WARM), (FOLDER / "cane", CANE, _COLD)):
+    for folder, parts in ((FOLDER, CRUTCH), (FOLDER / "cane", CANE)):
         for name in parts:
-            drawn[folder / f"{name}@2x.png"] = lambda n=name, p=parts, c=rim: _rimmed(_cut(n, p).picture, c)
+            drawn[folder / f"{name}@2x.png"] = lambda n=name, p=parts: _cut(n, p).picture
     drawn |= {
         FOLDER / "held_cane@2x.png": held_cane,
         FOLDER / "wound@2x.png": lambda: wound(15.0, 9.0),
         FOLDER / "cane/wound@2x.png": lambda: wound(8.0, 11.0),
-        FOLDER / "pad_asleep@2x.png": lambda: _rimmed(_asleep(CRUTCH, "pad", OLD, PAD), _WARM),
+        FOLDER / "pad_asleep@2x.png": lambda: _asleep(CRUTCH, "pad", OLD, PAD),
         FOLDER / "eyes@2x.png": lambda: eyes(OLD),
         FOLDER / "brows@2x.png": lambda: brows(OLD),
         FOLDER / "portrait@2x.png": portrait,
         FOLDER / "cane/held_crutch@2x.png": held_crutch,
-        FOLDER / "cane/crook_asleep@2x.png": lambda: _rimmed(_asleep(CANE, "crook", FINE, HEAD), _COLD),
+        FOLDER / "cane/crook_asleep@2x.png": lambda: _asleep(CANE, "crook", FINE, HEAD),
         FOLDER / "cane/eyes@2x.png": lambda: eyes(FINE),
         FOLDER / "cane/brows@2x.png": lambda: brows(FINE),
     }

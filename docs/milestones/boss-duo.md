@@ -10,8 +10,8 @@
 
 | | Its body | Its face | How it fights |
 | --- | --- | --- | --- |
-| **The Crutch** | two worn uprights out of one leg, an iron collar, a rubber foot, a red pad with a green patch, split at one end with its stuffing coming out | heavy red lids, brows of its own stuffing | heavy, up close |
-| **The Cane** | thin dark wood, brass ends, an ice spike in its foot, a white crook with a crack in it | one eye behind a brass-rimmed glass, brows like a stroke of a pen | quick, from range |
+| **The Crutch** | two worn uprights out of one leg, an iron collar, a rubber foot, a red pad with a dark leather patch the Cane sewed on, split at one end with its stuffing coming out | heavy red lids, brows of its own stuffing | heavy, up close |
+| **The Cane** | thin dark wood, brass ends, an ice spike in its foot, a white crook, carved smooth | one eye behind a brass-rimmed glass, brows like a stroke of a pen | quick, from range |
 
 **The same white bandage is on both,** and the one left ties the other on with it.
 
@@ -144,7 +144,7 @@ Drawn by `tools/crutch_art.py` in loose parts, four and three, and the one they 
 Asked for by the owner, 2026-12-24: "please build the bosses with a high level of VFX and good animations!" Everything here is drawn only: nothing in the fight waits for it or reads it, and a wind-up ends any of it at once, so no warning is ever hidden.
 
 - **Every attack has a pose of its own,** with the whole body in it, a strike with weight (it squashes, goes past and swings back) and a cue as it lands. The Crutch rocks, leans far back, tips over and kicks; its foot cracks the floor and throws dust. The Cane twirls before Black Ice and After You, and swings its crook in By the Crook.
-- **Warm is the Crutch's, cold is the Cane's,** in every attack: what each swings leaves an arc of light in its colour (nothing while it stands), and so do its sparks and its light on the floor. A last phase has both. Each has a thin rim of its colour down one side, so that it stands off a dark floor.
+- **Warm is the Crutch's, cold is the Cane's,** in every attack: what each swings leaves an arc of light in its colour (nothing while it stands), and so do its sparks and its light on the floor. A last phase has both.
 - **Dust is crisp** and flies the way of the blow.
 - **Loose bandage** hangs from both as a ribbon: it trails, whips round with a swing, and unrolls a little in a wind-up. Stuffing flies from the Crutch's pad when it is hit, chips of ice from the Cane.
 - **They act as a pair.** They are found leaning on each other: the Crutch stamps, the floor cracks, they come apart, and only then does the first attack begin (1.7 s). One starts when the other is hit. Where they pass close, the Cane vaults over in a twirl and the Crutch ducks. Between attacks each has three small habits.

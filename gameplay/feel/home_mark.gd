@@ -1,14 +1,14 @@
 extends RefCounted
 ## The open portal home as the Y map marks it (connected biomes CB7; a world's last gate, open-world
 ## OW12, which opens in whichever boss's room the last one fell): where it stands and its small picture, a
-## ring in the void's light round its base, as the portal itself is drawn (`gather_door_looks.gd`). It hears what the bus
+## ring in the spark's light round its base, the light of the hole itself (`torn_hole.gd`). It hears what the bus
 ## says of it (`gather_door_shown`); `party_map_view.gd` draws it over the symbol of the room it stands in.
 ## Plain data the view reads; nothing in the game reads it.
 
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
 ## The picture, rows of `GateMarks.MARK_SIDE` (`#` the lit shade, `+` the base, `.` none).
 const RING: String = ".###.\n#+++#\n#+++#\n#+++#\n.###."
-const MATERIAL: StringName = &"void"
+const MATERIAL: StringName = &"spark"
 
 ## Where the open portal's middle is (the world's pixels; INF: none is open).
 var at: Vector2 = Vector2.INF

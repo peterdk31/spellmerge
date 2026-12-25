@@ -151,6 +151,8 @@ func _check_gate(hall: int, name_of: String) -> void:
 		x += 8.0
 	for spot: Vector2 in flow.call(&"_reward_spots", hall):
 		check(not area.grow(8.0).has_point(spot), "%s: a reward in it" % name_of)
+		var chest := Rect2(FlowScript.CHEST_COVERS.position + spot, FlowScript.CHEST_COVERS.size)
+		check(not Rect2(area.get_center() - FlowScript.PORTAL_HALF, FlowScript.PORTAL_HALF * 2.0).intersects(chest), "%s: the chest at %s is over the hole" % [name_of, spot - area.get_center()])
 	check(flow.graves.drops.size() >= 1, "%s: where the boss's drops lie is known" % name_of)
 	for spot: Vector2 in flow.graves.drops:
 		check(not area.grow(16.0).has_point(spot), "%s: the boss's drops in it" % name_of)

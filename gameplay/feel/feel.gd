@@ -241,6 +241,8 @@ const REMNANT_MOTE_SHARE: float = 0.5
 const MOTE_Z: int = SpectacleScript.MOTE_Z
 const MARK_Z: int = SpectacleScript.MARK_Z
 const LIGHT_Z: int = SpectacleScript.LIGHT_Z
+## How hard the screen jolts as the way home bursts open.
+const HOLE_JOLT: float = 0.35
 ## Flashes on the floor (a quake's cracks, a slam's burst and star: `FlashKind.on_floor`, a cue
 ## part's `floor`) draw with the floor marks: over the room's floor (`RoomBase.FLOOR_Z`), under
 ## every body (the wizards and enemies at 0 and up; it was SHOWN_BEAM_Z - 1 and drew over them).
@@ -1442,6 +1444,7 @@ func _ready() -> void:
 	_gather_doors.name = "GatherDoors"
 	add_child(_gather_doors)
 	_gather_doors.bind(events)
+	_gather_doors.hole().jolt = _on_hole_burst
 	_chamber_doors = ChamberDoorLooksScript.new()
 	_chamber_doors.name = "ChamberDoors"
 	_chamber_doors.registry = registry
@@ -2690,6 +2693,13 @@ func _on_screen_shake_changed(enabled: bool) -> void:
 
 func _on_screen_flash_changed(enabled: bool) -> void:
 	flash_enabled = enabled
+
+
+## The way home bursts open at `at` (`torn_hole.gd`): one jolt where this machine's picture shows it (the
+## screen-shake setting holds).
+func _on_hole_burst(at: Vector2) -> void:
+	if shake_enabled and _job_view._in_picture(at):
+		_job_view._shake(HOLE_JOLT)
 
 
 ## Loot of `tier` landed at `at`, or a chest of `tier` burst open there (world pixels): its sound

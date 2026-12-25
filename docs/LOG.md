@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The way home is a hole in the wizard's floor
+
+The open last gate was a plain purple disc. It is now the hole the staffs were dropped through, seen from below (the owner's pick of two takes, "the hole, without the wizard"): the ground cracks with light, something knocks, the boards burst up and rain down, and there is a room far away in it with one candle burning. Once in a while its light dims, as if somebody passed. Each player has a candle on the rim, which takes flame in their colour as they step in. It keeps further off the chests, since it is bigger than the disc. The portal home of a run with one place looks the same, and the Y map's mark is in its light.
+
 ## 2026-12-25: The last gate opens where the last boss fell
 
 Whichever boss of the world run falls last, the gate home opens in its hall, no longer in the Old Broom's. It opens as near the hall's middle as the floor is free: off pits and props, the players' chests, what the boss dropped, its grave, the ways out and the wizards. Those elsewhere are brought as before. No hall shows a gate until then, so the shut ring of stone is gone. The Y map marks the open gate over its hall. In the Vaults' and the gardens' halls the chests moved (a `reward` zone in each), so no pillar or hedge hides one.

@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## each lamp steps through its shades, the portal opens out over frames; door -1 forgets them all.
 
 const LooksScript := preload("res://gameplay/feel/gather_door_looks.gd")
+const FlowScript := preload("res://gameplay/flow/flow.gd")
 const EventsScript := preload("res://core/events/events.gd")
 
 const MOUTH: Rect2 = Rect2(Vector2(96.0, 40.0), Vector2(8.0, 64.0))
@@ -110,3 +111,91 @@ func test_after_a_restore_a_later_change_is_played_in_again() -> void:
 	_bus.gather_door_shown.emit(0, RoomKind.DOOR_GATE, MOUTH, 1, 1, false, true)
 	check_equal(_looks.frame_of(0), 0, "still shut the moment it is told open")
 	check(_looks.is_moving(), "and plays its frames")
+
+
+# --- The portal home: the hole (torn_hole.gd) ----------------------------------------------------
+
+const HOME: Rect2 = Rect2(200.0, 200.0, 48.0, 48.0)
+
+
+func _home(gathered: int, standing: int) -> void:
+	_bus.gather_door_shown.emit(1, RoomKind.DOOR_PORTAL_HOME, HOME, gathered, standing, false, true)
+	_advance_until_still()
+
+
+## The hole's own frames, `seconds` on.
+func _pass(seconds: float) -> void:
+	for i in roundi(seconds * 60.0):
+		_looks.hole()._process(1.0 / 60.0)
+
+
+func test_the_hole_tears_open_a_frame_at_a_time_and_jolts_once() -> void:
+	var jolts: Array[Vector2] = []
+	_looks.hole().jolt = func(at: Vector2) -> void: jolts.append(at)
+	_home(0, 2)
+	check(_looks.hole().is_open() and _looks.hole().visible, "it opens")
+	check_equal(_looks.hole().position, HOME.get_center(), "round the portal's middle")
+	var last: int = _looks.hole().frame_now()
+	check_equal(last, 0, "from its first crack")
+	for i in 120:
+		_pass(1.0 / 60.0)
+		check(_looks.hole().frame_now() - last in [0, 1], "no frame left out: %d after %d" % [_looks.hole().frame_now(), last])
+		last = _looks.hole().frame_now()
+	check_equal(last, LooksScript.TornHoleScript.FRAMES - 1, "to its whole size")
+	check_equal(jolts, [HOME.get_center()] as Array[Vector2], "one jolt")
+	# Told again as wizards step in, it does not open anew.
+	_home(1, 2)
+	check_equal(_looks.hole().frame_now(), last, "still open")
+
+
+func test_a_candle_takes_flame_as_its_wizard_steps_in() -> void:
+	_home(0, 2)
+	_pass(2.0)
+	check_equal(_looks.hole().flame_of(0), 0.0, "nobody in it: no flame")
+	_home(1, 2)
+	_pass(1.0 / 30.0)
+	var small: float = _looks.hole().flame_of(0)
+	check(small > 0.0 and small < 1.0, "it grows: %s" % small)
+	_pass(1.0)
+	check_equal(_looks.hole().flame_of(0), 1.0, "to a whole flame")
+	check_equal(_looks.hole().flame_of(1), 0.0, "the other's stays out")
+
+
+func test_somebody_passes_the_light_now_and_then() -> void:
+	_home(0, 1)
+	var most: float = 0.0
+	var dark: int = 0
+	var last: float = 0.0
+	for i in 60 * 60:
+		_pass(1.0 / 60.0)
+		var dim: float = _looks.hole().dimmed()
+		check(absf(dim - last) < 0.12, "it dims smoothly: %s after %s" % [dim, last])
+		dark += 1 if dim > 0.0 else 0
+		most = maxf(most, dim)
+		last = dim
+	check(most > 0.6, "it dims: %s" % most)
+	check(dark > 60 and dark < 60 * 15, "seldom: %.1f s of a minute" % (dark / 60.0))
+
+
+func test_the_hole_is_drawn_as_it_stands_after_a_restore_and_goes_with_the_world() -> void:
+	_bus.gather_door_shown.emit(-1, &"", Rect2(), 0, 0, false, true)
+	_bus.gather_door_shown.emit(1, RoomKind.DOOR_PORTAL_HOME, HOME, 1, 2, false, true)
+	check_equal(_looks.hole().frame_now(), LooksScript.TornHoleScript.FRAMES - 1, "open, not opening again")
+	check_equal(_looks.hole().flame_of(0), 1.0, "its flame as it stands")
+	_bus.gather_door_shown.emit(-1, &"", Rect2(), 0, 0, false, false)
+	check(not _looks.hole().is_open() and not _looks.hole().visible, "gone with its world")
+	var lights: int = 0
+	for spot: Node in root.get_tree().get_nodes_in_group(LightSpot.GROUP):
+		lights += 1 if _looks.hole().is_ancestor_of(spot) else 0
+	check_equal(lights, 0, "and its light with it")
+
+
+func test_its_frames_are_its_sheets() -> void:
+	var hole := LooksScript.TornHoleScript
+	check_equal(hole.HOLE_ART.get_size(), Vector2(152.0 * hole.FRAMES, 128.0), "the hole's (tools/last_gate_art.py, CELL and FRAMES)")
+	check_equal(hole.ROOM_ART.get_size(), Vector2(152.0 * 2.0, 128.0), "the room's lies over it")
+	check_equal(hole.CANDLE_ART.get_width(), 20 * hole.RAMPS, "the candles'")
+	check_equal(hole.FLAME_ART.get_width(), 20 * hole.RAMPS * hole.FLICKERS, "the flames'")
+	check_equal(hole.PLANK_ART.get_width(), 40 * hole.PLANKS, "the planks'")
+	check_equal(hole.FRAME_AT.size(), hole.FRAMES, "each has its time")
+	check(hole.HOLE_ART.get_width() / hole.FRAMES * 0.5 <= FlowScript.PORTAL_HALF.x * float(ArtDetail.DETAIL), "Flow keeps what it covers free")

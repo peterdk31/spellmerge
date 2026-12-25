@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/favourite/sounds/king_undone/king_undone.sound.json",
-			"recipe_hash": "sha256:4e45d653f233f374c299f381a2a058c8c0d57871995448cb2188a61ac8d769fd",
-			"audio_hash": "sha256:a24636e77d0a42dc17828346e6e88313155521f11beba5472702341f463cdc6c",
-			"loudness": -19.5,
-			"peak": -8.1
+			"recipe_hash": "sha256:d4bfa587cce280d8e17a90c06725e38c11b30534959ae359f82125553b722240",
+			"audio_hash": "sha256:08b1c634fed3fa7c82469df31774db1cc3997d7b8cbcddb77e63b32f438425af",
+			"loudness": -14.5,
+			"peak": -3.1
 		},
 		{
 			"path": "content/bosses/favourite/sounds/king_undone/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/favourite/sounds/king_undone/king_undone.sound.json",
-			"recipe_hash": "sha256:4e45d653f233f374c299f381a2a058c8c0d57871995448cb2188a61ac8d769fd",
-			"audio_hash": "sha256:eb2e59e5be7c11c564fc4690f69c9aea493defe3bf1c8bf77379a23f39f3af8c",
-			"loudness": -19.5,
-			"peak": -8.1
+			"recipe_hash": "sha256:d4bfa587cce280d8e17a90c06725e38c11b30534959ae359f82125553b722240",
+			"audio_hash": "sha256:180c01991cf9a58c8b0ed174b4a20938bacc9d4c9f8bd5b95a2696080ea99e8c",
+			"loudness": -14.5,
+			"peak": -3.1
 		},
 		{
 			"path": "content/bosses/favourite/sounds/king_undone/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/favourite/sounds/king_undone/king_undone.sound.json",
-			"recipe_hash": "sha256:4e45d653f233f374c299f381a2a058c8c0d57871995448cb2188a61ac8d769fd",
-			"audio_hash": "sha256:c05050e8e1a5887ff07ebfead1ec34b27a934df2b73b386cdbeeca4deec1c0c9",
-			"loudness": -19.5,
-			"peak": -8.0
+			"recipe_hash": "sha256:d4bfa587cce280d8e17a90c06725e38c11b30534959ae359f82125553b722240",
+			"audio_hash": "sha256:3b833a67d5a7d4a6fbee45e5579a115a20bf50005a112efc2c1dc33d4fdb0883",
+			"loudness": -14.5,
+			"peak": -3.0
 		}
 	]
 }

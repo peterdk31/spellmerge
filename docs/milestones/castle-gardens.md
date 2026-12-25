@@ -200,7 +200,14 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them the last hedge falls, and there is the castle against the sunset. It is a good view.
 
-Numbers to start from: 1,300 health, plus 70% for each extra player. The Castaway's draft has 1,150.
+**As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
+
+- **Health:** 800, plus 45% for each extra player. 1,300 took bots over two minutes. Phases at 70% and 25%.
+- **Openings:** 1.5 s stuck after a Hedge run, 2 s after a Shut.
+- **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
+- **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
+- **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
+- **Not in yet:** its own sounds and music, and the castle at sunset behind the last hedge.
 
 **What it is built from**
 

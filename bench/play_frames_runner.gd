@@ -116,9 +116,10 @@ static func play_rows() -> Array[Dictionary]:
 	beach["room"] = "start"
 	out.append(beach)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
-	for on: Array in [["4p castaway jungle web", 0], ["4p castaway tide web", 1]]:
+	for on: Array in [["4p castaway jungle web", 0, &"castaway_trial"], ["4p castaway tide web", 1, &"castaway_trial"],
+			["4p shears halves web", 0, &"shears_trial"], ["4p shears last web", 1, &"shears_trial"]]:
 		var boss: Dictionary = _row(String(on[0]), 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-		boss["run"] = &"castaway_trial"
+		boss["run"] = on[2]
 		boss["room"] = "start"
 		boss["boss_phase"] = on[1]
 		out.append(boss)

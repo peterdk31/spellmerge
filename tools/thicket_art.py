@@ -193,9 +193,9 @@ def flames() -> Sheet:
     return strip(frames)
 
 
-def rustle() -> Sheet:
+def rustle(seed: int) -> Sheet:
     """A blow runs out through its leaves, a ring of them turned to the light; its last frame is empty."""
-    grown = bush(3, 1.0)
+    grown = bush(seed, 1.0)
     frames = []
     for near, far in ((-1.0, 0.42), (0.30, 0.78), (0.66, 1.06), (0.98, 1.3), (9.0, 9.0)):
         sheet = Sheet(*FRAME)
@@ -211,18 +211,18 @@ def rustle() -> Sheet:
 
 
 def looks() -> Looks:
-    """Every file drawn here. The three bushes are as big as each other (PropLayer.others)."""
+    """Every file drawn here. The three bushes are as big as each other (PropLayer.others), and each burns and rustles in its own shape."""
     found: Looks = {}
     for mark, seed in (("", 3), ("_b", 7), ("_c", 12)):
         found[HERE / f"thick{mark}@2x.png"] = lambda seed=seed: strip([bush(seed, g) for g in THICK])  # type: ignore[misc]
         found[HERE / f"closing{mark}@2x.png"] = lambda seed=seed: strip([bush(seed, g) for g in CLOSING])  # type: ignore[misc]
+        found[HERE / f"charred{mark}@2x.png"] = lambda seed=seed: bush(seed, 1.0, CHAR, 0.55)  # type: ignore[misc]
+        found[HERE / f"rustle{mark}@2x.png"] = lambda seed=seed: rustle(seed)  # type: ignore[misc]
     return found | {
-        HERE / "charred@2x.png": lambda: bush(3, 1.0, CHAR, 0.55),
         HERE / "burnt@2x.png": burnt,
         HERE / "cut@2x.png": cut,
         HERE / "shoots@2x.png": shoots,
         HERE / "flames@2x.png": flames,
-        HERE / "rustle@2x.png": rustle,
     }
 
 

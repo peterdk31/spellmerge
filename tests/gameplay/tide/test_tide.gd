@@ -550,6 +550,24 @@ func test_a_coast_bends_the_lanes_and_turns_with_the_room() -> void:
 		check(absf(upside.coast_of(lane) - plain.coast_of(lane)) < 0.01, "lane %d, turned down: the shore runs the same way" % lane)
 
 
+## A wave runs as far as its coast says, lane by lane, and so whoever looks out is told, at rest and as it comes.
+func test_a_wave_comes_in_as_its_cove() -> void:
+	_data.wobble = 0.0
+	_data.coast = PackedFloat32Array([-64.0, 64.0, -64.0])
+	for mirror: int in [0, PieceShape.MIRROR_X, PieceShape.MIRROR_Y]:
+		_tide.lay_shore(0, TideShore.at(_data, ROOM, mirror))
+		var shore: TideShore = _tide.shore_of(0)
+		var middle: int = shore.lanes / 2
+		var only_there: float = _data.reach + 24.0
+		check(_look_out(shore.point_at(middle, only_there)).until < INF, "mirror %d: the cove's bottom waits for it" % mirror)
+		check_equal(_look_out(shore.point_at(0, only_there)).until, INF, "mirror %d: its arm does not" % mirror)
+		_until(false)
+		for lane in shore.lanes:
+			check(absf(_run().reaches[lane] - _data.reach - shore.coast_of(lane)) < 1.0, "mirror %d: lane %d runs %.1f" % [mirror, lane, _run().reaches[lane]])
+		check(_run().reaches[middle] > _run().reaches[0] + 80.0, "mirror %d: farthest in the middle" % mirror)
+		_through()
+
+
 func test_a_coast_that_ends_in_the_sea_is_wrong() -> void:
 	var tide := RoomTide.new()
 	tide.coast = PackedFloat32Array([0.0, -tide.reach])

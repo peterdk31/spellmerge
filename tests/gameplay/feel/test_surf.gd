@@ -76,8 +76,7 @@ func test_no_other_place_has_changed_its_water() -> void:
 			check_equal(room.biome, &"shore", "%s is the shore's" % room.id)
 			check_equal(room.sea.problems("it"), PackedStringArray(), "%s: its sea is sound" % room.id)
 	check(with_sea >= 6, "the beach's rooms have it (%d)" % with_sea)
-	var off: Variant = RenderingServer.shader_get_parameter_default(CoverFlatShader.get_rid(), &"clear_water")
-	check(off == null or (off as Color).a == 0.0, "the clear water is off by default")
+	check(CoverFlatShader.code.contains("uniform vec4 clear_water : source_color = vec4(0.0);"), "the clear water is off by default")
 
 
 func test_a_still_view_holds_it() -> void:

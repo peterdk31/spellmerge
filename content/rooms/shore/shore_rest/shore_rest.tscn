@@ -173,7 +173,7 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("fern")
 
 [node name="Sandcastle1" type="Node2D" parent="Props"]
-position = Vector2(344, 288)
+position = Vector2(326, 226)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("sandcastle")
 

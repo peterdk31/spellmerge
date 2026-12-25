@@ -8,7 +8,7 @@ extends "res://tests/screenshots/shot_flyers.gd"
 ##   is a sea its foam's line (`_foam`), its wave (`_wave`) and what it leaves (`_after`) too.
 ##
 ## `-- --rooms=shore_long,jungle_ring` takes those alone; `--mirror=1` (across), `2` (down) or `3` (both) shows
-## `shore_whole_<id>_m<n>`, the floor and the sea of the room laid so (its props are not stood).
+## `shore_whole_<id>_m<n>`, the room laid so.
 
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -20,8 +20,6 @@ const FOES_BEACH: PackedStringArray = ["paddle", "parasol", "palm_crook", "paddl
 const FOES_JUNGLE: PackedStringArray = ["blowpipe", "torch", "rain_stick", "blowpipe", "palm_crook"]
 ## Frames drawn before a picture (`_pass`).
 const DRAWN: int = 24
-## Where a mirrored copy of a room is laid, out of the way of the one in play.
-const ASIDE := Vector2(4000.0, 0.0)
 
 var _args: Dictionary[String, String] = {}
 
@@ -41,10 +39,7 @@ func take() -> void:
 			continue
 		if not await _enter(room):
 			return
-		if _args.has("mirror"):
-			await _mirrored(room, int(_args["mirror"]))
-		else:
-			await _whole(room.places().size, Vector2.ZERO, "shore_whole_%s" % room.id)
+		await _whole(room.places().size, "shore_whole_%s%s" % [room.id, "_m%s" % _args["mirror"] if _args.has("mirror") else ""])
 		if _args.has("calm"):
 			_hud(true)
 			_wizard.set_place(_stand(room))
@@ -73,8 +68,10 @@ func _stand(room: RoomBase) -> Vector2:
 
 
 func _enter(room: RoomBase) -> bool:
-	_flow.set("run_id_to_play", PinnedRun.pin(root.get_node("Registry"), room, &"", RoomKind.FILL_NONE))
-	if not _flow.call("start_run", 0) or not await wait_for(func() -> bool: return _flow.call("get_wizard", 0) != null, 600):
+	var map := BiomeMap.new()
+	map.add_room(room.id, Vector2.ZERO, int(_args.get("mirror", "0")))
+	map.work_out_depths()
+	if not _flow.call("start_biome", 0, map, [] as Array[RoomFight]) or not await wait_for(func() -> bool: return _flow.call("get_wizard", 0) != null, 600):
 		fail("%s did not start" % room.id)
 		return false
 	_wizard = _flow.call("get_wizard", 0) as Actor
@@ -96,31 +93,19 @@ func _hud(on: bool) -> void:
 
 
 ## The world from `corner` on, `size` big, from screens side by side.
-func _whole(size: Vector2, corner: Vector2, named: String) -> void:
+func _whole(size: Vector2, named: String) -> void:
 	_hud(false)
 	var whole := Image.create_empty(int(size.x) * 2, int(size.y) * 2, false, Image.FORMAT_RGB8)
 	for y in ceili(size.y / SCREEN_WORLD.y):
 		for x in ceili(size.x / SCREEN_WORLD.x):
 			var middle: Vector2 = ((Vector2(x, y) + Vector2(0.5, 0.5)) * SCREEN_WORLD).min(size - SCREEN_WORLD * 0.5).max(SCREEN_WORLD * 0.5)
-			_wizard.set_place(corner + middle)
+			_wizard.set_place(middle)
 			await _pass(70)
 			var screen: Image = await grab()
 			screen.convert(Image.FORMAT_RGB8)
-			var from: Vector2 = root.get_canvas_transform().affine_inverse() * Vector2.ZERO - corner
+			var from: Vector2 = root.get_canvas_transform().affine_inverse() * Vector2.ZERO
 			whole.blit_rect(screen, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i((from * 2.0).round()))
 	save(whole, named)
-
-
-func _mirrored(room: RoomBase, mirror: int) -> void:
-	var layout := room.build() as Node2D
-	layout.position = ASIDE
-	layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(mirror & 1, mirror >> 1))
-	_wizard.get_parent().add_child(layout)
-	EventBus.of(root).piece_laid.emit(room.id, 90, layout)
-	RoomPlaces.strip(layout)
-	await _pass(120)
-	await _whole(room.places().size, ASIDE, "shore_whole_%s_m%d" % [room.id, mirror])
-	layout.queue_free()
 
 
 func _fight(room: RoomBase) -> void:

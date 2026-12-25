@@ -1,13 +1,13 @@
 {
 	"about": "Picture round of the gardens' new look (2026-12-25).",
-	"base": "#2a3040",
+	"base": "#33293a",
 	"speckle": [
 		[
-			"#495462",
+			"#5c403d",
 			0.05
 		],
 		[
-			"#1c212e",
+			"#221d2b",
 			0.05
 		]
 	]

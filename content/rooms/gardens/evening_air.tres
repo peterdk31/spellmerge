@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("base")
-kind = &"air_glimmer"
-rate = 5.0
+kind = &"air_dust"
+rate = 9.0
 way = Vector2(1, 0.3)
 spread = 360.0
 reach = 0.0
 height = 12.0
-colours = Array[StringName]([&"bone", &"ice"])
+colours = Array[StringName]([&"spark", &"fire"])

@@ -25,10 +25,7 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/gardens_knot/moon_sheen@2x.png" id="moon_sheen"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/gardens_knot/window_0@2x.png" id="window_0"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/gardens_knot/window_1@2x.png" id="window_1"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/gardens_knot/window_2@2x.png" id="window_2"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/gardens_knot/last_light@2x.png" id="last_light"]
 
 [node name="GardensKnot" type="Node2D"]
 
@@ -64,53 +61,70 @@ metadata/light_reach = 104
 metadata/light_strength = 0.62
 metadata/light_flicker = 0
 
-[node name="WindowLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(418, 138)
-metadata/light_tint = Color(1, 0.7, 0.3, 1)
-metadata/light_reach = 120
-metadata/light_strength = 0.4
+[node name="Sun0_230" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(230, 125.333)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
 metadata/light_flicker = 0
 
-[node name="WindowLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(120, 200)
-metadata/light_tint = Color(1, 0.7, 0.3, 1)
-metadata/light_reach = 120
-metadata/light_strength = 0.4
+[node name="Sun0_360" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(360, 168.667)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
 metadata/light_flicker = 0
 
-[node name="WindowLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(716, 200)
-metadata/light_tint = Color(1, 0.7, 0.3, 1)
-metadata/light_reach = 120
-metadata/light_strength = 0.4
+[node name="Sun0_490" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(490, 212)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun0_620" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(620, 255.333)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun1_230" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(230, 347.333)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun1_360" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(360, 390.667)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun1_490" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(490, 434)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
+metadata/light_flicker = 0
+
+[node name="Sun1_620" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(620, 477.333)
+metadata/light_tint = Color(1, 0.6, 0.3, 1)
+metadata/light_reach = 70
+metadata/light_strength = 0.3
 metadata/light_flicker = 0
 
 [node name="Lying" type="Node2D" parent="."]
 z_index = -2
 
-[node name="MoonSheen" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="LastLight" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(416, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("moon_sheen")
-
-[node name="Window0" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(416, 157)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("window_0")
-
-[node name="Window1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(118, 225)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("window_1")
-
-[node name="Window2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(714, 225)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("window_2")
+texture = ExtResource("last_light")
 
 [node name="Rake1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

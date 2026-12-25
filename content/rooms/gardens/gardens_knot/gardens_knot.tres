@@ -6,10 +6,12 @@
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_knot/gardens_knot.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/gardens/gardens_knot/gardens_knot.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/gardens/evening_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_mist.tres" id="mist"]
 [ext_resource type="Resource" path="res://content/rooms/gardens/gardens_rim.tres" id="rim"]
 
 [resource]
 script = ExtResource("base")
+mist = ExtResource("mist")
 rim = ExtResource("rim")
 id = &"gardens_knot"
 display_name = "The knot garden"
@@ -17,11 +19,11 @@ biome = &"gardens"
 kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
-ambient = 0.58
-body_lift = 1.55
+ambient = 0.6
+body_lift = 1.5
 soft_light = 1.0
 kind_tint = 0.0
-shade = Color(0.74, 0.9, 1.0, 1)
+shade = Color(0.86, 0.86, 1.0, 1)
 ambience = ExtResource("ambience")
 music = ExtResource("music")
 air = ExtResource("air")

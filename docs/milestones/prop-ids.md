@@ -1,6 +1,6 @@
 # Actor ids for a five-place world: far props without one
 
-**Status: a proposal, 2026-12-24. Nothing is built. The orchestrator and the performance session decide; the owner is asked only if D below does not work.**
+**Status: D is built (2026-12-24, `FarProps`, gameplay/flow/README.md, "Far props without an actor id"), and the world run holds three places since. The rest below is the proposal as it was written.**
 
 **The problem.** The game has 1,024 actor ids (`Actors.ACTORS`), and every body holds one from the start of the run, far away or not. The world run with three places needs up to 1,046, so bodies go without and a player who leaves cannot come back. Five places would need about 1,500 to 1,700 (scaled up from two and three; the gardens' and the castle's rooms are not built).
 

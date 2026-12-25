@@ -11,6 +11,14 @@ const DIFFERENT: Array[String] = ["name", "runnable", "exclude_filter", "export_
 ## Each shipped preset and its test copy.
 const PAIRS: Dictionary[String, String] = {"Linux": "Linux Test", "Web": "Web Test", "Windows": "Windows Test"}
 
+## What a shipped preset leaves out besides the tests: the assets' lists, the sounds' recipes and the music's
+## scores, which only the tools and a debug build's checks read.
+const UNREAD: String = "*/assets.json, */manifest.json, *.sound.json, *.score.json"
+## What a script that reads one names: the files, or the checks' own ways to them.
+const UNREAD_NAMES: Array[String] = ["assets.json", "manifest.json", ".sound.json", ".score.json", "load_manifest(", "MANIFEST_PATH", "FRAGMENT_NAME", "ASSETS_FILE"]
+## The checks that may (a debug build's, and the art tests').
+const READERS: Array[String] = ["res://core/base/spawn_style.gd", "res://core/registry/registry.gd", "res://core/spells/validator.gd"]
+
 var config: ConfigFile
 var loaded: Error = OK
 
@@ -79,11 +87,31 @@ func test_a_test_preset_excludes_nothing_but_addons_on_the_web() -> void:
 		check_equal(config.get_value(pairs[shipped], "exclude_filter", "x"), only_web, "%s's exclude_filter" % _name_of(pairs[shipped]))
 
 
-func test_a_shipped_preset_excludes_the_tests_and_addons_only_on_the_web() -> void:
+func test_a_shipped_preset_excludes_the_tests_the_unread_lists_and_addons_only_on_the_web() -> void:
 	var pairs: Dictionary[String, String] = _pairs()
 	for shipped: String in pairs:
-		var expected: String = "tests/*, content/*/test_*.gd*" + (", addons/*" if _name_of(shipped) == "Web" else "")
-		check_equal(config.get_value(shipped, "exclude_filter", ""), expected, "%s excludes tests/*, the cards' tests (and addons/* on the web), and nothing else" % _name_of(shipped))
+		var expected: String = "tests/*, content/*/test_*.gd*, " + UNREAD + (", addons/*" if _name_of(shipped) == "Web" else "")
+		check_equal(config.get_value(shipped, "exclude_filter", ""), expected, "%s excludes tests/*, the cards' tests, the lists no release reads (and addons/* on the web), and nothing else" % _name_of(shipped))
+
+
+## The lists left out are read by the tools and by a debug build's checks alone: no script but those names one.
+func test_no_script_of_the_game_reads_what_is_left_out() -> void:
+	var folders: Array[String] = ["res://core", "res://gameplay", "res://hud", "res://net", "res://bench", "res://content", "res://tools"]
+	var named: Array[String] = []
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for sub: String in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(sub))
+		for file_name: String in DirAccess.get_files_at(folder):
+			if file_name.get_extension() != "gd" or file_name.begins_with("test_"):
+				continue
+			var path: String = folder.path_join(file_name)
+			for line: String in FileAccess.get_file_as_string(path).split("\n"):
+				var code: String = line.strip_edges()
+				if not code.begins_with("#") and UNREAD_NAMES.any(func(one: String) -> bool: return code.contains(one)) and not named.has(path):
+					named.append(path)
+	named.sort()
+	check_equal(named, READERS, "the checks of a debug build alone")
 
 
 func test_a_test_preset_is_not_runnable() -> void:

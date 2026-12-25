@@ -44,7 +44,10 @@ func test_it_is_sound() -> void:
 	check(registry.call("get_resource", &"bosses", ROD.id) == ROD, "found in its folder")
 	check(ROD.boss and ROD.biomes.is_empty(), "a boss, in no run yet: its trial run only")
 	check_equal(StoryValidator.check_lore(ROD.resource_path, ROD.lore, true).size(), 0, "its line is within the story's rules")
-	for entry: StaffCards in ROD.staffs:
+	var entries: Array[StaffCards] = ROD.staffs.duplicate()
+	for phase: EnemyPhase in ROD.phases:
+		entries.append_array(phase.staffs)
+	for entry: StaffCards in entries:
 		var name: String = entry.staff.display_name
 		check_equal(SpellValidator.check_staff(entry.staff).size(), 0, "%s: the staff is valid" % name)
 		var view: Dictionary = root.get_node("Spells").call("staff_view", entry.cards, entry.staff)
@@ -99,9 +102,40 @@ func test_its_last_phase_begins_charged() -> void:
 	var boss: Actor = await _on_the_roof()
 	if boss == null:
 		return
+	boss.combat.daze(boss, 3.0, 2.0)
 	boss.health.health = boss.health.max_health * 0.2
 	check(await _until(func() -> bool: return boss.phases.current == 1, 4.0), "its last phase")
+	check_equal(boss.combat.dazed_left(boss), 0.0, "throws off its daze")
 	check(boss.sky_call.charges >= 2, "begins with two charges")
+
+
+## Its ball lightning comes with its second phase, and in its last as three, joined by lightning.
+func test_each_later_phase_has_its_ball() -> void:
+	var boss: Actor = await _on_the_roof()
+	if boss == null:
+		return
+	for at in ROD.phases.size():
+		boss.phases.begin(at)
+		check(await _until(func() -> bool: return _winds(boss, &"rod_ball"), 30.0), "phase %d: a ball" % at)
+		check_equal(boss.phases.list[at].staffs.back().cards.has(&"fence"), at == 1, "phase %d: joined" % at)
+		# Drawn as large as it hits, from its first moment to its last: it never grows (`OrbLooks`).
+		check(not boss.phases.list[at].staffs.back().cards.has(&"growth"), "phase %d: it keeps its size" % at)
+		var looks: OrbLooks = own(OrbLooks.new()) as OrbLooks
+		var many: int = 3 if at == 1 else 1
+		check(await _until(func() -> bool:
+			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
+			return looks.shown() == many, 3.0), "phase %d: %d drawn as balls" % [at, many])
+		if many > 1:
+			await _until(func() -> bool: return false, 1.5)
+			looks.step(boss.projectiles.shot_view, 0.016, 1.0)
+			check(looks.shown() < 2 or boss.projectiles.shot_view.get_position_of(looks._slots[0]).distance_to(boss.projectiles.shot_view.get_position_of(looks._slots[1])) > looks._rows[12] * 2.0, "with room between them")
+
+
+func _winds(boss: Actor, cue: StringName) -> bool:
+	for at in boss.caster.staff_count:
+		if boss.caster.is_winding(at) and boss.caster.staff_of(at).wind_cue == cue:
+			return true
+	return false
 
 
 func test_its_fences_come_and_go_and_end_with_their_rod() -> void:
@@ -269,3 +303,60 @@ func _rods() -> Array[Actor]:
 		if body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"copper_rod":
 			found.append(body as Actor)
 	return found
+
+
+## Its intro: its three lines, its portrait's eyes on its silhouette, and a cue that is a sound only (the world
+## stands still under the overlay).
+func test_its_intro() -> void:
+	var intro: BossIntro = ROD.boss_intro
+	check(intro != null, "it has an intro")
+	if intro == null:
+		return
+	var registry: Node = root.get_node("Registry")
+	check_equal(intro.problems(String(ROD.id), func(cue: StringName) -> bool: return registry.get_resource(&"cues", cue) != null), PackedStringArray(), "its intro")
+	check_equal(intro.pages(), 3, "three lines")
+	var reveal := registry.get_resource(&"cues", intro.reveal_cue) as CueBase
+	check(reveal != null and reveal.parts.is_empty(), "its reveal is a sound only")
+	var sheet: Image = intro.portrait.get_image()
+	var size: int = BossIntro.FRAME * ArtDetail.of(intro.portrait)
+	var lit: int = 0
+	for y: int in size:
+		for x: int in size:
+			if sheet.get_pixel(BossIntro.EYES * size + x, y).a > 0.0:
+				lit += 1
+				if sheet.get_pixel(BossIntro.REST * size + x, y).a == 0.0:
+					check(false, "an eye lit at (%d, %d) is off the silhouette" % [x, y])
+	check(lit > 0, "its eyes light in the dark")
+
+
+## Its room places it, so it stands on the game's first tick and its intro opens on that same tick: the HUD
+## never takes it for a boss whose intro does not come (`BossIntroWait`), and it is told once.
+func test_its_intro_opens_as_it_is_shown() -> void:
+	var events := EventBus.of(root)
+	var told: Array[Array] = []
+	var shown := func(_actor: int, _name: String, _lore: String, _marks: PackedFloat32Array, _has_intro: bool) -> void: told.append([&"shown", Sim.found(flow).tick])
+	var opened := func(_actor: int, _name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void: told.append([&"opened", Sim.found(flow).tick])
+	events.boss_shown.connect(shown)
+	events.boss_intro_opened.connect(opened)
+	SessionRules.machine().boss_intros = 1
+	var boss: Actor = await _on_the_roof()
+	await _until(func() -> bool: return flow.boss_intro.opened, 2.0)
+	SessionRules.machine().boss_intros = 0
+	events.boss_shown.disconnect(shown)
+	events.boss_intro_opened.disconnect(opened)
+	check(boss != null and flow.boss_intro.boss == boss, "its intro is open")
+	check_equal(told.map(func(one: Array) -> StringName: return one[0]), [&"shown", &"opened"], "shown, then its intro, once each")
+	if told.size() == 2:
+		check_equal(told[0][1], told[1][1], "on one tick")
+
+
+## Its sounds: a layer of its music for each phase, and every one it names has a file.
+func test_its_sounds_are_made() -> void:
+	check_equal(ROD.music.intensities(), ROD.phases.size() + 1, "a layer of music a phase")
+	var ids: Array[StringName] = ROD.music.layers.duplicate()
+	ids.append(ROD.death_sound)
+	var registry: Node = root.get_node("Registry")
+	for cue: StringName in [&"rod_ball", &"rod_burst", &"rod_call", &"rod_clap", &"rod_fence", &"rod_fork", SkyStrikes.STRUCK_CUE, ROD.boss_intro.dark_cue, ROD.boss_intro.reveal_cue]:
+		ids.append((registry.get_resource(&"cues", cue) as CueBase).sound)
+	for id: StringName in ids:
+		check(id != &"" and registry.get_sound(id) != null, "%s is there" % id)

@@ -286,3 +286,11 @@ func test_a_scan_without_a_reaction_table_checks_only_the_components() -> void:
 func test_non_component_resources_in_spells_are_skipped() -> void:
 	var resources: Array[Resource] = [Resource.new(), _component("res://content/spells/elements/fire/fire.tres")]
 	check_equal(SpellValidator.check_all(resources, null, _manifest()).size(), 0, "a plain resource is not a component")
+
+
+func test_a_build_without_the_lists_says_nothing_of_unlisted_icons() -> void:
+	var unlisted: Dictionary = {"rule": "icon-manifest", "field": "icon"}
+	var other: Dictionary = {"rule": "description", "field": "description"}
+	var problems: Array[Dictionary] = [unlisted, other]
+	check_equal(SpellValidator.without_lists(problems, true), [unlisted, other] as Array[Dictionary], "with the lists every problem is told")
+	check_equal(SpellValidator.without_lists(problems, false), [other] as Array[Dictionary], "a shipped export has no lists to hold an icon to")

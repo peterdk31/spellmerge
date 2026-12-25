@@ -50,6 +50,33 @@ func _old_aim(body: Actor, lead: float) -> Vector2:
 	return point.normalized()
 
 
+## A tall body that casts from its head, far over its middle, aims from there: its shot goes through the target.
+func test_a_tall_body_aims_from_its_hand() -> void:
+	var body: Actor = _enemy(_profile(0.0), null)
+	body.body_offset = Vector2(0.0, -34.0)
+	body.hand_offset = Vector2(0.0, -126.0)
+	var wizard: Actor = fx.players[0]
+	Fixture.ai(body).brain.target = wizard
+	var aim: Vector2 = Fixture.ai(body).brain._aim_for(body.caster.next_cast_sense(0), wizard.place() - body.place(), 0.0)
+	var to: Vector2 = wizard.place() + wizard.body_offset - body.aim_pivot()
+	check(absf(aim.cross(to)) < 0.5, "past its middle by %.1f px" % absf(aim.cross(to)))
+
+
+## A move goes the way its body does, so its aim is from the body's middle, not from the hand.
+func test_a_tall_bodys_dash_aims_from_its_middle() -> void:
+	fx.players[0].set_local_place(Vector2(200.0, 0.0))
+	var body: Actor = fx.staffed_enemy([["dash"]], Vector2.ZERO, _profile(0.0))
+	body.body_offset = Vector2(0.0, -34.0)
+	body.hand_offset = Vector2(0.0, -126.0)
+	var wizard: Actor = fx.players[0]
+	Fixture.ai(body).brain.target = wizard
+	var sense: CastSense = body.caster.next_cast_sense(0)
+	check(sense != null and sense.moves_caster, "a dash moves its caster")
+	var aim: Vector2 = Fixture.ai(body).brain._aim_for(sense, wizard.place() - body.place(), 0.0)
+	var to: Vector2 = wizard.place() + wizard.body_offset - body.place() - body.body_offset
+	check(absf(aim.cross(to)) < 0.5, "off its way by %.1f px" % absf(aim.cross(to)))
+
+
 func test_the_tuning_numbers() -> void:
 	var tuning := AimTuning.new()
 	check_equal(tuning.sharpness(1.0, false), 0.0, "the first room is the sloppiest")

@@ -12,6 +12,7 @@ extends BodyPart
 ## - **Its charge** (`BodyPose.charges`): each `VanePart` that names one rises with it, one after another.
 ## - **Its crow** (`crow`, 0 to 1): a wind-up whose gesture says so (`VaneGesture.crows`) throws its head back and
 ##   opens its beak.
+## - **Flung round** (`VaneGesture.whirls`): it is whirled so many times round its shaft, and stops on its aim.
 ## - **Dazed** it comes loose and goes round and round its shaft, now faster and now slower.
 ##
 ## Its art faces left. Drawn only. Nothing here allocates.
@@ -55,6 +56,8 @@ var _crow_speed: Vector2 = Vector2.ZERO
 var _charge: float = 0.0
 var _charge_speed: float = 0.0
 var _pitch: float = 0.0
+## How much of its gesture's whirl it has done (radians).
+var _whirled: float = 0.0
 var _daze: float = 0.0
 var _last_time: float = 0.0
 var _set: bool = false
@@ -72,10 +75,13 @@ func show_pose(body: BodyPose) -> void:
 	var own := body.acting as VaneGesture
 	var crow := Vector2.ZERO
 	if own != null:
-		var far: float = smoothstep(0.15, 0.75, body.acted) if body.struck <= 0.0 else 1.0
+		var far: float = smoothstep(own.crows_in.x, own.crows_in.y, body.acted) if body.struck <= 0.0 else 1.0
 		crow = Vector2(own.crows, own.opens) * far
 	crow *= 1.0 - body.daze
 	var charge: float = float(body.charges)
+	if own != null and body.struck <= 0.0 and body.acted < own.charges_at:
+		charge = minf(charge, roundf(_charge))
+	_whirl(own, body)
 	while left > 0.0:
 		var dt: float = minf(left, SPRING_STEP)
 		if body.daze > 0.5:
@@ -96,6 +102,17 @@ func show_pose(body: BodyPose) -> void:
 	_daze = body.daze
 	_pitch = lerpf(_pitch, body.aim.y * (1.0 - body.daze), 1.0 - exp(-delta * 7.0))
 	super.show_pose(body)
+
+
+## What its gesture flings it round by since the last look, on top of its spring.
+func _whirl(own: VaneGesture, body: BodyPose) -> void:
+	if own == null or own.whirls == 0 or body.struck > 0.0:
+		_whirled = 0.0
+		return
+	var left: float = 1.0 - clampf(body.acted / own.whirls_for, 0.0, 1.0)
+	var done: float = TAU * float(own.whirls) * (1.0 - left * left)
+	_round += done - _whirled
+	_whirled = done
 
 
 func turned_by(_body: BodyPose) -> float:

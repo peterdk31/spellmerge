@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rod_crows"
+sound = &"rod_crow"
+shake = 0.25
+parts = Array[Dictionary]([{"part": &"storm_ring"}, {"part": &"motes", "kind": &"droplet", "count": 60, "radius": 60.0, "spread": 360.0, "ring": true, "up": 2.4, "color": Color(0.6, 0.72, 0.94, 1)}, {"part": &"motes", "kind": &"dust", "count": 26, "radius": 44.0, "spread": 360.0, "ring": true, "up": 0.6, "color": Color(0.42, 0.52, 0.74, 1)}])

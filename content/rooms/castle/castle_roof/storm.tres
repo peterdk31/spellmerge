@@ -8,4 +8,5 @@ drops = 700
 floor_box = Rect2(64, 64, 704, 416)
 walls_box = Rect2(44.5, 41, 743, 458.5)
 slate = Vector2(20, 14.4)
+skylights = Array[Vector4]([Vector4(236, 352, 27, 21), Vector4(596, 222, 27, 21)])
 puddles = Array[Vector4]([Vector4(236, 262, 40, 15), Vector4(604, 300, 46, 17), Vector4(404, 414, 52, 14), Vector4(560, 118, 34, 12), Vector4(286, 116, 26, 10), Vector4(690, 330, 24, 12)])

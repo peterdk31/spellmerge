@@ -81,6 +81,8 @@ var _guard_up: float = 1.0
 var _guard_shut: float = 0.0
 var _charges: int = -1
 var _strikes_at: Vector2 = Vector2.INF
+var _fence_rod: StringName = &""
+var _fence_stands: Array[StringName] = []
 var _guard_stops: int = 0
 var _guard_stop_at: Vector2 = Vector2.ZERO
 var _moving: bool = false
@@ -408,6 +410,16 @@ func charges() -> int:
 ## Where the strike it calls will land (`SkyCall.strikes_at`), INF while it calls none.
 func strikes_at() -> Vector2:
 	return _strikes_at if _of != null and _of.detached else (_body.sky_call.strikes_at() if _body.sky_call != null else Vector2.INF)
+
+
+## The kind of prop its fences stand between (`RodFences.rod`; &"" for a body that makes none).
+func fence_rod() -> StringName:
+	return _fence_rod if _of != null and _of.detached else (_body.rod_fences.rod if _body.rod_fences != null else &"")
+
+
+## Whether a fence of its may stand on a prop in the state `state` (`RodFences.stands`, which no step writes).
+func fences_stand_on(state: StringName) -> bool:
+	return _fence_stands.has(state) if _of != null and _of.detached else (_body.rod_fences != null and _body.rod_fences.stands.has(state))
 
 
 ## How many shots that has stopped so far, and where the last was (`FrontGuard.stops`, `stop_at`).
@@ -789,6 +801,9 @@ func _take_staff(body: Actor, shown: StaffBase) -> void:
 
 ## The cold part (`take_changed`).
 func _take_cold(body: Actor) -> void:
+	if body.rod_fences != null:
+		_fence_rod = body.rod_fences.rod
+		_fence_stands = body.rod_fences.stands
 	_size = body.size
 	_spawn_style = body.spawn_style
 	_hand_offset = body.hand_offset

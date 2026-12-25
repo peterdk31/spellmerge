@@ -14,7 +14,10 @@ const PAIRS: Dictionary[String, String] = {"Linux": "Linux Test", "Web": "Web Te
 ## What a shipped preset leaves out besides the tests: the assets' lists, the sounds' recipes and the music's
 ## scores, which only the tools and a debug build's checks read.
 const UNREAD: String = "*/assets.json, */manifest.json, *.sound.json, *.score.json"
-const UNREAD_NAMES: Array[String] = ["assets.json", "manifest.json", ".sound.json", ".score.json"]
+## What a script that reads one names: the files, or the checks' own ways to them.
+const UNREAD_NAMES: Array[String] = ["assets.json", "manifest.json", ".sound.json", ".score.json", "load_manifest(", "MANIFEST_PATH", "FRAGMENT_NAME", "ASSETS_FILE"]
+## The checks that may (a debug build's, and the art tests').
+const READERS: Array[String] = ["res://core/base/spawn_style.gd", "res://core/registry/registry.gd", "res://core/spells/validator.gd"]
 
 var config: ConfigFile
 var loaded: Error = OK
@@ -93,7 +96,7 @@ func test_a_shipped_preset_excludes_the_tests_the_unread_lists_and_addons_only_o
 
 ## The lists left out are read by the tools and by a debug build's checks alone: no script but those names one.
 func test_no_script_of_the_game_reads_what_is_left_out() -> void:
-	var folders: Array[String] = ["res://core", "res://gameplay", "res://hud", "res://net", "res://bench", "res://content"]
+	var folders: Array[String] = ["res://core", "res://gameplay", "res://hud", "res://net", "res://bench", "res://content", "res://tools"]
 	var named: Array[String] = []
 	while not folders.is_empty():
 		var folder: String = folders.pop_back()
@@ -102,12 +105,13 @@ func test_no_script_of_the_game_reads_what_is_left_out() -> void:
 		for file_name: String in DirAccess.get_files_at(folder):
 			if file_name.get_extension() != "gd" or file_name.begins_with("test_"):
 				continue
-			for line: String in FileAccess.get_file_as_string(folder.path_join(file_name)).split("\n"):
+			var path: String = folder.path_join(file_name)
+			for line: String in FileAccess.get_file_as_string(path).split("\n"):
 				var code: String = line.strip_edges()
-				if not code.begins_with("#") and UNREAD_NAMES.any(func(one: String) -> bool: return code.contains(one)) and not named.has(file_name):
-					named.append(file_name)
+				if not code.begins_with("#") and UNREAD_NAMES.any(func(one: String) -> bool: return code.contains(one)) and not named.has(path):
+					named.append(path)
 	named.sort()
-	check_equal(named, ["spawn_style.gd", "validator.gd"] as Array[String], "the checks of a debug build alone")
+	check_equal(named, READERS, "the checks of a debug build alone")
 
 
 func test_a_test_preset_is_not_runnable() -> void:

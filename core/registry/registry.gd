@@ -350,6 +350,7 @@ func validate_spells() -> Array[Dictionary]:
 	if ResourceLoader.exists(table_path):
 		reactions = ResourceLoader.load(table_path) as ReactionTable
 	var problems: Array[Dictionary] = SpellValidator.check_all(spells, reactions, SpellValidator.load_manifest(), _duplicates.get(&"spells", PackedStringArray()))
+	problems = SpellValidator.without_lists(problems, FileAccess.file_exists(SpellValidator.MANIFEST_PATH))
 	# The staffs (staffs A3) live under `wizard` with the other wizard content.
 	for res: Resource in _resources.get(&"wizard", {}).values():
 		if res is StaffBase:

@@ -208,14 +208,15 @@ func _process(delta: float) -> void:
 	step(delta)
 
 
-## `delta` real seconds on: the over lane, the buses and the duck always; the world while it is not
-## paused (tests step it by hand).
+## `delta` real seconds on: the over lane and the buses always; the world, and the seconds a duck has
+## left, while it is not paused (tests step it by hand).
 func step(delta: float) -> void:
 	_ui_count = 0
 	over.step(delta)
 	ui.step(delta)
-	buses.step(delta)
-	if _world.can_process():
+	var world_runs: bool = _world.can_process()
+	buses.step(delta, world_runs)
+	if world_runs:
 		step_world(delta)
 
 

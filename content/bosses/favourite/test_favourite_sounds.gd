@@ -8,10 +8,6 @@ extends "res://tests/support/suite.gd"
 const OWN: String = "res://content/bosses/favourite/sounds/"
 ## Seconds: well over its longest wind-up (1.4), for one a chill draws out.
 const LONGEST_WIND: float = 4.0
-## Seconds from the start of its change to when it springs open (`opens_after`, favourite.tscn), and to when its cloak
-## tears.
-const SPRINGS_AT: float = 2.0
-const TEARS_AT: float = 2.85
 
 var registry: Node
 var king: EnemyBase
@@ -82,7 +78,11 @@ func test_its_music_plays_its_tune_then_yours_then_its_own_undressed() -> void:
 ## The music is down from the moment it strains until the fight goes on: rain, and a pen.
 func test_the_music_is_held_down_while_it_comes_undone() -> void:
 	var change: float = king.phases.back().transition
-	var rows: Array = [[&"king_strains", SPRINGS_AT], [&"king_undone", TEARS_AT - SPRINGS_AT], [&"king_cloak_tears", change - TEARS_AT]]
+	var body: Node = own(king.scene.instantiate())
+	# Seconds from the start of its change to when it springs open, and to when its cloak tears.
+	var springs_at: float = body.get_node("Sprite/Shaft/Head/Curl").get("opens_after")
+	var tears_at: float = body.get_node("Sprite/Shaft/CloakRight").get("after")
+	var rows: Array = [[&"king_strains", springs_at], [&"king_undone", tears_at - springs_at], [&"king_cloak_tears", change - tears_at]]
 	for row: Array in rows:
 		var cue := registry.call("get_resource", &"cues", row[0]) as CueBase
 		check_equal(cue.duck, -24.0, "%s holds the music down" % row[0])

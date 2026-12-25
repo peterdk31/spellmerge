@@ -96,8 +96,9 @@ func ducked() -> float:
 
 
 ## `delta` real seconds on: each volume eases to its setting, the ducks count down and the duck
-## heard ramps to the deepest under way.
-func step(delta: float) -> void:
+## heard ramps to the deepest under way. While the world waits (`world_runs` false: the game is paused,
+## and the music with it) no duck counts down: it lasts as long as the sound it was asked for.
+func step(delta: float, world_runs: bool = true) -> void:
 	for i in volume_buses.size():
 		if _heard[i] == _want[i]:
 			continue
@@ -107,7 +108,8 @@ func step(delta: float) -> void:
 	for i in DUCKS:
 		if _duck_left[i] > 0.0:
 			deepest = minf(deepest, _duck_db[i])
-			_duck_left[i] -= delta
+			if world_runs:
+				_duck_left[i] -= delta
 	if deepest != _duck_to:
 		# A new place to go: down over DUCK_IN, up over DUCK_OUT, from where it is now.
 		_duck_rate = absf(deepest - _ducked) / (DUCK_IN if deepest < _ducked else DUCK_OUT)

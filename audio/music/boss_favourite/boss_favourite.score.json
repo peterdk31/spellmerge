@@ -215,9 +215,9 @@
     "tune": "f A4:0.75a Bb4:0.25 A4:0.25 G4:0.25 A4:0.5s F4:0.75a G4:0.25 F4:0.25 E4:0.25 F4:0.5s | D4:0.75a E4:0.25 D4:0.25 C4:0.25 D4:0.5s F4:0.75a G4:0.25 F4:0.25 E4:0.25 F4:0.5s | C5:0.75a D5:0.25 C5:0.25 Bb4:0.25 C5:0.5s A4:0.75a Bb4:0.25 A4:0.25 G4:0.25 A4:0.5s | G4:0.75a A4:0.25 G4:0.25 F4:0.25 G4:0.5s E4:0.75a F4:0.25 E4:0.25 D4:0.25 E4:0.5s | F4:0.75a G4:0.25 F4:0.25 E4:0.25 F4:0.5s A4:0.75a Bb4:0.25 A4:0.25 G4:0.25 A4:0.5s | Bb4:0.75a C5:0.25 Bb4:0.25 A4:0.25 Bb4:0.5s D5:0.75a E5:0.25 D5:0.25 C5:0.25 D5:0.5s | Bb4:0.75a C5:0.25 Bb4:0.25 A4:0.25 Bb4:0.5s G4:0.75a A4:0.25 G4:0.25 F4:0.25 G4:0.5s | C5:0.75a D5:0.25 [C5:0.25 D5:0.25]x2 C5:0.75a C5:0.25 C5:1s",
     "trumpets": "f A4:1.5a A4:0.5s F4:1.5a F4:0.5s | D4:1.5a D4:0.5s F4:1.5a F4:0.5s | C5:1.5a C5:0.5s A4:1.5a A4:0.5s | G4:1.5a G4:0.5s E4:1.5a E4:0.5s | F4:1.5a F4:0.5s A4:1.5a A4:0.5s | Bb4:1.5a Bb4:0.5s D5:1.5a D5:0.5s | Bb4:1.5a Bb4:0.5s G4:1.5a G4:0.5s | C5:3a C5:0.75s C5:0.25",
     "pomp": "f F3+A3:0.75a F3+A3:0.25 F3+A3:1s r:2 | r:2 D3+F3:0.75a D3+F3:0.25 D3+F3:1s | F3+A3:0.75a F3+A3:0.25 F3+A3:1s r:2 | r:2 E3+G3:0.75a E3+G3:0.25 E3+G3:1s | F3+A3:0.75a F3+A3:0.25 F3+A3:1s r:2 | r:2 D3+F3:0.75a D3+F3:0.25 D3+F3:1s | D3+G3:0.75a D3+G3:0.25 D3+G3:1s r:2 | r:2 E3+G3:0.75a E3+G3:0.25 E3+G3:1s",
-    "own": "mf r:1 A3:1 D4:2 | F4:3 D4:1 | r:1 C4:1 F4:1 G4:1 | E4:4 | r:1 D4:0.5 E4:0.5 F4:1 D4:1 | Bb3:3 r:1 | r:1 Bb3:1 D4:2 | C4:4",
-    "ape": "f r:1 A4:0.5a Bb4:0.25 A4:0.25 D5:0.5a [E5:0.25 D5:0.25]x2 D5:0.5s | F5:0.5a [G5:0.25 F5:0.25]x4 F5:0.5s D5:0.5a E5:0.25 D5:0.25 | r:1 C5:0.5a D5:0.25 C5:0.25 F5:0.5a G5:0.25 F5:0.25 G5:0.5a A5:0.25 G5:0.25 | E5:0.5a [F5:0.25 E5:0.25]x6 E5:0.5s | r:1 D5:0.5 E5:0.5 F5:0.5a G5:0.25 F5:0.25 D5:0.5a E5:0.25 D5:0.25 | Bb4:0.5a [C5:0.25 Bb4:0.25]x4 Bb4:0.5s r:1 | r:1 Bb4:0.5a C5:0.25 Bb4:0.25 D5:0.5a [E5:0.25 D5:0.25]x2 D5:0.5s | C5:0.5a [D5:0.25 C5:0.25]x6 C5:0.5s",
-    "ape_low": "f r:1 A3:1 D4:2 | F4:3 D4:1 | r:1 C4:1 F4:1 G4:1 | E4:4 | r:1 D4:0.5 E4:0.5 F4:1 D4:1 | Bb3:3 r:1 | r:1 Bb3:1 D4:2 | C4:4",
+    "own": "mf r:1 A3:1 D4:2 | F4:3 D4:1 | r:1 C4:1 F4:1 G4:1 | E4:4 | r:1 D4:0.5 E4:0.5 F4:1 D4:1 | Bb3:3 r:1 | r:1 Bb3:1 D4:2 | C4:2 Bb3:2",
+    "ape": "f r:1 A4:0.5a Bb4:0.25 A4:0.25 D5:0.5a [E5:0.25 D5:0.25]x2 D5:0.5s | F5:0.5a [G5:0.25 F5:0.25]x4 F5:0.5s D5:0.5a E5:0.25 D5:0.25 | r:1 C5:0.5a D5:0.25 C5:0.25 F5:0.5a G5:0.25 F5:0.25 G5:0.5a A5:0.25 G5:0.25 | E5:0.5a [F5:0.25 E5:0.25]x6 E5:0.5s | r:1 D5:0.5 E5:0.5 F5:0.5a G5:0.25 F5:0.25 D5:0.5a E5:0.25 D5:0.25 | Bb4:0.5a [C5:0.25 Bb4:0.25]x4 Bb4:0.5s r:1 | r:1 Bb4:0.5a C5:0.25 Bb4:0.25 D5:0.5a [E5:0.25 D5:0.25]x2 D5:0.5s | C5:0.5a [D5:0.25 C5:0.25]x2 C5:0.5s Bb4:0.5a [C5:0.25 Bb4:0.25]x2 Bb4:0.5s",
+    "ape_low": "f r:1 A3:1 D4:2 | F4:3 D4:1 | r:1 C4:1 F4:1 G4:1 | E4:4 | r:1 D4:0.5 E4:0.5 F4:1 D4:1 | Bb3:3 r:1 | r:1 Bb3:1 D4:2 | C4:2 Bb3:2",
     "choir": "mf F3+A3:3.5 r:0.5 | D3+F3:3.5 r:0.5 | F3+A3:3.5 r:0.5 | E3+G3:3.5 r:0.5 | F3+A3:3.5 r:0.5 | D3+F3:3.5 r:0.5 | D3+G3:3.5 r:0.5 | E3+G3:3.5 r:0.5",
     "bare": "f A3:2 F3:2 | D3:2 F3:2 | C4:2 A3:2 | G3:2 E3:2 | F3:2 A3:2 | Bb3:2 D4:2 | Bb3:2 G3:2 | C4:4",
     "bare_high": "mf A4:2 F4:2 | D4:2 F4:2 | C5:2 A4:2 | G4:2 E4:2 | F4:2 A4:2 | Bb4:2 D5:2 | Bb4:2 G4:2 | C5:4",
@@ -321,7 +321,7 @@
     "hunt",
     "cold"
    ],
-   "notes": "Undone: nothing of the march is left. His own tune once more, on one cello, without a single ornament, and the ground under it has moved to D minor. Strings run, a bare drum."
+   "notes": "Undone: nothing of the march is left. His own tune once more, on one cello and two violas over it, without a single ornament, and the ground under it has moved to D minor. Strings run, a bare drum."
   }
  ],
  "room": {
@@ -350,5 +350,5 @@
   },
   "drive": 3
  },
- "notes": "The Favourite (the King), the last fight: four layers in step, F major in four at 112 beats a minute, 40 bars (86 s) round. A court march, pompous, everything on top. Its chords are made so that two tunes fit them: his own, and the hub's, which he plays back at the players in the middle of the fight. When he comes undone the march stops, and his own tune is left, plain, on one cello, over D minor."
+ "notes": "The Favourite (the King), the last fight: four layers in step, F major in four at 112 beats a minute, 40 bars (86 s) round. A court march, pompous, everything on top. Its chords are made so that two tunes fit them: his own, and the hub's, which he plays back at the players in the middle of the fight. When he comes undone the march stops, and his own tune is left, plain, on a cello and two violas, over D minor."
 }

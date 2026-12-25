@@ -138,6 +138,18 @@ A fight as healed bots that read the shots play it, each boss at its own place. 
 - **What it costs:** alone, unhealed and with a grown build, a bot won 4 of 8 fights before and 8 of 8 now. The owner chose "Brutal" for one alone (docs/milestones/graveyard.md).
 - **The Castaway,** 850 to 1,200 health, so the last boss is the longest fight. Alone with a grown build the two are about even: a lone bot seldom breaks the staffs that hold the Mourner and waits its two ghost forms out, 30 s each.
 - **The Old Broom** is short of the 90 s it was planned for. Not changed.
+- **One hit can take a wizard's whole health:** a dense burst that lands from close by counts as one hit, and the Mourner's Last breath and Winding sheet were measured at 102 of a wizard's 100. That is how a lone bot fell though it was healed. Its attacks are not changed: the owner decides.
+
+**A whole run can be finished** (`tests/bots/playtest.gd --direct --sturdy --grown`: the straight way, healed, the staffs growing with each boss). To the last gate and out of it:
+
+| Players | Seed | Minutes | Old Broom, Last Mourner, Castaway, seconds |
+| --- | --- | --- | --- |
+| 1 (1,000 health) | 5 | 44 | 41, 99, 60 |
+| 1 (1,000 health) | 7 | 54 | 58, 74, 86 |
+| 4 | 5 | 30 | 53, 110, 152 |
+| 4 | 7 | 23 | 57, 95, 142 |
+
+With its own 100 health a lone bot fell to the Mourner in both. The four went down 12 times a run and helped each other up. A bot alone walks far longer than it fights, so its minutes say little of a person's.
 
 ### What it borrows at first
 

@@ -117,6 +117,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.4
 teamwork = 0.0
+attack_first = 1.8
 attack_plans = Array[ExtResource("attack")]([SubResource("Attack_nip"), SubResource("Attack_throw"), SubResource("Attack_shut")])
 attack_pause_least = 0.5
 

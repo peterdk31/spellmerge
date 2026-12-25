@@ -225,6 +225,7 @@ dodge = 0.0
 aim_lock = 0.3
 turns = 0.4
 teamwork = 0.0
+attack_first = 0.2
 attack_plans = Array[ExtResource("attack")]([SubResource("Attack_nip"), SubResource("Attack_throw"), SubResource("Attack_shut")])
 attack_pause_least = 0.5
 
@@ -339,7 +340,7 @@ script = ExtResource("adds")
 enemy = &"shears_right"
 count = 1
 halves = 460.0
-wait = 2.2
+wait = 1.5
 tied_cue = &"shears_splits"
 
 [sub_resource type="Resource" id="Cut_hedge_wide"]

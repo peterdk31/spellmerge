@@ -207,6 +207,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
+- **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
 - **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
 - **Not in yet:** its own sounds and music.
 

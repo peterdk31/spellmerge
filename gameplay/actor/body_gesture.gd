@@ -45,6 +45,10 @@ extends Resource
 @export var works: int = 0
 @export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
 @export var strike_cue: StringName = &""
+## What happens to it on the way: `beat_cues[n]` as it is `beats[n]` through (shares, rising), `beats_up` px over its feet.
+@export var beats: PackedFloat32Array = PackedFloat32Array()
+@export var beat_cues: Array[StringName] = []
+@export var beats_up: float = 0.0
 ## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
 @export var strikes_at: float = 0.0
 ## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
@@ -58,6 +62,8 @@ extends Resource
 ## (a hand held out for something thrown to it).
 @export var reaches: float = 0.0
 @export_range(0.05, 1.0, 0.01) var reaches_for: float = 0.5
+## Its eyes look at each other meanwhile (`EyesPart.meets`).
+@export var eyes_meet: bool = false
 ## The last share of the wind-up it holds dead still for, before it strikes.
 @export_range(0.0, 0.9, 0.01) var holds: float = 0.0
 

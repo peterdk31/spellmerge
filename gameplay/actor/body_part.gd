@@ -405,7 +405,8 @@ func show_pose(body: BodyPose) -> void:
 	at.y += slump * body.daze
 	if gestures:
 		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed
-		at.y += body.dug - body.lifted
+		at.y += body.dug - body.lifted - body.hopped()
+		degrees += body.teetered()
 		at += body.thrown + body.tips_round - body.tips_round.rotated(deg_to_rad(body.tipped))
 		if body.spun != 0.0:
 			# Round a point of its own: its foot goes round that.

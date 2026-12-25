@@ -116,6 +116,7 @@ var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
 var _partner: Actor = null
 var _halved: bool = false
+var _parted: bool = false
 var _circled: bool = false
 var _tied_element: StringName = &""
 var _called_from: Vector2 = Vector2.INF
@@ -522,6 +523,15 @@ func partner() -> Actor:
 	return _body.partners[0] if not _body.partners.is_empty() else null
 
 
+## Whether it is one of two halves now, the whole or what came off it.
+func is_parted() -> bool:
+	return _parted if _of != null and _of.detached else _is_parted(_body)
+
+
+static func _is_parted(body: Actor) -> bool:
+	return body.half_of != null or _is_halved(body)
+
+
 ## Whether its other half stands beside it (`Actor.half_of`).
 func is_halved() -> bool:
 	return _halved if _of != null and _of.detached else _is_halved(_body)
@@ -841,6 +851,7 @@ func _take_cold(body: Actor) -> void:
 	_partner_fell_at = body.partner_fell_at
 	_partner = body.partners[0] if not body.partners.is_empty() else null
 	_halved = _is_halved(body)
+	_parted = _is_parted(body)
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
 	_called_from = body.called_from

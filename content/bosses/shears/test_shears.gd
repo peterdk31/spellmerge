@@ -35,7 +35,7 @@ func test_its_right_half_is_cut_from_it() -> void:
 		check(whole.has(part.name), "'%s' is a part of the whole" % part.name)
 		check_equal(part.texture, whole[part.name].texture, "'%s' looks the same" % part.name)
 		check(part.taken_up, "'%s' leaves no piece: it is brought back" % part.name)
-	check(whole["HalfRight"].comes_off and whole["Pin"].comes_off, "the half and the pin come off")
+	check(whole["HalfRight"].comes_off and whole["Pin"] is PinPart, "the half comes off, and the pin out")
 	check(SHEARS.phases[LAST].look.brought == &"HalfRight", "and are brought back")
 
 

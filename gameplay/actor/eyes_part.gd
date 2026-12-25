@@ -15,6 +15,11 @@ extends BodyPart
 ## Seconds a blink lasts.
 const BLINK: float = 0.09
 
+## The way to the other eye, for a gesture they look at each other in (`BodyGesture.eyes_meet`).
+@export var meets: Vector2 = Vector2.ZERO
+## Its body has come apart: it shuts so many seconds after, and opens again (`BodyPose.parted`).
+const FINDS_OUT: Vector2 = Vector2(0.45, 0.8)
+
 ## When the wind-up under way began (`BodyPose.time`; below 0: none is).
 var _winds_from: float = -1.0
 var _head: HeadPart = null
@@ -32,14 +37,24 @@ func show_pose(body: BodyPose) -> void:
 		narrow = narrow or _head.is_fierce() or _head.is_asleep()
 	var shown: int = 1 if narrow else 0
 	if gazes > 0:
-		var strikes: bool = body.pose == BodyPose.Pose.WINDUP or body.pose == BodyPose.Pose.CAST
+		var meeting: bool = body.acting != null and body.acting.eyes_meet
+		var strikes: bool = meeting or body.pose == BodyPose.Pose.WINDUP or body.pose == BodyPose.Pose.CAST
 		if not strikes or body.daze > 0.5:
 			_winds_from = -1.0
 		else:
 			_winds_from = body.time if _winds_from < 0.0 else _winds_from
-			shown = shut if body.time - _winds_from < BLINK else gazes + posmod(roundi((body.aim.angle() - global_rotation) / (TAU / 8.0)), 8)
+			shown = shut if body.time - _winds_from < BLINK else _gaze(body.aim.angle() - global_rotation)
+			if meeting and shown != shut:
+				shown = _gaze(meets.angle())
+		if body.parted >= FINDS_OUT.x and body.parted < FINDS_OUT.y:
+			shown = shut
 	if frame != shown:
 		frame = shown
+
+
+## The frame that looks `way` (radians, from its own right).
+func _gaze(way: float) -> int:
+	return gazes + posmod(roundi(way / (TAU / 8.0)), 8)
 
 
 func frame_for(_pose: int) -> int:

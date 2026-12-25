@@ -154,6 +154,13 @@ var spun_at: float = 0.0
 var pressed: float = 0.0
 ## Its other half stands beside it (`Actor.half_of`): it is drawn without what came off.
 var halved: bool = false
+## Seconds since it came apart into two halves (INF: it is whole): on one leg now, it hops to find its balance, each
+## hop (seconds, px high) lower than the last, and teeters so far (degrees) at first.
+var parted: float = INF
+const HOPS: Array[Vector2] = [Vector2(0.36, 22.0), Vector2(0.3, 13.0), Vector2(0.24, 6.0)]
+const TEETERS: float = 15.0
+const TEETER_RATE: float = 1.7
+const BALANCED: float = 1.3
 ## The spring it is pressed on, and how fast a spin cut short comes round to upright (degrees a second).
 const PRESS: Vector2 = Vector2(520.0, 17.0)
 const SPIN_HOME: float = 900.0
@@ -234,6 +241,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 		return
 	time += delta
+	parted += delta
 	aim = seen.aim
 	whole = clampf(seen.health / seen.max_health, 0.0, 1.0) if seen.max_health > 0.0 else 1.0
 	daze = move_toward(daze, 1.0 if is_dazed(actor) else 0.0, DAZE_RATE * delta)
@@ -401,6 +409,28 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	dug = lerpf(dug, dig, 1.0 - exp(-delta * 14.0))
 	if dug < 0.05 and dig == 0.0:
 		dug = 0.0
+
+
+## It came apart (`apart`), or is whole again.
+func part(apart: bool) -> void:
+	parted = 0.0 if apart else INF
+
+
+## How high it hops for its balance now (px).
+func hopped() -> float:
+	var into: float = parted
+	for hop in HOPS:
+		if into < hop.x:
+			return hop.y * 4.0 * (into / hop.x) * (1.0 - into / hop.x)
+		into -= hop.x
+	return 0.0
+
+
+## How far it teeters now (degrees), the whole to the left first and what came off it to the right.
+func teetered() -> float:
+	if parted >= BALANCED:
+		return 0.0
+	return TEETERS * (-1.0 if halved else 1.0) * sin(parted * TEETER_RATE * TAU) * (1.0 - parted / BALANCED)
 
 
 ## It stands as the wind-up of `one` ends, done `way`, at once.

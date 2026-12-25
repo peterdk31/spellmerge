@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="part"]
 [ext_resource type="Script" path="res://gameplay/actor/lean_part.gd" id="limb"]
 [ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
+[ext_resource type="Script" path="res://gameplay/actor/pin_part.gd" id="pin"]
+[ext_resource type="Script" path="res://gameplay/actor/seam_part.gd" id="seam"]
 [ext_resource type="Script" path="res://gameplay/actor/eyes_part.gd" id="eyes"]
 [ext_resource type="Script" path="res://gameplay/actor/part_lean.gd" id="lean"]
 [ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
@@ -232,6 +234,7 @@ script = ExtResource("eyes")
 hframes = 12
 gazes = 4
 shut = 3
+meets = Vector2(-1, 0)
 goes_along = true
 last_frame = 3
 taken_up = true

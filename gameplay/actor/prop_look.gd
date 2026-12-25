@@ -44,6 +44,8 @@ extends ActorLook
 ##   (`_motion_clock`), so nothing jumps as a state changes; and a look with a `fade` cross-fades from
 ##   the look before: what that showed fades out over it (`_ghosts`, still copies of its sprites)
 ##   while its own layers past the body fade in. Layers that run on take no part in the fade.
+## - **its long shade** (`PropStateLook.casts`): a `CastShade` at its feet, kept across its looks, that eases
+##   to each look's height over its `fade`; Feel draws it (gameplay/feel/cast_shades.gd).
 ##
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
@@ -114,6 +116,12 @@ var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
 var _cut_clean: bool = false
 ## How it is jerked now (`jerk`: px up, radians).
 var _jerked: Vector2 = Vector2.ZERO
+## The long shade it casts (`PropStateLook.casts`; null: it never cast one), kept across its looks, and how
+## high it stood as the look shown began.
+var _shade: CastShade = null
+var _shade_from: float = 0.0
+## How high the look shown has it stand; a passage leaves it as it was.
+var _shade_to: float = 0.0
 ## The place it was set up in, whose shared page its layers are drawn from (`TexturePage`).
 var _place: StringName = &""
 
@@ -203,6 +211,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	shown = look
 	_rested = not entered
 	if look == null:
+		if _shade != null:
+			_shade.height = 0.0
 		return
 	_ahead.resize(look.layers.size())
 	_fades_in.resize(look.layers.size())
@@ -234,6 +244,7 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
+	_cast_shade(look)
 	set_process(_animated())
 
 
@@ -244,6 +255,28 @@ func _place_ahead(layer: PropLayer) -> float:
 		return 0.0
 	var at: Vector2 = seen.place_seen()
 	return fposmod(at.x * 0.037 + at.y * 0.061, float(layer.frames) / layer.fps)
+
+
+## The shade `look` casts: from here on it eases to it (`_show_shade`), at once in a look only shown.
+func _cast_shade(look: PropStateLook) -> void:
+	if _shade == null:
+		if look.casts <= 0.0:
+			return
+		_shade = CastShade.new()
+		_shade.name = "CastShade"
+		_shade.ground = actor.prop.ground_rect()
+		add_child(_shade)
+	_shade_from = _shade.height
+	_shade_to = look.casts if _next == &"" else _shade_from
+	_show_shade()
+
+
+## The shade as high as the look is far into its fade: it shortens as the top comes off.
+func _show_shade() -> void:
+	if _shade == null or shown == null:
+		return
+	var into: float = 1.0 if _rested or shown.fade <= 0.0 else smoothstep(0.0, shown.fade, _clock)
+	_shade.height = lerpf(_shade_from, _shade_to, into)
 
 
 ## A sprite of the frame `layer` cross-fades into, over `sprite` (null: it does not blend).
@@ -454,6 +487,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_motion_clock += delta
+	_show_shade()
 	_step_ghosts(delta)
 	if _talking():
 		_talk_clock += delta
@@ -663,8 +697,8 @@ func _on_entered(state_id: StringName) -> void:
 		_lop(actor.prop.states.stump_of(state_id) if actor.prop != null and actor.prop.states != null else 0.0)
 		show_state(state_id, true)
 		return
-	_show(passage, true)
 	_next = state_id
+	_show(passage, true)
 	set_process(true)
 
 

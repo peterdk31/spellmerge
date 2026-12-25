@@ -253,6 +253,14 @@ func test_a_planted_kind_stands_in_rows() -> void:
 	check_equal(drawn, CoverSketch.tufts(laid), "and the editor's are the same")
 
 
+## The editor draws a tuft as big as the game does: a sheet at 2x detail at half its frame.
+func test_the_editors_tufts_stand_as_big_as_the_games() -> void:
+	var bed := (root.get_node("/root/Registry") as RegistryScript).get_resource(&"cover", &"fire_bed") as CoverKind
+	check_equal(CoverSketch.stands_at(bed), Vector2(24, 24), "a clump of the beds, 48 art pixels wide")
+	var plain := _grass(&"test_meadow", 0.1)
+	check_equal(CoverSketch.stands_at(plain) * float(ArtDetail.of(plain.sheet)), Vector2(plain.frame_size), "and any other")
+
+
 ## Feel hears a room built (`room_built`) and lays its cover from the registry's room; a new room lays
 ## its own, reusing its batches; a room with no cover shows none.
 func test_a_room_built_is_heard_and_laid() -> void:

@@ -5,7 +5,7 @@ extends BodyPart
 ## one by one from whoever it took them from (`BodyPose.copied_from`), each with a tail of light, and are pinned on; the
 ## old ones let go and drop. Drawn only, as every part; its own art is none.
 
-const RegistryScript := preload("res://core/registry/registry.gd")
+const SpellsScript := preload("res://core/spells/spells.gd")
 ## At most this many are shown, the last of the spell (its carrier is always one).
 const MOST: int = 5
 ## A card and its icon (px of the game), how far two stand apart, and how the row sags at its middle.
@@ -79,10 +79,9 @@ func _take(cards: Array[StringName], now: float) -> void:
 	_icons = []
 	_pinned = 0
 	_since = now
-	var registry: RegistryScript = get_node_or_null(^"/root/Registry") as RegistryScript if is_inside_tree() else null
+	var spells: SpellsScript = get_node_or_null(^"/root/Spells") as SpellsScript if is_inside_tree() else null
 	for id: StringName in cards.slice(maxi(cards.size() - MOST, 0)):
-		var card: SpellComponent = ItemKinds.content(ItemKinds.CARD, id, registry) as SpellComponent if registry != null else null
-		_icons.append(card.icon if card != null else null)
+		_icons.append(spells.component_icon(id) if spells != null else null)
 
 
 func _draw() -> void:

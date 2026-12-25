@@ -83,6 +83,7 @@ func test_it_copies_and_comes_undone() -> void:
 		check(int(boss.spells.component_foes_copy(id)) == SpellComponent.FOES_COPY_YES, "%s may be copied" % id)
 	var pinned := boss.find_child("Pinned", true, false) as PinnedCards
 	check(await _until(func() -> bool: return pinned.shown() > 0, 1.0), "and its cards are pinned to its cloak")
+	check(not pinned._icons.has(null), "each with its icon")
 	boss.health.health = boss.health.max_health * KING.phases[1].health_below - 1.0
 	check(await _until(func() -> bool: return boss.phases.current == 1, 8.0), "its last phase")
 	check(boss.caster.shown_copy.is_empty(), "it copies nothing any more")

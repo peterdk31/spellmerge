@@ -88,10 +88,10 @@
   "whack": {
    "source": "bell",
    "material": "wood",
-   "pitch": 262,
-   "hardness": 0.8,
-   "ring": 0.18,
-   "gain": -2,
+   "pitch": 1175,
+   "hardness": 0.6,
+   "ring": 0.07,
+   "gain": -12,
    "pan": 0.05,
    "send": 0
   },
@@ -155,7 +155,7 @@
  "sections": {
   "creep": {
    "bars": 8,
-   "notes": "On tiptoe: a bassoon has the gardens' own dance, its steps cut short, and stops. One beat of nothing. Bonk.",
+   "notes": "On tiptoe: a bassoon has the gardens' own dance, its steps cut short, and stops. One beat of nothing. Tick.",
    "parts": {
     "bassoon": "mf D3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | A3:0.5s r:0.5 r:0.5 G3:0.5s F#3:0.5s r:0.5 | D3:0.5s r:0.5 F3:0.5s G3:0.5s Bb3:0.5s r:0.5 | G3:0.5s r:0.5 r:0.5 F3:0.5s E3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | Bb3:0.5s r:0.5 r:0.5 A3:0.5s G3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s C4:0.5s Eb4:0.5s r:0.5 | D4:0.5a r:2.5",
     "bass": "mp G2:0.5a r:0.5 D3:0.5s r:0.5 G3:0.5s r:0.5 | F#2:0.5a r:0.5 D3:0.5s r:0.5 A2:0.5s r:0.5 | F2:0.5a r:0.5 D3:0.5s r:0.5 Bb2:0.5s r:0.5 | E2:0.5a r:0.5 C3:0.5s r:0.5 G2:0.5s r:0.5 | Eb2:0.5a r:0.5 Bb2:0.5s r:0.5 Eb3:0.5s r:0.5 | D2:0.5a r:0.5 Bb2:0.5s r:0.5 G2:0.5s r:0.5 | C2:0.5a r:0.5 G2:0.5s r:0.5 C3:0.5s r:0.5 | D2:0.5a r:2.5",
@@ -243,7 +243,7 @@
   },
   "trick": {
    "bars": 8,
-   "notes": "The tune once more, falling over its own feet: the bonk comes a beat early, and what follows is laughter, down by half steps, to where it began.",
+   "notes": "The tune once more, falling over its own feet: the tick comes a beat early, and what follows is laughter, down by half steps, to where it began.",
    "parts": {
     "bassoon": "mf D3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | A3:0.5s r:0.5 r:0.5 G3:0.5s F#3:0.5s r:0.5 | D3:0.5s r:0.5 F3:0.5s G3:0.5s Bb3:0.5s r:0.5 | G3:0.5s r:0.5 r:0.5 F3:0.5s E3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | Bb3:0.5s A3:0.5s Ab3:0.5s r:0.5 G3:0.5s F#3:0.5s | F3:0.5s r:0.5 E3:0.5s Eb3:0.5s r:0.5 D3:0.5s | G2:0.5a r:2.5",
     "box": "mp D4:0.5s r:0.5 G4:0.5s A4:0.5s Bb4:0.5s r:0.5 | A4:0.5s r:0.5 r:0.5 G4:0.5s F#4:0.5s r:0.5 | D4:0.5s r:0.5 F4:0.5s G4:0.5s Bb4:0.5s r:0.5 | G4:0.5s r:0.5 r:0.5 F4:0.5s E4:0.5s r:0.5 | r:3 | r:3 | r:3 | r:3",
@@ -283,7 +283,7 @@
     "swish",
     "whack"
    ],
-   "notes": "From its first step: the gardens' dance on tiptoe, and a wooden bonk where nobody expects one."
+   "notes": "From its first step: the gardens' dance on tiptoe, and a dry little wood block where nobody expects one."
   },
   {
    "id": "boss_rake_torn",
@@ -325,5 +325,5 @@
   },
   "drive": 3
  },
- "notes": "The Rake, two stacked layers, G minor in three at 144 beats a minute, 48 bars (60 s) round. It is the castle gardens' own minuet (gardens_rooms), half as fast again, on tiptoe: the same steps and the same sinking bass, cut short with holes between them, a bassoon in place of the music box. A wooden bonk falls into the holes, now and then on the wrong beat."
+ "notes": "The Rake, two stacked layers, G minor in three at 144 beats a minute, 48 bars (60 s) round. It is the castle gardens' own minuet (gardens_rooms), half as fast again, on tiptoe: the same steps and the same sinking bass, cut short with holes between them, a bassoon in place of the music box. A small, dry wood block falls into the holes, now and then on the wrong beat: high and short, so that it is never taken for the Rake's own smack, which is low and round."
 }

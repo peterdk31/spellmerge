@@ -31,6 +31,7 @@ id = &"pool"
 display_name = "Pool"
 description = "Pours a pool ahead that keeps hitting everything standing in it."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

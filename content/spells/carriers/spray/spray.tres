@@ -14,6 +14,7 @@ id = &"spray"
 display_name = "Spray"
 description = "Hold the button to spray a short jet that pushes enemies back."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

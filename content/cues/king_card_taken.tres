@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_card_taken"
+parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 1, "seconds": 0.3, "color": Color(1, 0.953, 0.651, 1)}, {"part": &"motes", "kind": &"glimmer", "count": 6, "radius": 30.0, "spread": 360.0, "up": 1.0, "color": Color(1, 0.953, 0.651, 1)}])

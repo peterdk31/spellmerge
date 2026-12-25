@@ -28,6 +28,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
+##  - **4p king web**: four wizards at the Favourite in its last phase, in the wizard's room;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
@@ -173,6 +174,8 @@ static func play_rows() -> Array[Dictionary]:
 	out.append(rake)
 	# The Lightning Rod's last phase on its roof, under its storm.
 	out.append(_boss_row("4p roof web", &"roof_trial", 1))
+	# The Favourite's last phase, in the wizard's room.
+	out.append(_boss_row("4p king web", &"king_trial", 1))
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)

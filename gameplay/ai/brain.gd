@@ -100,7 +100,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE, LIE }
+enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE, LIE, OPEN }
 ## How a plan walks: stand, toward or away from the target, a set way (`plan_way`), or to a point
 ## (`plan_point`: an item to take, items I9; walked to with or without a target).
 enum Move { STAND, TOWARD, AWAY, WAY, POINT }
@@ -369,6 +369,9 @@ var attack_from: PackedFloat64Array = PackedFloat64Array()
 var went_last: bool = false
 var opening_until: float = -INF
 var turn_since: float = 0.0
+## What it is open for in State.OPEN (`AttackPlan.opening`): the gesture it does, and for how long in all.
+var opened_by: StringName = &""
+var opened_for: float = 0.0
 ## Whom its attack under way has aimed at (`key_of`), a staff each (`AttackPlan.each_another`).
 var attack_aimed: PackedInt64Array = PackedInt64Array()
 ## Which staffs of that attack have begun to wind up, a bit each by their place in it: one that waits (its cooldown)
@@ -623,11 +626,15 @@ func think(delta: float, intent: ActorIntent) -> void:
 			_state_left -= delta
 			if _state_left <= 0.0:
 				_to_chase()
+		State.OPEN:
+			intent.aim = _locked_aim
+			if actor.combat == null or actor.combat.open_left(actor.id) <= 0.0:
+				_attack_over()
 		State.CALL:
 			_call(delta, intent)
 		State.ATTACK:
 			_attack(delta, intent)
-	if profile.most_below > 0.0 or profile.has_rest() or AIStation.goes_next(self):
+	if state != State.OPEN and (profile.most_below != 0.0 or profile.stays_in.has_area() or profile.has_rest() or AIStation.goes_next(self)):
 		AIStation.steer(self, intent)
 	_keep_leash(intent)
 	if actor.lies_flat():
@@ -768,6 +775,18 @@ func telegraph_staff() -> int:
 	return maxi(plan_staff, 0)
 
 
+## The gesture it does while it is open after an attack (`AttackOpening.cue`; empty: it is not), and how far through
+## it it is (0 to 1).
+func opens_by() -> StringName:
+	return opened_by if state == State.OPEN else &""
+
+
+func open_progress() -> float:
+	if state != State.OPEN or opened_for <= 0.0 or actor == null or actor.combat == null:
+		return 0.0
+	return clampf(1.0 - actor.combat.open_left(actor.id) / opened_for, 0.0, 1.0)
+
+
 ## The gesture of the dig it winds up now (`PropDig.wind_cue`; empty: none).
 func winds_by() -> StringName:
 	return AIAttackPlans.current(self).digs.wind_cue if state == State.ATTACK and _digging() >= 0.0 else &""
@@ -853,6 +872,8 @@ func transition(seconds: float, next: AIProfile) -> void:
 		profile = next
 	_let_go()
 	AIAttackPlans.restart(self)
+	if state == State.OPEN and actor.combat != null:
+		actor.combat.open_guard(actor.id, 0.0)
 	state = State.TRANSITION
 	_state_left = seconds
 	_decide_now = true
@@ -1942,6 +1963,12 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 			_retarget_left = 0.0
 			_track_target()
 		AIAttackPlans.finish(self)
+		if plan.opening != null and casts_now() and actor.combat != null:
+			opened_by = plan.opening.cue
+			opened_for = plan.opening.seconds
+			state = State.OPEN
+			actor.combat.open_guard(actor.id, opened_for, plan.opening.takes)
+			return
 		_attack_over()
 		return
 	if plan.shuts > 0.0:

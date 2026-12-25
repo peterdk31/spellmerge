@@ -22,6 +22,7 @@ id = &"deflect"
 display_name = "Deflect"
 description = "Enemy shots that hit the next spell fly back at your enemies."
 complexity = 2
+foes_copy = 2
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

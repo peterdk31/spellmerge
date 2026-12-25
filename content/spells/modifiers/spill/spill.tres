@@ -14,6 +14,7 @@ id = &"spill"
 display_name = "Spill"
 description = "The next spell leaves a wider patch of its element on the floor."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

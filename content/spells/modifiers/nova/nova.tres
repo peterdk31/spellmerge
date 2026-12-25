@@ -14,6 +14,7 @@ id = &"nova"
 display_name = "Nova"
 description = "Casts the next spell in eight directions at once."
 complexity = 2
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

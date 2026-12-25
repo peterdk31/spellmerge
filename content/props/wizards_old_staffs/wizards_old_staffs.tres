@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_old_staffs/heap@2x.png" id="heap_art"]
+
+[sub_resource type="Resource" id="heap"]
+script = ExtResource("layer")
+texture = ExtResource("heap_art")
+offset = Vector2(0, -20)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("heap")])
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_old_staffs"
+display_name = "The ones before it"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(80, 30)
+offset = Vector2(0, -14)
+footprint_size = Vector2(78, 16)
+footprint_offset = Vector2(0, -5)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

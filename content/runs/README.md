@@ -24,6 +24,7 @@ A run is defined as data (run generation, docs/milestones/run-generation.md): a 
 | `shears_trial` | `gardens`: its boss's hall alone (`start_kind` `boss`) | the Shears's fight (docs/milestones/castle-gardens.md, "The boss: the Shears"), until the gardens are a place in the runs. `trial`, as below |
 | `shore_trial` | `shore`: its start room alone | the beach's trial (docs/milestones/third-place.md, BJ1): the tide, the thicket and every element on sand. `trial`: started from the developer menu's Tools in the hub, never offered by the run switch |
 | `roof_trial` | `castle_roof`: its start room alone | the Lightning Rod on its roof to try (docs/milestones/boss-lightning-rod.md, LR1). `trial`, as `shore_trial` |
+| `king_trial` | `wizards_room`: its start room alone | the Favourite in the wizard's room to try (docs/milestones/boss-favourite.md). `trial`, as `shore_trial` |
 | `rod_trial` | `shore`: one lair room alone (`shore_snags`) | the Fishing Rod's fight (docs/milestones/mini-bosses.md, MB3). `trial`, as `shore_trial` |
 | `shore_chambers` | the third level of `chambers` alone (12 rows), without the Magician | the beach and jungle walked through from a fresh start (docs/milestones/third-place.md, BJ4): its rooms by depth, the Fishing Rod halfway, the Castaway at its end. `trial`: started from the developer menu's Tools |
 | `castle_trial` | `castle`: its start room alone | the castle's dark hall to try (docs/milestones/wizards-castle.md, CS1): twelve candles, today's foes, staffs of fire, frost, water and void by the door. `trial`, as `shore_trial` |

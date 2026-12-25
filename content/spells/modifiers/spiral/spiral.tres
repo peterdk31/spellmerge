@@ -14,6 +14,7 @@ id = &"spiral"
 display_name = "Spiral"
 description = "The next shot weaves from side to side as it flies."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 behaviour_id = &"spiral"

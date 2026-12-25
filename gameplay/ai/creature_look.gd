@@ -213,6 +213,13 @@ var _change_seconds: float = 0.0
 var _change_into: float = 0.0
 ## The way what the phase brings comes from (none: nothing is brought).
 var _change_way: Vector2 = Vector2.ZERO
+## Where it looks through that change (`PhaseLook.glances`; as ways: the props found as it began), and whether till
+## the gesture ends a hit opened the eyes that it shuts.
+var _glances: Array[LookGlance] = []
+var _glance_ways: PackedVector2Array = PackedVector2Array()
+var _woken: bool = false
+## How long eyes that a gesture shuts stay shut whatever hits it (a share of it): long enough to be seen.
+const SHUT_FOR: float = 0.4
 ## True for a layered body (`_parts` not empty, set at setup), and the texture whose detail
 ## (`ArtDetail.of`) the hop's offset was last scaled by, and that detail.
 var _layered: bool = false
@@ -508,7 +515,11 @@ func step(delta: float) -> void:
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if transition and _change != null:
 			_change_into += delta
-			_body.gesture(_change, delta, clampf(_change_into / maxf(_change_seconds, 0.001), 0.001, 1.0), _change_way)
+			var share: float = _change_into / maxf(_change_seconds * _change.over_by, 0.001)
+			_body.gesture(_change if share < 1.0 or _change.over_by >= 1.0 else null, delta, clampf(share, 0.001, 1.0), _change_way)
+		elif seen.opens_by() != &"":
+			# Open after an attack (`AttackOpening`): the whole of it is the gesture's wind-up.
+			_body.gesture(_gesture_of(seen.opens_by()), delta, maxf(seen.open_progress(), 0.001), seen.aim)
 		elif _acting != null and _act(delta, telegraphing or transition or not dir.is_zero_approx()):
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
@@ -567,6 +578,24 @@ func _show_hurt(way: Vector2) -> void:
 	actor.events.cue_shown.emit(actor.id, hurt_cue, from, way if not way.is_zero_approx() else Vector2.UP, 0.0, Color.WHITE, 0)
 
 
+## The way it looks at this moment of its change of phase (zero: where it aims).
+func _look_now() -> Vector2:
+	var way := Vector2.ZERO
+	for at in _glances.size():
+		if _change_into >= _glances[at].at:
+			way = _glance_ways[at]
+	return way
+
+
+## Where each of `glances` looks from where it stands: toward the nearest prop it names, if there is one.
+func _find_glances(glances: Array[LookGlance]) -> void:
+	_glances = glances
+	_glance_ways.resize(glances.size())
+	for at in glances.size():
+		var prop: Vector2 = seen.nearest_prop(glances[at].toward) if glances[at].toward != &"" else Vector2.INF
+		_glance_ways[at] = (prop - seen.place_seen()).normalized() if prop.is_finite() else glances[at].way
+
+
 ## What its gesture throws up now (`BodyGesture.works_cue`, `strike_cue`, `free_cue`).
 func _throw_up() -> void:
 	var one: BodyGesture = _body.acting
@@ -583,7 +612,7 @@ func _throw_up() -> void:
 	if one != null and not strikes and one.works > 0 and _body.acted > one.works_from:
 		worked = 1 + int((_body.acted - one.works_from) / (1.0 - one.works_from) * float(one.works) * 0.999)
 	if worked > _worked:
-		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
+		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor) + Vector2(0.0, -one.works_over), _body.aim)
 	_worked = worked
 	var beaten: int = 0
 	if one != null and not strikes:
@@ -729,7 +758,10 @@ func _ride_part() -> void:
 	if _face.body_offset != shown:
 		_face.body_offset = shown
 	_face.go_under(_face_part.ground_cut())
-	_face.asleep = _face_part.face_sleeps()
+	var act: BodyGesture = _body.acting
+	_woken = _woken and act != null and act.shuts_eyes
+	_face.asleep = _face_part.face_sleeps() or (act != null and act.shuts_eyes and not _woken)
+	_face.held_look = _look_now() if not _glances.is_empty() and seen.is_transitioning() else act.look_at(_body.acted) if act != null else Vector2.ZERO
 
 
 ## Its motion moves on, by what its row says it does.
@@ -981,6 +1013,7 @@ func _on_phase_started(_index: int, phase: EnemyPhase) -> void:
 func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	var look: PhaseLook = phase.look
 	_change = null
+	_glances = []
 	if look == null or sprite == null:
 		return
 	if look.texture != null and _parts.is_empty():
@@ -991,6 +1024,7 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 		part.take_phase(look, at_once)
 	if look.change != &"":
 		_change = _gesture_of(look.change)
+	_find_glances(look.glances)
 	_change_seconds = phase.transition
 	_change_into = _change_seconds if at_once else 0.0
 	if look.motes != null:
@@ -1035,6 +1069,7 @@ func _damaged_moment(_args: Array) -> Variant:
 ## A hit on the actor shows the hurt pose at once, and knocks its body the way the hit went.
 func _on_damaged(_by: int, _amount: float, _element: StringName, way: Vector2 = Vector2.ZERO) -> void:
 	_hurt_left = HURT_TIME
+	_woken = _woken or (_body.acting != null and _body.acted > SHUT_FOR)
 	_update_sprite()
 	if _motion != null:
 		# (Asked at once whether the hit froze it.)

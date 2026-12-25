@@ -10,8 +10,7 @@ const STANDS: float = 0.35
 const FALLS: float = 15.0
 const KEEPS: float = 0.3
 const STILL: float = 0.35
-## Seconds it lies, then fades.
-const LIES: float = 1.7
+## Seconds it fades, once it has lain there (`BodyPart.lies_for`).
 const FADES: float = 0.7
 ## It tips from at least this far off upright (radians).
 const TIPPED: float = 0.05
@@ -23,16 +22,20 @@ var _side: float = 1.0
 var _turn: float = 0.0
 var _speed: float = 0.0
 var _lies: float = -1.0
+var _lies_for: float = 0.0
 ## How far its foot drops to the floor (px, in the world), and how far it has.
 var _drop: float = 0.0
 var _dropped: float = 0.0
 var _placed: bool = false
+## The cue as it first hits the floor (`BodyPart.topples_cue`).
+var _lands_cue: StringName = &""
 
 
-## The leaving of `part`, whose foot is `over_floor` px over the floor's line.
-static func of(part: BodyPart, over_floor: float) -> PartToppling:
+## The leaving of `part`, whose foot is `over_floor` px over the floor's line, to lie there `lies_for` seconds.
+static func of(part: BodyPart, over_floor: float, lies_for: float) -> PartToppling:
 	var going := PartToppling.new()
 	going._leave(part, over_floor)
+	going._lies_for = lies_for
 	return going
 
 
@@ -50,13 +53,16 @@ static func copy_onto(going: PartLeaving, part: BodyPart) -> void:
 func _leave(part: BodyPart, over_floor: float) -> void:
 	copy_onto(self, part)
 	_drop = maxf(over_floor, 0.0)
+	_lies_for = part.lies_for
+	_lands_cue = part.topples_cue
 
 
 ## Copies of the parts hung from `from` that go along, hung from `onto` as they hang now, each by its name.
 static func _take_along(from: BodyPart, onto: Sprite2D) -> void:
 	for child: Node in from.get_children():
 		var part := child as BodyPart
-		if part == null or not part.goes_along or not part.has_picture() or not part.visible:
+		# One made without art may still hold others that have some.
+		if part == null or not part.goes_along or not part.visible or not (part.has_picture() or part.made_bare):
 			continue
 		var copy: Sprite2D = part.last_picture()
 		copy.name = part.name
@@ -74,8 +80,8 @@ func step(delta: float) -> bool:
 		_side = -1.0 if _turn < 0.0 else 1.0
 	if _lies >= 0.0:
 		_lies += delta
-		modulate.a = 1.0 - smoothstep(LIES, LIES + FADES, _lies)
-		return _lies < LIES + FADES
+		modulate.a = 1.0 - smoothstep(_lies_for, _lies_for + FADES, _lies)
+		return _lies < _lies_for + FADES
 	if _age < STANDS:
 		# A creak: it leans a little farther.
 		rotation = _turn + _side * TIPPED * smoothstep(0.0, STANDS, _age)
@@ -90,6 +96,8 @@ func step(delta: float) -> bool:
 	if absf(_turn) >= PI * 0.5:
 		_turn = _side * PI * 0.5
 		_speed = -_speed * KEEPS
+		LookCues.ask(_lands_cue, -1, global_position, Vector2.RIGHT * _side)
+		_lands_cue = &""
 		if absf(_speed) < STILL:
 			_lies = 0.0
 			z_index = LIES_Z

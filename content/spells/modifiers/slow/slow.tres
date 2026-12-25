@@ -22,6 +22,7 @@ id = &"slow"
 display_name = "Slow"
 description = "The next shot flies much slower and lasts three times as long."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 speed_mult = 0.3

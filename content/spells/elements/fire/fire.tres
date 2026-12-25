@@ -10,6 +10,7 @@ id = &"fire"
 display_name = "Fire"
 description = "The next spell burns what it hits, dealing damage for a few seconds."
 complexity = 1
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_volley"
+parts = Array[Dictionary]([{"flash": &"ring_in", "zoom": 2, "lasts_size": true}, {"part": &"motes", "kind": &"spark", "count": 12, "gather": 2.0, "life": 0.5, "lasts_size": true, "color": Color(0.949, 0.761, 0.188, 1)}])

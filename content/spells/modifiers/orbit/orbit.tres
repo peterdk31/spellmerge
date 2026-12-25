@@ -22,6 +22,7 @@ id = &"orbit"
 display_name = "Orbit"
 description = "The next spell circles you for 3 seconds instead of flying away."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_mult = 1.5

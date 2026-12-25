@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"king_undone"
+shake = 0.6
+kick = 6.0
+parts = Array[Dictionary]([{"flash": &"rays_out", "zoom": 4, "seconds": 0.6, "color": Color(1, 0.953, 0.651, 1)}, {"flash": &"ring_out", "zoom": 4, "seconds": 0.55, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"spark", "count": 70, "radius": 170.0, "spread": 360.0, "up": 2.4, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"fleck", "count": 50, "radius": 90.0, "spread": 360.0, "up": 3.0, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"dead_leaf", "count": 16, "radius": 100.0, "spread": 360.0, "up": 2.6, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"page", "count": 22, "radius": 300.0, "spread": 360.0, "up": 1.5, "color": Color(0.831, 0.816, 0.878, 1)}, {"part": &"motes", "kind": &"stuffing", "count": 18, "radius": 60.0, "spread": 360.0, "up": 1.6, "color": Color(0.831, 0.816, 0.878, 1)}, {"part": &"light", "radius": 320.0, "strength": 1.0, "seconds": 1.4, "color": Color(0.949, 0.761, 0.188, 1)}])

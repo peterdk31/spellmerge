@@ -1,0 +1,178 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/wizards_room/wizards_room_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
+[ext_resource type="Resource" path="res://content/props/wizards_desk/wizards_desk.tres" id="wizards_desk"]
+[ext_resource type="Resource" path="res://content/props/wizards_bed/wizards_bed.tres" id="wizards_bed"]
+[ext_resource type="Resource" path="res://content/props/wizards_shelf/wizards_shelf.tres" id="wizards_shelf"]
+[ext_resource type="Resource" path="res://content/props/wizards_stand/wizards_stand.tres" id="wizards_stand"]
+[ext_resource type="Resource" path="res://content/props/wizards_window/wizards_window.tres" id="wizards_window"]
+[ext_resource type="Resource" path="res://content/props/wizards_old_staffs/wizards_old_staffs.tres" id="wizards_old_staffs"]
+[ext_resource type="Resource" path="res://content/props/wizards_papers/wizards_papers.tres" id="wizards_papers"]
+[ext_resource type="Resource" path="res://content/props/wizards_cat/wizards_cat.tres" id="wizards_cat"]
+[ext_resource type="Resource" path="res://content/props/broken_ring_lying/broken_ring_lying.tres" id="broken_ring_lying"]
+[ext_resource type="Resource" path="res://content/props/broken_claw_lying/broken_claw_lying.tres" id="broken_claw_lying"]
+[ext_resource type="Resource" path="res://content/props/broken_crook_lying/broken_crook_lying.tres" id="broken_crook_lying"]
+[ext_resource type="Resource" path="res://content/props/hall_candle/hall_candle.tres" id="hall_candle"]
+[ext_resource type="Resource" path="res://content/bosses/favourite/favourite.tres" id="favourite"]
+
+[node name="WizardsRoom" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Desk" type="Node2D" parent="Props"]
+position = Vector2(668, 196)
+script = ExtResource("prop")
+prop = ExtResource("wizards_desk")
+
+[node name="Bed" type="Node2D" parent="Props"]
+position = Vector2(768, 150)
+script = ExtResource("prop")
+prop = ExtResource("wizards_bed")
+
+[node name="Shelf1" type="Node2D" parent="Props"]
+position = Vector2(100, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_shelf")
+
+[node name="Window1" type="Node2D" parent="Props"]
+position = Vector2(170, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_window")
+
+[node name="Shelf2" type="Node2D" parent="Props"]
+position = Vector2(240, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_shelf")
+
+[node name="Candle1" type="Node2D" parent="Props"]
+position = Vector2(292, 124)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Shelf3" type="Node2D" parent="Props"]
+position = Vector2(344, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_shelf")
+
+[node name="Window2" type="Node2D" parent="Props"]
+position = Vector2(414, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_window")
+
+[node name="Shelf4" type="Node2D" parent="Props"]
+position = Vector2(484, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_shelf")
+
+[node name="Candle2" type="Node2D" parent="Props"]
+position = Vector2(536, 124)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Shelf5" type="Node2D" parent="Props"]
+position = Vector2(588, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_shelf")
+
+[node name="Shelf6" type="Node2D" parent="Props"]
+position = Vector2(660, 140)
+script = ExtResource("prop")
+prop = ExtResource("wizards_shelf")
+
+[node name="Papers1" type="Node2D" parent="Props"]
+position = Vector2(584, 178)
+script = ExtResource("prop")
+prop = ExtResource("wizards_papers")
+
+[node name="Papers2" type="Node2D" parent="Props"]
+position = Vector2(770, 246)
+script = ExtResource("prop")
+prop = ExtResource("wizards_papers")
+
+[node name="Cat" type="Node2D" parent="Props"]
+position = Vector2(776, 196)
+script = ExtResource("prop")
+prop = ExtResource("wizards_cat")
+
+[node name="Stand" type="Node2D" parent="Props"]
+position = Vector2(774, 322)
+script = ExtResource("prop")
+prop = ExtResource("wizards_stand")
+
+[node name="OldStaffs1" type="Node2D" parent="Props"]
+position = Vector2(134, 460)
+script = ExtResource("prop")
+prop = ExtResource("wizards_old_staffs")
+
+[node name="OldStaffs2" type="Node2D" parent="Props"]
+position = Vector2(716, 462)
+script = ExtResource("prop")
+prop = ExtResource("wizards_old_staffs")
+
+[node name="Old1" type="Node2D" parent="Props"]
+position = Vector2(216, 448)
+script = ExtResource("prop")
+prop = ExtResource("broken_ring_lying")
+
+[node name="Old2" type="Node2D" parent="Props"]
+position = Vector2(92, 174)
+script = ExtResource("prop")
+prop = ExtResource("broken_claw_lying")
+
+[node name="Old3" type="Node2D" parent="Props"]
+position = Vector2(640, 456)
+script = ExtResource("prop")
+prop = ExtResource("broken_crook_lying")
+
+[node name="Candle3" type="Node2D" parent="Props"]
+position = Vector2(88, 390)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Candle4" type="Node2D" parent="Props"]
+position = Vector2(788, 412)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Candle5" type="Node2D" parent="Props"]
+position = Vector2(330, 480)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Candle6" type="Node2D" parent="Props"]
+position = Vector2(530, 480)
+script = ExtResource("prop")
+prop = ExtResource("hall_candle")
+starts = &"lit"
+
+[node name="Foes" type="Node2D" parent="."]
+
+[node name="Boss" type="Node2D" parent="Foes"]
+position = Vector2(556, 304)
+script = ExtResource("enemy")
+enemy = ExtResource("favourite")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(210, 272)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(210, 316)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(166, 272)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(166, 316)

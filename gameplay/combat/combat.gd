@@ -843,6 +843,20 @@ func daze(actor: Variant, seconds: float, takes: float = 1.0) -> bool:
 	return true
 
 
+## `actor` (an id or its node) is open for `seconds` from now on, each hit on it taking `takes` times its damage
+## (`CombatStagger.open_guard`, `AttackOpening`); 0: no longer.
+func open_guard(actor: Variant, seconds: float, takes: float = 1.0) -> void:
+	var row: int = _row_of(actor)
+	if row != ActorsScript.NONE:
+		stagger.open_guard(row, seconds, takes)
+
+
+## Seconds `actor` (an id or its node) is still open for (0: it is not).
+func open_left(actor: Variant) -> float:
+	var row: int = _row_of(actor)
+	return stagger.open_left(row) if row != ActorsScript.NONE else 0.0
+
+
 ## Any daze of the body `actor` (an id or its node) ends now and its stagger meter empties (`EnemyPhase.ends_daze`).
 func undaze(actor: Variant) -> void:
 	var row: int = _row_of(actor)

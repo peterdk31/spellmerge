@@ -273,6 +273,53 @@ func test_an_enemy_with_it_plays_the_nearest_wizards_spell() -> void:
 	check(cast_by_it.has(&"katana") and not cast_by_it.has(&"bolt"), "then the wizard's spell, never its own card: %s" % [cast_by_it])
 
 
+func test_a_boss_passes_a_harmless_spell_over_and_makes_its_own_attack() -> void:
+	var data: EnemyBase = AiFixture.staffed([["bolt"], ["bolt"]])
+	data.staffs[0].sigils = [COPYCAT] as Array[SigilBase]
+	data.staffs[0].staff.copies_at_most = 14.0
+	var copies := AttackPlan.new()
+	copies.staffs = PackedInt32Array([0])
+	copies.every = 0.5
+	var own_one := AttackPlan.new()
+	own_one.staffs = PackedInt32Array([1])
+	own_one.instead_of = 0
+	data.profile = AiFixture.exact().duplicate() as AIProfile
+	data.profile.attack_plans = [copies, own_one] as Array[AttackPlan]
+	check_equal(data.problems(), PackedStringArray(), "sound data")
+	var foe: Actor = world.imp(Vector2(100.0, 0.0), data)
+	var staff := StaffBase.new()
+	staff.id = &"mason"
+	staff.slots = 2
+	staff.max_mana = 200.0
+	var mason: Actor = world.wizard(1, Vector2(60.0, 0.0), null, staff, [[&"wall"], [&"bolt"], [], []])
+	world.players.append(mason)
+	var brain: AIBrain = AiFixture.ai(foe).brain
+	AiFixture.ai(foe).profile = data.profile
+	brain.profile = data.profile
+	for i in 40:
+		_run(STEP)
+		foe.step(STEP)
+	check(AIAttackPlans.serves(brain, own_one), "it holds nothing yet: its own attack")
+	check(not foe.caster.passes_over(0), "nobody has cast: nothing to pass over")
+	check(mason.caster.cast(0), "a wizard casts what no foe may")
+	_run(1.5)
+	check(foe.caster.passes_over(0), "no spell for a foe: it turns up its nose")
+	check(not AIAttackPlans.serves(brain, copies), "and copies nothing")
+	check(body.caster.cast(0), "a wizard farther off fires")
+	for i in 90:
+		_run(STEP)
+		foe.step(STEP)
+	check(foe.caster.passes_over(0), "the closest one's is still the one it turns down")
+	check(foe.caster.copied_spell(0) == null, "so it takes nobody else's, which it would not cast")
+	check(mason.caster.cast(1), "a wizard fires")
+	for i in 90:
+		_run(STEP)
+		foe.step(STEP)
+	check(not foe.caster.passes_over(0), "that one it takes")
+	check_equal(foe.caster.shown_copy_of, mason.id, "from whom it is known, for its look")
+	check(not AIAttackPlans.serves(brain, own_one), "so its own attack waits")
+
+
 ## An enemy at `at` with a bolt and Copycat on its one staff.
 func _copying_enemy(at: Vector2) -> Actor:
 	var data: EnemyBase = AiFixture.staffed([["bolt"]])

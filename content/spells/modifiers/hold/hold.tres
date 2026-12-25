@@ -22,6 +22,7 @@ id = &"hold"
 display_name = "Hold"
 description = "The next spell lasts until you cast that staff again. Its mana is locked until then."
 complexity = 1
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 behaviour_id = &"hold"

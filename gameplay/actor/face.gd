@@ -117,6 +117,8 @@ const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 
 ## Whether the part it rides sleeps (`BodyPart.face_sleeps`), told by its body's look.
 var asleep: bool = false
+## The way its look has its eyes held (`BodyGesture.looks`, `PhaseLook.glances`; zero: they are not).
+var held_look: Vector2 = Vector2.ZERO
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
 var body_offset: Vector2 = Vector2.ZERO
 ## Told by its body's look before it steps: the body waits a step (`StaffMotion.slow`), so the face does
@@ -338,6 +340,8 @@ func mood() -> Mood:
 
 ## Where the pupils look now: -1, 0 or 1 on each axis.
 func look() -> Vector2i:
+	if held_look != Vector2.ZERO:
+		return Vector2i(_lean(held_look.x), _lean(held_look.y))
 	if _call_left > 0.0:
 		return _call_look
 	if _glance_left > 0.0:
@@ -460,7 +464,9 @@ func step(delta: float) -> void:
 	var down: bool = seen.is_downed()
 	var column: int = BLINK_COLUMN
 	if _blink_left <= 0.0 and not down and not _under and not asleep:
-		if _call_left > 0.0:
+		if held_look != Vector2.ZERO:
+			column = (_lean(held_look.y) + 1) * 3 + _lean(held_look.x) + 1
+		elif _call_left > 0.0:
 			column = (_call_look.y + 1) * 3 + _call_look.x + 1
 		elif _glance_left > 0.0:
 			column = (_glance.y + 1) * 3 + _glance.x + 1

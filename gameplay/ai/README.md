@@ -40,7 +40,8 @@ A profile (`AIProfile`, a phase's own too) may say where in its room its body be
 
 - **A resting place:** `rest_at`, shares of its room's rectangle, walls and all (`(0.5, 0.5)` the middle; below 0, the default: none). It walks there, round what stands in the way, in time for an attack made there ("Attacks in turn"), stays till that attack is over and while a beam, a swing or a burst of its own is out, and is its behaviours' to move for the rest; a relic that takes it elsewhere takes it there when that attack is next. With `rests` it goes there and stays, for a whole phase. The place is the room's as it stands in the world: a room laid mirrored does not mirror it, so a body meant to rest low in the picture does so in every mirroring. A place its body could not stand on (another room's wall, a hole) is no place: its attacks are made from anywhere.
 - **`holds_fire`:** it casts nothing (a phase that only waits).
-- **In view of those below:** `most_below`, the most pixels a wizard of its room may be below it, for its walk and for where a relic takes it (0: no limit). A picture shows less above a wizard than the room holds, and a boss's bar covers the top of it. Farther below, it comes down to them.
+- **In view of those below:** `most_below`, the most pixels a wizard of its room may be below it, for its walk and for where a relic takes it (0: no limit; below 0: it keeps that far below the lowest of them, for a body so tall that its face would be under the bar). A picture shows less above a wizard than the room holds, and a boss's bar covers the top of it. Farther below, it comes down to them.
+- **Its part of the room:** `stays_in` (shares of its room, as `rest_at`): it walks nowhere else, and comes back in when it is thrown out (the Favourite and its carpet). It wins over `most_below`.
 - **Checked:** `AIProfile.place_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
 
 Test: `tests/gameplay/ai/test_ai_station.gd`.
@@ -79,12 +80,14 @@ Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBa
 - **`shuts`** (`AttackPlan`, px; `AIShut`): the body first stands that far on the other side of its target from its partner, both draw their line, and they snap together along it. After it both are **`stuck`** for so many seconds (a daze, taking `stuck_takes` times the harm): the opening. `stuck` works for one body too (the Shears's Hedge run). Where a wall is in the way it stands as far as it can.
 - **`no_turns_from`**: from that many wizards on, partners no longer take turns at this attack.
 - **`once`**: each staff of the attack casts one time and lets its button go, though it is ready again before the attack ends.
+- **`opening`** (an `AttackOpening`): the attack leaves its body open. When its last cast is out the brain stands still in `State.OPEN` for `seconds`, showing its gesture `cue`, and every hit counts `takes` times (`Combat.open_guard`). A daze or a new phase ends it.
+- **A staff that copies** is not drawn while it holds no spell, or holds one that does not reach.
 - **`covers`** marks a small one made only in a partner's opening. Keep it shorter than the opening, or nobody has a moment to strike.
 - **`AIProfile.parts_targets`:** it goes for the nearest foe no partner is after, while there is one; what taunts is still gone for first.
 
 ### Attacks its circle plays
 
-An attack may have a clock (`every`: at least so many seconds between two of it, half of them before the first), may ask for charges the storm gave the body (`charge_least`, `charge_most`; gameplay/actor `SkyCall`), and may be `urgent`: next without a draw as soon as it can be made. The Lightning Rod's call is all three.
+An attack may stand in for another one that copies (`instead_of`): it comes when that one's staff holds no spell or passes the closest wizard's last one over (`Caster.passes_over`), on that one's clock. An attack may have a clock (`every`: at least so many seconds between two of it, half of them before the first), may ask for charges the storm gave the body (`charge_least`, `charge_most`; gameplay/actor `SkyCall`), and may be `urgent`: next without a draw as soon as it can be made. The Lightning Rod's call is all three.
 
 A body circled by adds (`EnemyAdds.circle_radius`) may have attacks they cast in its place (`AttackPlan.by_circle`; graveyard GY14): it takes its turns as above, and each add plays its part by `AICircle` (circle.gd), one of the brain's states (`State.CIRCLE`). No boss is named; any enemy with a circle may have them.
 

@@ -151,6 +151,16 @@ func winds_by() -> StringName:
 	return &""
 
 
+## The gesture it does while it is open after an attack (`AttackOpening.cue`; empty: it is not), and how far through it
+## it is (0 to 1): what the body's look shows it by (`BodyView.opens_by`). The base is never open.
+func opens_by() -> StringName:
+	return &""
+
+
+func open_progress() -> float:
+	return 0.0
+
+
 ## The staff a committed cast is wound up on (the telegraph's; 0 in the base).
 func telegraph_staff() -> int:
 	return 0

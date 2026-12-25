@@ -50,7 +50,7 @@ Element interactions are rows in `reactions.tres` (`ReactionTable` of `ReactionR
 ## Steps
 
 1. Copy the example folder of the same kind and rename it.
-2. Edit the `.tres`: `id`, `display_name`, `complexity`, the numbers; a carrier also its `staff_pose`.
+2. Edit the `.tres`: `id`, `display_name`, `complexity`, `foes_copy` (may a foe that copies spells cast it: "no" for what only makes sense in a player's hand, as heals, shields, teleports; a test asks every card), the numbers; a carrier also its `staff_pose`.
 3. Draw both icons (add the card's parts to `tools/icon_art.py` and run it), list them and any SFX in the folder's `assets.json` (shape of `art/manifest.json`). Commit the `.uid` and `.import` files.
 4. New reactions: rows in `reactions.tres`, a cue and an icon per new reaction id.
 5. Add two combo files.

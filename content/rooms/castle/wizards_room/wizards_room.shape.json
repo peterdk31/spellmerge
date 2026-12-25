@@ -1,0 +1,106 @@
+{
+	"about": "The wizard's room (docs/milestones/wizards-castle.md; docs/milestones/boss-favourite.md): boards, a round carpet, and in its middle the hole the players fell through. A first version, for the last boss's trial. tools/ground_shape.py draws wizards_room_ground.tscn and its art from this.",
+	"size": [
+		864,
+		544
+	],
+	"seed": 131,
+	"edge": "crypt_wall",
+	"pit_edge": "crypt_pit",
+	"ground": "floorboards",
+	"void": "wall",
+	"keep_clear_round": 20,
+	"frame": {
+		"inset": 56,
+		"corner": 8,
+		"wander": [
+			0,
+			0
+		],
+		"rough": [
+			60,
+			20,
+			1
+		],
+		"seed": 132
+	},
+	"areas": [
+		{
+			"ground": "carpet",
+			"centre": [
+				432,
+				296
+			],
+			"radii": [
+				236,
+				136
+			],
+			"rough": [
+				[
+					60,
+					0.004
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "carpet_gold",
+			"centre": [
+				432,
+				296
+			],
+			"radii": [
+				226,
+				127
+			],
+			"rough": [
+				[
+					60,
+					0.004
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "carpet",
+			"centre": [
+				432,
+				296
+			],
+			"radii": [
+				220,
+				121
+			],
+			"rough": [
+				[
+					60,
+					0.004
+				]
+			],
+			"seed": 3
+		}
+	],
+	"pits": [
+		{
+			"centre": [
+				432,
+				296
+			],
+			"radii": [
+				54,
+				34
+			],
+			"rough": [
+				[
+					40,
+					0.1
+				],
+				[
+					14,
+					0.07
+				]
+			],
+			"seed": 9
+		}
+	]
+}

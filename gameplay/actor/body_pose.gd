@@ -90,6 +90,10 @@ var guard: float = 1.0
 var shut: float = 0.0
 ## How many charges it holds (a weathercock's raised feathers, `VaneBody`; 0: none, or it holds none).
 var charges: int = 0
+## The cards of the spell it copied last (`BodyView.copied`), for `PinnedCards`.
+var copied: Array[StringName] = []
+## Where the body stands it took it from (INF: not known).
+var copied_from: Vector2 = Vector2.INF
 ## How many shots it has stopped so far, and where the last was (the world; `FrontGuard.stops`).
 var drummed: int = 0
 var drum_at: Vector2 = Vector2.ZERO
@@ -253,6 +257,8 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	guard = seen.guard_up()
 	shut = seen.guard_shut()
 	charges = maxi(seen.charges(), 0)
+	copied = seen.copied()
+	copied_from = seen.copied_from() if not copied.is_empty() else Vector2.INF
 	drummed = seen.guard_stops()
 	drum_at = seen.guard_stop_at()
 	var ambush: int = seen.ambush_stage()

@@ -10,6 +10,7 @@ id = &"dash"
 display_name = "Dash"
 description = "Dashes the way you walk and hits what you pass. You can still be hurt."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 1

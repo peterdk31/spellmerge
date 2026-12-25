@@ -97,6 +97,10 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var plants: float = 0.0
 ## It drops out as its body dies and rolls away (`PartRolling`): its radius (px; 0: it does not).
 @export var rolls: float = 0.0
+## The cue as it hits the floor, at its foot (empty: none).
+@export var topples_cue: StringName = &""
+## Seconds it then lies there before it fades.
+@export var lies_for: float = 1.7
 ## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is
 ## brought it (`PhaseLook.brought`), from where it stood. Or, of a body that bursts (`EnemyPhase.bursts`), it
 ## goes on as one of its pieces.
@@ -314,7 +318,7 @@ func depart() -> PartLeaving:
 		return PartPlanting.of(self, plants)
 	if rolls > 0.0:
 		return PartRolling.of(self, rolls)
-	return PartToppling.of(self, topples) if topples >= 0.0 else null
+	return PartToppling.of(self, topples, lies_for) if topples >= 0.0 else null
 
 
 ## Whether it leaves something as its body dies (`depart`) though it is not drawn on it: it lies elsewhere.

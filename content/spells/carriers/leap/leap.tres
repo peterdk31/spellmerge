@@ -14,6 +14,7 @@ id = &"leap"
 display_name = "Leap"
 description = "Jumps the way you walk and slams down. Nothing can hit you in the air."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 4

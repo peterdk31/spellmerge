@@ -29,6 +29,7 @@ id = &"faster_casting"
 display_name = "Faster Casting"
 description = "The next spell is cast in half the time, for a little more mana."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 wind_up_mult = 0.5

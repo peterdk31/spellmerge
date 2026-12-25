@@ -61,7 +61,7 @@ static func keeps_off(actor: Actor, spot: Vector2, clearance: float, most_below:
 	for seat in ActorsScript.SEATS:
 		if _too_near(actor, actor.actors.home_of_seat(seat), spot, clearance) or _too_near(actor, actor.actors.actor_of_seat(seat), spot, clearance):
 			return false
-	return most_below <= 0.0 or AIStation.lowest_wizard(actor) - spot.y <= most_below
+	return is_zero_approx(most_below) or AIStation.lowest_wizard(actor) - spot.y <= most_below
 
 
 static func _too_near(actor: Actor, id: int, spot: Vector2, clearance: float) -> bool:

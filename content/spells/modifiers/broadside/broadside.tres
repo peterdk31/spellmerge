@@ -22,6 +22,7 @@ id = &"broadside"
 display_name = "Broadside"
 description = "The next spell's shots fly side by side instead of in a fan."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 behaviour_id = &"broadside"

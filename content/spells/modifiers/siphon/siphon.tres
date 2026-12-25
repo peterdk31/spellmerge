@@ -14,6 +14,7 @@ id = &"siphon"
 display_name = "Siphon"
 description = "Each hit of the next spell gives you some mana back."
 complexity = 1
+foes_copy = 2
 themes = Array[StringName]([&"melee"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

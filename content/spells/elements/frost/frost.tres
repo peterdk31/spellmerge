@@ -14,6 +14,7 @@ id = &"frost"
 display_name = "Frost"
 description = "The next spell slows what it hits. Three hits in a row freeze it."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 status_id = &"chill"

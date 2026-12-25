@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The builds leave out the lists no release reads
+
+A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).
+
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 
 Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.

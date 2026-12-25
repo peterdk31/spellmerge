@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The Castaway is no longer than the others for a party in the chambers
+
+A chamber level can weigh its boss's room by the number of players (`ChamberRules.boss_per_player`, a curve, none by default). The Shore's does: the Castaway took a party 155 to 213 s there, and takes about 150 now. A lone wizard's fight, his world numbers and every other room are the same.
+
 ## 2026-12-25: The castle gardens are the chamber runs' fourth level
 
 After the Castaway a door leads on into the castle gardens: twelve rows more, with the Rake halfway and the Shears at the end, by the scaling the first three levels had (docs/milestones/castle-gardens.md, "In the chamber runs"). The world run does not have them yet. The Rake went from 200 to 400 health and the Shears from 800 to 1,200, each by whole bot runs and single fights with one, two and four: the staffs that come there are better than those they were first tuned with. Bots with 1,000 health win every run; the gardens add 5 to 7 minutes. The owner has not judged the length.

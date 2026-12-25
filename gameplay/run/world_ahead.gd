@@ -41,6 +41,8 @@ func begin(run_id: StringName, played: RunDefinition, content: RunContent, shape
 	_run_id = run_id
 	_players = players
 	_sim = sim
+	# The one table the generators read that is filled as it is first asked for: on this thread, here.
+	Carriers.exists(&"")
 	_task = WorkerThreadPool.add_task(_make.bind(played, content, shapes, sim, players), true, "The next run's world")
 	return true
 

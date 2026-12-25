@@ -83,6 +83,8 @@ var _data: Dictionary = {}
 var _plain: RegEx = RegEx.create_from_string("^[a-z0-9_]+$")
 ## The templates' shapes by biome (`piece_shapes`), kept until the content changes.
 var _piece_shapes: Dictionary = {}
+## Each template's shape by its id, once read (`shape_of`).
+var _shapes: Dictionary = {}
 ## Every combo of the cards' combo files (`combos`), read the first time asked, until the next scan.
 var _combos: Array[ComboRecipe] = []
 var _combos_read: bool = false
@@ -162,6 +164,7 @@ func scan(content_root: String = DEFAULT_CONTENT_ROOT, audio_root: String = DEFA
 	_order_at = 0
 	_warmed.clear()
 	_piece_shapes.clear()
+	_shapes.clear()
 	_combos.clear()
 	_combos_read = false
 	_ids.clear()
@@ -413,10 +416,32 @@ func piece_shapes(biome: StringName) -> Dictionary:
 		var room := item as RoomBase
 		if room == null or room.biome != biome or room.scene == null:
 			continue
-		var shape: PieceShape = PieceShape.of_room(room)
+		var shape: PieceShape = shape_of(room)
 		if shape != null:
 			found[room.id] = shape
 	_piece_shapes[biome] = found
+	return found
+
+
+## The shape of `room`, a template of the registry's (`PieceShape.of_room`, unmirrored), its scene built
+## once a session; null without one.
+func shape_of(room: RoomBase) -> PieceShape:
+	if not _shapes.has(room.id):
+		_shapes[room.id] = PieceShape.of_room(room)
+	return _shapes[room.id] as PieceShape
+
+
+## The templates `definition`'s maps may be made of whose shapes are not read yet, in id order (what the
+## loading screen reads: core/loading/shapes_task.gd).
+func rooms_unread(definition: RunDefinition) -> Array[RoomBase]:
+	var found: Array[RoomBase] = []
+	if definition == null:
+		return found
+	var biomes: Array[StringName] = definition.rooms_biomes()
+	for item: Resource in get_all(&"rooms"):
+		var room := item as RoomBase
+		if room != null and room.scene != null and biomes.has(room.biome) and not _shapes.has(room.id):
+			found.append(room)
 	return found
 
 
@@ -735,6 +760,7 @@ func add(folder: StringName, resource: Resource) -> bool:
 	found[id] = resource
 	_resources[folder] = found
 	_piece_shapes.clear()
+	_shapes.clear()
 	var ids: Array[StringName] = get_ids(folder)
 	ids.append(id)
 	ids.sort_custom(_name_less)
@@ -751,6 +777,7 @@ func remove(folder: StringName, id: StringName) -> bool:
 		return false
 	found.erase(id)
 	_piece_shapes.clear()
+	_shapes.clear()
 	var ids: Array[StringName] = get_ids(folder)
 	ids.erase(id)
 	_ids[folder] = ids

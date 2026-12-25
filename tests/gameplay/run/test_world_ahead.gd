@@ -45,6 +45,20 @@ func test_the_world_made_ahead_is_the_one_made_at_the_start() -> void:
 		check_equal(_map_begun(), taken, "and it is the world the run makes at its start")
 
 
+## The thread that makes a world may write nothing of the game's (gameplay/run/world_ahead.gd): a release
+## build has not read the rooms' places at its start, as a debug build's checks of the content have.
+func test_making_a_world_reads_no_room_anew() -> void:
+	var registry: Node = root.get_node("Registry")
+	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	var shapes := registry.call(&"run_shapes", crypt) as Dictionary
+	var content := registry.call(&"run_content") as RunContent
+	for room: RoomBase in content.rooms:
+		room.set(&"_places", null)
+	check(WorldGenerator.generate(crypt, content, shapes, SimApart.of_seed(3), 2).is_made(), "a world made")
+	for room: RoomBase in content.rooms:
+		check(room.get(&"_places") == null, "%s: its scene is not built, nor its places kept" % room.id)
+
+
 func test_another_run_never_takes_it() -> void:
 	if not WorldAhead.can():
 		return

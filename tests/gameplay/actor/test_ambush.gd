@@ -405,13 +405,14 @@ func test_it_lands_on_the_floor_and_whips_over_once() -> void:
 		var side: float = way.x
 		var most: float = 0.0
 		var bent: float = 0.0
-		for i in 66:
+		for i in 96:
 			var down: bool = i < 36
 			pose.step(Ambush.Stage.DOWN if down else Ambush.Stage.LIES, (i + 1) / 36.0 if down else 1.0, 0.0, way, false, false, delta)
 			most = maxf(most, absf(pose.bent - bent))
 			bent = pose.bent
 			check(pose.turn * side < 91.0, "it does not go through the floor (%.0f degrees)" % pose.turn)
 			check(i < 32 or pose.bent * side > -1.0, "its head lies on the floor (%.0f degrees bent)" % pose.bent)
+			check(i < 80 or absf(pose.bent) < 0.3, "it lies still, and does not twitch (%.1f degrees)" % pose.bent)
 		check(most < 25.0, "it does not land in a jump (bent by %.0f degrees in one frame)" % most)
 		for i in 60:
 			pose.step(Ambush.Stage.SPRUNG, (i + 1) / 60.0, (i + 1) / 60.0, way, false, false, delta)

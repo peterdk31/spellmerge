@@ -16,7 +16,7 @@ func _manner() -> StaffManner:
 
 
 ## Walks `stride` along `legs` (a way and how many ticks), and checks its foot at each.
-func _walks(legs: Array[Array]) -> StaffStride:
+func _walks(legs: Array[Array], least: int = 2) -> StaffStride:
 	var stride := StaffStride.new(_manner())
 	var at := Vector2(300.0, 200.0)
 	stride.step(STEP, at, Vector2.ZERO)
@@ -38,7 +38,7 @@ func _walks(legs: Array[Array]) -> StaffStride:
 			check((at + stride.foot).distance_to(foot) < 5.0, "its foot never jumps (%.1f px)" % (at + stride.foot).distance_to(foot))
 			check(absf(stride.lifted - lifted) < 1.5 and absf(stride.gives - gives) < 0.03, "nor is it up or its body lower at once")
 			check(stride.foot.length() < 20.0, "it keeps under its body")
-	check(steps >= 2, "it took steps (%d)" % steps)
+	check(steps >= least, "it took steps (%d)" % steps)
 	return stride
 
 
@@ -51,6 +51,13 @@ func test_it_turns_stops_and_stands_straight() -> void:
 	var stride: StaffStride = _walks([[Vector2.RIGHT, 95], [Vector2.LEFT, 70], [Vector2.DOWN, 50], [Vector2.ZERO, 90]])
 	check(stride.foot.length() <= StaffStride.UNDER and not stride.is_stepping(), "stood still its foot is under it")
 	check(absf(stride.gives) < 0.002 and absf(stride.leans(TALL)) < 0.01, "and it stands straight")
+
+
+## Stopped or turned round at any moment of a step, late in it too.
+func test_no_moment_of_a_step_is_a_bad_one_to_turn_at() -> void:
+	for after in range(20, 66):
+		_walks([[Vector2.RIGHT, after], [Vector2.LEFT, 60]])
+		_walks([[Vector2.DOWN, after], [Vector2.ZERO, 60]], 1)
 
 
 ## Its head goes along evenly while its foot stands: it leans over the foot by as much as it is past it.

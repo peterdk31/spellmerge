@@ -253,6 +253,7 @@ func sync() -> void:
 	_load = 0.0
 	_load_speed = 0.0
 	_lashed = 0.0
+	_lash_from = NAN
 	_rings = 0.0
 	_reel.settle(_runs_wild())
 	_looks = _gaze()
@@ -371,7 +372,7 @@ func step(delta: float) -> void:
 		_load = lerpf(_lash_from, LASHED, pow(into, LASH_GROWS))
 		_lashed = pow(into, LASH_GROWS)
 		_load_speed = 0.0
-	else:
+	elif winds < 1.0 - LASHES:
 		_lash_from = NAN
 	_looks = _looks.move_toward(_gaze(), delta * LOOKS)
 	if _came > SHOVED and _came < 1.0:

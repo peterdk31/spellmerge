@@ -677,6 +677,8 @@ func sync() -> void:
 	_body.forget()
 	if _motion != null:
 		_motion.forget()
+		if _stride != null:
+			_stride.forget()
 		# Up or lying as it is now: nothing gets up again.
 		_lay = seen.is_lying()
 		_motion.rise(0.0, _lay)
@@ -810,7 +812,8 @@ func _step_motion(delta: float, progress: float) -> void:
 			_motion.wet = actor.combat != null and actor.combat.view.has_status(actor.id, SOAK)
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops and _stride == null, planted, arriving)
 	if _stride != null:
-		_stride.step(delta, BodyView.drawn_of(actor), seen.velocity)
+		# (Frozen, its foot is held where it is too.)
+		_stride.step(0.0 if _motion.held else delta, BodyView.drawn_of(actor), seen.velocity)
 
 
 ## Its face comes with the last of its getting up (`risen`).

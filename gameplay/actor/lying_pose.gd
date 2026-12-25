@@ -31,6 +31,8 @@ const BOUNCE: float = 6.0
 ## How fast a head still up behind its fall slaps down then, and how hard that bows its middle up (degrees a second).
 const SLAPS: float = 1000.0
 const SLAPPED: float = 160.0
+## Less far up than this (degrees) it only settles.
+const HEAD_UP: float = 3.0
 ## Lower than this (degrees) its head is on the floor.
 const TOUCHES: float = 0.5
 const LANDS: float = 0.72
@@ -87,6 +89,8 @@ var _from: float = UPRIGHT
 var _tremble: float = 0.0
 ## Whether it has been over its foot since it whipped up.
 var _over: bool = false
+## Whether its head is on its way down onto the floor.
+var _slaps: bool = false
 var _rings: float = 0.0
 
 
@@ -154,7 +158,10 @@ func step(stage: int, share: float, progress: float, way: Vector2, dazed: bool, 
 		# The floor is under its head: it slaps down on it, its middle springs up, and it never goes on through.
 		if bent * _side < 0.0:
 			bent = move_toward(bent, 0.0, SLAPS * delta)
-			_bend_speed = _side * SLAPPED if bent == 0.0 else 0.0
+			# (Once: what comes back from that lies still.)
+			_slaps = _slaps or bent * _side < -HEAD_UP
+			_bend_speed = _side * SLAPPED if bent == 0.0 and _slaps else 0.0
+			_slaps = _slaps and bent != 0.0
 	_rings = move_toward(_rings, maxf(smoothstep(300.0, 900.0, whips()), _tremble / TREMBLE_FOR), RINGS * delta)
 	_draw()
 
@@ -174,7 +181,7 @@ func _fallen(share: float) -> float:
 
 ## Whether it has come down on the floor, or lies there.
 func _lands() -> bool:
-	return rise < TOUCHES and _stage in [Ambush.Stage.DOWN, Ambush.Stage.LIES, Ambush.Stage.SPRUNG]
+	return rise < TOUCHES and (_stage == Ambush.Stage.DOWN or _stage == Ambush.Stage.LIES or _stage == Ambush.Stage.SPRUNG)
 
 
 ## Up fast, and over its foot heavily.

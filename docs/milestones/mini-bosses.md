@@ -287,8 +287,8 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 
 | Players | Median | Shortest and longest | Bots downed |
 | --- | --- | --- | --- |
-| one | 40 s | 33, 75 s | 0 |
-| two fighters | 32 s | 23, 48 s | 0 |
+| one | 40 s | 31, 66 s | 0 |
+| two fighters | 32 s | 22, 51 s | 0 |
 | four (one of them a healer) | 42 s | 23, 68 s | 0 |
 
 Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.

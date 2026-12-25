@@ -20,11 +20,11 @@ PLAYER = {c for ramp in RAMPS for c in ramp}
 STONE_SHADOW = sr.PALETTE["Stone"][0]
 # The gardens' foes the owner picked as drawn (2026-12-24) whose lights or shadows are the look itself, by folder,
 # picture and material: bushes clipped of leaves each a shade off its neighbour, a white beard, and what shines (the
-# bloom's middle, a rainbow, the light in the Can's glass).
+# bloom's middle, a rainbow, the light in the Can's glass); and rings of gold too thin for a base (the Hoe's neck).
 AS_PICKED = {
     ("topiary", "robe", "Leaf"), ("topiary", "sleeve_left", "Leaf"), ("topiary", "hat", "Leaf"), ("topiary", "beard", "Bone"),
     ("elite", "body", "Leaf"), ("elite", "head", "Leaf"), ("elite", "feather", "Leaf"),
-    ("dibber", "middle", "Spark"), ("watering_can", "rainbow", "Leaf"), ("watering_can", "rainbow", "Spark"), ("watering_can", "belly", "Bone"),
+    ("hoe", "neck", "Spark"), ("dibber", "middle", "Spark"), ("watering_can", "rainbow", "Leaf"), ("watering_can", "rainbow", "Spark"), ("watering_can", "belly", "Bone"),
 }
 
 

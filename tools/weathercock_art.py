@@ -4,7 +4,8 @@
 """The Lightning Rod's art (content/bosses/lightning_rod/), drawn at 2x detail by tools/sprite_rules.py: a
 copper weathercock on a twisted lightning rod, in the loose parts its rig moves (docs/milestones/
 boss-lightning-rod.md, "How it looks"): the shaft, the snapped earth wire, the body, the neck, the head, the
-lower beak, the lit throat, the wing, one great tail feather, the small tail, its eyes and its brows.
+lower beak, the lit throat, the wing, one great tail feather, the small tail, its eyes and its brows; and its
+intro portrait.
 
     tools/weathercock_art.py            # writes every file
     tools/weathercock_art.py --check    # fails when a file differs from what the rules draw
@@ -24,7 +25,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
-from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, box_round, poly, rod, unit  # noqa: E402
+from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, box_round, moved, poly, rod, unit  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 ROD = sr.ROOT / "content/bosses/lightning_rod"
@@ -479,6 +480,68 @@ def brows() -> Canvas:
     return sheet
 
 
+# --- its portrait -------------------------------------------------------------------------------
+
+PORTRAIT = 96
+# Its face's middle beside its head's, in the bird's own measures.
+FACE_FROM_HEAD = (-1.0, -5.0)
+# Its great feathers, back to front: each one's turn (radians), its size and what it is made of.
+TAIL_UP = ((-1.42, 0.86, GREEN), (-1.18, 0.76, COPPER), (-0.92, 0.6, GREEN))
+
+
+def _close_up(at: Point, size: float, nod: float, gape: float, mood: int, brow: int) -> tuple[list[Part], list[Part]]:
+    """The bird from close by, and its eyes alone: its head's middle at `at`, `size` times the bird's own
+    measures, `nod` (radians) turning its beak down, its lower beak dropped by `gape`."""
+
+    def put(shapes: list[Part], hold: Point, there: Point, scale: float = size, turn: float = 0.0) -> list[Part]:
+        ox, oy = _turned(hold, scale, turn)
+        return [moved(part, there[0] - ox, there[1] - oy, scale, turn) for part in shapes]
+
+    def on_head(point: Point) -> Point:
+        ox, oy = _turned((point[0] - HEAD_AT[0], point[1] - HEAD_AT[1]), size, -nod)
+        return at[0] + ox, at[1] + oy
+
+    lean = 0.34
+    ox, oy = _turned((NECK_ROOT[0] - NECK_TOP[0], NECK_ROOT[1] - NECK_TOP[1]), size, lean)
+    chest = (at[0] + ox, at[1] + 2.0 + oy)
+    # Its tail stands up behind it, all of it inside the picture.
+    root = (76.0, chest[1] + 4.0)
+    whole = [part for turn, long, material in TAIL_UP for part in put(feather(material), FEATHER_ROOT, root, long, turn)]
+    whole += put(body(), NECK_AT, (chest[0], chest[1] + 4.0), 0.92) + put(neck(), NECK_TOP, (at[0], at[1] + 2.0), size, lean)
+    whole += put(jaw(), JAW_ROOT, on_head(JAW_AT), size, -nod - gape)
+    if gape > 0.2:
+        whole += put(throat(), THROAT_AT, on_head((JAW_AT[0] + 1.0, JAW_AT[1] + 1.0)), size, -nod - gape * 0.5)
+    whole += put(head(), HEAD_AT, at, size, -nod)
+    middle = on_head((HEAD_AT[0] + FACE_FROM_HEAD[0], HEAD_AT[1] + FACE_FROM_HEAD[1]))
+    face = (FACE_SIZE[0] / 2.0, FACE_SIZE[1] / 2.0)
+    seen = put(_eyes((-1, 0), mood), face, middle, size / BIRD)
+    return whole + seen + put(_brows(brow), face, middle, size / BIRD), seen
+
+
+def _turned(point: Point, scale: float, turn: float) -> Point:
+    cs, sn = math.cos(turn), math.sin(turn)
+    return (point[0] * cs - point[1] * sn) * scale, (point[0] * sn + point[1] * cs) * scale
+
+
+def portrait() -> Canvas:
+    """Its intro portrait (three 96x96 frames, BossIntro): still, as a weathercock is; its beak open and
+    thunder in its throat; and the eyes that open in the dark."""
+    size = PORTRAIT * sr.DETAIL
+    still, open_eyes = _close_up((43.0, 45.0), 1.04, 0.0, 0.0, CALM, 0)
+    whole = sr.draw(still, PORTRAIT, PORTRAIT)
+    sheet = Canvas(size * 3, size)
+    sheet.blit(whole, 0, 0)
+    sheet.blit(sr.draw(_close_up((43.0, 46.0), 1.12, 0.1, 0.62, ANGRY, 3)[0], PORTRAIT, PORTRAIT), size, 0)
+    glow = {PALETTE["Bone"][2]: PALETTE["Arc"][2], PALETTE["Bone"][0]: PALETTE["Arc"][1]}
+    seen = sr.draw(open_eyes, PORTRAIT, PORTRAIT, outline=False)
+    for y in range(size):
+        for x in range(size):
+            colour = seen.pixels[y][x]
+            if colour in glow and whole.pixels[y][x] == colour:
+                sheet.pixels[y][x + size * 2] = glow[colour]
+    return sheet
+
+
 @functools.cache
 def files() -> dict[Path, Callable[[], Canvas]]:
     """Each file and what draws it, once however often it is asked."""
@@ -496,6 +559,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "tail": lambda: drawn_small(tail(), TAIL_SIZE),
         "eyes": eyes,
         "brows": brows,
+        "portrait": portrait,
     }
     return {ROD / f"{name}@2x.png": functools.cache(draw) for name, draw in drawn.items()}
 

@@ -3,11 +3,13 @@
 """Tests for tools/gardens_lying_art.py:  python3 -m unittest discover -s tools"""
 
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gardens_art  # noqa: E402
 import gardens_lying_art as gla  # noqa: E402
 from shore_lying_art import CLEAR  # noqa: E402
 
@@ -30,6 +32,16 @@ class GardensLyingArtTest(unittest.TestCase):
             self.assertNotEqual(sheet.pixels[middle], CLEAR, f"{path.name}: dark at its thing's foot")
             shaded = [i for i, pixel in enumerate(sheet.pixels) if pixel != CLEAR]
             self.assertGreater(max(i % sheet.w for i in shaded) - sheet.w // 2, sheet.w // 2 - min(i % sheet.w for i in shaded), f"{path.name}: it falls to the east")
+
+    def test_the_live_shades_have_the_same_sun_and_colour(self) -> None:
+        live = (gla.gs.ROOT / "gameplay/feel/cast_shades.gd").read_text()
+        self.assertIn(f"const SUN: Vector2 = Vector2({gla.SUN[0]}, {gla.SUN[1]})", live)
+        self.assertIn(f"const COLOUR: Color = Color8({', '.join(map(str, (*gla.SHADE, gla.SHADE_ALPHA)))})", live)
+
+    def test_a_hedge_casts_as_high_as_it_is_drawn(self) -> None:
+        for hedge in ("hedge", "hedge_wide", "hedge_long"):
+            looks = (gla.gs.ROOT / f"content/props/{hedge}/{hedge}.tres").read_text()
+            self.assertEqual(re.findall(r"^casts = ([\d.]+)$", looks, re.M), [f"{gardens_art.TALL:.1f}", f"{gardens_art.LOW:.1f}"], hedge)
 
 
 if __name__ == "__main__":

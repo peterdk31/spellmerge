@@ -8,7 +8,6 @@
 [ext_resource type="Script" path="res://core/base/spawn_rules.gd" id="6_spawning"]
 [ext_resource type="Script" path="res://core/base/chamber_rules.gd" id="7_chambers"]
 [ext_resource type="Script" path="res://core/base/breather_row.gd" id="8_breather"]
-[ext_resource type="Script" path="res://core/base/world_rules.gd" id="9_world"]
 
 [sub_resource type="Resource" id="cards"]
 script = ExtResource("3_kind")
@@ -326,10 +325,6 @@ doors_least = 2
 doors_most = 3
 breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
 
-[sub_resource type="Resource" id="world"]
-script = ExtResource("9_world")
-bosses_unlock = &"world_lower_vaults"
-
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
 start = 1.0
@@ -353,5 +348,4 @@ id = &"chambers_long"
 display_name = "The Chambers, eleven fights a level"
 trial = true
 chambers = Array[ExtResource("7_chambers")]([SubResource("vaults"), SubResource("graveyard"), SubResource("shore")])
-world = SubResource("world")
 scaling = SubResource("scaling")

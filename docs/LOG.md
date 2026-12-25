@@ -6,6 +6,20 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The Registry walked `res://content` and `res://audio` at every scan, 29 ms, and a test world makes a registry: 2,662 times in one of the four parts of the pit rooms' test alone. The game's own folders do not change while it runs, so they are walked once a process; any other folder, and every one in the editor, is walked at each scan. Making a test world takes 10 ms instead of 40.
 
+## 2026-12-25: The builds leave out the lists no release reads
+
+A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).
+
+## 2026-12-24: The Lost Shore joins the world run
+
+The beach and jungle is the third place of every world, from the first run on (docs/milestones/third-place.md, BJ4): the Castaway in its hall, the Fishing Rod in the lair, the crypt's special rooms borrowed. The Lower Vaults and their unlock are gone. The last gate opens in the Vaults once all three bosses are down.
+
+A start with three places would have stood still for about 4 s in the benchmark, against 2.9 s with two. The world is now made on a worker thread while the party rises, no room at rest has its ground cover read cell by cell, and a template's own rules, which a test holds, are not checked again at every start.
+
+The bots' own way-finding walked every bridge for every room, each bot, each tick. With three places that took more time than the game. They now keep a list of each room's bridges and make the same choices. `playtest.gd --profile` says where a playtest's time goes.
+
+On the web, the start stands about as long with three places as it did with two on main (3.0 to 3.9 s against 2.2 to 5.2 s, on a machine without a GPU). The page holds about 540 MB in a run against 490 (the budget is 1,024), and the rows of `tools/web_budget.py` hold, by the median of three runs: 13.5 ms a frame in the start room against 13.0, 17.3 against 15.8 near, 23.6 against 22.5 far, 57.7 against 55.2 with four players apart. The boss fights' lengths are in docs/milestones/third-place.md.
+
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 
 Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.

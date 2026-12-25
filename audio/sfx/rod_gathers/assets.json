@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/rod_gathers/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_gathers/rod_gathers.sound.json",
+			"recipe_hash": "sha256:c8260efc93e95209d4818182261180a847290062b441ce9a1462734bf8d2213c",
+			"audio_hash": "sha256:93ab5f1153ddab46c698dde0542b80081790ec11c22cb9cf527a8daa1cdd8998",
+			"loudness": -21.0,
+			"peak": -6.6
+		},
+		{
+			"path": "audio/sfx/rod_gathers/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_gathers/rod_gathers.sound.json",
+			"recipe_hash": "sha256:c8260efc93e95209d4818182261180a847290062b441ce9a1462734bf8d2213c",
+			"audio_hash": "sha256:49c8605917a7bb1e9cf2d6ec4a59bef16082c1708ab7d6a26f1c2ee65b994f78",
+			"loudness": -21.0,
+			"peak": -6.8
+		},
+		{
+			"path": "audio/sfx/rod_gathers/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_gathers/rod_gathers.sound.json",
+			"recipe_hash": "sha256:c8260efc93e95209d4818182261180a847290062b441ce9a1462734bf8d2213c",
+			"audio_hash": "sha256:dc53da9ef495c9e148e6959ca40cc030f7ce6b71acd99a3d07b4f789d7fa23ab",
+			"loudness": -21.0,
+			"peak": -5.9
+		}
+	]
+}

@@ -333,6 +333,7 @@ func test_what_means_nothing_in_rows_is_named() -> void:
 		level.rules.elite_cards = [] as Array[StringName]
 		level.breather_rows[0] = BreatherRow.make(4, [&"challenge"] as Array[StringName]))
 	var flagged: RunDefinition = _run.copied()
+	flagged.world = WorldRules.new()
 	flagged.world.bosses_unlock = &"bad flag!"
 	check("\n".join(flagged.biome_problems(_content, _shapes)).contains("is no save flag"), "a flag that is none is named")
 	var both: RunDefinition = _run.copied()

@@ -8,7 +8,8 @@ extends Node
 ##
 ## The walk is tests/support/world_walk.gd's (a world of two crypt biomes, no fights, seat 0's wizard
 ## put further along the pieces' middles each tick, across the main join into the second biome), at
-## `--speed=` world pixels a second (WALK_SPEED unless told; a wizard walks 90), seed `--seed=`, its
+## `--speed=` world pixels a second (WALK_SPEED unless told; a wizard walks 90), seed `--seed=`, the world
+## holding `--biomes=` places (2), its
 ## first `--ticks=` ticks at most; `--off=a,b` switches those parts of the picture off (the developer's
 ## view's, as the play frames' `--off=`: a software renderer's steady cost taken out, so a frame's own
 ## spike shows). The shaders are warmed first as a Play's loading does
@@ -48,6 +49,8 @@ var _ticks_cap: int = 0
 var _over_ms: float = OVER_DESKTOP_MS
 var _speed: float = WALK_SPEED
 var _seed: int = 0
+## The places the world holds (`--biomes=`); the walk is in the first two.
+var _biomes: int = 2
 var _frame_at: int = 0
 var _last_usec: int = 0
 var _physics_this_frame: int = 0
@@ -77,6 +80,8 @@ func _ready() -> void:
 			_speed = maxf(arg.trim_prefix("--speed=").to_float(), 1.0)
 		elif arg.begins_with("--seed="):
 			_seed = arg.trim_prefix("--seed=").to_int()
+		elif arg.begins_with("--biomes="):
+			_biomes = maxi(arg.trim_prefix("--biomes=").to_int(), 2)
 		elif arg.begins_with("--ticks="):
 			_ticks_cap = arg.trim_prefix("--ticks=").to_int()
 		elif arg.begins_with("--shot="):
@@ -108,13 +113,13 @@ func _begin() -> void:
 	_tick.call(&"settle")
 	(root.get_node("PlayerInput")).call(&"add_virtual_device", 0)
 	_walk = WorldWalk.new(root)
-	if not _walk.start(_seed, 2, _speed / 60.0):
+	if not _walk.start(_seed, _biomes, _speed / 60.0):
 		print("BENCH: walk frames: no world for seed %d" % _seed)
 		_finish()
 		return
 	print("BENCH: walk frames: threads %s, %d cores, native module %s, Feel's workers %s" % [OS.has_feature("threads"), OS.get_processor_count(), NativeScript.loaded(), FeelJobsScript.default_threaded()])
 	var walked: int = mini(_walk.places.size(), _ticks_cap)
-	print("BENCH: walk frames: seed %d, %d ticks of walk at %.0f px/s (%.1f s), %s, over %.0f ms" % [_seed, walked, _speed, walked / 60.0, "web" if OS.has_feature("web") else "desktop", _over_ms])
+	print("BENCH: walk frames: seed %d, %d places, %d ticks of walk at %.0f px/s (%.1f s), %s, over %.0f ms" % [_seed, _biomes, walked, _speed, walked / 60.0, "web" if OS.has_feature("web") else "desktop", _over_ms])
 	var view: DevView = DevView.main()
 	for part in PlayFramesScript.off_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()):
 		print("BENCH: walk frames: %s %s" % [part, "off" if view.set_on(StringName(part), false) else "is no part"])

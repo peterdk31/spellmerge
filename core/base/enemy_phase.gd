@@ -60,6 +60,8 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 ## It clears the air as it starts: every live spell of the body ends quietly (shots, beams, totems, a
 ## cast winding up or still leaving) and the adds of its earlier phases crumble.
 @export var clears_air: bool = false
+## It throws off a daze as it starts, its stagger meter emptied with it (`Combat.undaze`), so the change is seen.
+@export var ends_daze: bool = false
 ## The body bursts into its adds (a mini boss shattering into smaller ones): its adds are called as
 ## its `transition` ends, not as it starts, and the body then crumbles (its death told as any other,
 ## its parts flying apart), so the fight goes on with what it burst into. An entry that `stays`

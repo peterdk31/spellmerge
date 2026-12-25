@@ -136,13 +136,13 @@ func copy() -> BiomeMap:
 ## overlaps, every room reached, its depths), and its doors': rows of one length, no bridge or rune, a
 ## door's room, socket and far room there, no socket two doors' or a door's and the entrance's, a door
 ## leading one row on, an entrance in every room but the first, and one level's rooms after another's.
-func problems(shapes: Dictionary) -> PackedStringArray:
+func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 	if door_ends.size() != doors() * DOOR_FIELDS or room_entrances.size() != rooms() or room_biomes.size() != rooms():
 		return PackedStringArray(["the map's chamber rows (door_ends, room_entrances, room_biomes) are not whole: make it with add_chamber and add_door."])
 	for door in doors():
 		if door_room(door) < 0 or door_room(door) >= rooms() or door_to(door) < 0 or door_to(door) >= rooms():
 			return PackedStringArray(["door %d leads from room %d to room %d, which are not both there." % [door, door_room(door), door_to(door)]])
-	var found: PackedStringArray = super(shapes)
+	var found: PackedStringArray = super(shapes, templates)
 	if not found.is_empty():
 		return found
 	if bridges() > 0 or runes() > 0:

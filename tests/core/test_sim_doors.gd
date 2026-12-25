@@ -220,6 +220,27 @@ func test_the_ticks_thread_in_its_steps_and_one_thread_are_never_told() -> void:
 	check_equal(_told_doors(), [] as Array[StringName], "the main thread between ticks is told nothing")
 
 
+## A sim of the caller's own (`SimApart`) is no part of the simulation: a third thread rolls on it beside
+## open steps untold, and rolls what the game's sim of the same seed would.
+func test_a_sim_apart_is_no_door_and_rolls_as_the_game_s() -> void:
+	for value: int in [0, 7, -3, 0x1234567890ABCDEF]:
+		for counter in 20:
+			check_equal(SimApart.of_seed(value).bits(&"test", 5, counter), Sim.seeded(value).bits(&"test", 5, counter), "seed %d, roll %d" % [value, counter])
+	if not _waited():
+		return
+	var apart: SimApart = SimApart.of_seed(7)
+	var plain: Sim = Sim.seeded(7)
+	var told: Array[int] = []
+	_told.clear()
+	_steps(&"Spells", func(_delta: float) -> void:
+		for sim: Sim in [apart, plain]:
+			var before: int = _told.size()
+			WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func() -> void: sim.chance_int(&"test", 1, 2, 9)))
+			told.append(_told.size() - before))
+	_tick.run(TickScript.DT)
+	check_equal(told, [0, 1] as Array[int], "a third thread's roll beside open steps: apart untold, the game's kind told")
+
+
 func test_steps_given_up_leave_no_door_watched() -> void:
 	if not TickThread.available():
 		return

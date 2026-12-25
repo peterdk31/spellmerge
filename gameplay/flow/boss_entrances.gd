@@ -2,7 +2,8 @@ class_name BossEntrances
 extends RefCounted
 ## The bosses that lie asleep or are on their way in (`EnemyBase.entrance`, `BossEntrance`): each is
 ## woken by the first body a player drives that comes near it, and told once it stands, when its intro
-## may open. Flow's state (it holds one); how far each is on its way is its body's own (`Actor.spawn_left`).
+## may open. A boss its room places itself is among them (`lay_placed`), so its intro waits for the game's first
+## step, behind no loading screen. Flow's state (it holds one); how far each is on its way is its body's own (`Actor.spawn_left`).
 
 ## State as who they point at (core/sim/README.md).
 const REFS: Array[StringName] = [&"bodies"]
@@ -19,6 +20,14 @@ var _stood: Array[Node] = []
 func lay(boss: Actor) -> void:
 	boss.wait_to_enter(boss.data.entrance)
 	bodies.append(boss)
+
+
+## The bosses among `placed` (a room's own bodies) that do not stand yet, as `RoomContents` placed them.
+func lay_placed(placed: Array[Node]) -> void:
+	for body: Node in placed:
+		var boss := body as Actor if is_instance_valid(body) else null
+		if boss != null and boss.is_spawning() and boss.data != null and boss.data.boss:
+			bodies.append(boss)
 
 
 ## Wake the bosses a body of `players` (null: none of a seat) is near, and take those that stand now off

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_roof_thunder/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_roof_thunder/amb_roof_thunder.sound.json",
+			"recipe_hash": "sha256:1af50d69f6f9dbfd626f7efb64f32aa9b4bf782cc07905e88b3c5c915e1f8b17",
+			"audio_hash": "sha256:6a4b33296a62429c21cd873466485b2f335f6e2caca1b380826d6c60d0d6ed2a",
+			"loudness": -21.0,
+			"peak": -9.7
+		},
+		{
+			"path": "audio/ambience/amb_roof_thunder/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_roof_thunder/amb_roof_thunder.sound.json",
+			"recipe_hash": "sha256:1af50d69f6f9dbfd626f7efb64f32aa9b4bf782cc07905e88b3c5c915e1f8b17",
+			"audio_hash": "sha256:f509bf628272d8c896e23b0d11e85e682c16af1c56ba0f62bf6676db644e1fc7",
+			"loudness": -21.0,
+			"peak": -10.5
+		},
+		{
+			"path": "audio/ambience/amb_roof_thunder/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_roof_thunder/amb_roof_thunder.sound.json",
+			"recipe_hash": "sha256:1af50d69f6f9dbfd626f7efb64f32aa9b4bf782cc07905e88b3c5c915e1f8b17",
+			"audio_hash": "sha256:b271d2ce3efa8a97b8ce7a7df7a174c609364b826c4d9ca03978eeaf473f4077",
+			"loudness": -21.0,
+			"peak": -8.7
+		}
+	]
+}

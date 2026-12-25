@@ -1,0 +1,328 @@
+{
+ "version": 2,
+ "tempo": 126,
+ "beats": 4,
+ "breath": 0.0,
+ "phrase": 8,
+ "key": "D minor",
+ "instruments": {
+  "low": {
+   "source": "strings",
+   "players": 7,
+   "width": 0.4,
+   "pan": 0.25,
+   "vibrato": 4,
+   "loose": 0.007,
+   "gain": 0,
+   "send": -4
+  },
+  "deep": {
+   "source": "strings",
+   "players": 4,
+   "body": "bass",
+   "width": 0.2,
+   "pan": 0.35,
+   "vibrato": 3,
+   "loose": 0.009,
+   "gain": -3,
+   "send": -8
+  },
+  "big": {
+   "source": "hide",
+   "pitch": 44,
+   "big": 1.5,
+   "players": 2,
+   "width": 0.25,
+   "gain": 1.5,
+   "send": -1
+  },
+  "horns": {
+   "patch": "horns",
+   "gain": 1,
+   "pan": -0.15,
+   "send": 2
+  },
+  "brass": {
+   "patch": "low_brass",
+   "gain": -1.5,
+   "pan": 0.15,
+   "send": 0
+  },
+  "cello": {
+   "source": "cello",
+   "pan": 0.05,
+   "gain": 0,
+   "send": 0
+  },
+  "far": {
+   "source": "crowd",
+   "gain": -10,
+   "send": 0
+  },
+  "timpani": {
+   "patch": "timpani",
+   "gain": -3,
+   "send": 1
+  },
+  "voices": {
+   "source": "choir",
+   "players": 6,
+   "vowels": "ah oh",
+   "gain": -2.5,
+   "send": 3
+  },
+  "w_rain": {
+   "source": "strings",
+   "players": 7,
+   "body": "viola",
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.006,
+   "gain": -1,
+   "send": -3
+  },
+  "w_toms": {
+   "source": "hide",
+   "pitch": 88,
+   "big": 0.7,
+   "players": 4,
+   "width": 0.7,
+   "gain": 1,
+   "send": -3
+  },
+  "s_blows": {
+   "patch": "low_brass",
+   "players": 6,
+   "gain": 3,
+   "send": 0
+  },
+  "s_men": {
+   "source": "choir",
+   "players": 8,
+   "vowels": "ah",
+   "width": 0.85,
+   "gain": 1,
+   "send": 3
+  },
+  "s_quake": {
+   "source": "hide",
+   "pitch": 38,
+   "big": 1.9,
+   "players": 3,
+   "width": 0.3,
+   "gain": 3,
+   "send": 0
+  },
+  "s_cymbal": {
+   "patch": "cymbal_swell",
+   "gain": -8,
+   "send": 2
+  }
+ },
+ "sections": {
+  "ridge": {
+   "bars": 4,
+   "notes": "The ridge in the wind: the gallop by itself, thunder in the great drums.",
+   "parts": {
+    "low": "mf D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s",
+    "deep": "mf D2:1.5a D2:0.5 D2:2a | D2:1.5a D2:0.5 D2:2a | D2:1.5a D2:0.5 D2:2a | D2:1.5a D2:0.5 D2:2a",
+    "big": "mf x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a",
+    "w_rain": "mf D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s",
+    "w_toms": "mf x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5",
+    "s_blows": "f A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m",
+    "s_men": [
+     "f D3:4 | D3:4 | D3:4 | D3:4",
+     "f F3:4 | F3:4 | F3:4 | F3:4",
+     "f A3:4 | A3:4 | A3:4 | A3:4"
+    ],
+    "s_quake": "f x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a",
+    "far": "p < A3+D4:4 | A3+D4:4 | Bb3+D4:4 | A3+C#4:4 mf"
+   }
+  },
+  "crow": {
+   "bars": 8,
+   "notes": "The tune is a crow: two short, one long and high, and it falls. Horns.",
+   "parts": {
+    "low": "f D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | Bb1:0.5a Bb1:0.25s Bb1:0.25s F2:0.5s Bb1:0.5s Bb2:0.5a F2:0.5s Bb1:0.25s Bb1:0.25s F2:0.5s | F1:0.5a F1:0.25s F1:0.25s C2:0.5s F1:0.5s F2:0.5a C2:0.5s F1:0.25s F1:0.25s C2:0.5s | G1:0.5a G1:0.25s G1:0.25s D2:0.5s G1:0.5s G2:0.5a D2:0.5s G1:0.25s G1:0.25s D2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | Eb2:0.5a Eb2:0.25s Eb2:0.25s Bb2:0.5s Eb2:0.5s Eb3:0.5a Bb2:0.5s Eb2:0.25s Eb2:0.25s Bb2:0.5s | A1:0.5a A1:0.25s A1:0.25s E2:0.5s A1:0.5s A2:0.5a E2:0.5s A1:0.25s A1:0.25s E2:0.5s",
+    "deep": "f D2:1.5a D2:0.5 D2:2a | D2:1.5a D2:0.5 D2:2a | Bb1:1.5a Bb1:0.5 Bb1:2a | F1:1.5a F1:0.5 F1:2a | G1:1.5a G1:0.5 G1:2a | D2:1.5a D2:0.5 D2:2a | Eb2:1.5a Eb2:0.5 Eb2:2a | A1:1.5a A1:0.5 A1:2a",
+    "big": "f x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a",
+    "w_rain": "f D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s | C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s",
+    "w_toms": "f x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5",
+    "s_blows": "f A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | Bb2+D3+F3:1m r:0.5 Bb2+D3+F3:0.5m r:1 Bb2+D3+F3:1m | A2+C3+F3:1m r:0.5 A2+C3+F3:0.5m r:1 A2+C3+F3:1m | Bb2+D3+G3:1m r:0.5 Bb2+D3+G3:0.5m r:1 Bb2+D3+G3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | Bb2+Eb3+G3:1m r:0.5 Bb2+Eb3+G3:0.5m r:1 Bb2+Eb3+G3:1m | A2+C#3+E3:1m r:0.5 A2+C#3+E3:0.5m r:1 A2+C#3+E3:1m",
+    "s_men": [
+     "f D3:4 | D3:4 | Bb2:4 | C3:4 | D3:4 | D3:4 | Eb3:4 | C#3:4",
+     "f F3:4 | F3:4 | F3:4 | F3:4 | G3:4 | F3:4 | G3:4 | E3:4",
+     "f A3:4 | A3:4 | Bb3:4 | A3:4 | Bb3:4 | A3:4 | Bb3:4 | A3:4"
+    ],
+    "s_quake": "f x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a",
+    "horns": "f A3:0.5a A3:0.5 D4:1 F4:2a | E4:1 D4:1 A3:2 | Bb3:0.5a Bb3:0.5 D4:1 F4:2a | G4:1 F4:1 C4:2 | D4:0.5a D4:0.5 G4:1 Bb4:2a | A4:1 F4:1 D4:2 | Eb4:0.5a Eb4:0.5 G4:1 Bb4:1 G4:1 | A4:2a E4:1 C#4:1",
+    "brass": "mf A2+D3+F3:3 r:1 | A2+D3+F3:3 r:1 | Bb2+D3+F3:3 r:1 | A2+C3+F3:3 r:1 | Bb2+D3+G3:3 r:1 | A2+D3+F3:3 r:1 | Bb2+Eb3+G3:3 r:1 | A2+C#3+E3:3 r:1",
+    "far": "mp F3+A3:4 | F3+A3:4 | F3+Bb3:4 | F3+A3:4 | G3+Bb3:4 | F3+A3:4 | G3+Bb3:4 | E3+A3:4"
+   }
+  },
+  "roof": {
+   "bars": 8,
+   "notes": "The answer, down on the slates: low brass and cellos turn the tune over; the horns only call.",
+   "parts": {
+    "low": "f D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | C2:0.5a C2:0.25s C2:0.25s G2:0.5s C2:0.5s C3:0.5a G2:0.5s C2:0.25s C2:0.25s G2:0.5s | Bb1:0.5a Bb1:0.25s Bb1:0.25s F2:0.5s Bb1:0.5s Bb2:0.5a F2:0.5s Bb1:0.25s Bb1:0.25s F2:0.5s | A1:0.5a A1:0.25s A1:0.25s E2:0.5s A1:0.5s A2:0.5a E2:0.5s A1:0.25s A1:0.25s E2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | C2:0.5a C2:0.25s C2:0.25s G2:0.5s C2:0.5s C3:0.5a G2:0.5s C2:0.25s C2:0.25s G2:0.5s | Eb2:0.5a Eb2:0.25s Eb2:0.25s Bb2:0.5s Eb2:0.5s Eb3:0.5a Bb2:0.5s Eb2:0.25s Eb2:0.25s Bb2:0.5s | A1:0.5a A1:0.25s A1:0.25s E2:0.5s A1:0.5s A2:0.5a E2:0.5s A1:0.25s A1:0.25s E2:0.5s",
+    "deep": "f D2:1.5a D2:0.5 D2:2a | C2:1.5a C2:0.5 C2:2a | Bb1:1.5a Bb1:0.5 Bb1:2a | A1:1.5a A1:0.5 A1:2a | D2:1.5a D2:0.5 D2:2a | C2:1.5a C2:0.5 C2:2a | Eb2:1.5a Eb2:0.5 Eb2:2a | A1:1.5a A1:0.5 A1:2a",
+    "big": "f x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a",
+    "w_rain": "f D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s | D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s | Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s",
+    "w_toms": "f x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5",
+    "s_blows": "f A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | C3+E3+G3:1m r:0.5 C3+E3+G3:0.5m r:1 C3+E3+G3:1m | Bb2+D3+F3:1m r:0.5 Bb2+D3+F3:0.5m r:1 Bb2+D3+F3:1m | A2+C#3+E3:1m r:0.5 A2+C#3+E3:0.5m r:1 A2+C#3+E3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | C3+E3+G3:1m r:0.5 C3+E3+G3:0.5m r:1 C3+E3+G3:1m | Bb2+Eb3+G3:1m r:0.5 Bb2+Eb3+G3:0.5m r:1 Bb2+Eb3+G3:1m | A2+C#3+E3:1m r:0.5 A2+C#3+E3:0.5m r:1 A2+C#3+E3:1m",
+    "s_men": [
+     "f D3:4 | C3:4 | Bb2:4 | C#3:4 | D3:4 | C3:4 | Eb3:4 | C#3:4",
+     "f F3:4 | G3:4 | F3:4 | E3:4 | F3:4 | G3:4 | G3:4 | E3:4",
+     "f A3:4 | C4:4 | Bb3:4 | A3:4 | A3:4 | C4:4 | Bb3:4 | A3:4"
+    ],
+    "s_quake": "f x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a",
+    "brass": "f D3:1.5a E3:0.5 F3:1 D3:1 | E3:1.5a D3:0.5 C3:2 | D3:1.5a C3:0.5 Bb2:1 D3:1 | C#3:2a A2:2 | D3:1.5a F3:0.5 A3:1 F3:1 | G3:1.5a E3:0.5 C3:2 | G3:1.5a F3:0.5 Eb3:1 G3:1 | A3:3a C#3:1",
+    "cello": "f D3:1.5a E3:0.5 F3:1 D3:1 | E3:1.5a D3:0.5 C3:2 | D3:1.5a C3:0.5 Bb2:1 D3:1 | C#3:2a A2:2 | D3:1.5a F3:0.5 A3:1 F3:1 | G3:1.5a E3:0.5 C3:2 | G3:1.5a F3:0.5 Eb3:1 G3:1 | A3:3a C#3:1",
+    "horns": "mf r:4 | r:2 G3:0.5a G3:0.5 C4:1a | r:4 | r:2 A3:0.5a A3:0.5 E4:1a | r:4 | r:2 G3:0.5a G3:0.5 E4:1a | r:4 | r:2 A3:0.5a C#4:0.5 E4:1a"
+   }
+  },
+  "climb": {
+   "bars": 8,
+   "notes": "The storm counts: the bass climbs a half step a bar, voices and horns with it, and the kettledrums roll into the strike.",
+   "parts": {
+    "low": "mf < D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | Eb2:0.5a Eb2:0.25s Eb2:0.25s Bb2:0.5s Eb2:0.5s Eb3:0.5a Bb2:0.5s Eb2:0.25s Eb2:0.25s Bb2:0.5s | E2:0.5a E2:0.25s E2:0.25s G2:0.5s E2:0.5s E3:0.5a G2:0.5s E2:0.25s E2:0.25s G2:0.5s | F1:0.5a F1:0.25s F1:0.25s C2:0.5s F1:0.5s F2:0.5a C2:0.5s F1:0.25s F1:0.25s C2:0.5s | F#1:0.5a F#1:0.25s F#1:0.25s D2:0.5s F#1:0.5s F#2:0.5a D2:0.5s F#1:0.25s F#1:0.25s D2:0.5s | G1:0.5a G1:0.25s G1:0.25s D2:0.5s G1:0.5s G2:0.5a D2:0.5s G1:0.25s G1:0.25s D2:0.5s | G#1:0.5a G#1:0.25s G#1:0.25s E2:0.5s G#1:0.5s G#2:0.5a E2:0.5s G#1:0.25s G#1:0.25s E2:0.5s | A1:0.5a A1:0.25s A1:0.25s E2:0.5s A1:0.5s A2:0.5a E2:0.5s A1:0.25s A1:0.25s E2:0.5s ff",
+    "deep": "mf < D2:1.5a D2:0.5 D2:2a | Eb2:1.5a Eb2:0.5 Eb2:2a | E2:1.5a E2:0.5 E2:2a | F1:1.5a F1:0.5 F1:2a | F#1:1.5a F#1:0.5 F#1:2a | G1:1.5a G1:0.5 G1:2a | G#1:1.5a G#1:0.5 G#1:2a | A1:1.5a A1:0.5 A1:2a ff",
+    "big": "mf < x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a ff",
+    "w_rain": "mf < D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s E3:0.25a G3:0.25s C4:0.25s G3:0.25s | C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s | F#3:0.25a A3:0.25s D4:0.25s A3:0.25s F#3:0.25a A3:0.25s D4:0.25s A3:0.25s F#3:0.25a A3:0.25s D4:0.25s A3:0.25s F#3:0.25a A3:0.25s D4:0.25s A3:0.25s | D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | G#3:0.25a B3:0.25s E4:0.25s B3:0.25s G#3:0.25a B3:0.25s E4:0.25s B3:0.25s G#3:0.25a B3:0.25s E4:0.25s B3:0.25s G#3:0.25a B3:0.25s E4:0.25s B3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s ff",
+    "w_toms": "mf < x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 ff",
+    "s_blows": "f A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | Bb2+Eb3+G3:1m r:0.5 Bb2+Eb3+G3:0.5m r:1 Bb2+Eb3+G3:1m | C3+E3+G3:1m r:0.5 C3+E3+G3:0.5m r:1 C3+E3+G3:1m | A2+C3+F3:1m r:0.5 A2+C3+F3:0.5m r:1 A2+C3+F3:1m | A2+D3+F#3:1m r:0.5 A2+D3+F#3:0.5m r:1 A2+D3+F#3:1m | Bb2+D3+G3:1m r:0.5 Bb2+D3+G3:0.5m r:1 Bb2+D3+G3:1m | B2+E3+G#3:1m r:0.5 B2+E3+G#3:0.5m r:1 B2+E3+G#3:1m | A2+C#3+E3:1m r:0.5 A2+C#3+E3:0.5m r:1 A2+C#3+E3:1m",
+    "s_men": [
+     "f D3:4 | Eb3:4 | C3:4 | C3:4 | D3:4 | D3:4 | E3:4 | C#3:4",
+     "f F3:4 | G3:4 | G3:4 | F3:4 | A3:4 | G3:4 | B3:4 | E3:4",
+     "f A3:4 | Bb3:4 | C4:4 | A3:4 | D4:4 | Bb3:4 | D4:4 | A3:4"
+    ],
+    "s_quake": "f x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a",
+    "horns": "mf < A3:4a | Bb3:4a | C4:4a | C4:4a | D4:4a | D4:4a | E4:4a | E4:2a G4:2a ff",
+    "voices": [
+     "mp < D3:4 | Eb3:4 | E3:4 | F3:4 | F#3:4 | G3:4 | G#3:4 | A3:4 ff",
+     "mp < A3:4 | Bb3:4 | C4:4 | C4:4 | D4:4 | D4:4 | E4:4 | E4:4 ff"
+    ],
+    "timpani": "r:24 | p < E2:4t | A2:4t ff",
+    "s_cymbal": "r:24 | p < x:8 f"
+   }
+  },
+  "strike": {
+   "bars": 8,
+   "notes": "It strikes: the crow at its full weight, voices and kettledrums on it.",
+   "parts": {
+    "low": "ff D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | Bb1:0.5a Bb1:0.25s Bb1:0.25s F2:0.5s Bb1:0.5s Bb2:0.5a F2:0.5s Bb1:0.25s Bb1:0.25s F2:0.5s | F1:0.5a F1:0.25s F1:0.25s C2:0.5s F1:0.5s F2:0.5a C2:0.5s F1:0.25s F1:0.25s C2:0.5s | G1:0.5a G1:0.25s G1:0.25s D2:0.5s G1:0.5s G2:0.5a D2:0.5s G1:0.25s G1:0.25s D2:0.5s | D2:0.5a D2:0.25s D2:0.25s A2:0.5s D2:0.5s D3:0.5a A2:0.5s D2:0.25s D2:0.25s A2:0.5s | Eb2:0.5a Eb2:0.25s Eb2:0.25s Bb2:0.5s Eb2:0.5s Eb3:0.5a Bb2:0.5s Eb2:0.25s Eb2:0.25s Bb2:0.5s | A1:0.5a A1:0.25s A1:0.25s E2:0.5s A1:0.5s A2:0.5a E2:0.5s A1:0.25s A1:0.25s E2:0.5s",
+    "deep": "ff D2:1.5a D2:0.5 D2:2a | D2:1.5a D2:0.5 D2:2a | Bb1:1.5a Bb1:0.5 Bb1:2a | F1:1.5a F1:0.5 F1:2a | G1:1.5a G1:0.5 G1:2a | D2:1.5a D2:0.5 D2:2a | Eb2:1.5a Eb2:0.5 Eb2:2a | A1:1.5a A1:0.5 A1:2a",
+    "big": "ff x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a | x:1.5a x:0.5 x:2a",
+    "w_rain": "ff D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s | C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s",
+    "w_toms": "ff x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5",
+    "s_blows": "ff A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | Bb2+D3+F3:1m r:0.5 Bb2+D3+F3:0.5m r:1 Bb2+D3+F3:1m | A2+C3+F3:1m r:0.5 A2+C3+F3:0.5m r:1 A2+C3+F3:1m | Bb2+D3+G3:1m r:0.5 Bb2+D3+G3:0.5m r:1 Bb2+D3+G3:1m | A2+D3+F3:1m r:0.5 A2+D3+F3:0.5m r:1 A2+D3+F3:1m | Bb2+Eb3+G3:1m r:0.5 Bb2+Eb3+G3:0.5m r:1 Bb2+Eb3+G3:1m | A2+C#3+E3:1m r:0.5 A2+C#3+E3:0.5m r:1 A2+C#3+E3:1m",
+    "s_men": [
+     "ff D3:4 | D3:4 | Bb2:4 | C3:4 | D3:4 | D3:4 | Eb3:4 | C#3:4",
+     "ff F3:4 | F3:4 | F3:4 | F3:4 | G3:4 | F3:4 | G3:4 | E3:4",
+     "ff A3:4 | A3:4 | Bb3:4 | A3:4 | Bb3:4 | A3:4 | Bb3:4 | A3:4"
+    ],
+    "s_quake": "ff x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a | x:1.5a x:0.5a x:1a x:0.5 x:0.5a",
+    "horns": "ff A3:0.5a A3:0.5 D4:1 F4:2a | E4:1 D4:1 A3:2 | Bb3:0.5a Bb3:0.5 D4:1 F4:2a | G4:1 F4:1 C4:2 | D4:0.5a D4:0.5 G4:1 Bb4:2a | A4:1 F4:1 D4:2 | Eb4:0.5a Eb4:0.5 G4:1 Bb4:1 G4:1 | A4:2a E4:1 C#4:1",
+    "voices": [
+     "f A3:0.5 A3:0.5 D4:1 F4:2 | E4:1 D4:1 A3:2 | Bb3:0.5 Bb3:0.5 D4:1 F4:2 | G4:1 F4:1 C4:2 | D4:0.5 D4:0.5 G4:1 Bb4:2 | A4:1 F4:1 D4:2 | Eb4:0.5 Eb4:0.5 G4:1 Bb4:1 G4:1 | A4:2 E4:1 C#4:1",
+     "f F3:0.5 F3:0.5 A3:1 D4:2 | C4:1 A3:1 F3:2 | F3:0.5 F3:0.5 Bb3:1 D4:2 | C4:1 A3:1 A3:2 | Bb3:0.5 Bb3:0.5 D4:1 G4:2 | F4:1 D4:1 A3:2 | Bb3:0.5 Bb3:0.5 Eb4:1 G4:1 Eb4:1 | E4:2 C#4:1 A3:1"
+    ],
+    "brass": "ff A2+D3+F3:1.5a A2+D3+F3:0.5 A2+D3+F3:2a | A2+D3+F3:1.5a A2+D3+F3:0.5 A2+D3+F3:2a | Bb2+D3+F3:1.5a Bb2+D3+F3:0.5 Bb2+D3+F3:2a | A2+C3+F3:1.5a A2+C3+F3:0.5 A2+C3+F3:2a | Bb2+D3+G3:1.5a Bb2+D3+G3:0.5 Bb2+D3+G3:2a | A2+D3+F3:1.5a A2+D3+F3:0.5 A2+D3+F3:2a | Bb2+Eb3+G3:1.5a Bb2+Eb3+G3:0.5 Bb2+Eb3+G3:2a | A2+C#3+E3:1.5a A2+C#3+E3:0.5 A2+C#3+E3:2a",
+    "timpani": "f D2:1.5a D2:0.5 D2:2a | D2:1.5a D2:0.5 D2:2a | Bb2:1.5a Bb2:0.5 Bb2:2a | F2:1.5a F2:0.5 F2:2a | G2:1.5a G2:0.5 G2:2a | D2:1.5a D2:0.5 D2:2a | Eb2:1.5a Eb2:0.5 Eb2:2a | A2:1.5a A2:0.5 A2:2a",
+    "far": "mf F3+A3:4 | F3+A3:4 | F3+Bb3:4 | F3+A3:4 | G3+Bb3:4 | F3+A3:4 | G3+Bb3:4 | E3+A3:4"
+   }
+  },
+  "eye": {
+   "bars": 8,
+   "notes": "The eye of the storm: one cello has the crow, slowed to a song, over far strings and a drum like a heart.",
+   "parts": {
+    "cello": "mp A3:2 D4:2 | D4:1 Bb3:1 G3:2 | F3:2 Bb3:2 | A3:3 C#3:1 | mf F3:1 A3:1 D4:2 | C4:2 A3:2 | > Bb3:2 G3:1 Eb3:1 | E3:4 p",
+    "far": "p D3+F3:4 | D3+G3:4 | Bb2+F3:4 | C#3+E3:4 | D3+F3:4 | C3+F3:4 | Eb3+G3:4 | C#3+E3:4",
+    "deep": "p D2:4 | G1:4 | Bb1:4 | A1:4 | D2:4 | F1:4 | Eb2:4 | A1:4",
+    "big": "p x:0.5a x:3.5 | x:0.5a x:3.5 | x:0.5a x:3.5 | x:0.5a x:3.5 | x:0.5a x:3.5 | x:0.5a x:3.5 | x:0.5a x:3.5 | x:0.5a x:3.5",
+    "w_rain": "p D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s D3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s D3:0.25a F3:0.25s Bb3:0.25s F3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s | D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s D3:0.25a F3:0.25s A3:0.25s F3:0.25s | C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s C3:0.25a F3:0.25s A3:0.25s F3:0.25s | Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s Eb3:0.25a G3:0.25s Bb3:0.25s G3:0.25s | C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s C#3:0.25a E3:0.25s A3:0.25s E3:0.25s",
+    "w_toms": "p x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3 | x:0.5a x:0.5 r:3",
+    "s_men": [
+     "mp D3:4 | D3:4 | Bb2:4 | C#3:4 | D3:4 | C3:4 | Eb3:4 | C#3:4",
+     "mp F3:4 | G3:4 | F3:4 | E3:4 | F3:4 | F3:4 | G3:4 | E3:4",
+     "mp A3:4 | Bb3:4 | Bb3:4 | A3:4 | A3:4 | A3:4 | Bb3:4 | A3:4"
+    ],
+    "s_quake": "mp x:4a | x:4a | x:4a | x:4a | x:4a | x:4a | x:4a | x:4a"
+   }
+  }
+ },
+ "form": [
+  "ridge",
+  "crow",
+  "roof",
+  "climb",
+  "strike",
+  "eye",
+  "climb",
+  "strike"
+ ],
+ "layers": [
+  {
+   "id": "boss_lightning_rod",
+   "instruments": [
+    "low",
+    "deep",
+    "big",
+    "horns",
+    "brass",
+    "cello",
+    "far",
+    "timpani",
+    "voices"
+   ],
+   "notes": "The ridge at night: the gallop, the crow in the horns."
+  },
+  {
+   "id": "boss_lightning_rod_rain",
+   "gain": -3,
+   "instruments": [
+    "w_rain",
+    "w_toms"
+   ],
+   "notes": "The rain comes on: racing violas and hide drums. Over the first, in step."
+  },
+  {
+   "id": "boss_lightning_rod_storm",
+   "gain": -3,
+   "instruments": [
+    "s_blows",
+    "s_men",
+    "s_quake",
+    "s_cymbal"
+   ],
+   "notes": "The storm torn open: low brass blows, men's voices and great drums. Over both."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.1,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   },
+   {
+    "type": "peak",
+    "hz": 230,
+    "gain": -2,
+    "q": 0.7
+   }
+  ],
+  "glue": {
+   "threshold": 2,
+   "ratio": 2.0,
+   "attack": 0.03,
+   "release": 0.3
+  },
+  "drive": 2
+ },
+ "notes": "The Lightning Rod, three stacked layers, D minor in four at 126 beats a minute, 60 bars round (114 s). The tune is a cock's crow, two short notes, a long high one, and a fall. The bass climbs a half step a bar as the storm counts, and the strike lands on the tune at its full weight; between them, the eye of the storm, one cello. Each phase adds a layer: the rain, then the storm."
+}

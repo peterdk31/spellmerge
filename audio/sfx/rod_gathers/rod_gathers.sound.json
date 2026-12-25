@@ -1,0 +1,71 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.75,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.04,
+  "seed": 2602
+ },
+ "layers": [
+  {
+   "name": "tap",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": -2
+  },
+  {
+   "name": "copper",
+   "source": "body",
+   "material": "iron",
+   "pitch": 294,
+   "hardness": 0.7,
+   "ring": 0.35,
+   "gain": -3
+  },
+  {
+   "name": "snaps",
+   "source": "fly_snaps",
+   "pitch": {
+    "from": 1200,
+    "to": 5200
+   },
+   "count": 11,
+   "gap": 0.09,
+   "keep": 0.82,
+   "lose": 1.0,
+   "last": 0.003,
+   "uneven": 0.25,
+   "gain": 0
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 196,
+   "ring": 0.12,
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "drive": 4,
+  "limit": 9
+ },
+ "gain": -6,
+ "notes": "It opens its beak and the charge gathers: its copper is touched, and sparks jump in its throat, quicker and quicker, until it spits."
+}

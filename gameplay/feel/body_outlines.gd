@@ -15,8 +15,6 @@ const KINDS: int = 128
 const ROWS_FULL: int = 96
 ## The most points looked at along each side of a sprite's frame.
 const POINTS: int = 48
-## How opaque a pixel of the body is.
-const SOLID: float = 0.5
 ## How much of its widest a body's common half width is: arms, horns and flames reach past its shaft.
 const SHAFT: float = 0.62
 ## A body with no art to measure (px).
@@ -55,7 +53,7 @@ func measure(key: int, sprite: Sprite2D, along: Vector2 = Vector2.ZERO) -> int:
 	var row: int = 0
 	if sprite != null and common.size() < KINDS:
 		_points.clear()
-		_look_at(sprite, Transform2D.IDENTITY)
+		_look_at(sprite, Transform2D.IDENTITY, along == Vector2.ZERO)
 		row = _measure(along)
 	_row[key] = row
 	return row
@@ -125,25 +123,23 @@ func _add(from: Vector2, to: Vector2, points: PackedVector2Array) -> int:
 	return row
 
 
-## The points `sprite` and its shown parts are solid at, `place` taking its own frame to the body's.
-func _look_at(sprite: Sprite2D, place: Transform2D) -> void:
+## The points `sprite` and its shown parts are solid at, `place` taking its own frame to the body's. With
+## `ends`, only the outermost of each row of a part that is not turned: no point between them is further from
+## an upright line, and a boss of many parts is measured in the frame its first status shows in.
+func _look_at(sprite: Sprite2D, place: Transform2D, ends: bool) -> void:
 	if sprite.texture != null:
-		var image: Image = ArtPixels.image_of(sprite.texture)
-		if image != null:
-			var drawn: Rect2 = sprite.get_rect()
-			var size := Vector2i(drawn.size)
-			var first := Vector2i.ZERO
-			if sprite.hframes > 1 or sprite.vframes > 1:
-				first = sprite.frame_coords * size
-			elif sprite.region_enabled:
-				first = Vector2i(sprite.region_rect.position)
-			var step: int = maxi(ceili(float(maxi(size.x, size.y)) / float(POINTS)), 1)
-			for y in range(0, size.y, step):
-				for x in range(0, size.x, step):
-					var at := first + Vector2i(x, y)
-					if at.x < image.get_width() and at.y < image.get_height() and image.get_pixelv(at).a >= SOLID:
-						_points.append(place * (drawn.position + Vector2(x, y) + Vector2(0.5, 0.5)))
+		var drawn: Rect2 = sprite.get_rect()
+		var size := Vector2i(drawn.size)
+		var first := Vector2i.ZERO
+		if sprite.hframes > 1 or sprite.vframes > 1:
+			first = sprite.frame_coords * size
+		elif sprite.region_enabled:
+			first = Vector2i(sprite.region_rect.position)
+		var step: int = maxi(ceili(float(maxi(size.x, size.y)) / float(POINTS)), 1)
+		var level: bool = place.x.y == 0.0 and place.y.x == 0.0
+		for at in ArtPixels.shown_in(sprite.texture, Rect2i(first, size), step, ends and level):
+			_points.append(place * (drawn.position + at + Vector2(0.5, 0.5)))
 	for child in sprite.get_children():
 		var part := child as BodyPart
 		if part != null and part.visible:
-			_look_at(part, place * part.get_transform())
+			_look_at(part, place * part.get_transform(), ends)

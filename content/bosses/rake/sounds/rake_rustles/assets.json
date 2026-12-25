@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/rake/sounds/rake_rustles/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_rustles/rake_rustles.sound.json",
+			"recipe_hash": "sha256:72786fa3e1cd779bc494366adf10309879358a10c4d75a01219318ce669e170f",
+			"audio_hash": "sha256:cd027d67719d6cce5219ce40b7bd1490db6b13033a01a82e79986086ba4d4f25",
+			"loudness": -35.0,
+			"peak": -17.7
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_rustles/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_rustles/rake_rustles.sound.json",
+			"recipe_hash": "sha256:72786fa3e1cd779bc494366adf10309879358a10c4d75a01219318ce669e170f",
+			"audio_hash": "sha256:bc77f2f68a8a863c86f720fffd9434dab473ce2b85575b3c261c3fc4d827e8ff",
+			"loudness": -35.0,
+			"peak": -18.9
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_rustles/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_rustles/rake_rustles.sound.json",
+			"recipe_hash": "sha256:72786fa3e1cd779bc494366adf10309879358a10c4d75a01219318ce669e170f",
+			"audio_hash": "sha256:0e45ae0ddae62f5e7b8169117396dd7f10ef8d8110c35672fd605acdd91bc404",
+			"loudness": -35.0,
+			"peak": -15.0
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_rustles/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_rustles/rake_rustles.sound.json",
+			"recipe_hash": "sha256:72786fa3e1cd779bc494366adf10309879358a10c4d75a01219318ce669e170f",
+			"audio_hash": "sha256:adc8394046e5f7a5247d06fa21141eb85fb7870f05952596d5237818e0422f22",
+			"loudness": -35.0,
+			"peak": -17.8
+		}
+	]
+}

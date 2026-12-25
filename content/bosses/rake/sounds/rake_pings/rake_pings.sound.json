@@ -1,0 +1,106 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5217
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8500
+   },
+   "last": 0.002,
+   "gain": 1
+  },
+  {
+   "name": "tooth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.6,
+   "ring": 0.6,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "over",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 1760,
+   "hardness": 0.6,
+   "ring": 0.35,
+   "gain": -8,
+   "start": 0.0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -5,
+ "notes": "A tine springs off, one small bright note. Three come, one by one, so its four variants lie a step apart.",
+ "each": [
+  {
+   "notes": "D",
+   "layers": {
+    "tooth": {
+     "pitch": 1175
+    },
+    "over": {
+     "pitch": 1760
+    }
+   }
+  },
+  {
+   "notes": "C",
+   "layers": {
+    "tooth": {
+     "pitch": 1047
+    },
+    "over": {
+     "pitch": 1568
+    }
+   }
+  },
+  {
+   "notes": "F",
+   "layers": {
+    "tooth": {
+     "pitch": 1397
+    },
+    "over": {
+     "pitch": 2093
+    }
+   }
+  },
+  {
+   "notes": "B flat",
+   "layers": {
+    "tooth": {
+     "pitch": 932
+    },
+    "over": {
+     "pitch": 1397
+    }
+   }
+  }
+ ]
+}

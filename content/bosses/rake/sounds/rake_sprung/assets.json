@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/rake/sounds/rake_sprung/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_sprung/rake_sprung.sound.json",
+			"recipe_hash": "sha256:8f44b6cef4f1363d2447ca7bb011fee817c3c862b7a2c5a20bb785e38ee4e32a",
+			"audio_hash": "sha256:e7623649520b1501389899b54bb580c26e6abfbcf7dfc77b868f27696de3489e",
+			"loudness": -22.5,
+			"peak": -4.1
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_sprung/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_sprung/rake_sprung.sound.json",
+			"recipe_hash": "sha256:8f44b6cef4f1363d2447ca7bb011fee817c3c862b7a2c5a20bb785e38ee4e32a",
+			"audio_hash": "sha256:4881317a3dd46beb24914c096ca2748292bf75ce599c05bc4dc2bb5371f5b51c",
+			"loudness": -22.5,
+			"peak": -3.8
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_sprung/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_sprung/rake_sprung.sound.json",
+			"recipe_hash": "sha256:8f44b6cef4f1363d2447ca7bb011fee817c3c862b7a2c5a20bb785e38ee4e32a",
+			"audio_hash": "sha256:78a4631a3905c72c6dc3d29176658854d8d6d3cdecbc32c1c66fdf1175681a2d",
+			"loudness": -22.5,
+			"peak": -3.6
+		}
+	]
+}

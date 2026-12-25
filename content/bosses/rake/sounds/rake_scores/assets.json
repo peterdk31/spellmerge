@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/rake/sounds/rake_scores/rake_scores.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_scores/rake_scores.sound.json",
+			"recipe_hash": "sha256:130afb16517151e8c35f3a7e1ab2d06cb8af4bd3e734d9c9173446d6ad9951d2",
+			"audio_hash": "sha256:1b6db967fc7f2608acb3dc1d703c979664309452d087094dbb6fcbb956294527",
+			"loudness": -24.0,
+			"peak": -7.5
+		}
+	]
+}

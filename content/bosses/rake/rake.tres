@@ -295,7 +295,7 @@ breaks_in = &"rise"
 
 [sub_resource type="Resource" id="Music"]
 script = ExtResource("14_track")
-layers = Array[StringName]([&"boss_bound_three", &"boss_bound_three_burst"])
+layers = Array[StringName]([&"boss_rake", &"boss_rake_torn"])
 stacked = true
 fade = 1.0
 
@@ -304,7 +304,7 @@ script = ExtResource("1_base")
 id = &"rake"
 display_name = "The Rake"
 lore = "The wizard trod on it on the way to a wedding, and has a purple nose in every picture."
-death_sound = &"bound_fall"
+death_sound = &"rake_totters"
 death_cue = &"rake_totters"
 max_health = 200.0
 health_per_player = 0.25

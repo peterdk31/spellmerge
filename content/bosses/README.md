@@ -125,7 +125,7 @@ A boss needing one of these needs the general piece built in the shared engine f
 
 ## Tests
 
-- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/gameplay/flow/test_flow_partners.gd` (partners), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
+- `content/bosses/<id>/test_<id>.gd`, `tests/content/bosses/test_boss_intros.gd`, `tests/content/bosses/test_boss_bodies.gd` (what aims at it aims inside its hurtbox), `tests/gameplay/ai/test_ai_phases.gd` (a bursting phase too), `tests/gameplay/flow/test_flow_adds.gd` (adds that stay), `tests/gameplay/flow/test_flow_partners.gd` (partners), `tests/screenshots/shot_boss_looks.gd` (a boss its biome's first room does not stand, a mini boss, is played as the one boss of a biome of its own).
 
 ```sh
 tools/check.sh

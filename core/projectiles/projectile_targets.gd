@@ -520,19 +520,19 @@ func targets_in(point: Vector2, radius: float, layers: int, out: Array[Node2D], 
 
 
 ## Whether the hit shape of one of the world's targets (a prop's) lies within `width` of the line from
-## `from` to `to`. The world's rows one by one (`_world_rows`) where they are fewer than the grid cells
+## `from` to `to`. The world's rows one by one (`_world_rows`) where they are no more than the grid cells
 ## the line's box can reach, else the targets in those cells: a biome lays hundreds of props round a
 ## wizard, and a line of fire passes a few (the neighbour rooms' cost, 2026-12-25). Allocation-free.
 func world_near_line(from: Vector2, to: Vector2, width: float) -> bool:
 	_query_ready()
 	var cells: Vector4i = _box_cells(from.min(to), from.max(to), width)
-	if _world_rows.size() <= (cells.z - cells.x + 1) * (cells.w - cells.y + 1):
+	if not is_finite(width) or _world_rows.size() <= (cells.z - cells.x + 1) * (cells.w - cells.y + 1):
 		return _gd_world_near_line(from, to, width)
 	for y in range(cells.y, cells.w + 1):
 		for x in range(cells.x, cells.z + 1):
 			var t: int = _cell_head[y * pm._grid_w + x]
 			while t >= 0:
-				if _target_team[t] == Manager.ActorsScript.TEAM_WORLD and _query_match(t, _nearest_on_line(t, from, to), width, ~0, -1):
+				if _target_team[t] == Manager.ActorsScript.TEAM_WORLD and _target_pos[t].is_finite() and _query_match(t, _nearest_on_line(t, from, to), width, ~0, -1):
 					return true
 				t = _target_next[t]
 	return false

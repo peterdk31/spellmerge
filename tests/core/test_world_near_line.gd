@@ -93,6 +93,8 @@ func test_few_props_and_none() -> void:
 			check(not few.props_clear(few._target_pos[t] - Vector2(50.0, 0.0), few._target_pos[t] + Vector2(50.0, 0.0)), "a line through a prop is not clear")
 	var none: ManagerScript = _scene(0, 5)
 	check(none.props_clear(ROOM.position, ROOM.end, 20.0), "with no prop every line is clear")
+	var many: ManagerScript = _scene(BODIES, 17)
+	check(not many.props_clear(ROOM.get_center(), ROOM.get_center() + Vector2(50.0, 0.0), INF), "a line of no end of width meets them all")
 	check(none.props_clear(Vector2.INF, ROOM.end), "nor does a line from nowhere meet any")
 
 

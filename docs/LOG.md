@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-25: A line of fire asks the props near it
 
-Each time a foe decides, it asks whether a prop stands in its line of fire, and that asked every prop of every laid room, one by one: hundreds, now that the rooms round a wizard are laid ahead. It asks the target grid's cells near the line now, or the props one by one where they are fewer than those cells (`ProjectileTargets.world_near_line`). On the web, both ways timed on the same questions: 1.98 to 0.08 ms a frame with four players apart, 1.12 to 0.03 with one. The answers are the same.
+Each time a foe decides, it asks whether a prop stands in its line of fire, and that asked every prop of every laid room, one by one: hundreds, now that the rooms round a wizard are laid ahead. It asks the target grid's cells near the line now, or the props one by one where they are no more than those cells (`ProjectileTargets.world_near_line`). On the web, both ways timed on the same questions: 1.98 to 0.08 ms a frame with four players apart, 1.12 to 0.03 with one. The answers are the same.
 
 ## 2026-12-24: Floors baked in tiles, a tile a frame
 

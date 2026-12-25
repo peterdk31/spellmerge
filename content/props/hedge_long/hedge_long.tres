@@ -29,12 +29,14 @@ script = ExtResource("look")
 state_id = &"tall"
 layers = Array[ExtResource("layer")]([SubResource("tall_body")])
 fade = 0.2
+casts = 26.0
 
 [sub_resource type="Resource" id="cut_look"]
 script = ExtResource("look")
 state_id = &"cut"
 layers = Array[ExtResource("layer")]([SubResource("low_body"), SubResource("clips")])
 fade = 0.25
+casts = 9.0
 
 [resource]
 script = ExtResource("base")

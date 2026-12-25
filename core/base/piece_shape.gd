@@ -55,6 +55,8 @@ var walkway: bool = false
 ## Whether it is a seam (`RoomBase.seam`: a wall-to-wall join's doorway, a walkway of its own kind).
 var seam: bool = false
 var mirror: int = 0
+## Whether islands stand off its floor (an area of `IsleKind.ZONE_ISLE`; `MapRules.with_isles`).
+var isles: bool = false
 ## Its size from (0, 0), in pixels.
 var size: Vector2 = Vector2.ZERO
 ## Its walls' and holes' rectangles, in its own pixels (`RoomPlaces.wall_rects`, `hole_rects`).
@@ -154,6 +156,7 @@ static func of(layout: Node, template: StringName = &"", is_walkway: bool = fals
 	shape.id = template
 	shape.walkway = is_walkway
 	var places: RoomPlaces = RoomPlaces.read(layout)
+	shape.isles = places.zone(IsleKind.ZONE_ISLE).has_area()
 	shape.walls = RoomPlaces.wall_rects(layout)
 	shape.holes = RoomPlaces.hole_rects(layout)
 	shape.edge_walls = ground_wall_rects(layout)
@@ -194,6 +197,7 @@ func mirrored(by: int) -> PieceShape:
 	out.id = id
 	out.walkway = walkway
 	out.seam = seam
+	out.isles = isles
 	out.mirror = mirror ^ by
 	out.size = size
 	for rect: Rect2 in walls:

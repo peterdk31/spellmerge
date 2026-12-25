@@ -38,6 +38,10 @@ extends Resource
 ## that runs on from the look before (`PropLook`) neither fades out nor in. A look only shown (set up,
 ## a snapshot's state given back) shows whole at once.
 @export_range(0.0, 2.0, 0.05) var fade: float = 0.0
+## How high it stands for the long shade it casts away from a low sun (px; 0: none), drawn live and eased
+## to this over `fade` as its state is entered (`CastShade`; a passage leaves it as it was): for a thing that changes; one that never does has
+## its shade baked into the floor.
+@export_range(0.0, 128.0, 1.0) var casts: float = 0.0
 ## The cue (`content/cues/<cue>.tres`) played where the prop stands as the state is entered (not
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
@@ -128,6 +132,8 @@ func problems(owner: String) -> PackedStringArray:
 			found.append("%s, layer %d: a mask is read once, so it is a still layer of its own, never the body's (layer 0) nor one of several frames." % [name, i])
 	if fade < 0.0:
 		found.append("%s: fade is %s; 0 (at once) or more." % [name, fade])
+	if casts < 0.0:
+		found.append("%s: casts is %s; 0 (no shade) or more." % [name, casts])
 	if light_reach < 0.0:
 		found.append("%s: light_reach is %s; 0 (none) or more." % [name, light_reach])
 	if light_reach > 0.0:

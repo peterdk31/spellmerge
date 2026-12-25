@@ -1,0 +1,119 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.7,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.03,
+  "seed": 2604
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 7000
+   },
+   "last": 0.008,
+   "gain": 2
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 0.9,
+   "sharp": 0.5,
+   "dry": 0.6,
+   "size": 0.7,
+   "gain": -2
+  },
+  {
+   "name": "shaft",
+   "source": "creaks",
+   "pitch": 120,
+   "rate": {
+    "from": 9,
+    "to": 60
+   },
+   "ring": 0.09,
+   "edge": 0,
+   "start": 0.08,
+   "length": 1.4,
+   "gain": -3
+  },
+  {
+   "name": "knocks",
+   "source": "knocks",
+   "pitch": 165,
+   "snaps": [
+    [
+     0.4,
+     0.5
+    ],
+    [
+     0.72,
+     0.6
+    ],
+    [
+     0.96,
+     0.7
+    ],
+    [
+     1.14,
+     0.8
+    ],
+    [
+     1.27,
+     0.9
+    ],
+    [
+     1.37,
+     1.0
+    ],
+    [
+     1.45,
+     1.0
+    ]
+   ],
+   "ring": 0.12,
+   "edge": 2,
+   "gain": -2
+  },
+  {
+   "name": "spits",
+   "source": "element_arc",
+   "pitch": 3900,
+   "rate": {
+    "from": 18,
+    "to": 420
+   },
+   "start": 0.05,
+   "length": 1.45,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 48
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -3,
+    "q": 0.7
+   }
+  ],
+  "drive": 6,
+  "limit": 7
+ },
+ "gain": -2,
+ "notes": "It is full and lets it all go: a blow down its shaft, then all of it shaking, every joint knocking and the charge spitting faster and faster until it bursts."
+}

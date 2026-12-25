@@ -138,6 +138,12 @@ static func tufts(layout: CoverLayout, within: Rect2 = Rect2()) -> PackedFloat32
 	return found
 
 
+## How big a tuft of `kind` stands in the room (px): a sheet at 2x detail (`ArtDetail`) at half its frame, as
+## the game draws it.
+static func stands_at(kind: CoverKind) -> Vector2:
+	return Vector2(kind.frame_size) / float(ArtDetail.of(kind.sheet))
+
+
 ## Draw on `canvas` the tufts of `layout`'s cells whose middles lie in `within` (as `tufts`), a room
 ## pixel `at` drawn at `at - shift`. Returns how many tufts were drawn.
 static func draw(canvas: CanvasItem, layout: CoverLayout, shift: Vector2, within: Rect2 = Rect2()) -> int:
@@ -146,9 +152,10 @@ static func draw(canvas: CanvasItem, layout: CoverLayout, shift: Vector2, within
 	for at in count:
 		var kind: CoverKind = layout.kinds[int(found[at * TUFT_STRIDE])]
 		var size := Vector2(kind.frame_size)
+		var stands: Vector2 = stands_at(kind)
 		var foot := Vector2(found[at * TUFT_STRIDE + 1], found[at * TUFT_STRIDE + 2]) - shift
 		var shown: float = found[at * TUFT_STRIDE + 3]
 		canvas.draw_set_transform(foot, 0.0, Vector2(found[at * TUFT_STRIDE + 4], 1.0))
-		canvas.draw_texture_rect_region(kind.sheet, Rect2(Vector2(-size.x * 0.5, -size.y), size), Rect2(Vector2(shown * size.x, 0.0), size))
+		canvas.draw_texture_rect_region(kind.sheet, Rect2(Vector2(-stands.x * 0.5, -stands.y), stands), Rect2(Vector2(shown * size.x, 0.0), size))
 	canvas.draw_set_transform(Vector2.ZERO)
 	return count

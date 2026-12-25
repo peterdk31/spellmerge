@@ -256,14 +256,31 @@ func test_the_hoe_jumps_as_it_hacks_and_lands_in_a_furrow() -> void:
 	check(landed.has(&"hoe_turf"), "and comes down in the turf")
 
 
-func test_the_dibber_shoots_from_its_bloom_and_sheds_in_the_beds_colour() -> void:
+func test_the_dibber_winds_up_in_its_bloom_and_sheds_in_the_beds_colour() -> void:
 	var body: Actor = _foe(DIBBER, Vector2.ZERO)
+	_world.run_all(1)
 	var look := body.get_node(^"CreatureLook") as CreatureLook
 	var bloom := look.sprite.get_node(^"Middle") as MomentPart
 	var at: Vector2 = bloom.global_position - body.global_position
-	check(absf(body.hand_offset.y - at.y) < 6.0, "its hand is its bloom: %s, %s" % [body.hand_offset, at])
+	var drawn: Vector2 = body.hand_offset + body.seen.cast_rise()
+	check(drawn.distance_to(at) < 8.0, "it gathers in its bloom: %s, %s" % [drawn, at])
 	for element: StringName in LENT:
 		check(bloom.sheds.has(element), "petals of %s" % element)
 		for petal: Node in look.sprite.get_children():
 			if String(petal.name).begins_with("Petal"):
 				check((petal as MomentPart).lent_art.has(element), "%s has a picture for %s" % [petal.name, element])
+
+
+## Tall as they are drawn, their casts start as low as every ordinary foe's, so where a cast starts is where its
+## body stands and no hedge behind it is shot over; close under a room's upper wall they start clear of it.
+func test_they_shoot_from_under_the_rooms_upper_wall() -> void:
+	for data in ALL:
+		check_equal(_foe(data, Vector2(600.0, 600.0)).hand_offset, Vector2(0.0, -12.0), "%s: its hand is where the others' is" % data.id)
+	_world.projectiles.set_walls([Rect2(0.0, 40.0, 500.0, 40.0)] as Array[Rect2])
+	_wizard().set_local_place(Vector2(300.0, 100.0))
+	var body: Actor = _foe(DIBBER, Vector2(150.0, 100.0))
+	for tick in 240:
+		body.set_local_place(Vector2(150.0, 100.0))
+		_run(1)
+	check_equal(_world.spells.call("aim_origin_of", body.id), Vector2(150.0, 88.0), "its casts start at its hand, below the wall")
+	check(_wizard().health.health < TOUGH, "its shots reach a wizard along the wall")

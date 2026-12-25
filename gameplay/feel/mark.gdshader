@@ -233,7 +233,7 @@ int mark_rune(vec2 q, float r, float h) {
 	return 0;
 }
 
-// 1 the body, 2 the edge, 0 nothing: a groove along x, thin at its tail and blunt at its head, a lip thrown
+// 1 the body, 2 the edge, 3 a bit of the floor torn up (its light), 0 nothing: a groove along x, thin at its tail and blunt at its head, a lip thrown
 // up round it and clods beyond.
 int mark_gouge(vec2 q, float h) {
 	float x = q.x / k_radius;
@@ -250,7 +250,7 @@ int mark_gouge(vec2 q, float h) {
 	if (y < wide + 0.5 + 1.5 * smoothstep(-0.6, 0.5, x)) {
 		return h < 0.85 ? 2 : 0;
 	}
-	return y < wide * 2.2 + 2.0 && h < k_form.z * 0.12 ? 2 : 0;
+	return y < wide * 2.2 + 2.0 && h < k_form.z * 0.12 ? (h < k_form.z * 0.05 ? 3 : 2) : 0;
 }
 
 void vertex() {
@@ -306,7 +306,7 @@ void fragment() {
 		vec2 in_px = art - k_centre * ART_DETAIL;
 		part = all(greaterThanEqual(in_px, vec2(0.0))) && all(lessThan(in_px, vec2(ART_DETAIL))) && !all(equal(in_px, vec2(ART_DETAIL - 1.0))) ? 1 : 0;
 	}
-	vec4 c = part == 1 ? k_body : (part == 2 ? k_edge : vec4(0.0));
+	vec4 c = part == 1 ? k_body : (part == 2 ? k_edge : (part == 3 ? vec4(floor_ramp[0], floor_known) : vec4(0.0)));
 	if (c.a < 0.5) {
 		discard;
 	}

@@ -1003,7 +1003,7 @@ func _take_kinds(kinds: Array[MarkKind]) -> void:
 			_card_kinds[card].append(k)
 	_set_all(&"kind_form", forms)
 	_set_all(&"kind_colour", colours)
-	var earth: PackedColorArray = Palette.shades_of(&"wood")
+	var earth: PackedColorArray = Palette.shades_of(&"oil")
 	_set_all(&"earth_ramp", PackedVector3Array([_rgb(earth[2]), _rgb(earth[1]), _rgb(earth[0])]))
 	set_floor_colors(PackedColorArray())
 

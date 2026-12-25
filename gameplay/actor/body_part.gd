@@ -314,6 +314,11 @@ func depart() -> PartLeaving:
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
 
 
+## Whether it leaves something as its body dies (`depart`) though it is not drawn on it: it lies elsewhere.
+func is_elsewhere() -> bool:
+	return false
+
+
 ## Whether there is anything of it to see (`last_picture`): its art, or what it draws without any.
 func has_picture() -> bool:
 	return texture != null

@@ -565,7 +565,7 @@ func _throw_up() -> void:
 	_worked = worked
 	var beaten: int = 0
 	if one != null and not strikes:
-		while beaten < one.beats.size() and _body.acted >= one.beats[beaten]:
+		while beaten < mini(one.beats.size(), one.beat_cues.size()) and _body.acted >= one.beats[beaten]:
 			beaten += 1
 			if beaten > _beaten:
 				LookCues.ask(one.beat_cues[beaten - 1], actor.id, BodyView.drawn_of(actor) + Vector2.UP * one.beats_up, _body.aim)
@@ -613,6 +613,8 @@ func sync() -> void:
 	_wound = -1.0
 	_ask_in = 0
 	_change = null
+	_parted = seen.is_parted()
+	_body.part(false)
 	if _acting != null:
 		_acting.forget()
 	_idle_texture = _scene_texture
@@ -633,6 +635,8 @@ func sync() -> void:
 			_show_phase(phase, true)
 			if _face != null and phase.look != null:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
+	if _parted:
+		_change = null
 
 
 func pushed() -> Vector2:

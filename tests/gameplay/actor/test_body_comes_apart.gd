@@ -76,6 +76,31 @@ func test_a_body_already_in_two_has_it_on_the_floor() -> void:
 	check_equal(LookCues.waiting(), 0, "with no clink")
 
 
+## Regression: it vanished at once with a body that died in two.
+func test_it_stays_a_while_as_its_body_dies() -> void:
+	var pin: PinPart = _pin()
+	check(not pin.is_elsewhere(), "in its hole it goes with its body")
+	pose.halved = true
+	_show(pin, STEP)
+	check(pin.is_elsewhere(), "off it, it leaves something though it is not drawn there")
+	var going := own(pin.depart()) as PartLeaving
+	root.add_child(going)
+	check(going.step(STEP) and going.global_position == FEET + pin.lands, "it lies on where it lay")
+	check(going.step(PartLying.LIES) and going.self_modulate.a > 0.9, "for a while")
+	check(not going.step(PartLying.FADES), "and has faded")
+
+
+## Regression: a snapshot from before the split left it on the floor.
+func test_a_body_given_its_state_back_has_it_where_it_belongs() -> void:
+	var pin: PinPart = _pin()
+	pose.halved = true
+	_show(pin, STEP)
+	pose.halved = false
+	pin.brought_already()
+	_show(pin, STEP)
+	check(pin.is_home() and pin.visible and not pin.loose().visible, "whole again, in its hole")
+
+
 func test_the_seam_runs_down_and_is_gone_as_they_part() -> void:
 	var seam := SeamPart.new()
 	seam.cue = CUE

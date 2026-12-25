@@ -68,6 +68,22 @@ func turned_by(body: BodyPose) -> float:
 	return super.turned_by(body) + turns * share * share
 
 
+## Off its body it stays where it is.
+func depart() -> PartLeaving:
+	return PartLying.of(_loose) if is_elsewhere() else super.depart()
+
+
+func is_elsewhere() -> bool:
+	return _is != Is.HOME
+
+
+## Its body was given another state (a snapshot): it is in its hole, or on the floor by the next pose.
+func brought_already() -> void:
+	super.brought_already()
+	if is_elsewhere():
+		_become(Is.HOME)
+
+
 ## It in its hole or off its body, for tests.
 func is_home() -> bool:
 	return _is == Is.HOME

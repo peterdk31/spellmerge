@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "big",
- "seconds": 2.8,
+ "seconds": 2.88,
  "variants": 3,
  "vary": {
   "pitch": 0.05,

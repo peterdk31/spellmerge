@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/gardens_rooms/gardens_rooms.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/gardens_rooms/gardens_rooms.score.json",
+			"recipe_hash": "sha256:dbc69e36cc4db53e4e5397ec28bee1ddad938482747bce35884291377f1337e2",
+			"audio_hash": "sha256:6d86503ce093b6284adb1188525828f7cab2699123ffcffa4be8a76e1e52ab64",
+			"loudness": -26.0,
+			"peak": -7.1
+		},
+		{
+			"path": "audio/music/gardens_rooms/gardens_rooms_fight.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/gardens_rooms/gardens_rooms.score.json",
+			"recipe_hash": "sha256:dbc69e36cc4db53e4e5397ec28bee1ddad938482747bce35884291377f1337e2",
+			"audio_hash": "sha256:77676ca4eb1afa1b6b1128653ed780801e925ae714f7de3efb2af53ac59ab20c",
+			"loudness": -26.0,
+			"peak": -8.7
+		}
+	]
+}

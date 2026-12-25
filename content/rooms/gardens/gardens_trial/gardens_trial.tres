@@ -1,19 +1,10 @@
 [gd_resource type="Resource" script_class="RoomBase" format=3]
 
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
-[ext_resource type="Script" path="res://core/base/ambience.gd" id="ambience_script"]
-[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_ambience.tres" id="ambience"]
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_trial/gardens_trial.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/gardens/gardens_trial/gardens_trial.shape.json" id="shape"]
-
-[sub_resource type="Resource" id="wind"]
-script = ExtResource("layer")
-sound = &"amb_hub_wind"
-volume = 0.0
-
-[sub_resource type="Resource" id="ambience"]
-script = ExtResource("ambience_script")
-layers = Array[ExtResource("layer")]([SubResource("wind")])
 
 [resource]
 script = ExtResource("base")
@@ -28,6 +19,7 @@ soft_light = 1.0
 body_lift = 1.1
 kind_tint = 0.0
 shade = Color(1, 0.92, 0.88, 1)
-ambience = SubResource("ambience")
+ambience = ExtResource("ambience")
+music = ExtResource("music")
 floor_mark_colors = PackedColorArray(0.184314, 0.250980, 0.133333, 1, 0.239216, 0.164706, 0.180392, 1, 0.290196, 0.274510, 0.388235, 1)
 debris_colors = PackedColorArray(0.184314, 0.250980, 0.133333, 1, 0.239216, 0.164706, 0.180392, 1, 0.290196, 0.274510, 0.388235, 1)

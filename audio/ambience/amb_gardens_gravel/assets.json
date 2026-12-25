@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_gardens_gravel/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_gravel/amb_gardens_gravel.sound.json",
+			"recipe_hash": "sha256:ab01e6e0b5bbf98c7563304cc5492203f421187e323739cae3bf1f50a54a3769",
+			"audio_hash": "sha256:94580b48c4243cfdc122e0534658043231478ff7a18124131cf47621dbb819b3",
+			"loudness": -26.0,
+			"peak": -11.6
+		},
+		{
+			"path": "audio/ambience/amb_gardens_gravel/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_gravel/amb_gardens_gravel.sound.json",
+			"recipe_hash": "sha256:ab01e6e0b5bbf98c7563304cc5492203f421187e323739cae3bf1f50a54a3769",
+			"audio_hash": "sha256:8cef9e3c8a22cb5898a47d35044b8d198b9dcb870ff4d30c650d29cd433ca694",
+			"loudness": -26.0,
+			"peak": -11.6
+		},
+		{
+			"path": "audio/ambience/amb_gardens_gravel/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_gravel/amb_gardens_gravel.sound.json",
+			"recipe_hash": "sha256:ab01e6e0b5bbf98c7563304cc5492203f421187e323739cae3bf1f50a54a3769",
+			"audio_hash": "sha256:227696c40a3fabb3fb24fbd6bdee164e753f7ef0d79836876dd04e242b8316b4",
+			"loudness": -26.0,
+			"peak": -10.8
+		}
+	]
+}

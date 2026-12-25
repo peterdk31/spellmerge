@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_gardens_evening/amb_gardens_evening.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_gardens_evening/amb_gardens_evening.sound.json",
+			"recipe_hash": "sha256:5a1953bbfe33a9b1838736e36bf9fb37f5b93ea7ddb0b1afec95cb494ad174ac",
+			"audio_hash": "sha256:1939e813f4cdc0a6b0eff735cbac44de3da68720e94ef03a6c72578aea935c2a",
+			"loudness": -32.0,
+			"peak": -12.9
+		}
+	]
+}

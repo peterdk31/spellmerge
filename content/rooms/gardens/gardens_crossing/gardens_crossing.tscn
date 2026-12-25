@@ -225,7 +225,7 @@ texture = ExtResource("lying_leaves_b")
 
 [node name="LampLight1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(316, 184)
+position = Vector2(316, 188)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
@@ -237,7 +237,7 @@ texture = ExtResource("lying_lamp_light")
 
 [node name="LampLight3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(452, 184)
+position = Vector2(452, 188)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
@@ -261,13 +261,13 @@ texture = ExtResource("lying_lamp_light")
 
 [node name="ShadeStatue1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(384, 136)
+position = Vector2(384, 140)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_statue")
 
 [node name="ShadeLamp1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(316, 184)
+position = Vector2(316, 188)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
@@ -279,7 +279,7 @@ texture = ExtResource("lying_shade_lamp")
 
 [node name="ShadeLamp3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(452, 184)
+position = Vector2(452, 188)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
@@ -401,7 +401,7 @@ script = ExtResource("preview")
 [node name="Props" type="Node2D" parent="."]
 
 [node name="GardenStatue1" type="Node2D" parent="Props"]
-position = Vector2(384, 136)
+position = Vector2(384, 140)
 script = ExtResource("prop")
 prop = ExtResource("garden_statue")
 
@@ -451,7 +451,7 @@ script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
 [node name="GardenLamp1" type="Node2D" parent="Props"]
-position = Vector2(316, 184)
+position = Vector2(316, 188)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
@@ -461,7 +461,7 @@ script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="GardenLamp3" type="Node2D" parent="Props"]
-position = Vector2(452, 184)
+position = Vector2(452, 188)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 

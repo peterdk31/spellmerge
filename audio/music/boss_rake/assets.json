@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_rake/boss_rake.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_rake/boss_rake.score.json",
+			"recipe_hash": "sha256:c7bde9258ea7b54f8cb236c8937e19d67538293c472fe362f7c786e22e12417e",
+			"audio_hash": "sha256:9fbb4261656b755e086f1f430769078e867ed10e763fd262db5598a0885da22c",
+			"loudness": -24.6,
+			"peak": -4.5
+		},
+		{
+			"path": "audio/music/boss_rake/boss_rake_torn.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_rake/boss_rake.score.json",
+			"recipe_hash": "sha256:c7bde9258ea7b54f8cb236c8937e19d67538293c472fe362f7c786e22e12417e",
+			"audio_hash": "sha256:bfc24032c80ddd35285f1ad5a4bae218b29f52cbdf85e5180ec0347f15dd1fe5",
+			"loudness": -28.0,
+			"peak": -13.0
+		}
+	]
+}

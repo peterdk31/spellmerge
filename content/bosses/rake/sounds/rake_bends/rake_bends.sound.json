@@ -1,0 +1,95 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.55,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5204
+ },
+ "layers": [
+  {
+   "name": "creak",
+   "source": "knocks",
+   "pitch": 300,
+   "snaps": [
+    [
+     0,
+     0.6
+    ],
+    [
+     0.1,
+     0.5
+    ],
+    [
+     0.185,
+     0.56
+    ],
+    [
+     0.255,
+     0.62
+    ],
+    [
+     0.315,
+     0.7
+    ],
+    [
+     0.365,
+     0.78
+    ],
+    [
+     0.405,
+     0.86
+    ],
+    [
+     0.44,
+     0.93
+    ],
+    [
+     0.47,
+     1.0
+    ]
+   ],
+   "ring": 0.06,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "shaft",
+   "source": "body",
+   "material": "wood",
+   "pitch": 210,
+   "hardness": 0.7,
+   "ring": 0.12,
+   "gain": -9
+  },
+  {
+   "name": "tooth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 620,
+   "hardness": 0.6,
+   "ring": 0.3,
+   "gain": -14,
+   "start": 0.0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "The shaft bows like a drawn branch: catches closer and closer together, for half a second. Then it comes."
+}

@@ -1,0 +1,103 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5212
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 7500
+   },
+   "last": 0.007,
+   "gain": 2
+  },
+  {
+   "name": "turf",
+   "source": "sharp_tap",
+   "pitch": 185,
+   "ring": 0.08,
+   "gain": 0
+  },
+  {
+   "name": "rake",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3000
+    ],
+    [
+     0.07,
+     1900
+    ],
+    [
+     0.2,
+     900
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.002,
+    "decay": 0.15
+   },
+   "gain": -2
+  },
+  {
+   "name": "tines",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 560,
+    "to": 1300
+   },
+   "count": 7,
+   "over": 0.05,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.3,
+   "start": 0.0,
+   "gain": -8
+  },
+  {
+   "name": "turf",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 280,
+    "to": 1000
+   },
+   "count": 7,
+   "over": 0.3,
+   "bunch": 1.0,
+   "hardness": 0.35,
+   "ring": 0.25,
+   "start": 0.04,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4,
+ "notes": "A short, spiteful rake at whoever stands close."
+}

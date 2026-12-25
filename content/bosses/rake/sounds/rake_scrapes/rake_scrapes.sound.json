@@ -1,0 +1,98 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.5,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5211
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6500
+   },
+   "last": 0.005,
+   "gain": -1
+  },
+  {
+   "name": "drag",
+   "source": "creaks",
+   "pitch": 420,
+   "rate": {
+    "from": 26,
+    "to": 60
+   },
+   "stroke": 0.45,
+   "edge": 2,
+   "env": {
+    "points": [
+     [
+      0,
+      0.7
+     ],
+     [
+      0.2,
+      0.6
+     ],
+     [
+      0.42,
+      1.0
+     ],
+     [
+      0.48,
+      0.0
+     ]
+    ]
+   },
+   "gain": 0
+  },
+  {
+   "name": "turf",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 280,
+    "to": 1000
+   },
+   "count": 9,
+   "over": 0.4,
+   "bunch": 1.0,
+   "hardness": 0.35,
+   "ring": 0.25,
+   "start": 0.0,
+   "gain": -6
+  },
+  {
+   "name": "tooth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 660,
+   "hardness": 0.6,
+   "ring": 0.2,
+   "gain": -13,
+   "start": 0.0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "It pulls its tines back through the ground towards you, for half a second."
+}

@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1_base")
 id = &"rake_trodden"
-sound = &"broom_creak"
+sound = &"rake_sprung"
 shake = 0.12
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"torn_leaf", "count": 8, "radius": 26.0, "spread": 360.0, "up": 1.4, "color": Color(0.337, 0.431, 0.2, 1)}, {"part": &"motes", "kind": &"grit", "count": 14, "radius": 28.0, "spread": 360.0, "up": 0.9, "color": Color(0.360784, 0.278431, 0.2, 1)}])

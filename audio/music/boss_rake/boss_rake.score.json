@@ -1,0 +1,329 @@
+{
+ "version": 2,
+ "tempo": 144,
+ "beats": 3,
+ "breath": 0.0,
+ "phrase": 4,
+ "key": "G minor",
+ "instruments": {
+  "bassoon": {
+   "source": "blown",
+   "pipe": "bassoon",
+   "players": 1,
+   "width": 0.0,
+   "gain": -1,
+   "pan": 0.1,
+   "send": -1
+  },
+  "box": {
+   "source": "bell",
+   "material": "metal",
+   "hardness": 0.75,
+   "ring": 0.3,
+   "gain": 1,
+   "pan": -0.2,
+   "send": 0
+  },
+  "bass": {
+   "source": "pluck",
+   "players": 4,
+   "body": "bass",
+   "ring": 0.5,
+   "gain": 2,
+   "pan": 0.3,
+   "send": -3
+  },
+  "pah": {
+   "source": "pluck",
+   "players": 4,
+   "body": "viola",
+   "ring": 0.25,
+   "width": 0.5,
+   "gain": -3,
+   "pan": -0.15,
+   "send": -2
+  },
+  "horns": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 3,
+   "gain": -5,
+   "pan": -0.3,
+   "send": 2
+  },
+  "cello": {
+   "source": "cello",
+   "gain": -1,
+   "pan": 0.15,
+   "send": 0
+  },
+  "under": {
+   "source": "strings",
+   "body": "bass",
+   "players": 5,
+   "width": 0.3,
+   "vibrato": 4,
+   "gain": -4,
+   "pan": 0.25,
+   "send": -2
+  },
+  "heart": {
+   "source": "hide",
+   "pitch": 48,
+   "big": 1.2,
+   "players": 1,
+   "gain": -6,
+   "send": 1
+  },
+  "swish": {
+   "source": "bell",
+   "material": "thin_steel",
+   "pitch": 2349,
+   "hardness": 0.8,
+   "ring": 0.12,
+   "gain": -12,
+   "pan": 0.3,
+   "send": -4
+  },
+  "whack": {
+   "source": "bell",
+   "material": "wood",
+   "pitch": 262,
+   "hardness": 0.8,
+   "ring": 0.18,
+   "gain": -2,
+   "pan": 0.05,
+   "send": 0
+  },
+  "q_run": {
+   "source": "strings",
+   "players": 7,
+   "body": "cello",
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.006,
+   "gain": -1,
+   "send": -5
+  },
+  "q_sub": {
+   "source": "strings",
+   "players": 4,
+   "body": "bass",
+   "width": 0.2,
+   "pan": 0.3,
+   "vibrato": 3,
+   "loose": 0.008,
+   "gain": -3,
+   "send": -7
+  },
+  "q_drum": {
+   "source": "hide",
+   "pitch": 72,
+   "big": 1.0,
+   "players": 3,
+   "width": 0.4,
+   "gain": -2,
+   "send": -3
+  },
+  "q_snip": {
+   "source": "bell",
+   "material": "thin_steel",
+   "pitch": 1175,
+   "hardness": 0.6,
+   "ring": 0.35,
+   "gain": -15,
+   "pan": 0.25,
+   "send": -3
+  },
+  "q_low": {
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 3,
+   "gain": -3,
+   "pan": 0.15,
+   "send": 0
+  },
+  "q_horn": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 4,
+   "gain": 0,
+   "pan": -0.25,
+   "send": 2
+  }
+ },
+ "sections": {
+  "creep": {
+   "bars": 8,
+   "notes": "On tiptoe: a bassoon has the gardens' own dance, its steps cut short, and stops. One beat of nothing. Bonk.",
+   "parts": {
+    "bassoon": "mf D3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | A3:0.5s r:0.5 r:0.5 G3:0.5s F#3:0.5s r:0.5 | D3:0.5s r:0.5 F3:0.5s G3:0.5s Bb3:0.5s r:0.5 | G3:0.5s r:0.5 r:0.5 F3:0.5s E3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | Bb3:0.5s r:0.5 r:0.5 A3:0.5s G3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s C4:0.5s Eb4:0.5s r:0.5 | D4:0.5a r:2.5",
+    "bass": "mp G2:0.5a r:0.5 D3:0.5s r:0.5 G3:0.5s r:0.5 | F#2:0.5a r:0.5 D3:0.5s r:0.5 A2:0.5s r:0.5 | F2:0.5a r:0.5 D3:0.5s r:0.5 Bb2:0.5s r:0.5 | E2:0.5a r:0.5 C3:0.5s r:0.5 G2:0.5s r:0.5 | Eb2:0.5a r:0.5 Bb2:0.5s r:0.5 Eb3:0.5s r:0.5 | D2:0.5a r:0.5 Bb2:0.5s r:0.5 G2:0.5s r:0.5 | C2:0.5a r:0.5 G2:0.5s r:0.5 C3:0.5s r:0.5 | D2:0.5a r:2.5",
+    "swish": "p x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | r:3",
+    "whack": "f r:3 | r:3 | r:3 | r:3 | r:3 | r:3 | r:3 | r:1.5 x:0.5a r:1.0",
+    "q_run": "mp G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | F#2:0.5a D3:0.5s F#2:0.5a D3:0.5s A2:0.5a D3:0.5s | F2:0.5a F2:0.5s D3:0.5s F2:0.5a Bb2:0.5s F2:0.5s | E2:0.5a C3:0.5s E2:0.5a C3:0.5s G2:0.5a C3:0.5s | Eb2:0.5a Eb2:0.5s Bb2:0.5s Eb2:0.5a Eb3:0.5s Eb2:0.5s | D2:0.5a Bb2:0.5s D2:0.5a Bb2:0.5s G2:0.5a D3:0.5s | C2:0.5a C2:0.5s G2:0.5s C2:0.5a C3:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5a A2:0.5s D3:0.5a F#2:0.5s",
+    "q_sub": "mf G2:1a G2:1s G2:1s | F#2:1a F#2:1s F#2:1s | F2:1a F2:1s F2:1s | E2:1a E2:1s E2:1s | Eb2:1a Eb2:1s Eb2:1s | D2:1a D2:1s D2:1s | C2:1a C2:1s C2:1s | D2:1a D2:1s D2:1s",
+    "q_drum": "mf x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4 | x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4",
+    "q_snip": "mf x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3",
+    "q_low": "mf r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5 | r:1 A2+D3:0.5a r:0.5 A2+D3:0.5a r:0.5 | r:1 Bb2+F3:0.5a r:0.5 Bb2+F3:0.5a r:0.5 | r:1 G2+C3:0.5a r:0.5 G2+C3:0.5a r:0.5 | r:1 Eb2+Bb2:0.5a r:0.5 Eb2+Bb2:0.5a r:0.5 | r:1 D3+G3:0.5a r:0.5 D3+G3:0.5a r:0.5 | r:1 C3+G3:0.5a r:0.5 C3+G3:0.5a r:0.5 | r:1 D3+A3:0.5a r:0.5 D3+A3:0.5a r:0.5"
+   }
+  },
+  "jig": {
+   "bars": 8,
+   "notes": "It worked, so again, and quicker of foot: the music box doubles the bassoon, plucks between the steps.",
+   "parts": {
+    "bassoon": "mf D3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | A3:0.5s r:0.5 r:0.5 G3:0.5s F#3:0.5s r:0.5 | D3:0.5s r:0.5 F3:0.5s G3:0.5s Bb3:0.5s r:0.5 | G3:0.5s r:0.5 r:0.5 F3:0.5s E3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | Bb3:0.5s r:0.5 r:0.5 A3:0.5s G3:0.5s r:0.5 | F#3:0.5s A3:0.5s C4:0.5s A3:0.5s F#3:0.5s D3:0.5s | G3:0.5a r:2.5",
+    "box": "mf D4:0.5s r:0.5 G4:0.5s A4:0.5s Bb4:0.5s r:0.5 | A4:0.5s r:0.5 r:0.5 G4:0.5s F#4:0.5s r:0.5 | D4:0.5s r:0.5 F4:0.5s G4:0.5s Bb4:0.5s r:0.5 | G4:0.5s r:0.5 r:0.5 F4:0.5s E4:0.5s r:0.5 | Eb4:0.5s r:0.5 G4:0.5s A4:0.5s Bb4:0.5s r:0.5 | Bb4:0.5s r:0.5 r:0.5 A4:0.5s G4:0.5s r:0.5 | F#4:0.5s A4:0.5s C5:0.5s A4:0.5s F#4:0.5s D4:0.5s | G4:0.5a r:2.5",
+    "bass": "mf G2:0.5a r:0.5 D3:0.5s r:0.5 G3:0.5s r:0.5 | F#2:0.5a r:0.5 D3:0.5s r:0.5 A2:0.5s r:0.5 | F2:0.5a r:0.5 D3:0.5s r:0.5 Bb2:0.5s r:0.5 | E2:0.5a r:0.5 C3:0.5s r:0.5 G2:0.5s r:0.5 | Eb2:0.5a r:0.5 Bb2:0.5s r:0.5 Eb3:0.5s r:0.5 | D2:0.5a r:0.5 Bb2:0.5s r:0.5 G2:0.5s r:0.5 | D2:0.5a r:0.5 A2:0.5s r:0.5 D3:0.5s r:0.5 | G1:0.5a r:0.5 D2:0.5s r:0.5 G2:0.5s r:0.5",
+    "pah": "mp r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 A3+D4:0.5s r:0.5 A3+D4:0.5s r:0.5 A3+D4:0.5s | r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s | r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s",
+    "swish": "mp x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5",
+    "whack": "f r:3 | r:3 | r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:3 | r:3 | r:1.0 x:0.5a r:1.5",
+    "q_run": "mf G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | F#2:0.5a D3:0.5s F#2:0.5a D3:0.5s A2:0.5a D3:0.5s | F2:0.5a F2:0.5s D3:0.5s F2:0.5a Bb2:0.5s F2:0.5s | E2:0.5a C3:0.5s E2:0.5a C3:0.5s G2:0.5a C3:0.5s | Eb2:0.5a Eb2:0.5s Bb2:0.5s Eb2:0.5a Eb3:0.5s Eb2:0.5s | D2:0.5a Bb2:0.5s D2:0.5a Bb2:0.5s G2:0.5a D3:0.5s | D2:0.5a D2:0.5s A2:0.5s D2:0.5a D3:0.5s D2:0.5s | G1:0.5a D2:0.5s G1:0.5a D2:0.5s G2:0.5a Bb2:0.5s",
+    "q_sub": "f G2:1a G2:1s G2:1s | F#2:1a F#2:1s F#2:1s | F2:1a F2:1s F2:1s | E2:1a E2:1s E2:1s | Eb2:1a Eb2:1s Eb2:1s | D2:1a D2:1s D2:1s | D2:1a D2:1s D2:1s | G1:1a G1:1s G1:1s",
+    "q_drum": "f x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4 | x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4",
+    "q_snip": "mf x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3",
+    "q_horn": "mf G3:2 D3:1 | A3:3 | Bb3:2 F3:1 | G3:3 | Bb3:2 G3:1 | < D4:3 f | > A3:2 F#3:1 | G3:2.5 mf r:0.5",
+    "q_low": "f r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5 | r:1 A2+D3:0.5a r:0.5 A2+D3:0.5a r:0.5 | r:1 Bb2+F3:0.5a r:0.5 Bb2+F3:0.5a r:0.5 | r:1 G2+C3:0.5a r:0.5 G2+C3:0.5a r:0.5 | r:1 Eb2+Bb2:0.5a r:0.5 Eb2+Bb2:0.5a r:0.5 | r:1 D3+G3:0.5a r:0.5 D3+G3:0.5a r:0.5 | r:1 D3+A3:0.5a r:0.5 D3+A3:0.5a r:0.5 | r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5"
+   }
+  },
+  "proud": {
+   "bars": 8,
+   "notes": "Very pleased with itself: horns and bassoon, dotted, chest out.",
+   "parts": {
+    "bassoon": "mf F3:0.75s F3:0.25s Bb3:1 D4:1 | C4:1.5 Bb3:0.5 A3:1 | D3:0.75s D3:0.25s G3:1 Bb3:1 | A3:1.5 G3:0.5 F#3:1 | G3:0.75s G3:0.25s Bb3:1 Eb4:1 | D4:1.5 C4:0.5 Bb3:1 | C4:1 Bb3:0.5s A3:0.5s G3:1 | F#3:1 A3:1 D3:1",
+    "horns": "mf F3:0.75s F3:0.25s Bb3:1 D4:1 | C4:1.5 Bb3:0.5 A3:1 | D3:0.75s D3:0.25s G3:1 Bb3:1 | A3:1.5 G3:0.5 F#3:1 | G3:0.75s G3:0.25s Bb3:1 Eb4:1 | D4:1.5 C4:0.5 Bb3:1 | C4:1 Bb3:0.5s A3:0.5s G3:1 | F#3:1 A3:1 D3:1",
+    "bass": "f Bb1:0.5a r:0.5 F2:0.5s r:0.5 Bb2:0.5s r:0.5 | F2:0.5a r:0.5 C3:0.5s r:0.5 F3:0.5s r:0.5 | G2:0.5a r:0.5 D3:0.5s r:0.5 G3:0.5s r:0.5 | D2:0.5a r:0.5 A2:0.5s r:0.5 D3:0.5s r:0.5 | Eb2:0.5a r:0.5 Bb2:0.5s r:0.5 Eb3:0.5s r:0.5 | Bb1:0.5a r:0.5 F2:0.5s r:0.5 Bb2:0.5s r:0.5 | C2:0.5a r:0.5 G2:0.5s r:0.5 C3:0.5s r:0.5 | D2:0.5a r:0.5 A2:0.5s r:0.5 D3:0.5s r:0.5",
+    "pah": "mf r:0.5 F3+Bb3:0.5s r:0.5 F3+Bb3:0.5s r:0.5 F3+Bb3:0.5s | r:0.5 F3+A3:0.5s r:0.5 F3+A3:0.5s r:0.5 F3+A3:0.5s | r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s | r:0.5 F3+Bb3:0.5s r:0.5 F3+Bb3:0.5s r:0.5 F3+Bb3:0.5s | r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s | r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s",
+    "under": "p < Bb1:3 mp | > F2:3 p | p < G2:3 mp | > D2:3 p | p < Eb2:3 mp | > Bb1:3 p | p < C2:3 mp | > D2:3 p",
+    "swish": "mp x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5",
+    "whack": "f r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:3 | r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:2.0 x:0.5a r:0.5",
+    "q_run": "mf Bb1:0.5a Bb1:0.5s F2:0.5s Bb1:0.5a Bb2:0.5s Bb1:0.5s | F2:0.5a C3:0.5s F2:0.5a C3:0.5s F3:0.5a A2:0.5s | G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | D2:0.5a A2:0.5s D2:0.5a A2:0.5s D3:0.5a F#2:0.5s | Eb2:0.5a Eb2:0.5s Bb2:0.5s Eb2:0.5a Eb3:0.5s Eb2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5a F2:0.5s Bb2:0.5a D3:0.5s | C2:0.5a C2:0.5s G2:0.5s C2:0.5a C3:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5a A2:0.5s D3:0.5a F#2:0.5s",
+    "q_sub": "f Bb1:1a Bb1:1s Bb1:1s | F2:1a F2:1s F2:1s | G2:1a G2:1s G2:1s | D2:1a D2:1s D2:1s | Eb2:1a Eb2:1s Eb2:1s | Bb1:1a Bb1:1s Bb1:1s | C2:1a C2:1s C2:1s | D2:1a D2:1s D2:1s",
+    "q_drum": "f x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4 | x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4",
+    "q_snip": "mf x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3",
+    "q_horn": "mf D3:3 | F3:2 C3:1 | G3:3 | F#3:2 D3:1 | < Bb3:3 f | Bb3:2 F3:1 | > Eb4:2 C4:1 mf | A3:2.5 r:0.5",
+    "q_low": "f r:1 Bb2+F3:0.5a r:0.5 Bb2+F3:0.5a r:0.5 | r:1 F2+C3:0.5a r:0.5 F2+C3:0.5a r:0.5 | r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5 | r:1 D3+A3:0.5a r:0.5 D3+A3:0.5a r:0.5 | r:1 Eb2+Bb2:0.5a r:0.5 Eb2+Bb2:0.5a r:0.5 | r:1 Bb2+F3:0.5a r:0.5 Bb2+F3:0.5a r:0.5 | r:1 C3+G3:0.5a r:0.5 C3+G3:0.5a r:0.5 | r:1 D3+A3:0.5a r:0.5 D3+A3:0.5a r:0.5"
+   }
+  },
+  "lies": {
+   "bars": 8,
+   "notes": "It lies in the grass. Long low notes, a heart, and the box taking one step, then two, then three toward it. The second layer does not wait: it gathers.",
+   "parts": {
+    "under": "p < G2:3 mp | > Ab1:3 p | p < G2:3 mp | > A1:3 p | p < Eb2:3 mp | > C2:3 p | p < D2:3 mp | > D2:3 p",
+    "heart": "mp x:3 | r:3 | x:3 | r:3 | x:3 | r:3 | x:3 | r:3",
+    "cello": "mp D3:3 | Eb2:3 | D3:3 | Eb2:3 | Bb2:3 | Eb3:3 | A2:3 | r:3",
+    "box": "mp r:3 | C4:0.5s r:2.5 | r:3 | r:1 C4:0.5s r:0.5 Eb4:0.5s r:0.5 | r:3 | Eb4:0.5s r:0.5 G4:0.5s r:0.5 C5:0.5s r:0.5 | F#4:0.5s r:0.5 A4:0.5s r:0.5 D5:0.5s r:0.5 | r:3",
+    "whack": "ff r:3 | r:3 | r:3 | r:3 | r:3 | r:3 | r:3 | r:1.0 x:0.5a r:1.5",
+    "q_run": "mp < G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | Ab1:0.5a Eb2:0.5s Ab1:0.5a Eb2:0.5s Ab2:0.5a C3:0.5s | G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | A1:0.5a Eb2:0.5s A1:0.5a Eb2:0.5s A2:0.5a C3:0.5s | Eb2:0.5a Eb2:0.5s Bb2:0.5s Eb2:0.5a Eb3:0.5s Eb2:0.5s | C2:0.5a G2:0.5s C2:0.5a G2:0.5s C3:0.5a Eb3:0.5s | D2:0.5a D2:0.5s A2:0.5s D2:0.5a D3:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5a A2:0.5s D3:0.5a F#2:0.5s f",
+    "q_sub": "mp < G2:1a G2:1s G2:1s | Ab1:1a Ab1:1s Ab1:1s | G2:1a G2:1s G2:1s | A1:1a A1:1s A1:1s | Eb2:1a Eb2:1s Eb2:1s | C2:1a C2:1s C2:1s | D2:1a D2:1s D2:1s | D2:1a D2:1s D2:1s f",
+    "q_drum": "mf x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4 | x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4",
+    "q_snip": "mp x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3",
+    "q_low": "mp < G2+D3:3 f | > Ab2+Eb3:2.5 mp r:0.5 | mp < G2+D3:3 f | > A2+Eb3:2.5 mp r:0.5 | mp < Eb2+Bb2:3 f | > C3+G3:2.5 mp r:0.5 | mp < D3+A3:3 f | > D3+A3:2.5 mp r:0.5"
+   }
+  },
+  "chase": {
+   "bars": 8,
+   "notes": "Up and after you: everybody has the tune, a cello runs against it.",
+   "parts": {
+    "bassoon": "f D3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | A3:0.5s r:0.5 r:0.5 G3:0.5s F#3:0.5s r:0.5 | D3:0.5s r:0.5 F3:0.5s G3:0.5s Bb3:0.5s r:0.5 | G3:0.5s r:0.5 r:0.5 F3:0.5s E3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | Bb3:0.5s r:0.5 r:0.5 A3:0.5s G3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s C4:0.5s Eb4:0.5s r:0.5 | D3:0.5s F#3:0.5s A3:0.5s C4:0.5s A3:0.5s F#3:0.5s",
+    "box": "f D4:0.5s r:0.5 G4:0.5s A4:0.5s Bb4:0.5s r:0.5 | A4:0.5s r:0.5 r:0.5 G4:0.5s F#4:0.5s r:0.5 | D4:0.5s r:0.5 F4:0.5s G4:0.5s Bb4:0.5s r:0.5 | G4:0.5s r:0.5 r:0.5 F4:0.5s E4:0.5s r:0.5 | Eb4:0.5s r:0.5 G4:0.5s A4:0.5s Bb4:0.5s r:0.5 | Bb4:0.5s r:0.5 r:0.5 A4:0.5s G4:0.5s r:0.5 | Eb4:0.5s r:0.5 G4:0.5s C5:0.5s Eb5:0.5s r:0.5 | D4:0.5s F#4:0.5s A4:0.5s C5:0.5s A4:0.5s F#4:0.5s",
+    "horns": "p < G2+D3:3 mp | > A2+D3:2.5 p r:0.5 | p < Bb2+F3:3 mp | > G2+C3:2.5 p r:0.5 | p < Eb2+Bb2:3 mp | > D3+G3:2.5 p r:0.5 | p < C3+G3:3 mp | > D3+A3:2.5 p r:0.5",
+    "cello": "mp r:1 D3:1 G3:1 | > F#3:3 p | p r:1 D3:1 F3:1 | > E3:3 p | p r:1 Bb2:1 Eb3:1 | > D3:3 p | p < C3:2 Eb3:1 mp | > D3:2.5 p r:0.5",
+    "bass": "f G2:0.5a r:0.5 D3:0.5s r:0.5 G3:0.5s r:0.5 | F#2:0.5a r:0.5 D3:0.5s r:0.5 A2:0.5s r:0.5 | F2:0.5a r:0.5 D3:0.5s r:0.5 Bb2:0.5s r:0.5 | E2:0.5a r:0.5 C3:0.5s r:0.5 G2:0.5s r:0.5 | Eb2:0.5a r:0.5 Bb2:0.5s r:0.5 Eb3:0.5s r:0.5 | D2:0.5a r:0.5 Bb2:0.5s r:0.5 G2:0.5s r:0.5 | C2:0.5a r:0.5 G2:0.5s r:0.5 C3:0.5s r:0.5 | D2:0.5a r:0.5 A2:0.5s r:0.5 D3:0.5s r:0.5",
+    "pah": "mf r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 A3+D4:0.5s r:0.5 A3+D4:0.5s r:0.5 A3+D4:0.5s | r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s | r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s | r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s r:0.5 F#3+A3:0.5s",
+    "swish": "mf x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5",
+    "whack": "f r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:3",
+    "q_run": "f G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | F#2:0.5a D3:0.5s F#2:0.5a D3:0.5s A2:0.5a D3:0.5s | F2:0.5a F2:0.5s D3:0.5s F2:0.5a Bb2:0.5s F2:0.5s | E2:0.5a C3:0.5s E2:0.5a C3:0.5s G2:0.5a C3:0.5s | Eb2:0.5a Eb2:0.5s Bb2:0.5s Eb2:0.5a Eb3:0.5s Eb2:0.5s | D2:0.5a Bb2:0.5s D2:0.5a Bb2:0.5s G2:0.5a D3:0.5s | C2:0.5a C2:0.5s G2:0.5s C2:0.5a C3:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5a A2:0.5s D3:0.5a F#2:0.5s",
+    "q_sub": "f G2:1a G2:1s G2:1s | F#2:1a F#2:1s F#2:1s | F2:1a F2:1s F2:1s | E2:1a E2:1s E2:1s | Eb2:1a Eb2:1s Eb2:1s | D2:1a D2:1s D2:1s | C2:1a C2:1s C2:1s | D2:1a D2:1s D2:1s",
+    "q_drum": "f x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4 | x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4",
+    "q_snip": "mf x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3",
+    "q_horn": "mf G3:2 D3:1 | A3:3 | Bb3:2 F3:1 | G3:3 | Bb3:2 G3:1 | < D4:3 f | Eb4:2 C4:1 | > A3:2.5 mf r:0.5",
+    "q_low": "f r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5 | r:1 A2+D3:0.5a r:0.5 A2+D3:0.5a r:0.5 | r:1 Bb2+F3:0.5a r:0.5 Bb2+F3:0.5a r:0.5 | r:1 G2+C3:0.5a r:0.5 G2+C3:0.5a r:0.5 | r:1 Eb2+Bb2:0.5a r:0.5 Eb2+Bb2:0.5a r:0.5 | r:1 D3+G3:0.5a r:0.5 D3+G3:0.5a r:0.5 | r:1 C3+G3:0.5a r:0.5 C3+G3:0.5a r:0.5 | r:1 D3+A3:0.5a r:0.5 D3+A3:0.5a r:0.5"
+   }
+  },
+  "trick": {
+   "bars": 8,
+   "notes": "The tune once more, falling over its own feet: the bonk comes a beat early, and what follows is laughter, down by half steps, to where it began.",
+   "parts": {
+    "bassoon": "mf D3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | A3:0.5s r:0.5 r:0.5 G3:0.5s F#3:0.5s r:0.5 | D3:0.5s r:0.5 F3:0.5s G3:0.5s Bb3:0.5s r:0.5 | G3:0.5s r:0.5 r:0.5 F3:0.5s E3:0.5s r:0.5 | Eb3:0.5s r:0.5 G3:0.5s A3:0.5s Bb3:0.5s r:0.5 | Bb3:0.5s A3:0.5s Ab3:0.5s r:0.5 G3:0.5s F#3:0.5s | F3:0.5s r:0.5 E3:0.5s Eb3:0.5s r:0.5 D3:0.5s | G2:0.5a r:2.5",
+    "box": "mp D4:0.5s r:0.5 G4:0.5s A4:0.5s Bb4:0.5s r:0.5 | A4:0.5s r:0.5 r:0.5 G4:0.5s F#4:0.5s r:0.5 | D4:0.5s r:0.5 F4:0.5s G4:0.5s Bb4:0.5s r:0.5 | G4:0.5s r:0.5 r:0.5 F4:0.5s E4:0.5s r:0.5 | r:3 | r:3 | r:3 | r:3",
+    "bass": "mf G2:0.5a r:0.5 D3:0.5s r:0.5 G3:0.5s r:0.5 | F#2:0.5a r:0.5 D3:0.5s r:0.5 A2:0.5s r:0.5 | F2:0.5a r:0.5 D3:0.5s r:0.5 Bb2:0.5s r:0.5 | E2:0.5a r:0.5 C3:0.5s r:0.5 G2:0.5s r:0.5 | Eb2:0.5a r:0.5 Bb2:0.5s r:0.5 Eb3:0.5s r:0.5 | D2:0.5a r:0.5 Bb2:0.5s r:0.5 G2:0.5s r:0.5 | D2:0.5a r:0.5 A2:0.5s r:0.5 D3:0.5s r:0.5 | G1:0.5a r:2.5",
+    "pah": "mp r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 A3+D4:0.5s r:0.5 A3+D4:0.5s r:0.5 A3+D4:0.5s | r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s r:0.5 Bb3+D4:0.5s | r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s r:0.5 G3+C4:0.5s | r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s r:0.5 G3+Bb3:0.5s | r:3 | r:3 | r:3",
+    "swish": "p x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | x:0.5a r:0.5 x:0.5 r:0.5 x:0.5a x:0.5 | x:0.5a x:0.5 x:0.5 x:0.5a x:0.5 x:0.5 | r:3",
+    "whack": "f r:3 | r:3 | r:3 | r:3 | r:2.0 x:0.5a r:0.5 | r:3 | r:3 | r:1.0 x:0.5a r:1.5",
+    "q_run": "mf G2:0.5a G2:0.5s D3:0.5s G2:0.5a G3:0.5s G2:0.5s | F#2:0.5a D3:0.5s F#2:0.5a D3:0.5s A2:0.5a D3:0.5s | F2:0.5a F2:0.5s D3:0.5s F2:0.5a Bb2:0.5s F2:0.5s | E2:0.5a C3:0.5s E2:0.5a C3:0.5s G2:0.5a C3:0.5s | Eb2:0.5a Eb2:0.5s Bb2:0.5s Eb2:0.5a Eb3:0.5s Eb2:0.5s | D2:0.5a Bb2:0.5s D2:0.5a Bb2:0.5s G2:0.5a D3:0.5s | D2:0.5a D2:0.5s A2:0.5s D2:0.5a D3:0.5s D2:0.5s | G1:0.5a D2:0.5s G1:0.5a D2:0.5s G2:0.5a Bb2:0.5s",
+    "q_sub": "f G2:1a G2:1s G2:1s | F#2:1a F#2:1s F#2:1s | F2:1a F2:1s F2:1s | E2:1a E2:1s E2:1s | Eb2:1a Eb2:1s Eb2:1s | D2:1a D2:1s D2:1s | D2:1a D2:1s D2:1s | G1:1a G1:1s G1:1s",
+    "q_drum": "f x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4 | x:1a r:0.5 x:0.5 x:1 | x:1a x:1a x:0.5 x:0.5a | x:1a r:0.5 x:0.5 x:1 | x:1a x:0.5 x:0.5 [x:0.25]x4",
+    "q_snip": "mf x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | x:0.25 x:0.75a x:1 x:1 | [x:0.25 x:0.75a]x3",
+    "q_horn": "mf G3:2 D3:1 | A3:3 | Bb3:2 F3:1 | G3:3 | Bb3:2 G3:1 | < D4:3 f | > A3:2 F#3:1 | G3:2.5 mf r:0.5",
+    "q_low": "f r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5 | r:1 A2+D3:0.5a r:0.5 A2+D3:0.5a r:0.5 | r:1 Bb2+F3:0.5a r:0.5 Bb2+F3:0.5a r:0.5 | r:1 G2+C3:0.5a r:0.5 G2+C3:0.5a r:0.5 | r:1 Eb2+Bb2:0.5a r:0.5 Eb2+Bb2:0.5a r:0.5 | r:1 D3+G3:0.5a r:0.5 D3+G3:0.5a r:0.5 | r:1 D3+A3:0.5a r:0.5 D3+A3:0.5a r:0.5 | r:1 G2+D3:0.5a r:0.5 G2+D3:0.5a r:0.5"
+   }
+  }
+ },
+ "form": [
+  "creep",
+  "jig",
+  "proud",
+  "lies",
+  "chase",
+  "trick"
+ ],
+ "layers": [
+  {
+   "id": "boss_rake",
+   "instruments": [
+    "bassoon",
+    "box",
+    "bass",
+    "pah",
+    "horns",
+    "cello",
+    "under",
+    "heart",
+    "swish",
+    "whack"
+   ],
+   "notes": "From its first step: the gardens' dance on tiptoe, and a wooden bonk where nobody expects one."
+  },
+  {
+   "id": "boss_rake_torn",
+   "instruments": [
+    "q_run",
+    "q_sub",
+    "q_drum",
+    "q_snip",
+    "q_low",
+    "q_horn"
+   ],
+   "gain": -3,
+   "notes": "From half its health on, over the first layer and in step with it: low strings running, drums, horns, short trombones, a snip of brass."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.6,
+  "mix": -10
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   },
+   {
+    "type": "peak",
+    "hz": 240,
+    "gain": -1.5,
+    "q": 0.7
+   }
+  ],
+  "glue": {
+   "threshold": 3,
+   "ratio": 1.7,
+   "attack": 0.02,
+   "release": 0.25
+  },
+  "drive": 3
+ },
+ "notes": "The Rake, two stacked layers, G minor in three at 144 beats a minute, 48 bars (60 s) round. It is the castle gardens' own minuet (gardens_rooms), half as fast again, on tiptoe: the same steps and the same sinking bass, cut short with holes between them, a bassoon in place of the music box. A wooden bonk falls into the holes, now and then on the wrong beat."
+}

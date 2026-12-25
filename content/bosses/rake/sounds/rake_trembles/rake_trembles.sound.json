@@ -1,0 +1,109 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5207
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 7500
+   },
+   "last": 0.006,
+   "gain": -3
+  },
+  {
+   "name": "stuck",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.1,
+   "gain": -5
+  },
+  {
+   "name": "shaft",
+   "source": "creaks",
+   "pitch": 250,
+   "rate": {
+    "from": 20,
+    "to": 9
+   },
+   "stroke": 2.0,
+   "edge": 1,
+   "env": {
+    "points": [
+     [
+      0,
+      0.8
+     ],
+     [
+      0.4,
+      1.0
+     ],
+     [
+      1.0,
+      0.6
+     ],
+     [
+      1.7,
+      0.0
+     ]
+    ]
+   },
+   "gain": 2
+  },
+  {
+   "name": "tooth0",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 587,
+   "hardness": 0.6,
+   "ring": 1.1,
+   "gain": -8,
+   "start": 0.0
+  },
+  {
+   "name": "tooth1",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 698,
+   "hardness": 0.6,
+   "ring": 1.1,
+   "gain": -10,
+   "start": 0.02
+  },
+  {
+   "name": "tooth2",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 880,
+   "hardness": 0.6,
+   "ring": 1.1,
+   "gain": -12,
+   "start": 0.035
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "It hit nothing: the shaft shivers to its tines, slower and slower. Two seconds in which it is yours."
+}

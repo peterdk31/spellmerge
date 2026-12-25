@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/rake/sounds/rake_falls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_falls/rake_falls.sound.json",
+			"recipe_hash": "sha256:1339dbea9c5295562499c79bc399bb3bc97685e3b11d1f7bb869649c21f85f5b",
+			"audio_hash": "sha256:aa98e904aadedb69bfbab00357db909f4f995e39fd7dca7864d91a0795441e21",
+			"loudness": -20.5,
+			"peak": -5.9
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_falls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_falls/rake_falls.sound.json",
+			"recipe_hash": "sha256:1339dbea9c5295562499c79bc399bb3bc97685e3b11d1f7bb869649c21f85f5b",
+			"audio_hash": "sha256:24bd507ac3bbc46be7528a7c4dd3ed0cc7c1fefbe921bcf827fa7967238d9169",
+			"loudness": -20.5,
+			"peak": -5.3
+		},
+		{
+			"path": "content/bosses/rake/sounds/rake_falls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/rake/sounds/rake_falls/rake_falls.sound.json",
+			"recipe_hash": "sha256:1339dbea9c5295562499c79bc399bb3bc97685e3b11d1f7bb869649c21f85f5b",
+			"audio_hash": "sha256:e6a7158ad1f969f2795ee3551b2f12a997f3afb047dea5179b594a0a6758aab4",
+			"loudness": -20.5,
+			"peak": -5.2
+		}
+	]
+}

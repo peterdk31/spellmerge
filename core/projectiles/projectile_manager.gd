@@ -1135,7 +1135,7 @@ var _grid_y: float = 0.0
 var _grid_w: int = 1
 var _grid_h: int = 1
 var _cell_head: PackedInt32Array = PackedInt32Array()
-## The rows of the world's targets (props), in row order, filled with the grid (`props_clear`).
+## The rows of the world's targets (props), in row order, filled with the grid (`world_near_line`).
 var _world_rows: PackedInt32Array = PackedInt32Array()
 ## The rows of the targets drawn over a wall (`ProjectileTargets.drawn_over_wall`: a body standing in
 ## front of a wall, its hit shape up inside the wall's cells), in row order, filled with the grid: a
@@ -2299,17 +2299,11 @@ func ground_clear(from: Vector2, to: Vector2) -> bool:
 ## the segment from `from` to `to`: where a shot that wide along it would not be spent on a prop
 ## first. A hit lands on every team, the world's too (Actors), so a pillar stops a shot by its hurt
 ## box (`PropBase.hurt_rect`), not only by its ground (`ground_clear`): what an AI's line of fire
-## asks. Only the world's rows are looked at (`_world_rows`, filled with the grid: props are few,
-## whatever the number of bodies); nothing is allocated.
+## asks. Only the props near the line are looked at (`Targets.world_near_line`); nothing is allocated.
 func props_clear(from: Vector2, to: Vector2, width: float = 0.0) -> bool:
 	if not from.is_finite() or not to.is_finite():
 		return true
-	_job_targets._query_ready()
-	for n in _world_rows.size():
-		var t: int = _world_rows[n]
-		if t < _targets.size() and _target_pos[t].is_finite() and _job_targets._query_match(t, _job_targets._nearest_on_line(t, from, to), width, ~0, -1):
-			return false
-	return true
+	return not _job_targets.world_near_line(from, to, width)
 
 
 ## As `RoomGrid.walk_clear` (the room grid, `grid()`).

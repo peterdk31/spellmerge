@@ -541,6 +541,34 @@ func targets_in(point: Vector2, radius: float, layers: int, out: Array[Node2D], 
 	return out.size()
 
 
+## Whether the hit shape of one of the world's targets (a prop's) lies within `width` of the line from
+## `from` to `to`. The world's rows one by one (`_world_rows`) where they are no more than the grid cells
+## the line's box can reach, else the targets in those cells: a biome lays hundreds of props round a
+## wizard, and a line of fire passes a few (the neighbour rooms' cost, 2026-12-25). Allocation-free.
+func world_near_line(from: Vector2, to: Vector2, width: float) -> bool:
+	_query_ready()
+	var cells: Vector4i = _box_cells(from.min(to), from.max(to), width)
+	if not is_finite(width) or _world_rows.size() <= (cells.z - cells.x + 1) * (cells.w - cells.y + 1):
+		return _gd_world_near_line(from, to, width)
+	for y in range(cells.y, cells.w + 1):
+		for x in range(cells.x, cells.z + 1):
+			var t: int = _cell_head[y * pm._grid_w + x]
+			while t >= 0:
+				if _target_team[t] == Manager.ActorsScript.TEAM_WORLD and _target_pos[t].is_finite() and _query_match(t, _nearest_on_line(t, from, to), width, ~0, -1):
+					return true
+				t = _target_next[t]
+	return false
+
+
+## `world_near_line` by every one of the world's rows, over a grid that is ready: the reference of its
+## walk by cells, and the cheaper way where the props are few.
+func _gd_world_near_line(from: Vector2, to: Vector2, width: float) -> bool:
+	for t in _world_rows:
+		if t < _targets.size() and _target_pos[t].is_finite() and _query_match(t, _nearest_on_line(t, from, to), width, ~0, -1):
+			return true
+	return false
+
+
 ## Fill the grid when targets were added since it was last filled. Never inside a
 ## step, where the grid is in use and already current.
 func _query_ready() -> void:
@@ -550,9 +578,14 @@ func _query_ready() -> void:
 
 ## The grid cells (x0, y0, x1, y1) a query circle can reach.
 func _query_cells(point: Vector2, radius: float) -> Vector4i:
+	return _box_cells(point, point, radius)
+
+
+## The grid cells (x0, y0, x1, y1) that hold every target within `radius` of the box `least` to `most`.
+func _box_cells(least: Vector2, most: Vector2, radius: float) -> Vector4i:
 	var pad: Vector2 = Vector2.ONE * (maxf(radius, 0.0) + pm._max_target_reach)
-	var low: Vector2 = point - pad
-	var high: Vector2 = point + pad
+	var low: Vector2 = least - pad
+	var high: Vector2 = most + pad
 	return Vector4i(
 		clampi(floori((low.x - pm._bounds.position.x) / Manager.GRID_CELL), 0, pm._grid_w - 1),
 		clampi(floori((low.y - pm._bounds.position.y) / Manager.GRID_CELL), 0, pm._grid_h - 1),

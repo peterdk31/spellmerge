@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: A line of fire asks the props near it
+
+Each time a foe decides, it asks whether a prop stands in its line of fire, and that asked every prop of every laid room, one by one: hundreds, now that the rooms round a wizard are laid ahead. It asks the target grid's cells near the line now, or the props one by one where they are no more than those cells (`ProjectileTargets.world_near_line`). On the web, both ways timed on the same questions: 1.98 to 0.08 ms a frame with four players apart, 1.12 to 0.03 with one. The answers are the same.
+
 ## 2026-12-25: The builds leave out the lists no release reads
 
 A release build carried the assets' lists (`assets.json`, `art/manifest.json`, `audio/manifest.json`), the sounds' recipes (`.sound.json`) and the music's scores (`.score.json`): 945 files that only the tools and a debug build's checks read. The Web, Windows and Linux presets leave them out now (`export_presets.cfg`); the test presets keep them. Nothing else in the pack changed. The pack is 2.0 MB smaller (70.2 to 68.2 MB); the zip, where such text packs to almost nothing, only 0.2 MB (69.8 to 69.6 MB). No credits screen or licence notice rests on them: every asset listed is the project's own, CC-BY-SA-4.0. `tests/smoke/test_export_presets.gd` fails when a script of the game but those checks names one of them. A debug export of a shipped preset checks its cards without the lists, so it no longer asks for each icon to be listed (`SpellValidator.without_lists`).

@@ -208,6 +208,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
 - **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
+- **How long it lasts:** bots that read the lanes, six seeds each (21-26, 2026-12-25): one: won 3 of 6, in 66 to 97 s (81 on average); two: won 4 of 6, in 100 to 131 s (110 on average); four: won 6 of 6, in 63 to 166 s (109 on average). One fight of two ran out of its 240 s: a bot kept behind a hedge and hardly shot.
 - **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
 - **Not in yet:** its own sounds and music.
 

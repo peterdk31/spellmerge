@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/topiary/sounds/topiary_sheds/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_sheds/topiary_sheds.sound.json",
+			"recipe_hash": "sha256:4c626af5fc1fdf59bbfc4d0a449095d7acb78fc9f4d3d5541ff0476b0ebb96e4",
+			"audio_hash": "sha256:a1138a0bf6308403587e8431f92e59f6dba281781dea66599192f57d96c2c068",
+			"loudness": -27.0,
+			"peak": -8.8
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_sheds/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_sheds/topiary_sheds.sound.json",
+			"recipe_hash": "sha256:4c626af5fc1fdf59bbfc4d0a449095d7acb78fc9f4d3d5541ff0476b0ebb96e4",
+			"audio_hash": "sha256:d26a221a2d319702fcdeff1c1dd4efde90cd747e0e7087649b2861a801dd8819",
+			"loudness": -27.0,
+			"peak": -8.0
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_sheds/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_sheds/topiary_sheds.sound.json",
+			"recipe_hash": "sha256:4c626af5fc1fdf59bbfc4d0a449095d7acb78fc9f4d3d5541ff0476b0ebb96e4",
+			"audio_hash": "sha256:d4106ea0f99bdc4eccf25eb1204dc379d1fd087488eb9a536366ff4cd32f467e",
+			"loudness": -27.0,
+			"peak": -8.5
+		},
+		{
+			"path": "content/enemies/topiary/sounds/topiary_sheds/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/topiary/sounds/topiary_sheds/topiary_sheds.sound.json",
+			"recipe_hash": "sha256:4c626af5fc1fdf59bbfc4d0a449095d7acb78fc9f4d3d5541ff0476b0ebb96e4",
+			"audio_hash": "sha256:140fcfb9ce2aaabd0e474da39c4d8f3c484e6ca4a412fa2d87f57a945008c122",
+			"loudness": -27.0,
+			"peak": -8.6
+		}
+	]
+}

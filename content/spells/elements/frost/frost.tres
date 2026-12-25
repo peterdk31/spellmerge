@@ -26,4 +26,5 @@ cast_hint = &"frost_hint"
 held_hint = &"frost_hum"
 hit_hint = &"frost_hit"
 status_hum = &"frost_hum"
+lent_chime = &"frost_chime"
 blueprint = SubResource("Resource_blueprint")

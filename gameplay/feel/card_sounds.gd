@@ -1,14 +1,14 @@
 extends RefCounted
 ## The sounds a spell card names, read from the registry once each (docs/milestones/sound.md,
 ## "Carrier sounds" and "Hits by carrier"): a carrier's `cast_sound`, `hit_sound` and `held_sound`,
-## an infusion's `cast_hint`, `held_hint`, `hit_hint` and `status_hum`. Feel's cast sounds (`cast_sounds.gd`), its hits,
+## an infusion's `cast_hint`, `held_hint`, `hit_hint`, `status_hum` and `lent_chime`. Feel's cast sounds (`cast_sounds.gd`), its hits,
 ## its beam sounds (`beam_sounds.gd`) and its element sounds (`element_sounds.gd`) share one, so each card is read from the registry once in
 ## all; a card that is not of the kind a sound is asked of names none (`&""`).
 ##
 ## A sound once read is kept, by its card and what it is: nothing is allocated after a card's first.
 
 ## What a card's sound is for: which of its fields is read.
-enum Use { CAST, HIT, HELD, STATUS }
+enum Use { CAST, HIT, HELD, STATUS, LENT }
 
 ## The registry folder the cards are in.
 const SPELL_FOLDER: StringName = &"spells"
@@ -22,12 +22,12 @@ var registry: Object = null:
 			kept.clear()
 
 ## The sounds read so far, one dictionary a `Use` (a card's id to its sound).
-var _of: Array[Dictionary] = [{}, {}, {}, {}]
+var _of: Array[Dictionary] = [{}, {}, {}, {}, {}]
 
 
 ## The sound the card `card` names for `use`: a carrier's `cast_sound`, `hit_sound` or
-## `held_sound`; an infusion's `cast_hint` (CAST), `held_hint` (HELD), `hit_hint` (HIT) or `status_hum`
-## (STATUS); `&""` for none.
+## `held_sound`; an infusion's `cast_hint` (CAST), `held_hint` (HELD), `hit_hint` (HIT), `status_hum`
+## (STATUS) or `lent_chime` (LENT); `&""` for none.
 func sound_of(card: StringName, use: Use) -> StringName:
 	if card == &"":
 		return &""
@@ -58,5 +58,7 @@ func sound_of(card: StringName, use: Use) -> StringName:
 					sound = element.hit_hint
 				Use.STATUS:
 					sound = element.status_hum
+				Use.LENT:
+					sound = element.lent_chime
 	kept[card] = sound
 	return sound

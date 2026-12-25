@@ -33,6 +33,8 @@ var _numbers: PackedByteArray = PackedByteArray()
 ## What the last `crossings` found: how far along the way, and the element.
 var found_at: PackedFloat64Array = PackedFloat64Array()
 var found: Array[StringName] = []
+## The elements told of this tick (`Events.element_lent`), since `begin_crossing`.
+var _told: Array[StringName] = []
 
 
 func _init(runtime: Runtime) -> void:
@@ -167,25 +169,33 @@ func hit_as(was: CompiledSpell, now: CompiledSpell, hit: HitProfile) -> HitProfi
 	return hit
 
 
+## A tick's shots are about to cross (`cross_shot`): none has taken anything yet.
+func begin_crossing() -> void:
+	_told.clear()
+
+
 ## The shot in `slot`, of `tag`, went from `from` to `to`: it takes what the beds on its way lend, for
-## its later hits, its zaps and its look.
+## its later hits, its zaps and its look, and the first a tick to take an element is told of.
 func cross_shot(slot: int, tag: int, from: Vector2, to: Vector2) -> void:
 	for n in crossings(from, to):
-		lend_shot(slot, tag, found[n])
+		if lend_shot(slot, tag, found[n]) and not _told.has(found[n]):
+			_told.append(found[n])
+			if rt.events != null:
+				rt.events.element_lent.emit(found[n], from.move_toward(to, found_at[n]))
 
 
-## The shot in `slot`, of `tag`, takes `element`.
-func lend_shot(slot: int, tag: int, element: StringName) -> void:
+## The shot in `slot`, of `tag`, takes `element`. Returns whether that added anything.
+func lend_shot(slot: int, tag: int, element: StringName) -> bool:
 	var spell: CompiledSpell = rt._profiles.get(tag)
 	if spell == null or element == &"" or not rt._knows(slot):
-		return
+		return false
 	var base: HitProfile = rt.hit_profile(tag, slot)
 	if base == null or base.element_ids.has(element):
-		return
+		return false
 	_keep(spell)
 	var hit: HitProfile = lent_hit(base, element)
 	if hit == base:
-		return
+		return false
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var card: ElementBase = _card(element)
 	if card != null:
@@ -195,6 +205,7 @@ func lend_shot(slot: int, tag: int, element: StringName) -> void:
 	rt._set_own_hit(slot, hit)
 	if spell.zap_hit != null:
 		rt._rec_zap[slot] = StaffCompiler.zap_hit(hit)
+	return true
 
 
 ## The shot in `slot`, of `tag`, is a copy of `carried`'s (a portal's second exit): it has what that one

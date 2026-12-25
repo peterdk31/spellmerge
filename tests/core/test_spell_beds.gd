@@ -360,3 +360,18 @@ func test_the_way_is_read_square_by_square() -> void:
 	check_equal(lends.crossed(Vector2(200.0, 8.0), Vector2(0.0, 8.0), shares, numbers), 2, "the other way too")
 	check_equal(lends.elements[numbers[0] - 1], &"fire", "the nearer first")
 	check_equal(lends.crossed(Vector2(0.0, 40.0), Vector2(200.0, 40.0), shares, numbers), 0, "beside them: none")
+
+
+## The first shot of a tick to take an element is told of, where it did; a shot that has the element already
+## takes nothing.
+func test_taking_an_element_is_told_once_a_tick() -> void:
+	var told: Array = []
+	_beds([[AHEAD, &"fire"]])
+	_arena.bus.element_lent.connect(func(element: StringName, at: Vector2) -> void: told.append([element, at]))
+	_cast([&"plus_two", &"bolt"])
+	check(not told.is_empty() and told.size() <= 3, "three shots: %d told" % told.size())
+	for one: Array in told:
+		check(one[0] == &"fire" and AHEAD.grow(1.0).has_point(one[1]), "fire, in the bed: %s" % [one])
+	told.clear()
+	_cast([&"fire", &"bolt"])
+	check(told.is_empty(), "a fire bolt takes no fire")

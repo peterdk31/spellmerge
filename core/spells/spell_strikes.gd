@@ -258,6 +258,8 @@ func _trail_shots() -> void:
 		return
 	var beds: SpellBeds = rt._beds
 	var open: bool = beds.live and beds.any_open()
+	if open:
+		beds.begin_crossing()
 	for n in projectiles.trail_count():
 		var slot: int = projectiles.trail_slot(n)
 		if not projectiles.is_alive(slot):

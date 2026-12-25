@@ -1,0 +1,77 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.8,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5112
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 7000
+   },
+   "last": 0.005,
+   "gain": -1
+  },
+  {
+   "name": "drops",
+   "source": "fly_drops",
+   "pitch": {
+    "from": 1000,
+    "to": 3000
+   },
+   "count": 22,
+   "over": 0.5,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "glug",
+   "source": "plop",
+   "pitch": 360,
+   "last": 0.09,
+   "gain": -4,
+   "start": 0.02
+  },
+  {
+   "name": "glug2",
+   "source": "plop",
+   "pitch": 420,
+   "last": 0.08,
+   "gain": -6,
+   "start": 0.21
+  },
+  {
+   "name": "tin",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 820,
+   "hardness": 0.6,
+   "ring": 0.25,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 11
+ },
+ "gain": 0,
+ "notes": "It tips and pours over the flowers: two gulps in the spout, and a run of round drops."
+}

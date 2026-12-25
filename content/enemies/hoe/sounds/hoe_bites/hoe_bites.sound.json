@@ -1,0 +1,72 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5103
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 7000
+   },
+   "last": 0.007,
+   "gain": 2
+  },
+  {
+   "name": "turf",
+   "source": "sharp_tap",
+   "pitch": 185,
+   "ring": 0.08,
+   "gain": 0
+  },
+  {
+   "name": "blade",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 680,
+   "hardness": 0.6,
+   "ring": 0.4,
+   "gain": -8
+  },
+  {
+   "name": "clods",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 360,
+    "to": 1300
+   },
+   "count": 7,
+   "over": 0.22,
+   "bunch": 1.0,
+   "hardness": 0.3,
+   "ring": 0.2,
+   "start": 0.05,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -1,
+ "notes": "Its blade comes down in the turf: a light chop, and a few crumbs."
+}

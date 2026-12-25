@@ -6,3 +6,4 @@
 script = ExtResource("1_base")
 id = &"dibber_petals_lightning"
 parts = Array[Dictionary]([{"part": &"motes", "kind": &"petal", "count": 12, "color": Color(0.72, 0.85, 0.25, 1), "radius": 34.0, "spread": 180.0, "way": &"up", "up": 1.0}, {"part": &"motes", "kind": &"spark", "count": 5, "color": Color(0.92, 0.98, 0.6, 1), "radius": 24.0, "spread": 90.0, "way": &"aim"}])
+sound = &"dibber_petals"

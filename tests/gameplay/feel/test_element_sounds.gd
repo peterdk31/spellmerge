@@ -24,7 +24,7 @@ func before_each() -> void:
 	reg.base.scan()
 	own(reg.base)
 	own(reg)
-	for id: StringName in [&"bolt_hit", &"fire_hit", &"frost_hit", &"storm_hit", &"fire_hum", &"frost_hum", &"storm_hum", &"void_hum"]:
+	for id: StringName in [&"bolt_hit", &"fire_hit", &"frost_hit", &"storm_hit", &"fire_hum", &"frost_hum", &"storm_hum", &"void_hum", &"fire_chime", &"frost_chime"]:
 		reg.known[id] = true
 	fx = Fixture.new(root, 1)
 	feel = fx.with_feel() as FeelScript
@@ -168,3 +168,32 @@ func test_a_burning_enemy_burns_aloud_in_feel_until_it_is_out() -> void:
 		feel.step(1.0 / 60.0)
 		fx.audio.step_world(1.0 / 60.0)
 	check(not feel.held_sounds().is_held(HOLDER, &"fire_hum"), "and is silent once it is out")
+
+
+## Every flower bed's element has a chime of its own.
+func test_every_bed_has_its_chime() -> void:
+	var heard: Array[StringName] = []
+	for kind: Resource in reg.get_all(&"cover"):
+		for state in (kind as CoverKind).states:
+			if state == null or state.lends == &"":
+				continue
+			var chime: StringName = sounds.cards.sound_of(state.lends, CardSoundsScript.Use.LENT)
+			check(chime != &"" and reg.base.get_sound(chime) != null, "%s: %s has a chime" % [kind.get("id"), state.lends])
+			if not heard.has(chime):
+				heard.append(chime)
+	check_equal(heard.size(), 3, "three beds, three chimes: %s" % [heard])
+
+
+## A spray through a bed is one chime, and two beds in a row are two.
+func test_a_spray_through_a_bed_chimes_once() -> void:
+	check(sounds.lent(&"fire", Vector2.ZERO, 1.0), "the first shot")
+	check(not sounds.lent(&"fire", Vector2.ZERO, 1.05), "not the next, close behind")
+	check(sounds.lent(&"frost", Vector2.ZERO, 1.05), "another bed's at once")
+	check(sounds.lent(&"fire", Vector2.ZERO, 1.01 + ElementSoundsScript.LENT_EVERY), "and fire's again after a while")
+	check_equal(fx.audio.voices.voices_of(&"fire_chime"), 2, "two of fire's")
+	check(not sounds.lent(&"void", Vector2.ZERO, 2.0), "an element no bed lends has none")
+
+
+func test_feel_hears_a_shot_take_an_element() -> void:
+	fx.bus.element_lent.emit(&"frost", Vector2.ZERO)
+	check_equal(fx.audio.voices.voices_of(&"frost_chime"), 1, "its chime")

@@ -97,6 +97,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `floor_passed` | `core/spells`, `tide` | `cover` |
 | `cover_changed` | `cover` | `feel` |
 | `floor_lends_told` | `cover` | `core/spells`, `ai` |
+| `element_lent` | `core/spells` (a flying shot took an element from a flower bed) | `feel` (its chime) |
 | `tide_told`, `tide_moved` | `tide` | `feel` |
 | `body_washed` | `tide` | `combat` |
 | `dev_run_requested` | HUD (a command) | `flow`, `progression` |

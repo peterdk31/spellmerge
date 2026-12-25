@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/watering_can/sounds/can_spurts/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_spurts/can_spurts.sound.json",
+			"recipe_hash": "sha256:4119f8fa81367d4ed9eca2c3191f908a27cefe489abefb74f59ecfff01e01aab",
+			"audio_hash": "sha256:01da324ef7d73daf1f0ca0017c58553b705bad9e06bc3a77d258468e996ba784",
+			"loudness": -26.0,
+			"peak": -8.6
+		},
+		{
+			"path": "content/enemies/watering_can/sounds/can_spurts/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_spurts/can_spurts.sound.json",
+			"recipe_hash": "sha256:4119f8fa81367d4ed9eca2c3191f908a27cefe489abefb74f59ecfff01e01aab",
+			"audio_hash": "sha256:33b34fabf0bbb98e860e01ddf16165259e53f886f285265b2b5c76dded388345",
+			"loudness": -26.0,
+			"peak": -8.0
+		},
+		{
+			"path": "content/enemies/watering_can/sounds/can_spurts/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_spurts/can_spurts.sound.json",
+			"recipe_hash": "sha256:4119f8fa81367d4ed9eca2c3191f908a27cefe489abefb74f59ecfff01e01aab",
+			"audio_hash": "sha256:46ba5170c25eda1dfe5fd9fceeca1f0035f7be87a46e0b55505e1865c21e8fe1",
+			"loudness": -26.0,
+			"peak": -8.4
+		},
+		{
+			"path": "content/enemies/watering_can/sounds/can_spurts/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_spurts/can_spurts.sound.json",
+			"recipe_hash": "sha256:4119f8fa81367d4ed9eca2c3191f908a27cefe489abefb74f59ecfff01e01aab",
+			"audio_hash": "sha256:77862534fe55d425b903aa4ae96b82358e030d224cd685b73610e5d5483a857e",
+			"loudness": -26.0,
+			"peak": -8.7
+		}
+	]
+}

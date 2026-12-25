@@ -1,0 +1,81 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5101
+ },
+ "layers": [
+  {
+   "name": "creak",
+   "source": "knocks",
+   "pitch": 520,
+   "snaps": [
+    [
+     0,
+     0.8
+    ],
+    [
+     0.11,
+     0.55
+    ],
+    [
+     0.2,
+     0.6
+    ],
+    [
+     0.275,
+     0.66
+    ],
+    [
+     0.335,
+     0.72
+    ],
+    [
+     0.385,
+     0.8
+    ],
+    [
+     0.425,
+     0.88
+    ],
+    [
+     0.46,
+     1.0
+    ]
+   ],
+   "ring": 0.05,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "neck",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 760,
+   "hardness": 0.6,
+   "ring": 0.35,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": 0,
+ "notes": "It rears: the goose neck bends back catch by catch, closer and closer together, for half a second. When it stops, it leaps."
+}

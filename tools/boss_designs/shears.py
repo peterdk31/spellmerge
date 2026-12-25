@@ -26,7 +26,7 @@ class Look:
 
 LIGHT = Look(lid=0.14, frown=0.06, leaves=4, corded=False, bark=False)
 FIRM = Look(lid=0.23, frown=0.1, leaves=2, corded=True, bark=True)
-LOOK = LIGHT
+LOOK = FIRM
 
 
 # Where a blade can be hit, pointing up from the pin: Left and Right.

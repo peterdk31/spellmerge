@@ -122,7 +122,7 @@ The Fallen Staff comes first, since the boss needs it. The other two are later a
 
 - About 56 px wide and 88 tall, hovering 8 px over its shadow: small enough to stay in view under its own health bar (see "What today's camera shows"). Its heart, where all its spells start (22), is 42 px over its shadow, its face 77. Hurt circle 22 px. The shaft is snapped, its pieces floating in line.
 - **The look: D, the Shroud** (pictures 20). A spirit made of light, see-through and lit from inside. A hood, and in it a sad face looking out through the broken ring of its staff, with tears of light falling. Its hem comes apart into wisps, the broken pieces of its staff float inside it, its glow falls on the grass and stones, and afterimages trail it. In ghost form its light goes out, and the broken staff and a torn outline are left. Nothing about it reads as a demon.
-- 1,000 health for one player and 0.7 of that more for each other player (the Old Broom: 900 and 0.7). `spell_scale` 1.5, mass 20 so nothing pushes it, `stagger = &"boss"`.
+- 750 health for one player and 0.7 of that more for each other player (1,000 until 2026-12-25: "Length" below). `spell_scale` 1.5, mass 20 so nothing pushes it, `stagger = &"boss"`.
 
 ### The cards
 
@@ -163,7 +163,7 @@ The owner, 2026-12-22; all of it general data (gameplay/ai/README.md, "Attacks i
 Picture 08. At 65% and at 30% it fades, stops casting and can't be hurt. Three stuck staffs light up, each tied to it by a line of light (the same thread the raised staffs lend by, GY12).
 
 - Staffs already raised fall apart as it starts, and no beam or bolt of the boss's is left: this is the breather.
-- Each holding staff has 60 health for one player, stands on open floor and is rooted (mass 20).
+- Each holding staff has 40 health for one player (60 until 2026-12-25), stands on open floor and is rooted (mass 20).
 
 | Attack | Cards, on each holding staff | Wind-up | Warning | Again after | How to dodge |
 | --- | --- | --- | --- | --- | --- |
@@ -333,13 +333,13 @@ I worked out what is covered from every place a wizard can stand, with the boss 
 
 | | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
-| Health | 1,000 | 1,700 | 2,400 | 3,100 |
+| Health | 750 | 1,275 | 1,800 | 2,325 |
 | Raised at a time | 3 | 4 | 5 | 6 |
 | Holding staffs | 3 | 3 | 3 | 3 |
-| Holding staffs' health | 60 | 100 | 140 | 180 |
-| A ring staff's health in Last Rites | 75 | 125 | 175 | 225 |
+| Holding staffs' health | 40 | 67 | 93 | 120 |
+| A ring staff's health in Last Rites | 40 | 67 | 93 | 120 |
 
-The boss's own patterns never get denser with more players: the same gaps must hold everyone. More comes from more staffs. In the mockup four wizards broke a 60-health staff within 5 s, which is why that number grows. A holding staff is always three, so a group can split up and nobody has to wait.
+The boss's own patterns never get denser with more players: the same gaps must hold everyone. More comes from more staffs. In the mockup four wizards broke a 60-health staff within 5 s, which is why that number grows. In a world run all of these grow with the place too, the adds' as the boss's. A holding staff is always three, so a group can split up and nobody has to wait.
 
 **Damage,** at power 2: a bolt 6 to 12 of a wizard's 100, a beam 5 every 0.15 s.
 

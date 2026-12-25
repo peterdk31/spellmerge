@@ -39,6 +39,11 @@ extends "res://tests/support/screenshot.gd"
 ## `--sturdy` heals the standing wizards every half second: a playtest looks for rough edges on the way
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
 ##
+## `--grown` gives the bots stronger staffs as the run goes on, as a person's grow (grown_builds.gd: the
+## build drawn for each seat, one step at the run's start and one more as each boss falls), in place of the
+## Armory's they would wear to the end: for whether a whole run can be finished. Such a run cannot be
+## replayed.
+##
 ## `--run=chambers` plays that run definition in place of the game's own (docs/milestones/chamber-runs.md):
 ## a chamber run ends at its last boss's portal home, and `PLAYTEST chambers` says at the end how its
 ## seconds went, by level, and how many of them were fights. In any run each boss's fight is told in
@@ -76,6 +81,7 @@ const BotScript := preload("res://bench/bots/bot.gd")
 const StandstillScript := preload("res://tests/bots/standstill.gd")
 const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
+const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const FramePartsScript := preload("res://tests/benchmark/frame_parts.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -121,6 +127,9 @@ var _parts: FramePartsScript = null
 var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
+var _grown: bool = false
+## Which boss the bots' builds are grown for so far (`--grown`).
+var _grown_for: int = 0
 var _direct: bool = false
 ## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
 var _biomes: int = 0
@@ -233,6 +242,8 @@ func take() -> void:
 			_every = arg.trim_prefix("--every=").to_int() * 60
 		elif arg == "--sturdy":
 			_sturdy = true
+		elif arg == "--grown":
+			_grown = true
 		elif arg == "--direct":
 			_direct = true
 		elif arg == "--pocket":
@@ -419,6 +430,7 @@ func _begin_run() -> void:
 	_started_at.clear()
 	_long_said.clear()
 	_boss_times.clear()
+	_grown_for = 0
 	if _bench:
 		_tally.begin_run()
 
@@ -529,6 +541,8 @@ func _play_run() -> void:
 		_listen()
 		if _pocket and not _pocket_used:
 			_use_shard()
+		if _grown:
+			_grow()
 		if _sturdy and _ticks % 30 == 0:
 			for index in _bots.size():
 				var wizard := _flow.call("get_wizard", index) as Actor
@@ -689,6 +703,18 @@ func _say_builds(when: String) -> void:
 
 
 ## The bots' wizards, by seat.
+## `--grown`: every bot's build as it is by the next boss, once a boss (between two ticks, never in one).
+func _grow() -> void:
+	if not _built or _grown_for > _boss_times.size():
+		return
+	_grown_for = _boss_times.size() + 1
+	for bot in _bots:
+		if bot.build.is_empty():
+			bot.draw(_bots.size())
+		var held: bool = GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, _grown_for)
+		_say("P%d holds %s%s, grown for boss %d" % [bot.player + 1, "" if held else "NOT ", bot.build.get("name", "no build"), _grown_for])
+
+
 func _wizards() -> Array[Actor]:
 	var out: Array[Actor] = []
 	for bot in _bots:

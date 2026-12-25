@@ -148,12 +148,15 @@ follows = 0.3
 [sub_resource type="Resource" id="Gesture_swing"]
 script = ExtResource("gesture")
 cue = &"king_swing"
+thrust = 14.0
 back = 30.0
 strike = 34.0
 lift = 4.0
 winds = 0.35
 springs = 0.9
 follows = 0.5
+blow = 0.14
+jolt = 1.5
 
 [sub_resource type="Resource" id="Gesture_stumble"]
 script = ExtResource("gesture")

@@ -131,6 +131,16 @@ const GESTURE: Vector2 = Vector2(210.0, 15.0)
 const THROW: Vector2 = Vector2(620.0, 36.0)
 ## The same for its bend: it quivers a few times before it is still.
 const BEND: Vector2 = Vector2(900.0, 13.0)
+## The springs of a body that struck with a `blow` or a swing, as it comes back: slow and heavy.
+const HEAVY: Vector2 = Vector2(105.0, 16.0)
+const HEAVY_THROW: Vector2 = Vector2(150.0, 22.0)
+## How a blow comes: faster and faster (the power it grows by), there at this share of its time, and how much of its
+## speed it keeps past where it strikes (the turn, which a longer way makes fast, less than the thrust).
+const BLOW_GROWS: float = 2.2
+const BLOW_THERE: float = 0.8
+const KEEPS: Vector2 = Vector2(0.12, 0.3)
+## The most a swing's speed carries a body on once it lets go of its staff (degrees a second).
+const SWING_KEEPS: float = 420.0
 ## The share of its fall by which a blow that `lands` is down: before the cast leaves, as the strike's stop holds it there.
 const LANDED: float = 0.75
 ## How fast `landed` is let go of (shares a second).
@@ -189,6 +199,19 @@ var _falls_from: float = NAN
 ## Which way it lies then (degrees): it stays there, wherever its body looks meanwhile.
 var _lies_at: float = 0.0
 var _point_side: float = 1.0
+## How a body goes round that is the weapon its cast swings (the look tells it where the staff is).
+var swing: BodySwing = BodySwing.new()
+## Whether it goes with its staff now; whether a blow comes now, and how it stood as that began (its turn, lift and
+## press, and where it was thrown); and whether it comes back heavily from one.
+var _rides: bool = false
+## Whether it went with it at all in this blow: its staff gone, it is upright again, and struck nothing of its own.
+var _rode: bool = false
+var _blows: bool = false
+var _blow_from: Vector3 = Vector3.ZERO
+var _blow_thrown: Vector2 = Vector2.ZERO
+## How far over it strikes (degrees), settled as the blow began.
+var _blow_to: float = 0.0
+var _heavy: bool = false
 ## The gesture followed through, which way it was aimed (-1 to 1) and the seconds left of it.
 var _through: BodyGesture = null
 var _through_side: float = 0.0
@@ -312,16 +335,23 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	var falls: bool = false
 	var straightens: bool = false
 	var fresh: bool = acting == null
+	var begins: bool = fresh or struck > 0.0
+	var blows: bool = false
+	var rides: bool = false
 	acting = null
 	acted = 0.0
 	struck = 0.0
 	if one != null and share > 0.0:
+		_heavy = false
+		_rode = false
+		blows = one.blow > 0.0 and share >= 1.0 - one.blow
+		straightens = blows
 		var far: float = 1.0 if one.begins_wound else smoothstep(0.0, 0.7, share)
 		var side: float = clampf(toward.x * 1.6, -1.0, 1.0)
 		tip = -one.back * side * far + one.rock * sin(minf(share / (1.0 - one.holds), 1.0) * one.rocks * TAU) * far
 		if one.reaches != 0.0 and share < one.reaches_for:
 			tip += one.reaches * side * sin(share / one.reaches_for * PI)
-		if (one.points or one.lands > 0.0) and fresh and not is_zero_approx(aim.x):
+		if (one.points or one.lands > 0.0 or one.foot_first) and fresh and not is_zero_approx(aim.x):
 			_point_side = signf(aim.x)
 		if one.lands > 0.0:
 			_way_to_aim()
@@ -332,6 +362,17 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		if one.points:
 			_pointed = _way_to_aim()
 			tip = lerpf(tip, _pointed, smoothstep(POINTS_IN.x, POINTS_IN.y, share))
+		if one.swings and swing.has_staff():
+			if begins:
+				swing.let_go()
+			if one.back <= 0.0:
+				tip = swing.wound() * far
+			elif blows:
+				rides = true
+				tip = swing.run(tipped, _blow_into(one, share))
+			else:
+				swing.let_go()
+				tip = -one.back * swing.side * far
 		lift = one.lift * far
 		quiver = one.quiver * smoothstep(0.35, 1.0, share)
 		throw = -toward * one.draw * far
@@ -361,13 +402,24 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		strikes = _through_left >= _through.follows
 		strikes_way = _through_way
 		_through_left -= delta
-		tip = _through.strike * _through_side
+		_heavy = _through.blow > 0.0 or _through.swings
+		tip = _through.strike * _through_side if _through.blow <= 0.0 else _blow_to
 		if _through.lands > 0.0:
 			tip = _lies_at
 		elif _through.points:
 			tip = _way_to_aim() if _through.points_round == Vector2.ZERO else _pointed
 		# One that turned round its hand stays where it struck, in its lane, whoever it aims at by now.
 		throw = (aim if _through_aims and _through.points_round == Vector2.ZERO else _through_way) * _through.thrust
+		if _through.swings and swing.has_staff():
+			rides = true
+			tip = swing.ride(tipped, _through.back > 0.0, delta)
+			throw = Vector2.UP.rotated(deg_to_rad(tip)) * _through.thrust
+			_rode = true
+		elif _rode:
+			tip = 0.0
+			throw = Vector2.ZERO
+		if strikes:
+			quivers = maxf(quivers, _through.jolt)
 		press = _through.slams
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
@@ -383,20 +435,40 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	elif is_nan(_falls_from):
 		_falls_from = tipped
 	quivers = lerpf(quivers, quiver, 1.0 - exp(-delta * 16.0))
+	if _rides and not rides:
+		_let_go()
+	if blows and not _blows:
+		_blow_from = Vector3(tipped, lifted, pressed)
+		_blow_thrown = thrown
+		_blow_to = _way_to_aim() - 180.0 * _point_side if one.foot_first else one.strike * _through_side
+	var comes_back: bool = _heavy and (acting == null or (_rode and not rides))
+	var turns: Vector2 = HEAVY if comes_back else GESTURE
+	var throws: Vector2 = HEAVY_THROW if comes_back else THROW
+	var stood: float = tipped
 	var left: float = delta
 	while left > 0.0:
 		var dt: float = minf(left, 1.0 / 120.0)
-		_tip_speed += ((tip - tipped) * GESTURE.x - _tip_speed * GESTURE.y) * dt
+		_bend_speed += ((bend - bent) * BEND.x - _bend_speed * BEND.y) * dt
+		bent += _bend_speed * dt
+		left -= dt
+		if blows:
+			# (Its blow says where it is.)
+			continue
+		_tip_speed += ((tip - tipped) * turns.x - _tip_speed * turns.y) * dt
 		tipped += _tip_speed * dt
 		_lift_speed += ((lift - lifted) * GESTURE.x - _lift_speed * GESTURE.y) * dt
 		lifted += _lift_speed * dt
-		_bend_speed += ((bend - bent) * BEND.x - _bend_speed * BEND.y) * dt
-		bent += _bend_speed * dt
-		_throw_speed += ((throw - thrown) * THROW.x - _throw_speed * THROW.y) * dt
+		_throw_speed += ((throw - thrown) * throws.x - _throw_speed * throws.y) * dt
 		thrown += _throw_speed * dt
 		_press_speed += ((press - pressed) * PRESS.x - _press_speed * PRESS.y) * dt
 		pressed += _press_speed * dt
-		left -= dt
+	if blows:
+		_come_down(one, (toward if not rides else Vector2.UP.rotated(deg_to_rad(tip))) * one.thrust, _blow_into(one, share), delta)
+	_blows = blows
+	if rides:
+		_tip_speed = clampf((tip - stood) / delta, -SWING_KEEPS, SWING_KEEPS) if delta > 0.0 else _tip_speed
+		tipped = tip
+	_rides = rides
 	if falls:
 		var into_blow: float = clampf((share - 1.0 + one.lands) / (one.lands * LANDED), 0.0, 1.0)
 		landed = pow(into_blow, 1.3)
@@ -422,6 +494,39 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	dug = lerpf(dug, dig, 1.0 - exp(-delta * 14.0))
 	if dug < 0.05 and dig == 0.0:
 		dug = 0.0
+
+
+## How far a blow of `one` has come (0 to 1), `share` of its wind-up gone by.
+static func _blow_into(one: BodyGesture, share: float) -> float:
+	return clampf((share - 1.0 + one.blow) / (one.blow * BLOW_THERE), 0.0, 1.0)
+
+
+## The blow of `one`, `into` (0 to 1) of it: from how the body was wound to how it strikes, thrown out to `out`.
+func _come_down(one: BodyGesture, out: Vector2, into: float, delta: float) -> void:
+	var share: float = pow(into, BLOW_GROWS)
+	var was: float = tipped
+	var was_thrown: Vector2 = thrown
+	if not one.points and not (one.swings and swing.has_staff()):
+		tipped = lerpf(_blow_from.x, _blow_to, share)
+	lifted = lerpf(_blow_from.y, 0.0, share)
+	pressed = lerpf(_blow_from.z, one.slams, share)
+	thrown = _blow_thrown.lerp(out, share)
+	_lift_speed = 0.0
+	_press_speed = 0.0
+	if delta > 0.0 and into < 1.0:
+		_tip_speed = (tipped - was) / delta * KEEPS.x
+		_throw_speed = (thrown - was_thrown) / delta * KEEPS.y
+
+
+## Whether its blow comes now, or it goes round with one: the only time it turns this fast.
+func is_striking() -> bool:
+	return _blows or _rides
+
+
+## It lets go of the staff it went round with, as many whole turns on as it went: upright is upright.
+func _let_go() -> void:
+	swing.let_go()
+	tipped -= 360.0 * roundf(tipped / 360.0)
 
 
 ## It came apart (`apart`), or is whole again.

@@ -76,9 +76,10 @@ New, each in a folder of its own:
 | **Blowpipe** | A bamboo tube at the back. Takes aim, then one fast dart | `faster sniper bolt` | Leave a thicket standing between you |
 | **Rain Stick** | Rattles, and rain falls where rings show. Its rain regrows the thickets | `on_expire homing water lob`, casting `skyfall plus_two slow water bolt` | Break it first, or burn your way again |
 | **Parasol** (done) | Flies at you shut and lying down, stands up, shakes, and gusts as it bursts open: a small relative of the Castaway | `storm pulse` | Get out of its ring while it shakes, above all by a wall |
-| **Coconut Club** | Lobs a coconut that bursts in a ring | `on_expire slow lob nova slow bolt` | Step in, not back |
+| **Palm Crook** (done; planned as the Coconut Club) | Slams its coconut on the sand a step before it, where it bursts in a ring | `on_expire bigger hammer nova slow bolt` | Step in, not back |
+| **Torch** (done; the owner, 2026-12-24) | Pours a pool of fire, which burns the jungle by the ordinary burning. One a fight room at most | `bigger fire pool` | Stand by a hedge, and let it burn you a way |
 
-Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungle, one that ties the two together. The Coconut Club can follow. (A small fishing rod, the Long Line, was dropped on 2026-12-24: the place's mini boss is that idea done in full, [mini-bosses.md](mini-bosses.md).)
+Paddle, Blowpipe and Rain Stick come first: one for the beach, one for the jungle, one that ties the two together. The Coconut Club followed as the Palm Crook, the head the owner chose of three, and the Torch with it. (A small fishing rod, the Long Line, was dropped on 2026-12-24: the place's mini boss is that idea done in full, [mini-bosses.md](mini-bosses.md).)
 
 ### Its boss: the Castaway
 
@@ -160,7 +161,7 @@ A session each.
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |
-| Later | Coconut Club, the mini boss Fishing Rod, special rooms of its own | BJ4 |
+| Later | The mini boss Fishing Rod, special rooms of its own | BJ4 |
 
 Steps that need nothing can run side by side.
 

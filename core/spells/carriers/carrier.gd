@@ -693,6 +693,19 @@ func reach_of(_spell: CompiledSpell) -> float:
 	return 0.0
 
 
+## How far from its caster along the aim a cast of `spell` begins to strike, up to its `reach_of`; 0 for a
+## carrier that strikes all along its way. A blow that comes down on one spot (a slam) misses who stands
+## nearer. What an AI judges such a cast by (`CastSense.strikes_at`).
+func strikes_from(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
+## How far past where it strikes, all round, what a cast of `spell` bursts into there strikes before anyone
+## can step out of its way; 0 for none (`CastSense.strikes_at`).
+func burst_past(_spell: CompiledSpell) -> float:
+	return 0.0
+
+
 ## Where a cast of `spell` aimed along `aim` (unit) strikes, as an offset from the caster's hand
 ## before walls (the runtime stops it at one): the point a staff animation's `land` keys put the
 ## staff's tip on (`StaffPoses`), and where the carrier's look should be drawn. `ray_length` along

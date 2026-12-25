@@ -610,31 +610,8 @@ func _any_harms() -> bool:
 ## when no cell of it is of a kind that lends.
 func _lay_lends() -> void:
 	var had: bool = lends != null
-	lends = null
-	var box := Rect2()
-	if _any_lends():
-		for cell in layout.cells.size():
-			var kind: int = layout.cells[cell] - 1
-			if kind >= 0 and _moves.kind_lends[kind] != 0:
-				var rect: Rect2 = layout.cell_rect(cell)
-				box = box.merge(rect) if box.has_area() else rect
-	if box.has_area():
-		lends = FloorLends.new()
-		lends.origin = layout.origin
-		lends.columns = layout.columns
-		lends.rows = layout.rows
-		lends.elements = _moves.lent
-		lends.cells.resize(layout.cells.size())
-		lends.bounds = box
+	lends = FloorLends.over(layout, _moves.lent)
 	_lends_due = had or lends != null
-
-
-## Whether a kind that lends has a cell here.
-func _any_lends() -> bool:
-	for kind in _moves.kind_lends.size():
-		if _moves.kind_lends[kind] != 0 and layout.cells.has(kind + 1):
-			return true
-	return false
 
 
 ## Bit `at` of `bits` (BITS a word) set when `on`, else cleared.

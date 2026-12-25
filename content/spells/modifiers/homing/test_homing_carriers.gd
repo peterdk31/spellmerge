@@ -61,10 +61,10 @@ static func _reach(carrier_card: CarrierCard) -> float:
 		return SpellLimits.HOMING_DRIFT * carrier_card.lifetime
 	if carrier_card.carrier == &"wall":
 		return SpellLimits.WALL_REACH * 3.0
-	if carrier_card.carrier == &"saw" or carrier_card.carrier == &"thunderbolt":
+	if carrier_card.carrier == &"saw" or Carriers.of(carrier_card.carrier).has(CarrierTraits.SKY):
 		# A saw seeks only as it is cast and when it lets a wall go, within its homing reach (the
 		# owner, 2026-12-17, keeping it so): its target stands inside that, not near the end of its roll.
-		# A thunderbolt has no flight: it strikes the nearest foe within that reach of its caster.
+		# What comes from the sky (a thunderbolt, a bell) has no flight: it strikes the nearest foe within that reach of its caster.
 		return (load("res://content/spells/modifiers/homing/homing.tres") as ModifierBase).behaviour_reach * 0.9 / FAR
 	return carrier_card.ray_length if carrier_card.ray_length > 0.0 else carrier_card.speed * carrier_card.lifetime
 

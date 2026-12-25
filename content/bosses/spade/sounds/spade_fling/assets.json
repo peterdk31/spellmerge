@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/spade/sounds/spade_fling/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/spade_fling/spade_fling.sound.json",
+			"recipe_hash": "sha256:41eebb52cc14153742341d57719cc700a65cffe8f9ac60383d005c47abe563a2",
+			"audio_hash": "sha256:3ac1871450fa5b1798ef8c32ed5015266b21c550aa7e8f189dffa649a0adf08a",
+			"loudness": -30.0,
+			"peak": -13.1
+		},
+		{
+			"path": "content/bosses/spade/sounds/spade_fling/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/spade_fling/spade_fling.sound.json",
+			"recipe_hash": "sha256:41eebb52cc14153742341d57719cc700a65cffe8f9ac60383d005c47abe563a2",
+			"audio_hash": "sha256:c84453c35795032d189e83ab5f756b08b5d8ea32328f381e322bedc467a99925",
+			"loudness": -30.0,
+			"peak": -13.4
+		},
+		{
+			"path": "content/bosses/spade/sounds/spade_fling/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/spade/sounds/spade_fling/spade_fling.sound.json",
+			"recipe_hash": "sha256:41eebb52cc14153742341d57719cc700a65cffe8f9ac60383d005c47abe563a2",
+			"audio_hash": "sha256:59029e77b41ebfb1922058e9c4a6628c49035722b3332ff8f96cbddc993a963a",
+			"loudness": -30.0,
+			"peak": -13.5
+		}
+	]
+}

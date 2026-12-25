@@ -1,0 +1,14 @@
+{
+	"about": "The thin kerb of cut turf and stone between the gardens' lawn and its gravel.",
+	"base": "#6b5648",
+	"speckle": [
+		[
+			"#85705c",
+			0.05
+		],
+		[
+			"#4f3d38",
+			0.05
+		]
+	]
+}

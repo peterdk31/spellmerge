@@ -1,0 +1,440 @@
+{
+	"about": "The crossing (docs/milestones/castle-gardens.md, \"Rooms\"): two gravel walks across a striped lawn, the wizard's statue at their meeting and a bed on each way in. tools/ground_shape.py draws gardens_crossing_ground.tscn and its art from this.",
+	"size": [
+		768,
+		448
+	],
+	"seed": 171,
+	"edge": "garden_edge",
+	"ground": "lawn",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"outlines": [
+		{
+			"points": [
+				[
+					64,
+					64
+				],
+				[
+					704,
+					64
+				],
+				[
+					704,
+					384
+				],
+				[
+					64,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		}
+	],
+	"areas": [
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					96,
+					64
+				],
+				[
+					128,
+					64
+				],
+				[
+					128,
+					384
+				],
+				[
+					96,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					160,
+					64
+				],
+				[
+					192,
+					64
+				],
+				[
+					192,
+					384
+				],
+				[
+					160,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					224,
+					64
+				],
+				[
+					256,
+					64
+				],
+				[
+					256,
+					384
+				],
+				[
+					224,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					288,
+					64
+				],
+				[
+					320,
+					64
+				],
+				[
+					320,
+					384
+				],
+				[
+					288,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					352,
+					64
+				],
+				[
+					384,
+					64
+				],
+				[
+					384,
+					384
+				],
+				[
+					352,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					416,
+					64
+				],
+				[
+					448,
+					64
+				],
+				[
+					448,
+					384
+				],
+				[
+					416,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					480,
+					64
+				],
+				[
+					512,
+					64
+				],
+				[
+					512,
+					384
+				],
+				[
+					480,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					544,
+					64
+				],
+				[
+					576,
+					64
+				],
+				[
+					576,
+					384
+				],
+				[
+					544,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					608,
+					64
+				],
+				[
+					640,
+					64
+				],
+				[
+					640,
+					384
+				],
+				[
+					608,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					672,
+					64
+				],
+				[
+					704,
+					64
+				],
+				[
+					704,
+					384
+				],
+				[
+					672,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					64,
+					181
+				],
+				[
+					704,
+					181
+				],
+				[
+					704,
+					267
+				],
+				[
+					64,
+					267
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					341,
+					64
+				],
+				[
+					427,
+					64
+				],
+				[
+					427,
+					384
+				],
+				[
+					341,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					301,
+					141
+				],
+				[
+					467,
+					141
+				],
+				[
+					467,
+					307
+				],
+				[
+					301,
+					307
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					64,
+					184
+				],
+				[
+					704,
+					184
+				],
+				[
+					704,
+					264
+				],
+				[
+					64,
+					264
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					344,
+					64
+				],
+				[
+					424,
+					64
+				],
+				[
+					424,
+					384
+				],
+				[
+					344,
+					384
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					304,
+					144
+				],
+				[
+					464,
+					144
+				],
+				[
+					464,
+					304
+				],
+				[
+					304,
+					304
+				]
+			],
+			"centre": [
+				384,
+				224
+			]
+		}
+	]
+}

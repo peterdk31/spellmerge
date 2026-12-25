@@ -53,7 +53,7 @@ const LEAST_OFFERS: int = 3
 @export var cage_kinds: Array[StringName] = [&"boss"]
 ## A factor more on its boss's room's scale by the players, from one (its start) to four (its end), over
 ## the run's own (`RunScaling.per_player`; null: 1): below 1 for a boss whose health would grow faster
-## than a party's strength does. Its boss alone, in this run alone.
+## than a party's strength does. It weighs whatever stands in that room, a boss's adds too.
 @export var boss_per_player: ScaleCurve = null
 
 

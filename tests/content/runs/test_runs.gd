@@ -71,6 +71,17 @@ func test_every_run_goes_on_to_the_lost_shore() -> void:
 		check((_registry.get_resource(&"bosses", pair[0]) as EnemyBase).biomes.has(&"shore"), "%s is the beach's %s" % pair)
 
 
+## The Castaway is lighter for a party in the chambers (docs/milestones/third-place.md), and he alone.
+func test_the_chambers_weigh_the_castaway_by_the_players() -> void:
+	for id: StringName in [&"chambers", &"chambers_long", &"shore_chambers"]:
+		var run := _registry.get_resource(&"runs", id) as RunDefinition
+		for level: ChamberRules in run.chambers:
+			var weighed: bool = level.rules.level_id() == &"shore"
+			check_equal(level.row_scale(level.rows - 1, 1), 1.0, "%s, %s: one player's boss as it is" % [id, level.rules.level_id()])
+			for players in range(2, RunScaling.MOST_PLAYERS + 1):
+				check_equal(level.row_scale(level.rows - 1, players) < 1.0, weighed, "%s, %s: its boss with %d" % [id, level.rules.level_id(), players])
+
+
 ## The castle gardens are the last place of the chamber runs (docs/milestones/castle-gardens.md), with the
 ## Rake halfway and the Shears in its hall; every kind of room of their own but what they borrow.
 func test_the_chamber_runs_end_in_the_castle_gardens() -> void:

@@ -8,6 +8,10 @@ extends "res://tests/support/suite.gd"
 const NativeScript := preload("res://core/native/native.gd")
 const SimScenes := preload("res://tests/core/sim_scenes.gd")
 
+## A FROZEN object's hash is kept once worked out: forgotten before each walk here, or the second would
+## take the first's.
+const KEPT_HASHES: StringName = &"_frozen_hashes"
+
 ## The scenes played, and how long; the areas are compared every so many ticks.
 const SCENES: Array[StringName] = [&"fight", &"possessed", &"storm", &"fading", &"uses"]
 const TICKS: int = 240
@@ -70,6 +74,9 @@ class Everything:
 	var one: Leaf = Leaf.new()
 	var same: Leaf = one
 	var missing: Leaf = null
+	var freed: Object = null
+	var freed_too: Array = []
+	var by_place: Dictionary = {Vector2i(2, 1): 1, Vector2i(1, 2): [2]}
 	var leaves: Array[Leaf] = [null, one, Leaf.new()]
 	var rows: Array[Row] = []
 	var no_rows: Array[Row] = [null, null]
@@ -113,6 +120,7 @@ func _native_loaded() -> bool:
 
 ## [the leaves, the problems] of `object` walked as the hash walks it.
 func _walked(name: String, object: Object, reference: bool) -> Array:
+	(StateWalk as Script).get(KEPT_HASHES).clear()
 	var walk := StateWalk.new()
 	walk.with_paths = false
 	walk.reference = reference
@@ -153,6 +161,8 @@ func test_one_of_everything_walks_the_same() -> void:
 	all.targets = [body, null, gone]
 	all.struck[1].append(body)
 	all.by_id = {3: body, &"b": gone, &"a": null}
+	all.freed = gone
+	all.freed_too = [1, gone, null]
 	gone.free()
 	var leaves: int = _agree("all", all, "one of everything")
 	check(leaves > 150, "it was walked (%d leaves)" % leaves)

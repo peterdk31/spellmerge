@@ -544,6 +544,7 @@ func _frozen_leaf(path: String, object: Object, script: Script) -> void:
 		inner.with_paths = false
 		inner.also_simulation = also_simulation
 		inner.verify_frozen = verify_frozen
+		inner.reference = reference
 		var leaves: Array = []
 		inner._collecting = true
 		inner._values = leaves
@@ -800,8 +801,8 @@ func _members_of(path: String, object: Object, script: Script, skip: PackedByteA
 	var how: PackedByteArray = _how[script]
 	if _kernel != null and _collecting and not with_paths and not reference:
 		_tell_kernel(script)
-		_kernel.call(&"state_members", self, path, object, script, skip, _values, _seen)
-		return
+		if _kernel.call(&"state_members", self, path, object, script, skip, _values, _seen):
+			return
 	var skipping: bool = not skip.is_empty()
 	for i in names.size():
 		if skipping and skip[i] != 0:

@@ -37,10 +37,10 @@ int64_t size_of(const Variant &list) {
 	}
 }
 
-// `item == null` in GDScript.
+// `item == null` in GDScript, where a freed object is null too (the engine's own `==` says it is not).
 bool is_null(const Variant &item) {
 	const Variant::Type type = item.get_type();
-	return type == Variant::NIL || (type == Variant::OBJECT && item == Variant());
+	return type == Variant::NIL || (type == Variant::OBJECT && item.get_validated_object() == nullptr);
 }
 
 // `StateWalk._key_before`: a StringName sorts as its text, never by its address.

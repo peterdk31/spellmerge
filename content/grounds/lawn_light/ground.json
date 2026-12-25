@@ -1,0 +1,23 @@
+{
+	"about": "The lawn's lighter stripe, where the mower came back the other way (lawn).",
+	"base": "#587736",
+	"speckle": [
+		[
+			"#86a44e",
+			0.008
+		],
+		[
+			"#46622c",
+			0.012
+		]
+	],
+	"fine": {
+		"grains": [
+			[
+				"#70913f",
+				"#46622c",
+				0.03
+			]
+		]
+	}
+}

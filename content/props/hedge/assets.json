@@ -6,8 +6,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. A clipped hedge, 32x48 units: a lit top and a dark front."
+			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A clipped hedge on 32x32 units of ground: leaves in a dead straight top with a gold light edge, a darker front, a stray sprig over the top. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/hedge/low@2x.png",
@@ -15,8 +15,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. The same hedge cut down low."
+			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "The same hedge cut down low: bare brown twigs with pale cut ends in a dark top. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/hedge/clippings@2x.png",
@@ -24,26 +24,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. Leaves and twigs lying round a cut hedge."
-		},
-		{
-			"path": "content/props/hedge/clippings_burning@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. Four frames of the clippings burning."
-		},
-		{
-			"path": "content/props/hedge/growing@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
-			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. Four frames of the low hedge growing tall again, the last held."
+			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Leaves and twigs lying round a cut hedge. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		}
 	]
 }

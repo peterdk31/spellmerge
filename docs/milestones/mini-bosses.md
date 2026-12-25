@@ -295,7 +295,7 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 
 Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 
-**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 17.4 ms a frame, the worst second 21.3, 110 draw calls. The Spade on the same machine in the same hour: 18.3, 21.1 and 106.
+**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
 
 ## Decided, and still open
 

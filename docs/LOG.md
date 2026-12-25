@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The camera jumps in the dark of a far move
+
+A chamber's door, a teleport from the map or any other far move darkens the view, moves the wizard and lightens it again. The camera did not jump with the wizard: it zoomed out until it held both the place left and the wizard, then eased in for over half a second, in plain view. In a chamber run that was a picture up to 11,800 px of the world wide (640 is usual), still 2,400 to 7,300 as the dark lifted. With two players on one screen, the one who stayed saw their picture jump from 640 to 2,278 px wide in one frame. Now a view that is fully dark jumps to where it is going, the view of a player who stays starts from the picture they had, at the same zoom, and the camera never zooms out past its own limit (`MIN_ZOOM`, 1,280 px) to hold a wizard.
+
+It cost frames too: the spell light's atlas grows to the widest picture shown and keeps that size, so from the second door on it was 512 × 512 cells in place of 160 × 90 for the rest of the session.
+
 ## 2026-12-25: A line of fire asks the props near it
 
 Each time a foe decides, it asks whether a prop stands in its line of fire, and that asked every prop of every laid room, one by one: hundreds, now that the rooms round a wizard are laid ahead. It asks the target grid's cells near the line now, or the props one by one where they are no more than those cells (`ProjectileTargets.world_near_line`). On the web, both ways timed on the same questions: 1.98 to 0.08 ms a frame with four players apart, 1.12 to 0.03 with one. The answers are the same.

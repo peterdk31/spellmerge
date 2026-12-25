@@ -85,6 +85,16 @@ func advance(delta: float) -> void:
 		darkness[seat] = maxf(_told[seat], darkness[seat] - LIGHTEN * delta)
 
 
+## The seats whose view is fully dark (a bit a seat). Asked before `advance`, it is what the last frame
+## drew and what Flow told since, so a slow frame that darkens, moves and lightens a view still says so.
+func dark_seats() -> int:
+	var dark: int = 0
+	for seat in SEATS:
+		if darkness[seat] >= 1.0:
+			dark |= 1 << seat
+	return dark
+
+
 ## True while everything this machine shows is drawn fully dark: the one picture as dark as the
 ## darkest of `seats` (a bit a seat; 0: every seat), or, `split`, every view, each of its own seats (a
 ## seat of `seats` not dark shows its view). What is shown then can wait for its slow looks (Feel's

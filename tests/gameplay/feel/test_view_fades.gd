@@ -72,3 +72,15 @@ func test_a_view_lightens_steadily_and_waits_dark_for_its_looks() -> void:
 	for _i in 60:
 		fades.advance(1.0 / 60.0)
 	check_equal(fades.darkness[0], 0.0, "clear")
+
+
+func test_the_dark_seats_are_told_before_a_slow_frame_lightens_them() -> void:
+	var fades: ViewFadesScript = own(ViewFadesScript.new()) as ViewFadesScript
+	fades._on_view_fade_told(1, 0.5)
+	check_equal(fades.dark_seats(), 0, "half dark is not dark")
+	# All told within one drawn frame: dark, the move, light again.
+	fades._on_view_fade_told(1, 1.0)
+	fades._on_view_fade_told(1, 0.0)
+	check_equal(fades.dark_seats(), 0b0010, "seat 1's view was dark since the last frame")
+	fades.advance(1.0)
+	check_equal(fades.dark_seats(), 0, "and is not once it lightened")

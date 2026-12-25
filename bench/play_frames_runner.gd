@@ -21,6 +21,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
+##  - **4p gardens web**: four wizards in that room against forty of the gardens' own four foes, and **4p gardens
+##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
@@ -38,6 +40,9 @@ extends "res://bench/biome_frames_runner.gd"
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
 const FOES_A_ROOM: int = 12
+## The gardens' own foes, by turns, and how many stand at once in their row.
+const GARDEN_FOES: Array[StringName] = [&"dibber", &"hoe", &"watering_can", &"topiary"]
+const GARDEN_CROWD: int = 40
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
 ## How many times over a boss's health lasts in a row that measures one of its phases.
@@ -55,6 +60,9 @@ const QUALITY_MODES: Dictionary[String, int] = {"low": EffectsSetting.LOW, "medi
 ## The row each scenario's effects were drawn at, by label ("Low", "Medium", "High"; the shipped
 ## benchmark's table shows it).
 var effects_drawn: Dictionary[String, String] = {}
+## How many of a row's own kinds were made, and each kind's data with a crowd's health.
+var _foes_made: int = 0
+var _tough: Dictionary[StringName, EnemyBase] = {}
 ## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), wet
 ## again every LAKE_WATER seconds and struck by lightning every LAKE_STRIKE (live, spent, wet), so the
 ## floor's drawing, lights and motes are in every frame measured.
@@ -94,6 +102,12 @@ static func play_rows() -> Array[Dictionary]:
 		beds["room"] = "start"
 		beds["beds_off"] = label == "1p beds off web"
 		out.append(beds)
+	for on: Array in [["4p gardens web", GARDEN_FOES], ["4p gardens imps web", [] as Array[StringName]]]:
+		var gardens: Dictionary = _row(String(on[0]), 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		gardens["run"] = &"gardens_trial"
+		gardens["room"] = "start"
+		gardens["foes"] = on[1]
+		out.append(gardens)
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)
@@ -137,6 +151,20 @@ static func play_rows() -> Array[Dictionary]:
 
 static func _row(label: String, players: int, enemies: int, idle: bool, spread: String, split: int, cap: int, motes: int = MoteCap.DEFAULT_DESKTOP) -> Dictionary:
 	return {"label": label, "players": players, "enemies": enemies, "shots": cap, "fill": 0, "idle": idle, "seed": PLAY_SEED, "spread": spread, "split": split, "motes": motes}
+
+
+## The next of its scenario's own kinds in turn (`foes`), else the one of every row; as hard to kill as that.
+func _next_enemy_data() -> EnemyBase:
+	var kinds: Array = rows[scenarios[_current]].get("foes", [])
+	if kinds.is_empty():
+		return super._next_enemy_data()
+	var kind: StringName = kinds[_foes_made % kinds.size()]
+	_foes_made += 1
+	if not _tough.has(kind):
+		var data := get_tree().root.get_node(^"Registry").call("get_resource", &"enemies", kind).duplicate() as EnemyBase
+		data.max_health = ENEMY_HEALTH
+		_tough[kind] = data
+	return _tough[kind]
 
 
 ## The effects' rows `--quality=` asks for in `args`: low, medium or high alone, or each of them

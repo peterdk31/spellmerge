@@ -195,6 +195,8 @@ func test_nothing_tells_a_sleeping_topiary() -> void:
 	var look := body.get_node(^"CreatureLook") as CreatureLook
 	var face := body.get_node(^"Face") as Face
 	check(body.seen.is_lying() and not face.visible and ring.stage() == 0, "a bush")
+	var shade := look.sprite.get_node(^"Shade") as Sprite2D
+	check(not shade.use_parent_material, "a blow that wakes it does not flash its shade")
 	check(look.sprite.position.is_equal_approx(Vector2(0.0, -14.0)) and is_zero_approx(look.sprite.rotation), "it does not sway")
 	for part in look.parts():
 		if part is MomentPart and (part as MomentPart).there == MomentPart.There.UP:

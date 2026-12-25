@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## The gardens' four foes at work in their own place (docs/milestones/castle-gardens.md, CG4), a strip of moments
 ## each, from left to right: its wind-up, its cast and what comes after.
 ##
-## - `garden_foes_dibber`: across the marigolds, across the lavender, and with no bed;
+## - `garden_foes_dibber`: across a bed of each element;
 ## - `garden_foes_hoe`: its strike; `garden_foes_can`: it waters a burnt bed, and its bolt;
 ## - `garden_foes_topiary`: asleep, getting up, its ring and its bare twigs, and the elite's below;
 ## - `garden_foes_asleep`: a sleeping one of each between two bushes of the place, close up;
@@ -48,17 +48,21 @@ func take() -> void:
 		return
 	await settle(120)
 	_wizard = _flow.call("get_wizard", 0) as Actor
+	# The room's own foes go: these alone are in the picture.
+	for body: Variant in (_flow.get("_enemies") as Array) + (_flow.call("dummies") as Array):
+		if is_instance_valid(body):
+			(body as Node).queue_free()
 	_wizard.health.max_health = SOLID
 	_wizard.health.health = SOLID
 	if _wants("dibber"):
-		save(_sheet([await _attack("dibber", Vector2(290.0, 150.0), Vector2(450.0, 150.0)), await _attack("dibber", Vector2(530.0, 250.0), Vector2(690.0, 250.0)), await _attack("dibber", CLEAR, CLEAR + Vector2(80.0, 0.0))]), "garden_foes_dibber")
+		save(_sheet([await _attack("dibber", Vector2(290.0, 150.0), Vector2(450.0, 150.0)), await _attack("dibber", Vector2(530.0, 200.0), Vector2(690.0, 200.0)), await _attack("dibber", Vector2(290.0, 420.0), Vector2(450.0, 420.0))]), "garden_foes_dibber")
 	if _wants("hoe"):
-		save(_sheet([await _attack("hoe", CLEAR, CLEAR + Vector2(62.0, 0.0)), await _attack("hoe", CLEAR + Vector2(40.0, 0.0), CLEAR + Vector2(-22.0, 0.0))]), "garden_foes_hoe")
+		save(_sheet([await _attack("hoe", CLEAR, CLEAR + Vector2(62.0, 0.0)), await _attack("hoe", CLEAR, CLEAR + Vector2(-62.0, 0.0))]), "garden_foes_hoe")
 	if _wants("can"):
-		var burnt := Vector2(368.0, 144.0)
+		var burnt := Vector2(368.0, 190.0)
 		EventBus.of(root).floor_touched.emit(_wizard.id, &"fire", burnt, 90.0, 0)
 		await settle(420)
-		save(_sheet([await _attack("watering_can", Vector2(295.0, 150.0), Vector2(290.0, 290.0), false, 1), await _attack("watering_can", CLEAR, CLEAR + Vector2(80.0, 0.0), false, 0)]), "garden_foes_can")
+		save(_sheet([await _attack("watering_can", Vector2(295.0, 200.0), Vector2(290.0, 330.0), false, 1), await _attack("watering_can", CLEAR, CLEAR + Vector2(80.0, 0.0), false, 0)]), "garden_foes_can")
 	if _wants("topiary"):
 		save(_sheet([await _wakes(false), await _attack("topiary", CLEAR, CLEAR + Vector2(50.0, 0.0)), await _wakes(true), await _attack("topiary", CLEAR, CLEAR + Vector2(50.0, 0.0), true)]), "garden_foes_topiary")
 	if _wants("asleep"):

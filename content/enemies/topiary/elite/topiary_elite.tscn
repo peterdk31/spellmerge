@@ -56,7 +56,6 @@ texture_filter = 1
 position = Vector2(0, -14)
 
 [node name="Shade" type="Sprite2D" parent="Sprite"]
-use_parent_material = true
 position = Vector2(0, 14)
 texture = ExtResource("art_content_rooms_gardens_lying_shade_bush_balls")
 offset = Vector2(0, 0)

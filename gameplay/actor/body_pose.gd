@@ -102,6 +102,10 @@ var under: float = 0.0
 var floor_y: float = 0.0
 ## What its gesture has it do now (`BodyGesture`, `gesture`): tipped (degrees), lifted and quivering (px).
 var tipped: float = 0.0
+## The point of the body it is tipped round (px from its feet; `BodyGesture.points_round`).
+var tips_round: Vector2 = Vector2.ZERO
+## How far it was tipped to point along its aim, in the last wind-up that points.
+var _pointed: float = 0.0
 var lifted: float = 0.0
 var quivers: float = 0.0
 ## Where it has it thrown from its place, and how deep driven into the floor (px).
@@ -140,6 +144,8 @@ const TUGGED: float = 0.42
 const TUG_QUIVER: float = 1.6
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
+## How fast the point it tips round moves to its gesture's (shares a second).
+const TIPS_ROUND_RATE: float = 14.0
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
 const FLINCH: float = 0.25
 
@@ -148,6 +154,15 @@ const FLINCH: float = 0.25
 var spun: float = 0.0
 var spun_at: float = 0.0
 var pressed: float = 0.0
+## Its other half stands beside it (`Actor.half_of`): it is drawn without what came off.
+var halved: bool = false
+## Seconds since it came apart into two halves (INF: it is whole): on one leg now, it hops to find its balance, each
+## hop (seconds, px high) lower than the last, and teeters so far (degrees) at first.
+var parted: float = INF
+const HOPS: Array[Vector2] = [Vector2(0.36, 22.0), Vector2(0.3, 13.0), Vector2(0.24, 6.0)]
+const TEETERS: float = 15.0
+const TEETER_RATE: float = 1.7
+const BALANCED: float = 1.3
 ## The spring it is pressed on, and how fast a spin cut short comes round to upright (degrees a second).
 const PRESS: Vector2 = Vector2(520.0, 17.0)
 const SPIN_HOME: float = 900.0
@@ -228,6 +243,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 		return
 	time += delta
+	parted += delta
 	aim = seen.aim
 	whole = clampf(seen.health / seen.max_health, 0.0, 1.0) if seen.max_health > 0.0 else 1.0
 	daze = move_toward(daze, 1.0 if is_dazed(actor) else 0.0, DAZE_RATE * delta)
@@ -308,7 +324,8 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			falls = share >= 1.0 - one.lands
 			straightens = share >= 1.0 - one.lands * 0.6
 		if one.points:
-			tip = lerpf(tip, _way_to_aim(), smoothstep(POINTS_IN.x, POINTS_IN.y, share))
+			_pointed = _way_to_aim()
+			tip = lerpf(tip, _pointed, smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		lift = one.lift * far
 		quiver = one.quiver * smoothstep(0.35, 1.0, share)
 		throw = -toward * one.draw * far
@@ -342,8 +359,9 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		if _through.lands > 0.0:
 			tip = _lies_at
 		elif _through.points:
-			tip = _way_to_aim()
-		throw = (aim if _through_aims else _through_way) * _through.thrust
+			tip = _way_to_aim() if _through.points_round == Vector2.ZERO else _pointed
+		# One that turned round its hand stays where it struck, in its lane, whoever it aims at by now.
+		throw = (aim if _through_aims and _through.points_round == Vector2.ZERO else _through_way) * _through.thrust
 		press = _through.slams
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
@@ -352,6 +370,8 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			var pull: float = absf(sin((STUCK - struck) / STUCK * PI * float(_through.tugs)))
 			throw *= 1.0 - TUGGED * pull
 			quiver = TUG_QUIVER * pull
+	if acting != null:
+		tips_round = tips_round.lerp(acting.points_round, 1.0 - exp(-delta * TIPS_ROUND_RATE))
 	if not falls:
 		_falls_from = NAN
 	elif is_nan(_falls_from):
@@ -396,6 +416,28 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	dug = lerpf(dug, dig, 1.0 - exp(-delta * 14.0))
 	if dug < 0.05 and dig == 0.0:
 		dug = 0.0
+
+
+## It came apart (`apart`), or is whole again.
+func part(apart: bool) -> void:
+	parted = 0.0 if apart else INF
+
+
+## How high it hops for its balance now (px).
+func hopped() -> float:
+	var into: float = parted
+	for hop in HOPS:
+		if into < hop.x:
+			return hop.y * 4.0 * (into / hop.x) * (1.0 - into / hop.x)
+		into -= hop.x
+	return 0.0
+
+
+## How far it teeters now (degrees), the whole to the left first and what came off it to the right.
+func teetered() -> float:
+	if parted >= BALANCED:
+		return 0.0
+	return TEETERS * (-1.0 if halved else 1.0) * sin(parted * TEETER_RATE * TAU) * (1.0 - parted / BALANCED)
 
 
 ## It stands as the wind-up of `one` ends, done `way`, at once.

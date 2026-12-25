@@ -77,6 +77,16 @@ extends Resource
 @export var takes_turn: bool = false
 ## Made only in a partner's opening (the pause after one of its big attacks): it keeps the players off it.
 @export var covers: bool = false
+## With so many players or more it waits for no turn: they make it at once (0: always in turn).
+@export_range(0, 4) var no_turns_from: int = 0
+## The two halves of one body (`EnemyAdds.halves`) make it together: they walk to two sides of its target, so many
+## pixels from it, and wind up at once, each aiming at the other. Both their profiles have such a plan, and the
+## whole's calls the half's (0: it is no such attack).
+@export_range(0.0, 400.0) var shuts: float = 0.0
+## It is stuck in what it struck as the attack ends: dazed for so many seconds, each hit taking so much then
+## (`Combat.daze`; 0: it is not).
+@export_range(0.0, 10.0) var stuck: float = 0.0
+@export_range(1.0, 4.0) var stuck_takes: float = 1.0
 ## Drawn, and begun, only with this many charges (gameplay/actor `SkyCall`), at least and at most (below 0: any
 ## number).
 @export_range(0, 8) var charge_least: int = 0
@@ -134,6 +144,12 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("beat and turns are a circle's (by_circle).")
 	elif turns > 1 and not (beat > 0.0):
 		found.append("turns %d with no beat to share." % turns)
+	if shuts > 0.0 and (at_rest or takes_turn or covers or by_circle or burrows != null or digs != null or on_wave > 0.0 or each_another):
+		found.append("two halves make it together (shuts), so nothing else says where, when or at whom.")
+	if no_turns_from > 0 and not takes_turn:
+		found.append("no_turns_from %d, but it takes no turn." % no_turns_from)
+	if not is_finite(stuck) or stuck < 0.0 or not (stuck_takes >= 1.0):
+		found.append("stuck %s (0 or more), stuck_takes %s (1 or more)." % [stuck, stuck_takes])
 	if takes_turn and covers:
 		found.append("it both takes a turn and covers a partner's.")
 	if not is_finite(within) or within < 0.0:

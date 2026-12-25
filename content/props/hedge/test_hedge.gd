@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The gardens' hedge (docs/milestones/castle-gardens.md, "Hedges"): tall it is a wall to feet and shots, and
-## no spell, element or status of anybody changes it. Only being asked does (`prop_state_requested`, a
-## boss's): cut, feet still stop and shots fly over. A hedge comes in pieces, a corner, one across and one
+## no spell, element or status of anybody changes it. Only a blade that cuts does (`StaffBase.cuts`, the
+## Shears's) and being asked (`prop_state_requested`, a phase's): cut, feet still stop and shots fly over. A hedge comes in pieces, a corner, one across and one
 ## down, each a prop of its own on the same states and stats, and one body: a cut takes the whole piece.
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -52,7 +52,35 @@ func test_no_piece_can_be_hurt_or_changed() -> void:
 		check(piece.invincible, "%s: no hit hurts it" % piece.id)
 		check_equal(piece.stats, HEDGE.stats, "%s: no status takes" % piece.id)
 	for state in HEDGE.states.list:
-		check(state.triggers.is_empty(), "%s: nothing changes it by itself" % state.state_id)
+		for row in state.triggers:
+			check_equal(row.when, PropTrigger.When.CUT, "%s: only a blade that cuts changes it" % state.state_id)
+
+
+## A staff that cuts (`StaffBase.cuts`): its first hit cuts the piece, whole, and is told with its way. The same swing
+## from a staff that does not changes nothing.
+func test_only_a_blade_that_cuts_does() -> void:
+	var hedge: Actor = _hedge()
+	var told: Array[Vector2] = []
+	_world.bus.prop_cut.connect(func(_by: int, actor: int, way: Vector2) -> void:
+		if actor == hedge.id:
+			told.append(way))
+	_swing(false)
+	check_equal(_state(hedge), &"tall", "a plain blade does nothing")
+	_swing(true)
+	check_equal(_state(hedge), &"cut", "one that cuts takes its top")
+	check_equal(told.size(), 1, "told once: cut, it is not met again")
+	if not told.is_empty():
+		check(told[0].x > 0.0, "with the way of the cut")
+
+
+## A katana swung at the hedge from its left, by a staff that `cuts` or not.
+func _swing(cuts: bool) -> void:
+	var staff := StaffBase.new()
+	staff.cuts = cuts
+	var swinger: Actor = _world.actor(AT + Vector2(-36.0, -16.0), [&"caster"], Fixture.Scripted.new(), [[&"katana"]], staff)
+	swinger.aim = Vector2.RIGHT
+	check(swinger.caster.cast(0), "it swings")
+	_world.run(40)
 
 
 ## A piece four cells down, as long as they come: one body, stopped and cut from end to end.

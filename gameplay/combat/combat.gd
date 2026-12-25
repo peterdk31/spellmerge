@@ -762,7 +762,7 @@ func health_of(actor: Variant) -> float:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = _nodes[row] as Actor
-			return kit.health.health if kit.health != null else -1.0
+			return kit.health_hit().health if kit.health_hit() != null else -1.0
 	return _health[row]
 
 
@@ -1327,6 +1327,8 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			rows.told = outer
 		# Its stop (online-ready N4): the attacker, this body (its row is its actor id) and the shot.
 		hit_stop.hit(by, row, kind, _slot)
+		if profile != null and profile.cuts and node is Actor and (node as Actor).prop != null:
+			events.prop_cut.emit(by, actor, direction)
 		if node is Actor:
 			# The actor's own listeners (its AI's grudge, its look's hurt pose) hear it directly.
 			# (A hit its ward took whole is one of 0 in the ward's element: its number is the ward's sign.)
@@ -1338,6 +1340,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 	# A listener may have forgotten the body: it is not killed by Combat then.
 	if left == 0.0 and _same(row, node):
 		_die(row, by, where, team)
+	var whole: Actor = (node as Actor).half_of if node is Actor else null
+	if whole != null and is_instance_valid(whole) and whole.health.is_depleted() and _row_of_node(whole) != ActorsScript.NONE:
+		# The last of the health they share: the whole falls, and its half with it.
+		_die(_row_of_node(whole), by, _position_of(whole), team)
 	if discharge_share > 0.0:
 		# A charged actor is a lightning rod: the charge leaves in one step to someone near.
 		_discharge(actor, node, centre, amount * one_share * discharge_share / 100.0, charger)
@@ -1452,6 +1458,10 @@ func _take(row: int, by: int, amount: float, quiet: bool) -> float:
 				if NOT_HITS.has(_last_kind[row]):
 					return kit.health.health
 				amount = kit.health.per_hit
+			if kit.half_of != null:
+				# Its hits are its whole's (`Actor.half_of`); that one's death is told by `_hit`.
+				kit.health_hit().take(amount, by)
+				return kit.health.health
 			kit.health.take(amount, by)
 			return kit.health.health
 	_health[row] = maxf(_health[row] - amount, 0.0)
@@ -1678,10 +1688,11 @@ func _heal(by: int, row: int, amount: float) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			var before: float = kit.health.health if kit.health != null else 0.0
-			if kit.health != null and kit.health.heal(amount):
+			var life: Health = kit.health_hit()
+			var before: float = life.health if life != null else 0.0
+			if life != null and life.heal(amount):
 				# Its own listeners (its damage numbers) hear the health it was given.
-				kit.healed.emit(by, kit.health.health - before)
+				kit.healed.emit(by, life.health - before)
 		BODY_PLAIN:
 			_health[row] = minf(_health[row] + amount, _max_health[row])
 	var where: Vector2 = _position_of(node)
@@ -2981,7 +2992,8 @@ func _can_hurt(row: int) -> bool:
 			var kit: Actor = node as Actor
 			if kit.is_down() or kit.is_dying():
 				return false
-			return kit.health == null or (not kit.health.is_depleted() and not kit.health.is_protected())
+			var life: Health = kit.health_hit()
+			return life == null or (not life.is_depleted() and not life.is_protected())
 	return _health[row] > 0
 
 
@@ -2992,7 +3004,7 @@ func _can_heal(row: int) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			return not kit.is_dying() and (kit.health == null or not kit.health.is_depleted())
+			return not kit.is_dying() and (kit.health_hit() == null or not kit.health_hit().is_depleted())
 		BODY_PLAIN:
 			return _health[row] > 0
 	return true

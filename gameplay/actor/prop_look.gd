@@ -59,6 +59,8 @@ const BODY_SPRITE: StringName = &"Sprite"
 ## The body sprite's metadata while the look shown answers hits with a flare of its own
 ## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
 const OWN_HIT: StringName = &"prop_own_hit"
+## The body sprite's meta with the cue a hit shows where it lands (`PropStates.hit_cue`).
+const HIT_CUE: StringName = &"prop_hit_cue"
 ## How high up the body's picture a hit's cue plays (`PropStateLook.hit_cue`; 1: its frame's top).
 const HIT_CUE_AT: float = 0.85
 ## The share of its spawn from which a prop's light comes up (it stands lit).
@@ -110,6 +112,8 @@ var _motion_clock: float = 0.0
 var _ghosts: Array[Sprite2D] = []
 var _ghost_clock: PackedFloat32Array = PackedFloat32Array()
 var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
+## Its top was just cut off: the look before leaves no fading copy.
+var _cut_clean: bool = false
 ## How it is jerked now (`jerk`: px up, radians).
 var _jerked: Vector2 = Vector2.ZERO
 ## The long shade it casts (`PropStateLook.casts`; null: it never cast one), kept across its looks, and how
@@ -200,8 +204,9 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		for i in _sprites.size():
 			before.append(shown.layers[i] if i < shown.layers.size() else null)
 			frames_before.append(_sprites[i].frame if _sprites[i] != null else 0)
-		if look != null and look.fade > 0.0:
+		if look != null and look.fade > 0.0 and not _cut_clean:
 			_leave_ghosts(look)
+		_cut_clean = false
 	_clear()
 	shown = look
 	_rested = not entered
@@ -234,7 +239,8 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		_sprites.append(sprite)
 		_blends.append(_blend_for(sprite, layer))
 		if i == 0:
-			sprite.set_meta(OWN_HIT, look.flare != null)
+			sprite.set_meta(OWN_HIT, look.flare != null or not _hit_flashes())
+			sprite.set_meta(HIT_CUE, _hit_cue())
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
@@ -439,7 +445,7 @@ func _clear() -> void:
 	_light = null
 	var body: Sprite2D = actor.get_node_or_null(NodePath(BODY_SPRITE)) as Sprite2D if actor != null else null
 	if body != null:
-		body.set_meta(OWN_HIT, false)
+		body.set_meta(OWN_HIT, not _hit_flashes())
 		body.rotation = 0.0
 		body.self_modulate = Color.WHITE
 		body.texture = null
@@ -688,11 +694,41 @@ func _on_entered(state_id: StringName) -> void:
 	var look: PropStateLook = actor.prop.look_of(state_id) if actor != null and actor.prop != null else null
 	var passage: PropStateLook = look.passage_from(was) if look != null else null
 	if passage == null:
+		_lop(actor.prop.states.stump_of(state_id) if actor.prop != null and actor.prop.states != null else 0.0)
 		show_state(state_id, true)
 		return
 	_next = state_id
 	_show(passage, true)
 	set_process(true)
+
+
+## Whether a hit flashes and squashes its body (`PropStates.hit_flashes`).
+func _hit_flashes() -> bool:
+	return actor.prop == null or actor.prop.states == null or actor.prop.states.hit_flashes
+
+
+## What a hit shows where it lands in place of that (`PropStates.hit_cue`).
+func _hit_cue() -> StringName:
+	return actor.prop.states.hit_cue if actor.prop != null and actor.prop.states != null else &""
+
+
+## All of the body's picture over its lowest `stump` pixels comes off (`PropState.stump`; 0: nothing does), and nothing of
+## what was shown fades out: what is left of it is what stays.
+func _lop(stump: float) -> void:
+	if stump <= 0.0:
+		return
+	_cut_clean = true
+	var body: Sprite2D = _sprites[0] if not _sprites.is_empty() else null
+	if body == null or body.texture == null or actor.events == null:
+		return
+	var size: Vector2 = body.get_rect().size
+	var tall: float = size.y - stump * float(ArtDetail.of(body.texture))
+	if tall < 1.0:
+		return
+	var corner: Vector2 = body.region_rect.position if body.region_enabled else Vector2.ZERO
+	corner += Vector2(body.frame_coords) * size
+	var at: Vector2 = body.global_transform * (body.get_rect().position + Vector2(size.x, tall) * 0.5)
+	actor.events.prop_lopped.emit(actor.id, body.texture, Rect2(corner, Vector2(size.x, tall)), at, seen.place_seen().y)
 
 
 ## Its body jerked where it stands (something pulls at it: `LineLook`): `lift` px up and turned by `turn` radians

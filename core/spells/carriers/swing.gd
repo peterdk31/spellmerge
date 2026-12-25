@@ -111,6 +111,15 @@ func hit_kind() -> StringName:
 	return &"swing"
 
 
+func can_snip() -> bool:
+	return true
+
+
+## Two blades that shut (`CompiledSpell.snips`) warn of the wedge between them: as wide at its reach as they are open.
+func lane_radius(spell: CompiledSpell) -> float:
+	return spell.ray_length * DMath.tan(deg_to_rad(spell.arc) * 0.5) if spell.snips else super.lane_radius(spell)
+
+
 ## Makes this carrier's rows for `runtime`, which casts it.
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)

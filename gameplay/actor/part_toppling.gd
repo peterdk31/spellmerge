@@ -36,15 +36,20 @@ static func of(part: BodyPart, over_floor: float) -> PartToppling:
 	return going
 
 
+## Give `going` the picture of `part` as it goes, with the parts hung from it that go along.
+static func copy_onto(going: PartLeaving, part: BodyPart) -> void:
+	going.texture = part.last_texture if part.last_texture != null else part.texture
+	going.region_enabled = part.region_enabled
+	going.region_rect = part.region_rect
+	going.offset = part.offset
+	going.centered = part.centered
+	going.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_take_along(part, going)
+
+
 func _leave(part: BodyPart, over_floor: float) -> void:
-	texture = part.last_texture if part.last_texture != null else part.texture
-	region_enabled = part.region_enabled
-	region_rect = part.region_rect
-	offset = part.offset
-	centered = part.centered
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	copy_onto(self, part)
 	_drop = maxf(over_floor, 0.0)
-	_take_along(part, self)
 
 
 ## Copies of the parts hung from `from` that go along, hung from `onto` as they hang now, each by its name.

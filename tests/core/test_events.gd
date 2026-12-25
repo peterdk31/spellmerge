@@ -208,6 +208,8 @@ const EVENTS: Dictionary = {
 	&"tides_called": [["actor", TYPE_INT], ["tides", TYPE_ARRAY]],
 	&"props_set_requested": [["actor", TYPE_INT], ["props", TYPE_OBJECT], ["phase", TYPE_INT]],
 	&"prop_woken": [["actor", TYPE_INT], ["prop", TYPE_OBJECT]],
+	&"prop_cut": [["caster", TYPE_INT], ["actor", TYPE_INT], ["direction", TYPE_VECTOR2]],
+	&"prop_lopped": [["actor", TYPE_INT], ["picture", TYPE_OBJECT], ["region", TYPE_RECT2], ["at", TYPE_VECTOR2], ["feet", TYPE_FLOAT]],
 	&"prop_swallowed": [["caster", TYPE_INT], ["prop", TYPE_OBJECT], ["position", TYPE_VECTOR2], ["health", TYPE_FLOAT], ["tag", TYPE_INT], ["shot", TYPE_INT]],
 	&"hub_dark_shown": [["shown", TYPE_BOOL]],
 	&"possess_requested": [["caster", TYPE_INT], ["target", TYPE_INT], ["seconds", TYPE_FLOAT], ["tag", TYPE_INT]],

@@ -33,13 +33,13 @@ def _sprig(x: float, y: float, turn: float, size: float) -> list[Part]:
     return turned([leaf, rod((0, 0), (15, 0), 0.55, colour="#2f4022", seam=False)], (0, 0), turn, (x, y), size)
 
 
-def _face(upper: bool, dazed: bool, look: Point) -> dict[str, list[Part]]:
+def _face(upper: bool, dazed: bool, look: Point, narrow: bool = False) -> dict[str, list[Part]]:
     """The wooden root of a blade with its one eye; the angry brow runs on into the blade."""
     s = 1 if upper else -1
     at = (4.0, -10.0 * s)
     return {"socket": [relit(ball((3, -9 * s), 15, 14, material="Wood", surface="grain", seed=6), 0.2, 0.74)],
             "eye": eye(at, 9.6, 9.2, look, dazed=dazed),
-            "lid": [] if dazed else lidded(at, 9.6, 9.2, (0.08, 0.36) if upper else (0.06, 0.2), "Wood"),
+            "lid": [] if dazed else lidded(at, 9.6, 9.2, (0.36, 0.62) if narrow else (0.08, 0.36) if upper else (0.06, 0.2), "Wood"),
             "brow": [limb([(-10, -21), (4, -21), (18, -13)], [2.2, 3.8, 3.0], material="Leaf")] if upper else []}
 
 
@@ -55,13 +55,13 @@ def _handle(line: list[Point], side: int) -> list[Part]:
     return parts + [ball((x + side * 1.5, y - 3), 7.6, 6.0, material="Wood", surface="grain", seed=5)]
 
 
-def _half(line: list[Point], side: int, open_by: float, dazed: bool, look: Point) -> dict[str, list[Part]]:
+def _half(line: list[Point], side: int, open_by: float, dazed: bool, look: Point, narrow: bool = False) -> dict[str, list[Part]]:
     """One handle, and its blade from the pin at its top, pointing up; `side` -1 is Left."""
     upper = side < 0
     turn = -1.5708 + side * open_by
     x, y = line[-1]
     out = {"handle": _handle(line, side), "blade": turned(_blade(upper), (0, 0), turn, (x, y), 0.72)}
-    out |= {name: turned(piece, (0, 0), turn, (x, y - 9), 0.98) for name, piece in _face(upper, dazed, look).items()}
+    out |= {name: turned(piece, (0, 0), turn, (x, y - 9), 0.98) for name, piece in _face(upper, dazed, look, narrow).items()}
     return {f"{name}_{'left' if side < 0 else 'right'}": piece for name, piece in out.items()}
 
 
@@ -73,8 +73,9 @@ def _garland(at: Point) -> list[Part]:
     return parts
 
 
-def leaf(pose: str = "still") -> Staff:
-    """Closed: a staff. The two halves lean on each other all the way down."""
+def leaf(pose: str = "still", gaze: float | None = None) -> Staff:
+    """Closed: a staff. The two halves lean on each other all the way down. `narrow` and `dazed` are `still` with its
+    eyes so. `gaze`: the way both eyes look (radians, the picture's own)."""
     if pose == "snip":
         line = [(72.0, 190.0), (75.0, 160.0), (77.0, 128.0), (78.0, 98.0)]
         gape, look = 0.62, (-0.2, 0.6)
@@ -86,7 +87,9 @@ def leaf(pose: str = "still") -> Staff:
     pin = line[-1]
     # Beak down in the lawn, the shaft stands on its head.
     about, turn, to, k = {"snip": (pin, 0.5, (70.0, 110.0), 1.0), "open": (pin, 2.7, (96.0, 124.0), SCALE)}.get(pose, (line[0], 0.08, line[0], 1.0))
-    pieces = _half(right, 1, gape, pose == "open", look) | _half(left, -1, gape, pose == "open", look)
+    dazed, narrow = pose in ("open", "dazed"), pose == "narrow"
+    looks = {side: look if gaze is None else spot((1.15, 0.0), gaze - turn + 1.5708 - side * gape, (0.0, 0.0)) for side in (-1, 1)}
+    pieces = _half(right, 1, gape, dazed, looks[1], narrow) | _half(left, -1, gape, dazed, looks[-1], narrow)
     # The wrap ties the handles together, so it is off while they are apart.
     pieces["wrap"] = [] if pose == "snip" else [stretch(line, 0.4, 0.56, 11.0, material="Fire", surface="wrap"), band(line, 0.39, 11.4, 1.8, material="Spark"), band(line, 0.57, 11.4, 1.8, material="Spark")]
     pieces |= {"leaves": _garland(pin), "pin": _pin(pin)}

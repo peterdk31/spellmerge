@@ -206,6 +206,9 @@ var _phase_motes: Node2D = null
 ## What the body does through the change into its phase (`PhaseLook.change`; null: nothing of its own), how
 ## long that lasts and how far into it it is (s).
 var _change: BodyGesture = null
+## Whether it stood as one of two halves, and how many of its gesture's beats are gone by (`BodyGesture.beats`).
+var _parted: bool = false
+var _beaten: int = 0
 var _change_seconds: float = 0.0
 var _change_into: float = 0.0
 ## The way what the phase brings comes from (none: nothing is brought).
@@ -495,6 +498,13 @@ func step(delta: float) -> void:
 		var transition: bool = seen.is_transitioning()
 		_body.progress = progress
 		_body.hurting = is_hurt()
+		_body.halved = seen.is_halved()
+		if seen.is_parted() != _parted:
+			_parted = not _parted
+			_body.part(_parted)
+			if _parted:
+				# What it did to come apart is done.
+				_change = null
 		_body.step(actor, delta, full_speed, telegraphing, transition, is_hurt() and not (steady and telegraphing), dir)
 		if transition and _change != null:
 			_change_into += delta
@@ -575,6 +585,13 @@ func _throw_up() -> void:
 	if worked > _worked:
 		LookCues.ask(one.works_cue, actor.id, BodyView.drawn_of(actor), _body.aim)
 	_worked = worked
+	var beaten: int = 0
+	if one != null and not strikes:
+		while beaten < mini(one.beats.size(), one.beat_cues.size()) and _body.acted >= one.beats[beaten]:
+			beaten += 1
+			if beaten > _beaten:
+				LookCues.ask(one.beat_cues[beaten - 1], actor.id, BodyView.drawn_of(actor) + Vector2.UP * one.beats_up, _body.aim)
+	_beaten = beaten
 
 
 ## The gesture of the staff that winds up (null: it has none).
@@ -622,6 +639,8 @@ func sync() -> void:
 	_wound = -1.0
 	_ask_in = 0
 	_change = null
+	_parted = seen.is_parted()
+	_body.part(false)
 	if _acting != null:
 		_acting.forget()
 	_idle_texture = _scene_texture
@@ -642,6 +661,8 @@ func sync() -> void:
 			_show_phase(phase, true)
 			if _face != null and phase.look != null:
 				_face.restyle(phase.look.face_style, phase.look.glow, phase.look.face_row)
+	if _parted:
+		_change = null
 
 
 func pushed() -> Vector2:

@@ -1,0 +1,130 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/shears/blade_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Half of the garden shears' big steel leaf: bright worn steel, a dark ground edge, nicks and a grain along it (blade_left, 38x158). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/blade_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Half of the garden shears' big steel leaf: bright worn steel, a dark ground edge, nicks and a grain along it (blade_right, 40x158). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/eye_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its eye in a wooden socket, three frames: open, narrowed, dazed (eye_left, 108x38). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/eye_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its eye in a wooden socket, three frames: open, narrowed, dazed (eye_right, 108x36). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/handle_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: One of its two handles, a curved length of brown staff wood with a knobbed end (handle_left, 58x178). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/handle_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: One of its two handles, a curved length of brown staff wood with a knobbed end (handle_right, 42x178). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/leaves@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: A collar of green leaves where the blades meet the handles (leaves, 86x38). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/lid_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The lid over its eye (lid_left, 30x58). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/lid_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The lid over its eye (lid_right, 12x28). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/pin@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The brass pin with a slot that holds the halves together (pin, 22x22). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/portrait@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, 2026-12-25)",
+			"prompt": "The garden shears from close by, for its intro, three 96x96-unit frames: calm, its eyes narrowed at you, and its eyes alone glowing in the dark. Lit from the top-left in three shades of each material. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/socket_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The wooden socket round its eye (socket_left, 50x52). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/socket_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The wooden socket round its eye (socket_right, 50x54). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/shears/wrap@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/shears_art.py from the picked design, tools/boss_designs/shears.py, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The orange cord wound round its handles with two brass bands (wrap, 54x64). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

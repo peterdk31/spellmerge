@@ -177,6 +177,8 @@ func _play(registry: Node, data: EnemyBase, template: RoomBase, still: bool) -> 
 	if await wait_for(_find.bind(data.id), 600):
 		for bot in _bots:
 			bot.build_drawn(_players)
+			if not bot.take_premade():
+				fail("bot %d has no hand for its premade staff" % (bot.player + 1))
 		await _fight(data, STILL_AT if still else _limit)
 		if still:
 			await shot("fight_%s" % data.id)

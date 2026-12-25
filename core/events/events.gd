@@ -530,6 +530,13 @@ signal status_applied(caster: int, target: Node, status_id: StringName)
 signal prop_state_changed(actor: int, state: StringName)
 ## Sender: flow (its hub rules, `HubRules`, props W8c; a phase's props, `PropCalls`), and the tide area (a wave that flattens, `RoomTide.flattens`). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
 signal prop_state_requested(actor: int, state: StringName)
+## Sender: combat. A hit of the actor `caster` that cuts (`StaffBase.cuts`) landed on the prop `actor` along `direction` (a unit
+## vector, or zero). Heard by actor (that prop's `PropStateTriggers`: its `cut` triggers) and feel (which way what is cut
+## off it flies).
+signal prop_cut(caster: int, actor: int, direction: Vector2)
+## Sender: actor (a prop's look, as it is drawn: `PropState.stump`). The top of the prop `actor` came off: its `picture`'s
+## `region` (art pixels), whose middle was at `at` (world pixels), over the floor at `feet`. Heard by feel, which has it fly.
+signal prop_lopped(actor: int, picture: Texture2D, region: Rect2, at: Vector2, feet: float)
 ## Sender: core/spells, and the cover area (ground cover GC5, rule 4: the status of the cover a body
 ## stands in, burning grass's burn, by NO_PLAYER). Something that hits nothing gives `target` a status
 ## (a portal's infusion on the bodies that go through it; burning grass on whoever stands in it):

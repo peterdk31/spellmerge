@@ -96,5 +96,10 @@ func look(at: int) -> int:
 	return spell[at].look if spell[at] != null else 0
 
 
+## The shader swing `at` trails with that is its staff's and not its card's (`StaffBase.snips`; null: its card's).
+func own_shader(at: int) -> Shader:
+	return spell[at].look_shader if spell[at] != null and spell[at].snips else null
+
+
 func carrier_card(at: int) -> StringName:
 	return spell[at].carrier_card_id if spell[at] != null else &""

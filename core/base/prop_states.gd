@@ -13,6 +13,11 @@ extends Resource
 ## costing nothing (a thicket standing). False: it is stepped in every state, so its staffs' pools
 ## always refill.
 @export var rests: bool = false
+## A hit flashes and squashes its picture, as any body's. False: it stands as it is (a long hedge no hit changes, that
+## would light up from end to end). Drawn only.
+@export var hit_flashes: bool = true
+## What shows where a hit lands on it in place of the flash (a cue: a few leaves shaken loose; empty: nothing).
+@export var hit_cue: StringName = &""
 
 
 ## A set of `states` (tests and code-made props).
@@ -28,6 +33,12 @@ func state_at(state_id: StringName) -> int:
 		if list[at] != null and list[at].state_id == state_id:
 			return at
 	return -1
+
+
+## How much of the state before the one named `state_id` leaves standing, its top cut off (`PropState.stump`; 0: none was).
+func stump_of(state_id: StringName) -> float:
+	var at: int = state_at(state_id)
+	return list[at].stump if at >= 0 else 0.0
 
 
 ## True when a trigger of any state fires on `kind`: whether a body of it listens for that moment.

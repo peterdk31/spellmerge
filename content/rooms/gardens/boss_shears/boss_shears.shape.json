@@ -1,0 +1,540 @@
+{
+	"about": "The Great Lawn (docs/milestones/castle-gardens.md, \"The Shears\"): the Shears' hall. A striped lawn with a square of raked gravel in the middle where it stands, tall hedges along the north and the south, and six pieces round the middle to hide behind until they are cut. tools/ground_shape.py draws boss_shears_ground.tscn and its art from this.",
+	"size": [
+		896,
+		512
+	],
+	"seed": 173,
+	"edge": "garden_edge",
+	"ground": "lawn",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"outlines": [
+		{
+			"points": [
+				[
+					64,
+					64
+				],
+				[
+					832,
+					64
+				],
+				[
+					832,
+					448
+				],
+				[
+					64,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		}
+	],
+	"areas": [
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					96,
+					64
+				],
+				[
+					128,
+					64
+				],
+				[
+					128,
+					448
+				],
+				[
+					96,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					160,
+					64
+				],
+				[
+					192,
+					64
+				],
+				[
+					192,
+					448
+				],
+				[
+					160,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					224,
+					64
+				],
+				[
+					256,
+					64
+				],
+				[
+					256,
+					448
+				],
+				[
+					224,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					288,
+					64
+				],
+				[
+					320,
+					64
+				],
+				[
+					320,
+					448
+				],
+				[
+					288,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					352,
+					64
+				],
+				[
+					384,
+					64
+				],
+				[
+					384,
+					448
+				],
+				[
+					352,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					416,
+					64
+				],
+				[
+					448,
+					64
+				],
+				[
+					448,
+					448
+				],
+				[
+					416,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					480,
+					64
+				],
+				[
+					512,
+					64
+				],
+				[
+					512,
+					448
+				],
+				[
+					480,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					544,
+					64
+				],
+				[
+					576,
+					64
+				],
+				[
+					576,
+					448
+				],
+				[
+					544,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					608,
+					64
+				],
+				[
+					640,
+					64
+				],
+				[
+					640,
+					448
+				],
+				[
+					608,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					672,
+					64
+				],
+				[
+					704,
+					64
+				],
+				[
+					704,
+					448
+				],
+				[
+					672,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					736,
+					64
+				],
+				[
+					768,
+					64
+				],
+				[
+					768,
+					448
+				],
+				[
+					736,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					800,
+					64
+				],
+				[
+					832,
+					64
+				],
+				[
+					832,
+					448
+				],
+				[
+					800,
+					448
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					64,
+					213
+				],
+				[
+					147,
+					213
+				],
+				[
+					147,
+					299
+				],
+				[
+					64,
+					299
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					749,
+					213
+				],
+				[
+					832,
+					213
+				],
+				[
+					832,
+					299
+				],
+				[
+					749,
+					299
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					405,
+					64
+				],
+				[
+					491,
+					64
+				],
+				[
+					491,
+					179
+				],
+				[
+					405,
+					179
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					365,
+					173
+				],
+				[
+					531,
+					173
+				],
+				[
+					531,
+					339
+				],
+				[
+					365,
+					339
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					64,
+					216
+				],
+				[
+					144,
+					216
+				],
+				[
+					144,
+					296
+				],
+				[
+					64,
+					296
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					752,
+					216
+				],
+				[
+					832,
+					216
+				],
+				[
+					832,
+					296
+				],
+				[
+					752,
+					296
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					408,
+					64
+				],
+				[
+					488,
+					64
+				],
+				[
+					488,
+					176
+				],
+				[
+					408,
+					176
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					368,
+					176
+				],
+				[
+					528,
+					176
+				],
+				[
+					528,
+					336
+				],
+				[
+					368,
+					336
+				]
+			],
+			"centre": [
+				448,
+				256
+			]
+		}
+	]
+}

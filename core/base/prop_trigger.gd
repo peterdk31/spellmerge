@@ -51,10 +51,12 @@ enum When {
 	HIT,
 	## A body that walks has pressed on its area (as TOUCHED) without a break for `seconds`: once each time.
 	LEANED,
+	## A blade that cuts struck it (`StaffBase.cuts`, `Events.prop_cut`): a hedge, by the gardens' boss.
+	CUT,
 }
 
 ## The names of `When`, as the problems and the moments name them.
-const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour", "hit", "leaned"]
+const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour", "hit", "leaned", "cut"]
 ## TIMER: a clock this close under a whole number of its seconds has reached it (a clock summed
 ## from steps of 1/60 s is a hair under 2.4 after 144 of them, and would fire a step late).
 const TIMER_SLACK: float = 1e-6

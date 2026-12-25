@@ -123,6 +123,8 @@ var _burst_sound: StringName = &""
 var _tied_to: int = ActorsScript.NONE
 var _partner_fell_at: Vector2 = Vector2.ZERO
 var _partner: Actor = null
+var _halved: bool = false
+var _parted: bool = false
 var _circled: bool = false
 var _tied_element: StringName = &""
 var _called_from: Vector2 = Vector2.INF
@@ -188,10 +190,10 @@ var spawn_style: StringName:
 ## Its health and its most (`Health.health`, `max_health`; both 0 for a body with none).
 var health: float:
 	get:
-		return _health if _of != null and _of.detached else (_body.health.health if _body.health != null else 0.0)
+		return _health if _of != null and _of.detached else (_body.health_hit().health if _body.health_hit() != null else 0.0)
 var max_health: float:
 	get:
-		return _max_health if _of != null and _of.detached else (_body.health.max_health if _body.health != null else 0.0)
+		return _max_health if _of != null and _of.detached else (_body.health_hit().max_health if _body.health_hit() != null else 0.0)
 ## The staff on show (`Caster.current`; 0 with no caster), the staff itself (`Caster.staff_of`; null
 ## with no caster) and its mana and its pool (`Caster.mana_of`, `max_mana_of`; 0 with none).
 var staff_current: int:
@@ -557,6 +559,24 @@ func partner() -> Actor:
 	return _body.partners[0] if not _body.partners.is_empty() else null
 
 
+## Whether it is one of two halves now, the whole or what came off it.
+func is_parted() -> bool:
+	return _parted if _of != null and _of.detached else _is_parted(_body)
+
+
+static func _is_parted(body: Actor) -> bool:
+	return body.half_of != null or _is_halved(body)
+
+
+## Whether its other half stands beside it (`Actor.half_of`).
+func is_halved() -> bool:
+	return _halved if _of != null and _of.detached else _is_halved(_body)
+
+
+static func _is_halved(body: Actor) -> bool:
+	return not body.partners.is_empty() and is_instance_valid(body.partners[0]) and body.partners[0].half_of == body
+
+
 ## Where its last partner to fall fell (`Actor.partner_fell_at`).
 func partner_fell_at() -> Vector2:
 	return _partner_fell_at if _of != null and _of.detached else _body.partner_fell_at
@@ -776,7 +796,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	if body.sky_call != null:
 		_charges = body.sky_call.charges
 		_strikes_at = body.sky_call.strikes_at()
-	var life: Health = body.health
+	var life: Health = body.health_hit()
 	if life != null:
 		_health = life.health
 		_max_health = life.max_health
@@ -885,6 +905,8 @@ func _take_cold(body: Actor) -> void:
 	_tied_to = body.tied_to
 	_partner_fell_at = body.partner_fell_at
 	_partner = body.partners[0] if not body.partners.is_empty() else null
+	_halved = _is_halved(body)
+	_parted = _is_parted(body)
 	_circled = body.is_circled()
 	_tied_element = body.tied_element
 	_called_from = body.called_from

@@ -88,6 +88,11 @@ func strikes_point() -> bool:
 	return false
 
 
+## True when it is a blade swung across an arc: a staff that snips (`StaffBase.snips`) shuts it as two.
+func can_snip() -> bool:
+	return false
+
+
 ## True when it stands in the world and stops other actors' shots on its own (a wall): the AI reads
 ## it as blocking (`CastSense.blocks`).
 func blocks_shots() -> bool:

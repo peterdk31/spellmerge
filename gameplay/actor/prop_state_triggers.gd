@@ -27,7 +27,8 @@ extends ActorComponent
 ##   prop with such a row, after the hit's `element_hit` if that left it in its state; and a body that walks pressing on its `area` without a break (`leaned`, told by
 ##   `step`: a state with such a row keeps time too);
 ## - a prop of its kind near it coming into a state (`neighbour`, BJ1; `Events.prop_state_changed`,
-##   heard only by a prop with such a row).
+##   heard only by a prop with such a row);
+## - a hit that cuts landing on it (`cut`; `Events.prop_cut`, heard only by a prop with such a row).
 ##
 ## **While it cannot be hit** Combat holds no row for it, so no status is put on it; one asked of it
 ## then (`Events.status_requested`: the wet floor under burnt thicket) is heard as put on it by its
@@ -159,6 +160,8 @@ func attach() -> void:
 		actor.events.well_engulfed.connect(_on_well_engulfed)
 	if _hears_neighbours() and not actor.events.prop_state_changed.is_connected(_on_prop_state_changed):
 		actor.events.prop_state_changed.connect(_on_prop_state_changed)
+	if _hears_cuts() and not actor.events.prop_cut.is_connected(_on_cut):
+		actor.events.prop_cut.connect(_on_cut)
 	if _hears_asked_statuses() and not actor.events.status_requested.is_connected(_on_status_requested):
 		actor.events.status_requested.connect(_on_status_requested)
 	_lay_touch()
@@ -181,6 +184,8 @@ func detach() -> void:
 		actor.events.prop_state_changed.disconnect(_on_prop_state_changed)
 	if actor.events != null and is_instance_valid(actor.events) and actor.events.status_requested.is_connected(_on_status_requested):
 		actor.events.status_requested.disconnect(_on_status_requested)
+	if actor.events != null and is_instance_valid(actor.events) and actor.events.prop_cut.is_connected(_on_cut):
+		actor.events.prop_cut.disconnect(_on_cut)
 
 
 ## In the state it starts in, its health as told (props W2: a fresh prop rests), its clock at 0.
@@ -321,6 +326,10 @@ func _hears_neighbours() -> bool:
 	return actor.events != null and states != null and actor.prop != null and states.listens(PropTrigger.When.NEIGHBOUR)
 
 
+func _hears_cuts() -> bool:
+	return actor.events != null and states != null and states.listens(PropTrigger.When.CUT)
+
+
 ## Whether a state it cannot be hit in listens for a status.
 func _hears_asked_statuses() -> bool:
 	if actor.events == null or states == null:
@@ -363,6 +372,11 @@ func _on_prop_state_changed(other_id: int, entered_state: StringName) -> void:
 	var other := actor.actors.node_of(other_id) as Actor
 	if other != null and other.prop != null and other.prop.id == actor.prop.id:
 		_moment(PropTrigger.When.NEIGHBOUR, entered_state, other.place().distance_to(actor.place()))
+
+
+func _on_cut(_by: int, cut: int, _direction: Vector2) -> void:
+	if cut == actor.id:
+		_moment(PropTrigger.When.CUT, &"", 0.0)
 
 
 func _on_reacted(_by: int, reaction: StringName) -> void:

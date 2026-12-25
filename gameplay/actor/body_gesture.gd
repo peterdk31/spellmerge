@@ -23,6 +23,9 @@ extends Resource
 ## True: its head is turned to point along its aim by the wind-up's end, and held there as the cast leaves (a
 ## lance levelled, whichever way that is).
 @export var points: bool = false
+## The point of its body it turns round as it points (px from its feet; zero: its feet): its hand, so its head lies in the
+## lane its warning shows.
+@export var points_round: Vector2 = Vector2.ZERO
 ## Its head comes down on the floor along its aim, whichever way that is, straight and faster and faster, in this last
 ## share of the wind-up, so it lies there as the cast leaves and for the follow-through (0: it does not). `back` and
 ## `bends` are then taken away from the side it comes down on.
@@ -42,6 +45,10 @@ extends Resource
 @export var works: int = 0
 @export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
 @export var strike_cue: StringName = &""
+## What happens to it on the way: `beat_cues[n]` as it is `beats[n]` through (shares, rising), `beats_up` px over its feet.
+@export var beats: PackedFloat32Array = PackedFloat32Array()
+@export var beat_cues: Array[StringName] = []
+@export var beats_up: float = 0.0
 ## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
 @export var strikes_at: float = 0.0
 ## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
@@ -55,6 +62,8 @@ extends Resource
 ## (a hand held out for something thrown to it).
 @export var reaches: float = 0.0
 @export_range(0.05, 1.0, 0.01) var reaches_for: float = 0.5
+## Its eyes look at each other meanwhile (`EyesPart.meets`).
+@export var eyes_meet: bool = false
 ## The last share of the wind-up it holds dead still for, before it strikes.
 @export_range(0.0, 0.9, 0.01) var holds: float = 0.0
 

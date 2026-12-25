@@ -1,0 +1,10 @@
+{
+	"id": "blast_rocket",
+	"name": "Rocket",
+	"does": "A bolt that explodes when it hits and hurts the enemies nearby.",
+	"needs": "blast",
+	"casts": [{"staff": 0, "cards": ["blast", "bolt"]}],
+	"imps": [[100, 0], [100, 30]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}]
+}

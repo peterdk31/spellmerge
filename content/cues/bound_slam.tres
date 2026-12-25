@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"bound_slam"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"surface", "count": 34, "radius": 22.0, "spread": 360.0, "up": 1.6}, {"part": &"motes", "kind": &"falling_dust", "count": 16, "radius": 30.0, "spread": 360.0, "up": 0.8, "color": Color(0.478, 0.463, 0.58, 1)}])
+sound = &"bound_slam"
+duck = -4.0
+shake = 0.22
+kick = 3.0
+hold = 0.05

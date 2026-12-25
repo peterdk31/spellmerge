@@ -1,0 +1,52 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.22,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 25
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -2
+		},
+		{
+			"name": "ring",
+			"source": "fly_hoop",
+			"pitch": 980,
+			"ring": 0.12,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 260,
+			"ring": 0.07,
+			"gain": -1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A ring blade cuts: a crack, and the steel's own short ring in it."
+}

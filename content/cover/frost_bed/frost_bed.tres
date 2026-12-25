@@ -1,0 +1,172 @@
+[gd_resource type="Resource" script_class="CoverKind" format=3]
+
+[ext_resource type="Script" path="res://core/base/cover_kind.gd" id="1_kind"]
+[ext_resource type="Script" path="res://core/base/cover_state.gd" id="2_state"]
+[ext_resource type="Script" path="res://core/base/cover_trigger.gd" id="3_trigger"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+[ext_resource type="Texture2D" path="res://content/cover/frost_bed/flowers@2x.png" id="5_sheet"]
+
+[sub_resource type="Resource" id="embers"]
+script = ExtResource("4_motes")
+kind = &"ember"
+rate = 4.0
+from = 2
+at = Vector2(0, -8)
+size = Vector2(12, 10)
+spread = 90.0
+reach = 3.0
+height = 2.0
+colours = Array[StringName]([&"fire", &"spark"])
+
+[sub_resource type="Resource" id="open_0"]
+script = ExtResource("3_trigger")
+element = &"fire"
+landing = true
+then = &"burning"
+
+[sub_resource type="Resource" id="open_1"]
+script = ExtResource("3_trigger")
+element = &"water"
+landing = true
+then = &"watered"
+
+[sub_resource type="Resource" id="watered_0"]
+script = ExtResource("3_trigger")
+element = &"fire"
+landing = true
+then = &"burning"
+
+[sub_resource type="Resource" id="watered_1"]
+script = ExtResource("3_trigger")
+when = 1
+seconds = 0.5
+then = &"sated"
+
+[sub_resource type="Resource" id="sated_0"]
+script = ExtResource("3_trigger")
+element = &"fire"
+landing = true
+then = &"burning"
+
+[sub_resource type="Resource" id="sated_1"]
+script = ExtResource("3_trigger")
+when = 1
+seconds = 1.5
+then = &"open"
+
+[sub_resource type="Resource" id="burning_0"]
+script = ExtResource("3_trigger")
+when = 1
+seconds = 0.6
+then = &"burnt"
+
+[sub_resource type="Resource" id="burnt_0"]
+script = ExtResource("3_trigger")
+element = &"water"
+landing = true
+then = &"opening"
+
+[sub_resource type="Resource" id="burnt_1"]
+script = ExtResource("3_trigger")
+when = 1
+seconds = 12.0
+then = &"budding"
+
+[sub_resource type="Resource" id="budding_0"]
+script = ExtResource("3_trigger")
+element = &"water"
+landing = true
+then = &"opening"
+
+[sub_resource type="Resource" id="budding_1"]
+script = ExtResource("3_trigger")
+when = 1
+seconds = 2.625
+then = &"opening"
+
+[sub_resource type="Resource" id="opening_0"]
+script = ExtResource("3_trigger")
+when = 1
+seconds = 0.375
+then = &"open"
+
+[sub_resource type="Resource" id="open"]
+script = ExtResource("2_state")
+state_id = &"open"
+frames = PackedInt32Array(0, 24)
+sway = 1.0
+bend = 1.0
+lends = &"frost"
+triggers = Array[ExtResource("3_trigger")]([SubResource("open_0"), SubResource("open_1")])
+
+[sub_resource type="Resource" id="watered"]
+script = ExtResource("2_state")
+state_id = &"watered"
+frames = PackedInt32Array(18, 42)
+animation_frames = 3
+animation_fps = 6
+sway = 1.0
+bend = 1.0
+lends = &"frost"
+spreads = &"water"
+spread_chance = 30.0
+triggers = Array[ExtResource("3_trigger")]([SubResource("watered_0"), SubResource("watered_1")])
+
+[sub_resource type="Resource" id="sated"]
+script = ExtResource("2_state")
+state_id = &"sated"
+frames = PackedInt32Array(0, 24)
+sway = 1.0
+bend = 1.0
+lends = &"frost"
+triggers = Array[ExtResource("3_trigger")]([SubResource("sated_0"), SubResource("sated_1")])
+
+[sub_resource type="Resource" id="burning"]
+script = ExtResource("2_state")
+state_id = &"burning"
+frames = PackedInt32Array(1, 25)
+animation_frames = 4
+animation_fps = 7
+sway = 0.5
+bend = 0.0
+motes = Array[ExtResource("4_motes")]([SubResource("embers")])
+triggers = Array[ExtResource("3_trigger")]([SubResource("burning_0")])
+
+[sub_resource type="Resource" id="burnt"]
+script = ExtResource("2_state")
+state_id = &"burnt"
+frames = PackedInt32Array(5, 29)
+sway = 0.0
+bend = 0.0
+triggers = Array[ExtResource("3_trigger")]([SubResource("burnt_0"), SubResource("burnt_1")])
+
+[sub_resource type="Resource" id="budding"]
+script = ExtResource("2_state")
+state_id = &"budding"
+frames = PackedInt32Array(6, 30)
+animation_frames = 3
+animation_fps = 1
+sway = 1.0
+bend = 0.0
+triggers = Array[ExtResource("3_trigger")]([SubResource("budding_0"), SubResource("budding_1")])
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("2_state")
+state_id = &"opening"
+frames = PackedInt32Array(9, 33)
+animation_frames = 3
+animation_fps = 8
+sway = 1.0
+bend = 1.0
+triggers = Array[ExtResource("3_trigger")]([SubResource("opening_0")])
+
+[resource]
+script = ExtResource("1_kind")
+id = &"frost_bed"
+display_name = "Daisy bed"
+fill_density = 0.0
+clump_size = 0
+sheet = ExtResource("5_sheet")
+frame_size = Vector2i(32, 48)
+tufts_per_cell = 1
+states = Array[ExtResource("2_state")]([SubResource("open"), SubResource("watered"), SubResource("sated"), SubResource("burning"), SubResource("burnt"), SubResource("budding"), SubResource("opening")])

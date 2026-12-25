@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"thunderbolt_strike"
+parts = Array[Dictionary]([{"flash": &"star", "zoom": 2, "floor": true, "bare": true}, {"flash": &"burst", "reach": 0.6, "floor": true}, {"flash": &"quake", "reach": 0.5}, {"part": &"motes", "kind": &"spark", "count": 22, "reach": 1.1, "spread": 360.0, "ring": true, "up": 1.2}, {"part": &"motes", "kind": &"spell", "count": 18, "reach": 0.9, "spread": 360.0, "ring": true}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 10, "reach": 0.7, "spread": 360.0, "ring": true, "up": 0.3}, {"part": &"mark", "mark": &"scorch", "reach": 0.6, "cards": true}, {"part": &"light", "reach": 2.2, "strength": 1.6, "seconds": 0.3}])
+sound = &"thunderbolt_crack"
+size_ref = 30.0
+shake = 0.45
+kick = 3.0
+hold = 0.04
+hold_target = 0.04

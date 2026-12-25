@@ -1,0 +1,479 @@
+extends Node
+## Run (autoload `Run`): the run's map (run generation RG3, docs/milestones/run-generation.md; a
+## biome's map since connected biomes CB8, docs/milestones/connected-biomes.md). A run begins when
+## Flow says so (`run_begun`, on the run's fresh state, its seed dealt): this area makes the run's
+## world once from the run's definition (`RUN_FOLDER`, content/runs), the content there is
+## (`Registry.run_content`), its templates' shapes (`Registry.run_shapes`) and the run's chance
+## (`WorldGenerator.generate`, open-world OW11: every biome's map, set side by side and joined), takes
+## its start biome's map, and answers with each room's fight (`run_room_filled`: its enemies,
+## its scale, run generation RG5, its elites, connected biomes CB11, each elite's rolled staffs, run
+## loop RL5b (`EliteStaffs`), and the pace they come in at, enemy spawning EA4, worked out from
+## its biome's `MapRules.spawning` at its scaled budget), then the map itself (`run_biome_chosen`),
+## which Flow lays and plays. Areas never call each other: Flow knows the run by these events only,
+## and this area knows nothing of a world, a body or a scene.
+## As a run begins it also says the run's own changes of the run stats (`run_stats_ruled`, connected
+## biomes CB10: its rule changes of a run stat whose flags the run's unlocks hold), which the Rewards
+## area works each player's stats out from.
+##
+## **A chamber run** (`RunDefinition.chambers`, docs/milestones/chamber-runs.md) has a map of rooms joined
+## by doors instead (`ChamberGenerator`, a `ChamberMap`), told to Flow the same way: its levels are its
+## biomes (the world's unlock, the folk's cage read them so), its foes drop no cards (`CHAMBER_LOOT`),
+## and it has no world's scaling steps, since its rows go on from one level to the next.
+##
+## The map is the run's state (`map`: hashed, saved in snapshots), the same on every machine; a
+## joining machine gets it from the snapshot. A run's start renews it (`begin_run`): out of a run
+## (the hub) there is no map.
+##
+## **Meta progression's hook** (run generation RG6): the map is made by the run definition as the
+## run's unlocks change it (`RunDefinition.changed_by`: each `RunRuleChange` whose save flag they
+## hold). The unlocks are the run's start's (`Sim.unlocks`, core/sim/run_unlocks.gd): the host's
+## save, carried in the replay's header, never this machine's save during a run. This area says
+## which they are on this machine (`unlocks_now`, the frames service's unlocks source): the flags of
+## this machine's save (`save`) that some run's rule change names, so nothing else of the save
+## travels. Beside them it says the meta progression the save holds (`meta_now`, the frames service's
+## meta source; meta progression MP3a, core/sim/run_meta.gd): the save's `[meta]` with only the ids
+## the content still has, read once as a recording begins. The meta's rule changes (meta progression
+## MP3b: `RuleEffect`s, the `rules` section of the run's ruling, `Sim.meta_ruling`) change the
+## definition after the flags' (`RulesSection.applied_to`), and their run-stat changes are said with
+## the run's own.
+##
+## A run that cannot be made from the content there is (`Registry.run_problems`, which Flow asks
+## before anything goes), or a map its templates' shapes left no room for in every try, answers
+## nothing (`BiomeMap.not_made`): Flow starts no run, and the warning says why.
+##
+## **The run's end** (run loop RL9, docs/milestones/run-loop.md, "The run's end"): the run's tally
+## (`tally`, a `RunTally`: state) counts what the run already tells (`enemy_died`, `damage_dealt`,
+## `item_picked_up`, `reward_taken`, `coins_spent`, `card_sold`, `card_merged`, `room_cleared`, `player_downed`) by
+## seat, each actor mapped to its seat through the actor table (`_seat_of`: the seat whose own body it
+## is, else the seat driving it), never an actor id taken as a seat. When Flow says the run's outcome
+## (`run_outcome_reached`) the tally ends and this area sends `run_ended`, then `run_summary_told` with
+## its rows, before the restart to the hub clears the run.
+##
+## **The folk's cage** (meta progression MP8, docs/milestones/meta-progression.md, "Hub folk and
+## islets"): once the map is made, the first folk the run's meta has not rescued (`FolkBase.next_caged`,
+## from the run's start's `Sim.meta`) is caged in one room of the world (`FolkCages.room_for`, under
+## its own purpose), told to Flow while it asks (`run_prop_placed(room, FolkBase.CAGE_PROP)`), which
+## stands the cage as the room is entered. Only a seat's hit breaks it (`hit_landed` on the cage, the
+## hitter a seat's wizard or a body a seat drives; a foe's shot or a boss's sweep never does): it is
+## asked open (`prop_state_requested`, `FolkBase.CAGE_OPEN`) and the folk is told freed
+## (`folk_freed(seat, folk, at)`), once a run, which Progression keeps (`folk_rescued`).
+
+const EventsScript := preload("res://core/events/events.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
+const FramesScript := preload("res://core/sim/frames.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+
+## The registry folder of the run definitions (content/runs).
+const RUN_FOLDER: StringName = &"runs"
+## Every room's loot scale in a chamber run (docs/milestones/chamber-runs.md, the owner's answer 1): its
+## foes drop no cards, since each room's chest is the card source; their coins drop as ever.
+const CHAMBER_LOOT: float = 0.0
+
+## Not state: services (core/sim/README.md).
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors"]
+
+## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
+## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
+## it (a run's stats are written by the view, hud/panels/save_keeper.gd, after the steps). Only tests set these, before adding the node; otherwise the autoloads and
+## the game's slots are used.
+var events: EventsScript = null
+var registry: RegistryScript = null
+var frames: FramesScript = null
+var save: SaveFile = null
+var slots: SaveSlots = null
+## The actor table, which says whose seat an actor is (the tally's).
+var actors: ActorsScript = null
+
+## The run's biome map (null out of a run).
+var map: BiomeMap = null
+## The run's tally (RL9): what each seat did, told as the run's summary at its end.
+var tally: RunTally = RunTally.new()
+## The world's unlock (open-world OW12, decision 18; the owner, 2026-12-11): the save flag the run
+## earns once every biome's boss is down, win or not (`WorldRules.bosses_unlock`; empty: none, or
+## earned already), and the boss rooms (world-wide numbers) still standing. Told once
+## (`unlock_gained`); the view writes it to the save.
+var unlock_flag: StringName = &""
+var unlock_bosses: PackedInt32Array = PackedInt32Array()
+## The folk's cage (MP8): the room it stands in (world-wide; -1: none this run) and the folk it holds
+## until a seat's spell breaks it (empty once freed, or none).
+var cage_room: int = FolkCages.NONE
+var cage_folk: StringName = &""
+
+
+func _ready() -> void:
+	# Renewed at every run's start (core/sim/tick.gd, core/sim/sim_area.gd); it takes no step.
+	SimArea.join(self, &"Run").renewed_by(begin_run)
+	if events == null:
+		events = EventBus.of(self)
+	if registry == null:
+		registry = get_node_or_null("/root/Registry") as RegistryScript
+	if frames == null:
+		frames = get_node_or_null("/root/Frames") as FramesScript
+	if slots == null:
+		slots = SaveSlots.new()
+	if actors == null:
+		actors = get_node_or_null("/root/Actors") as ActorsScript
+	if frames != null:
+		frames.set_unlocks_source(unlocks_now)
+		frames.set_meta_source(meta_now)
+	if events == null:
+		push_warning("Run: the Events autoload is missing, so no run can begin.")
+		return
+	events.run_begun.connect(_on_run_begun)
+	events.save_slot_chosen.connect(_on_save_slot_chosen)
+	events.run_outcome_reached.connect(_on_run_outcome_reached)
+	events.enemy_died.connect(_on_enemy_died)
+	events.damage_dealt.connect(_on_damage_dealt)
+	events.item_picked_up.connect(_on_item_picked_up)
+	events.reward_taken.connect(_on_reward_taken)
+	events.coins_spent.connect(_on_coins_spent)
+	events.card_sold.connect(_on_card_sold)
+	events.card_merged.connect(_on_card_merged)
+	events.room_cleared.connect(_on_room_cleared)
+	events.player_downed.connect(_on_player_downed)
+	events.hit_landed.connect(_on_hit_landed)
+
+
+## A run's start: no map until a run begins (`run_begun`).
+func begin_run() -> void:
+	SimFresh.renew(self)
+
+
+## The roll tiers' rules by id (`content/staff_rolls`, `EliteStaffs.TIER_RULES`), for the elites'
+## staffs.
+static func elite_rules(from: RegistryScript) -> Dictionary:
+	var out: Dictionary = {}
+	for id: StringName in EliteStaffs.TIER_RULES:
+		var found := from.get_resource(StaffRoll.FOLDER, id) as StaffRollRules if from != null else null
+		if found != null:
+			out[id] = found
+	return out
+
+
+## What puts the elites' staffs together: `cards`, the run's, and every recipe (`content/staff_recipes`).
+static func elite_builder(from: RegistryScript, cards: RewardCards) -> StaffBuilder:
+	var found: Array[Resource] = from.get_all(StaffRecipe.FOLDER) if from != null else ([] as Array[Resource])
+	return StaffBuilder.new(cards, StaffBuilder.gather(found))
+
+
+## The save flags this machine's save has unlocked now (`save`): those some run definition's rule
+## change names (`RunDefinition.flags`), so a run's start carries nothing else of the save. The
+## frames service asks it at a run's start with no replay on the deck, and as a recording begins.
+func unlocks_now() -> RunUnlocks:
+	if save == null or registry == null:
+		return RunUnlocks.new()
+	var named: Array[StringName] = []
+	for found: Resource in registry.get_all(RUN_FOLDER):
+		var definition: RunDefinition = found as RunDefinition
+		if definition != null:
+			named.append_array(definition.flags())
+	return RunUnlocks.of(save.flags_among(named))
+
+
+## The meta progression this machine's save holds now (`save`'s `[meta]`, core/save/save_meta.gd),
+## as a run's start takes it (`RunMeta`): the Runedust, the things built and their ranks, and each of
+## the save's id sets a run carries (`RunMeta.SETS`, by the same names), with only the ids the content
+## still has (`RunMeta.known_in`: a deleted entry kept in an old save goes no further). With no save
+## chosen (a test, a bot, a benchmark) everything is unlocked (`RunMeta.everything`). The frames service
+## asks it as a recording begins, and at a run's start with nothing held and no replay on the deck.
+## A guest's machine never asks: it plays the host's header.
+func meta_now() -> RunMeta:
+	if save == null:
+		return RunMeta.everything()
+	var kept: SaveMeta = save.meta()
+	var made := RunMeta.new()
+	made.set_runedust(kept.runedust)
+	var ranks: Dictionary[StringName, int] = kept.ranks()
+	for id: StringName in ranks:
+		made.set_rank(id, mini(ranks[id], RunMeta.MAX_RANK))
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in kept.ids(kind):
+				made.add(kind, id)
+	return made.known_in(RunMeta.index_of(registry))
+
+
+## A run of the definition `run_id` begins (Flow, after the run's start) for `players` players: its
+## biome map is made from the run's seed for them, and Flow is told each room's fight
+## (`run_room_filled`, room by room) and then the map (`run_biome_chosen`, a copy).
+func _on_run_begun(run_id: StringName, players: int) -> void:
+	map = null
+	cage_room = FolkCages.NONE
+	cage_folk = &""
+	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
+	if definition == null:
+		push_warning("Run: no run '%s' in the registry, so no run begins." % run_id)
+		return
+	var sim: Sim = Sim.found(self)
+	# The rules the run's unlocks leave (the run's start's, never this machine's save now). A
+	# definition the content cannot make a map of says so in the map (`RunDefinition.biome_problems`).
+	# Then the meta's rule changes (meta progression MP3b, the run's ruling's `rules` section).
+	var ruled: RulesSection = RulesSection.of(sim.meta_ruling)
+	var played: RunDefinition = ruled.applied_to(definition.changed_by(sim.unlocks))
+	var content: RunContent = registry.run_content()
+	# Its cards are the run's pool's (meta progression MP4, `ContentPool`): what the meta unlocked.
+	content.cards = sim.pool_of(registry).cards()
+	# And a chamber run has only the doors that pool can fill a chest behind (`RunDefinition.for_pool`).
+	played = played.for_pool(content, sim.pool_of(registry))
+	# A kind of room met only in some runs is in this one or not by its seed (`RoomKind.run_share`).
+	played = played.for_sim(content, sim)
+	var shapes: Dictionary = registry.run_shapes(played)
+	var chambers: bool = played.is_chambers()
+	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
+	# map (`_made_world`).
+	var world: WorldMap = _made_world(played, content, shapes, sim, players) if not chambers else null
+	var made: BiomeMap = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
+	if made == null or not made.is_made():
+		push_warning("Run: no map for the run '%s': %s" % [run_id, "; ".join(world.not_made if world != null else made.not_made)])
+		return
+	if played.world != null and not chambers:
+		# The world's scaling steps (open-world OW12, decision 16), for Flow to fix each biome's scale
+		# as it is first entered. A chamber run grows by its rows alone, so it has none.
+		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
+	map = made
+	_watch_unlock(played, content, sim.unlocks)
+	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
+	# The run's own changes of the run stats (connected biomes CB10, `RunStats`), before its rooms:
+	# the save flags', then the meta's rule changes' (MP3b).
+	events.run_stats_ruled.emit(definition.stat_changes_by(sim.unlocks) + ruled.stat_changes())
+	if chambers:
+		_fill_chambers(made, played, content, sim)
+	else:
+		_fill_rooms(world, played, content, sim)
+	_cage_folk(made, played, sim)
+	# A copy: what hears it never holds the run's own map.
+	events.run_biome_chosen.emit(made.copy())
+
+
+## The world of `played` (open-world OW11: every biome's map made now, joined side by side), which is
+## played whole as one map (OW11b, `WorldMap.combined`): the start biome's rooms numbered as a run of one
+## biome always numbered them, each later biome's after them. One whose later biomes found no place is
+## its start biome alone; a world not made has no biomes, and says why (`WorldMap.not_made`).
+func _made_world(played: RunDefinition, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> WorldMap:
+	var world: WorldMap = WorldGenerator.generate(played, content, shapes, sim, players)
+	if world.is_made():
+		return world
+	# A world whose later biomes found no place still has its start biome to play (its map the
+	# same either way).
+	push_warning("Run: no world for the run '%s', so its start biome alone: %s" % [played.id, "; ".join(world.not_made)])
+	var alone: BiomeMap = BiomeGenerator.generate(played, content, shapes, sim, players)
+	world = WorldMap.new()
+	if alone.is_made():
+		world.add_biome(played.biomes[0].level_id(), alone, Vector2.ZERO)
+	else:
+		world.not_made = alone.not_made
+	return world
+
+
+## The folk's cage (MP8): the first folk the run's meta has not rescued caged in a room of `made`, the
+## map of `played` (`FolkCages`), told to Flow (`run_prop_placed`). None when every folk is rescued or no room fits,
+## and none with a meta that unlocks everything whatever its sets say (`RunMeta.all_unlocked`: tests,
+## bots, benchmarks, a game with no save chosen, where nothing could keep a rescue).
+func _cage_folk(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
+	if sim.meta == null or sim.meta.all_unlocked:
+		return
+	var folk: FolkBase = FolkBase.next_caged(FolkBase.all_of(registry), sim.meta)
+	var room: int = FolkCages.chamber_for(folk, made as ChamberMap, played.chambers, sim) if played.is_chambers() else FolkCages.room_for(folk, made, sim)
+	if room == FolkCages.NONE:
+		return
+	cage_room = room
+	cage_folk = folk.id
+	events.run_prop_placed.emit(room, FolkBase.CAGE_PROP)
+
+
+## Each room of `world` told to Flow (`run_room_filled`), biome by biome, by its world-wide number:
+## its enemies, scale, pace and elites as its own biome's rules (`played.biomes`, by the biome's
+## number) and map made them, each elite's staffs rolled keyed by its world-wide room and its depth in
+## its own biome, so a world's start biome rolls as a run of one biome always did and one biome's
+## rooms never share a key with another's (open-world OW11b, "Pieces are numbered across the world").
+## Then each pocket world's rooms (open-world OW13), after every biome's, as its host biome's pocket
+## rules made them, every one at the host's `MapRules.pocket_loot`.
+func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
+	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
+	var firsts: PackedInt32Array = world.first_rooms()
+	for biome in world.biomes() + world.pockets():
+		var pocket: int = biome - world.biomes()
+		var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
+		var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
+		var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
+		if pocket >= 0:
+			# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
+			loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
+		for local in own.rooms():
+			_tell_room(firsts[biome] + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
+
+
+## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules
+## (`played.level_rules`, by the room's level) and the map made it, at CHAMBER_LOOT; its elites' staffs by
+## its row in its level, as a biome's are by its depth in it.
+func _fill_chambers(made: ChamberMap, played: RunDefinition, content: RunContent, sim: Sim) -> void:
+	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
+	var levels: Array[MapRules] = played.level_rules()
+	for room in made.rooms():
+		_tell_room(room, made, room, made.row_of(room), levels[made.biome_of(room)], CHAMBER_LOOT, rolls)
+
+
+## Room `room` of the run told to Flow (`run_room_filled`): room `local` of `own`, the map it was filled
+## in, by its `rules`, its foes' drops `loot_scale` as rich, its elites' staffs rolled by `rolls` as
+## `depth` deep.
+func _tell_room(room: int, own: BiomeMap, local: int, depth: int, rules: MapRules, loot_scale: float, rolls: EliteRolls) -> void:
+	var enemies: Array[StringName] = own.enemies_of(local)
+	var scale: float = own.room_scales[local]
+	var pace: Array = RoomFill.pace(rules.spawning, RunScaling.scaled_budget(rules.room_budget, scale)) if not enemies.is_empty() else [0, 0, 0.0]
+	var elites: Array[StringName] = own.elites_of(local)
+	events.run_room_filled.emit(room, enemies, scale, pace[0], pace[1], pace[2], elites, rolls.staffs_of(enemies, elites, room, depth), loot_scale)
+
+
+# --- The world's unlock (OW12, decision 18) --------------------------------------------------
+
+## The world's unlock watched from the run's start: `played`'s world's flag and every biome's boss
+## room of the map (`content`'s kinds), in a world of more than one biome only, and only while the
+## run's `unlocks` lack the flag (earned already: nothing to watch).
+func _watch_unlock(played: RunDefinition, content: RunContent, unlocks: RunUnlocks) -> void:
+	unlock_flag = &""
+	unlock_bosses.clear()
+	if played.world == null or played.world.bosses_unlock == &"" or map.world_biomes() < 2 or unlocks.has(played.world.bosses_unlock):
+		return
+	for room in map.rooms():
+		if map.biome_of(room) >= map.world_biomes():
+			# A pocket world's room (open-world OW13): no biome's boss.
+			continue
+		var kind: RoomKind = content.kind(map.room_kinds[room])
+		if kind != null and kind.fill == RoomKind.FILL_BOSS:
+			unlock_bosses.append(room)
+	if not unlock_bosses.is_empty():
+		unlock_flag = played.world.bosses_unlock
+
+
+## Room `room` cleared: a boss room's fall counted, and once every one is down the world's unlock is
+## told (`unlock_gained`), once a run.
+func _boss_down(room: int) -> void:
+	var at: int = unlock_bosses.find(room)
+	if unlock_flag == &"" or at < 0:
+		return
+	unlock_bosses.remove_at(at)
+	if unlock_bosses.is_empty():
+		var flag: StringName = unlock_flag
+		unlock_flag = &""
+		events.unlock_gained.emit(flag)
+
+
+# --- The run's end (RL9) ----------------------------------------------------------------------
+
+## The run reached its outcome (Flow): the tally ends, with a row for every seat standing then, and
+## the run is over (`run_ended`), its summary told (`run_summary_told`). Nothing out of a run (the hub)
+## and nothing a second time.
+func _on_run_outcome_reached(victory: bool) -> void:
+	if map == null or not tally.counting():
+		return
+	for seat in RunTally.SEATS:
+		if actors != null and actors.home_of_seat(seat) != ActorsScript.NONE:
+			tally.mark(seat)
+	tally.finish(victory, Sim.found(self).tick)
+	events.run_ended.emit(victory)
+	events.run_summary_told.emit(tally.rows())
+
+
+## This machine plays on save slot `slot` from now on (NONE: no save).
+func _on_save_slot_chosen(slot: int) -> void:
+	save = slots.open(slot) if slots != null else null
+
+
+## The seat actor `actor` is: the seat whose own body it is, else the seat driving it now (a possessed
+## foe's hits are its driver's); NONE for neither.
+func _seat_of(actor: int) -> int:
+	if actors == null or actor == ActorsScript.NONE:
+		return ActorsScript.NONE
+	for seat in RunTally.SEATS:
+		if actors.home_of_seat(seat) == actor:
+			return seat
+	return actors.seat_of(actor)
+
+
+## The seat whose own body (its wizard) actor `actor` is, or NONE: what is hurt or downed is the body.
+func _home_seat_of(actor: int) -> int:
+	if actors == null or actor == ActorsScript.NONE:
+		return ActorsScript.NONE
+	for seat in RunTally.SEATS:
+		if actors.home_of_seat(seat) == actor:
+			return seat
+	return ActorsScript.NONE
+
+
+static func _id_of(body: Node) -> int:
+	var actor := body as Actor
+	return actor.id if actor != null else ActorsScript.NONE
+
+
+## A hit landed (MP8): on the folk's cage, by a seat's spell (its wizard's, or a body it drives), it
+## breaks the cage open and frees the folk, once. A heal, a foe's or the world's hit does nothing.
+func _on_hit_landed(caster: int, target: Node, _amount: float, _position: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
+	if cage_folk == &"" or kind == &"heal":
+		return
+	var cage := target as Actor
+	if cage == null or cage.prop == null or cage.prop.id != FolkBase.CAGE_PROP:
+		return
+	var seat: int = _seat_of(caster)
+	if seat == ActorsScript.NONE:
+		return
+	var folk: StringName = cage_folk
+	cage_folk = &""
+	events.prop_state_requested.emit(cage.id, FolkBase.CAGE_OPEN)
+	events.folk_freed.emit(seat, folk, cage.place())
+
+
+func _on_enemy_died(killer: int, _enemy: Node, _position: Vector2, _shot: int) -> void:
+	tally.add(_seat_of(killer), RunTally.Stat.FOES)
+
+
+## A hit: on a seat's wizard it is that seat's damage taken; any other body's is the hitter's seat's
+## damage dealt (one wizard hitting another, or itself, deals none).
+func _on_damage_dealt(caster: int, target: Node, amount: float, _position: Vector2) -> void:
+	if amount <= 0.0:
+		return
+	var hurt: int = _home_seat_of(_id_of(target))
+	if hurt != ActorsScript.NONE:
+		tally.add(hurt, RunTally.Stat.TAKEN, amount)
+		return
+	tally.add(_seat_of(caster), RunTally.Stat.DEALT, amount)
+
+
+## A coin walked over is one coin gathered; a card (off the ground, off a shelf) one card picked up.
+func _on_item_picked_up(actor: int, kind: StringName, _id: StringName, _at: Vector2) -> void:
+	if kind == ItemKinds.COIN:
+		tally.add(_seat_of(actor), RunTally.Stat.COINS_GATHERED)
+	elif kind == ItemKinds.CARD:
+		tally.add(_seat_of(actor), RunTally.Stat.CARDS)
+
+
+## A reward's card taken is a card picked up (the pickup itself says only `PICKUP_REWARD`).
+func _on_reward_taken(player: int, _offer: int, _choice: int, view: Dictionary) -> void:
+	if StringName(view.get("kind", &"")) == ItemKinds.CARD:
+		tally.add(player, RunTally.Stat.CARDS)
+
+
+func _on_coins_spent(player: int, coins: int) -> void:
+	tally.add(player, RunTally.Stat.COINS_SPENT, float(coins))
+
+
+## A card sold is coins gathered.
+func _on_card_sold(player: int, _card: StringName, coins: int) -> void:
+	tally.add(player, RunTally.Stat.COINS_GATHERED, float(coins))
+
+
+func _on_card_merged(player: int, _card: StringName, _level: int, _coins: int, _at: Vector2) -> void:
+	tally.add(player, RunTally.Stat.MERGES)
+
+
+## A room cleared is every standing seat's: the party clears it.
+func _on_room_cleared(_room_id: StringName, room: int) -> void:
+	_boss_down(room)
+	if actors == null:
+		return
+	for seat in RunTally.SEATS:
+		if actors.home_of_seat(seat) != ActorsScript.NONE:
+			tally.add(seat, RunTally.Stat.ROOMS)
+
+
+func _on_player_downed(player: int) -> void:
+	tally.add(player, RunTally.Stat.DOWNED)

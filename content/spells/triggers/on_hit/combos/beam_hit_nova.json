@@ -1,0 +1,10 @@
+{
+	"id": "beam_hit_nova",
+	"name": "Beam hit nova",
+	"does": "Every enemy the beam hits sends out a ring of frost bolts.",
+	"needs": "on_hit",
+	"casts": [{"staff": 0, "cards": ["on_hit", "beam", "frost", "nova", "bolt"]}],
+	"imps": [[100, 0], [100, 24]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [1], "status": "chill"}]
+}

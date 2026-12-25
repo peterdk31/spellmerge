@@ -1,0 +1,68 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 14
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1100,
+				"to": 6500
+			},
+			"last": 0.003,
+			"gain": -7
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 165,
+			"ring": 0.1,
+			"gain": -5
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1100
+				],
+				[
+					0.06,
+					2100
+				],
+				[
+					0.16,
+					3000
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.22
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The Lob is thrown up: a light thump off the hand, and air that climbs with it. The only cast that goes up."
+}

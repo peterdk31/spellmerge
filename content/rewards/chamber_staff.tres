@@ -1,0 +1,103 @@
+[gd_resource type="Resource" script_class="RewardTable" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
+
+[sub_resource type="Resource" id="staff_uncommon"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"uncommon"
+count = 1
+weight = 2.2
+opens = true
+
+[sub_resource type="Resource" id="staff_rare"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"rare"
+count = 1
+weight = 1.4
+opens = true
+
+[sub_resource type="Resource" id="staff_very_rare"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"very_rare"
+count = 1
+weight = 0.4
+opens = true
+
+[sub_resource type="Resource" id="sigil_cast_when_hurt"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_hurt"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_when_close"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_close"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_on_kill"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_on_kill"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_when_still"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_still"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_after_move"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_after_move"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_when_full"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_full"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_when_drained"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_drained"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_cast_every_beat"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_every_beat"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_staff_souls"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"staff_souls"
+count = 1
+weight = 0.2
+
+[sub_resource type="Resource" id="sigil_copycat"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"copycat"
+count = 1
+weight = 0.2
+
+[resource]
+script = ExtResource("1_table")
+id = &"chamber_staff"
+entries = Array[ExtResource("2_entry")]([SubResource("staff_uncommon"), SubResource("staff_rare"), SubResource("staff_very_rare"), SubResource("sigil_cast_when_hurt"), SubResource("sigil_cast_when_close"), SubResource("sigil_cast_on_kill"), SubResource("sigil_cast_when_still"), SubResource("sigil_cast_after_move"), SubResource("sigil_cast_when_full"), SubResource("sigil_cast_when_drained"), SubResource("sigil_cast_every_beat"), SubResource("sigil_staff_souls"), SubResource("sigil_copycat")])

@@ -1,0 +1,40 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 7.0,
+ "layers": [
+  {
+   "name": "flame",
+   "source": "sharp_flame",
+   "pitch": 130,
+   "tilt": -1.7,
+   "rate": 12,
+   "licks": 3.2
+  },
+  {
+   "name": "wood",
+   "source": "crackle",
+   "rate": 7,
+   "deep": 1.2,
+   "gain": -7
+  },
+  {
+   "name": "sparks",
+   "source": "sharp_spark",
+   "rate": 3,
+   "gain": -10
+  }
+ ],
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 75
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -6.5,
+ "notes": "The Old Broom's head burning all through its second phase: flames that lick and tear off, a few breaks of its wood, a spark now and then."
+}

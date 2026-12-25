@@ -1,0 +1,76 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/old_broom/handle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its handle (24x64 world units): a crooked old branch of worn wood with grain, cracks and a knot, a rag of bone cord round a split, a stone cap with a hanging ring. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/block@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The block that binds its straw and carries its face (60x26): a heavy wooden board with worn shoulders, a chipped corner and a long split, bone cord round it and the socket of its handle. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/fray_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The loose, knotted ends of its block's cord at its left (12x20). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/fray_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The loose, knotted ends of its block's cord at its right (12x20). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/bristles@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: A still of its bristles (160x100): three layers of worn straw fanning down, gold where lit and brown where worn; the game draws the moving ones by bristles.gdshader. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/eyes@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its eyes (a FaceArt sheet, 36x12 a frame): ten columns (nine looks, the blink) by four rows (sour, angry, wild as it burns, dazed swirls). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/brows@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its bushy brows (36x12 a frame): a column a mood by four rows, in bone cord, aflame when wild. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/old_broom/portrait@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/broom_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its intro portrait (three 96x96 frames: hunched and sour, reared up and furious, the eyes that light in the dark; BossIntro). Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

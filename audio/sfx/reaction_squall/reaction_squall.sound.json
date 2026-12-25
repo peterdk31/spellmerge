@@ -1,0 +1,103 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.55,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 909
+	},
+	"layers": [
+		{
+			"name": "slap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1020,
+				"to": 6630
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"name": "gust",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1700
+				],
+				[
+					0.05,
+					3000
+				],
+				[
+					0.3,
+					900
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.36
+			},
+			"gain": -1
+		},
+		{
+			"name": "spray",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					4000
+				],
+				[
+					0.2,
+					2000
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.2
+			},
+			"gain": -5
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 200,
+			"ring": 0.11,
+			"gain": -2
+		},
+		{
+			"name": "drops",
+			"source": "element_drops",
+			"pitch": {
+				"from": 800,
+				"to": 3400
+			},
+			"count": 9,
+			"over": 0.3,
+			"start": 0.03,
+			"gain": -7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 10.5
+	},
+	"gain": -5,
+	"notes": "Water and Storm: a gust throws a sheet of water at a wall."
+}

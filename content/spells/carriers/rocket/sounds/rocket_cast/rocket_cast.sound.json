@@ -1,0 +1,56 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 13
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 7000
+			},
+			"last": 0.005,
+			"gain": -8
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 160,
+			"ring": 0.1,
+			"gain": -5
+		},
+		{
+			"name": "jet",
+			"source": "sharp_flame",
+			"pitch": 700,
+			"tilt": -2.6,
+			"rate": 34,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.45
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -5,
+	"notes": "The Rocket leaves its tube: a pop, and its jet spitting as it goes off."
+}

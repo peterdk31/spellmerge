@@ -1,0 +1,10 @@
+{
+	"id": "heavy_wall_slam",
+	"name": "Heavy wall slam",
+	"does": "Pushes an enemy very hard. If it hits a wall, it takes more damage.",
+	"casts": [{"staff": 0, "cards": ["heavy", "bolt"]}],
+	"imps": [[100, 0]],
+	"walls": [[108, -200, 16, 400]],
+	"seconds": 1.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 10}]
+}

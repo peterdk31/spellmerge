@@ -1,0 +1,12 @@
+{
+	"id": "shield_dash",
+	"name": "Shielded dash",
+	"does": "A dash that gives you a barrier for half a second.",
+	"needs": "shield",
+	"casts": [{"staff": 0, "cards": ["shield", "dash"]}],
+	"imps": [],
+	"guard": true,
+	"foes": [[30, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "caster_moved", "mode": "dash"}, {"kind": "blocked", "min": 1}]
+}

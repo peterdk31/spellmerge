@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/staff_graveyard/staff_graveyard.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/staff_graveyard/staff_graveyard.score.json",
+			"recipe_hash": "sha256:33e1d9727a4e7164be1570c20e15468d08a787e0cc5c9ae7bafb82bd81a44bc7",
+			"audio_hash": "sha256:ae61c9fa879a9e036351cd7a901bfa6c77da19b628a8a2ea93b3bac6b1e003db",
+			"loudness": -27.7,
+			"peak": -10.9
+		},
+		{
+			"path": "audio/music/staff_graveyard/staff_graveyard_ghost.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/staff_graveyard/staff_graveyard.score.json",
+			"recipe_hash": "sha256:33e1d9727a4e7164be1570c20e15468d08a787e0cc5c9ae7bafb82bd81a44bc7",
+			"audio_hash": "sha256:ea29c3ad5efc23a74f6b5c9b2090589e58d6c9b6e5173f1dde27dd7047bf5491",
+			"loudness": -28.4,
+			"peak": -11.0
+		},
+		{
+			"path": "audio/music/staff_graveyard/staff_graveyard_rites.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/staff_graveyard/staff_graveyard.score.json",
+			"recipe_hash": "sha256:33e1d9727a4e7164be1570c20e15468d08a787e0cc5c9ae7bafb82bd81a44bc7",
+			"audio_hash": "sha256:2788b95b1bf34beb0842fff824658969a462c424baa4e3f5e01bb6ffba158b60",
+			"loudness": -26.4,
+			"peak": -9.8
+		},
+		{
+			"path": "audio/music/staff_graveyard/staff_graveyard_waking.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/staff_graveyard/staff_graveyard.score.json",
+			"recipe_hash": "sha256:33e1d9727a4e7164be1570c20e15468d08a787e0cc5c9ae7bafb82bd81a44bc7",
+			"audio_hash": "sha256:0b93c1f71aad11bfdb47f680d736d5ed0c8343e62a3f259cf645fd254c63dc21",
+			"loudness": -26.8,
+			"peak": -10.9
+		}
+	]
+}

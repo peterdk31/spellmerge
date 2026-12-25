@@ -1,0 +1,71 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.75,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2300,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": -3
+  },
+  {
+   "name": "string",
+   "source": "harp",
+   "line": "f D5:0.09 A5:0.4",
+   "gain": 2,
+   "send": 4
+  },
+  {
+   "name": "pick",
+   "source": "fly_snaps",
+   "pitch": {
+    "from": 2000,
+    "to": 6000
+   },
+   "count": 2,
+   "gap": 0.09,
+   "keep": 1.0,
+   "lose": 1,
+   "last": 0.003,
+   "gain": 1
+  },
+  {
+   "name": "holds",
+   "source": "chime",
+   "pitch": 880.0,
+   "ring": 0.4,
+   "start": 0.09,
+   "gain": -8
+  },
+  {
+   "name": "light",
+   "source": "chime",
+   "pitch": 2349.3,
+   "ring": 0.3,
+   "start": 0.09,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 150
+   }
+  ],
+  "limit": 14
+ },
+ "gain": -6,
+ "notes": "A thread of light is tied from a staff to it (0.4 s): a string drawn tight, two quick notes going up a fifth. As it snaps later, its note drops a fifth."
+}

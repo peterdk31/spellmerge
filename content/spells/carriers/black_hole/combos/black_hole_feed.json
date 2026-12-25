@@ -1,0 +1,42 @@
+{
+	"id": "black_hole_feed",
+	"name": "Feed the hole",
+	"does": "Shoot bolts into your own black hole. Each one it swallows makes its final explosion bigger.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"black_hole"
+			]
+		},
+		{
+			"staff": 1,
+			"cards": [
+				"triple",
+				"bolt"
+			],
+			"at": 1.0
+		}
+	],
+	"imps": [
+		[
+			190,
+			-30
+		]
+	],
+	"seconds": 6.0,
+	"needs": "black_hole",
+	"checks": [
+		{
+			"kind": "lost_at_least",
+			"imps": [
+				0
+			],
+			"min": 7
+		},
+		{
+			"kind": "max_shots",
+			"max": 6
+		}
+	]
+}

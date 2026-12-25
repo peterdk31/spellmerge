@@ -1,0 +1,84 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.3,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 8000
+   },
+   "last": 0.006,
+   "gain": -1.1
+  },
+  {
+   "name": "shaft",
+   "source": "creaks",
+   "pitch": 240,
+   "rate": {
+    "from": 13,
+    "to": 38
+   },
+   "ring": 0.06,
+   "edge": -2,
+   "length": 1.75,
+   "gain": 0
+  },
+  {
+   "name": "earth",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 350,
+    "to": 1200
+   },
+   "count": 16,
+   "over": 1.7,
+   "bunch": 1.0,
+   "hardness": 0.55,
+   "ring": 0.4,
+   "start": 0.05,
+   "gain": -10
+  },
+  {
+   "name": "free",
+   "source": "knocks",
+   "pitch": 205,
+   "snaps": [
+    [
+     1.8,
+     1
+    ]
+   ],
+   "ring": 0.18,
+   "edge": -2,
+   "gain": 3
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 175,
+   "ring": 0.14,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 65
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -4,
+ "notes": "The broken staff climbs out of its grave (2.1 s): old wood slipping up through packed earth, catch by catch and quicker, clods falling off it, and one knock as it stands free."
+}

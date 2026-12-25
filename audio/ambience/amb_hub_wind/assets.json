@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_hub_wind/amb_hub_wind.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_hub_wind/amb_hub_wind.sound.json",
+			"recipe_hash": "sha256:204cf597a4174b529fecf6d857f9d7b065d0a4e550efd1ac7c996b52b67d1fb2",
+			"audio_hash": "sha256:f91333ed6fea886a92107f4f6e9d4c84dfdcb21ca5f12c93ce470e426b9e7d7b",
+			"loudness": -31.5,
+			"peak": -8.4
+		}
+	]
+}

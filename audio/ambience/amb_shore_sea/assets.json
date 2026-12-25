@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_shore_sea/amb_shore_sea.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_shore_sea/amb_shore_sea.sound.json",
+			"recipe_hash": "sha256:0ba239492bbebe8b8d72d6036b268ee323eb3a21df276bca94701991aac027ad",
+			"audio_hash": "sha256:a869df75eaec61475486b827879bcbff5c98f95d328c4924e9a11ef085a02dcd",
+			"loudness": -31.0,
+			"peak": -12.1
+		}
+	]
+}

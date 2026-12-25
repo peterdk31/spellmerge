@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/beam/sounds/beam_hum/beam_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/beam/sounds/beam_hum/beam_hum.sound.json",
+			"recipe_hash": "sha256:d04ae1981586186ee07581e3d6058ce925cb15cdc7c77410d33bef616125fa13",
+			"audio_hash": "sha256:ad0607476b2067c7b620c63fede4e88a718a639df6b6859fecbc504d998ffd77",
+			"loudness": -33.5,
+			"peak": -14.7
+		}
+	]
+}

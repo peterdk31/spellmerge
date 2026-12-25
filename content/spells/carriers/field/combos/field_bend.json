@@ -1,0 +1,11 @@
+{
+	"id": "field_bend",
+	"name": "The bend",
+	"does": "A field holds your bolt. When it lets go, the bolt steers toward an enemy, even one behind cover.",
+	"casts": [{"staff": 0, "cards": ["homing", "field"]}, {"staff": 1, "cards": ["bolt"], "at": 0.3}],
+	"imps": [[150, 60]],
+	"walls": [[60, 22, 16, 70]],
+	"seconds": 5.0,
+	"needs": "homing",
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

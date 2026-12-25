@@ -1,0 +1,79 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.1,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.14,
+  "time": 0.18,
+  "seed": 1002
+ },
+ "layers": [
+  {
+   "name": "drop",
+   "source": "drip",
+   "pitch": 430,
+   "pool": 0.7,
+   "send": 2
+  },
+  {
+   "name": "second",
+   "source": "drip",
+   "pitch": 325,
+   "pool": 0.9,
+   "start": 0.23,
+   "gain": -4,
+   "send": 2
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   },
+   {
+    "type": "low",
+    "hz": 2600,
+    "q": 0.6
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -4,
+ "notes": "Two drops, the second heavier and lower on the first's heels, into one pool.",
+ "each": [
+  {
+   "notes": "as written",
+   "layers": {}
+  },
+  {
+   "notes": "the second later, and small",
+   "layers": {
+    "second": {
+     "start": 0.34,
+     "pitch": 520,
+     "gain": -8
+    }
+   }
+  },
+  {
+   "notes": "close together, deep",
+   "layers": {
+    "drop": {
+     "pitch": 350
+    },
+    "second": {
+     "start": 0.15,
+     "pitch": 275
+    }
+   }
+  }
+ ]
+}

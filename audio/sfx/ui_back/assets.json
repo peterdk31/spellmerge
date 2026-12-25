@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ui_back/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ui_back/ui_back.sound.json",
+			"recipe_hash": "sha256:b64a07d3027ea3a14d2c75d0094d0ba19602dd5273abf0a776f36296b04501c2",
+			"audio_hash": "sha256:0f394291927895bc0527f9a5ab1179cf66359a3f7ca9e1c01596597f450fb261",
+			"loudness": -28.5,
+			"peak": -7.0
+		},
+		{
+			"path": "audio/sfx/ui_back/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ui_back/ui_back.sound.json",
+			"recipe_hash": "sha256:b64a07d3027ea3a14d2c75d0094d0ba19602dd5273abf0a776f36296b04501c2",
+			"audio_hash": "sha256:c1223726251a73fac56938f3dfadcf2bcc7515769f097a43265b9a297de44bd5",
+			"loudness": -28.5,
+			"peak": -7.1
+		}
+	]
+}

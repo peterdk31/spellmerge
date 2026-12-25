@@ -1,0 +1,346 @@
+{
+	"about": "The crypt's Bone hall (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark two low walls of stacked bones across the hall's north half, a gap between them, bones piled at their feet. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, south) by pins. An off-centre north socket (the owner, 2026-11-20: doorways anywhere along an edge where the layout makes sense). An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws arena_08_ground.tscn and its art from this.",
+	"size": [
+		704,
+		512
+	],
+	"seed": 84,
+	"edge": "crypt_edge",
+	"pit_edge": "crypt_pit",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 18,
+		"pins": [
+			[
+				160,
+				0,
+				224,
+				40
+			],
+			[
+				0,
+				224,
+				40,
+				288
+			],
+			[
+				664,
+				224,
+				704,
+				288
+			],
+			[
+				320,
+				472,
+				384,
+				512
+			],
+			[
+				460,
+				0,
+				704,
+				40
+			],
+			[
+				664,
+				0,
+				704,
+				204
+			]
+		],
+		"bays": [
+			[
+				156,
+				36,
+				22
+			],
+			[
+				548,
+				476,
+				19
+			],
+			[
+				436,
+				36,
+				20
+			],
+			[
+				668,
+				384,
+				21
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"areas": [
+		{"ground": "flagstone_broad", "centre": [352, 250], "radii": [130, 84], "rough": [[44, 0.22], [14, 0.08]], "seed": 15}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[86, 298], [519, 303], [171, 422]]},
+		{"kind": "lifted", "at": [[186, 328], [242, 128]]},
+		{"kind": "gone", "at": [[274, 352], [408, 402], [615, 205]]},
+		{"kind": "stain", "of": "wine", "at": [[190, 190]], "radii": [34, 20]},
+		{"kind": "stain", "of": "wine", "at": [[440, 196]], "radii": [28, 18]},
+		{"kind": "stain", "of": "wine", "at": [[330, 310]], "radii": [30, 16]},
+		{"kind": "path", "width": 30, "at": [[352, 480], [360, 390], [352, 340]]}
+	],
+	"pits": [
+		{
+			"centre": [484, 60], "shaft": [{"kind": "pillar", "at": 58}, {"kind": "roots", "at": 80}], "points": [
+				[
+					464.0,
+					32.0
+				],
+				[
+					462.5,
+					41.5
+				],
+				[
+					464.6,
+					50.9
+				],
+				[
+					466.8,
+					60.2
+				],
+				[
+					468.9,
+					69.5
+				],
+				[
+					471.3,
+					78.7
+				],
+				[
+					474.9,
+					87.8
+				],
+				[
+					479.9,
+					96.3
+				],
+				[
+					486.0,
+					104.2
+				],
+				[
+					492.3,
+					112.0
+				],
+				[
+					498.1,
+					120.0
+				],
+				[
+					503.5,
+					128.4
+				],
+				[
+					509.3,
+					136.8
+				],
+				[
+					516.3,
+					144.5
+				],
+				[
+					524.4,
+					151.3
+				],
+				[
+					533.2,
+					157.4
+				],
+				[
+					542.2,
+					163.5
+				],
+				[
+					551.1,
+					169.7
+				],
+				[
+					560.3,
+					175.9
+				],
+				[
+					570.2,
+					181.2
+				],
+				[
+					581.0,
+					185.0
+				],
+				[
+					592.3,
+					187.4
+				],
+				[
+					603.7,
+					189.3
+				],
+				[
+					615.0,
+					191.5
+				],
+				[
+					626.1,
+					194.2
+				],
+				[
+					637.3,
+					196.8
+				],
+				[
+					648.8,
+					198.6
+				],
+				[
+					660.4,
+					199.0
+				],
+				[
+					672.0,
+					200.0
+				],
+				[
+					672.0,
+					144.0
+				],
+				[
+					663.3,
+					146.1
+				],
+				[
+					654.7,
+					146.1
+				],
+				[
+					646.2,
+					144.4
+				],
+				[
+					638.0,
+					141.8
+				],
+				[
+					630.1,
+					139.2
+				],
+				[
+					622.0,
+					137.1
+				],
+				[
+					613.9,
+					135.3
+				],
+				[
+					606.0,
+					133.0
+				],
+				[
+					598.7,
+					129.7
+				],
+				[
+					592.0,
+					125.5
+				],
+				[
+					585.5,
+					121.3
+				],
+				[
+					578.7,
+					117.7
+				],
+				[
+					571.4,
+					114.7
+				],
+				[
+					564.1,
+					111.6
+				],
+				[
+					557.4,
+					107.8
+				],
+				[
+					551.8,
+					102.9
+				],
+				[
+					547.2,
+					97.4
+				],
+				[
+					542.9,
+					91.8
+				],
+				[
+					538.4,
+					86.5
+				],
+				[
+					533.9,
+					81.2
+				],
+				[
+					530.0,
+					75.5
+				],
+				[
+					527.4,
+					69.4
+				],
+				[
+					526.2,
+					62.9
+				],
+				[
+					525.6,
+					56.5
+				],
+				[
+					524.7,
+					50.3
+				],
+				[
+					523.1,
+					44.3
+				],
+				[
+					521.2,
+					38.2
+				],
+				[
+					520.0,
+					32.0
+				]
+			]
+		}
+	]
+}

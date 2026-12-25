@@ -1,0 +1,112 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.6,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 907
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1105,
+				"to": 6240
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"name": "drawn",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3400
+				],
+				[
+					0.12,
+					485.7142857142857
+				]
+			],
+			"wide": 0.32,
+			"env": {
+				"points": [
+					[
+						0,
+						0
+					],
+					[
+						0.002,
+						1
+					],
+					[
+						0.06,
+						0.8
+					],
+					[
+						0.11599999999999999,
+						0.6
+					],
+					[
+						0.12,
+						0
+					]
+				]
+			},
+			"start": 0.002,
+			"gain": -3
+		},
+		{
+			"name": "takes",
+			"source": "sharp_flame",
+			"pitch": 150,
+			"tilt": -1.5,
+			"rate": 16,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.5
+			},
+			"gain": -1
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 170,
+			"ring": 0.13,
+			"gain": -1
+		},
+		{
+			"name": "spark",
+			"source": "sharp_spark",
+			"start": 0.16,
+			"gain": -12
+		},
+		{
+			"name": "last",
+			"source": "sharp_spark",
+			"start": 0.29,
+			"gain": -16
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 10.5
+	},
+	"gain": -5,
+	"notes": "Fire and the Void: a snap, and fire flares out of the hole it left."
+}

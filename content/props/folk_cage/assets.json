@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/props/folk_cage/caged@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; meta progression MP8, 2026-12-16)",
+			"prompt": "A rune cage that holds a hub folk in a run, 32x48 units: a round base of carved raised Stone with five small runes round its front, five Stone bars bowed out and bent up into a round cap with a knob; in it a dim staff of Void's shade, its two eyes alight. Caged, four frames that loop: its runes breathing between Mana's middle and light shades, the eyes Spark.. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with stone pores, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/open@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; meta progression MP8, 2026-12-16)",
+			"prompt": "A rune cage that holds a hub folk in a run, 32x48 units: a round base of carved raised Stone with five small runes round its front, five Stone bars bowed out and bent up into a round cap with a knob; in it a dim staff of Void's shade, its two eyes alight. Open, one frame: the base, its runes dark, the five bars' stumps and three broken chunks of stone, the cage empty.. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with stone pores, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/folk_cage/opening@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/folk_art.py from shape and light rules of its own, on tools/sprite_rules.py; meta progression MP8, 2026-12-16)",
+			"prompt": "A rune cage that holds a hub folk in a run, 32x48 units: a round base of carved raised Stone with five small runes round its front, five Stone bars bowed out and bent up into a round cap with a knob; in it a dim staff of Void's shade, its two eyes alight. Opening, six frames played once (a seat's spell breaks it): its runes flaring white, the staff gone after the first, the bars bursting outward and falling as the cap lifts away and falls, to the open look's base, stumps and chunks.. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part, each a smooth bent rod, a ball, a ring or a bevelled box: lit from the top-left in three shades of its material, with stone pores, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

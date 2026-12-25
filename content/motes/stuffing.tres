@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="MoteKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"stuffing"
+gravity = 70.0
+drag = 3.2
+bounce = 0.0
+wobble = 4.0
+wobble_rate = 5.0
+glow = 0.0
+shade_from = 0
+shape = "
+.#.
+###
+
+##
+##
+
+##
+#.
+"
+shape_2x = "
+.oo..
+oo##.
+o####
+.##.#
+
+..o..
+.oo#.
+o###.
+.###.
+
+.o#
+o##
+##.
+"
+shape_play = "pick"
+shape_turns = false
+count = 5
+speed = Vector2(30.0, 110.0)
+up = Vector2(30.0, 80.0)
+life = Vector2(0.9, 1.9)
+spread = 140.0
+height = 4.0

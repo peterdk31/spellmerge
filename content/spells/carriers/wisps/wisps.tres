@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/wisps/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/wisps/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"wisps"
+display_name = "Wisp Swarm"
+description = "Sends out wisps that circle a spot ahead and hit what comes close."
+complexity = 2
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 1.0
+mana_cost = 7.0
+wind_down = 0.4
+speed = 120.0
+lifetime = 2.4
+radius = 3.0
+shots = 8
+spread = 80.0
+carrier = &"wisps"
+pierce = 0
+ray_length = 150.0
+knockback = 20.0
+staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.05, "turn": 14, "push": 3, "stretch": 0.15, "glow": 0.6, "ease": "out"}, {"phase": "after", "at": 0.14, "turn": -8, "push": -1, "glow": 0.3, "ease": "out"}, {"phase": "after", "at": 0.32}])
+cast_cue = &"cast_gather"
+impact_cue = &"wisp_sting"
+end_cue = &"wisp_wink"
+cast_sound = &"wisps_cast"
+hit_sound = &"wisps_hit"
+blueprint = SubResource("Resource_blueprint")

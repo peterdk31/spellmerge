@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/boss_castaway/boss_castaway_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of the Castaway's hall (BJ7), drawn per pixel by tools/ground_shape.py from content/rooms/shore/boss_castaway/boss_castaway.shape.json: the sea's shallows and wet sand along the left and the right (content/grounds/shallows), open sand between (content/grounds/sand) and a jungle's earth and turf along the top, its edge a broken dark lip (content/edges/crypt_edge); clear wherever a body may not stand. Rough, until the beach has its own art."
+		},
+		{
+			"path": "art/grounds/boss_castaway/boss_castaway_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of the Castaway's hall (BJ7), drawn per pixel by tools/ground_shape.py from content/rooms/shore/boss_castaway/boss_castaway.shape.json: the sea's shallows and wet sand along the left and the right (content/grounds/shallows), open sand between (content/grounds/sand) and a jungle's earth and turf along the top, its edge a broken dark lip (content/edges/crypt_edge); clear wherever a body may not stand. Rough, until the beach has its own art. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game)."
+		},
+		{
+			"path": "art/grounds/boss_castaway/boss_castaway_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The rock face under the south edges of the Castaway's hall (BJ7), drawn at 2x detail by tools/ground_shape.py from its shape and content/edges/crypt_edge: broken dark stone hanging into the dark."
+		},
+		{
+			"path": "art/grounds/boss_castaway/boss_castaway_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The edge glow of the Castaway's hall (BJ7), drawn by tools/ground_shape.py: clear, since its edge style has none."
+		}
+	]
+}

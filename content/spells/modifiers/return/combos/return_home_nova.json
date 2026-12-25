@@ -1,0 +1,9 @@
+{
+	"id": "return_home_nova",
+	"name": "Return home nova",
+	"does": "If the bolt hits nobody, it flies back and sends out a ring of bolts around you.",
+	"casts": [{"staff": 0, "cards": ["on_expire", "return", "bolt", "nova", "bolt"]}],
+	"imps": [[-45, 0]],
+	"seconds": 1.8,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

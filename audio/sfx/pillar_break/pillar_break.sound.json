@@ -1,0 +1,98 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.4,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 1020
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8000
+   },
+   "last": 0.009,
+   "gain": -0.8
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.6,
+   "gain": 1
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 165,
+   "ring": 0.16,
+   "gain": 0
+  },
+  {
+   "name": "drums",
+   "source": "knocks",
+   "pitch": 150,
+   "snaps": [
+    [
+     0.32,
+     1
+    ],
+    [
+     0.52,
+     0.7
+    ],
+    [
+     0.76,
+     0.45
+    ],
+    [
+     0.92,
+     0.22
+    ]
+   ],
+   "ring": 0.15,
+   "edge": -2,
+   "gain": -6
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 115,
+   "to": 55,
+   "fall": 0.06,
+   "ring": 0.35,
+   "rough": 0.4,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -5,
+    "q": 0.7
+   }
+  ],
+  "drive": 12,
+  "limit": 6
+ },
+ "gain": -1.5,
+ "notes": "The pillar goes: it snaps through, a breath of nothing, and its drums come down one on the other."
+}

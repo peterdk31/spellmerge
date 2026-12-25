@@ -1,0 +1,12 @@
+{
+	"id": "faster_casting_gust_ring",
+	"name": "Faster casting gust ring",
+	"does": "A ring of storm bolts that is ready to cast again in half the time.",
+	"casts": [
+		{"staff": 0, "cards": ["storm", "faster_casting", "nova", "bolt"]},
+		{"staff": 0, "cards": ["storm", "faster_casting", "nova", "bolt"], "at": 0.6}
+	],
+	"imps": [[40, 0], [0, 40], [-40, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "gust"}]
+}

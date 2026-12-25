@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="RelicBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/relic_base.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://content/relics/void_step/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/relics/void_step/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_script")
+id = &"void_step"
+display_name = "Void Step"
+description = "You can walk on the dark between rooms."
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+walks_void = true
+tier = 4
+blueprint = SubResource("Resource_blueprint")

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_crypt_drip_double/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_drip_double/amb_crypt_drip_double.sound.json",
+			"recipe_hash": "sha256:3a46c6e9ae15b415a6ede36401cf6fedd7a842f0a129ac01f49f19289d59b126",
+			"audio_hash": "sha256:26acf78e3f5b22f39e831ed2fa2fcf8d175b778e2647c2f232e14b14bd5f2fc7",
+			"loudness": -25.0,
+			"peak": -12.1
+		},
+		{
+			"path": "audio/ambience/amb_crypt_drip_double/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_drip_double/amb_crypt_drip_double.sound.json",
+			"recipe_hash": "sha256:3a46c6e9ae15b415a6ede36401cf6fedd7a842f0a129ac01f49f19289d59b126",
+			"audio_hash": "sha256:411da66bea8c295e9cb6f9e53beba4a10bbdc024ef68bd8d0675c5959d95d878",
+			"loudness": -25.0,
+			"peak": -10.8
+		},
+		{
+			"path": "audio/ambience/amb_crypt_drip_double/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_drip_double/amb_crypt_drip_double.sound.json",
+			"recipe_hash": "sha256:3a46c6e9ae15b415a6ede36401cf6fedd7a842f0a129ac01f49f19289d59b126",
+			"audio_hash": "sha256:739d55d7f5ded59d80415eae3e2fac55aa42ca2174d124a6f4946cf80b206c12",
+			"loudness": -25.0,
+			"peak": -13.2
+		}
+	]
+}

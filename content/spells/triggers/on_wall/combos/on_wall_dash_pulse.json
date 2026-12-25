@@ -1,0 +1,11 @@
+{
+	"id": "on_wall_dash_pulse",
+	"name": "On wall dash pulse",
+	"does": "Dash into a wall to send out a ring of fire around you.",
+	"casts": [{"staff": 0, "cards": ["on_wall", "dash", "fire", "pulse"]}],
+	"imps": [[40, 30]],
+	"walls": [[56, -200, 16, 400]],
+	"moves": true,
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
+}

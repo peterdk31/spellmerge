@@ -1,0 +1,70 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 16
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 9000
+			},
+			"last": 0.003,
+			"gain": -7
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3200
+				],
+				[
+					0.04,
+					2400
+				],
+				[
+					0.13,
+					1500
+				]
+			],
+			"wide": 0.35,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.17
+			}
+		},
+		{
+			"name": "shaft",
+			"source": "body",
+			"material": "wood",
+			"pitch": 420,
+			"hardness": 0.75,
+			"ring": 0.35,
+			"gain": -5
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The Javelin is hurled: a whip's snap and one thin, straight streak of air, higher and narrower than the Bolt's, off a shaft of wood."
+}

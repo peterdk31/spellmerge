@@ -1,0 +1,78 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.4,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 911
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.005,
+   "gain": -14
+  },
+  {
+   "name": "straw0",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1500
+    ],
+    [
+     0.12,
+     3000
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.05,
+    "decay": 0.14
+   },
+   "gain": -2
+  },
+  {
+   "name": "shaft",
+   "source": "knocks",
+   "pitch": 260,
+   "snaps": [
+    [
+     0.0,
+     0.6
+    ],
+    [
+     0.16,
+     1
+    ]
+   ],
+   "ring": 0.09,
+   "edge": -3,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 4,
+  "limit": 10
+ },
+ "gain": -4,
+ "notes": "The dust flick winds up: the bristles drawn back, light and quick, the shaft ticking."
+}

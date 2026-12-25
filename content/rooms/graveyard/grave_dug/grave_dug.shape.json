@@ -1,0 +1,153 @@
+{
+	"about": "The Spade's room, the graveyard's lair (docs/milestones/mini-bosses.md): a wide clear lawn with one grave dug and waiting, its stones and lanterns kept to the edges, so there is ground to dig. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_dug_ground.tscn and its art from this.",
+	"size": [
+		832,
+		544
+	],
+	"seed": 61,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 62,
+		"pins": [
+			[
+				0,
+				224,
+				40,
+				288
+			],
+			[
+				792,
+				224,
+				832,
+				288
+			],
+			[
+				384,
+				0,
+				448,
+				40
+			],
+			[
+				384,
+				504,
+				448,
+				544
+			]
+		],
+		"bays": [
+			[
+				150,
+				510,
+				20
+			],
+			[
+				640,
+				34,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				416,
+				146
+			],
+			"radii": [
+				74,
+				38
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				232,
+				330
+			],
+			"radii": [
+				56,
+				30
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 4
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				606,
+				338
+			],
+			"radii": [
+				60,
+				32
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 8
+		}
+	]
+}

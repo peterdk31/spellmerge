@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/crypt_halls/crypt_halls.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/crypt_halls/crypt_halls.score.json",
+			"recipe_hash": "sha256:5653471641974ae6953bf14f44d8ea502708eaf787444aaa03a2f002f8b51efb",
+			"audio_hash": "sha256:4795e87dc02941dd8976318ae464fb5b36e3ed8f4846c8eb78f982e7233d434b",
+			"loudness": -23.0,
+			"peak": -5.6
+		}
+	]
+}

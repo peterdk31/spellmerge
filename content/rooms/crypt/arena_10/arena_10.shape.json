@@ -1,0 +1,111 @@
+{
+	"about": "The crypt's Sunken chapel (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark the chapel's apse sunk into the dark, a pit at its north end, two sarcophagi standing before it as pews. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north) by pins. tools/ground_shape.py draws arena_10_ground.tscn and its art from this.",
+	"size": [
+		640,
+		512
+	],
+	"seed": 106,
+	"edge": "crypt_edge",
+	"pit_edge": "crypt_pit",
+	"ground": "flagstone",
+	"void": "wall",
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 17,
+		"pins": [
+			[
+				0,
+				288,
+				40,
+				352
+			],
+			[
+				600,
+				288,
+				640,
+				352
+			],
+			[
+				288,
+				0,
+				352,
+				40
+			]
+		],
+		"bays": [
+			[
+				140,
+				36,
+				19
+			],
+			[
+				500,
+				476,
+				21
+			],
+			[
+				604,
+				144,
+				20
+			],
+			[
+				224,
+				476,
+				19
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"pits": [
+		{
+			"centre": [
+				320,
+				176
+			],
+			"radii": [
+				52,
+				24
+			],
+			"rough": [
+				[
+					30,
+					0.12
+				],
+				[
+					10,
+					0.05
+				]
+			],
+			"seed": 23, "shaft": [{"kind": "stair", "at": 72}, {"kind": "roots", "at": 25}]
+		}
+	],
+	"areas": [
+		{"ground": "setts", "centre": [510, 240], "radii": [60, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 19}
+	],
+	"marks": [
+		{"kind": "sunk", "at": [[337, 401], [124, 195], [491, 91]]},
+		{"kind": "lifted", "at": [[446, 433], [144, 431]]},
+		{"kind": "gone", "at": [[429, 163], [177, 374], [82, 108]]},
+		{"kind": "path", "width": 34, "at": [[32, 320], [200, 290], [430, 300], [608, 320]]},
+		{"kind": "stain", "of": "damp", "at": [[330, 440]], "radii": [60, 28]},
+		{"kind": "roots", "at": [[110, 40], [190, 110]]}
+	]
+}

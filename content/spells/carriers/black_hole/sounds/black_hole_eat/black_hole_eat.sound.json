@@ -1,0 +1,44 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.2,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 805
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1800,
+				"to": 8000
+			},
+			"last": 0.002,
+			"gain": -5
+		},
+		{
+			"source": "plop",
+			"pitch": 470,
+			"last": 0.06,
+			"gain": 0
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "A hole swallows something: a snap and one small gulp. Meals come in strings, so it is tiny. 2 dB up from where it was, so it is heard in a fight."
+}

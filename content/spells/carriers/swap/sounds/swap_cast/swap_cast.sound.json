@@ -1,0 +1,66 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 811
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2000,
+				"to": 8000
+			},
+			"last": 0.0018,
+			"gain": -9
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1100
+				],
+				[
+					0.05,
+					2600
+				],
+				[
+					0.1,
+					1300
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.15
+			},
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 340,
+			"ring": 0.06,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "A swap is thrown: the flick of a cord, its colour up and back down."
+}

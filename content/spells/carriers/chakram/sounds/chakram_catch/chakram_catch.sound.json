@@ -1,0 +1,51 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 116
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 7000
+			},
+			"last": 0.0025,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 330,
+			"ring": 0.05
+		},
+		{
+			"name": "ring",
+			"source": "fly_hoop",
+			"pitch": 1400,
+			"ring": 0.06,
+			"gain": -5
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "The ring blade slaps back into the palm: a slap, and its steel held still at once. Higher and shorter than when it cuts."
+}

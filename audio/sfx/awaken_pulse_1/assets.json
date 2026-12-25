@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/awaken_pulse_1/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/awaken_pulse_1/awaken_pulse_1.sound.json",
+			"recipe_hash": "sha256:8fa86055b4bf8a8585c2c4fa107a3a06074ff122437b32622274c6b8190c3061",
+			"audio_hash": "sha256:8a86f503d15336587db7499a0b99da0fe7ccec2e77dbf88ed5b9288b79a472df",
+			"loudness": -23.0,
+			"peak": -3.7
+		},
+		{
+			"path": "audio/sfx/awaken_pulse_1/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/awaken_pulse_1/awaken_pulse_1.sound.json",
+			"recipe_hash": "sha256:8fa86055b4bf8a8585c2c4fa107a3a06074ff122437b32622274c6b8190c3061",
+			"audio_hash": "sha256:f258db6dce8618da4d04d7d395ecf7d7e3ff6954841c8e8386e59829ce95ce3a",
+			"loudness": -23.0,
+			"peak": -3.5
+		},
+		{
+			"path": "audio/sfx/awaken_pulse_1/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/awaken_pulse_1/awaken_pulse_1.sound.json",
+			"recipe_hash": "sha256:8fa86055b4bf8a8585c2c4fa107a3a06074ff122437b32622274c6b8190c3061",
+			"audio_hash": "sha256:1b29b6dac394484afd39e8f7e6e3190dfb1350c8898a0e4ea9117d8a4dfda77b",
+			"loudness": -23.0,
+			"peak": -4.0
+		}
+	]
+}

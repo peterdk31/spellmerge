@@ -1,0 +1,10 @@
+{
+	"id": "jolt_katana",
+	"name": "Jolting katana",
+	"does": "A slash that is 4 times as good at interrupting enemies.",
+	"casts": [{"staff": 0, "cards": ["jolt", "katana"]}],
+	"imps": [[20, 0, 40]],
+	"seconds": 1.0,
+	"needs": "jolt",
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "staggered", "imps": [0]}]
+}

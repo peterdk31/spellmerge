@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_tide/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_tide/castaway_tide.sound.json",
+			"recipe_hash": "sha256:00bd1ce180a18221a2897ca85d51be23c64e1ada0e4eaafd4984fdc6c5e0e3d6",
+			"audio_hash": "sha256:b75ca875a411c8f249eeacc26e893dc173ab1a1e15646e0cc042102ed71e7318",
+			"loudness": -18.0,
+			"peak": -5.4
+		},
+		{
+			"path": "audio/sfx/castaway_tide/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_tide/castaway_tide.sound.json",
+			"recipe_hash": "sha256:00bd1ce180a18221a2897ca85d51be23c64e1ada0e4eaafd4984fdc6c5e0e3d6",
+			"audio_hash": "sha256:d9e8a49f8660a2d9ad305e2b3398b9ab2941fa93c8f128262441963bcf073411",
+			"loudness": -18.0,
+			"peak": -5.1
+		}
+	]
+}

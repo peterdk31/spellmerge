@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="PlumeKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/plume_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"fire_pit_smoke"
+colours = PackedColorArray(0.42, 0.4, 0.38, 0.5, 0.52, 0.52, 0.52, 0.3, 0.6, 0.6, 0.62, 0)
+rate = 10.0
+size = Vector2(6, 22)
+life = Vector2(2.0, 3.2)
+eject = 3.0
+drag = 1.0
+rise = 14.0
+drift = 6.0
+spread = 3.0
+lift = 6.0
+billow = 0.6
+fade_in = 0.15

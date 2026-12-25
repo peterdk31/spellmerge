@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="PactBase" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/base/pact_base.gd" id="1_script"]
+[ext_resource type="Script" path="res://core/base/meta_effect.gd" id="2_base"]
+[ext_resource type="Script" path="res://core/base/stat_effect.gd" id="3_stat"]
+[ext_resource type="Script" path="res://core/base/stat_change.gd" id="4_change"]
+[ext_resource type="Script" path="res://core/base/dust_effect.gd" id="5_dust"]
+[ext_resource type="Texture2D" path="res://content/pacts/lean_purse/icon@2x.svg" id="6_icon"]
+
+[sub_resource type="Resource" id="Resource_change"]
+script = ExtResource("4_change")
+stat = &"coin_drop_scale"
+how = 2
+amount = 0.7
+
+[sub_resource type="Resource" id="Resource_stat"]
+script = ExtResource("3_stat")
+change = SubResource("Resource_change")
+
+[sub_resource type="Resource" id="Resource_dust"]
+script = ExtResource("5_dust")
+share_bp = 2000
+
+[resource]
+script = ExtResource("1_script")
+id = &"lean_purse"
+display_name = "Lean Purse"
+description = "Enemies drop 30% fewer coins. Runedust piles +20%."
+icon = ExtResource("6_icon")
+deed = &"run_won"
+effects = Array[ExtResource("2_base")]([SubResource("Resource_stat"), SubResource("Resource_dust")])
+order = 1

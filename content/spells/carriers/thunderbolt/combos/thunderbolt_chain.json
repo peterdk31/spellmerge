@@ -1,0 +1,10 @@
+{
+	"id": "thunderbolt_chain",
+	"name": "Sky chain",
+	"does": "Lightning hits where you stand, you too. If it hits an enemy there, it jumps on to up to two more.",
+	"needs": "chain",
+	"casts": [{"staff": 0, "cards": ["chain", "thunderbolt"]}],
+	"imps": [[16, 0], [80, 30], [130, -20]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
+}

@@ -1,0 +1,148 @@
+{
+  "assets": [
+    {
+      "path": "art/tilesets/hub/void_stars@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "The hub's far stars, the farthest layer of the deep void and its own dark: the outline's black, one-pixel dots in the void's cool colours (Stone's shadow and base, a fleck of Mana's and Void's shadow) and a few brighter crosses; a 1024-pixel tile repeating with no seam. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_ring@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "One quarter of a colossal rune ring far behind the hub's island (1200 world units across), its corner the ring's middle, laid four times flipped: two lines and a hair line in Stone's shadow, barely lighter than the void. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_glyphs@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "The colossal rings' glyphs: eight of the island's abstract runes drawn large in Stone's shadow, 24 art pixels a glyph, in a strip. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/void_debris@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "Far debris floating in the hub's void: eight slabs of rock at sizes from large to small, each a top face of Stone lit from the top-left, a thin rim of one of the coast's colours (Ice, Void, Arc, Fire, Spark) round it, and its broken rock face hanging under it into the dark, with a one-pixel outline. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades. Since the hub's look (2026-12-24): four sizes of slab, and beside them what fell past the island and never landed, a door, a chair, a hat and a book, each a shade darker for being far off."
+    },
+    {
+      "path": "art/tilesets/hub/void_motes_mask.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/void_art.py from rules of its own, hub awakening HA6, 2026-12-04)",
+      "prompt": "Never drawn: where the void's near motes leave from, one pixel every 4 world units of the hub with no pixel of the island (its floor and the rock face under it) within 32 world units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; palette colours from docs/STYLE.md only, no player colours, every pixel fully clear or fully opaque, nothing fades."
+    },
+    {
+      "path": "art/tilesets/hub/lantern@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "A lantern on a crooked walking stick stuck in the ground (24x52). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/washing_line@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "Two crooked posts and a washing line between them (112x48). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/washing@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "The wizard's washing, four 24x36 pieces to hang on the line: a robe, long underpants, striped socks, a pennant. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/heap@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "The Lost and Found: what has not been claimed yet, in a heap: a clock, a boot, books, a hat, an umbrella, a wheel (64x44). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/turret@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "The top of the wizard's tower, floating whole in the void, a lit window in it (104x120). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/tower@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "The lower half of the wizard's tower lying as it fell, its roof off one end, the other broken open, moss on its back, a lamp still lit in a window gone sideways (188x120). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/boot@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "A boot as tall as a house, patched, loose laces, someone's red door in its heel, a lit window and a chimney (88x92). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/wardrobe@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "A wardrobe, five 72x84 frames: a crack open with two eyes in the dark, two of its doors swinging, wide open on a row of robes with the eyes between them, and the same blinking. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/arch@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "The Runekeeper's place: the tower's great pointed window standing where it landed, a few coloured panes left in it, ivy up one post (104x104). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/mouse@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "A mouse in a thimble hat, six 16x12 frames: sitting, sniffing, four of a run. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/tilesets/hub/lost@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+      "prompt": "What falls down the shaft, four 24x24 pictures: a hat, a boot, a chair, a rubber duck. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    }
+  ]
+}

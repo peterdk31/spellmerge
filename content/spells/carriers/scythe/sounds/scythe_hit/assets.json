@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
+			"recipe_hash": "sha256:46c7a12c370a9b624a821516d4a02939abad8fbe4cc0cf87793000b26f1bb3b9",
+			"audio_hash": "sha256:9bc191772e537a3b79d1251c1257596bd35ef4bc69b20db9ae944d7d4530dffd",
+			"loudness": -33.0,
+			"peak": -11.5
+		},
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
+			"recipe_hash": "sha256:46c7a12c370a9b624a821516d4a02939abad8fbe4cc0cf87793000b26f1bb3b9",
+			"audio_hash": "sha256:202de5d5c5639beb4e78cf27669d3272de18791b7547431fc67d9c15af7968b1",
+			"loudness": -33.0,
+			"peak": -10.2
+		},
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
+			"recipe_hash": "sha256:46c7a12c370a9b624a821516d4a02939abad8fbe4cc0cf87793000b26f1bb3b9",
+			"audio_hash": "sha256:48e442f3d19fa7e009b10188d4be71ba0728ba6cad57ab31d9797ca9092fe390",
+			"loudness": -33.0,
+			"peak": -10.2
+		},
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_hit/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_hit/scythe_hit.sound.json",
+			"recipe_hash": "sha256:46c7a12c370a9b624a821516d4a02939abad8fbe4cc0cf87793000b26f1bb3b9",
+			"audio_hash": "sha256:375a3aeb2b703f075b714afdc3cabea46cd40fa1f2e56b475bf1c7ffa2ad2900",
+			"loudness": -33.0,
+			"peak": -11.6
+		}
+	]
+}

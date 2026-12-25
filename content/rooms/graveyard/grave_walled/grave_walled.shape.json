@@ -1,0 +1,121 @@
+{
+	"about": "A secret room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): one open grave hidden away among other graves' stones, where nobody was meant to look; a rift may stand over it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_walled_ground.tscn and its art from this.",
+	"size": [
+		320,
+		256
+	],
+	"seed": 139,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			8,
+			12
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 140,
+		"pins": [
+			[
+				0,
+				96,
+				40,
+				160
+			],
+			[
+				280,
+				96,
+				320,
+				160
+			],
+			[
+				128,
+				216,
+				192,
+				256
+			]
+		],
+		"bays": [
+			[
+				64,
+				216,
+				16
+			],
+			[
+				256,
+				40,
+				16
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor",
+				"Zones"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				160,
+				78
+			],
+			"radii": [
+				66,
+				34
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "grave_earth",
+			"centre": [
+				160,
+				172
+			],
+			"radii": [
+				84,
+				34
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 5
+		}
+	]
+}

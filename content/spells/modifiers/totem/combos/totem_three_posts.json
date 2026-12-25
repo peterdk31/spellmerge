@@ -1,0 +1,14 @@
+{
+	"id": "totem_three_posts",
+	"name": "Three posts",
+	"does": "Three totems that fire frost bolts at the nearest enemy, often enough to freeze it.",
+	"needs": "totem",
+	"entities": true,
+	"casts": [{"staff": 0, "cards": ["totem", "plus_two", "frost", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 3.0,
+	"checks": [
+		{"kind": "spawned", "entity": "totem", "min": 3},
+		{"kind": "status", "imps": [0], "status": "freeze"}
+	]
+}

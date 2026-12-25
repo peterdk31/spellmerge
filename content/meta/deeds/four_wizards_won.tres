@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="DeedRule" load_steps=5 format=3]
+
+[ext_resource type="Script" uid="uid://deijt7oy4b3ef" path="res://core/base/deed_rule.gd" id="1_deed"]
+[ext_resource type="Script" uid="uid://brduuewk4t54q" path="res://core/base/deed_condition.gd" id="2_condition"]
+
+[sub_resource type="Resource" id="Resource_won"]
+script = ExtResource("2_condition")
+fact = &"won"
+at_least = 1
+
+[sub_resource type="Resource" id="Resource_players"]
+script = ExtResource("2_condition")
+fact = &"players"
+at_least = 4
+
+[resource]
+script = ExtResource("1_deed")
+id = &"four_wizards_won"
+display_name = "Win with four players"
+description = "Win a run with four players."
+conditions = Array[ExtResource("2_condition")]([SubResource("Resource_won"), SubResource("Resource_players")])

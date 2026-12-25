@@ -1,0 +1,53 @@
+{
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 7.0,
+	"layers": [
+		{
+			"name": "under",
+			"source": "thrum",
+			"pitch": 160,
+			"rate": 12,
+			"ring": 0.12,
+			"bite": 0.1,
+			"eq": [
+				{
+					"type": "low",
+					"hz": 420
+				}
+			]
+		},
+		{
+			"name": "edge",
+			"source": "fly_beats",
+			"pitch": {
+				"from": 3000,
+				"to": 1900
+			},
+			"rate": {
+				"from": 15
+			},
+			"gain": -9,
+			"wide": 0.45,
+			"last": 0.32,
+			"uneven": 0.35
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -20
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		],
+		"limit": 14
+	},
+	"gain": -9.5,
+	"notes": "A beam held on: soft light shoves, a dozen a second and never evenly, and over them small quick licks of air, each nearly gone before the next. No note and no steady noise; little between 500 Hz and 2 kHz, where the blows are. 9.5 dB under its family: it is held for long, and a hum a caster, so up to four at once, must still leave the blows of a fight over it."
+}

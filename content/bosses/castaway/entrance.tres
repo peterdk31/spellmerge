@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="BossEntrance" format=3]
+
+[ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="boss_entrance"]
+[ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="entrance_stage"]
+
+[sub_resource type="Resource" id="Stage_stir"]
+script = ExtResource("entrance_stage")
+id = &"stir"
+cue = &"castaway_stir"
+from = 0.0
+to = 0.9
+shake = 0.15
+
+[sub_resource type="Resource" id="Stage_rise"]
+script = ExtResource("entrance_stage")
+id = &"rise"
+cue = &"castaway_rises"
+from = 0.7
+to = 2.3
+shake = 0.3
+heaves = 3
+
+[sub_resource type="Resource" id="Stage_opens"]
+script = ExtResource("entrance_stage")
+id = &"opens"
+cue = &"castaway_snaps"
+from = 2.3
+to = 3.0
+shake = 0.45
+
+[resource]
+script = ExtResource("boss_entrance")
+near = 120.0
+seconds = 3.2
+stages = Array[ExtResource("entrance_stage")]([SubResource("Stage_stir"), SubResource("Stage_rise"), SubResource("Stage_opens")])
+accent = &"bone"
+ground = 26.0
+breaks_in = &"stir"

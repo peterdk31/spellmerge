@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/broom_scrape/broom_scrape.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/broom_scrape/broom_scrape.sound.json",
+			"recipe_hash": "sha256:9a7cd737a14832f97f5d3103985ef0d6ca3cb6694d1f26fdf2fad47b5339c5f7",
+			"audio_hash": "sha256:35777df2e8270ae25c4d93e85fd631c304d683dbc33f0185db6a954685e0c9c2",
+			"loudness": -21.0,
+			"peak": -8.1
+		}
+	]
+}

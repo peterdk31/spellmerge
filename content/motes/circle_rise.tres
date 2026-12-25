@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="MoteKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"circle_rise"
+gravity = -14.0
+drag = 1.5
+bounce = 0.0
+wobble = 0.6
+wobble_rate = 2.0
+glow = 1.0
+shade_from = 0
+shape = "
+o
+#
+
+o
+
+#
+.
+"
+shape_2x = "
+.o.
+o#o
+.#.
+.#.
+
+.o.
+.#.
+.#.
+
+o
+#
+"
+shape_play = "life"
+shape_rate = 4.0
+shape_turns = false
+count = 1
+speed = Vector2(0.0, 4.0)
+spread = 30.0
+up = Vector2(18.0, 30.0)
+life = Vector2(1.2, 2.2)
+height = 0.0

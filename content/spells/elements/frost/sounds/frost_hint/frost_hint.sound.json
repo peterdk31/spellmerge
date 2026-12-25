@@ -1,0 +1,73 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.32,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 621
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 5850
+			},
+			"last": 0.0025,
+			"gain": -7
+		},
+		{
+			"name": "ice",
+			"source": "body",
+			"material": "glass",
+			"pitch": 1150,
+			"hardness": 1.0,
+			"ring": 0.16,
+			"gain": -4
+		},
+		{
+			"name": "under",
+			"source": "body",
+			"material": "ice",
+			"pitch": 620,
+			"hardness": 1.0,
+			"ring": 0.09,
+			"gain": -5
+		},
+		{
+			"name": "splinters",
+			"source": "debris",
+			"material": "glass",
+			"pitch": {
+				"from": 2200,
+				"to": 4600
+			},
+			"count": 5,
+			"over": 0.12,
+			"hardness": 1.0,
+			"ring": 0.07,
+			"start": 0.015,
+			"gain": -13
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.15,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 8
+	},
+	"gain": -3,
+	"notes": "Baked 3 dB under its family, played 6 dB down over the carrier's cast. Frost on a cast: a sheet of thin ice cracked once, and a few splinters of it."
+}

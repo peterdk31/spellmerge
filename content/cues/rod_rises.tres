@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rod_rises"
+sound = &"mourner_open"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"droplet", "count": 26, "radius": 22.0, "spread": 360.0, "up": 2.2, "color": Color(0.435294, 0.862745, 0.752941, 1)}, {"part": &"motes", "kind": &"droplet", "count": 14, "radius": 14.0, "spread": 360.0, "up": 3.0, "color": Color(0.117647, 0.611765, 0.54902, 1)}, {"part": &"motes", "kind": &"grit", "count": 18, "radius": 24.0, "spread": 360.0, "up": 1.4, "color": Color(0.831373, 0.729412, 0.509804, 1)}])

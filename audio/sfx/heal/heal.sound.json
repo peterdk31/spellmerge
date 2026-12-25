@@ -1,0 +1,56 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 114
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2200,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -7
+		},
+		{
+			"source": "harp",
+			"line": "mf A5:0.05 D6:0.05 A6:0.3",
+			"felt": 0.3,
+			"gain": 0,
+			"eq": [
+				{
+					"type": "high_shelf",
+					"hz": 1800,
+					"gain": 10
+				}
+			]
+		},
+		{
+			"source": "plop",
+			"pitch": 560,
+			"last": 0.05,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 120
+			}
+		]
+	},
+	"gain": -2,
+	"notes": "Life comes back to you: a drop falls and three small strings are run over with one finger, up to the octave. Plucked and warm where all else in a fight is struck."
+}

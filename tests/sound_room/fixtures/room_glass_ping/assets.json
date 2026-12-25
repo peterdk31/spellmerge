@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "tests/sound_room/fixtures/room_glass_ping/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_glass_ping']",
+			"recipe_hash": "sha256:c89fd5d60d34823fe250bbe40fb7b260cb9554b59674d4a379a0f81bc5188e52",
+			"audio_hash": "sha256:0b9bab5ee5df6924928a6ea62bf77c0795e177dcfcacc869f8b02c86ed481b93",
+			"loudness": -20.0,
+			"peak": -5.1
+		},
+		{
+			"path": "tests/sound_room/fixtures/room_glass_ping/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_glass_ping']",
+			"recipe_hash": "sha256:c89fd5d60d34823fe250bbe40fb7b260cb9554b59674d4a379a0f81bc5188e52",
+			"audio_hash": "sha256:a6fff89387d9699ab72c77e5644fa686592f304c05eacea444d16bbfdccf87cf",
+			"loudness": -20.0,
+			"peak": -3.8
+		},
+		{
+			"path": "tests/sound_room/fixtures/room_glass_ping/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_glass_ping']",
+			"recipe_hash": "sha256:c89fd5d60d34823fe250bbe40fb7b260cb9554b59674d4a379a0f81bc5188e52",
+			"audio_hash": "sha256:e8b6fd280bcbd35d7ca468f31893c8dea63130a9c24a2f735dc2f61dac6fa82c",
+			"loudness": -20.0,
+			"peak": -5.5
+		}
+	]
+}

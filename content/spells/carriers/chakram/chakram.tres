@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/chakram/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/chakram/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"chakram"
+display_name = "Chakram"
+description = "Throws a ring blade that hits on the way out and on the way back."
+complexity = 2
+themes = Array[StringName]([&"melee"])
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 3
+mana_cost = 0.0
+wind_down = 0.3
+speed = 100.0
+lifetime = 0.9
+radius = 7.0
+shots = 1
+spread = 0.0
+carrier = &"chakram"
+pierce = 0
+ray_length = 72.0
+wind_up = 0.24
+knockback = 90.0
+staff_form = &"chakram"
+staff_pose = Array[Dictionary]([{"phase": "wind", "at": 0.5, "turn": -20, "lift": 4, "push": -6, "glow": 0.6, "form": 1.0, "ease": "out", "mood": "angry"}, {"phase": "wind", "at": 1.0, "turn": -8, "lift": 3, "push": -9, "glow": 1.0, "shake": 0.5, "form": 1.0, "ease": "inout", "mood": "furious"}, {"phase": "strike", "at": 0.12, "lift": 3, "push": 6, "glow": 0.7, "stretch": 0.15, "form": 1.0, "ease": "out"}, {"phase": "strike", "at": 0.85, "lift": 4, "push": 2, "glow": 0.5, "form": 1.0, "ease": "inout"}, {"phase": "strike", "at": 1.0, "glow": 0.8, "form": 1.0, "ease": "in"}, {"phase": "after", "at": 0.06, "push": -3, "glow": 1.0, "shake": 0.4, "stretch": -0.1, "form": 1.0, "ease": "out"}, {"phase": "after", "at": 0.34, "ease": "inout"}])
+cast_cue = &"cast_chakram"
+end_cue = &"chakram_catch"
+cast_sound = &"chakram_throw"
+hit_sound = &"chakram_hit"
+blueprint = SubResource("Resource_blueprint")

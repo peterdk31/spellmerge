@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ModifierBase" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://core/base/modifier_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/modifiers/bigger/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/modifiers/bigger/icon.svg" id="2_icon"]
+[ext_resource type="Script" path="res://core/base/card_level.gd" id="9_level"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_level1"]
+script = ExtResource("9_level")
+number = &"radius_mult"
+how = 1
+at_two = 0.2
+at_three = 0.4
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"bigger"
+display_name = "Bigger"
+description = "The next spell is bigger and does more damage, but moves slower."
+complexity = 1
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+damage_mult = 1.3
+speed_mult = 0.85
+radius_mult = 1.6
+wind_down_mult = 1.15
+look_id = &"glints"
+levels = Array[ExtResource("9_level")]([SubResource("Resource_level1")])
+blueprint = SubResource("Resource_blueprint")

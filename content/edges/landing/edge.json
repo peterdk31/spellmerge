@@ -1,0 +1,76 @@
+{
+	"about": "The Landing's edge (the hub's look, docs/milestones/hub-look.md): the magic edge's seam of the elements' light, kept, round ground one can see: a broad mossy lip with pebbles and fallen rubble, a deep rock face lit enough to read against the void, roots, embers rising and drips falling. The glow is lower than `magic`'s: the ground carries the island now, not the line.",
+	"full_width": 14,
+	"deep": "#08091a",
+	"seam": {
+		"colours": [
+			"fire",
+			"spark",
+			"arc",
+			"ice",
+			"void"
+		],
+		"band_length": 420,
+		"reach": 120
+	},
+	"lip": {
+		"width": 6,
+		"shades": [
+			"#445349",
+			"#5a6d54"
+		],
+		"pebbles": {
+			"every": 23,
+			"shades": [
+				"#14121f",
+				"stone.base",
+				"stone.light"
+			]
+		},
+		"rubble": {
+			"every": 46,
+			"sizes": [
+				2,
+				5
+			],
+			"shades": [
+				"#1d2529",
+				"stone.base",
+				"stone.light"
+			]
+		}
+	},
+	"rock": {
+		"depth": [
+			22,
+			120
+		],
+		"shades": [
+			"#322e49",
+			"#4d4968"
+		],
+		"strata": "#24203a",
+		"roots": "wood.base"
+	},
+	"glow": {
+		"blurs": [
+			[
+				3,
+				1.1
+			],
+			[
+				9,
+				0.6
+			]
+		]
+	},
+	"rim": {
+		"kind": "rim_ember",
+		"per_100px": 8,
+		"every": 4
+	},
+	"drip": {
+		"kind": "rim_drip",
+		"per_100px": 3
+	}
+}

@@ -1,0 +1,48 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.36,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 32
+	},
+	"layers": [
+		{
+			"name": "snaps",
+			"source": "fly_snaps",
+			"pitch": {
+				"from": 1300,
+				"to": 5200
+			},
+			"count": 8,
+			"gap": 0.075,
+			"keep": 0.78,
+			"lose": 2.2,
+			"last": 0.0026,
+			"uneven": 0.25
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.07
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The air tightens before the strike: a spark jumps, and jumps again, quicker and thinner, until the bolt comes. The first is the loudest, so it is heard as the spell is cast."
+}

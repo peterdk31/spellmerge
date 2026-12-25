@@ -1,0 +1,54 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 27
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 7000
+			},
+			"last": 0.006,
+			"gain": -4
+		},
+		{
+			"name": "casing",
+			"source": "body",
+			"material": "iron",
+			"pitch": 330,
+			"hardness": 0.85,
+			"ring": 0.16
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 160,
+			"ring": 0.1,
+			"gain": -4
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 14
+	},
+	"gain": -6,
+	"notes": "The Rocket strikes, before its burst is heard: a hard crack and its iron nose with it."
+}

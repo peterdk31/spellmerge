@@ -1,0 +1,9 @@
+{
+	"id": "overcharged_fire_rune",
+	"name": "Overcharged fire rune",
+	"does": "A fire rune that does twice the damage to whoever steps on it.",
+	"casts": [{"staff": 0, "cards": ["overcharge", "fire", "rune"]}],
+	"imps": [[12, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [0], "status": "burn"}]
+}

@@ -1,0 +1,50 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.2,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.07,
+		"time": 0.05,
+		"seed": 306
+	},
+	"layers": [
+		{
+			"name": "snaps",
+			"source": "fly_snaps",
+			"pitch": {
+				"from": 1800,
+				"to": 6000
+			},
+			"count": 4,
+			"gap": 0.014,
+			"gain": -1,
+			"keep": 1.25,
+			"lose": 4,
+			"last": 0.0025,
+			"uneven": 0.3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 290,
+			"ring": 0.07
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 90
+			}
+		]
+	},
+	"gain": -4,
+	"notes": "A zap jumps to a body: one dry electric snap, and it jumps again and again, smaller each time, as it lets go. The Thunderbolt's crack at a hand's size."
+}

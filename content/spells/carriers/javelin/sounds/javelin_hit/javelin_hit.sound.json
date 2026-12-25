@@ -1,0 +1,54 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 24
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8500
+			},
+			"last": 0.004,
+			"gain": -2
+		},
+		{
+			"name": "shaft",
+			"source": "body",
+			"material": "wood",
+			"pitch": 330,
+			"hardness": 0.75,
+			"ring": 0.9,
+			"gain": 1
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 200,
+			"ring": 0.07,
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -6,
+	"notes": "A point goes in and the shaft stops dead: a crack, and a knock of wood."
+}

@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/tomb_cudgel/haft@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tomb_cudgel.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tomb Cudgel, a maul on a long, stout wooden haft whose head is a gravestone, drawn in loose parts: its long haft, two rings turned in it for a grip, shod in riveted stone. Drawn part by part, each a rod, a ball, a ring or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/tomb_cudgel/slab@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tomb_cudgel.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tomb Cudgel, a maul on a long, stout wooden haft whose head is a gravestone, drawn in loose parts: its head, a small arched gravestone in a yoke of wood pinned with bone, the haft driven through it and a staff carved in its face. Drawn part by part, each a rod, a ball, a ring or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/tomb_cudgel/carving@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tomb_cudgel.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tomb Cudgel, a maul on a long, stout wooden haft whose head is a gravestone, drawn in loose parts: the staff carved in the stone, lit as it winds up. Drawn part by part, each a rod, a ball, a ring or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/tomb_cudgel/shackle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/tomb_cudgel.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Tomb Cudgel, a maul on a long, stout wooden haft whose head is a gravestone, drawn in loose parts: an old shackle that hangs from the stone. Drawn part by part, each a rod, a ball, a ring or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

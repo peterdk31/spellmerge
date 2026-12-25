@@ -1,0 +1,44 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 1.2,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 2107
+	},
+	"layers": [
+		{
+			"source": "sweeps",
+			"pitch": 700,
+			"rate": 3,
+			"last": 0.7,
+			"gain": 0
+		},
+		{
+			"source": "knocks",
+			"pitch": 900,
+			"rate": 14,
+			"ring": 0.05,
+			"edge": 0,
+			"gain": -14
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.3,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -3,
+	"notes": "The Magician's curtain drawn or let fall: heavy cloth, its rings ticking along the rail."
+}

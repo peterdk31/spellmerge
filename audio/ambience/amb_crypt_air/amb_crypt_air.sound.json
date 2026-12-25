@@ -1,0 +1,55 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 37,
+ "layers": [
+  {
+   "name": "draught",
+   "source": "wind_gaps",
+   "pitch": 50,
+   "rate": 0.075,
+   "last": 3.6,
+   "calm": 0.62,
+   "sing": 0.3
+  },
+  {
+   "name": "settling",
+   "source": "stirring",
+   "material": "stone",
+   "pitch": 105,
+   "rate": 0.08,
+   "last": 1.3,
+   "ring": 1.6,
+   "gain": -6,
+   "send": 5
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   },
+   {
+    "type": "low",
+    "hz": 1300,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2.2,
+   "attack": 0.25,
+   "release": 1.8
+  },
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "The crypt's air, for hours under the music: a slow draught past posts and doorways, down for longer than it is up, and now and then a stone somewhere taking its weight. 37 s round, so no one hears it come again."
+}

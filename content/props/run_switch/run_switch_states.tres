@@ -1,0 +1,71 @@
+[gd_resource type="Resource" script_class="PropStates" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="1_trigger"]
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="2_state"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="3_states"]
+
+[sub_resource type="Resource" id="hit_plain"]
+script = ExtResource("1_trigger")
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_fire"]
+script = ExtResource("1_trigger")
+element = &"fire"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_frost"]
+script = ExtResource("1_trigger")
+element = &"frost"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_lightning"]
+script = ExtResource("1_trigger")
+element = &"lightning"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_oil"]
+script = ExtResource("1_trigger")
+element = &"oil"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_storm"]
+script = ExtResource("1_trigger")
+element = &"storm"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_void"]
+script = ExtResource("1_trigger")
+element = &"void"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="hit_water"]
+script = ExtResource("1_trigger")
+element = &"water"
+at_least = 0.01
+then = &"struck"
+
+[sub_resource type="Resource" id="world"]
+script = ExtResource("2_state")
+state_id = &"world"
+triggers = Array[ExtResource("1_trigger")]([SubResource("hit_plain"), SubResource("hit_fire"), SubResource("hit_frost"), SubResource("hit_lightning"), SubResource("hit_oil"), SubResource("hit_storm"), SubResource("hit_void"), SubResource("hit_water")])
+
+[sub_resource type="Resource" id="other"]
+script = ExtResource("2_state")
+state_id = &"other"
+triggers = Array[ExtResource("1_trigger")]([SubResource("hit_plain"), SubResource("hit_fire"), SubResource("hit_frost"), SubResource("hit_lightning"), SubResource("hit_oil"), SubResource("hit_storm"), SubResource("hit_void"), SubResource("hit_water")])
+
+[sub_resource type="Resource" id="struck"]
+script = ExtResource("2_state")
+state_id = &"struck"
+triggers = Array[ExtResource("1_trigger")]([SubResource("hit_plain"), SubResource("hit_fire"), SubResource("hit_frost"), SubResource("hit_lightning"), SubResource("hit_oil"), SubResource("hit_storm"), SubResource("hit_void"), SubResource("hit_water")])
+
+[resource]
+script = ExtResource("3_states")
+list = Array[ExtResource("2_state")]([SubResource("world"), SubResource("other"), SubResource("struck")])

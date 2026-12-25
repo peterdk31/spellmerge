@@ -1,0 +1,59 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 671
+	},
+	"layers": [
+		{
+			"name": "first",
+			"source": "element_chime",
+			"pitch": 1046.5,
+			"ring": 0.4
+		},
+		{
+			"name": "second",
+			"source": "element_chime",
+			"pitch": 1568,
+			"ring": 0.42,
+			"start": 0.055,
+			"gain": -2
+		},
+		{
+			"name": "touch",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2210,
+				"to": 7020
+			},
+			"last": 0.0008,
+			"gain": -9
+		},
+		{
+			"name": "glint",
+			"source": "sharp_spark",
+			"gain": -7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -14
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 11
+	},
+	"gain": -3,
+	"notes": "Baked 3 dB under its family, played 6 dB down over the carrier's cast. Mend on a cast: two small bars touched, a clear fifth, warm and soon gone."
+}

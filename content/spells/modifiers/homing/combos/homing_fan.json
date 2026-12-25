@@ -1,0 +1,9 @@
+{
+	"id": "homing_fan",
+	"name": "Homing fan",
+	"does": "Three bolts that each steer toward an enemy.",
+	"casts": [{"staff": 0, "cards": ["plus_two", "homing", "bolt"]}],
+	"imps": [[110, -60], [110, 60]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}]
+}

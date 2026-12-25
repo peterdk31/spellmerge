@@ -1,0 +1,65 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 101
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1600,
+				"to": 8000
+			},
+			"last": 0.002,
+			"gain": -12.6
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1700
+				],
+				[
+					0.06,
+					750
+				]
+			],
+			"wide": 0.8,
+			"env": {
+				"attack": 0.0015,
+				"decay": 0.11
+			}
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 330,
+			"ring": 0.066,
+			"gain": -9.5
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7.5,
+	"notes": "The owner picked it (2026-12-22, listening round 12). A spell leaves a staff that has no sound of its own: a tight snap of air, small and gone at once. The plainest cast, as it is heard most."
+}

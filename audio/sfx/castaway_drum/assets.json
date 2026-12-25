@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_drum/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_drum/castaway_drum.sound.json",
+			"recipe_hash": "sha256:477d192d7e156b3600bf5007cb7effdf387ffde888cb99cc3060b89e6dbf8514",
+			"audio_hash": "sha256:e3e10f4b9f30de9120fecac71c4461a625497ff6933147e72374f9bc811f75a3",
+			"loudness": -23.0,
+			"peak": -2.9
+		},
+		{
+			"path": "audio/sfx/castaway_drum/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_drum/castaway_drum.sound.json",
+			"recipe_hash": "sha256:477d192d7e156b3600bf5007cb7effdf387ffde888cb99cc3060b89e6dbf8514",
+			"audio_hash": "sha256:af1c2a8e29bbe5fe2213adbba951b7ffa36e2e9dcdfcbdcfbdd2c857304aff43",
+			"loudness": -23.0,
+			"peak": -3.4
+		},
+		{
+			"path": "audio/sfx/castaway_drum/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_drum/castaway_drum.sound.json",
+			"recipe_hash": "sha256:477d192d7e156b3600bf5007cb7effdf387ffde888cb99cc3060b89e6dbf8514",
+			"audio_hash": "sha256:4e4fa4803ecc80769608f5c23c2b1a3caa5dbba30d7a40ed256be6958298648c",
+			"loudness": -23.0,
+			"peak": -5.0
+		},
+		{
+			"path": "audio/sfx/castaway_drum/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_drum/castaway_drum.sound.json",
+			"recipe_hash": "sha256:477d192d7e156b3600bf5007cb7effdf387ffde888cb99cc3060b89e6dbf8514",
+			"audio_hash": "sha256:8936a5ef36e1fed8e6c300362ff43b97c920ed81b32dc96a2f970d503a8b2eb9",
+			"loudness": -23.0,
+			"peak": -3.3
+		}
+	]
+}

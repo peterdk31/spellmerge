@@ -1,0 +1,9 @@
+{
+	"id": "charged_fire_nova",
+	"name": "Charged fire nova",
+	"does": "Takes 2 seconds longer to cast, then burns everything around you for 4 times the damage.",
+	"casts": [{"staff": 0, "cards": ["charge", "fire", "nova", "bolt"]}],
+	"imps": [[40, 0], [-40, 0], [0, 40]],
+	"seconds": 3.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}, {"kind": "status", "imps": [0], "status": "burn"}]
+}

@@ -1,0 +1,340 @@
+class_name AIAttackPlans
+extends RefCounted
+## A body's attacks one after another, as its profile plans them (`AIProfile.attack_plans`, graveyard
+## GY10; gameplay/ai/README.md, "Attacks in turn"): which comes next is drawn, its staffs are taken onto
+## its hands, it holds them down for its seconds, then lets go and pauses. The brain keeps what is state
+## (`attack_next`, `attack_due`, `attack_waits`, `attack_used`); these are questions and steps of a brain,
+## with nothing kept here.
+
+## How near and how far the wizards stand (px) for a lean to tell all it can (`AttackPlan.far_lean`).
+const NEAR: float = 70.0
+const FAR: float = 190.0
+## The most a lean adds to a plan's weight or takes off it, as a share.
+const LEAN: float = 0.6
+## Seconds a body waits for a partner to take its turn before it takes another itself: one that is dazed,
+## frozen or finds nobody within reach never stops the fight.
+const TURN_PATIENCE: float = 7.0
+## The most seconds a body holds back for a wave it means to ride (`AttackPlan.on_wave`).
+const WAVE_PATIENCE: float = 3.0
+## The most seconds later than `on_wave` that it still catches the wave; one nearer is let go by.
+const WAVE_LATE: float = 0.2
+
+
+## The plan under way, or the next one; null for a body with none, or whose first is not drawn yet.
+static func current(brain: AIBrain) -> AttackPlan:
+	var plans: Array[AttackPlan] = brain.profile.attack_plans
+	return plans[brain.attack_next] if brain.attack_next >= 0 and brain.attack_next < plans.size() else null
+
+
+## Starts its attacks afresh (its profile is new): the one that opens is next, else one is drawn as it
+## comes to begin.
+static func restart(brain: AIBrain) -> void:
+	brain.attack_due = brain.clock + (brain.profile.attack_first if brain.profile != null else 0.0)
+	brain.attack_waits.clear()
+	brain.attack_next = -1
+	var plans: Array[AttackPlan] = brain.profile.attack_plans if brain.profile != null else ([] as Array[AttackPlan])
+	if plans.is_empty():
+		return
+	brain.attack_waits.resize(plans.size())
+	brain.attack_waits.fill(1)
+	for at in plans.size():
+		if plans[at].opens:
+			_take(brain, at)
+			return
+
+
+## Draws the next attack (the owner, 2026-12-22: "somewhat random as to which it uses, but maybe weighted
+## towards attack that have not been used yet"): each by its weight, its lean, and the draws since its last
+## one squared, never the last one again. One that has waited half as long again as there are attacks comes
+## without a roll, so all come round. Only those that can be made now (`serves`); the one there is, if there is one.
+static func draw(brain: AIBrain) -> void:
+	var plans: Array[AttackPlan] = brain.profile.attack_plans
+	@warning_ignore("integer_division")
+	var overdue: int = plans.size() + plans.size() / 2
+	var longest: int = -1
+	var sum: float = 0.0
+	var far: float = far_share(brain)
+	for at in plans.size():
+		if serves(brain, plans[at]) and (longest < 0 or brain.attack_waits[at] > brain.attack_waits[longest]):
+			longest = at
+		sum += _weight(brain, at, far)
+	if longest < 0:
+		# None of them now (its circle is gone, and it has none for itself): asked again as it would begin.
+		brain.attack_next = -1
+		return
+	if brain.attack_waits[longest] >= overdue or sum <= 0.0:
+		_take(brain, longest)
+		return
+	var left: float = brain.next_roll() * sum
+	var chosen: int = longest
+	for at in plans.size():
+		var weight: float = _weight(brain, at, far)
+		if weight > 0.0 and left < weight:
+			chosen = at
+			break
+		left -= weight
+	_take(brain, chosen)
+
+
+## The door `plan` goes under at: the nearest its body has, or NONE.
+static func door_of(brain: AIBrain, plan: AttackPlan) -> int:
+	return brain.actor.digs.nearest(plan.burrows) if brain.actor.digs != null and brain.actor.fade != null else AIBrain.ActorsScript.NONE
+
+
+static func _weight(brain: AIBrain, at: int, far: float) -> float:
+	var plan: AttackPlan = brain.profile.attack_plans[at]
+	if not serves(brain, plan):
+		return 0.0
+	var waited: float = brain.attack_waits[at]
+	return plan.weight * waited * waited * (1.0 + plan.far_lean * LEAN * (far * 2.0 - 1.0))
+
+
+## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
+## alone while none do; its target within its reach, its body's turn among partners, and a wave to ride near.
+static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
+	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
+		return false
+	if plan.takes_turn and not has_turn(brain):
+		return false
+	if plan.digs != null and (brain.actor.digs == null or not brain.actor.digs.may_add(plan.digs)):
+		return false
+	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
+		return false
+	if plan.covers and not _partner_open(brain, plan.seconds):
+		return false
+	if plan.on_wave > 0.0:
+		var until: float = brain.look_tide().until
+		if until > plan.on_wave + WAVE_PATIENCE or until < plan.on_wave - WAVE_LATE:
+			return false
+	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
+
+
+## Whether a big attack of `brain`'s body may start: none of its partners is in one or in the opening after
+## one, and it did not make the last one itself, but where its partners let TURN_PATIENCE go by.
+static func has_turn(brain: AIBrain) -> bool:
+	for partner: Actor in brain.actor.partners:
+		var other: AIBrain = _brain_of(partner)
+		if other == null:
+			continue
+		if _in_big(other) or other.clock < other.opening_until:
+			return false
+		if brain.went_last and brain.clock - brain.turn_since < TURN_PATIENCE:
+			return false
+	return true
+
+
+## Whether a partner of `brain`'s body is in the opening after a big attack of its own, `seconds` of it left.
+static func _partner_open(brain: AIBrain, seconds: float) -> bool:
+	for partner: Actor in brain.actor.partners:
+		var other: AIBrain = _brain_of(partner)
+		if other != null and other.clock + seconds < other.opening_until and not _in_big(other):
+			return true
+	return false
+
+
+static func _in_big(brain: AIBrain) -> bool:
+	return brain.state == AIBrain.State.ATTACK and current(brain) != null and current(brain).takes_turn
+
+
+## The brain that drives `body` (null: something else does, a wizard who possesses it).
+static func _brain_of(body: Actor) -> AIBrain:
+	var mind := body.controller as AIController
+	return mind.brain if mind != null else null
+
+
+static func _take(brain: AIBrain, chosen: int) -> void:
+	for at in brain.attack_waits.size():
+		brain.attack_waits[at] += 1
+	brain.attack_waits[chosen] = 0
+	brain.attack_next = chosen
+
+
+## How far off the standing wizards of its room keep, 0 (all close) to 1 (all far): the mean of them all,
+## not of the one it aims at. A half with none.
+static func far_share(brain: AIBrain) -> float:
+	var actor: Actor = brain.actor
+	if actor == null or actor.actors == null:
+		return 0.5
+	var sum: float = 0.0
+	var count: int = 0
+	for seat in actor.actors.SEATS:
+		var id: int = actor.actors.actor_of_seat(seat)
+		var body := actor.actors.node_of(id) as Actor if id >= 0 else null
+		if body == null or body == actor or body.room != actor.room or body.is_down():
+			continue
+		sum += clampf((actor.actors.places[id].distance_to(actor.place()) - NEAR) / (FAR - NEAR), 0.0, 1.0)
+		count += 1
+	return sum / count if count > 0 else 0.5
+
+
+## Starts the next attack when it is due: its pause and the quiet after a relic's use are over, nothing of
+## the last one winds up any more, it has a target, and it stands where the attack is made. Returns whether it did.
+static func begin(brain: AIBrain) -> bool:
+	if brain.attack_waits.size() != brain.profile.attack_plans.size():
+		# Its profile was handed to it since it began.
+		restart(brain)
+	if not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
+		draw(brain)
+	var plan: AttackPlan = current(brain)
+	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
+		return false
+	if plan.at_rest and not AIStation.is_there(brain):
+		return false
+	if plan.burrows != null and not (AIStation.is_there(brain) and brain.actor.fade.ready_for(plan.burrows)):
+		return false
+	if plan.by_circle and brain.actor.circled_coming > 0:
+		# Its circle is still closing.
+		return false
+	if plan.on_wave > 0.0 and brain.look_tide().until > plan.on_wave:
+		# The wave is on its way.
+		return false
+	for hand in brain.actor.caster.staff_count:
+		if has(brain, hand) and brain.actor.caster.is_winding(hand):
+			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
+			return false
+	if not plan.by_circle:
+		for at: int in plan.staffs:
+			_take_up(brain, plan, at)
+	if plan.takes_turn:
+		brain.went_last = true
+		# Should a daze end it before `finish`, its partners' patience counts from here.
+		brain.turn_since = brain.clock + plan.seconds
+		for partner: Actor in brain.actor.partners:
+			var other: AIBrain = _brain_of(partner)
+			if other != null:
+				other.went_last = false
+	brain.begin_attack(plan.seconds)
+	if brain.actor.hooks != null:
+		brain.actor.hooks.line = plan.hooks
+	if plan.burrows != null:
+		brain.actor.fade.start(plan.burrows)
+	if plan.digs != null and brain.actor.events != null:
+		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
+		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))
+	if plan.raises > 0 and brain.actor.events != null:
+		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
+	return true
+
+
+## The attack under way is over: the next is drawn, due after this one's pause.
+static func finish(brain: AIBrain) -> void:
+	brain.attack_due = brain.clock + pause_after(brain, current(brain))
+	if current(brain).takes_turn:
+		brain.opening_until = brain.attack_due
+		brain.turn_since = brain.attack_due
+	draw(brain)
+
+
+## The pause after `plan`, shorter as its health falls (`AIProfile.attack_pause_least`).
+static func pause_after(brain: AIBrain, plan: AttackPlan) -> float:
+	var health: Health = brain.actor.health
+	var left: float = clampf(health.health / maxf(health.max_health, 1.0), 0.0, 1.0) if health != null else 1.0
+	return plan.pause * lerpf(brain.profile.attack_pause_least, 1.0, left)
+
+
+## One step of the attack under way with `left` seconds to go: each staff held once its start has come.
+static func hold(brain: AIBrain, left: float, intent: ActorIntent) -> void:
+	var plan: AttackPlan = current(brain)
+	intent.move = Vector2.ZERO
+	if plan.by_circle:
+		# Its adds hear it from its brain (`AICircle`).
+		return
+	for n in plan.staffs.size():
+		if plan.seconds - left < plan.gap * n:
+			continue
+		if plan.each_another and n >= brain.attack_aimed.size():
+			# It has not aimed yet: the one before it still winds up.
+			continue
+		var hand: int = hand_of(brain, plan.staffs[n])
+		if hand < 0:
+			continue
+		if plan.casts_once() and brain.attack_wound & (1 << n) != 0 and not brain.actor.caster.is_winding(hand):
+			# It has cast.
+			continue
+		if not intent.is_held(hand):
+			intent.press(hand)
+			brain.chosen = hand
+		intent.hold(hand, true)
+		brain.attack_used[hand] = brain.clock
+
+
+## The player the staff that starts now aims at (`AttackPlan.each_another`): the nearest standing one of its
+## room not yet in `aimed` (their keys); null with none left.
+static func another(brain: AIBrain, aimed: PackedInt64Array) -> Actor:
+	var actor: Actor = brain.actor
+	var found: Actor = null
+	if actor.actors == null:
+		return null
+	for seat in actor.actors.SEATS:
+		var id: int = actor.actors.actor_of_seat(seat)
+		var body := actor.actors.node_of(id) as Actor if id >= 0 else null
+		if body == null or body == actor or body.room != actor.room or body.is_down() or aimed.has(brain.key_of(body)):
+			continue
+		if found == null or actor.place().distance_squared_to(body.place()) < actor.place().distance_squared_to(found.place()):
+			found = body
+	return found
+
+
+## The hand whose staff of the attack under way winds up now, the soonest to leave, or -1.
+static func winding(brain: AIBrain) -> int:
+	var caster: Caster = brain.actor.caster
+	var found: int = -1
+	if current(brain).by_circle:
+		return -1
+	for at: int in current(brain).staffs:
+		var hand: int = hand_of(brain, at)
+		if hand >= 0 and caster.is_winding(hand) and (found < 0 or caster.wind_left(hand) < caster.wind_left(found)):
+			found = hand
+	return found
+
+
+## Whether the staff on hand `hand` is one its attacks have, so no behaviour's to press.
+static func has(brain: AIBrain, hand: int) -> bool:
+	var planned: int = brain.profile.planned_staffs()
+	if planned == 0:
+		return false
+	var at: int = _entry_on(brain, hand)
+	return at >= 0 and planned & (1 << at) != 0
+
+
+# --- Its hands ---------------------------------------------------------------------------
+
+## The hand staff `at` of its list is on, or -1.
+static func hand_of(brain: AIBrain, at: int) -> int:
+	for hand in brain.actor.caster.staff_count:
+		if _entry_on(brain, hand) == at:
+			return hand
+	return -1
+
+
+## The place in its list of the staff on hand `hand`, or -1 for one that is not of its list.
+static func _entry_on(brain: AIBrain, hand: int) -> int:
+	var caster: Caster = brain.actor.caster
+	var staff: StaffBase = caster.staff_of(hand) if caster.holds(hand) else null
+	var entries: Array[StaffCards] = brain.actor.staff_entries()
+	if staff == null:
+		return -1
+	if hand < entries.size() and entries[hand] != null and entries[hand].staff == staff:
+		return hand
+	for at in entries.size():
+		if entries[at] != null and entries[at].staff == staff:
+			return at
+	return -1
+
+
+## Takes staff `at` of its list onto a hand if it is on none: the hand its attacks used longest ago, so
+## what the last attack left in the air keeps its own staff, and none `plan` needs. A staff no attack has
+## keeps its hand: its behaviours press it.
+static func _take_up(brain: AIBrain, plan: AttackPlan, at: int) -> void:
+	if hand_of(brain, at) >= 0:
+		return
+	var entries: Array[StaffCards] = brain.actor.staff_entries()
+	var free: int = -1
+	for hand in mini(entries.size(), brain.actor.caster.staff_count):
+		if plan.staffs.has(_entry_on(brain, hand)) or (brain.actor.caster.holds(hand) and not has(brain, hand)):
+			continue
+		if free < 0 or brain.attack_used[hand] < brain.attack_used[free]:
+			free = hand
+	if free >= 0 and at < entries.size():
+		brain.actor.inventory.take_up(entries[at], free)
+		brain.attack_used[free] = brain.clock

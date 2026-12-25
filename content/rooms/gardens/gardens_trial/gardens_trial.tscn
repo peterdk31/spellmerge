@@ -1,0 +1,393 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/gardens_trial/gardens_trial_ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/bed_tall.tscn" id="bed_tall"]
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/bed_wide.tscn" id="bed_wide"]
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/label_fire.tscn" id="label_fire"]
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/label_frost.tscn" id="label_frost"]
+[ext_resource type="PackedScene" path="res://content/rooms/gardens/decals/label_lightning.tscn" id="label_lightning"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
+[ext_resource type="Script" path="res://tools/item_stand_in.gd" id="item"]
+[ext_resource type="Script" path="res://core/base/staff_item.gd" id="staff_item"]
+[ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
+[ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/star/star.tres" id="star"]
+[ext_resource type="Resource" path="res://content/props/hedge/hedge.tres" id="hedge"]
+[ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="training_dummy"]
+[ext_resource type="Resource" path="res://content/enemies/shooting_dummy/shooting_dummy.tres" id="shooting_dummy"]
+[ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
+[ext_resource type="Resource" path="res://content/enemies/crypt_mite/crypt_mite.tres" id="crypt_mite"]
+[ext_resource type="Resource" path="res://content/enemies/storm_fork/storm_fork.tres" id="storm_fork"]
+
+[sub_resource type="Resource" id="bolt"]
+script = ExtResource("staff_item")
+id = &"gardens_bolt"
+display_name = "Bolt"
+staff = ExtResource("star")
+cards = Array[StringName]([&"bolt"])
+
+[sub_resource type="Resource" id="beam"]
+script = ExtResource("staff_item")
+id = &"gardens_beam"
+display_name = "Beam"
+staff = ExtResource("star")
+cards = Array[StringName]([&"beam"])
+
+[sub_resource type="Resource" id="swing"]
+script = ExtResource("staff_item")
+id = &"gardens_swing"
+display_name = "Swing"
+staff = ExtResource("star")
+cards = Array[StringName]([&"katana"])
+
+[sub_resource type="Resource" id="lob"]
+script = ExtResource("staff_item")
+id = &"gardens_lob"
+display_name = "Lob"
+staff = ExtResource("star")
+cards = Array[StringName]([&"lob"])
+
+[sub_resource type="Resource" id="fire_bolt"]
+script = ExtResource("staff_item")
+id = &"gardens_fire_bolt"
+display_name = "Fire bolt"
+staff = ExtResource("star")
+cards = Array[StringName]([&"fire", &"bolt"])
+
+[sub_resource type="Resource" id="fire_lob"]
+script = ExtResource("staff_item")
+id = &"gardens_fire_lob"
+display_name = "Fire lob"
+staff = ExtResource("star")
+cards = Array[StringName]([&"fire", &"lob"])
+
+[sub_resource type="Resource" id="frost_lob"]
+script = ExtResource("staff_item")
+id = &"gardens_frost_lob"
+display_name = "Frost lob"
+staff = ExtResource("star")
+cards = Array[StringName]([&"frost", &"lob"])
+
+[sub_resource type="Resource" id="water_lob"]
+script = ExtResource("staff_item")
+id = &"gardens_water_lob"
+display_name = "Water lob"
+staff = ExtResource("star")
+cards = Array[StringName]([&"water", &"lob"])
+
+[sub_resource type="Resource" id="spray"]
+script = ExtResource("staff_item")
+id = &"gardens_spray"
+display_name = "Spray"
+staff = ExtResource("star")
+cards = Array[StringName]([&"spray"])
+
+[sub_resource type="Resource" id="dash"]
+script = ExtResource("staff_item")
+id = &"gardens_dash"
+display_name = "Dash"
+staff = ExtResource("star")
+cards = Array[StringName]([&"dash"])
+
+[sub_resource type="Resource" id="chakram"]
+script = ExtResource("staff_item")
+id = &"gardens_chakram"
+display_name = "Chakram"
+staff = ExtResource("star")
+cards = Array[StringName]([&"chakram"])
+
+[sub_resource type="Resource" id="rune"]
+script = ExtResource("staff_item")
+id = &"gardens_rune"
+display_name = "Rune"
+staff = ExtResource("star")
+cards = Array[StringName]([&"rune"])
+
+[node name="GardensTrial" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Bed1" parent="Decor" instance=ExtResource("bed_tall")]
+position = Vector2(320, 64)
+
+[node name="Label1" parent="Decor" instance=ExtResource("label_fire")]
+position = Vector2(368, 242)
+
+[node name="Bed2" parent="Decor" instance=ExtResource("bed_tall")]
+position = Vector2(320, 336)
+
+[node name="Label2" parent="Decor" instance=ExtResource("label_lightning")]
+position = Vector2(368, 514)
+
+[node name="Bed3" parent="Decor" instance=ExtResource("bed_tall")]
+position = Vector2(560, 160)
+
+[node name="Label3" parent="Decor" instance=ExtResource("label_frost")]
+position = Vector2(608, 338)
+
+[node name="Bed4" parent="Decor" instance=ExtResource("bed_wide")]
+position = Vector2(720, 400)
+
+[node name="Label4" parent="Decor" instance=ExtResource("label_lightning")]
+position = Vector2(800, 514)
+
+[node name="Bed5" parent="Decor" instance=ExtResource("bed_wide")]
+position = Vector2(720, 64)
+
+[node name="Label5" parent="Decor" instance=ExtResource("label_fire")]
+position = Vector2(800, 178)
+
+[node name="Cover" type="Node2D" parent="."]
+
+[node name="Rim1" type="ReferenceRect" parent="Cover"]
+offset_left = 320.0
+offset_top = 64.0
+offset_right = 416.0
+offset_bottom = 224.0
+script = ExtResource("field")
+kind = &"fire_bed_rim"
+
+[node name="Flowers1" type="ReferenceRect" parent="Cover"]
+offset_left = 336.0
+offset_top = 80.0
+offset_right = 400.0
+offset_bottom = 208.0
+script = ExtResource("field")
+kind = &"fire_bed"
+
+[node name="Rim2" type="ReferenceRect" parent="Cover"]
+offset_left = 320.0
+offset_top = 336.0
+offset_right = 416.0
+offset_bottom = 496.0
+script = ExtResource("field")
+kind = &"lightning_bed_rim"
+
+[node name="Flowers2" type="ReferenceRect" parent="Cover"]
+offset_left = 336.0
+offset_top = 352.0
+offset_right = 400.0
+offset_bottom = 480.0
+script = ExtResource("field")
+kind = &"lightning_bed"
+
+[node name="Rim3" type="ReferenceRect" parent="Cover"]
+offset_left = 560.0
+offset_top = 160.0
+offset_right = 656.0
+offset_bottom = 320.0
+script = ExtResource("field")
+kind = &"frost_bed_rim"
+
+[node name="Flowers3" type="ReferenceRect" parent="Cover"]
+offset_left = 576.0
+offset_top = 176.0
+offset_right = 640.0
+offset_bottom = 304.0
+script = ExtResource("field")
+kind = &"frost_bed"
+
+[node name="Rim4" type="ReferenceRect" parent="Cover"]
+offset_left = 720.0
+offset_top = 400.0
+offset_right = 880.0
+offset_bottom = 496.0
+script = ExtResource("field")
+kind = &"lightning_bed_rim"
+
+[node name="Flowers4" type="ReferenceRect" parent="Cover"]
+offset_left = 736.0
+offset_top = 416.0
+offset_right = 864.0
+offset_bottom = 480.0
+script = ExtResource("field")
+kind = &"lightning_bed"
+
+[node name="Rim5" type="ReferenceRect" parent="Cover"]
+offset_left = 720.0
+offset_top = 64.0
+offset_right = 880.0
+offset_bottom = 160.0
+script = ExtResource("field")
+kind = &"fire_bed_rim"
+
+[node name="Flowers5" type="ReferenceRect" parent="Cover"]
+offset_left = 736.0
+offset_top = 80.0
+offset_right = 864.0
+offset_bottom = 144.0
+script = ExtResource("field")
+kind = &"fire_bed"
+
+[node name="CoverPreview" type="Node2D" parent="."]
+script = ExtResource("preview")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Hedge1" type="Node2D" parent="Props"]
+position = Vector2(496, 416)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge2" type="Node2D" parent="Props"]
+position = Vector2(496, 448)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge3" type="Node2D" parent="Props"]
+position = Vector2(496, 480)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge4" type="Node2D" parent="Props"]
+position = Vector2(496, 512)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge5" type="Node2D" parent="Props"]
+position = Vector2(752, 240)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge6" type="Node2D" parent="Props"]
+position = Vector2(784, 240)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge7" type="Node2D" parent="Props"]
+position = Vector2(816, 240)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Hedge8" type="Node2D" parent="Props"]
+position = Vector2(848, 240)
+script = ExtResource("prop")
+prop = ExtResource("hedge")
+
+[node name="Dummies" type="Node2D" parent="."]
+
+[node name="Dummy1" type="Node2D" parent="Dummies"]
+position = Vector2(480, 144)
+script = ExtResource("enemy")
+enemy = ExtResource("training_dummy")
+
+[node name="Dummy2" type="Node2D" parent="Dummies"]
+position = Vector2(480, 304)
+script = ExtResource("enemy")
+enemy = ExtResource("training_dummy")
+
+[node name="Dummy3" type="Node2D" parent="Dummies"]
+position = Vector2(600, 448)
+script = ExtResource("enemy")
+enemy = ExtResource("training_dummy")
+
+[node name="Dummy4" type="Node2D" parent="Dummies"]
+position = Vector2(704, 240)
+script = ExtResource("enemy")
+enemy = ExtResource("shooting_dummy")
+
+[node name="Foes" type="Node2D" parent="."]
+
+[node name="Foe1" type="Node2D" parent="Foes"]
+position = Vector2(936, 128)
+script = ExtResource("enemy")
+enemy = ExtResource("splinter")
+
+[node name="Foe2" type="Node2D" parent="Foes"]
+position = Vector2(936, 464)
+script = ExtResource("enemy")
+enemy = ExtResource("splinter")
+
+[node name="Foe3" type="Node2D" parent="Foes"]
+position = Vector2(928, 304)
+script = ExtResource("enemy")
+enemy = ExtResource("crypt_mite")
+
+[node name="Foe4" type="Node2D" parent="Foes"]
+position = Vector2(944, 336)
+script = ExtResource("enemy")
+enemy = ExtResource("crypt_mite")
+
+[node name="Foe5" type="Node2D" parent="Foes"]
+position = Vector2(912, 208)
+script = ExtResource("enemy")
+enemy = ExtResource("storm_fork")
+
+[node name="Items" type="Node2D" parent="."]
+
+[node name="Bolt" type="Node2D" parent="Items"]
+position = Vector2(80, 96)
+script = ExtResource("item")
+item = SubResource("bolt")
+
+[node name="Beam" type="Node2D" parent="Items"]
+position = Vector2(120, 96)
+script = ExtResource("item")
+item = SubResource("beam")
+
+[node name="Swing" type="Node2D" parent="Items"]
+position = Vector2(160, 96)
+script = ExtResource("item")
+item = SubResource("swing")
+
+[node name="Lob" type="Node2D" parent="Items"]
+position = Vector2(200, 96)
+script = ExtResource("item")
+item = SubResource("lob")
+
+[node name="FireBolt" type="Node2D" parent="Items"]
+position = Vector2(80, 136)
+script = ExtResource("item")
+item = SubResource("fire_bolt")
+
+[node name="FireLob" type="Node2D" parent="Items"]
+position = Vector2(120, 136)
+script = ExtResource("item")
+item = SubResource("fire_lob")
+
+[node name="FrostLob" type="Node2D" parent="Items"]
+position = Vector2(160, 136)
+script = ExtResource("item")
+item = SubResource("frost_lob")
+
+[node name="WaterLob" type="Node2D" parent="Items"]
+position = Vector2(200, 136)
+script = ExtResource("item")
+item = SubResource("water_lob")
+
+[node name="Spray" type="Node2D" parent="Items"]
+position = Vector2(80, 176)
+script = ExtResource("item")
+item = SubResource("spray")
+
+[node name="Dash" type="Node2D" parent="Items"]
+position = Vector2(120, 176)
+script = ExtResource("item")
+item = SubResource("dash")
+
+[node name="Chakram" type="Node2D" parent="Items"]
+position = Vector2(160, 176)
+script = ExtResource("item")
+item = SubResource("chakram")
+
+[node name="Rune" type="Node2D" parent="Items"]
+position = Vector2(200, 176)
+script = ExtResource("item")
+item = SubResource("rune")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 288)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 336)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(176, 288)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(176, 336)

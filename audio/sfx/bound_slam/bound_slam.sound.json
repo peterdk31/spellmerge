@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.8,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 908
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8000
+   },
+   "last": 0.009,
+   "gain": -1.6
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.7,
+   "gain": -3
+  },
+  {
+   "name": "staffs",
+   "source": "knocks",
+   "pitch": 190,
+   "snaps": [
+    [
+     0.03,
+     0.7
+    ],
+    [
+     0.09,
+     0.5
+    ],
+    [
+     0.17,
+     0.3
+    ]
+   ],
+   "ring": 0.12,
+   "edge": -2,
+   "gain": -5
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 165,
+   "ring": 0.16,
+   "gain": 0
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 125,
+   "to": 65,
+   "fall": 0.06,
+   "ring": 0.25,
+   "rough": 0.4,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   }
+  ],
+  "drive": 12,
+  "limit": 6
+ },
+ "gain": -0.5,
+ "notes": "The slam lands: a stone head on flagstones, and the staffs knocking home behind it, one, two, three."
+}

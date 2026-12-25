@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_sail_fills/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_sail_fills/castaway_sail_fills.sound.json",
+			"recipe_hash": "sha256:751727707a7817bd035fc7b9b250b1f0972d21c9c945d60eb2f247f248eb243f",
+			"audio_hash": "sha256:9873be52056ab343e77f271697c2b433ab4fab5939aa1ea539c1d9f9a0110595",
+			"loudness": -20.0,
+			"peak": -6.5
+		},
+		{
+			"path": "audio/sfx/castaway_sail_fills/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_sail_fills/castaway_sail_fills.sound.json",
+			"recipe_hash": "sha256:751727707a7817bd035fc7b9b250b1f0972d21c9c945d60eb2f247f248eb243f",
+			"audio_hash": "sha256:542969e2e8288ed1935ccf6bcc1e220a5909a2e4de4b2b99d20f03b2f0d749fd",
+			"loudness": -20.0,
+			"peak": -8.4
+		},
+		{
+			"path": "audio/sfx/castaway_sail_fills/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_sail_fills/castaway_sail_fills.sound.json",
+			"recipe_hash": "sha256:751727707a7817bd035fc7b9b250b1f0972d21c9c945d60eb2f247f248eb243f",
+			"audio_hash": "sha256:0095bf9ab10bfebd738e893655ec186f6095ce29f6a415252fcfdae61d3cc1f2",
+			"loudness": -20.0,
+			"peak": -8.4
+		}
+	]
+}

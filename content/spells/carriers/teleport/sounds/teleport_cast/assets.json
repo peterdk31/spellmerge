@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/teleport/sounds/teleport_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/teleport/sounds/teleport_cast/teleport_cast.sound.json",
+			"recipe_hash": "sha256:c9789de28e99de664729b47054017ba117bc97e4a2eb7e59498c627117f2a325",
+			"audio_hash": "sha256:b88e04e1adece10a692eb608297fbe493e2a96f80cf9d8b3c341a444d71ba51d",
+			"loudness": -33.0,
+			"peak": -10.2
+		},
+		{
+			"path": "content/spells/carriers/teleport/sounds/teleport_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/teleport/sounds/teleport_cast/teleport_cast.sound.json",
+			"recipe_hash": "sha256:c9789de28e99de664729b47054017ba117bc97e4a2eb7e59498c627117f2a325",
+			"audio_hash": "sha256:636792dfcff352770234811c2cf945aed0d458b0c1d31e8d22b87e2ac02caf63",
+			"loudness": -33.0,
+			"peak": -9.0
+		},
+		{
+			"path": "content/spells/carriers/teleport/sounds/teleport_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/teleport/sounds/teleport_cast/teleport_cast.sound.json",
+			"recipe_hash": "sha256:c9789de28e99de664729b47054017ba117bc97e4a2eb7e59498c627117f2a325",
+			"audio_hash": "sha256:54007f7b0207ed7c5ed2cdf7ea6fcbda8f8fa574ef02b4b2b4b117bd012b6a74",
+			"loudness": -33.0,
+			"peak": -8.0
+		},
+		{
+			"path": "content/spells/carriers/teleport/sounds/teleport_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/teleport/sounds/teleport_cast/teleport_cast.sound.json",
+			"recipe_hash": "sha256:c9789de28e99de664729b47054017ba117bc97e4a2eb7e59498c627117f2a325",
+			"audio_hash": "sha256:a348ff8706e048919e2724e342e02ad366ddb9a0a074de8abfd18fd2457fa857",
+			"loudness": -33.0,
+			"peak": -9.8
+		}
+	]
+}

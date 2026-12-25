@@ -1,0 +1,10 @@
+{
+	"id": "pool_fire_trail",
+	"name": "Fire trail",
+	"does": "A slow bolt leaves fire pools behind it, so its whole path burns.",
+	"needs": "pool",
+	"casts": [{"staff": 0, "cards": ["slow", "timer", "bolt", "fire", "pool"]}],
+	"imps": [[120, 22]],
+	"seconds": 3.0,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 4}, {"kind": "status", "imps": [0], "status": "burn"}]
+}

@@ -1,0 +1,39 @@
+{
+	"version": 2,
+	"kind": "ui",
+	"family": "ui",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.03,
+		"time": 0.03,
+		"seed": 1101
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -2
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 540,
+			"ring": 0.13,
+			"gain": 0
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 150
+			}
+		],
+		"limit": 10
+	},
+	"gain": -4.5,
+	"notes": "Going back: the choice's click, lower and softer."
+}

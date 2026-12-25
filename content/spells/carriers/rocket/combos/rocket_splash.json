@@ -1,0 +1,9 @@
+{
+	"id": "rocket_splash",
+	"name": "Splash",
+	"does": "The rocket's explosion also hits enemies near the one it hit.",
+	"casts": [{"staff": 0, "cards": ["rocket"]}],
+	"imps": [[150, 0], [150, 30]],
+	"seconds": 1.6,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}]
+}

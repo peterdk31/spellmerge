@@ -1,0 +1,9 @@
+{
+	"id": "linger_frost_mines",
+	"name": "Linger frost mines",
+	"does": "A bolt that stops in the air for 2 seconds and keeps sending out rings of frost.",
+	"casts": [{"staff": 0, "cards": ["timer", "linger", "frost", "bolt", "frost", "blast", "pulse"]}],
+	"imps": [[200, -57.5]],
+	"seconds": 2.5,
+	"checks": [{"kind": "status", "imps": [0], "status": "chill"}]
+}

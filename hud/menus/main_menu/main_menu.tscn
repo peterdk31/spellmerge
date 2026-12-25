@@ -1,0 +1,176 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://hud/menus/main_menu/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" path="res://hud/menus/main_menu/picture/menu_backdrop.gd" id="2_backdrop"]
+[ext_resource type="Texture2D" path="res://art/menu/logo@2x.png" id="3_logo"]
+[ext_resource type="Theme" path="res://hud/theme/picture_theme.tres" id="4_theme"]
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_menu")
+
+[node name="Backdrop" type="Control" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_backdrop")
+
+[node name="Lines" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 0)
+theme = ExtResource("4_theme")
+theme_override_constants/separation = 3
+
+[node name="Logo" type="TextureRect" parent="Lines"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 154)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+
+[node name="Tagline" type="Label" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0705882, 0.121569, 1)
+theme_override_constants/outline_size = 4
+text = "Merge spells. Cause chaos. Together."
+
+[node name="Play" type="Button" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Play"
+alignment = 0
+
+[node name="Unlocked" type="Button" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Unlocked save"
+alignment = 0
+
+[node name="Fullscreen" type="Button" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Fullscreen: Off"
+alignment = 0
+
+[node name="Benchmark" type="Button" parent="Lines"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Benchmark"
+alignment = 0
+
+[node name="OnlineButtons" type="HBoxContainer" parent="Lines"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Host" type="Button" parent="Lines/OnlineButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Host by code"
+
+[node name="Join" type="Button" parent="Lines/OnlineButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Join online"
+
+[node name="Online" type="VBoxContainer" parent="Lines"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(204, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="OnlineStatus" type="Label" parent="Lines/Online"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 0)
+layout_mode = 2
+theme_type_variation = &"ThinSub"
+text = "Online"
+autowrap_mode = 3
+
+[node name="MineRow" type="HBoxContainer" parent="Lines/Online"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Mine" type="LineEdit" parent="Lines/Online/MineRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+placeholder_text = "Your code"
+editable = false
+
+[node name="Copy" type="Button" parent="Lines/Online/MineRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Copy"
+
+[node name="TheirsRow" type="VBoxContainer" parent="Lines/Online"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Theirs" type="LineEdit" parent="Lines/Online/TheirsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+placeholder_text = "The other player's code"
+
+[node name="TheirsButtons" type="HBoxContainer" parent="Lines/Online/TheirsRow"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Paste" type="Button" parent="Lines/Online/TheirsRow/TheirsButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Paste"
+
+[node name="Connect" type="Button" parent="Lines/Online/TheirsRow/TheirsButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Connect"
+
+[node name="Cancel" type="Button" parent="Lines/Online"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cancel"
+alignment = 0
+
+[node name="Hint" type="Label" parent="Lines"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 24)
+vertical_alignment = 2
+layout_mode = 2
+theme_override_colors/font_color = Color(0.72, 0.71, 0.84, 1)
+theme_type_variation = &"ThinSub"
+autowrap_mode = 3
+text = "Move: WASD. Cast: mouse or J. Dodge: Space. Gamepads join with A."
+
+[node name="Version" type="Label" parent="."]
+unique_name_in_owner = true
+theme = ExtResource("4_theme")
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -8.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+horizontal_alignment = 2
+theme_override_colors/font_outline_color = Color(0.0784314, 0.0705882, 0.121569, 1)
+theme_override_constants/outline_size = 4
+theme_override_colors/font_color = Color(0.72, 0.71, 0.84, 1)
+theme_type_variation = &"ThinBody"
+text = "dev"

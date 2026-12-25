@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/rune_flare/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
+			"recipe_hash": "sha256:0deed4f8efd5c67a55654fc76c9508b0293e1c35df1972f7f8aa1e262a846cec",
+			"audio_hash": "sha256:7daa96fa58187156d61e23c6ab5aa800e536b6c30906663b94c4e3da2c90667e",
+			"loudness": -31.0,
+			"peak": -12.9
+		},
+		{
+			"path": "audio/sfx/rune_flare/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
+			"recipe_hash": "sha256:0deed4f8efd5c67a55654fc76c9508b0293e1c35df1972f7f8aa1e262a846cec",
+			"audio_hash": "sha256:8e6c75ef7b87c314fd3c5e3fc7d18d5ac3bfc1d55046e1b01a3276705da2d5d6",
+			"loudness": -31.0,
+			"peak": -12.9
+		},
+		{
+			"path": "audio/sfx/rune_flare/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
+			"recipe_hash": "sha256:0deed4f8efd5c67a55654fc76c9508b0293e1c35df1972f7f8aa1e262a846cec",
+			"audio_hash": "sha256:9a797fdaebe9d10a074ef5276fa5b30e10024062e674d3b986497e182352ff4d",
+			"loudness": -31.0,
+			"peak": -13.2
+		},
+		{
+			"path": "audio/sfx/rune_flare/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rune_flare/rune_flare.sound.json",
+			"recipe_hash": "sha256:0deed4f8efd5c67a55654fc76c9508b0293e1c35df1972f7f8aa1e262a846cec",
+			"audio_hash": "sha256:2d9a0da22ccef10bad3a379d38ed95e21e0bf58ba237656008f04bef0d39338e",
+			"loudness": -31.0,
+			"peak": -13.8
+		}
+	]
+}

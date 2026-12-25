@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PropStates" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="1"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="2"]
+
+[sub_resource type="Resource" id="tied"]
+script = ExtResource("1")
+state_id = &"tied"
+blocks = false
+
+[sub_resource type="Resource" id="loose"]
+script = ExtResource("1")
+state_id = &"loose"
+blocks = false
+hittable = false
+gone = true
+
+[resource]
+script = ExtResource("2")
+list = Array[ExtResource("1")]([SubResource("tied"), SubResource("loose")])

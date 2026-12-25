@@ -1,0 +1,13 @@
+{
+	"version": 2,
+	"layer": {
+		"source": "drum",
+		"drum": "kettle",
+		"ring": 2.6,
+		"hardness": 0.3,
+		"bend": 0.012,
+		"knock": 0.35,
+		"shell": 0.05
+	},
+	"notes": "Kettledrums, tuned: D2 to A2 sound best. A roll is t (D2:4t) with < under it."
+}

@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/atom/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/atom/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"atom"
+display_name = "Atom"
+description = "Fires a stream of tiny, very fast shots."
+complexity = 1
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 0.3
+mana_cost = 0.6
+wind_down = 0.02
+speed = 1100.0
+lifetime = 0.3
+radius = 1.5
+shots = 1
+spread = 0.0
+carrier = &"atom"
+pierce = 0
+knockback = 10.0
+staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.025, "turn": -18, "lift": 1, "ease": "out"}, {"phase": "after", "at": 0.06, "turn": 8, "push": 1, "ease": "out"}, {"phase": "after", "at": 0.12}])
+cast_cue = &"cast_atom"
+cast_sound = &"atom_cast"
+hit_sound = &"atom_hit"
+blueprint = SubResource("Resource_blueprint")

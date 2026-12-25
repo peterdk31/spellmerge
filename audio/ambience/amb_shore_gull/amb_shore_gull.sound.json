@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 1.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.1,
+  "seed": 2202
+ },
+ "layers": [
+  {
+   "name": "one",
+   "source": "throat",
+   "pitch": {
+    "from": 880,
+    "to": 620
+   },
+   "size": 0.35,
+   "rough": 0.25,
+   "gape": 0.8,
+   "length": 0.34
+  },
+  {
+   "name": "two",
+   "source": "throat",
+   "pitch": {
+    "from": 820,
+    "to": 560
+   },
+   "size": 0.35,
+   "rough": 0.25,
+   "gape": 0.7,
+   "length": 0.4,
+   "start": 0.5,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.6,
+  "mix": -7
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 400
+   },
+   {
+    "type": "low",
+    "hz": 5000,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -4,
+ "notes": "A gull a long way out: a cry that falls, and another after it.",
+ "each": [
+  {
+   "notes": "two cries",
+   "layers": {}
+  },
+  {
+   "notes": "three close together",
+   "layers": {
+    "one": {
+     "length": 0.2
+    },
+    "two": {
+     "start": 0.28,
+     "length": 0.24
+    }
+   }
+  },
+  {
+   "notes": "one long",
+   "layers": {
+    "one": {
+     "length": 0.7
+    },
+    "two": null
+   }
+  }
+ ]
+}

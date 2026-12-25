@@ -1,0 +1,46 @@
+{
+	"prong_left": {
+		"position": [
+			-8.0,
+			-17.0
+		],
+		"offset": [
+			1.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"prong_right": {
+		"position": [
+			8.0,
+			-17.0
+		],
+		"offset": [
+			0.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"stem": {
+		"position": [
+			0.0,
+			6.0
+		],
+		"offset": [
+			0.0,
+			-15.0
+		],
+		"under": ""
+	},
+	"arc": {
+		"position": [
+			0.0,
+			-7.5
+		],
+		"offset": [
+			1.0,
+			1.0
+		],
+		"under": ""
+	}
+}

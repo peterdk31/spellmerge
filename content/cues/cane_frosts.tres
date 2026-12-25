@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"cane_frosts"
+kick = 3.0
+sound = &"cane_ticks"
+parts = Array[Dictionary]([{"flash": &"star_six", "zoom": 2, "floor": true, "color": Color(0.55, 0.86, 1, 1)}, {"flash": &"ring_out", "zoom": 3, "floor": true, "color": Color(0.55, 0.86, 1, 1)}, {"part": &"mark", "mark": &"frost", "radius": 30.0}, {"part": &"motes", "kind": &"scuff", "colours": &"surface", "count": 9, "radius": 46.0, "spread": 360.0, "ring": true}, {"part": &"motes", "kind": &"fleck", "count": 30, "radius": 64.0, "spread": 360.0, "color": Color(0.55, 0.86, 1, 1), "up": 1.3}, {"part": &"light", "radius": 130.0, "strength": 0.9, "seconds": 0.5, "color": Color(0.55, 0.86, 1, 1)}])

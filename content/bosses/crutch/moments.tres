@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
+[ext_resource type="PackedScene" path="res://content/bosses/crutch/crutch.tscn" id="body"]
+[ext_resource type="Texture2D" path="res://content/bosses/crutch/held_cane@2x.png" id="taken"]
+
+[sub_resource type="Resource" id="Look_last"]
+script = ExtResource("phase_look")
+parts = Dictionary[StringName, Texture2D]({&"Taken": ExtResource("taken")})
+face_row = 1
+
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 4.0
+aim = Vector2(0, 1)
+
+[sub_resource type="Resource" id="Moment_turning"]
+script = ExtResource("body_moment")
+id = &"turning"
+seconds = 3.0
+aim = Vector2(-1, 0)
+aim_to = Vector2(1, 0)
+
+[sub_resource type="Resource" id="Moment_walking"]
+script = ExtResource("body_moment")
+id = &"walking"
+seconds = 2.4
+moves = Vector2(150, 0)
+move_seconds = 2.0
+aim = Vector2(1, 0)
+
+[sub_resource type="Resource" id="Moment_shove"]
+script = ExtResource("body_moment")
+id = &"shove"
+seconds = 1.7
+cue = &"crutch_shove"
+wind_up = 0.5
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_sweep"]
+script = ExtResource("body_moment")
+id = &"sweep"
+seconds = 2.3
+cue = &"crutch_sweep"
+wind_up = 1.1
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_hobble"]
+script = ExtResource("body_moment")
+id = &"hobble"
+seconds = 2.0
+cue = &"crutch_hobble"
+wind_up = 0.8
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_kick"]
+script = ExtResource("body_moment")
+id = &"kick"
+seconds = 1.9
+cue = &"crutch_kick"
+wind_up = 0.7
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_sweep_last"]
+script = ExtResource("body_moment")
+id = &"sweep_last"
+seconds = 2.3
+cue = &"crutch_sweep"
+wind_up = 1.1
+aim = Vector2(1, 0.2)
+phase = 1
+
+[sub_resource type="Resource" id="Moment_swing_last"]
+script = ExtResource("body_moment")
+id = &"swing_last"
+seconds = 2.3
+cue = &"crutch_swing"
+wind_up = 1.1
+aim = Vector2(1, 0.2)
+phase = 1
+
+[sub_resource type="Resource" id="Moment_staggered"]
+script = ExtResource("body_moment")
+id = &"staggered"
+seconds = 2.6
+dazed = true
+
+[sub_resource type="Resource" id="Moment_hurt"]
+script = ExtResource("body_moment")
+id = &"hurt"
+seconds = 0.8
+pose = 4
+
+[sub_resource type="Resource" id="Moment_last_idle"]
+script = ExtResource("body_moment")
+id = &"last_idle"
+seconds = 4.0
+phase = 1
+
+[sub_resource type="Resource" id="Moment_last_walking"]
+script = ExtResource("body_moment")
+id = &"last_walking"
+seconds = 2.4
+moves = Vector2(150, 0)
+move_seconds = 2.0
+aim = Vector2(1, 0)
+phase = 1
+
+[sub_resource type="Resource" id="Moment_end"]
+script = ExtResource("body_moment")
+id = &"end"
+seconds = 4.0
+dies = true
+phase = 1
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+looks = Array[ExtResource("phase_look")]([SubResource("Look_last")])
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_walking"), SubResource("Moment_shove"), SubResource("Moment_sweep"), SubResource("Moment_hobble"), SubResource("Moment_kick"), SubResource("Moment_sweep_last"), SubResource("Moment_swing_last"), SubResource("Moment_staggered"), SubResource("Moment_hurt"), SubResource("Moment_last_idle"), SubResource("Moment_last_walking"), SubResource("Moment_end")])

@@ -1,0 +1,10 @@
+{
+	"id": "broadside_beams",
+	"name": "Three rails",
+	"does": "Three beams lie side by side, and the outer two hit imps a fan would have passed at that distance.",
+	"needs": "plus_two",
+	"casts": [{"staff": 0, "cards": ["broadside", "plus_two", "beam"]}],
+	"imps": [[150, -22], [150, 22]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}]
+}

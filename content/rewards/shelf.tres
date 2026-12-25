@@ -1,0 +1,302 @@
+[gd_resource type="Resource" script_class="RewardTable" load_steps=39 format=3]
+
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
+[ext_resource type="Script" path="res://core/base/shelf_altar.gd" id="3_altar"]
+
+[sub_resource type="Resource" id="Resource_0"]
+script = ExtResource("2_entry")
+kind = &"card"
+count = 1
+weight = 4.0
+max_complexity = 2
+price = 8
+
+[sub_resource type="Resource" id="Resource_1"]
+script = ExtResource("2_entry")
+kind = &"card"
+count = 1
+weight = 3.0
+max_complexity = 0
+price = 14
+
+[sub_resource type="Resource" id="Resource_3"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"max_health"
+count = 1
+weight = 1.0
+price = 12
+
+[sub_resource type="Resource" id="Resource_heal"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"healing"
+count = 1
+weight = 2.0
+price = 6
+
+[sub_resource type="Resource" id="Resource_small"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"small_healing"
+count = 1
+weight = 1.0
+price = 3
+
+[sub_resource type="Resource" id="Resource_large"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"large_healing"
+count = 1
+weight = 1.0
+price = 11
+
+[sub_resource type="Resource" id="Resource_vigor"]
+script = ExtResource("2_entry")
+kind = &"potion"
+id = &"vigor"
+count = 1
+weight = 1.0
+price = 9
+
+[sub_resource type="Resource" id="Resource_reward_reroll"]
+script = ExtResource("2_entry")
+kind = &"reroll"
+id = &"reward_reroll"
+count = 1
+weight = 1.5
+price = 8
+
+[sub_resource type="Resource" id="Resource_sigil_when_hurt"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_hurt"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_when_close"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_close"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_on_kill"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_on_kill"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_when_still"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_still"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_after_move"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_after_move"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_every_beat"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_every_beat"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_when_drained"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_drained"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_when_full"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"cast_when_full"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_staff_souls"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"staff_souls"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_sigil_copycat"]
+script = ExtResource("2_entry")
+kind = &"sigil"
+id = &"copycat"
+count = 1
+weight = 1.0
+price = 15
+
+[sub_resource type="Resource" id="Resource_staff_common"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"common"
+count = 1
+weight = 4.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_staff_uncommon"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"uncommon"
+count = 1
+weight = 3.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_staff_rare"]
+script = ExtResource("2_entry")
+kind = &"staff"
+id = &"rare"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_relic_ember_ward"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"ember_ward"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_relic_rime_ward"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"rime_ward"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_relic_spark_ward"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"spark_ward"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_relic_hollow_mantle"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"hollow_mantle"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_relic_kindred_braid"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"kindred_braid"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Resource_relic_splitting_seed"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"splitting_seed"
+count = 1
+weight = 0.4
+price = 45
+
+[sub_resource type="Resource" id="Resource_relic_echoing_bell"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"echoing_bell"
+count = 1
+weight = 0.4
+price = 45
+
+[sub_resource type="Resource" id="Resource_relic_big_bang"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"big_bang"
+count = 1
+weight = 0.2
+price = 60
+
+[sub_resource type="Resource" id="Resource_relic_void_step"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"void_step"
+count = 1
+weight = 0.2
+price = 60
+
+[sub_resource type="Resource" id="Resource_relic_glimmer_cape"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"glimmer_cape"
+count = 1
+weight = 0.4
+price = 45
+
+[sub_resource type="Resource" id="Resource_relic_thistledown"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"thistledown"
+count = 1
+weight = 1.0
+price = 30
+
+[sub_resource type="Resource" id="Altar_carriers"]
+script = ExtResource("3_altar")
+title = "Carrier altar"
+kinds = Array[StringName]([&"card"])
+card_kinds = Array[StringName]([&"carrier"])
+spots = 2
+
+[sub_resource type="Resource" id="Altar_modifiers"]
+script = ExtResource("3_altar")
+title = "Modifier altar"
+kinds = Array[StringName]([&"card"])
+card_kinds = Array[StringName]([&"modifier", &"trigger", &"multicast"])
+spots = 2
+
+[sub_resource type="Resource" id="Altar_element"]
+script = ExtResource("3_altar")
+title = "Element altar"
+kinds = Array[StringName]([&"card"])
+card_kinds = Array[StringName]([&"element"])
+random_element = true
+spots = 2
+
+[sub_resource type="Resource" id="Altar_sigils"]
+script = ExtResource("3_altar")
+title = "Staff, sigil and relic altar"
+kinds = Array[StringName]([&"sigil", &"staff", &"relic"])
+spots = 2
+first_kind = &"sigil"
+
+[sub_resource type="Resource" id="Altar_general"]
+script = ExtResource("3_altar")
+title = "General altar"
+kinds = Array[StringName]([&"potion", &"reroll"])
+spots = 2
+
+[resource]
+script = ExtResource("1_table")
+id = &"shelf"
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_0"), SubResource("Resource_1"), SubResource("Resource_3"), SubResource("Resource_heal"), SubResource("Resource_small"), SubResource("Resource_large"), SubResource("Resource_vigor"), SubResource("Resource_reward_reroll"), SubResource("Resource_sigil_when_hurt"), SubResource("Resource_sigil_when_close"), SubResource("Resource_sigil_on_kill"), SubResource("Resource_sigil_when_still"), SubResource("Resource_sigil_after_move"), SubResource("Resource_sigil_every_beat"), SubResource("Resource_sigil_when_drained"), SubResource("Resource_sigil_when_full"), SubResource("Resource_sigil_staff_souls"), SubResource("Resource_sigil_copycat"), SubResource("Resource_staff_common"), SubResource("Resource_staff_uncommon"), SubResource("Resource_staff_rare"), SubResource("Resource_relic_ember_ward"), SubResource("Resource_relic_rime_ward"), SubResource("Resource_relic_spark_ward"), SubResource("Resource_relic_hollow_mantle"), SubResource("Resource_relic_kindred_braid"), SubResource("Resource_relic_splitting_seed"), SubResource("Resource_relic_echoing_bell"), SubResource("Resource_relic_big_bang"), SubResource("Resource_relic_void_step"), SubResource("Resource_relic_glimmer_cape"), SubResource("Resource_relic_thistledown")])
+altars = Array[ExtResource("3_altar")]([SubResource("Altar_carriers"), SubResource("Altar_modifiers"), SubResource("Altar_element"), SubResource("Altar_sigils"), SubResource("Altar_general")])

@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.95,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.0,
+  "seed": 909
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.005,
+   "gain": 8.2
+  },
+  {
+   "name": "timber",
+   "source": "creaks",
+   "pitch": 195,
+   "rate": {
+    "from": 9,
+    "to": 52
+   },
+   "ring": 0.05,
+   "edge": -6,
+   "length": 1.4
+  },
+  {
+   "name": "fibres",
+   "source": "creaks",
+   "pitch": 640,
+   "rate": {
+    "from": 4,
+    "to": 26
+   },
+   "ring": 0.03,
+   "edge": 6,
+   "length": 1.4,
+   "gain": -15
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "drive": 6,
+  "limit": 8
+ },
+ "gain": -1.5,
+ "notes": "The cord is pulled to its end (1.4 s, then the snap): it takes the load with a crack, then timber and fibres slip quicker and quicker, and a held breath."
+}

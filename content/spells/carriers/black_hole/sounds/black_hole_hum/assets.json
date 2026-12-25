@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/black_hole/sounds/black_hole_hum/black_hole_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/black_hole/sounds/black_hole_hum/black_hole_hum.sound.json",
+			"recipe_hash": "sha256:32fb3481eefe3e7ce79d3ef4ffbff204e481e813635e1ed9e50a3a08d1cb679a",
+			"audio_hash": "sha256:4bab845207595927ac71aab0bd90224295693267a81747f00f3df56745eca08a",
+			"loudness": -30.0,
+			"peak": -16.0
+		}
+	]
+}

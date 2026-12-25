@@ -1,0 +1,12 @@
+{
+	"id": "shield_totem_ring",
+	"name": "Ever-shielded totem",
+	"does": "A totem that keeps sending out rings. Each ring can block an enemy shot.",
+	"needs": "shield",
+	"entities": true,
+	"casts": [{"staff": 0, "cards": ["totem", "shield", "pulse"]}],
+	"imps": [],
+	"foes": [[260, -12]],
+	"seconds": 1.5,
+	"checks": [{"kind": "spawned", "entity": "totem", "min": 1}, {"kind": "blocked", "min": 1}]
+}

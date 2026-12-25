@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="MoteKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"scuff"
+gravity = 14.0
+drag = 4.6
+bounce = 0.0
+glow = 0.0
+shade_from = 1
+shape = "
+..##.
+#####
+..##.
+
+..##.
+.####
+..#..
+
+..##
+.##.
+
+##
+
+#
+"
+shape_2x = "
+......ooo..
+...ooo####.
+.oo########
+o##########
+..#########
+.....####..
+
+......ooo.
+..ooo#####
+.o########
+...#######
+......##..
+
+.....oo.
+..oo####
+.o######
+....###.
+
+...oo.
+.o####
+...##.
+
+.o#
+##.
+"
+shape_play = "life"
+shape_turns = true
+count = 10
+speed = Vector2(90.0, 170.0)
+up = Vector2(2.0, 20.0)
+life = Vector2(0.5, 0.85)
+spread = 360.0
+height = 1.0

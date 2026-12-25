@@ -1,0 +1,45 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 102
+	},
+	"layers": [
+		{
+			"name": "slap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": -4.9
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.077
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -10,
+	"notes": "The owner picked it (2026-12-22, listening round 12). A shot lands on a body: a slap with a little weight in it, over in a fiftieth of a second."
+}

@@ -1,0 +1,57 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.15,
+ "vary": {
+  "pitch": 0.01,
+  "time": 0.08,
+  "seed": 1013
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8000
+   },
+   "last": 0.0015,
+   "gain": -5.1
+  },
+  {
+   "name": "lids",
+   "source": "knocks",
+   "pitch": 430,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.062,
+     0.6
+    ]
+   ],
+   "ring": 0.03,
+   "edge": -8,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 150
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -9,
+ "notes": "Eyes shut and open in the dark: two tiny clean ticks of old wood. The hub plays each player's at a step of its own."
+}

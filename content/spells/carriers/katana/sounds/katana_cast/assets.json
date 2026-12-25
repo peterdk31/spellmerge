@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
+			"recipe_hash": "sha256:451b330d90cfe3ec4d3c2ccc0046227178c9dea3f2bb1b8676dba7c0b9df5a44",
+			"audio_hash": "sha256:06a3506610e6572cdefc93b4c9f1cc5624582d49b563e690e822e0dfc36a063b",
+			"loudness": -33.0,
+			"peak": -10.9
+		},
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
+			"recipe_hash": "sha256:451b330d90cfe3ec4d3c2ccc0046227178c9dea3f2bb1b8676dba7c0b9df5a44",
+			"audio_hash": "sha256:0b172114f7ca631f8e3f9de633f3cd679db0ea1f7e4fa4ca20f683d812eb2bc7",
+			"loudness": -33.0,
+			"peak": -11.3
+		},
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
+			"recipe_hash": "sha256:451b330d90cfe3ec4d3c2ccc0046227178c9dea3f2bb1b8676dba7c0b9df5a44",
+			"audio_hash": "sha256:c8c322be65fd576920f525c11716c21f19b3dacd95ef518ebf27c13b725bcd18",
+			"loudness": -33.0,
+			"peak": -8.8
+		},
+		{
+			"path": "content/spells/carriers/katana/sounds/katana_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/katana/sounds/katana_cast/katana_cast.sound.json",
+			"recipe_hash": "sha256:451b330d90cfe3ec4d3c2ccc0046227178c9dea3f2bb1b8676dba7c0b9df5a44",
+			"audio_hash": "sha256:7c3241243a2e56bec1cb38fce1ba9435cfd986fbd269d8e0a94d15c55cff1867",
+			"loudness": -33.0,
+			"peak": -9.9
+		}
+	]
+}

@@ -1,0 +1,51 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 119
+	},
+	"layers": [
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 520,
+			"ring": 0.035,
+			"gain": -6
+		},
+		{
+			"name": "beats",
+			"source": "fly_beats",
+			"pitch": {
+				"from": 2100,
+				"to": 850
+			},
+			"rate": {
+				"from": 40,
+				"to": 24
+			},
+			"wide": 0.8,
+			"last": 0.4,
+			"uneven": 0.25,
+			"lose": 3.4
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A hand opens and small things leave it: soft wings beating, the first at once, further and further."
+}

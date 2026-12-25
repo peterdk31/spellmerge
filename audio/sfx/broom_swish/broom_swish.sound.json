@@ -1,0 +1,42 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 1.0,
+ "layers": [
+  {
+   "name": "straw",
+   "source": "sweeps",
+   "pitch": 2500,
+   "rate": 8,
+   "last": 0.1,
+   "round": 1.0,
+   "gain": 2.2
+  },
+  {
+   "name": "joints",
+   "source": "knocks",
+   "pitch": 215,
+   "rate": 8,
+   "ring": 0.05,
+   "edge": -4,
+   "round": 1.0,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 100
+   }
+  ],
+  "limit": 12
+ },
+ "notes": "The Sweep crosses the room (under half a second, from its start): the broom at full speed, its straw whipping over joint after joint."
+}

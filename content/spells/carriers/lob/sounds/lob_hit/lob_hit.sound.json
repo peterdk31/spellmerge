@@ -1,0 +1,45 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.28,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 28
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 700,
+				"to": 5500
+			},
+			"last": 0.008,
+			"gain": -2
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 165,
+			"ring": 0.15
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 14
+	},
+	"gain": -6,
+	"notes": "The Lob lands: something round and heavy drops, one low knock with a crack for its edge."
+}

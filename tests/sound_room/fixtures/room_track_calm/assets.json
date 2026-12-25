@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "tests/sound_room/fixtures/room_track_calm/room_track_calm.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_track_calm']",
+			"recipe_hash": "sha256:3140e5772398ba103dada53e27994322e6fa51348d0fab404cb87c8fc5238212",
+			"audio_hash": "sha256:4d69d35f00b27a428effe51434b2852e35d6a056e030cfec2463871a0a5a30ce",
+			"loudness": -24.0,
+			"peak": -11.7
+		}
+	]
+}

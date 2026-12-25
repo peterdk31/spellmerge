@@ -1,0 +1,89 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.34,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 682
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1275,
+				"to": 7020
+			},
+			"last": 0.003,
+			"gain": -4
+		},
+		{
+			"name": "stick",
+			"source": "sharp_tap",
+			"pitch": 420,
+			"ring": 0.05,
+			"gain": -3
+		},
+		{
+			"name": "spit",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2210,
+				"to": 7800
+			},
+			"last": 0.0012,
+			"start": 0.085,
+			"gain": -12
+		},
+		{
+			"name": "out",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2720,
+				"to": 8580
+			},
+			"last": 0.0009,
+			"start": 0.15,
+			"gain": -18
+		},
+		{
+			"name": "puff",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3000
+				],
+				[
+					0.12,
+					1100
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.14
+			},
+			"gain": -8
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.15,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 11
+	},
+	"gain": -6,
+	"notes": "A cast is broken off: a dry snap, two spits, each less, and it is out."
+}

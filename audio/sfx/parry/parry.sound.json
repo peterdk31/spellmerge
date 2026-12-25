@@ -1,0 +1,61 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 816
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 9000
+			},
+			"last": 0.003,
+			"gain": -2
+		},
+		{
+			"name": "steel",
+			"source": "sharp_disc",
+			"pitch": 1420,
+			"ring": 0.42,
+			"gain": 2
+		},
+		{
+			"name": "other",
+			"source": "sharp_disc",
+			"pitch": 1130,
+			"ring": 0.3,
+			"gain": -2,
+			"start": 0.001
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.11,
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.3,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 120
+			}
+		],
+		"limit": 8
+	},
+	"gain": -4,
+	"notes": "Steel caught on steel at the last moment: one bright clang of two blades, ringing briefly. The reward for good timing, so it stands over a fight and nothing else sounds like it."
+}

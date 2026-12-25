@@ -1,0 +1,83 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 641
+	},
+	"layers": [
+		{
+			"name": "whip",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1300
+				],
+				[
+					0.03,
+					3000
+				],
+				[
+					0.2,
+					1100
+				]
+			],
+			"wide": 0.4,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.3
+			}
+		},
+		{
+			"name": "body",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					900
+				],
+				[
+					0.2,
+					420
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.003,
+				"decay": 0.2
+			},
+			"gain": -5
+		},
+		{
+			"name": "edge",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 7020
+			},
+			"last": 0.0015,
+			"gain": -12
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.15,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 11
+	},
+	"gain": -3,
+	"notes": "Baked 3 dB under its family, played 6 dB down over the carrier's cast. Storm on a cast: a lash of wind, up and past in a moment."
+}

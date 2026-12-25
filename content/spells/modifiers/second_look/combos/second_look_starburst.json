@@ -1,0 +1,10 @@
+{
+	"id": "second_look_starburst",
+	"name": "Starburst",
+	"does": "Eight bolts fly out in a ring and stop. Then each turns toward the enemy nearest to it.",
+	"needs": "nova",
+	"casts": [{"staff": 0, "cards": ["nova", "second_look", "bolt"]}],
+	"imps": [[65, 27]],
+	"seconds": 3.0,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 20}]
+}

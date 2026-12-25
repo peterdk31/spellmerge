@@ -1,0 +1,9 @@
+{
+	"id": "wisps_over_a_crowd",
+	"name": "Over a crowd",
+	"does": "Sends out three swarms that spread over a crowd of enemies.",
+	"casts": [{"staff": 0, "cards": ["plus_two", "wisps"]}],
+	"imps": [[60, -40], [85, 0], [60, 40], [100, 20]],
+	"seconds": 2.6,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3]}]
+}

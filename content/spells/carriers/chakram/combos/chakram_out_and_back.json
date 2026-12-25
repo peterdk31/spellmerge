@@ -1,0 +1,29 @@
+{
+	"id": "chakram_out_and_back",
+	"name": "Chakram out and back",
+	"does": "The ring blade hits an enemy on the way out and again on the way back.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"chakram"
+			]
+		}
+	],
+	"imps": [
+		[
+			44,
+			0
+		]
+	],
+	"seconds": 1.6,
+	"checks": [
+		{
+			"kind": "lost_at_least",
+			"imps": [
+				0
+			],
+			"min": 6
+		}
+	]
+}

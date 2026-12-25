@@ -1,0 +1,60 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.5,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 807
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"source": "splash",
+			"size": 0.3,
+			"spray": 0.35,
+			"env": {
+				"decay": 0.5
+			},
+			"gain": 0
+		},
+		{
+			"source": "plop",
+			"pitch": 330,
+			"last": 0.08,
+			"gain": -5,
+			"start": 0.09
+		},
+		{
+			"source": "plop",
+			"pitch": 470,
+			"last": 0.06,
+			"gain": -9,
+			"start": 0.17
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 110
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A pool is spilt: one wet slap on stone, and two fat bubbles come up in it."
+}

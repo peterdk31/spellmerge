@@ -1,0 +1,51 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.61,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 62
+	},
+	"layers": [
+		{
+			"name": "first",
+			"source": "sharp_disc",
+			"pitch": 2516,
+			"ring": 0.34,
+			"gain": -0.4
+		},
+		{
+			"name": "second",
+			"source": "sharp_disc",
+			"pitch": 1850,
+			"ring": 0.48,
+			"start": 0.052
+		},
+		{
+			"name": "both",
+			"source": "sharp_disc",
+			"pitch": 2516,
+			"ring": 0.3,
+			"start": 0.056,
+			"gain": -10.7
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -22
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 300
+			}
+		]
+	},
+	"gain": 0,
+	"notes": "The owner picked it (2026-12-22, listening round 12). Two coins chink: one struck, a larger one answering a twentieth of a second later, and the first again under it."
+}

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/bound_slam/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/bound_slam/bound_slam.sound.json",
+			"recipe_hash": "sha256:f226851cb1c51333883d22c36de84af3b5ce263007d5632172c75cd047587e7d",
+			"audio_hash": "sha256:dbe4936d20fdb185a10936af5ff9609943b1ee1474768175ebd8a34a0db21da1",
+			"loudness": -17.5,
+			"peak": -4.2
+		},
+		{
+			"path": "audio/sfx/bound_slam/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/bound_slam/bound_slam.sound.json",
+			"recipe_hash": "sha256:f226851cb1c51333883d22c36de84af3b5ce263007d5632172c75cd047587e7d",
+			"audio_hash": "sha256:9f3e65a4f69af691c18295e015c3f7e149213153a2add14deb04a59a4d066620",
+			"loudness": -17.5,
+			"peak": -4.2
+		},
+		{
+			"path": "audio/sfx/bound_slam/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/bound_slam/bound_slam.sound.json",
+			"recipe_hash": "sha256:f226851cb1c51333883d22c36de84af3b5ce263007d5632172c75cd047587e7d",
+			"audio_hash": "sha256:4ce6bc5a75733fdf411343b961d90e789c2fce33e6028b29f7af171707b8a97d",
+			"loudness": -17.5,
+			"peak": -4.1
+		}
+	]
+}

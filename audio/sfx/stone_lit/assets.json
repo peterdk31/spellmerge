@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/stone_lit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/stone_lit/stone_lit.sound.json",
+			"recipe_hash": "sha256:4c2c89e649fcab4d72774bba3805b089aec38c00def4d7d3fe7790d7978d8788",
+			"audio_hash": "sha256:ba47737be70981ce384bfa94e0814227261b66b8d1d86c259d2742f67db8c8ff",
+			"loudness": -18.0,
+			"peak": -3.8
+		},
+		{
+			"path": "audio/sfx/stone_lit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/stone_lit/stone_lit.sound.json",
+			"recipe_hash": "sha256:4c2c89e649fcab4d72774bba3805b089aec38c00def4d7d3fe7790d7978d8788",
+			"audio_hash": "sha256:8edac8d8bd2bc291b2d6a80208005cb6c8eccc3c3e1dcc73f35b172f02297665",
+			"loudness": -18.0,
+			"peak": -3.4
+		},
+		{
+			"path": "audio/sfx/stone_lit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/stone_lit/stone_lit.sound.json",
+			"recipe_hash": "sha256:4c2c89e649fcab4d72774bba3805b089aec38c00def4d7d3fe7790d7978d8788",
+			"audio_hash": "sha256:3daef6ef548cb051ac7f82fe1c963ac1b24cfc37bde182859cdc7982d3d01c40",
+			"loudness": -18.0,
+			"peak": -3.4
+		}
+	]
+}

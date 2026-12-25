@@ -1,0 +1,49 @@
+{
+	"id": "burrow_up",
+	"name": "Burrow",
+	"does": "Its caster goes 240 px under the ground and bursts up: the two imps there are hurt, the imp it passed below is not.",
+	"moves": true,
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"burrow"
+			]
+		}
+	],
+	"imps": [
+		[
+			256,
+			8
+		],
+		[
+			228,
+			-20
+		],
+		[
+			120,
+			0
+		]
+	],
+	"seconds": 2.4,
+	"checks": [
+		{
+			"kind": "caster_moved",
+			"mode": "burrow"
+		},
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1
+			]
+		},
+		{
+			"kind": "lost_at_most",
+			"imps": [
+				2
+			],
+			"max": 0
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"id": "deflect_swing_return",
+	"name": "Return to sender",
+	"does": "Slash at an enemy shot to send it back.",
+	"needs": "deflect",
+	"casts": [{"staff": 0, "cards": ["deflect", "katana"]}],
+	"imps": [[150, 0]],
+	"guard": true,
+	"foes": [[100, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "deflected", "min": 1}, {"kind": "damaged", "imps": [0]}]
+}

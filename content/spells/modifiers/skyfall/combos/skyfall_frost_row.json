@@ -1,0 +1,10 @@
+{
+	"id": "skyfall_frost_row",
+	"name": "Frost row",
+	"does": "Three frost bolts fall from the sky side by side where you stand and slow the enemies close to you.",
+	"needs": "skyfall",
+	"casts": [{"staff": 0, "cards": ["skyfall", "plus_two", "frost", "bolt"]}],
+	"imps": [[-15, 0], [0, 0], [15, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "chill"}]
+}

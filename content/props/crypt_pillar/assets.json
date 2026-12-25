@@ -1,0 +1,94 @@
+{
+	"assets": [
+		{
+			"path": "content/props/crypt_pillar/collapsing@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "The crypt pillar falling, 9 frames side by side from where it split: it comes down drum by drum into a heap of broken stone on its foot. (48x64 units, 9 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/cracking@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "The crypt pillar cracking, 6 frames side by side from whole: a crack runs down its shaft and a corner of its capital falls. (48x64 units, 6 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/intact@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "The crypt's pillar, whole: a fluted shaft swelling a little, a carved band of staffs round it, a wide worn capital and a stepped foot. (48x64 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/splitting@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "The crypt pillar splitting, 7 frames side by side from where it cracked: a second crack, the side of its capital gone. (48x64 units, 7 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/roots_a@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "Roots grown down a pillar, one thick one crossing it and branching. (32x62 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/roots_a_falling@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "Those roots as the pillar under them comes down: cut shorter as it falls, last a length of them over the heap. (32x62 units, 9 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/roots_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "Roots grown down a pillar, two close together down its right side. (32x62 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/roots_b_falling@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "Those roots as the pillar under them comes down: cut shorter as it falls, last a length of them over the heap. (32x62 units, 9 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/roots_c@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "A root wound round a pillar, going behind it and coming out again. (32x62 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/crypt_pillar/roots_c_falling@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+			"prompt": "Those roots as the pillar under them comes down: cut shorter as it falls, last a length of them over the heap. (32x62 units, 9 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

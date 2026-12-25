@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/reaction_rime/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
+			"recipe_hash": "sha256:682a4b5999847dba1125a15c6e4efb9cf918d10f48bce928eec1584d94dbdb8e",
+			"audio_hash": "sha256:608531840597722d448ad0d28910326df68dbe661052145ece0cac326deabdff",
+			"loudness": -23.0,
+			"peak": -4.1
+		},
+		{
+			"path": "audio/sfx/reaction_rime/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
+			"recipe_hash": "sha256:682a4b5999847dba1125a15c6e4efb9cf918d10f48bce928eec1584d94dbdb8e",
+			"audio_hash": "sha256:66bf164421bf682881e9c8faa34de07481fbd6fb46200a343af0bd1de76cccea",
+			"loudness": -23.0,
+			"peak": -4.4
+		},
+		{
+			"path": "audio/sfx/reaction_rime/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
+			"recipe_hash": "sha256:682a4b5999847dba1125a15c6e4efb9cf918d10f48bce928eec1584d94dbdb8e",
+			"audio_hash": "sha256:281129c50c12d9034a90880319d10dce8caf1f7917ecd8e91565fbe2a8e1572e",
+			"loudness": -23.0,
+			"peak": -3.5
+		},
+		{
+			"path": "audio/sfx/reaction_rime/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/reaction_rime/reaction_rime.sound.json",
+			"recipe_hash": "sha256:682a4b5999847dba1125a15c6e4efb9cf918d10f48bce928eec1584d94dbdb8e",
+			"audio_hash": "sha256:29567f657fcce7594d7e2e9556af12ca279a78cae31e55f975d764bab1f2c8b2",
+			"loudness": -23.0,
+			"peak": -4.7
+		}
+	]
+}

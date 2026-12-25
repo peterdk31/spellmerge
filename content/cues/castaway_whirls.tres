@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"castaway_whirls"
+sound = &"castaway_rustle"
+parts = Array[Dictionary]([{"part": &"plume", "kind": &"sea_spray", "seconds": 0.16, "radius": 22.0}, {"part": &"motes", "kind": &"droplet", "color": Color(0.922, 0.957, 0.965, 1), "count": 12, "radius": 70.0, "spread": 360.0, "up": 1.6}])

@@ -1,0 +1,13 @@
+{
+	"id": "on_recast_rune_blast",
+	"name": "Remote rune",
+	"does": "Places a rune. Cast the staff again and the rune sends out a ring of fire, wherever you are.",
+	"casts": [
+		{"staff": 0, "cards": ["on_recast", "rune", "fire", "blast", "pulse"]},
+		{"staff": 0, "cards": ["on_recast", "rune", "fire", "blast", "pulse"], "at": 1.5}
+	],
+	"imps": [[70, 0]],
+	"seconds": 2.5,
+	"needs": "on_recast",
+	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
+}

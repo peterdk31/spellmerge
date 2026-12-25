@@ -1,0 +1,12 @@
+{
+	"id": "shatter",
+	"name": "Shatter",
+	"does": "Slow an enemy with frost, then hit it with storm. This sets off Shatter, which does extra damage.",
+	"casts": [
+		{"staff": 0, "cards": ["frost", "bolt"]},
+		{"staff": 1, "cards": ["storm", "bolt"], "at": 0.3}
+	],
+	"imps": [[100, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "reaction", "reaction": "shatter"}]
+}

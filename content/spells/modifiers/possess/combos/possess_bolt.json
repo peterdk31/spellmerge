@@ -1,0 +1,9 @@
+{
+	"id": "possess_bolt",
+	"name": "Possess bolt",
+	"does": "You control the enemy the bolt hits for 3 seconds. Your body stands still.",
+	"casts": [{"staff": 0, "cards": ["possess", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

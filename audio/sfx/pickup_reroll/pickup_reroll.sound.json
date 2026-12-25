@@ -1,0 +1,74 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1106
+	},
+	"layers": [
+		{
+			"source": "sharp_tap",
+			"pitch": 640,
+			"ring": 0.07,
+			"gain": 1
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -3
+		},
+		{
+			"source": "bounces",
+			"material": "bone",
+			"pitch": {
+				"from": 760,
+				"to": 980
+			},
+			"count": 5,
+			"gap": 0.1,
+			"keep": 0.68,
+			"lose": 2.5,
+			"hardness": 0.8,
+			"ring": 1.6,
+			"gain": -4
+		},
+		{
+			"source": "bounces",
+			"material": "bone",
+			"pitch": {
+				"from": 1100,
+				"to": 900
+			},
+			"count": 4,
+			"gap": 0.085,
+			"keep": 0.66,
+			"lose": 3.0,
+			"hardness": 0.8,
+			"ring": 1.6,
+			"start": 0.035,
+			"gain": -8
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 160
+			}
+		],
+		"limit": 9
+	},
+	"notes": "A reroll: two dice thrown on wood, bouncing closer and closer until they lie."
+}

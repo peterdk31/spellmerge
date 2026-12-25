@@ -1,0 +1,10 @@
+{
+	"id": "echo_double_tap",
+	"name": "Echo double tap",
+	"does": "A bolt that is fired again a moment later, at half damage.",
+	"needs": "echo",
+	"casts": [{"staff": 0, "cards": ["echo", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 7}]
+}

@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="Ambience" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="1_ambience"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="2_layer"]
+[ext_resource type="Script" path="res://core/base/ambience_accent.gd" id="3_accent"]
+
+[sub_resource type="Resource" id="Resource_wind"]
+script = ExtResource("2_layer")
+sound = &"amb_hub_wind"
+volume = 0.0
+
+[sub_resource type="Resource" id="Resource_gust"]
+script = ExtResource("3_accent")
+sounds = Array[StringName]([&"amb_hub_gust"])
+volume = -3.0
+volume_spread = 3.0
+pitch_spread = 0.15
+gap_min = 9.0
+gap_max = 24.0
+wide = 320.0
+
+[sub_resource type="Resource" id="Resource_rumble"]
+script = ExtResource("3_accent")
+sounds = Array[StringName]([&"amb_crypt_rumble"])
+volume = -8.0
+volume_spread = 3.0
+pitch_spread = 0.08
+gap_min = 45.0
+gap_max = 110.0
+wide = 160.0
+
+[sub_resource type="Resource" id="Resource_bell"]
+script = ExtResource("3_accent")
+sounds = Array[StringName]([&"amb_graveyard_bell"])
+volume = 0.0
+volume_spread = 2.0
+gap_min = 50.0
+gap_max = 120.0
+wide = 320.0
+
+[sub_resource type="Resource" id="Resource_creaks"]
+script = ExtResource("3_accent")
+sounds = Array[StringName]([&"amb_graveyard_wood", &"amb_graveyard_wood", &"amb_graveyard_chain"])
+volume = 0.0
+volume_spread = 2.0
+pitch_spread = 0.08
+gap_min = 14.0
+gap_max = 40.0
+wide = 300.0
+
+[resource]
+script = ExtResource("1_ambience")
+layers = Array[ExtResource("2_layer")]([SubResource("Resource_wind")])
+accents = Array[ExtResource("3_accent")]([SubResource("Resource_gust"), SubResource("Resource_rumble"), SubResource("Resource_bell"), SubResource("Resource_creaks")])
+volume = -8.0
+fade = 2.0

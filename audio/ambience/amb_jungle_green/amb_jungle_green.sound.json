@@ -1,0 +1,59 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 31,
+ "layers": [
+  {
+   "name": "leaves",
+   "source": "wind_open",
+   "rate": 0.14,
+   "last": 3.2,
+   "calm": 0.7
+  },
+  {
+   "name": "crickets",
+   "source": "element_drops",
+   "pitch": {
+    "from": 2600,
+    "to": 3400
+   },
+   "rate": 1.1,
+   "gain": -15
+  },
+  {
+   "name": "drips",
+   "source": "sharp_spark",
+   "pitch": 3800,
+   "rate": 0.5,
+   "gain": -19
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   },
+   {
+    "type": "low",
+    "hz": 5200,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2,
+   "attack": 0.2,
+   "release": 1.5
+  },
+  "limit": 11
+ },
+ "gain": -8,
+ "notes": "Air moving in big leaves, water dripping off them, something small ticking. 31 s round."
+}

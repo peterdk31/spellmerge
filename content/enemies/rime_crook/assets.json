@@ -1,0 +1,49 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/rime_crook/crystal@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rime_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rime Crook, a frozen shepherd's crook grown out of a burl, drawn in loose parts: an ice crystal that grows out of it as it winds up. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, ice streaks and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/rime_crook/crook@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rime_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rime Crook, a frozen shepherd's crook grown out of a burl, drawn in loose parts: its crook, bent wood with rime along its top. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, ice streaks and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/rime_crook/icicle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rime_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rime Crook, a frozen shepherd's crook grown out of a burl, drawn in loose parts: an icicle that hangs in the crook's curl. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, ice streaks and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/rime_crook/burl@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rime_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rime Crook, a frozen shepherd's crook grown out of a burl, drawn in loose parts: its body, a cracked burl of wood on a stem with an ice band and an ice tip. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, ice streaks and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/rime_crook/frost@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rime_crook.py, on tools/sprite_rules.py; docs/milestones/enemy-looks.md, 2026-12-23)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rime Crook, a frozen shepherd's crook grown out of a burl, drawn in loose parts: the coat of frost that comes over the burl as it winds up. Drawn part by part, each a rod or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, with its material's surface (the grain running along the wood, ice streaks and a glint), a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/water/sounds/water_hit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
+			"recipe_hash": "sha256:7d15b1079ebe4e75b14180c4fdb26d6c698027ab261f47492082642c39881c7f",
+			"audio_hash": "sha256:1ad10aefaf8d8de99418a95bf9051cba32c61af72afb3fa3a30cff39dc8f6a0b",
+			"loudness": -33.5,
+			"peak": -14.8
+		},
+		{
+			"path": "content/spells/elements/water/sounds/water_hit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
+			"recipe_hash": "sha256:7d15b1079ebe4e75b14180c4fdb26d6c698027ab261f47492082642c39881c7f",
+			"audio_hash": "sha256:61a33b81a4a89f0da8a189562959cdfc61bbaebda8ecd0cc1bed7ed09f42fe86",
+			"loudness": -33.5,
+			"peak": -15.5
+		},
+		{
+			"path": "content/spells/elements/water/sounds/water_hit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
+			"recipe_hash": "sha256:7d15b1079ebe4e75b14180c4fdb26d6c698027ab261f47492082642c39881c7f",
+			"audio_hash": "sha256:90943b19c85ed3d8e6ed61f062a66f0ba84ac2de403f6c56917a1ac21fd87d4f",
+			"loudness": -33.5,
+			"peak": -14.5
+		},
+		{
+			"path": "content/spells/elements/water/sounds/water_hit/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/water/sounds/water_hit/water_hit.sound.json",
+			"recipe_hash": "sha256:7d15b1079ebe4e75b14180c4fdb26d6c698027ab261f47492082642c39881c7f",
+			"audio_hash": "sha256:cbeddb09ad05f9cc698cf5411d1b6e0b4a6917ebf07d379144ad13d3c832171d",
+			"loudness": -33.5,
+			"peak": -14.7
+		}
+	]
+}

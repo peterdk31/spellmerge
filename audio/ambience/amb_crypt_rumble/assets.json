@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_crypt_rumble/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_rumble/amb_crypt_rumble.sound.json",
+			"recipe_hash": "sha256:34410e6bc52de258e17045a4755cc972e3741b1333bf67001cb6bab85f0ef4f9",
+			"audio_hash": "sha256:0344f2a73be9e65950ad5f6fb04d106d2a98efa2213afcd7badcb47c5090d7c3",
+			"loudness": -22.0,
+			"peak": -11.9
+		},
+		{
+			"path": "audio/ambience/amb_crypt_rumble/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_rumble/amb_crypt_rumble.sound.json",
+			"recipe_hash": "sha256:34410e6bc52de258e17045a4755cc972e3741b1333bf67001cb6bab85f0ef4f9",
+			"audio_hash": "sha256:29d3f5412f490cf38cfa8206f81710968c97af2e5224f6a2ff79e69a65e7512b",
+			"loudness": -22.0,
+			"peak": -10.5
+		},
+		{
+			"path": "audio/ambience/amb_crypt_rumble/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_rumble/amb_crypt_rumble.sound.json",
+			"recipe_hash": "sha256:34410e6bc52de258e17045a4755cc972e3741b1333bf67001cb6bab85f0ef4f9",
+			"audio_hash": "sha256:012168a0931773ae2cfe542e05155f0004bbedbdb614e9ff944cdc8bd9f38ae4",
+			"loudness": -22.0,
+			"peak": -12.1
+		}
+	]
+}

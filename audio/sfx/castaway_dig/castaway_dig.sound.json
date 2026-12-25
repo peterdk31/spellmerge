@@ -1,0 +1,60 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.35,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 937
+ },
+ "layers": [
+  {
+   "name": "sand",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2600
+    ],
+    [
+     0.2,
+     1100
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.006,
+    "decay": 0.2
+   },
+   "gain": 0
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 0.6,
+   "sharp": 0.4,
+   "dry": 0.8,
+   "size": 0.35,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -9,
+ "notes": "A push of its foot into sand."
+}

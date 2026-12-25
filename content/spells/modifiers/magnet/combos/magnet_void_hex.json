@@ -1,0 +1,10 @@
+{
+	"id": "magnet_void_hex",
+	"name": "Magnet void hex",
+	"does": "A bolt that pulls nearby enemies into its path. The one it hits takes more damage from everything.",
+	"casts": [{"staff": 0, "cards": ["magnet", "void", "bolt"]}],
+	"imps": [[130, 40]],
+	"pushed": true,
+	"seconds": 1.5,
+	"checks": [{"kind": "status", "imps": [0], "status": "hex"}]
+}

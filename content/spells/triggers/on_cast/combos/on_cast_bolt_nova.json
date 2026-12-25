@@ -1,0 +1,9 @@
+{
+	"id": "on_cast_bolt_nova",
+	"name": "On cast bolt nova",
+	"does": "Fires a bolt and sends out a ring of fire bolts around you at the same time.",
+	"casts": [{"staff": 0, "cards": ["on_cast", "bolt", "fire", "nova", "bolt"]}],
+	"imps": [[0, 40]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
+}

@@ -1,0 +1,51 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 810
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1600,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -4
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 640,
+			"hardness": 0.9,
+			"ring": 0.9,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 290,
+			"ring": 0.07,
+			"gain": -2
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "What comes through a portal strikes: a slap with the stone sill's tick in it. 2 dB up from where it was, so it is heard in a fight."
+}

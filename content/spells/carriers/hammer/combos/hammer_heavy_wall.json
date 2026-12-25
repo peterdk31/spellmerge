@@ -1,0 +1,10 @@
+{
+	"id": "hammer_heavy_wall",
+	"name": "Heavy hammer into the wall",
+	"does": "The hammer pushes enemies very hard. Those that hit a wall take more damage.",
+	"casts": [{"staff": 0, "cards": ["heavy", "hammer"]}],
+	"imps": [[34, 0]],
+	"walls": [[46, -200, 16, 400]],
+	"seconds": 1.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 4}]
+}

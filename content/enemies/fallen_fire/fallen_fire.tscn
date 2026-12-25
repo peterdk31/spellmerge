@@ -1,0 +1,137 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Texture2D" path="res://content/enemies/fallen_fire/roots@2x.png" id="p_roots"]
+[ext_resource type="Texture2D" path="res://content/enemies/fallen_fire/foot@2x.png" id="p_foot"]
+[ext_resource type="Texture2D" path="res://content/enemies/fallen_fire/head@2x.png" id="p_head"]
+[ext_resource type="Texture2D" path="res://content/enemies/fallen_fire/stone@2x.png" id="p_stone"]
+[ext_resource type="Texture2D" path="res://content/enemies/fallen_fire/growth@2x.png" id="p_growth"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
+[ext_resource type="Script" path="res://gameplay/actor/mended_part.gd" id="22_mended"]
+[ext_resource type="Resource" path="res://content/enemies/manners/planted.tres" id="20_manner"]
+
+[node name="FallenFire" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 11.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+planted = true
+manner = ExtResource("20_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Roots" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 13)
+texture = ExtResource("p_roots")
+offset = Vector2(0, -15)
+script = ExtResource("21_part")
+fling = 0.7
+
+[node name="Foot" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 14)
+texture = ExtResource("p_foot")
+offset = Vector2(-1, -12)
+script = ExtResource("21_part")
+fling = 0.0
+
+[node name="Head" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 4)
+texture = ExtResource("p_head")
+offset = Vector2(-4, -28)
+script = ExtResource("22_mended")
+folded = -68.0
+slumps = 0.45
+lifts = 3.5
+hang = -0.5
+whip = 4.0
+opens = -10.0
+opens_from_aim = true
+snap = -460.0
+flinch = 260.0
+stiffness = 130.0
+damping = 6.5
+flutter = 1.0
+flutter_rate = 0.45
+fling = 1.1
+carries_face = true
+
+[node name="Stone" type="Sprite2D" parent="Sprite/Head"]
+use_parent_material = true
+position = Vector2(-11, -46)
+texture = ExtResource("p_stone")
+offset = Vector2(8, 1)
+script = ExtResource("21_part")
+grows = true
+fades = true
+grows_from = 0.0
+grows_to = 0.45
+fling = 2.2
+
+[node name="GrowthA" type="Sprite2D" parent="Sprite/Head"]
+use_parent_material = true
+position = Vector2(-7, -56)
+texture = ExtResource("p_growth")
+offset = Vector2(0, -7)
+script = ExtResource("21_part")
+grows = true
+grows_from = 0.1
+grows_to = 0.5
+fling = 2.6
+flutter = 7.0
+flutter_rate = 2.3
+
+[node name="GrowthB" type="Sprite2D" parent="Sprite/Head"]
+use_parent_material = true
+position = Vector2(5, -48)
+rotation = 0.35
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("p_growth")
+offset = Vector2(0, -7)
+script = ExtResource("21_part")
+grows = true
+grows_from = 0.4
+grows_to = 0.85
+phase = 0.4
+fling = 2.6
+flutter = 7.0
+flutter_rate = 2.3
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-8, -23)
+glow = Color(1, 0.635, 0.235, 1)

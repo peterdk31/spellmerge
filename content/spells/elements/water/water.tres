@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ElementBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/element_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/elements/water/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/elements/water/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"water"
+display_name = "Water"
+description = "The next spell puts out fire on what it hits and makes healing on it stronger."
+complexity = 1
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+status_id = &"soak"
+status_duration = 4.0
+status_strength = 50.0
+damage_scale = 0.8
+tint = Color(0.11764706, 0.6117647, 0.54901963, 1)
+look_id = &"drops"
+cast_hint = &"water_hint"
+held_hint = &"water_hum"
+hit_hint = &"water_hit"
+status_hum = &"water_hum"
+blueprint = SubResource("Resource_blueprint")

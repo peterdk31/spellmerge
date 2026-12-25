@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_crypt_air/amb_crypt_air.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_crypt_air/amb_crypt_air.sound.json",
+			"recipe_hash": "sha256:81229f68cbad553136fef1d0bb16bae64331e05aa48dfeddc5755125567cd469",
+			"audio_hash": "sha256:ef3f31f223baa7cefd34a5da2090bbda6f45b08e057af0be0c722968094f22b3",
+			"loudness": -29.0,
+			"peak": -11.1
+		}
+	]
+}

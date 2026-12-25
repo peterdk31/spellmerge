@@ -1,0 +1,21 @@
+{
+	"about": "The Landing's paths: small worn stones trodden into the moss, warmer and paler than it, so every way between two places is seen from afar.",
+	"base": "#605a68",
+	"slabs": {
+		"size": 15,
+		"jitter": 0.9,
+		"squash": 0.78,
+		"tone": "#6f6773",
+		"vary": 0.9,
+		"joint": "#414252",
+		"joint_width": 1.1,
+		"light": "#827885",
+		"light_width": 1.0
+	},
+	"speckle": [
+		[
+			"#4d5d52",
+			0.006
+		]
+	]
+}

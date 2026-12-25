@@ -1,0 +1,47 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1104
+	},
+	"layers": [
+		{
+			"source": "sharp_disc",
+			"pitch": 1480,
+			"ring": 0.13,
+			"gain": 0
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 2050,
+			"ring": 0.11,
+			"gain": -3,
+			"start": 0.045
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 1700,
+			"ring": 0.16,
+			"gain": -6,
+			"start": 0.1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -22
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 300
+			}
+		]
+	},
+	"notes": "A key: it and its ring jingle three times and are held. Lower, shorter and more choked than a coin."
+}

@@ -1,0 +1,63 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 681
+	},
+	"layers": [
+		{
+			"name": "knock",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1105,
+				"to": 6240
+			},
+			"last": 0.0025,
+			"gain": -4
+		},
+		{
+			"name": "helm",
+			"source": "element_chime",
+			"pitch": 880,
+			"ring": 0.3,
+			"gain": -2
+		},
+		{
+			"name": "rocks",
+			"source": "element_chime",
+			"pitch": 932,
+			"ring": 0.2,
+			"start": 0.13,
+			"gain": -9
+		},
+		{
+			"name": "rests",
+			"source": "element_chime",
+			"pitch": 905,
+			"ring": 0.14,
+			"start": 0.215,
+			"gain": -14
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.15,
+		"mix": -18
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 11
+	},
+	"gain": -5,
+	"notes": "A body is dazed: a knock on a small helm, which rocks twice and is still."
+}

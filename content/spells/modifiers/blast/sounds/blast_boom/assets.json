@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/modifiers/blast/sounds/blast_boom/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
+			"recipe_hash": "sha256:4e75bd29f7acdd76f42d023c33c976946fb312896e0f5d7cf862458a323790f0",
+			"audio_hash": "sha256:dfa69cbafd72e218a78982c6807225602b17ae0f87b0bd25be7c5f78236ffb42",
+			"loudness": -20.4,
+			"peak": -3.6
+		},
+		{
+			"path": "content/spells/modifiers/blast/sounds/blast_boom/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
+			"recipe_hash": "sha256:4e75bd29f7acdd76f42d023c33c976946fb312896e0f5d7cf862458a323790f0",
+			"audio_hash": "sha256:3dc59d06ac70f7634a1f9dff33fba3167ecde5c7ebaacf815e5a27db7a049d09",
+			"loudness": -20.4,
+			"peak": -3.4
+		},
+		{
+			"path": "content/spells/modifiers/blast/sounds/blast_boom/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
+			"recipe_hash": "sha256:4e75bd29f7acdd76f42d023c33c976946fb312896e0f5d7cf862458a323790f0",
+			"audio_hash": "sha256:b25321ac72b8be5c690af1eb0d941afca5ac834cc4d458a017aad797c4c6cdc8",
+			"loudness": -20.4,
+			"peak": -3.6
+		},
+		{
+			"path": "content/spells/modifiers/blast/sounds/blast_boom/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/modifiers/blast/sounds/blast_boom/blast_boom.sound.json",
+			"recipe_hash": "sha256:4e75bd29f7acdd76f42d023c33c976946fb312896e0f5d7cf862458a323790f0",
+			"audio_hash": "sha256:c6ff1fd06e154411a2a1036449b3a36d83304dc80775f31ba403340384172597",
+			"loudness": -20.4,
+			"peak": -3.7
+		}
+	]
+}

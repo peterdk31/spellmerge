@@ -1,0 +1,58 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/iron_lantern/post@2x.png" id="3"]
+[ext_resource type="Texture2D" path="res://content/props/iron_lantern/flame@2x.png" id="4"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="5"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="6"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="7"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="8"]
+
+[sub_resource type="Resource" id="flame_motes"]
+script = ExtResource("5")
+kind = &"ash"
+rate = 1.5
+from = 2
+at = Vector2(11, -34)
+size = Vector2(6, 4)
+colours = Array[StringName]([&"ice"])
+
+[sub_resource type="Resource" id="post_layer"]
+script = ExtResource("6")
+texture = ExtResource("3")
+offset = Vector2(6, 4)
+motes = Array[ExtResource("5")]([SubResource("flame_motes")])
+
+[sub_resource type="Resource" id="flame_layer"]
+script = ExtResource("6")
+texture = ExtResource("4")
+offset = Vector2(6, 4)
+frames = 8
+fps = 8.0
+starts_by_place = true
+blend = 0.8
+pulse = 0.15
+motion_seconds = 3.1
+
+[sub_resource type="Resource" id="lit_look"]
+script = ExtResource("7")
+layers = Array[ExtResource("6")]([SubResource("post_layer"), SubResource("flame_layer")])
+light_reach = 128.0
+light_strength = 1.0
+light_at = Vector2(11, -28)
+light_flicker = 0.15
+light_tint = Color(0.42, 0.6, 1, 1)
+
+[resource]
+script = ExtResource("8")
+id = &"iron_lantern"
+display_name = "Iron lantern"
+scene = ExtResource("1")
+invincible = true
+size = Vector2(6, 40)
+offset = Vector2(0, -20)
+footprint_size = Vector2(8, 6)
+footprint_offset = Vector2(0, -3)
+states = ExtResource("2")
+looks = Array[ExtResource("7")]([SubResource("lit_look")])

@@ -1,0 +1,82 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/pickup_coin/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
+			"recipe_hash": "sha256:4ac52f38504ee9c58efb15d4adcb1fa498a501448aa90d55b1fa82981bcc08b7",
+			"audio_hash": "sha256:0d3f916da443787530d5ee2eadf0eb18ddba840aaed990554c1ced160a0c3629",
+			"loudness": -26.0,
+			"peak": -8.2
+		},
+		{
+			"path": "audio/sfx/pickup_coin/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
+			"recipe_hash": "sha256:4ac52f38504ee9c58efb15d4adcb1fa498a501448aa90d55b1fa82981bcc08b7",
+			"audio_hash": "sha256:7eb8ce0c0a4e14293a50d1579673fd0453a4c8b603b7c18d4a60b8829182d6b6",
+			"loudness": -26.0,
+			"peak": -9.5
+		},
+		{
+			"path": "audio/sfx/pickup_coin/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
+			"recipe_hash": "sha256:4ac52f38504ee9c58efb15d4adcb1fa498a501448aa90d55b1fa82981bcc08b7",
+			"audio_hash": "sha256:aef4e9bd543a4eabce79b05d0198dde95ba28f61679c1769b31a90b6b513627a",
+			"loudness": -26.0,
+			"peak": -10.6
+		},
+		{
+			"path": "audio/sfx/pickup_coin/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
+			"recipe_hash": "sha256:4ac52f38504ee9c58efb15d4adcb1fa498a501448aa90d55b1fa82981bcc08b7",
+			"audio_hash": "sha256:4fb21131425ec522e733856b7d15c31a7254a93ba0069a9f2d60088834f3552c",
+			"loudness": -26.0,
+			"peak": -9.8
+		},
+		{
+			"path": "audio/sfx/pickup_coin/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
+			"recipe_hash": "sha256:4ac52f38504ee9c58efb15d4adcb1fa498a501448aa90d55b1fa82981bcc08b7",
+			"audio_hash": "sha256:6404cd0d16044da6208e9291715662fa3992cdb18f6946d4597ff35f41ed4d02",
+			"loudness": -26.0,
+			"peak": -9.1
+		},
+		{
+			"path": "audio/sfx/pickup_coin/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/pickup_coin/pickup_coin.sound.json",
+			"recipe_hash": "sha256:4ac52f38504ee9c58efb15d4adcb1fa498a501448aa90d55b1fa82981bcc08b7",
+			"audio_hash": "sha256:65216f1484f57bf5d7acaaa35f57a5d197f05b49a9695b6ac71887c9534d6598",
+			"loudness": -26.0,
+			"peak": -10.5
+		}
+	]
+}

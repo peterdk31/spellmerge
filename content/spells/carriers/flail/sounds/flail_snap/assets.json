@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_snap/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_snap/flail_snap.sound.json",
+			"recipe_hash": "sha256:da32b9e33de0db4b4a8fa41e5d3af736ba7f7eb81130ad42e3f35ac0c18f16be",
+			"audio_hash": "sha256:47cd37218ce1b0f89512d2e21de7c95d5b6eca9496b3f39908d7a03d8dc7cee3",
+			"loudness": -34.0,
+			"peak": -8.6
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_snap/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_snap/flail_snap.sound.json",
+			"recipe_hash": "sha256:da32b9e33de0db4b4a8fa41e5d3af736ba7f7eb81130ad42e3f35ac0c18f16be",
+			"audio_hash": "sha256:7f63513dff60ecf786b66022b532dda46b9f7ce21f18da84a3df28c088b5967d",
+			"loudness": -34.0,
+			"peak": -7.3
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_snap/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_snap/flail_snap.sound.json",
+			"recipe_hash": "sha256:da32b9e33de0db4b4a8fa41e5d3af736ba7f7eb81130ad42e3f35ac0c18f16be",
+			"audio_hash": "sha256:35b65552bbf7ea8b57dbb50bfc4274c85439788c24a1c6d23ee9e689b9e54f9a",
+			"loudness": -34.0,
+			"peak": -8.7
+		},
+		{
+			"path": "content/spells/carriers/flail/sounds/flail_snap/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/flail/sounds/flail_snap/flail_snap.sound.json",
+			"recipe_hash": "sha256:da32b9e33de0db4b4a8fa41e5d3af736ba7f7eb81130ad42e3f35ac0c18f16be",
+			"audio_hash": "sha256:7d053973098516c336406b6150ad021250907af0dbfc7b8e0635088e93bc39d6",
+			"loudness": -34.0,
+			"peak": -9.2
+		}
+	]
+}

@@ -1,0 +1,127 @@
+[gd_resource type="Resource" script_class="EnemyBase" load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/bosses/bound_three/rime_staff/rime_staff.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="8_stats"]
+[ext_resource type="Resource" path="res://content/bosses/bound_three/music.tres" id="20_music"]
+
+[sub_resource type="Resource" id="Resource_lob_staff"]
+script = ExtResource("3_staff")
+id = &"rime_staff"
+display_name = "Hail lob"
+slots = 8
+draw = 1
+wind_up = 0.9
+wind_cue = &"bound_rime_wind"
+cooldown = 4.0
+first_wait = 1.5
+spread = 0.0
+max_mana = 100.0
+mana_regen = 25.0
+
+[sub_resource type="Resource" id="Resource_lob"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_lob_staff")
+cards = Array[StringName]([&"on_hit", &"frost", &"reach", &"bolt", &"skyfall", &"frost", &"bigger", &"bolt"])
+
+[sub_resource type="Resource" id="Resource_spell_staff"]
+script = ExtResource("3_staff")
+id = &"rime_staff"
+display_name = "Frost needle"
+slots = 4
+draw = 1
+wind_up = 0.8
+wind_cue = &"bound_rime_wind"
+cooldown = 2.4
+spread = 0.0
+max_mana = 100.0
+mana_regen = 25.0
+
+[sub_resource type="Resource" id="Resource_spell"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_spell_staff")
+cards = Array[StringName]([&"frost", &"faster", &"reach", &"bolt"])
+
+[sub_resource type="Resource" id="Resource_rune_staff"]
+script = ExtResource("3_staff")
+id = &"rime_staff"
+display_name = "Frost rune"
+slots = 9
+draw = 1
+wind_up = 0.9
+wind_cue = &"bound_rime_wind"
+cooldown = 12.0
+first_wait = 3.0
+spread = 0.0
+max_mana = 100.0
+mana_regen = 25.0
+
+[sub_resource type="Resource" id="Resource_rune"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_rune_staff")
+cards = Array[StringName]([&"frost", &"homing", &"rune", &"on_expire", &"bolt", &"skyfall", &"frost", &"homing", &"rune"])
+
+[sub_resource type="Resource" id="Resource_wall_staff"]
+script = ExtResource("3_staff")
+id = &"rime_staff"
+display_name = "Ice wall"
+slots = 6
+draw = 1
+wind_up = 0.9
+wind_cue = &"bound_rime_wind"
+cooldown = 14.0
+first_wait = 5.0
+spread = 0.0
+max_mana = 100.0
+mana_regen = 25.0
+
+[sub_resource type="Resource" id="Resource_wall"]
+script = ExtResource("4_entry")
+staff = SubResource("Resource_wall_staff")
+cards = Array[StringName]([&"frost", &"wall", &"on_expire", &"bolt", &"frost", &"wall"])
+
+[sub_resource type="Resource" id="Resource_profile"]
+script = ExtResource("5_profile")
+name = "rime staff: the lobber"
+aggression = 0.45
+caution = 0.75
+lead = 0.2
+dodge = 0.5
+aim_lock = 10.0
+turns = 0.6
+randomness = 0.25
+teamwork = 0.3
+
+[sub_resource type="Resource" id="Resource_stats"]
+script = ExtResource("8_stats")
+power = 1.0
+mass = 2.5
+spell_scale = 0.8
+resist_possess = 0.4
+
+[resource]
+script = ExtResource("1_base")
+id = &"rime_staff"
+display_name = "Rime Staff"
+lore = "It was fired from cooling the wizard's drinks the day a neighbour mentioned cellars."
+death_sound = &"bound_clatter"
+max_health = 21.0
+health_per_player = 0.5
+move_speed = 55.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+shows_bar = true
+music = ExtResource("20_music")
+music_from = 2
+size = 1.0
+spawn_style = &"spring_glide"
+coins = 0
+stats = SubResource("Resource_stats")
+stagger = &"elite"
+hit_color = Color(0.31, 0.839, 0.863, 1)
+staffs = Array[ExtResource("4_entry")]([SubResource("Resource_lob"), SubResource("Resource_spell"), SubResource("Resource_rune"), SubResource("Resource_wall")])
+profile = SubResource("Resource_profile")
+cost = 2

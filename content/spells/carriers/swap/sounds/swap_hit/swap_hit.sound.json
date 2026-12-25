@@ -1,0 +1,60 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 812
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 7000
+			},
+			"last": 0.0025,
+			"gain": -5
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 390,
+			"ring": 0.07,
+			"gain": -1
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1200,
+				"to": 7000
+			},
+			"last": 0.0035,
+			"gain": -8,
+			"start": 0.075
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 230,
+			"ring": 0.09,
+			"gain": -3,
+			"start": 0.075
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "Two trade places: two snaps, the light one first and the lower one after it."
+}

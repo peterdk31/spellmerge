@@ -1,0 +1,38 @@
+{
+	"version": 2,
+	"kind": "held",
+	"family": "held",
+	"seconds": 5.0,
+	"layers": [
+		{
+			"name": "arc",
+			"source": "element_arc",
+			"pitch": 2200,
+			"rate": {
+				"from": 130.0
+			},
+			"bouts": 2.2
+		},
+		{
+			"name": "deep",
+			"source": "element_arc",
+			"pitch": 750,
+			"rate": {
+				"from": 60.0
+			},
+			"bouts": 1.2,
+			"gain": -4
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 60
+			}
+		],
+		"limit": 11
+	},
+	"gain": -8.5,
+	"notes": "Static on a body, or held in a beam: small arcs that jump and let go in short bouts, silence between, never a buzz."
+}

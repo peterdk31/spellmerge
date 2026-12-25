@@ -1,0 +1,12 @@
+{
+	"assets": [
+		{
+			"path": "content/perks/mergers_thumb/icon@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn pixel by pixel by a short script of its own: shapes filled in three shades lit from the top-left, with an automatic one-pixel outline; meta progression MP14b, 2026-12-17)",
+			"prompt": "Two pale cards overlapping, a gold spark where they meet, for the perk Merger's Thumb: cheaper merges. 32x32 art pixels (16x16 world units at 2x detail), lit from the top-left in three shades of each palette material from docs/STYLE.md, a one-pixel #14121f outline, every pixel fully clear or fully opaque."
+		}
+	]
+}

@@ -1,0 +1,10 @@
+{
+	"id": "ghost_homing_hunt",
+	"name": "Ghost homing hunt",
+	"does": "A fire bolt that flies through walls to find an enemy.",
+	"casts": [{"staff": 0, "cards": ["ghost", "homing", "fire", "bolt"]}],
+	"imps": [[110, 40]],
+	"walls": [[50, -100, 16, 200]],
+	"seconds": 1.5,
+	"checks": [{"kind": "status", "imps": [0], "status": "burn"}]
+}

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/void/sounds/void_hum/void_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/void/sounds/void_hum/void_hum.sound.json",
+			"recipe_hash": "sha256:8f36ee19498eb5a108063fdd2d483e5986fa049d544d2689dea2f117c0f3536e",
+			"audio_hash": "sha256:8d9364175151b86d5ff43d6b1b290c98f56c73c42b89836160b921ef2c1aebfe",
+			"loudness": -30.0,
+			"peak": -10.4
+		}
+	]
+}

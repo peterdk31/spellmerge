@@ -1,0 +1,9 @@
+{
+	"id": "hammer_squash",
+	"name": "Hammer squash",
+	"does": "The hammer hits only what is right under its head.",
+	"casts": [{"staff": 0, "cards": ["hammer"]}],
+	"imps": [[34, 0], [20, 14], [20, -14], [-20, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "lost_at_most", "imps": [1, 2, 3], "max": 0}]
+}

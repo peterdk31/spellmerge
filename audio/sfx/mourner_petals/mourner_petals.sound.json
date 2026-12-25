@@ -1,0 +1,90 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.0,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 8000
+   },
+   "last": 0.002,
+   "gain": -8
+  },
+  {
+   "name": "flutter",
+   "source": "fly_beats",
+   "pitch": {
+    "from": 1900,
+    "to": 3000
+   },
+   "rate": {
+    "from": 13,
+    "to": 26
+   },
+   "wide": 0.6,
+   "last": 0.45,
+   "uneven": 0.15,
+   "lose": 0.6,
+   "gain": -4
+  },
+  {
+   "name": "one",
+   "source": "chime",
+   "pitch": 880.0,
+   "ring": 0.3,
+   "gain": -4
+  },
+  {
+   "name": "two",
+   "source": "chime",
+   "pitch": 1318.5,
+   "ring": 0.3,
+   "start": 0.12,
+   "gain": -6
+  },
+  {
+   "name": "three",
+   "source": "chime",
+   "pitch": 1174.7,
+   "ring": 0.3,
+   "start": 0.24,
+   "gain": -5
+  },
+  {
+   "name": "four",
+   "source": "chime",
+   "pitch": 1760.0,
+   "ring": 0.3,
+   "start": 0.36,
+   "gain": -6
+  },
+  {
+   "name": "five",
+   "source": "chime",
+   "pitch": 1396.9,
+   "ring": 0.4,
+   "start": 0.48,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 14
+ },
+ "gain": -4,
+ "notes": "Petals' warning (0.7 s): something thin unfurling, its edge fluttering quicker, and five small notes curling up round one another."
+}

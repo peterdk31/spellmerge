@@ -1,0 +1,124 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/winding.tres" id="20_manner"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/spitter/tail@2x.png" id="p_tail"]
+[ext_resource type="Texture2D" path="res://content/enemies/spitter/shaft@2x.png" id="p_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/spitter/jaw@2x.png" id="p_jaw"]
+[ext_resource type="Texture2D" path="res://content/enemies/spitter/throat@2x.png" id="p_throat"]
+[ext_resource type="Texture2D" path="res://content/enemies/spitter/head@2x.png" id="p_head"]
+
+[node name="Spitter" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 11.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("20_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Tail" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(1.5, 7)
+texture = ExtResource("p_tail")
+offset = Vector2(5, -3)
+script = ExtResource("21_part")
+whip = 16.0
+opens = -26.0
+snap = -420.0
+flinch = 380.0
+stiffness = 110.0
+damping = 4.0
+flutter = 6.0
+flutter_rate = 1.2
+fling = 1.8
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("p_shaft")
+offset = Vector2(0, -26)
+script = ExtResource("21_part")
+fling = 0.9
+
+[node name="Jaw" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-3, -17)
+texture = ExtResource("p_jaw")
+offset = Vector2(14, 2)
+script = ExtResource("21_part")
+whip = 4.0
+opens = 26.0
+snap = -520.0
+flinch = 200.0
+stiffness = 200.0
+damping = 9.0
+flutter = 1.2
+flutter_rate = 0.45
+fling = 1.9
+
+[node name="Throat" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1.5, -15.5)
+texture = ExtResource("p_throat")
+offset = Vector2(2, 6)
+script = ExtResource("21_part")
+grows = true
+grows_from = 0.08
+grows_to = 0.9
+fling = 1.2
+
+[node name="Head" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-3, -17)
+texture = ExtResource("p_head")
+offset = Vector2(9, -10)
+script = ExtResource("21_part")
+whip = 4.0
+opens = -15.0
+snap = -420.0
+flinch = 200.0
+stiffness = 170.0
+damping = 8.0
+flutter = 1.6
+flutter_rate = 0.35
+fling = 1.7
+carries_face = true
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 5
+resting_mood = 2
+anchor = Vector2(-3, -37)
+glow = Color(1, 0.953, 0.651, 1)

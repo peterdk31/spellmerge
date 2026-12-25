@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
+			"recipe_hash": "sha256:185a1dcf52d0ea4f787db9f7afc180fc642b18afa6d657da40c31188904a1a67",
+			"audio_hash": "sha256:ae1f0445fcf9604eb5d1e51d67039e33240e306f3f085c8b5d36e4e218ecd0db",
+			"loudness": -33.0,
+			"peak": -14.3
+		},
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
+			"recipe_hash": "sha256:185a1dcf52d0ea4f787db9f7afc180fc642b18afa6d657da40c31188904a1a67",
+			"audio_hash": "sha256:bea8a8f425fd24482e0e429709d41e012dc87734768b7169c0d4cb6c9c6d0a2d",
+			"loudness": -33.0,
+			"peak": -11.4
+		},
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
+			"recipe_hash": "sha256:185a1dcf52d0ea4f787db9f7afc180fc642b18afa6d657da40c31188904a1a67",
+			"audio_hash": "sha256:2871b4b339dd25d5fc801c68d8518924d42c39288f6021fcca2fe897feb5bc6d",
+			"loudness": -33.0,
+			"peak": -13.2
+		},
+		{
+			"path": "content/spells/carriers/scythe/sounds/scythe_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/scythe/sounds/scythe_cast/scythe_cast.sound.json",
+			"recipe_hash": "sha256:185a1dcf52d0ea4f787db9f7afc180fc642b18afa6d657da40c31188904a1a67",
+			"audio_hash": "sha256:d27df61e3e17aa3182e4f8a38e255045ee8b090a57759be9ce025c48adb0f27b",
+			"loudness": -33.0,
+			"peak": -13.9
+		}
+	]
+}

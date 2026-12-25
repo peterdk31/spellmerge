@@ -1,0 +1,45 @@
+{
+	"version": 2,
+	"kind": "ui",
+	"family": "ui",
+	"seconds": 0.16,
+	"vary": {
+		"pitch": 0.03,
+		"time": 0.03,
+		"seed": 63
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1900,
+				"to": 8000
+			},
+			"last": 0.0025,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 720,
+			"ring": 0.13,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 2100,
+			"ring": 0.07,
+			"gain": -6
+		}
+	],
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 150
+			}
+		],
+		"limit": 8
+	},
+	"gain": -3.5,
+	"notes": "A menu's choice: one small wooden click, bright at its edge."
+}

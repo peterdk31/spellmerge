@@ -1,0 +1,48 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 31,
+ "layers": [
+  {
+   "name": "ring",
+   "source": "stirring",
+   "material": "iron",
+   "pitch": 43.65,
+   "rate": 0.075,
+   "last": 5,
+   "ring": 0.5
+  },
+  {
+   "name": "slab",
+   "source": "stirring",
+   "material": "stone",
+   "pitch": 87.3,
+   "rate": 0.06,
+   "last": 4,
+   "ring": 2.6,
+   "gain": -1
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 4,
+  "mix": -4
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 36
+   },
+   {
+    "type": "low",
+    "hz": 800,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -6,
+ "notes": "The deep void under the island: the colossal ring turning in the dark and slabs adrift, each heard for a few seconds as a low answer of iron or stone, then nothing. On F and C, as the hearth's drone is, and most of it under 150 Hz."
+}

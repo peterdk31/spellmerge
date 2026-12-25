@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MetaRules" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/meta_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+id = &"meta_rules"
+dust_party_bp = PackedInt32Array(20000, 10000, 6667, 5000)
+dust_streak_bp = 2500
+dust_streak_cap_bp = 20000
+dust_per_biome_bp = 5000
+heal_drop_potion = &"small_healing"
+blueprint_prices = PackedInt32Array(6, 8, 12, 20, 30)

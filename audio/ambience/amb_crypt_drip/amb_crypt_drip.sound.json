@@ -1,0 +1,66 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 1.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.16,
+  "time": 0.1,
+  "seed": 1001
+ },
+ "layers": [
+  {
+   "name": "drop",
+   "source": "drip",
+   "pitch": 390,
+   "pool": 0.75,
+   "send": 2
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   },
+   {
+    "type": "low",
+    "hz": 2600,
+    "q": 0.6
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -4,
+ "notes": "One drop falls into standing water down a passage: the bubble's round note and the vault giving it back. Low and few: the ear should not wait for the next.",
+ "each": [
+  {
+   "notes": "a pool",
+   "layers": {}
+  },
+  {
+   "notes": "deeper water",
+   "layers": {
+    "drop": {
+     "pitch": 300,
+     "pool": 1
+    }
+   }
+  },
+  {
+   "notes": "a shallow film on stone",
+   "layers": {
+    "drop": {
+     "pitch": 470,
+     "pool": 0.45
+    }
+   }
+  }
+ ]
+}

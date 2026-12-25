@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/castle_trial/castle_trial_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of the castle's dark hall to try (CS1), drawn per pixel by tools/ground_shape.py from content/rooms/castle/castle_trial/castle_trial.shape.json: the crypt's flagstones wall to wall, its edge a broken dark lip (content/edges/crypt_edge). Rough, a stand-in for the castle's own floor."
+		},
+		{
+			"path": "art/grounds/castle_trial/castle_trial_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of the castle's dark hall to try (CS1), drawn per pixel by tools/ground_shape.py from content/rooms/castle/castle_trial/castle_trial.shape.json: the crypt's flagstones wall to wall, its edge a broken dark lip (content/edges/crypt_edge). Rough, a stand-in for the castle's own floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game)."
+		},
+		{
+			"path": "art/grounds/castle_trial/castle_trial_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The rock face under the south edges of the castle's dark hall to try (CS1), drawn at 2x detail by tools/ground_shape.py from its shape and content/edges/crypt_edge: broken dark stone hanging into the dark."
+		},
+		{
+			"path": "art/grounds/castle_trial/castle_trial_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The edge glow of the castle's dark hall to try (CS1), drawn by tools/ground_shape.py: clear, since its edge style has none."
+		}
+	]
+}

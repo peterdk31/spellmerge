@@ -1,0 +1,81 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1900,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": 4.5
+  },
+  {
+   "name": "lash",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     4000
+    ],
+    [
+     0.08,
+     2200
+    ],
+    [
+     0.2,
+     1200
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.16
+   },
+   "gain": -6
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 230,
+   "ring": 0.1,
+   "gain": -3
+  },
+  {
+   "name": "note",
+   "source": "chime",
+   "pitch": 440.0,
+   "ring": 0.45,
+   "gain": -7
+  },
+  {
+   "name": "falls",
+   "source": "chime",
+   "pitch": 293.7,
+   "ring": 0.5,
+   "start": 0.07,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "drive": 12,
+  "limit": 6
+ },
+ "gain": -3,
+ "notes": "A holding staff breaks and its thread of light snaps: a clean crack, the loose end lashing off, and its note dropping a fifth."
+}

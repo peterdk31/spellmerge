@@ -1,0 +1,81 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.45,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 901
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.006,
+   "gain": -1.6
+  },
+  {
+   "name": "straw",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2600
+    ],
+    [
+     0.05,
+     1700
+    ],
+    [
+     0.14,
+     800
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.16
+   },
+   "gain": -2
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 180,
+   "ring": 0.12,
+   "gain": 0
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 130,
+   "to": 70,
+   "fall": 0.06,
+   "ring": 0.16,
+   "rough": 0.4,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "drive": 6,
+  "limit": 8
+ },
+ "gain": -5.0,
+ "notes": "The Swat: the broom's head flat into whoever is near. A crack, its straw's air, a short body."
+}

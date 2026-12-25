@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
+			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
+			"audio_hash": "sha256:c5a83b5d1265e373f46442e947d9bd651127c210e137624cee8d3c9f04216165",
+			"loudness": -32.0,
+			"peak": -8.1
+		},
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
+			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
+			"audio_hash": "sha256:73fbcf88d98ab8e773819fee1334ee139f7c87982a950cc13cbc062dd3a55f97",
+			"loudness": -32.0,
+			"peak": -7.3
+		},
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
+			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
+			"audio_hash": "sha256:64aaa2830909f5a897d00a040b38a8080ea33d033f27b32275ababa11fb65c2c",
+			"loudness": -32.0,
+			"peak": -7.5
+		},
+		{
+			"path": "content/spells/carriers/javelin/sounds/javelin_hit/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/javelin/sounds/javelin_hit/javelin_hit.sound.json",
+			"recipe_hash": "sha256:1370068ee30e186deced3083b2685a7dd66b61112e79a09b360fae74d983f680",
+			"audio_hash": "sha256:6be9531fd9fa2368c29f10cdd3fb0dc1f0e05a600379377710a801fa569e52c2",
+			"loudness": -32.0,
+			"peak": -7.4
+		}
+	]
+}

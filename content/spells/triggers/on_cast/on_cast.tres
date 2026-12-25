@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TriggerBase" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/trigger_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/triggers/on_cast/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/triggers/on_cast/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"on_cast"
+display_name = "On Cast"
+description = "When you cast the next spell, you also cast the one after it at the same time."
+complexity = 1
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+event = 5
+wind_up = 0.0
+blueprint = SubResource("Resource_blueprint")

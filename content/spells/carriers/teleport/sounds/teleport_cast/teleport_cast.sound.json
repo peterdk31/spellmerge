@@ -1,0 +1,62 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 813
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1400,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.06,
+			"gain": -6
+		},
+		{
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1500
+				],
+				[
+					0.07,
+					4200
+				]
+			],
+			"wide": 0.45,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.11
+			},
+			"gain": -2
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "Somebody is gone from where they stood: the air claps shut, once, and zips off after them."
+}

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
+[ext_resource type="Texture2D" path="res://content/folk/binder/look@2x.png" id="2_look"]
+
+[resource]
+script = ExtResource("1_folk")
+id = &"binder"
+shown_name = "the Binder"
+order = 2
+islet = &"binder_islet"
+place = &"pact_stone"
+cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
+first_biome = false
+look = ExtResource("2_look")
+frames = 4
+fps = 4.0
+frame_size = Vector2i(64, 96)
+rescued = Array[String](["Free? Nobody does that for free. Let's agree on a price."])
+waiting = Array[String](["Wake the rune over there, and then we can talk business."])
+at_place = Array[String](["Make the run harder and I'll pay you more. Sign anywhere."])

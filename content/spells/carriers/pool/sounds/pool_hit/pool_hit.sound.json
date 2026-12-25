@@ -1,0 +1,51 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.18,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 808
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8000
+			},
+			"last": 0.0025,
+			"gain": -4
+		},
+		{
+			"source": "plop",
+			"pitch": 560,
+			"last": 0.045,
+			"gain": 0
+		},
+		{
+			"source": "plop",
+			"pitch": 760,
+			"last": 0.035,
+			"gain": -7,
+			"start": 0.045
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 120
+			}
+		]
+	},
+	"gain": -13,
+	"notes": "Stuck in the pool: a small wet pluck and a bubble after it. It comes again and again, so it is tiny."
+}

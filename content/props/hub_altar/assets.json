@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/props/hub_altar/rug@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "The hub's altar where a party forms: a round fringed rug seen from above, a tray in its middle and four cushions, each with a saucer for its seat's lamp (96x96). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/hub_altar/teapot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "A spotted teapot, hovering over the tray (36x32). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

@@ -1,0 +1,14 @@
+{
+	"id": "oil_and_a_match",
+	"name": "Oil and a match",
+	"does": "The first bolt covers the floor in oil. The second sets the oil on fire, and everyone standing in it burns.",
+	"floor": true,
+	"casts": [
+		{"staff": 0, "cards": ["oil", "blast", "bolt"]},
+		{"staff": 1, "cards": ["fire", "bolt"], "at": 0.8}
+	],
+	"imps": [[100, 0], [95, 24]],
+	"seconds": 3.0,
+	"needs": "oil",
+	"checks": [{"kind": "status", "imps": [1], "status": "burn"}]
+}

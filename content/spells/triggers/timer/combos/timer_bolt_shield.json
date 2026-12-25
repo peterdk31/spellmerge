@@ -1,0 +1,12 @@
+{
+	"id": "timer_bolt_shield",
+	"name": "Bolt that grows a shield",
+	"does": "A bolt that sends out a ring every half second. Each ring can block an enemy shot.",
+	"needs": "shield",
+	"casts": [{"staff": 0, "cards": ["timer", "bolt", "shield", "pulse"]}],
+	"imps": [],
+	"guard": true,
+	"foes": [[400, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "blocked", "min": 1}]
+}

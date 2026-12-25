@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.62,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1700,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": -8
+  },
+  {
+   "name": "air",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3800
+    ],
+    [
+     0.25,
+     2200
+    ],
+    [
+     0.55,
+     1300
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.4
+   },
+   "gain": -3.3
+  },
+  {
+   "name": "voice",
+   "source": "choir",
+   "players": 1,
+   "width": 0.0,
+   "vowels": "oo oh",
+   "line": "mp > A4:0.16 D4:0.34 pp",
+   "start": 0.01,
+   "gain": -3,
+   "send": 5
+  },
+  {
+   "name": "light",
+   "source": "chime",
+   "pitch": 1174.7,
+   "ring": 0.3,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 15
+ },
+ "gain": -7,
+ "notes": "It fades away (0.6 s): the air closes where it was, a glint goes out, and its voice sinks out of hearing."
+}

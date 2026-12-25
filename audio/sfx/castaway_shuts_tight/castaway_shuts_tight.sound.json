@@ -1,0 +1,89 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 934
+ },
+ "layers": [
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": -12
+  },
+  {
+   "name": "wound",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     600
+    ],
+    [
+     0.5,
+     2400
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.3,
+    "decay": 0.3
+   },
+   "gain": -4
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 170,
+   "snaps": [
+    [
+     0.02,
+     0.6
+    ],
+    [
+     0.5,
+     1
+    ]
+   ],
+   "ring": 0.1,
+   "edge": -3,
+   "gain": -6
+  },
+  {
+   "name": "cloth",
+   "source": "flaps",
+   "pitch": 420,
+   "rate": {
+    "from": 8,
+    "to": 20
+   },
+   "over": 0.6,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "drive": 3,
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "The Lunge winds up: the cloth is wound tight and the pole is drawn back."
+}

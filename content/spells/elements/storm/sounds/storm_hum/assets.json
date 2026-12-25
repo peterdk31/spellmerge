@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/storm/sounds/storm_hum/storm_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/storm/sounds/storm_hum/storm_hum.sound.json",
+			"recipe_hash": "sha256:587e0e122104239e63420b70c5b1997168ed04e03365ee4a9ece7e24943a576a",
+			"audio_hash": "sha256:410fa1aa798bd1f7cbfe2c2069df9341dbc468bbf08fe4601020c7aba331147f",
+			"loudness": -30.0,
+			"peak": -14.7
+		}
+	]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/burrow/sounds/burrow_dig/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/burrow/sounds/burrow_dig/burrow_dig.sound.json",
+			"recipe_hash": "sha256:9569c4a67846206a8ee4d4c77dadd8be1e25df8f5f653ea9c83b479522024af0",
+			"audio_hash": "sha256:7047bfae8c5a85041f9de1c17bad28f7a1bdbf566e9c660330da48d4f9910db6",
+			"loudness": -32.0,
+			"peak": -15.4
+		},
+		{
+			"path": "content/spells/carriers/burrow/sounds/burrow_dig/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/burrow/sounds/burrow_dig/burrow_dig.sound.json",
+			"recipe_hash": "sha256:9569c4a67846206a8ee4d4c77dadd8be1e25df8f5f653ea9c83b479522024af0",
+			"audio_hash": "sha256:ce4ad9b2e7816d267802adcfe923f247eecbfa2ffcb2178b70bbcd81beb629bf",
+			"loudness": -32.0,
+			"peak": -14.2
+		},
+		{
+			"path": "content/spells/carriers/burrow/sounds/burrow_dig/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/burrow/sounds/burrow_dig/burrow_dig.sound.json",
+			"recipe_hash": "sha256:9569c4a67846206a8ee4d4c77dadd8be1e25df8f5f653ea9c83b479522024af0",
+			"audio_hash": "sha256:bfe12a8c187b4fb63945d4853d4dcc7276b8f33165ea04051725649d02e9119c",
+			"loudness": -32.0,
+			"peak": -15.1
+		},
+		{
+			"path": "content/spells/carriers/burrow/sounds/burrow_dig/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/burrow/sounds/burrow_dig/burrow_dig.sound.json",
+			"recipe_hash": "sha256:9569c4a67846206a8ee4d4c77dadd8be1e25df8f5f653ea9c83b479522024af0",
+			"audio_hash": "sha256:b8f1f9d8d4b07556d5d988a36d4e2b6697d649e3dc06f42c60b965cb38122394",
+			"loudness": -32.0,
+			"peak": -14.4
+		}
+	]
+}

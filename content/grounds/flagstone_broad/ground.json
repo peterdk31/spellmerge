@@ -1,0 +1,17 @@
+{
+	"about": "Broad slabs, half as wide again as the crypt's flagstones, laid where a room mattered: the same cool Stone, a little paler and more even. An area's material.",
+	"base": "#565172",
+	"slabs": {
+		"size": 48,
+		"jitter": 0.6,
+		"squash": 0.7,
+		"tone": "#5e597c",
+		"vary": 0.8,
+		"joint": "#2b2840",
+		"joint_width": 1.2,
+		"light": "#6a658a",
+		"light_width": 1.0
+	},
+	"toward_edge": {"colour": "#5c5568", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["stone.shadow", 0.004], ["#57537a", 0.002]]
+}

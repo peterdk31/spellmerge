@@ -1,0 +1,42 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.25,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.03,
+		"seed": 2108
+	},
+	"layers": [
+		{
+			"source": "sharp_tap",
+			"pitch": 420,
+			"ring": 0.05,
+			"gain": 0
+		},
+		{
+			"source": "sweeps",
+			"pitch": 1100,
+			"rate": 8,
+			"last": 0.06,
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.3,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -4,
+	"notes": "One clap of the Magician's gloves: soft cotton on cotton."
+}

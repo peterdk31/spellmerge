@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_hub_void/amb_hub_void.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_hub_void/amb_hub_void.sound.json",
+			"recipe_hash": "sha256:56341d68107f91e58be4ae4d55740115ac6fc20b3709d2e48b422a380b256a45",
+			"audio_hash": "sha256:096cfd41a5b11e3aef272cbefbab5a90fce30976d01472f761c76b91f228083c",
+			"loudness": -30.0,
+			"peak": -12.3
+		}
+	]
+}

@@ -1,0 +1,9 @@
+{
+	"id": "scythe_full_round",
+	"name": "Scythe all round",
+	"does": "A spin that hits enemies on every side of you.",
+	"casts": [{"staff": 0, "cards": ["scythe"]}],
+	"imps": [[24, 0], [-24, 0], [0, 24], [0, -24], [80, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3]}, {"kind": "lost_at_most", "imps": [4], "max": 0}]
+}

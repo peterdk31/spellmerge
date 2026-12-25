@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/mourner_vanish/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_vanish/mourner_vanish.sound.json",
+			"recipe_hash": "sha256:e38d208cf944b67b583e85515dedb624abb02492a04cedd95e5c7bf7c7178e9e",
+			"audio_hash": "sha256:65a6e0d54460dcc13126ead593176cf9645f13b43f4825fca5660eaa74fbc666",
+			"loudness": -22.0,
+			"peak": -7.0
+		},
+		{
+			"path": "audio/sfx/mourner_vanish/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_vanish/mourner_vanish.sound.json",
+			"recipe_hash": "sha256:e38d208cf944b67b583e85515dedb624abb02492a04cedd95e5c7bf7c7178e9e",
+			"audio_hash": "sha256:bdb70659f7b457be5fbf2e39024421fbe895e128d9bbeffa69983136667f5120",
+			"loudness": -22.0,
+			"peak": -5.7
+		},
+		{
+			"path": "audio/sfx/mourner_vanish/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/mourner_vanish/mourner_vanish.sound.json",
+			"recipe_hash": "sha256:e38d208cf944b67b583e85515dedb624abb02492a04cedd95e5c7bf7c7178e9e",
+			"audio_hash": "sha256:3ae47fdd15b15a31cc69ffea91308af193691e292cf4d98adbfc3503c395e8e8",
+			"loudness": -22.0,
+			"peak": -5.0
+		}
+	]
+}

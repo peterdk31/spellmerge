@@ -1,0 +1,9 @@
+{
+	"id": "triple_thaw_volley",
+	"name": "Triple thaw volley",
+	"does": "A bolt, a frost bolt and a fire bolt at the same time. Frost and fire together set off Thaw, a small explosion.",
+	"casts": [{"staff": 0, "cards": ["triple", "bolt", "frost", "bolt", "fire", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "reaction", "reaction": "thaw"}]
+}

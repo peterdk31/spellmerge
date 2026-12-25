@@ -1,0 +1,84 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.05,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1700,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": -6
+  },
+  {
+   "name": "teeth",
+   "source": "fly_snaps",
+   "pitch": {
+    "from": 1100,
+    "to": 4500
+   },
+   "count": 11,
+   "gap": 0.115,
+   "keep": 0.9,
+   "lose": 0.5,
+   "last": 0.004,
+   "steel": 0.6,
+   "note": 740,
+   "gain": 11.6
+  },
+  {
+   "name": "hub",
+   "source": "knocks",
+   "pitch": 240,
+   "snaps": [
+    [
+     0,
+     0.9
+    ],
+    [
+     0.2,
+     0.5
+    ],
+    [
+     0.37,
+     0.55
+    ],
+    [
+     0.51,
+     0.6
+    ],
+    [
+     0.62,
+     0.65
+    ],
+    [
+     0.71,
+     0.7
+    ]
+   ],
+   "ring": 0.05,
+   "edge": -3,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 100
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -5,
+ "notes": "Pinwheel's warning (0.8 s): an old iron wheel is set turning, its teeth going by quicker and quicker."
+}

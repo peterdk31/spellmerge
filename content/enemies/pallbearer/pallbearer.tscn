@@ -1,0 +1,153 @@
+[gd_scene load_steps=21 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="20_footprint"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Script" path="res://gameplay/actor/front_guard.gd" id="21_guard"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="22_part"]
+[ext_resource type="Script" path="res://gameplay/actor/turned_part.gd" id="12_turned"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/trunk@2x.png" id="p_trunk"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/arm_left@2x.png" id="p_arm_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/arm_right@2x.png" id="p_arm_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/tails@2x.png" id="p_tails"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/hat@2x.png" id="p_hat"]
+[ext_resource type="Texture2D" path="res://content/enemies/pallbearer/slab@2x.png" id="13_slab"]
+[ext_resource type="Resource" path="res://content/enemies/manners/bearer.tres" id="23_manner"]
+
+[node name="Pallbearer" type="Node2D"]
+script = ExtResource("1_actor")
+body_offset = Vector2(0, -16)
+hand_offset = Vector2(0, -16)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 12.0
+offset = Vector2(0, -16)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("20_footprint")
+radius = 8.0
+
+[node name="FrontGuard" type="Node" parent="."]
+script = ExtResource("21_guard")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite", "carried")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+carried = NodePath("../Sprite/Trunk")
+manner = ExtResource("23_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Trunk" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+texture = ExtResource("p_trunk")
+offset = Vector2(0, -33)
+script = ExtResource("22_part")
+fling = 0.9
+
+[node name="ArmLeft" type="Sprite2D" parent="Sprite/Trunk"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(-5, -39)
+texture = ExtResource("p_arm_left")
+offset = Vector2(-10, 5)
+script = ExtResource("22_part")
+whip = 5.0
+opens = 68.0
+snap = 620.0
+flinch = 260.0
+stiffness = 120.0
+damping = 8.0
+flutter = 1.5
+flutter_rate = 0.3
+fling = 1.4
+
+[node name="ArmRight" type="Sprite2D" parent="Sprite/Trunk"]
+show_behind_parent = true
+use_parent_material = true
+position = Vector2(5, -39)
+texture = ExtResource("p_arm_right")
+offset = Vector2(10, 5)
+script = ExtResource("22_part")
+whip = 5.0
+opens = -68.0
+snap = -620.0
+flinch = 260.0
+stiffness = 120.0
+damping = 8.0
+flutter = 1.5
+flutter_rate = 0.3
+fling = 1.4
+
+[node name="Tails" type="Sprite2D" parent="Sprite/Trunk"]
+use_parent_material = true
+position = Vector2(6, -31)
+texture = ExtResource("p_tails")
+offset = Vector2(2, 9)
+script = ExtResource("22_part")
+hang = 0.9
+whip = 16.0
+opens = -22.0
+opens_from_aim = true
+flinch = 420.0
+stiffness = 70.0
+damping = 4.0
+flutter = 3.0
+flutter_rate = 0.4
+fling = 1.8
+
+[node name="Hat" type="Sprite2D" parent="Sprite/Trunk"]
+use_parent_material = true
+position = Vector2(0, -66)
+texture = ExtResource("p_hat")
+offset = Vector2(0, -7)
+script = ExtResource("22_part")
+hang = -0.35
+whip = 9.0
+opens = -12.0
+opens_from_aim = true
+snap = -420.0
+flinch = 420.0
+stiffness = 150.0
+damping = 6.0
+fling = 1.6
+
+[node name="Slab" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+texture = ExtResource("13_slab")
+offset = Vector2(0, -22)
+hframes = 16
+vframes = 15
+script = ExtResource("12_turned")
+fling = 0.5
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-4, -29)
+glow = Color(0.831, 0.816, 0.878, 1)

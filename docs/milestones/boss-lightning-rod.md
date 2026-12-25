@@ -1,0 +1,293 @@
+# The Lightning Rod: a boss on the castle's roof
+
+**Asked for by the owner, 2026-12-24:** "Any lightning themed boss or mini boss?" The owner then chose "A full boss" and "On the castle's roof", with sketches first.
+
+**Status: the look is picked, and the first playable fight may start.** The owner, 2026-12-24:
+
+- On the first pictures: "Change the look. It needs to be much much better looking". The fight's ideas stood.
+- Of three new directions, the owner chose **C, the weathercock**.
+- It must be beaten to reach the wizard, and a wall runs all round the roof.
+
+Every number is a guess to start from, unless it says "measured".
+
+The pictures are on the branch `shots/claude/lightning-rod` (not for merging):
+
+| Pictures | Show |
+| --- | --- |
+| `look3/c_cockerel_calm.png`, `_charged`, `_dazed`, each with a `_3x` | **the look that was picked** |
+| `look3/1_in_the_row.png`, `2_in_the_row_black.png` | it beside every other boss, in colour and in black |
+| `look3/the_roof.png` | the roof's mood. In play it is flatter, with the sky a band at the top |
+| `02_roof.png` to `07_intro.png` | the fight's ideas, **with the first, rejected look** |
+
+## Who it is
+
+**A copper staff with a weathercock on it, which the wizard stuck on the roof. Every storm struck it for years.**
+
+> *It crowed at every flash until the wizard threw it out. The storm followed it down.*
+
+- **The twist:** the storm came looking for it. Nobody else ever came looking for a thrown-out staff.
+- **Why it is back on the roof:** the storm did not fit indoors.
+- **How it talks:** it shouts, and it crows. Years of thunder have left it half deaf, and it hears you wrong.
+- **What it wants:** to be the tallest thing around. It notices height first.
+
+Its intro, three lines:
+
+1. "What? Speak up! I had thunder in this ear."
+2. "You came up by the stairs? Nobody comes up by the stairs."
+3. "Stand back a bit. It always says hello to me first."
+
+**Its line of lore** (the one at the top, not the intro) is 83 characters. Bosses' lines may have 90, by a change of its own (`claude/plain-texts`).
+
+## How it looks
+
+*It is a wizard's staff with a weathercock for a head: a long, whole, twisted shaft, about half of its whole length, and the proud copper cockerel on top.* In black it must still read as a staff that a wizard could hold (the owner, 2026-12-24). The bar it must pass is `docs/BOSS-DESIGN.md`.
+
+About 165 units tall when it is calm, more than `docs/BOSS-DESIGN.md` allows, since the roof is its own room. A player is about 30, the Old Broom about 100. Its head must stay clear of the boss bar.
+
+| Part | What it does | What it tells you |
+| --- | --- | --- |
+| **The whole bird** | swings round its shaft like a weathercock | **who it is after.** It turns to that player before each attack, and the turn is the wind-up |
+| **Three great tail feathers** | lie low, and rise one by one | **its charge, 0 to 3.** You can count them in black, without seeing the colour |
+| **Beak, brows, eyes** | the beak opens wide and its throat lights up | the crow: it calls the storm |
+| **Comb of spikes** | small arcs jump between the points, always | where the lightning lands |
+| **Wing** | folded; thrown open when it crows or claps | the Thunderclap is coming |
+| **Twisted copper shaft, a leather grip, an iron point** | stays whole and nearly straight, and leans | it is a staff |
+| **Iron clamps and a snapped earth wire** | the wire drags behind it | it was torn off the roof, and its charge has no way to the ground |
+
+- **Dazed:** the tail droops, the head hangs, and the bird spins loosely round its shaft.
+- **Colours:** the palette and at most three shades a material (docs/STYLE.md). The pictures used seven for the copper. The real art is drawn inside the rule first; if it clearly loses by it, both are put side by side and the owner decides.
+
+## Where it stands
+
+| Order in the castle | |
+| --- | --- |
+| 1 | The front door: the pair ([boss-duo.md](boss-duo.md)) |
+| 2 | Fight rooms, with the Snuffer halfway. You may walk past it |
+| 3 | **The stairs up, and the roof: the Lightning Rod** |
+| 4 | Down again to the rest room, the Broom Cupboard |
+| 5 | The wizard's room: the Favourite |
+
+- **After the last fight room, before the rest room.** So you never meet two big bosses without a rest between them.
+- **It must be beaten** (the owner, 2026-12-24). The wizard's door then opens when the pair and the Rod are both down. With this plan's yes, [wizards-castle.md](wizards-castle.md) is changed to say so: its last gate, its order and its step CS8.
+- **The thrown-out ones each came back their own way:** the pair by the door, the Snuffer by a window, the Rod by the roof.
+- **What the place gives:** the castle's halls are dark and closed. The roof is the one time you stand outside, just before the end.
+- **A skylight** in the roof shows a warm room below, and the shadow of a hat. The wizard does not look up.
+
+## The one idea: lightning takes the easiest way down
+
+The Rod plants **small copper rods** round the roof. Every 14 s or so it stops, stands straight and **calls the storm**.
+
+| When it calls, inside the big ring | What happens |
+| --- | --- |
+| **Every small rod stands** | the strike hits the Rod. One more tail feather rises, and its attacks get wilder |
+| **One lies fallen** | the strike takes the fallen one, and the power goes into the floor. **All feathers drop, and the Rod is dazed for 3 s: hit it now** |
+
+**The call, step by step** (2.2 s in all):
+
+1. It plants its foot, throws its head back and **crows**: beak wide, throat lit, and heard. It cannot move. A thin wide ring shows how far it reaches for a small rod, about 100 units.
+2. A cloud's shadow gathers on the floor **where the strike will land:** under the Rod, or on the fallen rod. Knock one over in time and the shadow moves there.
+3. A small ring round that spot, about 65 units, is what hurts. It locks 0.6 s before the strike. A rod knocked over after that counts for the next one, if it is still down.
+4. The strike. It never costs the Rod health, though the card used hurts whoever casts it today.
+
+**When all three feathers are up,** the next thing it does is let everything go in one burst. It is warned for 1.5 s. Then the feathers drop, and it is tired for 1.2 s. So a group that never touches a small rod still gets its chances, only smaller ones.
+
+### Knocking a small rod over
+
+Any one of these does it:
+
+| How | For whom |
+| --- | --- |
+| **Three hits,** however small | fast and weak spells, pets, pools |
+| **One heavy hit** (20 or more damage), or a big shove, as `heavy` gives. The small push of an ordinary bolt is a plain hit | slow and big spells, melee |
+| **Walk against it** for 0.8 s | everybody, with no spell at all |
+| **The Rod's own shots and strikes** | whoever leads them there |
+
+- **A fallen rod gets up again after 10 s,** rocking for the last 2 s. Calls come every 14 s, so you cannot knock them all over once and be done: each call must be answered.
+- **With two fallen, the strike takes the one nearest the Rod.** That one is burnt, and a new one is planted after 6 s, with its place shown first. The other stays as it is.
+- At least two rods always stand or lie within reach of the ring when it calls. If not, it plants first.
+- **A fallen rod also ends its fences.** So there are two reasons to push one.
+
+### Fences
+
+Lightning jumps between two small rods and stays there.
+
+- **Warned for 1.0 s** by a lane with dotted edges, then live for 1.6 s. Touching it costs about 8 health and pushes you back.
+- **There is always a way through.** Before a fence is even warned, the game walks over the roof on its grid, as if the fence stood there. If any piece of floor is cut off, or a gap is narrower than 48 units, that fence is dropped. Fences never close a ring round anybody.
+- The check counts every fence that is live or warned, and a fence never moves once it is warned.
+- Two rods joined by a fence stand at most 240 units apart, the length of a beam. The fence passes through bodies, so nobody can stand in it to shield the others.
+- That check is the same on every machine, and it is spread over several ticks.
+
+## The fight
+
+About 110 s for two players. One attack at a time, besides the fences.
+
+| Phase | Health | What is new |
+| --- | --- | --- |
+| **1. A Little Weather** | 100 to 65% | four small rods, one fence at a time, the first calls |
+| **2. It Followed Me** | 65 to 30% | five rods, fences in pairs, ball lightning, water starts to matter |
+| **3. Struck** | 30 to 0% | a strike it did not ask for hits it as the phase begins: it starts with two feathers up. New fences come one after another round the roof, and strikes come down on the floor. A daze lasts 3.5 s |
+
+Between phases it cannot be hurt for a moment, and the roof is cleared of its shots and fences.
+
+### The attacks
+
+Each spell is made of cards that exist, and the staff compiler took every list with no card wasted. In a list, `·` stands before what a trigger casts.
+
+| Attack | Cards | Warning | How to dodge | Phase |
+| --- | --- | --- | --- | --- |
+| **Fork** | `on_expire plus_two slow lightning bolt · plus_two bolt` | the bird turns to you, 0.6 s | stay close or far, not where the bolts split | 1 |
+| **Thunderclap,** when you stay close | `bigger heavy lightning pulse` | a ring, 0.7 s | step out. It shoves small rods over too | 1 |
+| **The call** | `bigger bigger lightning thunderbolt` | above, 2.2 s | leave the small ring | 1 |
+| **Ball lightning** | `timer slow bigger bigger lightning bolt · lightning pulse` | the bird turns to you, 0.8 s, then a ring where the ball stops | walk away from it, or lead it to a small rod | 2 |
+| **Let it all go** | `nova slow curl lightning bolt`, three times | a glow and a ring, 1.5 s | the bolts bend one way: walk with them | any, at three feathers |
+| **Footsteps** | `skyfall lightning thunderbolt`, one after another | a ring each, 1.0 s | keep walking. Each in turn goes for a different player. Alone, all come for you | 3 |
+| **Fences** | `pierce lightning beam` | a lane, 1.0 s | above | 1 |
+
+What each feather adds:
+
+| Feathers up | |
+| --- | --- |
+| 0 | the attacks as they are |
+| 1 | Fork and Ball lightning are warned 10% shorter, never under 0.5 s. Strikes, rings and fences never are |
+| 2 | Fork throws two more, Ball lightning comes in twos |
+| 3 | "Let it all go" comes next |
+
+### Water
+
+Rain fills the roof's gutters and a few low places. They are always in the same spots, and always shown.
+
+- Lightning that touches water runs through all of it: 4 damage every half second, for 0.8 s. A soaked player who is hit by lightning also sets off Current, 5 damage to those close by. Then the water is spent for 1.5 s. These are the game's own rules, unchanged.
+- **New:** elsewhere a puddle dries after 12 s. Here the rain keeps these full.
+- **It is the same for the Rod,** when a player's lightning lights the water it stands in: it is hurt and **loses one feather**, at most one in 8 s. Its own lightning and the sky's take no feather.
+- **If a strike is to land on water, all the water joined to it is marked** for as long as the ring. So you see that you must leave the whole puddle, not only the ring.
+
+## Is it fair?
+
+| | |
+| --- | --- |
+| **Strikes** | the place is always shown first: 2.2 s for the call, 1.0 s for Footsteps, at any charge |
+| **The edge** | a wall runs round the whole roof, and nobody can fall (the owner, 2026-12-24) |
+| **Every build** | walking knocks a rod over, so no spell is needed |
+| **Alone** | one fallen rod is enough. Fork, clap and fences leave time to walk to one between two calls |
+| **Two to four** | 70% more health for each extra player, as for the castle's other bosses, one more small rod from three on. Someone pushes, someone hits, someone lights the water, and nobody has to. One player can do all of it |
+| **Far apart** | its turning and Footsteps go round the players, so not all of it lands on one |
+| **Off the screen** | an attack only starts at a player in view |
+
+**If your own spells are lightning:**
+
+- They hurt the Rod like any other spell. **They never charge it.** Only the sky does. So you are never punished for your build.
+- They knock small rods over like any other hit.
+- You can light the water yourself, and take a feather from it when it stands there. That is your bonus here.
+
+## What moves, and its own effects
+
+| Picture | What moves in the game |
+| --- | --- |
+| **02 the roof** | rain falls slanting and leaves small rings. Clouds pass over the far lights. The bird turns with the wind, overshoots and settles; the torn wire drags |
+| **03 fences** | first dots run along the lane, then a thin thread, then the full arc, which shivers and hums. The slates under it glint. It dies from the middle out |
+| **04 the strike** | the shadow gathers, it throws its head back and crows. Then it is lit white, squashes, and shakes. A feather rises with a clink. Slates jump in a ring and settle |
+| **05 fallen** | the small rod tips, bounces and lies. Its wire glows, and the power runs off through the floor. The Rod's feathers drop, its head hangs, its eyes go round, and the bird spins loosely round its shaft |
+| **06 wild** | the feathers buzz, the brows jump, small arcs leap from the comb to the tail. The rain near it lights up |
+| **07 the intro** | a still, dark weathercock against the sky; then it turns its head, and two eyes open |
+
+| Effect of its own | What it is |
+| --- | --- |
+| **Copper that glows** | from the comb down, a step for each charge, eased |
+| **St Elmo's fire** | small forked flames at the comb, the feathers' ends and each small rod. They grow in the last second before a strike |
+| **Rain that lights up** | drops flash pale for a moment with each strike |
+| **Sparks on wet slates** | short, thin arcs that run out along the rows of slates |
+| **Loose slates** | thunder lifts them in a ring. A few slide down and off the edge |
+
+**How it ends.** One last strike hits it. It hums one long note, and goes quiet. The rain stops and the first stars come out. One small cloud comes down, settles over it, and rains only on it.
+
+### Flashes
+
+- The sky **brightens and fades** over a quarter of a second. It never blinks, and never more than twice a second.
+- With the **"Flashes" setting off**, the sky does not brighten at all. The strike glows at its own place, slowly.
+- A flash is **never the warning.** The rings, the cloud's shadow, the crow and the feathers are, and they are there in both settings.
+- Today the setting covers only a few flashes (loot, wind and the hub's dark). The sky must be made to listen to it.
+
+## What it costs to draw
+
+| Piece | How it stays cheap |
+| --- | --- |
+| **Rain** | one batch of 320 drops, drawn in one go. The graphics card moves them, and the processor does nothing per drop |
+| **Rain that lights up** | one number, sent when a strike lands |
+| **Wet slates** | painted into the floor picture |
+| **A strike's light** | the room's own brightness, one number. No light of its own for each small rod |
+| **Fences, bolts, water** | the game's own batches, already drawn |
+
+**Rain, measured:** the roof with four players and the Rod, in turns with and without rain, 72 frames each. This was the web's way of drawing, on a 4-core machine with no graphics card.
+
+| | Without rain | With rain |
+| --- | --- | --- |
+| a whole frame, middle value | 34.8 ms | 34.5 ms |
+| draw calls | 46 | 47 |
+
+So the rain costs less than this test can see. **Not measured:** a real web build, a real graphics card, the whole fight, and the check for a way through.
+
+## What the game lacks for it
+
+| Piece | Size |
+| --- | --- |
+| **A charge on an enemy:** a count that changes its staffs and its look | small |
+| **A strike that picks its place:** the Rod or a fallen rod, with the shadow moving | medium |
+| **A beam from one small rod to the next,** ending there, and passing through bodies | medium |
+| **The check for a way through** the fences. Nothing like it exists | medium, the hardest to get right |
+| **Small rods:** standing, tipping, fallen, burnt. Mostly the game's props as they are, plus leaning on one | small |
+| **Water that the rain keeps full,** and a feather lost in it | small |
+| **A sky that brightens,** and hears "Flashes" | small |
+| **The rain,** as a batch | small |
+| **The roof:** room, floor, chimneys, wall | medium, art |
+
+No change to the native module is planned.
+
+## How it is measured
+
+| What | Aim |
+| --- | --- |
+| **Health** | 400 to start, before the castle's growth (2.48 for two) and 70% for the second player. That is about 1,690, so 110 s if two players do 15 damage a second together, the sum in [mini-bosses.md](mini-bosses.md) |
+| **Bots,** one to four of them, several seeds each | how long, how many downs, what hit them, how many strikes went into the floor |
+| **Bots that never touch a small rod** | they can still win, but slower |
+| **Knocking over** | a test with every carrier, and one with only walking |
+| **Fences** | thousands of random rod places: every piece of floor still joined, no gap under 48 units |
+| **Two machines, and a snapshot** | the same fight on both, as for every enemy |
+| **Drawing** | the last phase with four players, on the web's way of drawing |
+
+Then you play it, alone and with others.
+
+## The steps
+
+| Step | What | Needs |
+| --- | --- | --- |
+| **LR0** | Its body in parts, and strips of it: calm, one attack, the strike | the look, picked |
+| **LR1** | **A first playable** from the developer menu's trial runs, in a roof room of its own: the call, small rods, fences with their check, Fork and Thunderclap, all three phases in simple form | **yes** (the owner, 2026-12-24) |
+| **LR2** | The whole fight: ball lightning, footsteps, water, feathers. Bots | your yes to LR1 |
+| **LR3** | Art, animation, effects, sound, intro and ending | LR2 |
+| **LR4** | Its place in the castle | the castle's CS8 |
+
+## Answered by the owner, 2026-12-24
+
+| Question | Answer |
+| --- | --- |
+| Which look? | C, the weathercock |
+| Must it be beaten? | yes |
+| The roof's edge? | a wall all round |
+
+No question is open.
+
+## What was checked, and what the pictures staged
+
+- **Every card list** here was compiled by the game's staff compiler: all cards exist and none is wasted. Fork, the call, Ball lightning and the wide burst were also cast in the pictures. How they play is not tested.
+- **The rain's cost** is measured, as above. Everything else is a guess.
+- **One renderer only:** OpenGL, which the web uses. The other one was not tried.
+
+The first pictures (`01` to `07`) were drawn by the running game at 1280x720, from a throwaway copy. A script placed the bodies and told them when to cast. The pictures in `look3/` were drawn by scripts alone, not by the game (their sources are in `look3/source/`).
+
+| Real, the game's own | Drawn or placed by the script |
+| --- | --- |
+| the players and the other bosses, the bolts, the big strike, the water, the dazed look, the boss bar, the light, the intro's frame | the Rod's art, the roof, the fences and their lane, the rings of the call and of Footsteps, St Elmo's fire, the sparks on the slates, the rain |
+
+- The Cane in picture 01 is a rough stand-in, drawn after its own plan's sketch.
+- The small rods stand still, and nobody knocked one over: the fallen one was laid there.
+- In picture 04 the Rod is drawn in front of the strike. In the game today a strike is drawn over everything.

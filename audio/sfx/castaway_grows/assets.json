@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/castaway_grows/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_grows/castaway_grows.sound.json",
+			"recipe_hash": "sha256:2320c24e5b9f260292b774bfeded5af4fc6e05a334e801635606bde67b60da63",
+			"audio_hash": "sha256:54493865ebdb115f7442d1afb056d93a369da12f295b0564fb0f6cdc5e91d0bc",
+			"loudness": -18.0,
+			"peak": -8.8
+		},
+		{
+			"path": "audio/sfx/castaway_grows/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/castaway_grows/castaway_grows.sound.json",
+			"recipe_hash": "sha256:2320c24e5b9f260292b774bfeded5af4fc6e05a334e801635606bde67b60da63",
+			"audio_hash": "sha256:ab71220329cea877337eea964c2672fa6a860188b9b5c16d960c67af496cdb5d",
+			"loudness": -18.0,
+			"peak": -8.1
+		}
+	]
+}

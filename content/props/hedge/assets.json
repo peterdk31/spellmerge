@@ -1,0 +1,49 @@
+{
+	"assets": [
+		{
+			"path": "content/props/hedge/tall@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
+			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. A clipped hedge, 32x48 units: a lit top and a dark front."
+		},
+		{
+			"path": "content/props/hedge/low@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
+			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. The same hedge cut down low."
+		},
+		{
+			"path": "content/props/hedge/clippings@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
+			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. Leaves and twigs lying round a cut hedge."
+		},
+		{
+			"path": "content/props/hedge/clippings_burning@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
+			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. Four frames of the clippings burning."
+		},
+		{
+			"path": "content/props/hedge/growing@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (rough art for the gardens' trial, CG1: drawn by a script of simple shapes of its own; to be redrawn in CG3)",
+			"prompt": "Drawn at 2x detail for a top-down pixel game, lit from the top left; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque. Four frames of the low hedge growing tall again, the last held."
+		}
+	]
+}

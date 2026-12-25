@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MetaDrops" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/meta_drops.gd" id="1_drops"]
+
+[resource]
+script = ExtResource("1_drops")
+id = &"old_broom"
+enemy = &"old_broom"
+dust = 15
+blueprints = 2

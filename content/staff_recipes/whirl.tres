@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StaffRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"whirl"
+idea = "Rings on the heels of each other, all bending one way."
+role = &"pattern"
+suits = Array[StringName]([&"far"])
+least_tier = 2
+weight = 1.2
+least_reach = 0.0
+slots = PackedStringArray("faster_casting", "nova", "curl", "bolt")

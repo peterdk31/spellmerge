@@ -1,0 +1,73 @@
+extends "res://tests/support/screenshot.gd"
+## The art of the wizard, the ember imp and the crypt at 2x on the crypt floor (`art_sheet`):
+## the wizard's idle frames under player 1's hat, the four players, the imp's
+## idle, windup and hurt poses, the bolt, the hit spark, the dash telegraph, the
+## crypt's wall, pillar, door and floor dressing, and the torch flame's frames. The spell
+## cards' art is in `shot_cards.gd`.
+
+const SCALE := 2.0
+const FRAME := 32.0
+
+const WALL := preload("res://art/tilesets/crypt/wall@2x.svg")
+const IDLE := preload("res://content/wizard/base/wizard_idle@2x.svg")
+const HATS: Array[Texture2D] = [
+	preload("res://content/wizard/base/wizard_hat_p1@2x.svg"),
+	preload("res://content/wizard/base/wizard_hat_p2@2x.svg"),
+	preload("res://content/wizard/base/wizard_hat_p3@2x.svg"),
+	preload("res://content/wizard/base/wizard_hat_p4@2x.svg"),
+]
+const WALL_TOP := preload("res://art/tilesets/crypt/wall_top@2x.svg")
+const PILLAR := preload("res://art/tilesets/crypt/pillar@2x.svg")
+const PILLAR_TOP := preload("res://art/tilesets/crypt/pillar_top@2x.svg")
+const TORCH_FLAME := preload("res://art/tilesets/crypt/torch_flame@2x.svg")
+const DOOR := preload("res://art/tilesets/crypt/door@2x.svg")
+const TORCH := preload("res://art/tilesets/crypt/torch@2x.svg")
+const RUBBLE := preload("res://art/tilesets/crypt/rubble@2x.svg")
+const SKULL := preload("res://art/tilesets/crypt/skull@2x.svg")
+const DASH := preload("res://art/vfx/telegraph_dash.svg")
+const BOLT := preload("res://art/vfx/bolt.svg")
+const SPARK := preload("res://art/vfx/hit_spark.svg")
+
+
+func take() -> void:
+	settle_frames = 10
+	lay_floor()
+	# Row 1: the wizard's idle (4: open, closed, glance left, glance right), each under player 1's
+	# hat (its walk, dash and staff were deleted in ART1: nothing played them).
+	var x: float = 4.0
+	x = _strip(IDLE, x, 40.0, HATS[0])
+	# Row 2: the four players, the bolt and the spark.
+	x = 32.0
+	for hat: Texture2D in HATS:
+		_frame(IDLE, 0, x, 120.0)
+		_frame(hat, 0, x, 120.0)
+		x += FRAME * SCALE
+	for texture: Texture2D in [BOLT, SPARK]:
+		_frame(texture, 0, x, 120.0)
+		x += FRAME * SCALE
+	# Row 3: floor and wall tiles side by side, as in the room.
+	x = 32.0
+	for texture: Texture2D in [WALL, WALL_TOP, PILLAR_TOP, PILLAR, DOOR, TORCH, RUBBLE, SKULL, DASH]:
+		_frame(texture, 0, x, 200.0)
+		x += FRAME * SCALE
+	# Row 4: other strays (those in loose parts are in shot_enemy_looks), then the torch flame and glow frames.
+	x = 32.0 + FRAME * SCALE * 4.0
+	_strip(TORCH_FLAME, x, 266.0)
+	await shot("art_sheet")
+
+
+## Every frame of a strip, left to right from `x`. Returns the x after the strip.
+func _strip(texture: Texture2D, x: float, y: float, hat: Texture2D = null) -> float:
+	var frames: int = int(ArtDetail.size_of(texture).x / FRAME)
+	for i in frames:
+		_frame(texture, i, x, y)
+		if hat != null:
+			_frame(hat, 0, x, y)
+		x += FRAME * SCALE
+	return x + FRAME * 0.5
+
+
+func _frame(texture: Texture2D, frame: int, x: float, y: float) -> void:
+	var sprite: Sprite2D = place(texture, SCALE, Vector2(x, y))
+	sprite.hframes = maxi(int(ArtDetail.size_of(texture).x / FRAME), 1)
+	sprite.frame = frame

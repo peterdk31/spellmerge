@@ -1,0 +1,142 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/shore/shore_snags/shore_snags_ground.tscn" id="ground"]
+[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Resource" path="res://content/props/driftwood/driftwood.tres" id="driftwood"]
+[ext_resource type="Resource" path="res://content/props/thicket/thicket.tres" id="thicket"]
+
+[node name="ShoreSnags" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Beam1" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(800, 200)
+
+[node name="Beam2" parent="Decor" instance=ExtResource("beam")]
+position = Vector2(880, 430)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Driftwood1" type="Node2D" parent="Props"]
+position = Vector2(292, 196)
+script = ExtResource("prop")
+prop = ExtResource("driftwood")
+
+[node name="Driftwood2" type="Node2D" parent="Props"]
+position = Vector2(292, 392)
+script = ExtResource("prop")
+prop = ExtResource("driftwood")
+
+[node name="Driftwood3" type="Node2D" parent="Props"]
+position = Vector2(436, 232)
+script = ExtResource("prop")
+prop = ExtResource("driftwood")
+
+[node name="Driftwood4" type="Node2D" parent="Props"]
+position = Vector2(436, 372)
+script = ExtResource("prop")
+prop = ExtResource("driftwood")
+
+[node name="Thicket1" type="Node2D" parent="Props"]
+position = Vector2(704, 96)
+script = ExtResource("prop")
+prop = ExtResource("thicket")
+
+[node name="Thicket2" type="Node2D" parent="Props"]
+position = Vector2(704, 128)
+script = ExtResource("prop")
+prop = ExtResource("thicket")
+
+[node name="Thicket3" type="Node2D" parent="Props"]
+position = Vector2(704, 160)
+script = ExtResource("prop")
+prop = ExtResource("thicket")
+
+[node name="Thicket4" type="Node2D" parent="Props"]
+position = Vector2(704, 432)
+script = ExtResource("prop")
+prop = ExtResource("thicket")
+
+[node name="Thicket5" type="Node2D" parent="Props"]
+position = Vector2(704, 464)
+script = ExtResource("prop")
+prop = ExtResource("thicket")
+
+[node name="Thicket6" type="Node2D" parent="Props"]
+position = Vector2(704, 496)
+script = ExtResource("prop")
+prop = ExtResource("thicket")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(260, 272)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(260, 312)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(222, 272)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(222, 312)
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(560, 292)
+
+[node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(560, 160)
+
+[node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(560, 440)
+
+[node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(360, 120)
+
+[node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(360, 470)
+
+[node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(480, 110)
+
+[node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(480, 480)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 352.0
+offset_top = 280.0
+offset_right = 376.0
+offset_bottom = 304.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(800, 288)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(480, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(480, 544)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

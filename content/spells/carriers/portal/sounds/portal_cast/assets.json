@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/portal/sounds/portal_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/portal/sounds/portal_cast/portal_cast.sound.json",
+			"recipe_hash": "sha256:efa781d8359dfb2180ec3ea08bf0c853325e4e1bc5d354babd3c845adc94ba22",
+			"audio_hash": "sha256:71fca4a3deb260160994300b2cf0159ce50505218795c668bd4ce79352d03e35",
+			"loudness": -32.0,
+			"peak": -10.3
+		},
+		{
+			"path": "content/spells/carriers/portal/sounds/portal_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/portal/sounds/portal_cast/portal_cast.sound.json",
+			"recipe_hash": "sha256:efa781d8359dfb2180ec3ea08bf0c853325e4e1bc5d354babd3c845adc94ba22",
+			"audio_hash": "sha256:1cfa24f3e7020f6ace021adde4de5c775aac3e445f8307aa27f0127c55797609",
+			"loudness": -32.0,
+			"peak": -9.6
+		},
+		{
+			"path": "content/spells/carriers/portal/sounds/portal_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/portal/sounds/portal_cast/portal_cast.sound.json",
+			"recipe_hash": "sha256:efa781d8359dfb2180ec3ea08bf0c853325e4e1bc5d354babd3c845adc94ba22",
+			"audio_hash": "sha256:5060eda1b54010cac3f03a848cd5cabe3a1b437c749882c65e06b6e109493464",
+			"loudness": -32.0,
+			"peak": -9.6
+		},
+		{
+			"path": "content/spells/carriers/portal/sounds/portal_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/portal/sounds/portal_cast/portal_cast.sound.json",
+			"recipe_hash": "sha256:efa781d8359dfb2180ec3ea08bf0c853325e4e1bc5d354babd3c845adc94ba22",
+			"audio_hash": "sha256:0c010363386ca30e54944cef35058e8f8796d1cc52ac2bccc8f6862a6bdd9c20",
+			"loudness": -32.0,
+			"peak": -9.1
+		}
+	]
+}

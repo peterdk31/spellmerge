@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StaffBase" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/star/head@2x.png" id="2_head"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"star"
+display_name = "Star staff"
+slots = 6
+draw = 1
+cooldown = 0.15
+spread = 3.0
+max_mana = 100.0
+mana_regen = 10.0
+head = ExtResource("2_head")
+tip = 16.0
+face_style = 1
+resting_mood = 1

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/crutch_heave/crutch_heave.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_heave/crutch_heave.sound.json",
+			"recipe_hash": "sha256:ba6c4a6e27622af8e38a0f6cb3d8dce195add4e11a68a0ab759083687eb6b066",
+			"audio_hash": "sha256:e1e823788bdc33f359cf609ab24d3d9cae3d463adc101af98457eebd0cd059a9",
+			"loudness": -22.5,
+			"peak": -7.3
+		}
+	]
+}

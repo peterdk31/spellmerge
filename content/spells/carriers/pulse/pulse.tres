@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/pulse/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/pulse/icon.svg" id="2_icon"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"pulse"
+display_name = "Pulse"
+description = "Sends a ring out around you that hits everything it reaches."
+complexity = 1
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 4
+mana_cost = 3.0
+wind_down = 0.2
+speed = 120.0
+lifetime = 0.4
+radius = 4.0
+shots = 1
+spread = 0.0
+carrier = &"pulse"
+pierce = 0
+staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.05, "turn": -85, "lift": -3, "push": -1, "stretch": -0.2, "glow": 0.7, "ease": "slam", "mood": "angry"}, {"phase": "after", "at": 0.12, "turn": -85, "lift": -2, "push": -1, "stretch": -0.1, "glow": 0.3, "shake": 0.6}, {"phase": "after", "at": 0.26}])
+cast_cue = &"cast_self"
+cast_sound = &"pulse_cast"
+hit_sound = &"pulse_hit"
+blueprint = SubResource("Resource_blueprint")

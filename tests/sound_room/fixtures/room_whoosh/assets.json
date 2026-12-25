@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "tests/sound_room/fixtures/room_whoosh/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_whoosh']",
+			"recipe_hash": "sha256:f90144aef0f97bb368500f3df218a96360fa85cf04b3a93d60d91d658e805838",
+			"audio_hash": "sha256:ca9e217f8ac4b7b721cc1b3ed2332a44f9f2f60878f503e6802781d7c80b1c84",
+			"loudness": -26.0,
+			"peak": -8.6
+		},
+		{
+			"path": "tests/sound_room/fixtures/room_whoosh/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_whoosh']",
+			"recipe_hash": "sha256:f90144aef0f97bb368500f3df218a96360fa85cf04b3a93d60d91d658e805838",
+			"audio_hash": "sha256:4d743c7d36edc94c83b85be381095116d90e7072eca6a70434e29fb0b9c8f9c4",
+			"loudness": -26.0,
+			"peak": -7.7
+		},
+		{
+			"path": "tests/sound_room/fixtures/room_whoosh/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_whoosh']",
+			"recipe_hash": "sha256:f90144aef0f97bb368500f3df218a96360fa85cf04b3a93d60d91d658e805838",
+			"audio_hash": "sha256:a9968d4c6b72176cf960066606d4da44d4eaca5f797277847558f0a09d42bb3f",
+			"loudness": -26.0,
+			"peak": -9.1
+		},
+		{
+			"path": "tests/sound_room/fixtures/room_whoosh/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "tools/sound_fixtures.py FIXTURES['room_whoosh']",
+			"recipe_hash": "sha256:f90144aef0f97bb368500f3df218a96360fa85cf04b3a93d60d91d658e805838",
+			"audio_hash": "sha256:ba3f0f2fcbd4a9be9efd0c5166ad19deafa28a64f351f6ed7183bf8bdebeed82",
+			"loudness": -26.0,
+			"peak": -10.1
+		}
+	]
+}

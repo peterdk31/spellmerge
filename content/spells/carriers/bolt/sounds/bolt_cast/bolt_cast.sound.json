@@ -1,0 +1,70 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.28,
+	"variants": 6,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 12
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1400,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -13.1
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 230,
+			"ring": 0.11,
+			"gain": -8.3
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2300
+				],
+				[
+					0.06,
+					1500
+				],
+				[
+					0.16,
+					750
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.248
+			},
+			"start": 0.002
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -5.5,
+	"notes": "The owner picked it (2026-12-22, listening round 12). The Bolt leaves: a crack, and the air rushing after it."
+}

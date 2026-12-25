@@ -1,0 +1,98 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="20_footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="10_part"]
+[ext_resource type="Resource" path="res://content/enemies/manners/hopping.tres" id="20_manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/splints@2x.png" id="p_splints"]
+[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/stick@2x.png" id="p_stick"]
+[ext_resource type="Texture2D" path="res://content/enemies/crypt_mite/fang@2x.png" id="p_fang"]
+
+[node name="CryptMite" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 7.0
+offset = Vector2(0, -8)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("20_footprint")
+radius = 5.0
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("20_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Splints" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -4)
+texture = ExtResource("p_splints")
+offset = Vector2(0, -7)
+script = ExtResource("10_part")
+whip = 10.0
+opens = -10.0
+snap = -420.0
+flinch = 260.0
+stiffness = 260.0
+damping = 7.0
+flutter = 2.0
+flutter_rate = 0.9
+fling = 1.8
+
+[node name="Stick" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 11)
+texture = ExtResource("p_stick")
+offset = Vector2(0, -13)
+script = ExtResource("10_part")
+fling = 0.9
+
+[node name="Fang" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(1.5, 8.5)
+texture = ExtResource("p_fang")
+offset = Vector2(5, -8)
+script = ExtResource("10_part")
+whip = 5.0
+opens = 34.0
+snap = 880.0
+flinch = 200.0
+stiffness = 200.0
+damping = 10.0
+fling = 2.4
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 5
+resting_mood = 2
+anchor = Vector2(-2, -18)
+glow = Color(1, 0.953, 0.651, 1)

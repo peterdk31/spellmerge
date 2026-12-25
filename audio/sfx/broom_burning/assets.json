@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/broom_burning/broom_burning.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/broom_burning/broom_burning.sound.json",
+			"recipe_hash": "sha256:db96bf5372cfcaddd60c2a1cab17938653f045b840eede7486aa55861aef10b6",
+			"audio_hash": "sha256:2463bcca91cd43f24a8f17b0954a28b2423dc9add3dd41ef683ae6a92a0b3bfa",
+			"loudness": -30.5,
+			"peak": -11.2
+		}
+	]
+}

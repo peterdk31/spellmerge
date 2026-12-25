@@ -1,0 +1,9 @@
+{
+	"id": "wide_frost_lane",
+	"name": "Wide frost lane",
+	"does": "A wide beam that slows the first enemy in its way.",
+	"casts": [{"staff": 0, "cards": ["frost", "bigger", "beam"]}],
+	"imps": [[100, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0], "status": "chill"}]
+}

@@ -1,0 +1,82 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 817
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1800,
+				"to": 7000
+			},
+			"last": 0.0015,
+			"gain": -8
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2400
+				],
+				[
+					0.06,
+					1400
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.14
+			}
+		},
+		{
+			"name": "round",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1500
+				],
+				[
+					0.03,
+					2100
+				],
+				[
+					0.12,
+					900
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.012,
+				"decay": 0.2
+			},
+			"gain": -4,
+			"start": 0.085
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A long curved blade goes the whole way round: air cut wide, and past once more, softer, as it comes round. Longer than the katana's and lower."
+}

@@ -1,0 +1,11 @@
+{
+	"id": "storm_corridor",
+	"name": "Gale in a corridor",
+	"does": "A ring of storm bolts that pushes enemies into walls for extra damage. It works best in a narrow place.",
+	"needs": "storm",
+	"casts": [{"staff": 0, "cards": ["storm", "nova", "bolt"]}],
+	"imps": [[0, -30], [0, 30]],
+	"walls": [[-60, -50, 120, 8], [-60, 36, 120, 8]],
+	"seconds": 1.5,
+	"checks": [{"kind": "lost_at_least", "imps": [0, 1], "min": 5}]
+}

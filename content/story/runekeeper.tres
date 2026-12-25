@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="GuideLines" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/guide_lines.gd" id="1_lines"]
+
+[resource]
+script = ExtResource("1_lines")
+stirs = Array[String](["Already? The last one only just left.", "Harder. The runes don't wake for a tap."])
+intro = Array[String](["There you are. Another one.", "This is the Landing. The wizard drops you, you land here.", "The Armory is to the west. Pick a build there.", "Then everybody stands in the big circle, and off you go.", "Climb out if you can. I'd say goodbye, but you'll be back."])
+reach = 64.0

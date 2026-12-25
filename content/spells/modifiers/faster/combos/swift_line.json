@@ -1,0 +1,9 @@
+{
+	"id": "swift_line",
+	"name": "Swift line",
+	"does": "A fast bolt that goes through several enemies in a line.",
+	"casts": [{"staff": 0, "cards": ["faster", "pierce", "pierce", "bolt"]}],
+	"imps": [[80, 0], [140, 0], [200, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
+}

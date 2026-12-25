@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bxlxxdba3awov"
+path="res://.godot/imported/thin.png-b27c6c3dd8039a774c71db9babdd23ca.image"
+
+[deps]
+
+source_file="res://art/ui/fonts/thin.png"
+dest_files=["res://.godot/imported/thin.png-b27c6c3dd8039a774c71db9babdd23ca.image"]
+
+[params]
+

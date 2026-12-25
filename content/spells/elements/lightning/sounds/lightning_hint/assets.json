@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:424ffb3a699be6dbb02bccb156ca6cd004b5d8aafb9bbfe4a8c445526f31c10d",
+			"loudness": -31.0,
+			"peak": -7.3
+		},
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:5d9434e377e5b23b940a5e581b86024ecb80dae989f859d135ad209b73d4d6e6",
+			"loudness": -31.0,
+			"peak": -7.3
+		},
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:3ecce40c162b9477100336a94b2c055d9bc7e7ba1dff4b9b8793e6ff94b7e444",
+			"loudness": -31.0,
+			"peak": -9.5
+		},
+		{
+			"path": "content/spells/elements/lightning/sounds/lightning_hint/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/lightning/sounds/lightning_hint/lightning_hint.sound.json",
+			"recipe_hash": "sha256:f340dc9706c1c0402668ba5be23461cc78763af16dd23752d29d6ae83e0f42f4",
+			"audio_hash": "sha256:eb2d08ab1f213539570b5f2e8a2e4f16465680b16f3b6ab4098dbb9d82966f05",
+			"loudness": -31.0,
+			"peak": -6.6
+		}
+	]
+}

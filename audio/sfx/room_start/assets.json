@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/room_start/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/room_start/room_start.sound.json",
+			"recipe_hash": "sha256:9ffc9f98825953146c55c88448c4215e513894abc878356fad1e065a00293c00",
+			"audio_hash": "sha256:d0360461bd67c69e62d77edc79afb24ba39e730ef6aca299caf512bb5a6eed77",
+			"loudness": -17.0,
+			"peak": -4.1
+		},
+		{
+			"path": "audio/sfx/room_start/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/room_start/room_start.sound.json",
+			"recipe_hash": "sha256:9ffc9f98825953146c55c88448c4215e513894abc878356fad1e065a00293c00",
+			"audio_hash": "sha256:2e28a83fce867595ff8661bcca13c1beacea52b5dad5b4940e4f5170e0c3933a",
+			"loudness": -17.0,
+			"peak": -4.8
+		},
+		{
+			"path": "audio/sfx/room_start/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/room_start/room_start.sound.json",
+			"recipe_hash": "sha256:9ffc9f98825953146c55c88448c4215e513894abc878356fad1e065a00293c00",
+			"audio_hash": "sha256:d7b820b4e52d3a365376e2285d90c1d1b8a7b09ec3ccdfac95511d7178584fed",
+			"loudness": -17.0,
+			"peak": -4.7
+		}
+	]
+}

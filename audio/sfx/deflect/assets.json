@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/deflect/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/deflect/deflect.sound.json",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:0bcfd6982cb942a2f4b5306c4c5489171521a3a947db27207893b26c33360812",
+			"loudness": -31.0,
+			"peak": -10.7
+		},
+		{
+			"path": "audio/sfx/deflect/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/deflect/deflect.sound.json",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:cddf95a24325b06c4335286bf7be6a3b17c80a49b2c9d6e9a34586a4733f95fe",
+			"loudness": -31.0,
+			"peak": -10.3
+		},
+		{
+			"path": "audio/sfx/deflect/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/deflect/deflect.sound.json",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:9099a4dd7a396141c3ac08f12f7ff20fd127e22071b958dab0701e6968dd63a4",
+			"loudness": -31.0,
+			"peak": -10.8
+		},
+		{
+			"path": "audio/sfx/deflect/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/deflect/deflect.sound.json",
+			"recipe_hash": "sha256:02c8e249cda910cf5ba63677e4e987aa7be861c715584d0dc50ae25c3042fc1b",
+			"audio_hash": "sha256:50106bc19b2dcfb82f5328ec3aab7ea1f41afe893cc1771cfeb2ac5f039ec177",
+			"loudness": -31.0,
+			"peak": -9.9
+		}
+	]
+}

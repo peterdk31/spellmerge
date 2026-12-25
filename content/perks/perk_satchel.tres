@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PerkSatchel" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/perk_satchel.gd" id="1_rows"]
+[ext_resource type="Texture2D" path="res://content/perks/perk_satchel@2x.svg" id="2_look"]
+
+[resource]
+script = ExtResource("1_rows")
+id = &"perk_satchel"
+place = &"perk_satchel"
+look = ExtResource("2_look")
+look_foot = Vector2(20, 37)
+look_at = Vector2(-28, 0)
+price_step = 5

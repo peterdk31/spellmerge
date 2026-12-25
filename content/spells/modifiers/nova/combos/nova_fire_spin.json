@@ -1,0 +1,10 @@
+{
+	"id": "nova_fire_spin",
+	"name": "Fire spin",
+	"does": "Slashes in all directions at once and sets every enemy around you on fire.",
+	"needs": "nova",
+	"casts": [{"staff": 0, "cards": ["nova", "fire", "katana"]}],
+	"imps": [[20, 0], [0, 20], [-20, 0], [0, -20]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0, 1, 2, 3], "status": "burn"}]
+}

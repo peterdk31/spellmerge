@@ -1,0 +1,91 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.5,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 905
+	},
+	"layers": [
+		{
+			"name": "slap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1105,
+				"to": 6630
+			},
+			"last": 0.004,
+			"gain": -4
+		},
+		{
+			"name": "spray",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					3600
+				],
+				[
+					0.08,
+					2200
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.002,
+				"decay": 0.1
+			},
+			"gain": -3
+		},
+		{
+			"name": "ice",
+			"source": "body",
+			"material": "glass",
+			"pitch": 1050,
+			"hardness": 1.0,
+			"ring": 0.18,
+			"gain": -4
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 210,
+			"ring": 0.11,
+			"gain": -2
+		},
+		{
+			"name": "takes",
+			"source": "debris",
+			"material": "glass",
+			"pitch": {
+				"from": 1900,
+				"to": 5200
+			},
+			"count": 9,
+			"over": 0.2,
+			"hardness": 1.0,
+			"ring": 0.05,
+			"start": 0.02,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -6,
+	"notes": "Water and Frost: water is thrown, and has frozen before it lands."
+}

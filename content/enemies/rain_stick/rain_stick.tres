@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/rain_stick/rain_stick.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="5_profile"]
+
+[sub_resource type="Resource" id="staff_rain"]
+script = ExtResource("3_staff")
+id = &"rain_stick"
+display_name = "Rain Stick's rain"
+slots = 9
+draw = 1
+wind_up = 1.0
+cooldown = 1.0
+spread = 40.0
+max_mana = 70.0
+mana_regen = 10.0
+
+[sub_resource type="Resource" id="entry_rain"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_rain")
+cards = Array[StringName]([&"on_expire", &"homing", &"water", &"lob", &"skyfall", &"plus_two", &"slow", &"water", &"bolt"])
+
+[resource]
+script = ExtResource("1_base")
+id = &"rain_stick"
+display_name = "Rain Stick"
+max_health = 13.0
+move_speed = 30.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry_rain")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"shore"])
+cost = 3
+min_depth = 1
+coins = 2
+coins_most = 3

@@ -1,0 +1,97 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.42,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 906
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1275,
+				"to": 7020
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"name": "slab",
+			"source": "body",
+			"material": "glass",
+			"pitch": 700,
+			"hardness": 1.0,
+			"ring": 0.12,
+			"gain": -3
+		},
+		{
+			"name": "drawn",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					4200
+				],
+				[
+					0.15,
+					600.0
+				]
+			],
+			"wide": 0.32,
+			"env": {
+				"points": [
+					[
+						0,
+						0
+					],
+					[
+						0.002,
+						1
+					],
+					[
+						0.075,
+						0.8
+					],
+					[
+						0.146,
+						0.6
+					],
+					[
+						0.15,
+						0
+					]
+				]
+			},
+			"start": 0.002,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 170,
+			"ring": 0.12,
+			"gain": -1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -24
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 10.5
+	},
+	"gain": -5,
+	"notes": "Frost and the Void: one crack, the ring of it is drawn away, and nothing moves."
+}

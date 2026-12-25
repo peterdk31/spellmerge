@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_broom/boss_broom.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_broom/boss_broom.score.json",
+			"recipe_hash": "sha256:f1d8f1109901a9256cad8cad893d4d94d18f134a77ebfcd3ded68bdf48919948",
+			"audio_hash": "sha256:ebbaacfc11d80be108f77150a70ea13124ef8beae921c2cfbb70f2dd1e0ce36d",
+			"loudness": -24.0,
+			"peak": -8.3
+		},
+		{
+			"path": "audio/music/boss_broom/boss_broom_fire.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_broom/boss_broom.score.json",
+			"recipe_hash": "sha256:f1d8f1109901a9256cad8cad893d4d94d18f134a77ebfcd3ded68bdf48919948",
+			"audio_hash": "sha256:c5afdab3941120066bf089bf3d6ff1bc922c313092bdb573ebcff95f8ff87af6",
+			"loudness": -26.5,
+			"peak": -12.2
+		}
+	]
+}

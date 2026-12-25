@@ -1,0 +1,9 @@
+{
+	"id": "siphon_split_bolts",
+	"name": "Siphon split bolts",
+	"does": "Fires three bolts. Every hit gives you some mana back.",
+	"casts": [{"staff": 0, "cards": ["siphon", "plus_two", "bolt"]}],
+	"imps": [[100, -14], [100, 0], [100, 14]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
+}

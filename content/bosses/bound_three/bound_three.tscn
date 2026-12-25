@@ -1,0 +1,464 @@
+[gd_scene load_steps=44 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="10_footprint"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/foot@2x.svg" id="12_foot"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/binding@2x.png" id="13_binding"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/flare_staff/staff@2x.svg" id="14_flare"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_staff/staff@2x.svg" id="15_rime"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/cairn_staff/staff@2x.svg" id="16_cairn"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/flare_eyes@2x.png" id="17_flare_eyes"]
+[ext_resource type="Texture2D" path="res://content/bosses/bound_three/rime_eyes@2x.png" id="18_rime_eyes"]
+[ext_resource type="Script" path="res://gameplay/actor/body_part.gd" id="part"]
+[ext_resource type="Script" path="res://gameplay/actor/lean_part.gd" id="limb"]
+[ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
+[ext_resource type="Script" path="res://gameplay/actor/eyes_part.gd" id="eyes"]
+[ext_resource type="Script" path="res://gameplay/actor/cord_part.gd" id="cord"]
+[ext_resource type="Script" path="res://gameplay/actor/part_lean.gd" id="lean"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+
+[sub_resource type="Resource" id="Gesture_flare"]
+script = ExtResource("gesture")
+cue = &"bound_flare_wind"
+back = 5.0
+strike = 8.0
+quiver = 0.5
+follows = 0.35
+
+[sub_resource type="Resource" id="Gesture_rime"]
+script = ExtResource("gesture")
+cue = &"bound_rime_wind"
+back = 6.0
+strike = 6.0
+lift = 2.0
+follows = 0.4
+
+[sub_resource type="Resource" id="Gesture_heave"]
+script = ExtResource("gesture")
+cue = &"bound_heave"
+back = 14.0
+strike = 23.0
+lift = 7.0
+quiver = 0.8
+follows = 0.62
+
+[sub_resource type="Resource" id="Gesture_apart"]
+script = ExtResource("gesture")
+cue = &"bound_apart"
+rock = 5.0
+rocks = 3.0
+quiver = 2.0
+lift = 3.0
+follows = 0.2
+
+[sub_resource type="Resource" id="Motes_flare"]
+script = ExtResource("motes")
+kind = &"fire_speck"
+rate = 34.0
+from = 2
+at = Vector2(0, -16)
+size = Vector2(34, 20)
+spread = 110.0
+reach = 14.0
+colours = Array[StringName]([&"fire"])
+
+[sub_resource type="Resource" id="Motes_rime"]
+script = ExtResource("motes")
+kind = &"fleck"
+rate = 26.0
+from = 2
+at = Vector2(0, -10)
+size = Vector2(36, 24)
+spread = 200.0
+reach = 12.0
+colours = Array[StringName]([&"ice"])
+way = Vector2(0, 1)
+
+[sub_resource type="Resource" id="Motes_cairn"]
+script = ExtResource("motes")
+kind = &"grit"
+rate = 30.0
+from = 2
+at = Vector2(0, 4)
+size = Vector2(36, 10)
+spread = 100.0
+reach = 9.0
+colours = Array[StringName]([&"stone"])
+way = Vector2(0, 1)
+
+[sub_resource type="Resource" id="Motes_clash"]
+script = ExtResource("motes")
+kind = &"spark"
+rate = 150.0
+from = 2
+at = Vector2(0, -70)
+size = Vector2(16, 10)
+spread = 360.0
+reach = 22.0
+colours = Array[StringName]([&"spark"])
+
+[sub_resource type="Resource" id="Motes_threads"]
+script = ExtResource("motes")
+kind = &"chip"
+rate = 30.0
+from = 2
+at = Vector2(0, 0)
+size = Vector2(34, 16)
+spread = 260.0
+reach = 16.0
+colours = Array[StringName]([&"oil"])
+
+[sub_resource type="Resource" id="Lean_flare_0"]
+script = ExtResource("lean")
+cue = &"bound_flare_wind"
+own = true
+wind = Vector2(62, 10)
+strike = Vector2(88, -42)
+reach = Vector2(3, 2)
+shakes = 2.5
+shaken = 0
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_flare_1"]
+script = ExtResource("lean")
+cue = &"bound_rime_wind"
+own = false
+wind = Vector2(-2, 18)
+strike = Vector2(-2, 18)
+reach = Vector2(-2, -2)
+shakes = 0
+shaken = 0
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_flare_2"]
+script = ExtResource("lean")
+cue = &"bound_heave"
+own = false
+wind = Vector2(-30, 32)
+strike = Vector2(-20, 26)
+reach = Vector2(-2, -3)
+shakes = 0
+shaken = 16
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_rime_0"]
+script = ExtResource("lean")
+cue = &"bound_flare_wind"
+own = false
+wind = Vector2(-26, 10)
+strike = Vector2(-26, 10)
+reach = Vector2(-2, -2)
+shakes = 0
+shaken = 0
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_rime_1"]
+script = ExtResource("lean")
+cue = &"bound_rime_wind"
+own = true
+wind = Vector2(-10, -62)
+strike = Vector2(42, -88)
+reach = Vector2(3, 2)
+shakes = 2.5
+shaken = 0
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_rime_2"]
+script = ExtResource("lean")
+cue = &"bound_heave"
+own = false
+wind = Vector2(-32, 30)
+strike = Vector2(-26, 20)
+reach = Vector2(-2, -3)
+shakes = 0
+shaken = 16
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_cairn_0"]
+script = ExtResource("lean")
+cue = &"bound_flare_wind"
+own = false
+wind = Vector2(-20, 14)
+strike = Vector2(-20, 14)
+reach = Vector2(-2, -2)
+shakes = 0
+shaken = 0
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_cairn_1"]
+script = ExtResource("lean")
+cue = &"bound_rime_wind"
+own = false
+wind = Vector2(-8, 16)
+strike = Vector2(-8, 16)
+reach = Vector2(-2, -2)
+shakes = 0
+shaken = 0
+strikes_in = 0
+
+[sub_resource type="Resource" id="Lean_cairn_2"]
+script = ExtResource("lean")
+cue = &"bound_heave"
+own = true
+wind = Vector2(-34, 34)
+strike = Vector2(76, -76)
+reach = Vector2(4, 0)
+shakes = 2.5
+shaken = 0
+strikes_in = 0.034
+
+[node name="BoundThree" type="Node2D"]
+script = ExtResource("1_actor")
+body_offset = Vector2(0, -30)
+hand_offset = Vector2(0, -46)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 22.0
+offset = Vector2(0, -30)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("10_footprint")
+radius = 14.0
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+gestures = Array[ExtResource("gesture")]([SubResource("Gesture_flare"), SubResource("Gesture_rime"), SubResource("Gesture_heave"), SubResource("Gesture_apart")])
+steady = true
+full_speed = 120.0
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+
+[node name="Foot" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+texture = ExtResource("12_foot")
+offset = Vector2(0, -14)
+script = ExtResource("part")
+squash = 0.1
+tap = 1.5
+taps = 2
+tap_every = 1.8
+wall_squash = 0.2
+shudder = 1.2
+fling = 1.2
+gestures = true
+slump = 1.5
+comes = &"rise"
+lies = 80.0
+
+[node name="StaffLeft" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(-4, -24)
+rotation = -0.42
+texture = ExtResource("14_flare")
+offset = Vector2(0, -31)
+region_enabled = true
+region_rect = Rect2(0, 30, 40, 66)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("Lean_flare_0"), SubResource("Lean_flare_1"), SubResource("Lean_flare_2")])
+taken_up = true
+lean = 8.0
+lag = 3.0
+swish = 5.0
+swish_rate = 2.4
+sway = 3.0
+sway_rate = 0.55
+wall_squash = 0.2
+shudder = 2.0
+fling = 2.4
+pulls = Vector2(-24.0, 2.0)
+wide = -46.0
+clash = 15.0
+droops = -70.0
+wakes = &"flare"
+limp = 16.0
+
+[node name="FlareHead" type="Sprite2D" parent="Sprite/Foot/StaffLeft"]
+use_parent_material = true
+position = Vector2(0, -64)
+texture = ExtResource("14_flare")
+offset = Vector2(0, -14)
+region_enabled = true
+region_rect = Rect2(0, 0, 40, 32)
+script = ExtResource("head")
+burns = SubResource("Motes_flare")
+glows = Color(0.8, 0.5, 0.2, 1)
+taken_up = true
+nods = 4.0
+fling = 2.0
+
+[node name="FlareEyes" type="Sprite2D" parent="Sprite/Foot/StaffLeft/FlareHead"]
+use_parent_material = true
+position = Vector2(0, 4)
+texture = ExtResource("17_flare_eyes")
+hframes = 2
+script = ExtResource("eyes")
+taken_up = true
+
+[node name="StaffRight" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(4, -24)
+rotation = 0.42
+texture = ExtResource("15_rime")
+offset = Vector2(0, -30)
+region_enabled = true
+region_rect = Rect2(0, 32, 40, 64)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("Lean_rime_0"), SubResource("Lean_rime_1"), SubResource("Lean_rime_2")])
+taken_up = true
+lean = 8.0
+lag = 3.0
+swish = 5.0
+swish_rate = 2.0
+sway = 3.0
+sway_rate = 0.65
+wall_squash = 0.2
+shudder = 2.0
+fling = 2.4
+pulls = Vector2(24.0, 2.0)
+wide = 46.0
+clash = -15.0
+droops = 72.0
+wakes = &"rime"
+limp = -16.0
+
+[node name="RimeHead" type="Sprite2D" parent="Sprite/Foot/StaffRight"]
+use_parent_material = true
+position = Vector2(0, -62)
+texture = ExtResource("15_rime")
+offset = Vector2(0, -15)
+region_enabled = true
+region_rect = Rect2(0, 0, 40, 34)
+script = ExtResource("head")
+burns = SubResource("Motes_rime")
+glows = Color(0.35, 0.7, 0.85, 1)
+taken_up = true
+nods = 5.0
+fling = 2.0
+
+[node name="RimeEyes" type="Sprite2D" parent="Sprite/Foot/StaffRight/RimeHead"]
+use_parent_material = true
+position = Vector2(0, 2)
+texture = ExtResource("18_rime_eyes")
+hframes = 2
+script = ExtResource("eyes")
+taken_up = true
+
+[node name="StaffMiddle" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("16_cairn")
+offset = Vector2(0, -30)
+region_enabled = true
+region_rect = Rect2(0, 32, 40, 64)
+script = ExtResource("limb")
+leans = Array[ExtResource("lean")]([SubResource("Lean_cairn_0"), SubResource("Lean_cairn_1"), SubResource("Lean_cairn_2")])
+taken_up = true
+lean = 5.0
+lag = 2.0
+swish = 3.0
+swish_rate = 1.6
+sway = 2.0
+sway_rate = 0.45
+wall_squash = 0.25
+shudder = 1.6
+fling = 2.0
+pulls = Vector2(0.0, 4.0)
+wide = 0.0
+clash = 0.0
+droops = 34.0
+clashes = SubResource("Motes_clash")
+wakes = &"cairn"
+limp = 10.0
+
+[node name="CairnHead" type="Sprite2D" parent="Sprite/Foot/StaffMiddle"]
+use_parent_material = true
+position = Vector2(0, -62)
+texture = ExtResource("16_cairn")
+offset = Vector2(0, -15)
+region_enabled = true
+region_rect = Rect2(0, 0, 40, 34)
+script = ExtResource("head")
+burns = SubResource("Motes_cairn")
+glows = Color(0.6, 0.52, 0.4, 1)
+taken_up = true
+nods = 2.5
+fling = 2.0
+carries_face = true
+
+[node name="Binding" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("13_binding")
+offset = Vector2(0, -7)
+hframes = 2
+region_enabled = true
+region_rect = Rect2(0, 0, 72, 10)
+script = ExtResource("cord")
+shudder = 2.6
+fling = 3.0
+pose_frames = PackedInt32Array(0, 0, 0, 1, 0, 0, 1)
+phase = 0.0
+threads = SubResource("Motes_threads")
+
+[node name="BindingMiddle" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("13_binding")
+offset = Vector2(0, 0)
+hframes = 2
+region_enabled = true
+region_rect = Rect2(0, 10, 72, 4)
+script = ExtResource("cord")
+shudder = 2.6
+fling = 3.4
+pose_frames = PackedInt32Array(0, 0, 0, 1, 0, 0, 1)
+phase = 0.13
+
+[node name="BindingLow" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("13_binding")
+offset = Vector2(0, 7)
+hframes = 2
+region_enabled = true
+region_rect = Rect2(0, 14, 72, 10)
+script = ExtResource("cord")
+shudder = 2.6
+fling = 3.8
+pose_frames = PackedInt32Array(0, 0, 0, 1, 0, 0, 1)
+phase = 0.26
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+stares = true
+anchor = Vector2(-5, -43)
+glow = Color(0.478, 0.463, 0.58, 1)

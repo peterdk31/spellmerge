@@ -1,0 +1,267 @@
+extends "res://tests/support/suite.gd"
+## The save keeper (hud/panels/save_keeper.gd; save slots, the owner's decisions of 2026-12-04): the
+## playtime is counted while a slot is in play and written at a run's end, back at the main menu and
+## when another slot is chosen, never while paused or unfocused, and shown on the slot's card; a run's
+## stats are written from `run_summary_told` after the tick's steps (a summary told inside the steps
+## is kept until `ViewLater.run`), never by a machine playing a replay, never to an unused slot. The
+## meta progression's changes (MP5: `deed_done`, `currency_changed` of Runedust) are written the same
+## way, as changes, never totals; the slot's Runedust balance is told as it changes and a slot is chosen
+## (MP5d, the hub's counter).
+
+const EventsScript := preload("res://core/events/events.gd")
+const KeeperScript := preload("res://hud/panels/save_keeper.gd")
+const CardScript := preload("res://hud/menus/save_picker/save_slot_card.gd")
+const FramesScript := preload("res://core/sim/frames.gd")
+const PREFIX: String = "user://test_save_keeper_slot_"
+
+
+## A frames service that plays a replay (a guest's machine, a replay watched).
+class PlayingFrames extends FramesScript:
+	func is_playing() -> bool:
+		return true
+
+var _bus: EventsScript
+var _slots: SaveSlots
+var _keeper: KeeperScript
+
+
+func before_each() -> void:
+	_slots = SaveSlots.new(PREFIX)
+	_clean()
+	_bus = own(EventsScript.new()) as EventsScript
+	_keeper = KeeperScript.new()
+	root.add_child(own(_keeper))
+	_keeper.bind(_bus, null, root.get_node_or_null("Registry") as KeeperScript.RegistryScript, _slots)
+	_keeper.set_process(false)
+
+
+func after_each() -> void:
+	_clean()
+
+
+func _clean() -> void:
+	for slot in SaveSlots.COUNT:
+		_slots.delete(slot)
+
+
+func _rows(rooms: Array, victory: bool) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for seat in rooms.size():
+		rows.append({"seat": seat, "victory": victory, "run": &"crypt", "stats": {"rooms": rooms[seat]}})
+	return rows
+
+
+func test_playtime_is_counted_saved_and_shown() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	for frame in 100:
+		_keeper._process(0.1)
+	check_equal(_slots.open(0).playtime(), 0.0, "not written every frame")
+	_bus.main_menu_requested.emit(0)
+	check(is_equal_approx(_slots.open(0).playtime(), 10.0), "written back at the main menu (%.2f s)" % _slots.open(0).playtime())
+	for frame in 10:
+		_keeper._process(1.0)
+	check_equal(_keeper.unsaved, 0.0, "nothing counted at the menu")
+	_bus.save_slot_chosen.emit(0)
+	_keeper._process(5.0)
+	check(is_equal_approx(_keeper.unsaved, KeeperScript.MAX_FRAME), "a long frame adds at most MAX_FRAME")
+	_slots.create(1)
+	_bus.save_slot_chosen.emit(1)
+	check(is_equal_approx(_slots.open(0).playtime(), 10.0 + KeeperScript.MAX_FRAME), "another slot chosen writes the first's")
+	_slots.open(0).add_playtime(3.0 * 3600.0 + 20.0 * 60.0 - _slots.open(0).playtime())
+	check(CardScript.words_of(_slots.summary(0)).contains(" · 3h 20m · played "), "the card shows it: %s" % CardScript.words_of(_slots.summary(0)))
+	check_equal(CardScript.time_of(45.0 * 60.0), "45m", "under an hour in minutes")
+	check(not CardScript.words_of(_slots.summary(1)).contains("0m"), "under a minute, none shown")
+
+
+func test_playtime_is_not_counted_while_paused_or_unfocused() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	check_equal(_keeper.process_mode, Node.PROCESS_MODE_PAUSABLE, "the keeper stops with the paused tree")
+	_keeper.set_process(true)
+	paused = true
+	for frame in 5:
+		await process_frame
+	check_equal(_keeper.unsaved, 0.0, "nothing counted while paused")
+	paused = false
+	_keeper.set_process(false)
+	_keeper._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_keeper._process(0.2)
+	check_equal(_keeper.unsaved, 0.0, "nor while the window has lost the focus")
+	_keeper._notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_keeper._process(0.2)
+	check(_keeper.unsaved > 0.0, "counted again with the focus back")
+
+
+func test_a_runs_stats_are_written_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	_keeper._process(0.2)
+	ViewLater.holding = true
+	_bus.run_summary_told.emit(_rows([2, 3], true))
+	check_equal(_slots.open(0).runs(), 0, "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	var save: SaveFile = _slots.open(0)
+	check_equal(save.runs(), 1, "after the steps the run is counted")
+	check_equal(save.wins(), 1, "a win")
+	check_equal(save.best_rooms(), 3, "the most rooms a seat cleared")
+	check_equal(save.best_place(), "The Crypt", "with the run's name")
+	check(save.playtime() > 0.0, "and the playtime is written with it")
+	_bus.run_summary_told.emit(_rows([1], false))
+	save = _slots.open(0)
+	check_equal([save.runs(), save.wins(), save.best_rooms()], [2, 1, 3], "a worse loss is counted and keeps the best")
+
+
+func test_no_stats_without_a_used_slot() -> void:
+	_bus.save_slot_chosen.emit(SaveSlots.NONE)
+	_bus.run_summary_told.emit(_rows([2], true))
+	_bus.save_slot_chosen.emit(1)
+	_bus.run_summary_told.emit(_rows([2], true))
+	check(not _slots.is_used(1), "an unused slot is never written, nor made")
+
+
+func test_a_deed_done_and_runedust_are_written_as_changes_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	_slots.open(0).add_runedust(40)
+	ViewLater.holding = true
+	_bus.deed_done.emit(&"old_broom_downed")
+	_bus.currency_changed.emit(&"runedust", 15)
+	check(not _slots.open(0).meta().has(SaveMeta.DEEDS, &"old_broom_downed"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	var meta: SaveMeta = _slots.open(0).meta()
+	check(meta.has(SaveMeta.DEEDS, &"old_broom_downed"), "after the steps the deed is the save's")
+	check_equal(meta.runedust, 55, "Runedust added to what the save held, never a total over it")
+	_bus.currency_changed.emit(&"runedust", -20)
+	_bus.currency_changed.emit(&"coins", 99)
+	_bus.deed_done.emit(&"old_broom_downed")
+	meta = _slots.open(0).meta()
+	check_equal(meta.runedust, 35, "a payment's minus is a change too; another currency is none the save keeps")
+	check_equal(meta.ids(SaveMeta.DEEDS), [&"old_broom_downed"] as Array[StringName], "a deed told again is kept once")
+
+
+func test_no_meta_is_written_while_a_replay_plays_or_without_a_slot() -> void:
+	_bus.currency_changed.emit(&"runedust", 10)
+	_bus.deed_done.emit(&"old_broom_downed")
+	check(not _slots.is_used(0), "no slot in play: nothing made")
+	_slots.create(0)
+	var playing := own(PlayingFrames.new()) as FramesScript
+	_keeper.frames = playing
+	_bus.save_slot_chosen.emit(0)
+	_bus.currency_changed.emit(&"runedust", 10)
+	_bus.deed_done.emit(&"old_broom_downed")
+	check(_slots.open(0).meta().is_empty(), "a machine playing a replay writes nothing: a guest's save gains nothing")
+	_keeper.frames = null
+
+
+func test_the_runedust_balance_is_told_as_it_changes_and_a_slot_is_chosen() -> void:
+	var told: Array[int] = []
+	_keeper.runedust_told.connect(func(balance: int) -> void: told.append(balance))
+	check_equal([_keeper.runedust(), _keeper.has_slot()], [0, false], "no slot in play: none")
+	_slots.create(1)
+	_slots.open(1).add_runedust(30)
+	_bus.save_slot_chosen.emit(1)
+	check_equal([_keeper.runedust(), _keeper.has_slot(), told], [30, true, [30]], "a slot chosen: its balance read and told")
+	ViewLater.holding = true
+	_bus.currency_changed.emit(&"runedust", 15)
+	check_equal(told, [30] as Array[int], "told inside the steps: nothing yet")
+	ViewLater.run()
+	check_equal(told, [30, 45] as Array[int], "after the steps: the new balance, read from the save")
+	_bus.currency_changed.emit(&"coins", 5)
+	check_equal(told.size(), 2, "another currency tells nothing")
+
+
+func test_a_boon_built_raises_the_slot_s_rank_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.meta_built.emit(&"full_purse", 2)
+	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 0, "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 2, "after the steps the rank is the save's (meta progression MP6)")
+	_bus.meta_built.emit(&"full_purse", 1)
+	check_equal(_slots.open(0).meta().rank_of(&"full_purse"), 2, "a rank is never lowered")
+
+
+## A folk rescued in a run (meta progression MP8, `folk_rescued`, Progression's) is the slot's after the
+## steps, once, so the next landing has its islet ready; an islet raised (MP7) the same.
+func test_a_folk_rescued_and_an_islet_raised_are_written_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.folk_rescued.emit(1, &"wright")
+	check(not _slots.open(0).meta().has(SaveMeta.FOLK, &"wright"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check(_slots.open(0).meta().has(SaveMeta.FOLK, &"wright"), "after the steps the folk is the save's")
+	_bus.folk_rescued.emit(0, &"wright")
+	_bus.islet_raised.emit(&"wright_islet")
+	var meta: SaveMeta = _slots.open(0).meta()
+	check_equal(meta.ids(SaveMeta.FOLK), [&"wright"] as Array[StringName], "told again, kept once")
+	check(meta.has(SaveMeta.ISLETS, &"wright_islet"), "its islet raised is kept too")
+
+
+## A blueprint kept in a run (meta progression MP9, `blueprint_kept`, Progression's) is the slot's after
+## the steps, once, so the blueprint table lists it from the next landing.
+func test_a_blueprint_kept_is_written_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.blueprint_kept.emit(1, &"frost")
+	check(not _slots.open(0).meta().has(SaveMeta.BLUEPRINTS, &"frost"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	check(_slots.open(0).meta().has(SaveMeta.BLUEPRINTS, &"frost"), "after the steps the blueprint is the save's")
+	_bus.blueprint_kept.emit(0, &"frost")
+	check_equal(_slots.open(0).meta().ids(SaveMeta.BLUEPRINTS), [&"frost"] as Array[StringName], "told again, kept once")
+	check_equal(_slots.open(0).meta().rank_of(&"frost"), 0, "found, not built: built only at the table")
+
+
+## A pact turned on or off (meta progression MP13b, `pact_turned`, Progression's; the owner's "Stay
+## on") is kept in the slot's `[meta]` pacts on after the steps, a change each: on added once, off taken
+## out, the rest left; a save read again has them, and a landing's meta (as `Run.meta_now` copies the
+## save's sets a run carries) has them on.
+func test_the_pacts_on_are_kept_in_the_save_and_a_reload_has_them() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.pact_turned.emit(&"thin_veil", true)
+	check(not _slots.open(0).meta().has(SaveMeta.PACTS_ON, &"thin_veil"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	_bus.pact_turned.emit(&"brittle_staff", true)
+	_bus.pact_turned.emit(&"thin_veil", true)
+	var reloaded: SaveMeta = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PACTS_ON), [&"thin_veil", &"brittle_staff"] as Array[StringName], "both on, kept once, read again from the file")
+	_bus.pact_turned.emit(&"thin_veil", false)
+	_bus.pact_turned.emit(&"lean_purse", false)
+	reloaded = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PACTS_ON), [&"brittle_staff"] as Array[StringName], "one turned off taken out; one never on changes nothing")
+	var landing := RunMeta.new()
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in reloaded.ids(kind):
+				landing.add(kind, id)
+	check_equal(landing.ids(RunMeta.PACTS_ON), [&"brittle_staff"] as Array[StringName], "a landing's meta has it on")
+
+
+## A perk set or taken off (meta progression MP14b, `perk_turned`, Progression's; the orchestrator's
+## answer of 2026-12-17: perks stay set as pacts stay on) is kept in the slot's `[meta]` perks set after
+## the steps, a change each; a landing's meta has them set.
+func test_the_perks_set_are_kept_in_the_save_and_a_reload_has_them() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.perk_turned.emit(&"dowsing_rod", true)
+	check(not _slots.open(0).meta().has(SaveMeta.PERKS_ON, &"dowsing_rod"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	_bus.perk_turned.emit(&"spare_rune", true)
+	var reloaded: SaveMeta = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PERKS_ON), [&"dowsing_rod", &"spare_rune"] as Array[StringName], "both set, read again from the file")
+	_bus.perk_turned.emit(&"dowsing_rod", false)
+	_bus.perk_turned.emit(&"pocket_key", true)
+	reloaded = SaveSlots.new(PREFIX).open(0).meta()
+	check_equal(reloaded.ids(SaveMeta.PERKS_ON), [&"spare_rune", &"pocket_key"] as Array[StringName], "one taken off for its rival")
+	var landing := RunMeta.new()
+	for kind: StringName in SaveMeta.SETS:
+		if RunMeta.SETS.has(kind):
+			for id: StringName in reloaded.ids(kind):
+				landing.add(kind, id)
+	check_equal(landing.ids(RunMeta.PERKS_ON), [&"pocket_key", &"spare_rune"] as Array[StringName], "a landing's meta has them set")

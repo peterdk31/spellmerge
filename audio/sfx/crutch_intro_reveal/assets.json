@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/crutch_intro_reveal/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_intro_reveal/crutch_intro_reveal.sound.json",
+			"recipe_hash": "sha256:9b7379f53163c94444ed138eb1d90137864a8016e62aa5ff94c41cadb551e0a0",
+			"audio_hash": "sha256:249d11c4d46b5026cc14ab4d5324aae9a78166b2600cdc790a58dcf27968064e",
+			"loudness": -18.5,
+			"peak": -3.4
+		},
+		{
+			"path": "audio/sfx/crutch_intro_reveal/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_intro_reveal/crutch_intro_reveal.sound.json",
+			"recipe_hash": "sha256:9b7379f53163c94444ed138eb1d90137864a8016e62aa5ff94c41cadb551e0a0",
+			"audio_hash": "sha256:02454150fbc2057f90f9524c2c074012422ed23ad0c22f6f44f345ac49737598",
+			"loudness": -18.5,
+			"peak": -4.0
+		},
+		{
+			"path": "audio/sfx/crutch_intro_reveal/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/crutch_intro_reveal/crutch_intro_reveal.sound.json",
+			"recipe_hash": "sha256:9b7379f53163c94444ed138eb1d90137864a8016e62aa5ff94c41cadb551e0a0",
+			"audio_hash": "sha256:06c533cd22122764a1683b3c511e960988a081fdbfb8478370a1cb8590beda5f",
+			"loudness": -18.5,
+			"peak": -3.8
+		}
+	]
+}

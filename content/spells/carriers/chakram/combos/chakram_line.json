@@ -1,0 +1,49 @@
+{
+	"id": "chakram_line",
+	"name": "Chakram cuts a line",
+	"does": "The ring blade hits every enemy along its path.",
+	"casts": [
+		{
+			"staff": 0,
+			"cards": [
+				"chakram"
+			]
+		}
+	],
+	"imps": [
+		[
+			30,
+			0
+		],
+		[
+			62,
+			0
+		],
+		[
+			30,
+			40
+		],
+		[
+			130,
+			0
+		]
+	],
+	"seconds": 1.6,
+	"checks": [
+		{
+			"kind": "damaged",
+			"imps": [
+				0,
+				1
+			]
+		},
+		{
+			"kind": "lost_at_most",
+			"imps": [
+				2,
+				3
+			],
+			"max": 0
+		}
+	]
+}

@@ -1,0 +1,409 @@
+{
+ "version": 2,
+ "tempo": 138,
+ "beats": 3,
+ "breath": 0.0,
+ "phrase": 8,
+ "key": "G minor",
+ "instruments": {
+  "low": {
+   "source": "strings",
+   "players": 7,
+   "width": 0.4,
+   "pan": 0.25,
+   "vibrato": 5,
+   "loose": 0.007,
+   "gain": 0,
+   "send": -5
+  },
+  "deep": {
+   "source": "strings",
+   "players": 4,
+   "body": "bass",
+   "width": 0.2,
+   "pan": 0.35,
+   "vibrato": 3,
+   "loose": 0.009,
+   "gain": -5,
+   "send": -8
+  },
+  "big": {
+   "source": "hide",
+   "pitch": 47,
+   "big": 1.4,
+   "players": 2,
+   "width": 0.25,
+   "gain": 2.5,
+   "send": -2
+  },
+  "gallop": {
+   "source": "hide",
+   "pitch": 92,
+   "big": 0.7,
+   "players": 4,
+   "width": 0.6,
+   "gain": -5,
+   "send": -5
+  },
+  "tune": {
+   "source": "strings",
+   "players": 7,
+   "width": 0.4,
+   "pan": -0.3,
+   "vibrato": 14,
+   "loose": 0.012,
+   "gain": 0,
+   "send": -1
+  },
+  "brass": {
+   "patch": "low_brass",
+   "gain": 1.5,
+   "send": 0
+  },
+  "horns": {
+   "patch": "horns",
+   "gain": 0,
+   "send": 3
+  },
+  "voices": {
+   "source": "choir",
+   "players": 6,
+   "vowels": "ah",
+   "gain": -1.5,
+   "send": 3
+  },
+  "far": {
+   "source": "crowd",
+   "gain": -9
+  },
+  "cello": {
+   "source": "cello",
+   "pan": -0.1,
+   "gain": -1,
+   "send": 0
+  },
+  "timpani": {
+   "patch": "timpani",
+   "gain": -5
+  },
+  "fire_drive": {
+   "source": "strings",
+   "players": 8,
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.005,
+   "gain": 2,
+   "send": -5
+  },
+  "fire_sub": {
+   "source": "strings",
+   "players": 5,
+   "body": "bass",
+   "width": 0.2,
+   "vibrato": 3,
+   "loose": 0.007,
+   "gain": 0,
+   "send": -8
+  },
+  "fire_drum": {
+   "source": "hide",
+   "pitch": 45,
+   "big": 1.1,
+   "players": 4,
+   "width": 0.4,
+   "gain": 4,
+   "send": -3
+  },
+  "fire_toms": {
+   "source": "hide",
+   "pitch": 104,
+   "big": 0.5,
+   "players": 4,
+   "width": 0.9,
+   "gain": -1,
+   "send": -4
+  },
+  "fire_brass": {
+   "patch": "low_brass",
+   "gain": 3.5,
+   "send": 0
+  },
+  "fire_horns": {
+   "patch": "horns",
+   "gain": 1,
+   "send": 2
+  },
+  "fire_men": {
+   "source": "choir",
+   "players": 7,
+   "vowels": "ah",
+   "width": 0.8,
+   "gain": 0,
+   "send": 2
+  },
+  "fire_timpani": {
+   "patch": "timpani",
+   "gain": -2
+  },
+  "fire_cymbal": {
+   "patch": "cymbal_swell",
+   "gain": -10,
+   "send": 2
+  }
+ },
+ "sections": {
+  "stamp": {
+   "bars": 2,
+   "notes": "The stamp by itself: low strings, two great drums.",
+   "parts": {
+    "low": "f G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "deep": "f G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "big": "ff x:1a x:2 | x:1a x:1 x:1",
+    "fire_drive": "f G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s",
+    "fire_sub": "f G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5",
+    "fire_drum": "ff x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "f x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25",
+    "fire_men": "ff G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1",
+    "fire_timpani": "f G2:1.5a G2:1.5a | G2:1.5a G2:1.5a"
+   }
+  },
+  "tune": {
+   "bars": 8,
+   "notes": "The tune, low, in cellos and trombones.",
+   "parts": {
+    "low": "mf G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | F2:0.5a C2:0.5s F2:0.5s A2:0.5a G2:0.5s F2:0.5s | F2:0.5a C2:0.5s F2:0.5s A2:0.5a G2:0.5s F2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s",
+    "deep": "f G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | F2:0.5a C2:0.5s F2:0.5s A2:0.5a G2:0.5s F2:0.5s | F2:0.5a C2:0.5s F2:0.5s A2:0.5a G2:0.5s F2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s",
+    "big": "f x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a | x:1.5a x:0.5 x:1a",
+    "tune": "mf G3:2 A3:1 | Bb3:2 G3:1 | D4:2 C4:1 | Bb3:3 | A3:2 Bb3:1 | C4:2 A3:1 | F#3:2 G3:1 | D3:3",
+    "brass": "mf G3:2 A3:1 | Bb3:2 G3:1 | D4:2 C4:1 | Bb3:3 | A3:2 Bb3:1 | C4:2 A3:1 | F#3:2 G3:1 | D3:3",
+    "fire_drive": "f G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | Bb2:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s F3:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | F2:0.25a F2:0.25s F2:0.25s F3:0.25a F2:0.25s F2:0.25s C3:0.25a F2:0.25s F2:0.25s F3:0.25a F2:0.25s F2:0.25s | F2:0.25a F2:0.25s F2:0.25s F3:0.25a F2:0.25s F2:0.25s C3:0.25a F2:0.25s F2:0.25s F3:0.25a F2:0.25s F2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s",
+    "fire_sub": "f G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | Bb1:0.5a r:0.25 Bb1:0.25 Bb1:0.5a Bb1:0.5a Bb1:0.5a Bb1:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | F2:0.5a r:0.25 F2:0.25 F2:0.5a F2:0.5a F2:0.5a F2:0.5 | F2:0.5a r:0.25 F2:0.25 F2:0.5a F2:0.5a F2:0.5a F2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5",
+    "fire_drum": "ff x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "mf < x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 f",
+    "fire_brass": "mf G2:2 Bb2:1 | D3:3 | F3:2 D3:1 | Bb2:3 | < C3:2 A2:1 | F2:2 A2:1 | D3:2 C3:1 | A2:1a F#2:1a D2:1a f",
+    "fire_horns": "r:12 | mf < C3:2 A2:1 | F2:2 A2:1 | D3:2 C3:1 | A2:1a F#2:1a D2:1a f",
+    "fire_timpani": "f G2:1.5a G2:1.5a | G2:1.5a G2:1.5a | Bb1:1.5a Bb1:1.5a | G2:1.5a G2:1.5a | F2:1.5a F2:1.5a | F2:1.5a F2:1.5a | D2:1.5a D2:1.5a | D2:1.5a D2:1.5a",
+    "fire_cymbal": "r:18 | p < x:6 ff"
+   }
+  },
+  "answer": {
+   "bars": 8,
+   "notes": "It comes back harder, horns with it, drums galloping, far strings over it.",
+   "parts": {
+    "low": "f G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "deep": "f G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "big": "f x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5",
+    "gallop": "mf x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25",
+    "tune": "f G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "brass": "f G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "horns": "f G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "far": "mf G3+Bb3+D4:3 | G3+Bb3+D4:3 | F3+Bb3+D4:3 | G3+Bb3+D4:3 | G3+C4+Eb4:3 | F#3+A3+D4:3 | G3+Bb3+D4:3 | G3+Bb3+D4:3",
+    "fire_drive": "f G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | Bb2:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s F3:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s",
+    "fire_sub": "f G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | Bb1:0.5a r:0.25 Bb1:0.25 Bb1:0.5a Bb1:0.5a Bb1:0.5a Bb1:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5",
+    "fire_drum": "ff x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "f x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25",
+    "fire_brass": "f D3:2 C3:1 | Bb2:3 | F3:2 D3:1 | Bb2:2 D3:1 | Eb3:2 C3:1 | D3:1 C3:1 A2:1 | < Bb2:1 C3:1 D3:1 | G2:3a ff",
+    "fire_horns": "f D3:2 C3:1 | Bb2:3 | F3:2 D3:1 | Bb2:2 D3:1 | Eb3:2 C3:1 | D3:1 C3:1 A2:1 | < Bb2:1 C3:1 D3:1 | G2:3a ff",
+    "fire_men": "ff G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | F2+Bb2+D3:0.5m r:1 F2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+C3+Eb3:0.5m r:1 G2+C3+Eb3:0.5m r:1 | F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1",
+    "fire_timpani": "f G2:1.5a G2:1.5a | G2:1.5a G2:1.5a | Bb1:1.5a Bb1:1.5a | G2:1.5a G2:1.5a | C3:1.5a C2:1.5a | D2:1.5a D2:1.5a | G2:1.5a G2:1.5a | G2:1.5a G2:1.5a"
+   }
+  },
+  "climb": {
+   "bars": 8,
+   "notes": "The voices and horns climb over held brass; the drums open out, then drive to the close.",
+   "parts": {
+    "low": "f Eb2:0.5a Bb2:0.5s Eb2:0.5s G2:0.5a F2:0.5s Eb2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | F2:0.5a C2:0.5s F2:0.5s A2:0.5a G2:0.5s F2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s",
+    "deep": "f Eb2:0.5a Bb2:0.5s Eb2:0.5s G2:0.5a F2:0.5s Eb2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | F2:0.5a C2:0.5s F2:0.5s A2:0.5a G2:0.5s F2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s",
+    "big": "f x:3a | x:3a | x:3a | x:3a | x:1a x:1 x:0.5 x:0.5 | x:1a x:1 x:0.5 x:0.5 | < [x:0.5]x6 | [x:0.5a]x6 ff",
+    "gallop": "r:12 | mf < x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 ff",
+    "brass": "mf Eb3+G3:3 | C3+Eb3:3 | Bb2+D3:3 | G2+D3:3 | < C3+G3:3 | F3+A3:3 | D3+A3:3 | D3+F#3:3 ff",
+    "horns": "f Eb4:2 D4:1 | C4:3 | D4:2 C4:1 | Bb3:3 | C4:2 Bb3:1 | A3:1 Bb3:1 C4:1 | D4:3 | D4:3",
+    "far": "f G3+Bb3+Eb4:3 | G3+C4+Eb4:3 | F3+Bb3+D4:3 | G3+Bb3+D4:3 | G3+C4+Eb4:3 | F3+A3+C4:3 | F#3+A3+D4:3 | F#3+A3+D4:3",
+    "voices": [
+     "f Eb3:2 D3:1 | C3:3 | D3:2 C3:1 | Bb2:3 | C3:2 Bb2:1 | A2:1 Bb2:1 C3:1 | D3:3 | D3:3",
+     "f G3:3 | G3:3 | F3:3 | G3:3 | G3:3 | F3:3 | F#3:3 | A3:3",
+     "f Eb4:2 D4:1 | C4:3 | D4:2 C4:1 | Bb3:3 | C4:2 Bb3:1 | A3:1 Bb3:1 C4:1 | D4:3 | D4:3"
+    ],
+    "fire_drive": "f Eb2:0.25a Eb2:0.25s Eb2:0.25s Eb3:0.25a Eb2:0.25s Eb2:0.25s Bb2:0.25a Eb2:0.25s Eb2:0.25s Eb3:0.25a Eb2:0.25s Eb2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | Bb2:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s F3:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | F2:0.25a F2:0.25s F2:0.25s F3:0.25a F2:0.25s F2:0.25s C3:0.25a F2:0.25s F2:0.25s F3:0.25a F2:0.25s F2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s",
+    "fire_sub": "f Eb2:0.5a r:0.25 Eb2:0.25 Eb2:0.5a Eb2:0.5a Eb2:0.5a Eb2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | Bb1:0.5a r:0.25 Bb1:0.25 Bb1:0.5a Bb1:0.5a Bb1:0.5a Bb1:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | F2:0.5a r:0.25 F2:0.25 F2:0.5a F2:0.5a F2:0.5a F2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5",
+    "fire_drum": "ff x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "f x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25",
+    "fire_brass": "f G2:1 Bb2:1 Eb3:1 | G3:2 Eb3:1 | F3:2 D3:1 | Bb2:2 D3:1 | < Eb3:1 F3:1 G3:1 | A3:2 F3:1 | F#3:2 A3:1 | A3:1a F#3:1a D3:1a ff",
+    "fire_horns": "f G2:1 Bb2:1 Eb3:1 | G3:2 Eb3:1 | F3:2 D3:1 | Bb2:2 D3:1 | < Eb3:1 F3:1 G3:1 | A3:2 F3:1 | F#3:2 A3:1 | A3:1a F#3:1a D3:1a ff",
+    "fire_men": "ff G2+Bb2+Eb3:0.5m r:1 G2+Bb2+Eb3:0.5m r:1 | G2+C3+Eb3:0.5m r:1 G2+C3+Eb3:0.5m r:1 | F2+Bb2+D3:0.5m r:1 F2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+C3+Eb3:0.5m r:1 G2+C3+Eb3:0.5m r:1 | F2+A2+C3:0.5m r:1 F2+A2+C3:0.5m r:1 | F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1 | F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1",
+    "fire_timpani": "f Eb2:1.5a Eb2:1.5a | C3:1.5a C2:1.5a | Bb1:1.5a Bb1:1.5a | G2:1.5a G2:1.5a | C3:1.5a C2:1.5a | F2:1.5a F2:1.5a | D2:1.5a D2:1.5a | D2:1.5a D2:1.5a"
+   }
+  },
+  "close": {
+   "bars": 4,
+   "notes": "Everyone on the tune's fall.",
+   "parts": {
+    "low": "ff C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "deep": "f C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "big": "f x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5",
+    "gallop": "ff x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25",
+    "tune": "ff C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "brass": "ff C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "horns": "ff C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "far": "ff G3+C4+Eb4:3 | F#3+A3+D4:3 | G3+Bb3+D4:3 | G3+Bb3+D4:3",
+    "voices": [
+     "ff C3:1 Bb2:1 A2:1 | Bb2:1 A2:1 F#2:1 | G2:3 | G2:3",
+     "ff G3:3 | F#3:3 | G3:3 | G3:3",
+     "ff C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3"
+    ],
+    "fire_drive": "f C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s",
+    "fire_sub": "f C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5",
+    "fire_drum": "ff x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "f x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25",
+    "fire_brass": "ff Eb3:1 F3:1 G3:1 | A3:1 F#3:1 D3:1 | Bb2:1a D3:1a G3:1a | G2:1a D3:1a G2:1a",
+    "fire_horns": "ff Eb3:1 F3:1 G3:1 | A3:1 F#3:1 D3:1 | Bb2:1a D3:1a G3:1a | G2:1a D3:1a G2:1a",
+    "fire_men": "ff G2+C3+Eb3:0.5m r:1 G2+C3+Eb3:0.5m r:1 | F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1",
+    "fire_timpani": "f C3:1.5a C2:1.5a | D2:1.5a D2:1.5a | G2:1.5a G2:1.5a | G2:1.5a G2:1.5a"
+   }
+  },
+  "hush": {
+   "bars": 8,
+   "notes": "The dance drops away: one cello has the climb, over far strings and a drum like a heartbeat; choir from its middle.",
+   "parts": {
+    "cello": "mf < Eb4:2 D4:1 | C4:3 | D4:2 C4:1 | Bb3:3 f | C4:2 Bb3:1 | A3:1 Bb3:1 C4:1 | D4:3 | D4:3",
+    "far": "mp G3+Bb3+Eb4:3 | G3+C4+Eb4:3 | F3+Bb3+D4:3 | G3+Bb3+D4:3 | G3+C4+Eb4:3 | G3+C4+Eb4:3 | F#3+A3+D4:3 | F#3+A3+D4:3",
+    "deep": "mp Eb2:3 | C2:3 | Bb1:3 | G2:3 | C2:3 | C2:3 | D2:3 | D2:3",
+    "big": "mp x:1 x:2 | x:1 x:2 | x:1 x:2 | x:1 x:2 | x:1 x:2 | x:1 x:2 | x:1 x:2 | x:1 x:2",
+    "voices": [
+     "r:12 | p < C3:3 | C3:3 | D3:3 | D3:3 mf",
+     "r:12 | p < G3:3 | A3:3 | A3:3 | F#3:3 mf",
+     "r:12 | p < C4:3 | C4:3 | D4:3 | D4:3 mf"
+    ],
+    "fire_drive": "mp < Eb2:0.25a Eb2:0.25s Eb2:0.25s Eb3:0.25a Eb2:0.25s Eb2:0.25s Bb2:0.25a Eb2:0.25s Eb2:0.25s Eb3:0.25a Eb2:0.25s Eb2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | Bb2:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s F3:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s f",
+    "fire_sub": "mp < Eb2:0.5a r:0.25 Eb2:0.25 Eb2:0.5a Eb2:0.5a Eb2:0.5a Eb2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | Bb1:0.5a r:0.25 Bb1:0.25 Bb1:0.5a Bb1:0.5a Bb1:0.5a Bb1:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 f",
+    "fire_drum": "mf x:1.5a x:1.5a | x:1.5a x:1.5a | x:1.5a x:1.5a | x:1.5a x:1.5a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "p < x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 f",
+    "fire_brass": "r:12 | p < C3:3 | Eb3:3 | F#3:3 | A3:3 f",
+    "fire_timpani": "r:12 | mp < C3:1.5a C2:1.5a | C3:1.5a C2:1.5a | D2:1.5a D2:1.5a | D2:1.5a D2:1.5a f",
+    "fire_cymbal": "r:18 | pp < x:6 mf"
+   }
+  },
+  "gather": {
+   "bars": 4,
+   "notes": "It gathers itself on the fifth.",
+   "parts": {
+    "low": "mp < D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s ff",
+    "deep": "mp < D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s ff",
+    "big": "mf < x:1.5a x:1.5 | x:1.5a x:1.5 | x:1a x:1 x:0.5 x:0.5 | [x:0.5a]x6 ff",
+    "gallop": "p < x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 ff",
+    "horns": "p < D3+A3:6 | D3+C4:6 ff",
+    "brass": "r:6 | p < D3+F#3:6 ff",
+    "timpani": "pp < [D2:3t]x4 ff",
+    "fire_drive": "mf < D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s ff",
+    "fire_sub": "mf < D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 ff",
+    "fire_drum": "f x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.75a x:0.75a x:0.5a x:0.5a x:0.5a",
+    "fire_toms": "mf < x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 ff",
+    "fire_brass": "f D3:3 | Eb3:3 | < F#3:3 | A3:1a F#3:1a D3:1a ff",
+    "fire_men": "r:6 | f F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1 | F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1",
+    "fire_cymbal": "p < x:12 ff"
+   }
+  },
+  "storm": {
+   "bars": 8,
+   "notes": "The answer at its full weight, the choir on it.",
+   "parts": {
+    "low": "ff G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "deep": "f G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | Bb1:0.5a F2:0.5s Bb1:0.5s D2:0.5a C2:0.5s Bb1:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | C2:0.5a G2:0.5s C2:0.5s Eb2:0.5a D2:0.5s C2:0.5s | D2:0.5a A2:0.5s D2:0.5s F#2:0.5a Eb2:0.5s D2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s | G2:0.5a D2:0.5s G2:0.5s Bb2:0.5a A2:0.5s G2:0.5s",
+    "big": "ff x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5 | x:1.5a x:0.5 x:1a | x:1a x:1 x:0.5 x:0.5",
+    "gallop": "f x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25 | x:0.5a x:0.25 x:0.25 x:0.5 x:0.5a x:0.5 x:0.25 x:0.25",
+    "tune": "ff G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "brass": "ff G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "horns": "ff G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3",
+    "far": "ff G3+Bb3+D4:3 | G3+Bb3+D4:3 | F3+Bb3+D4:3 | G3+Bb3+D4:3 | G3+C4+Eb4:3 | F#3+A3+D4:3 | G3+Bb3+D4:3 | G3+Bb3+D4:3",
+    "voices": [
+     "ff G2:2 A2:1 | Bb2:2 G2:1 | D3:2 Eb3:1 | D3:3 | C3:1 Bb2:1 A2:1 | Bb2:1 A2:1 F#2:1 | G2:3 | G2:3",
+     "ff G3:3 | G3:3 | F3:3 | G3:3 | G3:3 | F#3:3 | G3:3 | G3:3",
+     "ff G3:2 A3:1 | Bb3:2 G3:1 | D4:2 Eb4:1 | D4:3 | C4:1 Bb3:1 A3:1 | Bb3:1 A3:1 F#3:1 | G3:3 | G3:3"
+    ],
+    "timpani": "f G2:3 | G2:3 | Bb1:3 | G2:3 | C2:3 | D2:3 | G2:3 | G2:3",
+    "fire_drive": "f G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | Bb2:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s F3:0.25a Bb2:0.25s Bb2:0.25s Bb3:0.25a Bb2:0.25s Bb2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | C2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s G2:0.25a C2:0.25s C2:0.25s C3:0.25a C2:0.25s C2:0.25s | D2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s A2:0.25a D2:0.25s D2:0.25s D3:0.25a D2:0.25s D2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s | G2:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s D3:0.25a G2:0.25s G2:0.25s G3:0.25a G2:0.25s G2:0.25s",
+    "fire_sub": "f G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | Bb1:0.5a r:0.25 Bb1:0.25 Bb1:0.5a Bb1:0.5a Bb1:0.5a Bb1:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | C2:0.5a r:0.25 C2:0.25 C2:0.5a C2:0.5a C2:0.5a C2:0.5 | D2:0.5a r:0.25 D2:0.25 D2:0.5a D2:0.5a D2:0.5a D2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5 | G2:0.5a r:0.25 G2:0.25 G2:0.5a G2:0.5a G2:0.5a G2:0.5",
+    "fire_drum": "ff x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a | x:0.5a x:0.5 x:0.5a x:0.5 x:0.5a x:0.25a x:0.25a",
+    "fire_toms": "f x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 | x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25 x:0.25a x:0.25 x:0.25",
+    "fire_brass": "f D3:2 C3:1 | Bb2:3 | F3:2 D3:1 | Bb2:2 D3:1 | Eb3:2 C3:1 | D3:1 C3:1 A2:1 | < Bb2:1 C3:1 D3:1 | G2:3a ff",
+    "fire_horns": "f D3:2 C3:1 | Bb2:3 | F3:2 D3:1 | Bb2:2 D3:1 | Eb3:2 C3:1 | D3:1 C3:1 A2:1 | < Bb2:1 C3:1 D3:1 | G2:3a ff",
+    "fire_men": "ff G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | F2+Bb2+D3:0.5m r:1 F2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+C3+Eb3:0.5m r:1 G2+C3+Eb3:0.5m r:1 | F#2+A2+D3:0.5m r:1 F#2+A2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1 | G2+Bb2+D3:0.5m r:1 G2+Bb2+D3:0.5m r:1"
+   }
+  }
+ },
+ "form": [
+  "stamp",
+  "tune",
+  "answer",
+  "climb",
+  "close",
+  "hush",
+  "gather",
+  "storm",
+  "climb",
+  "close"
+ ],
+ "layers": [
+  {
+   "id": "boss_broom",
+   "instruments": [
+    "low",
+    "deep",
+    "big",
+    "gallop",
+    "tune",
+    "brass",
+    "horns",
+    "voices",
+    "far",
+    "cello",
+    "timpani"
+   ],
+   "notes": "Phase 1: the stamping dance."
+  },
+  {
+   "id": "boss_broom_fire",
+   "instruments": [
+    "fire_drive",
+    "fire_sub",
+    "fire_drum",
+    "fire_toms",
+    "fire_brass",
+    "fire_horns",
+    "fire_men",
+    "fire_timpani",
+    "fire_cymbal"
+   ],
+   "gain": -5.8,
+   "notes": "Phase 2, the broom's head on fire: great drums on every half beat, low strings in racing sixteenths, trombones and horns on a tune of their own against the first, men's voices striking. Over the first layer, in step with it."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.0,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   },
+   {
+    "type": "peak",
+    "hz": 230,
+    "gain": -2,
+    "q": 0.7
+   }
+  ],
+  "glue": {
+   "threshold": 2,
+   "ratio": 2.2,
+   "attack": 0.03,
+   "release": 0.3
+  },
+  "drive": 2
+ },
+ "notes": "The Old Broom's music, two stacked layers: a heavy stamping dance in three, G minor at 138 beats a minute, 62 bars round. The low strings pull two against the bar's three; the tune climbs G A Bb and falls back to D, low in cellos and trombones, answered by horns, lifted by a choir, left once to a single cello before the storm. The owner chose the second layer as it is (2026-12-22).",
+ "gain": 1.0
+}

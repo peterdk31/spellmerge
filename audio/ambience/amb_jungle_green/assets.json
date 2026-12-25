@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_jungle_green/amb_jungle_green.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_jungle_green/amb_jungle_green.sound.json",
+			"recipe_hash": "sha256:ac0ba4679e92eec3ddf6cceda53c63e622cff19a87006e2c0b3d8d5dec0fc099",
+			"audio_hash": "sha256:f2002423bed4cca7bcbe7a520e7feaad9d305d72f8f334b1a4a817fe5d44bd43",
+			"loudness": -32.0,
+			"peak": -9.5
+		}
+	]
+}

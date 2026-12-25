@@ -1,0 +1,58 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/last_mourner/ring@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; GY9, 2026-12-22)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game), for the ghost of the first staff to die, a hooded spirit of light: Its head (32x40): a bone ring with a piece knocked out of its side, lashed on a stump of a snapped wooden shaft. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/last_mourner/shaft_upper@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; GY9, 2026-12-22)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game), for the ghost of the first staff to die, a hooded spirit of light: A length of its snapped shaft (16x32), wood with splinters at both ends. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/last_mourner/shaft_lower@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; GY9, 2026-12-22)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game), for the ghost of the first staff to die, a hooded spirit of light: A shorter length of its snapped shaft (16x32), wood with splinters at both ends. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/last_mourner/foot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; GY9, 2026-12-22)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game), for the ghost of the first staff to die, a hooded spirit of light: The foot of its snapped shaft (16x24): splintered wood over a stone point. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/last_mourner/shroud@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; GY9, 2026-12-22)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game), for the ghost of the first staff to die, a hooded spirit of light: A still of its shroud (128x144): a hooded robe in Ice widening to a torn hem, two sad eyes in the dark of the hood. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/last_mourner/portrait@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/enemy_art.py from shape and light rules of its own, on tools/sprite_rules.py; the entrance, 2026-12-22)",
+			"prompt": "At 2x detail (two art pixels a world pixel), for the ghost of the first staff to die, a hooded spirit of light: Its intro portrait (three frames of 96x96: at rest, its eyes heavy and one tear hanging; awake, its eyes wide and streaming; its lit eyes alone): the hood and shoulders close up in Ice, the broken bone ring round the dark of its face, the shaft's stump under it. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

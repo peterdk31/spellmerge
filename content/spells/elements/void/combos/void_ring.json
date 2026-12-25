@@ -1,0 +1,9 @@
+{
+	"id": "void_ring",
+	"name": "Void ring",
+	"does": "A ring of void bolts circles you. Enemies they hit take more damage from everything.",
+	"casts": [{"staff": 0, "cards": ["void", "orbit", "nova", "bolt"]}],
+	"imps": [[33.3, 13.8], [13.8, -33.3], [-33.3, -13.8]],
+	"seconds": 3.0,
+	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "hex"}]
+}

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/cane_creak/cane_creak.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/cane_creak/cane_creak.sound.json",
+			"recipe_hash": "sha256:7a5c1d5c3806bec9181b10a0f45987638411cdb1313c2d1bf68f4c3f3f4b76f1",
+			"audio_hash": "sha256:c9d39927bd739f0f08736f9e1c5161f1493b4a40a10fd3100d1c696f63d230ee",
+			"loudness": -23.0,
+			"peak": -8.4
+		}
+	]
+}

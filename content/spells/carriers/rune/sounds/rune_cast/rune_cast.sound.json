@@ -1,0 +1,70 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 815
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 7000
+			},
+			"last": 0.003,
+			"gain": -5
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 620,
+			"hardness": 0.8,
+			"ring": 1.0,
+			"gain": -2
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 260,
+			"ring": 0.09,
+			"gain": -1
+		},
+		{
+			"source": "body",
+			"material": "stone",
+			"pitch": 900,
+			"hardness": 0.8,
+			"ring": 0.7,
+			"gain": -9,
+			"start": 0.07
+		},
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1800,
+				"to": 7000
+			},
+			"last": 0.0015,
+			"gain": -14,
+			"start": 0.07
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -8,
+	"notes": "A rune is set: a chisel driven into the floor, and one light cut that finishes it."
+}

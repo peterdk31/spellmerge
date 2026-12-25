@@ -1,0 +1,10 @@
+{
+	"id": "reel_whip",
+	"name": "Cast the line",
+	"does": "A long lash that draws in whoever it strikes.",
+	"needs": "reel",
+	"casts": [{"staff": 0, "cards": ["reel", "reach", "bigger", "whip"]}],
+	"imps": [[90, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "reeled", "imps": [0]}]
+}

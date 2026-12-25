@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 2.2,
+ "vary": {
+  "pitch": 0.012,
+  "time": 0.03,
+  "seed": 1012
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.006,
+   "gain": 4.5
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 170,
+   "ring": 0.16,
+   "gain": 0
+  },
+  {
+   "name": "lock",
+   "source": "sharp_disc",
+   "pitch": 1150,
+   "ring": 0.35,
+   "gain": -5
+  },
+  {
+   "name": "bars",
+   "source": "bounces",
+   "material": "iron",
+   "pitch": {
+    "from": 290,
+    "to": 390
+   },
+   "count": 4,
+   "gap": 0.17,
+   "keep": 0.7,
+   "lose": 4,
+   "hardness": 0.65,
+   "ring": 0.25,
+   "start": 0.12,
+   "gain": -9
+  },
+  {
+   "name": "harp",
+   "source": "harp",
+   "line": "mf G2:0.14 D3:0.14 G3:0.14 B3:0.14 D4:1.0",
+   "start": 0.3,
+   "gain": -13,
+   "send": 3
+  },
+  {
+   "name": "strings",
+   "source": "strings",
+   "players": 8,
+   "line": "mp > G2+D3+B3:1.4 pp",
+   "start": 0.3,
+   "gain": -19,
+   "send": 3
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 55
+   }
+  ],
+  "drive": 5,
+  "limit": 6
+ },
+ "gain": -2.5,
+ "notes": "A captive freed: the lock bursts with a ring and the cage's bars drop, then a harp climbs in G over a few low strings. 1 dB lower than it was, so its front is not flattened."
+}

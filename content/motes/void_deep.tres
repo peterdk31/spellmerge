@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="MoteKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"void_deep"
+lit_only = false
+stirred = 0.5
+gravity = -1.5
+drag = 0.4
+bounce = 0.0
+wobble = 2.0
+wobble_rate = 0.5
+glow = 0.5
+shade_from = 1
+shape = "
+#
+
+o
+
+#
+"
+shape_2x = "
+#
+
+.#.
+#o#
+.#.
+
+#
+"
+shape_play = "loop"
+shape_rate = 1.5
+shape_turns = false
+count = 1
+speed = Vector2(1.0, 4.0)
+spread = 360.0
+up = Vector2(0.0, 1.0)
+life = Vector2(2.8, 4.0)
+height = 0.0

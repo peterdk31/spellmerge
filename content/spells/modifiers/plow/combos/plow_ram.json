@@ -1,0 +1,10 @@
+{
+	"id": "plow_ram",
+	"name": "Plow ram",
+	"does": "A bolt that pushes the first enemy ahead of it into the ones behind.",
+	"needs": "plow",
+	"casts": [{"staff": 0, "cards": ["plow", "bolt"]}],
+	"imps": [[60, 0], [100, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}]
+}

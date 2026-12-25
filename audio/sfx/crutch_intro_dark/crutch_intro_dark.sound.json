@@ -1,0 +1,78 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.5,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 1935
+ },
+ "layers": [
+  {
+   "name": "hop",
+   "source": "knocks",
+   "pitch": 150,
+   "snaps": [
+    [
+     0,
+     0.7
+    ],
+    [
+     0.5,
+     0.85
+    ]
+   ],
+   "ring": 0.12,
+   "edge": -3,
+   "gain": -3
+  },
+  {
+   "name": "tap",
+   "source": "knocks",
+   "pitch": 900,
+   "snaps": [
+    [
+     0.26,
+     0.5
+    ],
+    [
+     0.76,
+     0.6
+    ]
+   ],
+   "ring": 0.05,
+   "edge": 5,
+   "gain": -7
+  },
+  {
+   "name": "wood",
+   "source": "creaks",
+   "pitch": 170,
+   "rate": {
+    "from": 6,
+    "to": 12
+   },
+   "stroke": 0.5,
+   "ring": 0.07,
+   "edge": -4,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -5.0,
+ "notes": "Two walk up in the dark, in step: a rubber foot, a tap; a rubber foot, a tap."
+}

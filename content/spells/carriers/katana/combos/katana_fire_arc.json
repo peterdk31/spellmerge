@@ -1,0 +1,9 @@
+{
+	"id": "katana_fire_arc",
+	"name": "Katana fire arc",
+	"does": "A slash that sets every enemy in front of you on fire.",
+	"casts": [{"staff": 0, "cards": ["fire", "katana"]}],
+	"imps": [[16, -12], [20, 0], [16, 12], [-20, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0, 1, 2], "status": "burn"}, {"kind": "lost_at_most", "imps": [3], "max": 0}]
+}

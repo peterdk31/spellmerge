@@ -1,0 +1,321 @@
+class_name FeelBeams
+extends Object
+## Feel's beams: the live beams drawn from Spells every frame along their paths (`_draw_live_beams`,
+## by `BeamLooks`), a beam shown whole and fading (`_on_carrier_shown`), their sounds
+## and motes, the swing mesh, and the carrier cards' own looks and shaders. Every beam on screen is
+## drawn as one merged shape a look shader, in one draw (`BeamUnion`, the owner, 2026-11-27).
+## Methods working on Feel (`feel`), whose members hold all of it.
+
+const FeelScript := preload("res://gameplay/feel/feel.gd")
+const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
+const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const BatchesScript := preload("res://core/projectiles/batches.gd")
+const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
+const BEAM_SHADER: Shader = preload("res://core/projectiles/shot_beam.gdshader")
+const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
+const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+const BirthsScript := preload("res://gameplay/feel/births.gd")
+
+## A shown beam's infusions: none (its look works its infusion out from its tint and look).
+const NO_INFUSIONS: PackedColorArray = []
+## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
+## Feel's own (shared, never a copy), linked by `link`.
+const LINKED: Array[StringName] = [&"feel", &"_job_casts", &"_job_cues", &"_beam_unions", &"_carrier_card_looks", &"_beam_looks", &"_beam_fades", &"_shown_beam_shader", &"_shown_beam_paths", &"_shown_beam_left", &"_shown_beam_total", &"_shown_beam_body", &"_shown_beam_ramp", &"_shown_beam_look", &"_shown_beam_tint", &"_shown_beam_tag", &"_next_shown_beam"]
+
+static var _swing_mesh: ArrayMesh = null
+var feel: FeelScript = null
+var _job_casts: FeelCasts = null
+var _job_cues: FeelCues = null
+var _beam_unions: Dictionary
+var _carrier_card_looks: Dictionary
+var _beam_looks: BeamLooks
+var _beam_fades: BeamFades
+var _shown_beam_shader: Array[Shader]
+var _shown_beam_paths: Array[PackedVector3Array]
+var _shown_beam_left: PackedFloat32Array
+var _shown_beam_total: PackedFloat32Array
+var _shown_beam_body: PackedColorArray
+var _shown_beam_ramp: PackedInt32Array
+var _shown_beam_look: PackedInt32Array
+var _shown_beam_tint: PackedColorArray
+var _shown_beam_tag: PackedInt64Array
+var _next_shown_beam: PackedInt32Array
+
+
+## Takes Feel and its containers and jobs, by the names in LINKED (`Feel._link_jobs`).
+func link(owner: FeelScript) -> void:
+	feel = owner
+	for name: StringName in LINKED:
+		if name != &"feel":
+			set(name, owner.get(name))
+
+
+## The carrier card `carrier_card`'s look as the area `drawer` (Carrier.LOOK_BEAM, LOOK_SWING) draws it
+## (`Spells.look_of`; `CardLook.PLAIN` with no Spells, no card, or a card another area draws), asked
+## once per id and kept: a cast allocates nothing.
+func _carrier_card_look_of(carrier_card: StringName, drawer: int) -> CardLook:
+	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
+	var spells: Node = feel.spells
+	var cache: Dictionary = _carrier_card_looks.get(drawer, {})
+	var known: CardLook = cache.get(carrier_card) as CardLook
+	if known != null:
+		return known
+	if spells == null or carrier_card == &"" or not spells.has_method(&"look_of"):
+		return CardLook.PLAIN
+	var look: CardLook = spells.call(&"look_of", carrier_card, drawer) as CardLook
+	cache[carrier_card] = look
+	_carrier_card_looks[drawer] = cache
+	return look
+
+
+## The shader that draws the carrier card `carrier_card`'s look in the area `drawer`, or `plain` when its
+## card names none (or is drawn by another area).
+func _carrier_card_shader_of(carrier_card: StringName, drawer: int, plain: Shader) -> Shader:
+	var shader: Shader = _carrier_card_look_of(carrier_card, drawer).shader
+	return shader if shader != null else plain
+
+
+## Warms the carrier cards' own shaders Feel draws (beams', one mesh each, and swing trails', a
+## batch each: `Spells.look_shaders`) before the first room, as it warms its own; Spells knows
+## nothing of how.
+func _warm_card_looks() -> void:
+	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
+	var spells: Node = feel.spells
+	if spells == null or not spells.has_method(&"look_shaders"):
+		return
+	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_BEAM):
+		ShaderWarmupScript.want(shader, ShaderWarmupScript.MESH)
+	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_SWING):
+		ShaderWarmupScript.want(shader, ShaderWarmupScript.BATCH)
+	# The portals' lenses are a batch of quads (`portal_look.gd`).
+	for shader: Shader in spells.call(&"look_shaders", Carrier.LOOK_PORTAL):
+		ShaderWarmupScript.want(shader, ShaderWarmupScript.BATCH)
+
+
+## The merged beams drawn by `shader` (`BeamUnion`): made, its node Feel's child, the first time.
+func _union_of(shader: Shader) -> BeamUnion:
+	var union: BeamUnion = _beam_unions.get(shader) as BeamUnion
+	if union == null:
+		union = BeamUnionScript.new(shader, FeelScript.SHOWN_BEAM_Z, FeelScript.BEAM_LEAD)
+		_beam_unions[shader] = union
+		feel.add_child(union.node)
+	return union
+
+
+## The colour rule where beams meet (BeamUnion.MIX_*), for every union.
+func set_beam_mix(rule: int) -> void:
+	for shader: Shader in _beam_unions:
+		(_beam_unions[shader] as BeamUnion).mix = rule
+
+
+func _make_beam_path() -> PackedVector3Array:
+	var path := PackedVector3Array()
+	path.resize(FeelScript.LIVE_BEAM_POINTS)
+	return path
+
+
+## The mesh a swing's trail is drawn as (`SwingTrailsScript.SWING_QUADS`; Q_* in
+## `shot_swing.gdshader`): small quads told in their UV which quad kind and slot they are. The
+## shader places them in the world, so the mesh says nothing of where: it is never culled (its box
+## is the whole world). Made once.
+static func swing_mesh() -> ArrayMesh:
+	if _swing_mesh == null:
+		_swing_mesh = FeelFlashes._quads_mesh(SwingTrailsScript.SWING_QUADS)
+		_swing_mesh.custom_aabb = BatchesScript.WORLD
+	return _swing_mesh
+
+
+## The shader a swing of the carrier card `carrier_card` trails with (its `look_shader`, or the plain trail's).
+func _swing_shader_of(carrier_card: StringName) -> Shader:
+	return _carrier_card_shader_of(carrier_card, Carrier.LOOK_SWING, SwingTrailsScript.SHADER)
+
+
+## The shader's player for a swing of `actor` (`_beam_ramp` of its ramp).
+func _swing_ramp(actor: int) -> int:
+	return _beam_ramp(feel._ramp_of(actor))
+
+
+## A carrier showed itself: its card's `shown_cue` (where a teleport leaves, each end of a swap, a totem
+## appearing, a dash's dust and lightning arc, S5), then a beam (drawn by `shot_beam.gdshader` in
+## the element's ramp) with the cast's cards, in the caster's ramp: an enemy's look the same, in the
+## enemy ramp (staffs F7). The beam keeps state of its own (its slot while it fades), so it stays
+## in code. A slam's strike is its end (`carrier_ended`); its
+## wind-up shows only on the staff (the rising, glowing staff: a ring there distracted from it).
+## Its spell, its staff and its caster's body are as it was sent (`_carrier_shown_moment`).
+func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, direction: Vector2, length: float, tint: Color, look: int, tag: int, own: StaffBase, moves: bool, body: int, place: Vector2, anchor: Vector2) -> void:
+	if caster < ActorsScript.NONE or caster >= ActorsScript.ACTORS or not origin.is_finite():
+		return
+	_job_cues.begin_moment(caster, body, place, anchor)
+	var cue: StringName = _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_SHOWN] as StringName
+	if cue != &"":
+		_job_cues.play_cue(cue, caster, origin, direction, length, tint, look, ActorsScript.NONE, -1, -1, tag)
+	# A move's staff's own moment besides (boss plan OB15: a Sweep's swish, held until it lands);
+	# never another carrier of its cast (its `on wall` pulse), which sends no end.
+	if own != null and own.move_cue != &"" and moves:
+		feel._cue_move = tag
+		_job_cues.play_cue(own.move_cue, caster, origin, direction, length, tint, look, ActorsScript.NONE, -1, -1, tag)
+		feel._cue_move = 0
+	_job_cues.end_moment()
+	var ramp: int = feel._ramp_of(caster)
+	if carrier_card != &"beam" or length <= 0.0 or direction == Vector2.ZERO:
+		return
+	var seconds: float = feel.preset.beam_seconds
+	if seconds <= 0.0:
+		return
+	# Each seat's caster reuses only its own oldest slots, so nobody's beams push out another's;
+	# the actors no seat drives share one seat's worth (by budget), so a crowd never takes a seat's.
+	var who: int = feel._budget_of(caster)
+	var slot: int = who * FeelScript.SHOWN_BEAMS_PER_PLAYER + _next_shown_beam[who]
+	_next_shown_beam[who] = (_next_shown_beam[who] + 1) % FeelScript.SHOWN_BEAMS_PER_PLAYER
+	var end: Vector2 = origin + direction.normalized() * length
+	var path: PackedVector3Array = _shown_beam_paths[slot]
+	path[0] = Vector3(origin.x, origin.y, 0.0)
+	path[1] = Vector3(end.x, end.y, length)
+	# Drawn by its card's own shader (`CarrierCard.look_shader`), or the plain beam's, merged with
+	# every other beam it draws (`_draw_live_beams`).
+	_shown_beam_shader[slot] = _carrier_card_shader_of(carrier_card, Carrier.LOOK_BEAM, BEAM_SHADER)
+	var colour: Color = Color.WHITE
+	if feel.projectiles != null:
+		# The caster's ramp is the actor table's view's (`ProjectileManager.tint_of` asks the table).
+		colour = ProjectileManagerScript.ramp_tint(feel._ramp_of(caster))
+	_shown_beam_body[slot] = colour
+	_shown_beam_ramp[slot] = _beam_ramp(ramp)
+	_shown_beam_look[slot] = look
+	_shown_beam_tint[slot] = tint
+	_shown_beam_tag[slot] = tag
+	_shown_beam_left[slot] = seconds
+	_shown_beam_total[slot] = seconds
+
+
+## The moment of a `carrier_shown` (`ViewLater.hear_at`, read as it is sent): the tag of its spell
+## (`FeelCues._cue_tag`), the staff it was cast from as its caster holds it then, whether its
+## carrier runs its caster along (`FeelCasts._moves_along`), then its caster's `body_moment`
+## (where a `stream` part starts: a dash's streaks).
+func _carrier_shown_moment(args: Array) -> Array:
+	var tag: int = _job_cues._cue_tag()
+	var moment: Array = [tag, _job_casts._staff_of_tag(tag), _job_casts._moves_along(tag)]
+	moment.append_array(_job_cues.body_moment(args[0] as int, args[0] as int))
+	return moment
+
+
+## Fade the beams, and give off their motes.
+func _step_shown_beams(real_delta: float) -> void:
+	for i in FeelScript.SHOWN_BEAM_SLOTS:
+		if _shown_beam_left[i] <= 0.0:
+			continue
+		_shown_beam_left[i] -= real_delta
+		if _shown_beam_left[i] <= 0.0:
+			continue
+		var t: float = _shown_beam_left[i] / _shown_beam_total[i]
+		var path: PackedVector3Array = _shown_beam_paths[i]
+		var from: Vector2 = Vector2(path[0].x, path[0].y)
+		var end: Vector2 = Vector2(path[1].x, path[1].y)
+		_beam_motes(path, 2, path[1].z, end, from.direction_to(end), t, _shown_beam_ramp[i], _shown_beam_look[i], _shown_beam_tint[i], _shown_beam_tag[i], real_delta)
+
+
+## Draw every beam where it is this frame, as one merged shape a look shader (`BeamUnion`): each
+## beam shown whole, and each live beam along its curve (`BeamLooks`, the look's live beams), then
+## the live beams' sounds. Nothing is allocated once the unions hold the most beams seen.
+func _draw_live_beams(real_delta: float) -> void:
+	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
+	var preset: FeelPresetScript = feel.preset
+	var spells: Node = feel.spells
+	var clock: float = feel._clock
+	for shader: Shader in _beam_unions:
+		(_beam_unions[shader] as BeamUnion).begin()
+	_add_shown_beams(preset)
+	# The beams' rows, asked of the spell runtime's view (`SpellsView.beams`, a `BeamView`): its
+	# columns are read, no getter of the carrier's.
+	var seen: SpellsView = SpellsView.of(spells)
+	var beams: BeamView = seen.beams() if seen != null else null
+	# A live beam's caster's ramp is the shader's, as a swing's (`_swing_ramp`).
+	var births: BirthsScript = feel._spectacle.births if feel._spectacle.motes_on() else null
+	_beam_looks.step(_beam_fades.step(beams, real_delta), preset, _live_union_of, _swing_ramp, births, real_delta)
+	# And the ones that ended early, dying out, and what is left of a look that changes.
+	if _beam_fades.busy():
+		_beam_looks.step(_beam_fades.extra, preset, _live_union_of, _swing_ramp, births, real_delta)
+	_sound_beams(beams)
+	for shader: Shader in _beam_unions:
+		(_beam_unions[shader] as BeamUnion).publish(clock)
+
+
+## The merged beams a live beam of the carrier card `carrier_card` is drawn in: its card's own shader's
+## (`CarrierCard.look_shader`), or the plain beam's.
+func _live_union_of(carrier_card: StringName) -> BeamUnion:
+	var look: CardLook = _carrier_card_look_of(carrier_card, Carrier.LOOK_BEAM)
+	return _union_of(look.shader if look.shader != null else BEAM_SHADER)
+
+
+## The sounds of this frame's live beams of `beams` (null: none), each drawn one in turn
+## (`_sound_beam`) until the frame's beams hold all the sounds they may.
+func _sound_beams(beams: BeamView) -> void:
+	if feel._beam_sounds == null:
+		return
+	feel._beam_sounds.new_frame()
+	if beams == null:
+		return
+	for i in beams.rows:
+		if feel._beam_sounds.full():
+			return
+		if beams.on[i] == 0:
+			continue
+		# A beam `BeamLooks` draws: a path of two points at least, from a finite origin.
+		var all: int = beams.count[i]
+		var origin: Vector2 = beams.points[i * beams.stride] if all > 0 else Vector2.INF
+		if beams.reach[i] <= 0.0 or all < 2 or not origin.is_finite():
+			continue
+		_sound_beam(beams, i, beams.caster[i], origin, beams.fade(i))
+
+
+## Adds each beam shown whole to its look's union, as it is now: its rim and glow swell for its first
+## moments (the payoff), then thin and flicker, and it dissolves into pixels as it fades (`t`, 1 just
+## shown, 0 gone).
+func _add_shown_beams(preset: FeelPresetScript) -> void:
+	for slot in FeelScript.SHOWN_BEAM_SLOTS:
+		if _shown_beam_left[slot] <= 0.0:
+			continue
+		var t: float = _shown_beam_left[slot] / _shown_beam_total[slot]
+		var age: float = 1.0 - t
+		var flare: float = 1.0 + preset.beam_flare * maxf(1.0 - age / preset.beam_flare_share, 0.0)
+		var step: int = int(age * _shown_beam_total[slot] * preset.beam_flicker_rate)
+		var flicker: float = 1.0 - preset.beam_flicker_depth * float(step % 2)
+		var path: PackedVector3Array = _shown_beam_paths[slot]
+		var tint: Color = _shown_beam_tint[slot]
+		# A shown beam carries its tint and look only: its look works its infusion out from them.
+		_union_of(_shown_beam_shader[slot]).add(path, 2, Vector2(path[0].x, path[0].y), Vector2(path[1].x, path[1].y), path[1].z, Color(tint.r, tint.g, tint.b, 1.0), _shown_beam_ramp[slot], _shown_beam_look[slot], NO_INFUSIONS, t, t * flare * flicker, FeelScript.BEAM_TEXTURE_HEIGHT, preset.beam_alpha, 1.0)
+
+
+## The sound of live beam `i` of `beams` (its card's hum and its infusions' loops, `beam_sounds.gd`)
+## for this frame, from its caster's body (else its `origin`): an enemy's ENEMY_CAST_VOLUME quieter,
+## as its cast is; a prop's none (the world's); as it dissolves (`fade`, 1 to 0) it fades with it,
+## down to BEAM_FADE_FLOOR.
+func _sound_beam(beams: BeamView, i: int, caster: int, origin: Vector2, fade: float) -> void:
+	if feel._beam_sounds == null:
+		return
+	# This frame's beams hold all the sounds they may: the hold would refuse this one.
+	if feel._beam_sounds.full():
+		return
+	var table: ActorsView = feel._actor_view()
+	var team: int = table.team_of(caster) if table != null else ActorsScript.TEAM_WIZARDS
+	if team == ActorsScript.TEAM_WORLD:
+		return
+	var body: Node2D = table.node_of(caster) as Node2D if table != null and table.is_open(caster) else null
+	var card: StringName = beams.carrier_card(i)
+	var elements: Array[StringName] = beams.elements(i)
+	var volume: float = FeelScript.ENEMY_CAST_VOLUME if team == ActorsScript.TEAM_ENEMIES else 0.0
+	volume += maxf(linear_to_db(maxf(fade, 0.0001)), FeelScript.BEAM_FADE_FLOOR)
+	feel._beam_sounds.hold(card, elements, caster, body, origin, volume)
+
+
+## The motes a beam gives off over `seconds` (`BeamLooks.motes`), into the spectacle's births while
+## motes are on.
+func _beam_motes(path: PackedVector3Array, points: int, length: float, end_at: Vector2, end_dir: Vector2, fade: float, ramp: int, look: int, tint: Color, tag: int, seconds: float) -> void:
+	if not feel._spectacle.motes_on():
+		return
+	BeamLooks.motes(feel._spectacle.births, path, points, length, end_at, end_dir, fade, ramp, look, tint, tag, seconds)
+
+
+## The shader's `beam_player` for `ramp`: the hat ramp 0-3, or -1 for the enemy ramp.
+static func _beam_ramp(ramp: int) -> int:
+	return ramp if ProjectileManagerScript.is_hat_ramp(ramp) else -1

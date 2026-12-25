@@ -1,0 +1,12 @@
+; Written by ci/build/native.sh for the libraries built here; committed with them.
+[configuration]
+
+entry_symbol = "spellmerge_library_init"
+compatibility_minimum = "4.7"
+reloadable = false
+
+[libraries]
+
+linux.x86_64 = "res://native/bin/libspellmerge.linux.template_release.x86_64.so"
+web.wasm32 = "res://native/bin/libspellmerge.web.template_release.wasm32.wasm"
+windows.x86_64 = "res://native/bin/libspellmerge.windows.template_release.x86_64.dll"

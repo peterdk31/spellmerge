@@ -1,0 +1,67 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.38,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.06,
+  "seed": 1019
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.007,
+   "gain": -2.5
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 205,
+   "ring": 0.11,
+   "gain": 0
+  },
+  {
+   "name": "runs",
+   "source": "knocks",
+   "pitch": 420,
+   "snaps": [
+    [
+     0.045,
+     0.5
+    ],
+    [
+     0.08,
+     0.35
+    ],
+    [
+     0.13,
+     0.2
+    ]
+   ],
+   "ring": 0.04,
+   "edge": 3,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 15
+ },
+ "notes": "A pillar takes a blow it will not take twice: the stone snaps, and the crack runs up it in three quick ticks."
+}

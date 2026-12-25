@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/room_tide.gd" id="tide_script"]
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="ambience_script"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
+[ext_resource type="PackedScene" path="res://content/rooms/shore/shore_snags/shore_snags.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/shore/shore_snags/shore_snags.shape.json" id="shape"]
+
+[sub_resource type="Resource" id="tide"]
+script = ExtResource("tide_script")
+edge = 48.0
+reach = 416.0
+wobble = 64.0
+
+[sub_resource type="Resource" id="wind"]
+script = ExtResource("layer")
+sound = &"amb_hub_wind"
+volume = 0.0
+
+[sub_resource type="Resource" id="ambience"]
+script = ExtResource("ambience_script")
+layers = Array[ExtResource("layer")]([SubResource("wind")])
+
+[resource]
+script = ExtResource("base")
+id = &"shore_snags"
+display_name = "The snags"
+biome = &"shore"
+kinds = Array[StringName]([&"lair"])
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+tide = SubResource("tide")
+ambient = 0.9
+soft_light = 1.0
+body_lift = 1.1
+kind_tint = 0.0
+shade = Color(1, 0.98, 0.94, 1)
+ambience = SubResource("ambience")
+floor_mark_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
+debris_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)

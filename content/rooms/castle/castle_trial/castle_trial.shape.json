@@ -1,0 +1,33 @@
+{
+	"about": "The castle's dark hall to try (docs/milestones/wizards-castle.md, CS1): one square hall that starts black, twelve candles, eight pillars. Rough: it is to try the dark, not a room of a run. tools/ground_shape.py draws castle_trial_ground.tscn and its art from this.",
+	"size": [
+		1152,
+		704
+	],
+	"seed": 71,
+	"edge": "crypt_edge",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 20,
+		"wander": [
+			3,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			3
+		],
+		"seed": 72,
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props"
+			]
+		}
+	}
+}

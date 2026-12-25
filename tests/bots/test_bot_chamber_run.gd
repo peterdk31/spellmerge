@@ -1,0 +1,149 @@
+extends "res://tests/support/suite.gd"
+## A party of bots plays the whole chamber run (docs/milestones/chamber-runs.md, CH4), as Flow makes it
+## from content/runs/chambers.tres: the Vaults, the Graveyard and the Lost Shore, each ending at its boss, and
+## home by the portal, the run told by its id in the summary. With a save that is not full, the Wright's
+## cage stands in the first boss's room; and all three bosses down earn the world's unlock.
+##
+## The bots walk, vote, shop and fight, and cannot be hurt; the test leaves each foe a last point of
+## health. So it asks whether the run holds together, never how strong a bot is
+## (`tests/bots/playtest.gd -- --run=chambers` plays the fights as they are).
+# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
+# unit-test-heavy
+
+const FlowScript := preload("res://gameplay/flow/flow.gd")
+const TickScript := preload("res://core/sim/tick.gd")
+const BotScript := preload("res://bench/bots/bot.gd")
+const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
+const DT: float = 1.0 / 60.0
+const SECOND: int = 60
+const SEED: int = 11
+## The most ticks the run may take: eighteen minutes of play.
+const MOST: int = 18 * 60 * SECOND
+## How often the foes standing in the party's fight are weakened.
+const WEAKEN_EVERY: int = SECOND / 2
+
+var flow: FlowScript
+var tick: TickScript
+var events: EventBus
+var input: Node
+var run: Node
+var bots: Array[BotScript] = []
+var _ended: Array[bool] = []
+var _summary: Array[Dictionary] = []
+var _flags: Array[StringName] = []
+var _freed: Array[StringName] = []
+
+
+func before_each() -> void:
+	flow = root.get_node("Flow") as FlowScript
+	tick = root.get_node("Tick") as TickScript
+	events = EventBus.of(root)
+	input = root.get_node("PlayerInput")
+	run = root.get_node("Run")
+	flow.world_parent = own(Node.new()) as Node
+	root.add_child(flow.world_parent)
+	events.run_ended.connect(_on_ended)
+	events.run_summary_told.connect(_on_summary)
+	events.unlock_gained.connect(_on_unlock)
+	events.folk_freed.connect(_on_freed)
+
+
+func after_each() -> void:
+	events.run_ended.disconnect(_on_ended)
+	events.run_summary_told.disconnect(_on_summary)
+	events.unlock_gained.disconnect(_on_unlock)
+	events.folk_freed.disconnect(_on_freed)
+	for bot in bots:
+		bot.leave()
+	bots.clear()
+	flow.stop_run()
+	flow.world_parent = null
+	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	root.get_node("Frames").call(&"set_meta_source", Callable(run, &"meta_now"))
+	tick.begin_run()
+	await commands_applied()
+
+
+func _on_ended(won: bool) -> void:
+	_ended.append(won)
+
+
+func _on_summary(rows: Array[Dictionary]) -> void:
+	_summary = rows
+
+
+func _on_unlock(flag: StringName) -> void:
+	_flags.append(flag)
+
+
+func _on_freed(_seat: int, folk: StringName, _at: Vector2) -> void:
+	_freed.append(folk)
+
+
+func test_every_level_from_the_start_room_to_the_summary() -> void:
+	for seat in 2:
+		var bot := BotScript.new()
+		check(bot.join(seat, BotScript.Mode.FIGHTER, input, flow), "bot %d joins" % seat)
+		bots.append(bot)
+	# A save with nobody rescued and nothing unlocked, as a new player's.
+	root.get_node("Frames").call(&"set_meta_source", func() -> RunMeta: return RunMeta.new())
+	flow.run_id_to_play = ChamberMaps.RUN
+	# The run's seed is the engine's next roll (`SimSeed.fresh`): the same run every time.
+	seed(SEED)
+	check(flow.start_run(0), "the chamber run starts")
+	var map := run.get(&"map") as ChamberMap
+	if map == null:
+		check(false, "a chamber map")
+		return
+	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.rooms() - 1])
+	check_equal(run.get(&"cage_room"), bosses[0], "the Wright waits in the first boss's room")
+	var rooms := PackedInt32Array()
+	var caged: bool = false
+	for at in MOST:
+		if not _ended.is_empty():
+			break
+		var here: int = flow.chamber_doors.room
+		if flow.chamber_doors.is_on() and (rooms.is_empty() or rooms[-1] != here):
+			rooms.append(here)
+		for seat in bots.size():
+			var wizard := flow.get_wizard(seat) as Actor
+			if wizard != null:
+				wizard.health.hold(true)
+		tick.run(DT)
+		if at % WEAKEN_EVERY == 0:
+			_weaken(here)
+		if not caged and here == bosses[0]:
+			caged = _break_the_cage()
+	check_equal(_ended, [true] as Array[bool], "the run is won (rooms: %s)" % [rooms])
+	var rows := PackedInt32Array()
+	for room: int in rooms:
+		rows.append(map.depths[room])
+	check_equal(rows, PackedInt32Array(range(map.depths[bosses[2]] + 1)), "a room of every row of every level, in order")
+	check(Array(bosses).all(func(boss: int) -> bool: return rooms.has(boss)), "every boss's among them")
+	check_equal([map.room_kinds[map.first_room(1)], map.room_kinds[map.first_room(2)]], [&"rest", &"rest"], "a rest room after each boss but the last")
+	check(caged, "the cage stood in the first boss's room")
+	check_equal(_freed, [&"wright"] as Array[StringName], "and the Wright is freed")
+	check_equal(_flags, [&"world_lower_vaults"] as Array[StringName], "every boss down: the unlock, once")
+	check_equal(_summary.size(), 2, "a summary a player")
+	for row: Dictionary in _summary:
+		check_equal([row["run"], row["victory"]], [ChamberMaps.RUN, true], "naming the run, won")
+
+
+## Every foe standing in room `room` has a last point of health left: the next hit fells it.
+func _weaken(room: int) -> void:
+	if not flow.life.has(room, RoomLife.STARTED) or flow.life.has(room, RoomLife.CLEARED):
+		return
+	for enemy: Node in flow.get(&"_enemies"):
+		var foe := enemy as Actor
+		if foe != null and foe.room == room and not foe.is_dying():
+			foe.health.health = minf(foe.health.health, 1.0)
+
+
+## Seat 0's spell on the folk's cage, once it stands. True when it did.
+func _break_the_cage() -> bool:
+	for node: Node in flow.world.find_children("*", "", true, false):
+		var cage := node as Actor
+		if cage != null and cage.prop != null and cage.prop.id == FolkBase.CAGE_PROP:
+			events.hit_landed.emit((flow.get_wizard(0) as Actor).id, cage, 10.0, cage.place(), &"shot", -1, &"bolt")
+			return true
+	return false

@@ -1,0 +1,179 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 6.5,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.0,
+  "time": 0.12,
+  "seed": 1101
+ },
+ "layers": [
+  {
+   "name": "hum",
+   "source": "body",
+   "material": "iron",
+   "pitch": 110,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 5,
+   "gain": -14,
+   "env": {
+    "attack": 0.12,
+    "hold": 0.1,
+    "decay": 8.0
+   }
+  },
+  {
+   "name": "note",
+   "source": "body",
+   "material": "iron",
+   "pitch": 220,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 4,
+   "gain": -4,
+   "env": {
+    "attack": 0.07,
+    "hold": 0.1,
+    "decay": 6.4
+   }
+  },
+  {
+   "name": "third",
+   "source": "body",
+   "material": "iron",
+   "pitch": 523.3,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 3,
+   "gain": -8,
+   "env": {
+    "attack": 0.06,
+    "hold": 0.1,
+    "decay": 4.800000000000001
+   }
+  },
+  {
+   "name": "top",
+   "source": "body",
+   "material": "iron",
+   "pitch": 440,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 3.2,
+   "gain": -1,
+   "env": {
+    "attack": 0.05,
+    "hold": 0.1,
+    "decay": 5.120000000000001
+   }
+  },
+  {
+   "name": "over",
+   "source": "body",
+   "material": "iron",
+   "pitch": 660,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 2.4,
+   "gain": -3,
+   "env": {
+    "attack": 0.04,
+    "hold": 0.1,
+    "decay": 3.84
+   }
+  },
+  {
+   "name": "high",
+   "source": "body",
+   "material": "iron",
+   "pitch": 880,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 2.2,
+   "gain": -3,
+   "env": {
+    "attack": 0.04,
+    "hold": 0.1,
+    "decay": 3.5200000000000005
+   }
+  },
+  {
+   "name": "last",
+   "source": "body",
+   "material": "iron",
+   "pitch": 1174.7,
+   "modes": 1,
+   "hardness": 0.1,
+   "ring": 1.6,
+   "gain": -9,
+   "env": {
+    "attack": 0.03,
+    "hold": 0.1,
+    "decay": 2.5600000000000005
+   }
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 3.5,
+  "mix": 0
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   },
+   {
+    "type": "low",
+    "hz": 2000,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": 0,
+ "notes": "A church bell a long way off, one stroke: no clapper to be heard, only the note coming over the hill and going. The Last Mourner's bells (Knell, Toll, its grave) are struck near and hard.",
+ "each": [
+  {
+   "notes": "over the hill",
+   "layers": {}
+  },
+  {
+   "notes": "farther off, the wind against it",
+   "layers": {
+    "last": null,
+    "high": {
+     "gain": -9
+    }
+   },
+   "master": {
+    "eq": [
+     {
+      "type": "high",
+      "hz": 70
+     },
+     {
+      "type": "low",
+      "hz": 1100,
+      "q": 0.6
+     }
+    ]
+   }
+  },
+  {
+   "notes": "the low note carries",
+   "layers": {
+    "hum": {
+     "gain": -9
+    },
+    "third": {
+     "gain": -14
+    }
+   }
+  }
+ ]
+}

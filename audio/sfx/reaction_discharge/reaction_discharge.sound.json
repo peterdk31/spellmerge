@@ -1,0 +1,83 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 0.42,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 911
+	},
+	"layers": [
+		{
+			"name": "snap",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1275,
+				"to": 7800
+			},
+			"last": 0.005,
+			"gain": -4
+		},
+		{
+			"name": "arc",
+			"source": "element_arc",
+			"pitch": 2300,
+			"rate": {
+				"from": 520,
+				"to": 80
+			},
+			"env": {
+				"attack": 0.0005,
+				"decay": 0.22
+			},
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 190,
+			"ring": 0.11,
+			"gain": -1
+		},
+		{
+			"name": "jump",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1615,
+				"to": 7800
+			},
+			"last": 0.003,
+			"start": 0.075,
+			"gain": -11
+		},
+		{
+			"name": "away",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1955,
+				"to": 7800
+			},
+			"last": 0.0025,
+			"start": 0.14,
+			"gain": -16
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.25,
+		"mix": -16
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -7,
+	"notes": "What a body has stored goes off at once and jumps on: one snap, two more, each further away."
+}

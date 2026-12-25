@@ -1,0 +1,168 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="9_face"]
+[ext_resource type="Texture2D" path="res://content/enemies/parasol/shaft@2x.png" id="p_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/parasol/gore_teal@2x.png" id="p_gore_teal"]
+[ext_resource type="Texture2D" path="res://content/enemies/parasol/gore_white@2x.png" id="p_gore_white"]
+[ext_resource type="Texture2D" path="res://content/enemies/parasol/top@2x.png" id="p_top"]
+[ext_resource type="Texture2D" path="res://content/enemies/parasol/head@2x.png" id="p_head"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="21_part"]
+[ext_resource type="Script" path="res://gameplay/actor/flight_part.gd" id="22_flight"]
+[ext_resource type="Resource" path="res://content/enemies/manners/darting.tres" id="20_manner"]
+
+[node name="Parasol" type="Node2D"]
+script = ExtResource("1_actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("3_hurtbox")
+radius = 11.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("4_contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("5_mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("6_caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("7_ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("8_look")
+sprite = NodePath("../Sprite")
+hops = false
+manner = ExtResource("20_manner")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -10)
+texture = ExtResource("p_shaft")
+offset = Vector2(0, 21)
+script = ExtResource("22_flight")
+trails = 6.0
+whip = 5.0
+flinch = 200.0
+stiffness = 120.0
+damping = 6.0
+flutter = 2.0
+flutter_rate = 0.5
+fling = 0.9
+
+[node name="GoreFarLeft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -29)
+rotation = 0.13
+texture = ExtResource("p_gore_teal")
+offset = Vector2(0, 15)
+script = ExtResource("22_flight")
+bursts = 56.0
+opens = -5.0
+whip = 5.0
+flinch = 220.0
+stiffness = 210.0
+damping = 8.0
+flutter = 1.4
+flutter_rate = 0.5
+fling = 1.8
+
+[node name="GoreFarRight" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -29)
+rotation = -0.13
+texture = ExtResource("p_gore_teal")
+offset = Vector2(0, 15)
+script = ExtResource("22_flight")
+bursts = -56.0
+opens = 5.0
+whip = 5.0
+flinch = 220.0
+stiffness = 210.0
+damping = 8.0
+flutter = 1.4
+flutter_rate = 0.5
+fling = 1.8
+
+[node name="GoreLeft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -29)
+rotation = 0.07
+texture = ExtResource("p_gore_white")
+offset = Vector2(0, 15)
+script = ExtResource("22_flight")
+bursts = 28.0
+opens = -2.5
+whip = 5.0
+flinch = 220.0
+stiffness = 210.0
+damping = 8.0
+flutter = 1.4
+flutter_rate = 0.5
+fling = 1.8
+
+[node name="GoreRight" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -29)
+rotation = -0.07
+texture = ExtResource("p_gore_white")
+offset = Vector2(0, 15)
+script = ExtResource("22_flight")
+bursts = -28.0
+opens = 2.5
+whip = 5.0
+flinch = 220.0
+stiffness = 210.0
+damping = 8.0
+flutter = 1.4
+flutter_rate = 0.5
+fling = 1.8
+
+[node name="GoreMiddle" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -29)
+texture = ExtResource("p_gore_teal")
+offset = Vector2(0, 15)
+script = ExtResource("21_part")
+flutter = 1.0
+flutter_rate = 0.4
+fling = 1.6
+
+[node name="Top" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -29)
+texture = ExtResource("p_top")
+offset = Vector2(0, -1)
+script = ExtResource("21_part")
+fling = 2.2
+
+[node name="Head" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -11)
+texture = ExtResource("p_head")
+offset = Vector2(0, 1)
+script = ExtResource("21_part")
+flutter = 1.0
+fling = 1.2
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("9_face")
+style = 4
+resting_mood = 2
+anchor = Vector2(-4, -26)
+glow = Color(0.769, 0.965, 0.949, 1)

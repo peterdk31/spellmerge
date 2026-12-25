@@ -1,0 +1,9 @@
+{
+	"id": "fast_charged_bolt",
+	"name": "Fast charged bolt",
+	"does": "A bolt with 4 times the damage that takes 1 second longer to cast, not 2.",
+	"casts": [{"staff": 0, "cards": ["faster_casting", "charge", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

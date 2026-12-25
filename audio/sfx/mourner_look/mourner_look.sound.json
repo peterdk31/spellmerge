@@ -1,0 +1,53 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.62,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1900,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": -1
+  },
+  {
+   "name": "voice",
+   "source": "choir",
+   "players": 1,
+   "width": 0.0,
+   "vowels": "oo ah",
+   "line": "mf < A4:0.13 D5:0.2 pp",
+   "start": 0.02,
+   "gain": 1,
+   "send": 5
+  },
+  {
+   "name": "eye",
+   "source": "chime",
+   "pitch": 2349.3,
+   "ring": 0.14,
+   "start": 0.13,
+   "gain": -1.5
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 150
+   }
+  ],
+  "limit": 13
+ },
+ "gain": -12,
+ "notes": "Last look's warning (0.8 s, again every 0.75 s): the bolts stop with a click, and its voice asks, two quick notes up a fourth: where are you? Lament's falls; this one goes up. Short and soft, as it comes again and again."
+}

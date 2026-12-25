@@ -1,0 +1,45 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 2.4,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 2103
+	},
+	"layers": [
+		{
+			"source": "knocks",
+			"pitch": 190,
+			"rate": 20,
+			"ring": 0.06,
+			"edge": -2,
+			"gain": 0
+		},
+		{
+			"source": "knocks",
+			"pitch": 330,
+			"rate": 20,
+			"ring": 0.03,
+			"edge": 0,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.3,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		],
+		"limit": 9
+	},
+	"gain": -6,
+	"notes": "The Magician's drum roll: a small drum rolled quickly, about two and a half seconds, played again while he waits for somebody."
+}

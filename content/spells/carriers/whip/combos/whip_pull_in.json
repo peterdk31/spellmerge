@@ -1,0 +1,9 @@
+{
+	"id": "whip_pull_in",
+	"name": "Whip pulls one in",
+	"does": "Pulls the first enemy in a long line toward you. If that enemy is far out, it takes double damage.",
+	"casts": [{"staff": 0, "cards": ["whip"]}],
+	"imps": [[80, 0], [92, 2], [40, 26]],
+	"seconds": 1.0,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 6}, {"kind": "lost_at_most", "imps": [1, 2], "max": 0}]
+}

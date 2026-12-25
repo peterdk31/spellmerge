@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/parry/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/parry/parry.sound.json",
+			"recipe_hash": "sha256:2ed0041fa428474128542163b90ae0502e38322d346661dc7c2be0e995c85630",
+			"audio_hash": "sha256:0cd81263e92d29eff783b78ced57fa760b2712e85df639dfe911ebef58be8f39",
+			"loudness": -21.0,
+			"peak": -3.7
+		},
+		{
+			"path": "audio/sfx/parry/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/parry/parry.sound.json",
+			"recipe_hash": "sha256:2ed0041fa428474128542163b90ae0502e38322d346661dc7c2be0e995c85630",
+			"audio_hash": "sha256:5470a603813d88eff434cd16c8ccaaf5826cfdc920ceb1fa1b9ca27bf75e76d9",
+			"loudness": -21.0,
+			"peak": -3.4
+		},
+		{
+			"path": "audio/sfx/parry/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/parry/parry.sound.json",
+			"recipe_hash": "sha256:2ed0041fa428474128542163b90ae0502e38322d346661dc7c2be0e995c85630",
+			"audio_hash": "sha256:3abecd301fba49a83d49618041806c0d2a38390ae6746406b544e8ef94ddd0d2",
+			"loudness": -21.0,
+			"peak": -3.3
+		}
+	]
+}

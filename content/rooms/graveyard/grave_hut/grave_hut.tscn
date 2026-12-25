@@ -1,0 +1,133 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_hut/grave_hut_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Resource" path="res://content/props/broken_crook_lying/broken_crook_lying.tres" id="broken_crook_lying"]
+[ext_resource type="Resource" path="res://content/props/crate/crate.tres" id="crate"]
+[ext_resource type="Resource" path="res://content/props/hut_floor/hut_floor.tres" id="hut_floor"]
+[ext_resource type="Resource" path="res://content/props/iron_lantern/iron_lantern.tres" id="iron_lantern"]
+[ext_resource type="Resource" path="res://content/props/staff_stump/staff_stump.tres" id="staff_stump"]
+
+[sub_resource type="Resource" id="leaves"]
+script = ExtResource("motes")
+kind = &"dead_leaf"
+rate = 1.5
+from = 2
+size = Vector2(224, 224)
+way = Vector2(1, 0.25)
+spread = 50.0
+colours = Array[StringName]([&"wood"])
+
+[node name="GraveHut" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
+position = Vector2(160, 160)
+metadata/mote_source = SubResource("leaves")
+
+[node name="Moon1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(160, 176)
+metadata/light_tint = Color(0.72, 0.84, 1, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.36
+metadata/light_flicker = 0.0
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="HutFloor1" type="Node2D" parent="Props"]
+position = Vector2(160, 160)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("hut_floor")
+
+[node name="Crate1" type="Node2D" parent="Props"]
+position = Vector2(90, 66)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("crate")
+
+[node name="Crate2" type="Node2D" parent="Props"]
+position = Vector2(112, 70)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("crate")
+
+[node name="Lantern1" type="Node2D" parent="Props"]
+position = Vector2(260, 220)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("iron_lantern")
+
+[node name="Lantern2" type="Node2D" parent="Props"]
+position = Vector2(60, 92)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("iron_lantern")
+
+[node name="Stump1" type="Node2D" parent="Props"]
+position = Vector2(252, 92)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("staff_stump")
+
+[node name="BrokenCrookLying1" type="Node2D" parent="Props"]
+position = Vector2(228, 256)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("broken_crook_lying")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(128, 128)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(192, 128)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(128, 192)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(192, 192)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 52.0
+offset_top = 232.0
+offset_right = 76.0
+offset_bottom = 256.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="Portal" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 136.0
+offset_top = 244.0
+offset_right = 184.0
+offset_bottom = 276.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"portal"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 160)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(288, 160)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(160, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

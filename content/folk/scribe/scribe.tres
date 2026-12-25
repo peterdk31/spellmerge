@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
+[ext_resource type="Texture2D" path="res://content/folk/scribe/look@2x.png" id="2_look"]
+
+[resource]
+script = ExtResource("1_folk")
+id = &"scribe"
+shown_name = "the Scribe"
+order = 1
+islet = &"scribe_islet"
+place = &"tome"
+cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
+first_biome = false
+look = ExtResource("2_look")
+frames = 4
+fps = 4.0
+frame_size = Vector2i(64, 96)
+rescued = Array[String](["Thank you. How do you spell your name? Never mind, later."])
+waiting = Array[String](["I'm out of ink, and of paper. Light the rune, please?"])
+at_place = Array[String](["Pay in Runedust and I'll write down that you're stronger."])

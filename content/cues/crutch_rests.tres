@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"crutch_rests"
+shake = 0.3
+kick = 4.0
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"scuff", "colours": &"surface", "count": 24, "radius": 86.0, "spread": 360.0, "ring": true}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 30, "radius": 80.0, "spread": 360.0, "up": 1.2}, {"part": &"motes", "kind": &"stuffing", "count": 26, "radius": 70.0, "color": Color(0.93, 0.9, 0.87, 1), "spread": 360.0, "up": 2.0}, {"part": &"motes", "kind": &"surface", "count": 14, "radius": 60.0, "spread": 360.0, "up": 1.4}, {"part": &"light", "radius": 150.0, "strength": 0.8, "seconds": 1.2, "color": Color(1, 0.55, 0.28, 1)}])

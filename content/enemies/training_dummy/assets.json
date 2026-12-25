@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/training_dummy/dummy@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
+			"prompt": "The training dummy: the wizard as the staffs remember him, his old robe stuffed with straw on a coat stand, a mop for a beard, a target sewn on his belly. Nine 52x66 frames: at rest, six of a hit (he jolts, his eyes go round, his hat flies off a bald head and lands), and two of one stitched eye opening for a look. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

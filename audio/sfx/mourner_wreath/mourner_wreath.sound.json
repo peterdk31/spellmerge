@@ -1,0 +1,104 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.05,
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": 8.6
+  },
+  {
+   "name": "twigs",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 330,
+    "to": 1050
+   },
+   "count": 22,
+   "over": 0.75,
+   "bunch": 0.6,
+   "hardness": 0.75,
+   "ring": 0.25,
+   "gain": 2
+  },
+  {
+   "name": "bends",
+   "source": "creaks",
+   "pitch": 330,
+   "rate": {
+    "from": 26,
+    "to": 12
+   },
+   "ring": 0.03,
+   "edge": 1,
+   "length": 0.7,
+   "gain": -4
+  },
+  {
+   "name": "one",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3500
+    ],
+    [
+     0.2,
+     1900
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.16
+   },
+   "gain": -3
+  },
+  {
+   "name": "other",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1900
+    ],
+    [
+     0.2,
+     3500
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.004,
+    "decay": 0.16
+   },
+   "gain": -3,
+   "start": 0.38
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 1.0,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "drive": 3,
+  "limit": 9
+ },
+ "gain": -4,
+ "notes": "Wreath's warning (0.8 s): dry twigs bent round and crackling, brushed one way and then the other: two wheels that cross."
+}

@@ -1,0 +1,10 @@
+{
+	"id": "saw_homing_hunt",
+	"name": "Hunting disc",
+	"does": "A disc that rolls toward a nearby enemy, even when you aim to the side.",
+	"needs": "homing",
+	"casts": [{"staff": 0, "cards": ["homing", "saw"]}],
+	"imps": [[60, -70]],
+	"seconds": 1.2,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

@@ -1,0 +1,155 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
+[ext_resource type="PackedScene" path="res://content/bosses/castaway/castaway.tscn" id="body"]
+[ext_resource type="Texture2D" path="res://content/bosses/castaway/towel@2x.png" id="towel"]
+[ext_resource type="Resource" path="res://content/bosses/castaway/look_jungle.tres" id="look_jungle"]
+[ext_resource type="Resource" path="res://content/bosses/castaway/look_high_tide.tres" id="look_high_tide"]
+[ext_resource type="Resource" path="res://content/bosses/castaway/entrance.tres" id="entrance"]
+
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 4.0
+aim = Vector2(0, 1)
+
+[sub_resource type="Resource" id="Moment_turning"]
+script = ExtResource("body_moment")
+id = &"turning"
+seconds = 3.0
+aim = Vector2(-1, 0)
+aim_to = Vector2(1, 0)
+
+[sub_resource type="Resource" id="Moment_lunge"]
+script = ExtResource("body_moment")
+id = &"lunge"
+seconds = 2.0
+cue = &"castaway_lunge"
+wind_up = 0.9
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_lunge_down"]
+script = ExtResource("body_moment")
+id = &"lunge_down"
+seconds = 2.0
+cue = &"castaway_lunge"
+wind_up = 0.9
+aim = Vector2(-0.35, 1)
+
+[sub_resource type="Resource" id="Moment_sunshade"]
+script = ExtResource("body_moment")
+id = &"sunshade"
+seconds = 3.4
+cue = &"castaway_plant"
+wind_up = 2.0
+
+[sub_resource type="Resource" id="Moment_twirl"]
+script = ExtResource("body_moment")
+id = &"twirl"
+seconds = 2.6
+cue = &"castaway_twirl"
+wind_up = 1.1
+
+[sub_resource type="Resource" id="Moment_coconuts"]
+script = ExtResource("body_moment")
+id = &"coconuts"
+seconds = 2.4
+cue = &"castaway_coconuts"
+wind_up = 1.1
+aim = Vector2(1, 0)
+phase = 1
+
+[sub_resource type="Resource" id="Moment_rain"]
+script = ExtResource("body_moment")
+id = &"rain"
+seconds = 2.8
+cue = &"castaway_rain"
+wind_up = 1.5
+phase = 1
+
+[sub_resource type="Resource" id="Moment_sailing"]
+script = ExtResource("body_moment")
+id = &"sailing"
+seconds = 2.8
+cue = &"castaway_sail"
+wind_up = 0.8
+moves = Vector2(300, 0)
+move_seconds = 1.1
+aim = Vector2(1, 0)
+phase = 2
+
+[sub_resource type="Resource" id="Moment_spray"]
+script = ExtResource("body_moment")
+id = &"spray"
+seconds = 2.4
+cue = &"castaway_spray"
+wind_up = 1.0
+phase = 2
+
+[sub_resource type="Resource" id="Moment_staggered"]
+script = ExtResource("body_moment")
+id = &"staggered"
+seconds = 2.6
+dazed = true
+
+[sub_resource type="Resource" id="Moment_hurt"]
+script = ExtResource("body_moment")
+id = &"hurt"
+seconds = 0.8
+pose = 4
+
+[sub_resource type="Resource" id="Moment_low_tide"]
+script = ExtResource("body_moment")
+id = &"low_tide"
+seconds = 2.0
+phase = 0
+
+[sub_resource type="Resource" id="Moment_the_jungle_comes"]
+script = ExtResource("body_moment")
+id = &"the_jungle_comes"
+seconds = 2.8
+phase = 1
+changes = true
+
+[sub_resource type="Resource" id="Moment_jungle_idle"]
+script = ExtResource("body_moment")
+id = &"jungle_idle"
+seconds = 3.0
+phase = 1
+
+[sub_resource type="Resource" id="Moment_high_tide"]
+script = ExtResource("body_moment")
+id = &"high_tide"
+seconds = 2.8
+phase = 2
+changes = true
+
+[sub_resource type="Resource" id="Moment_high_tide_idle"]
+script = ExtResource("body_moment")
+id = &"high_tide_idle"
+seconds = 3.0
+phase = 2
+
+[sub_resource type="Resource" id="Moment_intro"]
+script = ExtResource("body_moment")
+id = &"intro"
+seconds = 4.0
+enters = true
+
+[sub_resource type="Resource" id="Moment_end"]
+script = ExtResource("body_moment")
+id = &"end"
+seconds = 8.0
+dies = true
+phase = 2
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+looks = Array[ExtResource("phase_look")]([ExtResource("look_jungle"), ExtResource("look_high_tide")])
+entrance = ExtResource("entrance")
+leaves = ExtResource("towel")
+leaves_at = Vector2(58, 10)
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_idle"), SubResource("Moment_turning"), SubResource("Moment_lunge"), SubResource("Moment_lunge_down"), SubResource("Moment_sunshade"), SubResource("Moment_twirl"), SubResource("Moment_coconuts"), SubResource("Moment_rain"), SubResource("Moment_sailing"), SubResource("Moment_spray"), SubResource("Moment_staggered"), SubResource("Moment_hurt"), SubResource("Moment_low_tide"), SubResource("Moment_the_jungle_comes"), SubResource("Moment_jungle_idle"), SubResource("Moment_high_tide"), SubResource("Moment_high_tide_idle"), SubResource("Moment_intro"), SubResource("Moment_end")])

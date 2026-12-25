@@ -1,0 +1,69 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"variants": 5,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 813
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1300,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -6
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 195,
+			"ring": 0.08,
+			"gain": -2
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1900
+				],
+				[
+					0.05,
+					1200
+				],
+				[
+					0.12,
+					700
+				]
+			],
+			"wide": 0.6,
+			"env": {
+				"attack": 0.001,
+				"decay": 0.17
+			}
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A swung edge lands: a slap with the last of the swing's air in it."
+}

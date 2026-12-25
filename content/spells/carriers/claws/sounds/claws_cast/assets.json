@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
+			"recipe_hash": "sha256:981a33247269381b7e6811af313ebf20c2c52ea01118eab5f432db6bb529ba30",
+			"audio_hash": "sha256:8bd4b50df89a8ef1d1951c71696f9baa3e9e7d9dd89c143fddb2e5b9dfae1e0c",
+			"loudness": -34.0,
+			"peak": -12.2
+		},
+		{
+			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
+			"recipe_hash": "sha256:981a33247269381b7e6811af313ebf20c2c52ea01118eab5f432db6bb529ba30",
+			"audio_hash": "sha256:79fcb0afe880920e68b6ed6173b1551af4d902970ec04eca68edbacb3687ed20",
+			"loudness": -34.0,
+			"peak": -13.9
+		},
+		{
+			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
+			"recipe_hash": "sha256:981a33247269381b7e6811af313ebf20c2c52ea01118eab5f432db6bb529ba30",
+			"audio_hash": "sha256:9626b50da3014da41ffd10f08caaa11581a272c43d837b44619180f31e469ffb",
+			"loudness": -34.0,
+			"peak": -14.2
+		},
+		{
+			"path": "content/spells/carriers/claws/sounds/claws_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/claws/sounds/claws_cast/claws_cast.sound.json",
+			"recipe_hash": "sha256:981a33247269381b7e6811af313ebf20c2c52ea01118eab5f432db6bb529ba30",
+			"audio_hash": "sha256:32f83686dc23ce4136511b960ed6e57ce43fb8a61a822eb7c2e46bd0d64594b3",
+			"loudness": -34.0,
+			"peak": -14.5
+		}
+	]
+}

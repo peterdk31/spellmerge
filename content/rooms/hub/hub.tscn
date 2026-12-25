@@ -1,0 +1,778 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/void_stars@2x.png" id="1_stars"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/void_ring@2x.png" id="2_ring"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/void_debris@2x.png" id="4_debris"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/void_motes_mask.png" id="5_mask"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="6_mote_source"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/void_glyphs@2x.png" id="7_glyphs"]
+[ext_resource type="PackedScene" path="res://content/rooms/hub/hub_ground.tscn" id="3_ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="10_prop_stand_in"]
+[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="11_enemy_stand_in"]
+[ext_resource type="Resource" path="res://content/props/rune_circle/rune_circle.tres" id="12_circle"]
+[ext_resource type="Resource" path="res://content/props/hub_altar/hub_altar.tres" id="13_altar"]
+[ext_resource type="Resource" path="res://content/props/armory_stand/armory_stand.tres" id="28_armory_stand"]
+[ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="14_dummy"]
+[ext_resource type="Resource" path="res://content/props/runekeeper/runekeeper.tres" id="15_keeper"]
+[ext_resource type="Resource" path="res://content/props/fire_pit/fire_pit.tres" id="16_fire_pit"]
+[ext_resource type="Script" path="res://core/base/coast_socket.gd" id="17_coast"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/tower@2x.png" id="4_tower"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/boot@2x.png" id="4_boot"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/wardrobe@2x.png" id="4_wardrobe"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/arch@2x.png" id="4_arch"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/lantern@2x.png" id="30_lantern"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/washing_line@2x.png" id="31_line"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/washing@2x.png" id="32_washing"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/heap@2x.png" id="33_heap"]
+[ext_resource type="Texture2D" path="res://art/tilesets/hub/turret@2x.png" id="34_turret"]
+
+[sub_resource type="Resource" id="MoteSource_void"]
+script = ExtResource("6_mote_source")
+kind = &"void_deep"
+rate = 160.0
+from = 4
+colours = Array[StringName]([&"void", &"mana", &"ice"])
+
+[node name="Hub" type="Node2D"]
+y_sort_enabled = true
+
+[node name="Void" type="Node2D" parent="."]
+
+[node name="FarStars" type="Parallax2D" parent="Void" groups=["void_layer"]]
+z_index = -6
+scroll_scale = Vector2(0.15, 0.15)
+
+[node name="Stars" type="Sprite2D" parent="Void/FarStars"]
+texture_filter = 1
+texture_repeat = 2
+position = Vector2(-600, -500)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("1_stars")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 5120, 3600)
+
+[node name="Shapes" type="Parallax2D" parent="Void" groups=["void_layer"]]
+z_index = -5
+scroll_scale = Vector2(0.3, 0.3)
+
+[node name="RingWest" type="Node2D" parent="Void/Shapes" groups=["void_ring"]]
+position = Vector2(60, 40)
+metadata/radius = 580.0
+metadata/glyphs = 24
+metadata/glyph_art = ExtResource("7_glyphs")
+metadata/turn = 1
+
+[node name="SE" type="Sprite2D" parent="Void/Shapes/RingWest"]
+texture_filter = 1
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+
+[node name="SW" type="Sprite2D" parent="Void/Shapes/RingWest"]
+texture_filter = 1
+position = Vector2(-600, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+flip_h = true
+
+[node name="NE" type="Sprite2D" parent="Void/Shapes/RingWest"]
+texture_filter = 1
+position = Vector2(0, -600)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+flip_v = true
+
+[node name="NW" type="Sprite2D" parent="Void/Shapes/RingWest"]
+texture_filter = 1
+position = Vector2(-600, -600)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+flip_h = true
+flip_v = true
+
+[node name="RingEast" type="Node2D" parent="Void/Shapes" groups=["void_ring"]]
+position = Vector2(1480, 1000)
+metadata/radius = 580.0
+metadata/glyphs = 24
+metadata/glyph_art = ExtResource("7_glyphs")
+metadata/turn = -1
+
+[node name="SE" type="Sprite2D" parent="Void/Shapes/RingEast"]
+texture_filter = 1
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+
+[node name="SW" type="Sprite2D" parent="Void/Shapes/RingEast"]
+texture_filter = 1
+position = Vector2(-600, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+flip_h = true
+
+[node name="NE" type="Sprite2D" parent="Void/Shapes/RingEast"]
+texture_filter = 1
+position = Vector2(0, -600)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+flip_v = true
+
+[node name="NW" type="Sprite2D" parent="Void/Shapes/RingEast"]
+texture_filter = 1
+position = Vector2(-600, -600)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_ring")
+centered = false
+flip_h = true
+flip_v = true
+
+[node name="Debris" type="Parallax2D" parent="Void" groups=["void_layer"]]
+z_index = -4
+scroll_scale = Vector2(0.55, 0.55)
+
+[node name="Slab1" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(-65, -16)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab2" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(165, 4)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(172, 0, 134, 122)
+
+[node name="Slab3" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(369, 2)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(308, 0, 106, 98)
+
+[node name="Slab5" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(813, -25)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab6" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1018, -79)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(554, 0, 48, 48)
+
+[node name="Slab7" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1176, -65)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab9" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1542, -68)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab10" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(-106, 222)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(654, 0, 48, 36)
+
+[node name="Slab11" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(162, 146)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab13" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(564, 143)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(308, 0, 106, 98)
+
+[node name="Slab14" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(700, 217)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab15" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(935, 152)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab17" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1365, 226)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab18" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1605, 198)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(654, 0, 48, 36)
+
+[node name="Slab19" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(-115, 444)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab21" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(387, 380)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab22" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(533, 367)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(172, 0, 134, 122)
+
+[node name="Slab23" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(717, 357)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(308, 0, 106, 98)
+
+[node name="Slab25" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1120, 418)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab26" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1371, 381)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(554, 0, 48, 48)
+
+[node name="Slab27" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1638, 398)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab29" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(155, 576)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab30" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(397, 572)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(654, 0, 48, 36)
+
+[node name="Slab31" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(580, 654)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab33" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(954, 628)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(308, 0, 106, 98)
+
+[node name="Slab34" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1121, 575)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab35" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1352, 666)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab37" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(-28, 884)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab38" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(111, 825)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(554, 0, 48, 48)
+
+[node name="Slab39" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(343, 868)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab41" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(796, 876)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab42" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(914, 885)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(172, 0, 134, 122)
+
+[node name="Slab43" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1131, 824)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(308, 0, 106, 98)
+
+[node name="Slab45" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1581, 882)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab46" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(-75, 1041)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab47" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(108, 1028)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab49" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(573, 1110)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab50" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(719, 1015)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(654, 0, 48, 36)
+
+[node name="Slab51" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1028, 1063)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(0, 0, 170, 152)
+
+[node name="Slab53" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1401, 1093)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(308, 0, 106, 98)
+
+[node name="Slab54" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1595, 1052)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab55" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1153, 555)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Slab57" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(735, 775)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(604, 0, 48, 48)
+
+[node name="Slab58" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(472, 734)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(654, 0, 48, 36)
+
+[node name="Slab59" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(290, 564)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(504, 0, 48, 88)
+
+[node name="Slab61" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(461, 213)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(554, 0, 48, 48)
+
+[node name="Slab62" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(721, 131)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(654, 0, 48, 36)
+
+[node name="Slab63" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(1005, 208)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_debris")
+region_enabled = true
+region_rect = Rect2(416, 0, 86, 80)
+
+[node name="Turret" type="Sprite2D" parent="Void/Debris" groups=["void_slab"]]
+texture_filter = 1
+position = Vector2(430, 150)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("34_turret")
+
+[node name="NearMotes" type="Parallax2D" parent="Void" groups=["void_layer"]]
+z_index = -3
+
+[node name="Motes" type="Node2D" parent="Void/NearMotes" groups=["mote_source"]]
+metadata/mote_source = SubResource("MoteSource_void")
+metadata/mote_art = NodePath("Mask")
+
+[node name="Mask" type="Sprite2D" parent="Void/NearMotes/Motes" groups=["void_motes_mask"]]
+visible = false
+scale = Vector2(4, 4)
+texture = ExtResource("5_mask")
+centered = false
+
+[node name="Floor" parent="." instance=ExtResource("3_ground")]
+[node name="Coast1" type="Node2D" parent="."]
+position = Vector2(456, 432)
+script = ExtResource("17_coast")
+number = 0
+facing = 3
+
+[node name="Coast2" type="Node2D" parent="."]
+position = Vector2(560, 308)
+script = ExtResource("17_coast")
+number = 1
+facing = 0
+
+[node name="Coast3" type="Node2D" parent="."]
+position = Vector2(800, 272)
+script = ExtResource("17_coast")
+number = 2
+facing = 0
+
+[node name="Coast4" type="Node2D" parent="."]
+position = Vector2(1040, 336)
+script = ExtResource("17_coast")
+number = 3
+facing = 0
+
+[node name="Coast5" type="Node2D" parent="."]
+position = Vector2(1114, 432)
+script = ExtResource("17_coast")
+number = 4
+facing = 1
+
+[node name="Coast6" type="Node2D" parent="."]
+position = Vector2(800, 820)
+script = ExtResource("17_coast")
+number = 5
+facing = 2
+
+[node name="Scenery" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Lantern1" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+texture_filter = 1
+position = Vector2(724, 456)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("30_lantern")
+offset = Vector2(6, -50)
+
+[node name="Lantern2" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+texture_filter = 1
+position = Vector2(876, 456)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("30_lantern")
+offset = Vector2(-6, -50)
+flip_h = true
+
+[node name="Lantern3" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+texture_filter = 1
+position = Vector2(506, 680)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("30_lantern")
+offset = Vector2(6, -50)
+
+[node name="Lantern4" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
+texture_filter = 1
+position = Vector2(1098, 648)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("30_lantern")
+offset = Vector2(-6, -50)
+flip_h = true
+
+[node name="Arch" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(800, 424)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_arch")
+offset = Vector2(0, -98)
+
+[node name="Tower" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(688, 298)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_tower")
+offset = Vector2(0, -104)
+
+[node name="Boot" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(890, 304)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_boot")
+offset = Vector2(0, -84)
+
+[node name="Wardrobe" type="Sprite2D" parent="Scenery" groups=["hub_wardrobe"]]
+texture_filter = 1
+position = Vector2(972, 324)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("4_wardrobe")
+offset = Vector2(0, -78)
+hframes = 5
+
+[node name="Heap" type="Sprite2D" parent="Scenery" groups=["hub_heap"]]
+texture_filter = 1
+position = Vector2(800, 714)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("33_heap")
+offset = Vector2(0, -42)
+
+[node name="WashingLine" type="Sprite2D" parent="Scenery"]
+texture_filter = 1
+position = Vector2(980, 476)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("31_line")
+offset = Vector2(0, -44)
+
+[node name="Piece1" type="Sprite2D" parent="Scenery/WashingLine" groups=["hub_washing"]]
+texture_filter = 1
+position = Vector2(-52, -72)
+texture = ExtResource("32_washing")
+centered = false
+offset = Vector2(-24, 0)
+hframes = 4
+frame = 0
+
+[node name="Piece2" type="Sprite2D" parent="Scenery/WashingLine" groups=["hub_washing"]]
+texture_filter = 1
+position = Vector2(-6, -68)
+texture = ExtResource("32_washing")
+centered = false
+offset = Vector2(-24, 0)
+hframes = 4
+frame = 1
+
+[node name="Piece3" type="Sprite2D" parent="Scenery/WashingLine" groups=["hub_washing"]]
+texture_filter = 1
+position = Vector2(36, -70)
+texture = ExtResource("32_washing")
+centered = false
+offset = Vector2(-24, 0)
+hframes = 4
+frame = 2
+
+[node name="Piece4" type="Sprite2D" parent="Scenery/WashingLine" groups=["hub_washing"]]
+texture_filter = 1
+position = Vector2(72, -75)
+texture = ExtResource("32_washing")
+centered = false
+offset = Vector2(-24, 0)
+hframes = 4
+frame = 3
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="P1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(750, 468)
+
+[node name="P2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(784, 472)
+
+[node name="P3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(816, 472)
+
+[node name="P4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(850, 468)
+
+[node name="JoinerSpawns" type="Node2D" parent="."]
+
+[node name="J1" type="Marker2D" parent="JoinerSpawns"]
+position = Vector2(740, 650)
+
+[node name="J2" type="Marker2D" parent="JoinerSpawns"]
+position = Vector2(780, 656)
+
+[node name="J3" type="Marker2D" parent="JoinerSpawns"]
+position = Vector2(820, 656)
+
+[node name="J4" type="Marker2D" parent="JoinerSpawns"]
+position = Vector2(860, 650)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="RuneCircle" type="Node2D" parent="Props"]
+position = Vector2(800, 560)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_circle")
+
+[node name="Runekeeper" type="Node2D" parent="Props"]
+position = Vector2(800, 430)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("15_keeper")
+
+[node name="FirePit" type="Node2D" parent="Props"]
+position = Vector2(640, 690)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("16_fire_pit")
+
+[node name="Altar" type="Node2D" parent="Props"]
+position = Vector2(930, 674)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("13_altar")
+
+[node name="Armory1" type="Node2D" parent="Props"]
+position = Vector2(556, 528)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Armory2" type="Node2D" parent="Props"]
+position = Vector2(556, 612)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Armory3" type="Node2D" parent="Props"]
+position = Vector2(628, 528)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Armory4" type="Node2D" parent="Props"]
+position = Vector2(628, 612)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("28_armory_stand")
+
+[node name="Dummies" type="Node2D" parent="."]
+
+[node name="Dummy1" type="Node2D" parent="Dummies"]
+position = Vector2(990, 530)
+script = ExtResource("11_enemy_stand_in")
+enemy = ExtResource("14_dummy")
+
+[node name="Dummy2" type="Node2D" parent="Dummies"]
+position = Vector2(1045, 575)
+script = ExtResource("11_enemy_stand_in")
+enemy = ExtResource("14_dummy")
+
+[node name="Dummy3" type="Node2D" parent="Dummies"]
+position = Vector2(985, 600)
+script = ExtResource("11_enemy_stand_in")
+enemy = ExtResource("14_dummy")

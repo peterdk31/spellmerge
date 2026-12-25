@@ -1,0 +1,10 @@
+{
+	"id": "seeking_frost_burst",
+	"name": "Seeking frost burst",
+	"does": "A bolt that steers toward an enemy and goes through it. If it hits nobody else, it ends in a ring of frost bolts.",
+	"needs": "on_expire",
+	"casts": [{"staff": 0, "cards": ["frost", "homing", "pierce", "on_expire", "bolt", "frost", "nova", "bolt"]}],
+	"imps": [[150, 40], [300, 0]],
+	"seconds": 2.5,
+	"checks": [{"kind": "status", "imps": [0, 1], "status": "chill"}]
+}

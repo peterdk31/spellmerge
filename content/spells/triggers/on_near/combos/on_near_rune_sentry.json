@@ -1,0 +1,12 @@
+{
+	"id": "on_near_rune_sentry",
+	"name": "Rune sentry",
+	"does": "A rune that fires a bolt at an enemy that comes near it.",
+	"needs": "on_near",
+	"casts": [{"staff": 0, "cards": ["on_near", "rune", "bolt"]}],
+	"walks": [[0.1, -60, 0]],
+	"imps": [[28, 100]],
+	"guard": true,
+	"seconds": 1.5,
+	"checks": [{"kind": "damaged", "imps": [0]}]
+}

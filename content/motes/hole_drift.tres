@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="MoteKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"hole_drift"
+gravity = 0.0
+drag = 0.0
+bounce = 0.0
+glow = 0.25
+shade_from = 0
+shape = "
+o
+
+#
+
+#
+"
+shape_2x = "
+o#
+#o
+
+o#
+
+#
+"
+shape_play = "life"
+shape_rate = 8.0
+shape_turns = false
+count = 1
+speed = Vector2(0.0, 0.0)
+spread = 0.0
+up = Vector2(0.0, 0.0)
+life = Vector2(1.0, 1.0)
+height = 0.0

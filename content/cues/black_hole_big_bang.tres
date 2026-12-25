@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"black_hole_big_bang"
+parts = Array[Dictionary]([{"flash": &"ring_out", "reach": 1.4, "color": Color(1, 1, 1, 1), "way": &"right"}, {"flash": &"ring_out", "reach": 1.0, "bare": true, "way": &"right"}, {"part": &"motes", "kind": &"spell", "count": 36, "reach": 2.6, "spread": 360.0}, {"part": &"motes", "kind": &"spark", "count": 20, "reach": 2.2, "spread": 360.0, "ring": true, "color": Color(1, 1, 1, 1)}])
+shake = 0.35
+kick = 2.0
+kick_way = &"down"
+sound = &"black_hole_collapse"
+size_ref = 36.0

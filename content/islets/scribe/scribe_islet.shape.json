@@ -1,0 +1,70 @@
+{
+	"about": "An islet of the hub (meta progression MP7, docs/milestones/meta-progression.md, \"Hub folk and islets\"): a small slab of black ground in the void, raised by a rescued folk's first interaction at its coast socket and joined to the first island by a bridge of runes. tools/ground_shape.py draws scribe_islet_ground.tscn and its art from this; tools/magic_field.py paints its place's rune rings into the floor.",
+	"size": [
+		288,
+		224
+	],
+	"seed": 23,
+	"edge": "landing",
+	"ground": "landing_moss",
+	"void": "hole",
+	"outlines": [
+		{
+			"centre": [
+				144,
+				112
+			],
+			"radii": [
+				100,
+				72
+			],
+			"waves": [
+				[
+					3,
+					0.05,
+					1.3
+				],
+				[
+					5,
+					0.04,
+					1.8
+				]
+			],
+			"rough": [
+				[
+					60,
+					0.04
+				],
+				[
+					24,
+					0.025
+				],
+				[
+					10,
+					0.008
+				]
+			],
+			"seed": 6
+		}
+	],
+	"cracks": [],
+	"field": {
+		"about": "As the hub's (content/rooms/hub/hub.shape.json): its place's ring of tiny runes and the motes.",
+		"seed": 123,
+		"mote_every": 6,
+		"ring_gap": 7,
+		"rune_every": 4.5,
+		"rings": 1,
+		"dim_toward_floor": 50
+	},
+	"places": [
+		{
+			"name": "tome",
+			"at": [
+				144,
+				112
+			],
+			"inner": 30
+		}
+	]
+}

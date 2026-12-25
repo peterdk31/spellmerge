@@ -1,0 +1,50 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.24,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1111
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1700,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -1
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 420,
+			"ring": 0.08,
+			"gain": -3
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.2,
+			"gain": 0
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 150
+			}
+		],
+		"limit": 13
+	},
+	"gain": -3,
+	"notes": "Common loot lands: a tap and one short, plain note. The first step of five: it comes often."
+}

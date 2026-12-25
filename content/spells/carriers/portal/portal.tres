@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/portal/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/portal/icon.svg" id="2_icon"]
+[ext_resource type="Shader" path="res://content/spells/carriers/portal/portal.gdshader" id="3_shader"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+deed = &"every_build_won"
+
+[resource]
+script = ExtResource("1_base")
+id = &"portal"
+display_name = "Portal"
+description = "Opens two linked portals. Players, enemies and shots can go through."
+complexity = 3
+rarity = 4
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 0.1
+mana_cost = 20.0
+wind_down = 0.5
+speed = 0.0
+lifetime = 4.0
+radius = 12.0
+shots = 1
+spread = 40.0
+carrier = &"portal"
+pierce = 0
+ray_length = 160.0
+look_shader = ExtResource("3_shader")
+staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.05, "turn": -30, "lift": 3, "push": 2, "glow": 0.8, "ease": "out"}, {"phase": "after", "at": 0.1, "lift": 6, "glow": 1.0}, {"phase": "after", "at": 0.15, "turn": 30, "lift": 3, "push": -2, "glow": 0.8}, {"phase": "after", "at": 0.2, "glow": 0.4}, {"phase": "after", "at": 0.28}])
+cast_cue = &"cast_gather"
+shown_cue = &"portal_open"
+end_cue = &"portal_close"
+cast_sound = &"portal_cast"
+hit_sound = &"portal_hit"
+blueprint = SubResource("Resource_blueprint")

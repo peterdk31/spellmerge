@@ -1,0 +1,9 @@
+{
+	"id": "flail_comes_round",
+	"name": "Flail comes round again",
+	"does": "The spiked ball goes around you twice and hits everyone near you both times.",
+	"casts": [{"staff": 0, "cards": ["flail"]}],
+	"imps": [[0, -34]],
+	"seconds": 1.8,
+	"checks": [{"kind": "lost_at_least", "imps": [0], "min": 4}]
+}

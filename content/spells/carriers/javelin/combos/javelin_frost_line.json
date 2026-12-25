@@ -1,0 +1,9 @@
+{
+	"id": "javelin_frost_line",
+	"name": "Frost javelin",
+	"does": "Stabs through every enemy in a line and slows them all.",
+	"casts": [{"staff": 0, "cards": ["frost", "javelin"]}],
+	"imps": [[20, 0], [44, 0], [24, 24]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0, 1], "status": "chill"}, {"kind": "lost_at_most", "imps": [2], "max": 0}]
+}

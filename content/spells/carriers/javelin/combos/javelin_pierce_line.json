@@ -1,0 +1,9 @@
+{
+	"id": "javelin_pierce_line",
+	"name": "Javelin through a line",
+	"does": "Stabs through every enemy in a line and knocks the last one far back.",
+	"casts": [{"staff": 0, "cards": ["javelin"]}],
+	"imps": [[20, 0], [44, 0], [24, 22], [90, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "damaged", "imps": [0, 1]}, {"kind": "lost_at_most", "imps": [2, 3], "max": 0}]
+}

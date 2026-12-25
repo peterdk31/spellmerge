@@ -1,0 +1,10 @@
+{
+	"id": "point_blank_frost_ring",
+	"name": "Frost ring from the staff",
+	"does": "Tiny frost shots go out in every direction from your staff and slow enemies, even behind you.",
+	"needs": "point_blank",
+	"casts": [{"staff": 0, "cards": ["on_expire", "point_blank", "bolt", "frost", "nova", "atom"]}],
+	"imps": [[-60, 0]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0], "status": "chill"}]
+}

@@ -1,0 +1,275 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Texture2D" path="res://art/grounds/jungle_trunks/jungle_trunks_ground_floor.png" id="1_floor"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+
+[sub_resource type="CanvasItemMaterial" id="GlowAdd"]
+blend_mode = 1
+
+[sub_resource type="Resource" id="MoteSource_rim1"]
+script = ExtResource("4_motes")
+kind = &"pit_dust"
+rate = 73.1
+from = 1
+colours = Array[StringName]([&"stone", &"bone"])
+
+[sub_resource type="RectangleShape2D" id="Box_8x8"]
+size = Vector2(8, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_16x8"]
+size = Vector2(16, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_24x24"]
+size = Vector2(24, 24)
+
+[sub_resource type="RectangleShape2D" id="Box_24x40"]
+size = Vector2(24, 40)
+
+[sub_resource type="RectangleShape2D" id="Box_32x8"]
+size = Vector2(32, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_32x32"]
+size = Vector2(32, 32)
+
+[sub_resource type="RectangleShape2D" id="Box_32x136"]
+size = Vector2(32, 136)
+
+[sub_resource type="RectangleShape2D" id="Box_32x184"]
+size = Vector2(32, 184)
+
+[sub_resource type="RectangleShape2D" id="Box_40x8"]
+size = Vector2(40, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_40x16"]
+size = Vector2(40, 16)
+
+[sub_resource type="RectangleShape2D" id="Box_40x32"]
+size = Vector2(40, 32)
+
+[sub_resource type="RectangleShape2D" id="Box_40x72"]
+size = Vector2(40, 72)
+
+[sub_resource type="RectangleShape2D" id="Box_48x8"]
+size = Vector2(48, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_56x8"]
+size = Vector2(56, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_64x8"]
+size = Vector2(64, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_96x8"]
+size = Vector2(96, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_128x8"]
+size = Vector2(128, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_136x8"]
+size = Vector2(136, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_152x8"]
+size = Vector2(152, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_200x8"]
+size = Vector2(200, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_304x8"]
+size = Vector2(304, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_456x8"]
+size = Vector2(456, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_832x24"]
+size = Vector2(832, 24)
+
+[node name="Floor" type="Sprite2D"]
+z_index = -2
+texture_filter = 1
+texture = ExtResource("1_floor")
+centered = false
+metadata/ground_inputs = "79c3765c147b0621"
+
+[node name="Detail" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/jungle_trunks/jungle_trunks_ground_floor@2x.png"
+
+[node name="Glow" type="Sprite2D" parent="."]
+material = SubResource("GlowAdd")
+z_as_relative = false
+z_index = -1
+texture_filter = 2
+scale = Vector2(2, 2)
+centered = false
+metadata/ground_art = "res://art/grounds/jungle_trunks/jungle_trunks_ground_glow.png"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Underside" type="Sprite2D" parent="Walls"]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/jungle_trunks/jungle_trunks_ground_under@2x.png"
+
+[node name="W1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(416, 12)
+shape = SubResource("Box_832x24")
+
+[node name="W2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(76, 28)
+shape = SubResource("Box_152x8")
+
+[node name="W3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(216, 28)
+shape = SubResource("Box_32x8")
+
+[node name="W4" type="CollisionShape2D" parent="Walls"]
+position = Vector2(408, 28)
+shape = SubResource("Box_304x8")
+
+[node name="W5" type="CollisionShape2D" parent="Walls"]
+position = Vector2(660, 28)
+shape = SubResource("Box_136x8")
+
+[node name="W6" type="CollisionShape2D" parent="Walls"]
+position = Vector2(804, 28)
+shape = SubResource("Box_56x8")
+
+[node name="W7" type="CollisionShape2D" parent="Walls"]
+position = Vector2(32, 36)
+shape = SubResource("Box_64x8")
+
+[node name="W8" type="CollisionShape2D" parent="Walls"]
+position = Vector2(496, 36)
+shape = SubResource("Box_16x8")
+
+[node name="W9" type="CollisionShape2D" parent="Walls"]
+position = Vector2(808, 36)
+shape = SubResource("Box_48x8")
+
+[node name="W10" type="CollisionShape2D" parent="Walls"]
+position = Vector2(28, 44)
+shape = SubResource("Box_56x8")
+
+[node name="W11" type="CollisionShape2D" parent="Walls"]
+position = Vector2(812, 44)
+shape = SubResource("Box_40x8")
+
+[node name="W12" type="CollisionShape2D" parent="Walls"]
+position = Vector2(24, 52)
+shape = SubResource("Box_48x8")
+
+[node name="W13" type="CollisionShape2D" parent="Walls"]
+position = Vector2(816, 64)
+shape = SubResource("Box_32x32")
+
+[node name="W14" type="CollisionShape2D" parent="Walls"]
+position = Vector2(20, 60)
+shape = SubResource("Box_40x8")
+
+[node name="W15" type="CollisionShape2D" parent="Walls"]
+position = Vector2(16, 80)
+shape = SubResource("Box_32x32")
+
+[node name="W16" type="CollisionShape2D" parent="Walls"]
+position = Vector2(812, 96)
+shape = SubResource("Box_40x32")
+
+[node name="W17" type="CollisionShape2D" parent="Walls"]
+position = Vector2(12, 108)
+shape = SubResource("Box_24x24")
+
+[node name="W18" type="CollisionShape2D" parent="Walls"]
+position = Vector2(816, 204)
+shape = SubResource("Box_32x184")
+
+[node name="W19" type="CollisionShape2D" parent="Walls"]
+position = Vector2(16, 212)
+shape = SubResource("Box_32x184")
+
+[node name="W20" type="CollisionShape2D" parent="Walls"]
+position = Vector2(812, 304)
+shape = SubResource("Box_40x16")
+
+[node name="W21" type="CollisionShape2D" parent="Walls"]
+position = Vector2(20, 340)
+shape = SubResource("Box_40x72")
+
+[node name="W22" type="CollisionShape2D" parent="Walls"]
+position = Vector2(816, 380)
+shape = SubResource("Box_32x136")
+
+[node name="W23" type="CollisionShape2D" parent="Walls"]
+position = Vector2(16, 392)
+shape = SubResource("Box_32x32")
+
+[node name="W24" type="CollisionShape2D" parent="Walls"]
+position = Vector2(12, 428)
+shape = SubResource("Box_24x40")
+
+[node name="W25" type="CollisionShape2D" parent="Walls"]
+position = Vector2(16, 452)
+shape = SubResource("Box_32x8")
+
+[node name="W26" type="CollisionShape2D" parent="Walls"]
+position = Vector2(812, 456)
+shape = SubResource("Box_40x16")
+
+[node name="W27" type="CollisionShape2D" parent="Walls"]
+position = Vector2(20, 460)
+shape = SubResource("Box_40x8")
+
+[node name="W28" type="CollisionShape2D" parent="Walls"]
+position = Vector2(28, 468)
+shape = SubResource("Box_56x8")
+
+[node name="W29" type="CollisionShape2D" parent="Walls"]
+position = Vector2(808, 468)
+shape = SubResource("Box_48x8")
+
+[node name="W30" type="CollisionShape2D" parent="Walls"]
+position = Vector2(64, 476)
+shape = SubResource("Box_128x8")
+
+[node name="W31" type="CollisionShape2D" parent="Walls"]
+position = Vector2(208, 476)
+shape = SubResource("Box_48x8")
+
+[node name="W32" type="CollisionShape2D" parent="Walls"]
+position = Vector2(300, 476)
+shape = SubResource("Box_8x8")
+
+[node name="W33" type="CollisionShape2D" parent="Walls"]
+position = Vector2(560, 476)
+shape = SubResource("Box_32x8")
+
+[node name="W34" type="CollisionShape2D" parent="Walls"]
+position = Vector2(800, 476)
+shape = SubResource("Box_64x8")
+
+[node name="W35" type="CollisionShape2D" parent="Walls"]
+position = Vector2(228, 484)
+shape = SubResource("Box_456x8")
+
+[node name="W36" type="CollisionShape2D" parent="Walls"]
+position = Vector2(580, 484)
+shape = SubResource("Box_200x8")
+
+[node name="W37" type="CollisionShape2D" parent="Walls"]
+position = Vector2(784, 484)
+shape = SubResource("Box_96x8")
+
+[node name="W38" type="CollisionShape2D" parent="Walls"]
+position = Vector2(416, 500)
+shape = SubResource("Box_832x24")
+
+[node name="Rim" type="Line2D" parent="." groups=["mote_source"]]
+visible = false
+closed = true
+points = PackedVector2Array(569.5, 24.5, 575.5, 26.5, 581.5, 28.5, 587.5, 28.5, 593.5, 29.5, 599.5, 29.5, 605.5, 30.5, 611.5, 30.5, 617.5, 30.5, 623.5, 29.5, 627.5, 33.5, 633.5, 31.5, 637.5, 29.5, 643.5, 30.5, 649.5, 30.5, 655.5, 30.5, 661.5, 33.5, 667.5, 31.5, 673.5, 31.5, 679.5, 31.5, 685.5, 30.5, 691.5, 30.5, 697.5, 30.5, 703.5, 29.5, 709.5, 30.5, 715.5, 30.5, 721.5, 32.5, 727.5, 29.5, 733.5, 28.5, 739.5, 26.5, 745.5, 27.5, 751.5, 26.5, 757.5, 27.5, 763.5, 28.5, 769.5, 28.5, 775.5, 30.5, 780.5, 36.5, 786.5, 35.5, 792.5, 40.5, 795.5, 44.5, 796.5, 50.5, 798.5, 56.5, 798.5, 62.5, 797.5, 68.5, 795.5, 74.5, 795.5, 80.5, 795.5, 86.5, 791.5, 90.5, 792.5, 96.5, 795.5, 101.5, 793.5, 107.5, 796.5, 113.5, 797.5, 119.5, 798.5, 125.5, 798.5, 131.5, 800.5, 137.5, 798.5, 143.5, 800.5, 149.5, 800.5, 155.5, 802.5, 161.5, 801.5, 167.5, 802.5, 173.5, 800.5, 179.5, 800.5, 185.5, 803.5, 191.5, 800.5, 197.5, 800.5, 203.5, 801.5, 209.5, 800.5, 215.5, 799.5, 221.5, 799.5, 227.5, 799.5, 233.5, 799.5, 239.5, 799.5, 245.5, 799.5, 251.5, 799.5, 257.5, 799.5, 263.5, 799.5, 269.5, 799.5, 275.5, 799.5, 281.5, 799.5, 287.5, 797.5, 293.5, 794.5, 299.5, 794.5, 305.5, 793.5, 311.5, 797.5, 317.5, 797.5, 323.5, 796.5, 329.5, 798.5, 335.5, 802.5, 340.5, 799.5, 345.5, 799.5, 351.5, 799.5, 357.5, 803.5, 361.5, 803.5, 367.5, 803.5, 373.5, 802.5, 379.5, 800.5, 385.5, 800.5, 391.5, 800.5, 397.5, 798.5, 403.5, 798.5, 409.5, 799.5, 415.5, 799.5, 421.5, 798.5, 427.5, 799.5, 433.5, 798.5, 439.5, 800.5, 444.5, 796.5, 450.5, 793.5, 456.5, 788.5, 461.5, 783.5, 467.5, 777.5, 470.5, 771.5, 474.5, 765.5, 478.5, 759.5, 481.5, 753.5, 481.5, 747.5, 480.5, 741.5, 482.5, 735.5, 484.5, 729.5, 485.5, 723.5, 485.5, 717.5, 484.5, 711.5, 485.5, 705.5, 488.5, 699.5, 486.5, 693.5, 487.5, 687.5, 488.5, 682.5, 487.5, 678.5, 482.5, 672.5, 482.5, 666.5, 479.5, 660.5, 481.5, 655.5, 479.5, 649.5, 479.5, 645.5, 483.5, 639.5, 482.5, 633.5, 482.5, 628.5, 478.5, 622.5, 481.5, 617.5, 481.5, 611.5, 479.5, 605.5, 479.5, 599.5, 479.5, 593.5, 479.5, 587.5, 476.5, 581.5, 476.5, 575.5, 474.5, 569.5, 475.5, 563.5, 474.5, 558.5, 471.5, 552.5, 472.5, 547.5, 474.5, 541.5, 477.5, 535.5, 479.5, 529.5, 482.5, 523.5, 478.5, 517.5, 481.5, 511.5, 481.5, 505.5, 480.5, 499.5, 479.5, 493.5, 479.5, 487.5, 482.5, 481.5, 484.5, 475.5, 484.5, 469.5, 486.5, 463.5, 486.5, 457.5, 485.5, 451.5, 481.5, 445.5, 479.5, 439.5, 479.5, 433.5, 479.5, 427.5, 479.5, 421.5, 479.5, 415.5, 479.5, 409.5, 479.5, 403.5, 479.5, 397.5, 479.5, 391.5, 479.5, 385.5, 479.5, 379.5, 479.5, 373.5, 480.5, 367.5, 480.5, 361.5, 477.5, 355.5, 476.5, 349.5, 476.5, 343.5, 477.5, 337.5, 477.5, 331.5, 476.5, 325.5, 479.5, 319.5, 477.5, 313.5, 477.5, 307.5, 475.5, 301.5, 475.5, 295.5, 476.5, 289.5, 478.5, 283.5, 477.5, 277.5, 476.5, 271.5, 477.5, 265.5, 477.5, 259.5, 477.5, 253.5, 478.5, 247.5, 477.5, 241.5, 479.5, 235.5, 477.5, 229.5, 475.5, 223.5, 476.5, 217.5, 475.5, 211.5, 475.5, 205.5, 474.5, 199.5, 472.5, 193.5, 472.5, 187.5, 473.5, 181.5, 477.5, 175.5, 480.5, 169.5, 483.5, 165.5, 479.5, 159.5, 479.5, 153.5, 479.5, 149.5, 483.5, 143.5, 483.5, 137.5, 479.5, 131.5, 478.5, 125.5, 475.5, 119.5, 473.5, 113.5, 474.5, 107.5, 472.5, 101.5, 473.5, 95.5, 471.5, 89.5, 472.5, 83.5, 475.5, 79.5, 471.5, 73.5, 471.5, 67.5, 471.5, 62.5, 474.5, 56.5, 472.5, 52.5, 466.5, 46.5, 464.5, 41.5, 458.5, 36.5, 452.5, 30.5, 447.5, 27.5, 442.5, 28.5, 436.5, 27.5, 430.5, 27.5, 424.5, 26.5, 418.5, 26.5, 412.5, 30.5, 406.5, 31.5, 400.5, 31.5, 394.5, 32.5, 388.5, 34.5, 382.5, 37.5, 376.5, 38.5, 370.5, 39.5, 364.5, 38.5, 358.5, 39.5, 353.5, 41.5, 347.5, 41.5, 341.5, 39.5, 335.5, 39.5, 331.5, 40.5, 325.5, 39.5, 319.5, 38.5, 313.5, 38.5, 307.5, 35.5, 301.5, 34.5, 295.5, 32.5, 289.5, 32.5, 283.5, 32.5, 277.5, 32.5, 271.5, 32.5, 265.5, 32.5, 259.5, 32.5, 253.5, 32.5, 247.5, 32.5, 241.5, 32.5, 235.5, 32.5, 229.5, 32.5, 223.5, 30.5, 217.5, 30.5, 211.5, 32.5, 205.5, 31.5, 199.5, 30.5, 193.5, 30.5, 187.5, 32.5, 181.5, 33.5, 175.5, 34.5, 169.5, 33.5, 163.5, 34.5, 157.5, 33.5, 151.5, 34.5, 145.5, 34.5, 139.5, 32.5, 133.5, 32.5, 127.5, 28.5, 121.5, 27.5, 115.5, 27.5, 109.5, 28.5, 103.5, 29.5, 97.5, 29.5, 91.5, 30.5, 85.5, 30.5, 79.5, 33.5, 73.5, 35.5, 67.5, 39.5, 61.5, 43.5, 56.5, 47.5, 50.5, 53.5, 46.5, 59.5, 42.5, 65.5, 40.5, 70.5, 36.5, 75.5, 32.5, 81.5, 30.5, 87.5, 30.5, 93.5, 29.5, 99.5, 30.5, 105.5, 32.5, 111.5, 33.5, 117.5, 31.5, 123.5, 31.5, 129.5, 32.5, 135.5, 31.5, 141.5, 30.5, 147.5, 29.5, 153.5, 28.5, 159.5, 28.5, 165.5, 28.5, 171.5, 27.5, 177.5, 27.5, 183.5, 26.5, 189.5, 26.5, 195.5, 27.5, 201.5, 29.5, 207.5, 29.5, 213.5, 29.5, 219.5, 30.5, 225.5, 31.5, 231.5, 29.5, 237.5, 29.5, 243.5, 26.5, 249.5, 26.5, 255.5, 28.5, 261.5, 29.5, 267.5, 30.5, 273.5, 29.5, 279.5, 32.5, 285.5, 33.5, 291.5, 34.5, 297.5, 34.5, 303.5, 33.5, 309.5, 33.5, 315.5, 34.5, 321.5, 32.5, 327.5, 32.5, 333.5, 32.5, 339.5, 34.5, 345.5, 36.5, 351.5, 35.5, 357.5, 34.5, 363.5, 34.5, 369.5, 34.5, 375.5, 34.5, 381.5, 35.5, 387.5, 35.5, 393.5, 35.5, 399.5, 35.5, 405.5, 33.5, 411.5, 33.5, 417.5, 33.5, 423.5, 32.5, 429.5, 34.5, 435.5, 35.5, 441.5, 35.5, 447.5, 34.5, 453.5, 34.5, 459.5, 35.5, 465.5, 35.5, 471.5, 34.5, 477.5, 35.5, 483.5, 36.5, 489.5, 37.5, 495.5, 37.5, 501.5, 37.5, 507.5, 37.5, 513.5, 36.5, 519.5, 36.5, 525.5, 35.5, 531.5, 35.5, 537.5, 33.5, 543.5, 32.5, 549.5, 32.5, 555.5, 31.5, 561.5, 29.5, 567.5, 25.5)
+metadata/mote_source = SubResource("MoteSource_rim1")

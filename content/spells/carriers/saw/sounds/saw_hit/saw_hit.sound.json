@@ -1,0 +1,98 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.16,
+	"variants": 5,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 118
+	},
+	"layers": [
+		{
+			"name": "teeth",
+			"source": "fly_snaps",
+			"pitch": {
+				"from": 1700,
+				"to": 8000
+			},
+			"count": 3,
+			"gap": 0.021,
+			"keep": 0.9,
+			"lose": 4,
+			"last": 0.002,
+			"steel": 0.6,
+			"note": 1100
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 260,
+			"ring": 0.055,
+			"gain": -2
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.08,
+		"mix": -20
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 90
+			}
+		]
+	},
+	"each": [
+		{
+			"notes": "three teeth, as written",
+			"layers": {}
+		},
+		{
+			"notes": "two, wider apart",
+			"layers": {
+				"teeth": {
+					"count": 2,
+					"gap": 0.027
+				}
+			}
+		},
+		{
+			"notes": "four, close",
+			"layers": {
+				"teeth": {
+					"count": 4,
+					"gap": 0.016
+				},
+				"body": {
+					"pitch": 285
+				}
+			}
+		},
+		{
+			"notes": "a duller tooth, a lower body",
+			"layers": {
+				"teeth": {
+					"note": 930
+				},
+				"body": {
+					"pitch": 235
+				}
+			}
+		},
+		{
+			"notes": "a brighter tooth",
+			"layers": {
+				"teeth": {
+					"note": 1300,
+					"gap": 0.024
+				}
+			}
+		}
+	],
+	"gain": -11,
+	"notes": "The disc's teeth go through a body: a bite and two more, too quick to count. Many a second while it grinds, so it is short and thin at the bottom."
+}

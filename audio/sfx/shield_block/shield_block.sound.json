@@ -1,0 +1,54 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.32,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 820
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 8000
+			},
+			"last": 0.003,
+			"gain": -2
+		},
+		{
+			"name": "glass",
+			"source": "body",
+			"material": "glass",
+			"pitch": 840,
+			"ring": 0.14,
+			"hardness": 0.8,
+			"gain": -3
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 310,
+			"ring": 0.09
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		],
+		"limit": 13
+	},
+	"gain": -4,
+	"notes": "A shot stops dead on a shield: a hard knock on something thick and clear, which rings a moment and holds."
+}

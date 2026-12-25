@@ -1,0 +1,139 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=25 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar_states.tres" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/intact@2x.png" id="3"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="4"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="5"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/cracking@2x.png" id="6"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="7"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/splitting@2x.png" id="8"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/falling@2x.png" id="9"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="10"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_mourner/light@2x.png" id="11"]
+[ext_resource type="Resource" path="res://content/props/crypt_pillar/stone_stats.tres" id="12"]
+
+[sub_resource type="Resource" id="light_layer"]
+script = ExtResource("4")
+offset = Vector2(0, 3)
+texture = ExtResource("11")
+frames = 8
+fps = 8.0
+blend = 0.8
+pulse = 0.15
+motion_seconds = 3.1
+
+[sub_resource type="Resource" id="intact_layer"]
+script = ExtResource("4")
+offset = Vector2(0, 3)
+texture = ExtResource("3")
+
+[sub_resource type="Resource" id="intact_look"]
+script = ExtResource("5")
+state_id = &"intact"
+layers = Array[ExtResource("4")]([SubResource("intact_layer"), SubResource("light_layer")])
+light_reach = 40.0
+light_at = Vector2(-9, -4)
+light_flicker = 0.15
+light_tint = Color(0.7686, 0.9647, 0.949, 1)
+
+[sub_resource type="Resource" id="cracked_grit"]
+script = ExtResource("7")
+kind = &"grit"
+rate = 1.5
+from = 2
+at = Vector2(4, -20)
+size = Vector2(6, 24)
+colours = Array[StringName]([&"stone"])
+
+[sub_resource type="Resource" id="cracked_layer"]
+script = ExtResource("4")
+offset = Vector2(0, 3)
+texture = ExtResource("6")
+frames = 6
+fps = 10.0
+loop_from = 5
+blend = 0.5
+motes = Array[ExtResource("7")]([SubResource("cracked_grit")])
+
+[sub_resource type="Resource" id="cracked_look"]
+script = ExtResource("5")
+state_id = &"cracked"
+cue = &"pillar_crack"
+layers = Array[ExtResource("4")]([SubResource("cracked_layer"), SubResource("light_layer")])
+light_reach = 40.0
+light_at = Vector2(-9, -4)
+light_flicker = 0.15
+light_tint = Color(0.7686, 0.9647, 0.949, 1)
+
+[sub_resource type="Resource" id="split_grit"]
+script = ExtResource("7")
+kind = &"grit"
+rate = 3.0
+from = 2
+at = Vector2(0, -20)
+size = Vector2(16, 26)
+colours = Array[StringName]([&"stone"])
+
+[sub_resource type="Resource" id="split_layer"]
+script = ExtResource("4")
+offset = Vector2(0, 3)
+texture = ExtResource("8")
+frames = 7
+fps = 10.0
+loop_from = 6
+blend = 0.5
+motes = Array[ExtResource("7")]([SubResource("split_grit")])
+
+[sub_resource type="Resource" id="split_look"]
+script = ExtResource("5")
+state_id = &"split"
+cue = &"pillar_crack"
+layers = Array[ExtResource("4")]([SubResource("split_layer"), SubResource("light_layer")])
+light_reach = 40.0
+light_at = Vector2(-9, -4)
+light_flicker = 0.15
+light_tint = Color(0.7686, 0.9647, 0.949, 1)
+
+[sub_resource type="Resource" id="rubble_dust"]
+script = ExtResource("7")
+kind = &"dust"
+rate = 16.0
+from = 2
+at = Vector2(0, -6)
+size = Vector2(34, 10)
+spread = 360.0
+reach = 7.0
+stop = 2.5
+colours = Array[StringName]([&"stone", &"bone"])
+
+[sub_resource type="Resource" id="rubble_layer"]
+script = ExtResource("4")
+offset = Vector2(0, 3)
+texture = ExtResource("9")
+frames = 10
+fps = 14.0
+loop_from = 9
+blend = 0.5
+motes = Array[ExtResource("7")]([SubResource("rubble_dust")])
+
+[sub_resource type="Resource" id="rubble_look"]
+script = ExtResource("5")
+state_id = &"rubble"
+cue = &"pillar_break"
+layers = Array[ExtResource("4")]([SubResource("rubble_layer")])
+
+[resource]
+script = ExtResource("10")
+id = &"tombstone_mourner"
+display_name = "The Last Mourner's grave"
+scene = ExtResource("1")
+max_health = 100.0
+size = Vector2(22, 34)
+offset = Vector2(0, -17)
+footprint_size = Vector2(24, 10)
+footprint_offset = Vector2(0, -5)
+stats = ExtResource("12")
+states = ExtResource("2")
+looks = Array[ExtResource("5")]([SubResource("intact_look"), SubResource("cracked_look"), SubResource("split_look"), SubResource("rubble_look")])
+lends_light = true

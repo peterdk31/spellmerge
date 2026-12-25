@@ -1,0 +1,9 @@
+{
+	"id": "double_bolt_and_nova",
+	"name": "Double bolt and nova",
+	"does": "A fire bolt ahead and a ring of bolts around you at the same time.",
+	"casts": [{"staff": 0, "cards": ["double", "fire", "bolt", "nova", "bolt"]}],
+	"imps": [[90, 0], [-50, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "status", "imps": [0], "status": "burn"}, {"kind": "damaged", "imps": [1]}]
+}

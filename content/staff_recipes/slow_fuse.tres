@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StaffRecipe" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/items/staff_recipe.gd" id="1_recipe"]
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"slow_fuse"
+idea = "One rocket, slow off the tube: get out of its way before it is fast."
+role = &"aimed"
+suits = Array[StringName]([&"far"])
+least_tier = 2
+weight = 1.0
+least_reach = 90.0
+slots = PackedStringArray("any_element", "rocket")

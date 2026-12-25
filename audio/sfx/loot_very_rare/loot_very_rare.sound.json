@@ -1,0 +1,71 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.2,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1114
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 8000
+			},
+			"last": 0.006,
+			"gain": -7
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 200,
+			"ring": 0.15,
+			"gain": -2
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.5,
+			"gain": 0
+		},
+		{
+			"source": "chime",
+			"pitch": 1319,
+			"ring": 0.6,
+			"gain": -1.5,
+			"start": 0.075
+		},
+		{
+			"source": "chime",
+			"pitch": 1760,
+			"ring": 0.8,
+			"gain": -2,
+			"start": 0.15
+		},
+		{
+			"source": "chime",
+			"pitch": 2637,
+			"ring": 1.0,
+			"gain": -3.5,
+			"start": 0.225
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.6,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 11
+	},
+	"gain": -2.5,
+	"notes": "Very rare loot lands: a blow with weight, and four notes, a fifth over the octave, ringing on together. The fourth step."
+}

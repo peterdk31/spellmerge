@@ -1,0 +1,14 @@
+{
+	"id": "totem_fire_post",
+	"name": "Fire post",
+	"does": "A totem that fires fire bolts at the nearest enemy for 4 seconds.",
+	"needs": "totem",
+	"entities": true,
+	"casts": [{"staff": 0, "cards": ["totem", "fire", "bolt"]}],
+	"imps": [[100, 0]],
+	"seconds": 2.0,
+	"checks": [
+		{"kind": "spawned", "entity": "totem", "min": 1},
+		{"kind": "status", "imps": [0], "status": "burn"}
+	]
+}

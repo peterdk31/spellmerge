@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"spade_throw"
+parts = Array[Dictionary]([{"part": &"lane"}, {"flash": &"ring_in", "zoom": 1, "lasts_size": true, "color": Color(0.698, 0.478, 0.29, 1)}, {"part": &"motes", "kind": &"grit", "count": 8, "radius": 12.0, "spread": 360.0, "up": 0.8, "color": Color(0.290196, 0.215686, 0.160784, 1)}])

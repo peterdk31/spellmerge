@@ -1,0 +1,77 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.26,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 821
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1100,
+				"to": 6500
+			},
+			"last": 0.0013,
+			"gain": 2
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 400,
+			"ring": 0.05,
+			"gain": -5
+		},
+		{
+			"name": "back",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 6000
+			},
+			"last": 0.0008,
+			"gain": -8,
+			"start": 0.03
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2800
+				],
+				[
+					0.05,
+					1500
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.001,
+				"decay": 0.1
+			},
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		],
+		"limit": 14
+	},
+	"gain": -8,
+	"notes": "The lash cracks: the tip breaks the air once, with nothing before it, and a small answer right behind."
+}

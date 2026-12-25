@@ -1,0 +1,82 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:78122823b3029a80335fa7614ad318a557344c06ca4727605d256571e943f017",
+			"loudness": -40.0,
+			"peak": -16.4
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:378b6b39de0f26790c8c6d393ab332fb3898f060de8a00be6e455692ebdd7d1f",
+			"loudness": -40.0,
+			"peak": -17.5
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:cb1d6e408ab82e38ce096162b4540ad840e61d212d6d676b739c574b5638edd7",
+			"loudness": -40.0,
+			"peak": -17.4
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:53fbb1452d96c5cdee302dd689af484c909fc67b8f18d10398f8960bd97813db",
+			"loudness": -40.0,
+			"peak": -15.6
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/5.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:a69cbf9873caf4b203f047d05a6d7d74c5df6eab393c458e80b214fad261f576",
+			"loudness": -40.0,
+			"peak": -17.6
+		},
+		{
+			"path": "content/spells/carriers/spray/sounds/spray_cast/variants/6.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/spray/sounds/spray_cast/spray_cast.sound.json",
+			"recipe_hash": "sha256:eff5a8872f6511896c2934cfecd459224f3d50b995f9753c8f0227d840b7d130",
+			"audio_hash": "sha256:acf098744eaedcf029952d6101bae662ca27a7687a98961ed029e22ae48e5aea",
+			"loudness": -40.0,
+			"peak": -16.6
+		}
+	]
+}

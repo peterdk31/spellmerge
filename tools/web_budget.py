@@ -1,0 +1,281 @@
+# SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The web build's frame budget: what a frame may cost, and whether an exported build holds it.
+
+  tools/web_budget.py build/web                          every row of BUDGETS, RUNS times
+  tools/web_budget.py build/web --only "1p near web" --runs 1
+
+Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
+--web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
+the common fight (12 foes), four players apart, each in a fight, four together at a mini boss, and four together on the beach. It says, a row, each beside its budget:
+
+- the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
+  (the engine and GDScript; the simulation runs on a thread of its own beside it, and is in it only as far
+  as the frame waits for it);
+- the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
+  median never shows (only the Spade's row has a budget for it);
+- the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
+  all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
+- the WebGL draw calls a frame.
+
+The exit code is 1 when a row is over, was not measured, or the game wrote an error while it played. A
+row played RUNS times gives the median of its runs: one run alone differs by a tenth and more. Every row
+and run has a page of its own: a row played after others in one page is not the same row (four players
+made 227 draw calls a frame after four other rows, 313 alone).
+
+**The drawing itself is left out** (`PROBE`): a machine without a GPU draws WebGL in software, on the
+very cores the game runs on, so the draws are counted and not made, and neither are the clears and copies.
+The one draw made is a texture's as it is read back (the game reads its art's pixels so). What is left is the processor's side, which such a machine can tell; a screen's fill is told by
+`--census` (bench/README.md), not here.
+
+The draw calls are the same on every machine. The times are this kind of machine's (BUDGETS): compare
+two builds on one machine, one after the other, with nothing else running.
+
+Needs Chrome or Chromium on the PATH (or CHROME=path), as tools/web_profile.py does; as root also CI=1
+(no sandbox).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import re
+import shutil
+import statistics
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from pathlib import Path
+
+import web_profile
+
+websmoke = web_profile.websmoke
+
+RUNS: int = 3
+## The menu's button that starts what `--benchmark` asked for: heard at READY, SETTLE_SECONDS later.
+READY: str = "main menu ready"
+SETTLE_SECONDS: float = 2.0
+START_KEYS: tuple[str, ...] = ("Down", "Down", "Down", "Enter")
+## The benchmark's own lines: a row's measuring begins and ends (heard in the page as they are written,
+## `PROBE`), its ticks' parts with their whole, a split that was not one, all is done.
+MEASURING: str = " measuring"
+MEASURED: str = " frame:"
+TICK: re.Pattern[str] = re.compile(r" tick parts \(ms a tick over \d+ ticks, total ([\d.]+)\)")
+NOT_SPLIT: str = "the wizards stood apart but"
+DONE: str = "BENCHMARK DONE"
+## A note under its closing table: something went wrong, but for the one that a row was drawn slowly.
+NOTE: str = "Note: "
+SLOW_NOTE: str = "Note: Speed is"
+## An error of the game's on the console's error channel, which carries its warnings too, and a line of the
+## page's own as its service worker sets up.
+ERROR: str = "ERROR:"
+## The fewest frames a row is told by (it measures ten seconds of game, 600 frames).
+MIN_FRAMES: int = 300
+## The frames of a second of the game: the benchmark steps one tick a frame.
+SECOND_FRAMES: int = 60
+
+
+@dataclass(frozen=True)
+class Cost:
+    """A frame's cost: the main thread's median and 95th percentile (ms), a tick's (ms), its draw calls, and
+    the main thread's mean over the worst second (ms; a budget may leave it out)."""
+
+    median_ms: float
+    p95_ms: float
+    tick_ms: float
+    draws: float
+    worst_second_ms: float = math.inf
+
+
+## By row: what a frame may cost. Set 2026-12-24 on a 4-core cloud machine: about 15% over the slowest set
+## of three runs seen that night for one build, and 10% over the draw calls. That machine's speed drifts:
+## one build's hub took 6.8 ms in one set and 9.3 in another. So a time over its budget is a large slip, and
+## a small one is told only by playing two builds in turn. Lowered as a change makes a row cheaper; raised
+## only with the reason.
+BUDGETS: dict[str, Cost] = {
+    "1p hub web": Cost(10.7, 13.5, 3.1, 84),
+    "1p start web": Cost(13.5, 20.0, 3.7, 82),
+    "1p near web": Cost(17.6, 27.0, 5.5, 53),
+    "1p far web": Cost(25.0, 39.0, 9.2, 99),
+    "4p apart equal web": Cost(63.0, 95.0, 29.0, 275),
+    "4p spade web": Cost(29.0, 42.7, 8.9, 117, 33.0),
+    "4p beach web": Cost(38.0, 56.0, 12.7, 248),
+}
+
+## Run in the page before the game's own scripts: every frame callback timed and the draw calls
+## counted from the console line that begins the measuring to the one that ends it; what draws, clears or
+## copies is not made (the module's doc).
+PROBE: str = """
+(() => {
+  const probe = window.__budget = { on: false, frames: [], draws: 0 };
+  const log = console.log.bind(console);
+  console.log = (...words) => {
+    const line = words.join(' ');
+    if (line.endsWith(MEASURING)) Object.assign(probe, { on: true, frames: [], draws: 0 });
+    else if (line.includes(MEASURED)) probe.on = false;
+    log(...words);
+  };
+  const nextFrame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => nextFrame((now) => {
+    const began = performance.now();
+    callback(now);
+    if (probe.on) probe.frames.push(performance.now() - began);
+  });
+  const gl = WebGL2RenderingContext.prototype;
+  // A texture read back is drawn first and its pixels read after: that one draw is made, or the game's
+  // art reads as empty and it plays another game (no colours for its motes, empty texture pages).
+  let skipped = null, vertices = null;
+  const bindVertexArray = gl.bindVertexArray, readPixels = gl.readPixels;
+  gl.bindVertexArray = function (array) { vertices = array; bindVertexArray.call(this, array); };
+  gl.readPixels = function (...args) {
+    if (skipped) {
+      bindVertexArray.call(this, skipped.vertices);
+      skipped.draw.apply(this, skipped.args);
+      bindVertexArray.call(this, vertices);
+      skipped = null;
+    }
+    readPixels.apply(this, args);
+  };
+  for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced'])
+    {
+      const draw = gl[name];
+      gl[name] = function (...args) { if (probe.on) probe.draws += 1; skipped = { draw, args, vertices }; };
+    }
+  for (const name of ['clear', 'blitFramebuffer', 'copyTexSubImage2D', 'generateMipmap'])
+    gl[name] = () => {};
+})();
+""".replace("MEASURING", json.dumps(MEASURING)).replace("MEASURED", json.dumps(MEASURED))
+SEEN: str = "JSON.stringify({ frames: window.__budget.frames, draws: window.__budget.draws })"
+
+
+def cost_of(frames: list[float], draws: int, tick_ms: float) -> Cost:
+    """The cost of the frames measured: their callbacks' times (ms), the draw calls of them all, a tick's ms."""
+    ranked = sorted(frames)
+    return Cost(statistics.median(ranked), ranked[int((len(ranked) - 1) * 0.95)], tick_ms, draws / len(ranked), worst_second(frames))
+
+
+def worst_second(frames: list[float]) -> float:
+    """The highest mean of any SECOND_FRAMES of `frames` in a row (of all of them, when fewer)."""
+    span = min(SECOND_FRAMES, len(frames))
+    return max(statistics.fmean(frames[at:at + span]) for at in range(len(frames) - span + 1))
+
+
+def median_cost(costs: list[Cost]) -> Cost:
+    """The median of each figure over a row's runs."""
+    return Cost(*(statistics.median(getattr(cost, figure) for cost in costs) for figure in Cost.__dataclass_fields__))
+
+
+def over(cost: Cost, budget: Cost) -> list[str]:
+    """The figures of `cost` past `budget`, by name."""
+    return [figure for figure in Cost.__dataclass_fields__ if getattr(cost, figure) > getattr(budget, figure)]
+
+
+def report(row: str, costs: list[Cost]) -> tuple[str, bool]:
+    """The line of row `row` played as `costs`, and whether it holds its budget (one with none does)."""
+    cost, budget = median_cost(costs), BUDGETS.get(row)
+    line = f"WEB BUDGET: {row}: median {cost.median_ms:.1f} ms, p95 {cost.p95_ms:.1f} ms, worst second {cost.worst_second_ms:.1f} ms, a tick {cost.tick_ms:.1f} ms, {cost.draws:.0f} draw calls ({len(costs)} runs)"
+    if budget is None:
+        return f"{line}; no budget", True
+    past = over(cost, budget)
+    second = "" if math.isinf(budget.worst_second_ms) else f", worst second {budget.worst_second_ms:.1f} ms"
+    verdict = f"OVER ({', '.join(past)})" if past else "holds"
+    return f"{line}; budget {budget.median_ms:.1f} / {budget.p95_ms:.1f} / {budget.tick_ms:.1f} ms, {budget.draws:.0f}{second}: {verdict}", not past
+
+
+class NotMeasured(Exception):
+    """A row that gave no cost to trust, and why."""
+
+
+def play(build: Path, row: str, timeout: float, binary: str) -> Cost:
+    """Row `row` played once in a page of its own; NotMeasured when it wrote an error, drew nothing that
+    was counted, or was not done in `timeout` seconds."""
+    server, url = websmoke.serve(build, ["--benchmark", f"--only={row}"])
+    data_dir = tempfile.mkdtemp(prefix="webbudget-")
+    chrome: websmoke.Chrome | None = None
+    try:
+        chrome = websmoke.Chrome(binary, data_dir)
+        target = chrome.send("Target.createTarget", {"url": "about:blank"})["targetId"]
+        session = chrome.send("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
+        chrome.send("Runtime.enable", session=session)
+        chrome.send("Page.enable", session=session)
+        chrome.send("Page.addScriptToEvaluateOnNewDocument", {"source": PROBE}, session=session)
+        chrome.send("Page.navigate", {"url": url}, session=session)
+        tick_ms = _listen(chrome, session, time.monotonic() + timeout)
+        seen = json.loads(chrome.send("Runtime.evaluate", {"expression": SEEN}, session=session)["result"]["value"])
+    finally:
+        if chrome is not None:
+            chrome.close()
+        server.shutdown()
+        shutil.rmtree(data_dir, ignore_errors=True)
+    if len(seen["frames"]) < MIN_FRAMES or not seen["draws"]:
+        raise NotMeasured(f"{len(seen['frames'])} frames with {seen['draws']} draw calls counted (no such row, or the page draws another way than PROBE hears)")
+    return cost_of(seen["frames"], seen["draws"], tick_ms)
+
+
+def _fault(text: str) -> str | None:
+    """What the benchmark's closing table says went wrong in it (no bot cast, foes missing, builds refused:
+    such a row is cheap because it is broken), else None."""
+    return next((line for line in text.splitlines() if line.startswith(NOTE) and not line.startswith(SLOW_NOTE)), None)
+
+
+def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> float:
+    """The benchmark started from the menu and heard to its end; a tick's time as it told it (ms)."""
+    tick_ms: float | None = None
+    last = "nothing"
+    while time.monotonic() < deadline and (event := chrome.poll(deadline)) is not None:
+        params = event.get("params", {})
+        if event.get("method") == "Runtime.exceptionThrown":
+            raise NotMeasured(f"uncaught exception: {params.get('exceptionDetails', {})}")
+        if event.get("method") != "Runtime.consoleAPICalled":
+            continue
+        last = websmoke._console_text(params)
+        if (params.get("type") == "error" and ERROR in last) or NOT_SPLIT in last or _fault(last):
+            raise NotMeasured(_fault(last) or last)
+        if READY in last:
+            time.sleep(SETTLE_SECONDS)
+            web_profile.press(chrome, session, list(START_KEYS))
+        elif told := TICK.search(last):
+            tick_ms = float(told[1])
+        elif DONE in last:
+            if tick_ms is None:
+                raise NotMeasured("the benchmark told no tick's time")
+            return tick_ms
+    raise NotMeasured(f"not done in time; the last line: {last}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("build", type=Path, help="the exported web build's folder (index.html)")
+    ap.add_argument("--only", help="these rows alone (the benchmark's labels, comma separated)")
+    ap.add_argument("--runs", type=int, default=RUNS, help=f"times each row is played (default {RUNS})")
+    ap.add_argument("--timeout", type=float, default=300.0, help="seconds a run may take")
+    args = ap.parse_args(argv)
+    if args.runs < 1:
+        ap.error("--runs: at least 1")
+    binary = os.environ.get("CHROME") or websmoke.find_chrome()
+    if binary is None:
+        print("web_budget: Chrome or Chromium is not installed", file=sys.stderr)
+        return 2
+    rows = [name.strip() for name in args.only.split(",")] if args.only else list(BUDGETS)
+    holds = True
+    for row in rows:
+        costs: list[Cost] = []
+        for _ in range(args.runs):
+            try:
+                costs.append(play(args.build, row, args.timeout, binary))
+            except (NotMeasured, RuntimeError, OSError) as problem:
+                print(f"WEB BUDGET: {row}: NOT MEASURED: {problem}")
+                holds = False
+                break
+        if len(costs) == args.runs:
+            line, held = report(row, costs)
+            print(line)
+            holds = holds and held
+    return 0 if holds else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,68 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.42,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 808
+	},
+	"layers": [
+		{
+			"name": "crack",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1000,
+				"to": 6000
+			},
+			"last": 0.003,
+			"gain": -12
+		},
+		{
+			"name": "air",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					1500
+				],
+				[
+					0.08,
+					1100
+				],
+				[
+					0.2,
+					450
+				]
+			],
+			"wide": 1.0,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.24
+			}
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 150,
+			"ring": 0.1,
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.1,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 70
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "A great hammer head coming down: a broad, blunt shove of air, the widest and lowest of the swings."
+}

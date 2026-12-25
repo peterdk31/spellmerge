@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/trick_tap/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/trick_tap/trick_tap.sound.json",
+			"recipe_hash": "sha256:f389af5f1516cbf6cd95d66d93c03c92c6ea54314d196d3819d3f326cfec1ace",
+			"audio_hash": "sha256:8db7a08a41caad3681e262bdb7eed6002c509d2d12d45b45e80b087deb6e707e",
+			"loudness": -26.0,
+			"peak": -7.4
+		},
+		{
+			"path": "audio/sfx/trick_tap/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/trick_tap/trick_tap.sound.json",
+			"recipe_hash": "sha256:f389af5f1516cbf6cd95d66d93c03c92c6ea54314d196d3819d3f326cfec1ace",
+			"audio_hash": "sha256:7dae6c215ab8387f3bc644cd91c141b1057a589406cebb8ed6f63d67c8152444",
+			"loudness": -26.0,
+			"peak": -7.0
+		},
+		{
+			"path": "audio/sfx/trick_tap/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/trick_tap/trick_tap.sound.json",
+			"recipe_hash": "sha256:f389af5f1516cbf6cd95d66d93c03c92c6ea54314d196d3819d3f326cfec1ace",
+			"audio_hash": "sha256:bcec1ce7da7e7af6ae8ada8986c9920b4358c28da15184ad5df7bce3ab5b1688",
+			"loudness": -26.0,
+			"peak": -7.6
+		},
+		{
+			"path": "audio/sfx/trick_tap/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/trick_tap/trick_tap.sound.json",
+			"recipe_hash": "sha256:f389af5f1516cbf6cd95d66d93c03c92c6ea54314d196d3819d3f326cfec1ace",
+			"audio_hash": "sha256:78541bd3d291e0054c3b73831608f4edba69872b19903ac9b084b3cf29409dc4",
+			"loudness": -26.0,
+			"peak": -6.7
+		}
+	]
+}

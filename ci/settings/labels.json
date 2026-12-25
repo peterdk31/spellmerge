@@ -1,0 +1,107 @@
+[
+  {
+    "name": "crash",
+    "color": "b60205",
+    "description": "The game crashes; blocks stable releases"
+  },
+  {
+    "name": "blocker",
+    "color": "b60205",
+    "description": "Blocks play or progress; blocks stable releases"
+  },
+  {
+    "name": "alarm",
+    "color": "e99695",
+    "description": "Raised by the bot; needs the owner"
+  },
+  {
+    "name": "copyright",
+    "color": "b60205",
+    "description": "A copyright concern"
+  },
+  {
+    "name": "triaged",
+    "color": "ededed",
+    "description": "Read and decided by the bot"
+  },
+  {
+    "name": "scheduled",
+    "color": "0e8a16",
+    "description": "In the bot's work queue"
+  },
+  {
+    "name": "backlog",
+    "color": "c5def5",
+    "description": "A good idea for later; weekly planning may schedule it"
+  },
+  {
+    "name": "needs-info",
+    "color": "fbca04",
+    "description": "Waiting for the poster to add details"
+  },
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "Something is broken"
+  },
+  {
+    "name": "idea",
+    "color": "a2eeef",
+    "description": "An idea for the game"
+  },
+  {
+    "name": "question",
+    "color": "d876e3",
+    "description": "A question"
+  },
+  {
+    "name": "feedback",
+    "color": "bfdadc",
+    "description": "Feedback on the game"
+  },
+  {
+    "name": "p1",
+    "color": "b60205",
+    "description": "Priority 1: crashes, blockers and copyright"
+  },
+  {
+    "name": "p2",
+    "color": "d93f0b",
+    "description": "Priority 2"
+  },
+  {
+    "name": "p3",
+    "color": "fbca04",
+    "description": "Priority 3"
+  },
+  {
+    "name": "owner-question",
+    "color": "d93f0b",
+    "description": "A question only the owner can answer; reply with /claude <answer>"
+  },
+  {
+    "name": "owner-change",
+    "color": "b60205",
+    "description": "The answer needs an owner-only change; the issue has the exact change"
+  },
+  {
+    "name": "daily-log",
+    "color": "ededed",
+    "description": "The bot's log of one day"
+  },
+  {
+    "name": "playtest",
+    "color": "5319e7",
+    "description": "The owner's playtest of the week"
+  },
+  {
+    "name": "checkpoint",
+    "color": "5319e7",
+    "description": "A milestone is done: development waits for /go, /iterate or /pivot"
+  },
+  {
+    "name": "parked",
+    "color": "fbca04",
+    "description": "Set aside for now; the bot's comment says why and until when. /retry brings it back"
+  }
+]

@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/elements/mend/sounds/mend_hum/mend_hum.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/elements/mend/sounds/mend_hum/mend_hum.sound.json",
+			"recipe_hash": "sha256:c89aef31f642d8f8297cbb28ac8fefc5225e079b10f76d6fae703d04f9498a17",
+			"audio_hash": "sha256:0e8be93a91ef8ae5760ec47bf44a21d9eb19682236ae8a37d87bfd82558e6da0",
+			"loudness": -30.0,
+			"peak": -11.3
+		}
+	]
+}

@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="CarrierCard" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://core/base/carrier_card.gd" id="1_base"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/black_hole/icon@2x.svg" id="2_icon_2x"]
+[ext_resource type="Texture2D" path="res://content/spells/carriers/black_hole/icon.svg" id="2_icon"]
+[ext_resource type="Shader" path="res://content/spells/carriers/black_hole/black_hole.gdshader" id="3_shader"]
+[ext_resource type="Script" uid="uid://w2v6eix7dur7" path="res://core/base/blueprint_rule.gd" id="bp_rule"]
+
+[sub_resource type="Resource" id="Resource_blueprint"]
+script = ExtResource("bp_rule")
+
+[resource]
+script = ExtResource("1_base")
+id = &"black_hole"
+display_name = "Black Hole"
+description = "Fires a black hole that pulls enemies in and explodes. It hurts you too."
+complexity = 4
+rarity = 4
+icon = ExtResource("2_icon_2x")
+icon_small = ExtResource("2_icon")
+base_damage = 2
+mana_cost = 24.0
+wind_up = 0.35
+wind_down = 0.8
+speed = 40.0
+lifetime = 5.0
+radius = 10.0
+shots = 1
+spread = 30.0
+carrier = &"black_hole"
+pierce = 0
+knockback = 160.0
+pull_reach = 72.0
+pull_strength = 240.0
+grow_from = 0.15
+birth_time = 0.4
+look_shader = ExtResource("3_shader")
+look_open = 0.4
+look_fade = 0.65
+look_hole = true
+staff_pose = Array[Dictionary]([{"phase": "after", "at": 0.06, "turn": -60, "lift": 6, "stretch": 0.1, "glow": 1.0, "ease": "out", "mood": "raised"}, {"phase": "after", "at": 0.16, "turn": -64, "lift": 7, "stretch": 0.1, "glow": 0.7, "shake": 0.3}, {"phase": "after", "at": 0.3}])
+cast_sound = &"black_hole_cast"
+cast_cue = &"cast_gather"
+wind_look = &"black_hole_wind"
+shown_cue = &"black_hole_open"
+end_cue = &"black_hole_collapse"
+blueprint = SubResource("Resource_blueprint")

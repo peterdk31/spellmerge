@@ -1,0 +1,90 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.05,
+  "seed": 902
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 8000
+   },
+   "last": 0.009,
+   "gain": -2.5
+  },
+  {
+   "name": "blow",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.7,
+   "gain": 1
+  },
+  {
+   "name": "body",
+   "source": "sharp_tap",
+   "pitch": 175,
+   "ring": 0.16,
+   "gain": -1
+  },
+  {
+   "name": "shaft",
+   "source": "knocks",
+   "pitch": 230,
+   "snaps": [
+    [
+     0.15,
+     1
+    ],
+    [
+     0.24,
+     0.5
+    ]
+   ],
+   "ring": 0.1,
+   "edge": -1,
+   "gain": -8
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 120,
+   "to": 58,
+   "fall": 0.06,
+   "ring": 0.3,
+   "rough": 0.4,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -10,
+    "q": 0.7
+   }
+  ],
+  "drive": 6,
+  "limit": 8
+ },
+ "gain": -4.0,
+ "notes": "The Sweep meets a wall: all the broom's weight stopped by stone, wood cracking in it, and the shaft whipping on into a second knock."
+}

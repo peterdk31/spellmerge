@@ -1,0 +1,184 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/shore/lying/crab@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A crab's sideways walk, two rows of pin pricks in the sand. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/crate@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A crate gone down into the sand, only its lid's boards showing. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/damp@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Short close ripples the sea left in wet sand. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/damp_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Short close ripples the sea left in wet sand, another patch. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/damp_down@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Short close ripples the sea left in wet sand, for a sea at the side. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/hops@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "The round marks of a staff's foot hopping over the sand. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/palm_shade@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A palm's shade on the sand, thrown to its lower right. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/puddle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A puddle in the wet sand that mirrors the sky. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/puddle_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A small puddle in the wet sand that mirrors the sky. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/ribs@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Four ribs of a wrecked boat, all but gone under the sand. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/ripples@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Ridges the wind left in beach sand. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/ripples_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Ridges the wind left in beach sand, another lie of them. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/root@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A root winding out onto the sand, forked once. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/root_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A root winding out onto the sand, forked once, another. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/tide_line@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Where an older tide stopped: a thin damp line in scallops with weed and grit. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/tide_line_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Where an older tide stopped, another one. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/tide_line_down@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "Where an older tide stopped, running down the picture. One picture at 2x detail for a top-down pixel game, part of the ground: the sand's own colours, see-through where sand lies over it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/tuft@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A big clump of jungle grass seen from above, where moss meets sand. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/tuft_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A clump of jungle grass seen from above, where moss meets sand. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/lying/tuft_c@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
+			"prompt": "A small clump of jungle grass seen from above, where moss meets sand. One picture at 2x detail for a top-down pixel game, part of the ground: the ground's own colours, see-through round it, no dark outline."
+		}
+	]
+}

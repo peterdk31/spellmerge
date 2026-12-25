@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FolkBase" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/folk_base.gd" id="1_folk"]
+[ext_resource type="Texture2D" path="res://content/folk/steward/look@2x.png" id="2_look"]
+
+[resource]
+script = ExtResource("1_folk")
+id = &"steward"
+shown_name = "the Steward"
+order = 4
+islet = &"steward_islet"
+place = &"perk_satchel"
+cage_kinds = Array[StringName]([&"treasure", &"secret", &"challenge"])
+first_biome = false
+look = ExtResource("2_look")
+frames = 4
+fps = 4.0
+frame_size = Vector2i(64, 96)
+rescued = Array[String](["Oh good. I packed three weeks ago."])
+waiting = Array[String](["I'm all packed. Would you wake the rune so I can move in?"])
+at_place = Array[String](["One perk from each pouch. I've labelled the pouches."])

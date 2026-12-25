@@ -1,0 +1,87 @@
+{
+	"about": "The crypt's Bishop's tomb (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark the bishop's great tomb in the middle, two sarcophagi laid end to end under the shaft of light, a candle at each corner, four pillars round it. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (north, east, south) by pins. An off-centre west socket (the owner, 2026-11-20: doorways anywhere along an edge where the layout makes sense). tools/ground_shape.py draws arena_06_ground.tscn and its art from this.",
+	"size": [
+		640,
+		576
+	],
+	"seed": 62,
+	"edge": "crypt_edge",
+	"ground": "flagstone",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			46,
+			17,
+			6
+		],
+		"seed": 19,
+		"pins": [[0, 384, 40, 448], 
+			[
+				288,
+				0,
+				352,
+				40
+			],
+			[
+				600,
+				256,
+				640,
+				320
+			],
+			[
+				288,
+				536,
+				352,
+				576
+			]
+		],
+		"bays": [
+			[
+				140,
+				36,
+				20
+			],
+			[
+				500,
+				540,
+				22
+			],
+			[
+				36,
+				416,
+				19
+			],
+			[
+				604,
+				160,
+				21
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"marks": [
+		{"kind": "sunk", "at": [[531, 289], [225, 354], [199, 175], [211, 223], [445, 223]]},
+		{"kind": "lifted", "at": [[399, 398], [545, 447]]},
+		{"kind": "gone", "at": [[312, 254], [85, 373], [410, 118]]},
+		{"kind": "inlay", "pattern": "squares", "at": [[320, 368]], "radius": 50},
+		{"kind": "path", "width": 32, "at": [[320, 32], [330, 130], [320, 210]]},
+		{"kind": "path", "width": 32, "at": [[316, 424], [300, 450], [320, 544]]},
+		{"kind": "stain", "of": "soot", "at": [[208, 280]], "radii": [22, 14]},
+		{"kind": "stain", "of": "soot", "at": [[430, 300]], "radii": [24, 14]}
+	]
+}

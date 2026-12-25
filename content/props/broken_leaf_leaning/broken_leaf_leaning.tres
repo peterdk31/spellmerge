@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=9 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/base/decor_states.tres" id="2"]
+[ext_resource type="Texture2D" path="res://content/props/broken_leaf_leaning/still@2x.png" id="3"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="4"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="5"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="6"]
+
+[sub_resource type="Resource" id="still_layer"]
+script = ExtResource("4")
+texture = ExtResource("3")
+offset = Vector2(0, 2)
+
+[sub_resource type="Resource" id="still_look"]
+script = ExtResource("5")
+layers = Array[ExtResource("4")]([SubResource("still_layer")])
+
+[resource]
+script = ExtResource("6")
+id = &"broken_leaf_leaning"
+display_name = "Broken leaf, leaning"
+scene = ExtResource("1")
+invincible = true
+states = ExtResource("2")
+looks = Array[ExtResource("5")]([SubResource("still_look")])
+lends_light = true

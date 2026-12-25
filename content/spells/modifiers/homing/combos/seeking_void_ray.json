@@ -1,0 +1,9 @@
+{
+	"id": "seeking_void_ray",
+	"name": "Seeking void ray",
+	"does": "A beam that turns toward an enemy and makes it take more damage.",
+	"casts": [{"staff": 0, "cards": ["void", "homing", "beam"]}],
+	"imps": [[150, 40]],
+	"seconds": 1.0,
+	"checks": [{"kind": "status", "imps": [0], "status": "hex"}]
+}

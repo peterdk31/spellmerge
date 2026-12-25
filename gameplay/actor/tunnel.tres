@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="UnderMove" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/under_move.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+out_seconds = 0.25
+glow_seconds = 1.35
+in_seconds = 0.3
+steer_speed = 150.0

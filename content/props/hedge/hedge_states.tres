@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PropStates" format=3]
+
+[ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
+[ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
+
+[sub_resource type="Resource" id="tall"]
+script = ExtResource("state")
+state_id = &"tall"
+
+[sub_resource type="Resource" id="cut"]
+script = ExtResource("state")
+state_id = &"cut"
+hittable = false
+
+[resource]
+script = ExtResource("states")
+list = Array[ExtResource("state")]([SubResource("tall"), SubResource("cut")])

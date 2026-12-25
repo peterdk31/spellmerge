@@ -1,0 +1,57 @@
+{
+	"crook": {
+		"position": [
+			-5.5,
+			-10.0
+		],
+		"offset": [
+			10.0,
+			-14.0
+		],
+		"under": ""
+	},
+	"lantern": {
+		"position": [
+			22.0,
+			-23.0
+		],
+		"offset": [
+			0.0,
+			19.0
+		],
+		"under": "crook"
+	},
+	"glare": {
+		"position": [
+			0.0,
+			24.0
+		],
+		"offset": [
+			0.0,
+			0.0
+		],
+		"under": "lantern"
+	},
+	"tails": {
+		"position": [
+			-3.5,
+			3.0
+		],
+		"offset": [
+			2.0,
+			5.0
+		],
+		"under": ""
+	},
+	"pole": {
+		"position": [
+			-5.5,
+			14.0
+		],
+		"offset": [
+			0.0,
+			-25.0
+		],
+		"under": ""
+	}
+}

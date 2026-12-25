@@ -1,0 +1,386 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/arena_02_ground.tscn" id="2_ground"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
+[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="4_beam"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/sarcophagus@2x.svg" id="5_sarcophagus"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble@2x.svg" id="7_rubble"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull@2x.svg" id="8_skull"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="10_prop_stand_in"]
+[ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar.tres" id="12_pillar"]
+[ext_resource type="Script" path="res://core/base/cover_field.gd" id="gc_field"]
+[ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_side@2x.png" id="cl_skull_side"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_sunk@2x.png" id="cl_skull_sunk"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_flag@2x.png" id="cl_rubble_flag"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_carved@2x.png" id="cl_rubble_carved"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/drain@2x.png" id="cl_drain"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/papers@2x.png" id="cl_papers"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_ribs@2x.png" id="cl_bone_pile_ribs"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/books@2x.png" id="cl_books"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/shards@2x.png" id="cl_shards"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_64x32"]
+size = Vector2(64, 32)
+
+[node name="Arena02" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("2_ground")]
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Block1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(384, 176)
+shape = SubResource("RectangleShape2D_64x32")
+
+[node name="Sarcophagus" type="Sprite2D" parent="Walls"]
+texture_filter = 1
+position = Vector2(352, 160)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("5_sarcophagus")
+centered = false
+
+[node name="Shade" type="Node2D" parent="."]
+
+[node name="Block1Shade" type="Polygon2D" parent="Shade"]
+color = Color(0.078, 0.071, 0.122, 0.35)
+polygon = PackedVector2Array(416, 168, 426, 173, 427, 186, 425, 200, 366, 202, 356, 192, 416, 192)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Pillar1" type="Node2D" parent="Props"]
+position = Vector2(144, 128)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar2" type="Node2D" parent="Props"]
+position = Vector2(272, 128)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar3" type="Node2D" parent="Props"]
+position = Vector2(496, 128)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar4" type="Node2D" parent="Props"]
+position = Vector2(624, 128)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar5" type="Node2D" parent="Props"]
+position = Vector2(144, 288)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar6" type="Node2D" parent="Props"]
+position = Vector2(272, 288)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar7" type="Node2D" parent="Props"]
+position = Vector2(496, 288)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Pillar8" type="Node2D" parent="Props"]
+position = Vector2(624, 288)
+script = ExtResource("10_prop_stand_in")
+prop = ExtResource("12_pillar")
+
+[node name="Look1" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(356, 272)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_drain")
+centered = false
+
+[node name="Look2" type="Sprite2D" parent="."]
+z_index = -2
+texture_filter = 1
+position = Vector2(428, 58)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_papers")
+centered = false
+
+[node name="Look3" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(216, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_bone_pile_ribs")
+centered = false
+
+[node name="Look4" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(240, 310)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_skull_sunk")
+centered = false
+
+[node name="Look5" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(400, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_books")
+centered = false
+
+[node name="Look6" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(52, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_shards")
+centered = false
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Beam" parent="Decor" instance=ExtResource("4_beam")]
+position = Vector2(700, 236)
+
+[node name="Rubble1" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(680, 116)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("7_rubble")
+centered = false
+
+[node name="Rubble2" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(648, 300)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_rubble_flag")
+centered = false
+
+[node name="Rubble3" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(96, 112)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("7_rubble")
+centered = false
+
+[node name="Rubble4" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(600, 48)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_rubble_carved")
+centered = false
+
+[node name="Skull1" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(352, 88)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_skull_sunk")
+centered = false
+
+[node name="Skull2" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(200, 160)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cl_skull_side")
+centered = false
+
+[node name="Skull3" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(568, 248)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("8_skull")
+centered = false
+
+[node name="Candles1" parent="Decor" instance=ExtResource("cl_candles_skull")]
+position = Vector2(316, 140)
+
+[node name="Core" parent="Decor/Candles1" index="1"]
+speed_scale = 1.1
+frame = 5
+
+[node name="Flame" parent="Decor/Candles1" index="3"]
+speed_scale = 1.1
+frame = 2
+
+[node name="Candles2" parent="Decor" instance=ExtResource("3_candles")]
+position = Vector2(316, 180)
+
+[node name="Core" parent="Decor/Candles2" index="1"]
+speed_scale = 0.9
+frame = 2
+
+[node name="Flame" parent="Decor/Candles2" index="3"]
+speed_scale = 0.9
+frame = 5
+
+[node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_stubs")]
+position = Vector2(420, 140)
+
+[node name="Core" parent="Decor/Candles3" index="1"]
+speed_scale = 1.2
+frame = 4
+
+[node name="Flame" parent="Decor/Candles3" index="3"]
+speed_scale = 1.2
+frame = 1
+
+[node name="Candles4" parent="Decor" instance=ExtResource("cl_candles_stand")]
+position = Vector2(420, 180)
+
+[node name="Core" parent="Decor/Candles4" index="1"]
+speed_scale = 1.0
+frame = 1
+
+[node name="Flame" parent="Decor/Candles4" index="3"]
+speed_scale = 1.0
+frame = 4
+
+[node name="Candles5" parent="Decor" instance=ExtResource("cl_candles_stand")]
+position = Vector2(184, 44)
+
+[node name="Core" parent="Decor/Candles5" index="1"]
+speed_scale = 0.85
+frame = 0
+
+[node name="Flame" parent="Decor/Candles5" index="3"]
+speed_scale = 0.85
+frame = 3
+
+[node name="Candles6" parent="Decor" instance=ExtResource("3_candles")]
+position = Vector2(560, 44)
+
+[node name="Core" parent="Decor/Candles6" index="1"]
+speed_scale = 1.15
+frame = 3
+
+[node name="Flame" parent="Decor/Candles6" index="3"]
+speed_scale = 1.15
+frame = 0
+
+[node name="Candles7" parent="Decor" instance=ExtResource("cl_candles_stubs")]
+position = Vector2(40, 224)
+
+[node name="Core" parent="Decor/Candles7" index="1"]
+speed_scale = 0.95
+frame = 5
+
+[node name="Flame" parent="Decor/Candles7" index="3"]
+speed_scale = 0.95
+frame = 1
+
+[node name="Candles8" parent="Decor" instance=ExtResource("cl_candles_skull")]
+position = Vector2(560, 300)
+
+[node name="Core" parent="Decor/Candles8" index="1"]
+speed_scale = 1.05
+frame = 2
+
+[node name="Flame" parent="Decor/Candles8" index="3"]
+speed_scale = 1.05
+frame = 4
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(288, 320)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(352, 320)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(416, 320)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(480, 320)
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(80, 80)
+
+[node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(688, 80)
+
+[node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(80, 176)
+
+[node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(688, 176)
+
+[node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(240, 64)
+
+[node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(528, 64)
+
+[node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(176, 216)
+
+[node name="Enemy8" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(592, 216)
+
+[node name="Doors" type="Node2D" parent="."]
+
+[node name="Exit" type="Marker2D" parent="Doors"]
+position = Vector2(384, 16)
+
+[node name="Entry" type="Marker2D" parent="Doors"]
+position = Vector2(384, 368)
+
+[node name="Cover" type="Node2D" parent="."]
+
+[node name="WebsTopLeft" type="ReferenceRect" parent="Cover"]
+script = ExtResource("gc_field")
+offset_left = 32.0
+offset_top = 32.0
+offset_right = 72.0
+offset_bottom = 64.0
+mouse_filter = 2
+border_color = Color(0.56, 0.68, 0.33, 1)
+border_width = 2.0
+kind = &"cobweb"
+density = 0.5
+
+[node name="WebsBottomRight" type="ReferenceRect" parent="Cover"]
+script = ExtResource("gc_field")
+offset_left = 664.0
+offset_top = 304.0
+offset_right = 728.0
+offset_bottom = 344.0
+mouse_filter = 2
+border_color = Color(0.56, 0.68, 0.33, 1)
+border_width = 2.0
+kind = &"cobweb"
+density = 0.5
+
+[node name="CoverPreview" type="Node2D" parent="."]
+script = ExtResource("gc_preview")
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 692.0
+offset_top = 276.0
+offset_right = 716.0
+offset_bottom = 300.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 192)
+script = ExtResource("cb_socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(736, 192)
+script = ExtResource("cb_socket")
+facing = 1
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("cb_socket_preview")

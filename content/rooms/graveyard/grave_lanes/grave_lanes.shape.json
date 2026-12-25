@@ -1,0 +1,95 @@
+{
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): two long fences make three lanes, the middle one a path. The fences stop feet and no shot, and the way from lane to lane is by four gaps, no two across from each other. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_lanes_ground.tscn and its art from this.",
+	"size": [
+		960,
+		448
+	],
+	"seed": 67,
+	"edge": "crypt_edge",
+	"ground": "grave_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 18,
+		"pins": [
+			[
+				0,
+				192,
+				40,
+				256
+			],
+			[
+				920,
+				192,
+				960,
+				256
+			],
+			[
+				608,
+				0,
+				672,
+				40
+			]
+		],
+		"bays": [
+			[
+				300,
+				32,
+				18
+			],
+			[
+				520,
+				416,
+				20
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "grave_earth",
+			"centre": [
+				480,
+				226
+			],
+			"radii": [
+				430,
+				34
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 5
+		}
+	]
+}

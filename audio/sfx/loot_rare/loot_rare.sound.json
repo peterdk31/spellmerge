@@ -1,0 +1,64 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.75,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1113
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1400,
+				"to": 8000
+			},
+			"last": 0.004,
+			"gain": 0
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.1,
+			"gain": -4
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.34,
+			"gain": 0
+		},
+		{
+			"source": "chime",
+			"pitch": 1319,
+			"ring": 0.44,
+			"gain": -1.5,
+			"start": 0.075
+		},
+		{
+			"source": "chime",
+			"pitch": 1760,
+			"ring": 0.62,
+			"gain": -2,
+			"start": 0.15
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.4,
+		"mix": -19
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 100
+			}
+		],
+		"limit": 11
+	},
+	"gain": 4,
+	"notes": "Rare loot lands: three notes, up to the octave, and it rings. The third step, 4 dB over its family to stand between the second and the fourth."
+}

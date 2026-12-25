@@ -1,0 +1,9 @@
+{
+	"id": "flail_round",
+	"name": "Flail all round",
+	"does": "The spiked ball hits enemies in front of you, behind you and on both sides.",
+	"casts": [{"staff": 0, "cards": ["flail"]}],
+	"imps": [[34, 0], [-34, 0], [0, 34], [0, -34], [110, 0]],
+	"seconds": 1.8,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2, 3]}, {"kind": "lost_at_most", "imps": [4], "max": 0}]
+}

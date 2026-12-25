@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "timber",
+   "source": "creaks",
+   "pitch": 205,
+   "rate": {
+    "from": 12,
+    "to": 46
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.05,
+   "edge": -6
+  },
+  {
+   "name": "cord",
+   "source": "creaks",
+   "pitch": 520,
+   "rate": {
+    "from": 7,
+    "to": 25
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.03,
+   "edge": 4,
+   "gain": -3.3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   }
+  ],
+  "limit": 10
+ },
+ "gain": 1.5,
+ "notes": "The three heave themselves up for a slam (0.8 to 1.1 s of it is heard, from its start): timber slipping catch by catch, quicker as it rises, their cord ticking over it."
+}

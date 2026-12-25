@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/props/hall_candle/flames@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (rough art for the castle's dark hall, CS1: drawn by a script of its own on tools/sprite_rules.py; to be redrawn with the castle's art)",
+			"prompt": "Eight frames of a candle's flame that loop: a leaning tongue of Fire round a Spark core (32x70 units a frame). Drawn at 2x detail for a top-down pixel game, part by part, lit from the top left, a one-pixel dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/hall_candle/lit@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (rough art for the castle's dark hall, CS1: drawn by a script of its own on tools/sprite_rules.py; to be redrawn with the castle's art)",
+			"prompt": "A tall candle as high as a wizard, its wax run down its sides, on a worn iron foot, the pool of wax at its top aglow; its flame is a layer of its own (32x70 units). Drawn at 2x detail for a top-down pixel game, part by part, lit from the top left, a one-pixel dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		},
+		{
+			"path": "content/props/hall_candle/unlit@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (rough art for the castle's dark hall, CS1: drawn by a script of its own on tools/sprite_rules.py; to be redrawn with the castle's art)",
+			"prompt": "The same candle out: its pool of wax pale, its wick black with a last ember (32x70 units). Drawn at 2x detail for a top-down pixel game, part by part, lit from the top left, a one-pixel dark outline round the outside; palette colours of docs/STYLE.md, every pixel fully clear or fully opaque.",
+			"tier": "good"
+		}
+	]
+}

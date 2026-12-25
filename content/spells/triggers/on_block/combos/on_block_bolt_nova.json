@@ -1,0 +1,11 @@
+{
+	"id": "on_block_bolt_nova",
+	"name": "On block bolt nova",
+	"does": "When the bolt blocks an enemy shot, it sends out a ring of frost bolts there.",
+	"casts": [{"staff": 0, "cards": ["shield", "on_block", "bolt", "frost", "nova", "bolt"]}],
+	"imps": [[50, 25]],
+	"guard": true,
+	"foes": [[100, 0]],
+	"seconds": 2.0,
+	"checks": [{"kind": "blocked", "min": 1}, {"kind": "status", "imps": [0], "status": "chill"}]
+}

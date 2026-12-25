@@ -1,0 +1,9 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://bench/bots/bot_spend.gd" id="1_spend"]
+
+[resource]
+script = ExtResource("1_spend")
+order = Array[StringName]([&"blueprint_table", &"tome", &"armory", &"runekeeper", &"perk_satchel"])
+raise_islets = true
+keep = 0

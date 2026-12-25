@@ -1,0 +1,42 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.35,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.03,
+  "seed": 2302
+ },
+ "layers": [
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 420,
+   "ring": 0.04,
+   "gain": -3
+  },
+  {
+   "name": "lamp",
+   "source": "sharp_disc",
+   "pitch": 1175,
+   "ring": 0.12,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.12,
+  "mix": -22
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 250
+   }
+  ]
+ },
+ "notes": "A wizard steps up to a chamber's door and its lamp lights there: one small tap of metal. 4 dB under its family: its front is sharp, and it is heard often.",
+ "gain": -4.0
+}

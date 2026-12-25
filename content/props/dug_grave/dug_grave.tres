@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="PropBase" load_steps=20 format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
+[ext_resource type="Resource" path="res://content/props/dug_grave/dug_grave_states.tres" id="2"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="3"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="4"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="5"]
+[ext_resource type="Resource" path="res://content/props/crypt_pillar/stone_stats.tres" id="6"]
+[ext_resource type="Texture2D" path="res://content/props/dug_grave/marking@2x.png" id="11"]
+[ext_resource type="Texture2D" path="res://content/props/dug_grave/plot@2x.png" id="12"]
+[ext_resource type="Texture2D" path="res://content/props/dug_grave/closing@2x.png" id="13"]
+[ext_resource type="Texture2D" path="res://content/props/dug_grave/rising@2x.png" id="14"]
+[ext_resource type="Texture2D" path="res://content/props/dug_grave/falling@2x.png" id="15"]
+
+[sub_resource type="Resource" id="marking"]
+script = ExtResource("3")
+texture = ExtResource("11")
+offset = Vector2(0, 20)
+frames = 6
+fps = 7.5
+loop_from = 5
+blend = 0.5
+drawn = 2
+
+[sub_resource type="Resource" id="digging_look"]
+script = ExtResource("4")
+state_id = &"digging"
+layers = Array[ExtResource("3")]([SubResource("marking")])
+
+[sub_resource type="Resource" id="heap"]
+script = ExtResource("3")
+texture = ExtResource("14")
+offset = Vector2(42, 8)
+frames = 6
+fps = 14.0
+loop_from = 5
+blend = 0.5
+
+[sub_resource type="Resource" id="plot"]
+script = ExtResource("3")
+texture = ExtResource("12")
+offset = Vector2(0, 20)
+drawn = 2
+
+[sub_resource type="Resource" id="open_look"]
+script = ExtResource("4")
+state_id = &"open"
+layers = Array[ExtResource("3")]([SubResource("heap"), SubResource("plot")])
+fade = 0.25
+cue = &"spade_dig"
+hit_cue = &"tomb_chips"
+
+[sub_resource type="Resource" id="slump"]
+script = ExtResource("3")
+texture = ExtResource("15")
+offset = Vector2(42, 8)
+frames = 6
+fps = 12.0
+loop_from = 5
+blend = 0.5
+
+[sub_resource type="Resource" id="closing"]
+script = ExtResource("3")
+texture = ExtResource("13")
+offset = Vector2(0, 20)
+frames = 6
+fps = 10.0
+loop_from = 5
+blend = 0.5
+drawn = 2
+
+[sub_resource type="Resource" id="filling_look"]
+script = ExtResource("4")
+state_id = &"filling"
+layers = Array[ExtResource("3")]([SubResource("slump"), SubResource("closing")])
+cue = &"spade_filled"
+
+[resource]
+script = ExtResource("5")
+id = &"dug_grave"
+display_name = "Dug grave"
+scene = ExtResource("1")
+max_health = 24.0
+size = Vector2(38, 26)
+offset = Vector2(42, -7)
+footprint_size = Vector2(36, 12)
+footprint_offset = Vector2(42, 0)
+stats = ExtResource("6")
+states = ExtResource("2")
+looks = Array[ExtResource("4")]([SubResource("digging_look"), SubResource("open_look"), SubResource("filling_look")])

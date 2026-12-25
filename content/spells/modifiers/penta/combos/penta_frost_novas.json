@@ -1,0 +1,9 @@
+{
+	"id": "penta_frost_novas",
+	"name": "Penta frost novas",
+	"does": "When the bolt hits, five rings of frost bolts go off around that spot.",
+	"casts": [{"staff": 0, "cards": ["on_hit", "bolt", "penta", "frost", "nova", "bolt"]}],
+	"imps": [[140, 0]],
+	"seconds": 1.5,
+	"checks": [{"kind": "status", "imps": [0], "status": "chill"}]
+}

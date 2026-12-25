@@ -1,0 +1,64 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.8,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.05,
+		"seed": 1107
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 2200,
+				"to": 8000
+			},
+			"last": 0.0015,
+			"gain": -10
+		},
+		{
+			"source": "chime",
+			"pitch": 880,
+			"ring": 0.6,
+			"gain": -1
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 1850,
+			"ring": 0.5,
+			"gain": -2
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 2330,
+			"ring": 0.5,
+			"gain": -3,
+			"start": 0.03
+		},
+		{
+			"source": "sharp_disc",
+			"pitch": 2770,
+			"ring": 0.55,
+			"gain": -4,
+			"start": 0.06
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 250
+			}
+		],
+		"limit": 12
+	},
+	"gain": 1.5,
+	"notes": "A reward taken: a clasp sprung, and a handful of coins swept over a small bar that rings on under them. The grandest pickup: the coin's own voice, three at once."
+}

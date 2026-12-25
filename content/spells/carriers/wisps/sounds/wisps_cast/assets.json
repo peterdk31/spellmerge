@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:7693c7e2ecd5a86df715f4966efce62d7f55bbb5b57f52c6467c488b3e6175ca",
+			"loudness": -33.0,
+			"peak": -9.5
+		},
+		{
+			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:adfad53c9252cbc41ffc951f6e1694ed0b291117c2be90a3d18ba2c73ea3d231",
+			"loudness": -33.0,
+			"peak": -10.7
+		},
+		{
+			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:0e9f7762256754c77a8950f6686d2fdc21039e1762023cacd19dcd4322be9a2f",
+			"loudness": -33.0,
+			"peak": -9.9
+		},
+		{
+			"path": "content/spells/carriers/wisps/sounds/wisps_cast/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/wisps/sounds/wisps_cast/wisps_cast.sound.json",
+			"recipe_hash": "sha256:43be46ddbff243484c3b836e4e889209a07054c1da027aff18aa74a592243efd",
+			"audio_hash": "sha256:46b5353a74b2465e63f19fbcd854d555caa72bd7c7c3c56eee1d80732af6471b",
+			"loudness": -33.0,
+			"peak": -10.1
+		}
+	]
+}

@@ -1,155 +1,505 @@
 {
-	"about": "The Rake's lawn (docs/milestones/mini-bosses.md, the Rake): one open lawn with a gravel walk round it and a flower bed at each side, room for a staff to fall whichever way it likes. tools/ground_shape.py draws rake_lawn_ground.tscn and its art from this.",
-	"size": [
-		896,
-		576
-	],
-	"seed": 83,
-	"edge": "crypt_edge",
-	"ground": "turf",
-	"void": "wall",
-	"keep_clear_round": 28,
-	"areas": [
-		{
-			"ground": "setts",
-			"points": [
-				[
-					56,
-					56
-				],
-				[
-					840,
-					56
-				],
-				[
-					840,
-					112
-				],
-				[
-					56,
-					112
-				]
-			],
-			"centre": [
-				448,
-				84
-			]
-		},
-		{
-			"ground": "setts",
-			"points": [
-				[
-					56,
-					464
-				],
-				[
-					840,
-					464
-				],
-				[
-					840,
-					520
-				],
-				[
-					56,
-					520
-				]
-			],
-			"centre": [
-				448,
-				492
-			]
-		},
-		{
-			"ground": "setts",
-			"points": [
-				[
-					56,
-					112
-				],
-				[
-					112,
-					112
-				],
-				[
-					112,
-					464
-				],
-				[
-					56,
-					464
-				]
-			],
-			"centre": [
-				84,
-				288
-			]
-		},
-		{
-			"ground": "setts",
-			"points": [
-				[
-					784,
-					112
-				],
-				[
-					840,
-					112
-				],
-				[
-					840,
-					464
-				],
-				[
-					784,
-					464
-				]
-			],
-			"centre": [
-				812,
-				288
-			]
-		}
-	],
-	"frame": {
-		"inset": 32,
-		"corner": 44,
-		"wander": [
-			8,
-			12
-		],
-		"rough": [
-			52,
-			19,
-			6
-		],
-		"seed": 84,
-		"pins": [
-			[
-				856,
-				256,
-				896,
-				320
-			],
-			[
-				416,
-				0,
-				480,
-				40
-			],
-			[
-				416,
-				536,
-				480,
-				576
-			]
-		],
-		"clear": {
-			"round": 28,
-			"of": [
-				"PlayerSpawns",
-				"Props"
-			]
-		}
-	}
+ "about": "The Rake's lawn (docs/milestones/mini-bosses.md, the Rake): one open lawn with a raked gravel walk round it and a flower bed at each side, room for a staff to fall whichever way it likes. tools/ground_shape.py draws rake_lawn_ground.tscn and its art from this.",
+ "size": [
+  896,
+  576
+ ],
+ "seed": 83,
+ "edge": "garden_edge",
+ "ground": "lawn",
+ "void": "wall",
+ "keep_clear_round": 28,
+ "areas": [
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     144,
+     60
+    ],
+    [
+     176,
+     60
+    ],
+    [
+     176,
+     516
+    ],
+    [
+     144,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     208,
+     60
+    ],
+    [
+     240,
+     60
+    ],
+    [
+     240,
+     516
+    ],
+    [
+     208,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     272,
+     60
+    ],
+    [
+     304,
+     60
+    ],
+    [
+     304,
+     516
+    ],
+    [
+     272,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     336,
+     60
+    ],
+    [
+     368,
+     60
+    ],
+    [
+     368,
+     516
+    ],
+    [
+     336,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     400,
+     60
+    ],
+    [
+     432,
+     60
+    ],
+    [
+     432,
+     516
+    ],
+    [
+     400,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     464,
+     60
+    ],
+    [
+     496,
+     60
+    ],
+    [
+     496,
+     516
+    ],
+    [
+     464,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     528,
+     60
+    ],
+    [
+     560,
+     60
+    ],
+    [
+     560,
+     516
+    ],
+    [
+     528,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     592,
+     60
+    ],
+    [
+     624,
+     60
+    ],
+    [
+     624,
+     516
+    ],
+    [
+     592,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     656,
+     60
+    ],
+    [
+     688,
+     60
+    ],
+    [
+     688,
+     516
+    ],
+    [
+     656,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "lawn_light",
+   "points": [
+    [
+     720,
+     60
+    ],
+    [
+     752,
+     60
+    ],
+    [
+     752,
+     516
+    ],
+    [
+     720,
+     516
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "garden_kerb",
+   "points": [
+    [
+     56,
+     56
+    ],
+    [
+     840,
+     56
+    ],
+    [
+     840,
+     115
+    ],
+    [
+     56,
+     115
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "garden_kerb",
+   "points": [
+    [
+     56,
+     461
+    ],
+    [
+     840,
+     461
+    ],
+    [
+     840,
+     520
+    ],
+    [
+     56,
+     520
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "garden_kerb",
+   "points": [
+    [
+     56,
+     56
+    ],
+    [
+     115,
+     56
+    ],
+    [
+     115,
+     520
+    ],
+    [
+     56,
+     520
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "garden_kerb",
+   "points": [
+    [
+     781,
+     56
+    ],
+    [
+     840,
+     56
+    ],
+    [
+     840,
+     520
+    ],
+    [
+     781,
+     520
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "raked_gravel",
+   "points": [
+    [
+     56,
+     56
+    ],
+    [
+     840,
+     56
+    ],
+    [
+     840,
+     112
+    ],
+    [
+     56,
+     112
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "raked_gravel",
+   "points": [
+    [
+     56,
+     464
+    ],
+    [
+     840,
+     464
+    ],
+    [
+     840,
+     520
+    ],
+    [
+     56,
+     520
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "raked_gravel",
+   "points": [
+    [
+     56,
+     56
+    ],
+    [
+     112,
+     56
+    ],
+    [
+     112,
+     520
+    ],
+    [
+     56,
+     520
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  },
+  {
+   "ground": "raked_gravel",
+   "points": [
+    [
+     784,
+     56
+    ],
+    [
+     840,
+     56
+    ],
+    [
+     840,
+     520
+    ],
+    [
+     784,
+     520
+    ]
+   ],
+   "centre": [
+    448,
+    288
+   ]
+  }
+ ],
+ "frame": {
+  "inset": 32,
+  "corner": 44,
+  "wander": [
+   8,
+   12
+  ],
+  "rough": [
+   52,
+   19,
+   6
+  ],
+  "seed": 84,
+  "pins": [
+   [
+    856,
+    256,
+    896,
+    320
+   ],
+   [
+    416,
+    0,
+    480,
+    40
+   ],
+   [
+    416,
+    536,
+    480,
+    576
+   ]
+  ],
+  "clear": {
+   "round": 28,
+   "of": [
+    "PlayerSpawns",
+    "Props"
+   ]
+  }
+ }
 }

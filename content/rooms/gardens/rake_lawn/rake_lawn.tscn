@@ -6,7 +6,14 @@
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
-[ext_resource type="Resource" path="res://content/props/hedge/hedge.tres" id="hedge"]
+[ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="bed_tall"]
+[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="bed_wide"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="petals_fire"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="petals_frost"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_hedge_wide@2x.png" id="shade_hedge_wide"]
 
 [node name="RakeLawn" type="Node2D"]
 
@@ -31,12 +38,81 @@ metadata/light_reach = 110.0
 metadata/light_strength = 0.4
 
 [node name="Glow3" type="Node2D" parent="Decor"]
-position = Vector2(448, 432)
+position = Vector2(448, 400)
 
 [node name="Light" type="Marker2D" parent="Decor/Glow3" groups=["light_spot"]]
 metadata/light_tint = Color(1, 0.92, 0.5, 1)
 metadata/light_reach = 110.0
 metadata/light_strength = 0.4
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Bed1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(208, 240)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bed_tall")
+
+[node name="Bed2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(688, 336)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bed_tall")
+
+[node name="Bed3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(448, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("bed_wide")
+
+[node name="Petals1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(268, 270)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("petals_fire")
+
+[node name="Petals2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(628, 300)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("petals_frost")
+
+[node name="Petals3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(540, 380)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("petals_lightning")
+
+[node name="Leaves1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(600, 180)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaves")
+
+[node name="Shade1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(192, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shade_hedge_wide")
+
+[node name="Shade2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(704, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shade_hedge_wide")
+
+[node name="Shade3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(192, 496)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shade_hedge_wide")
+
+[node name="Shade4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(704, 496)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shade_hedge_wide")
 
 [node name="Cover" type="Node2D" parent="."]
 
@@ -74,17 +150,17 @@ kind = &"frost_bed"
 
 [node name="Rim3" type="ReferenceRect" parent="Cover"]
 offset_left = 368.0
-offset_top = 400.0
+offset_top = 352.0
 offset_right = 528.0
-offset_bottom = 464.0
+offset_bottom = 448.0
 script = ExtResource("field")
 kind = &"lightning_bed_rim"
 
 [node name="Flowers3" type="ReferenceRect" parent="Cover"]
 offset_left = 384.0
-offset_top = 416.0
+offset_top = 368.0
 offset_right = 512.0
-offset_bottom = 448.0
+offset_bottom = 432.0
 script = ExtResource("field")
 kind = &"lightning_bed"
 
@@ -93,85 +169,25 @@ script = ExtResource("preview")
 
 [node name="Props" type="Node2D" parent="."]
 
-[node name="Hedge1" type="Node2D" parent="Props"]
-position = Vector2(144, 96)
+[node name="HedgeWide1" type="Node2D" parent="Props"]
+position = Vector2(192, 96)
 script = ExtResource("prop")
-prop = ExtResource("hedge")
+prop = ExtResource("hedge_wide")
 
-[node name="Hedge2" type="Node2D" parent="Props"]
-position = Vector2(176, 96)
+[node name="HedgeWide2" type="Node2D" parent="Props"]
+position = Vector2(704, 96)
 script = ExtResource("prop")
-prop = ExtResource("hedge")
+prop = ExtResource("hedge_wide")
 
-[node name="Hedge3" type="Node2D" parent="Props"]
-position = Vector2(208, 96)
+[node name="HedgeWide3" type="Node2D" parent="Props"]
+position = Vector2(192, 496)
 script = ExtResource("prop")
-prop = ExtResource("hedge")
+prop = ExtResource("hedge_wide")
 
-[node name="Hedge4" type="Node2D" parent="Props"]
-position = Vector2(240, 96)
+[node name="HedgeWide4" type="Node2D" parent="Props"]
+position = Vector2(704, 496)
 script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge5" type="Node2D" parent="Props"]
-position = Vector2(656, 96)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge6" type="Node2D" parent="Props"]
-position = Vector2(688, 96)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge7" type="Node2D" parent="Props"]
-position = Vector2(720, 96)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge8" type="Node2D" parent="Props"]
-position = Vector2(752, 96)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge9" type="Node2D" parent="Props"]
-position = Vector2(144, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge10" type="Node2D" parent="Props"]
-position = Vector2(176, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge11" type="Node2D" parent="Props"]
-position = Vector2(208, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge12" type="Node2D" parent="Props"]
-position = Vector2(240, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge13" type="Node2D" parent="Props"]
-position = Vector2(656, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge14" type="Node2D" parent="Props"]
-position = Vector2(688, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge15" type="Node2D" parent="Props"]
-position = Vector2(720, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
-
-[node name="Hedge16" type="Node2D" parent="Props"]
-position = Vector2(752, 496)
-script = ExtResource("prop")
-prop = ExtResource("hedge")
+prop = ExtResource("hedge_wide")
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
@@ -196,7 +212,7 @@ position = Vector2(500, 280)
 position = Vector2(500, 180)
 
 [node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(500, 360)
+position = Vector2(500, 320)
 
 [node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(580, 220)
@@ -208,7 +224,7 @@ position = Vector2(580, 340)
 position = Vector2(420, 200)
 
 [node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(420, 350)
+position = Vector2(420, 320)
 
 [node name="SocketEast" type="Node2D" parent="."]
 position = Vector2(864, 288)

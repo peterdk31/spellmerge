@@ -9,9 +9,9 @@ blend_mode = 1
 [sub_resource type="Resource" id="MoteSource_rim1"]
 script = ExtResource("4_motes")
 kind = &"pit_dust"
-rate = 80.8
+rate = 53.8
 from = 1
-colours = Array[StringName]([&"stone", &"bone"])
+colours = Array[StringName]([&"spark", &"leaf"])
 
 [sub_resource type="RectangleShape2D" id="Box_8x8"]
 size = Vector2(8, 8)
@@ -75,7 +75,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "4491c3b875ed8927"
+metadata/ground_inputs = "f37583855e21826e"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1

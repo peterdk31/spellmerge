@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/rod_intro_dark/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_intro_dark/rod_intro_dark.sound.json",
+			"recipe_hash": "sha256:d0ad7043442841d8eb10338ad9bdc4d2f0899e8964b3b6c05c6467f5804fb532",
+			"audio_hash": "sha256:13b925b7fb79a184259ad5e0f7b13d67eb945ade226f107b8df94bd6e6600a63",
+			"loudness": -20.0,
+			"peak": -6.6
+		},
+		{
+			"path": "audio/sfx/rod_intro_dark/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_intro_dark/rod_intro_dark.sound.json",
+			"recipe_hash": "sha256:d0ad7043442841d8eb10338ad9bdc4d2f0899e8964b3b6c05c6467f5804fb532",
+			"audio_hash": "sha256:cd679de89d8508e4f3b970d6e6ae0cca27da0c70441c24db4476ca3c12ba3fba",
+			"loudness": -20.0,
+			"peak": -6.6
+		},
+		{
+			"path": "audio/sfx/rod_intro_dark/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/rod_intro_dark/rod_intro_dark.sound.json",
+			"recipe_hash": "sha256:d0ad7043442841d8eb10338ad9bdc4d2f0899e8964b3b6c05c6467f5804fb532",
+			"audio_hash": "sha256:beebfeddf763c27dcdb010fe76b210007e1d3f01ef116c9724cc58602a90bf07",
+			"loudness": -20.0,
+			"peak": -6.4
+		}
+	]
+}

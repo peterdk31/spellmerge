@@ -158,6 +158,8 @@ var _unlocks_source: Callable = Callable()
 var _meta_source: Callable = Callable()
 ## The meta the hub's owner holds now (`hold_meta`), which the next run takes first; null: none held.
 var _held_meta: RunMeta = null
+## The random seed dealt already for the run that starts next (`seed_ahead`); -1: none.
+var _seed_ahead: int = -1
 
 
 func _init() -> void:
@@ -227,7 +229,21 @@ func set_aim_pivot(seat: int, pivot: Callable) -> void:
 ## The seed of the run that starts next (the Tick's `begin_run`): the replay's on the deck, else
 ## random.
 func next_run_seed() -> int:
-	return _tape.next_run_seed() if _tape != null else SimSeed.fresh()
+	if _tape != null:
+		return _tape.next_run_seed()
+	var dealt: int = _seed_ahead if _seed_ahead >= 0 else SimSeed.fresh()
+	_seed_ahead = -1
+	return dealt
+
+
+## The seed `next_run_seed` will answer, asked before the run starts (what is made ahead for it): a random
+## one is dealt now and kept for it.
+func seed_ahead() -> int:
+	if _tape != null:
+		return _tape.seed_ahead()
+	if _seed_ahead < 0:
+		_seed_ahead = SimSeed.fresh()
+	return _seed_ahead
 
 
 ## The rules of the run that starts next: the replay's on the deck, else this machine's (a copy).

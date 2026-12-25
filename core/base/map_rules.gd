@@ -635,10 +635,8 @@ func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringNam
 	for room: RoomBase in content.rooms:
 		if room.walkway or not room.hosts(kind_id) or not from.has(room.biome):
 			continue
-		if not with_isles and room.places().zone(IsleKind.ZONE_ISLE).has_area():
-			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
-		if shape != null and shape.sockets() >= sockets:
+		if shape != null and shape.sockets() >= sockets and (with_isles or not shape.isles):
 			found.append(room)
 	return found
 

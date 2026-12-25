@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 23,
+ "layers": [
+  {
+   "name": "near",
+   "source": "element_drops",
+   "pitch": {
+    "from": 900,
+    "to": 3200
+   },
+   "rate": 34,
+   "gain": 0
+  },
+  {
+   "name": "slates",
+   "source": "element_drops",
+   "pitch": {
+    "from": 1800,
+    "to": 5200
+   },
+   "rate": 52,
+   "gain": -4
+  },
+  {
+   "name": "gutter",
+   "source": "element_drops",
+   "pitch": {
+    "from": 300,
+    "to": 900
+   },
+   "rate": 7,
+   "gain": -3
+  },
+  {
+   "name": "wind",
+   "source": "wind_open",
+   "rate": 0.13,
+   "last": 3.5,
+   "calm": 0.5,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -20
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   },
+   {
+    "type": "low",
+    "hz": 5200,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2,
+   "attack": 0.2,
+   "release": 1.5
+  },
+  "limit": 12
+ },
+ "gain": -6,
+ "notes": "Rain on a slate roof at night: drops near and far, a gutter running, and wind over the ridge in gusts. 23 s round."
+}

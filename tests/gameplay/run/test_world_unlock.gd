@@ -1,16 +1,19 @@
 extends "res://tests/support/suite.gd"
-## The world's unlock (open-world OW12, decision 18; the owner, 2026-12-11: the Lower Vaults unlock once
-## a run has downed both bosses, win or not), on the real autoloads: the Run area tells
-## `unlock_gained` with the crypt's `WorldRules.bosses_unlock` once every biome's boss room of a world
-## of two biomes is cleared, never before and only once; a world of one biome earns nothing; the HUD's
-## save keeper writes it to the slot in play (none without a used slot); and the next run's start,
-## reading that save (`Run.unlocks_now`), makes a world of three biomes.
+## A world's unlock (open-world OW12), on the real autoloads. No run has one since every place is in the
+## first run (docs/milestones/third-place.md, BJ4), so these tests lend the crypt one: a world of two
+## biomes and a flag that adds the third. The Run area tells `unlock_gained` with
+## `WorldRules.bosses_unlock` once every biome's boss room is cleared, never before and only once; a
+## world of one biome earns nothing; the HUD's save keeper writes it to the slot in play (none without a
+## used slot); and the next run's start, reading that save (`Run.unlocks_now`), holds three biomes. The
+## crypt as it is earns nothing, and a save with the old flag plays the same world.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const KeeperScript := preload("res://hud/panels/save_keeper.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
-const FLAG: StringName = &"world_lower_vaults"
+const FLAG: StringName = &"world_third"
+## The flag saves from before BJ4 may have: nothing reads it now.
+const OLD_FLAG: StringName = &"world_lower_vaults"
 const PREFIX: String = "user://test_world_unlock_slot_"
 
 var run: Node
@@ -22,6 +25,9 @@ var _gained: Array[StringName] = []
 var _slots: SaveSlots
 var _keeper: KeeperScript
 var _save_before: SaveFile = null
+var _crypt: RunDefinition
+## The crypt's own numbers, put back after each test: the registry's resource is every test's.
+var _own: Array = []
 
 
 func before_each() -> void:
@@ -31,6 +37,9 @@ func before_each() -> void:
 	tick = root.get_node("Tick") as TickScript
 	input = root.get_node("PlayerInput")
 	_gained.clear()
+	_crypt = root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	_own = [_crypt.world.biomes_held, _crypt.world.bosses_unlock, _crypt.changes]
+	_lend(2, FLAG, [RunRuleChange.make(FLAG, RunRuleChange.Target.BIOMES_HELD, 1.0, RunRuleChange.How.ADD)] as Array[RunRuleChange])
 	events.unlock_gained.connect(_on_gained)
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
@@ -47,11 +56,19 @@ func after_each() -> void:
 	events.unlock_gained.disconnect(_on_gained)
 	run.set(&"save", _save_before)
 	flow.stop_run()
+	_lend(_own[0], _own[1], _own[2])
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
 	input.leave(0)
 	_clean()
 	tick.begin_run()
+
+
+## The crypt's world set to hold `held` biomes, earn `flag` and change by `changes` (as it is: 0, none).
+func _lend(held: int, flag: StringName, changes: Array[RunRuleChange]) -> void:
+	_crypt.world.biomes_held = held
+	_crypt.world.bosses_unlock = flag
+	_crypt.changes = changes
 
 
 func _clean() -> void:
@@ -89,7 +106,7 @@ func test_the_unlock_is_told_once_both_bosses_are_down_and_not_before() -> void:
 		return
 	var bosses: PackedInt32Array = _boss_rooms(map)
 	check_equal(bosses.size(), 2, "a boss room a biome")
-	check_equal(run.get(&"unlock_flag"), FLAG, "the crypt's world names the Lower Vaults' flag")
+	check_equal(run.get(&"unlock_flag"), FLAG, "the world's flag is watched")
 	# Other rooms cleared, the second biome's boss first: nothing yet.
 	events.room_cleared.emit(map.room_templates[0], 0)
 	events.room_cleared.emit(map.room_templates[map.first_room(1)], map.first_room(1))
@@ -133,7 +150,7 @@ func test_the_unlock_is_saved_and_the_next_world_holds_three_biomes() -> void:
 	flow.stop_run()
 	var next: BiomeMap = _begin(41)
 	check(tick.sim.unlocks.has(FLAG), "the next run plays by it")
-	check(next != null and next.world_biomes() == 3, "and its world holds three biomes (the Lower Vaults)")
+	check(next != null and next.world_biomes() == 3, "and its world holds three biomes")
 	check_equal(run.get(&"unlock_flag"), &"", "earned already: nothing watched")
 	for boss: int in _boss_rooms(next):
 		events.room_cleared.emit(next.room_templates[boss], boss)
@@ -150,3 +167,17 @@ func test_no_unlock_is_written_without_a_used_slot() -> void:
 	events.unlock_gained.emit(FLAG)
 	check(_slots.open(1).has_flag(FLAG), "the slot in play takes it")
 	events.save_slot_chosen.emit(SaveSlots.NONE)
+
+
+func test_the_crypt_as_it_is_holds_every_place_and_earns_nothing() -> void:
+	_lend(_own[0], _own[1], _own[2])
+	var map: BiomeMap = _begin(41)
+	check(map != null and map.world_biomes() == 3, "the first run holds the Vaults, the Graveyard and the beach")
+	if map == null:
+		return
+	check_equal(run.get(&"unlock_flag"), &"", "no unlock watched")
+	for boss: int in _boss_rooms(map):
+		events.room_cleared.emit(map.room_templates[boss], boss)
+	check_equal(_gained, [] as Array[StringName], "every boss down: nothing to earn")
+	var again: RunDefinition = _crypt.changed_by(RunUnlocks.of([OLD_FLAG] as Array[StringName]))
+	check_equal(again.world_biomes(), 3, "a save that earned the Lower Vaults plays the same world")

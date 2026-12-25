@@ -60,6 +60,7 @@ extends Node
 ## with `seat_wizard`; items I3): Play and the hub alike one `dash` and one `bolt` (PLAY_BAG,
 ## `play_bag`: each entry a copy; owner, 2026-11-19: the hub no longer hands out every card). The
 ## start cards come with their staffs, beside the bag.
+##
 ## The command `all_cards_requested` (the HUD's cheat code, typed on the keyboard or pressed on a
 ## gamepad; owner, 2026-11-19) fills the card bag of the wizard of the seat that sent it, and no
 ## other, with Inventory.DEV_COPIES of every card, and gives it one of every relic it holds none of
@@ -179,6 +180,7 @@ const LoadingScript := preload("res://core/loading/loading.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const SoundWarmupScript := preload("res://core/audio/sound_warmup.gd")
 const SharedPageTaskScript := preload("res://core/loading/shared_page_task.gd")
+const ShapesTaskScript := preload("res://core/loading/shapes_task.gd")
 const LoadTask := preload("res://core/loading/load_task.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
@@ -862,6 +864,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	_spawn_players(new_world, room, players, party)
 	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
+	entrances.lay_placed(contents.bodies)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
 	if mode == MODE_RUN:
@@ -1264,6 +1267,9 @@ func play_tasks() -> Array[LoadTask]:
 		tasks.append(SoundWarmupScript.new(registry))
 	if not SharedPageTaskScript.built:
 		tasks.append(SharedPageTaskScript.new())
+	var definition := registry.get_resource(&"runs", run_id_to_play) as RunDefinition if registry != null else null
+	if definition != null and not registry.rooms_unread(definition).is_empty():
+		tasks.append(ShapesTaskScript.new(registry, definition))
 	return tasks
 
 
@@ -1346,6 +1352,12 @@ func _start_hub(player: int, party: PartyLoadout = null) -> void:
 		mode = MODE_RUN
 
 
+## The run the party departs for is told, so its world is made while it rises (`run_foreseen`).
+func _foresee_run() -> void:
+	if events != null and not _biome_given:
+		events.run_foreseen.emit(run_id_to_play, _joined_players().size())
+
+
 ## The command `run_requested` (a seat pressed A on the lit stone; the HUD sends it, heard at the
 ## tick's start): the party departs, for that seat, while the stone is lit: it rises
 ## (`party_rising`, Departure.RISE_TICKS), then the run starts Departure.TICKS later (`step`), behind
@@ -1355,6 +1367,7 @@ func _on_run_requested(player: int) -> void:
 	if not is_stone_lit() or state != State.RUNNING or get_wizard(player) == null:
 		return
 	if departure.begin(player, Departure.To.RUN):
+		_foresee_run()
 		_tell_departure()
 
 
@@ -1383,6 +1396,7 @@ func _on_dev_run_requested(player: int, id: StringName) -> void:
 		return
 	if departure.begin(player, Departure.To.RUN):
 		run_id_to_play = id
+		_foresee_run()
 		_tell_departure()
 
 
@@ -3895,7 +3909,7 @@ func _enter_biome_room(room: int) -> void:
 		# Its placed enemies (a dummy, a stand-in) stand now, as the party first comes (connected
 		# biomes CB8); the start room's stood with the world.
 		contents.problems.clear()
-		contents.stand_enemies(world, biome.room_places(room), _actor_services())
+		entrances.lay_placed(contents.stand_enemies(world, biome.room_places(room), _actor_services()))
 		_stand_run_props(room)
 		for problem in contents.problems:
 			push_warning("Flow: the room's bodies: %s" % problem)

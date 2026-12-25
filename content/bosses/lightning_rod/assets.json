@@ -116,6 +116,15 @@
 			"tier": "placeholder",
 			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its brows, two beaten strips, a frame a mood. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/lightning_rod/portrait@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by tools/weathercock_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game, a part of a boss that is a copper weathercock on a lightning rod: Its intro portrait, three 96x96 frames: the bird from close by, still and proud; its beak open and lightning in its throat; and only its two eyes, lit. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]
 }

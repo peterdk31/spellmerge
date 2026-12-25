@@ -7,18 +7,13 @@ extends "res://tests/support/suite.gd"
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
+const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const BIOME: StringName = &"gardens"
 const HEDGES: Array[StringName] = [&"hedge", &"hedge_wide", &"hedge_long"]
 ## Each shade picture and the prop it is of.
 const SHADES: Dictionary[String, StringName] = {
 	"shade_statue": &"garden_statue", "shade_lamp": &"garden_lamp", "shade_bush_cone": &"bush_cone", "shade_bush_balls": &"bush_balls",
-	"shade_hedge": &"hedge", "shade_hedge_wide": &"hedge_wide", "shade_hedge_long": &"hedge_long",
 }
-## The shades of hedges in a row: the hedge, how many, and how far apart they stand.
-const ROWS: Dictionary[String, Array] = {
-	"shade_hedge_wide_2": [&"hedge_wide", 2, Vector2(128.0, 0.0)], "shade_hedge_wide_5": [&"hedge_wide", 5, Vector2(128.0, 0.0)],
-}
-
 ## How far from what stands there a body starts, in pixels.
 const CLEAR: float = 10.0
 
@@ -93,6 +88,36 @@ func test_no_shade_and_no_rakes_lines_lie_over_another() -> void:
 			check_equal(twice, {} as Dictionary[String, int], "%s: each %s alone on its ground" % [room.id, kind])
 
 
+## A hedge's live shade (`CastShade`) darkens no ground a baked one already did.
+func test_no_hedges_shade_lies_over_a_baked_one() -> void:
+	for room in _rooms():
+		var places: RoomPlaces = room.places()
+		var props: Array[Resource] = places.placed_of(PropBase)
+		var at: PackedVector2Array = places.placed_at_of(PropBase)
+		var grounds: Array[Rect2] = []
+		var heights := PackedFloat32Array()
+		for i in props.size():
+			var prop := props[i] as PropBase
+			if prop.id in HEDGES:
+				var ground: Rect2 = prop.ground_rect()
+				grounds.append(Rect2(at[i] + ground.position, ground.size))
+				heights.append(prop.look_of(&"tall").casts)
+		var live: PackedVector2Array = CastShadesScript.pieces(grounds, heights)
+		for thing: Sprite2D in BakeScript.lying(own(room.build())):
+			if not _picture(thing).begins_with("shade_"):
+				continue
+			var image: Image = thing.texture.get_image()
+			var twice: int = 0
+			for y in range(0, image.get_height(), 2):
+				for x in range(0, image.get_width(), 2):
+					if image.get_pixel(x, y).a > 0.0:
+						var point: Vector2 = thing.position + (Vector2(x, y) + Vector2(0.5, 0.5) - Vector2(image.get_size()) / 2.0) / 2.0
+						for piece in range(0, live.size(), 4):
+							if Geometry2D.is_point_in_polygon(point, live.slice(piece, piece + 4)):
+								twice += 1
+			check_equal(twice, 0, "%s: %s at %s lies clear of the hedges' shade" % [room.id, _picture(thing), thing.position])
+
+
 func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_one() -> void:
 	for room in _rooms():
 		var places: RoomPlaces = room.places()
@@ -104,20 +129,12 @@ func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_o
 			if not picture.begins_with("shade_"):
 				continue
 			var id: StringName = SHADES.get(picture, &"")
-			var feet: Array[Vector2] = [thing.position]
-			if ROWS.has(picture):
-				id = ROWS[picture][0]
-				var many: int = ROWS[picture][1]
-				feet.clear()
-				for n in many:
-					feet.append(thing.position + (ROWS[picture][2] as Vector2) * (n - (many - 1) / 2.0))
-			for foot in feet:
-				var found: int = -1
-				for i in props.size():
-					if (props[i] as PropBase).id == id and at[i].distance_to(foot) < 1.0:
-						found = i
-				check(found >= 0, "%s: a %s stands where %s starts, at %s" % [room.id, id, picture, foot])
-				casting[found] = casting.get(found, 0) + 1
+			var found: int = -1
+			for i in props.size():
+				if (props[i] as PropBase).id == id and at[i].distance_to(thing.position) < 1.0:
+					found = i
+			check(found >= 0, "%s: a %s stands where %s starts, at %s" % [room.id, id, picture, thing.position])
+			casting[found] = casting.get(found, 0) + 1
 		for i in props.size():
 			if SHADES.values().has((props[i] as PropBase).id):
 				check_equal(casting.get(i, 0), 1, "%s: the %s at %s casts one shade" % [room.id, (props[i] as PropBase).id, at[i]])

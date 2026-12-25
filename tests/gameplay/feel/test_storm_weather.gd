@@ -45,6 +45,21 @@ func test_far_lightning_only_with_flashes() -> void:
 		check(most > 0.5 if flashes else most == 0.0, "flashes %s: %.2f" % [flashes, most])
 
 
+func test_its_clouds_tear_open_and_close_with_no_jump() -> void:
+	laying._on_room_built(ROOF, 0, layout)
+	var storm: StormWeather = layout.get_child(0) as StormWeather
+	laying.step(STEP, 0.0, Vector2.ZERO, true, 1.0)
+	check(storm.torn() > 0.0 and storm.torn() < 0.05, "it begins to tear: %.3f" % storm.torn())
+	var answered: float = 0.0
+	for i in roundi(2.0 / STEP):
+		laying.step(STEP, 0.0, Vector2.ZERO, true, 1.0)
+		answered = maxf(answered, storm.far_light())
+	check_equal(storm.torn(), 1.0, "wide open")
+	check(answered > 0.5, "and a far lightning answers: %.2f" % answered)
+	laying.step(STEP, 0.0, Vector2.ZERO, true, 0.0)
+	check(storm.torn() > 0.95, "it closes slowly")
+
+
 func test_what_is_wrong_with_one_is_said() -> void:
 	var storm := RoomWeather.new()
 	storm.floor_box = Rect2(10.0, 10.0, 100.0, 100.0)
@@ -52,6 +67,9 @@ func test_what_is_wrong_with_one_is_said() -> void:
 	check_equal(storm.problems(), PackedStringArray(), "a sound one")
 	storm.puddles = [Vector4(200.0, 0.0, 10.0, 10.0)] as Array[Vector4]
 	check_equal(storm.problems().size(), 1, "a puddle off the floor")
+	storm.skylights = [Vector4(105.0, 50.0, 10.0, 10.0)] as Array[Vector4]
+	check_equal(storm.problems().size(), 2, "a skylight half off it")
+	storm.skylights.clear()
 	storm.walls_box = Rect2(20.0, 0.0, 10.0, 10.0)
 	check_equal(storm.problems().size(), 2, "and walls inside it")
 	storm.walls_box = Rect2(0.0, 0.0, 120.0, 120.0)

@@ -166,6 +166,7 @@ script = ExtResource("head")
 comes = &"rise"
 buried = 1.0
 goes_along = true
+eyes = Rect2(0.15, 0.26, 0.7, 0.39)
 bend_share = 0.32
 slump_turn = 8.0
 sway = 1.4

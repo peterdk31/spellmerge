@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "shaft",
+   "source": "creaks",
+   "pitch": 205,
+   "rate": {
+    "from": 6,
+    "to": 30
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.07,
+   "edge": -3
+  },
+  {
+   "name": "grain",
+   "source": "creaks",
+   "pitch": 430,
+   "rate": {
+    "from": 3,
+    "to": 17
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.04,
+   "edge": 0,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 1.0,
+ "notes": "Its ash shaft bent back like a spring (the first 0.75 s is heard): catch by catch, quicker and tighter, thinner wood than the Crutch."
+}

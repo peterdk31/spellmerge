@@ -248,7 +248,8 @@ The running game drew the rooms, the light and the spells, from a throwaway copy
 - **Every attack is wound up in its own way,** by the whole body (its `BodyGesture`s): it swings and flings, scoops, treads itself into the turf to dig, rocks loose as it comes up. Dazed, it wilts. From half health on, the cold light of its graves seeps from its blade.
 - **Its face is lit** (`gleam@2x.png`: its eyes and a thin rim of light over the same drawing), so it reads in the graveyard's dark.
 - **At its end** it sinks where it stands, and every grave is filled in.
-- **Its sounds and its music are borrowed** (the Last Mourner's, the Bound Three's).
+- **Its sounds are its own** (`content/bosses/spade/sounds/`, a recipe each): the blade biting into turf, clods flung, heaved and breaking, the shaft bending back and the smack, the grave shaking, the Spade going down and bursting up, the clang when it comes up stuck, a grave shut, its second half and its fall. Coming up stuck, the clang is heard in place of the burst.
+- **Its music** (`audio/music/boss_spade/`) is a tired digger's: in every bar it works, the blade bites on one, the low strings heave through two and three, and the clods land on four. A bassoon has the tune; low voices take it up with the first four notes of the graveyard's own, and once a round it leans on its handle. From half health a second layer digs the same bars at double the pace.
 
 **Measured with bots** that walk clear of what they see and carry cards drawn at random, at the health it has halfway through the second place, ten fights each:
 

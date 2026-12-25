@@ -285,13 +285,13 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 - **The Comb through a bed** takes the bed's element, as every shot does. It does not look for a bed to get up behind.
 - **Its sounds and its boss music are borrowed.**
 
-**Measured with bots** that walk clear of the shots and carry cards drawn at random, at the health it has halfway through the third place, ten fights each (`tests/bots/mini_boss_fights.gd --treads`: the one it lies in wait for steps on it and aside, as a player who knows the joke would):
+**Measured with bots** that walk clear of the shots and carry cards drawn at random, at the health it has halfway through the third place, ten fights each but for four players (`tests/bots/mini_boss_fights.gd --treads`: the one it lies in wait for steps on it and aside, as a player who knows the joke would):
 
 | Players | Median | Shortest and longest | Bots downed |
 | --- | --- | --- | --- |
-| one | 40 s | 31, 66 s | 0 |
-| two fighters | 32 s | 22, 51 s | 0 |
-| four (one of them a healer) | 42 s | 23, 68 s | 0 |
+| one | 40 s | 32, 73 s | 0 |
+| two fighters | 33 s | 23, 50 s | 0 |
+| four (one of them a healer), thirty fights | 39 s | 23, 81 s | 5, one each in five fights |
 
 Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 

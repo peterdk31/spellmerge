@@ -187,9 +187,18 @@ Since 2026-12-25 the gardens are the world run's fourth place (`content/runs/cry
 - **Its walkways** are up to 128 px long, 64 in the other places: the gardens' doorways lie deeper in, and with short ones no world with them could be made.
 - **How hard:** the steps between places stay as they were (0.125 a join and 0.125 a boss down), so the first three places are as hard as before and the gardens go on by the same line: 1.75 times for a fourth place entered last at the end of a chain (1.5 at the least, where it hangs on the Vaults themselves), where the Shore was the last with 1.5. The chamber runs went on by their line too. A fight's budget is 14, as there. **The owner has not judged it.**
 - **The layouts:** "hub", every place round the Old Broom's hall, is still in the list but can no longer be made: the hall has three doorways, one of them its own way in, and three places need three more. Nor can a branching world with all three there. The generator rolls another layout then. A fourth doorway alone made 1 hub in 120 worlds (tried, not kept): the places are too big to lie round one hall. The owner said "keep all layouts" ([third-place.md](third-place.md), answer 8), so what becomes of it is **an open question**: drop it, or make the places smaller.
-- **How long:** four bots that explore as they go (`tests/bots/playtest.gd --players=4 --seed=3 --sturdy=1000 --grown --measure --limit=4800`; 1,000 health each, staffs grown as a person's might be) won in 49 minutes, 2026-12-25: 65 of 71 fights, nobody down. Some of that is bots standing about on bridges, up to a minute or more at a time. The gardens took 13.5 of them, the Shears 68 s, and the walk back to the last gate 4.7. How long a run should be is **an open question**.
-- **The walk back** is the bots' alone: they walk it. A person can teleport on the map to the Old Broom's hall, and once one wizard stands in the open gate (every one in that place), the others are brought. What would make it shorter without the map: the last gate opening where the last boss fell.
-- **Actor ids** with four players in four places, before any foe (24 worlds, seeds 0 to 23): 547 to 832 open, of 1,024. 832 is the most there can be, the last 192 being kept free of far props; four worlds reach it, and leave out some far props until ids are free. In the run above 847 were open at the most.
+- **How long** (four bots, `tests/bots/playtest.gd --players=4 --sturdy=1000 --grown --measure --limit=5400`; 1,000 health each, staffs grown as a person's might be; 2026-12-25; all won, nobody down):
+
+  | Party | Whole run | Fights | After the last boss | Waiting at gather doors before that, at the most | Without those two |
+  | --- | --- | --- | --- | --- | --- |
+  | exploring, seed 3 | 49 min | 65 of 71 | 4.7 min | 7.2 min | 37 min |
+  | exploring, seed 7 | 60 min | 74 of 82 | 5.0 min | 8.1 min | 47 min |
+  | exploring, seed 5 | 70 min | 85 of 90 | 10.7 min | 6.5 min | 53 min |
+  | straight for the bosses (`--direct`), seed 3 | 29 min | 31 of 71 | 3.3 min | not measured | |
+
+  The waiting is a gather door's: bots spread out, and the door opens once every wizard of that place is there. While some wait another is always on the way, so the time is the most a party that keeps together would save. The Shears took 68 to 74 s. The bots read nothing and lose no time to dying, as people do. How long a run should be is **an open question**.
+- **After the last boss** the bots walk back to the last gate, and clear what is left on the way. A person can teleport on the map to the Old Broom's hall; once every wizard in that place stands in the open gate, the others are brought. What would make it shorter without the map: the last gate opening where the last boss fell.
+- **Actor ids** with four players in four places, before any foe (24 worlds, seeds 0 to 23): 547 to 832 open, of 1,024. 832 is the most there can be, the last 192 being kept free of far props; four worlds reach it, and leave out some far props until ids are free. In the whole runs above 832 to 914 were open at the most.
 
 ## In the chamber runs
 

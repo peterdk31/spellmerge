@@ -57,6 +57,8 @@ const BODY_SPRITE: StringName = &"Sprite"
 ## The body sprite's metadata while the look shown answers hits with a flare of its own
 ## (`PropStateLook.flare`): Feel's hit flash and squash leave such a body alone.
 const OWN_HIT: StringName = &"prop_own_hit"
+## The body sprite's meta with the cue a hit shows where it lands (`PropStates.hit_cue`).
+const HIT_CUE: StringName = &"prop_hit_cue"
 ## How high up the body's picture a hit's cue plays (`PropStateLook.hit_cue`; 1: its frame's top).
 const HIT_CUE_AT: float = 0.85
 ## The share of its spawn from which a prop's light comes up (it stands lit).
@@ -228,6 +230,7 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		_blends.append(_blend_for(sprite, layer))
 		if i == 0:
 			sprite.set_meta(OWN_HIT, look.flare != null or not _hit_flashes())
+			sprite.set_meta(HIT_CUE, _hit_cue())
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
@@ -668,6 +671,11 @@ func _on_entered(state_id: StringName) -> void:
 ## Whether a hit flashes and squashes its body (`PropStates.hit_flashes`).
 func _hit_flashes() -> bool:
 	return actor.state_triggers == null or actor.state_triggers.states == null or actor.state_triggers.states.hit_flashes
+
+
+## What a hit shows where it lands in place of that (`PropStates.hit_cue`).
+func _hit_cue() -> StringName:
+	return actor.state_triggers.states.hit_cue if actor.state_triggers != null and actor.state_triggers.states != null else &""
 
 
 ## All of the body's picture over its lowest `stump` pixels comes off (`PropState.stump`; 0: nothing does), and nothing of

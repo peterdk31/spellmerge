@@ -196,6 +196,8 @@ const SWING_ROWS_START: int = 16
 ## Degrees the staff leans back past the start of the arc before a sweep and swings on past its
 ## end; the sweep's ease runs over the whole turn, and only the arc itself hits.
 const SWING_LEAN: float = 22.5
+## How wide a swing of two blades that shut strikes at most (degrees; `StaffBase.snips`).
+const SNIP_ARC: float = 50.0
 ## Moves of shots whose end point is still to come (a dash whose caster is a shot) with room made
 ## at once; more is made when needed.
 const SHOT_MOVES_START: int = 64

@@ -26,6 +26,7 @@ extends RefCounted
 ## what a graft added.
 
 
+const SNIP_SHADER: Shader = preload("res://core/projectiles/shot_snip.gdshader")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 ## How the description says when a trigger fires, by `TriggerBase.Event`.
 const WHEN: Array[String] = ["on hit", "when it ends", "every %s s", "when its shield blocks", "on a kill", "at once", "on a wall", "when you are hurt", "on a reaction", "when you cast the staff again", "when an enemy comes near", "when you cast any staff"]
@@ -84,6 +85,8 @@ var _breaks_own: bool = false
 var _cuts: bool = false
 ## Its hammers strike along their length (`StaffBase.strikes_along`).
 var _strikes_along: bool = false
+## Its swings are two blades that shut (`StaffBase.snips`).
+var _snips: bool = false
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
 var _grafts: Array[Graft] = []
 var _changes: Array[CardChange] = []
@@ -108,6 +111,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_breaks_own = staff != null and staff.breaks_own
 	_cuts = staff != null and staff.cuts
 	_strikes_along = staff != null and staff.strikes_along
+	_snips = staff != null and staff.snips
 	_throws_clods = staff != null and staff.throws_clods
 	_out = CompiledStaff.new()
 	_out.staff = staff
@@ -737,6 +741,10 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.spread = carrier_card.spread
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
+	if _snips and on is CarrierSwing:
+		spell.snips = true
+		spell.arc = minf(spell.arc, SpellLimits.SNIP_ARC)
+		spell.look_shader = SNIP_SHADER
 	if _throws_clods:
 		spell.tint = ProjectilesScript.CLOD_TINT
 	for element in elements:

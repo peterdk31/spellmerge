@@ -1180,9 +1180,10 @@ func foe_within(point: Vector2, radius: float) -> bool:
 
 ## Behaviours ask: the health of `body` now, a share of its most (1 without Health).
 static func health_of(body: Actor) -> float:
-	if body == null or body.health == null or body.health.max_health <= 0.0:
+	var life: Health = body.health_hit() if body != null else null
+	if life == null or life.max_health <= 0.0:
 		return 1.0
-	return body.health.health / body.health.max_health
+	return life.health / life.max_health
 
 
 ## Behaviours ask: a way to cover from the target within reach (a wall between), or ZERO.

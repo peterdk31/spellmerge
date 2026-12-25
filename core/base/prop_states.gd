@@ -16,6 +16,8 @@ extends Resource
 ## A hit flashes and squashes its picture, as any body's. False: it stands as it is (a long hedge no hit changes, that
 ## would light up from end to end). Drawn only.
 @export var hit_flashes: bool = true
+## What shows where a hit lands on it in place of the flash (a cue: a few leaves shaken loose; empty: nothing).
+@export var hit_cue: StringName = &""
 
 
 ## A set of `states` (tests and code-made props).

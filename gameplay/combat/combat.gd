@@ -750,7 +750,7 @@ func health_of(actor: Variant) -> float:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = _nodes[row] as Actor
-			return kit.health.health if kit.health != null else -1.0
+			return kit.health_hit().health if kit.health_hit() != null else -1.0
 	return _health[row]
 
 
@@ -1663,10 +1663,11 @@ func _heal(by: int, row: int, amount: float) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			var before: float = kit.health.health if kit.health != null else 0.0
-			if kit.health != null and kit.health.heal(amount):
+			var life: Health = kit.health_hit()
+			var before: float = life.health if life != null else 0.0
+			if life != null and life.heal(amount):
 				# Its own listeners (its damage numbers) hear the health it was given.
-				kit.healed.emit(by, kit.health.health - before)
+				kit.healed.emit(by, life.health - before)
 		BODY_PLAIN:
 			_health[row] = minf(_health[row] + amount, _max_health[row])
 	var where: Vector2 = _position_of(node)
@@ -2976,7 +2977,7 @@ func _can_heal(row: int) -> bool:
 	match _body[row]:
 		BODY_ACTOR:
 			var kit: Actor = node as Actor
-			return not kit.is_dying() and (kit.health == null or not kit.health.is_depleted())
+			return not kit.is_dying() and (kit.health_hit() == null or not kit.health_hit().is_depleted())
 		BODY_PLAIN:
 			return _health[row] > 0
 	return true

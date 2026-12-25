@@ -198,7 +198,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
-**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them the last hedge falls, and there is the castle against the sunset. It is a good view.
+**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle against the sunset. It is a good view.
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
@@ -207,7 +207,8 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
 - **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
-- **Not in yet:** its own sounds and music, and the castle at sunset behind the last hedge.
+- **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
+- **Not in yet:** its own sounds and music.
 
 **What it is built from**
 

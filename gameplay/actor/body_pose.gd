@@ -100,6 +100,10 @@ var under: float = 0.0
 var floor_y: float = 0.0
 ## What its gesture has it do now (`BodyGesture`, `gesture`): tipped (degrees), lifted and quivering (px).
 var tipped: float = 0.0
+## The point of the body it is tipped round (px from its feet; `BodyGesture.points_round`).
+var tips_round: Vector2 = Vector2.ZERO
+## How far it was tipped to point along its aim, in the last wind-up that points.
+var _pointed: float = 0.0
 var lifted: float = 0.0
 var quivers: float = 0.0
 ## Where it has it thrown from its place, and how deep driven into the floor (px).
@@ -138,6 +142,8 @@ const TUGGED: float = 0.42
 const TUG_QUIVER: float = 1.6
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
+## How fast the point it tips round moves to its gesture's (shares a second).
+const TIPS_ROUND_RATE: float = 14.0
 ## Seconds a dead body on its way into the ground flinches from the blow that killed it (`settle`).
 const FLINCH: float = 0.25
 
@@ -303,7 +309,8 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			falls = share >= 1.0 - one.lands
 			straightens = share >= 1.0 - one.lands * 0.6
 		if one.points:
-			tip = lerpf(tip, _way_to_aim(), smoothstep(POINTS_IN.x, POINTS_IN.y, share))
+			_pointed = _way_to_aim()
+			tip = lerpf(tip, _pointed, smoothstep(POINTS_IN.x, POINTS_IN.y, share))
 		lift = one.lift * far
 		quiver = one.quiver * smoothstep(0.35, 1.0, share)
 		throw = -toward * one.draw * far
@@ -337,8 +344,9 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 		if _through.lands > 0.0:
 			tip = _lies_at
 		elif _through.points:
-			tip = _way_to_aim()
-		throw = (aim if _through_aims else _through_way) * _through.thrust
+			tip = _way_to_aim() if _through.points_round == Vector2.ZERO else _pointed
+		# One that turned round its hand stays where it struck, in its lane, whoever it aims at by now.
+		throw = (aim if _through_aims and _through.points_round == Vector2.ZERO else _through_way) * _through.thrust
 		press = _through.slams
 		acting = _through
 		struck = clampf(_through_left / maxf(_through.follows, 0.001), 0.001, 1.0)
@@ -347,6 +355,8 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			var pull: float = absf(sin((STUCK - struck) / STUCK * PI * float(_through.tugs)))
 			throw *= 1.0 - TUGGED * pull
 			quiver = TUG_QUIVER * pull
+	if acting != null:
+		tips_round = tips_round.lerp(acting.points_round, 1.0 - exp(-delta * TIPS_ROUND_RATE))
 	if not falls:
 		_falls_from = NAN
 	elif is_nan(_falls_from):

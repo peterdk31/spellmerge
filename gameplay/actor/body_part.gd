@@ -406,7 +406,7 @@ func show_pose(body: BodyPose) -> void:
 	if gestures:
 		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed
 		at.y += body.dug - body.lifted
-		at += body.thrown
+		at += body.thrown + body.tips_round - body.tips_round.rotated(deg_to_rad(body.tipped))
 		if body.spun != 0.0:
 			# Round a point of its own: its foot goes round that.
 			var middle := Vector2(0.0, -body.spun_at)

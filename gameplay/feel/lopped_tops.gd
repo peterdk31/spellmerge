@@ -1,8 +1,8 @@
 extends Node2D
 ## The tops of props cut off by a blade that cuts (`Events.prop_lopped`, `PropState.stump`: a garden hedge the Shears
 ## snips). Each top is one heavy piece of what stood there, a long one in blocks: thrown up and over along the cut, turning
-## slowly, it drops to the floor, bounces once, lies and fades, and sheds its leaves as it goes (the cue `SHEDS`; `LANDS`
-## as it comes down).
+## slowly, it drops to the floor, bounces once and goes to pieces, so it never hides a warning, and sheds its leaves as it goes (the
+## cue `SHEDS`; `LANDS` as it comes down and as it falls apart).
 ##
 ## The way it flies is the cut's (`Events.prop_cut`), told just before it; with none it only jumps.
 ##
@@ -20,8 +20,8 @@ const UP: float = 178.0
 const GRAVITY: float = 520.0
 const SPIN: float = 3.4
 const BOUNCE_KEEP: float = 0.3
-const LIE: float = 0.9
-const FADE: float = 0.5
+const LIE: float = 0.12
+const FADE: float = 0.3
 ## Seconds between two sheddings of a block in the air.
 const SHED_EVERY: float = 0.07
 const FLY_Z: int = 1
@@ -134,6 +134,7 @@ func _move(block: Block, delta: float) -> void:
 		block.height = 0.0
 		if block.bounced:
 			block.lying = 0.0
+			_play(LANDS, block)
 			sprite.z_index = LIE_Z
 		else:
 			_play(LANDS, block)

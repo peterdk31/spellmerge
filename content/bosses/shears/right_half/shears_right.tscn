@@ -56,12 +56,13 @@ strikes_in = 0.05
 script = ExtResource("gesture")
 cue = &"shears_nip_wind"
 points = true
+points_round = Vector2(11, -62)
 draw = 12.0
-thrust = 24.0
+thrust = 58.0
 quiver = 0.8
 gathers = 0.04
 slams = -0.05
-follows = 0.35
+follows = 0.4
 
 [sub_resource type="Resource" id="L_shears_nip_wind_blade_right"]
 script = ExtResource("lean")
@@ -87,6 +88,7 @@ strikes_in = 0.05
 script = ExtResource("gesture")
 cue = &"shears_shut_wind"
 points = true
+points_round = Vector2(11, -62)
 draw = 26.0
 thrust = 20.0
 quiver = 2.2
@@ -122,7 +124,7 @@ strikes_in = 0.05
 [node name="ShearsRight" type="Node2D"]
 script = ExtResource("actor")
 body_offset = Vector2(14, -70)
-hand_offset = Vector2(14, -60)
+hand_offset = Vector2(11, -62)
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("health")
@@ -227,9 +229,11 @@ position = Vector2(0, 0)
 texture = ExtResource("t_eye_right")
 offset = Vector2(19, -21)
 script = ExtResource("eyes")
-hframes = 3
+hframes = 12
+gazes = 4
+shut = 3
 goes_along = true
-last_frame = 1
+last_frame = 3
 taken_up = true
 
 [node name="LidRight" type="Sprite2D" parent="Sprite/Stand/HalfRight/BladeRight/SocketRight"]

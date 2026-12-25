@@ -92,3 +92,33 @@ func test_neither_makes_it_alone() -> void:
 	check(AIAttackPlans.serves(Fixture.ai(whole).brain, plan), "the whole may")
 	whole.partners.clear()
 	check(not AIAttackPlans.serves(Fixture.ai(whole).brain, plan), "not with no half")
+
+
+## Regression: a half that had drawn it by itself, in the pause after another attack, came to it that much later.
+func test_a_half_in_its_pause_starts_with_the_whole() -> void:
+	var beside: AIBrain = Fixture.ai(half).brain
+	AIAttackPlans.take(beside, 0)
+	beside.attack_due = beside.clock + 60.0
+	for tick in roundi(10.0 / STEP):
+		_tick()
+		if _attacks(whole):
+			break
+	_tick()
+	check(_attacks(whole) and _attacks(half), "both at once")
+
+
+func test_the_whole_waits_for_a_dazed_half() -> void:
+	fx.combat.daze(half, 6.0, 1.0)
+	for tick in roundi(5.0 / STEP):
+		_tick()
+		if _attacks(whole):
+			return check(false, "it shut alone, %.1f s in" % (tick * STEP))
+	check(true, "it waited")
+
+
+func test_a_half_reads_the_whole_s_health() -> void:
+	whole.health.health = whole.health.max_health * 0.25
+	check_equal(half.seen.health, whole.health.health, "drawn as hurt as the whole")
+	check_equal(AIBrain.health_of(half), 0.25, "and as hurried")
+	fx.combat._heal(half.id, fx.combat._row_of(half), 100.0)
+	check(whole.health.health > whole.health.max_health * 0.3, "a heal on it heals the whole")

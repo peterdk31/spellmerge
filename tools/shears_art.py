@@ -10,7 +10,9 @@ Leaf"), standing, taken apart into the pieces the game moves. Every piece is cut
 from __future__ import annotations
 
 import argparse
+import math
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "boss_designs"))
@@ -30,9 +32,12 @@ def standing() -> shapes.Staff:
 
 
 def eyes(side: str) -> list[list[sr.Part]]:
-    """An eye open, narrowed, and going round."""
-    narrow = shears.leaf("narrow").pieces
-    return [standing().pieces[f"eye_{side}"], narrow[f"eye_{side}"] + narrow[f"lid_{side}"], shears.leaf("dazed").pieces[f"eye_{side}"]]
+    """An eye open, narrowed, going round, shut, and looking eight ways (right, then clockwise)."""
+    narrow, still = shears.leaf("narrow").pieces, standing().pieces
+    ball = still[f"eye_{side}"]
+    shut = [ball[0], replace(ball[1], material="Wood", colour=None)]
+    gazes = [shears.leaf("still", n * math.tau / 8).pieces[f"eye_{side}"] for n in range(8)]
+    return [still[f"eye_{side}"], narrow[f"eye_{side}"] + narrow[f"lid_{side}"], shears.leaf("dazed").pieces[f"eye_{side}"], shut, *gazes]
 
 
 def drawings() -> dict[str, list[list[sr.Part]]]:

@@ -73,9 +73,9 @@ def _garland(at: Point) -> list[Part]:
     return parts
 
 
-def leaf(pose: str = "still") -> Staff:
+def leaf(pose: str = "still", gaze: float | None = None) -> Staff:
     """Closed: a staff. The two halves lean on each other all the way down. `narrow` and `dazed` are `still` with its
-    eyes so."""
+    eyes so. `gaze`: the way both eyes look (radians, the picture's own)."""
     if pose == "snip":
         line = [(72.0, 190.0), (75.0, 160.0), (77.0, 128.0), (78.0, 98.0)]
         gape, look = 0.62, (-0.2, 0.6)
@@ -88,7 +88,8 @@ def leaf(pose: str = "still") -> Staff:
     # Beak down in the lawn, the shaft stands on its head.
     about, turn, to, k = {"snip": (pin, 0.5, (70.0, 110.0), 1.0), "open": (pin, 2.7, (96.0, 124.0), SCALE)}.get(pose, (line[0], 0.08, line[0], 1.0))
     dazed, narrow = pose in ("open", "dazed"), pose == "narrow"
-    pieces = _half(right, 1, gape, dazed, look, narrow) | _half(left, -1, gape, dazed, look, narrow)
+    looks = {side: look if gaze is None else spot((1.15, 0.0), gaze - turn + 1.5708 - side * gape, (0.0, 0.0)) for side in (-1, 1)}
+    pieces = _half(right, 1, gape, dazed, looks[1], narrow) | _half(left, -1, gape, dazed, looks[-1], narrow)
     # The wrap ties the handles together, so it is off while they are apart.
     pieces["wrap"] = [] if pose == "snip" else [stretch(line, 0.4, 0.56, 11.0, material="Fire", surface="wrap"), band(line, 0.39, 11.4, 1.8, material="Spark"), band(line, 0.57, 11.4, 1.8, material="Spark")]
     pieces |= {"leaves": _garland(pin), "pin": _pin(pin)}

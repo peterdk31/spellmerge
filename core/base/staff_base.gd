@@ -77,6 +77,9 @@ extends Resource
 ## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so
 ## does, so no card and no other body cuts anything.
 @export var cuts: bool = false
+## Its swings are two blades that shut (shears): each strikes only the wedge between them as they stand open
+## (`SpellLimits.SNIP_ARC` degrees at most), its warning is that wedge, and it is drawn as two edges that meet.
+@export var snips: bool = false
 ## A hammer it swings (`CarrierHammer`) strikes along its whole length, from its hand to its head: whoever stands
 ## close is hit by the shaft (a staff that is its own hammer).
 @export var strikes_along: bool = false

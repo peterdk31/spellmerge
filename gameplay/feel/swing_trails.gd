@@ -145,8 +145,10 @@ func _show(swings: SwingView, from: int, linger: float, now: float, ramp_of: Cal
 			_born[slot] = key
 			# Drawn by its card's own shader (docs/milestones/card-looks.md, phase 2): in that
 			# shader's batch.
-			var shader: Shader = SHADER
-			if shader_of.is_valid():
+			var shader: Shader = swings.own_shader(at)
+			if shader == null:
+				shader = SHADER
+			if shader == SHADER and shader_of.is_valid():
 				shader = shader_of.call(swings.carrier_card(at)) as Shader
 			_put_in(slot, _batch_of(shader))
 		var sweep: float = swings.sweep(at)

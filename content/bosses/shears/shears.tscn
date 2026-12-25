@@ -33,20 +33,21 @@
 script = ExtResource("gesture")
 cue = &"shears_snip_wind"
 points = true
+points_round = Vector2(11, -62)
 quiver = 1.2
 draw = 16.0
-thrust = 30.0
+thrust = 58.0
 holds = 0.1
 gathers = 0.04
 slams = -0.05
-strikes_at = 70.0
+strikes_at = 150.0
 follows = 0.5
 
 [sub_resource type="Resource" id="L_shears_snip_wind_blade_right"]
 script = ExtResource("lean")
 cue = &"shears_snip_wind"
 own = true
-wind = Vector2(40.0, 40.0)
+wind = Vector2(25.0, 25.0)
 strike = Vector2(-3.0, -3.0)
 shakes = 1.6
 shaken = 5.0
@@ -56,7 +57,7 @@ strikes_in = 0.05
 script = ExtResource("lean")
 cue = &"shears_snip_wind"
 own = true
-wind = Vector2(-20.0, -20.0)
+wind = Vector2(-12.5, -12.5)
 strike = Vector2(1.5, 1.5)
 shakes = 1.6
 shaken = 5.0
@@ -66,7 +67,7 @@ strikes_in = 0.05
 script = ExtResource("lean")
 cue = &"shears_snip_wind"
 own = true
-wind = Vector2(-40.0, -40.0)
+wind = Vector2(-25.0, -25.0)
 strike = Vector2(3.0, 3.0)
 shakes = 1.6
 shaken = 5.0
@@ -76,7 +77,7 @@ strikes_in = 0.05
 script = ExtResource("lean")
 cue = &"shears_snip_wind"
 own = true
-wind = Vector2(20.0, 20.0)
+wind = Vector2(12.5, 12.5)
 strike = Vector2(-1.5, -1.5)
 shakes = 1.6
 shaken = 5.0
@@ -86,6 +87,7 @@ strikes_in = 0.05
 script = ExtResource("gesture")
 cue = &"shears_run_wind"
 points = true
+points_round = Vector2(11, -62)
 quiver = 1.6
 draw = 26.0
 thrust = 20.0
@@ -247,12 +249,13 @@ strikes_in = 0.05
 script = ExtResource("gesture")
 cue = &"shears_nip_wind"
 points = true
+points_round = Vector2(11, -62)
 draw = 12.0
-thrust = 24.0
+thrust = 58.0
 quiver = 0.8
 gathers = 0.04
 slams = -0.05
-follows = 0.35
+follows = 0.4
 
 [sub_resource type="Resource" id="L_shears_nip_wind_blade_right"]
 script = ExtResource("lean")
@@ -298,6 +301,7 @@ strikes_in = 0.05
 script = ExtResource("gesture")
 cue = &"shears_shut_wind"
 points = true
+points_round = Vector2(11, -62)
 draw = 26.0
 thrust = 20.0
 quiver = 2.2
@@ -576,7 +580,7 @@ strikes_in = 0.05
 [node name="Shears" type="Node2D"]
 script = ExtResource("actor")
 body_offset = Vector2(6, -70)
-hand_offset = Vector2(6, -60)
+hand_offset = Vector2(11, -62)
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("health")
@@ -682,9 +686,11 @@ position = Vector2(0, 0)
 texture = ExtResource("t_eye_right")
 offset = Vector2(19, -21)
 script = ExtResource("eyes")
-hframes = 3
+hframes = 12
+gazes = 4
+shut = 3
 goes_along = true
-last_frame = 1
+last_frame = 3
 
 [node name="LidRight" type="Sprite2D" parent="Sprite/Stand/HalfRight/BladeRight/SocketRight"]
 use_parent_material = true
@@ -749,9 +755,11 @@ position = Vector2(0, 0)
 texture = ExtResource("t_eye_left")
 offset = Vector2(-15, -23)
 script = ExtResource("eyes")
-hframes = 3
+hframes = 12
+gazes = 4
+shut = 3
 goes_along = true
-last_frame = 1
+last_frame = 3
 
 [node name="LidLeft" type="Sprite2D" parent="Sprite/Stand/BladeLeft/SocketLeft"]
 use_parent_material = true

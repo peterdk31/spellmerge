@@ -68,6 +68,8 @@ var look_drawer: int = Carrier.LOOK_NONE
 var pierce: int = 0
 ## Its hammer strikes along its whole length, not under its head alone (`StaffBase.strikes_along`).
 var strikes_along: bool = false
+## Its swing is two blades that shut (`StaffBase.snips`).
+var snips: bool = false
 ## The circle it goes round when it has the Orbit card (core/spells/orbit.gd): the largest of its
 ## Orbit cards' `behaviour_reach`; 0 without one.
 var orbit_radius: float = 0.0

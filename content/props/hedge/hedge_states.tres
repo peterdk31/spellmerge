@@ -23,4 +23,5 @@ stump = 9.0
 [resource]
 script = ExtResource("states")
 hit_flashes = false
+hit_cue = &"hedge_shakes"
 list = Array[ExtResource("state")]([SubResource("tall"), SubResource("cut")])

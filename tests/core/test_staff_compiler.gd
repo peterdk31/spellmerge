@@ -749,6 +749,22 @@ func test_a_staff_that_throws_clods_marks_its_shots() -> void:
 	check_equal(clod.damage, plain.damage, "and hurts as much")
 
 
+## Two blades that shut strike the wedge between them, warn of all of it, and are drawn as such; other carriers are as ever.
+func test_a_staff_that_snips_narrows_its_swings_and_warns_of_them() -> void:
+	var swing: CarrierCard = _carrier_card(&"swing", 2, 1)
+	swing.carrier = &"swing"
+	swing.ray_length = 24.0
+	swing.arc = 90.0
+	var plain: CompiledSpell = _compile("swing").casts[0].group.spells[0]
+	_staff.snips = true
+	var snip: CompiledSpell = _compile("swing").casts[0].group.spells[0]
+	check(plain.arc > SpellLimits.SNIP_ARC and is_equal_approx(snip.arc, SpellLimits.SNIP_ARC), "%.0f to %.0f degrees" % [plain.arc, snip.arc])
+	check(snip.look_shader != plain.look_shader and snip.look_shader != null, "drawn its own way")
+	var lane: float = Carriers.of(&"swing").lane_radius(snip)
+	check(absf(rad_to_deg(atan(lane / snip.ray_length)) * 2.0 - snip.arc) < 0.5, "its lane is as wide at its reach (%.0f px)" % lane)
+	check(not _compile("bolt").casts[0].group.spells[0].snips, "a bolt is a bolt")
+
+
 ## A blade that cuts (the garden shears): its hits say so, and only its own.
 func test_a_staff_that_cuts_marks_its_hits() -> void:
 	check(not _compile("bolt").casts[0].group.spells[0].hit.cuts, "a staff's hits cut nothing")

@@ -261,7 +261,7 @@ static func finish(brain: AIBrain) -> void:
 
 ## The pause after `plan`, shorter as its health falls (`AIProfile.attack_pause_least`).
 static func pause_after(brain: AIBrain, plan: AttackPlan) -> float:
-	var health: Health = brain.actor.health
+	var health: Health = brain.actor.health_hit()
 	var left: float = clampf(health.health / maxf(health.max_health, 1.0), 0.0, 1.0) if health != null else 1.0
 	return plan.pause * lerpf(brain.profile.attack_pause_least, 1.0, left)
 

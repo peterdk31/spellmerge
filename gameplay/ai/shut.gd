@@ -26,15 +26,18 @@ static func serves(brain: AIBrain) -> bool:
 
 ## The half takes the plan it shuts by as the whole has drawn its own, once its own attack is over.
 static func hear(brain: AIBrain) -> void:
-	if _leads(brain) or _at_it(brain) or brain.state == AIBrain.State.ATTACK:
+	if _leads(brain) or brain.state == AIBrain.State.ATTACK:
 		return
 	var beside: AIBrain = other(brain)
 	if beside == null or not _at_it(beside):
 		return
+	# Its own pause waits for no one, also when it drew the plan by itself: they start together.
+	brain.attack_due = minf(brain.attack_due, brain.clock)
+	if _at_it(brain):
+		return
 	for at in brain.profile.attack_plans.size():
 		if brain.profile.attack_plans[at].shuts > 0.0:
 			AIAttackPlans.take(brain, at)
-			brain.attack_due = minf(brain.attack_due, brain.clock)
 			return
 
 
@@ -45,7 +48,7 @@ static func ready(brain: AIBrain) -> bool:
 		return false
 	if not _leads(brain):
 		return beside.state == AIBrain.State.ATTACK
-	if beside.state == AIBrain.State.ATTACK or _winds(beside):
+	if beside.state == AIBrain.State.ATTACK or _winds(beside) or _is_dazed(beside):
 		return false
 	return brain.clock - brain.attack_due >= PATIENCE or (_is_there(brain) and _is_there(beside))
 
@@ -100,6 +103,10 @@ static func _at_it(brain: AIBrain) -> bool:
 static func _is_there(brain: AIBrain) -> bool:
 	var goal: Vector2 = spot(brain)
 	return not goal.is_finite() or brain.actor.place().distance_to(goal) <= THERE
+
+
+static func _is_dazed(brain: AIBrain) -> bool:
+	return brain.actor.combat != null and brain.actor.combat.dazed_left(brain.actor) > 0.0
 
 
 static func _winds(brain: AIBrain) -> bool:

@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://content/props/hedge_long/hedge_long.tres" id="hedge_long"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
 [ext_resource type="Resource" path="res://content/props/clippings/clippings.tres" id="clippings"]
+[ext_resource type="Resource" path="res://content/props/castle_view/castle_view.tres" id="castle_view"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
@@ -378,6 +379,11 @@ prop = ExtResource("clippings")
 position = Vector2(420, 150)
 script = ExtResource("prop")
 prop = ExtResource("clippings")
+
+[node name="CastleView1" type="Node2D" parent="Props"]
+position = Vector2(448, 66)
+script = ExtResource("prop")
+prop = ExtResource("castle_view")
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

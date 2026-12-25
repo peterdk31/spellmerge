@@ -65,10 +65,11 @@ func test_each_moment_has_a_sound_of_its_own() -> void:
 func test_a_warning_is_over_as_its_blow_comes() -> void:
 	for staff in _staffs():
 		var cue := registry.call("get_resource", &"cues", staff.wind_cue) as CueBase
-		var folder: String = OWN + "%s/variants/" % cue.sound
-		for file in ResourceLoader.list_directory(folder):
-			var stream := load(folder + file) as AudioStream
-			check(stream != null and stream.get_length() <= staff.wind_up + 0.05, "%s, %s: %.2f s of %.2f" % [staff.display_name, file, 0.0 if stream == null else stream.get_length(), staff.wind_up])
+		var variants := registry.call("get_sound", cue.sound) as AudioStreamRandomizer
+		check(variants != null and variants.streams_count > 0, "%s has its variants" % cue.sound)
+		for n in 0 if variants == null else variants.streams_count:
+			var seconds: float = variants.get_stream(n).get_length()
+			check(seconds <= staff.wind_up + 0.05, "%s, %s %d: %.2f s of %.2f" % [staff.display_name, cue.sound, n, seconds, staff.wind_up])
 
 
 func test_its_music_is_its_own() -> void:

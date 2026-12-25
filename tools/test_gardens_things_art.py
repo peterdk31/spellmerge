@@ -28,12 +28,13 @@ class GardensThingsArtTest(unittest.TestCase):
     def test_the_pond_is_round_and_as_wide_as_its_ground(self) -> None:
         rows = gt.pond().pixels
         middle = rows[len(rows) // 2]
-        self.assertEqual(sum(c is not None for c in middle), (gt.POND * 2 + 1) * 2 - 1 + (middle.count(None) % 2), "its middle row")
+        self.assertEqual(sum(c is not None for c in middle), (gt.POND * 2 + 1) * 2, "its middle row, an outline round it")
         self.assertEqual([row[len(rows) // 2] is None for row in rows], [c is None for c in middle], "as tall as wide")
 
     def test_a_wall_runs_on_into_the_next(self) -> None:
-        for row in gt.wall().pixels[1:-1]:
-            self.assertNotEqual({row[0], row[-1]}, {OUTLINE}, "no dark line where two meet")
+        for y, row in enumerate(gt.wall().pixels):
+            for end in (row[0], row[-1]):
+                self.assertTrue(end != OUTLINE or set(row) == {OUTLINE}, f"row {y}: no dark line where two meet")
 
     def test_the_half_clipped_hedge_is_neat_in_the_west_and_wild_in_the_east(self) -> None:
         rows = gt.half_clipped().pixels

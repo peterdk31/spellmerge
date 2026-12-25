@@ -9,11 +9,11 @@ const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const BIOME: StringName = &"gardens"
-const HEDGES: Array[StringName] = [&"hedge", &"hedge_wide", &"hedge_long"]
+const HEDGES: Array[StringName] = [&"hedge", &"hedge_wide", &"hedge_long", &"hedge_ladder"]
 ## Each shade picture and the prop it is of.
 const SHADES: Dictionary[String, StringName] = {
 	"shade_statue": &"garden_statue", "shade_lamp": &"garden_lamp", "shade_bush_cone": &"bush_cone", "shade_bush_balls": &"bush_balls",
-	"shade_bush_cone_2": &"bush_cone", "shade_bush_cone_3": &"bush_cone",
+	"shade_spout": &"garden_spout", "shade_bush_cone_2": &"bush_cone", "shade_bush_cone_3": &"bush_cone",
 }
 ## The shades drawn for a whole rank: how many stand in it, `RANK` apart, the picture in their middle.
 const RANKS: Dictionary[String, int] = {"shade_bush_cone_2": 2, "shade_bush_cone_3": 3}
@@ -100,6 +100,74 @@ func test_every_room_is_a_little_forgotten_and_has_an_outline_of_its_own() -> vo
 		outlines[outline] = room.id
 
 
+## What was left lying is seen and lies on the ground, however the room is mirrored: no pixel of it over the void,
+## and most of it clear of what stands before it (it moves by its middle, a prop by its feet).
+func test_what_was_left_lying_lies_on_the_floor_in_sight() -> void:
+	for room in _rooms():
+		var layout: Node = own(room.build())
+		var floor_image: Image = (layout.get_node("Floor") as Sprite2D).texture.get_image()
+		var size: Vector2 = PieceShape.of_room(room).size
+		var shape: PieceShape = PieceShape.of_room(room)
+		for thing: Sprite2D in BakeScript.lying(layout):
+			if not UNTIDY.has(_picture(thing)):
+				continue
+			var image: Image = _image(thing.texture)
+			for mirror in PieceShape.MIRRORINGS:
+				var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, size)
+				var corner: Vector2 = shape.flip_rect(Rect2(thing.position, Vector2.ZERO), mirror).position - Vector2(image.get_size()) * 0.25
+				var drawn: int = 0
+				var off: int = 0
+				var hidden: int = 0
+				for y in range(0, image.get_height(), 2):
+					for x in range(0, image.get_width(), 2):
+						if image.get_pixel(x, y).a == 0.0:
+							continue
+						drawn += 1
+						var at: Vector2 = corner + Vector2(x, y) * 0.5
+						var on: Vector2 = shape.flip_rect(Rect2(at, Vector2.ZERO), mirror).position
+						if not Rect2(Vector2.ZERO, size - Vector2.ONE).has_point(on) or floor_image.get_pixelv(Vector2i(on)).a == 0.0:
+							off += 1
+						hidden += int(_is_behind(places, at))
+				check_equal(off, 0, "%s, mirrored %d: no pixel of %s over the void (of %d)" % [room.id, mirror, thing.name, drawn])
+				check(hidden * 3 < drawn, "%s, mirrored %d: %s is seen, %d of %d hidden" % [room.id, mirror, thing.name, hidden, drawn])
+
+
+## True when a prop of `places` is drawn over `at`, in the look it starts in.
+func _is_behind(places: RoomPlaces, at: Vector2) -> bool:
+	for i in places.placed.size():
+		var prop := places.placed[i] as PropBase
+		if prop == null:
+			continue
+		for layer: PropLayer in prop.looks[0].layers:
+			if layer.drawn != PropLayer.Drawn.AMONG_BODIES or layer.texture == null:
+				continue
+			var image: Image = _image(layer.texture)
+			var wide: int = image.get_width() / layer.frames
+			var pixel := Vector2i((at - places.placed_at[i] - layer.offset) * 2.0 + Vector2(wide * 0.5, image.get_height()))
+			if Rect2i(0, 0, wide, image.get_height()).has_point(pixel) and image.get_pixelv(pixel).a > 0.0:
+				return true
+	return false
+
+
+## Each special, treasure and secret room fits wherever the graveyard's of its kind does: its size and its doorways.
+func test_its_rooms_fit_where_the_graveyards_do() -> void:
+	for kind: StringName in [&"rest", &"fountain", &"shop", &"spellmerger", &"challenge", &"treasure", &"secret"]:
+		check_equal(_doorways(BIOME, kind), _doorways(&"graveyard", kind), "the '%s' rooms" % kind)
+
+
+func _doorways(biome: StringName, kind: StringName) -> Array[String]:
+	var out: Array[String] = []
+	for item: Resource in _registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room == null or room.biome != biome or not room.hosts(kind):
+			continue
+		var sockets: Array = Array(room.places().socket_at)
+		sockets.sort()
+		out.append("%s %s" % [PieceShape.of_room(room).size, sockets])
+	out.sort()
+	return out
+
+
 ## Every way a room is laid (`PieceShape.MIRRORINGS`): the sun never turns, so what lies clear one way may not another.
 ## Two baked pictures over each other would darken the ground, or draw the rake's lines, twice, and so would a
 ## hedge's live shade (`CastShade`) over a baked one.
@@ -113,7 +181,7 @@ func test_no_shade_and_no_rakes_lines_lie_over_another() -> void:
 				var taken: Dictionary[Vector2i, String] = {}
 				var twice: Dictionary[String, int] = {}
 				if kind == "shade_":
-					_take_hedges(places.placed_in(Vector2.ZERO, mirror, shape.size), shape.size, taken)
+					_take_live_shades(places.placed_in(Vector2.ZERO, mirror, shape.size), shape.size, taken)
 				for thing: Sprite2D in lying:
 					if not _picture(thing).begins_with(kind):
 						continue
@@ -133,14 +201,17 @@ func test_no_shade_and_no_rakes_lines_lie_over_another() -> void:
 
 
 ## The art pixels (half a unit each) the tall hedges of `places` shade put into `taken`.
-func _take_hedges(places: RoomPlaces, size: Vector2, taken: Dictionary[Vector2i, String]) -> void:
+func _take_live_shades(places: RoomPlaces, size: Vector2, taken: Dictionary[Vector2i, String]) -> void:
 	var grounds: Array[Rect2] = []
 	var heights := PackedFloat32Array()
 	for i in places.placed.size():
 		var prop := places.placed[i] as PropBase
-		if prop != null and prop.id in HEDGES:
+		var state: StringName = places.starts_in(i)
+		if prop != null and state == &"" and prop.states != null:
+			state = prop.states.list[0].state_id
+		if prop != null and prop.look_of(state) != null and prop.look_of(state).casts > 0.0:
 			grounds.append(Rect2(places.placed_at[i] + prop.ground_rect().position, prop.ground_rect().size))
-			heights.append(prop.look_of(&"tall").casts)
+			heights.append(prop.look_of(state).casts)
 	var pieces: PackedVector2Array = CastShadesScript.pieces(grounds, heights)
 	for at in range(0, pieces.size(), 4):
 		# Upright bands (`CastShades.pieces`): along each row of pixels, from its left edge to its right.
@@ -149,7 +220,7 @@ func _take_hedges(places: RoomPlaces, size: Vector2, taken: Dictionary[Vector2i,
 			var from: float = lerpf(pieces[at].x, pieces[at + 3].x, share)
 			var to: float = lerpf(pieces[at + 1].x, pieces[at + 2].x, share)
 			for x in range(ceili(from * 2.0 - 0.5), ceili(to * 2.0 - 0.5)):
-				taken[Vector2i(x, y)] = "a hedge's"
+				taken[Vector2i(x, y)] = "a live shade"
 
 
 var _images: Dictionary[Texture2D, Image] = {}

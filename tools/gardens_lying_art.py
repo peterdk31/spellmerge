@@ -259,6 +259,7 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         LYING / "leaves@2x.png": lambda: leaves(7),
         LYING / "leaves_b@2x.png": lambda: leaves(8),
         LYING / "shade_statue@2x.png": lambda: join(shade(50, 20, 13), cast_up(shade(26, 12, 34, 0.7), 10), cast_up(shade(26, 12, 30, 0.1), 42)),
+        LYING / "shade_spout@2x.png": lambda: join(shade(52, 18, 12), cast_up(shade(24, 10, 30, 0.6), 10)),
         LYING / "shade_lamp@2x.png": lambda: join(shade(3, 3, 38), cast_up(shade(11, 6, 12), 38)),
         LYING / "shade_bush_cone@2x.png": cone_shade,
         LYING / "shade_bush_cone_2@2x.png": lambda: in_row(cone_shade(), 2, RANK),

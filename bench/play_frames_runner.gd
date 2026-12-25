@@ -295,8 +295,12 @@ func _pin_lair(scenario: Dictionary) -> void:
 func _pin_alone(scenario: Dictionary) -> void:
 	if not scenario.has("alone"):
 		return
-	var registry: Node = get_tree().root.get_node("Registry")
-	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["alone"]) as RoomBase, &"", RoomKind.FILL_NONE)
+	scenario["run"] = alone_run(get_tree().root.get_node("Registry"), scenario["alone"])
+
+
+## The run of the room `id` alone, nobody in it by itself.
+static func alone_run(registry: Node, id: StringName) -> StringName:
+	return PinnedRun.pin(registry, registry.call("get_resource", &"rooms", id) as RoomBase, &"", RoomKind.FILL_NONE)
 
 
 ## A row with "pinned" rooms: its run's map is those alone past the start room (`PinnedRun.pin_rooms`), a wizard

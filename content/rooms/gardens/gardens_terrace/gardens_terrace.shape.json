@@ -1,5 +1,5 @@
 {
-	"about": "A treasure room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a square court between four low walls. tools/ground_shape.py draws gardens_terrace_ground.tscn and its art from this.",
+	"about": "A treasure room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a small court between two low walls. tools/ground_shape.py draws gardens_terrace_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320

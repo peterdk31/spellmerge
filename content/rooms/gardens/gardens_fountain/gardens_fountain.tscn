@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="lying_weeds"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="lying_petals_frost"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_spout@2x.png" id="lying_shade_spout"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="lying_shade_bush_cone"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_balls@2x.png" id="lying_shade_bush_balls"]
@@ -167,7 +168,7 @@ texture = ExtResource("lying_leaves")
 
 [node name="Weeds1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(90, 318)
+position = Vector2(100, 316)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_weeds")
 
@@ -182,6 +183,12 @@ texture_filter = 1
 position = Vector2(320, 310)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
+
+[node name="ShadeSpout1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(98, 136)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_spout")
 
 [node name="ShadeBushCone1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

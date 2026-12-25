@@ -215,6 +215,15 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
 			"prompt": "The long evening shade of two clipped cones in a row, as one, the middle between their feet in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/lying/shade_spout@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "The long evening shade of the pouring wizard's statue and its bowl, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		}
 	]
 }

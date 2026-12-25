@@ -11,6 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gardens_art  # noqa: E402
 import gardens_lying_art as gla  # noqa: E402
+import gardens_things_art  # noqa: E402
 from shore_lying_art import CLEAR  # noqa: E402
 
 
@@ -20,7 +21,7 @@ class GardensLyingArtTest(unittest.TestCase):
 
     def test_every_file_is_listed(self) -> None:
         listed = {asset["path"] for folder in (gla.LYING, gla.TILES) for asset in json.loads((folder / "assets.json").read_text())["assets"]}
-        self.assertEqual(listed, {str(path.relative_to(gla.gs.ROOT)) for path in gla.looks()})
+        self.assertEqual(listed, {str(path.relative_to(gla.gs.ROOT)) for path in [*gla.looks(), *gardens_things_art.looks()] if path.parent in (gla.LYING, gla.TILES)})
 
     def test_a_shade_has_its_things_foot_at_its_pictures_middle(self) -> None:
         # A mirrored room moves what lies by its picture's middle and never flips it.
@@ -39,7 +40,7 @@ class GardensLyingArtTest(unittest.TestCase):
         self.assertIn(f"const COLOUR: Color = Color8({', '.join(map(str, (*gla.SHADE, gla.SHADE_ALPHA)))})", live)
 
     def test_a_hedge_casts_as_high_as_it_is_drawn(self) -> None:
-        for hedge in ("hedge", "hedge_wide", "hedge_long"):
+        for hedge in ("hedge", "hedge_wide", "hedge_long", "hedge_ladder"):
             looks = (gla.gs.ROOT / f"content/props/{hedge}/{hedge}.tres").read_text()
             self.assertEqual(re.findall(r"^casts = ([\d.]+)$", looks, re.M), [f"{gardens_art.TALL:.1f}", f"{gardens_art.LOW:.1f}"], hedge)
 

@@ -208,3 +208,26 @@ func test_a_place_over_a_hole_is_a_problem() -> void:
 	check(places.problems().size() == 1 and "(210.0, 140.0)" in places.problems()[0], "the spawn over it named")
 	check(places.hole_under(Rect2(190, 120, 16, 16)).has_area(), "a footprint reaching over it finds it")
 	check(not places.hole_under(Rect2(150, 120, 16, 16)).has_area(), "one beside it does not")
+
+
+## A prop that is a piece of a wall (`PropBase.mirrors_ground`) stands mirrored with its ground: two that touch still
+## do. Any other is moved by its feet.
+func test_a_piece_of_a_wall_is_mirrored_with_its_ground() -> void:
+	var extent := Vector2(640.0, 448.0)
+	var wide := load("res://content/props/hedge_wide/hedge_wide.tres") as PropBase
+	var long := load("res://content/props/hedge_long/hedge_long.tres") as PropBase
+	var pond := load("res://content/props/garden_pond/garden_pond.tres") as PropBase
+	var lamp := load("res://content/props/garden_lamp/garden_lamp.tres") as PropBase
+	var places := RoomPlaces.new()
+	places.placed = [long, wide, pond, lamp] as Array[Resource]
+	places.placed_at = PackedVector2Array([Vector2(112.0, 240.0), Vector2(192.0, 144.0), Vector2(320.0, 296.0), Vector2(500.0, 200.0)])
+	for mirror in PieceShape.MIRRORINGS:
+		var laid: RoomPlaces = places.placed_in(Vector2.ZERO, mirror, extent)
+		for i in places.placed.size():
+			var ground: Rect2 = (places.placed[i] as PropBase).ground_rect()
+			var before := Rect2(places.placed_at[i] + ground.position, ground.size)
+			var after := Rect2(laid.placed_at[i] + ground.position, ground.size)
+			if places.placed[i] == lamp:
+				check_equal(laid.placed_at[i], RoomPlaces._flip(places.placed_at[i], mirror, extent), "mirrored %d: a lamp's feet" % mirror)
+			else:
+				check_equal(after, RoomPlaces._flip_box(before, mirror, extent, Vector2.ZERO), "mirrored %d: the ground of %s" % [mirror, (places.placed[i] as PropBase).id])

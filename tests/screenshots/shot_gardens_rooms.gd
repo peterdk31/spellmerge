@@ -114,7 +114,7 @@ func _whole(shot_name: String, room: RoomBase) -> void:
 	var size: Vector2 = PieceShape.of_room(room).size
 	var camera: Camera2D = root.get_viewport().get_camera_2d()
 	camera.limit_enabled = false
-	camera.global_position = size * 0.5
+	Actor.set_place_of(camera, size * 0.5)
 	camera.offset = Vector2.ZERO
 	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / size.y) * float(PictureGrid.scale_in(root)))
 	camera.reset_smoothing()

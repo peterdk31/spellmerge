@@ -48,3 +48,8 @@ func test_the_web_s_gardens_row_plays_a_room_of_the_gardens() -> void:
 	check_equal(rows.map(func(row: Dictionary) -> String: return row["label"]), ["4p gardens web"], "the one row of a room alone")
 	var room := registry.call(&"get_resource", &"rooms", PlayRunner.GARDENS) as RoomBase
 	check(room != null and room.biome == &"gardens", "it is there, and the gardens'")
+	var run := registry.call(&"get_resource", &"runs", PlayRunner.alone_run(registry, PlayRunner.GARDENS)) as RunDefinition
+	var sim := Sim.new()
+	sim.run_seed = 1
+	var map: BiomeMap = BiomeGeneratorScript.generate(run, registry.call(&"run_content") as RunContent, registry.call(&"run_shapes", run) as Dictionary, sim)
+	check_equal(map.room_templates, [PinnedRun.room_id(room)] as Array[StringName], "its map is that room alone")

@@ -4,7 +4,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/fallen_pot@2x.png" id="lying_fallen_pot"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds_b@2x.png" id="lying_weeds_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_balls@2x.png" id="lying_shade_bush_balls"]
@@ -82,12 +81,6 @@ texture_filter = 1
 position = Vector2(230, 214)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_fallen_pot")
-
-[node name="WeedsB1" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(90, 264)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_weeds_b")
 
 [node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

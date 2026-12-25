@@ -106,37 +106,37 @@ texture = ExtResource("lying_rake_short_down")
 
 [node name="Weeds1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(296, 250)
+position = Vector2(112, 258)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_weeds")
 
 [node name="Leaves1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(90, 264)
+position = Vector2(300, 64)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_leaves")
 
 [node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(86, 82)
+position = Vector2(290, 92)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
 [node name="LampLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(290, 82)
+position = Vector2(94, 252)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
 [node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(86, 82)
+position = Vector2(290, 92)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
 [node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(290, 82)
+position = Vector2(94, 252)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
@@ -153,27 +153,17 @@ script = ExtResource("prop")
 prop = ExtResource("garden_wall")
 
 [node name="GardenWall2" type="Node2D" parent="Props"]
-position = Vector2(288, 102)
-script = ExtResource("prop")
-prop = ExtResource("garden_wall")
-
-[node name="GardenWall3" type="Node2D" parent="Props"]
-position = Vector2(96, 240)
-script = ExtResource("prop")
-prop = ExtResource("garden_wall")
-
-[node name="GardenWall4" type="Node2D" parent="Props"]
 position = Vector2(288, 240)
 script = ExtResource("prop")
 prop = ExtResource("garden_wall")
 
 [node name="GardenLamp1" type="Node2D" parent="Props"]
-position = Vector2(86, 82)
+position = Vector2(290, 92)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
 [node name="GardenLamp2" type="Node2D" parent="Props"]
-position = Vector2(290, 82)
+position = Vector2(94, 252)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 

@@ -119,15 +119,25 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
-**In the world run (2026-12-24).** The bosses' health there grows with the place: at its end about 1.5 times a boss's own in the Vaults, 2.25 in the Graveyard and 3.0 on the beach for one player, a tenth more for two and three tenths more for four. Bots that read the shots, healed as they are hurt, with the hub's cards alone (they put no found card on a staff, so a person's build is stronger); minutes, the mean of three fights, or of two in the last two columns:
+**In the world run (2026-12-25).** Each place multiplies its foes' and bosses' health (the bosses' adds' too): 1.5 at the end of the Vaults, 1.88 in the Graveyard, 2.25 on the beach for one player, a tenth more for two and three tenths more for four. The steps between places are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), **0.125 each**; they were 0.25 with two places. **The owner has not judged either, nor the two bosses' new health below:** taken for now, to be played.
 
-| Players | Old Broom | Last Mourner | Castaway | Last Mourner, steps 0.125 | Castaway, steps 0.125 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 2.0 | 7.0 | 3.7 | 6.6 | 3.1 |
-| 2 | 3.8 | 12.8 | 7.4 | 10.6 | 6.0 |
-| 4 | 3.0 | 10.4 | 8.6 | 7.7 | 5.5 |
+A fight as healed bots that read the shots play it, each boss at its own place. "Grown" is the staffs a person could have by then, chosen low (`bench/bots/grown_builds.gd`: one to two more cards on the attack staff, one of them merged by the third boss); "hub" is what a bot leaves the hub with and never changes. Means of three fights (grown; the Old Broom two) or two (hub; the Old Broom one, and none with four):
 
-The steps are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), 0.25 each. At 0.125 the last boss has 2.25 times its own health, not 3.0. The Mourner is the longest fight either way, for its adds. Nothing is changed: the owner decides after playing.
+| Boss, place | Players | Seconds, grown | It can be hurt | Damage a second then | Adds' share of all damage | Seconds, hub |
+| --- | --- | --- | --- | --- | --- | --- |
+| Old Broom, 1 | 1, 2, 4 | 48, 56, 65 | 45, 52, 61 | 22, 37, 71 | 8%, 4%, 3% | 56, 88, not played |
+| Last Mourner, 2, before | 1, 2, 4 | 166, 161, 161 | 108, 130, 128 | 18, 27, 58 | 40%, 40%, 34% | 212, 268, 240 |
+| **Last Mourner, 2, now** | 1, 2, 4 | **124, 120, 126** | 69, 86, 97 | 21, 31, 57 | 31%, 32%, 32% | 170, 168, 174 |
+| Castaway, 3, before | 1, 2, 4 | 88, 94, 84 | 84, 90, 80 | 22, 39, 93 | none | 132, 164, 192 |
+| **Castaway, 3, now** | 1, 2, 4 | **110, 131, 135** | 105, 126, 130 | 24, 37, 79 | none | 172, 221, 266 |
+
+"Before" has the new steps and the bosses' old health (two fights each). One fight differs from the next by up to about 40 s.
+
+- **Why the Last Mourner took 7 to 13 minutes:** mostly the bots. In the fights measured on 2026-12-24 they held no premade staff, so the healing bot had no attack at all, and none had a card more than in the hub. What was left was its adds: in its last form a wave of four ring staffs had as much health as it had left itself, and took most of what the wizards dealt.
+- **What changed in it:** its own health 1,000 to 750, a holding staff's 60 to 40, a ring staff's 75 to 40. Its attacks are as they were.
+- **What it costs:** alone, unhealed and with a grown build, a bot won 4 of 8 fights before and 8 of 8 now. The owner chose "Brutal" for one alone (docs/milestones/graveyard.md).
+- **The Castaway,** 850 to 1,200 health, so the last boss is the longest fight. Alone with a grown build the two are about even: a lone bot seldom breaks the staffs that hold the Mourner and waits its two ghost forms out, 30 s each.
+- **The Old Broom** is short of the 90 s it was planned for. Not changed.
 
 ### What it borrows at first
 

@@ -296,7 +296,7 @@ It counts the arena's edges, but leaves out the raised staffs' bolts, and it kno
 
 What keeps the ways through open is the ring's slow turn, 12° a second: at the 20° it had before, the far end of a petal moved about as fast as a wizard walks. Petals of slow bolts that curl by themselves were tried and taken back: they came right round and broke the ring's own staffs. Each bolt does 2.4 (2.5 before, and 3.3 for Procession's), as whoever stands in a stream is hit many times.
 
-**Bots that read the shots, with the finale:** one alone wins 1 of 8 whole fights (4 of 16 before the finale was built). Six reached it, already hurt 34 to 79 of 100, and five of them fell there. Starting it at full health, one alone wins 8 of 16 (8 of 16 before "Fuller patterns"): "Brutal" is what the owner chose for one alone (2026-12-23), so that is the number to hold. The new shapes alone made it easier (the ring turns slower and is easier to hit), so its staffs have 75 health in place of 60, the rests are shorter and the next four come 4.5 s after the last fell in place of 6. Four together win 4 of 4 whole fights, in 316 to 387 s, with 14 or 15 downs a fight.
+**Bots that read the shots, with the finale:** one alone wins 1 of 8 whole fights (4 of 16 before the finale was built). Six reached it, already hurt 34 to 79 of 100, and five of them fell there. Starting it at full health, one alone wins 8 of 16 (8 of 16 before "Fuller patterns"): "Brutal" is what the owner chose for one alone (2026-12-23), so that is the number to hold. The new shapes alone made it easier (the ring turns slower and is easier to hit), so its staffs have 75 health in place of 60 (40 since 2026-12-25, "Length" below), the rests are shorter and the next four come 4.5 s after the last fell in place of 6. Four together win 4 of 4 whole fights, in 316 to 387 s, with 14 or 15 downs a fight.
 
 **How far bolts reach.** About 180 px, and the beams 240, so the two far sides of the arena, 64 px each, are quieter in the Vigil. That is on purpose: somewhere to breathe. In the Waking raised staffs stand there.
 
@@ -343,7 +343,7 @@ The boss's own patterns never get denser with more players: the same gaps must h
 
 **Damage,** at power 2: a bolt 6 to 12 of a wizard's 100, a beam 5 every 0.15 s.
 
-**Length:** I aim for 3 to 4 minutes, about 80 s a phase and 15 s a ghost form. That is a wish until it is played: the health is tuned to it, not the other way round.
+**Length:** I aim for 3 to 4 minutes, about 80 s a phase and 15 s a ghost form. That is a wish until it is played: the health is tuned to it, not the other way round. (2026-12-25: with the staffs a person could have by then, bots take about 2 minutes, and nearly 3 with the hub's; before the health was lowered, 2.7 and up to 4.5: third-place.md, "In the world run".)
 
 **Accessible by sound and shape:** every warning is a shape on the floor and a sound, never a colour alone.
 

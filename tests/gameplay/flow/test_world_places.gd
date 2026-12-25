@@ -1,17 +1,19 @@
 extends "res://tests/support/suite.gd"
-## The world run as the game has it (docs/milestones/third-place.md, BJ4), on the real autoloads: the
-## Vaults, the Sunken Graveyard and the Lost Shore in one world.
-## - every place is there, once, its own boss in its hall, the Castaway on the shore; its foes and fight
+## The world run as the game has it (docs/milestones/third-place.md, BJ4; docs/milestones/castle-gardens.md,
+## "In the world run"), on the real autoloads: the Vaults, the Sunken Graveyard, the Lost Shore and the
+## Castle Gardens in one world.
+## - every place is there, once, its own boss in its hall, the Castaway on the shore, the Shears in the
+##   gardens; its foes and fight
 ##   rooms are its own;
-## - the last gate stays shut in the Vaults' boss room until all three bosses are down;
+## - the last gate stays shut in the Vaults' boss room until every boss is down;
 ## - three more players come in while the first still stands in the start room, one after another; one
 ##   who comes once somebody has left it waits for the run's end;
-## - four wizards spread over the three places play on the same after a snapshot (what a machine joining
+## - four wizards spread over the four places play on the same after a snapshot (what a machine joining
 ##   online is sent), and each stands on a piece that is laid.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0
-const PLACES: Array[StringName] = [&"crypt", &"graveyard", &"shore"]
+const PLACES: Array[StringName] = [&"crypt", &"graveyard", &"shore", &"gardens"]
 ## Ticks the spread party plays before and after its snapshot.
 const TICKS: int = 60
 
@@ -63,7 +65,7 @@ func _place_of(biome: StringName) -> int:
 	return (registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition).biomes.find_custom(func(rules: MapRules) -> bool: return rules.biome == biome)
 
 
-func test_every_run_holds_the_three_places_with_their_own_bosses() -> void:
+func test_every_run_holds_every_place_with_its_own_boss() -> void:
 	check(flow.start_run(0), "the run starts")
 	var map: BiomeMap = flow.biome.map
 	var bosses: Array[StringName] = []
@@ -83,28 +85,31 @@ func test_every_run_holds_the_three_places_with_their_own_bosses() -> void:
 		check(hall >= 0 and flow.life.fights[hall].enemies.size() == 1, "%s has its boss in its hall" % biome)
 		bosses.append(flow.life.fights[hall].enemies[0])
 	check_equal(bosses[2], &"castaway", "the Castaway on the shore")
-	check(bosses[0] != bosses[1] and not bosses.slice(0, 2).has(&"castaway"), "three bosses: %s" % [bosses])
-	check(_room(_place_of(&"shore"), &"rest") >= 0, "a rest room to come into the shore by")
+	check_equal(bosses[3], &"shears", "the Shears in the gardens")
+	for boss: StringName in bosses:
+		check_equal(bosses.count(boss), 1, "each place its own boss: %s" % [bosses])
+	for biome: StringName in PLACES.slice(1):
+		check(_room(_place_of(biome), &"rest") >= 0, "a rest room to come into %s by" % biome)
 
 
-## A third place makes the end of the run no harder than the end of two was: its steps are half as big
-## (docs/milestones/third-place.md, "In the world run").
-func test_the_last_place_is_as_hard_as_the_last_of_two_was() -> void:
+## A fourth place leaves the first three as hard as they were and goes on by the same steps
+## (docs/milestones/castle-gardens.md, "In the world run").
+func test_the_places_get_harder_by_even_steps() -> void:
 	var rules: WorldRules = (registry.call("get_resource", &"runs", &"crypt") as RunDefinition).world
-	var before: int = PLACES.size() - 1
-	check_equal(WorldRules.biome_scale(before, before, rules.depth_step, rules.boss_step), 1.5, "half as hard again, every boss before it down")
+	for before in PLACES.size():
+		check_equal(WorldRules.biome_scale(before, before, rules.depth_step, rules.boss_step), 1.0 + 0.25 * before, "%d joins deep, every boss before it down" % before)
 
 
-func test_the_last_gate_opens_with_the_third_boss() -> void:
+func test_the_last_gate_opens_with_the_last_boss() -> void:
 	check(flow.start_run(0), "the run starts")
 	var home: int = _room(0, &"boss")
-	for place in 3:
+	for place in PLACES.size():
 		check(flow.gates.portal_room == home and not flow.gates.portal_open, "%d bosses down: the last gate stands shut in the Vaults" % place)
 		var hall: int = _room(place, &"boss")
 		flow.life.fights[hall] = RoomFight.new()
 		flow.call(&"_enter_biome_room", hall)
 		check(flow.life.has(hall, RoomLife.CLEARED), "the boss of place %d is down" % place)
-	check(flow.gates.portal_open and flow.gates.portal_room == home, "the third boss down opens it")
+	check(flow.gates.portal_open and flow.gates.portal_room == home, "the last boss down opens it")
 
 
 func test_three_more_players_join_and_one_too_late_waits() -> void:
@@ -123,11 +128,11 @@ func test_three_more_players_join_and_one_too_late_waits() -> void:
 	check(_wizard(3) == null and flow.joins.is_held(3), "seat 3, come once somebody left the start room, waits for the run's end")
 
 
-func test_four_players_in_three_places_play_on_the_same_after_a_snapshot() -> void:
+func test_four_players_in_four_places_play_on_the_same_after_a_snapshot() -> void:
 	for seat: int in [1, 2, 3]:
 		input.add_virtual_device(seat)
 	check(flow.start_run(0), "the run starts for four")
-	var spots: Array[int] = [0, _room(_place_of(&"graveyard"), &"rest"), _room(_place_of(&"shore"), &"rest"), _room(_place_of(&"shore"), &"fight")]
+	var spots: Array[int] = [0, _room(_place_of(&"graveyard"), &"rest"), _room(_place_of(&"shore"), &"fight"), _room(_place_of(&"gardens"), &"rest")]
 	for seat in 4:
 		_wizard(seat).set_local_place(flow.biome.room_rect(spots[seat]).get_center())
 	_ticks(TICKS)

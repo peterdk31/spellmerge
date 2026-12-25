@@ -369,9 +369,9 @@ position = Vector2(448, 190)
 
 [node name="Rune" type="ReferenceRect" parent="Zones"]
 script = ExtResource("zone")
-offset_left = 436.0
+offset_left = 472.0
 offset_top = 348.0
-offset_right = 460.0
+offset_right = 496.0
 offset_bottom = 372.0
 mouse_filter = 2
 border_color = Color(0.95, 0.76, 0.19, 1)

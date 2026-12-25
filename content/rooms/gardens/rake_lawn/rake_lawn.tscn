@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="petals_frost"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 
 [node name="RakeLawn" type="Node2D"]
 
@@ -207,6 +208,19 @@ position = Vector2(420, 200)
 
 [node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(420, 320)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("rz_zone")
+offset_left = 288.0
+offset_top = 368.0
+offset_right = 312.0
+offset_bottom = 392.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
 
 [node name="SocketEast" type="Node2D" parent="."]
 position = Vector2(864, 288)

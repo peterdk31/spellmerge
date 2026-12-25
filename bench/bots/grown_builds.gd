@@ -15,7 +15,7 @@ extends RefCounted
 
 const Builds := preload("res://bench/bots/bot_builds.gd")
 
-## The bosses it knows builds for: the three of a world run, and the fourth of a chamber run.
+## The bosses of a run it knows builds for.
 const STEPS: int = 4
 ## By build (its `name` in bot_builds.gd): the hand that attacks, and by step that staff's cards and
 ## their levels.

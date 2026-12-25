@@ -16,13 +16,11 @@ func after_each() -> void:
 
 
 ## A foe with a Hammer and a pressing profile, `distance` px off a wizard with plenty of health.
-func _foe(distance: float) -> Actor:
+func _foe(distance: float, cards: Array = [&"hammer"]) -> Actor:
 	fx.players[0].health.max_health = PLENTY
 	fx.players[0].health.health = PLENTY
 	fx.players[0].set_local_place(Vector2(distance, 0.0))
-	var foe: Actor = fx.staffed_enemy([[&"hammer"]])
-	Fixture.ai(foe).profile = preload("res://content/enemies/profiles/bearer.tres")
-	return foe
+	return fx.staffed_enemy([cards], Vector2.ZERO, preload("res://content/enemies/profiles/bearer.tres"))
 
 
 ## Its swings in `frames` steps at a wizard who stands still, and how many of them struck (x, y); with `held`,
@@ -54,3 +52,16 @@ func test_it_stands_where_its_blow_lands_on_its_target() -> void:
 
 func test_it_swings_at_nobody_nearer_than_its_blow_lands() -> void:
 	check_equal(_swings(_foe(12.0), 600, 12.0).x, 0, "12 px off, its blow would come down behind them")
+
+
+## One whose burst reaches back to its feet swings at who is that near, and does not back away from them.
+func test_a_burst_that_reaches_who_is_near_is_swung() -> void:
+	var foe: Actor = _foe(12.0, [&"on_expire", &"hammer", &"nova", &"slow", &"bolt"])
+	check(_swings(foe, 600, 12.0).x >= 3, "it swings")
+	check((Fixture.ai(foe).brain as AIBrain).band_min < 12.0, "and stays (%s)" % (Fixture.ai(foe).brain as AIBrain).band_min)
+
+
+## A blow that carries something to where it lands is judged by the same rule.
+func test_what_it_carries_does_not_make_it_reach_nearer() -> void:
+	var foe: Actor = _foe(12.0, [&"on_expire", &"hammer", &"rune"])
+	check_equal(_swings(foe, 600, 12.0).x, 0, "12 px off, both would come down behind them")

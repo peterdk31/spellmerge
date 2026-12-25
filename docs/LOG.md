@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-24: The AI knows where a Hammer lands
 
-An AI with a Hammer swung at anyone between its hand and its reach, though its blow strikes only where its head comes down: at a wizard 8 to 16 px off it hit nobody, 24 swings of 24. `CastSense.strikes_at` now says where a blow and its burst strike, from the card's own numbers, and the brain stands and swings by it (gameplay/ai/README.md, "A blow that comes down on one spot"). Health three of a kind cost a bot, over twelve fights: Palm Crook 4.6 before, 5.8 after; Pallbearer 8.3, Paddle 0.7 and Tomb Cudgel (it leaps) 2.4, both. The fights of the Spade, the Bound Three and the Crutch are the same to the line.
+An AI with a Hammer swung at anyone between its hand and its reach, though its blow strikes only where its head comes down: at a wizard 8 to 16 px off it hit nobody, 24 swings of 24. `CastSense.strikes_at` now says where a blow and its burst strike, from the card's own numbers, and the brain stands and swings by it (gameplay/ai/README.md, "A blow that comes down on one spot"). Health three of a kind cost a bot, over twelve fights: Palm Crook 4.6 before, 3.2 after; Pallbearer 8.3, Paddle 0.7 and Tomb Cudgel (it leaps) 2.4, both. The fights of the Spade, the Bound Three and the Crutch are the same to the line.
 
 ## 2026-12-24: The Palm Crook and the Torch
 

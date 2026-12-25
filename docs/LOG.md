@@ -6,6 +6,12 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 A chamber level can weigh its boss's room by the number of players (`ChamberRules.boss_per_player`, a curve, none by default). The Shore's does: the Castaway took a party 155 to 213 s there, and takes about 150 now. A lone wizard's fight, his world numbers and every other room are the same.
 
+## 2026-12-25: No stop at the first burn, freeze or poison
+
+On the web the game stood still for about 90 ms the first time a kind of body wore a status: its outline is measured from its art, and asking a picture on a shared page for its pixels fetched the whole page back from the GPU. The frame it fell in: 162 ms before, 77 ms now, as its neighbours. Five looks read art so (a status' outline, a body part's box, a staff's outline, a loot silhouette, where a face's eyes are). They read a copy kept in memory now, as do a dying body's break and colours and a copied body's picture (`ArtPixels.image_of`), and the pixels are counted from plain numbers.
+
+A puzzle room's board at rest is no longer stepped each frame. And the frame benchmark no longer looks through the whole tree for viewports every half second: 7 ms of a frame on the web, in the rows it measured.
+
 ## 2026-12-25: The castle gardens are the chamber runs' fourth level
 
 After the Castaway a door leads on into the castle gardens: twelve rows more, with the Rake halfway and the Shears at the end, by the scaling the first three levels had (docs/milestones/castle-gardens.md, "In the chamber runs"). The world run does not have them yet. The Rake went from 200 to 400 health and the Shears from 800 to 1,200, each by whole bot runs and single fights with one, two and four: the staffs that come there are better than those they were first tuned with. Bots with 1,000 health win every run; the gardens add 5 to 7 minutes. The owner has not judged the length.

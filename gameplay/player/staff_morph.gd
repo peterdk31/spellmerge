@@ -108,9 +108,7 @@ static func _scan(sprite: Sprite2D) -> PackedVector4Array:
 	spans.resize(PROFILE_TEXELS)
 	var image: Image = _images.get(sprite.texture, null)
 	if image == null:
-		image = sprite.texture.get_image()
-		if image != null and image.is_compressed():
-			image.decompress()
+		image = ArtPixels.image_of(sprite.texture)
 		_images[sprite.texture] = image
 	var detail: float = float(ArtDetail.of(sprite.texture))
 	var hframes: int = maxi(sprite.hframes, 1)

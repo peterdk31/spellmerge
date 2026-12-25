@@ -139,6 +139,9 @@ var _ripple_at: PackedVector2Array = PackedVector2Array()
 var _ripple_age: PackedFloat32Array = PackedFloat32Array()
 var _ripple_long: PackedFloat32Array = PackedFloat32Array()
 var _glows: PackedFloat32Array = PackedFloat32Array()
+## By puzzle number: 1 once every look of it stands as its state says, until it is told of again
+## (`puzzle_shown`): nothing of it is stepped, and none of its cells are read (a world's boards are many).
+var _still: PackedByteArray = PackedByteArray()
 ## Seconds since it began (the beam's shimmer).
 var _time: float = 0.0
 ## The clock the beam's pulses and twinkles run on (real time, wrapping at CLOCK_WRAP).
@@ -266,8 +269,12 @@ func advance(seconds: float) -> void:
 		if not _has(puzzle):
 			continue
 		# Drawn again while something moves and as it comes to rest, and always under a beam's shimmer.
-		if _moves(puzzle) or _shimmers(puzzle):
+		if _still[puzzle] == 0 and not _moves(puzzle):
+			_still[puzzle] = 1
+		if _still[puzzle] == 0 or _shimmers(puzzle):
 			_redraw(puzzle)
+		if _still[puzzle] != 0:
+			continue
 		_routed[puzzle] = move_toward(_routed[puzzle], 1.0, seconds / BEAM_SECONDS)
 		_glows[puzzle] = move_toward(_glows[puzzle], 1.0 if _solved[puzzle] != 0 else 0.0, seconds / GLOW_SECONDS)
 		if _ripple_age[puzzle] >= 0.0:
@@ -321,6 +328,7 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 		_goals.clear()
 		_spots.clear()
 		_solved.resize(0)
+		_still.resize(0)
 		_angles.clear()
 		_aims.clear()
 		_lights.clear()
@@ -349,6 +357,7 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 	_goals[puzzle] = goal
 	_spots[puzzle] = spots
 	_solved[puzzle] = 1 if solved else 0
+	_still[puzzle] = 0
 	if fresh:
 		# First told (laid, restored): drawn as it stands.
 		var angles := PackedFloat32Array()
@@ -395,6 +404,7 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 
 func _grow() -> void:
 	_types.append(&"")
+	_still.append(0)
 	_rooms.append(-1)
 	_boards.append(Rect2())
 	_cols.append(0)

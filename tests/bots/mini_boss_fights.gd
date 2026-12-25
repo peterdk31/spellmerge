@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## aside, as a player who knows it would, and `--fighters` leaves out the mender a team has.
 
 const BotScript := preload("res://bench/bots/bot.gd")
-const BuildsScript := preload("res://bench/bots/bot_builds.gd")
+const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
 const Elites := preload("res://tests/bots/elite_fights.gd")
 
@@ -77,7 +77,6 @@ func take() -> void:
 			fail("bot %d could not join" % (index + 1))
 			return
 		_bots.append(bot)
-	var had: Array[StringName] = BuildsScript.stock(_flow)
 	SessionRules.machine().boss_intros = 0
 	var took: Array[float] = []
 	for fight in range(fights.x, fights.y + 1):
@@ -85,7 +84,6 @@ func take() -> void:
 		if seconds < 0.0:
 			break
 		took.append(seconds)
-	_flow.set(&"play_bag", had)
 	for bot in _bots:
 		bot.leave()
 	took.sort()
@@ -101,7 +99,9 @@ func _play(fight: int) -> float:
 		fail("fight %d did not start" % fight)
 		return -1.0
 	for bot in _bots:
-		bot.build_drawn(_players if _mender else 1)
+		# Its whole build, as it leaves the hub: the premade staff the hub's errand would put on its hand with it.
+		if not bot.draw(_players if _mender else 1) or not GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, 0):
+			fail("P%d has no build" % (bot.player + 1))
 	await settle(10)
 	_boss = (_flow.get(&"entrances") as BossEntrances).bodies[0] as Actor
 	var reader := ReaderScript.new()

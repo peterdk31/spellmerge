@@ -24,7 +24,7 @@ const FOES: Array[StringName] = [&"ember_imp", &"bone_husk", &"storm_fork", &"sp
 ## How far off the elite the wizards begin, and how much of its own health an elite here has: the more, the
 ## longer its staffs are seen.
 const BEGIN_AT: float = 130.0
-const HEALTH: float = 120.0
+const HEALTH: float = 540.0
 
 
 ## A fighter that reads the shots in the room and walks by that.
@@ -138,6 +138,8 @@ func _play(fight: int) -> bool:
 		return false
 	for bot in _bots:
 		bot.build_drawn(_players)
+		if not bot.take_premade():
+			fail("bot %d has no hand for its premade staff" % (bot.player + 1))
 	# Into the court, whose fight then begins.
 	for seat in _players:
 		var door: Vector2 = BiomeMaps.socket_point(_registry, map, 0, RoomSocket.Facing.EAST) + RoomSocket.way(RoomSocket.Facing.EAST) * 48.0

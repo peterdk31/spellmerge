@@ -296,6 +296,8 @@ In thirty fights at the health before this (180, and 40% more) a way was worked 
 | two fighters | 33 s | 23, 50 s | 0 |
 | four (one of them a healer), thirty fights | 39 s | 23, 81 s | 5, one each in five fights |
 
+The bots of that table held no ready-made staff, and its healers no attack. Since 2026-12-25 `mini_boss_fights.gd` hands it to them, a stronger start than a chamber run gives: ten fights each, one takes 25 s (20, 61) and one with a healer 24 s (16, 36), where the same dice took 40 s (31, 66) and 53 s (41, 120) without. No health was changed for it.
+
 Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
 
 **On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)

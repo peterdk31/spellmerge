@@ -102,6 +102,8 @@ func _play(fight: int) -> float:
 		return -1.0
 	for bot in _bots:
 		bot.build_drawn(_players if _mender else 1)
+		if not bot.take_premade():
+			fail("bot %d has no hand for its premade staff" % (bot.player + 1))
 	await settle(10)
 	_boss = (_flow.get(&"entrances") as BossEntrances).bodies[0] as Actor
 	var reader := ReaderScript.new()

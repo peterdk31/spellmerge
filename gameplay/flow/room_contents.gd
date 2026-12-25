@@ -12,6 +12,7 @@ extends RefCounted
 ## room's scene: deleting its folder leaves the zone empty and the room whole.
 ## Flow's state (it holds one), stepped by Flow.
 
+const TickScript := preload("res://core/sim/tick.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const PROP_FOLDER: StringName = &"props"
@@ -312,9 +313,21 @@ func _stand(world: Node2D, places: RoomPlaces, i: int, services: ActorServices =
 	if body == null:
 		return null
 	(body as Actor).players = players
+	_come_in(body as Actor, places.placed[i] as EnemyBase)
 	_enter(world, body, services)
 	_check_ground(body, places)
 	return body
+
+
+## A boss placed by its room does not stand with the world, which waits behind its loading screen: it stands
+## on the game's next tick, so its bar and its intro come then (`BossEntrances`), or by its entrance.
+static func _come_in(body: Actor, data: EnemyBase) -> void:
+	if data == null or not data.boss:
+		return
+	if data.entrance != null:
+		body.wait_to_enter(data.entrance)
+	else:
+		body.spawn(TickScript.DT, &"")
 
 
 ## `body` (an Actor: every body `make_body` makes is one) in play in `world`: at once; in the tick's

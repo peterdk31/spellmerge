@@ -84,9 +84,60 @@ follows = 0.45
 crows = 0.5
 opens = 1.0
 
+[sub_resource type="Resource" id="Gesture_ball"]
+script = ExtResource("vane_gesture")
+cue = &"rod_ball"
+back = 12.0
+strike = 16.0
+lift = 4.0
+quiver = 1.0
+follows = 0.5
+gathers = 0.06
+crows = 0.7
+opens = 0.6
+
+[sub_resource type="Resource" id="Gesture_wakes"]
+script = ExtResource("vane_gesture")
+cue = &"rod_wakes"
+back = 4.0
+strike = -3.0
+lift = 3.0
+quiver = 1.4
+follows = 0.5
+gathers = -0.05
+slams = 0.08
+works_cue = &"rod_crows"
+works = 1
+works_from = 0.45
+crows = 1.0
+opens = 1.0
+crows_in = Vector2(0.4, 0.6)
+whirls = 2
+whirls_for = 0.45
+
+[sub_resource type="Resource" id="Gesture_struck"]
+script = ExtResource("vane_gesture")
+cue = &"rod_struck"
+back = 4.0
+strike = -3.0
+lift = 3.0
+quiver = 2.2
+follows = 0.5
+gathers = -0.05
+slams = 0.08
+works_cue = &"rod_struck"
+works = 1
+works_from = 0.62
+crows = 1.0
+opens = 1.0
+crows_in = Vector2(0.3, 0.5)
+whirls = 2
+whirls_for = 0.35
+charges_at = 0.64
+
 [node name="LightningRod" type="Node2D"]
 script = ExtResource("actor")
-body_offset = Vector2(0, -80)
+body_offset = Vector2(0, -34)
 hand_offset = Vector2(0, -126)
 staff_reach = 34.0
 
@@ -138,7 +189,7 @@ full_speed = 160.0
 hops = false
 steady = true
 stiff = true
-gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst")])
+gestures = Array[ExtResource("body_gesture")]([SubResource("Gesture_fork"), SubResource("Gesture_clap"), SubResource("Gesture_call"), SubResource("Gesture_burst"), SubResource("Gesture_ball"), SubResource("Gesture_wakes"), SubResource("Gesture_struck")])
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

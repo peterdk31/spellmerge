@@ -156,6 +156,12 @@ var _wanted: InputFrame = InputFrame.new()
 ## The rooms' bridges from the nearest fight, and the walk out that works them out (sized once a map).
 var _hops: PackedInt32Array = PackedInt32Array()
 var _hops_queue: PackedInt32Array = PackedInt32Array()
+## The map's ends by room, worked out once a map (a big world's bridges walked for every room, by every bot
+## at every tick, took longer than the game's own tick): room r's are `_ways` from `_ways_from[r]` up to
+## `_ways_from[r + 1]`, in the bridges' order, each its bridge * 2 + the end that is the room's.
+var _ways: PackedInt32Array = PackedInt32Array()
+var _ways_from: PackedInt32Array = PackedInt32Array()
+var _ways_of: BiomeMap = null
 ## The traveller's way over the walls, and the map it was worked out on.
 var _route: RouteScript = RouteScript.new()
 var _route_map: BiomeMap = null
@@ -1122,12 +1128,24 @@ func _held_biomes(map: BiomeMap, life: RoomLife) -> int:
 	return held
 
 
-## `_hops` and its queue as long as `map` has rooms. The members themselves (a packed array copied to a
+## `_hops` and its queue as long as `map` has rooms, and each room's bridges (`_ways`) listed. The members themselves (a packed array copied to a
 ## local and resized would be a new one each step).
 func _size_hops(map: BiomeMap) -> void:
 	if _hops.size() != map.rooms():
 		_hops.resize(map.rooms())
 		_hops_queue.resize(map.rooms())
+	if _ways_of == map and _ways.size() == map.bridges() * 2:
+		return
+	_ways_of = map
+	_ways.clear()
+	_ways_from.resize(map.rooms() + 1)
+	for room in map.rooms():
+		_ways_from[room] = _ways.size()
+		for bridge in map.bridges():
+			for end in 2:
+				if map.end_room(bridge, end) == room:
+					_ways.append(bridge * 2 + end)
+	_ways_from[map.rooms()] = _ways.size()
 
 
 ## Fill `_hops` with how far each room is from the place `to` (a room, or the open rooms a bridge joins):
@@ -1162,17 +1180,15 @@ func _spread_hops(map: BiomeMap, gates: GatherDoors, locks: LockDoors, wizard: A
 		# A pocket world's portals are ways too (open-world OW13): its entrance from its host room into its
 		# first room, and each room's way out back to the host room.
 		tail = _link_pockets(map, pockets, room, tail)
-		for bridge in map.bridges():
+		for at in range(_ways_from[room], _ways_from[room + 1]):
 			# A join between biomes still sealed or hidden is no way (open-world OW11b).
-			if joins != null and not joins.passable(bridge):
+			if joins != null and not joins.passable(_ways[at] / 2):
 				continue
-			for end in 2:
-				if map.end_room(bridge, end) == room:
-					var other: int = map.end_room(bridge, 1 - end)
-					if _hops[other] < 0 and (gates == null or gates.is_open(other)) and (locks == null or locks.is_open(other)) and not _gate_shut(passed, other):
-						_hops[other] = _hops[room] + 1
-						_hops_queue[tail] = other
-						tail += 1
+			var other: int = map.end_room(_ways[at] / 2, 1 - _ways[at] % 2)
+			if _hops[other] < 0 and (gates == null or gates.is_open(other)) and (locks == null or locks.is_open(other)) and not _gate_shut(passed, other):
+				_hops[other] = _hops[room] + 1
+				_hops_queue[tail] = other
+				tail += 1
 	var here: int = wizard.room
 	if here >= 0 and here < map.rooms():
 		return _hops[here] >= 0

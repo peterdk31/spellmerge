@@ -215,6 +215,7 @@ const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const TidesScript := preload("res://gameplay/feel/tides.gd")
@@ -631,6 +632,9 @@ var _lob_looks: LobLooksScript = null
 var _sky_strikes: SkyStrikes = null
 ## The storms over the rooms that have one (`storm_weather.gd`), lit by those strikes.
 var _storms: StormWeather.Laying = StormWeather.Laying.new()
+## The rings a boss crows out over such a room (`storm_rings.gd`), and ball lightning (`orb_looks.gd`).
+var _storm_rings: StormRings = StormRings.new()
+var _orb_looks: OrbLooks = null
 ## The thunderbolts (`thunderbolt_looks.gd`, the Thunderbolt card): each bolt from the sky, its
 ## ground and its infusions' flourishes, every frame, from one typed read of them
 ## (`SpellsView.bolts`, a `ThunderboltView`).
@@ -655,6 +659,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
+## The long shades of what stands in a low sun and changes (`cast_shades.gd`).
+var _cast_shades: CastShadesScript = null
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
 var _bed_aim: BedAimScript = null
 ## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
@@ -1206,6 +1212,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(StormStrike.SLATES, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
+	ShaderWarmupScript.want(OrbLooks.SHADER, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1220,6 +1227,10 @@ func _ready() -> void:
 	add_child(_lob_looks)
 	_sky_strikes = SkyStrikes.new()
 	add_child(_sky_strikes)
+	_sky_strikes.play_cue = _play_look_cue
+	_storm_rings.play_cue = _play_look_cue
+	_orb_looks = OrbLooks.new()
+	add_child(_orb_looks)
 	_thunderbolt_looks = ThunderboltLooksScript.new()
 	add_child(_thunderbolt_looks)
 	_bell_looks = BellLooksScript.new()
@@ -1243,6 +1254,10 @@ func _ready() -> void:
 	_ground_layout.registry = registry
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
+	# On the floor, under the water, the cover and the marks.
+	_cast_shades = CastShadesScript.new(MARK_Z)
+	_cast_shades.name = "CastShades"
+	add_child(_cast_shades)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
@@ -1276,6 +1291,7 @@ func _ready() -> void:
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
 	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
 	_cover_rooms.set_plumes(_spectacle.plumes)
+	_cast_shades.edges = _spectacle.void_edges
 	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
@@ -1376,6 +1392,8 @@ func _ready() -> void:
 	_pickup_sounds.audio = audio
 	_loot_landings.audio = audio
 	_job_cues.add_cue_part(&"held", _job_casts._play_held)
+	_job_cues.add_cue_part(&"sky_strike", _sky_strikes.play_part)
+	_job_cues.add_cue_part(&"storm_ring", _storm_rings.play_part)
 	_numbers = DamageNumberDrawerScript.new()
 	_numbers.name = "DamageNumbers"
 	_numbers.events = events
@@ -1902,13 +1920,17 @@ func step(real_delta: float) -> void:
 		var bolts: ThunderboltView = seen.bolts() if seen != null else null
 		_sky_strikes.flashes = flash_enabled
 		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
-		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled)
+		_storm_rings.step(_actor_view(), real_delta)
+		_storms.step(real_delta, _sky_strikes.light(), _sky_strikes.lit_at(), flash_enabled, _sky_strikes.torn(), _storm_rings)
 		_thunderbolt_looks.step(bolts, _job_beams._swing_ramp)
 		_profile_mark(PROFILE_BOLTS)
 	if _bell_looks != null:
 		_bell_looks.step(seen.bells() if seen != null else null, _job_beams._swing_ramp)
 	if _fence_looks != null:
 		_fence_looks.step(seen.fences() if seen != null else null, _job_beams._swing_ramp, _clock, real_delta, Engine.get_physics_interpolation_fraction())
+	if _orb_looks != null:
+		_orb_looks.flashes = flash_enabled
+		_orb_looks.step(projectiles.shot_view if projectiles != null and is_instance_valid(projectiles) else null, real_delta, Engine.get_physics_interpolation_fraction())
 	if _saw_looks != null:
 		_saw_looks.step(seen.saws() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _wisp_looks != null:
@@ -1942,6 +1964,7 @@ func step(real_delta: float) -> void:
 	var focus: Vector2 = _job_view._focus(picture)
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
+	_cast_shades.step()
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)

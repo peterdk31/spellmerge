@@ -119,6 +119,16 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
+**In the world run (2026-12-24).** The bosses' health there grows with the place: at its end about 1.5 times a boss's own in the Vaults, 2.25 in the Graveyard and 3.0 on the beach for one player, a tenth more for two and three tenths more for four. Bots that read the shots, healed as they are hurt, with the hub's cards alone (they put no found card on a staff, so a person's build is stronger); minutes, the mean of three fights, or of two in the last two columns:
+
+| Players | Old Broom | Last Mourner | Castaway | Last Mourner, steps 0.125 | Castaway, steps 0.125 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2.0 | 7.0 | 3.7 | 6.6 | 3.1 |
+| 2 | 3.8 | 12.8 | 7.4 | 10.6 | 6.0 |
+| 4 | 3.0 | 10.4 | 8.6 | 7.7 | 5.5 |
+
+The steps are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), 0.25 each. At 0.125 the last boss has 2.25 times its own health, not 3.0. The Mourner is the longest fight either way, for its adds. Nothing is changed: the owner decides after playing.
+
 ### What it borrows at first
 
 - **The special rooms** (shop, Spellmerger, fountain, treasure, puzzles, secrets, walkways) from the crypt, through `MapRules.borrows`, as the Graveyard did. On the beach they read as caves in the cliff.
@@ -144,10 +154,10 @@ A session each.
 | **BJ1** | The tide, one thicket and every element's shots on sand, in a test room with rough art. **You try it before any room or real art is made** | nothing |
 | **BJ2** | Grounds, sea edge, palms, trunks, thickets and the other props; the two lights | nothing |
 | **BJ3** | Paddle, Blowpipe and Rain Stick | nothing |
-| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(2026-12-24: the third level of `chambers.tres` and `chambers_long.tres`, the Fishing Rod halfway and the Castaway at its end; the trial run `shore_chambers` is that level alone. The world run stays at two places and the Lower Vaults for now: every prop of a world holds one of the 1024 actor ids (`Actors.ACTORS`) from the run's start, 574 to 641 with two places, 909 to more than there are with three. It joins once props far away hold no id: `biome` and `borrows` of `lower_vaults` in `content/runs/crypt.tres`, a pocket of its own, `biomes_held` 0, `bosses_unlock` empty)* | BJ1, BJ2, BJ3 |
+| **BJ4** | Rooms by depth; eight fight rooms, a rest room, a boss hall; the third level points at them, and every run holds it. *(done 2026-12-24: the third level of `content/runs/crypt.tres`, `chambers.tres` and `chambers_long.tres`, in every run from the first; the Fishing Rod halfway in the chamber runs and in its lair in the world run; the trial run `shore_chambers` is that level alone)* | BJ1, BJ2, BJ3 |
 | **BJ5** | The Castaway's body and look, for you to review alone | nothing |
 | **BJ6** | The two general pieces for bosses (blocks from the front, sets props): `FrontGuard` with `stops_beams` and more by data, `EnemyPhase.front` and `EnemyPhase.props` (content/bosses/README.md) | nothing |
-| **BJ7** | The fight, its entrance, intro and end: built, reached by its trial run until BJ4 puts the beach in the world | BJ5, BJ6 |
+| **BJ7** | The fight, its entrance, intro and end: built | BJ5, BJ6 |
 | **BJ8** | Music, sounds, ambience; docs/STORY.md | BJ7 |
 | **BJ9** | A playtest and tuning with you; the benchmark | BJ8 |
 | Later | **The AI learns where a hammer lands.** A Hammer strikes only the point under its head, yet the AI presses it at anyone within reach. Measured: the Pallbearer at 16 px, seven swings and no hit; the Paddle's first list, `bigger hammer`, whose head lands about 48 px out, never hit anyone within 30 px, so it swings `overcharge hammer` instead | nothing |

@@ -23,6 +23,7 @@ const SHAFT: float = 0.62
 const PLAIN_TALL: float = 28.0
 const PLAIN_WIDE: float = 5.0
 
+## The one texture for good: every picture handed is of one size.
 var texture: ImageTexture = null
 ## Each kind's line in its sprite's frame, and its two widths as shares of the line's length.
 var tail: PackedVector2Array = PackedVector2Array()
@@ -31,12 +32,14 @@ var common: PackedFloat32Array = PackedFloat32Array()
 var widest: PackedFloat32Array = PackedFloat32Array()
 var _row: Dictionary[int, int] = {}
 var _image: Image = null
+## Hands `_image` to the GPU as a copy (a separate render thread may read it later).
+var _upload := TextureUpload.new()
 var _points: PackedVector2Array = PackedVector2Array()
 
 
 func _init() -> void:
 	_image = Image.create_empty(BANDS + 1, KINDS, false, Image.FORMAT_RGH)
-	texture = ImageTexture.create_from_image(_image)
+	texture = _upload.hand(_image)
 	_add(Vector2.ZERO, Vector2(0.0, -PLAIN_TALL), PackedVector2Array([Vector2(-PLAIN_WIDE, 0.0), Vector2(PLAIN_WIDE, -PLAIN_TALL)]))
 
 
@@ -114,7 +117,7 @@ func _add(from: Vector2, to: Vector2, points: PackedVector2Array) -> int:
 	for band in BANDS:
 		_image.set_pixel(band, row, Color(right[band], left[band], 0.0))
 	_image.set_pixel(BANDS, row, Color(most * SHAFT, most, 0.0))
-	texture.update(_image)
+	_upload.hand(_image)
 	tail.append(from)
 	head.append(to)
 	common.append(most * SHAFT)

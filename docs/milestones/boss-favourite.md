@@ -57,7 +57,7 @@ Each is a cue in `content/cues/`. Times are seconds from the start of the attack
 
 - **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1, `king_copy` 1.4, `king_sniffs` 1.1 (it turns a harmless spell down), and undone `king_fling` 0.6 and `king_swing` 0.75, which may overlap.
 - **Blows:** `king_bow_lands` (its head hits the floor), `king_curl_springs` (the ring lets go).
-- **Admired:** `king_adored`, a few times while its eyes are shut.
+- **Admired:** `king_adored`, once each time it admires itself (asked for with each shimmer; `ONCE_IN`, core/audio/audio.gd).
 - **Copying:** `king_card_taken` as the cards leave the wizard, then `king_card_pinned` for each card from 0.42 on, 0.09 apart, five at most.
 - **Undone** (5.6 in all): `king_strains` 0, `king_horn_drops` 0.75 and twice at 1.45, `king_undone` 2.0 (the whip lasts till 2.95), `king_cloak_tears` 2.85, then nothing but rain; it looks at its curl 3.5, its cloak 4.1, the desk 4.75.
 - **Its end:** `king_falls` as it hits the floor. **Intro:** `king_intro_dark`.

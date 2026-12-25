@@ -103,3 +103,10 @@ func test_the_wizard_writes_through_it_all() -> void:
 	check_equal(pen.sounds, [&"amb_study_pen"] as Array[StringName], "the pen")
 	check(pen.gap_max <= 5.0, "never longer than a breath between two lines")
 	check(registry.call("get_sound", &"amb_study_pen") != null and registry.call("get_sound", &"amb_study_rain") != null, "and both have their files")
+
+
+## Its shimmer comes several times while its eyes are shut, its chime once; the next admiring is heard again.
+func test_it_chimes_once_each_time_it_admires_itself() -> void:
+	var once: float = root.get_node("Audio").get_script().ONCE_IN.get(&"king_adored", 0.0)
+	check(once > 1.0, "the shimmers of one admiring are one chime: %.1f s" % once)
+	check(once < 3.0, "and the next admiring chimes again: %.1f s" % once)

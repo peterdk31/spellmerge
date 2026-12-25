@@ -27,7 +27,7 @@ extends Node
 ## its bus (a sound here plays on one). A stopped voice starts afresh.
 ##
 ## **Once in a moment** (`once_in`, by id: seconds): several bodies that give one sound together, but not
-## all in the same frame, are heard as one: a start so soon after the sound's last starts nothing, and
+## all in the same frame, or one body that asks again soon after, are heard as one: a start so soon after the sound's last starts nothing, and
 ## leaves the voice as it is (it is heard already, so it neither jumps nor grows louder).
 
 ## The least seconds a one-shot counts as playing (a sound of no length still holds its voice for

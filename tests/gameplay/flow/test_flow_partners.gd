@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## healed and protected; the payoff comes once, as the last falls, whichever that is; the room is cleared
 ## only then; and a snapshot keeps who stands with whom.
 const FlowScript := preload("res://gameplay/flow/flow.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
 const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
@@ -236,3 +237,19 @@ func test_a_snapshot_keeps_who_stands_with_whom() -> void:
 	check_equal(flow.enemies_left(), 2, "both stand again")
 	check_equal(_lead().partners, [_partner()] as Array[Actor], "and know each other")
 	check_equal(_lead().partners_fallen, 0, "none fell")
+
+
+## With an actor id free for the lead alone neither stands: a partner left out would be a fight half won.
+func test_short_of_an_id_for_the_partner_neither_stands() -> void:
+	var actors := root.get_node("Actors") as ActorsScript
+	var held := PackedInt32Array()
+	while actors.open_count() < ActorsScript.ACTORS - 1:
+		held.append(actors.open(ActorsScript.TEAM_ENEMIES, ActorsScript.RAMP_ENEMY))
+	var before: int = flow._enemies.size()
+	check(flow._stand_enemy(flow.world, lead_data, Vector2(100.0, 100.0)) == null, "the lead does not stand")
+	check_equal(flow._enemies.size(), before, "nor its partner")
+	actors.close(held[0])
+	check(flow._stand_enemy(flow.world, lead_data, Vector2(100.0, 100.0)) != null, "an id for each")
+	check_equal(flow._enemies.size(), before + 2, "both stand")
+	for at in range(1, held.size()):
+		actors.close(held[at])

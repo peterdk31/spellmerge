@@ -251,6 +251,9 @@ const WORLD_NAME: String = "Arena"
 ## The intro's node name, and the save flag set once it has been seen (or skipped).
 const INTRO_NAME: String = "Intro"
 const INTRO_SEEN: StringName = &"intro_seen"
+## The most bodies a room's queue may stand at one call (a boss and its partners): it calls none with fewer
+## actor ids free.
+const TOGETHER_MOST: int = 4
 
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
@@ -2205,8 +2208,10 @@ func _enemy_data_of(enemy_id: StringName) -> EnemyBase:
 ## `home`: the biome's fight room it was filled into (`Actor.home_room`, its drops' budget; RL3a);
 ## `elite_staffs`: an elite's rolled staffs as plain values (`StaffRow`s, RL5b; empty: none), made into
 ## its stacks (`Actor.elite_staffs`); `called_as`, `woke_from`: an add's entry, and the prop it woke
-## from. Null when no body could be made.
+## from. Null when no body could be made, or no actor ids are free for it and its partners.
 func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staffs: Array = [], called_as: EnemyAdds = null, woke_from: PropBase = null) -> Actor:
+	if not _has_free_ids(1 + data.partners.size()):
+		return null
 	var enemy := RoomContents.make_body(data, elite_card != &"") as Actor
 	if enemy == null:
 		return null
@@ -3959,14 +3964,16 @@ func _enter_biome_room(room: int) -> void:
 		if data.boss:
 			var spawn: int = bosses % places.enemy_spawns.size()
 			var boss: Actor = _stand_enemy(world, data, stacked_position(places.enemy_spawns[spawn], bosses / places.enemy_spawns.size()), false, &"", false, room)
+			bosses += 1
 			if boss != null:
 				stood.append(boss)
-			bosses += 1
-		else:
-			queued.append(id)
-			queued_costs.append(data.cost)
-			queued_cards.append(fight.elite_of(at))
-			queued_staffs.append(fight.elite_staff_of(at))
+				continue
+			# No actor ids free for it and its partners: it comes as the room's other foes do, once they are
+			# (with no intro). `FarProps` leaves ids free, so this is only the last resort.
+		queued.append(id)
+		queued_costs.append(data.cost)
+		queued_cards.append(fight.elite_of(at))
+		queued_staffs.append(fight.elite_staff_of(at))
 	fight.queue.begin(queued, queued_costs, fight.group, fight.refill_at, fight.stagger, queued_cards, queued_staffs)
 	_call_room_spawning(room, 0.0)
 	if events != null:
@@ -4012,10 +4019,10 @@ func _step_entrances() -> void:
 
 
 ## Room `room`'s queue `delta` seconds on: each enemy it calls spawns in at the room's spawns
-## (`_stand_queued`, against the wizards in that room).
+## (`_stand_queued`, against the wizards in that room). With no actor ids free they wait in the queue.
 func _call_room_spawning(room: int, delta: float) -> void:
 	var queue: RoomSpawning = life.fights[room].queue
-	if queue.is_done() or world == null:
+	if queue.is_done() or world == null or not _has_free_ids(TOGETHER_MOST):
 		return
 	var places: RoomPlaces = biome.room_places(room)
 	var id: StringName = queue.next(delta, _standing_cost(room))
@@ -4023,7 +4030,12 @@ func _call_room_spawning(room: int, delta: float) -> void:
 		_scale_for(room)
 	while id != &"":
 		_stand_queued(id, places, queue, room, queue.card, queue.staff)
-		id = queue.next(0.0, _standing_cost(room))
+		id = queue.next(0.0, _standing_cost(room)) if _has_free_ids(TOGETHER_MOST) else &""
+
+
+## True while `count` more bodies may stand: one with no actor id could not be hurt, and its room never cleared.
+func _has_free_ids(count: int) -> bool:
+	return actors == null or actors.open_count() + count <= ActorsScript.ACTORS
 
 
 ## Difficulty told room `room`'s scale and depth level (its `RoomFight.scale` and `level`; 0: as it

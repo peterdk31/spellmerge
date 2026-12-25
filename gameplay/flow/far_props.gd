@@ -27,10 +27,15 @@ const CombatScript := preload("res://gameplay/combat/combat.gd")
 
 ## The most ids a tick's laying gives back, and takes for the rooms nobody is near yet.
 const MOST_A_TICK: int = 4
-## How near a body of the party a laid room takes all its props at once (world px): what a view centred on it
-## can show at its farthest, half of PieceLaying.LAY_DISTANCE (its whole diagonal). From there to here is 490
-## ticks of a wizard's walk, and a room's props take about 10.
-const AT_ONCE: float = PieceLaying.LAY_DISTANCE * 0.5
+## How near a body of the party, each way, a laid room takes all its props at once (world px): more than a view
+## at the widest the one picture zooms out to before it splits (`SplitCamera.SPLIT_FIT`, 0.8: 800 by 450 of
+## the world) can show round a wizard at its corner. A room is laid hundreds of ticks of a wizard's walk
+## before that, and its props take about 10.
+const AT_ONCE: Vector2 = Vector2(832.0, 736.0)
+## The actor ids far props leave free, for what comes later and must have one (foes, adds, a player who
+## joins): those of a room somebody is near, and those of any other.
+const SPARE_NEAR: int = 96
+const SPARE: int = 192
 ## No such bound (`take_laid`).
 const ALL: int = 1 << 30
 
@@ -44,6 +49,9 @@ var births: PackedInt64Array = PackedInt64Array()
 var due: PackedInt32Array = PackedInt32Array()
 ## True while props of a laid room are still to take an id, in the next ticks (`take_laid`).
 var waits: bool = false
+## True while props of a laid room are out of play for want of a free id: tried again each tick, and no
+## move waits for them.
+var short: bool = false
 var _bodies: Dictionary[int, Actor] = {}
 
 
@@ -98,7 +106,7 @@ func rested(body: Actor) -> void:
 
 ## True while there is something to do at a tick's close.
 func is_busy() -> bool:
-	return waits or not due.is_empty()
+	return waits or short or not due.is_empty()
 
 
 ## The next MOST_A_TICK props at rest looked at: each a layout placed, exactly as it was made, gives its
@@ -137,10 +145,11 @@ static func _slot_as_placed(body: Actor, contents: RoomContents, places: RoomPla
 
 ## The props of the rooms `laying` says are laid take the lowest free ids, in the order of the slots: all
 ## of a room's where one of the first `count` of `points` (the party's places) is within AT_ONCE of it, else
-## `most` of them, the rest waiting (`waits`). With the table full the rest stay out of play till the next
-## piece is laid.
+## `most` of them, the rest waiting (`waits`). They never take the last ids (SPARE_NEAR, SPARE): what is
+## left out so comes in once ids are free again (`short`).
 func take_laid(contents: RoomContents, laying: PieceLaying, actors: ActorsScript, points: PackedVector2Array, count: int, most: int) -> void:
 	waits = false
+	short = false
 	if slots.is_empty():
 		return
 	for room in contents.starts.size():
@@ -151,10 +160,11 @@ func take_laid(contents: RoomContents, laying: PieceLaying, actors: ActorsScript
 		if row >= slots.size() or slots[row] >= end:
 			continue
 		var at_once: bool = laying.is_within(room, points, count, AT_ONCE)
+		var most_open: int = ActorsScript.ACTORS - (SPARE_NEAR if at_once else SPARE)
 		while row < slots.size() and slots[row] < end:
-			if actors.open_count() >= ActorsScript.ACTORS:
-				push_warning("FarProps: the actor table is full, so props of room %d stay out of play." % room)
-				return
+			if actors.open_count() >= most_open:
+				short = true
+				break
 			if not at_once:
 				if most <= 0:
 					waits = true
@@ -216,6 +226,7 @@ func clear() -> void:
 	births.clear()
 	due.clear()
 	waits = false
+	short = false
 	_free_bodies()
 
 

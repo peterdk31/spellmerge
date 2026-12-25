@@ -122,7 +122,7 @@ static func _route(biome: BiomeWorld, map: BiomeMap) -> PackedVector2Array:
 ## The biome from above: each piece laid (light) or not (dark), the wizard (white) and its reach.
 func _diagram(flow: Node) -> Image:
 	var biome: BiomeWorld = flow.get("biome")
-	var area: Rect2 = biome.area().grow(PieceLaying.LAY_DISTANCE * 0.25)
+	var area: Rect2 = biome.area().grow(PieceLaying.LAY_DISTANCE.x * 0.25)
 	var size := Vector2i(ceili(area.size.x / DIAGRAM), ceili(area.size.y / DIAGRAM))
 	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGBA8)
 	image.fill(Color(0.055, 0.047, 0.094))
@@ -135,12 +135,11 @@ func _diagram(flow: Node) -> Image:
 			colour = Color(0.65, 0.58, 0.4) if laid else Color(0.2, 0.18, 0.26)
 		image.fill_rect(box, colour)
 	var wizard: Vector2 = (Actor.local_place_of(flow.call("get_wizard", 0) as Node2D) - area.position) / DIAGRAM
-	var reach: float = PieceLaying.LAY_DISTANCE / DIAGRAM
-	for i in 720:
-		var angle: float = TAU * float(i) / 720.0
-		var dot := Vector2i(wizard + Vector2(cos(angle), sin(angle)) * reach)
-		if Rect2i(Vector2i.ZERO, size).has_point(dot):
-			image.set_pixelv(dot, Color(0.55, 0.8, 1.0))
+	var reach: Vector2 = PieceLaying.LAY_DISTANCE / DIAGRAM
+	var line := Color(0.55, 0.8, 1.0)
+	for side: float in [-1.0, 1.0]:
+		image.fill_rect(Rect2i(Vector2i(wizard + Vector2(-reach.x, reach.y * side)), Vector2i(int(reach.x * 2.0), 1)), line)
+		image.fill_rect(Rect2i(Vector2i(wizard + Vector2(reach.x * side, -reach.y)), Vector2i(1, int(reach.y * 2.0))), line)
 	image.fill_rect(Rect2i(Vector2i(wizard) - Vector2i(3, 3), Vector2i(7, 7)), Color.WHITE)
 	return image
 

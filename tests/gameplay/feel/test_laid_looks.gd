@@ -121,7 +121,7 @@ func test_a_new_world_drops_the_last_ones_jobs() -> void:
 
 
 func test_its_laying_reach_is_flows() -> void:
-	check_equal(LaidLooksScript.LAY_REACH, PieceLaying.LAY_DISTANCE, "the look-ahead starts from Flow's laying distance")
+	check_equal(LaidLooksScript.LAY_REACH, PieceLaying.LAY_DISTANCE.x, "the look-ahead starts from Flow's laying distance")
 	check(LaidLooksScript.AHEAD > 0.0 and LaidLooksScript.AHEAD_LEAVE > 0.0, "and looks farther, with room to leave")
 
 

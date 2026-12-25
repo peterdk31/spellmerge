@@ -5,7 +5,6 @@ extends "res://tests/support/suite.gd"
 ## pool holds beside its build, none locked; a card's blueprint built at the table (the place command,
 ## Progression's `meta_built`) is lent to every wizard there at once and to one made later; the run from
 ## the circle carries only what each owns, never a lent copy, a lent card built into a staff neither.
-# unit-test-heavy
 
 const OwnedCards := preload("res://tests/support/owned_cards.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")

@@ -27,6 +27,15 @@ func _stand(body: Actor, at: Vector2) -> Actor:
 
 
 func test_each_rod_hums_once_in_turn() -> void:
+	_check_hums(false)
+
+
+## The same from the bodies' own copies, as while the tick has a thread of its own.
+func test_each_rod_hums_from_a_detached_row() -> void:
+	_check_hums(true)
+
+
+func _check_hums(detached: bool) -> void:
 	var boss: Actor = Fixture.staffed([["bolt"]]).scene.instantiate() as Actor
 	boss.data = Fixture.staffed([["bolt"]])
 	var fences := RodFences.new()
@@ -42,6 +51,14 @@ func test_each_rod_hums_once_in_turn() -> void:
 	var lying: Actor = _stand(RoomContents.make_body(ROD) as Actor, Vector2(200.0, 300.0))
 	fx.run(boss, 1)
 	check(lying.state_triggers.enter(&"fallen"), "it lies")
+	if detached:
+		fx.actors.detach_view()
+		for body: Actor in fx.enemies:
+			body.write_view()
+		fx.actors.hand_view()
+		fences.rod = &"another"
+		fences.stands = [] as Array[StringName]
+		check_equal(boss.seen.fence_rod(), ROD.id, "its row keeps its own")
 	var rings := StormRings.new()
 	var hummed: Array[int] = []
 	var when: Array[int] = []

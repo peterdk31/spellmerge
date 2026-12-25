@@ -48,7 +48,7 @@ func step(table: ActorsView, delta: float) -> void:
 		return
 	var was: float = far
 	far += delta * SPEED
-	if is_instance_valid(_caller) and _caller.rod_fences != null and play_cue.is_valid():
+	if is_instance_valid(_caller) and _caller.seen.fence_rod() != &"" and play_cue.is_valid():
 		_hum(table, was)
 	if far > REACH:
 		far = -1.0
@@ -60,10 +60,10 @@ func strength() -> float:
 
 
 func _hum(table: ActorsView, was: float) -> void:
-	var fences: RodFences = _caller.rod_fences
+	var rod: StringName = _caller.seen.fence_rod()
 	for n in table.open_ids(_ids):
 		var body := table.node_of(_ids[n]) as Actor
-		if body == null or body.prop == null or body.prop.id != fences.rod or not fences.stands.has(body.seen.state_id()):
+		if body == null or body.prop == null or body.prop.id != rod or not _caller.seen.fences_stand_on(body.seen.state_id()):
 			continue
 		var place: Vector2 = table.place_of(body)
 		var away: float = place.distance_to(at) + IN_TURN * fposmod(at.angle_to_point(place) + PI * 0.75, TAU) / TAU

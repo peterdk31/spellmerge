@@ -1,9 +1,0 @@
-[gd_resource type="Resource" script_class="RoomWeather" format=3]
-
-[ext_resource type="Script" path="res://core/base/room_weather.gd" id="base"]
-
-[resource]
-script = ExtResource("base")
-drops = 340
-floor_box = Rect2(32, 32, 736, 448)
-walls_box = Rect2(32, 32, 736, 448)

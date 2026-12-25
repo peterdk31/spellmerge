@@ -23,7 +23,7 @@ const WET_SHADER: Shader = preload("res://gameplay/feel/wet_sand.gdshader")
 const TICK: float = 1.0 / 30.0
 ## Seconds the last water takes to thin once the wave is past (the shader's `leave`).
 ## The wave's own dark, water and light (tools/shore_look.py writes them for the look).
-const SEA: PackedColorArray = [Color("#0c2329"), Color("#3c6c68"), Color("#c4dccc")]
+const SEA: PackedColorArray = [Color("#0f6478"), Color("#28b8b4"), Color("#d0fff0")]
 const GLOW_Z: int = 16
 const LEAVE: float = RoomTide.LEAVE
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")

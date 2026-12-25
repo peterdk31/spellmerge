@@ -78,8 +78,8 @@ const int SURFACE_OIL = 4;
 const int SURFACE_FIRE = 5;
 const int SURFACE_SCORCH = 6;
 // The wide sheet and the light in it (tools/shore_look.py writes them for the look).
-const vec3 SHEET = vec3(0.235, 0.424, 0.408);
-const vec3 SHEET_LIGHT = vec3(0.769, 0.863, 0.800);
+const vec3 SHEET = vec3(0.157, 0.722, 0.706);
+const vec3 SHEET_LIGHT = vec3(0.816, 1.000, 0.941);
 const float ICE_LIT = 0.16;
 const float ICE_BRIGHT = 0.45;
 

@@ -14,6 +14,16 @@
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/jungle_ring/painting@2x.png" id="look_painting"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/jungle_ring/front@2x.png" id="look_front"]
+[ext_resource type="Shader" path="res://content/rooms/shore/shafts.gdshader" id="shafts"]
+
+[sub_resource type="ShaderMaterial" id="shafts_look"]
+shader = ExtResource("shafts")
+shader_parameter/room = Vector2(800, 512)
+shader_parameter/tint = Color(1.000, 0.941, 0.627, 1)
+shader_parameter/strength = 0.24
+shader_parameter/slant = -0.42
+shader_parameter/wide = 40.0
+shader_parameter/reach = 230.0
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -33,45 +43,45 @@ colours = Array[StringName]([&"leaf"])
 
 [node name="LookLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(400, 264)
-metadata/light_tint = Color(1.000, 0.722, 0.376, 1)
-metadata/light_reach = 170.0
-metadata/light_strength = 1.2
-metadata/light_flicker = 0.25
+metadata/light_tint = Color(1.000, 0.965, 0.800, 1)
+metadata/light_reach = 200.0
+metadata/light_strength = 0.85
+metadata/light_flicker = 0.0
 
 [node name="LookLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(400, 264)
-metadata/light_tint = Color(1.000, 0.847, 0.565, 1)
-metadata/light_reach = 230.0
-metadata/light_strength = 0.28
+position = Vector2(170, 330)
+metadata/light_tint = Color(0.910, 0.941, 0.627, 1)
+metadata/light_reach = 80.0
+metadata/light_strength = 0.5
 metadata/light_flicker = 0.0
 
 [node name="LookLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(148, 190)
-metadata/light_tint = Color(0.612, 0.784, 0.769, 1)
-metadata/light_reach = 130.0
-metadata/light_strength = 0.34
+position = Vector2(640, 390)
+metadata/light_tint = Color(0.910, 0.941, 0.627, 1)
+metadata/light_reach = 70.0
+metadata/light_strength = 0.45
 metadata/light_flicker = 0.0
 
 [node name="LookLight3" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(650, 200)
-metadata/light_tint = Color(0.612, 0.784, 0.769, 1)
-metadata/light_reach = 130.0
-metadata/light_strength = 0.34
+position = Vector2(520, 430)
+metadata/light_tint = Color(0.816, 0.941, 0.690, 1)
+metadata/light_reach = 60.0
+metadata/light_strength = 0.35
 metadata/light_flicker = 0.0
 
 [node name="LookLight4" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(400, 440)
-metadata/light_tint = Color(0.612, 0.784, 0.769, 1)
-metadata/light_reach = 170.0
-metadata/light_strength = 0.36
+position = Vector2(120, 180)
+metadata/light_tint = Color(0.816, 0.941, 0.690, 1)
+metadata/light_reach = 60.0
+metadata/light_strength = 0.35
 metadata/light_flicker = 0.0
 
-[node name="LookLight5" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(180, 382)
-metadata/light_tint = Color(1.000, 0.706, 0.353, 1)
-metadata/light_reach = 46.0
-metadata/light_strength = 0.5
-metadata/light_flicker = 0.35
+[node name="Shafts" type="Sprite2D" parent="Decor"]
+z_index = 15
+material = SubResource("shafts_look")
+position = Vector2(400, 256)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("look_painting")
 
 [node name="Front" type="Sprite2D" parent="Decor"]
 z_index = 14

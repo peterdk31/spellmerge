@@ -6,7 +6,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "tools/shore_look.py (a prototype of the shore's look round)",
-			"prompt": "The wreck coast: a storm comes in over a drowned ship, and one torn strip of light still lies on the sand. The room's painting, drawn by rules from its shape file.",
+			"prompt": "White noon, green cave: a beach so bright the shade is a relief, and a jungle so dark one hole in it is the sun. The room's painting, drawn by rules from its shape file.",
 			"tier": "good"
 		},
 		{
@@ -15,7 +15,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "tools/shore_look.py (a prototype of the shore's look round)",
-			"prompt": "The wreck coast: a storm comes in over a drowned ship, and one torn strip of light still lies on the sand. The room's front, drawn by rules from its shape file.",
+			"prompt": "White noon, green cave: a beach so bright the shade is a relief, and a jungle so dark one hole in it is the sun. The room's front, drawn by rules from its shape file.",
 			"tier": "good"
 		},
 		{
@@ -24,7 +24,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "tools/shore_look.py (a prototype of the shore's look round)",
-			"prompt": "The wreck coast: a storm comes in over a drowned ship, and one torn strip of light still lies on the sand. The room's sea, drawn by rules from its shape file.",
+			"prompt": "White noon, green cave: a beach so bright the shade is a relief, and a jungle so dark one hole in it is the sun. The room's sea, drawn by rules from its shape file.",
 			"tier": "good"
 		}
 	]

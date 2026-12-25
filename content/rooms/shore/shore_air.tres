@@ -6,8 +6,8 @@
 script = ExtResource("base")
 kind = &"air_dust"
 rate = 9.0
-way = Vector2(1, 0.35)
-spread = 12.0
+way = Vector2(1, 0.2)
+spread = 360.0
 reach = 0.0
 height = 12.0
-colours = Array[StringName]([&"bone", &"leaf"])
+colours = Array[StringName]([&"leaf", &"spark"])

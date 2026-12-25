@@ -163,8 +163,8 @@ PARTS = {
     "brows": LoosePart(_brows(), _MIDDLE, "head", room=_TALL),
     "lids": LoosePart(_lids(), _half((_NECK[0], _NECK[1] - 27 * _SIZE)), "head", room=_TALL),
     **{f"turf_{n + 1}": _turf(n) for n in range(4)},
-    "torn_left": LoosePart(_fan(_tine(-4, 0.4), _tine(-3), _tine(-2, 1.0, -0.6)), _root(-3), "head", room=_TALL),
-    "torn_right": LoosePart(_fan(_tine(4), _tine(3, 0.28), _tine(2, 0.35)), _root(3), "head", room=_TALL),
-    "torn_middle": LoosePart(_fan(_tine(-1), _tine(1, 0.45), _tine(0, 1.0, 0.35)), _root(0), "head", room=_TALL),
-    "torn_bar": LoosePart(_bar([(-33, -52), (-20, -57), (-11, -53)]), _root(0), "head", room=_TALL),
+    "torn_left": LoosePart(_fan(_tine(-4, 0.4), _tine(-3), _tine(-2, 1.0, -0.6)), _root(-3), "head", room=_TALL, like="tines_left"),
+    "torn_right": LoosePart(_fan(_tine(4), _tine(3, 0.28), _tine(2, 0.35)), _root(3), "head", room=_TALL, like="tines_right"),
+    "torn_middle": LoosePart(_fan(_tine(-1), _tine(1, 0.45), _tine(0, 1.0, 0.35)), _root(0), "head", room=_TALL, like="tines_middle"),
+    "torn_bar": LoosePart(_bar([(-33, -52), (-20, -57), (-11, -53)]), _root(0), "head", room=_TALL, like="bar"),
 }

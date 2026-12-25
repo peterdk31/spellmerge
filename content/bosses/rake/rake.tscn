@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/head_part.gd" id="head"]
 [ext_resource type="Script" path="res://gameplay/actor/pupils_part.gd" id="pupils"]
 [ext_resource type="Script" path="res://gameplay/actor/lying_part.gd" id="lying"]
+[ext_resource type="Script" path="res://gameplay/ai/furrow_look.gd" id="furrows"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_1@2x.png" id="t_shaft_1"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_2@2x.png" id="t_shaft_2"]
 [ext_resource type="Texture2D" path="res://content/bosses/rake/shaft_3@2x.png" id="t_shaft_3"]
@@ -100,6 +101,13 @@ manner = ExtResource("12_manner")
 steady = true
 gestures = Array[ExtResource("gesture")]([SubResource("Gesture_comb"), SubResource("Gesture_drags"), SubResource("Gesture_wakes")])
 
+[node name="FurrowLook" type="Node2D" parent="." node_paths=PackedStringArray("tines")]
+script = ExtResource("furrows")
+combs = &"rake_draws"
+from = 0.1
+tines = [NodePath("../Sprite/Shaft/Middle/Top/Head/TinesLeft"), NodePath("../Sprite/Shaft/Middle/Top/Head/TinesMiddle"), NodePath("../Sprite/Shaft/Middle/Top/Head/TinesRight")]
+tips = PackedVector2Array(-52, -44, 0, -92, 54, -44)
+
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -14)
@@ -112,6 +120,7 @@ offset = Vector2(-2, -24)
 script = ExtResource("11_plain")
 comes = &"rise"
 buried = 175.0
+topples = 2.0
 gestures = true
 slump_turn = 5.0
 shudder = 1.4
@@ -125,6 +134,7 @@ offset = Vector2(0, -28)
 script = ExtResource("11_plain")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 bend_share = 0.32
 slump_turn = 8.0
 sway = 1.0
@@ -139,6 +149,7 @@ offset = Vector2(2, -26)
 script = ExtResource("11_plain")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 bend_share = 0.36
 slump_turn = 8.0
 sway = 1.4
@@ -154,6 +165,7 @@ offset = Vector2(0, -26)
 script = ExtResource("head")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 bend_share = 0.32
 slump_turn = 8.0
 sway = 1.4
@@ -170,6 +182,7 @@ offset = Vector2(-27, -33)
 script = ExtResource("10_part")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 opens = -7.0
 snap = -160.0
 whip = 9.0
@@ -188,6 +201,7 @@ offset = Vector2(28, -33)
 script = ExtResource("10_part")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 opens = 7.0
 snap = 160.0
 whip = 9.0
@@ -207,6 +221,7 @@ offset = Vector2(0, -47)
 script = ExtResource("10_part")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 whip = 9.0
 flinch = 260.0
 stiffness = 700.0
@@ -224,6 +239,7 @@ offset = Vector2(0, -36)
 script = ExtResource("10_part")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 whip = 5.0
 flinch = 140.0
 stiffness = 500.0
@@ -238,6 +254,7 @@ offset = Vector2(-1, -71)
 script = ExtResource("10_part")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 whip = 12.0
 flinch = 300.0
 stiffness = 120.0
@@ -254,9 +271,10 @@ offset = Vector2(0, 1)
 script = ExtResource("pupils")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 looks = 6.0
 dazed_art = ExtResource("t_dazed")
-goes_along = true
+last_texture = ExtResource("t_dazed")
 
 [node name="Lids" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
@@ -267,7 +285,6 @@ script = ExtResource("lying")
 comes = &"rise"
 buried = 1.0
 shows = 1
-goes_along = true
 
 [node name="Brows" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
@@ -277,11 +294,11 @@ offset = Vector2(0, -14)
 script = ExtResource("10_part")
 comes = &"rise"
 buried = 1.0
+goes_along = true
 whip = 2.0
 flinch = 30.0
 stiffness = 170.0
 damping = 9.0
-goes_along = true
 
 [node name="Turf1" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
@@ -291,7 +308,6 @@ offset = Vector2(0, -6)
 script = ExtResource("lying")
 comes = &"rise"
 buried = 1.0
-goes_along = true
 
 [node name="Turf2" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
@@ -301,7 +317,6 @@ offset = Vector2(0, -2)
 script = ExtResource("lying")
 comes = &"rise"
 buried = 1.0
-goes_along = true
 
 [node name="Turf3" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
@@ -311,7 +326,6 @@ offset = Vector2(0, -5)
 script = ExtResource("lying")
 comes = &"rise"
 buried = 1.0
-goes_along = true
 
 [node name="Turf4" type="Sprite2D" parent="Sprite/Shaft/Middle/Top/Head"]
 use_parent_material = true
@@ -321,4 +335,3 @@ offset = Vector2(0, -6)
 script = ExtResource("lying")
 comes = &"rise"
 buried = 1.0
-goes_along = true

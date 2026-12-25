@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"rake_rises"
+sound = &"broom_rises"
+shake = 0.2
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"grit", "count": 40, "radius": 56.0, "spread": 360.0, "up": 2.4, "color": Color(0.360784, 0.278431, 0.2, 1)}, {"part": &"motes", "kind": &"torn_leaf", "count": 34, "radius": 64.0, "spread": 360.0, "up": 3.0, "color": Color(0.337, 0.431, 0.2, 1)}, {"part": &"motes", "kind": &"dead_leaf", "count": 14, "radius": 60.0, "spread": 360.0, "up": 2.6, "color": Color(0.627, 0.678, 0.333, 1)}, {"part": &"motes", "kind": &"dust", "count": 12, "radius": 60.0, "spread": 360.0, "up": 0.1, "color": Color(0.360784, 0.278431, 0.2, 1)}])

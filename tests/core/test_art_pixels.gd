@@ -34,6 +34,11 @@ func test_the_ends_of_the_rows() -> void:
 	check_equal(ArtPixels.shown_in(_sheet(), FRAME, 2, true), PackedVector2Array([Vector2(2, 2)]), "one that is both is told once")
 
 
+func test_an_area_hanging_off_the_picture() -> void:
+	check_equal(ArtPixels.shown_in(_sheet(), Rect2i(62, 30, 8, 8), 1, true), PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]), "what is on it, off to the right and below")
+	check_equal(ArtPixels.shown_in(_sheet(), Rect2i(-2, -1, 4, 2), 1, true), PackedVector2Array([Vector2(2, 1), Vector2(3, 1)]), "and to the left and above, from the area's corner")
+
+
 func test_off_the_picture_nothing_shows() -> void:
 	check(ArtPixels.pixels_of(_sheet(), Rect2i(100, 100, 8, 8)).is_empty(), "no pixels")
 	check(ArtPixels.shown_in(_sheet(), Rect2i(100, 100, 8, 8)).is_empty(), "nor any looked at")

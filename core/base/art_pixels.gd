@@ -47,28 +47,28 @@ static func shown_in(texture: Texture2D, area: Rect2i, step: int = 1, ends: bool
 	if image == null:
 		return found
 	var there: Rect2i = Rect2i(Vector2i.ZERO, image.get_size()).intersection(area)
-	if not there.has_area() or there.position != area.position:
-		return found
 	var texels: PackedInt32Array = _texels(image, there)
 	var width: int = there.size.x
-	for y in range(0, there.size.y, step):
+	var corner: Vector2 = there.position - area.position
+	var every: int = maxi(step, 1)
+	for y in range(0, there.size.y, every):
 		var row: int = y * width
 		var from: int = 0
 		while from < width and texels[row + from] >= 0:
-			from += step
+			from += every
 		if from >= width:
 			continue
 		if not ends:
-			for x in range(from, width, step):
+			for x in range(from, width, every):
 				if texels[row + x] < 0:
-					found.append(Vector2(x, y))
+					found.append(corner + Vector2(x, y))
 			continue
-		found.append(Vector2(from, y))
-		var last: int = floori(float(width - 1) / float(step)) * step
+		found.append(corner + Vector2(from, y))
+		var last: int = floori(float(width - 1) / float(every)) * every
 		while texels[row + last] >= 0:
-			last -= step
+			last -= every
 		if last > from:
-			found.append(Vector2(last, y))
+			found.append(corner + Vector2(last, y))
 	return found
 
 

@@ -299,6 +299,23 @@ func test_every_body_is_measured() -> void:
 			check(kept * 2.0 >= eyes.size.x and kept * 0.5 + 3.0 >= eyes.size.y * 0.5, "%s: the box kept clear (%s) holds its eyes (%s)" % [data.id, kept, eyes.size])
 
 
+## A turned part's rows run aslant across the body's, so all of its pixels are looked at, not their ends.
+func test_a_turned_part_is_measured_by_all_of_it() -> void:
+	var image := Image.create_empty(20, 20, false, Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var sprite := own(Sprite2D.new()) as Sprite2D
+	var part := BodyPart.new()
+	part.texture = ImageTexture.create_from_image(image)
+	sprite.add_child(part)
+	var outlines := BodyOutlinesScript.new()
+	outlines._look_at(sprite, Transform2D.IDENTITY, true)
+	check_equal(outlines._points.size(), 40, "level, the two ends of each row")
+	outlines._points.clear()
+	part.rotation = 0.4
+	outlines._look_at(sprite, Transform2D.IDENTITY, true)
+	check_equal(outlines._points.size(), 400, "turned, every pixel")
+
+
 ## An upright body's outline is measured from the ends of its art's rows alone (a boss of 24 parts stood the
 ## web's game still for up to 18 ms at its first status, 2026-12-25): the same as from every pixel of them.
 func test_the_ends_of_the_rows_measure_a_body_as_all_of_it() -> void:

@@ -6,7 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## cost (all of the game's work when headless, where nothing waits: `frame ms mean / worst`), and what it
 ## drew (`drawn`, the means: draw calls and canvas items on a display, live motes). A boss with
 ## partners (`EnemyBase.partners`) is followed to the last of them: each one's attacks are said as they
-## begin, and as the one followed falls, the next that stands is.
+## begin, and as the one followed falls, the next that stands is. So are the pieces of one that bursts.
 ##
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/screenshots/shot_boss_fight.gd -- --boss=last_mourner --room=boss_mourner --players=4
 ##
@@ -316,7 +316,8 @@ func _count_hidden() -> void:
 		_hidden[1] += int(_boss.controller.telegraph_progress() > 0.0)
 
 
-## Whether the boss followed stands, or another of its team, who is followed from then on.
+## Whether the boss followed stands, or another of its team or a piece of one that burst (`EnemyPhase.bursts`),
+## who is followed from then on.
 func _find_standing() -> bool:
 	if is_instance_valid(_boss) and not _boss.is_dying():
 		return true
@@ -324,6 +325,12 @@ func _find_standing() -> bool:
 		if is_instance_valid(_team[at]) and not _team[at].is_dying():
 			_say("one of them fell; on with %s, %.0f health" % [_team[at].data.shown_name(), _team[at].health.health])
 			_follow(_team[at])
+			return true
+	for piece: Node in (_flow.get("bursts") as BurstLines).pieces:
+		var body: Actor = piece as Actor if is_instance_valid(piece) else null
+		if body != null and not body.is_dying():
+			_say("on with a piece of it, %s, %.0f health" % [body.data.shown_name(), body.health.health])
+			_follow(body)
 			return true
 	return false
 

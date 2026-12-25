@@ -314,6 +314,21 @@ func test_a_nova_casts_eight_ways_and_shows_its_ring_once() -> void:
 		check_equal(cues[0][2], Vector2(30, 40), "at its caster")
 
 
+## One that holds its hand away from its middle (a tall boss) shows it where its bolts leave.
+func test_a_tall_bodys_nova_rings_where_its_bolts_leave() -> void:
+	var rings: Array[Vector2] = []
+	_bus.cue_shown.connect(func(_caster: int, _cue: StringName, at: Vector2, _direction: Vector2, _size: float, _tint: Color, _look: int) -> void: rings.append(at))
+	_mgr.set_anchor(1, Vector2(30, 40))
+	_build(1, 0, {"carrier": &"bolt", "modifiers": [&"nova"]})
+	_spells.set_aim(1, Vector2(54, 40), Vector2.RIGHT, Vector2(30, 40))
+	_cast(1, 0, 10.0, Vector2(54, 40))
+	_mgr.set_anchor(2, Vector2(30, 40))
+	_build(2, 0, {"carrier": &"bolt", "modifiers": [&"nova"]})
+	_spells.set_aim(2, Vector2(54, -50), Vector2.RIGHT, Vector2(30, -50))
+	_cast(2, 0, 10.0, Vector2(54, -50))
+	check_equal(rings, [Vector2(30, 40), Vector2(54, -50)] as Array[Vector2], "round a wizard; at a tall one's beak")
+
+
 func test_a_beam_hits_instantly_and_counts_as_a_shot() -> void:
 	_target(Vector2(100, 0))
 	var tag: int = _build(0, 0, {"carrier": &"beam"})

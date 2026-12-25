@@ -55,7 +55,7 @@ PARTS = {
     "tuft": LoosePart(leaf(9.5, -3.5, -0.9, 4.6, 1.5), (9.5, -3.5), room=_TALL),
     "nest": LoosePart(nest(21.4, -4.0, 0.32), (21.5, -4.0), room=_TALL),
     "shaft": LoosePart(shaft(12.0, 5, (20.6, 24.6), "Void", False), (16.0, 26.0)),
-    "thorns": LoosePart([*thorns(_ROBE, 4), *thorns(_CONE, 8), *thorns(_BRIM, 15, 1.6)], (16.0, 14.0), room=_TALL),
+    "thorns": LoosePart([*thorns(_ROBE, 4), *thorns(_CONE, 8), *thorns(_BRIM, 15, 1.6)], (16.0, 14.0), room=_TALL + 4),
     "twigs": LoosePart(bare(_ROBE, 4), (16.0, 16.0), room=_TALL),
     "robe": LoosePart(clipped(_ROBE, 4), (16.0, 16.0), room=_TALL),
     "sleeve_left": LoosePart(_sleeve(-1), (9.0, 0.0), room=_TALL),

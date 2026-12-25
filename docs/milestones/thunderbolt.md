@@ -107,6 +107,10 @@ the classic flicker.
 - An enemy's warning is the leap's landing ring round its feet, with a cloud's shadow gathering
   inside it as the wind-up runs (`telegraph_ring.gdshader`, `ring_cloud`).
 
+- **Where it lands is `CarrierSky`'s** (`core/spells/carriers/sky.gd`), which the Bell shares (the owner,
+  2026-12-24: "like thunderbolt, it always just casts on the caster, unless it is using homing").
+- An AI casts a homing one at any foe within Homing's reach (`CastSense`), not only at one beside it.
+
 ## Open questions
 
 None. The owner answered all of them on 2026-12-20.

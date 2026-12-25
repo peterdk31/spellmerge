@@ -183,6 +183,9 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if item == feel._sweeps:
 			check(_drawn_z(item) == FeelScript.MARK_Z and _drawn_z(item) < at, "the sweeps' strokes (z %d) lie with the floor marks, under the light" % _drawn_z(item))
 			continue
+		# What a status lays on the floor round a body (status_looks.gd) is lit as the floor.
+		if _drawn_z(item) == RoomBase.FLOOR_Z + 1 and feel._status_looks.is_ancestor_of(item):
+			continue
 		# The smoke plumes lie just under the light (plumes.gd, Spectacle.PLUME_Z), so a dark room
 		# darkens its smoke as it darkens the floor.
 		var plumes: CanvasItem = feel.spectacle().plumes

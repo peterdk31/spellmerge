@@ -71,7 +71,8 @@ def collar(y0: float, y1: float) -> list[Part]:
 
 
 def clipped(points: list[Point], seed: int, much: float = 1.0, material: str = "Leaf", rim: float = 3.0, lean: float = 0.95) -> list[Part]:
-    """A bush clipped to the shape `points`: a round mass, its small leaves each a shade off what it has there."""
+    """A bush clipped to the shape `points`: a round mass, its small leaves the base on its light and its shadow, and a light
+    or a dark one here and there on its base (which covers the most: docs/STYLE.md)."""
     dice = random.Random(seed)
     body = mass(points, rim=rim, lean=lean, material=material, wobble=0.2)
     held = body.test
@@ -85,7 +86,7 @@ def clipped(points: list[Point], seed: int, much: float = 1.0, material: str = "
         if hit is None or roll >= 0.62:
             continue
         lit = shade_of(hit.normal)
-        colour = ramp[min(2, lit + 1)] if roll < 0.40 else ramp[max(0, lit - 1)]
+        colour = ramp[1] if lit != 1 or 0.14 <= roll < 0.50 else ramp[2 if roll < 0.40 else 0]
         if material == "Leaf" and lit == 2 and roll < 0.12:
             colour = PALETTE["Blight"][2]
         parts += turned([flat([(x - 0.9, y), (x, y - 1.6), (x + 0.9, y), (x, y + 0.7)], colour)], (x, y), turn)

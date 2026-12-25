@@ -1,0 +1,79 @@
+{
+	"neck": {
+		"position": [
+			-1.0,
+			-31.0
+		],
+		"offset": [
+			3.0,
+			-6.0
+		],
+		"under": "trunk"
+	},
+	"trunk": {
+		"position": [
+			-2.5,
+			7.0
+		],
+		"offset": [
+			-1.0,
+			-15.0
+		],
+		"under": ""
+	},
+	"foot": {
+		"position": [
+			-0.5,
+			14.0
+		],
+		"offset": [
+			-2.0,
+			-9.0
+		],
+		"under": ""
+	},
+	"frond_left": {
+		"position": [
+			3.0,
+			-20.0
+		],
+		"offset": [
+			-15.0,
+			1.0
+		],
+		"under": "nut"
+	},
+	"frond_right": {
+		"position": [
+			3.0,
+			-20.0
+		],
+		"offset": [
+			15.0,
+			1.0
+		],
+		"under": "nut"
+	},
+	"frond_top": {
+		"position": [
+			3.0,
+			-20.0
+		],
+		"offset": [
+			8.0,
+			-10.0
+		],
+		"under": "nut"
+	},
+	"nut": {
+		"position": [
+			7.0,
+			-17.0
+		],
+		"offset": [
+			3.0,
+			-11.0
+		],
+		"under": "neck"
+	}
+}

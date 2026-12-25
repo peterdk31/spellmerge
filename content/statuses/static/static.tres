@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusLook" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/base/status_look.gd" id="1_base"]
+[ext_resource type="Shader" path="res://content/statuses/static/static.gdshader" id="2_front"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"static"
+front = ExtResource("2_front")
+material = &"arc"
+second = &"wood"
+order = 4
+aside = 18.0
+above = 14.0
+below = 6.0
+arrives = 0.2
+leaves = 0.35
+full_at = 60.0
+ebbs = 1.0

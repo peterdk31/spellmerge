@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 
 from boss_designs.shapes import curve, limb, mass, turned
-from garden_shapes import GOLD, STEEL, collar, flat, leaf, shaft
+from garden_shapes import GOLD, dot, STEEL, collar, flat, leaf, shaft
 from sprite_rules import OUTLINE, PALETTE, Part, Point, poly
 
 from . import LoosePart
@@ -30,7 +30,8 @@ def _neck(line: list[Point], radii: list[float]) -> list[Part]:
         (ax, ay), (bx, by), (x, y) = way[i - 1], way[i + 1], way[i]
         long = math.hypot(bx - ax, by - ay)
         ux, uy = -(by - ay) / long, (bx - ax) / long
-        parts.append(limb([(x - ux * 2.4, y - uy * 2.4), (x + ux * 2.4, y + uy * 2.4)], [0.55, 0.55], **GOLD))  # type: ignore[arg-type]
+        parts.append(limb([(x - ux * 2.4, y - uy * 2.4), (x + ux * 2.4, y + uy * 2.4)], [0.55, 0.55], colour=PALETTE["Spark"][1]))
+        parts.append(dot(x - ux * 1.5 if ux > 0 else x + ux * 1.5, y - uy * 1.5 if ux > 0 else y + uy * 1.5, 0.45, PALETTE["Spark"][2]))
     return parts
 
 

@@ -67,7 +67,7 @@ def _bud() -> list[Part]:
     parts: list[Part] = [limb([(16.0, _Y - 5.0), (16.0, _Y - 8.0), (x, y + 1.0)], [1.1, 1.0, 0.9], material="Leaf")]
     for side in (-1, 1):
         blade = [(16.0 + side * 0.6, _Y - 5.0), (16.0 + side * 3.4, _Y - 9.5), (16.0 + side * 6.6, _Y - 11.5), (16.0 + side * 4.0, _Y - 7.2)]
-        parts.append(mass(blade, rim=1.0, material="Leaf", surface="vein"))
+        parts.append(mass(blade, rim=0.6, material="Leaf", surface="vein"))
     return parts + [
         mass([(x - 2.0, y + 1.4), (x - 1.6, y - 2.0), (x, y - 5.0), (x + 1.6, y - 2.0), (x + 2.0, y + 1.4)], rim=1.2, material="Fire", cracks=[[(x, y + 1.0), (x - 0.2, y - 3.0)]]),
         mass([(x - 2.3, y + 2.2), (x - 1.9, y - 0.6), (x, y + 0.8), (x + 1.9, y - 0.6), (x + 2.3, y + 2.2)], rim=0.8, smooth=False, material="Leaf"),
@@ -103,9 +103,9 @@ PARTS = {
         [
             *_roots(-1), *_roots(1),
             upright([(12.6, 14.0), (19.4, 14.0), (18.4, 17.0), (19.6, 20.0), (18.2, 24.6), (13.8, 24.6), (12.4, 20.0), (13.6, 17.0)], bevel=1.4, seed=6, **WOOD),
-            bar(12.6, 18.6, 19.4, 19.7, 0.5), bar(12.6, 21.4, 19.4, 22.5, 0.5),
-            poly([(13.0, 24.4), (19.0, 24.4), (18.2, 27.6), (16.0, 31.6), (13.8, 27.6)], bevel=1.2, cracks=[[(16.0, 25.0), (16.0, 30.4)]], **STEEL),  # type: ignore[arg-type]
-            bar(12.2, 23.6, 19.8, 25.4, 0.7),
+            bar(12.6, 18.4, 19.4, 19.9, 0.5), bar(12.6, 21.2, 19.4, 22.7, 0.5),
+            poly([(13.0, 24.4), (19.0, 24.4), (18.2, 27.6), (16.0, 31.6), (13.8, 27.6)], bevel=0.9, cracks=[[(16.0, 25.0), (16.0, 30.4)]], **STEEL),  # type: ignore[arg-type]
+            bar(12.2, 23.4, 19.8, 25.6, 0.7),
         ],
         (16.0, 26.0),
     ),

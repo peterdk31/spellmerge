@@ -168,10 +168,9 @@ func _seek_door() -> bool:
 		return false
 	door = actor.digs.draw(under, went_by)
 	if door == Digs.ActorsScript.NONE:
-		end_here()
+		end_here(under.stuck_cue)
 		if actor.combat != null:
 			actor.combat.daze(actor, under.stuck_seconds, under.stuck_takes)
-		actor.show_cue(under.stuck_cue)
 		return true
 	left = maxf(left, under.warns)
 	actor.set_place(actor.digs.spot(door, under))
@@ -190,7 +189,8 @@ func reach_left() -> float:
 
 
 ## It ends where it is now, its body coming back at once: the ground is lost under it.
-func end_here() -> void:
+## `cue` is shown in place of its `appear_cue`, when it comes back in a way of its own (stuck).
+func end_here(cue: StringName = &"") -> void:
 	if is_gone():
 		_enter(Stage.IN, move.in_seconds)
 		actor.stand_clear()
@@ -199,7 +199,7 @@ func end_here() -> void:
 			tired = SpellLimits.BURROW_REST
 			tunnel.come_up(actor)
 		elif actor.data != null:
-			actor.show_cue(actor.data.appear_cue)
+			actor.show_cue(cue if cue != &"" else actor.data.appear_cue)
 
 
 ## True from its start until it is whole again.

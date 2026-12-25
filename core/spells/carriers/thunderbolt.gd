@@ -14,7 +14,7 @@ extends Carrier
 ##
 ## Where it strikes (`_spot`), the cards around it decide:
 ## - bare: where its caster stands (`CarrierKit.caster_place`: the wizard's body, a totem's, the
-##   shot that cast it, a point);
+##   shot that cast it, a point), or where that body has it strike (`Spells.set_strike_place`);
 ## - **Homing** (`CarrierTraits.STEERABLE`, `homes_at_once`): on the nearest foe within its homing
 ##   reach of that spot; none in reach, the spot itself;
 ## - **Nova**: each of its firings one strike-width out along its own way (`NOVA_OUT`), a ring of
@@ -174,7 +174,7 @@ func _spot(spell: CompiledSpell, actor: int, origin: Vector2, direction: Vector2
 	if is_finite(kit.floor_now()):
 		# Skyfall: on the floor under the hole.
 		return kit.on_floor(spell, origin)
-	var centre: Vector2 = kit.caster_place(actor, origin)
+	var centre: Vector2 = kit.strike_place(actor, origin)
 	if spell.nova_ways() > 1:
 		return centre + direction.normalized() * spell.radius * NOVA_OUT
 	if spell.homing_range > 0.0:

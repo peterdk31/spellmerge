@@ -79,3 +79,26 @@ func set_strands(r: int, elements: Array[StringName], looks: PackedColorArray) -
 		element[r * STRANDS + k] = &""
 		strand_colour[r * STRANDS + k] = Color.WHITE
 	strands[r] = n
+
+
+## Bolt `r` is drawn by somebody else this frame: the last bolt takes its row.
+func drop(r: int) -> void:
+	var last: int = bolts - 1
+	bolts = last
+	if r == last:
+		return
+	id[r] = id[last]
+	at[r] = at[last]
+	age[r] = age[last]
+	life[r] = life[last]
+	stack[r] = stack[last]
+	caster[r] = caster[last]
+	tag[r] = tag[last]
+	look[r] = look[last]
+	core[r] = core[last]
+	radius[r] = radius[last]
+	grown[r] = grown[last]
+	strands[r] = strands[last]
+	for k in STRANDS:
+		strand_colour[r * STRANDS + k] = strand_colour[last * STRANDS + k]
+		element[r * STRANDS + k] = element[last * STRANDS + k]

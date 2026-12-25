@@ -866,6 +866,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		islets.begin(_places, registry)
 		islets.lay(_layout, _hub_meta())
 	_spawn_players(new_world, room, players, party)
+	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
@@ -2311,6 +2312,7 @@ func _players_in_play() -> int:
 ## `EnemyBase.health_per_player`, keeping its share).
 func _count_players() -> void:
 	var players: int = _players_in_play()
+	contents.count_players(players)
 	for enemy: Node in _enemies:
 		var actor := enemy as Actor
 		if actor != null and is_instance_valid(actor):

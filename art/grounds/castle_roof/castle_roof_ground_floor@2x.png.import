@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://rlvlsu32tpek"
+path="res://.godot/imported/castle_roof_ground_floor@2x.png-45d508e6467243b13fdff00501218fcc.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_roof/castle_roof_ground_floor@2x.png"
+dest_files=["res://.godot/imported/castle_roof_ground_floor@2x.png-45d508e6467243b13fdff00501218fcc.image"]
+
+[params]
+

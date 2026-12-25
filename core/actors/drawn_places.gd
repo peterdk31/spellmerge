@@ -32,7 +32,7 @@ extends RefCounted
 ## (its node another, a spawn), a move longer than SNAP in one tick (a teleport, a room's change) and
 ## a row moved between ticks (a run's start, a snapshot restored, a set-up's place). The views read
 ## the drawn place through `ActorsView.place_of`, so a shadow, a light or a bar over a body follows
-## the body as drawn; the party's camera too (`PartyCamera.party_box`).
+## the body as drawn; the party's camera too (`FollowedBodies.box`).
 ##
 ## View only, no state (core/sim/README.md): nothing of the simulation reads it. `between` off (the
 ## performance overlay's switch, the fixed clock's benchmarks) draws every body at its last tick.

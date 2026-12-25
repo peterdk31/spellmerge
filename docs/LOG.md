@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The picture stays with a possessed foe
+
+A possession has no leash. Once the wizard left standing and the foe it drives were farther apart than a picture shows (from 684 px one above the other, 1.2 screens side by side at the widest zoom), the camera kept to the middle of the two and showed neither. Now the picture holds both while there is room, then stays with the foe, the body the player drives. When the possession ends, or passes to another body, out of the picture, the view goes dark for a moment and lightens there, as after any far move; in the picture it eases as before. In a split screen a view follows the body its player drives, and a wizard left far behind no longer splits the screen. View only: nothing of the game, a replay or a snapshot changes, and online each machine does it for its own players.
+
 ## 2026-12-25: The new fights on the web, and what still asked the GPU for its pictures
 
 The roof, the King, the Shears in two and the Rake were measured on the web beside the Old Broom (a new row, `4p broom web`), four players, the last phase where the fight has one (two runs each but the Broom's one; main thread without the bots, software drawing, a 4-core machine):

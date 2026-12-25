@@ -178,6 +178,28 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **How they look** (the owner, 2026-12-24): the Dibber is a bulb whose warm heart and whose petals, opening one by one, take the bed's colour when its shots will cross one, and its wind-up gathers in its bloom (its shots start at its hand, 12 px up, as every tall foe's: a shot is drawn where it hits); the Hoe a goose neck of steel with a blade for a face, which jumps as it hacks and leaves a furrow; the Watering Can an enamelled can whose water stays level in its window, a small rainbow over what it waters; the Topiary a bush clipped as the wizard himself, and as an elite a peacock whose tail opens with its ring. No shears on either: those are the boss's.
 
+## In the world run
+
+Since 2026-12-25 the gardens are the world run's fourth place (`content/runs/crypt.tres`), after the Lost Shore: every world holds all four, the first run's too.
+
+- **One gets there** as to every later place: over the bridge out of an earlier boss's hall, once that boss is down, into the Gardener's Bench. The Shears is the boss, the Rake may be in a secret lair, and a pocket world opened here is one of garden rooms.
+- **The last gate** stays in the Old Broom's hall and opens when all four bosses are down. It moves when the castle is built (the owner).
+- **Its walkways** are up to 128 px long, 64 in the other places: the gardens' doorways lie deeper in, and with short ones no world with them could be made.
+- **How hard:** the steps between places stay as they were (0.125 a join and 0.125 a boss down), so the first three places are as hard as before and the gardens go on by the same line: 1.75 times for a fourth place entered last at the end of a chain (1.5 at the least, where it hangs on the Vaults themselves), where the Shore was the last with 1.5. The chamber runs went on by their line too. A fight's budget is 14, as there. **The owner has not judged it.**
+- **The layouts:** "hub", every place round the Old Broom's hall, is still in the list but can no longer be made: the hall has three doorways, one of them its own way in, and three places need three more. Nor can a branching world with all three there. The generator rolls another layout then. A fourth doorway alone made 1 hub in 120 worlds (tried, not kept): the places are too big to lie round one hall. The owner said "keep all layouts" ([third-place.md](third-place.md), answer 8), so what becomes of it is **an open question**: drop it, or make the places smaller.
+- **How long** (four bots, `tests/bots/playtest.gd --players=4 --sturdy=1000 --grown --measure --limit=5400`; 1,000 health each, staffs grown as a person's might be; 2026-12-25; all won, nobody down):
+
+  | Party | Whole run | Fights | After the last boss | Waiting at gather doors before that, at the most | Without those two |
+  | --- | --- | --- | --- | --- | --- |
+  | exploring, seed 3 | 49 min | 65 of 71 | 4.7 min | 7.2 min | 37 min |
+  | exploring, seed 7 | 60 min | 74 of 82 | 5.0 min | 8.1 min | 47 min |
+  | exploring, seed 5 | 70 min | 85 of 90 | 10.7 min | 6.5 min | 53 min |
+  | straight for the bosses (`--direct`), seed 3 | 29 min | 31 of 71 | 3.3 min | not measured | |
+
+  The waiting is a gather door's: bots spread out, and the door opens once every wizard of that place is there. While some wait another is always on the way, so the time is the most a party that keeps together would save. The Shears took 68 to 74 s. The bots read nothing and lose no time to dying, as people do. How long a run should be is **an open question**.
+- **After the last boss** the bots walk back to the last gate, and clear what is left on the way. A person can teleport on the map to the Old Broom's hall; once every wizard in that place stands in the open gate, the others are brought. What would make it shorter without the map: the last gate opening where the last boss fell.
+- **Actor ids** with four players in four places, before any foe (24 worlds, seeds 0 to 23): 547 to 832 open, of 1,024. 832 is the most there can be, the last 192 being kept free of far props; four worlds reach it, and leave out some far props until ids are free. In the whole runs above 832 to 914 were open at the most.
+
 ## In the chamber runs
 
 Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_long` (content/runs), after the Lost Shore. `gardens_chambers` is that level alone, to walk through from a fresh start.
@@ -291,7 +313,7 @@ A session each.
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
 | **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Built first (2026-12-25): what stops feet and what stops shots are one question for every prop, by its state (`PropState.blocks`, `hittable`), so a foe shoots across the pond, a low wall, a cut hedge and a bed and takes none for cover | CG1 |
-| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; not in the world run, which has no fourth doorway yet) | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; and the fourth place of the world run, "In the world run") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

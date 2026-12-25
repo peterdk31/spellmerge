@@ -235,14 +235,14 @@ func test_a_change_past_the_rules_most_is_named() -> void:
 
 
 ## A world may grow with progress (open-world OW12): a flag that adds a biome to a world that holds
-## two of its three (`WorldRules.biomes_held`; the crypt itself holds all since BJ4); without the flag
+## two of its places (`WorldRules.biomes_held`; the crypt itself holds all since BJ4); without the flag
 ## the world holds two; the registry's definition is never changed; a world target names no biome.
 func test_an_unlock_adds_a_biome_to_the_next_world() -> void:
 	var listed := Engine.get_main_loop().root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
 	check(listed != null and listed.world != null, "the crypt has a world")
 	if listed == null or listed.world == null:
 		return
-	check_equal(listed.world_biomes(), 3, "it holds every place that is built, from the first run")
+	check_equal(listed.world_biomes(), 4, "it holds every place that is built, from the first run")
 	check(listed.changes.is_empty(), "and no flag changes it")
 	var flag: StringName = &"world_third"
 	var crypt: RunDefinition = listed.copied()
@@ -259,7 +259,7 @@ func test_an_unlock_adds_a_biome_to_the_next_world() -> void:
 	# A world target on a run that lists two biomes never holds more than it lists, nor fewer than one.
 	var run: RunDefinition = crypt.copied()
 	run.changes = [RunRuleChange.make(&"more", RunRuleChange.Target.BIOMES_HELD, 5.0, RunRuleChange.How.ADD)] as Array[RunRuleChange]
-	check_equal(run.changed_by(_unlocks([&"more"] as Array[StringName])).world_biomes(), 3, "held up to the biomes it lists")
+	check_equal(run.changed_by(_unlocks([&"more"] as Array[StringName])).world_biomes(), 4, "held up to the biomes it lists")
 	run.changes = [RunRuleChange.make(&"fewer", RunRuleChange.Target.BIOMES_HELD, 0.0, RunRuleChange.How.SET)] as Array[RunRuleChange]
 	check_equal(run.changed_by(_unlocks([&"fewer"] as Array[StringName])).world_biomes(), 1, "and one at least")
 	var named := RunRuleChange.make(&"named", RunRuleChange.Target.BIOMES_HELD, 1.0, RunRuleChange.How.ADD, &"vaults")

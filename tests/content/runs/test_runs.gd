@@ -21,7 +21,7 @@ func test_every_run_can_be_made_from_the_content() -> void:
 
 func test_the_crypt_run_has_its_biome_s_rooms() -> void:
 	var crypt := _registry.get_resource(&"runs", &"crypt") as RunDefinition
-	check(crypt != null and crypt.biomes.size() == 3, "the crypt run, its three levels (open-world OW11)")
+	check(crypt != null and crypt.biomes.size() == 4, "the crypt run, its four levels (open-world OW11)")
 	if crypt == null or crypt.biomes.is_empty():
 		return
 	var rules: MapRules = crypt.biomes[0]
@@ -83,15 +83,17 @@ func test_the_chambers_weigh_the_castaway_by_the_players() -> void:
 
 
 ## The castle gardens are the last place of the chamber runs (docs/milestones/castle-gardens.md), with the
-## Rake halfway and the Shears in its hall; every kind of room of their own but what they borrow.
-func test_the_chamber_runs_end_in_the_castle_gardens() -> void:
+## Rake halfway and the Shears in its hall, and of the world run, the Rake in its lair; every kind of room
+## of their own but what they borrow.
+func test_every_run_ends_in_the_castle_gardens() -> void:
 	var content: RunContent = _registry.run_content()
-	for id: StringName in [&"chambers", &"chambers_long"]:
+	for id: StringName in [&"crypt", &"chambers", &"chambers_long"]:
 		var played := _registry.get_resource(&"runs", id) as RunDefinition
-		check_equal(played.chambers.size(), 4, "%s: four levels" % id)
-		var rules: MapRules = played.chambers[-1].rules
+		check_equal(played.world_biomes(), 4, "%s: four levels" % id)
+		var rules: MapRules = played.level_rules()[-1]
 		check_equal([rules.biome, rules.display_name], [&"gardens", "The Castle Gardens"], "%s: the last the gardens" % id)
-		check(played.chambers[-1].mini_boss_row > 0, "%s: a mini boss halfway" % id)
+		if played.is_chambers():
+			check(played.chambers[-1].mini_boss_row > 0, "%s: a mini boss halfway" % id)
 		var shapes: Dictionary = _registry.run_shapes(played)
 		for pair: Array in [[&"boss", &"boss_shears"], [&"lair", &"rake_lawn"], [&"rest", &"gardens_rest"], [&"shop", &"gardens_shop"]]:
 			var stands: Array[RoomBase] = rules.biome_templates(content, shapes, pair[0], 1)

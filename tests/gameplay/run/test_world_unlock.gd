@@ -172,7 +172,7 @@ func test_no_unlock_is_written_without_a_used_slot() -> void:
 func test_the_crypt_as_it_is_holds_every_place_and_earns_nothing() -> void:
 	_lend(_own[0], _own[1], _own[2])
 	var map: BiomeMap = _begin(41)
-	check(map != null and map.world_biomes() == 3, "the first run holds the Vaults, the Graveyard and the beach")
+	check(map != null and map.world_biomes() == 4, "the first run holds the Vaults, the Graveyard, the beach and the gardens")
 	if map == null:
 		return
 	check_equal(run.get(&"unlock_flag"), &"", "no unlock watched")
@@ -180,4 +180,4 @@ func test_the_crypt_as_it_is_holds_every_place_and_earns_nothing() -> void:
 		events.room_cleared.emit(map.room_templates[boss], boss)
 	check_equal(_gained, [] as Array[StringName], "every boss down: nothing to earn")
 	var again: RunDefinition = _crypt.changed_by(RunUnlocks.of([OLD_FLAG] as Array[StringName]))
-	check_equal(again.world_biomes(), 3, "a save that earned the Lower Vaults plays the same world")
+	check_equal(again.world_biomes(), 4, "a save that earned the Lower Vaults plays the same world")

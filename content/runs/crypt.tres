@@ -409,6 +409,55 @@ gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate
 pocket_chance = 0.25
 pocket_rules = SubResource("shore_pocket")
 
+[sub_resource type="Resource" id="gardens_pocket"]
+script = ExtResource("2_rules")
+biome = &"gardens"
+borrows = Array[StringName]([&"crypt"])
+level = &"pocket"
+display_name = "A Pocket World"
+with_isles = false
+room_budget = 20
+spawning = SubResource("spawning")
+kinds = Array[ExtResource("3_kind")]([SubResource("pocket_fights"), SubResource("pocket_chest")])
+rooms_min = 1
+rooms_max = 3
+start_kind = &"fight"
+fights_on_way = 0
+scale_depth = 8
+elite_depth = 0
+elite_chance = 0.6
+elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
+styles = Array[ExtResource("7_style")]([SubResource("style_long")])
+secret_ways = PackedFloat32Array(1, 0, 0)
+room_gap = 0.0
+longest_bridge = 128.0
+
+[sub_resource type="Resource" id="gardens"]
+script = ExtResource("2_rules")
+biome = &"gardens"
+borrows = Array[StringName]([&"crypt"])
+level = &"gardens"
+display_name = "The Castle Gardens"
+room_budget = 14
+spawning = SubResource("spawning")
+kinds = Array[ExtResource("3_kind")]([SubResource("fights"), SubResource("boss"), SubResource("spellmerger"), SubResource("shop"), SubResource("secret"), SubResource("lair"), SubResource("fountain"), SubResource("treasure"), SubResource("challenge"), SubResource("rune_hollow"), SubResource("puzzle"), SubResource("magician")])
+rooms_min = 20
+rooms_max = 28
+start_kind = &"rest"
+fights_on_way = 5
+scale_depth = 8
+elite_depth = 1
+elite_chance = 0.45
+elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
+styles = Array[ExtResource("7_style")]([SubResource("style_branching"), SubResource("style_loop_deep"), SubResource("style_hub")])
+secret_ways = PackedFloat32Array(1, 1, 1)
+room_gap = 0.0
+off_way_loot = 1.5
+longest_bridge = 128.0
+gates = Array[ExtResource("8_gate")]([SubResource("gate_key"), SubResource("gate_rock_treasure"), SubResource("gate_rock"), SubResource("gate_vines"), SubResource("gate_block"), SubResource("gate_dark"), SubResource("gate_hole"), SubResource("gate_vines_merger"), SubResource("gate_block_merger"), SubResource("gate_dark_merger"), SubResource("gate_hole_merger")])
+pocket_chance = 0.25
+pocket_rules = SubResource("gardens_pocket")
+
 [sub_resource type="Resource" id="world"]
 script = ExtResource("9_world")
 style_weights = PackedFloat32Array(1, 1, 1, 1)
@@ -439,6 +488,6 @@ per_player = SubResource("per_player")
 script = ExtResource("1_run")
 id = &"crypt"
 display_name = "The Crypt"
-biomes = Array[ExtResource("2_rules")]([SubResource("crypt"), SubResource("deep_vaults"), SubResource("shore")])
+biomes = Array[ExtResource("2_rules")]([SubResource("crypt"), SubResource("deep_vaults"), SubResource("shore"), SubResource("gardens")])
 world = SubResource("world")
 scaling = SubResource("scaling")

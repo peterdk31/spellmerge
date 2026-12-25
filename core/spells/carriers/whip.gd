@@ -329,7 +329,7 @@ func _find_line(at: int, length: float) -> int:
 	var most: int = 1 + maxi(spell.pierce, 0)
 	var source: Node = kit.spared(spell, _wp_source[at] if is_instance_valid(_wp_source[at]) else null)
 	var half: float = DMath.atan2(maxf(spell.radius, LINE_HALF_MIN), length)
-	var found: int = kit.projectiles.sweep(_wp_actor[at], origin, dir, 1, -half, half, length, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_wp_actor[at], origin, dir, 1, -half, half, length, SpellRuntime.LOW_HITS, source)
 	for i in found:
 		var point: Vector2 = kit.projectiles.sweep_points[i]
 		var along: float = maxf((point - origin).dot(dir), 0.0)

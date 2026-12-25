@@ -23,6 +23,8 @@ STONE_SHADOW = sr.PALETTE["Stone"][0]
 AS_PICKED = {
     ("dibber", "middle", "Spark"), ("watering_can", "rainbow", "Leaf"), ("watering_can", "rainbow", "Spark"), ("watering_can", "belly", "Bone"),
     ("topiary", "beard", "Bone"),
+    # The whites of its eyes, all the bone there is on its head.
+    ("rake", "head", "Bone"),
 }
 
 
@@ -73,7 +75,9 @@ class EnemyArtTest(unittest.TestCase):
             self.assertNotIn(name, enemy_art.SPRITES, f"{name}: drawn once")
             for part in parts:
                 got = enemy_parts.cut(part, parts)
-                p = got.picture.pixels
+                # Pictures that take each other's place (`LoosePart.like`) share one box, as tight as all of them.
+                alike = [enemy_parts.cut(n, parts).picture.pixels for n, one in parts.items() if (one.like or n) == (parts[part].like or part)]
+                p = [[any(one[y][x] for one in alike) for x in range(got.picture.width)] for y in range(got.picture.height)]
                 self.assertEqual((got.picture.width % 2, got.picture.height % 2), (0, 0), f"{name}, {part}: an even size")
                 self.assertTrue(any(p[0]) and any(row[0] for row in p), f"{name}, {part}: no clear row above it nor column left of it")
                 self.assertTrue(any(p[-1]) or any(p[-2]), f"{name}, {part}: nor below it")

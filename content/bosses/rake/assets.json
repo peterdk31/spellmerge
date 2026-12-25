@@ -1,0 +1,265 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/rake/bar@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: the brass bar that holds its tines apart. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/brows@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its heavy brows. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/dazed@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its pupils when it is dazed. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/head@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its angry wooden neck with the face, and two deep eye sockets. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/leaves@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: two dead leaves caught in its tines. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/lid_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its left eyelid, shut to a slit while it lies in wait, or open alone. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/lid_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its right eyelid, shut to a slit while it lies in wait. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_1@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_2@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_3@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_4@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_5@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_6@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/grass_7@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: long grass that stands over it as it lies in the lawn, one of seven. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/pupils@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its pupils. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/shaft_1@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: the lowest length of its long worn wooden shaft, with the round butt it stands on. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/shaft_2@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: the middle length of its shaft, wrapped in faded red cloth. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/shaft_3@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: the upper length of its shaft. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/tines_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its three left brass tines, each bent over at the tip. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/tines_middle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its three middle brass tines, spread like a crown. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/tines_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its three right brass tines, one snapped short. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/torn_bar@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its brass bar in its second half, broken through. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/torn_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its left tines in its second half, bent and one torn off. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/torn_middle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its middle tines in its second half, one torn off. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/torn_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: its right tines in its second half, bent and torn. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/turf_1@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: a tuft of torn turf the tines stand in as it lies, one of four. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/turf_2@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: a tuft of torn turf the tines stand in as it lies, one of four. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/turf_3@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: a tuft of torn turf the tines stand in as it lies, one of four. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/bosses/rake/turf_4@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/rake.py, on tools/sprite_rules.py; docs/milestones/mini-bosses.md, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Rake, an old leaf rake that stands on the end of its shaft, tines up like a crown, drawn in loose parts: a tuft of torn turf the tines stand in as it lies, one of four. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

@@ -414,7 +414,7 @@ func _strike_path(at: int, from: Vector2) -> void:
 	var source: Node = kit.spared(spell, _ck_source[at] if is_instance_valid(_ck_source[at]) else null)
 	for i in pieces:
 		var centre: Vector2 = from.lerp(to, float(i + 1) / float(pieces))
-		var found: int = kit.projectiles.sweep(_ck_actor[at], centre, heading, 1, -PI, PI, spell.radius, SpellRuntime.HITS, source, true)
+		var found: int = kit.projectiles.sweep(_ck_actor[at], centre, heading, 1, -PI, PI, spell.radius, SpellRuntime.LOW_HITS, source, true)
 		if found == 0:
 			continue
 		var before: int = _ck_struck[at].size()

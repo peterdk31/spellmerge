@@ -723,9 +723,15 @@ const PLAYER_LAYERS: int = LAYER_PLAYER | SEAT_LAYERS
 ## the other side's homing shots may still bend to it as to any foe.
 const LAYER_POST: int = LAYER_SEAT_FIRST << 4
 const LAYER_ENEMY_POST: int = LAYER_POST << 1
+## A body flat on the floor (one that lies in wait, `Ambush`): it is in no caster's hits of itself (ACTOR_LAYERS), so
+## shots, rays, homing and aim pass over it, and only what strikes along the floor or comes down on it asks for it too
+## (LOW_LAYERS: melee, pools, runes, blasts).
+const LAYER_LOW: int = LAYER_ENEMY_POST << 1
 ## What every shot and beam hits, added to the layers it was given (actors G3c), less the layers its
 ## caster passes through (`hits_of`).
 const ACTOR_LAYERS: int = LAYER_ENEMY | LAYER_POST | LAYER_ENEMY_POST | PLAYER_LAYERS
+## What reaches a body on the floor hits (LAYER_LOW).
+const LOW_LAYERS: int = ACTOR_LAYERS | LAYER_LOW
 ## What a caster's spells pass through (`set_pass_through`, run loop RL7c, a relic's): its own seat's
 ## wizard, and every other seat's.
 ## A hit mask (`hits_of`) holds its target layers in its low bits and, from bit SPARE_SHIFT up, one
@@ -2689,6 +2695,12 @@ static func post_layer(team: int) -> int:
 ## Whether a spell of caster `actor` passes through a body on target layer `layer` (`passed_by`).
 func passes_layer(actor: int, layer: int) -> bool:
 	return layer != 0 and (layer & passed_by(actor)) == layer
+
+
+## Whether the registered target `node` lies flat on the floor (LAYER_LOW).
+func lies_low(node: Object) -> bool:
+	var row: int = _target_row(node)
+	return row >= 0 and _target_layer[row] == LAYER_LOW
 
 
 ## Whether a spell of caster `actor` passes through the registered target `node`: by its layer, or as

@@ -255,7 +255,7 @@ func _pulse_strike(at: int) -> void:
 	var source: Node = _pu_source[at] if is_instance_valid(_pu_source[at]) else null
 	# Every body its band reaches, walls or not (the sweep leaves out what is wholly inside the band's
 	# inner side, by the targets' grid: `inner`): the band and its segments judge them.
-	var found: int = kit.projectiles.sweep(_pu_actor[at], centre, _pu_dir[at], 1, -PI, PI, band.y, SpellRuntime.HITS, source, false, band.x, false)
+	var found: int = kit.projectiles.sweep(_pu_actor[at], centre, _pu_dir[at], 1, -PI, PI, band.y, SpellRuntime.LOW_HITS, source, false, band.x, false)
 	if spell.behaviour(ModifierBase.Behaviour.GHOST) <= 0.0:
 		kit.projectiles.strike_ring(centre, maxf(band.x, 0.0), band.y)
 	_hit_nodes.clear()

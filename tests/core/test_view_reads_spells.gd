@@ -63,6 +63,9 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		"res://gameplay/feel/feel_cues.gd": {"_cue_tag": 1, "_staff_shown_moment": 2},
 		# How heavy the cast is that leaves and its tint (`leaving_cast`, `leaving_colours`).
 		"res://gameplay/player/staff_look.gd": {"_cast_left_moment": 2},
+		# `_winding_moment` (`carrier_ways`, `carrier_pace`, `carrier_ease`, `flower_beds`: where the rows of a cast that winds up will
+		# fly, how fast, and the beds in their way), and `_shown_moment` (`flower_beds`, as its boss is announced).
+		"res://gameplay/ai/furrow_look.gd": {"_winding_moment": 4, "_shown_moment": 1},
 	},
 }
 

@@ -111,6 +111,7 @@ BUDGETS: dict[str, Cost] = {
     "1p far web": Cost(24.0, 37.8, 9.2, 99),
     "4p apart equal web": Cost(55.2, 79.2, 25.5, 275),
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
+    "4p rake web": Cost(27.0, 40.4, 8.9, 123, 30.8),
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),
     "4p gardens web": Cost(30.0, 48.4, 11.3, 178),
     "4p roof web": Cost(29.0, 44.0, 7.7, 133),

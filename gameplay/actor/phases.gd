@@ -131,6 +131,8 @@ func begin(index: int) -> void:
 	if actor.fade != null:
 		# The phase shows itself: a fade that has not gone yet is called off.
 		actor.fade.cancel()
+	if actor.ambush != null:
+		actor.ambush.cancel()
 	_let_go()
 	if phase.ends_daze and actor.combat != null:
 		actor.combat.undaze(actor)

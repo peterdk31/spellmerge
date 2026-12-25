@@ -1,0 +1,326 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/bosses/rake/rake.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="6_phase"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="7_attack"]
+[ext_resource type="Script" path="res://core/base/lie_in_wait.gd" id="8_lie"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="10_stats"]
+[ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="11_entrance"]
+[ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="13_stage"]
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="14_track"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="look"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_left@2x.png" id="torn_left"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_right@2x.png" id="torn_right"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_middle@2x.png" id="torn_middle"]
+[ext_resource type="Texture2D" path="res://content/bosses/rake/torn_bar@2x.png" id="torn_bar"]
+
+[sub_resource type="Resource" id="Smack_staff"]
+script = ExtResource("3_staff")
+id = &"rake"
+display_name = "Smack"
+slots = 5
+draw = 1
+wind_up = 0.7
+wind_cue = &"rake_creaks"
+cast_cue = &"rake_smack"
+cast_cue_ahead = 90.0
+strikes_along = true
+flings_over = true
+cooldown = 0.6
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Smack"]
+script = ExtResource("4_entry")
+staff = SubResource("Smack_staff")
+cards = Array[StringName]([&"heavy", &"bigger", &"bigger", &"bigger", &"hammer"])
+
+[sub_resource type="Resource" id="Comb_staff"]
+script = ExtResource("3_staff")
+id = &"rake"
+display_name = "Comb"
+slots = 6
+draw = 1
+wind_up = 1.15
+wind_cue = &"rake_draws"
+cast_cue = &"rake_combs"
+cooldown = 0.6
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Comb"]
+script = ExtResource("4_entry")
+staff = SubResource("Comb_staff")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"bolt"])
+
+[sub_resource type="Resource" id="Again_staff"]
+script = ExtResource("3_staff")
+id = &"rake"
+display_name = "Comb"
+slots = 6
+draw = 1
+wind_up = 1.15
+wind_cue = &"rake_draws"
+cast_cue = &"rake_combs"
+cooldown = 0.6
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Again"]
+script = ExtResource("4_entry")
+staff = SubResource("Again_staff")
+cards = Array[StringName]([&"broadside", &"broadside", &"broadside", &"plus_three", &"plus_two", &"bolt"])
+
+[sub_resource type="Resource" id="Drag_staff"]
+script = ExtResource("3_staff")
+id = &"rake"
+display_name = "Scratch"
+slots = 3
+draw = 1
+wind_up = 0.5
+wind_cue = &"rake_drags"
+cast_cue = &"rake_scratches"
+cooldown = 0.6
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Drag"]
+script = ExtResource("4_entry")
+staff = SubResource("Drag_staff")
+cards = Array[StringName]([&"bigger", &"bigger", &"claws"])
+
+[sub_resource type="Resource" id="Quick_staff"]
+script = ExtResource("3_staff")
+id = &"rake"
+display_name = "Smack"
+slots = 5
+draw = 1
+wind_up = 0.55
+wind_cue = &"rake_creaks"
+cast_cue = &"rake_smack"
+cast_cue_ahead = 90.0
+strikes_along = true
+flings_over = true
+cooldown = 0.6
+spread = 0.0
+max_mana = 160.0
+mana_regen = 80.0
+damage_mult = 1.0
+
+[sub_resource type="Resource" id="Quick"]
+script = ExtResource("4_entry")
+staff = SubResource("Quick_staff")
+cards = Array[StringName]([&"heavy", &"bigger", &"bigger", &"bigger", &"hammer"])
+
+[sub_resource type="Resource" id="Lie_1"]
+script = ExtResource("8_lie")
+down_seconds = 0.6
+most_seconds = 3.0
+up_seconds = 0.6
+treads_from = 14.0
+reach = 128.0
+shaft_half = 10.0
+head_from = 76.0
+head_half = 28.0
+hit_at = 80.0
+hit_radius = 34.0
+peeks_at = 110.0
+miss_seconds = 2.0
+miss_takes = 1.25
+laugh_seconds = 1.0
+flat_cue = &"rake_lies"
+tread_cue = &"rake_trodden"
+miss_cue = &"rake_trembles"
+laugh_cue = &"rake_laughs"
+up_cue = &"rake_cross"
+
+[sub_resource type="Resource" id="Lie_2"]
+script = ExtResource("8_lie")
+down_seconds = 0.6
+most_seconds = 3.0
+up_seconds = 0.6
+treads_from = 14.0
+reach = 128.0
+shaft_half = 10.0
+head_from = 76.0
+head_half = 28.0
+hit_at = 80.0
+hit_radius = 34.0
+peeks_at = 110.0
+miss_seconds = 2.0
+miss_takes = 1.25
+laugh_seconds = 1.0
+flat_cue = &"rake_lies"
+tread_cue = &"rake_trodden"
+miss_cue = &"rake_trembles"
+laugh_cue = &"rake_laughs"
+up_cue = &"rake_cross"
+creeps = 35.0
+turns = 40.0
+
+[sub_resource type="Resource" id="Smack_1"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(0)
+once = true
+lies = SubResource("Lie_1")
+seconds = 1.9
+pause = 0.4
+weight = 4.0
+opens = true
+
+[sub_resource type="Resource" id="Comb_1"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(1, 3)
+each_another = true
+gap = 1.3
+seconds = 3.1
+pause = 0.7
+weight = 3.0
+far_lean = 0.5
+
+[sub_resource type="Resource" id="Drag_1"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(2)
+once = true
+seconds = 1.4
+pause = 0.5
+within = 90.0
+far_lean = -1.0
+weight = 2.0
+
+[sub_resource type="Resource" id="Profile_1"]
+script = ExtResource("5_profile")
+name = "rake: in the grass"
+aggression = 0.6
+caution = 0.2
+lead = 0.0
+dodge = 0.0
+rest_scale = 1.0
+randomness = 0.15
+teamwork = 0.0
+attack_plans = Array[ExtResource("7_attack")]([SubResource("Smack_1"), SubResource("Comb_1"), SubResource("Drag_1")])
+parts_targets = true
+
+[sub_resource type="Resource" id="Smack_2"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(0)
+once = true
+lies = SubResource("Lie_2")
+seconds = 1.9
+pause = 0.27999999999999997
+weight = 4.0
+
+[sub_resource type="Resource" id="Comb_2"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(1, 3)
+each_another = true
+gap = 1.3
+seconds = 3.1
+pause = 0.48999999999999994
+weight = 3.0
+far_lean = 0.5
+
+[sub_resource type="Resource" id="Drag_2"]
+script = ExtResource("7_attack")
+staffs = PackedInt32Array(2)
+once = true
+seconds = 1.4
+pause = 0.35
+within = 90.0
+far_lean = -1.0
+weight = 2.0
+
+[sub_resource type="Resource" id="Profile_2"]
+script = ExtResource("5_profile")
+name = "rake: it drags itself along"
+aggression = 0.6
+caution = 0.2
+lead = 0.0
+dodge = 0.0
+rest_scale = 1.0
+randomness = 0.15
+teamwork = 0.0
+attack_plans = Array[ExtResource("7_attack")]([SubResource("Smack_2"), SubResource("Comb_2"), SubResource("Drag_2")])
+parts_targets = true
+
+[sub_resource type="Resource" id="Torn"]
+script = ExtResource("look")
+parts = Dictionary[StringName, Texture2D]({&"TinesLeft": ExtResource("torn_left"), &"TinesRight": ExtResource("torn_right"), &"TinesMiddle": ExtResource("torn_middle"), &"Bar": ExtResource("torn_bar")})
+change = &"rake_wakes"
+cue = &"rake_wakes"
+
+[sub_resource type="Resource" id="Half"]
+script = ExtResource("6_phase")
+health_below = 0.5
+staffs = Array[ExtResource("4_entry")]([SubResource("Quick"), SubResource("Comb"), SubResource("Drag"), SubResource("Again")])
+profile = SubResource("Profile_2")
+intensity = 2
+transition = 1.0
+look = SubResource("Torn")
+
+[sub_resource type="Resource" id="Stats"]
+script = ExtResource("10_stats")
+mass = 6.0
+resist_chill = 0.3
+resist_possess = 0.7
+
+[sub_resource type="Resource" id="Rise"]
+script = ExtResource("13_stage")
+id = &"rise"
+from = 0.5
+to = 1.6
+cue = &"rake_rises"
+shake = 0.3
+
+[sub_resource type="Resource" id="Entrance"]
+script = ExtResource("11_entrance")
+near = 200.0
+seconds = 1.8
+stages = Array[ExtResource("13_stage")]([SubResource("Rise")])
+accent = &"wood"
+ground = 26.0
+breaks_in = &"rise"
+
+[sub_resource type="Resource" id="Music"]
+script = ExtResource("14_track")
+layers = Array[StringName]([&"boss_bound_three", &"boss_bound_three_burst"])
+stacked = true
+fade = 1.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"rake"
+display_name = "The Rake"
+lore = "The wizard trod on it on the way to a wedding, and has a purple nose in every picture."
+death_sound = &"bound_fall"
+death_cue = &"rake_totters"
+max_health = 200.0
+health_per_player = 0.25
+move_speed = 40.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+music = SubResource("Music")
+entrance = SubResource("Entrance")
+boss = true
+coins = 12
+stats = SubResource("Stats")
+stagger = &"mini_boss"
+hit_color = Color(0.698, 0.478, 0.29, 1)
+staffs = Array[ExtResource("4_entry")]([SubResource("Smack"), SubResource("Comb"), SubResource("Drag"), SubResource("Again")])
+profile = SubResource("Profile_1")
+phases = Array[ExtResource("6_phase")]([SubResource("Half")])
+biomes = Array[StringName]([&"gardens"])
+min_depth = 0
+cost = 1

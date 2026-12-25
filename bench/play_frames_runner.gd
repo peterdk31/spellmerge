@@ -115,12 +115,12 @@ static func play_rows() -> Array[Dictionary]:
 		beds["room"] = "start"
 		beds["beds_off"] = label == "1p beds off web"
 		out.append(beds)
-	var gardens: Dictionary = _row("4p garden foes web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-	gardens["run"] = &"gardens_trial"
-	gardens["room"] = "start"
-	gardens["foes"] = GARDEN_FOES
-	out.append(gardens)
-	var imps: Dictionary = gardens.duplicate()
+	var foes_row: Dictionary = _row("4p garden foes web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	foes_row["run"] = &"gardens_trial"
+	foes_row["room"] = "start"
+	foes_row["foes"] = GARDEN_FOES
+	out.append(foes_row)
+	var imps: Dictionary = foes_row.duplicate()
 	imps["label"] = "4p gardens imps web"
 	imps["foes"] = [] as Array[StringName]
 	out.append(imps)
@@ -166,6 +166,12 @@ static func play_rows() -> Array[Dictionary]:
 	spade["room"] = "start"
 	spade["boss_phase"] = 0
 	out.append(spade)
+	# Another by its trial run, on its own lawn: two Combs at once, the furrows, and a body that lies and creeps.
+	var rake: Dictionary = _row("4p rake web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	rake["run"] = &"rake_trial"
+	rake["room"] = "start"
+	rake["boss_phase"] = 0
+	out.append(rake)
 	# The Lightning Rod's last phase on its roof, under its storm.
 	var roof: Dictionary = _row("4p roof web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	roof["run"] = &"roof_trial"

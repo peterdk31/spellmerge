@@ -163,7 +163,7 @@ func _spare_fronts(actor: int, from: Vector2, found: int, struck: Array, beyond:
 ## a teleport's, which lands with it), and a wall hides none (owner, 2026-11-06). `fronts`: a front a body holds
 ## up toward `at` does (an explosion).
 func _strike_round(spell: CompiledSpell, tag: int, actor: int, at: Vector2, way: Vector2, reach: float, hit: HitProfile, spare: Node = null, fronts: bool = false) -> void:
-	var found: int = rt.projectiles.sweep(actor, at, way, 1, -PI, PI, reach, Runtime.HITS, spare, false)
+	var found: int = rt.projectiles.sweep(actor, at, way, 1, -PI, PI, reach, Runtime.LOW_HITS, spare, false)
 	if found > 0:
 		var struck: Array = []
 		if fronts:

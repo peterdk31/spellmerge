@@ -77,6 +77,9 @@ extends Resource
 ## A hammer it swings (`CarrierHammer`) strikes along its whole length, from its hand to its head: whoever stands
 ## close is hit by the shaft (a staff that is its own hammer).
 @export var strikes_along: bool = false
+## What its hammer strikes is thrown back over its hand, not outward from where it lands (a staff that whips up from
+## under somebody).
+@export var flings_over: bool = false
 
 ## The body while this staff is shown (a player's floating staff): a sheet of 48x48 frames, one
 ## column per direction (16, clockwise from pointing right), one row per ramp (the player

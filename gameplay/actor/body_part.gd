@@ -146,6 +146,8 @@ var made_bare: bool = false
 ## ArtDetail of the parent's texture, 1 under a plain node.
 ## Its scene draws it lit in a dark room (`RoomBase.LIT_Z`).
 var _scene_lit: bool = false
+## The layer its scene draws it on.
+var _own_z: int = 0
 var _parent_detail: float = 1.0
 var _rested: bool = false
 ## Seconds its being brought takes (`bring`; 0: it is in its place), how far into it is, the look's clock
@@ -170,6 +172,7 @@ func take_rest() -> void:
 	made_bare = texture == null
 	rest_position = position
 	rest_rotation = rotation
+	_own_z = z_index
 	# A part drawn at 2x detail (ArtDetail) is drawn at half its size: its node's scale is its
 	# detail relative to the part it hangs from, whose art pixels its place and offset are in
 	# (a 2x part under a 2x part: scale 1, its numbers in the parent's art pixels).
@@ -376,7 +379,8 @@ func show_pose(body: BodyPose) -> void:
 	degrees += slump_turn * body.daze + turned_by(body)
 	if lies != 0.0:
 		degrees += lies * (1.0 - heaved(body.came(comes)))
-	degrees += body.bent * bend_share
+	var laid: LyingPose = body.lying
+	degrees += (body.bent + (laid.bent if laid != null else 0.0)) * bend_share
 	var at: Vector2 = -drive * lag
 	at.y += slump * body.daze
 	if gestures:
@@ -390,6 +394,10 @@ func show_pose(body: BodyPose) -> void:
 			degrees += body.spun
 		if body.quivers > 0.05:
 			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
+		if laid != null:
+			degrees += laid.turn
+			at.y -= laid.lifted
+			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * laid.quiver
 	if bob != 0.0:
 		at.y += bob * loose * sin((body.time * bob_rate - phase) * TAU)
 	if buried > 0.0:
@@ -403,6 +411,14 @@ func show_pose(body: BodyPose) -> void:
 		stretch *= Vector2(1.0 + PRESSED_WIDER * body.pressed, 1.0 - body.pressed)
 	if gestures and body.away > 0.0:
 		stretch.y *= 1.0 - body.away
+	if gestures and laid != null:
+		stretch.y *= laid.long
+	if gestures:
+		# Flat on the floor it lies under everybody's feet.
+		if laid != null and laid.flat > 0.5:
+			z_index = PartToppling.LIES_Z
+		elif z_index == PartToppling.LIES_Z:
+			z_index = _own_z
 	var wall: float = body.wall_share()
 	if wall > 0.0 and wall_squash > 0.0:
 		# Squashed along the way it hit, then stretched, dying away.

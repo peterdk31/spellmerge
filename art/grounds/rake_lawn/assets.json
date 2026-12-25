@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/rake_lawn/rake_lawn_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The floor of the Rake's lawn (docs/milestones/mini-bosses.md), drawn per pixel by tools/ground_shape.py from content/rooms/gardens/rake_lawn/rake_lawn.shape.json: a dark lawn (content/grounds/turf) with a gravel walk round it (content/grounds/setts), its edge a broken dark lip (content/edges/crypt_edge); clear wherever a body may not stand."
+		},
+		{
+			"path": "art/grounds/rake_lawn/rake_lawn_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The floor of the Rake's lawn (docs/milestones/mini-bosses.md), drawn per pixel by tools/ground_shape.py from content/rooms/gardens/rake_lawn/rake_lawn.shape.json: a dark lawn (content/grounds/turf) with a gravel walk round it (content/grounds/setts), its edge a broken dark lip (content/edges/crypt_edge); clear wherever a body may not stand. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game)."
+		},
+		{
+			"path": "art/grounds/rake_lawn/rake_lawn_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The rock face under the south edges of the Rake's lawn (docs/milestones/mini-bosses.md), drawn at 2x detail by tools/ground_shape.py from its shape and content/edges/crypt_edge: broken dark stone hanging into the dark."
+		},
+		{
+			"path": "art/grounds/rake_lawn/rake_lawn_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
+			"prompt": "The edge glow of the Rake's lawn (docs/milestones/mini-bosses.md), drawn by tools/ground_shape.py: clear, since its edge style has none."
+		}
+	]
+}

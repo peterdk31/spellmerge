@@ -804,6 +804,13 @@ func _carry(dir: Vector2) -> void:
 		at += _motion.moved_drawn()
 	var turn: float = _motion.turn_drawn()
 	var skewed: float = _motion.bend_drawn()
+	var flat: float = _body.flat()
+	if flat > 0.0:
+		# On the floor nothing sways, hops or breathes.
+		at *= 1.0 - flat
+		turn *= 1.0 - flat
+		skewed *= 1.0 - flat
+		stretch = stretch.lerp(Vector2.ONE, flat)
 	if carried != null:
 		var stoop: float = STOOP * sin(_body.guard * PI)
 		stretch *= Vector2(1.0 + stoop, 1.0 - stoop)

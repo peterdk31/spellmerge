@@ -341,7 +341,7 @@ func _strike(at: int, from: float, to: float) -> void:
 	var tag: int = _cl_tag[at]
 	var rake: int = _cl_rake[at]
 	var source: Node = kit.spared(spell, _cl_source[at] if is_instance_valid(_cl_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_cl_actor[at], _cl_origin[at], _cl_dir[at], rake_side(_cl_side[at], rake), from, to, rake_reach(spell.ray_length, rake), SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_cl_actor[at], _cl_origin[at], _cl_dir[at], rake_side(_cl_side[at], rake), from, to, rake_reach(spell.ray_length, rake), SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
 	kit.strike(spell, tag, _cl_actor[at], found, _cl_struck[at], _cl_origin[at], _cl_chain[at], _cl_prev[at], _cl_hit[at])

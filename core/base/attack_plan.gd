@@ -46,6 +46,9 @@ extends Resource
 ## stays where it is); its staffs and `seconds` begin as it is up. It walks to the nearest door for it, and is drawn
 ## only while there is one.
 @export var burrows: BurrowMove = null
+## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its one staff winds up as a foe's foot
+## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
+@export var lies: LieInWait = null
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -116,6 +119,13 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 		found.append("its circle casts it (by_circle), so it digs nothing and goes nowhere.")
 	if burrows != null and (at_rest or takes_turn or covers):
 		found.append("it goes under at a door, so it is not made at a resting place, nor in turn with a partner.")
+	if lies != null:
+		for line: String in lies.problems():
+			found.append("lies: %s" % line)
+		if staffs.size() != 1 or not once:
+			found.append("it lies in wait, so it has one staff, cast once.")
+		if by_circle or at_rest or follows or each_another or burrows != null or on_wave > 0.0:
+			found.append("it lies in wait where it stands and strikes the way it lies: no circle, resting place, burrow, wave or other aim.")
 	if by_circle and alone:
 		found.append("its circle casts it (by_circle), so it is not for a body alone.")
 	if not is_finite(beat) or beat < 0.0 or turns < 1:

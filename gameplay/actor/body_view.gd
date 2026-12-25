@@ -74,6 +74,10 @@ var _hook_at: PackedVector2Array = PackedVector2Array()
 var _hook_high: PackedFloat32Array = PackedFloat32Array()
 var _hook_who: PackedInt32Array = PackedInt32Array()
 var _under: bool = false
+var _ambush_stage: int = Ambush.Stage.NONE
+var _ambush_share: float = 0.0
+var _ambush_way: Vector2 = Vector2.RIGHT
+var _ambush_near: bool = false
 var _tunnels: bool = false
 var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
@@ -372,6 +376,24 @@ func hooks_hold(id: int) -> bool:
 		if hook_state(row) == Hooks.State.TOWS and hook_who(row) == id:
 			return true
 	return false
+
+
+## How it lies in wait (`Ambush.Stage`; NONE for a body that does not), how far through that it is (0 to 1), and the way.
+func ambush_stage() -> int:
+	return _ambush_stage if _of != null and _of.detached else (_body.ambush.stage if _body.ambush != null else Ambush.Stage.NONE)
+
+
+func ambush_share() -> float:
+	return _ambush_share if _of != null and _of.detached else (_body.ambush.share() if _body.ambush != null else 0.0)
+
+
+func ambush_way() -> Vector2:
+	return _ambush_way if _of != null and _of.detached else (_body.ambush.way if _body.ambush != null else Vector2.RIGHT)
+
+
+## Whether somebody comes near it as it lies in wait (`Ambush.is_neared`).
+func ambush_near() -> bool:
+	return _ambush_near if _of != null and _of.detached else (_body.ambush != null and _body.ambush.is_neared())
 
 
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
@@ -741,6 +763,11 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_burrow_earth = fade.earth()
 	if body.hooks != null:
 		_take_hooks(body.hooks)
+	if body.ambush != null:
+		_ambush_stage = body.ambush.stage
+		_ambush_share = body.ambush.share()
+		_ambush_way = body.ambush.way
+		_ambush_near = body.ambush.is_neared()
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

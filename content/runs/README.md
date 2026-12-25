@@ -27,6 +27,7 @@ A run is defined as data (run generation, docs/milestones/run-generation.md): a 
 | `shore_chambers` | the third level of `chambers` alone (12 rows), without the Magician | the beach and jungle walked through from a fresh start (docs/milestones/third-place.md, BJ4): its rooms by depth, the Fishing Rod halfway, the Castaway at its end. `trial`: started from the developer menu's Tools |
 | `castle_trial` | `castle`: its start room alone | the castle's dark hall to try (docs/milestones/wizards-castle.md, CS1): twelve candles, today's foes, staffs of fire, frost, water and void by the door. `trial`, as `shore_trial` |
 | `gardens_trial` | `gardens`: its start room alone | the gardens' trial (docs/milestones/castle-gardens.md, CG1): flower beds that lend their element, and hedges. `trial`, as above |
+| `rake_trial` | `gardens`: its start room alone, the Rake's lawn | the Rake's trial (docs/milestones/mini-bosses.md), until the gardens are a place in the runs. `trial`, as above |
 | `magician_trial` | `crypt`: his room alone (`start_kind` `magician`) | the Magician's three hats to try (docs/milestones/magician.md). `trial`, as above; `trick` names the trick |
 | `scarf_trial` | as `magician_trial` | his endless scarf to try. `trial`, as above |
 | `card_trial` | as `magician_trial` | his card trick to try. `trial`, as above |

@@ -33,6 +33,10 @@ LEAF_ROWS = 9.0
 GROWS_AT = 1.6
 CREEPERS = ((0.35, 25.0), (1.0, 17.0), (1.75, 29.0), (2.5, 21.0), (5.2, 14.0))
 
+# The shader's own colours, by the names of its uniforms (`cloth_low`, `cloth_mid`, `cloth_high`...): every other panel,
+# those between, where the first is bleached, the mended patch, what grows on it, its ribs.
+DYES = {"cloth": FIRE, "pale": BONE, "worn": SKIN, "patch": SPARK, "leaf": LEAF, "rib": WOOD}
+
 
 @dataclass
 class Canopy:
@@ -46,6 +50,7 @@ class Canopy:
     torn: float = 0.3
     long: float = LONG
     bend: tuple[float, float] = (0.0, 0.0)
+    dyes: dict[str, tuple[str, str, str]] = field(default_factory=lambda: dict(DYES))  # over DYES, what its scene's material says
     hollow: list = field(default_factory=list)  # parts (sprite_rules) its inside is seen behind
 
 
@@ -170,6 +175,7 @@ def leaf(c: Canopy, s: float, a: float) -> tuple[float, float, float] | None:
 
 def colour(c: Canopy, found: tuple[float, float, float, bool]) -> str:
     s, a, theta, outside = found
+    cloth_, pale, worn, patch, leaf_, rib_ = (c.dyes[name] for name in ("cloth", "pale", "worn", "patch", "leaf", "rib"))
     sn, cs = math.sin(c.high), math.cos(c.high)
     panel, across = int(math.floor(a)), a % 1.0
     r, _ = rib(c, s)
@@ -179,10 +185,10 @@ def colour(c: Canopy, found: tuple[float, float, float, bool]) -> str:
     if not outside:
         # Under it, in its own shade: only its ribs and its hem catch any light.
         if edge < 0.55:
-            return WOOD[2] if s < 0.96 else WOOD[1]
+            return rib_[2] if s < 0.96 else rib_[1]
         if s > end(c, a) - 0.05:
-            return FIRE[0] if panel % 2 == 0 else STONE[2]
-        return WOOD[0] if panel % 2 == 0 else STONE[1]
+            return cloth_[0] if panel % 2 == 0 else STONE[2]
+        return rib_[0] if panel % 2 == 0 else STONE[1]
     ct, st = math.cos(theta), math.sin(theta)
     n = [math.cos(turn) * st, math.cos(turn) * ct * sn - math.sin(turn) * cs, math.cos(turn) * ct * cs + math.sin(turn) * sn]
     # Shut, the cloth between two ribs folds out.
@@ -194,18 +200,18 @@ def colour(c: Canopy, found: tuple[float, float, float, bool]) -> str:
     if grows is not None:
         own, side, down = grows
         if abs(side) > 0.8 * math.sin(min(1.0, down) ** 0.7 * math.pi) or abs(side) < 0.14:
-            return LEAF[0]
+            return leaf_[0]
         shown = level + 0.35 * (own - 0.5) - 0.25 * side
-        return LEAF[2] if shown > 0.72 else (LEAF[1] if shown > 0.2 else LEAF[0])
-    ramp = FIRE if panel % 2 == 0 else BONE
+        return leaf_[2] if shown > 0.72 else (leaf_[1] if shown > 0.2 else leaf_[0])
+    ramp = cloth_ if panel % 2 == 0 else pale
     # Bleached where the sun stood longest: round its top, in worn patches.
     if panel % 2 == 0 and noise(a * 2.6 + 3.0, s * 5.0) + 0.55 * (0.62 - s) > 0.62:
-        ramp = SKIN
+        ramp = worn
     if panel == PATCHED and 0.5 < s < 0.8 and 0.22 < across < 0.82:
         stitch = min(s - 0.5, 0.8 - s) * c.long < 1.1 or min(across - 0.22, 0.82 - across) * wide < 1.1
-        ramp = SPARK
+        ramp = patch
         if stitch and int((s * 31.0 if min(across - 0.22, 0.82 - across) * wide < 1.1 else across * 13.0)) % 2 == 0:
-            return WOOD[0]
+            return rib_[0]
     shade = 2 if level > (0.88 if panel % 2 == 0 else 0.74) else (1 if level > 0.12 else 0)
     if edge < 0.45 or abs(s - end(c, a) + 0.1) * c.long < 0.4:
         shade = max(0, shade - 1)
@@ -226,12 +232,12 @@ def creeper(c: Canopy, x: float, y: float) -> tuple[str, bool] | None:
         aside = x - x0 - c.bend[0] * v * v - 1.6 * math.sin(v * 4.0 + number)
         before = math.cos(theta) * sn > -0.05
         if abs(aside) < 0.55:
-            return LEAF[0], before
+            return c.dyes["leaf"][0], before
         beat = (y - y0) / 4.6 + 0.5 * number
         side = 1.0 if math.floor(beat) % 2 == 0 else -1.0
         out, up = aside * side, beat % 1.0
         if 0.0 < out < 4.2 * math.sin(up * math.pi) * (1.0 - 0.45 * v):
-            return (LEAF[2] if side < 0 and up < 0.5 else LEAF[1]), before
+            return (c.dyes["leaf"][2] if side < 0 and up < 0.5 else c.dyes["leaf"][1]), before
     return None
 
 

@@ -54,6 +54,14 @@ class CastawayArtTest(unittest.TestCase):
             value = float(re.search(rf"const \w+ {name} = ([0-9.]+);", text).group(1))
             self.assertAlmostEqual(value, float(getattr(canopy_art, name)), msg=name)
 
+    def test_the_scene_s_cloth_is_the_still_s(self) -> None:
+        said = {name: list(ramp) for name, ramp in canopy_art.DYES.items()}
+        scene = (art.CASTAWAY / "castaway.tscn").read_text(encoding="utf-8")
+        for name, shade, colour in re.findall(r"shader_parameter/([a-z]+)_(low|mid|high) = Color\(([0-9., ]+)\)", scene):
+            rgb = tuple(round(float(c) * 255) for c in colour.split(", ")[:3])
+            said[name][("low", "mid", "high").index(shade)] = "#%02x%02x%02x" % rgb
+        self.assertEqual(said, {name: list(ramp) for name, ramp in art.DYES.items()})
+
     def test_the_sheets_have_their_frames(self) -> None:
         width, height = (side * sr.DETAIL for side in art.FACE_SIZE)
         eyes, brows, portrait = self.named("eyes"), self.named("brows"), self.named("portrait")

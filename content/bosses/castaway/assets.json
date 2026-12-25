@@ -6,8 +6,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its pole (56x120 world units): the sun-bleached shaft of a beach parasol, a knobbed top, two brass bands, a dark iron spike, a creeper round it, and a burl of driftwood low on it that is its head, leaves for hair. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its pole (56x120 world units): the white-painted shaft of a beach parasol, the paint gone where its brass runner scraped it and where it stood in the sand, an iron ferrule and point, a creeper wound up its foot, and a burl of driftwood low on it that is its head, the grain in rings round its two eyes, leaves for hair. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/canopy@2x.png",
@@ -15,8 +15,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: A still of its parasol, open (160x180): eight panels, sun-bleached orange and white stripes, a stitched yellow patch, creepers grown over one side, tears at its hem. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: A still of its parasol, open (160x180): eight panels, faded orange and white stripes in flat planes, one mended with a piece of its towel, creepers grown over one side, tears at its hem. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/crab@2x.png",
@@ -24,7 +24,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The small orange crab that lives on its top, six frames of 28x24: sitting, clacking a claw, both claws up, ducked, holding on, waving. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
@@ -33,7 +33,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: The luggage tag still tied to it (12x20): worn paper with a wizard's hat on it, on a string. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
@@ -42,8 +42,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its beach towel on the sand (76x44), seen from above: faded stripes, a fringe at both ends, a small wizard's hat, a shell on two corners. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its beach towel on the sand (76x44), seen from above: faded stripes, the two creases of its folding, a fringe at both ends, a small wizard's hat, a shell on two corners. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/eyes@2x.png",
@@ -51,8 +51,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its eyes (ten looks by five moods of 40x18): one wide, one screwed up against the sun; angry; both wild; dazed; shut and very pleased. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its eyes (ten looks by five moods of 40x18): one wide, one screwed up against the sun, a heavy lid over each, lower at the nose; angry; both wild; dazed; shut and very pleased. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/brows@2x.png",
@@ -60,8 +60,8 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
-			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its brows (five moods by five rows of 40x18): two leaves. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
+			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its brows (five moods by five rows of 40x18): two leaves, each folded along its rib, one half in the light. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/bosses/castaway/portrait@2x.png",
@@ -69,7 +69,7 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "placeholder",
-			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-24)",
+			"tool": "Claude (drawn by tools/castaway_art.py from shape and light rules of its own, on tools/sprite_rules.py, 2026-12-25)",
 			"prompt": "At 2x detail (two art pixels a world pixel) for a top-down 32x32-unit pixel game: Its portrait for a boss's intro (three frames of 96x96): its burl of a face under the parasol's hem, the same angry, and its lit eyes. Lit from the top-left in three shades of each material, a dark seam where parts overlap and a one-pixel dark outline. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
 		}
 	]

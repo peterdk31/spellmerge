@@ -22,6 +22,7 @@ id = &"barrier"
 display_name = "Barrier"
 description = "The next spell gives what it hits a barrier for 4 seconds, even an enemy."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_mult = 1.5

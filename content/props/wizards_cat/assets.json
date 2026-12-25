@@ -1,0 +1,31 @@
+{
+	"assets": [
+		{
+			"path": "content/props/wizards_cat/basket@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A woven basket with a red cushion. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_cat/cat@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A brown cat asleep, curled up. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_cat/rim@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The front rim of the woven basket, over the cat. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		}
+	]
+}

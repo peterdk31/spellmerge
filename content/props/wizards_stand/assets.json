@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/wizards_stand/stand@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A wooden stand holding four brand new staffs with round coloured heads, one place empty. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		}
+	]
+}

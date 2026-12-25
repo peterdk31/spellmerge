@@ -7,7 +7,8 @@ extends Node2D
 ## drives) stands in a sealed place of the room grid (a fight under way there, a boss's among them),
 ## every enemy in that place (an open actor of `TEAM_ENEMIES` whose body is in the tree, one still
 ## spawning in too) that the view showing that seat does not show gets a small arrow at that view's
-## edge (the screen's, or a divider while split: never in another view's cell), on the line from the
+## edge (the screen's, or a divider while split: never in another view's cell; none for one lying in
+## wait, `BodyView.is_lying`), on the line from the
 ## view's anchor to where the view would draw the foe, pointing at it. Nothing outside a sealed
 ## fight, nothing in a world with no places (the hub, a single room), and nothing with no seat here.
 ##
@@ -223,6 +224,9 @@ func _want(actor_table: ActorsScript, grid: RoomGrid, views: ScreenViewsScript, 
 			continue
 		var body := table.node_of(id) as Node2D
 		if body == null or not body.is_inside_tree() or _is_boss(body) != bosses:
+			continue
+		if body is Actor and (body as Actor).seen.is_lying():
+			# One lying in wait is a thing of the place's: nothing points at it.
 			continue
 		var where: Vector2 = table.place_of(body)
 		var place: int = grid.place_at(where)

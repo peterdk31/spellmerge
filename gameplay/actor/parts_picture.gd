@@ -44,7 +44,7 @@ static func of(sprite: Sprite2D) -> Texture2D:
 
 ## Whether `part` is in the picture.
 static func _is_laid(part: BodyPart) -> bool:
-	return part != null and part.texture != null and not part is TurnedPart and not part.made_bare and not (part is StaffPart and (part as StaffPart).grows)
+	return part != null and part.stands() and part.texture != null and not part is TurnedPart and not part.made_bare and not (part is StaffPart and (part as StaffPart).grows)
 
 
 ## How far the art of the parts under `node`, at `place` from the middle, reaches from it each way, `most` at least.

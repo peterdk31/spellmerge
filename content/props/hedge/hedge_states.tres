@@ -2,16 +2,26 @@
 
 [ext_resource type="Script" path="res://core/base/prop_state.gd" id="state"]
 [ext_resource type="Script" path="res://core/base/prop_states.gd" id="states"]
+[ext_resource type="Script" path="res://core/base/prop_trigger.gd" id="trigger"]
+
+[sub_resource type="Resource" id="by_a_blade"]
+script = ExtResource("trigger")
+when = 13
+then = &"cut"
 
 [sub_resource type="Resource" id="tall"]
 script = ExtResource("state")
 state_id = &"tall"
+triggers = Array[ExtResource("trigger")]([SubResource("by_a_blade")])
 
 [sub_resource type="Resource" id="cut"]
 script = ExtResource("state")
 state_id = &"cut"
 hittable = false
+stump = 9.0
 
 [resource]
 script = ExtResource("states")
+hit_flashes = false
+hit_cue = &"hedge_shakes"
 list = Array[ExtResource("state")]([SubResource("tall"), SubResource("cut")])

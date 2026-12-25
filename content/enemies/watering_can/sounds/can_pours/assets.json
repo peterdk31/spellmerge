@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/watering_can/sounds/can_pours/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_pours/can_pours.sound.json",
+			"recipe_hash": "sha256:7d2409dfaef9ae473bfb139f9a9121d24c03ab1ce2ca847e378332002e272dd3",
+			"audio_hash": "sha256:a4657b98bec5e4382da5bfa8cba0bd4ce04f694eaebbb1cb77b48dd69ac26f55",
+			"loudness": -26.0,
+			"peak": -12.2
+		},
+		{
+			"path": "content/enemies/watering_can/sounds/can_pours/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_pours/can_pours.sound.json",
+			"recipe_hash": "sha256:7d2409dfaef9ae473bfb139f9a9121d24c03ab1ce2ca847e378332002e272dd3",
+			"audio_hash": "sha256:ee279c4c06f446931530127fc7176c92d8724a9907ff087631bb2111c95fecee",
+			"loudness": -26.0,
+			"peak": -12.7
+		},
+		{
+			"path": "content/enemies/watering_can/sounds/can_pours/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_pours/can_pours.sound.json",
+			"recipe_hash": "sha256:7d2409dfaef9ae473bfb139f9a9121d24c03ab1ce2ca847e378332002e272dd3",
+			"audio_hash": "sha256:0bfb000cac5a36ae0ea701748b843e9bc92217634127ef4ea071fb550da1716b",
+			"loudness": -26.0,
+			"peak": -12.2
+		},
+		{
+			"path": "content/enemies/watering_can/sounds/can_pours/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/watering_can/sounds/can_pours/can_pours.sound.json",
+			"recipe_hash": "sha256:7d2409dfaef9ae473bfb139f9a9121d24c03ab1ce2ca847e378332002e272dd3",
+			"audio_hash": "sha256:324a9203bd0e23b862f8f3270df6683ace118fa2057d20263face47a8650c93b",
+			"loudness": -26.0,
+			"peak": -11.0
+		}
+	]
+}

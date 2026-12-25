@@ -14,6 +14,7 @@ id = &"sticky"
 display_name = "Sticky"
 description = "The next shot sticks to what it hits and ends there a second later."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 behaviour_id = &"sticky"

@@ -365,8 +365,9 @@ func _watch(body: Actor) -> void:
 		return
 	if body.caster != null and not body.caster.staff_built.is_connected(_on_staff_built):
 		body.caster.staff_built.connect(_on_staff_built)
-	if body.health != null and not body.health.changed.is_connected(_on_health_changed):
-		body.health.changed.connect(_on_health_changed)
+	var life: Health = body.health_hit()
+	if life != null and not life.changed.is_connected(_on_health_changed):
+		life.changed.connect(_on_health_changed)
 	var inventory: Inventory = body.inventory
 	if inventory != null and not inventory.bag_changed.is_connected(_on_bag_changed):
 		inventory.bag_changed.connect(_on_bag_changed)
@@ -383,8 +384,9 @@ func _watch(body: Actor) -> void:
 func _unwatch(body: Actor) -> void:
 	if body.caster != null and body.caster.staff_built.is_connected(_on_staff_built):
 		body.caster.staff_built.disconnect(_on_staff_built)
-	if body.health != null and body.health.changed.is_connected(_on_health_changed):
-		body.health.changed.disconnect(_on_health_changed)
+	var life: Health = body.health_hit()
+	if life != null and life.changed.is_connected(_on_health_changed):
+		life.changed.disconnect(_on_health_changed)
 	var inventory: Inventory = body.inventory
 	if inventory != null and inventory.bag_changed.is_connected(_on_bag_changed):
 		inventory.bag_changed.disconnect(_on_bag_changed)
@@ -623,8 +625,9 @@ func announce_stats() -> void:
 				if _sent_sigils < 0 or (live ^ _sent_sigils) & (1 << at) != 0:
 					body.events.staff_sigils_live.emit(seat, at, live & (1 << at) != 0)
 			_sent_sigils = live
-	var health: float = body.health.health if body.health != null else 0.0
-	var max_health: float = body.health.max_health if body.health != null else 0.0
+	var life: Health = body.health_hit()
+	var health: float = life.health if life != null else 0.0
+	var max_health: float = life.max_health if life != null else 0.0
 	var shown: int = caster.current if caster != null else 0
 	var whole_mana: int = floori(caster.mana_of(shown)) if caster != null else 0
 	if health == _sent_health and whole_mana == _sent_mana and shown == _sent_shown:

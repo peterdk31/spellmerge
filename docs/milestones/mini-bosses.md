@@ -1,6 +1,6 @@
 # A mini boss for every place
 
-**Status: the owner said yes to the three new ones on 2026-12-24. The Spade is built (MB1, "The Spade, as built"); the other two wait for their places.** What was decided, and the one open question, are at the end.
+**Status: the owner said yes to the three new ones on 2026-12-24. The Spade, the Fishing Rod and the Rake are built (the last two are fought by their trial runs until their places are in the runs).** What was decided, and the one open question, are at the end.
 
 > "In the chamber run, there should be a mini boss when halfway through each biome. So I think we are missing some bosses" (the owner, 2026-12-24)
 
@@ -158,6 +158,8 @@ A foe's health grows with how deep its room is and with the players. Two players
 
 **The Bound Three, measured (2026-12-24):** two bots do about 10 damage a second there, not 15. With 140 for the bound staff, which comes apart at half, and 19, 21 and 28 for the three let loose (138 to deal in all, 630 before) the fight takes them 29 to 34 s in the Vaults and 34 to 49 s in the Graveyard, where the Bound Three stand in until the Spade is there. The numbers are in [chamber-runs.md](chamber-runs.md), "The mini boss halfway".
 
+**The Spade, measured (2026-12-25):** alone in its room at the health its place gives it, with builds picked by the seed and bots that dodge, six fights each: one bot takes 56 s (31 to 110), two take 75 s (51 to 105), and nobody goes down. It has 200 to start from. Its `body_offset`, where bots aim, is 24 px over its feet and not its box's middle (42): from there the gravestones hide it from bots more often, and they hold their fire (74 and 84 s). People aim for themselves, so its health is not set by that. The Bound Three measured the same way in the Vaults: 15 s for one bot, 22 s for two, the three let loose counted, shorter than in a run, where bots have the hub's cards.
+
 The rest are sums, not measurements. Each fight is measured with bots as it is built, and then by you.
 
 ## How a place names its mini boss
@@ -216,7 +218,7 @@ Small pieces, each general, none for one boss alone.
 | **MB1** | The Spade: its body in parts, its room, its fight, its sounds, a test of the fight, measured with bots | nothing |
 | **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
 | **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the beach's rooms once they are in the runs. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
-| **MB4** | The Rake | the flower beds (CG1) and the gardens' small foes (CG4), both in [castle-gardens.md](castle-gardens.md) |
+| **MB4** | The Rake: built ("The Rake, as built"), fought by its trial run (`rake_trial`) in a room of its own (`rake_lawn`); the halfway fight of the gardens once they are in the runs | the flower beds (CG1) in [castle-gardens.md](castle-gardens.md) |
 | with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
 
 docs/STORY.md gets each one with its own PR.
@@ -265,6 +267,38 @@ Its health is 200, and 30% more for each extra player. The healer of a pair hard
 **On the web** (`tools/web_budget.py`, row `4p spade web`: four players together, its second half, cloud machine, three runs each in turn): 25.2 ms a frame against 24.4 before the smack, the worst second 28.7 against 28.2, 106 draw calls against 111. The second from the smack's blow takes 21 to 26 ms a frame, no more than the rest of the fight.
 
 In thirty fights at the health before this (180, and 40% more) a way was worked out that is never hit, at a walk and without a dash, from the first moment to the last. The smack came after that, and is in none of those thirty.
+
+## The Rake, as built
+
+`content/bosses/rake/`, its room `content/rooms/gardens/rake_lawn/`, its trial run `rake_trial` (developer menu, Tools, Trial runs). Its look is the Crown (`tools/boss_designs/rake.py`). All of the fight is data; lying in wait (`AttackPlan.lies`) and the furrows (`FurrowLook`) are general (gameplay/ai/README.md).
+
+**What differs from the plan above:**
+
+- **Shots fly over it, but not everything does.** What strikes along the floor or comes down on it reaches it as it lies: a sword, a hammer, a pool, a rune, a lob. So a melee player is not shut out.
+- **Any weight on its tines springs it:** a foot, a summoned thing, one of its own side, a hammer's blow, a bell. The smack goes where the lane shows.
+- **It lies at most 3 s** (not 5), then gets up, cross.
+- **It falls toward the player who has trodden on it least,** so the joke goes round.
+- **The smack is the `hammer` card,** along the whole shaft (`StaffBase.strikes_along`), and it throws you back over its foot (`flings_over`). When it lands, the Rake laughs for a second. When it does not, it trembles for two, with a ring round it.
+- **The Comb is Broadside** (`broadside broadside broadside plus_three plus_two bolt`), a card made after the plan: six rows straight ahead, about 50 px apart, room to stand in. The tines scratch six furrows into the ground as it winds up, and the shots fly along them. The furrows stay a while, and are the only warning: no lane is drawn. A flower bed's border breaks them off. As the shots leave, the lawn itself rises along each furrow with its shot, clods and turf in one line, like a comb.
+- **The second half:** it is torn, two tines gone and the bar broken. It combs twice, each time at another player (alone: once). Trodden on, it is up in 0.55 s, not 0.7. Lying, it drags itself after whom it wants, tines first, leaving furrows. Whoever stands close is raked (`bigger bigger claws`).
+- **It lies shut-eyed,** long grass over its shaft, its tines a little in the turf. One eye opens when somebody comes near its head; both fly open when it is trodden on. A shot that passes over it makes the grass rustle, so that one sees it did not hit.
+- **The blow** dents the lawn where its head was, its head leaves a swish behind it, and its tines ring with small glints. Whoever it hit sees stars for a moment: a look only, nothing is taken from the player.
+- **Its last joke is on itself.** It staggers, one fan of its tines drops off beside its foot, it treads on that, and at 1.25 s it is hit in the face. It stands a moment and falls to the side with no flower bed, flat at 2.6 s. There the rest of its tines spring off one by one, and its two leaves drift down.
+- **The Comb through a bed** takes the bed's element, as every shot does. It does not look for a bed to get up behind.
+- **Its sounds are its own** (`content/bosses/rake/sounds/`, a recipe each): the tines combing through the grass as it lies down, one bright tooth of brass as a foot springs it, the shaft bowing catch by catch, and the smack, a round wooden bonk with the whip in the air behind it. It laughs in rattles, trembles for as long as it is dazed, and gets up cross when nobody came. The Comb is heard being drawn through the lawn, catching quicker and quicker, until it tears out. Both long warnings last until their blow. Its last joke is the same bonk, a little higher, as it treads on itself; then it lies flat, and three tines spring off, a small note each.
+- **Its music** (`audio/music/boss_rake/`) is the gardens' own minuet (`gardens_rooms`) on tiptoe and half as fast again: a bassoon has the tune, its steps cut short with holes between them, and a small, dry wood block falls into the holes, now and then on the wrong beat (never the smack's own bonk, which is low and round). From half health a second layer runs under it: low strings, drums, horns, a snip of brass.
+
+**Measured with bots** that walk clear of the shots and carry cards drawn at random, at the health it has halfway through the third place, ten fights each but for four players (`tests/bots/mini_boss_fights.gd --treads`: the one it lies in wait for steps on it and aside, as a player who knows the joke would):
+
+| Players | Median | Shortest and longest | Bots downed |
+| --- | --- | --- | --- |
+| one | 40 s | 32, 73 s | 0 |
+| two fighters | 33 s | 23, 50 s | 0 |
+| four (one of them a healer), thirty fights | 39 s | 23, 81 s | 5, one each in five fights |
+
+Its health is 200, and 25% more for each extra player. Bots that never step aside take nearly every smack: a lone one is often down after 35 to 60 s, a team is not.
+
+**On the web** (`tools/web_budget.py`, row `4p rake web`: four players together, its second half, three runs): 18.1 ms a frame, the worst second 21.2, 116 draw calls. (Before the lawn rose with its Comb: 17.4, 21.3 and 110; the Spade in that hour: 18.3, 21.1 and 106.)
 
 ## Decided, and still open
 

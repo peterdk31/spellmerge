@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_bed/bed@2x.png" id="bed_art"]
+
+[sub_resource type="Resource" id="bed"]
+script = ExtResource("layer")
+texture = ExtResource("bed_art")
+offset = Vector2(0, -38)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("bed")])
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_bed"
+display_name = "The wizard's bed"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(44, 70)
+offset = Vector2(0, -37)
+footprint_size = Vector2(44, 70)
+footprint_offset = Vector2(0, -37)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

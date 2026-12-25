@@ -504,6 +504,8 @@ signal cast_fizzled(caster: int, staff: int)
 signal cast_winding(caster: int, staff: int, carrier_card: StringName, origin: Vector2, direction: Vector2, seconds: float, tint: Color, look: int, tag: int, cue: StringName, look_cards: Array[StringName], look_seconds: PackedFloat32Array)
 ## Sender: core/spells. A cast the actor `caster`'s staff `staff` wound up was broken (gameplay/combat/README.md, "Stagger": the meter passed its mark, or a daze; the owner's decision of 2026-12-07): it fizzles, never leaves, its mana is paid (`mana_spend_requested`, sent after this), no cooldown starts and the staff may wind it up again at once. `tag` is its first spell's, as `cast_winding` told it. Heard by gameplay/feel (the telegraph breaks apart, `wind_broken` plays on the staff tip).
 signal cast_interrupted(caster: int, staff: int, tag: int)
+## Sender: core/spells. Something heavy came down on the body of `actor` as it lies flat on the floor (`ProjectileManager.lies_low`): a bell. Heard by the body itself (gameplay/actor `Ambush`).
+signal body_pressed(actor: int)
 ## Sender: ai (boss plan OB14, decision 26). The AI driving the actor `caster` stopped following its target with the cast of staff `staff` it winds up (its profile's `aim_lock`): the cast leaves along the aim it has now. Only for a caster that warns (not on the players' team). Heard by gameplay/feel, which gives the cast's lane a beat (a flash).
 signal aim_locked(caster: int, staff: int)
 ## Sender: core/spells. A cast of the actor `caster`'s staff `staff` leaves now: at once for a cast that does not wind up, else as its wind-up ends; sent just before its shots start, so what the caster becomes as its cast leaves is what they meet (props W6: a barrel's fuse burns out, it is rubble, its blast goes off); a cast that then finds no room for any shot (every one inside a wall) was told all the same. While it is sent, `Spells.leaving_cast()` is the cast. Heard by the actor kit (a prop's `PropStateTriggers`, for its `cast` triggers), player (a seat's `spell_cast`, `Spells.leaving_origin`, `leaving_aim`) and Feel (the staff's own `cast_cue`, else the cast's carrier sounds and infusion hints, `gameplay/feel/cast_sounds.gd`).
@@ -528,6 +530,13 @@ signal status_applied(caster: int, target: Node, status_id: StringName)
 signal prop_state_changed(actor: int, state: StringName)
 ## Sender: flow (its hub rules, `HubRules`, props W8c; a phase's props, `PropCalls`), and the tide area (a wave that flattens, `RoomTide.flattens`). The prop `actor` is asked to enter its state `state` from outside its triggers (the hub's `run_start` stone, lit while every wizard stands on it), during the tick, as a trigger's `then` would. Heard by actor (that prop's `PropStateTriggers`, which enters it at once; a state it lacks, or one it is in, changes nothing). Not a command: the simulation asks itself.
 signal prop_state_requested(actor: int, state: StringName)
+## Sender: combat. A hit of the actor `caster` that cuts (`StaffBase.cuts`) landed on the prop `actor` along `direction` (a unit
+## vector, or zero). Heard by actor (that prop's `PropStateTriggers`: its `cut` triggers) and feel (which way what is cut
+## off it flies).
+signal prop_cut(caster: int, actor: int, direction: Vector2)
+## Sender: actor (a prop's look, as it is drawn: `PropState.stump`). The top of the prop `actor` came off: its `picture`'s
+## `region` (art pixels), whose middle was at `at` (world pixels), over the floor at `feet`. Heard by feel, which has it fly.
+signal prop_lopped(actor: int, picture: Texture2D, region: Rect2, at: Vector2, feet: float)
 ## Sender: core/spells, and the cover area (ground cover GC5, rule 4: the status of the cover a body
 ## stands in, burning grass's burn, by NO_PLAYER). Something that hits nothing gives `target` a status
 ## (a portal's infusion on the bodies that go through it; burning grass on whoever stands in it):
@@ -910,6 +919,11 @@ signal cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Arra
 ## Null: the room lends nothing any more. Never sent for a room with no cover that lends. Heard by
 ## core/spells (`SpellBeds`).
 signal floor_lends_told(room: int, lends: FloorLends)
+## Sender: core/spells (`SpellBeds`). A shot took `element` from the floor it crossed or started on at `at`
+## (a flower bed's), on top of what it had; not one that falls from the sky, nor a spell with no shot. Once a
+## tick an element, for the first shot that does. Heard by
+## feel (the element's chime, `element_sounds.gd`).
+signal element_lent(element: StringName, at: Vector2)
 ## Sender: ai (an actor's brain; ground cover GC7, rule 8). The actor `actor` looks at where the floor
 ## within `reach` of `at` would harm a body standing on it: the cover area fills `sight` at once
 ## (`CoverSight`: a window of the room's cover cells, each marked where its state gives a status, as

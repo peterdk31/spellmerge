@@ -92,10 +92,25 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 ## It falls over its foot as its body dies (`PartToppling`), so many px down to the floor (below 0: it flies
 ## off as the others do).
 @export var topples: float = -1.0
+## It is flung up as its body dies and comes down on its point, stuck in the ground (`PartPlanting`): how far its point is
+## over its pivot (px; 0: it does not).
+@export var plants: float = 0.0
+## It drops out as its body dies and rolls away (`PartRolling`): its radius (px; 0: it does not).
+@export var rolls: float = 0.0
+## The cue as it hits the floor, at its foot (empty: none).
+@export var topples_cue: StringName = &""
+## Seconds it then lies there before it fades.
+@export var lies_for: float = 1.7
 ## Falling before its partners (`EnemyBase.partners`), it leaves no piece of this part: the one left is
 ## brought it (`PhaseLook.brought`), from where it stood. Or, of a body that bursts (`EnemyPhase.bursts`), it
 ## goes on as one of its pieces.
 @export var taken_up: bool = false
+## It is the half that comes off its body, or what held the halves together: not drawn while the body's other half stands
+## beside it (`Actor.half_of`, `BodyPose.halved`), which wears the same art.
+@export var comes_off: bool = false
+## Its art stands, its pivot so high over its foot (px): how it falls over as it is brought (`bring`; 0: its art lies
+## across, its top to the right).
+@export var stands_high: float = 0.0
 ## It shows its body's gestures (`BodyGesture`): the part all the others hang from.
 @export var gestures: bool = false
 ## Its share of how far its body's staff bends (`BodyGesture.bends`): the pieces of a shaft, each hung from the one below,
@@ -115,6 +130,9 @@ const SHAKE_RATE: Vector2 = Vector2(97.0, 83.0)
 @export var comes: StringName = &""
 @export var buried: float = 0.0
 @export var lies: float = 0.0
+## It stands on its head until the stage it comes in, its top so far over its foot (px) and `buried` deep in the ground:
+## it tugs itself out, twice in vain, leaps, and lands on its foot as the stage ends (0: it does not).
+@export var upended: float = 0.0
 @export var lights: StringName = &""
 @export var unlit: Color = Color(0.42, 0.42, 0.52)
 @export_group("")
@@ -127,6 +145,13 @@ const BRING_FALLS: float = 0.2
 const BRING_BOUNCE: float = 0.12
 const BRING_LIES: float = 0.45
 const BRING_ARC: float = 46.0
+## An upended part's stage: it is out of the ground at that share of it, and in the air from this one on, so high (px).
+const UPENDED_OUT: float = 0.6
+const UPENDED_LEAPS: float = 0.66
+const UPENDED_ARC: float = 58.0
+## How crooked it stands in the ground, and how far each tug rocks it (degrees).
+const UPENDED_LEAN: float = 7.0
+const UPENDED_ROCKS: float = 9.0
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
@@ -146,6 +171,8 @@ var made_bare: bool = false
 ## ArtDetail of the parent's texture, 1 under a plain node.
 ## Its scene draws it lit in a dark room (`RoomBase.LIT_Z`).
 var _scene_lit: bool = false
+## The layer its scene draws it on.
+var _own_z: int = 0
 var _parent_detail: float = 1.0
 var _rested: bool = false
 ## Seconds its being brought takes (`bring`; 0: it is in its place), how far into it is, the look's clock
@@ -170,6 +197,7 @@ func take_rest() -> void:
 	made_bare = texture == null
 	rest_position = position
 	rest_rotation = rotation
+	_own_z = z_index
 	# A part drawn at 2x detail (ArtDetail) is drawn at half its size: its node's scale is its
 	# detail relative to the part it hangs from, whose art pixels its place and offset are in
 	# (a 2x part under a 2x part: scale 1, its numbers in the parent's art pixels).
@@ -286,7 +314,16 @@ func shows_windup() -> bool:
 func depart() -> PartLeaving:
 	if goes_along:
 		return PartLeaving.new()
+	if plants > 0.0:
+		return PartPlanting.of(self, plants)
+	if rolls > 0.0:
+		return PartRolling.of(self, rolls)
 	return PartToppling.of(self, topples) if topples >= 0.0 else null
+
+
+## Whether it leaves something as its body dies (`depart`) though it is not drawn on it: it lies elsewhere.
+func is_elsewhere() -> bool:
+	return false
 
 
 ## Whether there is anything of it to see (`last_picture`): its art, or what it draws without any.
@@ -364,6 +401,8 @@ func driven_by(body: BodyPose) -> Vector2:
 ## Draw the part as `body` says the body moves now.
 func show_pose(body: BodyPose) -> void:
 	take_rest()
+	if comes_off and visible == body.halved:
+		visible = not body.halved
 	if _scene_lit or z_index == RoomBase.LIT_Z:
 		# Down on the floor it lies under whoever it came down on.
 		_scene_lit = true
@@ -376,13 +415,15 @@ func show_pose(body: BodyPose) -> void:
 	degrees += slump_turn * body.daze + turned_by(body)
 	if lies != 0.0:
 		degrees += lies * (1.0 - heaved(body.came(comes)))
-	degrees += body.bent * bend_share
+	var laid: LyingPose = body.lying
+	degrees += (body.bent + (laid.bent if laid != null else 0.0)) * bend_share
 	var at: Vector2 = -drive * lag
 	at.y += slump * body.daze
 	if gestures:
 		degrees += body.tipped - rad_to_deg((get_parent() as Node2D).rotation) * body.landed
-		at.y += body.dug - body.lifted
-		at += body.thrown
+		at.y += body.dug - body.lifted - body.hopped()
+		degrees += body.teetered()
+		at += body.thrown + body.tips_round - body.tips_round.rotated(deg_to_rad(body.tipped))
 		if body.spun != 0.0:
 			# Round a point of its own: its foot goes round that.
 			var middle := Vector2(0.0, -body.spun_at)
@@ -390,9 +431,18 @@ func show_pose(body: BodyPose) -> void:
 			degrees += body.spun
 		if body.quivers > 0.05:
 			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * body.quivers
+		if laid != null:
+			degrees += laid.turn
+			at.y -= laid.lifted
+			at += Vector2(sin(body.time * SHAKE_RATE.x), 0.4 * cos(body.time * SHAKE_RATE.y)) * laid.quiver
 	if bob != 0.0:
 		at.y += bob * loose * sin((body.time * bob_rate - phase) * TAU)
-	if buried > 0.0:
+	if upended > 0.0:
+		var over: float = _upended_turn(body)
+		var middle := Vector2(0.0, -upended * 0.5)
+		at += middle - middle.rotated(deg_to_rad(over)) + _upended_at(body)
+		degrees += over
+	elif buried > 0.0:
 		at += _under_ground(body)
 	if lights != &"":
 		_light_up(body.came(lights))
@@ -403,6 +453,14 @@ func show_pose(body: BodyPose) -> void:
 		stretch *= Vector2(1.0 + PRESSED_WIDER * body.pressed, 1.0 - body.pressed)
 	if gestures and body.away > 0.0:
 		stretch.y *= 1.0 - body.away
+	if gestures and laid != null:
+		stretch.y *= laid.long
+	if gestures:
+		# Flat on the floor it lies under everybody's feet.
+		if laid != null and laid.flat > 0.5:
+			z_index = PartToppling.LIES_Z
+		elif z_index == PartToppling.LIES_Z:
+			z_index = _own_z
 	var wall: float = body.wall_share()
 	if wall > 0.0 and wall_squash > 0.0:
 		# Squashed along the way it hit, then stretched, dying away.
@@ -430,10 +488,10 @@ func show_pose(body: BodyPose) -> void:
 			var over := get_parent() as Node2D
 			var side: float = -1.0 if over.global_position.x > _lay_at.x else 1.0
 			var lying: float = -PI * 0.5 + side * PI * 0.5 * _fallen(through / BRING_FALLS)
-			var half: float = 0.5 * float(texture.get_width()) / float(hframes * ArtDetail.of(texture)) if texture != null else 0.0
+			var half: float = stands_high if stands_high > 0.0 else 0.5 * float(texture.get_width()) / float(hframes * ArtDetail.of(texture)) if texture != null else 0.0
 			var lay: Vector2 = over.global_transform.affine_inverse() * (_lay_at + half * Vector2.from_angle(lying))
 			place = lay.lerp(place, way) + Vector2.UP * BRING_ARC * _parent_detail * 4.0 * way * (1.0 - way)
-			turn = lerpf(lying - over.global_rotation, turn + side * TAU, way)
+			turn = lerpf(lying + (PI * 0.5 if stands_high > 0.0 else 0.0) - over.global_rotation, turn + side * TAU, way)
 	if position != place:
 		position = place
 	if rotation != turn:
@@ -476,6 +534,29 @@ func _under_ground(body: BodyPose) -> Vector2:
 	return Vector2(tremble, (buried + (body.passage.below() if body.passage != null else 0.0)) * (1.0 - up))
 
 
+## How far an upended part is turned over still (degrees): crooked in the ground, rocked by its tugs, then once over.
+func _upended_turn(body: BodyPose) -> float:
+	var came: float = body.came(comes)
+	if came >= 1.0:
+		return 0.0
+	var tug: float = heaved(minf(came / UPENDED_OUT, HEAVE_TRIES.y)) if came < UPENDED_OUT else 0.0
+	var crooked: float = 180.0 + UPENDED_LEAN - UPENDED_ROCKS * tug / HEAVE_FAR.y
+	return crooked * (1.0 - smoothstep(UPENDED_LEAPS, 1.0, came))
+
+
+## How deep it still is in the ground, or how high in the air: cut at the floor's line while it is in it.
+func _upended_at(body: BodyPose) -> Vector2:
+	var came: float = body.came(comes)
+	_cut_at_floor(came < UPENDED_OUT or body.dug > 0.0, body.floor_y)
+	if came >= 1.0:
+		return Vector2.ZERO
+	if came < UPENDED_OUT:
+		var tremble: float = sin(body.time * SHAKE_RATE.x) * TREMBLE if came > 0.0 else 0.0
+		return Vector2(tremble, buried * (1.0 - clampf(heaved(came / UPENDED_OUT), 0.0, 1.0)))
+	var leap: float = clampf((came - UPENDED_LEAPS) / (1.0 - UPENDED_LEAPS), 0.0, 1.0)
+	return Vector2(0.0, -UPENDED_ARC * 4.0 * leap * (1.0 - leap))
+
+
 ## Draw only what is over the floor's line `floor_line` (the world's y) while `on`: by a material of its
 ## own, worn meanwhile. A part drawn by a shader of its own leaves the rest out itself.
 func _cut_at_floor(on: bool, floor_line: float) -> void:
@@ -505,6 +586,12 @@ func hold_at_floor(on: bool, floor_line: float) -> void:
 ## What it is cut at the floor's line with while the ground still holds it (null: it is out).
 func ground_cut() -> Material:
 	return _cut
+
+
+## Whether it is there as its body stands (false: only in a moment of its own, `MomentPart`), so a copy of the body
+## and an elite's ring go by it.
+func stands() -> bool:
+	return true
 
 
 ## True while the face that rides this part sleeps, its eyes shut (`carries_face`).

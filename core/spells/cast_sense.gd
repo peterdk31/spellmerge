@@ -116,6 +116,8 @@ var pull_reach: float = 0.0
 var heals: bool = false
 ## True when its hits apply a status.
 var status: bool = false
+## The elements its first carrier's hits carry, as the floor is touched with them (`FloorLends.mend_spot`).
+var elements: Array[StringName] = []
 ## True when it stays on until the button is pressed again (`hold`).
 var sustained: bool = false
 ## True when holding the button keeps it going or casts it anew (a beam, but not one that circles; a swing):
@@ -249,6 +251,7 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 	if ways > 1 or spell.has_trait(CarrierTraits.WAVE):
 		spell_reach = 0.0
 	if first:
+		elements = spell.element_ids
 		radius = carrier.lane_radius(spell)
 		speed = spell.speed if spell_reach > 0.0 and spell.speed > 0.0 and spell.has_trait(CarrierTraits.PROJECTILE) else 0.0
 	reach = maxf(reach, spell_reach)

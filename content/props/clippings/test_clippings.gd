@@ -1,0 +1,55 @@
+extends "res://tests/support/suite.gd"
+## The heap of hedge clippings (docs/milestones/castle-gardens.md, "The Shears"): swept away at first, it lies there once
+## it is asked for, smokes before it burns, flares up at the wizard who steps in it while it
+## does, and burns out.
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const PropNames := preload("res://tests/content/props/prop_names.gd")
+const HEAP: PropBase = preload("res://content/props/clippings/clippings.tres")
+const AT: Vector2 = Vector2(200.0, 200.0)
+const LEAST_WARNING: float = 1.2
+
+var _world: Fixture
+
+
+func before_each() -> void:
+	_world = Fixture.new(root)
+
+
+func after_each() -> void:
+	_world.free_all()
+
+
+func test_it_is_sound() -> void:
+	check_equal(HEAP.problems(PropNames.known(_world.registry)), PackedStringArray(), "its data")
+	check_equal(HEAP.look_problems(), PackedStringArray(), "its looks")
+	check_equal(HEAP.states.list[0].state_id, &"swept", "nothing lies there at first")
+
+
+func test_it_smokes_before_it_burns_and_burns_out() -> void:
+	for state in HEAP.states.list:
+		var next: StringName = {&"smokes": &"burns", &"burns": &"burnt"}.get(state.state_id, &"")
+		var timed: Array[PropTrigger] = state.triggers.filter(func(one: PropTrigger) -> bool: return one.when == PropTrigger.When.TIMER)
+		check_equal(timed.size(), 0 if next == &"" else 1, "'%s' ends by itself or not" % state.state_id)
+		if next != &"":
+			check_equal(timed[0].then, next, "'%s' goes on to it" % state.state_id)
+			check(timed[0].seconds >= LEAST_WARNING, "with time to see it")
+		check(not state.blocks, "'%s' is walked over" % state.state_id)
+
+
+func test_only_a_burning_one_hurts_and_only_who_steps_in_it() -> void:
+	for state in HEAP.states.list:
+		for row in state.triggers:
+			if row.cast > 0:
+				check_equal(state.state_id, &"burns", "it casts while it burns alone")
+				check(row.when == PropTrigger.When.TOUCHED and row.by_player, "as a wizard steps in it")
+
+
+func test_asked_for_it_goes_through_it_all() -> void:
+	var heap: Actor = _world.add(PropBody.make(HEAP), AT)
+	_world.bus.prop_state_requested.emit(heap.id, &"smokes")
+	var seen: Array[StringName] = []
+	for tick in 60 * 7:
+		heap.tick_step(1.0 / 60.0)
+		if seen.is_empty() or seen[-1] != heap.state_triggers.state_id():
+			seen.append(heap.state_triggers.state_id())
+	check_equal(seen, [&"smokes", &"burns", &"burnt"] as Array[StringName], "it smokes, burns and is burnt")

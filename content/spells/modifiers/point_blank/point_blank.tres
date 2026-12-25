@@ -22,6 +22,7 @@ id = &"point_blank"
 display_name = "Point Blank"
 description = "The next spell ends almost at once, right at the tip of your staff."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 lifetime_most = 0.05

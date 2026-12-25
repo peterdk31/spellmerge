@@ -206,7 +206,7 @@ const VIEW: Array[StringName] = [&"_looks", &"damage_numbers", &"seen", &"seen_b
 ## State as who it points at: the controller driving it now, which may be another body's (a
 ## possessor's, `possession.gd`). Its own controller's state is walked through `home_controller`,
 ## and who drives what is the controller's `driving`.
-const REFS: Array[StringName] = [&"controller", &"partners"]
+const REFS: Array[StringName] = [&"controller", &"partners", &"half_of"]
 ## The most seconds of ticks its looks catch up at once (`step_looks_due`): a body back on screen
 ## after a long while off it plays a moment, not all of it.
 const LOOK_TIME_MOST: float = 0.25
@@ -388,6 +388,8 @@ var bursting: bool = false
 var partners: Array[Actor] = []
 var partners_fallen: int = 0
 var partner_fell_at: Vector2 = Vector2.ZERO
+## The body it is a half of (`EnemyAdds.halves`; null: it is whole): what hurts it hurts that one. State.
+var half_of: Actor = null
 ## Seconds nothing hurts it as a partner falls, so its phase for it starts before anything else can end it.
 const PARTNER_FALL_PROTECTION: float = 0.1
 
@@ -408,6 +410,20 @@ func count_circling(more: int, more_coming: int) -> void:
 ## Whether adds circle it and all of them have reached their places (`EnemyAdds.circle_radius`).
 func is_circled() -> bool:
 	return circled_by > 0 and circled_coming == 0
+
+
+## It is the other half of `whole` from now on: they have one health, and are partners.
+func become_half(whole: Actor) -> void:
+	half_of = whole
+	partners.append(whole)
+	whole.partners.append(self)
+	view_due = true
+	whole.view_due = true
+
+
+## The health a hit on it takes: its own, or that of the body it is a half of.
+func health_hit() -> Health:
+	return half_of.health if half_of != null and is_instance_valid(half_of) else health
 
 
 ## Its partner `body` fell.
@@ -459,6 +475,8 @@ var phases: Phases = null
 var fade: FadeAway = null
 ## The props it dug (`Digs`; null: none of its attacks digs).
 var digs: Digs = null
+## How it lies in wait (`Ambush`; null: none of its attacks does).
+var ambush: Ambush = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -1792,6 +1810,11 @@ func is_out_of_reach() -> bool:
 	return is_airborne() or is_gone()
 
 
+## Whether it lies flat on the floor, where shots pass over it (`Ambush`, `ProjectileManager.LAYER_LOW`).
+func lies_flat() -> bool:
+	return ambush != null and ambush.is_flat()
+
+
 ## It comes back to the floor, out of the ground, the air, a fall or its spawn: never in the wall of a bell that fell there
 ## meanwhile, and a boss lifts one it comes up in (`ProjectileWalls.stand_clear`).
 func stand_clear() -> void:
@@ -1989,6 +2012,8 @@ func step(delta: float) -> void:
 		rod_fences.step(delta)
 	if hooks != null:
 		hooks.step(delta)
+	if ambush != null:
+		ambush.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2051,6 +2076,8 @@ func drive(guest: ActorController) -> void:
 	if caster != null:
 		# A cast the old driver wound up was its decision: it leaves no more (cast timing).
 		caster.cancel_winds()
+	if ambush != null:
+		ambush.cancel()
 	if controller != null:
 		controller.driving = self
 		controller.started(self)
@@ -2144,6 +2171,8 @@ func die(killer: int) -> void:
 		return
 	_end_rest()
 	_dying = true
+	# Its other half goes with it: none is left to fight on.
+	partners = partners.filter(func(body: Actor) -> bool: return body.half_of != self)
 	if not partners.is_empty():
 		# Its fight goes on with those that stand: its payoff waits for the last of them.
 		begin_burst(true)
@@ -2507,6 +2536,8 @@ func _find_components() -> void:
 			fade = _first(fade, child) as FadeAway
 		elif child is Digs:
 			digs = _first(digs, child) as Digs
+		elif child is Ambush:
+			ambush = _first(ambush, child) as Ambush
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2543,7 +2574,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2568,6 +2599,8 @@ func _apply_data() -> void:
 		return
 	if health != null:
 		health.max_health = _full_health()
+		health.weak_to = data.weak_to
+		health.weak_takes = data.weak_takes
 	if mover != null:
 		mover.speed = data.move_speed
 	if contact != null:
@@ -2587,6 +2620,9 @@ func _apply_data() -> void:
 	if fade == null and (not data.relics.is_empty() or plays.any(func(one: AIProfile) -> bool: return one.burrows_any())):
 		fade = FadeAway.new()
 		_add_component(fade, "FadeAway")
+	if ambush == null and plays.any(func(one: AIProfile) -> bool: return one.lies_any()):
+		ambush = Ambush.new()
+		_add_component(ambush, "Ambush")
 	if is_elite() and _elite_look() == null:
 		# An elite's outline (connected biomes CB11): a look, added as a boss's presence is.
 		var outline := EliteLook.new()

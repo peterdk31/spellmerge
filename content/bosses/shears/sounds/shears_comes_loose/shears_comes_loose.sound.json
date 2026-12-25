@@ -1,0 +1,79 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5340
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 8000
+   },
+   "last": 0.007,
+   "gain": 3
+  },
+  {
+   "name": "pin",
+   "source": "knocks",
+   "pitch": 560,
+   "snaps": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.13,
+     0.6
+    ],
+    [
+     0.24,
+     0.45
+    ]
+   ],
+   "ring": 0.09,
+   "edge": 2,
+   "gain": 1
+  },
+  {
+   "name": "edge",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 740,
+   "hardness": 0.85,
+   "ring": 0.5,
+   "gain": -4,
+   "start": 0.0
+  },
+  {
+   "name": "low",
+   "source": "sharp_tap",
+   "pitch": 170,
+   "ring": 0.1,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 65
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -4,
+ "notes": "Something in the middle of it goes that should not have. It notices."
+}

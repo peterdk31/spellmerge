@@ -16,6 +16,7 @@ id = &"portal"
 display_name = "Portal"
 description = "Opens two linked portals. Players, enemies and shots can go through."
 complexity = 3
+foes_copy = 2
 rarity = 4
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

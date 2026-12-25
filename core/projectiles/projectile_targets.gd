@@ -84,11 +84,12 @@ func _relink_targets() -> void:
 		_cell_head[cell] = i
 
 
-## The team a target aims as: its owner actor's. A target no actor owns (until actors G6 every
+## The team a target is aimed at as: its owner actor's (`Actors.aim_team_of`). A target no actor owns (until actors G6 every
 ## enemy that casts nothing, and the dummies) is on the team of its layer's bodies: the wizards'
 ## for PLAYER_LAYERS (LAYER_PLAYER or a seat's), else the enemies'.
 func _team_of_target(owner: int, layer: int) -> int:
-	var team: int = pm._team_of(owner) if owner >= 0 else Manager.ActorsScript.NONE
+	var table: Manager.ActorsScript = pm.actor_table()
+	var team: int = table.aim_team_of(owner) if table != null else Manager.ActorsScript.NONE
 	if team != Manager.ActorsScript.NONE:
 		return team
 	return Manager.ActorsScript.TEAM_WIZARDS if (layer & Manager.PLAYER_LAYERS) != 0 else Manager.ActorsScript.TEAM_ENEMIES
@@ -300,7 +301,7 @@ func _refresh_targets() -> void:
 	var width: int = pm._grid_w
 	# Every actor's team at once (the table's own array, read only): a call per target cost more
 	# than the rest of its filling.
-	var teams: PackedInt32Array = table.teams() if table != null else PackedInt32Array()
+	var teams: PackedInt32Array = table.aim_teams() if table != null else PackedInt32Array()
 	var team_rows: int = teams.size()
 	# Where each body stands: its row of the body table (perf plan C6d), the table's arrays read once
 	# (`Actors.place_of_key` written out: a call per target cost as much as the read).
@@ -333,7 +334,7 @@ func _refresh_targets() -> void:
 			continue
 		var node: Node2D = held
 		# A possession may have moved the owner to another team since the last step
-		# (`_team_of_target`, written out: `teams` is `team_of` for every id).
+		# (`_team_of_target`, written out: `teams` is `aim_team_of` for every id).
 		var owner: int = _target_owner[i]
 		var team: int = teams[owner] if owner >= 0 and owner < team_rows else Manager.ActorsScript.NONE
 		if team == Manager.ActorsScript.NONE:
@@ -476,6 +477,27 @@ func targets_near(point: Vector2, radius: float, layers: int, team: int, out: Ar
 		if found >= 0:
 			return found
 	return _gd_targets_near(point, end, radius, layers, team, out, centres, radii, keep)
+
+
+## `targets_near` round a point for what lands on whoever is there and seeks nobody (a bell's ring, its rim): the
+## actors aim passes over (`Actors.set_passed_over`) are in it too, last; the world's own things are not, as ever.
+func bodies_near(point: Vector2, radius: float, layers: int, team: int, out: Array[Node2D], centres: PackedVector2Array, radii: PackedFloat32Array) -> int:
+	var found: int = targets_near(point, radius, layers, team, out, centres, radii)
+	if not point.is_finite() or not is_finite(radius):
+		return found
+	# Aimed at as the world's, they are among its rows: few, whatever the number of bodies.
+	for t: int in _world_rows:
+		var own_team: int = pm._team_of(_target_owner[t]) if t < _targets.size() else Manager.ActorsScript.NONE
+		if own_team == Manager.ActorsScript.NONE or not Manager.ActorsScript.is_foe(team, own_team) or not _target_pos[t].is_finite() or not _query_match(t, point, radius, layers, -1):
+			continue
+		if centres.size() <= found:
+			centres.resize(maxi(found * 2, 8))
+			radii.resize(centres.size())
+		centres[found] = _target_pos[t]
+		radii[found] = HitShape.outer_radius(_target_half[t], _target_radius[t])
+		out.append(_targets[t])
+		found += 1
+	return found
 
 
 ## `targets_near`'s search in GDScript (`point` to `end`, `out` cleared unless `keep`): the native

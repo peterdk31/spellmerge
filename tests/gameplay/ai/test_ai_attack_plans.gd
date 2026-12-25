@@ -83,6 +83,26 @@ func test_one_after_another_with_a_pause() -> void:
 		check(absf(seen[n].y * STEP - [1.0, 0.5, 0.5, 0.5][n]) <= 0.15, "part %d lasts %.2f s" % [n, seen[n].y * STEP])
 
 
+## Regression: an attack whose staffs cast one time (`once`) never let go of the button, so a staff ready again before
+## the attack's end wound up a second time.
+func test_one_that_casts_once_lets_go() -> void:
+	for once: bool in [false, true]:
+		before_each() if once else null
+		var plan: AttackPlan = _plan([0], 4.0, 1.0)
+		plan.once = once
+		var body: Actor = _enemy(1, [plan] as Array[AttackPlan], 0.4)
+		body.caster.staff_of(0).pours = false
+		var winds: int = 0
+		var was: bool = false
+		for i in roundi(4.0 / STEP):
+			_tick(body)
+			var now: bool = body.caster.is_winding(0)
+			winds += 1 if now and not was else 0
+			was = now
+		check(winds == 1 if once else winds > 1, "once %s: it winds up %d times" % [once, winds])
+		fx.free_all() if not once else null
+
+
 func test_the_first_waits_for_its_fight_to_open() -> void:
 	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.5)] as Array[AttackPlan])
 	var brain: AIBrain = Fixture.ai(body).brain
@@ -487,3 +507,42 @@ func test_it_waits_before_its_first_attack_and_only_that() -> void:
 	check(first >= roundi(1.9 / STEP) and first <= roundi(2.4 / STEP), "its first comes after its wait (%.2f s)" % (first * STEP))
 	var ends: int = held.find(0, first)
 	check(ends > 0 and held.find(1, ends) - ends < roundi(1.0 / STEP), "its next after its pause alone (%.2f s)" % ((held.find(1, ends) - ends) * STEP))
+
+
+## An attack that leaves its body open (`AttackOpening`): it stands, does nothing, is hurt more, and goes on.
+func test_an_attack_may_leave_it_open() -> void:
+	var plan: AttackPlan = _plan([0], 0.5, 0.2)
+	plan.opening = AttackOpening.new()
+	plan.opening.cue = &"proud"
+	plan.opening.seconds = 1.0
+	plan.opening.takes = 1.5
+	var body: Actor = _enemy(1, [plan] as Array[AttackPlan])
+	var brain: AIBrain = Fixture.ai(body).brain
+	for i in roundi(4.0 / STEP):
+		_tick(body)
+		if brain.state == AIBrain.State.OPEN:
+			break
+	check_equal(brain.state, AIBrain.State.OPEN, "open once its attack is over")
+	check_equal(body.seen.opens_by(), &"proud", "its look hears by what gesture")
+	var from: Vector2 = body.place()
+	var health: float = body.health.health
+	fx.combat.hit(0, body, 4.0)
+	check(is_equal_approx(health - body.health.health, 6.0), "a hit takes half as much again (%.1f)" % (health - body.health.health))
+	var steps: int = 0
+	while brain.state == AIBrain.State.OPEN and steps < 100:
+		_tick(body)
+		steps += 1
+	check(absf(steps * STEP - 1.0) <= 0.15, "for as long as it says (%.2f s)" % (steps * STEP))
+	check(body.place().distance_to(from) < 1.0, "it stood")
+	check_equal(body.seen.opens_by(), &"", "then it is over")
+	health = body.health.health
+	fx.combat.hit(0, body, 4.0)
+	check(is_equal_approx(health - body.health.health, 4.0), "and a hit takes what it takes")
+
+
+func test_a_daze_or_a_phase_ends_an_opening() -> void:
+	var body: Actor = _enemy(1, [_plan([0], 0.5, 0.2)] as Array[AttackPlan])
+	fx.combat.open_guard(body, 2.0, 1.5)
+	check(fx.combat.open_left(body) > 1.0, "open")
+	fx.combat.daze(body, 0.5)
+	check_equal(fx.combat.open_left(body), 0.0, "dazed, it is not")

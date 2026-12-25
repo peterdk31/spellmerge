@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"dibber_petals"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"petal", "count": 12, "color": Color(1, 0.784, 0.29, 1), "radius": 34.0, "spread": 180.0, "way": &"up", "up": 1.0}, {"part": &"motes", "kind": &"spark", "count": 5, "color": Color(1, 0.953, 0.651, 1), "radius": 24.0, "spread": 90.0, "way": &"aim"}])
+sound = &"dibber_petals"

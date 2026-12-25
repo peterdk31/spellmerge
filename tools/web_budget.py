@@ -7,13 +7,14 @@
 
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
-the common fight (12 foes), four players apart, each in a fight, four together at a mini boss, four together on the beach, and four on the castle's roof with the Lightning Rod. It says, a row, each beside its budget:
+the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, and four
+in the wizard's room with the Favourite undone. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
   simulation runs on a thread of its own beside it, and is in it only as far as the frame waits for it);
 - the same time's mean over the row's worst second (SECOND_FRAMES in a row): a boss's blow, say, which the
-  median never shows (only the Spade's row has a budget for it);
+  median never shows (only the Spade's and the Rake's rows have a budget for it);
 - the simulation's time a tick, on whichever thread: a late frame carries two or three ticks and waits for
   all but the last, which this benchmark, one tick a frame, never does (bench/README.md);
 - the WebGL draw calls a frame.
@@ -101,6 +102,12 @@ class Cost:
 ## apart, 2.0 and 2.3 at the Spade (2.2 of its worst second), 5.1 and 6.0 on the beach.
 ## The four apart were set anew that night on a map of their own (bench/play_frames_runner.gd,
 ## `FOUR_ROOMS`), by the slower of two sets of three: 48.0 / 68.9 ms, 22.2 a tick, 251 draws.
+## The gardens' four foes (2026-12-25): about 15% over the slowest of four runs, 51.0 / 76.4 ms, 22.3 a
+## tick, 271 draws (the fastest: 42.4 / 68.8, 18.9).
+## The gardens' row (2026-12-25) is set by one set of three: 26.1 / 42.1 ms, 9.8 a tick, 162 draws, the beach
+## 27.6 / 41.4, 12.0, 244 beside it.
+## The Shears in two was set 2026-12-25 from one set of three: 20.1 / 29.4 ms, 6.1 a tick, 120 draws; 30% over its
+## times, for the drift above, and 20% over its draws.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
@@ -108,8 +115,13 @@ BUDGETS: dict[str, Cost] = {
     "1p far web": Cost(24.0, 37.8, 9.2, 99),
     "4p apart equal web": Cost(55.2, 79.2, 25.5, 275),
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
+    "4p rake web": Cost(27.0, 40.4, 8.9, 123, 30.8),
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),
+    "4p gardens web": Cost(30.0, 48.4, 11.3, 178),
     "4p roof web": Cost(29.0, 44.0, 7.7, 133),
+    "4p garden foes web": Cost(58.7, 87.9, 25.6, 298),
+    "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
+    "4p king web": Cost(23.0, 35.0, 7.2, 145),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

@@ -98,9 +98,16 @@ const SLIDE_OVER: float = 1.25
 @export var circle_speed: float = 0.0
 @export var circle_slide: float = 120.0
 
+## It is the other half of its caller, which came apart: it stands in its caller's place, not spawning in, and the two are
+## flung so fast apart (px a second, to the right and to the left; 0: no half). They have one health, the caller's: what
+## hurts the half hurts its caller, it falls only with it or when its caller lets go of it, and they fight beside each
+## other as partners do (`Actor.half_of`). One add, called once.
+@export_range(0.0, 1000.0) var halves: float = 0.0
+
 @export_group("Their sounds")
 ## The moments (content/cues; none: nothing more than any add's coming shows): as each call of theirs begins,
-## shown on their caller, and as each that lends or holds stands and its thread is tied, shown on it.
+## shown on their caller, and as each that lends or holds stands and its thread is tied, shown on it (a half: as it
+## comes off, shown on its caller).
 @export var called_cue: StringName = &""
 @export var tied_cue: StringName = &""
 ## The sound held on their caller while they circle it, from when all have reached their places until none
@@ -208,7 +215,7 @@ func problems() -> PackedStringArray:
 	found.append_array(StaffCards.list_problems("its adds", staffs, EnemyBase.MAX_STAFFS))
 	found.append_array(_circle_problems())
 	found.append_array(_hold_problems())
-	if tied_cue != &"" and not ties():
+	if tied_cue != &"" and not ties() and halves == 0.0:
 		found.append("tied_cue '%s', but its adds neither lend nor hold, so none is tied." % tied_cue)
 	if circle_sound != &"" and not circles():
 		found.append("circle_sound '%s' with no circle_radius." % circle_sound)
@@ -221,6 +228,8 @@ func _hold_problems() -> PackedStringArray:
 		found.append("it holds its caller, which it does from the phase's start: no waves.")
 	if holds and count == 0:
 		found.append("it holds its caller, but nobody stands with one player: give it a count.")
+	if halves > 0.0 and (stays or holds or dazes or has_waves() or count != 1 or per_player != 0 or circles() or at != At.RING or least_players > 1):
+		found.append("it is its caller's other half: one add, called once, in its place, that goes with it.")
 	if stays and (holds or dazes):
 		found.append("it stays when its caller dies, so it neither holds nor dazes it.")
 	return found

@@ -108,16 +108,40 @@ static func _strikes_caster(group: CompiledGroup) -> bool:
 ## there, and what its triggers cast: once for each shot that hits it, once for any other trigger (what a
 ## shot lets go where it ends, or on its way, leaves apart from the others').
 static func _lands(group: CompiledGroup) -> float:
+	return taken_by_one(group)
+
+
+## `_lands`, for one who also stands `stands` seconds in what hits again and again while it lasts (a beam, a pool), its
+## blasts and echoes counted (0: one hit of it, and none of those).
+static func taken_by_one(group: CompiledGroup, stands: float = 0.0) -> float:
 	if group == null:
 		return 0.0
 	var total: float = 0.0
 	for spell: CompiledSpell in group.spells:
 		if spell.hit != null and spell.has_trait(CarrierTraits.HIT) and spell.hit.heal <= 0:
-			total += spell.hit.damage * float(_times(spell))
+			total += spell.hit.damage * float(_times(spell)) * float(_ticks(spell, stands))
+			if stands > 0.0:
+				total += _besides(spell)
 		for trigger: CompiledSpell.Trigger in spell.triggers:
 			# Each shot that lands lets its own go; one that fires over time counts once.
-			total += _lands(trigger.payload) * float(_times(spell) if trigger.event == TriggerBase.Event.HIT else 1)
+			total += taken_by_one(trigger.payload, stands) * float(_times(spell) if trigger.event == TriggerBase.Event.HIT else 1)
 	return total * float(maxi(group.repeats, 1))
+
+
+## What a hit of `spell` brings along besides itself: its blast, its echo.
+static func _besides(spell: CompiledSpell) -> float:
+	var more: float = spell.blast_hit.damage * float(_times(spell)) if spell.blast_hit != null else 0.0
+	return more + (spell.echo_hit.damage * float(_times(spell) * spell.echoes) if spell.echo_hit != null else 0.0)
+
+
+## How often `spell` hits a body that stays in it for `stands` seconds.
+static func _ticks(spell: CompiledSpell, stands: float) -> int:
+	var every: float = 0.0
+	if spell.has_trait(CarrierTraits.RAY):
+		every = SpellLimits.BEAM_TICK
+	elif spell.has_trait(CarrierTraits.STAYS) and not spell.has_trait(CarrierTraits.SHUTS):
+		every = SpellLimits.POOL_TICK
+	return maxi(floori(minf(stands, spell.lifetime) / every), 1) if every > 0.0 and stands > 0.0 else 1
 
 
 ## How often one cast of `spell` hits one body at the most.

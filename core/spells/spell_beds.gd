@@ -18,7 +18,7 @@ var rt: Runtime = null
 ## True while a room of the world has cover that lends.
 var live: bool = false
 ## Those rooms' maps, by the room's number, and in its order.
-var _rooms: Dictionary = {}
+var _rooms: Dictionary[int, FloorLends] = {}
 var _maps: Array[FloorLends] = []
 ## Each element's own hit (its status alone, `_donor_of`), by its id; and what was worked out already: by
 ## the spell or the hit, by the element. The hits only for a build's own (`_keeps`), never one made for
@@ -33,6 +33,8 @@ var _numbers: PackedByteArray = PackedByteArray()
 ## What the last `crossings` found: how far along the way, and the element.
 var found_at: PackedFloat64Array = PackedFloat64Array()
 var found: Array[StringName] = []
+## The elements told of this tick (`Events.element_lent`), since `begin_crossing`.
+var _told: Array[StringName] = []
 
 
 func _init(runtime: Runtime) -> void:
@@ -41,16 +43,16 @@ func _init(runtime: Runtime) -> void:
 
 ## `Events.floor_lends_told`: what room `room` lends (null: nothing any more).
 func told(room: int, lends: FloorLends) -> void:
-	if lends == null:
-		_rooms.erase(room)
-	else:
-		_rooms[room] = lends
-	_maps.clear()
-	var numbers: Array = _rooms.keys()
-	numbers.sort()
-	for number: int in numbers:
-		_maps.append(_rooms[number])
+	FloorLends.tell(_rooms, _maps, room, lends)
 	live = not _maps.is_empty()
+
+
+## The box round each flower bed of every room that has any (world pixels, a new list).
+func boxes() -> Array[Rect2]:
+	var all: Array[Rect2] = []
+	for map in _maps:
+		all.append_array(map.beds)
+	return all
 
 
 ## A new run: no room lends yet (the next is told as it is laid), and nothing is worked out.
@@ -175,25 +177,45 @@ func hit_as(was: CompiledSpell, now: CompiledSpell, hit: HitProfile) -> HitProfi
 	return hit
 
 
+## A tick's shots are about to cross (`cross_shot`): none has taken anything yet.
+func begin_crossing() -> void:
+	_told.clear()
+
+
 ## The shot in `slot`, of `tag`, went from `from` to `to`: it takes what the beds on its way lend, for
 ## its later hits, its zaps and its look.
 func cross_shot(slot: int, tag: int, from: Vector2, to: Vector2) -> void:
 	for n in crossings(from, to):
-		lend_shot(slot, tag, found[n])
+		_take(slot, tag, found[n], from.move_toward(to, found_at[n]))
 
 
-## The shot in `slot`, of `tag`, takes `element`.
-func lend_shot(slot: int, tag: int, element: StringName) -> void:
+## The shot in `slot`, of `tag`, is let go or placed at `point`: standing in a bed, it has its element at once.
+func start_shot(slot: int, tag: int, point: Vector2) -> void:
+	_take(slot, tag, at(point), point)
+
+
+## The shot in `slot`, of `tag`, takes `element` at `point`, and the first since `begin_crossing` to take it
+## is told of (`Events.element_lent`).
+func _take(slot: int, tag: int, element: StringName, point: Vector2) -> void:
+	if not lend_shot(slot, tag, element) or _told.has(element):
+		return
+	_told.append(element)
+	if rt.events != null:
+		rt.events.element_lent.emit(element, point)
+
+
+## The shot in `slot`, of `tag`, takes `element`. Returns whether that added anything.
+func lend_shot(slot: int, tag: int, element: StringName) -> bool:
 	var spell: CompiledSpell = rt._profiles.get(tag)
 	if spell == null or element == &"" or not rt._knows(slot):
-		return
+		return false
 	var base: HitProfile = rt.hit_profile(tag, slot)
 	if base == null or base.element_ids.has(element):
-		return
+		return false
 	_keep(spell)
 	var hit: HitProfile = lent_hit(base, element)
 	if hit == base:
-		return
+		return false
 	var projectiles: Runtime.ProjectilesScript = rt.projectiles
 	var card: ElementBase = _card(element)
 	if card != null:
@@ -203,6 +225,7 @@ func lend_shot(slot: int, tag: int, element: StringName) -> void:
 	rt._set_own_hit(slot, hit)
 	if spell.zap_hit != null:
 		rt._rec_zap[slot] = StaffCompiler.zap_hit(hit)
+	return true
 
 
 ## The shot in `slot`, of `tag`, is a copy of `carried`'s (a portal's second exit): it has what that one

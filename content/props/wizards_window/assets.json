@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/props/wizards_window/window@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A tall window with red curtains in a panelled wall, night outside: a moon, a hill, one far window lit. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_window/rain@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "Rain running down the window's panes: six frames side by side. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		}
+	]
+}

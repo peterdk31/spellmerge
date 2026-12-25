@@ -14,6 +14,7 @@ id = &"double"
 display_name = "Double"
 description = "Casts the next two spells at the same time."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 extra_draws = 1

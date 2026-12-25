@@ -68,6 +68,9 @@ func _scene(seed: int, native: bool) -> Scene:
 			if i % 13 != 4:
 				actors.write_row(id, at, Vector2.ZERO, 8.0, 0)
 			key = actors.key_of(id)
+			if i % 9 == 3:
+				# One lying in wait: aimed at as the world's.
+				actors.set_passed_over(id, true)
 		var offset := Vector2(0.0, -dice.randf_range(0.0, 20.0)) if i % 3 == 0 else Vector2.ZERO
 		# A body whose team the table says nothing of (owner none) takes its layer's.
 		var owner_id: int = id if i % 7 != 2 else -1

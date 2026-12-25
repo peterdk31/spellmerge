@@ -1,0 +1,82 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5215
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 7500
+   },
+   "last": 0.008,
+   "gain": 1
+  },
+  {
+   "name": "bonk",
+   "source": "body",
+   "material": "wood",
+   "pitch": 311,
+   "hardness": 0.7,
+   "ring": 0.15,
+   "gain": 3
+  },
+  {
+   "name": "round",
+   "source": "sharp_tap",
+   "pitch": 466,
+   "ring": 0.1,
+   "gain": 1
+  },
+  {
+   "name": "tooth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 880,
+   "hardness": 0.6,
+   "ring": 0.7,
+   "gain": -8,
+   "start": 0.0
+  },
+  {
+   "name": "tines",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 560,
+    "to": 1300
+   },
+   "count": 9,
+   "over": 0.25,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.5,
+   "start": 0.04,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.6,
+  "mix": -18
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 80
+   }
+  ],
+  "limit": 6
+ },
+ "gain": -4.5,
+ "notes": "And treads on itself. The same round bonk it gave you, a little higher and sillier, with its own tines ringing."
+}

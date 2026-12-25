@@ -1,0 +1,151 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Resource" path="res://content/props/clippings/clippings_states.tres" id="states"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff_base"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="staff_cards"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="prop_layer"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="mote_source"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="prop_state_look"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="prop_base"]
+[ext_resource type="Texture2D" path="res://content/props/clippings/swept@2x.png" id="t_swept"]
+[ext_resource type="Texture2D" path="res://content/props/clippings/lying@2x.png" id="t_lying"]
+[ext_resource type="Texture2D" path="res://content/props/clippings/burnt@2x.png" id="t_burnt"]
+[ext_resource type="Texture2D" path="res://content/props/clippings/flames@2x.png" id="t_flames"]
+
+[sub_resource type="Resource" id="Staff_fire"]
+script = ExtResource("staff_base")
+id = &"clippings"
+display_name = "Burning clippings"
+slots = 2
+damage_mult = 1.0
+cooldown = 0.7
+max_mana = 100.0
+mana_regen = 100.0
+
+[sub_resource type="Resource" id="Cards_fire"]
+script = ExtResource("staff_cards")
+staff = SubResource("Staff_fire")
+cards = Array[StringName]([&"fire", &"pulse"])
+
+[sub_resource type="Resource" id="L_swept"]
+script = ExtResource("prop_layer")
+texture = ExtResource("t_swept")
+offset = Vector2(0, -8)
+drawn = 2
+
+[sub_resource type="Resource" id="Look_swept"]
+script = ExtResource("prop_state_look")
+state_id = &"swept"
+layers = Array[ExtResource("prop_layer")]([SubResource("L_swept")])
+
+[sub_resource type="Resource" id="L_lying"]
+script = ExtResource("prop_layer")
+texture = ExtResource("t_lying")
+offset = Vector2(0, -8)
+stirs = 2.0
+
+[sub_resource type="Resource" id="Look_lying"]
+script = ExtResource("prop_state_look")
+state_id = &"lying"
+layers = Array[ExtResource("prop_layer")]([SubResource("L_lying")])
+fade = 0.3
+
+[sub_resource type="Resource" id="M_smoke"]
+script = ExtResource("mote_source")
+kind = &"ember"
+rate = 22.0
+colours = Array[StringName]([&"fire", &"spark"])
+plume = &"fire_pit_smoke"
+from = 2
+at = Vector2(0, -6)
+size = Vector2(30, 6)
+
+[sub_resource type="Resource" id="L_smokes"]
+script = ExtResource("prop_layer")
+texture = ExtResource("t_lying")
+offset = Vector2(0, -8)
+smoulders = true
+motes = Array[ExtResource("mote_source")]([SubResource("M_smoke")])
+
+[sub_resource type="Resource" id="Look_smokes"]
+script = ExtResource("prop_state_look")
+state_id = &"smokes"
+layers = Array[ExtResource("prop_layer")]([SubResource("L_smokes")])
+fade = 0.3
+cue = &"clippings_smoke"
+light_reach = 48.0
+light_strength = 0.5
+light_flicker = 0.5
+light_tint = Color(1, 0.6353, 0.2353, 1)
+
+[sub_resource type="Resource" id="M_burns"]
+script = ExtResource("mote_source")
+kind = &"ember"
+rate = 30.0
+colours = Array[StringName]([&"fire", &"spark"])
+plume = &"fire_pit_smoke"
+from = 2
+at = Vector2(0, -6)
+size = Vector2(30, 6)
+
+[sub_resource type="Resource" id="L_burns"]
+script = ExtResource("prop_layer")
+texture = ExtResource("t_burnt")
+offset = Vector2(0, -8)
+motes = Array[ExtResource("mote_source")]([SubResource("M_burns")])
+
+[sub_resource type="Resource" id="L_flames"]
+script = ExtResource("prop_layer")
+texture = ExtResource("t_flames")
+offset = Vector2(0, -15)
+frames = 8
+fps = 11.0
+blend = 0.6
+
+[sub_resource type="Resource" id="Look_burns"]
+script = ExtResource("prop_state_look")
+state_id = &"burns"
+layers = Array[ExtResource("prop_layer")]([SubResource("L_burns"), SubResource("L_flames")])
+fade = 0.35
+cue = &"clippings_catch"
+light_reach = 96.0
+light_flicker = 0.3
+light_tint = Color(1, 0.6353, 0.2353, 1)
+
+[sub_resource type="Resource" id="M_burnt"]
+script = ExtResource("mote_source")
+kind = &"ember"
+rate = 5.0
+stop = 3.0
+colours = Array[StringName]([&"fire", &"spark"])
+from = 2
+at = Vector2(0, -6)
+size = Vector2(30, 6)
+
+[sub_resource type="Resource" id="L_burnt"]
+script = ExtResource("prop_layer")
+texture = ExtResource("t_burnt")
+offset = Vector2(0, -8)
+motes = Array[ExtResource("mote_source")]([SubResource("M_burnt")])
+
+[sub_resource type="Resource" id="Look_burnt"]
+script = ExtResource("prop_state_look")
+state_id = &"burnt"
+layers = Array[ExtResource("prop_layer")]([SubResource("L_burnt")])
+fade = 0.5
+
+[resource]
+script = ExtResource("prop_base")
+id = &"clippings"
+display_name = "Clippings"
+scene = ExtResource("scene")
+max_health = 10.0
+invincible = true
+size = Vector2(36, 14)
+offset = Vector2(0, -6)
+area_size = Vector2(42, 18)
+area_offset = Vector2(0, -6)
+staffs = Array[ExtResource("staff_cards")]([SubResource("Cards_fire")])
+states = ExtResource("states")
+looks = Array[ExtResource("prop_state_look")]([SubResource("Look_swept"), SubResource("Look_lying"), SubResource("Look_smokes"), SubResource("Look_burns"), SubResource("Look_burnt")])

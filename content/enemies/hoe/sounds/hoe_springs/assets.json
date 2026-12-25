@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/hoe/sounds/hoe_springs/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoe/sounds/hoe_springs/hoe_springs.sound.json",
+			"recipe_hash": "sha256:eb9df8888caee4e2b18c636bb1b34f713ee30e75e5a0f08b46daa4b8a9176acf",
+			"audio_hash": "sha256:e8f9892ef2ad1a14d760d063ece2790643e872c97efd3f1d1b630a99adbe44f5",
+			"loudness": -26.0,
+			"peak": -7.2
+		},
+		{
+			"path": "content/enemies/hoe/sounds/hoe_springs/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoe/sounds/hoe_springs/hoe_springs.sound.json",
+			"recipe_hash": "sha256:eb9df8888caee4e2b18c636bb1b34f713ee30e75e5a0f08b46daa4b8a9176acf",
+			"audio_hash": "sha256:7261e8a8c1a060632c6892c6241d59e9780bec26d2b2dd677a37ca2af766b2a7",
+			"loudness": -26.0,
+			"peak": -7.2
+		},
+		{
+			"path": "content/enemies/hoe/sounds/hoe_springs/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoe/sounds/hoe_springs/hoe_springs.sound.json",
+			"recipe_hash": "sha256:eb9df8888caee4e2b18c636bb1b34f713ee30e75e5a0f08b46daa4b8a9176acf",
+			"audio_hash": "sha256:b7aeb8f9b4132d4e3e39c8493b7cad9b409fc9b76f2ee8c3cd76f0aa3e351188",
+			"loudness": -26.0,
+			"peak": -6.7
+		},
+		{
+			"path": "content/enemies/hoe/sounds/hoe_springs/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/hoe/sounds/hoe_springs/hoe_springs.sound.json",
+			"recipe_hash": "sha256:eb9df8888caee4e2b18c636bb1b34f713ee30e75e5a0f08b46daa4b8a9176acf",
+			"audio_hash": "sha256:0b246f2e689a64c6f518528c2b5bc3eb10105d651d98397f51c2a6a9d87ac6df",
+			"loudness": -26.0,
+			"peak": -7.5
+		}
+	]
+}

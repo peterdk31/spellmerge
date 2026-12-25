@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5142
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8000
+   },
+   "last": 0.003,
+   "gain": 5
+  },
+  {
+   "name": "bar",
+   "source": "chime",
+   "pitch": 1175,
+   "ring": 0.3,
+   "gain": 0
+  },
+  {
+   "name": "ice",
+   "source": "body",
+   "material": "glass",
+   "pitch": 1760,
+   "hardness": 0.6,
+   "ring": 0.25,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "A shot goes through the daisies and takes their frost: a small bar, D, with thin ice in it."
+}

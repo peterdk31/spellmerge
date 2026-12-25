@@ -14,6 +14,7 @@ id = &"on_reaction"
 display_name = "On Reaction"
 description = "When the next spell sets off a reaction, it casts the spell after it there."
 complexity = 1
+foes_copy = 1
 themes = Array[StringName]([&"fire"])
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

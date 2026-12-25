@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_turns/king_turns.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_turns/king_turns.sound.json",
+			"recipe_hash": "sha256:5165a8a1721d15f6220dcb4dbfe47224bc68f9a73057f44ddc74845b68417bae",
+			"audio_hash": "sha256:3e21ba9d2f15bf03cd0c1192bc8d4197d45f19a493e703e9aa227000f9f07061",
+			"loudness": -24.0,
+			"peak": -8.4
+		}
+	]
+}

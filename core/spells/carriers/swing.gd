@@ -111,6 +111,15 @@ func hit_kind() -> StringName:
 	return &"swing"
 
 
+func can_snip() -> bool:
+	return true
+
+
+## Two blades that shut (`CompiledSpell.snips`) warn of the wedge between them: as wide at its reach as they are open.
+func lane_radius(spell: CompiledSpell) -> float:
+	return spell.ray_length * DMath.tan(deg_to_rad(spell.arc) * 0.5) if spell.snips else super.lane_radius(spell)
+
+
 ## Makes this carrier's rows for `runtime`, which casts it.
 func bind(runtime_kit: CarrierKit, staff_poses: StaffPoses) -> void:
 	super(runtime_kit, staff_poses)
@@ -331,7 +340,7 @@ func _swing_cast(at: int, from: float, to: float) -> void:
 	var spell: CompiledSpell = _sw_spell[at]
 	var tag: int = _sw_tag[at]
 	var source: Node = kit.spared(spell, _sw_source[at] if is_instance_valid(_sw_source[at]) else null)
-	var found: int = kit.projectiles.sweep(_sw_actor[at], _sw_origin[at], _sw_dir[at], _sw_side[at], from, to, spell.ray_length, SpellRuntime.HITS, source)
+	var found: int = kit.projectiles.sweep(_sw_actor[at], _sw_origin[at], _sw_dir[at], _sw_side[at], from, to, spell.ray_length, SpellRuntime.LOW_HITS, source)
 	if found == 0:
 		return
 	kit.strike(spell, tag, _sw_actor[at], found, _sw_struck[at], _sw_origin[at], _sw_chain[at], _sw_prev[at], _sw_hit[at])

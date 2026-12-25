@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/props/wizards_desk/desk@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A wizard's oak desk with papers, an ink pot with a quill, a heap of books and a candle. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_desk/wizard@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "The wizard from behind on his stool at his desk, writing: a teal robe, long white hair, a bent yellow hat. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		}
+	]
+}

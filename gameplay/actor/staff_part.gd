@@ -85,8 +85,11 @@ func grown(charge: float) -> float:
 	if not grows:
 		return 1.0
 	var share: float = clampf((charge - grows_from) / maxf(grows_to - grows_from, 0.01), 0.0, 1.0)
-	if fades:
-		return smoothstep(0.0, 1.0, share)
+	return smoothstep(0.0, 1.0, share) if fades else sprung(share)
+
+
+## `share` of the way out of its place, a little past its size as it comes.
+static func sprung(share: float) -> float:
 	var left: float = share - 1.0
 	return 1.0 + (PAST + 1.0) * left * left * left + PAST * left * left if share > 0.0 else 0.0
 

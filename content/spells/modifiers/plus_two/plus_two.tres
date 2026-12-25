@@ -22,6 +22,7 @@ id = &"plus_two"
 display_name = "+2"
 description = "Adds two more shots to the next spell, each at full damage."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 shot_add = 2

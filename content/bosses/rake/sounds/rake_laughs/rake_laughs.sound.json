@@ -1,0 +1,160 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5206
+ },
+ "layers": [
+  {
+   "name": "ha",
+   "source": "knocks",
+   "pitch": 340,
+   "snaps": [
+    [
+     0,
+     1.0
+    ],
+    [
+     0.15,
+     0.85
+    ],
+    [
+     0.3,
+     0.9
+    ],
+    [
+     0.44,
+     0.7
+    ],
+    [
+     0.57,
+     0.55
+    ],
+    [
+     0.69,
+     0.4
+    ]
+   ],
+   "ring": 0.06,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "ha0",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 6,
+   "over": 0.06,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "start": 0.0,
+   "gain": -8
+  },
+  {
+   "name": "ha1",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 6,
+   "over": 0.06,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "start": 0.15,
+   "gain": -9
+  },
+  {
+   "name": "ha2",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 6,
+   "over": 0.06,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "start": 0.3,
+   "gain": -10
+  },
+  {
+   "name": "ha3",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 6,
+   "over": 0.06,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "start": 0.44,
+   "gain": -11
+  },
+  {
+   "name": "ha4",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 6,
+   "over": 0.06,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "start": 0.57,
+   "gain": -12
+  },
+  {
+   "name": "ha5",
+   "source": "debris",
+   "material": "thin_steel",
+   "pitch": {
+    "from": 700,
+    "to": 1500
+   },
+   "count": 6,
+   "over": 0.06,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "start": 0.69,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 100
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "It worked! Six short rattles of wood and brass, shaken from the shoulders."
+}

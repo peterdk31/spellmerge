@@ -367,6 +367,9 @@ SPRITES: dict[str, Callable[[], list[Part]]] = {
 
 def folder(name: str) -> Path:
     """The folder of the enemy or boss `name` drawn in loose parts."""
+    if name.endswith("_elite"):
+        # An elite's own look (`EnemyBase.elite_scene`), in its enemy's folder.
+        return ENEMIES / name.removesuffix("_elite") / "elite"
     boss = ROOT / "content/bosses" / name
     return boss if boss.is_dir() else ENEMIES / name
 
@@ -413,13 +416,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     every = files()
     # A sprite's folder, and a boss's folder for a sprite in one of its subfolders (bound_three/flare_staff).
-    known = {path.parent.name for path in every} | {path.parent.parent.name for path in every if path.parent.parent.parent.name == "bosses"}
+    known = {path.parent.name for path in every} | {path.parent.parent.name for path in every if path.parent.parent.parent.name == "bosses"} | set(enemy_parts.enemies())
     unknown = [n for n in args.names if n not in known]
     if unknown:
         parser.error(f"no such sprite: {', '.join(unknown)}")
     status = 0
     for path, draw in every.items():
-        if args.names and not set(args.names) & {path.parent.name, path.parent.parent.name}:
+        if args.names and not set(args.names) & {path.parent.name, path.parent.parent.name} and path.parent not in {folder(n) for n in args.names}:
             continue
         picture = draw()
         data = picture.png() if path.suffix == ".png" else picture.svg().encode("utf-8")

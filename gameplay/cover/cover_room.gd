@@ -486,7 +486,7 @@ func _enter(cell: int, to: int, actor: int, tag: int) -> void:
 		_danger_columns[column] += danger
 		_set_bit(_column_bits, column, _danger_columns[column] > 0)
 	if lends != null:
-		lends.put(cell, _moves.lends_table[row + to])
+		lends.put(cell, _moves.lends_table[row + to], _moves.mends_table[row + to])
 	_state[cell] = to
 	_age[cell] = 0.0
 	if to == 0:
@@ -586,8 +586,10 @@ func _count_harming() -> void:
 			_danger_columns[column] += 1
 	if lends != null:
 		var lends_table: PackedByteArray = _moves.lends_table
+		var mends_table: PackedByteArray = _moves.mends_table
 		for cell in _state.size():
-			lends.put(cell, lends_table[(cells[cell] - 1) * width + _state[cell]] if cells[cell] != 0 else 0)
+			var row: int = (cells[cell] - 1) * width + _state[cell]
+			lends.put(cell, lends_table[row] if cells[cell] != 0 else 0, mends_table[row] if cells[cell] != 0 else 0)
 	for row in layout.rows:
 		_set_bit(_row_bits, row, _danger_rows[row] > 0)
 	for column in columns:
@@ -610,7 +612,7 @@ func _any_harms() -> bool:
 ## when no cell of it is of a kind that lends.
 func _lay_lends() -> void:
 	var had: bool = lends != null
-	lends = FloorLends.over(layout, _moves.lent)
+	lends = FloorLends.over(layout, _moves.lent, _moves.elements)
 	_lends_due = had or lends != null
 
 

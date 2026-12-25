@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/barrier_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_desk/desk@2x.png" id="desk_art"]
+[ext_resource type="Texture2D" path="res://content/props/wizards_desk/wizard@2x.png" id="wizard_art"]
+
+[sub_resource type="Resource" id="desk"]
+script = ExtResource("layer")
+texture = ExtResource("desk_art")
+offset = Vector2(0, -31)
+
+[sub_resource type="Resource" id="wizard"]
+script = ExtResource("layer")
+texture = ExtResource("wizard_art")
+offset = Vector2(0, -31)
+bob = 0.6
+sway = 0.5
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("desk"), SubResource("wizard")])
+light_reach = 150.0
+light_strength = 0.8
+light_at = Vector2(-44, -52)
+light_flicker = 0.12
+light_tint = Color(1, 0.79, 0.5, 1)
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_desk"
+display_name = "The wizard's desk"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(90, 50)
+offset = Vector2(0, -20)
+footprint_size = Vector2(98, 36)
+footprint_offset = Vector2(0, -22)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

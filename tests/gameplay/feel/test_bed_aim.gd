@@ -35,11 +35,8 @@ func after_each() -> void:
 ## A bed of `element` over `cells` columns of a map whose first cell is at `at`, three cells tall.
 func _bed(element: StringName, at: Vector2, cells: int = 2) -> FloorLends:
 	var made := FloorLends.new()
-	made.origin = at
-	made.columns = cells
-	made.rows = 3
+	made.lay(at, cells, 3)
 	made.elements = [element] as Array[StringName]
-	made.cells.resize(cells * 3)
 	made.bounds = Rect2(at, Vector2(cells, 3) * float(CoverLayout.CELL))
 	for cell in cells * 3:
 		made.put(cell, 1)

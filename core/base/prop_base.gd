@@ -65,6 +65,9 @@ extends Resource
 @export var footprint_radius: float = 0.0
 @export var footprint_size: Vector2 = Vector2.ZERO
 @export var footprint_offset: Vector2 = Vector2.ZERO
+## A piece of a wall (a hedge): in a room laid mirrored up and down its ground's box is mirrored, so pieces that
+## met still meet and a way between them stays as wide. False: its feet are, as anything that stands alone.
+@export var mirrors_ground: bool = false
 ## Whether it stops spell light while its ground blocks (docs/milestones/atmosphere.md, C: a tall
 ## thing, the crypt's pillars): its ground's box blocks the light and its shaft (below) is the column
 ## drawn over it, lit as the floor in front of its base (gameplay/feel/light_blockers.gd). False:

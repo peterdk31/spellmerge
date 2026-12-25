@@ -115,6 +115,23 @@ func test_while_possessing_the_purse_and_the_drink_are_the_possessed_bodys() -> 
 	check_equal(_purses.back(), [0, 13], "the purse is the wizard's again")
 
 
+## Regression: the bar of a seat driving one half of a body (the Shears's) stood still as the two's one health fell.
+func test_a_seat_driving_a_half_is_shown_the_health_it_shares() -> void:
+	var wizard: Actor = _world.wizard(0, Vector2.ZERO, [[&"possess", &"bolt"], [], [], []])
+	var whole := _imp(Vector2(400.0, 400.0))
+	var half := _imp(Vector2(0.0, 60.0))
+	half.become_half(whole)
+	var shown: Array[float] = []
+	_world.bus.player_stats_changed.connect(func(_seat: int, health: float, _most: float, _mana: float, _most_mana: float) -> void: shown.append(health))
+	_world.hold(0, &"staff_1")
+	_world.release(0, &"staff_1")
+	_world.run(8)
+	check(half.controller == Fixture.controller(wizard), "the seat drives the half")
+	whole.health.take(20.0, 0)
+	_world.run(1)
+	check_equal(shown.back() if not shown.is_empty() else -1.0, whole.health.health, "the whole's health, as it falls")
+
+
 func test_a_possessing_seat_buys_with_the_possessed_bodys_coins() -> void:
 	var rewards := RewardsScript.new()
 	rewards.events = _world.bus

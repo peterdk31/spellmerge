@@ -150,6 +150,8 @@ const ACTORS: int = ActorsScript.ACTORS
 const POUR_GRACE: float = 0.1
 ## What every spell hits: every actor's hurtbox (everything hurts everything, actors G3b).
 const HITS: int = ProjectilesScript.ACTOR_LAYERS
+## The same for what strikes along the floor or comes down on it: bodies that lie flat too.
+const LOW_HITS: int = ProjectilesScript.LOW_LAYERS
 ## A wall's pierce (rules R4 F6): a pierce no hit spends, so it stands through every hit.
 const PIERCE_ALL: int = 1 << 30
 ## How a ray this runtime sends itself looks and blocks (a chain jump, a zap: `carrier_shown`,
@@ -956,6 +958,16 @@ func component_tier(id: StringName) -> int:
 	return _job_views.component_tier(id)
 
 
+## Whether a foe's staff may cast card `id` out of a spell it copied (`SpellComponent.foes_copy`, `CopyRules`).
+func component_foes_copy(id: StringName) -> bool:
+	return _job_views.component_foes_copy(id)
+
+
+## Whether card `id` makes more shots of a spell (`CopyRules`).
+func component_multiplies(id: StringName) -> bool:
+	return _job_views.component_multiplies(id)
+
+
 ## Card `id`'s icon for a cell `side` layout pixels across: its 1x icon in a cell too small for its
 ## 2x one (`IconDetail.fitting`).
 func component_icon_for(id: StringName, side: float) -> Texture2D:
@@ -1098,6 +1110,28 @@ func combo_index() -> ComboIndex:
 	return _combo_index
 
 
+## How the shots of `tag` fly, for a look that keeps up with them: their speed (px a second), the factors on it as they
+## leave and at the end of their life, and how long they live (s); `carrier_ease` is how it goes from the one to the
+## other (`ProjectileManager.speed_factor`). Zeros for a tag with no carrier.
+func carrier_pace(tag: int) -> Vector4:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null:
+		return Vector4.ZERO
+	var curve: Vector3 = _job_launches._carrier_of(spell).speed_curve(spell)
+	return Vector4(spell.speed, curve.x, curve.y, spell.lifetime)
+
+
+func carrier_ease(tag: int) -> float:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	return _job_launches._carrier_of(spell).speed_curve(spell).z if spell != null else 1.0
+
+
+## The box round each flower bed the floor has (world pixels), open or not: for a look that keeps off them, read in
+## a moment (`FurrowLook`).
+func flower_beds() -> Array[Rect2]:
+	return _beds.boxes()
+
+
 ## How far the carrier of `tag` reaches along its aim (its flight, a beam's or swing's length;
 ## 0 for one that is not aimed) and its hit radius: a telegraph lane's length
 ## and width (gameplay/feel/lanes.gd). 0 for a tag with no carrier.
@@ -1142,6 +1176,15 @@ func carrier_wound(tag: int, actor: int) -> Vector4:
 		return Vector4(0.0, 0.0, 0.0, wide)
 	var landing: Vector3 = carrier_landing(tag, actor)
 	return Vector4(landing.x, landing.y, landing.z, wide)
+
+
+## Where the shots of the cast `tag` would fly, left at `origin` toward `direction` now: where each starts and ends, one
+## after the other (`Broadside.ways_of`: side by side, for a row). For a view's moment (`ViewLater.hear_at`): it asks the walls.
+func carrier_ways(tag: int, origin: Vector2, direction: Vector2) -> PackedVector2Array:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null or projectiles == null or direction.is_zero_approx():
+		return PackedVector2Array()
+	return Broadside.ways_of(_kit, spell, origin, direction, carrier_reach(tag))
 
 
 ## How far the cast `tag` moves its caster along its way, when it strikes as wide as its body

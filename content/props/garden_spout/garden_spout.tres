@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/garden_spout/still@2x.png" id="still"]
+[ext_resource type="Texture2D" path="res://content/props/garden_spout/stream@2x.png" id="stream"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("layer")
+texture = ExtResource("still")
+offset = Vector2(0, 2)
+
+[sub_resource type="Resource" id="water"]
+script = ExtResource("layer")
+texture = ExtResource("stream")
+offset = Vector2(0, 2)
+frames = 4
+fps = 8.0
+
+[sub_resource type="Resource" id="still_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("body"), SubResource("water")])
+
+[resource]
+script = ExtResource("base")
+id = &"garden_spout"
+display_name = "The wizard who pours"
+scene = ExtResource("scene")
+invincible = true
+size = Vector2(52, 60)
+offset = Vector2(0, -30)
+footprint_size = Vector2(52, 18)
+footprint_offset = Vector2(0, -9)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("still_look")])

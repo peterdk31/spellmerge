@@ -1,0 +1,273 @@
+{
+	"about": "The Spellmerger of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a small court under the stone wizard's eye. tools/ground_shape.py draws gardens_spellmerger_ground.tscn and its art from this.",
+	"size": [
+		384,
+		320
+	],
+	"seed": 182,
+	"edge": "garden_edge",
+	"ground": "lawn",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					72
+				],
+				[
+					72,
+					32
+				],
+				[
+					352,
+					32
+				],
+				[
+					352,
+					248
+				],
+				[
+					312,
+					288
+				],
+				[
+					32,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		}
+	],
+	"areas": [
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					64,
+					32
+				],
+				[
+					96,
+					32
+				],
+				[
+					96,
+					288
+				],
+				[
+					64,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					128,
+					32
+				],
+				[
+					160,
+					32
+				],
+				[
+					160,
+					288
+				],
+				[
+					128,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					192,
+					32
+				],
+				[
+					224,
+					32
+				],
+				[
+					224,
+					288
+				],
+				[
+					192,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					256,
+					32
+				],
+				[
+					288,
+					32
+				],
+				[
+					288,
+					288
+				],
+				[
+					256,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "lawn_light",
+			"points": [
+				[
+					320,
+					32
+				],
+				[
+					352,
+					32
+				],
+				[
+					352,
+					288
+				],
+				[
+					320,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					32,
+					117
+				],
+				[
+					352,
+					117
+				],
+				[
+					352,
+					203
+				],
+				[
+					32,
+					203
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "garden_kerb",
+			"points": [
+				[
+					149,
+					32
+				],
+				[
+					235,
+					32
+				],
+				[
+					235,
+					288
+				],
+				[
+					149,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					32,
+					120
+				],
+				[
+					352,
+					120
+				],
+				[
+					352,
+					200
+				],
+				[
+					32,
+					200
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		},
+		{
+			"ground": "raked_gravel",
+			"points": [
+				[
+					152,
+					32
+				],
+				[
+					232,
+					32
+				],
+				[
+					232,
+					288
+				],
+				[
+					152,
+					288
+				]
+			],
+			"centre": [
+				192,
+				160
+			]
+		}
+	]
+}

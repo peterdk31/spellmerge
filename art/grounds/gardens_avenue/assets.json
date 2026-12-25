@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/gardens_avenue/gardens_avenue_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The floor of The Avenue, drawn per pixel by tools/ground_shape.py from content/rooms/gardens/gardens_avenue/gardens_avenue.shape.json: a lawn in dead straight stripes, gravel walks and a square in a narrow kerb, its edge a thin stone lip; clear wherever a body may not stand."
+		},
+		{
+			"path": "art/grounds/gardens_avenue/gardens_avenue_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The same floor of The Avenue at 2x detail, by tools/ground_shape.py from content/rooms/gardens/gardens_avenue/gardens_avenue.shape.json."
+		},
+		{
+			"path": "art/grounds/gardens_avenue/gardens_avenue_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The green of the lawns below, falling off into the dusk round The Avenue's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/gardens_avenue/gardens_avenue.shape.json."
+		},
+		{
+			"path": "art/grounds/gardens_avenue/gardens_avenue_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
+			"prompt": "The old terrace wall under the south edge of The Avenue, with creepers, at 2x detail, by tools/ground_shape.py from content/rooms/gardens/gardens_avenue/gardens_avenue.shape.json."
+		}
+	]
+}

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/wizards_room/wizards_room.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/castle/wizards_room/wizards_room.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/castle/wizards_room/study_ambience.tres" id="ambience"]
+
+[resource]
+script = ExtResource("base")
+id = &"wizards_room"
+display_name = "The wizard's room"
+biome = &"wizards_room"
+kinds = Array[StringName]([&"start"])
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+ambience = ExtResource("ambience")
+ambient = 0.76
+soft_light = 1.0
+body_lift = 1.12
+kind_tint = 0.0
+shade = Color(1, 0.94, 0.88, 1)
+floor_mark_colors = PackedColorArray(0.302, 0.208, 0.196, 1, 0.247, 0.169, 0.173, 1, 0.141, 0.102, 0.118, 1)
+debris_colors = PackedColorArray(0.302, 0.208, 0.196, 1, 0.247, 0.169, 0.173, 1, 0.141, 0.102, 0.118, 1)

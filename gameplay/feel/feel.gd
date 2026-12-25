@@ -127,6 +127,7 @@ const WindLooksScript := preload("res://gameplay/feel/wind_looks.gd")
 const WindGathersScript := preload("res://gameplay/feel/wind_gathers.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const SwallowedPropsScript := preload("res://gameplay/feel/swallowed_props.gd")
+const LoppedTopsScript := preload("res://gameplay/feel/lopped_tops.gd")
 const WokenPropsScript := preload("res://gameplay/feel/woken_props.gd")
 const ThreadsScript := preload("res://gameplay/feel/threads.gd")
 const SweepLookScript := preload("res://gameplay/feel/sweep_look.gd")
@@ -730,6 +731,8 @@ var _remnants: RemnantsScript = null
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
 var _woken: WokenPropsScript = null
+## The tops cut off props, flying (`lopped_tops.gd`).
+var _lopped: LoppedTopsScript = null
 ## The threads between a body and those that lend it an element or hold it (`threads.gd`).
 var _threads: ThreadsScript = null
 ## The brushstrokes and the dust of bodies that sweep (`sweep_look.gd`).
@@ -1356,6 +1359,10 @@ func _ready() -> void:
 	_woken = WokenPropsScript.new()
 	_woken.name = "WokenProps"
 	add_child(_woken)
+	_lopped = LoppedTopsScript.new()
+	_lopped.name = "LoppedTops"
+	_lopped.play = _play_lopped
+	add_child(_lopped)
 	_threads = ThreadsScript.new()
 	_threads.name = "Threads"
 	add_child(_threads)
@@ -1685,7 +1692,10 @@ func _ready() -> void:
 	ViewLater.hear(events.burst_paid, _job_hits._on_burst_paid)
 	ViewLater.hear(events.prop_swallowed, _swallowed.on_swallowed)
 	ViewLater.hear(events.prop_woken, _woken.on_woken)
+	ViewLater.hear(events.prop_cut, _lopped.on_cut)
+	ViewLater.hear(events.prop_lopped, _lopped.on_lopped)
 	ViewLater.hear(events.boss_buried, _burials.dig)
+	ViewLater.hear(events.element_lent, _on_element_lent)
 	ViewLater.hear_at(events.player_downed, _job_statuses._on_player_downed, _job_statuses._downed_moment)
 	ViewLater.hear_at(events.spell_cast, _job_casts._on_spell_cast, _job_casts._spell_cast_moment)
 	ViewLater.hear(events.barrier_changed, _job_casts._on_barrier_changed)
@@ -2017,6 +2027,8 @@ func step(real_delta: float) -> void:
 		_swallowed.step(real_delta)
 	if _woken != null:
 		_woken.step(real_delta)
+	if _lopped != null:
+		_lopped.step(real_delta)
 	if _threads != null:
 		_threads.registry = registry
 		var threads_table: ActorsScript = _actor_table()
@@ -2155,6 +2167,7 @@ func _warm_bodies() -> void:
 		for found: Resource in registry.get_all(folder):
 			if found is EnemyBase:
 				ShaderWarmupScript.want_scene((found as EnemyBase).scene)
+				ShaderWarmupScript.want_scene((found as EnemyBase).elite_scene)
 
 
 ## The shader that draws the carrier card `carrier_card`'s look in the area `drawer`, or `plain` when its
@@ -2257,6 +2270,11 @@ func set_flash_native(on: bool) -> void:
 ## number taken.
 func set_effect_slots(slots: int) -> int:
 	return _job_flashes.set_effect_slots(slots)
+
+
+## A shot took `element` from a flower bed at `at`: its chime (`element_sounds.gd`).
+func _on_element_lent(element: StringName, at: Vector2) -> void:
+	_element_sounds.lent(element, at, _clock)
 
 
 ## A spell's last carrier is gone (`carrier_spell_ended`): the held sounds that last as long as any of them end.
@@ -2845,6 +2863,16 @@ func _budget_of(caster: int) -> int:
 func _ramp_of(caster: int) -> int:
 	var table: ActorsView = _actor_view()
 	return table.ramp_of(caster) if table != null else ActorsScript.NONE
+
+
+## A moment of a top flying off (`_lopped`).
+func _play_lopped(cue: StringName, at: Vector2, way: Vector2, size: float) -> void:
+	_job_cues.play_cue(cue, ActorsScript.NONE, at, way, size)
+
+
+## The tops cut off props (for tests).
+func lopped_tops() -> LoppedTopsScript:
+	return _lopped
 
 
 ## The remnants dead layered bodies left (for tests).

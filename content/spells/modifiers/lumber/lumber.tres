@@ -22,6 +22,7 @@ id = &"lumber"
 display_name = "Lumber"
 description = "The next spell has 3 times the reach and damage, but a much longer delay."
 complexity = 3
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_mult = 3.0

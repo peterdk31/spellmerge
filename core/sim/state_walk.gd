@@ -105,6 +105,8 @@ var verify_frozen: bool = false
 ## Scripts this walk counts as simulation besides FOLDERS' (a test's stand-in for a game script: the
 ## card test's scripted controller drives a wizard as a player's would).
 var also_simulation: Array[Script] = []
+## Walk by this GDScript alone, never the native kernel (`BodyKernel.state_members`): the test that compares the two.
+var reference: bool = false
 
 var _sink: Callable
 ## The hash's walk (`values`): each leaf's value is appended here, as `SimHash.add_leaf` gives it, with no
@@ -113,6 +115,8 @@ var _values: Array = []
 var _collecting: bool = false
 ## Instance id to the order an object was first walked in (this walk).
 var _seen: Dictionary[int, int] = {}
+
+const NativeScript := preload("res://core/native/native.gd")
 
 ## Script to its state members (cached: the property lists do not change while the game runs).
 static var _members: Dictionary[Script, PackedStringArray] = {}
@@ -148,6 +152,10 @@ static var _rests: Dictionary[Script, bool] = {}
 static var _places: Dictionary[Script, bool] = {}
 ## Script to its BY_ACTOR members, 1 each in `members` order (empty when it lists none).
 static var _by_actor_mask: Dictionary[Script, PackedByteArray] = {}
+## The native walk over an object's plain members (`BodyKernel.state_members`, native/src/state_walk.h), null without the
+## module, and the scripts it was told of, each with whether it was told they are plain (`_tell_kernel`).
+static var _kernel: Object = NativeScript.body_kernel()
+static var _handed: Dictionary[Script, bool] = {}
 ## The one leaf of an idle object.
 const IDLE: StringName = &"idle"
 ## An empty entry, and a freed one, of a REFS array of bodies walked as ids (`_bodies_as_ids`): no
@@ -473,6 +481,8 @@ func _value(path: String, value: Variant, holder: Object) -> void:
 				return
 			var rows: Script = items.get_typed_script() as Script
 			if rows != null and _idles_of(rows):
+				if _kernel != null:
+					_tell_kernel(rows)
 				_idle_rows(path, items, holder)
 				return
 			for i in items.size():
@@ -534,6 +544,7 @@ func _frozen_leaf(path: String, object: Object, script: Script) -> void:
 		inner.with_paths = false
 		inner.also_simulation = also_simulation
 		inner.verify_frozen = verify_frozen
+		inner.reference = reference
 		var leaves: Array = []
 		inner._collecting = true
 		inner._values = leaves
@@ -773,11 +784,25 @@ func _object(path: String, value: Variant, holder: Object, root: bool = false, s
 				_object(_join(path, "/" + str(node.get_path_to(added))), added, node)
 
 
+## Tells the native walk how the objects of `script` (planned) are walked: once, and again when they
+## turn out to be plain (known when the first is met).
+static func _tell_kernel(script: Script) -> void:
+	var plain: bool = _plain.get(script, false) and not _frozen[script]
+	if _handed.get(script) == plain:
+		return
+	_handed[script] = plain
+	_kernel.call(&"state_plan", script, _member_names[script], _how[script], plain, _idles[script])
+
+
 ## Every state member of `object` (of `script`), in order, by how its plan says; with `skip`, but
 ## those it marks (the area less its BY_ACTOR members).
 func _members_of(path: String, object: Object, script: Script, skip: PackedByteArray = PackedByteArray()) -> void:
 	var names: Array = _member_names[script]
 	var how: PackedByteArray = _how[script]
+	if _kernel != null and _collecting and not with_paths and not reference:
+		_tell_kernel(script)
+		if _kernel.call(&"state_members", self, path, object, script, skip, _values, _seen):
+			return
 	var skipping: bool = not skip.is_empty()
 	for i in names.size():
 		if skipping and skip[i] != 0:

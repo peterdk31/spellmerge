@@ -1,0 +1,66 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "gold",
+   "source": "creaks",
+   "pitch": 1175,
+   "rate": {
+    "from": 7,
+    "to": 30
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": 0
+  },
+  {
+   "name": "third",
+   "source": "creaks",
+   "pitch": 1760,
+   "rate": {
+    "from": 7,
+    "to": 30
+   },
+   "stroke": 1.1,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": -6
+  },
+  {
+   "name": "velvet",
+   "source": "dragged",
+   "pitch": 300,
+   "speed": {
+    "from": 0.5,
+    "to": 1.0
+   },
+   "catches": 16,
+   "stroke": 1.2,
+   "straw": 0.5,
+   "weight": 0.3,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 130
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "Your own spell, held up for everyone to see: gold on the edges of the cards, brighter and brighter (1.4 s)."
+}

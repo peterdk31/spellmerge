@@ -23,6 +23,9 @@ extends Resource
 ## True: its head is turned to point along its aim by the wind-up's end, and held there as the cast leaves (a
 ## lance levelled, whichever way that is).
 @export var points: bool = false
+## The point of its body it turns round as it points (px from its feet; zero: its feet): its hand, so its head lies in the
+## lane its warning shows.
+@export var points_round: Vector2 = Vector2.ZERO
 ## Its head comes down on the floor along its aim, whichever way that is, straight and faster and faster, in this last
 ## share of the wind-up, so it lies there as the cast leaves and for the follow-through (0: it does not). `back` and
 ## `bends` are then taken away from the side it comes down on.
@@ -41,12 +44,25 @@ extends Resource
 @export var works_cue: StringName = &""
 @export var works: int = 0
 @export_range(0.0, 1.0, 0.05) var works_from: float = 0.2
+## How far over its feet it works (px).
+@export var works_over: float = 0.0
 @export var strike_cue: StringName = &""
+## What happens to it on the way: `beat_cues[n]` as it is `beats[n]` through (shares, rising), `beats_up` px over its feet.
+@export var beats: PackedFloat32Array = PackedFloat32Array()
+@export var beat_cues: Array[StringName] = []
+@export var beats_up: float = 0.0
 ## How far along its aim from its feet its strike lands (px): where `strike_cue` and `free_cue` play.
 @export var strikes_at: float = 0.0
 ## It is stuck where it struck: it tugs so many times through its follow-through, and comes free with a cue.
 @export_range(0, 6) var tugs: int = 0
 @export var free_cue: StringName = &""
+## Its eyes are shut meanwhile (it is pleased with itself).
+@export var shuts_eyes: bool = false
+## The way its eyes look meanwhile (zero: where it aims): rolled up, or aside to see who watches.
+@export var looks: Vector2 = Vector2.ZERO
+## Where they end, rolled there from `looks` the short way round by its end (zero: they stay). From the one side to
+## the other a little over level, they roll up and over.
+@export var looks_to: Vector2 = Vector2.ZERO
 ## Seconds the cast's follow-through lasts.
 @export var follows: float = 0.22
 
@@ -55,8 +71,12 @@ extends Resource
 ## (a hand held out for something thrown to it).
 @export var reaches: float = 0.0
 @export_range(0.05, 1.0, 0.01) var reaches_for: float = 0.5
+## Its eyes look at each other meanwhile (`EyesPart.meets`).
+@export var eyes_meet: bool = false
 ## The last share of the wind-up it holds dead still for, before it strikes.
 @export_range(0.0, 0.9, 0.01) var holds: float = 0.0
+## The share of a change of phase (`PhaseLook.change`) it is over at: what is left of the change is stood through.
+@export_range(0.05, 1.0, 0.01) var over_by: float = 1.0
 
 @export_group("Twirl")
 ## Whole turns it is spun by meanwhile, round a point `twirl_at` px over its foot (below 0: the other way), and
@@ -78,3 +98,10 @@ extends Resource
 @export var times: int = 1
 ## It is already wound up as it begins (a body found leaning).
 @export var begins_wound: bool = false
+
+
+## Where its eyes look `share` (0 to 1) of the way through it (zero: where it aims).
+func look_at(share: float) -> Vector2:
+	if looks == Vector2.ZERO or looks_to == Vector2.ZERO:
+		return looks
+	return DMath.from_angle(DMath.lerp_angle(DMath.angle(looks), DMath.angle(looks_to), clampf(share, 0.0, 1.0)))

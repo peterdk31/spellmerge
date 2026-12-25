@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"clippings_catch"
+sound = &"fire_hit"
+shake = 0.05
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"ember", "count": 26, "radius": 50.0, "spread": 360.0, "up": 2.2}, {"part": &"light", "radius": 110.0, "strength": 0.9, "seconds": 0.5, "color": Color(1, 0.55, 0.28, 1)}])

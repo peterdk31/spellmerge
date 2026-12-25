@@ -131,6 +131,8 @@ func begin(index: int) -> void:
 	if actor.fade != null:
 		# The phase shows itself: a fade that has not gone yet is called off.
 		actor.fade.cancel()
+	if actor.ambush != null:
+		actor.ambush.cancel()
 	_let_go()
 	if phase.ends_daze and actor.combat != null:
 		actor.combat.undaze(actor)
@@ -150,12 +152,14 @@ func begin(index: int) -> void:
 		var staffs: Array[StaffBase] = []
 		var cards: Array = []
 		var levels: Array = []
+		var sigils: Array = []
 		for entry: StaffCards in phase.staffs.slice(0, EnemyBase.MAX_STAFFS):
 			staffs.append(entry.staff if entry != null else null)
 			cards.append(entry.cards.duplicate() if entry != null else [])
 			levels.append(entry.levels if entry != null else PackedInt32Array())
+			sigils.append(entry.sigils if entry != null else [])
 		# Through its inventory (every actor has one), so the staffs it holds stay its Caster's (items I8).
-		actor.inventory.replace_hands(staffs, cards, levels)
+		actor.inventory.replace_hands(staffs, cards, levels, sigils)
 	if actor.front_guard != null:
 		actor.front_guard.take_phase(phase.front)
 	if actor.sky_call != null:

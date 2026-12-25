@@ -2,8 +2,6 @@ extends "res://tests/support/suite.gd"
 ## A run on trial (BJ1; `RunDefinition.trial`, the developer menu's Tools): the command
 ## `dev_run_requested` sends the party from the hub into it, its room stands with what its scene places,
 ## its tide runs, and the circle's run is the default one again after it; the run switch never offers one.
-# A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
-# unit-test-heavy
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")

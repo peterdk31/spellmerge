@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/favourite/sounds/king_aims/king_aims.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/favourite/sounds/king_aims/king_aims.sound.json",
+			"recipe_hash": "sha256:9583da98cea8e5efa6518a3b8e38f8dd4a066fcfb84869024ce18c64a0d3cfd0",
+			"audio_hash": "sha256:02a019c8b0cf89716c5c726c698af2cfc6844fb608e2f363fb9f14a3d58429c5",
+			"loudness": -24.0,
+			"peak": -11.3
+		}
+	]
+}

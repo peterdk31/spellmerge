@@ -1,0 +1,145 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Texture2D" path="res://art/grounds/wizards_room/wizards_room_ground_floor.png" id="1_floor"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+
+[sub_resource type="CanvasItemMaterial" id="GlowAdd"]
+blend_mode = 1
+
+[sub_resource type="Resource" id="MoteSource_rim1"]
+script = ExtResource("4_motes")
+kind = &"pit_dust"
+rate = 14.5
+from = 1
+colours = Array[StringName]([&"stone", &"bone"])
+
+[sub_resource type="RectangleShape2D" id="Box_16x8"]
+size = Vector2(16, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_56x432"]
+size = Vector2(56, 432)
+
+[sub_resource type="RectangleShape2D" id="Box_64x8"]
+size = Vector2(64, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_80x8"]
+size = Vector2(80, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_88x8"]
+size = Vector2(88, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_96x8"]
+size = Vector2(96, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_104x8"]
+size = Vector2(104, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_112x8"]
+size = Vector2(112, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_864x56"]
+size = Vector2(864, 56)
+
+[node name="Floor" type="Sprite2D"]
+z_index = -2
+texture_filter = 1
+texture = ExtResource("1_floor")
+centered = false
+metadata/ground_inputs = "a10c74c8a29556a1"
+
+[node name="Detail" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/wizards_room/wizards_room_ground_floor@2x.png"
+
+[node name="Glow" type="Sprite2D" parent="."]
+material = SubResource("GlowAdd")
+z_as_relative = false
+z_index = -1
+texture_filter = 2
+scale = Vector2(2, 2)
+centered = false
+metadata/ground_art = "res://art/grounds/wizards_room/wizards_room_ground_glow.png"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="WallArt" type="Sprite2D" parent="Walls"]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/wizards_room/wizards_room_ground_wall@2x.png"
+
+[node name="Underside" type="Sprite2D" parent="."]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/wizards_room/wizards_room_ground_under@2x.png"
+
+[node name="W1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(432, 28)
+shape = SubResource("Box_864x56")
+
+[node name="W2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(28, 272)
+shape = SubResource("Box_56x432")
+
+[node name="W3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(836, 272)
+shape = SubResource("Box_56x432")
+
+[node name="W4" type="CollisionShape2D" parent="Walls"]
+position = Vector2(432, 516)
+shape = SubResource("Box_864x56")
+
+[node name="Holes" type="StaticBody2D" parent="."]
+collision_layer = 2
+collision_mask = 0
+
+[node name="H1" type="CollisionShape2D" parent="Holes"]
+position = Vector2(432, 260)
+shape = SubResource("Box_16x8")
+
+[node name="H2" type="CollisionShape2D" parent="Holes"]
+position = Vector2(432, 268)
+shape = SubResource("Box_64x8")
+
+[node name="H3" type="CollisionShape2D" parent="Holes"]
+position = Vector2(432, 276)
+shape = SubResource("Box_80x8")
+
+[node name="H4" type="CollisionShape2D" parent="Holes"]
+position = Vector2(432, 284)
+shape = SubResource("Box_96x8")
+
+[node name="H5" type="CollisionShape2D" parent="Holes"]
+position = Vector2(436, 292)
+shape = SubResource("Box_104x8")
+
+[node name="H6" type="CollisionShape2D" parent="Holes"]
+position = Vector2(432, 300)
+shape = SubResource("Box_112x8")
+
+[node name="H7" type="CollisionShape2D" parent="Holes"]
+position = Vector2(428, 308)
+shape = SubResource("Box_104x8")
+
+[node name="H8" type="CollisionShape2D" parent="Holes"]
+position = Vector2(428, 316)
+shape = SubResource("Box_88x8")
+
+[node name="H9" type="CollisionShape2D" parent="Holes"]
+position = Vector2(424, 324)
+shape = SubResource("Box_64x8")
+
+[node name="Rim" type="Line2D" parent="." groups=["mote_source"]]
+visible = false
+closed = true
+points = PackedVector2Array(380.5, 292.5, 379.5, 296.5, 378.5, 300.5, 378.5, 304.5, 378.5, 308.5, 379.5, 312.5, 381.5, 316.5, 385.5, 319.5, 389.5, 321.5, 393.5, 323.5, 397.5, 325.5, 401.5, 326.5, 405.5, 326.5, 409.5, 326.5, 413.5, 326.5, 417.5, 326.5, 421.5, 328.5, 425.5, 330.5, 429.5, 331.5, 433.5, 331.5, 437.5, 330.5, 441.5, 329.5, 445.5, 327.5, 449.5, 326.5, 453.5, 326.5, 457.5, 325.5, 461.5, 324.5, 465.5, 322.5, 469.5, 319.5, 473.5, 315.5, 477.5, 313.5, 481.5, 310.5, 485.5, 306.5, 487.5, 302.5, 488.5, 298.5, 488.5, 294.5, 486.5, 290.5, 483.5, 286.5, 479.5, 282.5, 476.5, 278.5, 472.5, 275.5, 468.5, 272.5, 464.5, 269.5, 460.5, 267.5, 456.5, 266.5, 452.5, 265.5, 448.5, 264.5, 444.5, 262.5, 440.5, 261.5, 436.5, 259.5, 432.5, 258.5, 428.5, 258.5, 424.5, 259.5, 420.5, 260.5, 416.5, 261.5, 412.5, 262.5, 408.5, 264.5, 404.5, 267.5, 400.5, 270.5, 396.5, 272.5, 392.5, 274.5, 388.5, 277.5, 384.5, 281.5, 380.5, 284.5, 379.5, 288.5)
+metadata/mote_source = SubResource("MoteSource_rim1")

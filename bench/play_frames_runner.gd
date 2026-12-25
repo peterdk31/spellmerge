@@ -22,8 +22,13 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
+##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p garden
+##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
+##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
+##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
+##  - **4p king web**: four wizards at the Favourite in its last phase, in the wizard's room;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
@@ -40,6 +45,9 @@ extends "res://bench/biome_frames_runner.gd"
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
 const FOES_A_ROOM: int = 12
+## The gardens' own foes, by turns, and how many stand at once in their row.
+const GARDEN_FOES: Array[StringName] = [&"dibber", &"hoe", &"watering_can", &"topiary"]
+const GARDEN_CROWD: int = 40
 ## The map of the web's four apart, whatever the crypt gains (the web budget's row, tools/web_budget.py): the
 ## wizards' rooms first, those seed 11 gave them as its budget was set, then their neighbours, for the rooms laid
 ## round a wizard cost a frame too (four rooms with none about them: 40 ms, in the crypt 58, 2026-12-24).
@@ -48,6 +56,8 @@ const FOUR_ROOMS: Array[StringName] = [
 	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_06", &"arena_07", &"arena_08", &"arena_11",
 	&"arena_12", &"arena_13", &"arena_14", &"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_20",
 ]
+## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
+const GARDENS: StringName = &"gardens_kitchen"
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
 ## How many times over a boss's health lasts in a row that measures one of its phases.
@@ -65,6 +75,9 @@ const QUALITY_MODES: Dictionary[String, int] = {"low": EffectsSetting.LOW, "medi
 ## The row each scenario's effects were drawn at, by label ("Low", "Medium", "High"; the shipped
 ## benchmark's table shows it).
 var effects_drawn: Dictionary[String, String] = {}
+## How many of a row's own kinds were made, and each kind's data with a crowd's health.
+var _foes_made: int = 0
+var _tough: Dictionary[StringName, EnemyBase] = {}
 ## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), wet
 ## again every LAKE_WATER seconds and struck by lightning every LAKE_STRIKE (live, spent, wet), so the
 ## floor's drawing, lights and motes are in every frame measured.
@@ -104,6 +117,15 @@ static func play_rows() -> Array[Dictionary]:
 		beds["room"] = "start"
 		beds["beds_off"] = label == "1p beds off web"
 		out.append(beds)
+	var foes_row: Dictionary = _row("4p garden foes web", 4, GARDEN_CROWD, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	foes_row["run"] = &"gardens_trial"
+	foes_row["room"] = "start"
+	foes_row["foes"] = GARDEN_FOES
+	out.append(foes_row)
+	var imps: Dictionary = foes_row.duplicate()
+	imps["label"] = "4p garden imps web"
+	imps["foes"] = [] as Array[StringName]
+	out.append(imps)
 	var start_desktop: Dictionary = _row("1p start", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, cap)
 	start_desktop["room"] = "start"
 	out.append(start_desktop)
@@ -127,13 +149,16 @@ static func play_rows() -> Array[Dictionary]:
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
 	out.append(beach)
+	# The gardens' dearest room, alone (`_pin_alone`), whatever run it is in one day.
+	var gardens: Dictionary = _row("4p gardens web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	gardens["room"] = "start"
+	gardens["alone"] = GARDENS
+	out.append(gardens)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
-	for on: Array in [["4p castaway jungle web", 0], ["4p castaway tide web", 1]]:
-		var boss: Dictionary = _row(String(on[0]), 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-		boss["run"] = &"castaway_trial"
-		boss["room"] = "start"
-		boss["boss_phase"] = on[1]
-		out.append(boss)
+	out.append(_boss_row("4p castaway jungle web", &"castaway_trial", 0))
+	out.append(_boss_row("4p castaway tide web", &"castaway_trial", 1))
+	out.append(_boss_row("4p shears halves web", &"shears_trial", 0))
+	out.append(_boss_row("4p shears last web", &"shears_trial", 1))
 	# A mini boss with no trial run of its own, in its lair alone (`_pin_lair`): its second half, all its staffs.
 	var spade: Dictionary = _row("4p spade web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	spade["lair"] = &"grave_dug"
@@ -141,20 +166,47 @@ static func play_rows() -> Array[Dictionary]:
 	spade["room"] = "start"
 	spade["boss_phase"] = 0
 	out.append(spade)
+	# Another by its trial run, on its own lawn: two Combs at once, the furrows, and a body that lies and creeps.
+	var rake: Dictionary = _row("4p rake web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	rake["run"] = &"rake_trial"
+	rake["room"] = "start"
+	rake["boss_phase"] = 0
+	out.append(rake)
 	# The Lightning Rod's last phase on its roof, under its storm.
-	var roof: Dictionary = _row("4p roof web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-	roof["run"] = &"roof_trial"
-	roof["room"] = "start"
-	roof["boss_phase"] = 1
-	out.append(roof)
+	out.append(_boss_row("4p roof web", &"roof_trial", 1))
+	# The Favourite's last phase, in the wizard's room.
+	out.append(_boss_row("4p king web", &"king_trial", 1))
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
 	return out
 
 
+## Four wizards at the web's settings in the trial run `run`, at its boss in phase `phase` of its data.
+static func _boss_row(label: String, run: StringName, phase: int) -> Dictionary:
+	var out: Dictionary = _row(label, 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	out["run"] = run
+	out["room"] = "start"
+	out["boss_phase"] = phase
+	return out
+
+
 static func _row(label: String, players: int, enemies: int, idle: bool, spread: String, split: int, cap: int, motes: int = MoteCap.DEFAULT_DESKTOP) -> Dictionary:
 	return {"label": label, "players": players, "enemies": enemies, "shots": cap, "fill": 0, "idle": idle, "seed": PLAY_SEED, "spread": spread, "split": split, "motes": motes}
+
+
+## The next of its scenario's own kinds in turn (`foes`), else the one of every row; as hard to kill as that.
+func _next_enemy_data() -> EnemyBase:
+	var kinds: Array = rows[scenarios[_current]].get("foes", [])
+	if kinds.is_empty():
+		return super._next_enemy_data()
+	var kind: StringName = kinds[_foes_made % kinds.size()]
+	_foes_made += 1
+	if not _tough.has(kind):
+		var data := get_tree().root.get_node(^"Registry").call("get_resource", &"enemies", kind).duplicate() as EnemyBase
+		data.max_health = ENEMY_HEALTH
+		_tough[kind] = data
+	return _tough[kind]
 
 
 ## The effects' rows `--quality=` asks for in `args`: low, medium or high alone, or each of them
@@ -207,6 +259,7 @@ func _start_play(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
 	_pin_lair(scenario)
+	_pin_alone(scenario)
 	_pin_rooms(scenario)
 	_plain_hall(scenario)
 	if bool(scenario.get("hub", false)):
@@ -280,6 +333,18 @@ func _pin_lair(scenario: Dictionary) -> void:
 	var registry: Node = get_tree().root.get_node("Registry")
 	(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
 	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", RoomKind.FILL_MINI_BOSS)
+
+
+## A row with a room "alone": its run is that room (`PinnedRun`), with the row's own foes in it.
+func _pin_alone(scenario: Dictionary) -> void:
+	if not scenario.has("alone"):
+		return
+	scenario["run"] = alone_run(get_tree().root.get_node("Registry"), scenario["alone"])
+
+
+## The run of the room `id` alone, nobody in it by itself.
+static func alone_run(registry: Node, id: StringName) -> StringName:
+	return PinnedRun.pin(registry, registry.call("get_resource", &"rooms", id) as RoomBase, &"", RoomKind.FILL_NONE)
 
 
 ## A row with "pinned" rooms: its run's map is those alone past the start room (`PinnedRun.pin_rooms`), a wizard

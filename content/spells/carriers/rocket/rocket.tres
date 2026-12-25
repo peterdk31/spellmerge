@@ -15,6 +15,7 @@ id = &"rocket"
 display_name = "Rocket"
 description = "Fires a rocket that speeds up and explodes. It can hurt you too."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 7

@@ -22,6 +22,7 @@ id = &"mirror"
 display_name = "Mirror"
 description = "The next spell is also cast backwards."
 complexity = 1
+foes_copy = 1
 rarity = 3
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")

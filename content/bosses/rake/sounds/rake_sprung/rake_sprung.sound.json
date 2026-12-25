@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.35,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5203
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 8500
+   },
+   "last": 0.003,
+   "gain": 1
+  },
+  {
+   "name": "tooth",
+   "source": "body",
+   "material": "thin_steel",
+   "pitch": 740,
+   "hardness": 0.6,
+   "ring": 0.35,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "step",
+   "source": "sharp_tap",
+   "pitch": 240,
+   "ring": 0.05,
+   "gain": 0
+  },
+  {
+   "name": "grass",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 1100,
+    "to": 3200
+   },
+   "count": 8,
+   "over": 0.12,
+   "bunch": 1.0,
+   "hardness": 0.12,
+   "ring": 0.06,
+   "start": 0.02,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -5.5,
+ "notes": "A foot on its tines: one bright tooth of brass. That was a mistake."
+}

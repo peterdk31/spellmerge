@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "snaps",
+   "source": "creaks",
+   "pitch": 1050,
+   "rate": {
+    "from": 6,
+    "to": 18
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.06,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "blades",
+   "source": "creaks",
+   "pitch": 2100,
+   "rate": {
+    "from": 6,
+    "to": 18
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.04,
+   "edge": 1,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 200
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "Impatient: its blades chatter open and shut at nothing, faster, until they throw (1.15 s)."
+}

@@ -1,0 +1,321 @@
+{
+	"shaft_1": {
+		"position": [
+			0.0,
+			12.0
+		],
+		"offset": [
+			-2.0,
+			-24.0
+		],
+		"under": ""
+	},
+	"shaft_2": {
+		"position": [
+			-10.0,
+			-49.0
+		],
+		"offset": [
+			0.0,
+			-28.0
+		],
+		"under": "shaft_1"
+	},
+	"shaft_3": {
+		"position": [
+			0.0,
+			-53.0
+		],
+		"offset": [
+			2.0,
+			-26.0
+		],
+		"under": "shaft_2"
+	},
+	"head": {
+		"position": [
+			9.0,
+			-44.0
+		],
+		"offset": [
+			0.0,
+			-26.0
+		],
+		"under": "shaft_3"
+	},
+	"tines_left": {
+		"position": [
+			-27.0,
+			-56.0
+		],
+		"offset": [
+			-27.0,
+			-33.0
+		],
+		"under": "head"
+	},
+	"tines_right": {
+		"position": [
+			27.0,
+			-56.0
+		],
+		"offset": [
+			28.0,
+			-33.0
+		],
+		"under": "head"
+	},
+	"tines_middle": {
+		"position": [
+			0.0,
+			-56.0
+		],
+		"offset": [
+			0.0,
+			-47.0
+		],
+		"under": "head"
+	},
+	"bar": {
+		"position": [
+			0.0,
+			-56.0
+		],
+		"offset": [
+			0.0,
+			-36.0
+		],
+		"under": "head"
+	},
+	"leaves": {
+		"position": [
+			0.0,
+			-56.0
+		],
+		"offset": [
+			-1.0,
+			-71.0
+		],
+		"under": "head"
+	},
+	"pupils": {
+		"position": [
+			0.0,
+			-30.0
+		],
+		"offset": [
+			0.0,
+			1.0
+		],
+		"under": "head"
+	},
+	"dazed": {
+		"position": [
+			0.0,
+			-30.0
+		],
+		"offset": [
+			0.0,
+			1.0
+		],
+		"under": "head"
+	},
+	"brows": {
+		"position": [
+			0.0,
+			-30.0
+		],
+		"offset": [
+			0.0,
+			-14.0
+		],
+		"under": "head"
+	},
+	"lid_left": {
+		"position": [
+			-18.0,
+			-44.0
+		],
+		"offset": [
+			1.0,
+			12.0
+		],
+		"under": "head"
+	},
+	"lid_right": {
+		"position": [
+			18.0,
+			-44.0
+		],
+		"offset": [
+			0.0,
+			12.0
+		],
+		"under": "head"
+	},
+	"turf_1": {
+		"position": [
+			-75.0,
+			-102.0
+		],
+		"offset": [
+			0.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"turf_2": {
+		"position": [
+			-28.0,
+			-131.0
+		],
+		"offset": [
+			0.0,
+			-2.0
+		],
+		"under": "head"
+	},
+	"turf_3": {
+		"position": [
+			26.0,
+			-134.0
+		],
+		"offset": [
+			0.0,
+			-5.0
+		],
+		"under": "head"
+	},
+	"turf_4": {
+		"position": [
+			77.0,
+			-98.0
+		],
+		"offset": [
+			0.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"grass_1": {
+		"position": [
+			-2.0,
+			-10.0
+		],
+		"offset": [
+			0.0,
+			-3.0
+		],
+		"under": "shaft_1"
+	},
+	"grass_2": {
+		"position": [
+			-9.0,
+			-42.0
+		],
+		"offset": [
+			-1.0,
+			-6.0
+		],
+		"under": "shaft_1"
+	},
+	"grass_3": {
+		"position": [
+			-1.0,
+			-15.0
+		],
+		"offset": [
+			1.0,
+			-1.0
+		],
+		"under": "shaft_2"
+	},
+	"grass_4": {
+		"position": [
+			0.0,
+			-45.0
+		],
+		"offset": [
+			3.0,
+			-6.0
+		],
+		"under": "shaft_2"
+	},
+	"grass_5": {
+		"position": [
+			6.0,
+			-31.0
+		],
+		"offset": [
+			0.0,
+			-5.0
+		],
+		"under": "shaft_3"
+	},
+	"grass_6": {
+		"position": [
+			-39.0,
+			-23.0
+		],
+		"offset": [
+			1.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"grass_7": {
+		"position": [
+			36.0,
+			-20.0
+		],
+		"offset": [
+			-1.0,
+			-6.0
+		],
+		"under": "head"
+	},
+	"torn_left": {
+		"position": [
+			-27.0,
+			-56.0
+		],
+		"offset": [
+			-27.0,
+			-33.0
+		],
+		"under": "head"
+	},
+	"torn_right": {
+		"position": [
+			27.0,
+			-56.0
+		],
+		"offset": [
+			28.0,
+			-33.0
+		],
+		"under": "head"
+	},
+	"torn_middle": {
+		"position": [
+			0.0,
+			-56.0
+		],
+		"offset": [
+			0.0,
+			-47.0
+		],
+		"under": "head"
+	},
+	"torn_bar": {
+		"position": [
+			0.0,
+			-56.0
+		],
+		"offset": [
+			0.0,
+			-36.0
+		],
+		"under": "head"
+	}
+}

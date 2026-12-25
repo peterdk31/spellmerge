@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/topiary/topiary.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/lurker.tres" id="5_profile"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="6_stats"]
+[ext_resource type="PackedScene" path="res://content/enemies/topiary/elite/topiary_elite.tscn" id="7_elite"]
+
+[sub_resource type="Resource" id="staff_ring"]
+script = ExtResource("3_staff")
+id = &"topiary"
+display_name = "Topiary's ring"
+slots = 2
+draw = 1
+wind_up = 0.9
+wind_cue = &"topiary_bristles"
+cast_cue = &"topiary_sheds"
+cooldown = 1.0
+spread = 0.0
+max_mana = 20.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_ring"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_ring")
+cards = Array[StringName]([&"deflect", &"pulse"])
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("6_stats")
+mass = 3.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"topiary"
+display_name = "Topiary"
+max_health = 30.0
+move_speed = 26.0
+contact_damage = 0
+weak_to = &"fire"
+weak_takes = 2.0
+scene = ExtResource("2_scene")
+elite_scene = ExtResource("7_elite")
+stats = SubResource("stats")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry_ring")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"gardens"])
+cost = 4
+min_depth = 1
+coins = 2
+coins_most = 3

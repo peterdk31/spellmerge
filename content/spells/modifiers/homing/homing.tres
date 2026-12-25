@@ -29,6 +29,7 @@ id = &"homing"
 display_name = "Homing"
 description = "The next shot steers toward the nearest enemy."
 complexity = 2
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 damage_mult = 0.9

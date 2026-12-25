@@ -14,6 +14,7 @@ id = &"on_cast"
 display_name = "On Cast"
 description = "When you cast the next spell, you also cast the one after it at the same time."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 event = 5

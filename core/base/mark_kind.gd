@@ -16,7 +16,8 @@ extends Resource
 ## floor (`floor`: its own art's shades, `RoomBase.floor_colors`), what made it (`spell`: the
 ## shot's ramp, picked by the shot shaders' `look_of`; for a settled mote, the mote's own ramp,
 ## a spell's or a surface's) or the surface the cue is about (`surface`: a dying body's own art,
-## else the room's walls; the ramp table's row, as the surface motes take it), and which shade
+## else the room's walls; the ramp table's row, as the surface motes take it) or the soil under a floor
+## that grows (`earth`: the palette's Oil, a dark umber, as all the art's turned earth), and which shade
 ## (`base` or `shadow`; `light` only for a crack's lit lip, its edge: docs/STYLE.md lets a floor's
 ## crack be in its light). Pixels are hard: a mark has no partial alpha.
 ##
@@ -66,15 +67,15 @@ var look_layers: PackedInt32Array:
 
 @export_group("Colours")
 ## Where the body's colour comes from, and which shade of it.
-@export_enum("floor", "spell", "surface") var body_from: String = "floor"
+@export_enum("floor", "spell", "surface", "earth") var body_from: String = "floor"
 @export_enum("base", "shadow") var body_shade: String = "shadow"
 ## Where the edge's colour comes from, and which shade of it.
-@export_enum("floor", "spell", "surface") var edge_from: String = "spell"
+@export_enum("floor", "spell", "surface", "earth") var edge_from: String = "spell"
 @export_enum("base", "shadow", "light") var edge_shade: String = "shadow"
 
 ## The forms, sources and shades as the shader is told them (their index).
 const FORMS: Array[String] = ["blot", "crack", "rime", "ring", "rune", "speck", "gouge"]
-const SOURCES: Array[String] = ["floor", "spell", "surface"]
+const SOURCES: Array[String] = ["floor", "spell", "surface", "earth"]
 const SHADES: Array[String] = ["base", "shadow", "light"]
 
 

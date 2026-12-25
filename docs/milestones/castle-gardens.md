@@ -174,7 +174,9 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **It needs three small pieces of AI:** lie still until somebody is near (Topiary, and the mini boss Rake), stand so that a bed is between it and its target (Dibber), and pick a burnt bed to water (Watering Can).
 
-**Fair:** the Hoe creaks for half a second before it leaps. The Topiary is the only cone with a ball on top; every other bush is a plain cone or all balls (pictures 01 and 03).
+**Fair:** the Hoe creaks for half a second before it leaps. A sleeping Topiary is told from the other bushes by one small thing: a bird's nest on the cone, a tuft that sits wrong and trembles on the elite's bush of three balls. Until it wakes, no spell seeks it: homing, chains, wisps and the like pass it over as they do a bush, so none gives it away; a shot that hits it by itself wakes it.
+
+**How they look** (the owner, 2026-12-24): the Dibber is a bulb whose warm heart and whose petals, opening one by one, take the bed's colour when its shots will cross one, and its wind-up gathers in its bloom (its shots start at its hand, 12 px up, as every tall foe's: a shot is drawn where it hits); the Hoe a goose neck of steel with a blade for a face, which jumps as it hacks and leaves a furrow; the Watering Can an enamelled can whose water stays level in its window, a small rainbow over what it waters; the Topiary a bush clipped as the wizard himself, and as an elite a peacock whose tail opens with its ring. No shears on either: those are the boss's.
 
 ## The boss: the Shears
 
@@ -198,9 +200,20 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
-**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them the last hedge falls, and there is the castle against the sunset. It is a good view.
+**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle against the sunset. It is a good view.
 
-Numbers to start from: 1,300 health, plus 70% for each extra player. The Castaway's draft has 1,150.
+**As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
+
+- **Health:** 800, plus 45% for each extra player. 1,300 took bots over two minutes. Phases at 70% and 25%.
+- **Openings:** 1.5 s stuck after a Hedge run, 2 s after a Shut.
+- **Phase 2:** the halves share one bar. **Nip**, a small bite of one half, fills the time between Throw and Shut. The game's rule that a shot hits whatever it meets holds for them too: a wizard between them can make them cut each other.
+- **Phase 3:** the whirl cuts every hedge, the clippings fall in heaps, and one of them catches fire every 2.2 s: smoke first, then flames. A hedge never burns.
+- **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
+- **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
+- **How long it lasts:** bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Its health is 0.75 of one player's more for each other. Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
+- **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
+- **Its sounds** (`content/bosses/shears/sounds/`, a recipe each): two blades shutting on one bright note, D, and everything else round it. A wind-up is held until its blow: the pin ticking as the blades part, a lower strain before a run or a Shut, leaves gathering, one blade drawn back for a Nip or a Throw, air cut round and round for the Mow, and blades chattering for Both blades and Clippings. When it splits, the pin flies up, tinkles down on the gravel, and the two halves ring a half step apart; whole again, they shut on one D. A cut hedge lands softly under it (`hedge_lands`, at most one in 0.1 s).
+- **Its music** (`audio/music/boss_shears/`, `content/bosses/shears/music.tres`) is the gardens' own minuet, loud, level and cut on the beat. While it is one staff the tune is in one piece; in two, the same tune is dealt out a note each, a clarinet far left and a bassoon far right, their blades a half step apart; whole again, the tune is back with strings running, drums, trombones and voices.
 
 **What it is built from**
 
@@ -221,7 +234,7 @@ Eight fight rooms, each with one idea (picture 06):
 | **The Long Walk** | One long lane with two beds right across it. Teaches the rule |
 | **The Crossing** | A statue in the middle, and a bed on each way in |
 | **The Small Maze** | Tall hedges: walk round, and find the lane that has a line of fire |
-| **The Avenue** | Two rows of bushes. Two of them are Topiaries |
+| **The Avenue** | A lane between four ranks of bushes to the wizard's statue. Two of the bushes are Topiaries |
 | **The Kitchen Garden** | Many small beds in rows: line up two and get both |
 | **The Knot** | Low hedges only: every shot passes, no feet do |
 | **The Blind Corner** | Tall hedges hide what is next, and Rakes lie in the gravel |
@@ -231,7 +244,9 @@ Eight fight rooms, each with one idea (picture 06):
 - **The boss's hall, the Great Lawn:** tall hedges on every side. Behind the ones to the north is the view.
 - **Statues** of the wizard stop everything and cannot be broken. Each one is a little more flattering than the last.
 - **The fountain room** is the first special room of its own: a stone wizard pouring water from a hat.
-- **The rest are borrowed** from the crypt at first, as the Graveyard did. A potting shed as the shop, and a secret room of its own, can follow.
+- **The rest** (built with CG5): a potting shed as the shop, a Spellmerger, a challenge, three treasure rooms and two secret ones, each as big and with the same doorways as the Graveyard's.
+- **No two rooms have one outline** (the orchestrating session, 2026-12-25): a round end, a cut corner, a step in the edge.
+- **One small untidy thing in each room**, the garden forgotten for a while: a fallen pot, a rake left lying, a hedge half clipped with the ladder still by it, weeds in a corner. Nobody has kept it since the Shears was thrown out.
 
 How many rooms a run gets here is still decided after the playtest, for all places at once.
 
@@ -240,8 +255,8 @@ How many rooms a run gets here is still decided after the playtest, for all plac
 - **Look.** Straight lines everywhere, unlike every place before. Three quiet materials: striped lawn, raked gravel, dark hedge. The flowers are the only strong colours on the ground, so you find them at once.
 - **Light.** Low sun from the west: long shadows, painted into the room's floor (a hedge's is drawn live and shortens as it is cut), and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
 - **Moving things.** Flowers sway, petals lift when a shot passes, moths circle the lamps, leaves fall from a cut hedge.
-- **Music** (built: `audio/music/gardens_rooms/`, played by a room that names `content/rooms/gardens/gardens_music.tres`). Written as a score and made by the game's own tool (`tools/sound.py`). A slow, polite minuet in G minor: a small music box and plucked strings, a little too neat, over a bass that sinks by half steps. Once in every round the dance stops for eight bars, and what is under the lawn is heard. A fight adds low strings, drums, horns and a ticking snip on the beat. To come: the Shears's own, which loses its neat beat when it splits in two.
-- **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Hoe leaps, a soft chime when a shot takes an element, one for each element. Evening insects behind it all. Built: the evening (`content/rooms/gardens/gardens_ambience.tres`): crickets and the flowers' faint hum all the time, and now and then gravel raked, shears clipping behind a hedge, and drops of water. To come: the Hoe's creak, the chimes and the foes' own.
+- **Music** (built: `audio/music/gardens_rooms/`, played by a room that names `content/rooms/gardens/gardens_music.tres`). Written as a score and made by the game's own tool (`tools/sound.py`). A slow, polite minuet in G minor: a small music box and plucked strings, a little too neat, over a bass that sinks by half steps. Once in every round the dance stops for eight bars, and what is under the lawn is heard. A fight adds low strings, drums, horns and a ticking snip on the beat. The Shears has its own ("As built", above).
+- **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Hoe leaps, a soft chime when a shot takes an element, one for each element. Evening insects behind it all. Built: the evening (`content/rooms/gardens/gardens_ambience.tres`): crickets and the flowers' faint hum all the time, and now and then gravel raked, shears clipping behind a hedge, and drops of water. The foes' own (each in its folder's `sounds/`): the Hoe creaks, springs and bites, the Can tips, spurts and pours, the Dibber's flower opens a note a petal, the Topiary bristles and sheds. A shot that takes a bed's element chimes softly, a chime for each element (`lent_chime` of `ElementBase`), at most one in 0.2 s.
 
 Nothing comes from other files or other games.
 
@@ -254,8 +269,8 @@ A session each.
 | **CG1** (built: developer menu, Tools, Trial runs, "The gardens' trial") | The bed rule for shots that fly, three beds, and one hedge, in a test room with rough art. Every element over every bed. Measured | nothing |
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
 | **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
-| **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI | CG1 |
-| **CG5** | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Found with the rooms (2026-12-25): a foe takes any ground that stops feet for cover (`brain.gd`, `line_clear`), so it walks round the pond, a low wall or a cut hedge to shoot, where a player shoots over; its line of fire should pass what is not `hittable` | CG1 |
+| **CG5** (built, but the boss's hall and the place in every run, which wait for the foes and the Shears: the rooms, content/rooms/README.md, "The castle gardens") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

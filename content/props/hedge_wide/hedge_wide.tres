@@ -48,6 +48,7 @@ size = Vector2(128, 46)
 offset = Vector2(0, -23)
 footprint_size = Vector2(128, 32)
 footprint_offset = Vector2(0, -16)
+mirrors_ground = true
 stats = ExtResource("stats")
 states = ExtResource("states")
 looks = Array[ExtResource("look")]([SubResource("tall_look"), SubResource("cut_look")])

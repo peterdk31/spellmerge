@@ -83,11 +83,22 @@ extends Resource
 @export var parts_targets: bool = false
 
 @export_group("Where in its room")
+## It lies still till a foe comes this near (px; 0: it is up from the start), taken for a thing of the place:
+## it neither walks, aims nor casts. A hit wakes it too, and having no teammate left that is up
+## (`AIBrain.State.LIE`). Once up it stays up. Till then nothing aims at it (`Actors.set_passed_over`).
+@export_range(0.0, 400.0) var wakes_within: float = 0.0
+## The most seconds it goes on looking for a place from which its shot crosses a bed that lends its element
+## (`FloorLends`) before it shoots from where it stands (gameplay/ai/behaviours/across_bed.gd). 0: it never looks.
+@export_range(0.0, 20.0) var seeks_beds: float = 0.0
 ## The most pixels a wizard may be below its feet (0: no limit; graveyard GY10): the picture is centred
 ## on the wizards, so a tall body far above one is hidden by its own health bar. It walks no higher than
 ## that over the lowest of them and comes down when one goes below it, and a relic takes it only to
-## where it holds (`RelicPlan`).
-@export_range(0.0, 1000.0) var most_below: float = 0.0
+## where it holds (`RelicPlan`). Below 0: it keeps that far below the lowest of them, for a body so tall that its
+## face is under the bar when it stands level with them.
+@export_range(-200.0, 1000.0) var most_below: float = 0.0
+## The part of its room it walks in, as shares of it from the north-west corner, the walls counted (no area: all
+## of it): a boss that never leaves its carpet, so nobody leads it into a corner. It comes back when thrown out.
+@export var stays_in: Rect2 = Rect2()
 ## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
 ## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
 ## and stays till each is over.
@@ -146,6 +157,11 @@ func leads_circle() -> bool:
 	return _leads == 1
 
 
+## Whether an attack of it lies in wait (`AttackPlan.lies`).
+func lies_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.lies != null)
+
+
 ## Whether an attack of it hooks (`AttackPlan.hooks`).
 func hooks_any() -> bool:
 	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)
@@ -168,10 +184,12 @@ func has_rest() -> bool:
 ## What is wrong with its places in its room, one line each, for a body that walks at `speed`.
 func place_problems(speed: float) -> PackedStringArray:
 	var found := PackedStringArray()
-	if not is_finite(most_below) or most_below < 0.0:
-		found.append("most_below is %s; 0 (no limit) or more pixels." % most_below)
+	if not is_finite(most_below):
+		found.append("most_below is %s; pixels, 0 for no limit." % most_below)
 	if has_rest() and not Rect2(0.0, 0.0, 1.0, 1.0).has_point(rest_at):
 		found.append("rest_at is %s; shares of its room, 0 to 1." % rest_at)
+	if stays_in != Rect2() and not (stays_in.has_area() and Rect2(0.0, 0.0, 1.0, 1.0).encloses(stays_in)):
+		found.append("stays_in is %s; shares of its room, 0 to 1." % stays_in)
 	if has_rest() and speed <= 0.0:
 		found.append("rest_at is %s, but it does not walk (move_speed %s)." % [rest_at, speed])
 	if rests and not has_rest():
@@ -203,6 +221,9 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 		if attack_plans[at] == null:
 			found.append("attack plan %d is empty." % at)
 			continue
+		var stands_in: int = attack_plans[at].instead_of
+		if stands_in >= attack_plans.size() or stands_in == at or (stands_in >= 0 and (attack_plans[stands_in] == null or attack_plans[stands_in].instead_of >= 0)):
+			found.append("attack plan %d is made instead of %d, which is no other attack of its own." % [at, stands_in])
 		if attack_plans[at].casts_once() and Array(attack_plans[at].staffs).any(func(n: int) -> bool: return n < staffs.size() and staffs[n] != null and staffs[n].staff != null and staffs[n].staff.wind_up <= 0.0):
 			found.append("attack plan %d casts each staff once, told by its wind-up: each needs one." % at)
 		if attack_plans[at].by_circle:

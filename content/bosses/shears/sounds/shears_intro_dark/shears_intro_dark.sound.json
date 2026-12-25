@@ -1,0 +1,57 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 5334
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 6500
+   },
+   "last": 0.003,
+   "gain": -4
+  },
+  {
+   "name": "opens",
+   "source": "creaks",
+   "pitch": 760,
+   "rate": {
+    "from": 8,
+    "to": 26
+   },
+   "stroke": 0.6,
+   "ring": 0.05,
+   "edge": 2,
+   "env": {
+    "attack": 0.003,
+    "decay": 0.7
+   },
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.5,
+  "mix": -19
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 7
+ },
+ "gain": -7.5,
+ "notes": "In the dark, a pair of blades opens slowly."
+}

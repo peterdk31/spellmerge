@@ -15,6 +15,7 @@ id = &"swap"
 display_name = "Swap"
 description = "Fires a shot that makes you trade places with what it hits."
 complexity = 2
+foes_copy = 2
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 base_damage = 1

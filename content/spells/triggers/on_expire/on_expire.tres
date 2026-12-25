@@ -14,6 +14,7 @@ id = &"on_expire"
 display_name = "On Expire"
 description = "When the next spell ends, it casts the one after it there, unless it was a shot that hit."
 complexity = 1
+foes_copy = 1
 icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 event = 1

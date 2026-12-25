@@ -58,6 +58,18 @@ func set_enabled(on: bool) -> void:
 		step()
 
 
+## It is hit where it lies from now on, flat on the floor: a circle of `round` px, `at` from its feet.
+func lie(at: Vector2, round: float) -> void:
+	if registered:
+		actor.combat.reshape(actor, round, at, Vector2.ZERO)
+
+
+## It is hit where it stands again.
+func stand() -> void:
+	if registered:
+		actor.combat.reshape(actor, round_radius(), offset, half())
+
+
 ## True while the hurtbox can be hit.
 func is_on() -> bool:
 	return registered

@@ -190,7 +190,16 @@ func detach() -> void:
 
 ## In the state it starts in, its health as told (props W2: a fresh prop rests), its clock at 0.
 func at_rest() -> bool:
-	return state == 0 and clock == 0.0 and lean == 0.0 and not _pressed and (actor.health == null or _health_seen == actor.health.health)
+	return state == 0 and _is_fresh()
+
+
+## In the state `state_id` it was started in (`start_in`), as fresh as it was then.
+func is_as_started(state_id: StringName) -> bool:
+	return state == _start_of(state_id) and _is_fresh()
+
+
+func _is_fresh() -> bool:
+	return clock == 0.0 and lean == 0.0 and not _pressed and (actor.health == null or _health_seen == actor.health.health)
 
 
 ## True when some state of its data has a `timer` row (with `PropStates.rests`, the one it is in): the
@@ -261,8 +270,12 @@ func enter(state_id: StringName) -> bool:
 
 ## Before it is in play: it starts in `state_id`, unentered as its first would be.
 func start_in(state_id: StringName) -> void:
-	var at: int = states.state_at(state_id) if states != null else -1
-	state = maxi(at, 0)
+	state = _start_of(state_id)
+
+
+## The index of the state `start_in` starts it in: the first for one it has not.
+func _start_of(state_id: StringName) -> int:
+	return maxi(states.state_at(state_id) if states != null else -1, 0)
 
 
 ## Whether entering `state_id` now would close it on nobody: it is walked through there, or solid already, or no

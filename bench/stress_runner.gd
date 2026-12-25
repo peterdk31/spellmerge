@@ -61,6 +61,8 @@ extends Node
 
 const HashLabel := preload("res://bench/hash_label.gd")
 const BotScript := preload("res://bench/bots/bot.gd")
+const TimedBotScript := preload("res://bench/bots/timed_bot.gd")
+const BotTimesScript := preload("res://bench/bots/bot_times.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const ProbeScript := preload("res://bench/probe.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
@@ -196,6 +198,8 @@ var _feel: Node
 var _input: Node
 var _projectiles: Node
 var _bots: Array[BotScript] = []
+## What the bots took of each measured frame (`_report_bot_times`).
+var _bot_times := BotTimesScript.new()
 var _probe: Node
 var _rng := RandomNumberGenerator.new()
 var _enemies: Array[Node2D] = []
@@ -400,7 +404,8 @@ func _next_scenario() -> void:
 	SessionRules.machine().shot_cap = _target_shots
 	_projectiles.call("set_cap", _target_shots)
 	for index in players:
-		var bot := BotScript.new()
+		var bot := TimedBotScript.new()
+		bot.times = _bot_times
 		if not bot.join(index, BotScript.Mode.IDLER if _idle else BotScript.Mode.FIGHTER, _input, _flow):
 			_finish(["bot %d could not take its virtual device" % (index + 1)])
 			return
@@ -605,6 +610,7 @@ func _frame_work(delta: float) -> void:
 		add_child(_probe)
 		if profile:
 			_start_tree_profile()
+		_bot_times.begin(Engine.get_process_frames())
 		_measuring_started()
 		frame_hashes.append(PackedInt64Array())
 		_measured_frames = 0
@@ -796,6 +802,7 @@ func _end_scenario() -> void:
 		_report_more(label)
 		_report_damage(label)
 		_report_tick_parts(label)
+		_report_bot_times(label)
 		_report_state_hash(label)
 		if _tree_profile != null:
 			_tree_profile.call(&"report")
@@ -876,6 +883,15 @@ func _report_damage(label: String) -> void:
 		return
 	var ticks: float = maxf(1.0, float(tick.count - _profile_ticks_at))
 	print("DAMAGE: stress %s: %.1f damage a tick, %.1f shot hits a tick (fillers too) in %.1f merged hits, %.1f asks of Combat a tick, over %d ticks" % [label, _damage / ticks, float(_hits_counted) / ticks, float(_merged_hits) / ticks, float(_asks) / ticks, int(ticks)])
+
+
+## `--bot-times`: the bots' thinking in every measured frame, from the one the measuring began in to the one
+## before this (the benchmark's own work, on the main thread: tools/web_budget.py takes it out).
+func _report_bot_times(label: String) -> void:
+	if not (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--bot-times"):
+		return
+	var frames: PackedInt64Array = _bot_times.until(Engine.get_process_frames())
+	print("BENCH: stress %s bots thinking (us by drawn frame): %s" % [label, " ".join(Array(frames).map(func(usec: int) -> String: return str(usec)))])
 
 
 ## One `BENCH:` line for the Tick's steps and one for the manager's parts: milliseconds a tick,

@@ -234,12 +234,7 @@ func hand() -> void:
 	_cursor.clear()
 	_cursor.append_array(_rt._cursor)
 	_installed.assign(_rt._installed)
-	_aim_origin.clear()
-	_aim_origin.append_array(_rt._aim_origin)
-	_aim_dir.clear()
-	_aim_dir.append_array(_rt._aim_dir)
-	_aim_seen.clear()
-	_aim_seen.append_array(_rt._aim_seen)
+	_take_aims()
 	_ray_most.clear()
 	_ray_most.append_array(_rt._ray_most)
 	_cast_count.clear()
@@ -274,6 +269,23 @@ func hand() -> void:
 	_move_goal.clear()
 	_move_goal.append_array(_rt._moves.move_goal)
 	_hand_wound()
+
+
+## After a laying (`SpellRuntime.hand_laid`): only where each actor aims, which a prop that took an actor id
+## or gave one back changed.
+func hand_aims() -> void:
+	if detached and _rt != null:
+		_take_aims()
+		_poses_seen.take_aims(_rt._aim_dir)
+
+
+func _take_aims() -> void:
+	_aim_origin.clear()
+	_aim_origin.append_array(_rt._aim_origin)
+	_aim_dir.clear()
+	_aim_dir.append_array(_rt._aim_dir)
+	_aim_seen.clear()
+	_aim_seen.append_array(_rt._aim_seen)
 
 
 ## The back view takes the runtime as it is now (perf plan T4-11l: the tick's thread, at its steps'

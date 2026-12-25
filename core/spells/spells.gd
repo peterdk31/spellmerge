@@ -701,7 +701,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
-	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_back(hand_back_views, trade_views).detaches_views(detach_view)
+	SimArea.join(self, &"Spells").steps(&"Spells", step).renewed_by(begin_run).takes_rules(take_rules).hands_views(hand_views).hands_laid(hand_laid).hands_back(hand_back_views, trade_views).detaches_views(detach_view)
 	if projectiles == null:
 		bind(get_node_or_null("/root/Projectiles") as ProjectilesScript, EventBus.of(self))
 	find_services()
@@ -2255,6 +2255,12 @@ func poses() -> StaffPoses:
 ## restored hand over at once.
 func hand_views() -> void:
 	view.hand()
+
+
+## After a laying (`SimArea.hands_laid`): where each actor aims alone (`SpellsView.hand_aims`); a prop that
+## takes an actor id then has no staff (`FarProps`), so nothing else of the view is its.
+func hand_laid() -> void:
+	view.hand_aims()
 
 
 ## The back view filled (perf plan T4-11l: the Tick's threaded mode, on the tick's thread at its steps'

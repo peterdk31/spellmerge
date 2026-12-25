@@ -12,13 +12,13 @@
 script = ExtResource("prop_layer")
 texture = ExtResource("t_night")
 drawn = 2
-offset = Vector2(0, -37)
+offset = Vector2(0, -12)
 
 [sub_resource type="Resource" id="L_evening"]
 script = ExtResource("prop_layer")
 texture = ExtResource("t_evening")
 drawn = 2
-offset = Vector2(0, -37)
+offset = Vector2(0, -12)
 
 [sub_resource type="Resource" id="Look_night"]
 script = ExtResource("prop_state_look")

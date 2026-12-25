@@ -1,5 +1,5 @@
 {
-	"about": "A secret room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a nook behind the hedges, no bigger than a flower bed. tools/ground_shape.py draws gardens_nook_ground.tscn and its art from this.",
+	"about": "A secret room of the gardens (docs/milestones/castle-gardens.md, \"Rooms\"): a nook behind low walls, no bigger than a flower bed. tools/ground_shape.py draws gardens_nook_ground.tscn and its art from this.",
 	"size": [
 		320,
 		256

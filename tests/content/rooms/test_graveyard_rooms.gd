@@ -295,7 +295,7 @@ func test_the_run_lays_its_own_special_rooms() -> void:
 				check_equal(map.gate_of(room), GateRule.GATE_ROCK, "seed %d: its secret room %d is behind a rock" % [seed_value, room])
 	for kind: StringName in SPECIAL:
 		check(stood.has(kind), "a %s stood in some graveyard: %s" % [kind, stood])
-	for room: RoomBase in _of_both(&"treasure") + _of_both(&"secret"):
+	for room: RoomBase in _rooms(&"treasure") + _rooms(&"secret"):
 		check(laid.has(room.id), "%s stood in some graveyard" % room.id)
 	check(gates.size() >= 3 and not gates.has(&""), "its treasure behind gates of several kinds: %s" % [gates.keys()])
 

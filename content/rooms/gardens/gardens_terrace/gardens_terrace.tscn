@@ -153,7 +153,7 @@ script = ExtResource("prop")
 prop = ExtResource("garden_wall")
 
 [node name="GardenWall2" type="Node2D" parent="Props"]
-position = Vector2(288, 240)
+position = Vector2(304, 240)
 script = ExtResource("prop")
 prop = ExtResource("garden_wall")
 

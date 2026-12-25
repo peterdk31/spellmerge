@@ -6,13 +6,11 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="lying_weeds"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="lying_shade_bush_cone"]
 [ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
-[ext_resource type="Resource" path="res://content/props/hedge/hedge.tres" id="hedge"]
+[ext_resource type="Resource" path="res://content/props/garden_wall/garden_wall.tres" id="garden_wall"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
-[ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
@@ -46,21 +44,27 @@ texture = ExtResource("lying_weeds")
 
 [node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(84, 196)
+position = Vector2(84, 180)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_lamp_light")
+
+[node name="LampLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(236, 180)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
 [node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(84, 196)
+position = Vector2(84, 180)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeBushCone1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(230, 212)
+position = Vector2(236, 180)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone")
+texture = ExtResource("lying_shade_lamp")
 
 [node name="Cover" type="Node2D" parent="."]
 
@@ -69,25 +73,25 @@ script = ExtResource("preview")
 
 [node name="Props" type="Node2D" parent="."]
 
-[node name="Hedge1" type="Node2D" parent="Props"]
-position = Vector2(104, 72)
+[node name="GardenWall1" type="Node2D" parent="Props"]
+position = Vector2(100, 74)
 script = ExtResource("prop")
-prop = ExtResource("hedge")
+prop = ExtResource("garden_wall")
 
-[node name="Hedge2" type="Node2D" parent="Props"]
-position = Vector2(216, 72)
+[node name="GardenWall2" type="Node2D" parent="Props"]
+position = Vector2(220, 74)
 script = ExtResource("prop")
-prop = ExtResource("hedge")
+prop = ExtResource("garden_wall")
 
 [node name="GardenLamp1" type="Node2D" parent="Props"]
-position = Vector2(84, 196)
+position = Vector2(84, 180)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
-[node name="BushCone1" type="Node2D" parent="Props"]
-position = Vector2(230, 212)
+[node name="GardenLamp2" type="Node2D" parent="Props"]
+position = Vector2(236, 180)
 script = ExtResource("prop")
-prop = ExtResource("bush_cone")
+prop = ExtResource("garden_lamp")
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

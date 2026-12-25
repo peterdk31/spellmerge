@@ -8,12 +8,10 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/fallen_pot@2x.png" id="lying_fallen_pot"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="lying_shade_bush_cone"]
 [ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
-[ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
 [ext_resource type="Resource" path="res://content/props/garden_bench/garden_bench.tres" id="garden_bench"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
@@ -124,17 +122,23 @@ position = Vector2(86, 100)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
 
+[node name="LampLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(294, 258)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_lamp_light")
+
 [node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(86, 100)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_lamp")
 
-[node name="ShadeBushCone1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(292, 262)
+position = Vector2(294, 258)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone")
+texture = ExtResource("lying_shade_lamp")
 
 [node name="Cover" type="Node2D" parent="."]
 
@@ -148,10 +152,10 @@ position = Vector2(86, 100)
 script = ExtResource("prop")
 prop = ExtResource("garden_lamp")
 
-[node name="BushCone1" type="Node2D" parent="Props"]
-position = Vector2(292, 262)
+[node name="GardenLamp2" type="Node2D" parent="Props"]
+position = Vector2(294, 258)
 script = ExtResource("prop")
-prop = ExtResource("bush_cone")
+prop = ExtResource("garden_lamp")
 
 [node name="GardenBench1" type="Node2D" parent="Props"]
 position = Vector2(286, 86)

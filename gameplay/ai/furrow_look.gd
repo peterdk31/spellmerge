@@ -3,8 +3,8 @@ extends ActorLook
 ## The furrows a body with tines scratches into the floor (`Furrows`; docs/milestones/mini-bosses.md, the Rake):
 ##
 ## - **As it winds up** the staff whose `wind_cue` is `combs`, one runs out along every way its shots will fly
-##   (`SpellsView.carrier_ways`: side by side, by Broadside), from the share `from` of its wind-up on: the warning. Its
-##   aim must stand still from there on (`AIProfile.aim_lock`).
+##   (`SpellRuntime.carrier_ways`, read as the wind-up begins: side by side, by Broadside), from the share `from` of it
+##   on: the warning. Its aim must stand still meanwhile (an attack plan's does, unless it `follows`).
 ## - **As it drags itself along the floor** (`LieInWait.creeps`) one behind each of its `tines`.
 ##
 ## Drawn only.
@@ -40,7 +40,7 @@ func setup(owner_actor: Actor) -> void:
 		_furrows.name = "Furrows"
 		add_child(_furrows)
 	if actor.events != null and not ViewLater.hears(actor.events.cast_winding, _on_cast_winding):
-		ViewLater.hear(actor.events.cast_winding, _on_cast_winding)
+		ViewLater.hear_at(actor.events.cast_winding, _on_cast_winding, _winding_moment)
 
 
 func furrows() -> Furrows:
@@ -53,27 +53,31 @@ func step(delta: float) -> void:
 	_drag()
 
 
-func _on_cast_winding(caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
-	if actor == null or caster != actor.id or cue != combs or combs == &"":
-		return
+## The ways of the cast that winds up, if it is this body's to scratch for: null leaves the event.
+func _winding_moment(sent: Array) -> Variant:
+	if actor == null or sent[0] != actor.id or sent[9] != combs or combs == &"":
+		return null
+	return [actor.spells.carrier_ways(sent[8], sent[3], sent[4])]
+
+
+func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array) -> void:
 	_tag = tag
 	_staff = staff
-	_ways.clear()
+	_ways = ways
 	_rows.clear()
 
 
 func _comb() -> void:
 	if _tag == 0:
 		return
-	var spells: SpellsView = SpellsView.of(actor.spells)
-	if spells == null or not spells.is_winding(actor.id, _staff) or not seen.is_telegraphing():
+	var view: SpellsView = SpellsView.of(actor.spells)
+	if view == null or not view.is_winding(actor.id, _staff) or not seen.is_telegraphing():
 		_tag = 0
 		return
 	var share: float = smoothstep(from, to, seen.telegraph_progress())
 	if share <= 0.0:
 		return
 	if _rows.is_empty():
-		_ways = spells.carrier_ways(_tag, actor.id)
 		@warning_ignore("integer_division")
 		for n in _ways.size() / 2:
 			_rows.append(_furrows.begin(_ways[n * 2]))

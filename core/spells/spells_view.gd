@@ -630,16 +630,6 @@ func carrier_lanes(tag: int) -> int:
 	return Orbit.lanes_of(spell, _rt._carrier_of(spell)) if spell != null and _rt != null else 0
 
 
-## Where the shots of the cast `tag` of `actor` would fly if it left now: where each starts and ends, one after the
-## other (`Broadside.ways_of`: side by side, for a row); none without a runtime.
-func carrier_ways(tag: int, actor: int) -> PackedVector2Array:
-	var spell: CompiledSpell = _profiles.get(tag)
-	var from: Vector2 = aim_origin_of(actor)
-	if spell == null or _rt == null or not from.is_finite():
-		return PackedVector2Array()
-	return Broadside.ways_of(_rt._kit, spell, from, aim_of(actor), carrier_reach(tag))
-
-
 ## Radians off its caster's aim lane `n` of those points, for the staff's next cast: the one it winds up.
 func carrier_lane_turn(tag: int, n: int) -> float:
 	var spell: CompiledSpell = _profiles.get(tag)

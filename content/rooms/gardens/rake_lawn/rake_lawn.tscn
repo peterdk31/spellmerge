@@ -12,6 +12,8 @@
 
 [node name="Floor" parent="." instance=ExtResource("ground")]
 
+[node name="Decor" type="Node2D" parent="."]
+
 [node name="Cover" type="Node2D" parent="."]
 
 [node name="Rim1" type="ReferenceRect" parent="Cover"]

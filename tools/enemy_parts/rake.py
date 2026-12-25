@@ -44,6 +44,9 @@ def _length(n: int) -> list[Part]:
     points = line[int(a * last) : int(b * last) + 1]
     thick = [(_THICK[0] + (_THICK[3] - _THICK[0]) * (a + (b - a) * k / 3)) * _SIZE for k in range(4)]
     wood = limb(points, thick, smooth=False, seed=9 + n, **_WOOD)
+    if n == 1:
+        # Little of it shows past the tape: less of that in the light.
+        wood = relit(wood, 0.32, 0.9)
     if n == 0:
         return [wood]
     (x, y), (dx, dy) = along(_LINE, a)
@@ -82,7 +85,7 @@ def _tine(k: int, long: float = 1.0, bent: float = 0.0) -> Part:
     if long < 0.6:
         return limb([root, half, tip], [2.5, 2.4, 2.0], material="Stone")
     side = 1 if k >= 0 else -1
-    return relit(limb([root, half, tip, (tip[0] + side * 6, tip[1] + 6)], [2.7, 2.7, 2.5, 1.1], material="Bone"), 0.42, 0.9)
+    return relit(limb([root, half, tip, (tip[0] + side * 6, tip[1] + 6)], [2.7, 2.7, 2.5, 1.1], material="Bone"), 0.33, 0.9)
 
 
 def _fan(*tines: Part) -> list[Part]:

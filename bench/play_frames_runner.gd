@@ -129,6 +129,12 @@ static func play_rows() -> Array[Dictionary]:
 	spade["room"] = "start"
 	spade["boss_phase"] = 0
 	out.append(spade)
+	# Another by its trial run, on its own lawn: two Combs at once, the furrows, and a body that lies and creeps.
+	var rake: Dictionary = _row("4p rake web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	rake["run"] = &"rake_trial"
+	rake["room"] = "start"
+	rake["boss_phase"] = 0
+	out.append(rake)
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)

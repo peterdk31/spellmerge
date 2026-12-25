@@ -1137,6 +1137,15 @@ func carrier_wound(tag: int, actor: int) -> Vector4:
 	return Vector4(landing.x, landing.y, landing.z, wide)
 
 
+## Where the shots of the cast `tag` would fly, left at `origin` toward `direction` now: where each starts and ends, one
+## after the other (`Broadside.ways_of`: side by side, for a row). For a view's moment (`ViewLater.hear_at`): it asks the walls.
+func carrier_ways(tag: int, origin: Vector2, direction: Vector2) -> PackedVector2Array:
+	var spell: CompiledSpell = _profiles.get(tag) as CompiledSpell
+	if spell == null or projectiles == null or direction.is_zero_approx():
+		return PackedVector2Array()
+	return Broadside.ways_of(_kit, spell, origin, direction, carrier_reach(tag))
+
+
 ## How far the cast `tag` moves its caster along its way, when it strikes as wide as its body
 ## (`Carrier.pass_length`: a dash's distance); 0 for any other.
 func carrier_pass_length(tag: int) -> float:

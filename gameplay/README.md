@@ -27,6 +27,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `projectile_hit` | `core/projectiles` | `combat` |
 | `projectile_impact` | `core/projectiles` | `feel` |
 | `carrier_shown` | `core/spells` | `feel` |
+| `body_pressed` | `core/spells` | `actor` |
 | `aim_locked` | `ai` | `feel` |
 | `projectile_expired` | `core/projectiles` | `core/spells`, `feel` |
 | `build_refused` | `player` | `hud` |

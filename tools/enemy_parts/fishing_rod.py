@@ -18,7 +18,7 @@ from sprite_rules import OUTLINE, Hit, Part, Point, ball, lit, poly, ring
 from . import LoosePart
 
 # The two draughts of its finish, till the owner has picked one.
-_FIRM = False
+_FIRM = True
 
 _CANE = dict(material="Wood")
 _THREAD = dict(material="Water")

@@ -8,6 +8,9 @@ extends RefCounted
 
 ## The most elements a room's beds may lend (a cell is a byte: 0 for none).
 const ELEMENTS_MOST: int = 255
+## A cell's four neighbours.
+const SIDES_X: PackedInt32Array = [1, -1, 0, 0]
+const SIDES_Y: PackedInt32Array = [0, 0, 1, -1]
 
 ## The room's cover grid (`CoverLayout`): its corner in world pixels, its size in cells.
 var origin: Vector2 = Vector2.ZERO
@@ -18,13 +21,20 @@ var cells: PackedByteArray = PackedByteArray()
 var elements: Array[StringName] = []
 ## How many cells lend now.
 var open: int = 0
+## By cell: the element that brings its flowers back sooner than they come by themselves (water on a burnt
+## bed), or, where it lends now, makes it spread (water on an open one: its rim opens), its index in
+## `menders` plus 1; 0 for none. How many shut cells have one, and how many open.
+var mended_by: PackedByteArray = PackedByteArray()
+var menders: Array[StringName] = []
+var shut: int = 0
+var thirsty: int = 0
 ## The box round every cell that may ever lend (world pixels): what misses it crosses no bed.
 var bounds: Rect2 = Rect2()
 
 
 ## The map of the room `layout` lays with nothing lent yet, for `lent` (the elements, as `cells` numbers
-## them): null when no cell of it is of a kind that lends.
-static func over(layout: CoverLayout, lent: Array[StringName]) -> FloorLends:
+## them; `mend`, as `mended_by` does): null when no cell of it is of a kind that lends.
+static func over(layout: CoverLayout, lent: Array[StringName], mend: Array[StringName] = []) -> FloorLends:
 	var lending := PackedByteArray()
 	lending.resize(layout.kinds.size())
 	for k in layout.kinds.size():
@@ -40,19 +50,81 @@ static func over(layout: CoverLayout, lent: Array[StringName]) -> FloorLends:
 	if not box.has_area():
 		return null
 	var made := FloorLends.new()
-	made.origin = layout.origin
-	made.columns = layout.columns
-	made.rows = layout.rows
+	made.lay(layout.origin, layout.columns, layout.rows)
 	made.elements = lent
-	made.cells.resize(layout.cells.size())
+	made.menders = mend
 	made.bounds = box
 	return made
 
 
-## Cell `cell` lends `element` (its index in `elements` plus 1; 0 for nothing) from now on.
-func put(cell: int, element: int) -> void:
+## So many cells from `corner` (world pixels), nothing lent by any and nothing that mends one.
+func lay(corner: Vector2, across: int, down: int) -> void:
+	origin = corner
+	columns = across
+	rows = down
+	cells.resize(across * down)
+	mended_by.resize(across * down)
+
+
+## What the rooms lend, told of one of them (`Events.floor_lends_told`): room `room`'s map is `lends` (null:
+## none any more) in `rooms`, by number, and `maps` is all of them again, in the rooms' order. For whoever
+## hears the event and keeps the maps.
+static func tell(rooms: Dictionary[int, FloorLends], maps: Array[FloorLends], room: int, lends: FloorLends) -> void:
+	if lends == null:
+		rooms.erase(room)
+	else:
+		rooms[room] = lends
+	maps.clear()
+	var numbers: Array[int] = rooms.keys()
+	numbers.sort()
+	for number in numbers:
+		maps.append(rooms[number])
+
+
+## Cell `cell` lends `element` (its index in `elements` plus 1; 0 for nothing) from now on, and `mender`
+## (its index in `menders` plus 1; 0 for none) brings it back or makes it spread.
+func put(cell: int, element: int, mender: int = 0) -> void:
+	if mended_by[cell] != 0:
+		if cells[cell] == 0:
+			shut -= 1
+		else:
+			thirsty -= 1
+	if mender != 0:
+		if element == 0:
+			shut += 1
+		else:
+			thirsty += 1
 	open += (1 if element != 0 else 0) - (1 if cells[cell] != 0 else 0)
 	cells[cell] = element
+	mended_by[cell] = mender
+
+
+## Where `element`, landing `throw` pixels from where it is cast, would best bring flowers back for a body
+## at `from` (`opened`: make open ones spread): the middle of such a cell nearest that far away, one amid
+## others before one alone; INF for none. Walks the beds' box, so ask it now and then, not every step.
+func mend_spot(element: StringName, from: Vector2, throw: float, opened: bool = false) -> Vector2:
+	var number: int = menders.find(element) + 1
+	if number == 0 or (thirsty if opened else shut) == 0:
+		return Vector2.INF
+	var size: float = float(CoverLayout.CELL)
+	var best: Vector2 = Vector2.INF
+	var best_off: float = INF
+	var last_x: int = mini(floori((bounds.end.x - origin.x) / size), columns)
+	var last_y: int = mini(floori((bounds.end.y - origin.y) / size), rows)
+	for y in range(maxi(floori((bounds.position.y - origin.y) / size), 0), last_y):
+		for x in range(maxi(floori((bounds.position.x - origin.x) / size), 0), last_x):
+			if mended_by[y * columns + x] != number or (cells[y * columns + x] != 0) != opened:
+				continue
+			var middle: Vector2 = origin + Vector2(float(x) + 0.5, float(y) + 0.5) * size
+			var off: float = absf(middle.distance_to(from) - throw)
+			for side in 4:
+				var beside: int = (y + SIDES_Y[side]) * columns + x + SIDES_X[side]
+				if x + SIDES_X[side] >= 0 and x + SIDES_X[side] < columns and y + SIDES_Y[side] >= 0 and y + SIDES_Y[side] < rows and mended_by[beside] == number:
+					off -= size * 0.5
+			if off < best_off:
+				best_off = off
+				best = middle
+	return best
 
 
 ## The element the floor at `at` (world pixels) lends now (its index in `elements` plus 1), 0 for none.

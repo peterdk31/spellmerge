@@ -329,19 +329,21 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		var want: Vector2 = _cast_from(feet, id, blockers)
 		if _stamp[id] != _steps - 1 or _key[id] != key:
 			cast[id] = want
+			_left[id] = 1.0
 		else:
 			cast[id] = cast[id].move_toward(want, most)
+		# One that lies in wait as a thing of the place's has that thing's own shade; getting up, its own grows.
+		_left[id] = 0.0 if row.is_lying() else minf(_left[id] + delta / GONE_SECONDS, 1.0)
 		_stamp[id] = _steps
 		_key[id] = key
 		# A body that has stood up (the most) rises no more: its style's mark is not looked up.
 		var spawned: float = row.spawn_share()
 		var rise: float = 1.0 if spawned >= 1.0 else rise_share(spawned, _mark_end_of(row.spawn_style))
-		var radius: float = (foot + RADIUS_PAD) * (1.0 - row.fall_share()) * rise * AirRules.shadow_share(row.air_height()) * row.fade_shown()
+		var radius: float = (foot + RADIUS_PAD) * (1.0 - row.fall_share()) * rise * AirRules.shadow_share(row.air_height()) * row.fade_shown() * _left[id]
 		if size_share < 1.0 and not has_drawn(body):
 			radius *= size_share
 		_last_feet[id] = feet.round()
 		_last_radius[id] = radius
-		_left[id] = 1.0
 		_shown[_shown_count] = id
 		_shown_count += 1
 		if radius < SMALLEST:

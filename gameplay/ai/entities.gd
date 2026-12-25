@@ -123,7 +123,7 @@ const DRAW_Z: int = 40
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
 ## The totem actors are a pool of nodes: each live one is a body of its own, which a snapshot keeps
 ## and Entities makes again (`remake_body`, `rebuild_derived`).
-const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_bodies", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found", &"_near", &"_near_centres", &"_near_radii"]
+const DERIVED: Array[StringName] = [&"events", &"projectiles", &"actors", &"combat", &"spells", &"_bodies", &"_minds", &"_healths", &"_looks", &"_casters", &"_found_actors", &"found", &"_near", &"_near_centres", &"_near_radii", &"floors", &"_floor_rooms"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies"]
 ## Not state: what only the drawing reads and writes (core/sim/README.md).
@@ -201,6 +201,10 @@ var _wisps: SoulWisps = null
 ## What each team's AIs share (staggered fire; enemy AI AI6, docs/milestones/M2-enemy-ai.md),
 ## moved on by `step`.
 var board: TeamBoard = TeamBoard.new()
+## What the floors of the world lend to spells (the gardens' flower beds, `Events.floor_lends_told`), a map
+## a room, for every AI to read; the cover area keeps them up to date and tells them again after a restore.
+var floors: Array[FloorLends] = []
+var _floor_rooms: Dictionary[int, FloorLends] = {}
 
 
 func _init() -> void:
@@ -259,6 +263,7 @@ func _ready() -> void:
 		return
 	events.entity_spawn_requested.connect(_on_spawn_requested)
 	events.entity_end_requested.connect(_on_end_requested)
+	events.floor_lends_told.connect(_on_floor_lends_told)
 	events.room_entered.connect(_on_room_entered)
 	events.run_ended.connect(_on_run_ended)
 
@@ -415,6 +420,8 @@ func enemy_gone(caster: int) -> void:
 ## time it holds a totem.
 func begin_run() -> void:
 	clear()
+	_floor_rooms.clear()
+	floors.clear()
 	for row in _bodies.size():
 		var body: Actor = _bodies[row]
 		if body != null and is_instance_valid(body):
@@ -840,6 +847,11 @@ func _on_end_requested(caster: int, tag: int) -> void:
 	for row in POOL_SIZE:
 		if _kind[row] != &"" and _owner[row] == caster and _tag[row] == tag:
 			_end(row, true)
+
+
+## What a room's floor lends (`floors`).
+func _on_floor_lends_told(room: int, lends: FloorLends) -> void:
+	FloorLends.tell(_floor_rooms, floors, room, lends)
 
 
 ## A new world's room (`room_entered` of FIRST_ROOM): its totems and souls and the board go with

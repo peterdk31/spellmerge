@@ -104,6 +104,8 @@ var _telegraphing: bool = false
 var _telegraph_progress: float = 0.0
 var _winds_by: StringName = &""
 var _transitioning: bool = false
+var _lying: bool = false
+var _lent: StringName = &""
 var _possessed: bool = false
 var _empty: bool = false
 var _possess_left: float = 0.0
@@ -604,6 +606,15 @@ func is_transitioning() -> bool:
 	return _transitioning if _of != null and _of.detached else (_body.controller != null and _body.controller.is_transitioning())
 
 
+## `ActorController.is_lying` and `lent` of the controller driving it (false and none with none).
+func is_lying() -> bool:
+	return _lying if _of != null and _of.detached else (_body.controller != null and _body.controller.is_lying())
+
+
+func lent() -> StringName:
+	return _lent if _of != null and _of.detached else (_body.controller.lent() if _body.controller != null else &"")
+
+
 ## True while a possession holds it (`Actor.possessed_by`); the seconds it has left and lasts
 ## (`Possession.left`, `seconds`; 0 with none); and whether a seat that is not its own drives it
 ## through it (the possession ring's bars).
@@ -761,6 +772,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0
 	_winds_by = driver.winds_by() if _telegraphing else &""
 	_transitioning = driver != null and driver.is_transitioning()
+	_lying = driver != null and driver.is_lying()
+	_lent = driver.lent() if _telegraphing else &""
 
 
 ## The rows of its hooks, number by number (a copy of a list would be made anew every tick).

@@ -1,0 +1,330 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_balls@2x.png" id="art_content_rooms_gardens_lying_shade_bush_balls"]
+[ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/feather@2x.png" id="art_feather"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/thorns@2x.png" id="art_thorns"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/twigs@2x.png" id="art_twigs"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/body@2x.png" id="art_body"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/head@2x.png" id="art_head"]
+[ext_resource type="Texture2D" path="res://content/props/bush_balls/still@2x.png" id="art_content_props_bush_balls_still"]
+[ext_resource type="Texture2D" path="res://content/enemies/topiary/elite/tuft@2x.png" id="art_tuft"]
+
+[node name="TopiaryElite" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 14.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+wake_cue = &"topiary_wakes"
+hops = true
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shade" type="Sprite2D" parent="Sprite"]
+position = Vector2(0, 14)
+texture = ExtResource("art_content_rooms_gardens_lying_shade_bush_balls")
+offset = Vector2(0, 0)
+script = ExtResource("moment_part")
+up_to = 0.5
+fling = 0.0
+there = 1
+
+[node name="Feather1" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = -0.544
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.24000000000000002
+up_to = 0.74
+cast_turn = -47.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.1
+fling = 1.6
+
+[node name="Feather2" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = 0.055
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.28
+up_to = 0.7799999999999999
+cast_turn = 75.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.2
+fling = 1.6
+
+[node name="Feather3" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = -0.444
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.32
+up_to = 0.82
+cast_turn = -27.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.30000000000000004
+fling = 1.6
+
+[node name="Feather4" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = -0.045
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.36
+up_to = 0.86
+cast_turn = 55.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.4
+fling = 1.6
+
+[node name="Feather5" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = -0.344
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.4
+up_to = 0.8999999999999999
+cast_turn = -6.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.5
+fling = 1.6
+
+[node name="Feather6" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = -0.145
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.44
+up_to = 0.94
+cast_turn = 34.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.6000000000000001
+fling = 1.6
+
+[node name="Feather7" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-1, -9)
+rotation = -0.244
+texture = ExtResource("art_feather")
+offset = Vector2(0, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.48000000000000004
+up_to = 0.98
+cast_turn = 14.0
+cast_in = 0.09
+cast_for = 0.7
+cast_out = 0.6
+whip = 6.0
+flinch = 160.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.8
+flutter_rate = 0.3
+phase = 0.7000000000000001
+fling = 1.6
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("art_shaft")
+offset = Vector2(0, -13)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.05
+up_to = 0.45
+fling = 0.8
+
+[node name="Thorns" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -8)
+texture = ExtResource("art_thorns")
+offset = Vector2(0, -19)
+script = ExtResource("staff_part")
+grows = true
+grows_from = 0.05
+grows_to = 0.6
+fling = 0.0
+
+[node name="Twigs" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -8)
+texture = ExtResource("art_twigs")
+offset = Vector2(1, 2)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.1
+up_to = 0.5
+fling = 1.0
+
+[node name="Body" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -8)
+texture = ExtResource("art_body")
+offset = Vector2(0, -2)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.1
+up_to = 0.6
+at_cast = 2
+cast_in = 0.1
+cast_for = 0.8
+cast_out = 0.7
+whip = 2.0
+flinch = 60.0
+stiffness = 150.0
+damping = 9.0
+flutter = 0.8
+flutter_rate = 0.3
+fling = 1.0
+
+[node name="Head" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(3, -12)
+texture = ExtResource("art_head")
+offset = Vector2(3, -25)
+script = ExtResource("moment_part")
+there = 2
+up_from = 0.35
+up_to = 0.95
+opens = -9.0
+whip = 5.0
+snap = -240.0
+flinch = 200.0
+stiffness = 130.0
+damping = 7.0
+flutter = 1.6
+flutter_rate = 0.3
+fling = 1.7
+carries_face = true
+
+[node name="Bush" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 14)
+texture = ExtResource("art_content_props_bush_balls_still")
+offset = Vector2(0, -60)
+script = ExtResource("moment_part")
+up_to = 0.32
+fling = 0.0
+there = 1
+
+[node name="Tuft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-4, -35)
+texture = ExtResource("art_tuft")
+offset = Vector2(-3, -3)
+script = ExtResource("moment_part")
+up_to = 0.32
+there = 1
+flutter = 9.0
+flutter_rate = 5.0
+fling = 0.0
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 5
+resting_mood = 2
+anchor = Vector2(1.5, -46)
+glow = Color(1, 0.89, 0.478, 1)

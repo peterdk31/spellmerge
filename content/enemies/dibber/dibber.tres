@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/dibber/dibber.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/bed_shooter.tres" id="5_profile"]
+
+[sub_resource type="Resource" id="staff_shots"]
+script = ExtResource("3_staff")
+id = &"dibber"
+display_name = "Dibber's staff"
+slots = 2
+draw = 1
+wind_up = 0.7
+cooldown = 0.4
+spread = 22.0
+max_mana = 20.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_shots"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_shots")
+cards = Array[StringName]([&"plus_two", &"bolt"])
+
+[resource]
+script = ExtResource("1_base")
+id = &"dibber"
+display_name = "Dibber"
+max_health = 11.0
+move_speed = 48.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry_shots")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"gardens"])
+cost = 2
+min_depth = 0
+coins = 1
+coins_most = 2

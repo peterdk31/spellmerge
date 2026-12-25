@@ -58,10 +58,21 @@ const SLOW_STEP: float = 1.0 / 32.0
 ## View as a whole: the state walk never enters it (core/sim/README.md).
 const VIEW_ONLY: bool = true
 
+## How long it takes to get up from lying in wait (s): within `AIBrain.RISE_TIME`, in which it does nothing else.
+const RISES: float = 0.5
+
 var manner: StaffManner = null
 ## Its state, by `StaffSprings.Body`, and its manner's numbers.
 var row: PackedFloat64Array = PackedFloat64Array()
 var numbers: PackedFloat64Array = PackedFloat64Array()
+## How far it has got up from lying in wait (0 it lies, 1 it is up; `rise`), for the parts that come and go with
+## that (`MomentPart`).
+var risen: float = 1.0
+## The staff its last cast that left was of, the one pressed since, and the element a bed lends the cast it winds up
+## (&"": none).
+var staff: int = -1
+var pressed: int = -1
+var lent: StringName = &""
 ## Held as it stands (frozen): neither steps nor hits move it.
 var held: bool = false
 ## Whether its body is soaked (told only to a body with a flame that minds: `FlamePart.drowns`).
@@ -173,6 +184,7 @@ func release(way: Vector2) -> void:
 	row[StaffSprings.Body.SINCE_CAST] = 0.0
 	row[StaffSprings.Body.UNCAST] = -1.0
 	slow = false
+	staff = pressed
 	# (Its loose parts kick as the count grows.)
 	row[StaffSprings.Body.CASTS] += 1.0
 	lean_speed += manner.whip * way.x * kick
@@ -198,6 +210,15 @@ func struck(way: Vector2) -> void:
 func land() -> void:
 	slow = false
 	tall_speed += LAND_POP
+
+
+## It lies in wait (`lying`), or gets up, over RISES seconds.
+func rise(delta: float, lying: bool) -> void:
+	if lying:
+		risen = 0.0
+	elif risen < 1.0:
+		slow = false
+		risen = minf(risen + delta / RISES, 1.0)
 
 
 ## Move on by `delta` seconds: the body goes at `velocity`, aims along `aim`, has come `progress`
@@ -264,6 +285,7 @@ func forget() -> void:
 	slide = Vector2.ZERO
 	slide_speed = Vector2.ZERO
 	awake = 1.0
+	risen = 1.0
 	if flight != null:
 		flight.forget()
 	row[StaffSprings.Body.UNCAST] = -1.0

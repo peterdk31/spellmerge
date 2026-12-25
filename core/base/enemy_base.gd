@@ -22,6 +22,8 @@ extends Resource
 ## Damage a player takes from touching the enemy.
 @export var contact_damage: int = 0
 @export var scene: PackedScene
+## Its scene as an elite, where that has a look of its own (null: `scene`, as most): the same body but for its look.
+@export var elite_scene: PackedScene = null
 ## True for a boss: its death stops the whole game for a moment (Feel); other kills hold only the
 ## bodies in them.
 @export var boss: bool = false
@@ -67,6 +69,10 @@ extends Resource
 ## Its stats (boss plan OB7: power, mass, spell scale, resists; null: every default, the game as it
 ## is). Copied into the body's own `Stats` as it enters play.
 @export var stats: ActorStats = null
+## The element it is weak to (a Topiary's fire): a spell's hit with it does `weak_takes` times its harm
+## (`Health.weak_to`). Empty: none.
+@export var weak_to: StringName = &""
+@export_range(1.0, 10.0) var weak_takes: float = 2.0
 ## Its kind of stagger meter (the owner's decision of 2026-12-07, gameplay/combat/README.md,
 ## "Stagger"): a row of `gameplay/combat/stagger_rules.tres` by its id. `enemy` for a regular enemy
 ## (an elite takes `elite` in its place), `boss` for a boss and `mini_boss` for a mini boss, whose

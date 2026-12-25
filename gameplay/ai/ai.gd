@@ -37,6 +37,7 @@ const CLOSE_ENOUGH: float = AIBrain.CLOSE_ENOUGH
 ## a second (`Tick.at_rate`: every second tick at 30).
 const THINK_EVERY: int = 3
 const TickScript := preload("res://core/sim/tick.gd")
+const ACROSS_BED := preload("res://gameplay/ai/behaviours/across_bed.gd")
 ## The ticks between thinks the game plays by (THINK_EVERY). A test switch: the AI's own tests set 1
 ## to script its reactions step by step (tests/gameplay/ai/ai_fixture.gd), and set it back.
 static var think_every: int = THINK_EVERY
@@ -172,6 +173,7 @@ func started(actor: Actor) -> void:
 ## It stops driving `actor` (a guest took over): it forgets its target and its windup.
 func stopped(actor: Actor) -> void:
 	unbind(actor)
+	brain.woken()
 	brain.reset()
 	_actor = null
 
@@ -222,6 +224,16 @@ func is_telegraphing() -> bool:
 ## 0.0 at the start of the telegraph, 1.0 when the cast leaves; 0.0 when not telegraphing.
 func telegraph_progress() -> float:
 	return brain.telegraph_progress()
+
+
+## True while it lies in wait (`AIProfile.wakes_within`): its look is a thing of the place's.
+func is_lying() -> bool:
+	return brain.state == AIBrain.State.LIE
+
+
+## The element of the bed its wind-up aims across (`ActorController.lent`), for those that look for one.
+func lent() -> StringName:
+	return ACROSS_BED.lent(brain) if brain.profile != null and brain.profile.seeks_beds > 0.0 and is_telegraphing() else &""
 
 
 ## True while its brain stands through a phase change, or others hold its body unhurt

@@ -70,6 +70,8 @@ const int WOBBLE_RUN = 4;
 // widens and turns white-hot (the apply rect's lit and bright steps, SpellLight.lit_steps .y, .w).
 const float SHIMMER_FPS = 6.0;
 const float WISP_FPS = 12.0;
+// How far apart the bands of sky in a puddle lie (world px, across them).
+const float SKY_APART = 24.0;
 const float FIRE_FPS = 12.0;
 const int SURFACE_WATER = 1;
 const int SURFACE_OIL = 4;
@@ -273,6 +275,13 @@ int edge_dist(ivec2 f, int side, bvec4 cl, ivec2 px, ivec2 cell, int inset, int 
 	int best = 9999;
 	low = false;
 	int r = CORNER * d;
+	// A streak a cell wide (what a shot leaves) narrows between its cells' borders, each by its own.
+	bool across = cl.z && cl.w;
+	if (across != (cl.x && cl.y)) {
+		int along = across ? f.x : f.y;
+		float narrow = 1.5 + 3.5 * float(pixel_hash(cell, 41) % 256u) / 255.0;
+		inset += int(floor(narrow * float(d) * (0.5 - 0.5 * cos(6.2831853 * (float(along) + 0.5) / float(side)))));
+	}
 	vec2 c = vec2(f) + 0.5;
 	float fr = float(r);
 	float fs = float(side);
@@ -436,6 +445,15 @@ float swells(ivec2 px, int d) {
 	return sin(p.x * 0.017 + 1.3 * sin(bent - time * 0.11)) * 0.6 + sin(bent + 0.9 * sin(p.x * 0.031 - time * 0.2)) * 0.4;
 }
 
+// How much of the sky lies in the water at art pixel `px`: 0 none, 1 its broad band, 2 the bright one in
+// that. The bands lie aslant across a puddle, one every SKY_APART world px, swaying a little.
+int sky_in(ivec2 px, int d) {
+	vec2 p = vec2(px) / float(d);
+	float time = shimmer ? cover_view_time : 0.0;
+	float at = fract((p.x * 0.55 + p.y * 1.2 + 1.5 * sin(time * 1.3 + p.x * 0.2)) / SKY_APART);
+	return at < 0.36 ? (at > 0.09 && at < 0.22 ? 2 : 1) : 0;
+}
+
 // How open the water is round art pixel `px`, 0 to 1: one read (open_water.gd).
 float openness(ivec2 px, int d) {
 	vec2 at = (vec2(px) + 0.5) / (CELL * float(d) * OPEN_PITCH) + 0.5;
@@ -444,12 +462,20 @@ float openness(ivec2 px, int d) {
 
 // Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
 // and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
-// catches the light; ripples shimmer on it. Away from its banks slow swells of light and shade pass over
-// it, as wide as several cells, so a sea is no flat sheet and a small puddle keeps its one colour: each narrows
+// catches the light; ripples shimmer on it, and the sky lies in it (`sky_in`), a small one lighter than a sea. Away from its banks slow swells of light and shade pass over
+// it, as wide as several cells, so a sea is no flat sheet: each narrows
 // toward a shore and ends in a point of its own before it (`openness`).
 vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
 	if (dist <= d) {
 		return low ? light : shadow;
+	}
+	// A puddle is light, with the sky in it (as the one under a soaked body); a sea is deep.
+	float open = openness(px, d);
+	float puddle = 1.0 - smoothstep(0.45, 0.85, open);
+	int sky = puddle > 0.0 ? sky_in(px, d) : 0;
+	base = mix(base, sky > 0 ? light : mix(base, light, 0.35), puddle * (sky > 0 ? 0.75 : 1.0));
+	if (sky == 2) {
+		base = mix(base, white_hot, 0.7 * puddle);
 	}
 	if (ripple(px, t, d)) {
 		return light;
@@ -462,7 +488,7 @@ vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int
 		return base;
 	}
 	// Where the sheet breaks up (`front`) too, so they leave before the water does.
-	float shut = 0.4 * max(1.0 - smoothstep(0.6, 1.0, openness(px, d)), 1.0 - clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0));
+	float shut = 0.4 * max(1.0 - smoothstep(0.6, 1.0, open), 1.0 - clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0));
 	if (swell > 0.75 + shut) {
 		return mix(base, light, swell > 0.92 + shut ? 0.3 : 0.16);
 	}

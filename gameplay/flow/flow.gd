@@ -2207,7 +2207,7 @@ func _enemy_data_of(enemy_id: StringName) -> EnemyBase:
 ## its stacks (`Actor.elite_staffs`); `called_as`, `woke_from`: an add's entry, and the prop it woke
 ## from. Null when no body could be made.
 func _stand_enemy(parent: Node2D, data: EnemyBase, at: Vector2, spawn_in: bool = false, elite_card: StringName = &"", is_add: bool = false, home: int = RoomGrid.NO_PLACE, elite_staffs: Array = [], called_as: EnemyAdds = null, woke_from: PropBase = null) -> Actor:
-	var enemy := RoomContents.make_body(data) as Actor
+	var enemy := RoomContents.make_body(data, elite_card != &"") as Actor
 	if enemy == null:
 		return null
 	enemy.position = at

@@ -2568,6 +2568,8 @@ func _apply_data() -> void:
 		return
 	if health != null:
 		health.max_health = _full_health()
+		health.weak_to = data.weak_to
+		health.weak_takes = data.weak_takes
 	if mover != null:
 		mover.speed = data.move_speed
 	if contact != null:

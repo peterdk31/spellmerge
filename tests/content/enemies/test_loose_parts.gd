@@ -31,13 +31,23 @@ func _enemies() -> Array[EnemyBase]:
 	return found
 
 
-## The enemies whose look is a `CreatureLook` (the dummies are props) with loose parts.
+## The enemies whose look is a `CreatureLook` (the dummies are props) with loose parts, and those with a look
+## of their own as an elite (`EnemyBase.elite_scene`) once more with that.
 func _in_parts() -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
 	for data in _enemies():
-		if FileAccess.file_exists("res://content/enemies/%s/places.json" % data.id):
+		if FileAccess.file_exists(_folder(data).path_join("places.json")):
 			found.append(data)
+		if data.elite_scene != null:
+			var elite := data.duplicate() as EnemyBase
+			elite.scene = data.elite_scene
+			found.append(elite)
 	return found
+
+
+## The folder its scene and its parts' art are in.
+static func _folder(data: EnemyBase) -> String:
+	return data.scene.resource_path.get_base_dir()
 
 
 func test_every_ordinary_enemy_has_a_manner() -> void:
@@ -55,7 +65,7 @@ func test_every_ordinary_enemy_has_a_manner() -> void:
 func test_each_part_is_where_the_tool_drew_it() -> void:
 	check(_in_parts().size() >= 7, "the Splinter, the Rime Crook and the graveyard's five at least")
 	for data in _in_parts():
-		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/enemies/%s/places.json" % data.id))
+		var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(_folder(data).path_join("places.json")))
 		var body: Node = own(data.scene.instantiate()) as Node
 		var parts: Array[BodyPart] = []
 		BodyPart.parts_of(body.get_node(^"Sprite") as Sprite2D, parts)
@@ -63,6 +73,10 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 		for part in parts:
 			if part is TurnedPart:
 				# Held out before the body, a sheet of its own (the Pallbearer's slab).
+				continue
+			if part.texture.resource_path.get_base_dir() != _folder(data):
+				# A thing of the place's own picture (what a Topiary lies in wait as).
+				check(not part.stands(), "%s: %s, not its own art, is no part of its standing body" % [data.id, part.name])
 				continue
 			var art: String = part.texture.resource_path.get_file().trim_suffix("@2x.png")
 			var place: Dictionary = places.get(art, {})
@@ -77,8 +91,14 @@ func test_each_part_is_where_the_tool_drew_it() -> void:
 				var from: Vector2 = (part.get_parent() as Node2D).position - CELL_MIDDLE if part.get_parent().name == &"Sprite" else Vector2.ZERO
 				check_equal(from + part.position, Vector2(place["position"][0], place["position"][1]), "%s: %s at its place" % [data.id, part.name])
 			shown[art] = true
+			if part is MomentPart:
+				# What it wears for a bed's element is cut as its own is.
+				for lent: Texture2D in (part as MomentPart).lent_art.values():
+					var other: String = lent.resource_path.get_file().trim_suffix("@2x.png")
+					check(places.has(other) and places[other] == place, "%s: %s is cut as %s is" % [data.id, other, art])
+					shown[other] = true
 		for art: String in places:
-			check(parts.any(func(part: BodyPart) -> bool: return part.texture.resource_path.ends_with("/%s@2x.png" % art)), "%s: %s is worn" % [data.id, art])
+			check(shown.has(art), "%s: %s is worn" % [data.id, art])
 
 
 ## Whether it flies lying down: then its shaft trails out of what is hit of it, where its head is
@@ -181,8 +201,8 @@ func test_an_elite_in_parts_wears_a_ring_round_all_of_it() -> void:
 		for i in 30:
 			_world.run_all(1)
 			ring.step(1.0 / 60.0)
-		# What it holds out before itself (a `TurnedPart`) wears none.
-		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts().filter(func(part: BodyPart) -> bool: return not part is TurnedPart)
+		# What it holds out before itself (a `TurnedPart`) and what is there in some moments only wear none.
+		var parts: Array[BodyPart] = (body.get_node(^"CreatureLook") as CreatureLook).parts().filter(func(part: BodyPart) -> bool: return part.stands() and not part is TurnedPart)
 		check_equal(ring.stage(), EliteLook.STAGES, "%s: whole" % data.id)
 		check_equal(ring.rings().size(), parts.size(), "%s: a ring a part" % data.id)
 		check(ring.show_behind_parent, "%s: behind the body" % data.id)
@@ -223,11 +243,13 @@ func test_a_wind_up_glows_as_bright_as_the_plain_flash() -> void:
 		var look := body.get_node_or_null(^"CreatureLook") as CreatureLook
 		if look == null or look.manner == null:
 			continue
+		check(look.glows >= 0.5, "%s: its wind-up is seen" % data.id)
 		look._glow_shown = 0.0
 		for i in 60:
 			look._glow_up(1.0 / 60.0, float(i) / 60.0)
 			var shown: Color = look.sprite.modulate
-			var plain: Color = CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST
+			# (Pale art takes less of it, by its look's `glows`, and no less than half.)
+			var plain: Color = Color.WHITE.lerp(CreatureLook.TELEGRAPH_COLOR if i < 55 else CreatureLook.TELEGRAPH_COLOR_LAST, look.glows)
 			if i >= 6:
 				check(shown.r >= plain.r and shown.g >= plain.g and shown.b >= plain.b, "%s, %d frames in: %s, the flash %s" % [data.id, i, shown, plain])
 

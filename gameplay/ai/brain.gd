@@ -100,7 +100,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE }
+enum State { CHASE, WINDUP, RECOVER, REPOSITION, CHANNEL, TRANSITION, CALL, ATTACK, CIRCLE, LIE }
 ## How a plan walks: stand, toward or away from the target, a set way (`plan_way`), or to a point
 ## (`plan_point`: an item to take, items I9; walked to with or without a target).
 enum Move { STAND, TOWARD, AWAY, WAY, POINT }
@@ -213,6 +213,11 @@ const BLAST_MARGIN: float = 8.0
 ## Seconds a ready staff's next cast may stay unusable from where it stands, while the cast after it
 ## would serve, before it passes that cast over (`_skip_stuck`; README, "Skipping").
 const SKIP_AFTER: float = 2.0
+## Lying in wait (`AIProfile.wakes_within`): seconds it takes to stand up, in which it does nothing yet, and
+## how long after it lay down it first asks whether its team is all gone (they report as they come in).
+const RISE_TIME: float = 0.6
+const LIE_ALONE: float = 3.0
+const NO_FLOORS: Array[FloorLends] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md); the team board is
 ## Entities' (hashed there), handed over by the controller.
@@ -335,6 +340,8 @@ var plan_hop: bool = false
 var plan_turn: float = 0.0
 ## What the planned staff is aimed at when not `target` (a teammate to heal); null for `target`.
 var plan_target: Node2D = null
+## A spot on the floor the plan's staff is thrown at instead of a body (INF: none).
+var plan_spot: Vector2 = Vector2.INF
 ## Per behaviour: a staff it picked in `want` for `act`, and a number it keeps (`AIBehaviour`).
 var picks: PackedInt32Array = PackedInt32Array()
 var memo: PackedFloat32Array = PackedFloat32Array()
@@ -398,6 +405,8 @@ var _grudge_left: float = 0.0
 var _looked: bool = false
 var _decide_now: bool = true
 var _tapped: bool = false
+## It lay in wait and was woken (`AIProfile.wakes_within`): it never lies down again.
+var _woken: bool = false
 var _strafe_side: float = 1.0
 ## The key of `target` when it was chosen (`Actors.key_of`, N5; NO_KEY for a body of no actor), or 0
 ## for none; `target` typed when an actor.
@@ -474,7 +483,7 @@ func rebuild_derived() -> void:
 
 ## A fresh start: no target, no grudge, no attack, no plan; holds let go.
 func reset() -> void:
-	state = State.CHASE
+	state = State.LIE if profile != null and profile.wakes_within > 0.0 and not _woken else State.CHASE
 	target = null
 	_target_id = 0
 	_target_actor = null
@@ -548,6 +557,9 @@ func think(delta: float, intent: ActorIntent) -> void:
 		_let_go()
 		_to_chase()
 	match state:
+		State.LIE:
+			_lie()
+			return
 		State.CHASE:
 			if board != null and profile.teamwork > 0.0 and board.called_at(actor.team()) > _heard_call:
 				# A teammate called: decide at once whether to join in.
@@ -620,6 +632,21 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_keep_leash(intent)
 	_steer_off_harm(intent)
 	_steer_off_keep_outs(intent)
+
+
+## Another drives its body: found out, it lies down no more.
+func woken() -> void:
+	_woken = _woken or state == State.LIE
+
+
+## Lying in wait: nothing is written but the wait, until it wakes; then it stands up (TRANSITION).
+func _lie() -> void:
+	if _decide_left > 0.0 and hurt_left <= 0.0:
+		return
+	_decide_left = _reaction()
+	if hurt_left > 0.0 or foe_within(actor.place(), profile.wakes_within) or (clock > LIE_ALONE and (board == null or not board.has_other(actor.team(), actor.id))):
+		_woken = true
+		transition(RISE_TIME, null)
 
 
 ## Use a relic its profile plans for (`AIProfile.relic_plans`, `RelicPlan`), the first the body it drives
@@ -950,6 +977,11 @@ func can_fire(sense: CastSense, at: int, blast_margin: float) -> bool:
 	if sense.blast_on_caster or (sense.blast > 0.0 and not sense.moves_caster and distance < sense.blast + blast_margin):
 		return false
 	return sense.reach <= 0.0 or line_clear
+
+
+## Behaviours ask: the floors that lend elements to spells (`Entities.floors`), none without the service.
+func floors() -> Array[FloorLends]:
+	return entities.floors if entities != null else NO_FLOORS
 
 
 ## Behaviours ask: what staff `at` casts next, when it is for the behaviour whose use has the bit
@@ -1681,6 +1713,7 @@ func _clear_plan() -> void:
 	plan_hop = false
 	plan_turn = 0.0
 	plan_target = null
+	plan_spot = Vector2.INF
 
 
 # --- carrying it out ---
@@ -1697,7 +1730,10 @@ func _chase(intent: ActorIntent) -> void:
 	if now != Vector2.ZERO:
 		intent.aim = now
 	var aim_way: Vector2 = now
-	if aimed != target:
+	if plan_spot != Vector2.INF:
+		aim_way = plan_spot - actor.aim_pivot()
+		intent.aim = aim_way
+	elif aimed != target:
 		# The plan aims at a teammate; it walks as planned by its target.
 		now = Actor.place_of(target) - actor.place() if target != null else Vector2.ZERO
 	match plan_move:
@@ -1741,11 +1777,11 @@ func _chase(intent: ActorIntent) -> void:
 	_begin_windup(plan_staff, sense, windup, aim_way, intent)
 
 
-## Before an attack that winds up, with teamwork (as often as `teamwork`), its team not calling
+## Before an attack on its target that winds up, with teamwork (as often as `teamwork`), its team not calling
 ## lately and a teammate within `TeamBoard.CALL_REACH` on the board: it calls (CALL). Returns
 ## whether it did.
 func _begin_call(sense: CastSense, windup: float, intent: ActorIntent) -> bool:
-	if board == null or profile.teamwork <= 0.0 or windup <= 0.0 or plan_target != null:
+	if board == null or profile.teamwork <= 0.0 or windup <= 0.0 or plan_target != null or plan_spot != Vector2.INF:
 		return false
 	var team: int = actor.team()
 	if not board.can_call(team) or board.is_calling(team):
@@ -1796,7 +1832,12 @@ func _begin_windup(at: int, sense: CastSense, windup: float, now: Vector2, inten
 	state = State.WINDUP
 	_state_left = windup
 	_attack_lead = aim_lead()
-	_locked_aim = _aim_for(_chosen_sense, now, _attack_lead)
+	if plan_spot != Vector2.INF:
+		# A spot on the floor stays where it is: its aim is locked from the start.
+		_aim_locked = true
+		_locked_aim = now.normalized()
+	else:
+		_locked_aim = _aim_for(_chosen_sense, now, _attack_lead)
 	intent.aim = _locked_aim
 	intent.press(at)
 	_press_on(intent)

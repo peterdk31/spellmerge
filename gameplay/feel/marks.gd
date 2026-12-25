@@ -1003,7 +1003,13 @@ func _take_kinds(kinds: Array[MarkKind]) -> void:
 			_card_kinds[card].append(k)
 	_set_all(&"kind_form", forms)
 	_set_all(&"kind_colour", colours)
+	var earth: PackedColorArray = Palette.shades_of(&"oil")
+	_set_all(&"earth_ramp", PackedVector3Array([_rgb(earth[2]), _rgb(earth[1]), _rgb(earth[0])]))
 	set_floor_colors(PackedColorArray())
+
+
+static func _rgb(colour: Color) -> Vector3:
+	return Vector3(colour.r, colour.g, colour.b)
 
 
 ## Tile `t` of `piece` made: its viewport TILE x DETAIL texels big at most that holds its marks, the

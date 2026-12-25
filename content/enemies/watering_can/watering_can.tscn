@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/watering_can/rainbow@2x.png" id="art_rainbow"]
+[ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/watering_can/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Texture2D" path="res://content/enemies/watering_can/belly@2x.png" id="art_belly"]
+[ext_resource type="Texture2D" path="res://content/enemies/watering_can/water@2x.png" id="art_water"]
+[ext_resource type="Texture2D" path="res://content/enemies/watering_can/glass@2x.png" id="art_glass"]
+[ext_resource type="Texture2D" path="res://content/enemies/watering_can/collar@2x.png" id="art_collar"]
+
+[node name="WateringCan" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 16.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Rainbow" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(24, -6)
+texture = ExtResource("art_rainbow")
+offset = Vector2(0, -14)
+script = ExtResource("moment_part")
+at_cast = 1
+of_staff = 1
+cast_in = 0.18
+cast_for = 0.7
+cast_out = 0.7
+fling = 0.0
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10)
+texture = ExtResource("art_shaft")
+offset = Vector2(1, -14)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="Belly" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -8)
+texture = ExtResource("art_belly")
+offset = Vector2(10, -24)
+script = ExtResource("staff_part")
+opens = -14.0
+opens_from_aim = true
+whip = 4.0
+snap = -330.0
+flinch = 170.0
+stiffness = 95.0
+damping = 6.0
+flutter = 1.4
+flutter_rate = 0.3
+fling = 1.4
+
+[node name="Water" type="Sprite2D" parent="Sprite/Belly"]
+use_parent_material = true
+position = Vector2(0, -15)
+texture = ExtResource("art_water")
+offset = Vector2(0, 5)
+script = ExtResource("staff_part")
+hang = 1.0
+whip = 14.0
+flinch = 260.0
+snap = 300.0
+opens_from_aim = true
+stiffness = 60.0
+damping = 2.6
+flutter = 3.0
+flutter_rate = 0.5
+fling = 0.0
+
+[node name="Glass" type="Sprite2D" parent="Sprite/Belly"]
+use_parent_material = true
+position = Vector2(0, -15)
+texture = ExtResource("art_glass")
+offset = Vector2(0, 1)
+script = ExtResource("staff_part")
+fling = 0.0
+
+[node name="Collar" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -6)
+texture = ExtResource("art_collar")
+offset = Vector2(0, 0)
+script = ExtResource("staff_part")
+fling = 0.9
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 0
+anchor = Vector2(-4, -31)
+glow = Color(1, 1, 1, 1)

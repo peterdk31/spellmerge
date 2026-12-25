@@ -915,7 +915,7 @@ func _body_art(body: Sprite2D) -> Sprite2D:
 			return part
 	for part in parts:
 		# (Not one that is only there as it winds up.)
-		if part.texture != null and not (part is StaffPart and (part as StaffPart).grows):
+		if part.texture != null and part.stands() and not (part is StaffPart and (part as StaffPart).grows):
 			return part
 	return null
 

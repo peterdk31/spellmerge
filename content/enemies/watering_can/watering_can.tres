@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/enemies/watering_can/watering_can.tscn" id="2_scene"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="3_staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
+[ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="5_profile"]
+
+[sub_resource type="Resource" id="staff_shots"]
+script = ExtResource("3_staff")
+id = &"watering_can"
+display_name = "Watering Can's staff"
+slots = 4
+draw = 1
+wind_up = 0.8
+cast_cue = &"can_spurts"
+cooldown = 0.8
+spread = 6.0
+max_mana = 30.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_shots"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_shots")
+cards = Array[StringName]([&"homing", &"slow", &"water", &"bolt"])
+uses = Array[StringName]([&"fight"])
+
+[sub_resource type="Resource" id="staff_water"]
+script = ExtResource("3_staff")
+id = &"watering_can"
+display_name = "Watering Can's watering"
+slots = 3
+draw = 1
+wind_up = 1.0
+cast_cue = &"can_waters"
+cooldown = 6.0
+spread = 0.0
+max_mana = 20.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_water"]
+script = ExtResource("4_entry")
+staff = SubResource("staff_water")
+cards = Array[StringName]([&"slow", &"water", &"lob"])
+uses = Array[StringName]([&"tend"])
+
+[resource]
+script = ExtResource("1_base")
+id = &"watering_can"
+display_name = "Watering Can"
+max_health = 16.0
+move_speed = 32.0
+contact_damage = 0
+scene = ExtResource("2_scene")
+staffs = Array[ExtResource("4_entry")]([SubResource("entry_shots"), SubResource("entry_water")])
+profile = ExtResource("5_profile")
+biomes = Array[StringName]([&"gardens"])
+cost = 3
+min_depth = 0
+coins = 2
+coins_most = 3

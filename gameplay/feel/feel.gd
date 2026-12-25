@@ -2155,6 +2155,7 @@ func _warm_bodies() -> void:
 		for found: Resource in registry.get_all(folder):
 			if found is EnemyBase:
 				ShaderWarmupScript.want_scene((found as EnemyBase).scene)
+				ShaderWarmupScript.want_scene((found as EnemyBase).elite_scene)
 
 
 ## The shader that draws the carrier card `carrier_card`'s look in the area `drawer`, or `plain` when its

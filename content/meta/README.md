@@ -42,6 +42,7 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 | `crypt_elites` | every elite of the crypt | 5 | 0.1 | 1 at 0.05 | its death |
 | `graveyard_elites` | every elite of the graveyard (one that lists both is paid once, by the first of these) | 5 | 0.1 | 1 at 0.05 | its death |
 | `shore_elites` | every elite of the beach | 5 | 0.1 | 1 at 0.05 | its death |
+| `gardens_elites` | every elite of the gardens | 5 | 0.1 | 1 at 0.05 | its death |
 
 **A deed's facts** are the run's facts Progression counts (`gameplay/progression/run_facts.gd`, `RunFacts.FACTS`: `won`, `players`, `rooms`, `bosses_down` by id, `reactions_found` by id, `seats_downed`, `pacts_on`, `distinct_builds`, `bosses_unhurt` by id); a deed naming any other never holds, and `tests/gameplay/progression/test_progression.gd` fails on it. A deed is checked once, at a run's end, never in a dev run (gameplay/progression/README.md).
 

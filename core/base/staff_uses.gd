@@ -26,8 +26,12 @@ const HEAL_ALLY: StringName = &"heal_ally"
 ## Put out what stays: a body of its own, a way through, a cast that stays on (`open.gd`).
 const OPEN: StringName = &"open"
 
+## Throw what brings the floor's flowers back at a bed that lost them (`tend.gd`). Only a staff whose data
+## names it is thrown so.
+const TEND: StringName = &"tend"
+
 ## Every use, in the order of their bits (`bit`).
-const ALL: Array[StringName] = [FIGHT, HOP, CLOSE_IN, RUN_UP, DODGE, EVADE, GUARD, HEAL_ALLY, OPEN]
+const ALL: Array[StringName] = [FIGHT, HOP, CLOSE_IN, RUN_UP, DODGE, EVADE, GUARD, HEAL_ALLY, OPEN, TEND]
 
 
 ## The bits of the two uses the brain asks by itself (their places in `ALL`; a test checks them).

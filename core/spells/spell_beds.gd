@@ -18,7 +18,7 @@ var rt: Runtime = null
 ## True while a room of the world has cover that lends.
 var live: bool = false
 ## Those rooms' maps, by the room's number, and in its order.
-var _rooms: Dictionary = {}
+var _rooms: Dictionary[int, FloorLends] = {}
 var _maps: Array[FloorLends] = []
 ## Each element's own hit (its status alone, `_donor_of`), by its id; and what was worked out already: by
 ## the spell or the hit, by the element. The hits only for a build's own (`_keeps`), never one made for
@@ -41,15 +41,7 @@ func _init(runtime: Runtime) -> void:
 
 ## `Events.floor_lends_told`: what room `room` lends (null: nothing any more).
 func told(room: int, lends: FloorLends) -> void:
-	if lends == null:
-		_rooms.erase(room)
-	else:
-		_rooms[room] = lends
-	_maps.clear()
-	var numbers: Array = _rooms.keys()
-	numbers.sort()
-	for number: int in numbers:
-		_maps.append(_rooms[number])
+	FloorLends.tell(_rooms, _maps, room, lends)
 	live = not _maps.is_empty()
 
 

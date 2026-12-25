@@ -174,7 +174,9 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **It needs three small pieces of AI:** lie still until somebody is near (Topiary, and the mini boss Rake), stand so that a bed is between it and its target (Dibber), and pick a burnt bed to water (Watering Can).
 
-**Fair:** the Hoe creaks for half a second before it leaps. The Topiary is the only cone with a ball on top; every other bush is a plain cone or all balls (pictures 01 and 03).
+**Fair:** the Hoe creaks for half a second before it leaps. A sleeping Topiary is told from the other bushes by one small thing: a bird's nest on the cone, a tuft that sits wrong and trembles on the elite's bush of three balls.
+
+**How they look** (the owner, 2026-12-24): the Dibber is a bulb whose warm heart and whose petals, opening one by one, take the bed's colour when its shots will cross one, and its wind-up gathers in its bloom (its shots start at its hand, 12 px up, as every tall foe's: a shot is drawn where it hits); the Hoe a goose neck of steel with a blade for a face, which jumps as it hacks and leaves a furrow; the Watering Can an enamelled can whose water stays level in its window, a small rainbow over what it waters; the Topiary a bush clipped as the wizard himself, and as an elite a peacock whose tail opens with its ring. No shears on either: those are the boss's.
 
 ## The boss: the Shears
 

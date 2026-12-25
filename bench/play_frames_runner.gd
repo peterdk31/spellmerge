@@ -17,7 +17,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##    foes, #872, down to 0.5; the rows keep their names, the shipped benchmark's keys);
 ##  - **Np together** (2 to 4): the party in one fight room among a few foes, one picture;
 ##  - **Np apart dynamic / equal**: each wizard in a fight room of its own with a few foes, the
-##    split screen in each mode;
+##    split screen in each mode; the web's four (**4p apart equal web**) on a map of FOUR_ROOMS alone, in
+##    the first four, so its rooms stay the same as the crypt gains more;
 ##  - **1p beds web**: one wizard fighting a few foes in the gardens' trial room, over its flower beds, and
 ##    **1p beds off web**, the same with the spells told of no bed: what the beds cost (CG1,
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
@@ -38,6 +39,14 @@ extends "res://bench/biome_frames_runner.gd"
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
 const FOES_A_ROOM: int = 12
+## The map of the web's four apart, whatever the crypt gains (the web budget's row, tools/web_budget.py): the
+## wizards' rooms first, those seed 11 gave them as its budget was set, then their neighbours, for the rooms laid
+## round a wizard cost a frame too (four rooms with none about them: 40 ms, in the crypt 58, 2026-12-24).
+const FOUR_ROOMS: Array[StringName] = [
+	&"arena_19", &"arena_05", &"arena_09", &"arena_10",
+	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_06", &"arena_07", &"arena_08", &"arena_11",
+	&"arena_12", &"arena_13", &"arena_14", &"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_20",
+]
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
 ## How many times over a boss's health lasts in a row that measures one of its phases.
@@ -105,7 +114,9 @@ static func play_rows() -> Array[Dictionary]:
 		out.append(_row("%dp apart equal" % players, players, FOES_A_ROOM * players, false, "apart", SplitScreenSetting.EQUAL, cap))
 	# The shipped benchmark's split rows at the web's settings (bench/benchmark.gd, `WEB_LABELS`).
 	out.append(_row("2p apart dynamic web", 2, FOES_A_ROOM * 2, false, "apart", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB))
-	out.append(_row("4p apart equal web", 4, FOES_A_ROOM * 4, false, "apart", SplitScreenSetting.EQUAL, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB))
+	var four: Dictionary = _row("4p apart equal web", 4, FOES_A_ROOM * 4, false, "apart", SplitScreenSetting.EQUAL, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	four["pinned"] = FOUR_ROOMS
+	out.append(four)
 	for on: Array in [["4p hall", cap, MoteCap.DEFAULT_DESKTOP], ["4p hall web", ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB]]:
 		var hall: Dictionary = _row(String(on[0]), 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, int(on[1]), int(on[2]))
 		hall["run"] = HALL
@@ -189,6 +200,7 @@ func _start_play(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
 	_pin_lair(scenario)
+	_pin_rooms(scenario)
 	_plain_hall(scenario)
 	if bool(scenario.get("hub", false)):
 		_start_hub(scenario)
@@ -261,6 +273,21 @@ func _pin_lair(scenario: Dictionary) -> void:
 	var registry: Node = get_tree().root.get_node("Registry")
 	(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
 	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", RoomKind.FILL_MINI_BOSS)
+
+
+## A row with "pinned" rooms: its run's map is those alone past the start room (`PinnedRun.pin_rooms`), a wizard
+## in each of the first.
+func _pin_rooms(scenario: Dictionary) -> void:
+	if not scenario.has("pinned"):
+		return
+	var registry: Node = get_tree().root.get_node("Registry")
+	var rooms: Array[RoomBase] = []
+	var ids: Array[StringName] = []
+	for id: StringName in scenario["pinned"]:
+		rooms.append(registry.call("get_resource", &"rooms", id) as RoomBase)
+		ids.append(PinnedRun.room_id(rooms[-1]))
+	scenario["run"] = PinnedRun.pin_rooms(registry, &"four", rooms)
+	scenario["room_ids"] = ids.slice(0, int(scenario["players"]))
 
 
 ## A row with a "boss_phase": the run's boss stands at once, in that phase of its data, with health enough to stay

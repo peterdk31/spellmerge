@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="by_a_blade"]
 script = ExtResource("trigger")
-when = 11
+when = 13
 then = &"cut"
 
 [sub_resource type="Resource" id="tall"]

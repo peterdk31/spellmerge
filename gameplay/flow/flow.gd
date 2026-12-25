@@ -253,7 +253,7 @@ const INTRO_SEEN: StringName = &"intro_seen"
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"combat", &"projectiles", &"spells", &"actors", &"world_parent", &"intro", &"loading", &"world", &"save", &"slots", &"_places", &"_layout", &"_layout_of", &"_asking", &"_chosen_map", &"_chosen_fights", &"_chosen_reveal", &"_chosen_shown", &"_chosen_props", &"_cover_held", &"_departure_told", &"_rising_told", &"_driven", &"_world_xf", &"_world_inv", &"_party_points", &"_ids_scratch", &"_move_spots", &"_pocket_rooms", &"_rested_in", &"_rested_for", &"_woken"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_enemies", &"_wizards"]
 ## Not state: the functions that only make what is drawn (core/sim/README.md, "The line"): the
@@ -335,6 +335,8 @@ var _stand_up_left: Array[float] = [-1.0, -1.0, -1.0, -1.0]
 var _places: RoomPlaces = RoomPlaces.new()
 ## The bodies its placements stand and the hub's rules (props W8c).
 var contents: RoomContents = RoomContents.new()
+## The props of the rooms not laid that hold no actor id.
+var far_props: FarProps = FarProps.new()
 var hub: HubRules = HubRules.new()
 ## The hub's run switch (chamber runs CH1c, `run_switch.gd`; for the trial, deleted after it).
 var run_switch: RunSwitch = RunSwitch.new()
@@ -386,6 +388,9 @@ var laying: PieceLaying = PieceLaying.new()
 ## The party's bodies' places each tick, for the laying (scratch, DERIVED).
 var _party_points: PackedVector2Array = PackedVector2Array()
 var _ids_scratch: PackedInt32Array = PackedInt32Array()
+## Where the moves that wait for their props this tick go (`_ready_to_move`), emptied at its close
+## (`_lay_far_props_for_moves`; scratch, DERIVED).
+var _move_spots: PackedVector2Array = PackedVector2Array()
 ## The dormant bodies by piece, as the layings rested them (`_rest_bodies`, derived): a laying wakes the
 ## bodies of the pieces it laid from these, never walking the world's dormant bodies. Good while the
 ## table's dormancy changed by the layings alone (`Actors.dormancy_changes` is `_rested_for`): any other
@@ -855,19 +860,22 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 		islets.begin(_places, registry)
 		islets.lay(_layout, _hub_meta())
 	_spawn_players(new_world, room, players, party)
+	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
 	if mode == MODE_RUN:
 		# A later room's placed enemies stand as it is entered (`_enter_biome_room`), not before.
 		for other in range(1, life.rooms()):
-			contents.stand_more(new_world, biome.room_places(other), registry, false)
+			contents.stand_more(new_world, biome.room_places(other), registry, false, far_props)
 	for problem in contents.problems:
 		push_warning("Flow: the room's bodies: %s" % problem)
 	world = new_world
 	room_id = room.id
 	state = State.RUNNING
 	_show_world(new_world)
+	if actors != null:
+		far_props.rest_all(actors)
 	# The world stands stopped until a seat's machine has drawn it behind its loading screen.
 	screen_wait.begin(_wizard_bits(), Sim.found(self))
 	if mode == MODE_RUN:
@@ -930,6 +938,8 @@ func rebuild_derived() -> void:
 		run_switch.tell(false, contents, registry, run_id_to_play, events)
 		_rebuild_biome()
 		return
+	# None of a run this machine played before is left.
+	far_props.clear()
 	if world == null or not is_instance_valid(world) or _room == null:
 		return
 	if _layout_of != _room.id:
@@ -2294,6 +2304,7 @@ func _players_in_play() -> int:
 ## `EnemyBase.health_per_player`, keeping its share).
 func _count_players() -> void:
 	var players: int = _players_in_play()
+	contents.count_players(players)
 	for enemy: Node in _enemies:
 		var actor := enemy as Actor
 		if actor != null and is_instance_valid(actor):
@@ -2802,6 +2813,8 @@ func _clear_run() -> void:
 		projectiles.grid().clear_places()
 	_forget_enemies()
 	contents.clear()
+	far_props.clear()
+	_move_spots.resize(0)
 	biome.clear()
 	laying.clear()
 	_rested_for = -1
@@ -3336,7 +3349,8 @@ func _lay_pieces() -> void:
 
 ## Dormant pieces (gameplay/flow/README.md): every open body standing in a piece not laid that may rest
 ## (`RoomLife.may_rest`) made dormant (`Actors.set_dormant`) and rested out of the tree (`Actor.rest`);
-## every dormant one whose piece is laid again back in play, as it was. At a laying (main thread, the
+## every dormant one whose piece is laid again back in play, as it was, the props without an actor id
+## among them (`FarProps`). At a laying (main thread, the
 ## tick parked). It walks the bodies in play and the pieces' lists of the dormant ones (`_rested_in`),
 ## never the world's dormant bodies; the whole walk (`_rest_all`) only once the table's dormancy was
 ## changed by another (a restore, a resting body that died) or the pieces are new.
@@ -3351,6 +3365,8 @@ func _rest_bodies() -> void:
 		for n in count:
 			_rest_if_unlaid(_ids_scratch[n])
 	_rested_for = actors.dormancy_changes
+	# Only where a body is near (`FarProps.AT_ONCE`); the rest in the next ticks (`_lay_far_props`).
+	far_props.take_laid(contents, laying, actors, _party_points, _gather_party(), 0)
 	# A laying may rest some bodies and wake as many: the views read the table as it is now.
 	actors.hand_view()
 
@@ -3371,6 +3387,8 @@ func _rest_all() -> void:
 		var rests: bool = piece >= 0 and piece < laying.pieces() and not laying.is_laid(piece)
 		if rests and not actors.is_dormant(id) and not RoomLife.may_rest(body, actors):
 			continue
+		if rests and not actors.is_dormant(id):
+			far_props.rested(body)
 		actors.set_dormant(id, rests)
 		body.follow_rest()
 		if rests:
@@ -3402,9 +3420,42 @@ func _rest_if_unlaid(id: int) -> void:
 	var piece: int = body.room
 	if piece < 0 or piece >= laying.pieces() or laying.is_laid(piece) or not RoomLife.may_rest(body, actors):
 		return
+	far_props.rested(body)
 	actors.set_dormant(id, true)
 	body.follow_rest()
 	_rested_in[piece].append(id)
+
+
+## The far props' share of a tick with no piece laid or freed: the next few at rest give their actor ids
+## back, and the next few of the rooms laid take one (`FarProps`).
+func _lay_far_props() -> void:
+	if mode != MODE_RUN or biome.map == null or world == null or not is_instance_valid(world):
+		return
+	# Its own closing of dormant ids needs no whole walk at the next laying (`_rest_bodies`).
+	var listed: bool = _rested_for == actors.dormancy_changes
+	far_props.give_due(contents, biome, combat, actors, _may_go_without_id, _on_far_id_given if listed else Callable())
+	if listed:
+		_rested_for = actors.dormancy_changes
+	far_props.take_laid(contents, laying, actors, _party_points, _gather_party(), FarProps.MOST_A_TICK)
+	actors.hand_view()
+
+
+## The props near where this tick's waiting moves go (`_move_spots`) back in play now.
+func _lay_far_props_for_moves() -> void:
+	far_props.take_laid(contents, laying, actors, _move_spots, _move_spots.size(), 0)
+	_move_spots.resize(0)
+	actors.hand_view()
+
+
+## The far prop `body` may go without its actor id: not one that is to rise again, or that a call under way
+## in its room may still set or wake.
+func _may_go_without_id(body: Actor) -> bool:
+	return not (regrowth.names(body.id) or prop_calls.may_set(body.prop.id, body.room) or adds_calls.may_wake(body.prop.role, body.room))
+
+
+## The dormant actor `id` of piece `room` is given back: the next body to hold the id is no body of it.
+func _on_far_id_given(id: int, room: int) -> void:
+	_rested_in[room].erase(id)
 
 
 ## Every dormant body back in play (the world goes, so each leaves the tree with it and closes its id).
@@ -3531,6 +3582,8 @@ func _count_laying() -> void:
 	var count: int = _gather_party()
 	if laying.step(_party_points, life.awake, count):
 		TreeLater.lay(_lay_pieces)
+	elif far_props.is_busy():
+		TreeLater.lay(_lay_far_props)
 
 
 ## The biome's pieces near the party laid now, the rest freed (a biome's start, after its walls'
@@ -3542,6 +3595,8 @@ func _begin_laying() -> void:
 	# A new world's pieces: the bodies resting are listed again from every body.
 	_rested_for = -1
 	_lay_pieces()
+	# Behind the loading screen: every prop of what is laid stands at once.
+	far_props.take_laid(contents, laying, actors, _party_points, 0, FarProps.ALL)
 
 
 ## True when a body may be put at `at` (world): every piece in reach of it is laid. Else those pieces
@@ -3551,9 +3606,16 @@ func _ready_to_move(at: Vector2) -> bool:
 	if mode != MODE_RUN or biome.map == null or laying.pieces() == 0:
 		return true
 	if laying.ready_at(at, biome.laid_set()):
-		return true
+		if not far_props.waits_near(at, contents, laying):
+			return true
+		# Laid, its props still coming in a few a tick: those near it now.
+		_move_spots.append(at)
+		TreeLater.lay(_lay_far_props_for_moves)
+		return false
 	if laying.want_near(PackedVector2Array([at])):
 		TreeLater.lay(_lay_pieces)
+		_move_spots.append(at)
+		TreeLater.lay(_lay_far_props_for_moves)
 	return false
 
 
@@ -4465,6 +4527,7 @@ func _rebuild_biome() -> void:
 		_layout_of = &""
 	_attach_biome(world)
 	biome.rebuild_derived()
+	far_props.rebuild(world, contents, biome)
 	if biome.map != null:
 		_places = biome.room_places(EventsScript.FIRST_ROOM)
 		laying.rebuild(biome.piece_rects(), biome.bridge_ends(), biome.map.rooms())

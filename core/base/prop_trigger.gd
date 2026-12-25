@@ -46,12 +46,17 @@ enum When {
 	## A prop of its kind (the same `PropBase.id`), its middle at most `within` pixels from its own, came
 	## into the state `neighbour`: fire that goes along a wall of thickets.
 	NEIGHBOUR,
+	## A hit of at least `at_least` damage lands (0: any), whatever its element: a rod knocked over. A burn's tick is
+	## no hit, nor one a ward took whole.
+	HIT,
+	## A body that walks has pressed on its area (as TOUCHED) without a break for `seconds`: once each time.
+	LEANED,
 	## A blade that cuts struck it (`StaffBase.cuts`, `Events.prop_cut`): a hedge, by the gardens' boss.
 	CUT,
 }
 
 ## The names of `When`, as the problems and the moments name them.
-const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour", "cut"]
+const WHEN_NAMES: PackedStringArray = ["element_hit", "status", "reaction", "health_below", "death", "entered", "cast", "refused", "touched", "timer", "neighbour", "hit", "leaned", "cut"]
 ## TIMER: a clock this close under a whole number of its seconds has reached it (a clock summed
 ## from steps of 1/60 s is a hair under 2.4 after 144 of them, and would fire a step late).
 const TIMER_SLACK: float = 1e-6
@@ -61,7 +66,7 @@ const DRY: StringName = &"dry"
 @export var when: When = When.ELEMENT_HIT
 ## ELEMENT_HIT: the hit's element (a card id: &"fire"; empty: a plain hit).
 @export var element: StringName = &""
-## ELEMENT_HIT: at least this much damage (0: any).
+## ELEMENT_HIT, HIT: at least this much damage (0: any).
 @export var at_least: float = 0.0
 ## STATUS: the status (&"burn").
 @export var status: StringName = &""
@@ -73,12 +78,12 @@ const DRY: StringName = &"dry"
 @export_range(0, 4) var staff: int = 0
 ## REFUSED: only when the staff's mana pays none of its casts (off: whatever stopped it).
 @export var dry: bool = false
-## TIMER: the seconds between two of it (above 0).
+## TIMER: the seconds between two of it; LEANED: how long it is pressed on (above 0).
 @export var seconds: float = 0.0
 ## TIMER: only while no body that walks stands on its ground (its footprint, blocking or not): one held
 ## up so is asked again at the next whole number of its seconds.
 @export var clear: bool = false
-## TOUCHED: only by a body a player drives (a dark hall's candle is lit by walking up to it, and by no foe).
+## TOUCHED, LEANED: only by a body a player drives (a dark hall's candle is lit by walking up to it, and by no enemy).
 @export var by_player: bool = false
 ## NEIGHBOUR: the state the other came into, and how far off it may stand (pixels).
 @export var neighbour: StringName = &""
@@ -106,7 +111,8 @@ static func make(when_kind: When, cast_staff: int = 0, then_state: StringName = 
 ## HEALTH_BELOW is handed the share it fell from too (`before`): it fires on the hit that crosses its
 ## share; TIMER the seconds it had been in its state before this step: it fires on each step that
 ## passes a whole number of its `seconds`. NEIGHBOUR is handed the state's name and how far off the
-## other stands. `clear` is the component's to ask, of the bodies.
+## other stands. HIT the hit's damage, LEANED the seconds it has been pressed on, and before this step.
+## `clear` is the component's to ask, of the bodies.
 func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> bool:
 	if kind != when:
 		return false
@@ -129,6 +135,10 @@ func heard(kind: When, name: StringName, amount: float, before: float = 1.0) -> 
 			return not by_player or amount > 0.0
 		When.NEIGHBOUR:
 			return name == neighbour and amount <= within
+		When.HIT:
+			return amount >= at_least
+		When.LEANED:
+			return amount + TIMER_SLACK >= seconds and before + TIMER_SLACK < seconds
 	return true
 
 
@@ -169,9 +179,12 @@ func problems(staffs: int, state_ids: PackedStringArray, known: Dictionary = {})
 		When.HEALTH_BELOW:
 			if share <= 0.0 or share > 1.0:
 				found.append("health_below: share is %s; above 0, at most 1." % share)
-		When.TIMER:
+		When.HIT:
+			if at_least < 0.0:
+				found.append("hit: at_least is %s; 0 or more." % at_least)
+		When.TIMER, When.LEANED:
 			if not (seconds > 0.0):
-				found.append("timer: seconds is %s; above 0." % seconds)
+				found.append("%s: seconds is %s; above 0." % [when_name(), seconds])
 		When.NEIGHBOUR:
 			if not state_ids.has(String(neighbour)):
 				found.append("neighbour: the state '%s' is none of its kind's." % neighbour)
@@ -182,7 +195,7 @@ func problems(staffs: int, state_ids: PackedStringArray, known: Dictionary = {})
 				found.append("%s hears staff %d; the prop holds %d." % [when_name(), staff, staffs])
 	if clear and when != When.TIMER:
 		found.append("%s: clear is a timer's." % when_name())
-	if by_player and when != When.TOUCHED:
+	if by_player and when != When.TOUCHED and when != When.LEANED:
 		found.append("%s: by_player is a touch's." % when_name())
 	return found
 

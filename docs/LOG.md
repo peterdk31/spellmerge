@@ -2,6 +2,18 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-24: Floors baked in tiles, a tile a frame
+
+Walking through doors, single frames sent up to 17 MB of floor art to the graphics card: a likely part of the short hitches in the web build (#1582). A floor's bake is now drawn in tiles of 768 x 512 bake pixels, one a frame, the floor nearest the picture first, and each tile sends its own part of the art (`gameplay/feel/ground/floor_tiles.gd`). The tiles go into one render target a floor, so a floor in view is one draw as before. The grounds' 2x floors and rock faces are imported as images, so loading one sends nothing to the graphics card. A floor the picture reaches before its bake is done wears its art whole, as before.
+
+On the web, three doors on foot, main and this in turn: the largest upload in a frame 15.3 to 5.2 MB with one player and 17.6 to 7.5 MB with four; the draw calls the same. A floor's target is still made in one frame, as before: that part is not spread. A target a tile spread it too, but was 7 draws a frame more with four players and 0.7 ms a frame, so it was dropped. One page switched between this floor and one shown as main shows it, the same fight played with the two swapped (five crossed runs, four players): no more draws, +0.4 ± 0.3 ms a frame, +0.5 ± 0.7 at p95. A run's start holds 133.8 MB of render targets (152.3 before), and the art kept for a floor walked back to (up to 48 MB on the web) is in the game's memory, not the card's. The download grows by 2.2 MB. What the graphics card gains is not measured: the cloud machine has none.
+
+The picture is the same to the pixel, on both renderers.
+
+## 2026-12-24: The web budget speaks of the game, not of its bots
+
+`tools/web_budget.py` held a frame's whole time on the main thread to its budget, the benchmark's bots' thinking with it. The bots' time is now told frame by frame (`bench/bots/bot_times.gd`), taken out of each, and named beside the row: 1 ms a frame with one player fighting, 2 with four at the Spade, 4 with four apart and 5 with four on the beach. The budgets of those rows came down by that share and none went up: one player far 25.0 / 39.0 to 24.0 / 37.8 ms, four apart 63.0 / 95.0 to 59.7 / 88.4, the Spade 29.0 / 42.7 to 27.0 / 40.4 and the beach 38.0 / 56.0 to 32.9 / 50.0 (median / 95th percentile). Four players are over on draw calls, 276 to 277 of 275: since the Magician's room joined the crypt the row's seed lays another map, and its wizards fight in other rooms.
+
 ## 2026-12-24: The beach's sand and sea
 
 What lies on the beach (`content/rooms/shore/lying/`, `tools/shore_lying_art.py`: palm shade, ripples, tracks, tide lines, a wreck's ribs, a sunk crate) is baked into the ground. The wave's water goes back farthest first, in tongues and channels with foam at their ends, and slow shapes of light and shade cross the open sea. `tools/web_budget.py` has a row for the place, `4p beach web`: 225 draw calls a frame before and after; the main thread's median 1.9 ms less over six pairs of runs, which is less than the runs differ among themselves (-6.4 to +4.7), so no change was measured. The GPU's own work is not in that.
@@ -775,7 +787,6 @@ A new modifier card for everyone, `content/spells/modifiers/lumber/`: numbers on
 ## 2026-11-15: Run generation RG5, scaling by depth and players
 
 Every room of a run is now harder by one scale, from its depth and the number of players: the run definition's `scaling` (`RunScaling`, core/base), a curve per depth (from the first row to the deepest the rules allow) times one per extra player (from one to four), each a `ScaleCurve` (start, end, easing, as a card's speed curve). The generator stores each room's scale (`RunNode.scale`) and spends its enemy budget at it; the players are the seats joined at the run's start (`run_begun(run_id, players)`), so every machine and replay agrees, and a wizard joining later plays the run as it was made. A new area, `Difficulty` (gameplay/difficulty), hears the scale as the party enters the room (`run_room_scaled`) and sets every enemy and boss Flow is about to stand to it (`enemy_standing`, `Actor.stat_scale` on its data's health), so the hub and the sandbox scale nothing. The crypt: 1.5 times by its deepest row, 1.3 times with four players. Two fresh-context reviews: the first found `difficulty_changed` was planned for the enemies' skill (AI10), so the room's scale no longer goes out on it, and docs out of step; the second found two tests proving less than they said; all fixed. The full suite's 4-bot smoke failed at a first four-player factor of 1.75 (three of its four seats fight); the smoke now plays the run unscaled, and measured here main passes it 20 of 22 times, the branch unscaled 18 of 22. Power, spell size and adds wait for the boss plan's OB7 and OB13. RG6 (meta progression's hook) is next.
-
 
 ## 2026-11-15: Run generation RG3b, more crypt fight rooms
 

@@ -31,12 +31,15 @@ static func current(brain: AIBrain) -> AttackPlan:
 static func restart(brain: AIBrain) -> void:
 	brain.attack_due = brain.clock + (brain.profile.attack_first if brain.profile != null else 0.0)
 	brain.attack_waits.clear()
+	brain.attack_from.clear()
 	brain.attack_next = -1
 	var plans: Array[AttackPlan] = brain.profile.attack_plans if brain.profile != null else ([] as Array[AttackPlan])
 	if plans.is_empty():
 		return
 	brain.attack_waits.resize(plans.size())
 	brain.attack_waits.fill(1)
+	for plan: AttackPlan in plans:
+		brain.attack_from.append(brain.clock + plan.every * 0.5)
 	for at in plans.size():
 		if plans[at].opens:
 			take(brain, at)
@@ -46,11 +49,13 @@ static func restart(brain: AIBrain) -> void:
 ## Draws the next attack (the owner, 2026-12-22: "somewhat random as to which it uses, but maybe weighted
 ## towards attack that have not been used yet"): each by its weight, its lean, and the draws since its last
 ## one squared, never the last one again. One that has waited half as long again as there are attacks comes
-## without a roll, so all come round. Only those that can be made now (`serves`); the one there is, if there is one.
+## without a roll, so all come round. One that is `urgent` comes before them all. Only those that can be made now (`serves`); the one there is, if there is one.
 static func draw(brain: AIBrain) -> void:
 	var plans: Array[AttackPlan] = brain.profile.attack_plans
 	@warning_ignore("integer_division")
 	var overdue: int = plans.size() + plans.size() / 2
+	if _took_urgent(brain):
+		return
 	var longest: int = -1
 	var sum: float = 0.0
 	var far: float = far_share(brain)
@@ -76,6 +81,18 @@ static func draw(brain: AIBrain) -> void:
 	take(brain, chosen)
 
 
+## Takes the first attack that may not wait its turn (`AttackPlan.urgent`) and can be made now, if one can and
+## none such is next already. Whether it did.
+static func _took_urgent(brain: AIBrain) -> bool:
+	var plans: Array[AttackPlan] = brain.profile.attack_plans
+	for at in plans.size():
+		if plans[at].urgent and serves(brain, plans[at]):
+			if at != brain.attack_next:
+				_take(brain, at)
+			return true
+	return false
+
+
 ## The door `plan` goes under at: the nearest its body has, or NONE.
 static func door_of(brain: AIBrain, plan: AttackPlan) -> int:
 	return brain.actor.digs.nearest(plan.burrows) if brain.actor.digs != null and brain.actor.fade != null else AIBrain.ActorsScript.NONE
@@ -90,7 +107,8 @@ static func _weight(brain: AIBrain, at: int, far: float) -> float:
 
 
 ## Whether `plan` can be made as things are: its circle's while adds circle the body, its own for a time
-## alone while none do; its target within its reach, its body's turn among partners, and a wave to ride near.
+## alone while none do; its target within its reach, its body's turn among partners, the charges it asks for and its clock,
+## and a wave to ride near.
 static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.within > 0.0 and (brain.target == null or Actor.place_of(brain.target).distance_to(brain.actor.place()) > plan.within):
 		return false
@@ -101,6 +119,11 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 	if plan.digs != null and (brain.actor.digs == null or not brain.actor.digs.may_add(plan.digs)):
 		return false
 	if plan.burrows != null and not (brain.actor.digs != null and brain.actor.digs.may_go(plan.burrows)):
+		return false
+	var charges: int = brain.actor.sky_call.charges if brain.actor.sky_call != null else 0
+	if plan.every > 0.0 and brain.clock < brain.attack_from[brain.profile.attack_plans.find(plan)]:
+		return false
+	if charges < plan.charge_least or (plan.charge_most >= 0 and charges > plan.charge_most):
 		return false
 	if plan.covers and not _partner_open(brain, plan.seconds):
 		return false
@@ -182,6 +205,8 @@ static func begin(brain: AIBrain) -> bool:
 	var plan: AttackPlan = current(brain)
 	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
 		return false
+	if _took_urgent(brain):
+		plan = current(brain)
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
 	if plan.burrows != null and not (AIStation.is_there(brain) and brain.actor.fade.ready_for(plan.burrows)):
@@ -209,6 +234,7 @@ static func begin(brain: AIBrain) -> bool:
 			var other: AIBrain = brain_of(partner)
 			if other != null:
 				other.went_last = false
+	brain.attack_from[brain.attack_next] = brain.clock + plan.every
 	brain.begin_attack(plan.seconds)
 	if brain.actor.hooks != null:
 		brain.actor.hooks.line = plan.hooks

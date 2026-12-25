@@ -25,6 +25,25 @@ func test_a_later_room_s_placed_enemies_stand_as_it_is_entered() -> void:
 	check_equal(contents.of_kind(EnemyBase).size(), 2, "with enemies (the start room), it stands at once")
 
 
+## Regression (the Lightning Rod's first bot fights): an enemy a room places itself never counted the wizards in play,
+## so four of them met a boss made for one.
+func test_a_placed_enemy_counts_the_wizards_in_play() -> void:
+	var boss: EnemyBase = IMP.duplicate() as EnemyBase
+	boss.health_per_player = 0.5
+	var places := RoomPlaces.new()
+	places.placed = [boss] as Array[Resource]
+	places.placed_at = PackedVector2Array([Vector2(200.0, 100.0)])
+	var world: Node2D = own(Node2D.new()) as Node2D
+	root.add_child(world)
+	var contents := RoomContents.new()
+	contents.players = 2
+	contents.stand(world, places, null)
+	var stood := contents.bodies[0] as Actor
+	check_equal(stood.health.max_health, boss.health_for(2, 1.0), "two as it stands")
+	contents.count_players(4)
+	check_equal(stood.health.max_health, boss.health_for(4, 1.0), "and four as two more join")
+
+
 ## A body that went is forgotten at the next step after it went, though a tick with nothing gone asks no
 ## body (`Actors.goings`): one dying, and two that die with no id to be
 ## counted by (one never in the tree, one that left it).

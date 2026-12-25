@@ -417,6 +417,52 @@ func _ends(brain: AIBrain, most: float) -> bool:
 	return false
 
 
+## The attack it starts at each start within `seconds`, as (its place, the second it started).
+func _starts(body: Actor, seconds: float) -> Array[Vector2]:
+	var brain: AIBrain = Fixture.ai(body).brain
+	var found: Array[Vector2] = []
+	var was: bool = false
+	for i in roundi(seconds / STEP):
+		_tick(body)
+		var on: bool = brain.state == AIBrain.State.ATTACK
+		if on and not was:
+			found.append(Vector2(brain.attack_next, i * STEP))
+		was = on
+	return found
+
+
+func test_one_with_a_clock_comes_when_it_is_time_and_no_sooner() -> void:
+	var clocked: AttackPlan = _plan([2], 0.5, 0.25)
+	clocked.every = 6.0
+	clocked.urgent = true
+	var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), clocked] as Array[AttackPlan])
+	fx.players[0].health.max_health = 100000.0
+	fx.players[0].health.reset(100000.0)
+	var at: Array[float] = []
+	for start: Vector2 in _starts(body, 20.0):
+		if int(start.x) == 2:
+			at.append(start.y)
+	check_equal(at.size(), 3, "at 3, 9 and 15 s: %s" % [at])
+	check(at[0] >= 3.0 and at[0] < 4.0, "half its clock before the first: %s" % at[0])
+	for n in range(1, at.size()):
+		check(at[n] - at[n - 1] >= 6.0 and at[n] - at[n - 1] < 7.0, "then its whole clock, one attack late at most: %s" % [at])
+
+
+func test_one_for_its_charges() -> void:
+	var spends: AttackPlan = _plan([2], 0.5, 0.25)
+	spends.charge_least = 3
+	spends.urgent = true
+	var body: Actor = _enemy(3, [_plan([0], 0.5, 0.25), _plan([1], 0.5, 0.25), spends] as Array[AttackPlan])
+	check(not _starts(body, 8.0).any(func(start: Vector2) -> bool: return int(start.x) == 2), "never without them")
+	body.sky_call = SkyCall.new()
+	body.sky_call.setup(body)
+	body.sky_call.charges = 3
+	var starts: Array[Vector2] = _starts(body, 2.5)
+	body.sky_call.free()
+	body.sky_call = null
+	check(starts.any(func(start: Vector2) -> bool: return int(start.x) == 2), "at once with them: %s" % [starts])
+
+
 ## A wave already on the body when it comes to begin (BJ7): too late to ride, so it makes another.
 func test_it_lets_a_wave_go_by_that_it_would_miss() -> void:
 	fx.bus.tide_looked.connect(func(_actor: int, _at: Vector2, look: TideLook) -> void: look.note(0.1, Vector2.LEFT))

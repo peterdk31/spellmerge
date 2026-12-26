@@ -1157,6 +1157,17 @@ def second_look() -> list[Part]:
     ]
 
 
+def second_chance() -> list[Part]:
+    """A pale ghost getting up out of the two broken halves of a staff."""
+    return [
+        poly([(5.0, 14.6), (4.2, 10.6), (4.0, 5.6), (5.4, 2.4), (8.0, 1.2), (10.6, 2.4), (12.0, 5.6), (11.6, 9.6), (9.6, 12.2), (7.4, 12.6)], bevel=1.0, material="Ice", glint=True),
+        ball((6.6, 5.6), 0.8, 1.2, colour=OUTLINE),
+        ball((9.6, 5.6), 0.8, 1.2, colour=OUTLINE),
+        rod((1.4, 11.2), (6.2, 14.4), 0.9, material="Wood"),
+        rod((14.6, 11.2), (9.8, 14.4), 0.9, material="Wood"),
+    ]
+
+
 def broadside() -> list[Part]:
     """Three shots abreast, each on a straight way of its own, as far apart at its end as at its start."""
     parts: list[Part] = []
@@ -1453,6 +1464,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "spiral": (SPELLS / "modifiers/spiral", spiral),
     "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
+    "second_chance": (SPELLS / "modifiers/second_chance", second_chance),
     "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),
     "plus_three": (SPELLS / "modifiers/plus_three", plus_three),

@@ -60,6 +60,12 @@ extends Node2D
 ## a totem whose card has Taunt) is the target the other teams' AIs pick first within
 ## `SpellLimits.TAUNT_REACH` (`Actor.RANK_TAUNTS`, `ranked_for`).
 ##
+## A **ghost** (gameplay/ai/README.md, "Ghosts"; the owner, 2026-12-26) is asked for by core/spells as a kill of a
+## spell with Second Chance lands (`ghost_requested`): the foe that died, made anew by `Risen` on the side of
+## the wizard whose kill it was, standing for the seconds asked (`Ghostly`: it rises, stands and leaves by its own
+## clock, so its row's `_left` is INF). At most `Risen.MOST` of a wizard stand: one more sends the oldest away.
+## It is no card's entity: its end is told to nobody.
+##
 ## Swap (`target_move_requested`) is heard by each enemy itself (`ai.gd`), not here.
 ##
 ## Nothing here allocates per frame; drawing is the actors' own and the souls' wisps. All timing runs
@@ -75,6 +81,11 @@ const LURE: StringName = &"lure"
 ## The kinds of body a card asks for (each a seated owner has up to PER_PLAYER of).
 const CARD_KINDS: int = 2
 const SOUL: StringName = SigilBase.SOUL
+const GHOST: StringName = &"ghost"
+## A ghost's tag: no card's and no hand's, so no `entity_end_requested` is for it.
+const NO_TAG: int = -1
+## The cue a ghost gets up with (content/cues).
+const GHOST_CUE: StringName = &"second_chance"
 const PLAYER_SLOTS: int = 4
 ## Live entities of one kind a seated owner, or another owner, may have (souls: per staff, below).
 const PER_PLAYER: int = 4
@@ -83,8 +94,9 @@ const PER_ENEMY: int = 2
 ## `SigilBase.MOST_SOULS` souls (an unseated holder's, PER_ENEMY).
 const SOUL_STAFFS: int = Caster.MAX_STAFFS
 ## Rows in the pool: every kind for every seat first (PER_PLAYER totems and lures, and the souls
-## of SOUL_STAFFS staffs: 4 seats × (4 × 2 + 4 × 4) = 96), then the rows all unseated owners share.
-const PLAYER_ROWS: int = PLAYER_SLOTS * (PER_PLAYER * CARD_KINDS + SOUL_STAFFS * SigilBase.MOST_SOULS)
+## of SOUL_STAFFS staffs, and its ghosts: 4 seats × (4 × 2 + 4 × 4 + 4) = 112), then the rows all unseated
+## owners share.
+const PLAYER_ROWS: int = PLAYER_SLOTS * (PER_PLAYER * CARD_KINDS + SOUL_STAFFS * SigilBase.MOST_SOULS + Risen.ROWS)
 const ENEMY_ROWS: int = 32
 const POOL_SIZE: int = PLAYER_ROWS + ENEMY_ROWS
 ## Every owner there is: the actor ids.
@@ -174,8 +186,8 @@ var _bodies: Array[Actor] = []
 ## it floats to.
 var _back_in: PackedFloat32Array = PackedFloat32Array()
 var _spot: PackedInt32Array = PackedInt32Array()
-## A standing soul's actor id while its spells pass its holder (`set_pass_actor`) and, of the wizards'
-## side, its friends (`set_pass_allies`), else -1.
+## A standing soul's or ghost's actor id while its spells pass its holder (`set_pass_actor`) and, of the
+## wizards' side, its friends (`set_pass_allies`), else -1.
 var _soul_id: PackedInt32Array = PackedInt32Array()
 ## The Entities autoload (`/root/Entities`) while it is in the tree: what a controller of a body entering
 ## play in the tick's steps takes (`AIController.entering_play`), with no tree to ask.
@@ -263,6 +275,7 @@ func _ready() -> void:
 		return
 	events.entity_spawn_requested.connect(_on_spawn_requested)
 	events.entity_end_requested.connect(_on_end_requested)
+	events.ghost_requested.connect(_on_ghost_requested)
 	events.floor_lends_told.connect(_on_floor_lends_told)
 	events.room_entered.connect(_on_room_entered)
 	events.run_ended.connect(_on_run_ended)
@@ -292,6 +305,9 @@ func step(delta: float) -> void:
 		if _kind[row] == LURE and not _follow_shot(row):
 			# The thing it stood on is gone: it goes too.
 			_end(row, true)
+			continue
+		if _kind[row] == GHOST:
+			_step_ghost(row, delta)
 			continue
 		if _kind[row] == SOUL:
 			_pass_friends(row)
@@ -543,12 +559,145 @@ func _pass_friends(row: int) -> void:
 	var holder: Actor = _body_of(_owner[row]) as Actor
 	if holder == null or holder.caster == null:
 		return
-	var holder_passes: bool = true
+	projectiles.set_pass_owned(_owner[row], not _only_heals(holder.caster))
+
+
+## A spell with Second Chance of the actor `caster` killed `target` at `at`: it gets up again as a ghost, if
+## it may and the kill is a wizard's (`Risen`). With `Risen.MOST` of that wizard's up the oldest leaves for
+## it; the ask is let go while that one still rises, and while no row or actor id is free.
+func _on_ghost_requested(caster: int, target: Node, at: Vector2, seconds: float) -> void:
+	var fallen := target as Actor
+	var table: ActorsScript = _actor_table()
+	if table == null or seconds <= 0.0 or not Risen.may_rise(fallen):
+		return
+	var raiser: Actor = Risen.raiser_of(caster, table)
+	var row: int = _free_row(false)
+	if raiser == null or row < 0 or count_owned(GHOST, raiser.id) >= Risen.ROWS or table.open_count() >= ACTORS:
+		return
+	var up: Array[Actor] = ghosts_of(raiser.id)
+	if up.size() >= Risen.MOST and up[0].is_spawning():
+		return
+	var body: Actor = Risen.make(fallen, raiser, seconds)
+	if body == null:
+		return
+	if up.size() >= Risen.MOST:
+		up[0].ghost.send_away()
+	_kind[row] = GHOST
+	_owner[row] = raiser.id
+	_ramp[row] = _ramp_of(raiser.id)
+	_tag[row] = NO_TAG
+	_left[row] = INF
+	_position[row] = fallen.place()
+	if projectiles != null and not fallen.hovers() and projectiles.is_hole(_position[row]):
+		# Killed in the air over a hole, it gets up at the edge.
+		_position[row] = projectiles.nearest_ground(_position[row], fallen.wall_radius())
+	_key[row] = 0
+	_born[row] = _spawned
+	_spawned += 1
+	_live += 1
+	_back_in[row] = 0.0
+	_follow[row] = -1
+	_place_ghost(row, body, at)
+
+
+## Row `row`'s ghost `body` in play where the foe it was fell, killed at `at`.
+func _place_ghost(row: int, body: Actor, at: Vector2) -> void:
+	var old: Actor = _bodies[row]
+	if old != null and is_instance_valid(old):
+		_free_body(old)
+	body.name = _body_name(GHOST, row)
+	_hand_services(body)
+	_take_ghost(row, body)
+	body.ramp = _ramp[row]
+	body.set_local_place(_position[row])
+	var mind := _minds[row] as AIController
+	mind.entities = self
+	body.enter_play(self)
+	body.ticking = false
+	# One that lay in wait alive does not again.
+	mind.wake()
+	body.find_room()
+	if projectiles != null and body.id >= 0:
+		_soul_id[row] = body.id
+		_pass_side(row)
+	if events != null:
+		events.cue_shown.emit(_owner[row], GHOST_CUE, at, Vector2.UP, 0.0, ProjectileManagerScript.ramp_color(_ramp[row]), 0)
+
+
+## Row `row`'s ghost and its parts, kept as `_make_body` keeps a soul's.
+func _take_ghost(row: int, body: Actor) -> void:
+	_bodies[row] = body
+	_minds[row] = Risen.mind_of(body)
+	_healths[row] = null
+	_looks[row] = null
+	_casters[row] = null
+
+
+## One step of row `row`'s ghost: its own clock, then its body. With its health gone it leaves as when its time is up;
+## one that fell down a hole is gone with its fall, one left to rest with a room goes too, and one whose raiser
+## is out of play leaves.
+func _step_ghost(row: int, delta: float) -> void:
+	var body: Actor = _bodies[row]
+	if body == null or not is_instance_valid(body) or body.is_resting() or not TreeLater.in_play(body):
+		_end(row, false)
+		return
+	body.ghost.step(delta)
+	if body.ghost.is_over():
+		_end(row, false)
+		return
+	if _holder_of(row) == null:
+		body.ghost.send_away()
+	_pass_side(row)
+	var fell: bool = body.is_falling()
+	body.tick_step(delta, TreeLater.held())
+	_position[row] = body.place()
+	if body.health == null or not body.health.is_depleted() or body.ghost.leaving:
+		return
+	if fell:
+		_end(row, false)
+	else:
+		body.ghost.send_away()
+
+
+## Row `row`'s ghost: its spells pass its raiser and its raiser's side, but for one that can only heal: its mends
+## are for them. One staff of several that harms is enough to spare them all.
+func _pass_side(row: int) -> void:
+	if _soul_id[row] < 0 or projectiles == null:
+		return
+	var passes: bool = _harms(_bodies[row].caster) or not _only_heals(_bodies[row].caster)
+	projectiles.set_pass_allies(_soul_id[row], passes)
+	projectiles.set_pass_actor(_soul_id[row], _owner[row] if passes else -1)
+
+
+## True when a staff `caster` holds only heals with its next cast.
+static func _only_heals(caster: Caster) -> bool:
+	if caster == null:
+		return false
 	for hand in SpellLimits.STAFFS:
-		var its: CastSense = holder.caster.next_cast_sense(hand)
-		if its != null and its.heals and not its.harms():
-			holder_passes = false
-	projectiles.set_pass_owned(_owner[row], holder_passes)
+		var sense: CastSense = caster.next_cast_sense(hand)
+		if sense != null and sense.heals and not sense.harms():
+			return true
+	return false
+
+
+## True when a staff `caster` holds harms with its next cast.
+static func _harms(caster: Caster) -> bool:
+	if caster == null:
+		return false
+	for hand in SpellLimits.STAFFS:
+		var sense: CastSense = caster.next_cast_sense(hand)
+		if sense != null and sense.harms():
+			return true
+	return false
+
+
+## The ghosts of the owner actor `caster` that stand or rise, the oldest first: one that leaves is not among them.
+func ghosts_of(caster: int) -> Array[Actor]:
+	var out: Array[Actor] = []
+	for row in _rows_by_age():
+		if _kind[row] == GHOST and _owner[row] == caster and _bodies[row] != null and not _bodies[row].ghost.leaving:
+			out.append(_bodies[row])
+	return out
 
 
 ## Row `row`'s soul fell (its health ran out): its body leaves play where it stood, a wisp fading there,
@@ -645,6 +794,13 @@ func _new_body(row: int, kind: StringName) -> Actor:
 	return _make_body(row, kind)
 
 
+## A body row `row` kept out of the tree from before a snapshot was restored, freed as `there` takes its place.
+func _let_go_of(row: int, there: Actor) -> void:
+	var kept: Actor = _bodies[row] if is_instance_valid(_bodies[row]) else null
+	if kept != null and kept != there and not kept.is_inside_tree():
+		_free_body(kept)
+
+
 ## Frees an ended totem, at once: one whose node is still in the tree, having left play in the tick's
 ## steps (`Actor.leave_play`), is gone for the simulation at once and freed after them
 ## (`TreeLater.free_at_once`).
@@ -663,12 +819,7 @@ func _make_body(row: int, kind: StringName) -> Actor:
 	var body := Actor.new()
 	body.name = _body_name(kind, row)
 	body.downable = true
-	body.events = events
-	body.projectiles = projectiles
-	body.spells = spells
-	body.actors = _actor_table()
-	if combat != null:
-		body.combat = combat
+	_hand_services(body)
 	var health := Health.new()
 	health.name = "Health"
 	health.max_health = SOUL_HEALTH if soul else SpellLimits.TOTEM_HITS
@@ -718,18 +869,23 @@ func _make_body(row: int, kind: StringName) -> Actor:
 	return body
 
 
-## Row `row`'s lure (`LURE`): an actor with no look, health, hurt circle or ground, aiming itself (a
-## `AimController` that never walks), so the other teams' AIs may target it and nothing else meets it.
-func _make_lure(row: int) -> Actor:
-	var body := Actor.new()
-	body.name = _body_name(LURE, row)
-	body.downable = true
+## `body` handed the services Entities has (a body made in the steps finds none itself).
+func _hand_services(body: Actor) -> void:
 	body.events = events
 	body.projectiles = projectiles
 	body.spells = spells
 	body.actors = _actor_table()
 	if combat != null:
 		body.combat = combat
+
+
+## Row `row`'s lure (`LURE`): an actor with no look, health, hurt circle or ground, aiming itself (a
+## `AimController` that never walks), so the other teams' AIs may target it and nothing else meets it.
+func _make_lure(row: int) -> Actor:
+	var body := Actor.new()
+	body.name = _body_name(LURE, row)
+	body.downable = true
+	_hand_services(body)
 	var mind := AimController.new()
 	mind.name = "Mind"
 	body.add_child(mind)
@@ -748,6 +904,8 @@ static func _body_name(kind: StringName, row: int) -> String:
 			return "Soul%d" % row
 		LURE:
 			return "Lure%d" % row
+		GHOST:
+			return "Ghost%d" % row
 	return "Totem%d" % row
 
 
@@ -775,7 +933,7 @@ func ranked_for(from_actor: Actor, rank: int, reach: float) -> Node2D:
 	var best: Node2D = null
 	var best_d: float = reach * reach
 	for row in POOL_SIZE:
-		if _kind[row] == &"" or _kind[row] == SOUL:
+		if _kind[row] == &"" or _kind[row] == SOUL or _kind[row] == GHOST:
 			continue
 		var body: Actor = _bodies[row]
 		if body == null or body.target_rank != rank or not TreeLater.in_play(body):
@@ -809,7 +967,15 @@ func rebuild_derived() -> void:
 		for kind: StringName in [SOUL, TOTEM, LURE]:
 			if there == null:
 				there = get_node_or_null(NodePath(_body_name(kind, row))) as Actor
+		if there == null and _kind[row] == GHOST:
+			# Made again from its scene, as any enemy (core/sim/snapshot.gd).
+			there = get_node_or_null(NodePath(_body_name(GHOST, row))) as Actor
+			if there != null:
+				_let_go_of(row, there)
+				_take_ghost(row, there)
+				continue
 		if there != null:
+			_let_go_of(row, there)
 			_bodies[row] = there
 			_minds[row] = there.get_node_or_null(^"Mind") as ActorController
 			_healths[row] = there.get_node_or_null(^"Health") as Health
@@ -877,7 +1043,7 @@ func _end(row: int, announce: bool) -> void:
 	_back_in[row] = 0.0
 	_live -= 1
 	_leave(row, kind, announce)
-	if announce and events != null:
+	if announce and events != null and kind != GHOST:
 		# Spells hears which of its tag's entities this is (its key), so this one's timer leaves. An
 		# end inside a spawn (the cap) puts back the key the spawn is asking under.
 		var asking: int = spells.entity_key if spells != null else 0
@@ -891,7 +1057,7 @@ func _end(row: int, announce: bool) -> void:
 ## Whether a soul of `owner`'s stands (its spells passing, `_soul_id`).
 func _has_standing_soul(owner: int) -> bool:
 	for row in _kind.size():
-		if _soul_id[row] >= 0 and _owner[row] == owner:
+		if _kind[row] != GHOST and _soul_id[row] >= 0 and _owner[row] == owner:
 			return true
 	return false
 
@@ -902,7 +1068,7 @@ func _has_standing_soul(owner: int) -> bool:
 ## friends whatever way it went (`_soul_id`), so an id handed out again passes nobody, and its holder's
 ## stop passing what belongs to it once no soul of its stands.
 func _leave(row: int, kind: StringName, announce: bool) -> void:
-	if kind == SOUL and _soul_id[row] >= 0:
+	if (kind == SOUL or kind == GHOST) and _soul_id[row] >= 0:
 		if projectiles != null:
 			projectiles.set_pass_allies(_soul_id[row], false)
 			projectiles.set_pass_actor(_soul_id[row], -1)
@@ -925,6 +1091,9 @@ func _leave(row: int, kind: StringName, announce: bool) -> void:
 		_position[row] = body.place()
 		# Out of play: its id, hurt circle and caster close, and nothing aims at it any more; its node
 		# leaves the tree after the tick's steps (perf plan change 4, T4-7b).
+		body.leave_play()
+	elif body != null and kind == GHOST and body.is_resting():
+		# Put to rest with its room: its id closes too.
 		body.leave_play()
 
 

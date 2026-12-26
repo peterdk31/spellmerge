@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-26: designed, not built as a place.** The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page now holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The open questions are at the end.
+**Status, 2026-12-26: designed and agreed, not built as a place.** The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page now holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question; the answers are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -168,7 +168,7 @@ Cost is how much of a fight's budget one takes. Costs, healths and cards are gue
 - **They are bigger than today's,** about 70 units tall against 50. In a room with things of the wizard's size, small ones got lost.
 - **From today's game,** by adding the place to their list: Cinder Rod (it lights candles by accident), Rime Crook (it puts them out), Grave Lantern (another lamp).
 - **Two small pieces of AI are new:** going for the nearest lit candle (the Feather Duster, and the Snuffer too), and sticking in a wall after a run (the Latchkey).
-- If five is too much, the Snow Globe is the one to leave for later.
+- **All five are wanted** (the owner, 2026-12-26). The Snow Globe is built last.
 
 ## The way in, and the front door
 
@@ -270,19 +270,15 @@ People will need longer than computer players. A castle as big as the gardens wo
 
 - **It is the fifth place,** and always the last. It hangs on the gardens in every layout, and has no hidden ways ([third-place.md](third-place.md), "The castle is last in every layout").
 - **Its cat flap opens when the four bosses outside are down.** Until then the castle is not laid at all.
-- **Inside, the door of the wizard's room opens when the pair and the Lightning Rod are down.** It is an ordinary boss door. It is not the last gate.
+- **Inside, the door of the wizard's room opens when the pair and the Lightning Rod are down.** It is an ordinary boss door.
 
-## The last gate and the ending
+## The ending: "He picks one of you up"
 
-**The last gate opens where the last boss fell** (the owner, 2026-12-25). The older plan made it the door of the wizard's room instead. Both cannot be true.
+**A run with the castle has no last gate** (the owner, 2026-12-26). The Favourite is always the last boss to fall. As it falls, the wizard throws it out and picks up whoever did the most damage, and the run is won.
 
-**My answer: keep the newer rule, with no exception for the castle.** The Favourite is always the last boss to fall, since its door waits for all the others. So the last gate always opens in the wizard's room. **It is the hole in the floor there,** the one you all fell through. As the Favourite falls, the boards round it tear up, and the way out is open.
-
-- There is one gate, one hole and one rule. The code must still learn that the castle has three bosses (CS8b): today it would count only the first.
-- After your first win, when the wizard fights too, the last boss to fall is the wizard. The hole opens then instead.
-- This room needs its own picture of the torn hole, seen from above.
-- In a run without the castle the gate opens as it does today.
-- [wizard-boss.md](wizard-boss.md) still calls the door to the Favourite the last gate, in two places. With a yes to question C they change. Its own end, a jump down the hole, already fits.
+- **Until the castle is built,** the torn hole stays the way out, in the hall where the last boss fell.
+- **Once somebody in the party has won before,** the wizard's own fight starts instead ([wizard-boss.md](wizard-boss.md)). The run is won when the wizard falls.
+- **For the code:** the castle's bosses never open a gate. The win comes from the last fight's end. The world must still learn that the castle has three bosses (CS8b), so that the wizard's door waits for the first two.
 
 **The wizard's room** is built: a desk, a bed, too many books, a stand of new staffs, and in the middle of the carpet the hole you fell through. The hole is the one pit in the castle, and the room is always lit. Falling in costs what every pit costs. The boss flies over it.
 
@@ -311,35 +307,44 @@ Nothing comes from other files or other games.
 
 **About 13 sessions are left.** Done already: CS1 (the dark test room), CS6 and CS7 (the Favourite, the wizard's look and the copied cards), the pair, and the Lightning Rod. The numbers are kept, since other pages name them.
 
-| Step | What | Sessions | Needs |
-| --- | --- | --- | --- |
-| **CS2** | The first two rooms as they will look, the Corridor with the wizard's walk and the Kitchen, to play alone: the warm colours, the shadows, the rule for things. Measured on the web, with four players | 2 | nothing. **Built 2026-12-26** (content/rooms/README.md, "The castle's halls"). Left for later: the tap's drops put no candle out yet, nothing looks out of the cup or the slipper, his steps have no sound, and no candle by the door is lit by itself (a step to the nearest lights it; the Kitchen has its hearth) |
-| **CS3** | The enemies: art, attacks, the two pieces of AI | 2 | your yes to picture 09 |
-| **CS4** | The other four fight rooms, the Broom Cupboard, the stairs; tests for open eyes and no pits; eyes, rings and landing warnings eased at a dark hall's edge (below) | 2 | CS2, CS3 |
-| **CS5** | The Snuffer: body, room, fight | 1 | CS3 |
-| **CS8a** | The front door, the cat flap and the front hall | 1 | CS2 |
-| **CS8b** | The castle in the world: always last, on the gardens, its door shut until the four are down, three bosses in one place, a line of rooms in this order. Counted over many worlds | 2 | CS4, CS5, CS8a |
-| **CS9** | The ending: the hole tears open, the wizard picks one up, the credits | 1 | CS8b |
-| **CS10** | Music and sounds; [STORY.md](../STORY.md) | 1 | CS9 |
-| **CS11** | A playtest with you, alone and with four; the benchmark | 1 | CS10 |
+Each step is a branch of its own from the latest main. Steps in one round can run side by side: none touches a file of another.
 
-CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
+| Round | Step | What | Its files | Sessions |
+| --- | --- | --- | --- | --- |
+| 1 | **CS2** | The Corridor with the wizard's walk, and the Kitchen, to play alone. The warm colours, the shadows, the rule for things. Measured on the web with four players. **Built 2026-12-26** (content/rooms/README.md, "The castle's halls"). Left for later: the tap's drops put no candle out yet, nothing looks out of the cup or the slipper, his steps have no sound, and no candle by the door is lit by itself (a step to the nearest lights it; the Kitchen has its hearth) | two rooms in `content/rooms/castle/`, their props, `gameplay/feel/`, `tools/castle_art/` | 2 |
+| 1 | **CS3** | The five enemies, and the two pieces of AI | `content/enemies/`, `gameplay/ai/`, a tool of its own for their art | 2 |
+| 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
+| 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below) | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
+| 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs | their folders and props | 1 |
+| 2 | **CS5** | The Snuffer: body, room, fight | `content/bosses/snuffer/`, its room | 1 |
+| 2 | **CS8a** | The front door, the cat flap and the front hall | a room in `content/rooms/gardens/`, the hall in `content/rooms/castle/` | 1 |
+| 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
+| 3 | **CS8c** | The castle in every run. Counted over many worlds | `content/runs/crypt.tres`, the chamber runs | 1 |
+| 4 | **CS10** | Music and sounds; [STORY.md](../STORY.md) | `audio/` | 1 |
+| 5 | **CS11** | A playtest with you, alone and with four; the benchmark | numbers only | 1 |
 
-**The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way. The castle has three bosses, in a fixed order. As it is, the last gate would open when the pair fell. The world must learn to wait for all three, and the wizard's door for the first two.
+**What waits for what**
 
-**For CS4, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
+- CS4a, CS4b and CS8a need CS2 (the art and the rule for things).
+- CS5 needs CS2, and CS3 for going to the nearest candle.
+- CS9 needs CS8b, since both change how a run knows its bosses.
+- CS8c needs all of the rounds before it.
+
+**The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way.
+
+**For CS4a, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 
 - The eyes and the players' rings over the dark go on and off at once at the hall's edge. They must fade.
 - The landing warnings are raised over the dark in the whole world while a player of this machine stands in a dark hall. With a split screen, a lit room then shows them over its bodies too. They must be raised only in the hall.
 
-## Open questions for the owner
+## Questions the owner has answered
 
 | | Question | I would |
 | --- | --- | --- |
 | A | Which look: wax everywhere, or the floor nobody looks at? | **Answered, 2026-12-26: "B, with A's wax room".** |
-| B | Is a small castle right: six fight rooms and three bosses, 8 to 11 minutes? | **Yes.** It is the end of a long run |
-| C | Is the last gate the hole in the wizard's floor, torn open as the Favourite falls? | **Yes** |
-| D | The five new enemies: all of them? | **Yes,** and the Snow Globe last |
+| B | Is a small castle right: six fight rooms and three bosses, 8 to 11 minutes? | **Answered, 2026-12-26: "Yes".** |
+| C | How does a run end once the castle is in? | **Answered, 2026-12-26: "He picks one of you up".** No gate is needed |
+| D | The five new enemies: all of them? | **Answered, 2026-12-26: "All five",** the Snow Globe last |
 
 **The first plan's questions,** from 2026-12-24. All are settled. 1 is settled by your pick of the King, 4 is built as written, and 6 is built: the whole wizard, seen from behind.
 

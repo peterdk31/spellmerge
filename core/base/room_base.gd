@@ -128,6 +128,10 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## walls and niches of a floating room, laid along its lip by Feel's gameplay/feel/rim_ruins.gd. Rooms of
 ## one biome share a file beside them. Null (the default): a bare lip. Drawn only.
 @export var rim: RoomRim = null
+## The low light its standing things throw long shades away from, live (`ShadeLight`; content/rooms/README.md,
+## "Long shades"). Rooms of one biome share a file beside them. Null (the default): what casts a shade here
+## casts the castle gardens'. Drawn only.
+@export var shade_light: ShadeLight = null
 ## The storm over it (docs/milestones/boss-lightning-rod.md; `RoomWeather`): rain, wet slates, and clouds past its
 ## walls, by Feel's gameplay/feel/storm_weather.gd. Null (the default): none. Drawn only.
 @export var weather: RoomWeather = null
@@ -244,6 +248,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 		found.append_array(mist.problems(String(id)))
 	if rim != null:
 		found.append_array(rim.problems(String(id)))
+	if shade_light != null:
+		found.append_array(shade_light.problems(String(id)))
 	if weather != null:
 		for line: String in weather.problems():
 			found.append("%s: %s" % [id, line])

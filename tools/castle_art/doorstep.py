@@ -253,17 +253,23 @@ def _eyes(apart_by: float, wide: float, high: float, heavy: bool) -> Sheet:
 FALL = (1040, 440)
 
 
-def _spread(sheet: Sheet, half: float, by: float) -> np.ndarray:
-    return np.abs(sheet.xx - sheet.wide / 2) - half - sheet.yy * by
-
-
 def light_fall() -> Sheet:
-    """The light as it lies down the steps, over the mat and along the path. White: the scene gives it its colour."""
+    """The light as it lies over the mat, down the step and out along the path: brightest in its middle, spent at its end.
+    White: the scene gives it its colour."""
     sheet = Sheet(*FALL)
-    ragged = (noise(FALL[1], FALL[0], 22, 41, 2) - 0.5) * 12
-    for inset, alpha in ((0, 58), (26, 104), (60, 150)):
-        lies = (_spread(sheet, WAY - inset * 0.35, 0.56) + inset + ragged < 0) & (sheet.yy < FALL[1] - 40 - inset * 3.4 + ragged * 2)
-        sheet.pixels[lies] = (255, 255, 255, alpha)
+    ragged = noise(FALL[1], FALL[0], 22, 41, 2) - 0.5
+    aside = np.abs(sheet.xx - sheet.wide / 2) + ragged * 16
+    # Down on the path, past the landing's edge, it has had further to spread.
+    below = sheet.yy >= LANDING
+    half = WAY + sheet.yy * 0.5 + below * 16
+    into = np.clip((half - aside) / (30 + sheet.yy * 0.42), 0, 1)
+    spent = np.clip((FALL[1] - 6 - sheet.yy + ragged * 60) / (FALL[1] * 0.62), 0, 1)
+    shines = into * (0.55 + 0.45 * into) * spent
+    # The step's front turns away from it.
+    shines[(sheet.yy >= LANDING) & (sheet.yy < LANDING + RISE)] *= 0.4
+    tone = np.floor(shines * 9 + (noise(FALL[1], FALL[0], 5, 43) - 0.5) * 0.7).clip(0, 9)
+    sheet.pixels[..., :3] = 255
+    sheet.pixels[..., 3] = tone * 21
     return sheet
 
 
@@ -281,34 +287,37 @@ def long_shade(which: str) -> Sheet:
 
 # ---- The step
 
-STEPS = (1180, 104)
+# The landing before the door, as deep as the mat, and the front of its one step.
+LANDING, RISE = 196, 24
+STEPS = (1180, LANDING + RISE + 4)
 
 
 def steps() -> Sheet:
-    """Two steps up to the sill, worn hollow in their middle by one pair of boots."""
+    """The landing the mat lies on and one step down from it, worn hollow in its middle by one pair of boots."""
     sheet = Sheet(*STEPS)
     xx, yy = sheet.xx, sheet.yy
     middle = STEPS[0] / 2
     off = np.abs(xx - middle)
+    half = middle - 4
+    here = off < half
     grain = noise(STEPS[1], STEPS[0], 40, 51, 3)
-    for half, top, tread, rise in ((528, 0, 28, 18), (584, 46, 32, 22)):
-        worn = 5 * np.exp(-((xx - middle) / 190) ** 2)
-        here = off < half
-        edge = top + tread + worn
-        up = here & (yy >= top) & (yy < edge)
-        tone = 2.0 + (grain - 0.5) * 2.6 + chance(np.floor((xx + top) / 171), np.zeros_like(xx)) * 0.7
-        sheet.put(up, SLATE[np.clip(tone.astype(int), 1, 3)])
-        sheet.put(here & (yy >= edge - 5) & (yy < edge), SLATE[4])
-        front_ = here & (yy >= edge) & (yy < top + tread + rise)
-        sheet.put(front_, SLATE[np.clip((0.9 + (grain - 0.5) * 2).astype(int), 0, 1)])
-        sheet.put(here & (yy >= edge) & (yy < edge + 5), hx("#0f1026"))
-        joint = np.mod(xx + top * 2, 171) < 3
-        sheet.put((up | front_) & joint, hx("#0f1026"))
-        sheet.put(here & (off > half - 4) & (yy >= top) & (yy < top + tread + rise), INK)
-        foot = here & (yy >= top + tread + rise - 8) & (yy < top + tread + rise)
-        sheet.put(foot & (noise(STEPS[1], STEPS[0], 7, 52) > 0.5) & (off > 200), MOSS[1])
-    # Their shade on the ground.
-    sheet.put((off < 588) & (yy >= 100), hx("#0b1420"))
+    edge = LANDING - 2 + 5 * np.exp(-((xx - middle) / 190) ** 2)
+    foot = LANDING + RISE
+    row = np.floor(yy / 66)
+    slab = xx + row * 71
+    up = here & (yy < edge)
+    tone = 2.0 + (grain - 0.5) * 2.6 + chance(np.floor(slab / 171), row) * 0.7
+    sheet.put(up, SLATE[np.clip(tone.astype(int), 1, 3)])
+    sheet.put(up & ((np.mod(slab, 171) < 3) | (np.mod(yy, 66) < 3)) & (yy < LANDING - 12), hx("#0f1026"))
+    sheet.put(here & (yy >= edge - 5) & (yy < edge), SLATE[4])
+    front_ = here & (yy >= edge) & (yy < foot)
+    sheet.put(front_, SLATE[np.clip((0.9 + (grain - 0.5) * 2).astype(int), 0, 1)])
+    sheet.put(here & (yy >= edge) & (yy < edge + 5), hx("#0f1026"))
+    sheet.put(front_ & (np.mod(xx, 171) < 3), hx("#0f1026"))
+    sheet.put(here & (off > half - 4) & (yy < foot), INK)
+    sheet.put(here & (yy >= foot - 8) & (yy < foot) & (noise(STEPS[1], STEPS[0], 7, 52) > 0.5) & (off > 200), MOSS[1])
+    # Its shade on the ground.
+    sheet.put((off < half + 4) & (yy >= foot), hx("#0b1420"))
     return sheet
 
 

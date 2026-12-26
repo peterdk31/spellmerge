@@ -22,8 +22,9 @@ const OPENS: StringName = &"opens"
 const OPEN: StringName = &"open"
 const SHUTS: StringName = &"shuts"
 const PEEKS: StringName = &"peeks"
-## How near somebody is before it opens for them (px), and the seconds between two looks out (least, most).
-const SEEN_FROM: float = 270.0
+## How near somebody is before it opens for them (aside, up or down, px: all of it in their picture, which stands round
+## them), and the seconds between two looks out (least, most).
+const SEEN_FROM: Vector2 = Vector2(220.0, 74.0)
 const PEEKS_EVERY: Vector2 = Vector2(7.0, 16.0)
 ## How bright its light is, all of it drawn, and the steps it goes in (each writes the light spots again).
 const SHINES: float = 1.0
@@ -139,12 +140,18 @@ func _shine() -> void:
 		LightSpot.set_strength(_glow, shines)
 
 
+## Whether a picture with its middle at `at` shows the whole door.
+func _sees(at: Vector2) -> bool:
+	var off: Vector2 = (at - door.global_position).abs()
+	return off.x < SEEN_FROM.x and off.y < SEEN_FROM.y
+
+
 func _is_seen(bodies: ActorsView) -> bool:
 	if bodies == null:
 		return false
 	for seat in ActorsScript.SEATS:
 		var id: int = bodies.shown_of_seat(seat)
 		var body := bodies.node_of(id) as Actor if id != ActorsScript.NONE else null
-		if body != null and body.is_visible_in_tree() and BodyView.drawn_of(body).distance_to(door.global_position) < SEEN_FROM:
+		if body != null and body.is_visible_in_tree() and _sees(BodyView.drawn_of(body)):
 			return true
 	return false

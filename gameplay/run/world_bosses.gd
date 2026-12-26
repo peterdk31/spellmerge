@@ -73,7 +73,7 @@ func all_down(life: RoomLife) -> bool:
 	return places_left(life) == 0
 
 
-## True when the last place may be entered: every boss outside it is down.
+## True when the last place's door opens (`WorldJoins`): every boss outside it is down.
 func last_opens(life: RoomLife) -> bool:
 	return places_left(life, last) == 0
 

@@ -136,6 +136,8 @@ func test_a_party_on_the_doorstep_finds_nothing_behind_the_shut_door() -> void:
 	for at in 60:
 		_stand(place)
 	check(flow.biome.laid_set()[step] != 0, "the doorstep is laid")
+	check(flow.life.has(step, RoomLife.ENTERED), "and entered")
+	check_equal(flow.world_scaling.scales[PLACE], 0.0, "which fixes no scale: bosses still stand")
 	check(flow.biome.laid_set()[map.rooms() + way] == 0 and flow.biome.laid_set()[_behind()] == 0, "nothing behind the door")
 	check((flow.projectiles.grid() as RoomGrid).circle_blocked(mouth, 6.0), "the flap shut")
 	for boss: int in _bosses(false):
@@ -150,6 +152,7 @@ func test_a_party_on_the_doorstep_finds_nothing_behind_the_shut_door() -> void:
 			break
 		_stand(mouth + Vector2(0, -24))
 	check(flow.life.has(_behind(), RoomLife.ENTERED), "the hall entered")
+	check_equal(flow.world_scaling.scales[PLACE], WorldRules.biome_scale(flow.world_scaling.depth_of(PLACE), _bosses(false).size(), map.depth_step(), map.boss_step()), "the place as strong as every boss outside it down makes it")
 	for at in 30:
 		tick.run(DT)
 	var hall: Rect2 = flow.biome.room_rect(_behind())

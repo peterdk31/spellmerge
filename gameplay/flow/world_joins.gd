@@ -146,7 +146,12 @@ func last_room_shut() -> int:
 ## True when room `room` of the world is behind the last place's door.
 func _is_behind_door(room: int) -> bool:
 	var first: int = first_rooms[bosses.last]
-	return room >= first and room < first_rooms[bosses.last + 1] and not (has_doorstep() and room == first)
+	return room >= first and room < first_rooms[bosses.last + 1] and not is_doorstep(room)
+
+
+## True when room `room` is the last place's doorstep: its first room, before its door.
+func is_doorstep(room: int) -> bool:
+	return has_doorstep() and room == first_rooms[bosses.last]
 
 
 ## True when a room of biome `biome` was entered.

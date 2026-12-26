@@ -12,6 +12,8 @@ const IN: StringName = &"duo_trial"
 ## The moments of the flap's strip (s; below 0: the cat's look, that far in).
 const FLAPS: PackedFloat32Array = [-2.4, 0.0, 0.62, 1.5, 2.05, 2.7, 3.4, 6.5]
 
+const WARNED: int = 4
+
 var _flow: Node = null
 var _wanted: String = OS.get_environment("DOOR")
 
@@ -25,7 +27,7 @@ func take() -> void:
 		return
 	_flow = root.get_node("Flow")
 	if _wants("door_shut") and await _enter(OUT, "castle_doorstep", 1):
-		_wizard(0).set_place(Vector2(400, 314))
+		_wizard(0).set_place(Vector2(470, 274))
 		await _pass(90)
 		await shot("door_shut")
 		_whole(Vector2(960, 512))
@@ -46,18 +48,32 @@ func take() -> void:
 		await settle(5)
 		save(await grab(), "hall_whole")
 	if _wants("door_players_4") and await _enter(OUT, "castle_doorstep", 4):
-		_stand([Vector2(400, 304), Vector2(560, 314), Vector2(620, 374), Vector2(330, 364)])
+		_stand([Vector2(400, 264), Vector2(560, 268), Vector2(620, 294), Vector2(350, 290)])
 		await _pass(90)
 		await shot("door_players_4")
 	if _wants("hall_fight") and await _enter(IN, "castle_hall", 4):
-		_stand([Vector2(400, 380), Vector2(620, 400), Vector2(520, 470), Vector2(460, 270)])
+		_stand([Vector2(380, 430), Vector2(640, 440), Vector2(520, 500), Vector2(460, 350)])
 		await _pass(260)
 		await shot("hall_fight")
+		await _warnings()
+
+
+## Their warnings on the chequered marble: WARNED pictures, each as one shows.
+func _warnings() -> void:
+	var lanes := root.get_node("Feel").call("lanes") as Node2D
+	RenderingServer.render_loop_enabled = false
+	for i in WARNED:
+		if await wait_for(func() -> bool: return int(lanes.get("count")) >= 1, 1500):
+			await _pass(10)
+			await shot("hall_warnings_%d" % i)
+			await _pass(80)
+			RenderingServer.render_loop_enabled = false
+	RenderingServer.render_loop_enabled = true
 
 
 ## The flap going up, in FLAPS pictures side by side as one strip, then each of the cat's looks.
 func _flap() -> void:
-	_wizard(0).set_place(Vector2(430, 304))
+	_wizard(0).set_place(Vector2(480, 274))
 	await _pass(90)
 	var plays := get_first_node_in_group(&"last_door").get_node(^"Plays") as AnimationPlayer
 	var strip := Image.create_empty(320 * 4, 360 * 2, false, Image.FORMAT_RGB8)

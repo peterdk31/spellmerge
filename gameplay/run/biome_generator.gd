@@ -1552,6 +1552,8 @@ class Growth:
 				continue
 			var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
 			var socket_crossings: Array = tables.crossings_from(parent_shape, socket) if by == crossings else by[parent_shape.socket_facing[socket]]
+			if by != crossings and not parent_shape.is_open_to_any(socket):
+				continue
 			for k in socket_crossings.size():
 				var crossing: Crossing = socket_crossings[k]
 				var bridge_place: Vector2 = at - crossing.from_at

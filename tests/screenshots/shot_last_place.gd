@@ -40,7 +40,7 @@ func take() -> void:
 	life.set_flag(before, RoomLife.CLEARED, true)
 	flow.call("_follow_joins")
 	var mouth: Rect2 = biome.mouth_rect(door, near_end)
-	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, mouth.get_center() + Vector2(-30, 78))
+	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, mouth.get_center() + Vector2(-10, 50))
 	# The far move's loading screen first.
 	await settle(400)
 	await shot("last_place_shut")
@@ -57,7 +57,7 @@ func take() -> void:
 	await settle(200)
 	await shot("last_place_open")
 	# In the flap, a second wizard still on the mat: the door counts them, then the hall is next, with the pair in it.
-	Actor.set_place_of(flow.call("get_wizard", 1) as Actor, mouth.get_center() + Vector2(40, 90))
+	Actor.set_place_of(flow.call("get_wizard", 1) as Actor, mouth.get_center() + Vector2(60, 60))
 	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, mouth.get_center() + Vector2(0, -8))
 	await settle(40)
 	await shot("last_place_in_the_flap")

@@ -3969,8 +3969,9 @@ func _take_portal_home() -> void:
 ## the first group spawns in, its mouths seal, `room_start` on the wizards in it); a room with no fight
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
-	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands.
-	if biome.map != null:
+	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands. Not by the last
+	# place's doorstep, which is come to with bosses still standing: by what is behind its door.
+	if biome.map != null and not world_joins.is_doorstep(room):
 		world_scaling.fix(biome.map.biome_of(room), world_joins.bosses.places_done(life), biome.map)
 	life.set_flag(room, RoomLife.ENTERED, true)
 	if party_map.enter(room, biome.map):

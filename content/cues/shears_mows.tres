@@ -7,4 +7,6 @@ script = ExtResource("1_base")
 id = &"shears_mows"
 sound = &"shears_mows"
 shake = 0.3
+kick = 4.0
+kick_way = &"aim"
 parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 5, "color": Color(0.957, 0.945, 0.918, 1), "floor": true}, {"part": &"motes", "kind": &"scuff", "count": 20, "radius": 90.0, "spread": 360.0, "colours": &"surface", "ring": true}, {"part": &"motes", "kind": &"surface", "count": 20, "radius": 90.0, "spread": 360.0, "up": 1.6}, {"part": &"motes", "kind": &"dust", "count": 11, "radius": 90.0, "spread": 360.0, "colours": &"surface", "up": 0.4}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.42, 0.57, 0.24, 1), "count": 8, "radius": 90.0, "spread": 360.0, "up": 1.4}, {"part": &"motes", "kind": &"torn_leaf", "color": Color(0.22, 0.36, 0.18, 1), "count": 5, "radius": 90.0, "spread": 360.0, "up": 1.4}])

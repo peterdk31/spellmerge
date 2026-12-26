@@ -56,13 +56,21 @@ Daylight at last, after two dark places: the reward for getting out of the groun
 
 **Bright sand** (the owner, 2026-12-24: "Bright, sunny sand"). The sand is pale and warm under a noon sun, darker and gleaming where the wave went back. Most shots are bright too, and light added to pale sand is not seen, so there shape and colour carry a shot instead of light: a bolt is a solid comet in its element's colours with a thin, hard, dark rim, sparks are small solid pixels (rimmed while they glow), a burst goes from white-hot to a coloured edge, a beam has a dark rim, and a warning lane is filled in its colour between dashed edges. The game works out where by itself, from each room's shape and its grounds' colours (`gameplay/feel/ground/ground_glare.gd`): nothing changes on dark ground, and a room of sand and moss is bright on its sand alone. Checked by `tests/screenshots/shot_ground_contrast.gd` (every element's bolt, beam and slam, measured) and `shot_sand.gd` (a full fight, the boss).
 
+**White noon, green cave** (the owner, 2026-12-25: they found the place as bland as the gardens, "The beach aswell", and of three directions filmed in the game picked this one). A beach so bright that the shade is a relief, and a jungle so dark that one hole in it is the sun. It keeps the bright, sunny sand of the day before.
+
+- **One landmark a room,** a big simple shape on the floor that no other room has: one great washed-up staff in the wrack, half sunk (a crook on the long shore, a ring on the slope), a wide pool (the spit; the trial room has it too), a boat's keel (the breakwater), a fish's bones (the snags), a raked spiral (the rest), and tally marks round the Castaway's towel. Under the trees it is one shape of sun: a round on a great stump cut level with the ground (the ring), a star (the crossroads), a slash where a giant fell (the trunks), one of the two paths. The giant shadows of a staff, a hat and a leaf that were tried on the sand first are gone (the owner, 2026-12-25: "Remove them").
+- **The sea is worked out, not painted:** the surf, the damp sand and the wave's colours come from each room's own shape (`RoomSea`; gameplay/feel/README.md), so any coast has them, mirrored or not. The foam carries a dark line before it, so it is plain on pale sand.
+- **What is flat looks flat:** pools, the stump, roots and still water are sunk, in the light from the upper left. What stands has a dark outline.
+- **From beach to jungle step by step:** `ambient` goes 1, 0.92 (the slope), 0.68, 0.63, 0.58, 0.53 (the ring), and what fights there is lifted as much more (`body_lift`).
+- **Two shapes changed** (the owner said yes to both): the long shore's straight water line is a cove, and its tide comes in as one (`RoomTide.coast`); the ring's even hedge is wild clumps with a wider gap to the south and narrow ones round it.
+
 ### Rooms
 
 Eight fight rooms to begin with, each one idea:
 
-- **Beach:** a long shore with the sea along one side; a spit with sea on both; driftwood that breaks the wave, dry sand behind it.
+- **Beach:** a long shore round a cove; a spit with sea on both; driftwood that breaks the wave, dry sand behind it.
 - **Between:** a slope, sea below and thickets above, where the wave feeds the jungle.
-- **Jungle:** a crossroads whose four ways grow narrow; a ring of thicket with one gap and the foes inside; two paths with a thin green wall between; great trunks to dodge round.
+- **Jungle:** a crossroads whose four ways grow narrow; a ring of wild thicket with one wide gap and the foes inside; two paths with a thin green wall between; great trunks to dodge round.
 
 ### Enemies
 
@@ -119,7 +127,7 @@ Numbers to start from: 1,150 health and 0.7 of that more for each extra player, 
 
 What hurts most is the slow bolts, nearly all of it; then mates' own dashes. The bots read slow rings to the pixel, so for them it is a gentle boss: BJ9 tunes it with you.
 
-**In the world run (2026-12-25).** Each place multiplies its foes' and bosses' health (the bosses' adds' too): 1.5 at the end of the Vaults, 1.88 in the Graveyard, 2.25 on the beach for one player (2.06 where the beach is joined to the Vaults themselves), a tenth more for two and three tenths more for four. The steps between places are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), **0.125 each**; they were 0.25 with two places. A pocket world, two steps harder than the place it opens in, is now a quarter harder and no longer a half. **The owner has not judged either, nor the two bosses' new health below:** taken for now, to be played.
+**In the world run (2026-12-25).** Each place multiplies its foes' and bosses' health (the bosses' adds' too): 1.5 at the end of the Vaults, 1.88 in the Graveyard, 2.25 on the beach for one player (2.06 where the beach is joined to the Vaults themselves), a tenth more for two and three tenths more for four. The steps between places are `depth_step` and `boss_step` of the world (`content/runs/crypt.tres`), **0.125 each**; they were 0.25 with two places. With the gardens as fourth place they stay so ([castle-gardens.md](castle-gardens.md), "In the world run"). A pocket world, two steps harder than the place it opens in, is now a quarter harder and no longer a half. **The owner has not judged either, nor the two bosses' new health below:** taken for now, to be played.
 
 A fight as healed bots that read the shots play it, each boss at its own place. "Grown" is the staffs a person could have by then, chosen low (`bench/bots/grown_builds.gd`: one to two more cards on the attack staff, one of them merged by the third boss); "hub" is what a bot leaves the hub with and never changes. Means of three fights (grown; the Old Broom two) or two (hub; the Old Broom one, and none with four):
 
@@ -243,7 +251,7 @@ A world holds two places at first today, and a third once a run has downed every
 **What must change in the open world:**
 
 - **The unlock goes,** in BJ4 and not before, or the stand-in would be in every run. `biomes_held` becomes 0 (all) and `bosses_unlock` empty in `content/runs/crypt.tres`. This replaces decision 18 of [open-world.md](open-world.md) (a world that grows with progress) and the flag `world_lower_vaults`; a save that has the flag simply no longer needs it.
-- **The last gate moves** from the first place to the castle, once a world holds the castle (answer 7). Until then it stays where it is, as the portal home. It still brings every standing wizard.
+- **The last gate moves** to the castle, once a world holds the castle (answer 7). Until then it is the portal home of the hall the last boss fell in (the owner, 2026-12-25). It still brings every standing wizard.
 - **The castle gets a rule of its own,** next.
 
 ### The castle is last in every layout
@@ -265,7 +273,7 @@ So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and
 
 **Why the gardens:** they hold the front door in the story, and the Vaults have no doorway to spare.
 
-**The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word.
+**The Old Broom's hall needs a fourth doorway.** Both boss halls have three today, one of them the way in, so two ways on. That is enough until the gardens join. Then a `hub` (and one `branching` world in six) hangs three places on the Vaults. With no fourth doorway those worlds never fit, and the generator quietly rolls another layout: "keep all layouts" would be broken without a word. (Measured with the gardens in, 2026-12-25: that is how it is now. A fourth doorway alone made 1 hub in 120 worlds, so the places are too big for it; what to do is the owner's to say, [castle-gardens.md](castle-gardens.md), "In the world run".)
 
 **Difficulty.** Decision 16 stays as it is: a place's foes grow by 0.125 for each join between it and the Vaults, and by 0.125 for each boss already down as it is first entered. With every boss beaten before the next place is entered:
 
@@ -280,7 +288,7 @@ So the Graveyard, the beach and jungle, and the gardens may swap. The Vaults and
 - **No place may be built harder because it is late in the list.** The gardens can be the second place, and the Graveyard the fourth. Every foe's and boss's own numbers are written for a scale of 1, and the scale does the rest.
 - **To watch:** a place's scale is fixed as it is first entered. In a `hub`, a party can look into all three middle places after the first boss and hold them at 1.25. That is possible today too, but three places make it worth more.
 
-**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway comes sooner, with the gardens. **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
+**What it needs built,** with the castle: a rule in `WorldRules` that the last place listed is the run's end; the generator's parents and hidden ways (`WorldGenerator`); the front door (`WorldJoins`); the last gate's room, and that it waits for every boss but the castle's own. The fourth doorway was to come sooner, with the gardens; it is not built, since it alone does not bring the hub back (above). **To be measured first,** when the gardens join: whether three places of this size fit round one boss's hall, over many seeds and in each layout. A world that does not fit is rolled again, layout and all, up to 16 times, and after that the run does not start. So count how often each layout is really made, not only how often a world is. If `hub` comes out rare, its places must get smaller.
 
 **In a chamber run** (the linear trial) each place is one more level in the list, in the usual order, the castle last. The rooms, foes and bosses are the same ones, so nothing here waits for the choice between the two kinds.
 

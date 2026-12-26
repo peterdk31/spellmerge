@@ -22,7 +22,7 @@ The pictures are on the branch `shots/claude/gardens-plan` (not for merging). Wh
 
 ## What it is
 
-**Dusk.** Hedges cut dead straight, raked gravel, lawn in stripes, and stone statues of the wizard looking wise. The staffs here still have a job, and would like you off the grass.
+**Night** (dusk until 2026-12-25; "He is watching", below). Hedges cut dead straight, raked gravel, lawn in stripes, and stone statues of the wizard looking wise. The staffs here still have a job, and would like you off the grass.
 
 | Place | What you play with |
 | --- | --- |
@@ -178,6 +178,28 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 
 **How they look** (the owner, 2026-12-24): the Dibber is a bulb whose warm heart and whose petals, opening one by one, take the bed's colour when its shots will cross one, and its wind-up gathers in its bloom (its shots start at its hand, 12 px up, as every tall foe's: a shot is drawn where it hits); the Hoe a goose neck of steel with a blade for a face, which jumps as it hacks and leaves a furrow; the Watering Can an enamelled can whose water stays level in its window, a small rainbow over what it waters; the Topiary a bush clipped as the wizard himself, and as an elite a peacock whose tail opens with its ring. No shears on either: those are the boss's.
 
+## In the world run
+
+Since 2026-12-25 the gardens are the world run's fourth place (`content/runs/crypt.tres`), after the Lost Shore: every world holds all four, the first run's too.
+
+- **One gets there** as to every later place: over the bridge out of an earlier boss's hall, once that boss is down, into the Gardener's Bench. The Shears is the boss, the Rake may be in a secret lair, and a pocket world opened here is one of garden rooms.
+- **The last gate** opens when all four bosses are down, in the hall the last of them fell in (the owner, 2026-12-25: "opens where the last boss fell"). No gate stands in any hall before. It moves when the castle is built (the owner).
+- **Its walkways** are up to 128 px long, 64 in the other places: the gardens' doorways lie deeper in, and with short ones no world with them could be made.
+- **How hard:** the steps between places stay as they were (0.125 a join and 0.125 a boss down), so the first three places are as hard as before and the gardens go on by the same line: 1.75 times for a fourth place entered last at the end of a chain (1.5 at the least, where it hangs on the Vaults themselves), where the Shore was the last with 1.5. The chamber runs went on by their line too. A fight's budget is 14, as there. **The owner has not judged it.**
+- **The layouts:** "hub", every place round the Old Broom's hall, is still in the list but can no longer be made: the hall has three doorways, one of them its own way in, and three places need three more. Nor can a branching world with all three there. The generator rolls another layout then. A fourth doorway alone made 1 hub in 120 worlds (tried, not kept): the places are too big to lie round one hall. The owner said "keep all layouts" ([third-place.md](third-place.md), answer 8), so what becomes of it is **an open question**: drop it, or make the places smaller.
+- **How long** (four bots, `tests/bots/playtest.gd --players=4 --sturdy=1000 --grown --measure --limit=5400`; 1,000 health each, staffs grown as a person's might be; 2026-12-25; all won, nobody down):
+
+  | Party | Whole run | Fights | After the last boss | Waiting at gather doors before that, at the most | Without those two |
+  | --- | --- | --- | --- | --- | --- |
+  | exploring, seed 3 | 49 min | 65 of 71 | 4.7 min | 7.2 min | 37 min |
+  | exploring, seed 7 | 60 min | 74 of 82 | 5.0 min | 8.1 min | 47 min |
+  | exploring, seed 5 | 70 min | 85 of 90 | 10.7 min | 6.5 min | 53 min |
+  | straight for the bosses (`--direct`), seed 3 | 29 min | 31 of 71 | 3.3 min | not measured | |
+
+  The waiting is a gather door's: bots spread out, and the door opens once every wizard of that place is there. While some wait another is always on the way, so the time is the most a party that keeps together would save. The Shears took 68 to 74 s. The bots read nothing and lose no time to dying, as people do. How long a run should be is **an open question**.
+- **After the last boss** the bots of these runs walked back to the last gate, then still in the first place, and cleared what was left on the way. Since 2026-12-25 it opens where the last boss fell, so that walk is gone; the runs were not timed again.
+- **Actor ids** with four players in four places, before any foe (24 worlds, seeds 0 to 23): 547 to 832 open, of 1,024. 832 is the most there can be, the last 192 being kept free of far props; four worlds reach it, and leave out some far props until ids are free. In the whole runs above 832 to 914 were open at the most.
+
 ## In the chamber runs
 
 Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_long` (content/runs), after the Lost Shore. `gardens_chambers` is that level alone, to walk through from a fresh start.
@@ -203,7 +225,7 @@ Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_lo
 
 Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
-**One long staff, sawn in two along its length** to make the handles of garden shears. It kept these gardens for years and never cut a hedge crooked. Then the wizard wanted to see the sunset from the window, and a hedge was in the way. The Shears would not cut it. So it was thrown out, over that same hedge. It has cut its way back in, and it is still angry with the hedge (pictures 04 and 05).
+**One long staff, sawn in two along its length** to make the handles of garden shears. It kept these gardens for years and never cut a hedge crooked. Then the wizard wanted to see the moon rise from the window, and a hedge was in the way. The Shears would not cut it. So it was thrown out, over that same hedge. It has cut its way back in, and it is still angry with the hedge (pictures 04 and 05).
 
 **Its intro**
 
@@ -221,7 +243,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
-**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle against the sunset. It is a good view.
+**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 
@@ -232,7 +254,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 - **The hedges** go down only by its blades, so a wizard can lure it into cutting a way.
 - **The split:** it strains against its pin, its eyes on each other; the pin springs out and lies in the gravel till the end; a line of light runs down from the points and it tears along it; both halves hop for their balance and blink.
 - **How long it lasts** in a whole run: "In the chamber runs", above. Before, at 800 health: bots that read the lanes, six seeds each (21-26, 2026-12-25), each with its ready-made staff in hand: one: won 3 of 6, in 43 to 82 s (60 on average, 69 with the lost ones); two: won 6 of 6, in 62 to 173 s (108 on average); four: won 6 of 6, in 57 to 116 s (85 on average). Nowhere behind a hedge is safe: a wizard held still at eight such places was hit first within 2.5 to 10.4 s.
-- **The view:** as the last hedges fall, the castle comes up behind them against the sunset (`content/props/castle_view/`), and is still there at its end.
+- **The view:** as the last hedges fall, the castle comes up behind them before a huge moon (`content/props/castle_view/`; the owner, 2026-12-25: "A huge moon over the castle", in place of the sunset), and is still there at its end.
 - **Its sounds** (`content/bosses/shears/sounds/`, a recipe each): two blades shutting on one bright note, D, and everything else round it. A wind-up is held until its blow: the pin ticking as the blades part, a lower strain before a run or a Shut, leaves gathering, one blade drawn back for a Nip or a Throw, air cut round and round for the Mow, and blades chattering for Both blades and Clippings. When it splits, the pin flies up, tinkles down on the gravel, and the two halves ring a half step apart; whole again, they shut on one D. A cut hedge lands softly under it (`hedge_lands`, at most one in 0.1 s).
 - **Its music** (`audio/music/boss_shears/`, `content/bosses/shears/music.tres`) is the gardens' own minuet, loud, level and cut on the beat. While it is one staff the tune is in one piece; in two, the same tune is dealt out a note each, a clarinet far left and a bassoon far right, their blades a half step apart; whole again, the tune is back with strings running, drums, trombones and voices.
 
@@ -274,12 +296,27 @@ How many rooms a run gets here is still decided after the playtest, for all plac
 ## Look, light and sound
 
 - **Look.** Straight lines everywhere, unlike every place before. Three quiet materials: striped lawn, raked gravel, dark hedge. The flowers are the only strong colours on the ground, so you find them at once.
-- **Light.** Low sun from the west: long shadows, painted into the room's floor (a hedge's is drawn live and shortens as it is cut), and a warm side. Then lamps along the walks, and a soft glow over each bed. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
+- **Light.** Night, since 2026-12-25 ("He is watching", below; before that a low sun). The moon stands in the west: long shadows to the east, painted into the room's floor (a hedge's is drawn live and shortens as it is cut). The room is dim (`ambient` 0.6), and the lamps along the walks, the beds and the castle's windows truly light the ground round them. **Shots must stay the brightest thing.** The lawn is dark, so this is easier than on the beach. CG1 tests every element over every bed.
 - **Moving things.** Flowers sway, petals lift when a shot passes, moths circle the lamps, leaves fall from a cut hedge.
 - **Music** (built: `audio/music/gardens_rooms/`, played by a room that names `content/rooms/gardens/gardens_music.tres`). Written as a score and made by the game's own tool (`tools/sound.py`). A slow, polite minuet in G minor: a small music box and plucked strings, a little too neat, over a bass that sinks by half steps. Once in every round the dance stops for eight bars, and what is under the lawn is heard. A fight adds low strings, drums, horns and a ticking snip on the beat. The Shears has its own ("As built", above).
 - **Sounds,** from the game's own sound recipes: gravel, snips, a creak before a Hoe leaps, a soft chime when a shot takes an element, one for each element. Evening insects behind it all. Built: the evening (`content/rooms/gardens/gardens_ambience.tres`): crickets and the flowers' faint hum all the time, and now and then gravel raked, shears clipping behind a hedge, and drops of water. The foes' own (each in its folder's `sounds/`): the Hoe creaks, springs and bites, the Can tips, spurts and pours, the Dibber's flower opens a note a petal, the Topiary bristles and sheds. A shot that takes a bed's element chimes softly, a chime for each element (`lent_chime` of `ElementBase`), at most one in 0.2 s.
 
 Nothing comes from other files or other games.
+
+### He is watching
+
+**Decided 2026-12-25.** The owner: "the garden look extremely bland". Of three pictures they picked "He is watching", with both extras asked about: "An overgrown corner in each room" and "The wizard's shadow moves". It takes the place of the dusk and the low sun of CG3.
+
+**A moonlit garden kept too perfectly, with the castle's tall lit windows lying across the lawn, and in one of them the wizard's own shadow.** How each part is laid: content/rooms/README.md, "The castle gardens".
+
+- **The materials.** Blue-green lawn, slate gravel in raked furrows, and yew: dark blue-green, moonlight only on its edges. Yew, Moonlight and Slate are rows of their own in the palette ([STYLE.md](../STYLE.md)). The flowers are still the only strong colours on the ground.
+- **Hedges are cut like battlements,** and low ones shallower. The Shears cuts them as before.
+- **The castle's own wall** stands along the north edge of every room, with its towers and lit windows; but not of the Shears's hall, where the castle itself comes up at the end.
+- **The windows** lie across the ground, two to four in a fight room, one or two in a small one, placed by hand: the biggest where the walks lead.
+- **The wizard's shadow** stands in one of them in six of the twenty rooms (and in the trial room): the Long Walk, the Knot, the Corner, the Rake's lawn, the Shears's hall and one treasure room. So he is met now and then, and never twice in a room. Mostly he only stands there. Every 12 to 28 seconds he turns his head, leans closer, or walks off and leaves the window empty for a while. It is drawn only: he sees nothing, and no rule of the game knows of him.
+- **One neglected corner in each room:** high grass, thorns, ivy, and often a lamp that has gone out. It creeps out of its corner along the edges, uneven, over the gravel and round the lamp, and thins out into the mown lawn, in a shape of its own in each room (the owner, 2026-12-25: "Yes, with wilder corners"). It stops nobody and hides nobody: bodies walk over it, and it lies on no flower bed and at no doorway.
+- **He comes to watch, and is gone during the ambush** (the owner's picks, 2026-12-26): on the Rake's lawn and in the Shears's hall his window is empty until the boss wakes; then he walks up to the glass and watches the fight. Whenever the Rake lies hidden in the grass he walks off, and his window is empty until it is up again: a quiet hint that something is wrong. Which side he leaves by says nothing of where it lies.
+- **The Rake's lawn** (the owner's pick, 2026-12-25: "corners and statue"): the loose hedge bars are four L-shaped corners, and the wizard's statue stands between two lamps at the far end.
 
 ## The steps
 
@@ -289,9 +326,9 @@ A session each.
 | --- | --- | --- |
 | **CG1** (built: developer menu, Tools, Trial runs, "The gardens' trial") | The bed rule for shots that fly, three beds, and one hedge, in a test room with rough art. Every element over every bed. Measured | nothing |
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
-| **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
+| **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24; night since 2026-12-25, "He is watching"). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Built first (2026-12-25): what stops feet and what stops shots are one question for every prop, by its state (`PropState.blocks`, `hittable`), so a foe shoots across the pond, a low wall, a cut hedge and a bed and takes none for cover | CG1 |
-| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; not in the world run, which has no fourth doorway yet) | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run, and a fourth doorway in the Old Broom's hall | CG3, CG4, and the beach in every run (BJ4) |
+| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; and the fourth place of the world run, "In the world run") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

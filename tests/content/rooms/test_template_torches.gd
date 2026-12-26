@@ -10,6 +10,8 @@ extends "res://tests/support/suite.gd"
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
+## How bright a room of the beach is that needs no lamp.
+const DAYLIGHT: float = 0.9
 ## Every template's torches, room by room (its id: its torches), and all of them in one list.
 var by_room: Dictionary[StringName, Array] = {}
 var torches: Array[Node] = []
@@ -41,7 +43,7 @@ func before_each() -> void:
 		by_room[room.id] = found
 		if room.dark_hall:
 			dark_halls.append(room.id)
-		if room.biome == &"shore" and room.ambient >= 1.0:
+		if room.biome == &"shore" and room.ambient >= DAYLIGHT:
 			in_daylight.append(room.id)
 		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found)
 		for torch in found:
@@ -62,11 +64,13 @@ func _core(torch: Node) -> AnimatedSprite2D:
 	return torch.get_node("Core") as AnimatedSprite2D
 
 
-## The pieces of `decor` besides `torches` that hold a light spot (a flower bed's sign).
+## The pieces of `decor` besides `torches` that are a light spot or hold one (a window's light on the ground, a flower bed's sign).
 func _other_spots(decor: Node, torches: Array[Node]) -> int:
 	var lit: int = 0
 	for child in decor.get_children():
-		if not torches.has(child) and child.get_children().any(func(part: Node) -> bool: return part.is_in_group(LightSpot.GROUP)):
+		if torches.has(child):
+			continue
+		if child.is_in_group(LightSpot.GROUP) or child.get_children().any(func(part: Node) -> bool: return part.is_in_group(LightSpot.GROUP)):
 			lit += 1
 	return lit
 
@@ -85,7 +89,7 @@ func test_every_room_is_lit() -> void:
 	check(not by_room.is_empty(), "the templates are found")
 	for id: StringName in by_room:
 		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`), and the beach, in
-		# full day (`RoomBase.ambient` 1), is lit all over.
+		# full day (`RoomBase.ambient` from DAYLIGHT), is lit all over.
 		if dark_halls.has(id) or in_daylight.has(id):
 			continue
 		check(by_room[id].size() + other_lights[id] >= 2, "%s has two lights at least" % id)

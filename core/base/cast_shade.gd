@@ -1,6 +1,6 @@
 class_name CastShade
 extends Marker2D
-## A long shade that a standing thing casts away from a low sun, and that changes with it (the castle
+## A long shade that a standing thing casts away from a low light, and that changes with it (the castle
 ## gardens' hedges, docs/milestones/castle-gardens.md): data on a plain node, as a `LightSpot` is. A prop's
 ## look puts one in the tree at its feet (`PropStateLook.casts`) and lowers it as its top comes off; Feel
 ## draws them all as one shape (gameplay/feel/cast_shades.gd). A thing that never changes has its shade

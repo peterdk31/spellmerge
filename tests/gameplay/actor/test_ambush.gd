@@ -152,6 +152,19 @@ func test_it_lies_where_there_is_room() -> void:
 		before_each()
 
 
+## Shut in on every side it lies where there is most room, and what stands there takes room as a wall does (a hedge
+## before the farthest wall; the Rake's lawn, 2026-12-26).
+func test_shut_in_it_lies_away_from_what_stands_there() -> void:
+	var body: Actor = _waiter()
+	var grid: RoomGrid = fx.projectiles.grid()
+	for wall: Rect2 in [Rect2(80, -200, 60, 400), Rect2(-120, -200, 60, 400), Rect2(-200, -120, 400, 60), Rect2(-200, 60, 400, 60)]:
+		grid.add_wall(Rect2(START + wall.position, wall.size))
+	grid.set_footprint(200, START + Vector2(40.0, 0.0), Vector2(16.0, 80.0), 0.0)
+	fx.players[0].set_place(START + Vector2(70.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	check(grid.clear_run(body.place(), body.ambush.way, lie.reach) > 70.0, "not through what stands before the farthest wall (%s)" % body.ambush.way)
+
+
 func test_it_creeps_after_its_target() -> void:
 	lie.creeps = 30.0
 	lie.turns = 40.0
@@ -394,6 +407,37 @@ func test_unsound_numbers_are_named() -> void:
 	lie.turns = 10.0
 	lie.head_from = 500.0
 	check_equal(lie.problems().size(), 2, "%s" % [lie.problems()])
+
+
+## Down, its head slaps onto the lawn and its middle springs up off it, but nothing of it swings on through the floor;
+## whipped over, it goes heavily over once, comes back and stands, with no wagging.
+func test_it_lands_on_the_floor_and_whips_over_once() -> void:
+	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT]:
+		var pose := LyingPose.new()
+		var delta: float = 1.0 / 60.0
+		var side: float = way.x
+		var most: float = 0.0
+		var bent: float = 0.0
+		for i in 96:
+			var down: bool = i < 36
+			pose.step(Ambush.Stage.DOWN if down else Ambush.Stage.LIES, (i + 1) / 36.0 if down else 1.0, 0.0, way, false, false, delta)
+			most = maxf(most, absf(pose.bent - bent))
+			bent = pose.bent
+			check(pose.turn * side < 91.0, "it does not go through the floor (%.0f degrees)" % pose.turn)
+			check(i < 32 or pose.bent * side > -1.0, "its head lies on the floor (%.0f degrees bent)" % pose.bent)
+			check(i < 80 or absf(pose.bent) < 0.3, "it lies still, and does not twitch (%.1f degrees)" % pose.bent)
+		check(most < 25.0, "it does not land in a jump (bent by %.0f degrees in one frame)" % most)
+		for i in 60:
+			pose.step(Ambush.Stage.SPRUNG, (i + 1) / 60.0, (i + 1) / 60.0, way, false, false, delta)
+		var over: float = 0.0
+		var back: float = 0.0
+		for i in 90:
+			pose.step(Ambush.Stage.WHIPS, 0.0, 0.0, way, false, false, delta)
+			over = maxf(over, pose.rise - 90.0)
+			if over > 20.0:
+				back = maxf(back, 90.0 - pose.rise)
+		check(over > 30.0 and over < 60.0, "over its foot (%.0f degrees)" % over)
+		check(back < 6.0, "it comes back to stand, and does not swing to the other side (%.0f degrees)" % back)
 
 
 func test_drawn_it_never_jumps() -> void:

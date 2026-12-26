@@ -137,6 +137,11 @@ class _QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+# The page's own words (ci/build/web_shell.html) when its service worker is in place already: nothing is wrong, and it
+# loads again by itself. The one console error that is no problem (the owner's yes of 2026-12-25).
+WORKER_EXISTS = "Error while registering service worker: Error: Service worker already exists."
+
+
 def _console_text(params: dict) -> str:
     return " ".join(str(a.get("value", a.get("description", ""))) for a in params.get("args", []))
 
@@ -186,7 +191,7 @@ def run(build: Path, expect: str, timeout: float, screenshot: Path | None, binar
             if method == "Runtime.consoleAPICalled":
                 text = _console_text(params)
                 print(f"console.{params.get('type')}: {text}")
-                if params.get("type") == "error":
+                if params.get("type") == "error" and not text.startswith(WORKER_EXISTS):
                     problems.append(f"console error: {text}")
                 if loaded is None and MENU_READY in text:
                     loaded = time.monotonic() - started

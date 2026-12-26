@@ -38,7 +38,7 @@ extends Resource
 ## that runs on from the look before (`PropLook`) neither fades out nor in. A look only shown (set up,
 ## a snapshot's state given back) shows whole at once.
 @export_range(0.0, 2.0, 0.05) var fade: float = 0.0
-## How high it stands for the long shade it casts away from a low sun (px; 0: none), drawn live and eased
+## How high it stands for the long shade it casts away from a low light (px; 0: none), drawn live and eased
 ## to this over `fade` as its state is entered (`CastShade`; a passage leaves it as it was): for a thing that changes; one that never does has
 ## its shade baked into the floor.
 @export_range(0.0, 128.0, 1.0) var casts: float = 0.0

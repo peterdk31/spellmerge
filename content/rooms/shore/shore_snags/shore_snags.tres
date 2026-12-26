@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
 [ext_resource type="PackedScene" path="res://content/rooms/shore/shore_snags/shore_snags.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/shore/shore_snags/shore_snags.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/shore/shore_sea.tres" id="sea"]
+[ext_resource type="Resource" path="res://content/rooms/shore/rim/beach_rim.tres" id="rim"]
 
 [sub_resource type="Resource" id="tide"]
 script = ExtResource("tide_script")
@@ -39,3 +41,5 @@ shade = Color(1, 0.98, 0.94, 1)
 ambience = SubResource("ambience")
 floor_mark_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
 debris_colors = PackedColorArray(0.945, 0.863, 0.682, 1, 0.839, 0.714, 0.475, 1, 0.69, 0.549, 0.341, 1)
+sea = ExtResource("sea")
+rim = ExtResource("rim")

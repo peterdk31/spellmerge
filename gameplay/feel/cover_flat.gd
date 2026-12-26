@@ -174,6 +174,10 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	ViewReadersScript.set_uniform(made, &"open_water", _open_texture)
 	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
 	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
+	if laid.sea != null:
+		# Clear water, the sand seen through it: the room's own look (off everywhere else).
+		ViewReadersScript.set_uniform(made, &"clear_water", laid.sea.shallow)
+		ViewReadersScript.set_uniform(made, &"clear_light", laid.sea.thin)
 	material = made
 	_fit_region()
 	# Its place and material laid anew: the light's copies of it a view follow (`ViewReaders`; a flat
@@ -543,6 +547,16 @@ func _drop_glowing(at: int) -> void:
 	_glowing_at[last] = at
 	_glowing.resize(_glowing.size() - 1)
 	_glowing_at[cell] = -1
+
+
+## Whether `hand` would hand nothing over but the clock: nothing changed since, no water still easing.
+func is_settled() -> bool:
+	return not (_shape_dirty or _box_moved or _dirty or _open.is_easing())
+
+
+## Settled until Feel's clock `now`, its frames not handed: water that changes next eases from then.
+func still_until(now: float) -> void:
+	_open.still_until(now)
 
 
 ## The frame's picture: the clock set (the cover's one global, `cover_clock.gd`), the grid handed over

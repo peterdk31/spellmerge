@@ -40,10 +40,10 @@ def star(at: Point, r: float, **kw: object) -> Part:
     return poly(points, bevel=0.3, **(kw or GOLD))  # type: ignore[arg-type]
 
 
-def leaf(x: float, y: float, turn: float, long: float = 3.4, wide: float = 1.2) -> list[Part]:
+def leaf(x: float, y: float, turn: float, long: float = 3.4, wide: float = 1.2, material: str = "Leaf") -> list[Part]:
     """One leaf on its stalk at (x, y), its tip up before it is turned."""
     points = [(x - wide, y - long * 0.35), (x, y - long), (x + wide, y - long * 0.35), (x, y)]
-    return turned([poly(points, bevel=0.5, material="Leaf")], (x, y), turn)
+    return turned([poly(points, bevel=0.5, material=material)], (x, y), turn)
 
 
 def daisy(x: float, y: float, r: float = 0.95) -> list[Part]:
@@ -70,7 +70,7 @@ def collar(y0: float, y1: float) -> list[Part]:
     return [bar(12.2, y0, 19.8, y1, 1.0), star((16.0, (y0 + y1) / 2.0), 1.6, material="Bone")]
 
 
-def clipped(points: list[Point], seed: int, much: float = 1.0, material: str = "Leaf", rim: float = 3.0, lean: float = 0.95) -> list[Part]:
+def clipped(points: list[Point], seed: int, much: float = 1.0, material: str = "Yew", rim: float = 3.0, lean: float = 0.95) -> list[Part]:
     """A bush clipped to the shape `points`: a round mass, its small leaves the base on its light and its shadow, and a light
     or a dark one here and there on its base (which covers the most: docs/STYLE.md)."""
     dice = random.Random(seed)
@@ -87,8 +87,8 @@ def clipped(points: list[Point], seed: int, much: float = 1.0, material: str = "
             continue
         lit = shade_of(hit.normal)
         colour = ramp[1] if lit != 1 or 0.14 <= roll < 0.50 else ramp[2 if roll < 0.40 else 0]
-        if material == "Leaf" and lit == 2 and roll < 0.12:
-            colour = PALETTE["Blight"][2]
+        if material == "Yew" and lit == 2 and roll < 0.3:
+            colour = PALETTE["Moonlight"][0 if roll < 0.18 else 1]
         parts += turned([flat([(x - 0.9, y), (x, y - 1.6), (x + 0.9, y), (x, y + 0.7)], colour)], (x, y), turn)
     return parts
 
@@ -110,7 +110,7 @@ def thorns(points: list[Point], seed: int, long: float = 2.4) -> list[Part]:
         if held(b[0] + nx, b[1] + ny) is not None:
             nx, ny = -nx, -ny
         far, tx, ty = long + 1.5 * dice.random(), -ny * 1.15, nx * 1.15
-        parts.append(poly([(b[0] - tx - nx * 1.4, b[1] - ty - ny * 1.4), (b[0] + nx * far, b[1] + ny * far), (b[0] + tx - nx * 1.4, b[1] + ty - ny * 1.4)], bevel=0.4, material="Leaf"))
+        parts.append(poly([(b[0] - tx - nx * 1.4, b[1] - ty - ny * 1.4), (b[0] + nx * far, b[1] + ny * far), (b[0] + tx - nx * 1.4, b[1] + ty - ny * 1.4)], bevel=0.4, material="Yew"))
     return parts
 
 
@@ -134,9 +134,9 @@ def bare(points: list[Point], seed: int) -> list[Part]:
             tip = (middle + side * far, y - far * 0.42 - dice.uniform(0.0, 1.4))
             parts.append(limb([(middle, y + 0.6), (middle + side * far * 0.5, y - far * 0.16), tip], [0.85, 0.6, 0.35], **WOOD))  # type: ignore[arg-type]
             if dice.random() < 0.8:
-                parts += leaf(tip[0], tip[1] + 0.4, side * dice.uniform(0.3, 1.1), 3.0, 1.1)
+                parts += leaf(tip[0], tip[1] + 0.4, side * dice.uniform(0.3, 1.1), 3.0, 1.1, "Yew")
             if dice.random() < 0.5:
-                parts += leaf(middle + side * far * 0.55, y - far * 0.2, side * dice.uniform(-0.6, 0.6), 2.6, 1.0)
+                parts += leaf(middle + side * far * 0.55, y - far * 0.2, side * dice.uniform(-0.6, 0.6), 2.6, 1.0, "Yew")
     parts.append(limb([(middle, foot + 1.0), (middle + 0.4, (foot + top) / 2.0), (middle - 0.3, top)], [1.5, 1.2, 0.7], seed=seed, **WOOD))  # type: ignore[arg-type]
     return parts
 

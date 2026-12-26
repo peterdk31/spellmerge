@@ -26,6 +26,10 @@ const LEAVE: float = 1.4
 ## How far in from there the longest lanes run, in pixels, and how much shorter the shortest are.
 @export_range(16.0, 2048.0, 16.0) var reach: float = 256.0
 @export_range(0.0, 512.0, 1.0) var wobble: float = 32.0
+## The coast's own line: how much further in than `reach` the lanes run (below 0: less far), at places spread
+## evenly along the shore from its first end as the scene is drawn (left, or top), straight between them. A cove
+## carries the wave in at its middle and leaves its arms dry. Empty: a straight shore.
+@export var coast: PackedFloat32Array = PackedFloat32Array()
 ## Seconds from one wave's end to the next one's foam, and how much sooner or later that may be.
 @export_range(1.0, 600.0, 0.5) var every: float = 20.0
 @export_range(0.0, 60.0, 0.5) var spread: float = 2.0
@@ -50,6 +54,24 @@ func seconds_past(far: float) -> float:
 	return (far + depth) / speed
 
 
+## How much further in than `reach` a lane runs at `share` of the way along the shore (0 to 1, as the scene is drawn).
+func coast_at(share: float) -> float:
+	if coast.is_empty():
+		return 0.0
+	var place: float = clampf(share, 0.0, 1.0) * float(coast.size() - 1)
+	var before: int = mini(int(place), coast.size() - 1)
+	var after: int = mini(before + 1, coast.size() - 1)
+	return coast[before] + (coast[after] - coast[before]) * (place - float(before))
+
+
+## The farthest any lane may run.
+func longest() -> float:
+	var most: float = 0.0
+	for at in coast.size():
+		most = coast[at] if at == 0 else maxf(most, coast[at])
+	return reach + most
+
+
 ## What is wrong with it, one line each after `owner` (empty when it is fine).
 func problems(owner: String) -> PackedStringArray:
 	var found := PackedStringArray()
@@ -59,7 +81,10 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: its tide reaches %s less up to %s; at least a cell, the wobble under it." % [owner, reach, wobble])
 	if not (every > 0.0) or spread < 0.0 or every - spread < LEAVE or not (warn > 0.0):
 		found.append("%s: its tide comes every %s s, give or take %s, warned %s s before; at least %s s between two, the warning above 0." % [owner, every, spread, warn, LEAVE])
-	if stands < 0.0 or (stands > 0.0 and stands + seconds_past(reach) > every - spread):
+	for further in coast:
+		if not is_finite(further) or reach + further < wobble:
+			found.append("%s: its tide's coast is %s at a place; a number, and no lane may end in the sea." % [owner, further])
+	if stands < 0.0 or (stands > 0.0 and stands + seconds_past(longest()) > every - spread):
 		found.append("%s: what its tide leaves stands %s s; 0 or more, and gone before the next foam." % [owner, stands])
 	if not (depth > 0.0) or push < 0.0 or speed < push + MIN_LEAD:
 		found.append("%s: its wave is %s deep at %s px a second pushing at %s; it must outrun what it pushes by %s." % [owner, depth, speed, push, MIN_LEAD])

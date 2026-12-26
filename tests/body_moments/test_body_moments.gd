@@ -2,6 +2,10 @@ extends "res://tests/support/suite.gd"
 ## Every body that lists its moments (`BodyMoments`): the list is sound and each moment plays through, and the
 ## room that shows them (body_moments_room.tscn) opens.
 
+## A body that strikes goes with its blow, which is fast (a scythe's whirl takes ten frames); so far a frame at the most,
+## as its trail is still drawn round (`SwungTrace.MOVED`).
+const BLOW: float = 80.0
+
 
 func test_every_list_is_sound() -> void:
 	for body: StringName in BodyMomentsList.found():
@@ -37,13 +41,20 @@ func test_each_moment_plays_through_with_no_jump() -> void:
 			player.play(moment.id)
 			var last: float = player.pose.tipped
 			var jump: float = 0.0
+			var blow: float = 0.0
 			var steps: int = 0
 			while player.step(1.0 / 60.0) and steps < 1000:
-				jump = maxf(jump, absf(player.pose.tipped - last))
+				# (A whole turn is upright again.)
+				var turned: float = absf(rad_to_deg(angle_difference(deg_to_rad(last), deg_to_rad(player.pose.tipped))))
+				if player.pose.is_striking():
+					blow = maxf(blow, turned)
+				else:
+					jump = maxf(jump, turned)
 				last = player.pose.tipped
 				steps += 1
 			check(absf(steps / 60.0 - moment.seconds) < 0.1, "%s, %s: over in its time" % [body, moment.id])
 			check(jump < 25.0, "%s, %s: it turns, never jumps (%.1f degrees a frame)" % [body, moment.id, jump])
+			check(blow < BLOW, "%s, %s: a blow is fast, and still seen on its way (%.1f degrees a frame)" % [body, moment.id, blow])
 
 
 func test_the_room_opens() -> void:

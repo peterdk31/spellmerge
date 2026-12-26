@@ -50,6 +50,8 @@ strike = 23.0
 lift = 7.0
 quiver = 0.8
 follows = 0.62
+blow = 0.12
+jolt = 3.0
 
 [sub_resource type="Resource" id="Gesture_apart"]
 script = ExtResource("gesture")
@@ -214,7 +216,9 @@ strike = Vector2(76, -76)
 reach = Vector2(4, 0)
 shakes = 2.5
 shaken = 0
-strikes_in = 0.034
+strikes_in = 0.09
+along_aim = true
+strikes_from = 0.92
 
 [node name="BoundThree" type="Node2D"]
 script = ExtResource("1_actor")

@@ -1,7 +1,7 @@
 {
-	"about": "The sea's edge under a noon sun (docs/milestones/third-place.md): clear turquoise water a wizard may wade in, a paler sheet over the sand and glints on it.",
-	"base": "#2bb5a0",
-	"patches": {"colour": "#4fcfb6", "scales": [70, 24, 9], "above": 0.52},
-	"speckle": [["#a9f0dc", 0.006], ["#1f9c8c", 0.01]],
-	"fine": {"grains": [["#e9fff6", "#1f9c8c", 0.003]]}
+	"about": "The sea's edge under a noon sun (docs/milestones/third-place.md): clear turquoise water a wizard may wade in. The surf (gameplay/feel/surf.gd) lies over it; it shows alone in the last pixels before the lip.",
+	"base": "#2aa9b0",
+	"patches": {"colour": "#2f9fb0", "scales": [80, 26], "above": 0.55},
+	"speckle": [["#7fe0d8", 0.004], ["#1d8fa0", 0.006]],
+	"fine": {"grains": [["#c9f7ec", "#1d8fa0", 0.002]]}
 }

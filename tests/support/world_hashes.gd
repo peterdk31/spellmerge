@@ -25,6 +25,9 @@ const PINNED_FOES: Array[StringName] = [
 	&"splinter", &"storm_fork", &"tomb_cudgel", &"bound_three", &"old_broom",
 ]
 
+## The places a world had when they were last pinned: one added to the run later is not in them.
+const PINNED_PLACES: int = 3
+
 ## Members added since the pins that are empty in every map a pinned world is made of (`biome_ids`, a
 ## combined map's alone): left out while empty, so the pins hold what was made before them.
 const EMPTY_SINCE: Array[StringName] = [&"biome_ids"]
@@ -60,6 +63,7 @@ static func _rows(object: Object) -> Array:
 ## docs/milestones/graveyard.md, GY8, docs/milestones/third-place.md, BJ4).
 static func pinned_run(run: RunDefinition) -> RunDefinition:
 	var made: RunDefinition = run.copied()
+	made.biomes = made.biomes.slice(0, PINNED_PLACES)
 	for later: MapRules in made.biomes.slice(1):
 		later.biome = made.biomes[0].biome
 		later.borrows = [] as Array[StringName]

@@ -21,3 +21,7 @@ extends Resource
 @export var shaken: float = 0.0
 ## Seconds its strike takes, straight from where it was (a slam; 0: its spring swings it over).
 @export var strikes_in: float = 0.0
+## The share of the wind-up that begins at.
+@export_range(0.5, 1.0, 0.01) var strikes_from: float = 0.96
+## Its strike lies along its body's aim, whichever way that is, in place of `strike`.
+@export var along_aim: bool = false

@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://content/rooms/shore/shafts/shafts@2x.png" id="shafts"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+
+[sub_resource type="CanvasItemMaterial" id="add"]
+blend_mode = 1
+
+[sub_resource type="Resource" id="dust"]
+script = ExtResource("motes")
+kind = &"falling_dust"
+rate = 5.0
+from = 2
+at = Vector2(-40, -90)
+size = Vector2(130, 170)
+way = Vector2(0.3, 1)
+spread = 40.0
+reach = 3.0
+colours = Array[StringName]([&"bone"])
+
+[node name="SunShafts" type="Node2D"]
+
+[node name="Column" type="Sprite2D" parent="."]
+z_index = 4
+material = SubResource("add")
+texture_filter = 1
+position = Vector2(-28, -92)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shafts")
+
+[node name="Dust" type="Node2D" parent="." groups=["mote_source"]]
+metadata/mote_source = SubResource("dust")

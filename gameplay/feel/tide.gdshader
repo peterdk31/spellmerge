@@ -17,11 +17,14 @@ uniform vec4 deep : source_color = vec4(0.06, 0.29, 0.27, 1.0);
 uniform vec4 water : source_color = vec4(0.12, 0.61, 0.55, 1.0);
 uniform vec4 light : source_color = vec4(0.44, 0.86, 0.75, 1.0);
 uniform vec4 foam : source_color = vec4(0.96, 0.95, 0.92, 1.0);
+// The dark line the foam carries before it (alpha 0: none).
+uniform vec4 rim : source_color = vec4(0.0);
 
 const float DETAIL = 2.0;
 // The share of the warning the foam takes to run up, and its line's width.
 const float RUN_UP = 0.55;
 const float LINE = 4.0;
+const float RIM = 3.0;
 // The wave's crest, and how far behind the wave the thin water it leaves reaches.
 const float CREST = 11.0;
 const float TRAIL = 150.0;
@@ -59,6 +62,10 @@ void fragment() {
 	float left = 1.0 - clamp((clock - past) / leave, 0.0, 1.0);
 	vec4 colour = vec4(0.0);
 
+	// The line's own dark rim, ahead of it: how far the wave comes stays plain on pale sand.
+	if (p.x >= edge && p.x < edge + RIM && up > 0.0 && front < 0.0) {
+		colour = vec4(rim.rgb, rim.a);
+	}
 	// The foam's sheet: thin water behind its line, laced, thicker toward the line.
 	if (p.x < edge) {
 		float back = edge - p.x;

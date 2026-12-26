@@ -1,0 +1,67 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/shore/rim/grass@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Dune grass on a ledge. One picture at 2x detail for a top-down pixel game, seen from the front."
+		},
+		{
+			"path": "content/rooms/shore/rim/grass_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Dune grass on a ledge. One picture at 2x detail for a top-down pixel game, seen from the front."
+		},
+		{
+			"path": "content/rooms/shore/rim/leaves@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Dark jungle leaves standing on a ledge. One picture at 2x detail for a top-down pixel game, seen from the front."
+		},
+		{
+			"path": "content/rooms/shore/rim/leaves_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Dark jungle leaves standing on a ledge. One picture at 2x detail for a top-down pixel game, seen from the front."
+		},
+		{
+			"path": "content/rooms/shore/rim/leaves_c@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Dark jungle leaves standing on a ledge. One picture at 2x detail for a top-down pixel game, seen from the front."
+		},
+		{
+			"path": "content/rooms/shore/rim/vines@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Vines and roots hanging off a ledge into the dark. One picture at 2x detail for a top-down pixel game, seen from the front."
+		},
+		{
+			"path": "content/rooms/shore/rim/vines_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Vines and roots hanging off a ledge into the dark. One picture at 2x detail for a top-down pixel game, seen from the front."
+		}
+	]
+}

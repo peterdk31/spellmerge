@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="phase_look"]
 [ext_resource type="PackedScene" path="res://content/bosses/crutch/crutch.tscn" id="body"]
 [ext_resource type="Texture2D" path="res://content/bosses/crutch/held_cane@2x.png" id="taken"]
+[ext_resource type="Resource" path="res://content/spells/carriers/claws/claws.tres" id="claws"]
+[ext_resource type="Resource" path="res://content/spells/carriers/scythe/scythe.tres" id="scythe"]
 
 [sub_resource type="Resource" id="Look_last"]
 script = ExtResource("phase_look")
@@ -38,6 +40,7 @@ id = &"shove"
 seconds = 1.7
 cue = &"crutch_shove"
 wind_up = 0.5
+carrier = ExtResource("claws")
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="Moment_sweep"]
@@ -46,6 +49,7 @@ id = &"sweep"
 seconds = 2.3
 cue = &"crutch_sweep"
 wind_up = 1.1
+carrier = ExtResource("scythe")
 aim = Vector2(1, 0.2)
 
 [sub_resource type="Resource" id="Moment_hobble"]
@@ -70,6 +74,7 @@ id = &"sweep_last"
 seconds = 2.3
 cue = &"crutch_sweep"
 wind_up = 1.1
+carrier = ExtResource("scythe")
 aim = Vector2(1, 0.2)
 phase = 1
 

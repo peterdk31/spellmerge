@@ -90,8 +90,11 @@ From the two sheets `1_all_bosses_now.png` and `2_all_bosses_now_silhouettes.png
 **Status, 2026-12-24:**
 
 - **Picked, the looks to build** at the sizes they are drawn: the Long Bend, the King, the Crown, the Closed Leaf and the Dead Lantern.
+- **The Closed Leaf's finish** (the owner, 2026-12-25): of the Shears in the game, "The current one is okay. Rework it a bit to make it look less ai". Shown a light and a firmer rework of the same creature, the owner picked the firmer: no noise, flat steel, grain round the eyes, heavy upper lids, a brow of bark, two clipped leaves, and red twine in place of the orange wrap and its brass bands. How it is done is "The finish", below; the other bosses that are redrawn follow it.
 - **The Spade keeps its old body,** exactly as drawn and livelier, with a new smack by the `hammer` card: the shovel's blade is the hammer's head. This is newer than mini-bosses.md's "has no slam". The owner saw it beside the Stoop, and the Stoop is dropped.
+- **The Spade's and the Long Bend's finish** (the owner, 2026-12-25): shown today's, a light and a firmer redraw of the same two creatures ("Same creatures, better drawn"), the owner picked the firmer for both, by "The finish", below. The Spade: a blade in two flat planes, its tip ground bright by digging and nicked once by a stone, one shoulder worn by the boot, two iron rivets, and the green rag tied over a split in its shaft; its lids still hang to the outside, for that is its tired face. The Fishing Rod: cane whose light, grain and joints run on through all six lengths, green thread wound beside the brass rings at the joints, a grip of cork discs, and line wound level on the reel. Their parts are drawn by `tools/enemy_parts/`; the designs in `tools/boss_designs/` keep the older finish.
 - **The Castaway, the Crutch and the Cane keep today's bodies,** with new movement and effects.
+- **The Castaway's finish** (the owner, 2026-12-25): of a light and a firmer rework, "Firmer, and fix the leaves". Calm wood with its grain round the eyes, heavy lids, flat stripes, one creeper up its pole; the parasol's leaves hang tip over stalk, with no rib down them, so grown over it is leaves and not stripes. The Bound Three was redrawn too and turned down: "Keep today's".
 - **The Bound Three keep today's body:** the three crossed staffs and their tie exactly as drawn, with the new movement of the branch `claude/bound-three-moves`. The Braid had been picked from its pictures, but when the owner saw it move: "I actually liked the old "bound three" more".
 
 The first proposals (the Huddle, the Walking Grave, the Angler and others) were turned down, because they were creatures and not staffs. Of the staffs, the Sheaf, the Braid, the Stoop, the Gravedigger, the Lure, the Mirror, the Iron Comb, the Horns, the Hood, the Swan Neck and the Keeper were not picked. All of them can still be seen on the branch `shots/claude/boss-design`, but not drawn from here. There, each design has a board (3x, or 2x for the Favourite; in a wizard's hand; real size beside a player; the strongest attack; the opening) and full screens in `rooms2/`. The rooms are put together from the game's own floors and props by a script; they are not the running game.
@@ -138,12 +141,28 @@ In world units from the `foot` (the end of the shaft, 0, 0), x to the right and 
 - **The Long Bend's `line` and `hook`** are pieces of the still pose only. Thrown or stuck, the fight's own line runs from `tip` to the hook (`rod.hook.still`).
 - **`rod.hook`** is a plain drawing with no pieces or points.
 - **The Crown lying down** is stretched along the floor, so its boxes lie flat too. `grass` is a piece of that pose only (and of the Closed Leaf's `open`).
-- **The Closed Leaf** loses its `wrap` when it snips, for the handles come apart; its `foot`, `grip` and `tip` are then in the middle between the two. A half is made of the whole one's pieces with that side's name, and the `pin`.
+- **The Closed Leaf** loses its `wrap` (the twine) when it snips, for the handles come apart; its `foot`, `grip` and `tip` are then in the middle between the two. A half is made of the whole one's pieces with that side's name, and the `pin`.
 - **The Dead Lantern throws its bell** (`bell` and `wax`): `slam` is the bell in the air, on its way down, and `open` is the bell landed over a candle. Its box, its `tip` and the point `bell` (the middle of the rim) go with it. This is how it does what [wizards-castle.md](milestones/wizards-castle.md) calls lowering its cap: it sets the bell over the candle, and cannot turn until it has it back. The rest of that fight is unchanged. Its head is then bare: `dark` stands up like a black flame, a shape of its own to grow into. `glow` is a piece of `open` only.
 - **The Dead Lantern's bell stays brass, with its brim.** The owner saw it in silver without one too, and heard why: a yellow pointed hat over a black face with glowing eyes recalls the black mages of a known game series. So when its body is made, keep everything else as far from that look as the picked drawing allows, and never give it a robe or a coat.
 - **A shaft that bends** is drawn in one piece here. For springs along it, cut it into lengths of the same line with a brass ring or the rag over each joint.
 - **The slam, throw and pull poses** are the end of the move, not a frame to jump to: each eases in from the still pose.
 - **The King's pinned cards** and the Long Bend's second hook and spilt line are described and not drawn.
+
+### The finish
+
+The same creature, better drawn. First made for the Shears; `tools/boss_designs/finish.py` has the surfaces.
+
+1. **Keep the creature:** its outline, parts and face, and every file's name, canvas size and pivot. Change the surfaces first, the extras second, the shape last or never.
+2. **No scattered noise.** Every mark is placed and has a cause. That is no random texture, not no texture: bare flat wood looks like plastic.
+3. **Wood** (`wood`, `grain`, `knot`): big calm planes of light, a few long lines of grain along its length, and rings of grain round an eye, as round a knot.
+4. **Sawn wood** (`sawn`): pale and flat, a few saw marks straight across.
+5. **Steel** (`steel`): two or three flat planes along the blade, the ones that face the top-left the lightest, never round shading; at most one nick and two short honing marks a blade.
+6. **Quiet parts** (`calm`: lids, brows, bands, twine, a pin): a base and its shadow, with no highlight of their own. One thing is loudest, and it is the face.
+7. **Big white eyes are fine; the perfectly round stare is not.** A flat lid covers about the top quarter, lower at the nose, in every open frame of the eye and every gaze, and more of the narrowed one (`LID` and `FROWN` in `shears.py`).
+8. **An extra stays only with a reason** that fits in a sentence (twine, because it was sawn in two), and shows the creature's habit (leaves clipped straight across).
+9. **Look at it in its own room at the game's size,** beside the old one. If it is not plainly the same creature, it went too far.
+
+A boss cut into pieces keeps each piece's box fixed (`BOXES` in `tools/shears_art.py`), so a piece whose drawing shrinks stays where its scene hangs it.
 
 ### What changes, and when it can be hit
 

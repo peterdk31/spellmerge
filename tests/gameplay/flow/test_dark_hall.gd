@@ -10,9 +10,19 @@ const TickScript := preload("res://core/sim/tick.gd")
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"castle_trial"
+
+
+## Room 0 is entered in Flow's step.
+class EnteredInAStep extends RoomAnswers:
+	var wizards: Array[Node2D] = []
+
+	func step(_delta: float, bodies: Array[Node]) -> void:
+		RoomAnswers.came_in(0, bodies, wizards)
+
 
 var flow: FlowScript
 var tick: TickScript
@@ -126,6 +136,37 @@ func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_pl
 	check_equal(_hashes(60), first, "the same game, tick for tick")
 
 
+## The game steps on the tick's own thread, where the engine refuses to put a node of the tree into a container typed
+## by a script: nothing would light, and only an error would say so.
+func test_the_candles_light_on_the_ticks_own_thread() -> void:
+	if not TickThread.available():
+		return
+	await _enter(&"wax_trial", &"castle_wax")
+	var errors := ThreadErrors.new()
+	tick.waited = true
+	tick.waited_checked = true
+	OS.add_logger(errors)
+	tick.run(DT)
+	check(tick.thread != null and tick.thread.checked, "stepped there, the engine's checks on")
+	for candle: Actor in _candles():
+		candle.state_triggers.enter(candle.state_triggers.states.list[0].state_id)
+	check_equal(_lit(), 0, "all of them out")
+	var entered := EnteredInAStep.new()
+	entered.wizards = [flow.get_wizard(0)]
+	flow.room_answers = entered
+	tick.run(DT)
+	flow.room_answers = RoomAnswers.new()
+	check_equal(_lit(), 1, "the one by the door, for a room entered in a step")
+	flow.room_answers.won(0, Vector2.ZERO)
+	for i in 70:
+		tick.run(DT)
+	OS.remove_logger(errors)
+	tick.waited = false
+	tick.waited_checked = false
+	check_equal(_lit(), _candles().size(), "and every one as it is won")
+	check_equal(errors.refused, {} as Dictionary[String, int], "nothing refused")
+
+
 func test_every_foes_eyes_show_over_the_dark() -> void:
 	check(not _halls().any and _halls().lifted == 0, "the hub is no such hall: nothing is done there")
 	await _enter()
@@ -137,6 +178,10 @@ func test_every_foes_eyes_show_over_the_dark() -> void:
 		check(foe.face() != null and foe.face().eyes_lifted(), "%s has eyes, over the dark" % foe.data.id)
 	check((flow.get_wizard(0) as Actor).face().eyes_lifted(), "a wizard's too")
 	var first: Actor = _foes()[0]
+	first.face().lay_eyes_over(DarkHallsScript.EYES_Z, 0.4)
+	check(not first.face().eyes_lifted() and is_equal_approx(first.face().eyes_over(), 0.4), "at an edge on its body, and over the dark as far as it is dark")
+	first.face().lift_eyes(DarkHallsScript.EYES_Z, Color.WHITE)
+	check(first.face().eyes_over() == 0.0, "one pair in the hall")
 	var pillar := Vector4(-1000.0, 290.0, 5000.0, 310.0)
 	check(DarkHallsScript._is_behind(Vector2(100.0, 280.0), 285.0, _blocker(pillar)), "eyes behind something that stands in front of the body are hidden")
 	check(not DarkHallsScript._is_behind(Vector2(100.0, 280.0), 330.0, _blocker(pillar)), "a body before it hides nothing")

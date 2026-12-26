@@ -47,10 +47,19 @@ static func _tint_of(table: ActorsView, body: Actor) -> Color:
 	return ProjectileManagerScript.ramp_light(table.ramp_of(body.id))
 
 
-## A ring of `radius` round `at` in the colour `tint`, its time `through` (0 to 1) run.
+## A ring of `radius` round `at` in the colour `tint`, its time `through` (0 to 1) run. Where a dark hall meets a lit
+## room it lies on the floor and over the dark at once, as strong here as it is not there.
 func _ring(at: Vector2, radius: float, through: float, tint: Color) -> void:
 	if radius < 1.0:
 		return
+	var dark: float = dark_halls.dark_at(at) if dark_halls != null and dark_halls.any else 0.0
+	if dark < DarkHallsScript.WHOLE:
+		_lay_ring(at, radius, through, tint, false, 1.0 - dark if dark >= DarkHallsScript.BEGINS else 1.0)
+	if dark >= DarkHallsScript.BEGINS:
+		_lay_ring(at, radius, through, tint, true, dark if dark < DarkHallsScript.WHOLE else 1.0)
+
+
+func _lay_ring(at: Vector2, radius: float, through: float, tint: Color, over: bool, share: float) -> void:
 	if _rings_used == _rings.size():
 		_rings.append(_new_ring())
 	var sprite: Sprite2D = _rings[_rings_used]
@@ -58,7 +67,7 @@ func _ring(at: Vector2, radius: float, through: float, tint: Color) -> void:
 	var side: float = 2.0 * ceilf(radius + RING_EDGE)
 	sprite.visible = true
 	sprite.position = at.round()
-	DarkHallsScript.raise(sprite, dark_halls != null and dark_halls.any and dark_halls.holds(at))
+	DarkHallsScript.raise(sprite, over)
 	sprite.offset = Vector2(-side * 0.5, -side * 0.5)
 	sprite.region_rect = Rect2(0.0, 0.0, side, side)
 	var material := sprite.material as ShaderMaterial
@@ -66,6 +75,7 @@ func _ring(at: Vector2, radius: float, through: float, tint: Color) -> void:
 	material.set_shader_parameter(&"ramp_light", tint.lerp(Color.WHITE, LIGHTER))
 	material.set_shader_parameter(&"ring_radius", radius)
 	material.set_shader_parameter(&"ring_side", side)
+	material.set_shader_parameter(&"ring_share", share)
 	material.set_shader_parameter(&"telegraph_progress", through)
 	material.set_shader_parameter(&"telegraph_beat", through * RING_HEAT)
 

@@ -1870,6 +1870,8 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 ## A foe fell at `at` in `room`, which answers once it is won (`RoomAnswers`): as its fight is over
 ## (`_clear_biome_room`), or, with foes its layout placed and no fight of its own (a trial's), as the last of them falls.
 func _answer_fall(room: int, at: Vector2) -> void:
+	if life.has(room, RoomLife.STARTED) and life.has(room, RoomLife.CLEARED):
+		return  # Its fight was won before: it has answered.
 	room_answers.fell(room, at)
 	if not life.has(room, RoomLife.STARTED) and not _foes_left_in(room) and not contents.has_foe_in(room):
 		room_answers.won(room, at)

@@ -12,8 +12,9 @@ extends Node2D
 ##
 ## A shot is over the light in every room, so it needs nothing. Which part of a world is such a hall is by
 ## the room it is nearest to, as its light is (`NearestRooms`), read once as a world is laid: a world with
-## none has nothing to do each frame (`any`). Where a hall meets a lit room the eyes and the rings fade as the
-## dark does (`dark_edges.gd`). With the spell light off there is no dark, so nothing is
+## none has nothing to do each frame (`any`). Where a hall meets a lit room all of it fades as the
+## dark does (`dark_edges.gd`): a pair of eyes and a warning ring lie on the floor's side and over the dark at once
+## there, the one as strong as the other is not. With the spell light off there is no dark, so nothing is
 ## lifted then either.
 ##
 ## View only: it reads the actor table's view and the light's blockers; nothing in the game reads the dark.
@@ -39,6 +40,8 @@ const LOOK_EVERY: int = 4
 ## How dark it must be (`DarkEdges`) for a warning to be drawn over it, and for eyes and rings to begin to be.
 const HOLDS: float = 0.5
 const BEGINS: float = 0.01
+## From how much on the hall is all dark: nothing of a body shows, and its eyes alone are drawn.
+const WHOLE: float = 0.99
 ## World units one of the ring's art pixels is (2x detail).
 const ART_PIXEL: float = 0.5
 
@@ -82,12 +85,12 @@ func _init() -> void:
 
 ## Whether world point `at` lies in a dark hall whose dark is drawn.
 func holds(at: Vector2) -> bool:
-	return _dark_at(at).x >= HOLDS
+	return dark_at(at) >= HOLDS
 
 
-## How dark the hall is at world point `at`, and its rooms' own light there (`DarkEdges.at`; no dark drawn: 0).
-func _dark_at(at: Vector2) -> Vector2:
-	return _edges.at(at) if _on and at.is_finite() else Vector2.ZERO
+## How dark the hall is at world point `at`, 0 to 1 (`DarkEdges.at`; no dark drawn: 0).
+func dark_at(at: Vector2) -> float:
+	return _edges.at(at) if _on and at.is_finite() else 0.0
 
 
 ## `look`, a warning on the floor, drawn over the dark (`over`), or among its parent's as it was made.
@@ -125,29 +128,14 @@ func _lay(grid: RoomGrid) -> void:
 	any = false
 	var rects: Array[Rect2] = []
 	var number_of := PackedInt32Array()
-	var ambients := PackedFloat32Array()
-	var is_dark := PackedByteArray()
 	for place in places if pieces != null else 0:
 		var room: RoomBase = pieces.room_of(place)
 		if room == null or room.walkway:
 			continue
 		rects.append(grid.place_rect(place))
-		number_of.append(_look_of(room, ambients, is_dark))
+		number_of.append(DarkEdgesScript.DARK if room.dark_hall else DarkEdgesScript.LIT)
 		any = any or room.dark_hall
-	_edges = DarkEdgesScript.new(NearestRoomsScript.new(rects, number_of), ambients, is_dark) if any else null
-
-
-## The place of `room`'s look in the lists, put there if it is new (past the most a map tells apart: the last).
-static func _look_of(room: RoomBase, ambients: PackedFloat32Array, is_dark: PackedByteArray) -> int:
-	var dark: int = 1 if room.dark_hall else 0
-	for look in ambients.size():
-		if is_dark[look] == dark and is_equal_approx(ambients[look], room.ambient):
-			return look
-	if ambients.size() == NearestRoomsScript.NUMBERS:
-		return ambients.size() - 1
-	ambients.append(room.ambient)
-	is_dark.append(dark)
-	return ambients.size() - 1
+	_edges = DarkEdgesScript.new(NearestRoomsScript.new(rects, number_of)) if any else null
 
 
 func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) -> void:
@@ -162,8 +150,8 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 		var body := table.node_of(id) as Actor
 		var face: Face = body.face() if body != null and body.is_inside_tree() else null
 		var at: Vector2 = body.seen.place_seen() if face != null else Vector2.INF
-		var dark: Vector2 = _dark_at(at)
-		if dark.x < BEGINS:
+		var dark: float = dark_at(at)
+		if dark < BEGINS:
 			if _face[id] != 0:
 				_lower(_up.find(id))
 			continue
@@ -179,9 +167,10 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 			_up[lifted] = id
 			lifted += 1
 		_shown[id] = move_toward(_shown[id], _want[id], delta / HIDE_SECONDS)
-		# At the hall's edge as bright as the light of the rooms there leaves the body they are in.
-		var bright: float = lerpf(minf(dark.y, 1.0), 1.0, dark.x)
-		face.lift_eyes(EYES_Z, Color(face.glow.r * bright, face.glow.g * bright, face.glow.b * bright, face.glow.a * _shown[id]))
+		if dark < WHOLE:
+			face.lay_eyes_over(EYES_Z, dark * _shown[id])
+		else:
+			face.lift_eyes(EYES_Z, Color(face.glow, face.glow.a * _shown[id]))
 
 
 ## Whether something solid stands before the eyes at `eyes` of a body whose feet are at the height `feet`.
@@ -217,7 +206,7 @@ func _lay_rings(table: ActorsView) -> void:
 		if body == null or not body.is_visible_in_tree():
 			continue
 		var at: Vector2 = body.seen.place_seen()
-		var dark: float = _dark_at(at).x
+		var dark: float = dark_at(at)
 		if dark < BEGINS:
 			continue
 		_ring_at[seat] = (at / ART_PIXEL).round() * ART_PIXEL

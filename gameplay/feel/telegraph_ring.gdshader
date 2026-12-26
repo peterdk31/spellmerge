@@ -26,6 +26,8 @@ uniform float telegraph_progress = 0.0;
 uniform float telegraph_beat = 0.0;
 // 1 for a strike from the sky: a cloud's shadow gathers inside the ring; 0 for none.
 uniform float ring_cloud = 0.0;
+// How strong the whole ring is: one crossing a dark hall's edge is drawn on the floor and over the dark.
+uniform float ring_share = 1.0;
 
 // The pixel's place in the world: the glare is read there (a long lane may cross sand and shade).
 varying vec2 world;
@@ -74,4 +76,5 @@ void fragment() {
 		float out_by = max(1.0 - (far - edge) / 3.0, 0.0);
 		COLOR = mix(vec4(glow * out_by * out_by * (0.05 + 0.1 * p + 0.4 * beat), 0.0), vec4(0.0), glare);
 	}
+	COLOR *= ring_share;
 }

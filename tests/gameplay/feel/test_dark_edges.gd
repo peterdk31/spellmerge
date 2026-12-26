@@ -9,16 +9,14 @@ const NearestRoomsScript := preload("res://gameplay/feel/nearest_rooms.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FloorRingsScript := preload("res://gameplay/feel/floor_rings.gd")
 
-## A lit room (its light LIT) with a dark hall on its right, sharing an edge at x 640.
-const LIT: float = 0.3
-const HALL: float = 0.01
+## A lit room with a dark hall on its right, sharing an edge at x 640.
 const LIT_ROOM: Rect2 = Rect2(0, 0, 640, 384)
 const DARK_ROOM: Rect2 = Rect2(640, 0, 640, 384)
 const EDGE: float = 640.0
 
 
 func _edges() -> DarkEdgesScript:
-	return DarkEdgesScript.new(NearestRoomsScript.new([LIT_ROOM, DARK_ROOM], PackedInt32Array([0, 1])), PackedFloat32Array([LIT, HALL]), PackedByteArray([0, 1]))
+	return DarkEdgesScript.new(NearestRoomsScript.new([LIT_ROOM, DARK_ROOM], PackedInt32Array([DarkEdgesScript.LIT, DarkEdgesScript.DARK])))
 
 
 func _halls() -> DarkHallsScript:
@@ -31,17 +29,15 @@ func _halls() -> DarkHallsScript:
 
 func test_the_dark_runs_over_the_edge_without_a_jump() -> void:
 	var edges: DarkEdgesScript = _edges()
-	check(absf(edges.at(LIT_ROOM.get_center()).x - 0.0) < 0.001, "no dark in the lit room")
-	check(absf(edges.at(LIT_ROOM.get_center()).y - LIT) < 0.001, "its own light")
-	check(absf(edges.at(DARK_ROOM.get_center()).x - 1.0) < 0.001, "all of it in the hall")
-	check(absf(edges.at(DARK_ROOM.get_center()).y - HALL) < 0.001, "and the hall's light")
+	check(absf(edges.at(LIT_ROOM.get_center()) - 0.0) < 0.001, "no dark in the lit room")
+	check(absf(edges.at(DARK_ROOM.get_center()) - 1.0) < 0.001, "all of it in the hall")
 	var was: float = 0.0
 	for x in range(int(EDGE) - 200, int(EDGE) + 200):
-		var dark: float = edges.at(Vector2(x, 190)).x
+		var dark: float = edges.at(Vector2(x, 190))
 		check(dark >= was - 0.0001 and dark - was < 0.02, "a step on, at %d: %.3f from %.3f" % [x, dark, was])
 		was = dark
-	check(edges.at(Vector2(EDGE, 190)).x > 0.2 and edges.at(Vector2(EDGE, 190)).x < 0.8, "half way at the edge")
-	check(edges.at(Vector2(-9000, 9000)).is_finite(), "past the map too")
+	check(edges.at(Vector2(EDGE, 190)) > 0.2 and edges.at(Vector2(EDGE, 190)) < 0.8, "half way at the edge")
+	check(is_finite(edges.at(Vector2(-9000, 9000))), "past the map too")
 
 
 func test_a_warning_is_raised_where_it_lies_in_the_hall() -> void:
@@ -66,6 +62,26 @@ func test_a_floor_ring_goes_over_the_dark_and_back_with_its_body() -> void:
 	rings._ring(LIT_ROOM.get_center(), 20.0, 0.5, Color.WHITE)
 	rings._end_rings()
 	check(rings.ring(0).z_as_relative and rings.ring(0).z_index == 0, "and one that left the hall is back on it")
+
+
+func test_a_floor_ring_and_eyes_cross_the_edge_without_a_jump() -> void:
+	var rings := own(FloorRingsScript.new()) as FloorRingsScript
+	root.add_child(rings)
+	rings.dark_halls = _halls()
+	var was: float = 0.0
+	for x in range(int(EDGE) - 200, int(EDGE) + 200):
+		rings._begin_rings()
+		rings._ring(Vector2(x, 190), 20.0, 0.5, Color.WHITE)
+		rings._end_rings()
+		var over: float = 0.0
+		var whole: float = 0.0
+		for at in rings.rings():
+			var share: float = (rings.ring(at).material as ShaderMaterial).get_shader_parameter(&"ring_share")
+			whole += share
+			over += share if not rings.ring(at).z_as_relative else 0.0
+		check(absf(whole - 1.0) < 0.001 and absf(over - was) < 0.03, "one whole ring at %d: %.3f of it over the dark, from %.3f" % [x, over, was])
+		was = over
+	check(was == 1.0, "all of it over the dark in the hall")
 
 
 func test_the_lobs_landings_are_over_the_dark_only_in_a_world_with_a_hall() -> void:

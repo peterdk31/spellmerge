@@ -13,8 +13,8 @@ extends Resource
 ## costing nothing (a thicket standing). False: it is stepped in every state, so its staffs' pools
 ## always refill.
 @export var rests: bool = false
-## The state one of its kind is put into as the party comes into its room: the one nearest to who came in first, if it
-## stands in its first state (a dark hall's candle by the door is lit; empty: none is).
+## The state one of its kind is put into as the party comes into its room: of those in their
+## first state the one nearest to who came in (a dark hall's candle by the door is lit; empty: none is).
 @export var on_entry: StringName = &""
 ## The state every one of its kind in a room is put into as the room's fight is won, in a wave outward from where the last
 ## foe fell (every candle of a dark hall lights; empty: none).

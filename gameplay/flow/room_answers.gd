@@ -24,7 +24,9 @@ var since: PackedFloat64Array = PackedFloat64Array()
 
 ## The props among `bodies` that stand in `room` answer the wizards of `wizards` in it.
 static func came_in(room: int, bodies: Array[Node], wizards: Array[Node2D]) -> void:
-	var nearest: Dictionary[PropStates, PropStateTriggers] = {}
+	# By an engine type: a step may not put a node of the tree into a container typed by a script
+	# (core/sim/README.md, "Refused").
+	var nearest: Dictionary[PropStates, Node] = {}
 	var how_near: Dictionary[PropStates, float] = {}
 	for body: Node in bodies:
 		var prop: Actor = _answering(body, room)
@@ -34,9 +36,9 @@ static func came_in(room: int, bodies: Array[Node], wizards: Array[Node2D]) -> v
 		var far: float = _far_from(prop, room, wizards)
 		if far < how_near.get(states, INF):
 			how_near[states] = far
-			nearest[states] = prop.state_triggers
+			nearest[states] = prop
 	for states: PropStates in nearest:
-		nearest[states].enter(states.on_entry)
+		(nearest[states] as Actor).state_triggers.enter(states.on_entry)
 
 
 ## A foe fell at `at` in `room`: the last one's place is where the wave begins.
@@ -84,15 +86,17 @@ func _add(room: int, at: Vector2, seconds: float) -> void:
 
 ## Every prop of the row's room the wave has reached goes into its state.
 func _wave(row: int, bodies: Array[Node]) -> void:
-	var reached: Array[Actor] = []
+	# By an engine type, as `came_in`'s.
+	var answering: Array[Node] = []
 	var farthest: float = 0.0
 	for body: Node in bodies:
 		var prop: Actor = _answering(body, rooms[row])
 		if prop != null and prop.state_triggers.states.on_cleared != &"":
-			reached.append(prop)
+			answering.append(prop)
 			farthest = maxf(farthest, prop.place().distance_to(fell_at[row]))
 	var share: float = minf(since[row] / WAVE_SECONDS, 1.0)
-	for prop: Actor in reached:
+	for body: Node in answering:
+		var prop := body as Actor
 		var to: StringName = prop.state_triggers.states.on_cleared
 		if prop.place().distance_to(fell_at[row]) <= farthest * share and prop.state_triggers.state_id() != to:
 			prop.state_triggers.enter(to)

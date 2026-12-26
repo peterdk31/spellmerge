@@ -80,6 +80,25 @@ func test_it_goes_straight_to_one_of_two_lights() -> void:
 	check(_run(6.0, func() -> bool: return body.snuffing.stage == Snuffing.Stage.COVERS), "it has put one out")
 
 
+## The ones it has just been to it leaves, lit again or not, while another shines; with none other it goes back.
+func test_it_leaves_the_last_it_put_out_for_last() -> void:
+	snuff.leaves = 1
+	var near: Actor = _candle(START + Vector2(-60.0, -40.0))
+	var far: Actor = _candle(START + Vector2(200.0, 60.0))
+	_snuffer()
+	check(_until(Snuffing.Stage.COVERS) and body.snuffing.light == near.id, "the nearer one first")
+	near.state_triggers.enter(&"lit")
+	_until(Snuffing.Stage.NONE)
+	near.state_triggers.enter(&"lit")
+	check(_until(Snuffing.Stage.COVERS, 12.0) and body.snuffing.light == far.id, "then the other, though the near one burns again")
+	_until(Snuffing.Stage.NONE)
+	check(_until(Snuffing.Stage.COVERS, 12.0) and body.snuffing.light == near.id, "and back to that")
+	near.state_triggers.enter(&"lit")
+	_until(Snuffing.Stage.NONE)
+	near.state_triggers.enter(&"lit")
+	check(_until(Snuffing.Stage.COVERS, 12.0) and body.snuffing.light == near.id, "the only one left it takes again")
+
+
 func _run(seconds: float, until: Callable = Callable()) -> bool:
 	for i in roundi(seconds / STEP):
 		for one: Actor in fx.enemies + fx.players + candles:

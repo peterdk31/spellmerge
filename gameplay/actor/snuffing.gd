@@ -30,8 +30,9 @@ var age: float = 0.0
 var light: int = ActorsScript.NONE
 var at: Vector2 = Vector2.ZERO
 var flame: Vector2 = Vector2.ZERO
-## How many it has put out so far.
+## How many it has put out so far, and the last of them, the latest at the end (`LightSnuff.leaves`).
 var put_out: int = 0
+var been: PackedInt32Array = PackedInt32Array()
 
 var _elements: Array[StringName] = []
 
@@ -78,6 +79,7 @@ func step(delta: float) -> void:
 				_enter(Stage.COVERS)
 				_put_out()
 				put_out += 1
+				_note_been()
 				if actor.combat != null:
 					actor.combat.open_guard(actor.id, snuff.cover_seconds, snuff.takes)
 				_tell(snuff.cover_cue, flame)
@@ -105,25 +107,31 @@ func share() -> float:
 
 
 ## The light `asked` has `body` put out next (null: none it could stand at): the one whose place beside it is nearest,
-## which stays the nearest as it walks there (by the lights themselves two would take it from each other half way).
+## which stays the nearest as it walks there (by the lights themselves two would take it from each other half way). One
+## of the last it put out (`LightSnuff.leaves`), lit again since, only when no other shines.
 static func next(body: Actor, asked: LightSnuff) -> Actor:
 	var found: Actor = null
 	if body.actors == null:
 		return found
 	var elements: Array[StringName] = [asked.element]
 	var best: float = INF
+	var again: bool = true
 	for n in body.actors.open_ids(_ids):
 		if not RoomLights.shines(body, _ids[n], elements):
+			continue
+		var was_there: bool = body.snuffing != null and body.snuffing.been.has(_ids[n])
+		if was_there and not again:
 			continue
 		var light := body.actors.node_of(_ids[n]) as Actor
 		var off: Vector2 = light.place() - body.place()
 		# (The nearer side's place at the best: no need to ask the floor about one farther off.)
-		if Vector2(absf(off.x) - asked.beside.x, off.y + asked.beside.y).length_squared() >= best:
+		if again == was_there and Vector2(absf(off.x) - asked.beside.x, off.y + asked.beside.y).length_squared() >= best:
 			continue
 		var there: float = spot(body, asked, light).distance_squared_to(body.place())
-		if there < best:
+		if there < best or (again and not was_there and is_finite(there)):
 			best = there
 			found = light
+			again = was_there
 	return found
 
 
@@ -137,6 +145,15 @@ static func spot(body: Actor, asked: LightSnuff, target: Actor) -> Vector2:
 		if body.projectiles == null or not (body.projectiles.grid().circle_blocked(here, body.wall_radius(), true, false, body.hovers_on()) or body.would_fall_at(here, 0.0)):
 			return here
 	return Vector2.INF
+
+
+func _note_been() -> void:
+	var before: int = been.find(light)
+	if before >= 0:
+		been.remove_at(before)
+	been.append(light)
+	while been.size() > snuff.leaves:
+		been.remove_at(0)
 
 
 func _is_carried_off() -> bool:

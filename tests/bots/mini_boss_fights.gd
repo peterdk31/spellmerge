@@ -43,6 +43,11 @@ var _boss: Actor = null
 var _downs: int = 0
 var _taken: float = 0.0
 var _stages: Dictionary[int, int] = {}
+## Of one that puts lights out: those lit now, the fewest, and the seconds in and with none lit.
+var _lit: int = 0
+var _fewest: int = 0
+var _dark_from: float = -1.0
+var _dark: float = 0.0
 
 
 func _init() -> void:
@@ -124,6 +129,9 @@ func _play(fight: int) -> float:
 	_downs = 0
 	_taken = 0.0
 	_stages.clear()
+	_fewest = 99
+	_dark_from = -1.0
+	_dark = 0.0
 	var stage: int = 0
 	var ticks: int = 0
 	while is_instance_valid(_boss) and not _boss.is_dying() and ticks < _limit * 60.0 and not _all_down():
@@ -132,10 +140,18 @@ func _play(fight: int) -> float:
 		if not is_instance_valid(_boss):
 			break
 		reader.look(_boss.projectiles, _boss.spells)
+		if _boss.snuffing != null:
+			_lit = RoomLights.count(_boss, 99)
+			_fewest = mini(_fewest, _lit)
+			if _lit == 0:
+				_dark += 1.0 / 60.0
+				_dark_from = ticks / 60.0 if _dark_from < 0.0 else _dark_from
 		if _boss.ambush != null and _boss.ambush.stage != stage:
 			stage = _boss.ambush.stage
 			_stages[stage] = _stages.get(stage, 0) + 1
 	print("FIGHT %d\t%.1f s\tof %.0f health\t%.0f taken\t%d downed\tstages %s%s" % [fight, ticks / 60.0, most, _taken, _downs, _stages, "" if not is_instance_valid(_boss) or _boss.is_dying() else "\tnot over"])
+	if _fewest < 99:
+		print("  LIGHTS %d\t%d lit at the end, %d the fewest\tall out from %.1f s, for %.1f s" % [fight, _lit, _fewest, _dark_from, _dark])
 	_boss = null
 	_flow.call("stop_run")
 	await settle(30)

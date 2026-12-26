@@ -642,7 +642,7 @@ func step(delta: float) -> void:
 		if not foes_stand:
 			_step_regrowth(delta)
 			prop_calls.step(delta, contents.bodies, _room_at, events)
-	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
+	if mode == MODE_RUN and _bosses_fall():
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
@@ -4139,11 +4139,16 @@ func _open_boss_intro(bosses: Array[Node]) -> void:
 	boss_intro.open_in(bosses, game)
 
 
+## True where the map ends as its bosses fall (`BiomeMap.bosses_fall`); the hub has no map.
+func _bosses_fall() -> bool:
+	return biome != null and biome.map != null and biome.map.bosses_fall
+
+
 ## The bosses asleep are woken by whoever comes near; the intro of one that stands now opens.
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
 		var stood: Array[Node] = entrances.step(_driven_bodies())
-		if biome.map.bosses_fall:
+		if _bosses_fall():
 			fallen_boss.take(stood)
 		_open_boss_intro(stood)
 

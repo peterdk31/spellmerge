@@ -104,6 +104,8 @@ const STUCK_AGAIN: int = 3600
 const LONG_FIGHT: float = 90.0
 const DEFAULT_LIMIT: float = 1500.0
 const PROFILE_SECONDS: int = 60
+## Real seconds after which the profile is told all the same, so a game that all but stands still says why.
+const PROFILE_REAL: float = 60.0
 ## Game seconds the bots are given in the hub to start the run.
 const HUB_LIMIT: float = 60.0
 ## The bench's save slot (`--runs`): a slot of its own, never a player's.
@@ -126,6 +128,7 @@ var _limit: float = DEFAULT_LIMIT
 ## With `--profile`: what the wall time went to, and the clock at the last line (microseconds).
 var _time_told: bool = false
 var _parts: FramePartsScript = null
+var _profiled_tick: int = 0
 var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
@@ -571,15 +574,17 @@ func _play_run() -> void:
 		await _take_shots()
 
 
-## The profile's line, each PROFILE_SECONDS game seconds (`--profile`).
+## The profile's line, each PROFILE_SECONDS game seconds or PROFILE_REAL real ones (`--profile`).
 func _say_profile() -> void:
 	if _parts == null:
 		_parts = FramePartsScript.new(root)
 		_profiled_at = Time.get_ticks_usec()
-	elif (_ticks - _run_tick) % (PROFILE_SECONDS * 60) == 0:
+		_profiled_tick = _ticks
+	elif _ticks - _profiled_tick >= PROFILE_SECONDS * 60 or float(Time.get_ticks_usec() - _profiled_at) / 1000000.0 > PROFILE_REAL:
 		var now: int = Time.get_ticks_usec()
-		_say("profile: %d game s took %.1f s; ms of them: %s" % [PROFILE_SECONDS, float(now - _profiled_at) / 1000000.0, _parts.take()])
+		_say("profile: %.1f game s took %.1f s; ms of them: %s" % [float(_ticks - _profiled_tick) / 60.0, float(now - _profiled_at) / 1000000.0, _parts.take()])
 		_profiled_at = now
+		_profiled_tick = _ticks
 
 
 ## The actor ids open and in play now, for the result's `PLAYTEST actor ids` line.

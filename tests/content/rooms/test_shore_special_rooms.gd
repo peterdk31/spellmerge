@@ -5,7 +5,6 @@ extends "res://tests/support/suite.gd"
 ## test_room_sockets.gd's, test_template_layout.gd's and test_template_art.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
-const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const BIOME: StringName = &"shore"
 ## The kinds the shore has rooms of its own for, and how many.
 const KINDS: Dictionary[StringName, int] = {&"shop": 1, &"spellmerger": 1, &"fountain": 1, &"challenge": 1, &"treasure": 3, &"pocket_chest": 3, &"secret": 2}
@@ -13,6 +12,8 @@ const KINDS: Dictionary[StringName, int] = {&"shop": 1, &"spellmerger": 1, &"fou
 const SEEN: Array[StringName] = [&"shelf", &"fountain", &"reward", &"portal", &"rune"]
 ## Where the chests of a reward stand from its middle (four players), as a rectangle.
 const CHESTS := Rect2(-78.0, 26.0, 156.0, 40.0)
+## Where the Spellmerger's stone stands from its room's middle.
+const STONE := Rect2(-32.0, -24.0, 64.0, 48.0)
 ## A cell of the walk through a room, and half a wizard's footprint.
 const CELL: float = 8.0
 const HALF_BODY: float = 8.0
@@ -91,19 +92,30 @@ func test_no_run_borrows_what_the_shore_has() -> void:
 	check(pockets > 0, "pocket worlds are looked at too")
 
 
-## No prop's picture lies over the goods, the pool, the chests, the portal or the rune, in any mirroring.
+## Neither a prop's picture nor what stands on the north lip lies over the goods, the pool, the chests, the portal, the
+## rune or the Spellmerger's stone (`STONE`, in its room's middle), in any mirroring.
 func test_nothing_stands_before_what_a_room_is_for() -> void:
 	for room in _special():
-		var size: Vector2 = PieceShape.of_room(room).size
+		var shape: PieceShape = PieceShape.of_room(room)
+		var size: Vector2 = shape.size
+		var north: Node = (own(room.build()) as Node).get_node_or_null(^"NorthWall")
 		for mirror in PieceShape.MIRRORINGS:
 			var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, size)
 			var kept: Array[Rect2] = []
+			if room.hosts(&"spellmerger"):
+				kept.append(Rect2(size * 0.5 + STONE.position, STONE.size))
 			for i in places.zone_names.size():
 				if SEEN.has(places.zone_names[i]):
 					kept.append(places.zone_rects[i])
 				if places.zone_names[i] == &"reward":
 					kept.append(Rect2(places.zone_rects[i].get_center() + CHESTS.position, CHESTS.size))
 			check(not kept.is_empty() or room.hosts(&"challenge"), "%s has something to see" % room.id)
+			# `north_side`: mirrored across alone.
+			for thing: Node in north.get_children() if north != null else []:
+				var picture := thing as Sprite2D
+				var over: Rect2 = shape.flip_rect(picture.transform * picture.get_rect(), mirror & PieceShape.MIRROR_X)
+				for rect in kept:
+					check(not over.intersects(rect), "%s, mirrored %d: %s is clear of %s" % [room.id, mirror, thing.name, rect])
 			for i in places.placed.size():
 				var prop := places.placed[i] as PropBase
 				if prop == null:
@@ -132,6 +144,9 @@ func test_every_room_is_walked_through() -> void:
 			var wanted: PackedVector2Array = places.enemy_spawns + places.player_spawns
 			for socket in laid.sockets():
 				wanted.append(laid.socket_at[socket] - laid.way_of(socket) * PieceShape.LANDING)
+			for i in places.zone_names.size():
+				if [&"rune", &"reward", &"portal"].has(places.zone_names[i]):
+					wanted.append(places.zone_rects[i].get_center())
 			for at: Vector2 in wanted:
 				check(reached.has(Vector2i(at / CELL)), "%s, mirrored %d: %s is walked to" % [room.id, mirror, at])
 

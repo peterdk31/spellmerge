@@ -25,11 +25,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graveyard_art as ga  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from graveyard_art import strokes  # noqa: E402
-from jungle_lying_art import BARK, FALLEN, MOSS, SHADOW, SUN, SUN_HEART, _root, _sun  # noqa: E402
-from prop_art import mound, spine  # noqa: E402
-from shore_lying_art import DARK, DEEP, GOLD, PALE, POOL, SHADE, WHITE  # noqa: E402
-from shore_paint import RGB, ROOT, Looks, Noise, Point, Sheet, fill, frond, leaf, rgb, run, smooth, stroke  # noqa: E402
-from shore_wreck_art import IRON, ROPE, SEA_WOOD, grain  # noqa: E402
+from jungle_lying_art import MOSS, SHADOW, _root, _sun  # noqa: E402
+from prop_art import spine  # noqa: E402
+from shore_lying_art import DARK, DEEP, GOLD, PALE, SHADE, WHITE  # noqa: E402
+from shore_paint import RGB, ROOT, Looks, Noise, Point, Sheet, fill, leaf, rgb, run, smooth, stroke  # noqa: E402
+from shore_wreck_art import ROPE, SEA_WOOD, grain  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE  # noqa: E402
 
 HERE = ROOT / "content/rooms/shore/places"
@@ -432,9 +432,8 @@ def rooted_staff() -> object:
 
 
 def den_floor() -> Sheet:
-    """Somebody lives here: a mat of palm leaves woven for a bed, a ring of stones round old ash with an ember in it, a
-    path worn between them, a row of shells kept."""
-    sheet, noise, dice = Sheet(216, 132), Noise(91), random.Random(91)
+    """Earth trodden bare: somebody lives here."""
+    sheet, noise = Sheet(216, 132), Noise(91)
     earth = ramp("#2c2a20", "#3e3828", "#4d4430")
     for y in range(sheet.h):
         for x in range(sheet.w):
@@ -442,12 +441,18 @@ def den_floor() -> Sheet:
             body = 0.92 - math.hypot(u, v) + 0.34 * (noise.deep(x / 54.0, y / 40.0, 2) - 0.5)
             if body > 0.0:
                 sheet.put(x, y, earth[1 if noise.at(x / 30.0, y / 12.0) < 0.62 else 2] if body > 0.10 else earth[0], 255 if body > 0.10 else 170)
+    return sheet
+
+
+def den_mat() -> Sheet:
+    """Somebody's bed: a mat woven of palm leaves, a pillow of moss at its head, a row of shells kept at its foot."""
+    sheet, noise, dice = Sheet(108, 74), Noise(91), random.Random(91)
     # The mat: strips over and under one another, its edge bound, leaning a little.
     straw = ramp("#5b4d26", "#84703a", "#a98f4c", "#c9b066")
-    turn, mx, my = -0.12, 128.0, 132.0
+    turn, mx, my = -0.12, 98.0, 74.0
     cs, sn = math.cos(turn), math.sin(turn)
-    for y in range(20, sheet.h - 10):
-        for x in range(10, 260):
+    for y in range(sheet.h):
+        for x in range(sheet.w):
             a, b = (x - mx) * cs + (y - my) * sn, -(x - mx) * sn + (y - my) * cs
             frayed = 6.0 * noise.at(b / 3.0, 5.0)
             if abs(a) < 88.0 + frayed and abs(b) < 58.0:
@@ -461,16 +466,24 @@ def den_floor() -> Sheet:
             elif abs(a - 5.0) < 90.0 and abs(b - 6.0) < 59.0:
                 sheet.over(x, y, SHADOW, 0.5)
     # A pillow of moss at its head, dented.
-    for y in range(80, 190):
-        for x in range(44, 100):
-            far = math.hypot((x - 72.0) / 21.0, (y - 138.0) / 40.0)
+    for y in range(22, 132):
+        for x in range(14, 70):
+            far = math.hypot((x - 42.0) / 21.0, (y - 80.0) / 40.0)
             if far < 1.0:
                 slope = noise.at(x / 6.0, y / 5.0) - noise.at((x + 3) / 6.0, (y + 3) / 5.0)
                 sheet.put(x, y, MOSS[max(1, min(4, 3 + (1 if slope > 0.09 else 0) - (1 if slope < -0.09 else 0) - (1 if far > 0.84 else 0)))])
+    for i in range(6):
+        _fan(sheet, 192.0 + i * 1.5, 14.0 + i * 24.0, math.pi / 2 + dice.uniform(-0.3, 0.3), 7.2, SHELLS[i % 4])
+    return sheet
+
+
+def den_fire() -> Sheet:
+    """Their fire: a ring of stones round old ash, two sticks with an ember left in them."""
+    sheet, noise = Sheet(58, 48), Noise(91)
     # The fire's ring, its ash, one ember.
-    fx, fy = 332.0, 128.0
-    for y in range(int(fy) - 44, int(fy) + 46):
-        for x in range(int(fx) - 54, int(fx) + 56):
+    fx, fy = sheet.w / 2, sheet.h / 2
+    for y in range(sheet.h):
+        for x in range(sheet.w):
             far = math.hypot((x - fx) / 40.0, (y - fy) / 31.0) + 0.2 * (noise.at(x / 9.0, y / 7.0) - 0.5)
             if far < 1.0:
                 sheet.put(x, y, rgb("#1a1718") if far > 0.62 else (rgb("#77727f") if noise.at(x / 7.0, y / 5.0) > 0.45 else rgb("#4a4654")))
@@ -486,8 +499,6 @@ def den_floor() -> Sheet:
         sheet.dab(x, y, r, rgb("#39405c"))
         sheet.dab(x - 1, y - 1.4, r * 0.80, rgb("#69708c"))
         sheet.dab(x - 2, y - 3.0, r * 0.42, rgb("#b0b2ba"))
-    for i in range(6):
-        _fan(sheet, 222.0 + i * 1.5, 60.0 + i * 24.0, math.pi / 2 + dice.uniform(-0.3, 0.3), 7.2, SHELLS[i % 4])
     return sheet
 
 
@@ -614,6 +625,8 @@ def looks() -> Looks:
         HERE / "sun_blossom@2x.png": sun_blossom,
         HERE / "rooted_staff@2x.png": rooted_staff,  # type: ignore[dict-item]
         HERE / "den_floor@2x.png": den_floor,
+        HERE / "den_mat@2x.png": den_mat,
+        HERE / "den_fire@2x.png": den_fire,
         HERE / "shelter@2x.png": shelter,  # type: ignore[dict-item]
         HERE / "root_hall@2x.png": root_hall,
         HERE / "root_wall_a@2x.png": lambda: root_wall(0),  # type: ignore[dict-item, return-value]

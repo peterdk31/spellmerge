@@ -22,14 +22,14 @@ z_index = -2
 
 [node name="StaffBarrel1" type="Sprite2D" parent="NorthWall" groups=["cast_shade"]]
 texture_filter = 1
-position = Vector2(64, 42)
+position = Vector2(64, 26)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_staff_barrel")
 metadata/casts = 44.0
 
 [node name="OarFlag1" type="Sprite2D" parent="NorthWall" groups=["cast_shade"]]
 texture_filter = 1
-position = Vector2(392, 30)
+position = Vector2(392, 14)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_oar_flag")
 metadata/casts = 60.0

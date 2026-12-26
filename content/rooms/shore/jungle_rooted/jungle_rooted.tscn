@@ -37,7 +37,7 @@ z_index = -2
 
 [node name="RootedStaff1" type="Sprite2D" parent="NorthWall" groups=["cast_shade"]]
 texture_filter = 1
-position = Vector2(114, 20)
+position = Vector2(114, 12)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_rooted_staff")
 metadata/casts = 44.0

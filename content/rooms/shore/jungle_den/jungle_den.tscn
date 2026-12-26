@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/shelter@2x.png" id="art_shelter"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/places/den_floor@2x.png" id="art_den_floor"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/den_mat@2x.png" id="art_den_mat"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/den_fire@2x.png" id="art_den_fire"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="art_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="art_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
@@ -22,14 +24,14 @@ z_index = -2
 
 [node name="Shelter1" type="Sprite2D" parent="NorthWall"]
 texture_filter = 1
-position = Vector2(160, 18)
+position = Vector2(160, 12)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_shelter")
 
 [node name="Decor" type="Node2D" parent="."]
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(222, 128)
+position = Vector2(220, 128)
 metadata/light_tint = Color(1, 0.62, 0.3, 1)
 metadata/light_reach = 80.0
 metadata/light_strength = 0.7
@@ -50,6 +52,18 @@ texture_filter = 1
 position = Vector2(160, 128)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_den_floor")
+
+[node name="DenMat1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(114, 130)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_den_mat")
+
+[node name="DenFire1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(220, 128)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_den_fire")
 
 [node name="Tuft1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

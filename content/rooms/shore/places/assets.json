@@ -19,13 +19,31 @@
 			"prompt": "Blocks of wet rock heaped against the dark, the other way round. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
 		},
 		{
+			"path": "content/rooms/shore/places/den_fire@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A small fire's ring of stones with old ash and an ember in it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
 			"path": "content/rooms/shore/places/den_floor@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
-			"prompt": "A hideout's trodden floor: a woven mat of palm leaves with a pillow of moss, a small fire's ring of stones, a row of kept shells. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+			"prompt": "A hideout's trodden earth. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/den_mat@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A bed: a woven mat of palm leaves with a pillow of moss, a row of kept shells at its foot. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
 			"path": "content/rooms/shore/places/dig@2x.png",

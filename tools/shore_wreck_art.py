@@ -182,7 +182,7 @@ def boat() -> Sheet:
     spots = [(at / 1.0, side * 80.0) for at in BENCHES for side in (-1.0, 1.0)] + [(-272.0, 0.0), (272.0, 0.0)]
     for i, (along, across) in enumerate(spots):
         _cloth(sheet, sheet.w / 2 + along, sheet.h / 2 + across, tuple(rgb(c) for c in CLOTHS[(i + i // 2 * 2 + i // 6) % 3]), dice)
-    # A coil of rope on the bow deck's edge and a bailer left in the bottom.
+    # A coil of rope left in the bottom.
     _coil(sheet, sheet.w / 2 + 10.0, sheet.h / 2 - 104.0, 25.0)
     return sheet
 
@@ -314,7 +314,7 @@ def anchor() -> Sheet:
 
 SHIP_W, SHIP_H = 316, 252
 FRAME = 74.0
-SUN, SUN_HEART = (255, 214, 112), (255, 236, 156)
+SUN_HEART = (255, 236, 156)
 SOIL = tuple(rgb(c) for c in ("#0e1614", "#18221c", "#223026"))
 
 

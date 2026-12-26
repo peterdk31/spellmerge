@@ -559,13 +559,13 @@ item = SubResource("frost")
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(92, 370)
+position = Vector2(92, 350)
 
 [node name="Player2" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(92, 400)
+position = Vector2(92, 380)
 
 [node name="Player3" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(150, 370)
+position = Vector2(150, 350)
 
 [node name="Player4" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(150, 400)
+position = Vector2(150, 380)

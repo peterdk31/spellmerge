@@ -1926,7 +1926,7 @@ func _all_down() -> bool:
 ## starts. Nobody has joined when a run is asked for with the mouse: the input layer joins the
 ## keyboard first (core/input, `_on_run_requested`).
 func _joined_players() -> Array[int]:
-	return frames.joined_seats() if frames != null else [] as Array[int]
+	return frames.joined_seats() if frames != null else ([] as Array[int])
 
 
 ## Tell the projectile manager where the walls and holes are: every static body on the wall layer

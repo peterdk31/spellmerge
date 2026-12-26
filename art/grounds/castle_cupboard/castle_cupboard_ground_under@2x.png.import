@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://br4vj0d14mu2e"
+path="res://.godot/imported/castle_cupboard_ground_under@2x.png-decab66c16bca89a804aec22fe7e1c12.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_cupboard/castle_cupboard_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_cupboard_ground_under@2x.png-decab66c16bca89a804aec22fe7e1c12.image"]
+
+[params]
+

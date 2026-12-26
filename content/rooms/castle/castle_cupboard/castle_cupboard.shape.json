@@ -1,0 +1,34 @@
+{
+	"about": "The castle's Broom Cupboard, its rest room (docs/milestones/wizards-castle.md, CS4b): hooks with names under them, and one is empty. Straight: what is seen of its walls and its floor is laid by the room scene. tools/ground_shape.py draws castle_cupboard_ground.tscn and its art from this.",
+	"size": [
+		512,
+		424
+	],
+	"seed": 215,
+	"edge": "castle_dark",
+	"ground": "castle_tiles",
+	"void": "wall",
+	"keep_clear_round": 20,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					192
+				],
+				[
+					480,
+					192
+				],
+				[
+					480,
+					384
+				],
+				[
+					32,
+					384
+				]
+			]
+		}
+	]
+}

@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://art/castle/cat@2x.png" id="cat"]
+[ext_resource type="Texture2D" path="res://art/castle/cat_ear@2x.png" id="ear"]
+[ext_resource type="Texture2D" path="res://art/castle/cat_tail@2x.png" id="tail"]
+
+[node name="SleepingCat" type="Node2D" groups=["sleeping_cat"]]
+
+[node name="EarFar" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(-52, -36)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("ear")
+centered = false
+offset = Vector2(-20, -38)
+rotation = -0.25
+
+[node name="Ear" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(-26, -37)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("ear")
+centered = false
+offset = Vector2(-20, -38)
+rotation = 0.25
+
+[node name="Body" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cat")
+centered = false
+offset = Vector2(-150, -122)
+
+[node name="Tail" type="Node2D" parent="."]
+position = Vector2(58, -9)
+
+[node name="Link1" type="Sprite2D" parent="Tail"]
+texture_filter = 1
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 0
+
+[node name="Link2" type="Sprite2D" parent="Tail/Link1"]
+texture_filter = 1
+position = Vector2(0, 26)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 1
+
+[node name="Link3" type="Sprite2D" parent="Tail/Link1/Link2"]
+texture_filter = 1
+position = Vector2(0, 26)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 2
+
+[node name="Link4" type="Sprite2D" parent="Tail/Link1/Link2/Link3"]
+texture_filter = 1
+position = Vector2(0, 26)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 3
+
+[node name="Link5" type="Sprite2D" parent="Tail/Link1/Link2/Link3/Link4"]
+texture_filter = 1
+position = Vector2(0, 26)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 4
+
+[node name="Link6" type="Sprite2D" parent="Tail/Link1/Link2/Link3/Link4/Link5"]
+texture_filter = 1
+position = Vector2(0, 26)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 5
+
+[node name="Link7" type="Sprite2D" parent="Tail/Link1/Link2/Link3/Link4/Link5/Link6"]
+texture_filter = 1
+position = Vector2(0, 26)
+texture = ExtResource("tail")
+centered = false
+offset = Vector2(-20, -12)
+hframes = 7
+frame = 6

@@ -12,7 +12,7 @@ from typing import Callable
 
 from menu_art import png
 
-from . import floors, lying, things, walker, walls
+from . import cupboard, floors, library, lying, stairs, table, things, walker, walls
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -94,6 +94,8 @@ def pieces() -> dict[str, Piece]:
         f"{PROPS}/castle_tap/tap@2x.png": (things.tap, "a brass tap with a rag tied round it"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
+    for room in (table, library, cupboard, stairs):
+        out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out
 
 

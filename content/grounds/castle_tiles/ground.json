@@ -1,0 +1,5 @@
+{
+	"about": "Under the castle kitchen's floor tiles (docs/milestones/wizards-castle.md, CS2): dark red mortar, seen only where no tile lies. The tiles themselves are laid (content/rooms/castle/lying/tiles).",
+	"base": "#2a161a",
+	"speckle": [["#3a1e20", 0.01]]
+}

@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.7,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7204
+ },
+ "layers": [
+  {
+   "name": "creak",
+   "source": "knocks",
+   "pitch": 980,
+   "snaps": [
+    [
+     0,
+     0.5
+    ],
+    [
+     0.12,
+     0.5
+    ],
+    [
+     0.23,
+     0.6
+    ],
+    [
+     0.33,
+     0.7
+    ],
+    [
+     0.42,
+     0.8
+    ],
+    [
+     0.5,
+     1.0
+    ]
+   ],
+   "ring": 0.05,
+   "edge": 2,
+   "gain": -2
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "iron",
+   "pitch": 820,
+   "hardness": 0.6,
+   "ring": 0.3,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -4,
+ "notes": "Its bit clicks over its wards, closer and closer: the last click and it runs."
+}

@@ -18,6 +18,9 @@ load_tests = side_by_side.load_tests
 
 PLAYER = {c for ramp in RAMPS for c in ramp}
 STONE_SHADOW = sr.PALETTE["Stone"][0]
+# The castle's foes are of mixed ramps (`castle_shapes`: old brass, wax, plumes), so of gold, bone and wood they have one shade
+# or two; and the Fallen Storm's gold is tarnished.
+TARNISHED = {(name, material) for name in ("candelabra", "door_knocker", "feather_duster", "latchkey", "snow_globe") for material in ("Spark", "Bone", "Wood")} | {("fallen_storm", "Spark")}
 # The gardens' foes the owner picked as drawn (2026-12-24) whose light is the look itself, by folder, picture and
 # material: what shines (the bloom's middle, a rainbow, the light in the Can's glass) and a white beard in white flower.
 AS_PICKED = {
@@ -87,13 +90,14 @@ class EnemyArtTest(unittest.TestCase):
     def test_the_base_shade_covers_the_most(self) -> None:
         """docs/STYLE.md, "Light and shading": a material's base covers most of it, its light and
         shadow the edges (a glowing material, Fire, Arc, Void, and the face's pale sheets aside; the Fallen
-        Storm's gold too, tarnished a shade down as its stuck staff's is, or it would read as loot; and AS_PICKED)."""
+        Storm's gold too, tarnished a shade down as its stuck staff's is, or it would read as loot; the castle's old
+        brass, a shade down for the same reason, `castle_shapes`; and AS_PICKED)."""
         for path, draw in enemy_art.files().items():
             if path.name.startswith("eyes"):
                 continue
             colours = [c for row in draw().pixels for c in row if c is not None]
             for material in ("Wood", "Leaf", "Spark", "Stone", "Bone"):
-                if (path.parent.name, material) == ("fallen_storm", "Spark") or (path.parent.name, path.name.removesuffix("@2x.png"), material) in AS_PICKED:
+                if (path.parent.name, material) in TARNISHED or (path.parent.name, path.name.removesuffix("@2x.png"), material) in AS_PICKED:
                     continue
                 counts = [colours.count(c) for c in sr.PALETTE[material]]
                 if sum(counts) > 60:

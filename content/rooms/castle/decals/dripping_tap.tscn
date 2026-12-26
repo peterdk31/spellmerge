@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://content/props/castle_tap/tap@2x.png" id="tap"]
+[ext_resource type="Texture2D" path="res://content/props/castle_tap/drip@2x.png" id="drip"]
+
+[sub_resource type="Animation" id="drips"]
+resource_name = "drips"
+length = 3.0
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Drip:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.35, 0.65, 0.95, 1.2, 1.4, 1.6, 1.8, 2, 2.06, 2.12, 2.18, 2.24, 2.31, 2.4, 2.5),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+}
+
+[sub_resource type="AnimationLibrary" id="library"]
+_data = {
+&"drips": SubResource("drips")
+}
+
+[node name="DrippingTap" type="Node2D"]
+
+[node name="Tap" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -37.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("tap")
+
+[node name="Drip" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(-22.5, -19.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("drip")
+hframes = 16
+
+[node name="Light" type="Marker2D" parent="." groups=["light_spot"]]
+position = Vector2(-22, -26)
+metadata/light_tint = Color(0.6, 0.82, 1, 1)
+metadata/light_reach = 60.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.0
+
+[node name="Drips" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("library")
+}
+autoplay = "drips"

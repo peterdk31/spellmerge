@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_pops/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_pops/latchkey_pops.sound.json",
+			"recipe_hash": "sha256:f18ad9a894ab4da28ee679752a537059dcf22856606f799d0d7484f06e1be129",
+			"audio_hash": "sha256:ae9e8280b3bc295169dbc75cf8abf4261e71414d269d1d987318d24ec024a2aa",
+			"loudness": -29.0,
+			"peak": -8.6
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_pops/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_pops/latchkey_pops.sound.json",
+			"recipe_hash": "sha256:f18ad9a894ab4da28ee679752a537059dcf22856606f799d0d7484f06e1be129",
+			"audio_hash": "sha256:3d9cf5673507de2820a1f757078df90abbcddfe077c4fcea5fe0d2379ccc06dc",
+			"loudness": -29.0,
+			"peak": -9.2
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_pops/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_pops/latchkey_pops.sound.json",
+			"recipe_hash": "sha256:f18ad9a894ab4da28ee679752a537059dcf22856606f799d0d7484f06e1be129",
+			"audio_hash": "sha256:a5d53b419e23ff3ca5d610764fe7d1eea78578de7fa879f28010e8f96d50c741",
+			"loudness": -29.0,
+			"peak": -8.8
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_pops/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_pops/latchkey_pops.sound.json",
+			"recipe_hash": "sha256:f18ad9a894ab4da28ee679752a537059dcf22856606f799d0d7484f06e1be129",
+			"audio_hash": "sha256:8729c58a0fddc737361c74853c07fd29805472cb43d698765322635c9e529820",
+			"loudness": -29.0,
+			"peak": -9.1
+		}
+	]
+}

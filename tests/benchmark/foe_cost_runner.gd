@@ -1,7 +1,7 @@
 extends Node
-## EACH foes of a set (the beach's three, then the crypt's three of the same cost) that never die, against
+## EACH foes of a set (the beach's, the crypt's, then the castle's) that never die, against
 ## a wizard that never falls, in a crypt room with no foes of its own: the same places, TICKS ticks, each
-## run by hand and timed, as is Feel's step after it. Both sets are played twice, in turn, so a machine
+## run by hand and timed, as is Feel's step after it. The sets are played twice, in turn, so a machine
 ## that slows down shows. Prints `BENCH: foes` lines (the tick, the drawing, shots in the air), then `FOE
 ## COST OK` and quits 0, or `FOE COST FAILED` and 1. Started by `foe_cost.gd`.
 
@@ -17,6 +17,13 @@ const BEACH: Array[EnemyBase] = [
 	preload("res://content/enemies/rain_stick/rain_stick.tres"),
 	preload("res://content/enemies/palm_crook/palm_crook.tres"),
 	preload("res://content/enemies/torch/torch.tres"),
+]
+const CASTLE: Array[EnemyBase] = [
+	preload("res://content/enemies/candelabra/candelabra.tres"),
+	preload("res://content/enemies/feather_duster/feather_duster.tres"),
+	preload("res://content/enemies/door_knocker/door_knocker.tres"),
+	preload("res://content/enemies/latchkey/latchkey.tres"),
+	preload("res://content/enemies/snow_globe/snow_globe.tres"),
 ]
 const CRYPT: Array[EnemyBase] = [
 	preload("res://content/enemies/spitter/spitter.tres"),
@@ -50,7 +57,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_flow.run_id_to_play = PinnedRun.pin(get_tree().root.get_node("Registry"), ROOM, &"", RoomKind.FILL_NONE)
-	for turn in 4:
+	for turn in 6:
 		seed(9009)
 		if not _flow.start_run(0):
 			_finish("the room did not start")
@@ -62,10 +69,10 @@ func _run() -> void:
 				_finish("no wizard came")
 				return
 			await get_tree().physics_frame
-		_stand(BEACH if turn % 2 == 0 else CRYPT)
+		_stand([BEACH, CRYPT, CASTLE][turn % 3] as Array[EnemyBase])
 		_tick.set_physics_process(false)
 		_feel.set_process(false)
-		_measure("the beach's" if turn % 2 == 0 else "the crypt's")
+		_measure(["the beach's", "the crypt's", "the castle's"][turn % 3] as String)
 		_tick.set_physics_process(true)
 		_feel.set_process(true)
 		_flow.stop_run()

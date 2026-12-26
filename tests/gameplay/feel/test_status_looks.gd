@@ -216,6 +216,19 @@ func test_with_three_on_a_body_only_the_strongest_is_full() -> void:
 			check_equal(_looks._small[i], 0.0, "another body's is as it was")
 
 
+func test_a_prop_that_asks_for_it_burns_low() -> void:
+	var tower: Actor = _world.prop(Vector2(40, 0))
+	var other: Actor = _world.prop(Vector2(90, 0))
+	tower.prop = PropBase.new()
+	tower.prop.statuses_small = true
+	for body: Actor in [tower, other]:
+		_world.combat.apply_status(0, body, CombatScript.BURN, 9.0, 6.0)
+	_run(0.6)
+	check_equal(_looks.count, 2, "both burn")
+	for i in _looks.count:
+		check_equal(_looks._small[i], 1.0 if _looks._body[i] == tower.get_instance_id() else 0.0, "small on the one that asks alone")
+
+
 func _small_ones() -> int:
 	var small: int = 0
 	for i in _looks.count:

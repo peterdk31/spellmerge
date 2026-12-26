@@ -74,7 +74,8 @@ void fragment() {
 			float soft = 0.42 + 1.35 * clamp(facing, -0.25, 1.4);
 			float sharp = 0.2 + 1.7 * smoothstep(0.08, 0.8, facing);
 			float caught = mix(soft, sharp, light.a);
-			lit = light.rgb * GLOW_UNBEND * (own.rgb * STRENGTH + 0.07) * caught * fall * way.w * STRENGTH;
+			// Half by the ground's own colour, half by how bright it is: a green light on violet stays green, not grey.
+			lit = light.rgb * GLOW_UNBEND * (mix(own.rgb, vec3(here), 0.5) * STRENGTH + 0.07) * caught * fall * way.w * STRENGTH;
 			// A bright floor (sand by day) has little left to be lit with: tinted, never washed out.
 			lit *= 1.0 - 0.75 * smoothstep(0.3, 0.8, here);
 			// Where many lights meet, what they add up to is held back: no pool of colour lies on the floor.

@@ -1,12 +1,12 @@
 {
-	"about": "The Magician's room in the crypt (docs/milestones/magician.md): no enemies, his stage and the three hats in one zone in the exact middle (zone trick, TrickLook), so it is the same however the room is mirrored. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on all four sides for the bridges. tools/ground_shape.py draws crypt_magician_ground.tscn and its art from this.",
+	"about": "The Magician's room in the crypt (docs/milestones/magician.md): no enemies, his stage and the three hats in one zone in the exact middle (zone trick, TrickLook), so it is the same however the room is mirrored. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), sockets on all four sides for the bridges. tools/ground_shape.py draws crypt_magician_ground.tscn and its art from this.",
 	"size": [
 		512,
 		384
 	],
 	"seed": 117,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"frame": {
@@ -65,12 +65,13 @@
 			"of": [
 				"PlayerSpawns",
 				"Decor",
+				"FloorKept",
 				"Zones"
 			]
 		}
 	},
 	"areas": [
-		{"ground": "flagstone_broad", "centre": [256, 190], "radii": [110, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 41}
+		{"ground": "tomb_flagstone_broad", "centre": [256, 190], "radii": [110, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 41}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[420, 300], [92, 96]]},

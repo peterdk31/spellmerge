@@ -1,0 +1,34 @@
+{
+	"about": "The castle's stairs up to its roof (docs/milestones/wizards-castle.md, CS4b): each step as high as you, and what one gets up by was dropped there. Straight: what is seen of its walls and its floor is laid by the room scene. tools/ground_shape.py draws castle_stairs_ground.tscn and its art from this.",
+	"size": [
+		512,
+		1056
+	],
+	"seed": 216,
+	"edge": "castle_dark",
+	"ground": "castle_marble",
+	"void": "wall",
+	"keep_clear_round": 20,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					192
+				],
+				[
+					480,
+					192
+				],
+				[
+					480,
+					992
+				],
+				[
+					32,
+					992
+				]
+			]
+		}
+	]
+}

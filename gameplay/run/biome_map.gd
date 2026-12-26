@@ -107,6 +107,8 @@ var world_steps: PackedFloat32Array = PackedFloat32Array()
 ## (`WorldRules.ENDINGS`), set by the run area as `world_steps`.
 var last_place: int = -1
 var last_ending: StringName = &""
+## Its bosses fall by themselves (a trial's, `RunDefinition.bosses_fall`).
+var bosses_fall: bool = false
 ## A world's pocket worlds (open-world OW13; `WorldMap.combined`): the biome number of the first
 ## pocket (every biome from it on is a pocket; -1: none), and by pocket its source (a secret room's
 ## world-wide number, else a rift shard's: -1, -2, ...; `PocketMaker`) and the biome it opens from.
@@ -438,6 +440,7 @@ func copied_into(out: BiomeMap) -> BiomeMap:
 	out.world_steps = world_steps.duplicate()
 	out.last_place = last_place
 	out.last_ending = last_ending
+	out.bosses_fall = bosses_fall
 	out.pocket_first = pocket_first
 	out.pocket_sources = pocket_sources.duplicate()
 	out.pocket_hosts = pocket_hosts.duplicate()

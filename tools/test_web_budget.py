@@ -85,7 +85,8 @@ class WebBudgetTest(unittest.TestCase):
     def test_the_budgets_rows_are_the_benchmarks(self) -> None:
         rows = (REPO / "bench" / "play_frames_runner.gd").read_text()
         for row in web_budget.BUDGETS:
-            self.assertIn(f'_row("{row}"', rows)
+            # Made where it is named, or from the castle halls' list of labels (`CASTLE_HALLS`).
+            self.assertRegex(rows, rf'_row\("{row}"|"{row}": &"')
 
     def test_the_lines_it_hears_are_the_games(self) -> None:
         biome = (REPO / "bench" / "biome_frames_runner.gd").read_text()

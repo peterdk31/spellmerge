@@ -12,8 +12,12 @@ const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## What hangs on a room's wall or is in it, by how its node's name begins: a torch; in the castle a portrait's eyes,
-## the pot in its hearth, the tap over its sink, a clock and his coats.
-const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap", "Pendulum", "ClockGlass", "Coat"]
+## the pot in its hearth, the tap over its sink, a clock, his coats, the cat on its shelf, the cloth and who sits behind it,
+## the heap of wax and the slide of letters (each stands in a notch of the wall) and the letter that comes down it.
+const IN_THE_WALL: Array[String] = [
+	"Torch", "Portrait", "SoupPot", "DrippingTap", "Pendulum", "ClockGlass", "Coat", "SleepingCat", "SleepyClock", "CupboardLantern", "SitterFeet", "HangingCloth",
+	"Heap", "Slide", "LetterComes",
+]
 
 ## Further up than any wall rises (px).
 const UP_MOST: float = 1000.0

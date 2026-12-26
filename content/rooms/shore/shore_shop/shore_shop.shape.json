@@ -1,0 +1,61 @@
+{
+	"about": "The beach's shop (content/rooms/README.md, \"The shore's special rooms\"): a boat dragged up the sand, what is for sale laid out on its benches, five to a side of its middle, so they lie on them in every mirroring. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_shop_ground.tscn and its art from this.",
+	"size": [
+		448,
+		320
+	],
+	"seed": 301,
+	"edge": "crypt_edge",
+	"ground": "sand",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 302,
+		"pins": [
+			[
+				0,
+				128,
+				40,
+				192
+			],
+			[
+				408,
+				128,
+				448,
+				192
+			],
+			[
+				192,
+				0,
+				256,
+				40
+			],
+			[
+				192,
+				280,
+				256,
+				320
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

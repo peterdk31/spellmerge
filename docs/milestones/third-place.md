@@ -162,7 +162,7 @@ With its own 100 health a lone bot fell to the Mourner in both. The four went do
 
 ### What it borrows at first
 
-- **The special rooms** (shop, Spellmerger, fountain, treasure, puzzles, secrets, walkways) from the crypt, through `MapRules.borrows`, as the Graveyard did. On the beach they read as caves in the cliff.
+- **The special rooms** (shop, Spellmerger, fountain, treasure, puzzles, secrets, walkways) from the crypt, through `MapRules.borrows`, as the Graveyard did. On the beach they read as caves in the cliff. *(Since 2026-12-26 it has nine of its own: the shop, the Spellmerger, the fountain, the challenge, three treasure rooms and two secrets; content/rooms/README.md, "The shore's special rooms". The Magician's and the puzzle rooms and the bridges are still borrowed.)*
 - **The Fishing Rod** in its lair and halfway in a chamber run ([mini-bosses.md](mini-bosses.md)). **Music and ambience** from the Graveyard, until it has its own.
 - **The level's id,** `lower_vaults`, stays, so nothing that names it has to change. Only its rules and its shown name do.
 

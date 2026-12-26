@@ -1,0 +1,153 @@
+{
+	"about": "The beach's fountain (content/rooms/README.md, \"The shore's special rooms\"): an old basin the tide fills, somebody's shells laid round it, one for each tide, its water running off to the sea. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_fountain_ground.tscn and its art from this.",
+	"size": [
+		448,
+		384
+	],
+	"seed": 321,
+	"edge": "crypt_edge",
+	"ground": "sand",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [
+		{
+			"ground": "shallows",
+			"points": [
+				[
+					238,
+					206
+				],
+				[
+					266,
+					230
+				],
+				[
+					290,
+					254
+				],
+				[
+					316,
+					272
+				],
+				[
+					340,
+					290
+				],
+				[
+					352,
+					318
+				],
+				[
+					356,
+					350
+				],
+				[
+					352,
+					376
+				],
+				[
+					440,
+					376
+				],
+				[
+					440,
+					304
+				],
+				[
+					408,
+					300
+				],
+				[
+					384,
+					294
+				],
+				[
+					362,
+					280
+				],
+				[
+					338,
+					272
+				],
+				[
+					312,
+					252
+				],
+				[
+					292,
+					230
+				],
+				[
+					262,
+					202
+				]
+			],
+			"centre": [
+				396,
+				340
+			],
+			"rough": [
+				[
+					60,
+					0.05
+				],
+				[
+					20,
+					0.04
+				],
+				[
+					7,
+					0.03
+				]
+			]
+		}
+	],
+	"frame": {
+		"inset": 32,
+		"corner": 48,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 322,
+		"pins": [
+			[
+				0,
+				160,
+				40,
+				224
+			],
+			[
+				408,
+				160,
+				448,
+				224
+			],
+			[
+				192,
+				0,
+				256,
+				40
+			],
+			[
+				192,
+				344,
+				256,
+				384
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

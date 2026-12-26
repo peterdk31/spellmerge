@@ -83,6 +83,20 @@ func has_played(seat: int) -> bool:
 	return seat >= 0 and seat < SEATS and played & (1 << seat) != 0
 
 
+## The seats that took part by their stat `stat`, the most first, in whole numbers as the summary shows them (equal:
+## the lower seat first).
+func best_at(stat: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for seat in SEATS:
+		if not has_played(seat):
+			continue
+		var at: int = 0
+		while at < out.size() and _whole(out[at], stat) >= _whole(seat, stat):
+			at += 1
+		out.insert(at, seat)
+	return out
+
+
 ## Seat `seat`'s stat `stat` now.
 func value(seat: int, stat: int) -> float:
 	if seat < 0 or seat >= SEATS or stat < 0 or stat >= STATS:

@@ -32,6 +32,9 @@ var room_intensity: int = 1
 ## Whether the room's music is held (`hold_room_music`: a track `held_in_dark` while its room is dark,
 ## told by Feel's `HubDark`, hub awakening HA7). Read only.
 var room_music_held: bool = false
+## A scene has the music (`stage_music`, the run's ending): its track (null: silence) in place of the room's and the bodies'.
+var _staged: bool = false
+var _staged_music: MusicTrack = null
 
 var _wait: float = 0.0
 ## The phase each actor id's body was last seen in (`Phases.current`), and that body (its instance
@@ -66,6 +69,15 @@ func hold_room_music(held: bool) -> void:
 	_wait = 0.0
 
 
+## While `on`, `track` is what plays (null: silence), whatever the room and the bodies have.
+func stage_music(on: bool, track: MusicTrack) -> void:
+	if on == _staged and track == _staged_music:
+		return
+	_staged = on
+	_staged_music = track
+	_wait = 0.0
+
+
 ## `delta` real seconds on: the bodies of `table` looked at when due, and the music asked for.
 func step(delta: float, actor_table: ActorsScript) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
@@ -91,7 +103,10 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 				found = true
 				track = body.data.music
 				intensity = intensity_of(body)
-		audio.play_track(track, intensity)
+		if _staged:
+			audio.play_track(_staged_music, 1)
+		else:
+			audio.play_track(track, intensity)
 
 
 ## The music's intensity for `body`: its data's `music_from` (1) before its first phase, then each

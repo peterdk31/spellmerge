@@ -1,0 +1,61 @@
+{
+	"about": "A treasure room by the sea (content/rooms/README.md, \"The shore's special rooms\"): a cave the sea comes up through, its water lit from below by the day outside, the only light there is. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_cave_ground.tscn and its art from this.",
+	"size": [
+		384,
+		320
+	],
+	"seed": 351,
+	"edge": "crypt_edge",
+	"ground": "jungle_sand",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 24,
+		"wander": [
+			6,
+			8
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 352,
+		"pins": [
+			[
+				0,
+				128,
+				40,
+				192
+			],
+			[
+				344,
+				128,
+				384,
+				192
+			],
+			[
+				160,
+				0,
+				224,
+				40
+			],
+			[
+				160,
+				280,
+				224,
+				320
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

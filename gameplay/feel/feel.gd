@@ -149,6 +149,7 @@ const CuePlanScript := preload("res://gameplay/feel/cue_plan.gd")
 const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
+const EndingShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
 const DrawnBossesScript := preload("res://gameplay/feel/drawn_bosses.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
@@ -749,6 +750,8 @@ var party_camera: PartyCameraScript = PartyCameraScript.new()
 var _lanes: LanesScript = null
 ## What dead layered bodies leave: their parts flying apart (boss plan OB8, `remnants.gd`).
 var _remnants: RemnantsScript = null
+## The run's ending, drawn (`ending/ending_show.gd`).
+var _ending: EndingShowScript = null
 ## Props a black hole swallowed, falling into it (H8, `swallowed_props.gd`).
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
@@ -1407,6 +1410,11 @@ func _ready() -> void:
 	_remnants = RemnantsScript.new()
 	_remnants.name = "Remnants"
 	add_child(_remnants)
+	_ending = EndingShowScript.new()
+	_ending.name = "Ending"
+	_ending.remnants = _remnants
+	_ending.sounds.audio = audio
+	add_child(_ending)
 	_swallowed = SwallowedPropsScript.new()
 	_swallowed.name = "SwallowedProps"
 	add_child(_swallowed)
@@ -1772,6 +1780,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.possess_ended, _job_cues._on_possess_ended, _job_cues._second_body_moment)
 	ViewLater.hear_at(events.boss_shown, _job_cues._on_boss_shown, _job_cues._first_body_moment)
 	_intro_sound.bind(events)
+	_ending.bind(events)
 	_pickup_sounds.bind(events)
 	_intro_wait.bind(events)
 	ViewLater.hear_at(_intro_wait.released, _job_cues._on_boss_released, _job_cues._first_body_moment)
@@ -1918,6 +1927,7 @@ func step(real_delta: float) -> void:
 	# The views in the dark, before they lighten below: a far move's cameras jump, unseen.
 	var dark_seats: int = _view_fades.dark_seats() if _view_fades != null else 0
 	party_camera.hidden_seats = dark_seats
+	party_camera.staged = _ending.view() if _ending != null else Rect2()
 	# Which body each seat's picture follows, the pictures still last frame's; with no fades a cut is made at once.
 	party_camera.followed.step(_actor_table(), dark_seats if _view_fades != null else -1, seats_here, split_screen.camera.views if split_screen != null else null, party_camera.visible_rect())
 	party_camera.look(_actor_table(), seats_here)
@@ -1935,6 +1945,7 @@ func step(real_delta: float) -> void:
 			for seat in split_screen.seat_darkness.size():
 				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
 		split_screen.camera.hidden_seats = dark_seats
+		split_screen.camera.one = party_camera.staged.has_area()
 		split_screen.camera.followed = party_camera.followed
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
@@ -2112,6 +2123,13 @@ func step(real_delta: float) -> void:
 		_ambience.step(real_delta, focus)
 	_profile_mark(5)
 	_job_statuses._step_labels(real_delta)
+	if _ending != null:
+		# Before the remnants' own step: what it takes of them is not stepped there again.
+		_ending.step(real_delta, _actor_table(), party_camera.visible_rect())
+		_marker_layer.visible = _ending.markers_shown()
+		_body_sounds.stage_music(_ending.is_staged(), _ending.music())
+		if _ambience != null:
+			_ambience.hushed = _ending.is_staged()
 	if _remnants != null:
 		_remnants.step(real_delta)
 	if _swallowed != null:

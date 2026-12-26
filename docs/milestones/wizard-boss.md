@@ -304,7 +304,7 @@ A session is one task given to Claude, from start to finished pull request. Thes
 | Sound, music on the same beat, tuning with one to four players, the web | 2 |
 | **Together** | **11** |
 
-All of it waits for the Favourite's fight and the first ending, which is not built yet. His strikes use what the other bosses' strikes use now, where the blow lands together with the body (`BodyGesture`, `gameplay/actor/README.md`), and `test_boss_blows.gd` checks them.
+The Favourite's fight and the first ending are built (wizards-castle.md, "CS9 as built"); his fight starts in the ending's place in `Flow._open_ending`. His strikes use what the other bosses' strikes use now, where the blow lands together with the body (`BodyGesture`, `gameplay/actor/README.md`), and `test_boss_blows.gd` checks them.
 
 ## Risks
 

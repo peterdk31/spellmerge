@@ -37,6 +37,8 @@ var audio: AudioScript = null
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Accents played, and the last one's sound id (for tests).
 var accents_played: int = 0
+## No accent is heard while this holds: what falls due is put off (the run's ending: whoever wrote has got up).
+var hushed: bool = false
 var last_accent: StringName = &""
 
 ## Feel's real seconds since it was made, and when each accent is next heard.
@@ -114,7 +116,8 @@ func step(delta: float, middle: Vector2 = Vector2.INF) -> void:
 		return
 	for i in mini(_ambience.accents.size(), Ambience.ACCENTS_MOST):
 		if _clock >= _next_at[i]:
-			_play_accent(_ambience.accents[i], middle)
+			if not hushed:
+				_play_accent(_ambience.accents[i], middle)
 			_next_at[i] = _clock + _gap(_ambience.accents[i])
 
 

@@ -1,0 +1,57 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.7,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.04,
+  "seed": 9102
+ },
+ "layers": [
+  {
+   "source": "sharp_tap",
+   "pitch": 150,
+   "ring": 0.12,
+   "gain": 0,
+   "name": "l0"
+  },
+  {
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 4500
+   },
+   "last": 0.003,
+   "gain": -7,
+   "name": "l1"
+  },
+  {
+   "source": "body",
+   "material": "metal",
+   "pitch": 523,
+   "hardness": 0.12,
+   "ring": 0.5,
+   "gain": -10,
+   "start": 0.004,
+   "name": "l2"
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.25,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 10
+ },
+ "gain": 0,
+ "notes": "A palm on the Favourite's head, kindly: a soft pat, its crook just humming."
+}

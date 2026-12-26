@@ -1,0 +1,61 @@
+{
+	"about": "The shore's Spellmerger (content/rooms/README.md, \"The shore's special rooms\"): a ship the sea carried far inland, the jungle come in over its bottom boards, the stone where its mast stood; the way in from the north is the break in its side. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws jungle_spellmerger_ground.tscn and its art from this.",
+	"size": [
+		384,
+		320
+	],
+	"seed": 311,
+	"edge": "crypt_edge",
+	"ground": "jungle_moss",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 312,
+		"pins": [
+			[
+				0,
+				128,
+				40,
+				192
+			],
+			[
+				344,
+				128,
+				384,
+				192
+			],
+			[
+				160,
+				0,
+				224,
+				40
+			],
+			[
+				160,
+				280,
+				224,
+				320
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

@@ -323,6 +323,17 @@ func count() -> int:
 	return _count
 
 
+## The tall part that fell last and lies there (with `at_once`, or is still falling), let go of: its taker's from now on
+## (the run's ending, gameplay/feel/ending/). Null: there is none.
+func take_lying(at_once: bool = false) -> PartToppling:
+	for i in range(_leaving.size() - 1, -1, -1):
+		var going := _leaving[i] as PartToppling
+		if going != null and (at_once or going.lies()):
+			_leaving.remove_at(i)
+			return going
+	return null
+
+
 ## The parts going their own way now (for tests).
 func leaving() -> Array[PartLeaving]:
 	return _leaving

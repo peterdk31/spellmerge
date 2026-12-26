@@ -1,0 +1,10 @@
+{
+	"id": "second_chance_bolt",
+	"name": "Turncoat",
+	"does": "Kills a foe, whose ghost gets up and fights on your side.",
+	"needs": "second_chance",
+	"casts": [{"staff": 0, "cards": ["second_chance", "bolt"]}],
+	"imps": [[60, 0, 1]],
+	"seconds": 1.0,
+	"checks": [{"kind": "ghosts", "min": 1}]
+}

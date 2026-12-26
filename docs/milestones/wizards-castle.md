@@ -313,7 +313,7 @@ Nothing comes from other files or other games.
 
 | Step | What | Sessions | Needs |
 | --- | --- | --- | --- |
-| **CS2** | The first two rooms as they will look, the Corridor with the wizard's walk and the Kitchen, to play alone: the warm colours, the shadows, the rule for things. Measured on the web, with four players | 2 | nothing. **Built 2026-12-26** (content/rooms/README.md, "The castle's halls") |
+| **CS2** | The first two rooms as they will look, the Corridor with the wizard's walk and the Kitchen, to play alone: the warm colours, the shadows, the rule for things. Measured on the web, with four players | 2 | nothing. **Built 2026-12-26** (content/rooms/README.md, "The castle's halls"). Left for later: the tap's drops put no candle out yet, nothing looks out of the cup or the slipper, his steps have no sound, and no candle by the door is lit by itself (a step to the nearest lights it; the Kitchen has its hearth) |
 | **CS3** | The enemies: art, attacks, the two pieces of AI | 2 | your yes to picture 09 |
 | **CS4** | The other four fight rooms, the Broom Cupboard, the stairs; tests for open eyes and no pits; eyes, rings and landing warnings eased at a dark hall's edge (below) | 2 | CS2, CS3 |
 | **CS5** | The Snuffer: body, room, fight | 1 | CS3 |

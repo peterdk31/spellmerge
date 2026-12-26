@@ -11,8 +11,9 @@ const EventsScript := preload("res://core/events/events.gd")
 const FRAME: float = 1.0 / 60.0
 const LONG: float = 1248.0
 const ARCHES: PackedFloat32Array = [196.0, 482.0, 768.0, 1054.0]
-## Half an arch's opening (px), and the most of his place, his light and his shadow that changes in a frame.
+## Half an arch's opening (px), how far behind the wall beside it his candle still shines through aslant, and the most of his place, his light and his shadow that changes in a frame.
 const HALF: float = 76.0
+const ASLANT: float = 45.0
 const MOVES: float = 1.2
 const CHANGES: float = 0.03
 
@@ -112,7 +113,7 @@ func test_his_steps_are_felt_before_his_light_is_seen_and_nothing_jumps() -> voi
 
 func _by_an_arch(x: float) -> bool:
 	for arch in ARCHES:
-		if absf(arch - x) <= PasserScript.LIGHT_FROM and PasserScript.LIGHT_FROM < HALF * 2.0:
+		if absf(arch - x) <= HALF + ASLANT:
 			return true
 	return false
 

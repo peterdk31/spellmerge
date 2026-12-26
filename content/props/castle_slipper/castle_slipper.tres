@@ -10,7 +10,7 @@
 [sub_resource type="Resource" id="body"]
 script = ExtResource("layer")
 texture = ExtResource("slipper_art")
-offset = Vector2(8, 3)
+offset = Vector2(0, 3)
 
 [sub_resource type="Resource" id="its_look"]
 script = ExtResource("look")
@@ -23,13 +23,13 @@ display_name = "His slipper"
 scene = ExtResource("scene")
 max_health = 100.0
 invincible = true
-size = Vector2(82, 34)
+size = Vector2(98, 34)
 offset = Vector2(0, -17)
-footprint_size = Vector2(82, 16)
+footprint_size = Vector2(98, 16)
 footprint_offset = Vector2(0, -8)
 blocks_light = true
 light_held = 0.65
-shaft_size = Vector2(84, 42)
-shaft_offset = Vector2(0, -21)
+shaft_size = Vector2(102, 46)
+shaft_offset = Vector2(0, -23)
 states = ExtResource("states")
 looks = Array[ExtResource("look")]([SubResource("its_look")])

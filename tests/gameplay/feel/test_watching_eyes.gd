@@ -62,18 +62,18 @@ func test_they_turn_to_the_nearest_player_without_a_jump() -> void:
 	eyes.lay(layout)
 	var pupils := layout.find_child("Pupils", true, false) as Sprite2D
 	for i in 60:
-		eyes.step(FRAME, PICTURE, _world.table.view)
+		eyes.step(FRAME, PICTURE, _world.actors.view)
 	check(pupils.position.length() < 0.01, "nobody there: they rest")
 	var wizard: Actor = _world.wizard(0, AT + Vector2(120, 0))
 	var was: Vector2 = pupils.position
 	for i in 120:
-		eyes.step(FRAME, PICTURE, _world.table.view)
+		eyes.step(FRAME, PICTURE, _world.actors.view)
 		check(pupils.position.distance_to(was) < 0.5, "no jump")
 		was = pupils.position
 	check(pupils.position.x > 3.5 and pupils.position.length() <= 4.0, "on the wizard: %s" % pupils.position)
 	wizard.set_place(AT + Vector2(-120, 0))
 	for i in 120:
-		eyes.step(FRAME, PICTURE, _world.table.view)
+		eyes.step(FRAME, PICTURE, _world.actors.view)
 	check(pupils.position.x < -3.5, "and after it: %s" % pupils.position)
 
 

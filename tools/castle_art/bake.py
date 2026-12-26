@@ -83,7 +83,7 @@ def pieces() -> dict[str, Piece]:
         out[f"{folder}/unlit@2x.png"] = (partial(things.candlestick, high, half, seed, False), "a huge candle in a brass dish, out")
     for name, draw, what in (("castle_books", things.books, "five huge old books in a pile"), ("castle_cup", things.cup, "a huge cracked china cup on its side"), ("castle_slipper", things.slipper, "a huge red slipper with a curled toe and a bell")):
         out[f"{PROPS}/{name}/{name.removeprefix('castle_')}@2x.png"] = (draw, what)
-    for k, (seed, count, lean, crowned) in enumerate(((1, 13, 0.6, True), (2, 11, -0.7, False), (6, 14, 0.2, False))):
+    for k, (seed, count, lean, crowned) in enumerate(((1, 13, 0.6, True), (2, 14, -0.7, False), (6, 14, 0.2, False))):
         out[f"{PROPS}/castle_plates/plates_{k + 1}@2x.png"] = (partial(things.plates, seed, count, lean, crowned), "a tower of dirty plates and bowls")
     pot = f"{PROPS}/castle_pot"
     out |= {

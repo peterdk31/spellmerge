@@ -70,6 +70,10 @@ def arch_way() -> Sheet:
     floor = here & (yy > HIGH - 34)
     sheet.put(floor, dark[np.clip((far * 0.7 + 0.6).astype(int), 0, 3)] * 1.25)
     sheet.put(floor & (yy < HIGH - 31), hx("#070408"))
+    # Not where the frame's stones are: he is drawn over the frame, and must stay behind it.
+    frame = arch_frame().pixels[..., 3] > 0
+    beside = (frame.shape[1] - wide) // 2
+    sheet.clear(frame[:, beside:beside + wide])
     return sheet
 
 

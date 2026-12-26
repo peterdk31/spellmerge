@@ -110,8 +110,8 @@ class Cost:
 ## 27.6 / 41.4, 12.0, 244 beside it.
 ## The Shears in two was set 2026-12-25 from one set of three: 20.1 / 29.4 ms, 6.1 a tick, 120 draws; 30% over its
 ## times, for the drift above, and 20% over its draws.
-## The castle's Corridor and Kitchen (2026-12-26) are set by one set of three each, 20% over its times and 10% over
-## its draws: 27.1 / 39.9 ms, 11.2 a tick, 172 draws and 28.3 / 42.6, 10.8, 187, every candle lit.
+## The castle's Corridor and Kitchen (2026-12-26) are set by one set of three each, 20% over its times and 10 to 13%
+## over its draws: 27.1 / 39.9 ms, 11.2 a tick, 172 draws and 28.3 / 42.6, 10.8, 187, every candle lit.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),

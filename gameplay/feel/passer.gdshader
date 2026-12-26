@@ -3,7 +3,7 @@ shader_type canvas_item;
 // dark passage behind it), so he is there where that is and nowhere else. His sheet (art/castle/walker@2x.png,
 // tools/castle_art/walker.py): his body's cell, then a slipper's. All in the arch picture's own pixels, nearest, so he
 // stays crisp however slowly he goes.
-// Compiles on both renderers: one varying, no return inside a loop, no texelFetch.
+// Compiles on both renderers: two varyings, no return inside a loop, no texelFetch.
 
 uniform sampler2D walker : filter_nearest, repeat_disable;
 uniform sampler2D flames : filter_nearest, repeat_disable;
@@ -31,8 +31,11 @@ const vec2 FLAME = vec2(32.0, 60.0);
 const vec3 WARM = vec3(0.62, 0.27, 0.10);
 
 varying vec2 at;
+// What the hall is drawn with (it fades in and out as one).
+varying vec4 shown;
 
 void vertex() {
+	shown = COLOR;
 	// By the sprite's own corners (it is centred): its picture may lie on a shared page, where UV is the page's.
 	at = VERTEX + picture * 0.5;
 }
@@ -66,5 +69,5 @@ void fragment() {
 	vec2 cell = vec2(floor(flame) * FLAME.x, 0.0);
 	vec4 fire = part(flames, burning + cell, cell, cell + FLAME, vec2(FLAME.x * FLAMES, FLAME.y));
 	colour = mix(colour, fire.rgb, fire.a);
-	COLOR = vec4(colour, passage.a);
+	COLOR = vec4(colour, passage.a) * shown;
 }

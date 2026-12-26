@@ -30,6 +30,9 @@ var breathed: bool = false
 
 var _asleep: bool = false
 var _age: float = 0.0
+## The seconds of its rest left, and of all of it.
+var _left: float = 0.0
+var _whole: float = 0.0
 
 
 ## `delta` seconds on, with `rest` seconds of its rest left (0: it does not rest).
@@ -37,6 +40,7 @@ func step(delta: float, rest: float) -> void:
 	fell = false
 	woke = false
 	breathed = false
+	_take(rest)
 	var asleep: bool = rest > UP
 	if asleep != _asleep:
 		_asleep = asleep
@@ -53,12 +57,23 @@ func step(delta: float, rest: float) -> void:
 
 ## Another staff is on show, or its body lies: as far asleep as it is (`rest`), at once and unheard.
 func settle(rest: float) -> void:
+	_take(rest)
 	_asleep = rest > UP
 	share = 1.0 if _asleep else 0.0
 	_age = 0.0
 	fell = false
 	woke = false
 	breathed = false
+
+
+func _take(rest: float) -> void:
+	_whole = maxf(_whole, rest) if rest > 0.0 else 0.0
+	_left = rest
+
+
+## How much of its rest is left (1: all of it, 0: it is over).
+func left() -> float:
+	return _left / _whole if _whole > 0.0 else 0.0
 
 
 func is_awake() -> bool:

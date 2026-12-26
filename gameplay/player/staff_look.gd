@@ -102,8 +102,10 @@ const ARRIVAL: float = 40.0
 const ARRIVED: float = 0.22
 const LANDED: float = 0.22
 const TOOK: float = 0.14
-## Starting up from its nap it is drawn out by WOKE; asleep, each breath out leaves a puff of BREATH_COLOR.
-const WOKE: float = 0.2
+## Starting up from its nap it is drawn out by WOKE; asleep, each breath out leaves a z of BREATH_COLOR, and its light
+## is down to NAP_DARK.
+const NAP_DARK: float = 0.55
+const WOKE: float = 0.4
 const BREATH_COLOR: Color = Color("d4d0e0")
 const TOOK_EVERY: float = 0.25
 ## A cast or a blow of this much damage moves it with full weight; the least any does.
@@ -387,7 +389,7 @@ func step(delta: float) -> void:
 		_pose_ghosts()
 	_place_form(delta, dir)
 	_update_invulnerable_look(delta, down)
-	if _lit or down or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
+	if _lit or down or not _nap.is_awake() or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
 		_place_light(delta, down)
 	_step_face(delta, down, dir)
 	_step_tassel(delta)
@@ -627,10 +629,15 @@ func _step_nap(delta: float, down: bool, dir: Vector2) -> void:
 	elif _nap.woke:
 		LookCues.ask(_shown_base.wake_cue, actor.id, seen.place_seen() + _head_at())
 		_motion.bumped(-WOKE)
+		_relit_left = RELIT_TIME
+		_marks.ring(seen.place_seen())
+		_marks.sparks(seen.place_seen(), _head_at())
 		if _face != null:
 			_face.show_mood(Face.Mood.RAISED, BROW_LIFT)
 	elif _nap.breathed:
-		_marks.throw(seen.place_seen(), _head_at() + SMOKES_AT, Vector2(0.0, -12.0), 0.5, 1, StaffMarks.Kind.RISE, BREATH_COLOR, 0.9, 1.5)
+		_marks.throw(seen.place_seen(), _head_at() + SMOKES_AT, Vector2(0.0, -12.0), 0.5, 1, StaffMarks.Kind.SNORE, BREATH_COLOR, 1.3, 7.0)
+	if not _nap.is_awake():
+		_marks.dial(_nap.left(), _nap.sunk())
 
 
 ## The face `face` on the head of its own that the staff drawn by `sprite` carries (`Face.rides_at`), wherever that is
@@ -758,7 +765,7 @@ func _dug() -> float:
 ## and a flare as it is lit again. The face goes dark with it.
 func _place_light(delta: float, down: bool) -> void:
 	# One last step as it is whole again puts all of it back.
-	_lit = down or _motion.down_share > 0.0 or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0
+	_lit = down or not _nap.is_awake() or _motion.down_share > 0.0 or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0
 	_relit_left = maxf(_relit_left - delta, 0.0)
 	var progress: float = seen.revive_progress()
 	if progress >= _held:
@@ -770,6 +777,7 @@ func _place_light(delta: float, down: bool) -> void:
 	var fallen: float = _motion.down_share
 	var dark: float = lerpf(1.0, lerpf(DARK, 1.0, _held * REVIVE_LIGHT), fallen)
 	dark = lerpf(dark, minf(dark, 0.8), _motion.empty)
+	dark = minf(dark, lerpf(1.0, NAP_DARK, _nap.sunk()))
 	# (The flare comes up over RELIT_RISE, then goes.)
 	var flare: float = _relit_left / RELIT_TIME * minf((RELIT_TIME - _relit_left) / RELIT_RISE, 1.0)
 	var light: float = dark + RELIT * flare * (1.0 - fallen)

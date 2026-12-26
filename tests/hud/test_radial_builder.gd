@@ -510,6 +510,10 @@ func test_the_numbers_show_the_mana_share_and_what_rt_would_change() -> void:
 	var dear: Array[StringName] = _ids("plus_three plus_three plus_three plus_three plus_three plus_three plus_three nova bolt")
 	_bus.staff_cards_requested.emit(0, 1, dear, _world.body_key(0), PackedInt32Array())
 	check(radial.number_lines()[0].get_slice(" > ", 0).ends_with("!"), "a cast dearer than all the mana is marked: %s" % radial.number_lines()[0])
+	check(Array(radial.number_lines()).any(func(line: String) -> bool: return line.begins_with("Needs ") and line.ends_with("holds 100!")), "and says what it needs: %s" % radial.number_lines())
+	var chain: Array[StringName] = _ids("on_hit nova bolt on_hit nova bolt nova bolt")
+	_bus.staff_cards_requested.emit(0, 1, chain, _world.body_key(0), PackedInt32Array())
+	check(Array(radial.number_lines()).any(func(line: String) -> bool: return line.contains(" mana: ") and line.ends_with(" spells")), "a long chain says what it costs: %s" % radial.number_lines())
 
 
 ## Cards are counted (items I3): the ring shows each card's copies left, and a card with none left

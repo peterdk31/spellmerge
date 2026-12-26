@@ -41,6 +41,18 @@ func test_it_goes_down_and_up_without_a_jump_and_is_up_before_its_rest_is_over()
 	check(nap.is_awake(), "and awake at the end")
 
 
+func test_it_says_how_much_of_its_rest_is_left() -> void:
+	var nap := StaffNap.new()
+	nap.step(STEP, 3.0)
+	check_equal(nap.left(), 1.0, "all of it")
+	nap.step(STEP, 1.5)
+	check(is_equal_approx(nap.left(), 0.5), "half of it (%.2f)" % nap.left())
+	nap.step(STEP, 0.0)
+	check_equal(nap.left(), 0.0, "none")
+	nap.step(STEP, 2.0)
+	check_equal(nap.left(), 1.0, "and all of the next")
+
+
 func test_its_head_sinks_to_the_floor_whichever_way_it_points() -> void:
 	var nap := StaffNap.new()
 	nap.settle(2.0)

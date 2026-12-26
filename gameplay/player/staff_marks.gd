@@ -18,9 +18,9 @@ const SMOKE: Color = Color("a39fb8")
 const GRAINS: int = 16
 ## What a grain does: it flies on slowing down (dust, sparks), rises (smoke), falls to the floor and lies
 ## there (a drip), or jumps about where it is (a crackle).
-enum Kind { FLY, RISE, DRIP, CRACKLE }
+enum Kind { FLY, RISE, DRIP, CRACKLE, SNORE }
 ## Pulled down (px/s²), by kind; a flying one slows by DRAG a second.
-const PULL: Array[float] = [0.0, -30.0, 240.0, 0.0]
+const PULL: Array[float] = [0.0, -30.0, 240.0, 0.0, 0.0]
 const DRAG: float = 5.0
 const CRACKLE_RATE: float = 30.0
 ## The bow: its seconds, its radius from the body's middle and how far it is pushed on by its end
@@ -35,6 +35,10 @@ const BLOW_POINTS: int = 7
 const LIGHT_TIME: float = 0.6
 const LIGHT_RISE: float = 20.0
 const LIGHT_SIZE: float = 6.0
+## The dial of a rest round its feet (`dial`): its half width and height on the floor, its beads and how big one is.
+const DIAL: Vector2 = Vector2(15.0, 7.5)
+const DIAL_BEADS: int = 24
+const DIAL_BEAD: float = 2.0
 
 ## Whether anything plays: it is stepped only while it does.
 var playing: bool = false
@@ -46,6 +50,9 @@ var _blow_angle: float = 0.0
 var _light_left: float = 0.0
 var _light_at: Vector2 = Vector2.ZERO
 var _light_leaves: bool = true
+## The dial: how much of it is left, and how much it shows.
+var _dial_left: float = 0.0
+var _dial_shown: float = 0.0
 ## The grains, in the world: where each is and goes, its seconds left and in all, its size (px), kind, colour and floor.
 var _at: PackedVector2Array = PackedVector2Array()
 var _go: PackedVector2Array = PackedVector2Array()
@@ -120,6 +127,14 @@ func light_in(at: Vector2) -> void:
 	_light(at, false)
 
 
+## A dial of beads on the floor round its feet with `left` of them still there (0 to 1), as much as `shown`: how long it
+## still rests. Told each step while it shows.
+func dial(left: float, shown: float) -> void:
+	_dial_left = left
+	_dial_shown = shown
+	playing = true
+
+
 ## `count` grains of `kind` from `at` (from the feet), going `go` (px/s) fanned over `spread` radians.
 func throw(origin: Vector2, at: Vector2, go: Vector2, spread: float, count: int, kind: Kind, colour: Color, seconds: float, size: float) -> void:
 	for n in count:
@@ -136,6 +151,7 @@ func clear() -> void:
 	_left.fill(0.0)
 	_blow_left = 0.0
 	_light_left = 0.0
+	_dial_shown = 0.0
 	playing = false
 	queue_redraw()
 
@@ -144,7 +160,7 @@ func step(delta: float, origin: Vector2) -> void:
 	_origin = origin
 	_blow_left = maxf(_blow_left - delta, 0.0)
 	_light_left = maxf(_light_left - delta, 0.0)
-	var plays: bool = _blow_left > 0.0 or _light_left > 0.0
+	var plays: bool = _blow_left > 0.0 or _light_left > 0.0 or _dial_shown > 0.0
 	var slows: float = 1.0 - minf(DRAG * delta, 1.0)
 	for i in GRAINS:
 		if _left[i] <= 0.0:
@@ -188,6 +204,8 @@ func _light(at: Vector2, leaves: bool) -> void:
 func _draw() -> void:
 	if not playing:
 		return
+	if _dial_shown > 0.0:
+		_draw_dial()
 	for i in GRAINS:
 		if _left[i] > 0.0:
 			_draw_grain(i)
@@ -209,8 +227,34 @@ func _draw_grain(i: int) -> void:
 		at += Vector2(sin(beat * 12.9), cos(beat * 7.7)) * 5.0
 		draw_rect(Rect2(at - Vector2(half * 2.6, 0.25), Vector2(half * 5.2, 0.5)), _tint[i])
 	var pixel: float = 1.0 / ArtDetail.DETAIL
+	if _kind[i] == Kind.SNORE:
+		_draw_snore((at / pixel).round() * pixel, half, _tint[i])
+		return
 	half = maxf(roundf(half / pixel) * pixel, pixel * 0.5)
 	draw_rect(Rect2((at / pixel).round() * pixel - Vector2(half, half), Vector2(half, half) * 2.0), _tint[i])
+
+
+## A letter z about `at`, `half` px to each side, over its dark edge.
+func _draw_snore(at: Vector2, half: float, colour: Color) -> void:
+	for edge in 2:
+		var thick: float = 1.0 if edge == 1 else 2.0
+		var tint: Color = colour if edge == 1 else OUTLINE_COLOR
+		var points := Vector2(half, half)
+		draw_line(at + Vector2(-points.x, -points.y), at + Vector2(points.x, -points.y), tint, thick)
+		draw_line(at + Vector2(points.x, -points.y), at + Vector2(-points.x, points.y), tint, thick)
+		draw_line(at + Vector2(-points.x, points.y), at + points, tint, thick)
+
+
+## The beads go out one after the other from the top round, each shrinking away as its turn comes.
+func _draw_dial() -> void:
+	for n in DIAL_BEADS:
+		var share: float = clampf(_dial_left * DIAL_BEADS - float(DIAL_BEADS - 1 - n), 0.0, 1.0)
+		var at: Vector2 = Vector2.from_angle(TAU * float(n) / DIAL_BEADS - PI * 0.5) * DIAL
+		var size: float = DIAL_BEAD * share * _dial_shown
+		var back: float = (size + 1.0) * _dial_shown
+		draw_rect(Rect2(at - Vector2(back, back) * 0.5, Vector2(back, back)), OUTLINE_COLOR)
+		if size > 0.0:
+			draw_rect(Rect2(at - Vector2(size, size) * 0.5, Vector2(size, size)), _colour)
 
 
 ## The bow thins and is pushed into the body as it goes (`left`: 1 to 0).

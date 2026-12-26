@@ -267,6 +267,15 @@ def shards() -> list[Part]:
     ]
 
 
+def bow() -> list[Part]:
+    """The knot its ribbon is tied in: two loops and two ends, in its player's colour."""
+    return [
+        rod((0.0, -1.6), (-4.6, 0.8), 1.1, 0.8, material="Player"), rod((0.0, -1.6), (4.6, 0.8), 1.1, 0.8, material="Player"),
+        ring((-3.9, -4.0), 3.5, 1.5, material="Player"), ring((3.9, -4.0), 3.5, 1.5, material="Player"),
+        ball((0.0, -2.4), 1.8, 1.7, material="Player", glint=True),
+    ]
+
+
 # --- The kinds ----------------------------------------------------------------------------------------
 
 
@@ -345,6 +354,8 @@ KINDS: dict[str, Kind] = {
     "trophy": Kind("Oil", "board", "Bone", BARREL, skull, ends=horns((1.4, 7.4), 1.6, "Bone")),
     "stone": Kind("Stone", "worn", "Stone", GABLE, rune, marks=moss, planks=2, lining="Stone"),
     "void": Kind("Stone", "", "Stone", HIPPED, shards, ends=knobs(5.0, 3.6, "Stone"), planks=1),
+    # Somebody small's gift (content/lodgers): a pasteboard box, a ribbon round it.
+    "parcel": Kind("Bone", "", "Bone", FLAT, bow, planks=1, iron="Bone"),
 }
 
 

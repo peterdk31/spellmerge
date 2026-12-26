@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="LodgerBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/lodger_base.gd" id="lodger"]
+[ext_resource type="Script" path="res://core/base/lodger_part.gd" id="part"]
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="entry"]
+[ext_resource type="Texture2D" path="res://content/lodgers/match/body@2x.png" id="body"]
+
+[sub_resource type="Resource" id="gift_1"]
+script = ExtResource("entry")
+kind = &"card"
+count = 1
+weight = 1.0
+theme = &"fire"
+opens = true
+
+[sub_resource type="Resource" id="gift_2"]
+script = ExtResource("entry")
+kind = &"coin"
+id = &"coin"
+count = 8
+weight = 60.0
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("table")
+id = &"gift_match"
+entries = Array[ExtResource("entry")]([SubResource("gift_1"), SubResource("gift_2")])
+choices = 2
+
+[resource]
+script = ExtResource("lodger")
+id = &"match"
+shown_name = "The Match"
+body = ExtResource("body")
+face = Vector2(32, 44)
+eyes_apart = 6.6
+eye_size = Vector2(5.0, 6.4)
+brows = Color(0.788, 0.604, 0.424, 1)
+temper = 0.75
+smokes_at = Vector2(48, 14)
+smoke = Color(0.71, 0.69, 0.72, 0.8)
+sways = 0.6
+sway_speed = 1.1
+quick = 1.6
+voice = &"match_talk"
+clink = &"match_clink"
+greeting = Array[String](["One pipe. I lit one pipe, and it was a bad pipe.", "Mind my head. It may still be hot.", "What. I am resting.", "If you want a light, you are too late.", "That was a lot of noise for a room with one door.", "Don't blow. Whatever you do, don't blow."])
+talk = Array[String](["I had a whole box of brothers. Ask him where they are.", "Four seconds. That was my career.", "He shook me out. You don't shake a person.", "Half of me is as good as new. The lower half.", "The candles get replaced. Did you know that? Replaced.", "I was going to be a bonfire. It rained.", "He has a lighter now. It clicks. It thinks it's clever.", "It is damp in here. I did not ask for damp.", "Everybody loves a match for four seconds.", "I could have burnt this place down. I was polite."])
+giving = Array[String](["That is my last spark. Don't waste it on a pipe.", "Here. Fire, or the money. I need neither.", "Take it and stop looking at my head."])
+parting = Array[String](["Shut the door. There is a draught.", "Fine. Go. I was here first anyway.", "Good. Now I can smoke in peace."])
+hint = Array[String](["The lamp down the hall put me out. I was talking.", "The new one upstairs glows by itself. Nobody trusts that.", "He never strikes the new one on anything. I asked."])
+gift = SubResource("gift")

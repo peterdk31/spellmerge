@@ -1097,6 +1097,14 @@ signal scarf_shown(room: int, places: PackedVector2Array, knots: PackedByteArray
 ## (a bit each) picks a reward of its own from the table `table`, lying at its spot of `spots` (world
 ## pixels, by seat), and each seat is given its `coins` (by seat, 0 for none). Once a room. Heard by rewards.
 signal trick_rewards_due(room: int, table: StringName, seats: int, coins: PackedInt32Array, spots: PackedVector2Array)
+## Sender: flow (`CupLodger`, docs/milestones/wizards-castle.md, "Who lives in the cup"). The lodger `lodger`
+## (content/lodgers) lives in room `room`, in the thing whose feet are at `at` (world pixels), `seconds` after its room
+## was won; `talk` says which way its talk goes, the same on every machine. Told as the room is won and after a restore;
+## room -1 (the rest empty): nobody is there to see. For the view only. Heard by feel (`lodger_looks.gd`).
+signal lodger_shown(room: int, lodger: StringName, at: Vector2, seconds: float, talk: int)
+## Sender: flow (`CupLodger`). The lodger `lodger` of room `room` gives seat `player` its gift (`LodgerBase.gift`), to
+## lie at `at` (world pixels). Once a run for each seat, as its body comes near. Heard by rewards, and by feel.
+signal lodger_gift_due(room: int, lodger: StringName, player: int, at: Vector2)
 ## Sender: flow (`CardPlay`; docs/milestones/magician.md, "A card in the hat"). The hat of the card trick in room
 ## `room`, its zone's middle at `middle` (world pixels; `TrickLook.at_hat`), takes a card from each seat of
 ## `seats` (a bit each; 0: shut). Sent as he begins, as a player has had their turn, at the end, and as

@@ -1,0 +1,84 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.12,
+  "seed": 5104
+ },
+ "layers": [
+  {
+   "name": "china",
+   "source": "knocks",
+   "pitch": 980,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.2,
+     0.35
+    ]
+   ],
+   "ring": 0.08,
+   "edge": 1,
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 330,
+   "snaps": [
+    [
+     0.003,
+     0.8
+    ],
+    [
+     0.2,
+     0.4
+    ]
+   ],
+   "ring": 0.05,
+   "edge": -3,
+   "gain": -3
+  },
+  {
+   "name": "honey",
+   "source": "plop",
+   "pitch": 210,
+   "start": 0.1,
+   "gain": -9
+  },
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -8,
+ "notes": "A sticky wooden stick knocks on the inside of a china cup and comes off it."
+}

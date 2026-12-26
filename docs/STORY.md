@@ -73,6 +73,9 @@ Each has its own way. If a line could be said by another of them, rewrite it. At
 | The Steward | packed weeks ago | labels, luggage |
 | The Peddler | cheerful about terrible things | customers |
 | The Magician | a showman who has had no audience for years | whether you are watching |
+| The Stirrer | fussy; lives by a clock that is wrong | what time it is, tea |
+| The Honey Dipper | sorry about everything; things stick to it | what you touch, what it has of yours |
+| The Match | sour and short; four seconds of fame | fire, draughts, whoever got replaced |
 | The wizard | says very little and explains nothing | nothing |
 
 **A boss's one-line story** has a twist, and each is built differently. Start from something particular that happened to this staff, and write it as you would tell a friend, in at most 90 characters (`StoryValidator.MAX_LORE_CHARS`: two lines in its intro). Two in a row are never built alike. "The wizard's first staff, until the floor needed sweeping and it was the nearest stick."
@@ -146,7 +149,7 @@ The characters and the story were rewritten on 2026-10-28 at the owner's word (d
 - No swearing, no real-world politics or religion, no graphic violence.
 - **Original.** No names, quotes, characters or places from other works, and no real people (AGENTS.md, copyright).
 - **Together.** Nothing in the story needs one player to wait for another, and no character talks about "the player" or "the hero". Several staffs are always possible.
-- Speech is in lines of at most 60 characters: a boss's intro (at most three lines, docs/milestones/boss-intro.md), the Runekeeper's (docs/milestones/hub-awakening.md, `content/story/runekeeper.tres`) and the hub folk's (`content/folk/`).
+- Speech is in lines of at most 60 characters: a boss's intro (at most three lines, docs/milestones/boss-intro.md), the Runekeeper's (docs/milestones/hub-awakening.md, `content/story/runekeeper.tres`), the hub folk's (`content/folk/`) and the cup's lodgers' (`content/lodgers/`).
 - The limits are constants of the story validator (`core/story/story_validator.gd`): 90 for a card's description and for a boss's one-line story, 60 for a line of speech.
 10. **The Magician** (docs/milestones/magician.md, the owner, 2026-12-24): a black wand with white ends, two white gloves with nobody in them, and a small stage he sets up in side rooms. The wizard loved the trick with the vanishing dinner, until it was time to eat. He is delighted to have an audience, is a little absent-minded about where things went, and wants to play his tricks to the end. He is nobody's enemy yet.
 

@@ -325,6 +325,60 @@
       "prompt": "A wooden step ladder, two candle ends on its top. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
     },
     {
+      "path": "art/grounds/crypt_floor/old_wizard@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A weathered stone statue of an old wizard, pointed hat, long beard, both hands on his ringed staff, on a stepped plinth. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/urn_stack@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Stone burial urns stacked three high on boards, a small pot on top. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/staffs_leaning@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A narrow wooden frame with three tall worn-out staffs leaning in it, each with a tag. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/chain_frame@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "An old frame with three hanging chains, one ending in a hook. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/coffin_lid@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A stone coffin lid stood on its end, a staff carved down it, cracked. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/crate_stack@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Two wooden crates with a crate and a small box stacked askew on them, tied and tagged. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
       "path": "art/grounds/crypt_floor/snuffer@2x.png",
       "origin": "ai",
       "author": "Claude",

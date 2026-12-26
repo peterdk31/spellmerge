@@ -20,6 +20,9 @@ const NEAR: float = 200.0
 const PIECE: float = 20.0
 ## How far from a room's edge its floor has begun, whatever its lip does.
 const FLOOR_FROM: float = 60.0
+## The rooms with a bank and no pillar, and the zones a shade there keeps off.
+const PILLARLESS: Array[StringName] = [&"crypt_challenge", &"crypt_fountain", &"crypt_magician", &"crypt_puzzle_beam", &"crypt_puzzle_runes", &"crypt_shop"]
+const READ_ZONES: Array[StringName] = [&"puzzle_beam", &"puzzle_runes", &"shelf", &"fountain", &"trick"]
 
 var _rooms: Array[RoomBase] = []
 
@@ -122,6 +125,44 @@ func test_no_two_fight_rooms_are_dressed_alike() -> void:
 		var row: String = ",".join(kinds)
 		check(not seen.has(row), "%s's bank is not %s's: %s" % [room.id, seen.get(row, &""), row])
 		seen[row] = room.id
+
+
+## Where no pillar stands, a thing of the room's own throws the long shade, over no puzzle, goods or pool.
+func test_each_room_without_a_pillar_has_its_own_long_shade() -> void:
+	var used: Dictionary[String, StringName] = {}
+	var met: int = 0
+	for room: RoomBase in _rooms:
+		if not PILLARLESS.has(room.id):
+			continue
+		met += 1
+		var layout: Node = own(room.scene.instantiate())
+		var lights: Array[Node] = layout.find_children("ShadeLight*", "Marker2D", true, false)
+		var own_things: int = 0
+		for child: Node in layout.get_children():
+			var thing := child as Sprite2D
+			if thing == null or not thing.is_in_group(CastShade.GROUP):
+				continue
+			check(float(thing.get_meta(CastShade.CASTS, 0.0)) > 0.0, "%s: %s says how high it stands" % [room.id, thing.name])
+			var path: String = thing.texture.resource_path
+			check(not used.has(path), "%s: %s stands in %s too" % [room.id, path, used.get(path, &"")])
+			used[path] = room.id
+			own_things += 1
+			var light: Vector2 = (lights[0] as Node2D).position
+			for other: Node in lights:
+				if (other as Node2D).position.distance_to(thing.position) < light.distance_to(thing.position):
+					light = (other as Node2D).position
+			var half: Vector2 = thing.texture.get_size() * thing.scale * 0.5
+			var left: Vector2 = thing.position + Vector2(-half.x, half.y)
+			var right: Vector2 = thing.position + half
+			var shade := PackedVector2Array([left, right, light + (right - light) * 20.0, light + (left - light) * 20.0])
+			var places: RoomPlaces = room.places()
+			for i in places.zone_names.size():
+				if READ_ZONES.has(places.zone_names[i]):
+					var zone: Rect2 = places.zone_rects[i]
+					var box := PackedVector2Array([zone.position, Vector2(zone.end.x, zone.position.y), zone.end, Vector2(zone.position.x, zone.end.y)])
+					check(Geometry2D.intersect_polygons(shade, box).is_empty(), "%s: the shade of %s keeps off the zone %s" % [room.id, thing.name, places.zone_names[i]])
+		check(own_things > 0, "%s has a thing that throws a long shade" % room.id)
+	check_equal(met, PILLARLESS.size(), "every such room is found")
 
 
 func _in(rects: Array[Rect2], at: Vector2) -> bool:

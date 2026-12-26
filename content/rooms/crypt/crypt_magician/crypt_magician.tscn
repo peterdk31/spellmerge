@@ -13,7 +13,7 @@
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_drops@2x.png" id="cn_wax_drops"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/candles_stand@2x.png" id="cn_candles_stand"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/step_ladder@2x.png" id="cn_step_ladder"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/staffs_leaning@2x.png" id="cn_staffs_leaning"]
 
 [sub_resource type="CanvasItemMaterial" id="glow_add"]
 blend_mode = 1
@@ -125,19 +125,19 @@ metadata/light_flicker = 0.12
 [node name="ShadeLight2" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(388, 31)
 
+[node name="LaidStaffsLeaning1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
+texture_filter = 1
+position = Vector2(110, 51)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_staffs_leaning")
+metadata/casts = 50.0
+
 [node name="LaidCandlesStand1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
 texture_filter = 1
-position = Vector2(164, 64)
+position = Vector2(404, 64)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_candles_stand")
 metadata/casts = 30.0
-
-[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
-texture_filter = 1
-position = Vector2(340, 52)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_step_ladder")
-metadata/casts = 42.0
 
 [node name="FloorKept" type="Node2D" parent="."]
 

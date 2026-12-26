@@ -9,7 +9,7 @@ extends "res://tests/support/screenshot.gd"
 ## CASTLE_SEED=<n> takes another castle.
 
 const RUN: StringName = &"wizards_castle_trial"
-const DOORS: Array[StringName] = [&"castle_corridor", &"castle_kitchen", &"castle_wax", &"castle_post", &"castle_stairs", &"castle_roof"]
+const DOORS: Array[StringName] = [&"castle_corridor", &"castle_kitchen", &"castle_wax", &"castle_post", &"castle_stairs", &"castle_roof", &"castle_shop"]
 ## The world a picture shows, and how much smaller the whole is.
 const VIEW := Vector2(1280, 720)
 const SMALLER: int = 4

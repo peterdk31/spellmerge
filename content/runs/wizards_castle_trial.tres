@@ -97,7 +97,6 @@ off_way = true
 [sub_resource type="Resource" id="castle"]
 script = ExtResource("2_rules")
 biome = &"castle"
-borrows = Array[StringName]([&"crypt"])
 level = &"castle"
 display_name = "The Wizard's Castle"
 room_budget = 16

@@ -388,7 +388,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 **CS8c as built, 2026-12-26.** The castle is the fifth place of every world run (`content/runs/crypt.tres`). It stands alone in the developer menu as `wizards_castle_trial`.
 
 - **Its rooms:** the doorstep outside, then the 13 of "Rooms and the order". The order is fixed (`MapRules.way_kinds`); which fight room stands where is rolled. No room comes twice.
-- **The Broom Cupboard** is the rest room before the wizard's room (`depth_from`); the doorstep alone is the `rest` that comes first. The Snuffer's round and the shop stand beside the way.
+- **The Broom Cupboard** is the rest room before the wizard's room (`depth_from`); the doorstep alone is the `rest` that comes first. The Snuffer's round and the shop stand beside the way. The shop is the castle's own, the Lost Property (`castle_shop`): his coat, his books, and what he has lost.
 - **Doorways:** the Corridor, the Kitchen, the Wax Room, the Post Room and the roof have one west, one east and one south, the wizard's room one. All rooms are upright, so no way comes in through a picture.
 - **The ways between** are the castle's own: short tiled ones (`castle_way_*`), a passage round a corner (`castle_passage`) and the way out onto the roof (`castle_roof_way`). Each has a small warm light, so a black room shows where its ways out are.
 - **Foes:** the castle's five, with the strays that suit it (`ember_imp`, `rime_crook`, `grave_lantern`). A fight's budget is 16. Levels step by 0.125 a place, as before.

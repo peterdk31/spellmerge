@@ -191,6 +191,7 @@ const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
+const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
@@ -840,6 +841,8 @@ var _passers: PassersScript = PassersScript.new()
 var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
 ## The places in a room's art shaped like the players' staffs (`own_places.gd`).
 var _own_places: OwnPlacesScript = OwnPlacesScript.new()
+## The door of the world's last place, where a room draws one (`last_door.gd`).
+var _last_door: LastDoorScript = LastDoorScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
@@ -1572,6 +1575,8 @@ func _ready() -> void:
 	_passers.bind(events)
 	_watching_eyes.bind(events)
 	_own_places.bind(events)
+	_last_door.bind(events)
+	_gather_doors.lamps_by = _last_door.lamps_of
 	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
@@ -2053,6 +2058,7 @@ func step(real_delta: float) -> void:
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())
 	_own_places.step(real_delta, _actor_view())
+	_last_door.step(real_delta, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)

@@ -149,7 +149,7 @@ func kinds_at(row: int) -> Array[StringName]:
 ## the level's biome's own or borrowed ones (`MapRules.biome_templates`) hosting the kind, or the kind it
 ## stands in the templates of (`RoomKind.hosted_as`).
 func templates(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int) -> Array[RoomBase]:
-	return rules.biome_templates(content, shapes, content.host_kind(kind_id), sockets)
+	return rules.biome_templates(content, shapes, kind_id, sockets)
 
 
 ## Those of them that may stand in the level's row `row` (`RoomBase.stands_at`).

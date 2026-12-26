@@ -217,37 +217,37 @@ texture = ExtResource("wheel")
 
 [node name="Flow1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(560, 290)
+position = Vector2(560, 281.5)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_heap")
 
 [node name="Flow2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(150, 232)
+position = Vector2(150, 222)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_a")
 
 [node name="Flow3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(888, 232)
+position = Vector2(888, 222)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_a")
 
 [node name="Flow4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(980, 478)
+position = Vector2(980, 468)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_b")
 
 [node name="Flow5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(90, 500)
+position = Vector2(90, 490)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_b")
 
 [node name="Flow6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(596, 508)
+position = Vector2(596, 498)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_b")
 

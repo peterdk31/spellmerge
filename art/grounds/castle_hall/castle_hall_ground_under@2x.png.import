@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cbhdrby8fcu8i"
+path="res://.godot/imported/castle_hall_ground_under@2x.png-b72375f40fb1b10f1f02557d91f68fa3.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_hall/castle_hall_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_hall_ground_under@2x.png-b72375f40fb1b10f1f02557d91f68fa3.image"]
+
+[params]
+

@@ -386,9 +386,9 @@ def pieces() -> dict[str, tuple[Callable[[], Sheet], str]]:
         f"{FOLDER}/heap_pupils@2x.png": (heap_pupils, "two tall pupils with a glint"),
         f"{FOLDER}/heap_lids@2x.png": (heap_lids, "two heavy eyelids of wax, shut"),
         f"{FOLDER}/wheel@2x.png": (wheel, "a fallen iron chandelier flat on a floor, its candles burnt down into wax"),
-        f"{FOLDER}/flow_heap@2x.png": (partial(flow, 1000, 330, 3, [(500, 60, 500, 120, 150, 120), (420, 130, 170, 190, 78, 34), (560, 130, 850, 170, 84, 40), (470, 160, 430, 260, 66, 26), (640, 150, 690, 250, 56, 24)]), "old brown candle wax run out flat over a floor"),
-        f"{FOLDER}/flow_a@2x.png": (partial(flow, 480, 210, 11, [(160, 40, 360, 60, 58, 46), (220, 70, 130, 130, 46, 22), (340, 70, 430, 140, 40, 18)]), "old brown candle wax run out from a wall"),
-        f"{FOLDER}/flow_b@2x.png": (partial(flow, 380, 260, 24, [(190, 110, 230, 140, 82, 70), (150, 120, 70, 190, 36, 16), (240, 130, 320, 80, 34, 16)]), "an old brown spill of candle wax"),
+        f"{FOLDER}/flow_heap@2x.png": (partial(flow, 1000, 296, 3, [(500, 60, 500, 120, 150, 120), (420, 130, 170, 190, 78, 34), (560, 130, 850, 170, 84, 40), (470, 160, 430, 260, 66, 26), (640, 150, 690, 250, 56, 24)]), "old brown candle wax run out flat over a floor"),
+        f"{FOLDER}/flow_a@2x.png": (partial(flow, 480, 170, 11, [(160, 40, 360, 60, 58, 46), (220, 70, 130, 130, 46, 22), (340, 70, 430, 140, 40, 18)]), "old brown candle wax run out from a wall"),
+        f"{FOLDER}/flow_b@2x.png": (partial(flow, 380, 220, 24, [(190, 110, 230, 140, 82, 70), (150, 120, 70, 190, 36, 16), (240, 130, 320, 80, 34, 16)]), "an old brown spill of candle wax"),
         f"{FOLDER}/splash_a@2x.png": (partial(splash, 5), "a splash of old candle wax"),
         f"{FOLDER}/splash_b@2x.png": (partial(splash, 9), "a splash of old candle wax, lying the other way"),
     }

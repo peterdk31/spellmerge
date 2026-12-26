@@ -38,8 +38,16 @@ func clear() -> void:
 func fix(biome: int, bosses: int, map: BiomeMap) -> bool:
 	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0 or map == null:
 		return false
-	scales[biome] = WorldRules.biome_scale(depths[biome], bosses, map.depth_step(), map.boss_step())
+	scales[biome] = scale_now(biome, bosses, map)
 	return true
+
+
+## The scale of biome `biome` as it stands with `bosses` biomes' bosses down: the one fixed, or, not fixed yet (the last
+## place's doorstep), the one it would be fixed at now.
+func scale_now(biome: int, bosses: int, map: BiomeMap) -> float:
+	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0 or map == null:
+		return scale_of(biome)
+	return WorldRules.biome_scale(depths[biome], bosses, map.depth_step(), map.boss_step())
 
 
 ## Pocket world biome `biome` (open-world OW13) opened at `scale` (its host's scale and its steps up):

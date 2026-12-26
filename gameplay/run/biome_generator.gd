@@ -301,8 +301,10 @@ static func start_rolled(hosts: Array[RoomBase], shapes: Dictionary, dice: MapDi
 	var shape: PieceShape = shapes[host.id]
 	var mirrorings: PackedInt32Array = shape.mirrorings()
 	var mirror: int = mirrorings[dice.below(Step.PLACE, mirrorings.size())]
-	var socket: int = dice.below(Step.PLACE, shape.sockets()) if entrance else -1
-	return [host.id, mirror, socket]
+	if not entrance:
+		return [host.id, mirror, -1]
+	var ways_in: Array = range(shape.sockets()).filter(shape.is_open_to_any)
+	return [host.id, mirror, ways_in[dice.below(Step.PLACE, ways_in.size())]]
 
 
 ## What breaks `rules` in `map` (made of `content`, with `shapes`), one line each; empty for a map
@@ -374,7 +376,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 				found.append("rooms %d and %d are less than %d px apart." % [a, b, int(rules.room_gap)])
 	for room in map.rooms():
 		var host: RoomBase = look.template(map.room_templates[room])
-		if host == null or not host.hosts(content.host_kind(map.room_kinds[room])):
+		if host == null or not host.hosts(rules.hosted_by(content, map.room_kinds[room])):
 			found.append("room %d's template %s does not host its kind '%s'." % [room, map.room_templates[room], map.room_kinds[room]])
 		elif not look.templates(map.room_kinds[room], 0).has(host):
 			found.append("room %d's template %s is of '%s', whose rooms stand for no '%s' in %s (MapRules.rooms_from)." % [room, map.room_templates[room], host.biome, map.room_kinds[room], rules.biome])
@@ -1471,7 +1473,7 @@ class Growth:
 				if room_free[parent][socket] == 0:
 					continue
 				var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
-				for crossing: Crossing in crossings[parent_shape.socket_facing[socket]]:
+				for crossing: Crossing in tables.crossings_from(parent_shape, socket):
 					var bridge_place: Vector2 = at - crossing.from_at
 					if not _bridge_clear(Rect2(bridge_place, crossing.size), parent, -1):
 						continue
@@ -1488,7 +1490,7 @@ class Growth:
 								continue
 							var shape: PieceShape = host_shapes[mirror]
 							for its in shape.sockets():
-								if shape.socket_facing[its] != facing:
+								if shape.socket_facing[its] != facing or not shape.is_open_to_any(its):
 									continue
 								var place: Vector2 = far - shape.socket_at[its]
 								var worth: int = _worth(shape, place, its)
@@ -1549,7 +1551,9 @@ class Growth:
 			if room_free[parent][socket] == 0:
 				continue
 			var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
-			var socket_crossings: Array = by[parent_shape.socket_facing[socket]]
+			var socket_crossings: Array = tables.crossings_from(parent_shape, socket) if by == crossings else by[parent_shape.socket_facing[socket]]
+			if by != crossings and not parent_shape.is_open_to_any(socket):
+				continue
 			for k in socket_crossings.size():
 				var crossing: Crossing = socket_crossings[k]
 				var bridge_place: Vector2 = at - crossing.from_at
@@ -1568,7 +1572,7 @@ class Growth:
 						continue
 					var shape: PieceShape = host_shapes[mirror]
 					for its in shape.sockets():
-						if shape.socket_facing[its] != facing:
+						if shape.socket_facing[its] != facing or not shape.is_open_to_any(its):
 							continue
 						var place: Vector2 = far - shape.socket_at[its]
 						var rect := Rect2(place, shape.size)
@@ -1954,6 +1958,11 @@ class Growth:
 		var free := PackedByteArray()
 		free.resize(shape.sockets())
 		free.fill(1)
+		# A room with one way on is left by that alone: its other doorways are ways in, joined from without.
+		var way_on: int = shape.way_on()
+		if way_on >= 0:
+			free.fill(0)
+			free[way_on] = 1
 		# A dead end and the boss's room never take a loop's or an extra entrance's bridge (a secret
 		# room is a dead end: the validator, `MapRules.biome_problems`).
 		var loops: bool = rule == null or not (rule.dead_end or rule.stands_deepest())
@@ -1962,7 +1971,7 @@ class Growth:
 		_changed()
 		if rule != null:
 			used[template] = int(used.get(template, 0)) | (1 << mirror) | shape.barred()
-		if loops:
+		if loops and way_on < 0:
 			for socket in shape.sockets():
 				var key: Vector3i = _key(room, socket)
 				free_at[key] = Vector2i(room, socket)

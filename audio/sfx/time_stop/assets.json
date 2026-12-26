@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/time_stop/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_stop/time_stop.sound.json",
+			"recipe_hash": "sha256:34f5010b94ac0ac474aa6fc938d04dbb493c9ba9bc27b156c28048dd2ad53e27",
+			"audio_hash": "sha256:e65fd873bde41b022c92e6f6da9d66ce45c3278729fa6a482b1680b06963d9df",
+			"loudness": -24.5,
+			"peak": -5.1
+		},
+		{
+			"path": "audio/sfx/time_stop/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_stop/time_stop.sound.json",
+			"recipe_hash": "sha256:34f5010b94ac0ac474aa6fc938d04dbb493c9ba9bc27b156c28048dd2ad53e27",
+			"audio_hash": "sha256:0ada1948772ab4839b2224f30cf2caf645f8826f66966a29ddbb55c58e35c1db",
+			"loudness": -24.5,
+			"peak": -5.3
+		},
+		{
+			"path": "audio/sfx/time_stop/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_stop/time_stop.sound.json",
+			"recipe_hash": "sha256:34f5010b94ac0ac474aa6fc938d04dbb493c9ba9bc27b156c28048dd2ad53e27",
+			"audio_hash": "sha256:022674837a3308fec91670ccc886e6174d43153fb4a90d23a07cd390a7853792",
+			"loudness": -24.5,
+			"peak": -6.1
+		}
+	]
+}

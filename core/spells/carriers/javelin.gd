@@ -419,6 +419,11 @@ func end_actor(actor: int) -> void:
 			_end(at, false)
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_jv_on, _jv_actor, _jv_born)
+
+
 ## Runs every live thrust on by `delta` (one started meanwhile, by a payload, waits for the next;
 ## one a staff holds lunges as it starts, its wind-up spent before it left).
 func step(delta: float) -> void:

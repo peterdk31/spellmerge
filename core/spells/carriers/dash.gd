@@ -168,6 +168,9 @@ func step(delta: float) -> void:
 	var i: int = 0
 	while i < _passes.size():
 		var dash: MovePass = _passes[i]
+		if kit.stands(dash.body) if dash.shot < 0 else kit.shot_stands(dash.shot):
+			i += 1
+			continue
 		var at: Vector2 = Vector2.INF
 		if dash.shot < 0:
 			at = kit.projectiles.get_anchor(dash.body)

@@ -25,6 +25,8 @@ extends Resource
 @export var light_at: Vector2 = Vector2(0.0, -8.0)
 @export_range(0.0, 1.0, 0.05) var light_strength: float = LightSpot.DEFAULT_STRENGTH
 @export_range(0.0, 1.0, 0.05) var light_flicker: float = LightSpot.DEFAULT_FLICKER
+## Whether its light is a flame's, with a soft halo in the air round it (`LightSpot.FLAME`).
+@export var light_flame: bool = false
 @export var light_layer: int = 0
 @export var light_tint: Color = Color(0, 0, 0, 0)
 ## When its light shines, on the look's clock from when its state is entered: from `light_after`

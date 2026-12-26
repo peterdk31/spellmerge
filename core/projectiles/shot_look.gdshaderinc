@@ -48,6 +48,7 @@ uniform float sim_time = 0.0;
 // How bright the glow is (1.0 the look; 0.0 none).
 uniform float glow_strength = 1.0;
 #include "res://core/projectiles/ground_glare.gdshaderinc"
+#include "res://core/display/time_drain.gdshaderinc"
 
 varying flat vec3 core;
 varying flat float seed;
@@ -191,6 +192,15 @@ Look look_of(vec3 c, float who, float z, vec3 b, float s, bool particles) {
 		}
 	}
 #endif
+	if (L.player == ENEMY_PLAYER) {
+		// Theirs, and time stands still for them (the Pocket Watch): no colour is left in it.
+		L.core = drained(L.core);
+		L.hot = drained(L.hot);
+		L.hi = drained(L.hi);
+		L.mid = drained(L.mid);
+		L.lo = drained(L.lo);
+		L.glow = drained(L.glow);
+	}
 	vec3 packed = vec3(0.0);
 	float n = 0.0;
 	if (particles) {

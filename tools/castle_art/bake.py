@@ -12,7 +12,7 @@ from typing import Callable
 
 from menu_art import png
 
-from . import doorstep, floors, front_hall, lying, things, walker, walls
+from . import cupboard, doorstep, floors, front_hall, library, lying, stairs, table, things, walker, walls
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -67,6 +67,8 @@ def pieces() -> dict[str, Piece]:
         f"{WALL}/sink@2x.png": (walls.sink, "a stone sink full of dirty plates"),
         f"{WALL}/lip_hall@2x.png": (partial(walls.lip, BOARD), "a hall floor's south edge with cobwebs hanging off it"),
         f"{WALL}/lip_kitchen@2x.png": (partial(walls.lip, PLATE), "a kitchen floor's south edge with cobwebs hanging off it"),
+        f"{WALL}/lip_stairs@2x.png": (partial(table.near_side, partial(walls.lip, BOARD), 448), "a stairwell floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_cupboard@2x.png": (partial(table.near_side, partial(walls.lip, PLATE), 448), "a cupboard floor's south edge, up to its doorway, with cobwebs hanging off it"),
         f"{WALL}/eyes_portrait@2x.png": (partial(things.eyes, "#f2c230", 14), "two small gold eyes"),
         f"{WALL}/pupils_small@2x.png": (partial(things.pupils, 14), "two small pupils"),
         f"{WALL}/soup_pupils@2x.png": (things.soup_pupils, "two tall pupils with a glint"),
@@ -122,6 +124,8 @@ def pieces() -> dict[str, Piece]:
         f"{PROPS}/castle_tap/tap@2x.png": (things.tap, "a brass tap with a rag tied round it"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
+    for room in (table, library, cupboard, stairs):
+        out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out
 
 

@@ -6,9 +6,10 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 
 ## The props whose top is passed behind. A prop that joins or leaves this list was changed on purpose.
 const TALL: Array[StringName] = [
-	&"bare_tree", &"bush_balls", &"bush_cone", &"castle_books", &"castle_boots", &"castle_cup", &"castle_man_bishop", &"castle_man_knight", &"castle_man_queen", &"castle_man_rook", &"castle_plates", &"castle_slipper", &"castle_stick_low", &"castle_stick_mid", &"castle_stick_tall", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage",
-	&"garden_lamp", &"garden_lamp_dead", &"garden_spout", &"garden_statue", &"giant_crook", &"giant_moon", &"giant_ring", &"giant_star", &"great_trunk", &"hall_candle", &"iron_fence", &"iron_fence_bent", &"iron_lantern", &"palm",
-	&"roof_chimney", &"runekeeper", &"tombstone_leaning", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab", &"tombstone_tilted",
+	&"bare_tree", &"bush_balls", &"bush_cone", &"castle_apple", &"castle_book_tent", &"castle_books", &"castle_boots", &"castle_bucket", &"castle_case", &"castle_cork", &"castle_cup", &"castle_lamp", &"castle_man_bishop",
+	&"castle_man_knight", &"castle_man_queen", &"castle_man_rook", &"castle_plates", &"castle_slipper", &"castle_stick_low", &"castle_stick_mid", &"castle_stick_tall", &"castle_table_leg", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage",
+	&"garden_lamp", &"garden_lamp_dead", &"garden_spout", &"garden_statue", &"giant_crook", &"giant_moon", &"giant_ring", &"giant_star", &"great_trunk", &"hall_candle", &"iron_fence", &"iron_fence_bent", &"iron_lantern",
+	&"palm", &"roof_chimney", &"runekeeper", &"tombstone_leaning", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab", &"tombstone_tilted",
 	&"wizards_old_staffs", &"wizards_shelf", &"wizards_stand", &"wizards_window",
 ]
 ## Props that stop what flies with all of themselves by the owner's design (docs/milestones/castle-gardens.md:

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The castle gardens' props, drawn at 2x detail (docs/milestones/castle-gardens.md, CG3): clipped hedges tall and
-cut, the wizard's statue, lamps, and bushes in pots.
+"""The castle gardens' props, drawn at 2x detail (docs/milestones/castle-gardens.md, "He is watching"): hedges clipped like
+battlements, tall and cut, the wizard's statue, lamps lit and dead, and bushes in pots, all under the moon.
 
     tools/gardens_art.py            # writes every file
     tools/gardens_art.py --check    # fails when a file differs from what the rules draw
@@ -11,6 +11,7 @@ cut, the wizard's statue, lamps, and bushes in pots.
 from __future__ import annotations
 
 import argparse
+import math
 import random
 import sys
 from pathlib import Path
@@ -18,6 +19,7 @@ from typing import Callable
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sprite_rules as sr  # noqa: E402
+from garden_night import MOONLIGHT, NIGHT, SMALL, YEW, Lie, Rows, ball as yew_ball, blank, cone as yew_cone, foliage, lay, leaf, sprinkled  # noqa: E402
 from graveyard_art import strokes  # noqa: E402
 from prop_shapes import spine  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE, Part, ball, box, poly, rod  # noqa: E402
@@ -26,8 +28,8 @@ from staff_art import Canvas  # noqa: E402
 ROOT = sr.ROOT
 PROPS = ROOT / "content/props"
 Point = tuple[float, float]
-LEAF = PALETTE["Leaf"]
-STONE = dict(material="Stone")
+STONE = dict(material="Slate")
+SLATE = PALETTE["Slate"]
 
 
 # --- the hedges -----------------------------------------------------------------------------------
@@ -37,7 +39,12 @@ TALL, LOW = 26, 9
 HEDGES: dict[str, tuple[int, int]] = {"hedge": (32, 32), "hedge_wide": (128, 32), "hedge_long": (32, 128)}
 # How far past its ground its clippings lie, each way (world units).
 LITTER = 8
-Rows = list[list[str | None]]
+# Its top is cut like the castle's battlements: a block stands and a gap follows, every BLOCK + GAP pixels, the block this
+# much higher on a tall hedge and on a cut one.
+BLOCK, GAP = 36, 28
+RISE = {TALL: 12, LOW: 5}
+# Room over a tall hedge's ground for its blocks (world units).
+OVER = 6
 
 
 def _dice(*values: int) -> random.Random:
@@ -45,129 +52,95 @@ def _dice(*values: int) -> random.Random:
     return random.Random(" ".join(map(str, values)))
 
 
-# A leaf's four ways to lie, each a small picture: `l` its lit side, `b` its middle, `d` its side in shade.
-LEAVES = (
-    (" ll  ", "lbbb ", " bbbd", "  dd "),
-    ("  ll ", " bbbl", "dbbb ", " dd  "),
-    (" l ", "lbb", "lbd", "bbd", " d "),
-    (" l ", "lbb", "bbb", "bdd", " d "),
-)
-SMALL = (("lb", " d"), ("bl", "d "), ("l", "b", "d"), ("lb", "bd"))
+def _block(at: int) -> tuple[bool, int]:
+    """Whether a block of the battlements stands `at` pixels along the hedge, and how far into the block or the gap that is."""
+    into = at % (BLOCK + GAP)
+    return (True, into) if into < BLOCK else (False, into - BLOCK)
 
 
-def _leaf(rows: Rows, x: int, y: int, tone: int, turn: int, keep: tuple[int, int, int, int], leaves: tuple[tuple[str, ...], ...] = LEAVES) -> None:
-    """One leaf at (x, y), lying one of four ways, its upper left lit and its lower right in shade, only inside
-    `keep` (left, top, right, bottom)."""
-    for dy, line in enumerate(leaves[turn]):
-        for dx, part in enumerate(line):
-            if part != " " and keep[0] <= x + dx < keep[2] and keep[1] <= y + dy < keep[3]:
-                rows[y + dy][x + dx] = LEAF[max(0, min(2, tone + {"l": 1, "b": 0, "d": -1}[part]))]
-
-
-def _foliage(rows: Rows, keep: tuple[int, int, int, int], share: int, seed: int, deep: int) -> None:
-    """Leaves over `keep`, back to front on a ground of the darkest LEAF: `share` of a hundred places hold a leaf a
-    shade lighter, more in some patches than in others. They are laid as for a face `deep` pixels high, so one that grows keeps its leaves."""
-    left, top, right, bottom = keep
-    for y in range(top, bottom):
-        for x in range(left, right):
-            rows[y][x] = LEAF[0]
-    dice = _dice(seed, left)
-    clumps = [[dice.uniform(-26, 26) for _ in range((right - left) // 26 + 3)] for _ in range(deep // 16 + 3)]
-    spots = [(gx, gy) for gy in range(deep // 5 + 2) for gx in range((right - left) // 6 + 2)]
-    dice.shuffle(spots)
-    for gx, gy in spots:
-        x = left - 4 + gx * 6 + dice.randrange(6)
-        y = top - 3 + gy * 5 + dice.randrange(5)
-        pick, turn = dice.uniform(0, 100) + clumps[max(0, y - top) // 16][max(0, x - left) // 26], dice.randrange(4)
-        if pick < share:
-            _leaf(rows, x, y, 1, turn, keep)
-
-
-def _clusters(rows: Rows, keep: tuple[int, int, int, int], shaded: bool, seed: int) -> None:
-    """Round clusters of leaves over `keep` (left, top, right, bottom), back to front, each lit on its upper left and in
-    shade on its lower right, its edge broken up into leaves. `shaded`: a face out of the sun, a tone darker."""
-    left, top, right, bottom = keep
-    dice = _dice(seed, 77)
-    rough = [[dice.uniform(-0.4, 0.4) for _ in range(right // 2 + 1)] for _ in range(bottom // 2 + 1)]
-    for y in range(top, bottom):
-        for x in range(left, right):
-            rows[y][x] = LEAF[0]
-    for gy in range((bottom - top) // 9 + 2):
-        for gx in range(-1, (right - left) // 13 + 2):
-            cx, cy = left + gx * 13 + (gy % 2) * 6 + dice.randrange(-2, 3), top + gy * 9 + dice.randrange(-2, 3)
-            wide, high = dice.randrange(8, 11), dice.randrange(6, 9)
-            for dy in range(-high, high + 1):
-                for dx in range(-wide, wide + 1):
-                    x, y, far = cx + dx, cy + dy, (dx / wide) ** 2 + (dy / high) ** 2
-                    if far > 1.0 or not (left <= x < right and top <= y < bottom):
-                        continue
-                    # How much it faces the sun; its leaves are two pixels wide, so the shades break in steps.
-                    sun = -(dx / wide * 0.55 + dy / high * 0.85) + rough[y // 2][x // 2]
-                    if shaded:
-                        rows[y][x] = LEAF[1 if sun > 0.45 else 0]
-                    else:
-                        rows[y][x] = LEAF[2 if sun > 0.72 else 1 if sun > -0.55 else 0]
-
-
-def hedge_rows(wide: int, deep: int, high: float, seed: int, cut: bool = False) -> Rows:
-    """A clipped hedge on `wide` x `deep` world units of ground, `high` tall: its top seen from above, its front face
-    under it, both dead straight. The picture is (deep + TALL) tall, the foot at its bottom. `cut`: its
-    top bare from the shears, brown wood and the pale ends of its twigs where most of its leaves were."""
-    w, h = wide * 2, (deep + TALL) * 2
-    face = round(high * 2)
+def hedge_rows(wide: int, deep: int, high: int, seed: int) -> Rows:
+    """A clipped hedge on `wide` x `deep` world units of ground, `high` tall: its top seen from above, cut like
+    battlements along its length, its front face under it in the dark. The foot is the picture's bottom; every line of
+    it is dead straight, so one piece runs on into the next."""
+    w, h, face, rise = wide * 2, (deep + TALL + OVER) * 2, high * 2, RISE[high]
     top, lip = h - deep * 2 - face, h - face
-    rows: Rows = [[None] * w for _ in range(h)]
-    # Its top lies in the sun, its face in shade.
-    if cut:
-        _foliage(rows, (0, top + 1, w, lip), 21, seed, deep * 2)
-    else:
-        _clusters(rows, (0, top + 1, w, lip), False, seed)
-    _clusters(rows, (0, lip, w, h - 1), True, seed + 3)
+    along = wide >= deep
+    rows = blank(w, h)
+    parts: dict[tuple[int, int], str] = {}
+
+    def lie(x: int, y: int) -> Lie | None:
+        if y < top - rise:
+            return None
+        if along:
+            stands, into = _block(x)
+            long = BLOCK if stands else GAP
+            up = rise if stands else 0
+            if y < top - up:
+                return None
+            if y < lip - up:
+                # A top: rounded off at its ends and its long sides, the gap in the shade of the block west of it.
+                v = (y - (top - up)) / (deep * 2) * 2 - 1
+                u = into / long * 2 - 1
+                shade = -0.5 if not stands and into < 9 else -0.24 if not stands else -0.03
+                parts[x, y] = "top"
+                return (_round(u, 7) * 0.7 if stands else 0.0, _round(v, 5) * 0.8, shade)
+        else:
+            # Its blocks go down the picture: a block's top lies over the end of the gap north of it, its own low
+            # front over the start of its last pixels.
+            down = y - top
+            stands, into = _block(down)
+            if down < 0 or (not stands and into >= GAP - rise):
+                stands, into = True, (down + rise) % (BLOCK + GAP)
+                if y >= lip - rise and down >= 0:
+                    stands, into = False, GAP - 1
+            elif stands and into < BLOCK - rise:
+                into += rise
+            elif stands and y < lip:
+                parts[x, y] = "step"
+                return (_round(x / (w - 1) * 2 - 1, 7) * 0.6, 0.62, -0.02)
+            if y < lip:
+                shade = -0.5 if not stands and into < 11 else -0.24 if not stands else -0.03
+                parts[x, y] = "top"
+                v = into / BLOCK * 2 - 1
+                return (_round(x / (w - 1) * 2 - 1, 5) * 0.8, _round(v, 7) * 0.7 if stands else 0.0, shade)
+        # The front: the block's own part of it a little lighter, all of it falling into the dark at its foot.
+        parts[x, y] = "front"
+        step = along and y < lip + (0 if _block(x)[0] else 1)
+        return ((x / (w - 1) * 2 - 1) * 0.3 if not along else 0.0, 0.62, (-0.02 if step else -0.08 - 0.62 * ((y - lip) / face) ** 0.7))
+
+    foliage(rows, lie, seed, 6, 0.6)
+    sprinkled(rows, seed)
     dice = _dice(seed, 21)
-    for _ in range(wide * deep // 9 if cut else 0):
-        x, y, roll, way = 3 + dice.randrange(w - 9), top + 3 + dice.randrange(max(1, lip - top - 8)), dice.random(), dice.choice((-1, 1))
-        # A twig lying along or running down into the hedge, one in three with its pale cut end showing.
-        for i in range(3 + round(roll * 5) % 3):
-            rows[y + i // 2][max(1, min(w - 2, x + 2 + way * i))] = PALETTE["Wood"][1 if i < 3 else 0]
-        if roll < 0.35:
-            rows[y][x + 2], rows[y][x + 3], rows[y + 1][x + 2] = PALETTE["Bone"][1], PALETTE["Wood"][2], PALETTE["Wood"][2]
-    # The low sun: a crisp gold line where the shears went along the north edge and the front's lip, and the lip's soft
-    # shade on the face under it. Its ends are leaves, not a drawn line, so one piece runs on into the next.
-    for x in range(w):
-        rows[top][x] = rows[h - 1][x] = OUTLINE
-        rows[top + 1][x] = rows[lip - 1][x] = LEAF[2]
-        if sr._hash(x // 3, seed, 31) % 100 < 60:
-            rows[top + 2][x] = LEAF[2]
-        for y in (lip, lip + 1, lip + 2, h - 2, h - 3):
-            rows[y][x] = LEAF[0]
-    for y in range(top + 2, h - 1):
-        for x in (0, w - 1):
-            if y != lip - 1 and sr._hash(x + 1, y // 2, seed) % 100 < 65:
-                rows[y][x] = LEAF[0]
+    for (x, y), part in parts.items():
+        above, below = parts.get((x, y - 1)), parts.get((x, y + 1))
+        if y == h - 1 or above is None:
+            rows[y][x] = OUTLINE
+        elif part == "top" and below in ("front", "step"):
+            # The moon along the lip, where the shears went.
+            rows[y][x] = MOONLIGHT[0] if dice.random() < 0.72 else YEW[2]
+        elif above == "top" and part != "top":
+            rows[y][x] = YEW[0]
+        elif part == "top" and parts.get((x, y - 2)) is None:
+            rows[y][x] = MOONLIGHT[1 if dice.random() < 0.4 else 0] if not along or _block(x)[0] else MOONLIGHT[0]
+        elif along and part != "front" and _block(x) == (True, 0) or part == "step" and x == 0:
+            rows[y][x] = MOONLIGHT[0] if dice.random() < 0.8 else YEW[2]
+        elif along and y < lip and _block(x) == (False, 0):
+            rows[y][x] = YEW[0]
+    if high == LOW:
+        _twigs(rows, parts, dice)
     return rows
 
 
-def _twigs(rows: Rows, wide: int, seed: int) -> None:
-    """What the shears missed: a few stray sprigs of leaves over the top edge, in their own outline."""
-    w, top = wide * 2, 0
-    while rows[top][w // 2] is None:
-        top += 1
-    marks: dict[tuple[int, int], str] = {}
-    for i in range(max(1, wide // 40)):
-        x = 8 + sr._hash(i, seed, 41) % (w - 18)
-        lean = 1 if sr._hash(i, seed, 42) % 2 else -1
-        for dx, dy, shade in ((0, 0, 1), (0, -1, 1), (0, -2, 1), (lean, -3, 1), (lean, -4, 2), (lean * 2, -4, 2), (lean * 2, -5, 2), (-lean, -2, 1), (-lean * 2, -3, 2), (-lean * 3, -3, 2), (lean, -2, 0), (lean * 2, -3, 0)):
-            marks[(x + dx, top + dy)] = LEAF[shade]
-    for (x, y) in marks:
-        for dx, dy in ((-1, 0), (1, 0), (0, -1)):
-            if (x + dx, y + dy) not in marks and 0 <= y + dy < top and rows[y + dy][x + dx] is None:
-                rows[y + dy][x + dx] = OUTLINE
-    for (x, y), colour in marks.items():
-        rows[y][x] = colour
+def _round(at: float, sharp: int) -> float:
+    """How far a clipped top leans `at` -1 to 1 across it: flat, and round at its edges."""
+    return math.copysign(abs(at) ** sharp, at)
 
 
-# Room over a tall hedge's top for its stray twigs (world units).
-STRAY = 4
+def _twigs(rows: Rows, parts: dict[tuple[int, int], str], dice: random.Random) -> None:
+    """The pale ends of the twigs a cut top shows, where most of its leaves were."""
+    spots = [at for at, part in parts.items() if part == "top" and all(parts.get((at[0] + dx, at[1] + dy)) == "top" for dx in (-2, 3) for dy in (-3, 3))]
+    for x, y in dice.sample(spots, len(spots) // 110):
+        rows[y][x], rows[y][x + 1], rows[y + 1][x + 1] = PALETTE["Bone"][0], PALETTE["Wood"][2], PALETTE["Wood"][0]
 
 
 def _canvas(rows: Rows) -> Canvas:
@@ -176,63 +149,26 @@ def _canvas(rows: Rows) -> Canvas:
     return canvas
 
 
-def hedge(name: str, high: float, cut: bool = False) -> Canvas:
+def hedge(name: str, high: int) -> Canvas:
     wide, deep = HEDGES[name]
-    seed = 1 + list(HEDGES).index(name) * 50
-    rows: Rows = [[None] * (wide * 2) for _ in range(STRAY * 2)] + hedge_rows(wide, deep, high, seed, cut)
-    if high == TALL:
-        _twigs(rows, wide, seed)
-    return _canvas(rows)
-
-
-def _litter(name: str) -> list[tuple[int, int, int]]:
-    """Where a cut hedge's clippings lie round it: (x, y, a roll), in the picture's pixels."""
-    wide, deep = HEDGES[name]
-    w, h, out = (wide + LITTER * 2) * 2, (deep + LITTER * 2) * 2, LITTER * 2
-    found = []
-    dice = _dice(77, wide, deep)
-    for _ in range((wide + deep) * 3):
-        x, y, roll = 2 + dice.randrange(w - 6), 2 + dice.randrange(h - 6), dice.randrange(4096)
-        if out + 2 <= x < w - out - 4 and out + 2 <= y < h - out - 4:
-            continue  # (Under the hedge.)
-        found.append((x, y, roll))
-    return found
+    return _canvas(hedge_rows(wide, deep, high, 1 + list(HEDGES).index(name) * 50))
 
 
 def clippings(name: str) -> Canvas:
-    """Leaves and twigs lying round a cut hedge."""
+    """A few leaves and twigs lying round a cut hedge."""
     wide, deep = HEDGES[name]
-    w, h = (wide + LITTER * 2) * 2, (deep + LITTER * 2) * 2
-    rows: Rows = [[None] * w for _ in range(h)]
-    for x, y, roll in _litter(name):
-        if roll % 9 == 0:
+    w, h, out = (wide + LITTER * 2) * 2, (deep + LITTER * 2) * 2, LITTER * 2
+    rows, dice = blank(w, h), _dice(77, wide, deep)
+    for _ in range(wide + deep):
+        x, y, roll = 2 + dice.randrange(w - 6), 2 + dice.randrange(h - 6), dice.randrange(4096)
+        if out + 2 <= x < w - out - 4 and out + 2 <= y < h - out - 4:
+            continue  # (Under the hedge.)
+        if roll % 11 == 0:
             for i in range(4):
                 rows[y + i // 2][x + i] = PALETTE["Wood"][1 if i else 2]
         else:
-            _leaf(rows, x, y, 1 if roll % 3 else 2, roll % 4, (0, 0, w, h), SMALL)
+            leaf(rows, x, y, 2, roll % 4, (0, 0, w, h), SMALL)
     return _canvas(rows)
-
-
-# --- bushes ---------------------------------------------------------------------------------------
-
-
-def leafy(canvas: Canvas, seed: int) -> Canvas:
-    """The bushes' smooth leaf shapes broken up into leaves: each drawn in the shade its place had."""
-    old = [row[:] for row in canvas.pixels]
-    green = set(LEAF)
-    dice = _dice(seed)
-    for gy in range(canvas.height // 3):
-        for gx in range(canvas.width // 4):
-            roll = dice.randrange(4096)
-            x, y = gx * 4 + dice.randrange(4), gy * 3 + dice.randrange(3)
-            spots = [(x + dx, y + dy) for dx in range(4) for dy in range(4)]
-            if any(px >= canvas.width or py >= canvas.height or old[py][px] not in green for px, py in spots):
-                continue
-            tone = LEAF.index(old[y][x])  # type: ignore[arg-type]
-            _leaf(canvas.pixels, x, y, max(0, tone - (1 if roll % 5 == 0 else 0)), (roll >> 8) % 4, (0, 0, canvas.width, canvas.height), SMALL)
-            if roll % 3 == 0:
-                canvas.pixels[y + 2][x + 1] = LEAF[max(0, tone - 1)]
-    return canvas
 
 
 # --- what stands ----------------------------------------------------------------------------------
@@ -244,23 +180,23 @@ def statue() -> list[Part]:
     """The wizard in stone, looking wise: chin up, a staff in one hand, the other raised to make a point."""
     parts: list[Part] = [
         box(7.0, 88.0, 57.0, 101.0, 1.4, **STONE), box(11.0, 80.0, 53.0, 89.0, 1.2, **STONE),
-        box(24.0, 90.6, 40.0, 97.0, 0.8, colour=PALETTE["Stone"][2], **STONE),
-        strokes([[(26.0, 92.6), (38.0, 92.6)], [(27.0, 95.0), (37.0, 95.0)]], PALETTE["Stone"][0], 0.4),
+        box(24.0, 90.6, 40.0, 97.0, 0.8, colour=SLATE[2], **STONE),
+        strokes([[(26.0, 92.6), (38.0, 92.6)], [(27.0, 95.0), (37.0, 95.0)]], SLATE[0], 0.4),
         rod((14.4, 78.0), (14.4, 22.0), 1.5, 1.3, **STONE), ball((14.4, 18.4), 3.8, 3.8, **STONE),
         poly([(22.0, 44.0), (42.0, 44.0), (46.0, 62.0), (49.0, 80.6), (15.6, 80.6), (19.0, 62.0)], 1.8, **STONE),
-        strokes([[(27.0, 58.0), (24.6, 80.0)], [(32.0, 62.0), (32.0, 80.0)], [(37.6, 58.0), (40.6, 80.0)]], PALETTE["Stone"][0], 0.55),
+        strokes([[(27.0, 58.0), (24.6, 80.0)], [(32.0, 62.0), (32.0, 80.0)], [(37.6, 58.0), (40.6, 80.0)]], SLATE[0], 0.55),
         spine([(24.0, 46.0), (18.0, 53.0), (14.6, 58.0)], 4.6, 2.8, **STONE), ball((14.6, 58.4), 2.7, 2.7, **STONE),
         spine([(40.0, 46.0), (48.0, 47.0), (52.0, 38.0)], 4.6, 2.8, **STONE), ball((52.6, 35.6), 2.6, 2.8, **STONE), rod((53.0, 34.0), (53.6, 29.0), 0.9, 0.8, **STONE),
         ball((32.0, 36.6), 7.4, 8.0, **STONE),
-        poly([(24.6, 37.0), (39.4, 37.0), (38.6, 50.0), (32.6, 63.0), (30.6, 61.0), (25.4, 50.0)], 1.6, colour=PALETTE["Stone"][2], **STONE),
-        strokes([[(29.0, 42.0), (30.4, 56.0)], [(35.0, 42.0), (33.4, 57.0)]], PALETTE["Stone"][1], 0.45),
-        strokes([[(27.4, 34.4), (30.2, 34.8)], [(33.8, 34.8), (36.6, 34.4)]], PALETTE["Stone"][0], 0.6),
+        poly([(24.6, 37.0), (39.4, 37.0), (38.6, 50.0), (32.6, 63.0), (30.6, 61.0), (25.4, 50.0)], 1.6, colour=SLATE[2], **STONE),
+        strokes([[(29.0, 42.0), (30.4, 56.0)], [(35.0, 42.0), (33.4, 57.0)]], SLATE[1], 0.45),
+        strokes([[(27.4, 34.4), (30.2, 34.8)], [(33.8, 34.8), (36.6, 34.4)]], SLATE[0], 0.6),
         ball((32.0, 38.0), 1.8, 2.4, **STONE),
         ball((32.0, 29.6), 15.4, 3.6, **STONE),
         poly([(22.4, 28.6), (27.0, 14.0), (32.0, 5.0), (39.6, 2.0), (37.0, 9.0), (38.6, 16.0), (41.6, 28.6)], 1.8, **STONE),
-        strokes([[(22.8, 26.0), (32.0, 27.4), (41.0, 26.0)]], PALETTE["Stone"][0], 0.7),
+        strokes([[(22.8, 26.0), (32.0, 27.4), (41.0, 26.0)]], SLATE[0], 0.7),
         # Moss where the sun never comes: the hat's brim, a shoulder, the hem, the plinth.
-        *(ball((x, y), rx, ry, material="Leaf", surface="pores") for x, y, rx, ry in (
+        *(ball((x, y), rx, ry, material="Yew", surface="pores") for x, y, rx, ry in (
             (43.6, 29.0, 3.0, 1.6), (41.6, 45.6, 2.6, 1.9), (46.4, 77.4, 2.8, 2.6), (52.6, 82.0, 3.0, 1.7), (54.6, 90.4, 2.6, 2.4), (49.4, 100.0, 3.4, 1.4))),
         # A bird has the hat to itself.
         poly([(17.6, 25.4), (21.4, 23.6), (21.0, 26.6)], 0.5, colour=PALETTE["Wood"][0], material="Wood"),
@@ -273,34 +209,72 @@ def statue() -> list[Part]:
 LAMP_W, LAMP_H = 24, 64
 
 
-def lamp() -> list[Part]:
-    """A garden lamp on its post."""
-    glass = PALETTE["Fire"][2]
+def lamp(lit: bool = True) -> list[Part]:
+    """A garden lamp on its post; not `lit`: its glass dark, one pane gone."""
+    glass = PALETTE["Fire"][2] if lit else YEW[0]
+    flame = dict(colour=PALETTE["Spark"][2], material="Spark") if lit else dict(colour=YEW[1], material="Yew")
     return [
         box(7.0, 58.6, 17.0, 62.0, 0.8, **STONE), box(9.0, 55.6, 15.0, 59.0, 0.7, **STONE), rod((12.0, 57.0), (12.0, 22.0), 1.4, 1.2, **STONE),
         box(6.4, 19.4, 17.6, 22.0, 0.6, **STONE),
-        box(7.0, 8.6, 17.0, 19.6, 0.5, colour=glass, material="Fire"), box(9.6, 10.0, 14.4, 19.0, 0.0, colour=PALETTE["Spark"][2], material="Spark"),
-        rod((12.0, 8.6), (12.0, 19.6), 0.5, 0.5, colour=PALETTE["Stone"][0], **STONE),
+        box(7.0, 8.6, 17.0, 19.6, 0.5, colour=glass, material="Fire" if lit else "Yew"), box(9.6, 10.0, 14.4, 19.0, 0.0, **flame),  # type: ignore[arg-type]
+        rod((12.0, 8.6), (12.0, 19.6), 0.5, 0.5, colour=SLATE[0], **STONE),
         poly([(4.4, 9.0), (8.0, 4.6), (16.0, 4.6), (19.6, 9.0)], 0.8, **STONE), ball((12.0, 3.4), 1.7, 1.7, **STONE),
     ]
+
+
+def dead_lamp() -> Canvas:
+    """A lamp nobody lights any more: ivy up its post and over its glass."""
+    canvas = sr.draw(lamp(False), LAMP_W, LAMP_H)
+    dice, keep = _dice(6, 14), (0, 2, LAMP_W * 2, LAMP_H * 2 - 2)
+    spots = []
+    for i in range(96):
+        up = i / 95
+        # Up the post it winds round, and over the lantern it hangs.
+        spots.append((22 + 6 * math.sin(up * 15.0) + dice.uniform(-3, 3), 118 - 92 * up, 1))
+    spots += [(dice.uniform(9, 36), dice.uniform(8, 40), 1) for _ in range(34)]
+    for x, y, tone in sorted(spots, key=lambda at: at[1]):
+        leaf(canvas.pixels, round(x), round(y), tone + dice.randrange(2), dice.randrange(4), keep)
+    lay(canvas.pixels, outlined_sprigs(canvas.pixels))
+    return canvas
+
+
+def outlined_sprigs(rows: Rows) -> Rows:
+    """The outline round what grew past a thing's own: every clear pixel beside a leaf."""
+    h, w = len(rows), len(rows[0])
+    found, leaves = blank(w, h), set(NIGHT)
+    for y in range(h):
+        for x in range(w):
+            if rows[y][x] is None and any(0 <= x + dx < w and 0 <= y + dy < h and rows[y + dy][x + dx] in leaves for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))):
+                found[y][x] = OUTLINE
+    return found
 
 
 BUSH_W, BUSH_H = 32, 64
 
 
 def pot(cx: float, foot: float) -> list[Part]:
-    clay = dict(material="Wood", colour=PALETTE["Wood"][2])
-    return [poly([(cx - 7.0, foot - 12.0), (cx + 7.0, foot - 12.0), (cx + 5.0, foot), (cx - 5.0, foot)], 1.0, **clay), box(cx - 8.4, foot - 14.6, cx + 8.4, foot - 11.0, 0.8, **clay)]  # type: ignore[arg-type]
+    """A pot of slate, a band round it, the moon on its rim."""
+    return [
+        poly([(cx - 7.4, foot - 12.0), (cx + 7.4, foot - 12.0), (cx + 5.4, foot), (cx - 5.4, foot)], 1.2, **STONE),
+        strokes([[(cx - 6.4, foot - 5.4), (cx, foot - 4.6), (cx + 6.4, foot - 5.4)]], SLATE[0], 0.5),
+        box(cx - 8.8, foot - 15.0, cx + 8.8, foot - 11.0, 0.8, **STONE), box(cx - 6.8, foot - 1.6, cx + 6.8, foot + 0.6, 0.5, **STONE),
+    ]
 
 
-def cone() -> list[Part]:
-    bush = poly([(16.0, 4.0), (26.4, 46.6), (24.0, 49.0), (8.0, 49.0), (5.6, 46.6)], 2.6, material="Leaf")
-    return [*pot(16.0, 62.0), bush]
+def potted(bush: Callable[[Rows], None]) -> Canvas:
+    """A bush of clipped yew in its pot."""
+    canvas = sr.draw([*pot(16.0, 62.0), rod((16.0, 50.0), (16.0, 14.0), 1.3, 1.2, material="Wood")], BUSH_W, BUSH_H)
+    bush(canvas.pixels)
+    return canvas
 
 
-def balls() -> list[Part]:
-    return [*pot(16.0, 62.0), rod((16.0, 50.0), (16.0, 16.0), 1.2, 1.2, material="Wood"),
-            *(ball((16.0, y), r, r, material="Leaf") for y, r in ((39.0, 11.0), (21.6, 7.6), (9.6, 5.0)))]
+def cone(rows: Rows) -> None:
+    yew_cone(rows, 32.0, 6.0, 98.0, 22.0, 5)
+
+
+def balls(rows: Rows) -> None:
+    for i, (y, r) in enumerate(((78.0, 21.0), (43.0, 15.0), (18.0, 10.0))):
+        yew_ball(rows, 32.0, y, r, r, 9 + i)
 
 
 def looks() -> dict[Path, Callable[[], Canvas]]:
@@ -308,12 +282,13 @@ def looks() -> dict[Path, Callable[[], Canvas]]:
     found: dict[Path, Callable[[], Canvas]] = {
         PROPS / "garden_statue/still@2x.png": lambda: sr.draw(statue(), STATUE_W, STATUE_H),
         PROPS / "garden_lamp/still@2x.png": lambda: sr.draw(lamp(), LAMP_W, LAMP_H),
-        PROPS / "bush_cone/still@2x.png": lambda: leafy(sr.draw(cone(), BUSH_W, BUSH_H), 5),
-        PROPS / "bush_balls/still@2x.png": lambda: leafy(sr.draw(balls(), BUSH_W, BUSH_H), 9),
+        PROPS / "garden_lamp_dead/still@2x.png": dead_lamp,
+        PROPS / "bush_cone/still@2x.png": lambda: potted(cone),
+        PROPS / "bush_balls/still@2x.png": lambda: potted(balls),
     }
     for name in HEDGES:
         found[PROPS / name / "tall@2x.png"] = lambda name=name: hedge(name, TALL)
-        found[PROPS / name / "low@2x.png"] = lambda name=name: hedge(name, LOW, True)
+        found[PROPS / name / "low@2x.png"] = lambda name=name: hedge(name, LOW)
         found[PROPS / name / "clippings@2x.png"] = lambda name=name: clippings(name)
     return found
 

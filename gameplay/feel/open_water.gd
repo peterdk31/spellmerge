@@ -72,12 +72,18 @@ func hand(now: float) -> ImageTexture:
 	return _upload.texture if _upload.texture != null else _upload.hand(picture)
 
 
+## Nothing eased until Feel's clock `now`: what changes next eases from then.
+func still_until(now: float) -> void:
+	if not _easing:
+		_at = now
+
+
 ## How open the texel over `cell` is shown (for tests).
 func shown_at(cell: int) -> float:
 	return _shown[cell / _cell_columns / PITCH * columns + cell % _cell_columns / PITCH]
 
 
-## Whether anything still eases (for tests).
+## Whether anything still eases.
 func is_easing() -> bool:
 	return _easing
 

@@ -137,6 +137,9 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## Its tide (`RoomTide`; the beach, BJ1): waves that run in over its floor from one side every so often.
 ## Null (the default): none.
 @export var tide: RoomTide = null
+## How its sea looks where its ground is water (`RoomSea`): the surf, its tide's waves and the clear water
+## they leave. Null: no surf, and the water every place has.
+@export var sea: RoomSea = null
 
 ## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
 ## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
@@ -248,6 +251,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 		found.append_array(regrowth.problems(String(id)))
 	if tide != null:
 		found.append_array(tide.problems(String(id)))
+	if sea != null:
+		found.append_array(sea.problems(String(id)))
 	return found
 
 

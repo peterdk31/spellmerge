@@ -152,6 +152,19 @@ func test_it_lies_where_there_is_room() -> void:
 		before_each()
 
 
+## Shut in on every side it lies where there is most room, and what stands there takes room as a wall does (a hedge
+## before the farthest wall; the Rake's lawn, 2026-12-26).
+func test_shut_in_it_lies_away_from_what_stands_there() -> void:
+	var body: Actor = _waiter()
+	var grid: RoomGrid = fx.projectiles.grid()
+	for wall: Rect2 in [Rect2(80, -200, 60, 400), Rect2(-120, -200, 60, 400), Rect2(-200, -120, 400, 60), Rect2(-200, 60, 400, 60)]:
+		grid.add_wall(Rect2(START + wall.position, wall.size))
+	grid.set_footprint(200, START + Vector2(40.0, 0.0), Vector2(16.0, 80.0), 0.0)
+	fx.players[0].set_place(START + Vector2(70.0, 0.0))
+	check(_until(body, Ambush.Stage.LIES), "it lies")
+	check(grid.clear_run(body.place(), body.ambush.way, lie.reach) > 70.0, "not through what stands before the farthest wall (%s)" % body.ambush.way)
+
+
 func test_it_creeps_after_its_target() -> void:
 	lie.creeps = 30.0
 	lie.turns = 40.0

@@ -1,5 +1,5 @@
 {
- "about": "The Rake's lawn (docs/milestones/mini-bosses.md, the Rake): one open lawn with a raked gravel walk round it and a flower bed at each side, room for a staff to fall whichever way it likes. tools/ground_shape.py draws rake_lawn_ground.tscn and its art from this.",
+ "about": "The Rake's lawn (docs/milestones/mini-bosses.md, the Rake): one open lawn with a raked gravel walk round it and a flower bed at each side, a hedge cut to an L in each corner and the wizard's statue between two lamps at the far end; the middle is clear, room for a staff to fall whichever way it likes. tools/ground_shape.py draws rake_lawn_ground.tscn and its art from this.",
  "size": [
   896,
   576

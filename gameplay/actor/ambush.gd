@@ -21,6 +21,8 @@ enum Stage { NONE, DOWN, LIES, SPRUNG, WHIPS, UP, LAUGHS }
 const ActorsScript := preload("res://core/actors/actors.gd")
 ## The ways it looks for room to lie, from the one it aims at outward (degrees).
 const TRIES: Array[float] = [0.0, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0, 135.0, -135.0, 180.0]
+## Those between them, tried only when none of TRIES is free: a narrow lane may lie between two of them.
+const TRIES_SHUT_IN: Array[float] = [15.0, -15.0, 45.0, -45.0, 75.0, -75.0, 105.0, -105.0, 120.0, -120.0, 150.0, -150.0, 165.0, -165.0]
 
 ## Sprung, it gets up again after so many seconds with no blow wound up (its attack was over).
 const WAITS: float = 1.0
@@ -231,8 +233,8 @@ func _standing(id: int) -> Actor:
 	return body
 
 
-## The first way of TRIES round `toward` with neither a wall, a pit nor a pillar within its reach, else the one with the
-## farthest wall.
+## The first way of TRIES, then of TRIES_SHUT_IN, round `toward` with neither a wall, a pit nor a pillar within its
+## reach, else the one with the most room before a wall or a pillar.
 func _free_way(toward: Vector2) -> Vector2:
 	if actor.projectiles == null:
 		return toward
@@ -240,12 +242,13 @@ func _free_way(toward: Vector2) -> Vector2:
 	var at: Vector2 = actor.place()
 	var best: Vector2 = toward
 	var most: float = -1.0
-	for degrees: float in TRIES:
+	for i in TRIES.size() + TRIES_SHUT_IN.size():
+		var degrees: float = TRIES[i] if i < TRIES.size() else TRIES_SHUT_IN[i - TRIES.size()]
 		var one: Vector2 = DMath.rotated(toward, deg_to_rad(degrees))
 		var tip: Vector2 = at + one * lie.reach
 		if grid.line_clear(at, tip) and grid.walk_clear(at, tip):
 			return one
-		var room: float = at.distance_to(grid.clip_to_walls(at, tip))
+		var room: float = grid.clear_run(at, one, lie.reach)
 		if room > most:
 			most = room
 			best = one

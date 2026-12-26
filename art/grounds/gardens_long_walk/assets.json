@@ -25,7 +25,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-24)",
-			"prompt": "The green of the lawns below, falling off into the dusk round The Long Walk's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/gardens_long_walk/gardens_long_walk.shape.json."
+			"prompt": "The blue-green of the lawns below, falling off into the night round The Long Walk's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/gardens_long_walk/gardens_long_walk.shape.json."
 		},
 		{
 			"path": "art/grounds/gardens_long_walk/gardens_long_walk_ground_under@2x.png",

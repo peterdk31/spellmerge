@@ -7,6 +7,9 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Resource" path="res://content/props/hedge_wide/hedge_wide.tres" id="hedge_wide"]
+[ext_resource type="Resource" path="res://content/props/hedge_long/hedge_long.tres" id="hedge_long"]
+[ext_resource type="Resource" path="res://content/props/garden_statue/garden_statue.tres" id="garden_statue"]
+[ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="weeds"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="bed_tall"]
 [ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="bed_wide"]
@@ -15,6 +18,18 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_great@2x.png" id="lying_window_great"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_pair@2x.png" id="lying_window_pair"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up_b@2x.png" id="lying_thicket_up_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep@2x.png" id="lying_thicket_deep"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_along_b@2x.png" id="lying_thicket_along_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 
 [node name="RakeLawn" type="Node2D"]
 
@@ -22,32 +37,97 @@
 
 [node name="Decor" type="Node2D" parent="."]
 
-[node name="Glow1" type="Node2D" parent="Decor"]
+[node name="BedLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(208, 240)
+metadata/light_tint = Color(1, 0.52, 0.24, 1)
+metadata/light_reach = 141.0
+metadata/light_strength = 0.55
+metadata/light_flicker = 0.0
 
-[node name="Light" type="Marker2D" parent="Decor/Glow1" groups=["light_spot"]]
-metadata/light_tint = Color(1, 0.64, 0.4, 1)
-metadata/light_reach = 110.0
-metadata/light_strength = 0.4
-
-[node name="Glow2" type="Node2D" parent="Decor"]
+[node name="BedLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(688, 336)
+metadata/light_tint = Color(0.55, 0.92, 1, 1)
+metadata/light_reach = 141.0
+metadata/light_strength = 0.55
+metadata/light_flicker = 0.0
 
-[node name="Light" type="Marker2D" parent="Decor/Glow2" groups=["light_spot"]]
-metadata/light_tint = Color(0.6, 0.85, 1, 1)
-metadata/light_reach = 110.0
-metadata/light_strength = 0.4
-
-[node name="Glow3" type="Node2D" parent="Decor"]
+[node name="BedLight3" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(448, 400)
+metadata/light_tint = Color(0.78, 1, 0.3, 1)
+metadata/light_reach = 141.0
+metadata/light_strength = 0.55
+metadata/light_flicker = 0.0
 
-[node name="Light" type="Marker2D" parent="Decor/Glow3" groups=["light_spot"]]
-metadata/light_tint = Color(1, 0.92, 0.5, 1)
-metadata/light_reach = 110.0
+[node name="WindowLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(324, 171)
+metadata/light_tint = Color(1, 0.7, 0.3, 1)
+metadata/light_reach = 135.0
 metadata/light_strength = 0.4
+metadata/light_flicker = 0.0
+
+[node name="WindowLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(580, 162.6)
+metadata/light_tint = Color(1, 0.7, 0.3, 1)
+metadata/light_reach = 125.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.0
 
 [node name="Lying" type="Node2D" parent="."]
 z_index = -2
+
+[node name="DewB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(330, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_dew_b")
+
+[node name="Dew1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(620, 240)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_dew")
+
+[node name="WindowGreat1" type="Sprite2D" parent="Lying" groups=["on_floor", "wizards_window", "wizard_comes"]]
+texture_filter = 1
+position = Vector2(322, 191)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_window_great")
+
+[node name="WindowPair1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(578, 181)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_window_pair")
+
+[node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(376, 149)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_lamp_light")
+
+[node name="LampLight2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 149)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_lamp_light")
+
+[node name="ShadeStatue1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(448, 149)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_statue")
+
+[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(376, 149)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_lamp")
+
+[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 149)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_shade_lamp")
 
 [node name="Bed1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -96,6 +176,36 @@ texture_filter = 1
 position = Vector2(300, 440)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("weeds")
+
+[node name="ThicketUpB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(866, 410)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_up_b")
+
+[node name="ThicketStrays1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(764, 470)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_strays")
+
+[node name="ThicketThorns1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(812, 466)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_thorns")
+
+[node name="ThicketDeep1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(846, 520)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_deep")
+
+[node name="ThicketAlongB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(748, 548)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_along_b")
 
 [node name="Cover" type="Node2D" parent="."]
 
@@ -152,6 +262,11 @@ script = ExtResource("preview")
 
 [node name="Props" type="Node2D" parent="."]
 
+[node name="HedgeLong1" type="Node2D" parent="Props"]
+position = Vector2(112, 192)
+script = ExtResource("prop")
+prop = ExtResource("hedge_long")
+
 [node name="HedgeWide1" type="Node2D" parent="Props"]
 position = Vector2(192, 96)
 script = ExtResource("prop")
@@ -162,6 +277,16 @@ position = Vector2(704, 96)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
 
+[node name="HedgeLong2" type="Node2D" parent="Props"]
+position = Vector2(784, 192)
+script = ExtResource("prop")
+prop = ExtResource("hedge_long")
+
+[node name="HedgeLong3" type="Node2D" parent="Props"]
+position = Vector2(112, 496)
+script = ExtResource("prop")
+prop = ExtResource("hedge_long")
+
 [node name="HedgeWide3" type="Node2D" parent="Props"]
 position = Vector2(192, 496)
 script = ExtResource("prop")
@@ -171,6 +296,26 @@ prop = ExtResource("hedge_wide")
 position = Vector2(704, 496)
 script = ExtResource("prop")
 prop = ExtResource("hedge_wide")
+
+[node name="HedgeLong4" type="Node2D" parent="Props"]
+position = Vector2(784, 496)
+script = ExtResource("prop")
+prop = ExtResource("hedge_long")
+
+[node name="GardenStatue1" type="Node2D" parent="Props"]
+position = Vector2(448, 149)
+script = ExtResource("prop")
+prop = ExtResource("garden_statue")
+
+[node name="GardenLamp1" type="Node2D" parent="Props"]
+position = Vector2(376, 149)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
+
+[node name="GardenLamp2" type="Node2D" parent="Props"]
+position = Vector2(520, 149)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

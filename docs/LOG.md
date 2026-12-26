@@ -6,9 +6,34 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The open last gate was a plain purple disc. It is now the hole the staffs were dropped through, seen from below (the owner's pick of two takes, "the hole, without the wizard"): the ground cracks with light, something knocks, the boards burst up and rain down, and there is a room far away in it with one candle burning. Once in a while its light dims, as if somebody passed. Each player has a candle on the rim, which takes flame in their colour as they step in. It keeps further off the chests, since it is bigger than the disc. The portal home of a run with one place looks the same, and the Y map's mark is in its light. It is heard too, made from code: the crack, one knock from below, the boards bursting, then the far room, hardly there. On the web, four players at the Spade with the hole open: 124 draw calls a frame, 118 with the disc, and no slower (14.6 ms against 14.9, the median of ten runs each).
 
+## 2026-12-25: The ground cover of rooms off the picture sleeps
+
+The owner's low frame rate on the web was in the world run, standing still. Measured again on main (web release build, one player, `1p near web`; main thread without the draw calls' own work, a 4-core machine; one or more runs each, and the machine drifts by a tenth or more):
+
+| | World run | Chamber | World three weeks ago (2026-12-04) |
+|---|---|---|---|
+| Main thread, median ms | 11.5 to 12.6 | 7.0 | 8.4 to 9.0 |
+| Feel, ms | 6.1 to 6.8 | 3.5 | 3.9 |
+| Tick, ms (its own thread) | 3.4 to 3.8 | 1.9 | not taken |
+| Draw calls | 45 | 28 | 47 |
+| Targets, screens of 1280 x 720 | 1.50 | 1.50 | not taken |
+| Shaded rects, screens | 3.00 | 1.74 | not taken |
+
+**At 4K nothing more is drawn large:** on a 3840 x 2160 canvas the game still draws at 1280 x 720 or less, and only a clear and one rectangle a frame reach the canvas, the finished picture scaled up.
+
+**What a world run does that a chamber does not,** in ms a frame, by timed statements (each a little high for the timing): the ground cover 1.2, the props' own looks 0.3, the mist 0.3, the light 0.3 (nearly all the props that block it), the motes' sources 0.2, the shadows 0.1, then many under 0.1. The engine's own part of the frame is about 1.5 to 2 ms more (some 1,040 drawn items against 225; rooms taken off the tree won about 1 of it, see "Tried and dropped" in docs/milestones/perf-plan.md).
+
+Only the cover was worth more than half a millisecond: 46 rooms' covers were gone through a frame, and the picture met two. A room that gives off nothing and whose bodies stand still now sleeps until something in it changes or the picture meets it. The cover fell from 1.52, 1.53 and 1.57 ms to 0.92, 0.82 and 0.75, and the main thread's median from 12.4, 12.6 and 12.4 to 12.2, 11.5 and 10.4. The picture is the same: a test plays the rooms beside the same ones never let sleep and compares what each is drawn with.
+
 ## 2026-12-25: The last gate opens where the last boss fell
 
 Whichever boss of the world run falls last, the gate home opens in its hall, no longer in the Old Broom's. It opens as near the hall's middle as the floor is free: off pits and props, the players' chests, what the boss dropped, its grave, the ways out and the wizards. Those elsewhere are brought as before. No hall shows a gate until then, so the shut ring of stone is gone. The Y map marks the open gate over its hall. In the Vaults' and the gardens' halls the chests moved (a `reward` zone in each), so no pillar or hedge hides one.
+
+## 2026-12-25: He is watching: the castle gardens by night
+
+The owner found the gardens' look bland, and picked "He is watching" of three pictures. Every garden room is drawn anew: a moonlit blue-green lawn, slate gravel, hedges cut like battlements, the castle's wall along the north edge (not in the Shears's hall), and its tall lit windows lying across the ground (docs/milestones/castle-gardens.md, "He is watching"). In five rooms the wizard's own shadow stands in one of them, and now and then turns its head, leans closer or walks off. One corner in every room has gone wild and creeps out along the edges. Behind the Shears's cut hedges a huge moon now stands over the castle, in place of the sunset. The lamps, the beds and the windows now light a dim room. No room's shape, walls, doors, beds, hedges, foes or runes changed, and no rule of play.
+
+The palette has three new materials (Yew, Moonlight, Slate). Each room's ground carries a stamp of the palette it was drawn with, so every room's stamp is new; no other place's art changed.
 
 ## 2026-12-25: The picture stays with a possessed foe
 

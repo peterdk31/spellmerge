@@ -89,6 +89,10 @@ uniform int art_detail = 1;
 uniform vec2 room_origin = vec2(0.0);
 // The effects' row's animated detail (EffectsQuality.floor_shimmer).
 uniform bool shimmer = true;
+// Clear water, a room's to choose (`RoomSea`): the floor seen through a thin sheet of this, a bright line along its
+// edge and a slow net of light in it. Alpha 0: the water every other place has.
+uniform vec4 clear_water : source_color = vec4(0.0);
+uniform vec4 clear_light : source_color = vec4(0.0);
 // Ice's white-hot shine (Bone's light).
 uniform vec4 white_hot = vec4(0.957, 0.945, 0.918, 1.0);
 // The room's cover grid (the sprite's own texture, handed again whenever it is).
@@ -460,12 +464,40 @@ float openness(ivec2 px, int d) {
 	return textureLod(open_water, at / vec2(textureSize(open_water, 0)), 0.0).r;
 }
 
+float value_hash(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+float value_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(value_hash(cell), value_hash(cell + vec2(1.0, 0.0)), f.x), mix(value_hash(cell + vec2(0.0, 1.0)), value_hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+}
+
+// Clear water at interior pixel `px`, `dist` in from its edge.
+vec4 clear_sheet(ivec2 px, int dist, int d) {
+	if (dist <= 2 * d) {
+		return vec4(clear_light.rgb, 0.9);
+	}
+	vec2 p = vec2(px) / float(d);
+	float time = shimmer ? cover_view_time : 0.0;
+	vec2 q = p + 7.0 * vec2(value_noise(p * 0.05 + time * 0.12), value_noise(p * 0.05 + 40.0 - time * 0.10));
+	float net = min(abs(value_noise(q * vec2(0.045, 0.085)) - 0.5), abs(value_noise(q * vec2(0.060, 0.11) + 90.0) - 0.5));
+	return net < 0.02 ? vec4(clear_light.rgb, 0.42) : vec4(clear_water.rgb, dist <= 9 * d ? 0.62 : 0.5);
+}
+
 // Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
 // and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
 // catches the light; ripples shimmer on it, and the sky lies in it (`sky_in`), a small one lighter than a sea. Away from its banks slow swells of light and shade pass over
 // it, as wide as several cells, so a sea is no flat sheet: each narrows
 // toward a shore and ends in a point of its own before it (`openness`).
 vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
+	if (clear_water.a > 0.0) {
+		return clear_sheet(px, dist, d);
+	}
 	if (dist <= d) {
 		return low ? light : shadow;
 	}

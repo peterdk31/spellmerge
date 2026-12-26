@@ -7,7 +7,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "A clipped hedge on 32x32 units of ground: leaves in a dead straight top with a gold light edge, a darker front, a stray sprig over the top. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "A clipped hedge on 32x32 units of ground: dark yew leaves cut like a castle's battlements along its top, the moon on its edges, a front falling into the dark. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/hedge/low@2x.png",
@@ -16,7 +16,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "The same hedge cut down low: bare brown twigs with pale cut ends in a dark top. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "The same hedge cut down low, its battlements shallow. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/hedge/clippings@2x.png",
@@ -25,7 +25,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "Leaves and twigs lying round a cut hedge. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "Leaves and twigs lying round a cut hedge. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		}
 	]
 }

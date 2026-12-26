@@ -318,7 +318,7 @@ Nothing comes from other files or other games.
 | **CS4** | The other four fight rooms, the Broom Cupboard, the stairs; tests for open eyes and no pits; eyes, rings and landing warnings eased at a dark hall's edge (below) | 2 | CS2, CS3 |
 | **CS5** | The Snuffer: body, room, fight | 1 | CS3 |
 | **CS8a** | The front door, the cat flap and the front hall | 1 | CS2 |
-| **CS8b** | The castle in the world: always last, on the gardens, its door shut until the four are down, three bosses in one place, a line of rooms in this order. Counted over many worlds | 2 | CS4, CS5, CS8a |
+| **CS8b** | The castle in the world: always last, on the gardens, its door shut until the four are down, three bosses in one place, a line of rooms in this order. Counted over many worlds | 2 | CS4, CS5, CS8a. **The rules are built** (2026-12-26), tried with borrowed rooms in the run `last_place_trial`; left: the castle's own rooms in its list, and the place in the players' run |
 | **CS9** | The ending: the hole tears open, the wizard picks one up, the credits | 1 | CS8b |
 | **CS10** | Music and sounds; [STORY.md](../STORY.md) | 1 | CS9 |
 | **CS11** | A playtest with you, alone and with four; the benchmark | 1 | CS10 |
@@ -326,6 +326,8 @@ Nothing comes from other files or other games.
 CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
 
 **The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way. The castle has three bosses, in a fixed order. As it is, the last gate would open when the pair fell. The world must learn to wait for all three, and the wizard's door for the first two.
+
+**Built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. The castle's place is then its list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens.
 
 **For CS4, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 

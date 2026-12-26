@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="RoomRim" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_rim.gd" id="base"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/leaves@2x.png" id="leaves"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/leaves_b@2x.png" id="leaves_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/leaves_c@2x.png" id="leaves_c"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/vines@2x.png" id="vines"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/vines_b@2x.png" id="vines_b"]
+
+[resource]
+script = ExtResource("base")
+standing = Array[Texture2D]([ExtResource("leaves"), ExtResource("leaves_b"), ExtResource("leaves_c")])
+hanging = Array[Texture2D]([ExtResource("vines"), ExtResource("vines_b")])
+hanging_most = 8
+gap_least = 6.0
+gap_most = 60.0

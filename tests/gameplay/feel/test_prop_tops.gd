@@ -19,7 +19,7 @@ const BESIDE: Dictionary[String, Array] = {
 		"staff_katana", "staff_ghost", "canopy", "ground_cut", "body_dissolve", "hit_flash", "bristles", "shroud", "flat",
 	],
 	"on the floor, under the props": [
-		"telegraph", "telegraph_ring", "wet_sand", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
+		"telegraph", "telegraph_ring", "wet_sand", "surf", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
 		"fountain_pool", "floor_bake", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 		"window_watcher",

@@ -11,7 +11,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
 const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_hits", &"_job_targets", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_layers", &"_motion", &"_orbit_radius", &"_orbit_angle", &"_orbit_drift", &"_orbit_way", &"_orbit_from", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_floor", &"_trail", &"_trail_x", &"_trail_y", &"_trail_out", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_half_curve", &"_half_left", &"_freeze", &"_stuck_to", &"_stuck_off", &"_speed", &"_caster_slot", &"_caster_seq", &"_caster_at", &"_move_head", &"_move_left", &"_move_vel", &"_move_turn", &"_move_range", &"_move_home", &"_move_curve", &"_move_total", &"_move_next", &"_members", &"_member_count", &"_member_at", &"_kinds", &"_passes", &"_state", &"_wait_state", &"_wait_from", &"_one", &"_shield_order", &"_target_mark", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_target_next", &"_born", &"_anchors", &"_stood_slots", &"_stood_freeze"]
 ## Of those, this job's own, not the manager's: `link` leaves them.
-const OWN: Array[StringName] = [&"_half_curve", &"_half_left"]
+const OWN: Array[StringName] = [&"_half_curve", &"_half_left", &"_stood_slots", &"_stood_freeze"]
 
 var pm: Manager = null
 var _job_guards: ProjectileGuards = null

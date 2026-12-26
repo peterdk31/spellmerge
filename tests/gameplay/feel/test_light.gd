@@ -183,6 +183,12 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if item == feel._sweeps:
 			check(_drawn_z(item) == FeelScript.MARK_Z and _drawn_z(item) < at, "the sweeps' strokes (z %d) lie with the floor marks, under the light" % _drawn_z(item))
 			continue
+		# A stopped watch's face (stopped_time_look.gd) is on the floor too; its dust hangs in the air.
+		if item.name == &"Face" and feel._stopped_time_look.is_ancestor_of(item):
+			check(_drawn_z(item) == FeelScript.MARK_Z, "the watch's face (z %d) lies with the floor marks" % _drawn_z(item))
+			continue
+		if item == feel._stopped_time_look:
+			continue
 		# What a status (status_looks.gd) or a ball of lightning (orb_looks.gd) lays on the floor round it is
 		# lit as the floor.
 		if _drawn_z(item) == RoomBase.FLOOR_Z + 1 and (feel._status_looks.is_ancestor_of(item) or feel._orb_looks.is_ancestor_of(item)):

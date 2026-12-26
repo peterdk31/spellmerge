@@ -7,7 +7,7 @@
 script = ExtResource("2_entry")
 kind = &"card"
 count = 1
-weight = 4.0
+weight = 3.85
 max_complexity = 0
 level = 2
 

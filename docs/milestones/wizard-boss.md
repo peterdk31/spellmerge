@@ -175,7 +175,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **The three quick shots are single shots, not fans of three.** He aims until a quarter of a second before each leaves, and from then until it is with you, you walk 30 to 40 units. Against a single shot (13 units either side) that is enough. The side shots of a fan fly 15 degrees off: 70 to 95 units from him no step aside gets out, and farther off only one that stops in a gap a few units wide.
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
-- **He walks at 95 units a second,** a little faster than a player (90), so nobody outruns his blades for ever.
+- **He walks at 140 units a second,** a player at 90. At 95 whoever kept their distance was hardly ever struck at in phase 1. He stands still while he strikes, so stepping out of a blow works as before.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
 - **Nothing can daze him,** or the order would break. A question for the owner.
 

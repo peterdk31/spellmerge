@@ -5,6 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/wizard_fight.gd -- --phase=0 --seconds=30
 ##
 ## `--phase=N`: from his Nth phase on (0: his first, 1 the Lesson, 2 the room, 3 the Breath, 4 the night, 5 Everyone).
+## `--shoot=2,5.5`: pictures at those seconds.
 ## It prints each attack as it begins, each cast as it leaves and each hit on the player, who stands `--near=` px beside
 ## him and is healed after every hit.
 
@@ -15,6 +16,8 @@ var _boss: Actor = null
 var _wizard: Actor = null
 var _phase: int = 0
 var _seconds: float = 30.0
+## The seconds it takes a picture at (`wizard_fight_<phase>_<second>`; it needs a display).
+var _shoot := PackedFloat64Array()
 var _near: float = 60.0
 var _tick: int = 0
 var _players: int = 1
@@ -44,6 +47,7 @@ func read_arg(name: String, value: String) -> void:
 		"--phase": _phase = value.to_int()
 		"--seconds": _seconds = value.to_float()
 		"--near": _near = value.to_float()
+		"--shoot": _shoot = value.split_floats(",")
 		"--players": _players = clampi(value.to_int(), 1, 4)
 
 
@@ -74,9 +78,6 @@ func stand() -> bool:
 	_boss = foe.body as Actor
 	_wizard = _wizards[0]
 	EventBus.of(root).hit_landed.connect(_on_hit)
-	EventBus.of(root).damage_dealt.connect(func(by: int, target: Node, amount: float, _at: Vector2) -> void:
-		if target == _boss and by == _boss.id:
-			say("    HE hurts himself %.1f" % amount))
 	if _phase > 0:
 		_boss.health.health = _boss.health.max_health * _boss.data.phases[_phase - 1].health_below
 		_boss.phases.begin(_phase - 1)
@@ -101,6 +102,8 @@ func play() -> void:
 	for i in roundi(_seconds * 60.0):
 		await physics_frame
 		_tick += 1
+		if _shoot.has(_tick / 60.0):
+			await shot("wizard_fight_%d_%d" % [_phase, _tick])
 		_wizard.health.heal(1000.0)
 		var way: Vector2 = (_wizard.place() - _boss.place()).normalized()
 		_wizard.set_local_place(_wizard.local_place() + ((_boss.place() + way * _near) - _wizard.place()).limit_length(1.5))

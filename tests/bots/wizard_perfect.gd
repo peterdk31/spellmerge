@@ -247,3 +247,8 @@ func _on_perfect_hit(_by_whom: int, target: Node, amount: float, _where: Vector2
 	_by[what] = _by.get(what, 0) + 1
 	# Kept alive, so what comes after is seen too.
 	wizard.health.heal(1000.0)
+
+
+## The single hits are the search's own: nothing is printed for them.
+func _on_hit(_by_whom: int, _target: Node, _amount: float, _where: Vector2, _kind: StringName, _shot: int, _card: StringName) -> void:
+	pass

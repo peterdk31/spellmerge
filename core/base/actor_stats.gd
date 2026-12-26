@@ -20,6 +20,8 @@ const RESISTED: Array[StringName] = [&"burn", &"chill", &"gust", &"hex", &"stati
 ## The most that shots it turned back (`deflect`) take from one body, and what they set alight, over
 ## `HarmCaps.RETURNED_SECONDS` from the first hit (0: no limit).
 @export_range(0.0, 1000.0, 1.0, "or_greater") var returned_at_most: float = 0.0
+## What it casts itself does it no harm: nobody can lead it onto its own runes.
+@export var spares_itself: bool = false
 ## A shove on the body (a spell's knockback, a pull) is divided by it. Above 0.
 @export_range(0.05, 20.0, 0.05, "or_greater") var mass: float = 1.0
 ## × the size of the body's spells (a shot's radius, a pulse's ring, a blast, a swing's arc, a pool): the

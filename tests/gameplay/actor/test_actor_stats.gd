@@ -113,6 +113,17 @@ func test_power_scales_a_spell_hit_read_at_the_hit() -> void:
 ## A caster of power 0 only touches (`Combat._powerless_touch`, hub awakening HA2: the Runekeeper's
 ## rings): its fire hit does no damage, no shove, no burn and sends no hit on the bus, and the body's
 ## own listeners hear it as a hit of 0 of its element (what fires a prop's `element_hit`).
+## `spares_itself` (the wizard): its own spell does it no harm, another's does.
+func test_a_body_that_spares_itself_takes_nothing_from_its_own_spells() -> void:
+	var body: Actor = _target()
+	var other: Actor = _caster([&"bolt"])
+	var tag: int = _tag(other)
+	check(_hit_by(body.id, tag, body) > 0.0, "by the general rule its own spell hurts it too")
+	body.stats.spares_itself = true
+	check_equal(_hit_by(body.id, tag, body), 0.0, "spared")
+	check(_hit_by(other.id, tag, body) > 0.0, "another's spell hurts it as ever")
+
+
 func test_power_0_only_touches() -> void:
 	var caster: Actor = _caster([&"fire", &"bolt"], _stats(0.0))
 	var target: Actor = _target()

@@ -56,6 +56,8 @@ A profile may plan its body's attacks (`AIProfile.attack_plans`, a list of `Atta
 
 - **An attack** holds down `staffs` (their places in its list) for `seconds`, each after the first `gap` seconds behind the one before, then lets go and waits `pause`. One staff is one pattern, two a mixed one. What has left them flies on.
 - **Which comes next is drawn** (`AIAttackPlans.draw`; the owner, 2026-12-22: "somewhat random … weighted towards attack that have not been used yet"): never the same twice running, and the longer one has waited the likelier it is. The one that `opens` comes first. `weight` makes one rarer or commoner, and `far_lean` leans the draw by where all the players stand: 1 while they keep far, -1 while they stand close.
+- **Or always in the same order:** `AIProfile.attack_order` lists its attacks by place, a round of them, and every round after the first begins at `attack_order_again`. Nothing is drawn. One that cannot be made yet is waited for `AIAttackPlans.ORDER_PATIENCE` s, then left out. A daze or a possession goes on where it was (`AIBrain.attack_step`). With `turns_on` the body turns to the next player by seat once an attack is over, not to the nearest (the wizard).
+- **`plants`** (a `StaffPlant`, core/base/staff_plant.gd): the body sets its staff's foot on the floor for the attack, `foot` from its place. What it casts leaves from there and the first shot flies at `degrees`, so a pattern lies the same way every time (`Actor.plant_staff`, `lift_staff`).
 - **It waits before its first:** `AIProfile.attack_first` s from when its profile comes into force, so a boss's name can be read before its first warning (the Fishing Rod), or a fight can open with a move of its own (`BodyActs.opening`).
 - **It keeps off:** `AIProfile.stands_off` px from its target, for a body whose attacks alone cast its staffs (they give it no range band, so it would walk into whom it fights): a big body would hide them (the Fishing Rod).
 - **It presses harder as it is hurt:** `AIProfile.attack_pause_least` is the share of a pause left as its health runs out (1: all of it). A next attack still waits till no wind-up of the last one is under way, however long a chill holds it back.
@@ -100,7 +102,7 @@ A body circled by adds (`EnemyAdds.circle_radius`) may have attacks they cast in
 - **When:** it waits until they are in their places (`Actor.circled_coming`; one held back is waited for 5 s at most), is drawn only while some stand, and is over as the last falls. While the body is dazed or frozen its circle casts nothing. `alone` is the other way round: only while none stand.
 - **An add whose body leads its circle** (`AIProfile.leads_circle`) does nothing of its own. Possessed, it is the wizard's, and its part is not played.
 
-Tests: `tests/gameplay/ai/test_ai_attack_plans.gd`, `tests/gameplay/flow/test_flow_circle_attacks.gd`.
+Tests: `tests/gameplay/ai/test_ai_attack_plans.gd`, `test_ai_attack_order.gd`, `tests/gameplay/flow/test_flow_circle_attacks.gd`.
 
 ## Targets
 

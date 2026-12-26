@@ -1,0 +1,71 @@
+class_name LastFoe
+extends RefCounted
+## The boss that meets the party where the run's last one fell (`BiomeMap.last_foe`, docs/milestones/wizard-boss.md): the
+## fall of the one before wins nothing, this one's does. A moment after that fall everybody is on their feet and it
+## stands; once it has fallen the run is won, whoever is down. Flow's state, counted in ticks; Flow stands the body and
+## the party, and ends the run.
+
+enum Stage { NONE, COMES, FIGHTS, FELL }
+
+## Seconds from the fall before it until it stands, and from its own until the party goes home.
+const COMES: float = 2.5
+const FALLS: float = 4.0
+
+## State as who it points at (core/sim/README.md).
+const REFS: Array[StringName] = [&"body"]
+
+var stage: Stage = Stage.NONE
+var ticks: int = 0
+## Who it is (`EnemyBase.id`), and where the one before it fell (the world's pixels).
+var id: StringName = &""
+var at: Vector2 = Vector2.ZERO
+var body: Node = null
+
+
+## The one before it fell at `where`: `who` comes. False when it has come already, or nobody does.
+func call_in(who: StringName, where: Vector2) -> bool:
+	if who == &"" or stage != Stage.NONE:
+		return false
+	stage = Stage.COMES
+	ticks = 0
+	id = who
+	at = where
+	return true
+
+
+## It stands (`foe`; null: it could not, and the run ends as if it had fallen).
+func stands(foe: Node) -> void:
+	body = foe
+	ticks = 0
+	stage = Stage.FIGHTS if foe != null else Stage.FELL
+
+
+## `foe` died: whether it was this one.
+func fell(foe: Node) -> bool:
+	if stage != Stage.FIGHTS or foe != body:
+		return false
+	stage = Stage.FELL
+	ticks = 0
+	body = null
+	return true
+
+
+## A tick of it, `rate` a second: the stage whose time is over now (COMES: stand it; FELL: the run ends), else NONE.
+func step(rate: int) -> Stage:
+	if stage == Stage.NONE or stage == Stage.FIGHTS:
+		return Stage.NONE
+	ticks += 1
+	return stage if ticks == roundi((COMES if stage == Stage.COMES else FALLS) * float(rate)) else Stage.NONE
+
+
+## Whether the run is won: it has fallen.
+func is_beaten() -> bool:
+	return stage == Stage.FELL
+
+
+func clear() -> void:
+	stage = Stage.NONE
+	ticks = 0
+	id = &""
+	at = Vector2.ZERO
+	body = null

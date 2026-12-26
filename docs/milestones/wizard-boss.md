@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals. Nothing is built.** The build waits for the Favourite's fight and the first ending. Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals.** **Step 1 is built: the fight, with a plain body, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed).** Left: his look, the staff in his hand, his death, and the run's end (step 2). The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -144,13 +144,42 @@ What flies back can never cost you more than 20 in one answer, however strong yo
 | --- | --- | --- | --- |
 | **The scythe,** in place of the blades | `bigger reach scythe` | he leans far back, 0.6 s | step far out. It goes all the way round him, so no side is safe, and close to him is the worst place |
 | **The pull** | `black_hole` | a dark spot grows, 1.0 s | walk away from it early. He does not strike while it pulls |
-| **Three quick shots** | `faster plus_two void bolt` | he points with the curl, 0.6 s | keep moving, one way |
+| **Three quick shots** | `faster void bolt`, three times | he points with the curl, 0.6 s | keep moving, one way |
 | **Big pattern: Everyone,** 18 seconds, at 10% | four voices, one after another: the turning arms; `nova plus_three linger bolt`; `nova plus_three slow reach void bolt`; `nova plus_two linger reach void bolt` | he plants the staff on the floor, and all the eyes in the robe open | everything you have learned, in the order you learned it |
 
 **Everyone is the end of the fight.** The first three voices you know from the Lesson and the Breath. The fourth is new, and puts two of them together: a ring from the void that hangs. They come in 3 seconds apart, their rings every 1.6, 2.6 and 2.8 seconds. For the first 9 seconds his health waits, then you can win. If he still stands afterwards, he begins it again.
 
 - **What kills a good player:** hurry. He has 10% left, and you stop dodging to finish him.
 - **A perfect player** does not hurry. The last 18 seconds are walked like the first 12.
+
+## Step 1 as built
+
+Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/wizard_trial.tres`): the Favourite falls by itself after about 10 seconds, everybody gets up, and he stands where it fell.
+
+**He is data** (`content/bosses/the_wizard/`): six phases, three for the hands and three for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
+
+| New | What it does | Where |
+| --- | --- | --- |
+| A fixed order | attacks come as a list says, never drawn; he turns to the next player after each set of three | `AIProfile.attack_order`, `AttackPlan.turns_on` |
+| Health that waits | it stands at 70, 35 and 10% until the big pattern has gone on for its time; the bar cools to grey | `EnemyPhase.health_waits` |
+| A planted staff | a pattern begins at the staff's foot, along the same line every time | `AttackPlan.plants` |
+| The most a cast may cost | 35 a cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
+| His own spells spare him | he walked onto his own seals and lost 70 health a time | `ActorStats.spares_itself` |
+| Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
+| A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
+
+**What was measured:** @@MEASURED@@
+
+**What changed from the page, and why:**
+
+- **The three quick shots are single shots, not fans of three.** He aims until a quarter of a second before each leaves, and from then until it is with you, you walk 30 to 40 units. Against a single shot (13 units either side) that is enough. The side shots of a fan fly 15 degrees off: 70 to 95 units from him no step aside gets out, and farther off only one that stops in a gap a few units wide.
+- **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
+- **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
+- **He walks at 95 units a second,** a little faster than a player (90), so nobody outruns his blades for ever.
+- **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
+- **Nothing can daze him,** or the order would break. A question for the owner.
+
+**The tools** (`tests/bots/`): `wizard_perfect.gd` looks for a walk with no hit in it, `wizard_bots.gd` plays the whole fight with bots, `wizard_fight.gd` prints each attack, cast and hit with its time.
 
 ## One try, and the run is won only when he falls
 
@@ -215,7 +244,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 | --- | --- | --- |
 | His health | 3,600 | plus 50%, as the Favourite |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
-| Seals | one set | two sets with two or more players |
+| Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |
 | A fallen player | the run is lost | can be helped up as always, but not during a big pattern |
 

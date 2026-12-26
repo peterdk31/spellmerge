@@ -659,7 +659,7 @@ signal ending_closed()
 signal boss_health_changed(actor: int, health: float, max_health: float)
 ## Sender: actor (`BossPresence`). The health of the shown boss `actor` stands at a phase's mark and waits there while it
 ## makes its big attack (`EnemyPhase.health_waits`), or waits no more (`waits` false); told after each `boss_shown` too.
-## View only; heard by the HUD.
+## Heard by the HUD, and by coop (nobody is helped up while it waits).
 signal boss_health_waits(actor: int, waits: bool)
 ## Sender: actor (`BossPresence`, boss plan OB16). The shown boss `actor` is out of play: it died
 ## (its `died`, beside combat's `enemy_died`) or its body left the tree (the room or the run ended).

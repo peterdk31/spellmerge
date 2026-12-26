@@ -1401,12 +1401,15 @@ func _weakness(row: int, profile: HitProfile) -> float:
 	return health.weak_takes if profile.element_id == health.weak_to or profile.element_ids.has(health.weak_to) else 1.0
 
 
-## Whether nothing the actor `by` does hurts the row's kit body (`Health.spared_by`: what it dug itself).
+## Whether nothing the actor `by` does hurts the row's kit body (`Health.spared_by`: what it dug itself;
+## `Stats.spares_itself`: its own spells).
 func _spares(row: int, by: int) -> bool:
 	if _body[row] != BODY_ACTOR:
 		return false
-	var health: Health = (_nodes[row] as Actor).health
-	return health != null and health.spared_by == by
+	var actor := _nodes[row] as Actor
+	if by == row and actor.stats != null and actor.stats.spares_itself:
+		return true
+	return actor.health != null and actor.health.spared_by == by
 
 
 # --- Wards (run loop RL7b) -----------------------------------------------------

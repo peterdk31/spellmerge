@@ -3,10 +3,10 @@ extends Resource
 ## The low light a room's standing things throw long shades away from (`RoomBase.shade_light`): the
 ## shades' look, and where the light stands. Rooms of one biome share a file beside them. The light is one of:
 ##
-## - **a sky's** (`way`, `away`): the same way in every mirroring of the room, as the rim it shines from
-##   is; `away` 0: endlessly far, so every shade falls the same way, else they fan out from it;
+## - **a sky's** (`way`, `away`): `way`'s sideways part is mirrored with the room, never its other, so what
+##   shines from the north does in every mirroring, as the rim does; `away` 0: endlessly far, so every shade falls the same way, else they fan out from it;
 ## - **a point's**: a `Marker2D` of the group GROUP in the room's scene, where it burns (a bank of candles).
-##   It is mirrored with the room. With one or more (at most MOST), `way` and `away` are not used, and each
+##   It is mirrored across with the room, never up and down: it stays in the north. With one or more (at most MOST), `way` and `away` are not used, and each
 ##   thing throws a shade away from each, the nearer light's the darker.
 ##
 ## What throws one says so itself (`PropStateLook.casts`, or a sprite of the scene in the group
@@ -28,15 +28,15 @@ const ENDLESS: float = 100000.0
 ## How wide the sides of a ground box's shade blur, for each pixel along it (0: crisp all along). A shade of
 ## a thing's own shape is always crisp.
 @export_range(0.0, 0.5, 0.005) var soft: float = 0.0
-## The way a sky's shades fall.
+## The way a sky's shades fall in the room as its scene has it.
 @export var way: Vector2 = Vector2(0.0, 1.0)
 ## How far off a sky's light stands from the room's middle (px; 0: endlessly far).
 @export_range(0.0, 8000.0, 10.0) var away: float = 0.0
 
 
-## Where a sky's light stands for a thing at `foot` in the room `box`.
-func sky_at(foot: Vector2, box: Rect2) -> Vector2:
-	var back: Vector2 = -way.normalized()
+## Where a sky's light stands for a thing at `foot` in the room `box`, mirrored `across` or not.
+func sky_at(foot: Vector2, box: Rect2, across: bool = false) -> Vector2:
+	var back: Vector2 = -(way * Vector2(-1.0, 1.0) if across else way).normalized()
 	return foot + back * ENDLESS if away <= 0.0 else box.get_center() + back * away
 
 

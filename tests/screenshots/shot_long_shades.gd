@@ -142,7 +142,7 @@ func _look(middle: Vector2, size: Vector2) -> void:
 	camera.reset_smoothing()
 
 
-## Four bare rooms, one a mirroring, a light at the same place of each: boxes and stones in rows, one behind the
+## Four bare rooms, one a mirroring, a light in the north of each: boxes and stones in rows, one behind the
 ## other, on a floor of one grey that ends short of the room's far side.
 func _mirrored() -> void:
 	var feel: Node = root.get_node("Feel")

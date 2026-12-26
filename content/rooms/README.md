@@ -41,10 +41,11 @@ Static art is the scene's sprites and tiles, with `mote_source` and `light_spot`
 
 A room with a low light names it, and what stands there throws a long shade away from it, live: it ends at the floor's edge and at pits, never darkens twice where two meet, and shrinks, goes and comes back with its thing (`gameplay/feel/lit_shades.gd`). Fields only, no script:
 
-- **The room's light**: `shade_light` in its `.tres`, a `ShadeLight` (core/base/shade_light.gd), one file a biome beside its rooms: `colour` (its alpha: how dark), `long` (px of shade for each px a thing is high), `fade` (the share gone at the far end), `soft` (how a box's sides blur along it), and the light's place: `way` (the way the shades fall, the same in every mirroring) with `away` (how far off it stands, so they fan out; 0: all one way).
-- **Or a point light**: a `Marker2D` in the group `shade_light` in the room's scene, where it burns (a bank of candles), at most four; it is mirrored with the room, and `way` and `away` are not used.
+- **The room's light**: `shade_light` in its `.tres`, a `ShadeLight` (core/base/shade_light.gd), one file a biome beside its rooms: `colour` (its alpha: how dark), `long` (px of shade for each px a thing is high), `fade` (the share gone at the far end), `soft` (how a box's sides blur along it), and the light's place: `way` (the way the shades fall; in a mirrored room only its sideways part is mirrored, so a light in the north stays there) with `away` (how far off it stands, so they fan out; 0: all one way).
+- **Or a point light**: a `Marker2D` in the group `shade_light` in the room's scene, where it burns (a bank of candles), at most four; it is mirrored across with the room, never up and down (it stays in the north), and `way` and `away` are not used.
 - **A prop** throws one by `casts` in each of its looks that stands (how high, px), its ground's box or, with `casts_shape`, its own shape (content/props/README.md). In every room it may stand in, so each of those names a light (`tests/gameplay/feel/test_lit_shades.gd`): a room that names none gives it the castle gardens' sun.
 - **A plain sprite of the scene** (a great staff at the wall): the group `cast_shade` and `metadata/casts`, how high it stands; its own shape, from its bottom middle.
+- A thing with a light of its own that moves (one who walks past a lamp): code sets `CastShade.light`, in a room with a `shade_light`.
 - Bake no shade in `Lying` for a thing that casts one: the two would darken twice.
 
 ```

@@ -19,6 +19,8 @@ class LitRoom:
 	var number: int = 0
 	var light: ShadeLight = null
 	var box: Rect2 = Rect2()
+	## Whether it is laid mirrored left and right.
+	var across: bool = false
 	## Its point lights in the world (none: its sky's).
 	var points: PackedVector2Array = PackedVector2Array()
 	## Its floor's place on the page (cells), its clear edge aside.
@@ -29,7 +31,7 @@ class LitRoom:
 
 	## Where its lights stand for a thing at `foot`.
 	func lights_for(foot: Vector2) -> PackedVector2Array:
-		return points if not points.is_empty() else PackedVector2Array([light.sky_at(foot, box)])
+		return points if not points.is_empty() else PackedVector2Array([light.sky_at(foot, box, across)])
 
 
 ## The rooms with a light, by number.
@@ -60,6 +62,7 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	lit.number = number
 	lit.light = room.shade_light
 	lit.box = Rect2(layout.position, PieceShape.extent_of(layout))
+	lit.across = PieceShape.mirror_of(layout) & PieceShape.MIRROR_X != 0
 	for node: Node in _marked(layout, ShadeLight.GROUP):
 		if lit.points.size() < ShadeLight.MOST:
 			lit.points.append(layout.position + _place_in(layout, node as Node2D))
@@ -118,6 +121,7 @@ static func _stand_shades(layout: Node2D) -> void:
 			continue
 		var shade := CastShade.new()
 		shade.name = "CastShade"
+		shade.laid = true
 		shade.art = sprite.texture
 		if sprite.hframes * sprite.vframes > 1:
 			shade.region = ArtPixels.frame_of(sprite)

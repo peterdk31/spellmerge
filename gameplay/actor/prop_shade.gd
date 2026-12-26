@@ -70,11 +70,13 @@ func _put(holder: Node, look: PropStateLook, ground: Rect2, place: Vector2) -> v
 			at = body.offset
 	if node != null and node.art == art and node.region == region and node.position == at:
 		return
-	if node != null:
+	var replaces: bool = node != null
+	if replaces:
 		holder.remove_child(node)
 		node.queue_free()
 	node = CastShade.new()
 	node.name = "CastShade"
+	node.replaces = replaces
 	node.art = art
 	node.region = region
 	node.position = at

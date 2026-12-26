@@ -12,7 +12,8 @@ extends Node2D
 ## **What a frame costs:** nothing changed and nothing fading, two comparisons. Else only the shades that changed
 ## (`CastShade.take_changed`) are worked out: a few numbers in a row of a small texture; a shade that came, went,
 ## moved or grew also finds its neighbours again, among its room's. At most NEW_A_FRAME come in one frame, so a
-## room laid ahead is spread over a few. The drawing is the GPU's alone, with no pass of its own.
+## room laid ahead is spread over a few. One that moves every frame, or whose own light does (`CastShade.light`),
+## is worked out alone too: the still ones are not. The drawing is the GPU's alone, with no pass of its own.
 ##
 ## **A row** (WIDE texels): a box's corners, sides, light, length and blur, or a shape's foot, way, picture, left
 ## side, width, length and light's distance (0 to 2); how dark, how much gone at its end, 1 for a shape, how many
@@ -66,6 +67,9 @@ var rooms: RoomsScript = RoomsScript.new()
 var pictures: PicturesScript = PicturesScript.new()
 ## How many times something of a shade in a room with no light of its own changed: the gardens' are worked out again then.
 var plain_changes: int = 0
+## How many rows were written and how often the quads were drawn anew, all told (for tests).
+var written: int = 0
+var redrawn: int = 0
 ## By node (instance id): its shades, one a light.
 var _of: Dictionary[int, Array] = {}
 ## By row (null: free), and the rows to write.
@@ -153,6 +157,7 @@ func step(delta: float) -> void:
 		_write()
 	if _redraw:
 		_redraw = false
+		redrawn += 1
 		queue_redraw()
 
 
@@ -161,21 +166,24 @@ func _take_changes() -> void:
 	var made: int = 0
 	var any_lit: bool = not rooms.rooms.is_empty()
 	for id: int in CastShade.take_changed():
-		if any_lit and made >= NEW_A_FRAME and not _of.has(id):
+		var node := instance_from_id(id) as CastShade
+		if any_lit and made >= NEW_A_FRAME and not _of.has(id) and node != null and not node.replaces:
 			CastShade.mark(id)
 			continue
-		var node := instance_from_id(id) as CastShade
 		if node != null and (node.is_queued_for_deletion() or not node.is_inside_tree()):
 			node = null
 		var room: RoomsScript.LitRoom = rooms.room_at(node.global_position) if node != null and any_lit else null
-		if room == null and not _of.has(id):
+		if room == null:
 			plain_changes += 1
-		elif room == null or not node.is_visible_in_tree() or node.height <= 0.0:
+			_let_go(id)
+		elif not node.is_cast() or node.height <= 0.0:
 			_let_go(id)
 		elif _of.has(id):
 			_follow(node, room)
 		else:
 			made += 1
+			# One pushed in from a room without a light was the gardens' till now.
+			plain_changes += 1
 			_begin(node, room)
 
 
@@ -183,7 +191,7 @@ func _take_changes() -> void:
 func _begin(node: CastShade, room: RoomsScript.LitRoom) -> void:
 	var shape: PicturesScript.Shape = pictures.shape_of(node.art, node.region) if node.art != null else null
 	var shades: Array[Shade] = []
-	for i in room.lights_for(node.global_position).size():
+	for i in _lights_of(node, room).size():
 		var shade := Shade.new()
 		shade.shape = shape
 		shades.append(shade)
@@ -194,18 +202,24 @@ func _begin(node: CastShade, room: RoomsScript.LitRoom) -> void:
 	_follow(node, room)
 
 
+## Where the lights that throw `node`'s shades stand: its own, else its room's.
+static func _lights_of(node: CastShade, room: RoomsScript.LitRoom) -> PackedVector2Array:
+	return PackedVector2Array([node.light]) if node.light != CastShade.NO_LIGHT else room.lights_for(node.global_position)
+
+
 ## The shades of `node` as it is now; one that was going comes back.
 func _follow(node: CastShade, room: RoomsScript.LitRoom) -> void:
 	var foot: Vector2 = node.global_position
 	var ground: Rect2 = node.world_ground()
-	var lights: PackedVector2Array = room.lights_for(foot)
+	var lights: PackedVector2Array = _lights_of(node, room)
 	var near: float = 0.0
 	for light: Vector2 in lights:
 		near += 1.0 / maxf(foot.distance_squared_to(light), 1.0)
 	var shades: Array = _of[node.get_instance_id()]
 	for i in shades.size():
 		var shade: Shade = shades[i]
-		var moved: bool = shade.room != room or shade.foot != foot or shade.ground != ground or shade.row < 0
+		var light: Vector2 = lights[mini(i, lights.size() - 1)]
+		var moved: bool = shade.room != room or shade.light != light and node.light != CastShade.NO_LIGHT or shade.foot != foot or shade.ground != ground or shade.row < 0
 		shade.height = node.height
 		if shade.goes:
 			shade.goes = false
@@ -215,7 +229,7 @@ func _follow(node: CastShade, room: RoomsScript.LitRoom) -> void:
 			if shade.room != room:
 				_leave_room(shade)
 				shade.room = room
-			shade.light = lights[mini(i, lights.size() - 1)]
+			shade.light = light
 			shade.share = 1.0 / maxf(foot.distance_squared_to(shade.light), 1.0) / near
 			shade.foot = foot
 			shade.ground = ground
@@ -389,6 +403,7 @@ func _write() -> void:
 	for row: int in _unwritten:
 		if _by_row[row] != null:
 			_write_row(_by_row[row])
+			written += 1
 	_unwritten.clear()
 	_upload.hand(_rows)
 	if _rows != before:

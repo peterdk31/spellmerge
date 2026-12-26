@@ -101,16 +101,32 @@ func test_a_room_with_a_light_has_its_own_shades_and_the_others_the_gardens() ->
 	check(_shades.plain_changes > before, "one outside is")
 
 
+func test_a_thing_pushed_out_of_the_light_has_the_gardens_shade_again() -> void:
+	var gardens := CastShadesScript.new()
+	gardens.lit = _shades
+	root.add_child(gardens)
+	own(gardens)
+	_lay(_light())
+	var thing := _thing(Vector2(100, 100))
+	for x: float in [100.0, 900.0, 100.0]:
+		thing.position.x = x
+		thing.force_update_transform()
+		for n in 10:
+			_shades.step(0.1)
+			gardens.step()
+		check_equal([_shades.count(), gardens.drawn.is_empty()], [1, true] if x < 400.0 else [0, false], "at %s: one shade, of the room it is in" % x)
+
+
 func test_shades_run_away_from_the_light_in_every_mirroring() -> void:
 	for flip: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
 		_shades.clear()
 		var at := Vector2(1000, 500)
 		_lay(_light(), [Vector2(100, 20)] as Array[Vector2], at, flip)
-		var bank: Vector2 = at + Vector2(300.0 if flip.x != 0 else 100.0, 280.0 if flip.y != 0 else 20.0)
+		var bank: Vector2 = at + Vector2(300.0 if flip.x != 0 else 100.0, 20.0)
 		var thing := _thing(at + Vector2(200, 150))
 		_shades.step(0.1)
 		var shade: LitShadesScript.Shade = _of(thing)
-		check(shade.light.is_equal_approx(bank), "%s: the light burns where the room's mirroring puts it (%s, %s)" % [flip, shade.light, bank])
+		check(shade.light.is_equal_approx(bank), "%s: the light is mirrored across, and stays in the north (%s, %s)" % [flip, shade.light, bank])
 		var end: Vector2 = (shade.quad[2] + shade.quad[3]) * 0.5
 		check((end - thing.position).normalized().dot(bank.direction_to(thing.position)) > 0.98, "%s: and the shade runs away from it" % flip)
 		thing.free()
@@ -131,6 +147,44 @@ func test_a_skys_shades_keep_their_way_and_fan_out_when_it_is_near() -> void:
 	_shades.step(0.1)
 	check(_of(left).quad[2].x < 80.0 and _of(right).quad[3].x > 280.0, "near: apart")
 	check(_of(left).light.is_equal_approx(_of(right).light), "from one place")
+
+
+func test_a_skys_way_is_mirrored_across_alone() -> void:
+	for flip: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		for away: float in [0.0, 5000.0]:
+			_shades.clear()
+			var light: ShadeLight = _light(away)
+			light.way = Vector2(1, 1)
+			_lay(light, [], Vector2.ZERO, flip)
+			var thing := _thing(Vector2(200, 150))
+			_shades.step(0.1)
+			var way: Vector2 = _of(thing).light.direction_to(thing.position)
+			check(way.distance_to(Vector2(-1.0 if flip.x != 0 else 1.0, 1.0).normalized()) < 0.02, "%s, %s off: south, its sideways part mirrored (%s)" % [flip, away, way])
+			thing.free()
+			_shades.step(0.1)
+
+
+func test_a_light_of_its_own_moves_its_shade_alone() -> void:
+	_lay(_light(), [Vector2(50, 20), Vector2(350, 20)] as Array[Vector2])
+	var still := _thing(Vector2(60, 100))
+	var walks := CastShade.new()
+	walks.ground = Rect2(-10, -10, 20, 10)
+	walks.height = 30.0
+	walks.light = Vector2(250, 40)
+	walks.position = Vector2(250, 150)
+	root.add_child(walks)
+	own(walks)
+	for n in 10:
+		_shades.step(0.1)
+	check_equal(_shades._of[walks.get_instance_id()].size(), 1, "one shade, from its own light")
+	var before: PackedVector2Array = _of(still).quad
+	for n in 5:
+		walks.light = Vector2(250 + n * 10, 40)
+		_shades._take_changes()
+		check(_of(walks).light == walks.light, "it follows its light")
+		check(not _shades._unwritten.has(_of(still).row), "the still one is not worked out again")
+		_shades.step(0.1)
+	check_equal(_of(still).quad, before, "the still one lies as it did")
 
 
 ## Each spot a box's shade reaches, tried by walking to the light, is in its quad.
@@ -212,25 +266,27 @@ func test_a_frame_in_which_nothing_changes_does_nothing() -> void:
 	var thing := _thing(Vector2(100, 100))
 	for n in 10:
 		_shades.step(0.1)
-	var uploads: int = _shades._upload.uploads
+	var written: int = _shades.written
+	var redrawn: int = _shades.redrawn
 	for n in 10:
 		_shades.step(0.1)
-	check_equal(_shades._upload.uploads, uploads, "no picture handed over")
-	check(_shades._fading.is_empty() and _shades._unwritten.is_empty() and not _shades._redraw, "nothing left to do")
+	check_equal([_shades.written, _shades.redrawn], [written, redrawn], "no row written, nothing drawn anew")
 	thing.height = 12.0
 	_shades.step(0.1)
 	check_equal(_shades._rows.get_pixel(2, _of(thing).row).b, 24.0, "shorter: its row alone")
-	check(not _shades._redraw, "its quad as it was")
+	check_equal([_shades.written, _shades.redrawn], [written + 1, redrawn], "one row, its quad as it was")
 
 
 func test_many_new_ones_come_a_few_a_frame() -> void:
 	_lay(_light())
 	for n in LitShadesScript.NEW_A_FRAME + 3:
 		_thing(Vector2(20 + n * 30, 100))
+	var swapped := _thing(Vector2(20, 200))
+	swapped.replaces = true
 	_shades.step(0.1)
-	check_equal(_shades.count(), LitShadesScript.NEW_A_FRAME, "some")
+	check_equal(_shades.count(), LitShadesScript.NEW_A_FRAME + 1, "some, and one that takes another's place at once")
 	_shades.step(0.1)
-	check_equal(_shades.count(), LitShadesScript.NEW_A_FRAME + 3, "then the rest")
+	check_equal(_shades.count(), LitShadesScript.NEW_A_FRAME + 4, "then the rest")
 
 
 func test_a_thing_between_two_lights_throws_two() -> void:
@@ -290,6 +346,11 @@ func test_a_scenes_sprite_casts_its_own() -> void:
 	check_equal(sprite.get_child_count(), 1, "one, however often it is laid")
 	var shade := sprite.get_child(0) as CastShade
 	check_equal([shade.height, shade.art], [40.0, STONE], "as high as it says, its own shape")
+	root.add_child(layout)
+	layout.visible = false
+	check(shade.is_cast(), "its room out of view: still cast")
+	sprite.visible = false
+	check(not shade.is_cast(), "itself hidden: no more")
 	check_equal(sprite.position + shade.position * sprite.scale, Vector2(100, 100 + ArtDetail.size_of(STONE).y * 0.5), "from its foot")
 
 

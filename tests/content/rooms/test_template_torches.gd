@@ -20,6 +20,7 @@ var other_lights: Dictionary[StringName, int] = {}
 ## The templates that are dark halls, by id.
 var dark_halls: Array[StringName] = []
 var in_daylight: Array[StringName] = []
+var one_great_light: Array[StringName] = []
 ## Each torch's room id, by the torch, so a failure names the room (every room has a Torch1).
 var room_of: Dictionary[Node, StringName] = {}
 
@@ -31,6 +32,7 @@ func before_each() -> void:
 	other_lights.clear()
 	dark_halls.clear()
 	in_daylight.clear()
+	one_great_light.clear()
 	torches.clear()
 	room_of.clear()
 	for room in RoomScan.templates(registry):
@@ -45,6 +47,8 @@ func before_each() -> void:
 			dark_halls.append(room.id)
 		if room.biome == &"shore" and room.ambient >= DAYLIGHT:
 			in_daylight.append(room.id)
+		if room.biome == &"crypt":
+			one_great_light.append(room.id)
 		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found)
 		for torch in found:
 			room_of[torch] = room.id
@@ -89,8 +93,8 @@ func test_every_room_is_lit() -> void:
 	check(not by_room.is_empty(), "the templates are found")
 	for id: StringName in by_room:
 		# A dark hall stands dark until its candles are lit in play (`RoomBase.dark_hall`), and the beach, in
-		# full day (`RoomBase.ambient` from DAYLIGHT), is lit all over.
-		if dark_halls.has(id) or in_daylight.has(id):
+		# full day (`RoomBase.ambient` from DAYLIGHT), is lit all over. A crypt room has one great light (test_crypt_look.gd).
+		if dark_halls.has(id) or in_daylight.has(id) or one_great_light.has(id):
 			continue
 		check(by_room[id].size() + other_lights[id] >= 2, "%s has two lights at least" % id)
 
@@ -128,7 +132,7 @@ func test_the_torches_do_not_flicker_in_step() -> void:
 			check(not seen.has(key), "%s: %s has the same speed and phase as %s" % [id, torch.name, str(seen.get(key, ""))])
 			seen[key] = torch.name
 			speeds[flame.speed_scale] = true
-		check(by_room[id].is_empty() or speeds.size() >= 3, "%s: the flames run at several speeds (%d)" % [id, speeds.size()])
+		check(speeds.size() >= mini(by_room[id].size(), 3), "%s: the flames run at several speeds (%d)" % [id, speeds.size()])
 
 
 ## Every torch of a kind (an instance of one decal scene) draws from that kind's one set of frames.

@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The nave's data (content/rooms/crypt/arena_02, crypt rework CR4, docs/milestones/crypt-rework.md):
 ## a floating room drawn from its shape, its two colonnades `crypt_pillar` props and its two sockets;
 ## its landmark the sarcophagus in the middle of the nave (a low wall in its own `Walls`, drawn by a
-## sprite of its box's size) ringed by candles; a shaft of light at one end; the floor of its south-west
+## sprite of its box's size); the floor of its south-west
 ## aisle fallen in, a pit in the edge style `crypt_pit`, clear of every spawn and placement.
 
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
@@ -30,9 +30,8 @@ func test_it_is_a_floating_room_drawn_from_its_shape() -> void:
 	check_equal(RoomScan.floating_room_problems(RoomData as RoomBase, room_root, 8), PackedStringArray(), "a floating room with its two colonnades")
 
 
-## The sarcophagus: one low wall of the room's own `Walls`, its sprite its box's size, candles round it
-## (each lit), none over it.
-func test_its_landmark_is_the_sarcophagus_ringed_by_candles() -> void:
+## The sarcophagus: one low wall of the room's own `Walls`, its sprite its box's size.
+func test_a_sarcophagus_stands_in_its_middle() -> void:
 	var walls: Node = room_root.get_node_or_null("Walls")
 	var sprite: Sprite2D = walls.get_node_or_null("Sarcophagus") as Sprite2D if walls != null else null
 	check(sprite != null, "the sarcophagus is drawn on the room's Walls")
@@ -40,28 +39,6 @@ func test_its_landmark_is_the_sarcophagus_ringed_by_candles() -> void:
 		return
 	var box: Rect2 = RoomScan.sprite_rect(sprite)
 	check(RoomScan.wall_rects(room_root).has(box), "it is a wall of its sprite's size: %s" % box)
-	var round: int = 0
-	for child in room_root.get_node("Decor").get_children():
-		var light: Node2D = child.get_node_or_null("Light") as Node2D
-		if not String(child.name).begins_with("Candles") or light == null:
-			continue
-		var at: Vector2 = (child as Node2D).position + light.position
-		if box.grow(40.0).has_point(at):
-			round += 1
-			check(not box.has_point(at), "%s stands beside it, not on it" % child.name)
-			check(light.is_in_group(&"light_spot"), "%s lights it" % child.name)
-	check(round >= 4, "candles ring it (%d)" % round)
-
-
-## A shaft of light falls at one end of the nave (its outer quarter), lighting the floor.
-func test_a_shaft_falls_at_one_end() -> void:
-	var beam: Node2D = room_root.get_node_or_null("Decor/Beam") as Node2D
-	check(beam != null, "the shaft of light")
-	if beam == null:
-		return
-	var width: float = (RoomData as RoomBase).places().size.x
-	check(beam.position.x < width * 0.25 or beam.position.x > width * 0.75, "at one end: x %.0f" % beam.position.x)
-	check(beam.get_node("Light").is_in_group(&"light_spot"), "it lights the floor")
 
 
 ## The pit: holes in the ground's own `Holes` body, all in the south-west aisle, every spawn well

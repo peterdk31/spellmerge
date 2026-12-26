@@ -60,7 +60,7 @@ func _begin(run_id: StringName) -> bool:
 
 
 func _him() -> WatcherScript:
-	# By a call, not by preloading window_watchers.gd: loaded by the main script, before the autoloads, it
+	# By a call, not by preloading window_watchers.gd: loaded first of the game, by the main script itself, it
 	# leaves every script and texture in use at exit.
 	var watchers: RefCounted = root.get_node("Feel").get("_window_watchers")
 	var standing: Array[WatcherScript] = watchers.call("standing")

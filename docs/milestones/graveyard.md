@@ -83,9 +83,9 @@ The owner, 2026-12-26: "revisit the other biomes and see if you can increase the
 
 - **A, everywhere: the sun has just set behind a wood of giant dead staffs** along the north edge of every room. A thin dying red line lies on the ground behind them under a violet sky; pale violet light falls between them in long strips over the graves, and the great ones throw long shades. The staffs have bone-white edges, the lanterns' cold blue is the accent, and no gold or red lies on the floor (the castle's colours).
 - **C, once: it faces the light.** The sun is gone at the fountain (`grave_fountain`). One giant, its eyes shut, still holds a pale ghost light, and its rays run out over the room.
-- **A bay:** the clearing, the lanes, the neck and the family's plot have a rise at the north edge where one giant stands inside the room, half as tall again as the wood, its shade over the floor.
+- **A bay:** the clearing, the lanes, the neck and the family's plot have a rise at the north edge where one giant stands inside the room, half as tall again as the wood, its shade over the floor. Where such a room is laid upside down the bay is in the south, and only the giant's broken foot is left in it.
 - **Each room is an idea of its own**, said in its `<room>.dusk.json`. The hall's: every staff bows towards the gap in the middle, where the widest light falls on the floor; the wood mourns with its boss.
-- The ground is violet (`grave_turf`, `grave_earth`, `grave_edge`), the mist violet and thinner over the middle, the light as dark as it was. No room's cover, spawns, sockets or zones moved; the four giants are new things in the way, by the north edge.
+- The ground is violet (`grave_turf`, `grave_earth`, `grave_edge`), the mist violet and thinner over the middle, the light as dark as it was, but for a paler patch of floor in the darkest middles (the owner, 2026-12-26: "Yes, make small foes clearer"). The biome's slow light sways over every room, fainter than elsewhere. No room's cover, spawns, sockets or zones moved; the four giants are new things in the way, by the north edge.
 
 How a room is dressed: content/rooms/README.md, "The graveyard".
 

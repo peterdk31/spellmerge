@@ -287,6 +287,7 @@ def wood_places() -> str:
 SHADE: RGB = (16, 8, 28)
 LIGHT: RGB = (186, 160, 232)
 GHOST: RGB = (226, 240, 200)
+LIFT: RGB = (124, 98, 146)
 
 
 def _step(alpha: float, by: int = 6) -> int:
@@ -342,6 +343,19 @@ def pool(rx: int, ry: int) -> Sheet:
     return out
 
 
+def lift(rx: int, ry: int, strength: float) -> Sheet:
+    """What is left of the day on open ground: a wide even patch a little paler than the floor, with no edge one sees, so
+    small brown bodies stand out in a room's darkest middle."""
+    out = Sheet(rx * 2, ry * 2)
+    for y in range(out.h):
+        for x in range(out.w):
+            near = 1.0 - math.hypot((x + 0.5) / rx / 2 - 1, (y + 0.5) / ry / 2 - 1)
+            alpha = _step(strength * paint.smooth(0.0, 0.6, near), 3)
+            if alpha:
+                out.put(x, y, LIFT, alpha)
+    return out
+
+
 # --- the giants inside -------------------------------------------------------------------------------
 
 # The heads of the great staffs that stand in a room, in a bay of its edge (content/props/giant_<head>/).
@@ -373,6 +387,26 @@ def giant(head: str) -> Sheet:
     return out
 
 
+# How high (units) a giant's foot stands: past the bay's edge behind it, and no higher than a tree in front of a body.
+STUMP = 60
+
+
+def stump(head: str) -> Sheet:
+    """What stands in the room of a giant: its foot, broken off. The rest of it is behind the floor (tools/graveyard_dusk.py,
+    `giant`), and gone where the room is laid upside down."""
+    whole = giant(head)
+    out = Sheet(whole.w // 2, STUMP)
+    top = whole.h - out.h
+    splinters = Noise(60 + len(head))
+    cut = [round(9 * splinters.deep(x / 3.0, 0.5, 2)) for x in range(out.w)]
+    for y in range(out.h):
+        for x in range(out.w):
+            r, g, b, a = whole.pixels[(y + top) * whole.w + x]
+            if a and y >= cut[x]:
+                out.put(x, y, (r, g, b), a)
+    return out
+
+
 # --- running it -------------------------------------------------------------------------------------
 
 
@@ -392,8 +426,10 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
     found[DUSK / "ray_thin@2x.png"] = lambda: lane(9.0, 440.0, 4.4, 0.7, 21, GHOST, 1.2)
     found[DUSK / "ray_wide@2x.png"] = lambda: lane(15.0, 520.0, 5.4, 0.74, 22, GHOST, 1.25)
     found[DUSK / "ghost_pool@2x.png"] = lambda: pool(150, 84)
+    found[DUSK / "lift@2x.png"] = lambda: lift(150, 85, 0.36)
     for head in GIANTS:
         found[ga.PROPS / f"giant_{head}/giant_{head}@2x.png"] = lambda head=head: giant(head)  # type: ignore[misc]
+        found[ga.PROPS / f"giant_{head}/stump@2x.png"] = lambda head=head: stump(head)  # type: ignore[misc]
     return found
 
 

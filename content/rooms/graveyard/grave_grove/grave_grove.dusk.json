@@ -1,6 +1,7 @@
 {
 	"about": "Trees stand among the staffs, so close that the light comes through in slits.",
 	"sun": [330, -310],
+	"lifts": [[384, 290, 2.2, 2.1]],
 	"sky": [40, 728],
 	"far": [
 		["claw", 92],

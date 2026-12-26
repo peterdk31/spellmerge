@@ -1,15 +1,16 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=10 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="2"]
 [ext_resource type="Texture2D" path="res://content/props/giant_crook/giant_crook@2x.png" id="3"]
+[ext_resource type="Texture2D" path="res://content/props/giant_crook/stump@2x.png" id="7"]
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="4"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="5"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="6"]
 
 [sub_resource type="Resource" id="still_layer"]
 script = ExtResource("4")
-texture = ExtResource("3")
+texture = ExtResource("7")
 offset = Vector2(0, 3)
 
 [sub_resource type="Resource" id="still_look"]
@@ -17,6 +18,7 @@ script = ExtResource("5")
 layers = Array[ExtResource("4")]([SubResource("still_layer")])
 casts = 160.0
 casts_shape = true
+casts_art = ExtResource("3")
 
 [resource]
 script = ExtResource("6")
@@ -24,8 +26,8 @@ id = &"giant_crook"
 display_name = "A giant staff"
 scene = ExtResource("1")
 invincible = true
-size = Vector2(20, 90)
-offset = Vector2(0, -45)
+size = Vector2(20, 54)
+offset = Vector2(0, -27)
 footprint_size = Vector2(34, 14)
 footprint_offset = Vector2(0, -7)
 states = ExtResource("2")

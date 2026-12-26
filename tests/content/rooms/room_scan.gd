@@ -90,7 +90,7 @@ static func sprite_rect(sprite: Sprite2D) -> Rect2:
 ## own children at a lower z (a layout with no `Floor` is named too). A biome's piece draws none (the owner, 2026-11-23: no background of a
 ## room's own round its edge): what shows off its slab is the world's void, Feel's
 ## (gameplay/feel/void_backdrop.gd), and a backdrop over the piece's rectangle would hide it. A
-## graveyard room's wood (`BEHIND`) is no backdrop: it stands past the north edge alone.
+## graveyard room's wood and its giant (`BEHIND`) are no backdrop: they stand past the north edge alone.
 static func drawn_under_floor(root: Node) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var ground: CanvasItem = root.get_node_or_null("Floor") as CanvasItem
@@ -99,7 +99,7 @@ static func drawn_under_floor(root: Node) -> PackedStringArray:
 		return found
 	for child: Node in root.get_children():
 		var item: CanvasItem = child as CanvasItem
-		if item != null and item != ground and item.name != BEHIND and item.visible and item.z_index < ground.z_index:
+		if item != null and item != ground and not String(item.name).begins_with(BEHIND) and item.visible and item.z_index < ground.z_index:
 			found.append(String(item.name))
 	return found
 

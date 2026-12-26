@@ -1,6 +1,8 @@
 {
 	"about": "The light falls on the far yard alone. The near one lies in the shade of the wood, and one goes from the one to the other through the neck.",
 	"sun": [830, -310],
+	"giant": ["moon", 700, 62],
+	"lifts": [[205, 285, 1.3, 2.4]],
 	"sky": [548, 940],
 	"far": [
 		["leaf", 92],

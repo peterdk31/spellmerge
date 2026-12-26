@@ -1,6 +1,7 @@
 {
 	"about": "The wood in ranks as even as the graves: a great staff over each gap between the stones, the light in even strips down the rows.",
 	"sun": [490, -310],
+	"lifts": [[416, 250, 2.5, 2.1]],
 	"sky": [40, 792],
 	"far": [
 		["crook", 90],

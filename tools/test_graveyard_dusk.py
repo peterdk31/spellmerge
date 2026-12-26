@@ -30,7 +30,7 @@ class GraveyardDuskTest(unittest.TestCase):
     def test_it_takes_out_all_it_laid(self) -> None:
         for room in gd.rooms():
             left = gd.stripped(gd.laid(room)[1])
-            for own in ("dusk_", "Dusk", "Behind"):
+            for own in ("dusk_", "Dusk", "Behind", "Lift"):
                 self.assertNotIn(own, left, room)
 
     def test_no_staff_stands_in_a_doorway(self) -> None:
@@ -48,6 +48,17 @@ class GraveyardDuskTest(unittest.TestCase):
                     for door in doors:
                         self.assertGreaterEqual(max(left - door, door - left - w / 2), CLEAR, f"{room}: {rank} {head} at {x} and the doorway at {door}")
         self.assertGreater(found, 20, "the doorways are found")
+
+    def test_a_giant_stands_on_its_foot(self) -> None:
+        """The rest of a giant is laid over its foot, which is a prop of the room's."""
+        found = []
+        for room in gd.rooms():
+            foot = re.search(r'\[node name="Giant"[^\n]*\nposition = Vector2\(([-\d.]+), ([-\d.]+)\)\n(?:.+\n)*?prop = ExtResource\("giant_(\w+)"\)', gd.laid(room)[1])
+            self.assertEqual(foot is not None, "giant" in spec(room), room)
+            if foot is not None:
+                self.assertEqual(spec(room)["giant"], [foot[3], float(foot[1]), float(foot[2])], room)
+                found.append(room)
+        self.assertEqual(found, ["grave_lanes", "grave_neck", "grave_plot", "grave_ring"])
 
     def test_one_room_alone_faces_the_ghost_light(self) -> None:
         self.assertEqual([room for room in gd.rooms() if "ghost" in spec(room)], ["grave_fountain"])

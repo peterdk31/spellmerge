@@ -15,6 +15,11 @@ A room's file, in the room's own units:
 - `far`, `mid`, `great`: the staffs of each rank, `[<head>, x]` or `[<head>_l, x, y]` (`_l`, `_r`: leaning), `y` where its
   foot is (none: on the lip). A great one throws its shade over the floor.
 - `lanes`: the strips, `[<name>, x]`, `x` where it crosses the north edge.
+- `lifts`: where the floor is a little paler under everything, `[x, y]` or `[x, y, wide, high]` (its middle, and how many
+  times its picture's size): in the darkest middles, so small foes stand out. It turns with a mirrored room, as its floor.
+- `giant`: `[<head>, x, y]`, the giant whose foot stands in the room's bay at (x, y) (the prop `giant_<head>`): the rest of
+  it, behind the floor as the wood is. A bay turns with a mirrored room. Laid upside down it is in the south, where a whole
+  giant would hide what passes behind it, so there this part lies under the floor and the foot stands alone, broken off.
 - `ghost`: `[x]`, the one staff that still holds a light, and `rays`, `[<name>, degrees]` (0 straight down, more to the
   right): what shines from it. Such a room has no sun.
 - `shades`: shades of staffs nobody sees, `[<head>, x]` (the wood goes on past the picture).
@@ -23,7 +28,7 @@ A room's file, in the room's own units:
 picture's box (gameplay/feel/ground/mirrored_art.gd), so every strip and shade has a box round the room's own middle (its
 `AtlasTexture`'s margin, which draws nothing), and the wood hangs from a point there: moved, each is where it was.
 
-It writes only what it owns in the scene: the node `Behind`, and the nodes `Dusk*` in `Lying`. Python 3.10 and the
+It writes only what it owns in the scene: the nodes `Behind` and `BehindGiant`, and the nodes `Dusk*` and `Lift*` in `Lying`. Python 3.10 and the
 standard library only.
 """
 
@@ -52,6 +57,10 @@ GROUND = 42.0
 # Where a strip of light and a shade begin: the lip is at 32, and none is left bare.
 LANE_FROM = 4.0
 SHADE_FROM = 38.0
+# A giant's foot is drawn this far under its place (the prop's own offset), and this much of the rest of it (units from
+# its bottom) is its foot's alone.
+GIANT_LOW = 3.0
+GIANT_FOOT = 20
 # Where the ghost staff's light is, from its foot (tools/graveyard_dusk_art.py, `ghost_staff`).
 GHOST_LIGHT = (9.4, -93.0)
 
@@ -63,7 +72,11 @@ def wood_places() -> dict[str, list[int]]:
 
 @lru_cache(maxsize=None)
 def picture_size(name: str) -> tuple[int, int]:
-    data = (DUSK / f"{name}@2x.png").read_bytes()[16:24]
+    return _size_of(DUSK / f"{name}@2x.png")
+
+
+def _size_of(path: Path) -> tuple[int, int]:
+    data = path.read_bytes()[16:24]
     return int.from_bytes(data[:4], "big"), int.from_bytes(data[4:], "big")
 
 
@@ -85,8 +98,13 @@ class Laid:
         self.margins: list[str] = []
         self.floor: list[str] = []
         self.behind: list[str] = []
+        self.giant = ""
+        # Where a picture is that is not the dusk's own.
+        self.art: dict[str, str] = {}
 
     def lay(self) -> "Laid":
+        for x, y, *size in self.spec.get("lifts", []):
+            self._lift(x, y, *size)
         if "ghost" in self.spec:
             self._ghost(*self.spec["ghost"])
         for name, x, *_ in self.spec.get("lanes", []):
@@ -101,7 +119,27 @@ class Laid:
                 x0, y0, w, h, at = wood_places()[f"{rank}_{head}"]
                 y = foot[0] if foot else FEET[rank]
                 self._stand([x0, y0, w, h], x + (w / 2 - at) / 2, y - h / 4)
+        if "giant" in self.spec:
+            self._giant(*self.spec["giant"])
         return self
+
+    def _giant(self, head: str, x: float, y: float) -> None:
+        """A giant but for its foot. Its box ends as far under the room's upper quarter as it begins over it, so laid upside
+        down it is half a room lower, under the floor."""
+        art = f"res://content/props/giant_{head}/giant_{head}@2x.png"
+        w, h = _size_of(gs.ROOT / art.removeprefix("res://"))
+        high = h - GIANT_FOOT * 2
+        pivot = self.middle[1] / 2
+        top, bottom = round((y + GIANT_LOW - h / 2 - pivot) * 2), round((y + GIANT_LOW - GIANT_FOOT - pivot) * 2)
+        half = max(-top, bottom)
+        self.pictures.append("giant")
+        self.art["giant"] = art
+        self.margins.append(
+            f'[sub_resource type="AtlasTexture" id="dusk_giant"]\natlas = ExtResource("dusk_giant")\nregion = Rect2(0, 0, {w}, {high})\n'
+            f"margin = Rect2(0, {half + top}, 0, {half * 2 - high})\n")
+        self.giant = (
+            f'[node name="BehindGiant" type="Sprite2D" parent="."]\nz_index = {BEHIND_Z}\ntexture_filter = 1\nposition = {vector(x, pivot)}\n'
+            'scale = Vector2(0.5, 0.5)\ntexture = SubResource("dusk_giant")\n')
 
     def _shade_light(self, x: float, y: float) -> None:
         """Where the light stands for the long shades of what stands in the room (core/base/shade_light.gd): under
@@ -131,6 +169,12 @@ class Laid:
         self.floor.append(
             f'[node name="Dusk{index}" type="Sprite2D" parent="Lying" groups=["on_floor"]]\ntexture_filter = 1\nposition = {vector(*self.middle)}\n'
             f'rotation = {number(way)}\nscale = Vector2(0.5, 0.5)\ntexture = SubResource("dusk_{index}")\n')
+
+    def _lift(self, x: float, y: float, wide: float = 1.0, high: float = 1.0) -> None:
+        """The floor a little paler round (x, y). The same both ways round, so it needs no box of the room's."""
+        self.floor.append(
+            f'[node name="Lift{len(self.floor) + 1}" type="Sprite2D" parent="Lying" groups=["on_floor"]]\ntexture_filter = 1\nposition = {vector(x, y)}\n'
+            f'scale = {vector(wide / 2, high / 2)}\ntexture = ExtResource("{self._picture("lift")}")\n')
 
     def _ghost(self, x: float) -> None:
         """The staff that still holds a light, its foot at `x` on the lip: its halo and itself behind the floor, its light
@@ -174,7 +218,7 @@ class Laid:
     def into(self, scene: str) -> str:
         """`scene` with this light in it, in place of what a run before laid."""
         scene = stripped(scene)
-        pictures = "".join(f'[ext_resource type="Texture2D" path="{RES}{name}@2x.png" id="dusk_{name}"]\n' for name in self.pictures)
+        pictures = "".join(f'[ext_resource type="Texture2D" path="{self.art.get(name, f"{RES}{name}@2x.png")}" id="dusk_{name}"]\n' for name in self.pictures)
         last = list(re.finditer(r"^\[ext_resource .*\]\n", scene, re.M))[-1].end()
         scene = scene[:last] + pictures + scene[last:]
         first = re.search(r"^\[(sub_resource|node) ", scene, re.M)
@@ -182,7 +226,7 @@ class Laid:
         scene = scene[: first.start()] + "".join(text + "\n" for text in self.margins) + scene[first.start():]
         # A sprite with no picture is one unit wide: its box is round the room's middle.
         behind = f'[node name="Behind" type="Sprite2D" parent="."]\nz_index = {BEHIND_Z}\nposition = {vector(self.middle[0] - 0.5, self.middle[1] - 0.5)}\n'
-        block = "\n".join([behind, *self.behind]) + "\n" if self.behind else ""
+        block = "\n".join([behind, *self.behind, *([self.giant] if self.giant else [])]) + "\n" if self.behind else ""
         lying = re.search(r'^\[node name="Lying" type="Node2D" parent="\."[^\n]*\]\n(?:.+\n)*\n', scene, re.M)
         if lying is None:
             at = scene.index('[node name="Props" type="Node2D" parent="."')
@@ -203,8 +247,8 @@ def counted(scene: str) -> str:
 def stripped(scene: str) -> str:
     """`scene` without what this tool laid in it."""
     scene = re.sub(r'^\[ext_resource [^\n]*id="dusk_\w+"\]\n', "", scene, flags=re.M)
-    scene = re.sub(r'^\[sub_resource type="AtlasTexture" id="dusk_\d+"\]\n(?:.+\n)*\n', "", scene, flags=re.M)
-    return re.sub(r'^\[node name="(?:Behind" type="Sprite2D" parent="\."|Piece\d+" type="Sprite2D" parent="Behind"|(?:Light|Sun)" type="Marker2D" parent="Behind"|Dusk\d+" type="Sprite2D" parent="Lying")[^\n]*\n(?:.+\n)*\n', "", scene, flags=re.M)
+    scene = re.sub(r'^\[sub_resource type="AtlasTexture" id="dusk_\w+"\]\n(?:.+\n)*\n', "", scene, flags=re.M)
+    return re.sub(r'^\[node name="(?:Behind(?:Giant)?" type="Sprite2D" parent="\."|Piece\d+" type="Sprite2D" parent="Behind"|(?:Light|Sun)" type="Marker2D" parent="Behind"|(?:Dusk|Lift)\d+" type="Sprite2D" parent="Lying")[^\n]*\n(?:.+\n)*\n', "", scene, flags=re.M)
 
 
 def laid(room: str) -> tuple[Path, str]:

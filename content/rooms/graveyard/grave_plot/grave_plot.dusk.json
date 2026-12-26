@@ -1,6 +1,7 @@
 {
 	"about": "Two great staffs lean together over the family's plot, and one lane of light comes through between them, over the giant and into the fence.",
 	"sun": [384, -310],
+	"giant": ["ring", 384, 62],
 	"sky": [40, 728],
 	"far": [
 		["moon", 84],

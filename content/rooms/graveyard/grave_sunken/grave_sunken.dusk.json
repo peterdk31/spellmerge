@@ -1,6 +1,7 @@
 {
 	"about": "One ring stands over the sunken plot, and its shade lies across the fence.",
 	"sun": [60, -290],
+	"lifts": [[192, 195, 1.0, 1.3]],
 	"sky": [20, 364],
 	"far": [
 		["claw", 84],

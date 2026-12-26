@@ -1,6 +1,7 @@
 {
 	"about": "A procession along the edge, small staffs in one long file, all leaning the way they walk, behind the giant crook that waits for them by its open grave.",
 	"sun": [300, -330],
+	"giant": ["crook", 410, 62],
 	"sky": [40, 920],
 	"far": [
 		["ring", 96],

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoomBase" load_steps=9 format=3]
+[gd_resource type="Resource" script_class="RoomBase" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_plot/grave_plot.tscn" id="scene"]
@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_mist.tres" id="mist"]
 [ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_shade.tres" id="shade"]
+[ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_slow_light.tres" id="slow_light"]
 
 [resource]
 script = ExtResource("base")
@@ -23,6 +24,7 @@ body_lift = 1.7
 kind_tint = 0.0
 shade = Color(0.94, 0.88, 1, 1)
 shade_light = ExtResource("shade")
+slow_light = ExtResource("slow_light")
 air = ExtResource("air")
 ambience = ExtResource("ambience")
 mist = ExtResource("mist")

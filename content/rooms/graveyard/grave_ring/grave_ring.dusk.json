@@ -1,6 +1,8 @@
 {
 	"about": "The wood stands round the clearing as the stones do, and bows out of the way of the giant in the bay: its star's shade falls right over the open grave.",
 	"sun": [352, -330],
+	"giant": ["star", 352, 62],
+	"lifts": [[352, 330, 1.75, 2.4]],
 	"sky": [96, 608],
 	"far": [
 		["star", 150, 102],

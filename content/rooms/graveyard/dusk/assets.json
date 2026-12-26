@@ -10,6 +10,15 @@
 			"prompt": "Pale ghost light on the ground round a staff's foot, soft at its edge. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
+			"path": "content/rooms/graveyard/dusk/lift@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "What is left of the day on open ground: a wide, even violet patch a little paler than the floor, with no edge one sees. One picture at 2x detail for a top-down pixel game, part of the ground: see-through."
+		},
+		{
 			"path": "content/rooms/graveyard/dusk/lane_broad@2x.png",
 			"origin": "ai",
 			"author": "Claude",

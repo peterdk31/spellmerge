@@ -7,15 +7,21 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `-- --place=shore` takes one place's alone; `-- --players=4` plays them with four, all in the hall
 ## (`last_gate_<place>_4`).
+##
+## `-- --opening` adds the gate opening once more as they stand (`..._opening_<n>`, at OPENING seconds from its
+## first crack), then with one wizard in it and with all but one (`..._in_<n>`); each says where the gate is
+## in it (`GATE <picture> <x> <y>`), to cut a strip by.
 
 ## The most ticks the boss is waited for, and how long after its death the picture is taken.
 const MOST: int = 2400
 const AFTER: int = 660
 const SEED: int = 7
+const OPENING: PackedFloat32Array = [0.1, 0.4, 0.55, 0.75, 1.0, 1.7]
 
 ## How many play, and what ends each picture's name.
 var _players: int = 1
 var _ending: String = ""
+var _opening: bool = false
 
 
 func _init() -> void:
@@ -34,6 +40,8 @@ func take() -> void:
 			only = argument.get_slice("=", 1)
 		elif argument.begins_with("--players="):
 			_players = clampi(int(argument.get_slice("=", 1)), 1, 4)
+		elif argument == "--opening":
+			_opening = true
 	for seat in range(1, _players):
 		input.call("add_virtual_device", seat)
 	_ending = "_%d" % _players if _players > 1 else ""
@@ -87,9 +95,36 @@ func _hall_of(place: int, named: StringName) -> void:
 	await settle(AFTER)
 	print("last gate in %s: hall %s, gate %s of its middle, drops %s" % [named, map.room_templates[hall], gate - middle, (flow.get(&"graves") as Graves).drops])
 	await shot("last_gate_%s%s" % [named, _ending])
+	if _opening:
+		await _open_again(flow, gate, "last_gate_%s%s" % [named, _ending])
 	await _map(flow, named, hall)
 	flow.call(&"stop_run")
 	await settle(5)
+
+
+## The gate at `gate` opening anew, picture by picture, then wizards stepping in.
+func _open_again(flow: Node, gate: Vector2, named: String) -> void:
+	var hole := (root.get_node("Feel").call(&"gather_doors") as Node).call(&"hole") as Node2D
+	hole.call(&"open_at", hole.position, false)
+	var frames: int = 0
+	for n in OPENING.size():
+		var until: int = roundi(OPENING[n] * 60.0)
+		await settle(until - frames)
+		frames = until
+		await _gate_shot(hole, "%s_opening_%d" % [named, n])
+	for inside: int in [1, _players - 1]:
+		if inside < 1:
+			continue
+		for seat in inside:
+			(flow.call(&"get_wizard", seat) as Actor).set_local_place(gate + Vector2(-12.0 + 24.0 * float(seat % 2), -4.0 + 16.0 * float(seat / 2)))
+		await settle(60)
+		await _gate_shot(hole, "%s_in_%d" % [named, inside])
+
+
+func _gate_shot(hole: Node2D, named: String) -> void:
+	save(await grab(), named)
+	var at: Vector2 = on_screen(hole.global_position)
+	print("GATE %s %d %d" % [named, roundi(at.x), roundi(at.y)])
 
 
 ## The large map, every room seen, the hall picked (as a player does with the d-pad), so it is in the frame.

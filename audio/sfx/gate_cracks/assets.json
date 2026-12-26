@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/gate_cracks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_cracks/gate_cracks.sound.json",
+			"recipe_hash": "sha256:5870fc8f7572937c00be6a998aced97d736d9995cd87a7b559318b59ec137dd5",
+			"audio_hash": "sha256:a017744706cf7d0f33b3971a60ff85f5ac00c2964593e2e05f9c81402cda4205",
+			"loudness": -23.0,
+			"peak": -6.8
+		},
+		{
+			"path": "audio/sfx/gate_cracks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_cracks/gate_cracks.sound.json",
+			"recipe_hash": "sha256:5870fc8f7572937c00be6a998aced97d736d9995cd87a7b559318b59ec137dd5",
+			"audio_hash": "sha256:25a0aeb2da6aebdc163c7a5c6c637006eed4464fcc634339893301c6314e6ab2",
+			"loudness": -23.0,
+			"peak": -5.9
+		},
+		{
+			"path": "audio/sfx/gate_cracks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_cracks/gate_cracks.sound.json",
+			"recipe_hash": "sha256:5870fc8f7572937c00be6a998aced97d736d9995cd87a7b559318b59ec137dd5",
+			"audio_hash": "sha256:15f9fc9ad4e13fe9c782e56a90db6176e8850428236fc746dd623d156eef7a3e",
+			"loudness": -23.0,
+			"peak": -6.3
+		}
+	]
+}

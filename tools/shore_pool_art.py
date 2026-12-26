@@ -42,7 +42,7 @@ LIGHT = (-0.50, -0.52, 0.69)
 # What core/base/room_basin.gd calls REACH, and the .tres `deep` (world units).
 POOL_REACH = 24.0
 DEEPEST = 30.0
-# Half the width of the way out of it, where the room's stream begins (no stone stands there).
+# Half the width of the way out of it, where the room's stream begins (only its low lip's stones stand there).
 GAP_HALF = 14.0
 # The stream's line from the pool's middle (pixels), as shore_fountain.shape.json's ground has it.
 STREAM = ((30.0, 24.0), (60.0, 46.0), (112.0, 94.0), (150.0, 130.0))

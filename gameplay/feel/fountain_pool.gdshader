@@ -94,7 +94,7 @@ vec2 basin_uv(vec2 q) {
 	return vec2((at.x + basin_turn * basin_size.x) / wide, at.y / basin_size.y);
 }
 
-// What `bed` says at `q`: how deep, how much it covers, how far from the pool (world units).
+// What `bed` says at `q`: how deep, how much it covers, how far from the pool (world units), and in alpha where it foams (1: nowhere).
 vec4 basin_at(vec2 q) {
 	vec2 uv = basin_uv(q);
 	return uv.x < 0.0 ? vec4(0.0, 0.0, REACH, 1.0) : textureLod(basin_bed, uv, 0.0) * vec4(basin_deep, 1.0, REACH, 1.0);

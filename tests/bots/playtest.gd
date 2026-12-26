@@ -792,7 +792,7 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 				var pick: StringName = _picks[index] if index < _picks.size() else &""
 				var carried: bool = bot.holds_starter(_flow.call("get_wizard", index) as Actor, pick)
 				_say("P%d holds %s%s" % [index + 1, "" if carried else "NOT ", "the default starter build" if pick == &"" else "the %s it picked" % pick])
-	if kind == &"boss" and not _started_at.has(room):
+	if _is_boss(room) and not _started_at.has(room):
 		_say_builds("at the boss")
 		_boss_from = _ticks
 		for line: String in _bosses.enter(_wizards()):
@@ -803,13 +803,18 @@ func _on_room_entered(_room_id: StringName, room: int) -> void:
 		_queue_shot("room_%s_%s" % [kind, map.room_templates[room]])
 
 
+## True when room `room` is a boss's, as the world's own bosses say (`WorldBosses`).
+func _is_boss(room: int) -> bool:
+	return (_flow.get("world_joins") as WorldJoins).bosses.is_boss(room)
+
+
 func _on_room_cleared(_room_id: StringName, room: int) -> void:
 	var life: RoomLife = _flow.get("life") as RoomLife
 	if _flow.get("mode") != _flow.get("MODE_RUN") or life == null or room < 0 or room >= life.fights.size() or not life.fights[room].has_enemies():
 		return
 	_cleared += 1
 	var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
-	if map != null and map.room_kinds[room] == &"boss":
+	if map != null and _is_boss(room):
 		# A world of several biomes (open-world OW11b) is won once every biome's boss is down.
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])

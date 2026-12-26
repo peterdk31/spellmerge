@@ -603,6 +603,8 @@ func _biome_cannot_fill(content: RunContent, shapes: Dictionary, rule: KindRule)
 	if biome_templates(content, shapes, rule.kind, 1).is_empty():
 		return "no %s room with a socket hosts '%s'%s" % [_whose(content, rule.kind), rule.kind, _borrow_hint(content, rule.kind)]
 	var from: int = maxi(rule.first_row, 0)
+	if not rule.foes.is_empty() and foe_pool(content, of_kind, from).is_empty():
+		return "nobody it names (foes %s) fills such a room ('%s')" % [rule.foes, of_kind.fill]
 	match of_kind.fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
 			if content.enemy_pool(biome, from).is_empty():

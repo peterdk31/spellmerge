@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="StaffBase" format=3]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="1"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/favourite_staff/head@2x.png" id="2"]
+[ext_resource type="Script" path="res://core/base/face_art.gd" id="3"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/favourite_staff/none@2x.png" id="4"]
+[sub_resource type="Resource" id="f"]
+script = ExtResource("3")
+eyes = ExtResource("4")
+brows = ExtResource("4")
+frame = Vector2i(32, 16)
+[resource]
+script = ExtResource("1")
+id = &"favourite_staff"
+display_name = "The Favourite"
+slots = 20
+draw = 1
+wind_up = 0.2
+cooldown = 3.0
+spread = 0.0
+max_mana = 400.0
+mana_regen = 6.0
+damage_mult = 2.0
+head = ExtResource("2")
+tip = 20.0
+butt = 13.0
+face = SubResource("f")

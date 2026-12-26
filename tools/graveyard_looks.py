@@ -36,15 +36,15 @@ FLAT = ("open_grave", "_lying", "dug_grave")
 LOOKS: dict[str, dict] = {
     # A sun that went down behind a wood of dead staffs.
     "dusk": dict(
-        turf=("#4a3450", "#533a57", "#5d4260", "#38273f"), earth=("#5b3c46", "#66434a", "#3f2a37", "#74504f"),
+        turf=("#3d2c49", "#453150", "#503a5a", "#2d2039"), earth=("#4a323f", "#533a45", "#35243a", "#62454c"),
         edge=("#2a1c33", "#6d4256"), deep="#0c0712", rock=("#2a1c33", "#3a2540"),
-        shade=(1.0, 0.86, 0.94), mist=((0.62, 0.36, 0.5), 0.34, 0.1), lit=(214, 98, 82), lit_a=0.52, dark=(16, 8, 28), dark_a=0.78,
+        shade=(1.0, 0.86, 0.94), mist=((0.5, 0.36, 0.6), 0.26, 0.05), lit=(244, 122, 82), lit_a=0.6, dark=(16, 8, 28), dark_a=0.78,
         spot=(1.0, 0.52, 0.42), lantern=None, air=["fire", "bone"]),
     # A dead tree in the full moon, its shade over a ground the colour of ash.
     "bone": dict(
-        turf=("#4b4b55", "#54545e", "#63636c", "#3a3a44"), earth=("#434048", "#4b474e", "#35333c", "#5a555b"),
+        turf=("#3d3d48", "#454550", "#565660", "#2e2e38"), earth=("#38353d", "#403c44", "#2c2a33", "#504b52"),
         edge=("#3a3a42", "#a39fb8"), deep="#08080c", rock=("#26262d", "#3a3a42"),
-        shade=(0.96, 0.97, 1.0), mist=((0.86, 0.87, 0.92), 0.3, 0.05), lit=(226, 226, 232), lit_a=0.6, dark=(8, 8, 15), dark_a=0.84,
+        shade=(0.96, 0.97, 1.0), mist=((0.86, 0.87, 0.92), 0.3, 0.05), lit=(232, 230, 226), lit_a=0.78, dark=(8, 8, 15), dark_a=0.84,
         spot=(0.92, 0.94, 1.0), lantern=(1.0, 0.2, 0.18), reach=80.0, air=["bone"]),
     # One great staff still holds a light, and every stone's shade runs away from it.
     "light": dict(
@@ -174,18 +174,18 @@ def great_tree(w: int, h: int, seed: int, dark: tuple, mid: tuple, rim: tuple, r
     strokes: list[tuple[float, float, float]] = []
 
     def grow(x: float, y: float, way: float, long: float, r: float, depth: int) -> None:
-        turn = dice.uniform(-0.03, 0.03)
+        turn = dice.uniform(-0.007, 0.007)
         steps = int(long)
         for i in range(steps):
             t = i / steps
-            way += turn + dice.gauss(0, 0.045)
+            way += turn + dice.gauss(0, 0.035)
             # Branches reach out, then up.
             way += (-math.pi / 2 - way) * (0.006 if depth else 0.02)
             x, y = x + math.cos(way), y + math.sin(way)
             strokes.append((x, y, r * (1 - 0.45 * t)))
             if depth and r > 2 and i > steps * 0.35 and dice.random() < 0.012:
                 grow(x, y, way + dice.choice((-1, 1)) * dice.uniform(0.5, 1.0), long * 0.4, r * 0.45, depth + 2)
-        if r < 1.5 or depth > 6:
+        if r < 2.6 or depth > 6:
             tips.append((x, y))
             return
         many = 3 if depth == 0 else 2
@@ -214,23 +214,44 @@ def great_tree(w: int, h: int, seed: int, dark: tuple, mid: tuple, rim: tuple, r
         if r > 4 and grain.random() < 0.5:
             at = x + grain.uniform(-0.7, 0.5) * r
             pen.line((at, y, at + grain.uniform(-1, 1), y + grain.uniform(4, 12)), fill=(*dark, 255))
-    art = np.array(img)
-    on = art[:, :, 3] > 0
-    src = np.pad(on, 1)
-    lit = on & ~src[1:-1, :-2]
-    art[lit, :3] = rim
-    if ribbon is not None:
-        img = Image.fromarray(art)
-        pen = ImageDraw.Draw(img)
-        for x, y in dice.sample(tips, min(len(tips), 26)):
-            for side in (0, 3):
-                px, py = x + side, y
-                for i in range(dice.randrange(14, 34)):
-                    px += math.sin(i * 0.35 + x) * 0.5 + 0.25
-                    py += 1
-                    pen.point([(px, py), (px + 1, py)], fill=(*ribbon[1 if side else 0], 255))
-        art = np.array(img)
-    return art
+    return np.array(img)
+
+
+def standing_tree(tall: np.ndarray, share: float, rim: tuple, ribbon: tuple, seed: int) -> np.ndarray:
+    """The tree of `great_tree` at `share` of its size, the moon's line on it and mourners' ribbons in its branches."""
+    size = (round(tall.shape[1] * share) // 2 * 2, round(tall.shape[0] * share) // 2 * 2)
+    alpha = np.asarray(Image.fromarray(tall[:, :, 3]).resize(size, Image.BOX)) > 70
+    art = np.array(Image.fromarray(tall).resize(size, Image.NEAREST))
+    art[alpha & (art[:, :, 3] == 0), :3] = tall[tall[:, :, 3] > 0][0][:3]
+    art[:, :, 3] = alpha * 255
+    src = np.pad(alpha, 1)
+    art[alpha & ~src[1:-1, :-2], :3] = rim
+    img, dice = Image.fromarray(art), random.Random(seed)
+    pen = ImageDraw.Draw(img)
+    ys, xs = np.where(alpha & ~src[2:, 1:-1])
+    high = [(x, y) for x, y in zip(xs, ys) if y < size[1] * 0.6]
+    for x, y in dice.sample(high, 22):
+        for side, colour in ((0, ribbon[0]), (3, ribbon[1])):
+            px = x + side
+            for i in range(dice.randrange(12, 30)):
+                px += math.sin(i * 0.35 + x) * 0.5 + 0.2
+                pen.point([(px, y + i), (px + 1, y + i)], fill=(*colour, 255))
+    return np.array(img)
+
+
+def fallen_leaves(out: np.ndarray, near: tuple[float, float], many: int, seed: int) -> None:
+    """The tree's last leaves, dull red, thick under it and a few everywhere."""
+    dice = random.Random(seed)
+    h, w = out.shape[:2]
+    for i in range(many):
+        x, y = (dice.gauss(near[0], w * 0.17), dice.gauss(near[1], h * 0.2)) if i % 5 < 2 else (dice.uniform(0, w), dice.uniform(0, h))
+        x, y = int(x) // 1, int(y)
+        if not (4 < x < w - 6 and 4 < y < h - 6):
+            continue
+        tone = dice.choice(((150, 34, 38), (122, 24, 34), (176, 52, 44)))
+        for dx, dy, by in ((0, 0, 1), (1, 0, 1), (2, 0, 0.8), (1, 1, 0.7), (2, 1, 0.6), (0, -1, 1), (3, 1, 0.5))[: dice.randrange(4, 8)]:
+            dx = dx if i % 2 else 3 - dx
+            out[y + dy, x + dx] = (*(c * by for c in tone), 230)
 
 
 # --- each look ----------------------------------------------------------------------------------------
@@ -279,8 +300,8 @@ def forest(w: int, door: float, seed: int, big: float) -> list[tuple[np.ndarray,
             (1.0, 40, 26, (92, 38, 58), (112, 46, 62), (190, 84, 70)),
             (1.5, 50, 44, (54, 24, 50), (70, 32, 56), (214, 98, 74)),
             (2.3, 62, 104, (28, 14, 36), (52, 28, 52), (244, 128, 84)))):
-        x, k = 60.0 + row * 13, row
-        while x < w - 60:
+        x, k = 130.0 + row * 13, row
+        while x < w - 130:
             gap = 46 if row < 2 else 74
             if abs(x / 2 - door) > gap:
                 art = silhouette(one(k * 5 + row, scale * (1 + 0.12 * (k % 3) * (row == 2)) * big, length * big, (-0.09, 0.06, 0.02, 0.12, -0.04)[k % 5]), dark, mid, rim)
@@ -300,7 +321,7 @@ def sky(w: int, high: int, seed: int) -> np.ndarray:
     out = np.zeros((high, w, 4), np.float32)
     for c in range(3):
         out[:, :, c] = np.interp(t, [s[0] for s in stops], [s[1][c] for s in stops])
-    ends = np.clip((np.minimum(x, w - x) - 90) / 260, 0, 1)
+    ends = np.clip((np.minimum(x, w - x) - 150) / 260, 0, 1)
     out[:, :, 3] = 255 * np.clip((1 - t) * 1.5, 0, 1) * ends ** 1.3
     return out.astype(np.uint8)
 
@@ -328,7 +349,10 @@ def build(look: str, short: str) -> None:
         stand = forest(w, door, 5 if short == "rows" else 9, 1.0)
         shade = lay_shades(look, room, w, h, stand, sun)
         lit = np.clip(1.08 - (y - 60) / (h * 1.02), 0.16, 1) ** 1.25 * np.clip(1.15 - np.abs(x - sun[0]) / (w * 1.05), 0.3, 1)
-        lit = lit * (0.8 + 0.4 * noise(w, h, 120, 4))
+        # What light comes through between the trunks lies in long slats, all from the one sun.
+        turn = (x - sun[0]) / (y - sun[1]) * 900 + 900
+        slats = noise(1800, 4, 30, 11)[1][turn.astype(int).clip(0, 1799)] * 0.6 + noise(1800, 4, 85, 12)[1][turn.astype(int).clip(0, 1799)] * 0.4
+        lit = lit * (0.22 + 0.95 * np.clip((slats - 0.38) * 4.0, 0, 1))
         strip = sky(w + 120, 250, 6)
         behind.append((strip, w // 2, 76 - 125))
         for art, px, py, how in stand:
@@ -336,19 +360,19 @@ def build(look: str, short: str) -> None:
         spots = [(uw * f, 46, 120, 0.22) for f in (0.2, 0.42, 0.6, 0.8)]
     elif look == "bone":
         sun = (0.0, 0.0)
-        th = 640 if short == "rows" else 560
-        tree = great_tree(int(th * 1.35), th, 12 if short == "rows" else 21, (24, 23, 32), (52, 50, 60), (188, 186, 196), ((150, 26, 34), (98, 16, 30)))
-        tx, ty = (int(w * 0.24), 78) if short == "rows" else (int(w * 0.3), 78)
-        stand = [(tree, tx, ty, dict(way=(0.62, 1.0), long=1.45, spread=0.35, strength=0.95, fade=0.2, wide=1.25, bold=True))]
+        tall = great_tree(1000, 640, 34 if short == "rows" else 21, (24, 23, 32), (52, 50, 60), (188, 186, 196), None)
+        tree = standing_tree(tall, 0.4, (188, 186, 196), ((176, 34, 40), (118, 20, 34)), 4)
+        tx, ty = (int(w * 0.24), 78) if short == "rows" else (int(w * 0.27), 78)
+        stand = [(tall, tx, ty - 4, dict(way=(0.62, 1.0), long=1.35, spread=0.2, strength=0.95, fade=0.2, wide=1.1))]
         shade = lay_shades(look, room, w, h, stand, sun)
         # The moon over the tree: brightest at its foot, and long rents in the cloud lying the way the shades fall.
         rent = noise(w, h, 1, 8) if False else noise(w + h, 4, 110, 8)[1][(x - y * 0.62 + h * 0.62).astype(int).clip(0, w + h - 1)]
         lit = np.clip(1.15 - np.hypot(x - w * 0.42, (y - h * 0.3) * 1.2) / (w * 0.62), 0.08, 1) * (0.45 + 0.75 * np.clip((rent - 0.3) * 2.4, 0, 1))
-        front.append((tree, tx, ty - th // 2))
+        front.append((tree, tx, ty - tree.shape[0] // 2))
         spots = [(uw * 0.42, uh * 0.4, 230, 0.2)]
     else:
         sx = int(w * (0.33 if short == "rows" else 0.36))
-        staff = great_staff("ring", 6.4, 96.0, 0.13, 5)
+        staff = great_staff("ring", 4.4, 58.0, 0.13, 5)
         dark = silhouette(staff, (18, 20, 22), (84, 88, 72), (214, 238, 160), (0, 1), 0.5)
         sun = (sx + 40.0, 10.0)
         stand = []
@@ -361,7 +385,7 @@ def build(look: str, short: str) -> None:
         lit = np.clip(1.3 / (1 + (far / 470) ** 2) - 0.1, 0, 1) * (1 - (1 - rays) * 0.62 * np.clip(far / 260 - 0.3, 0, 1))
         front.append((dark, sx, 80 - dark.shape[0] // 2))
         # What is left of its light, held in the ring.
-        gem = (sx + 38, 80 - dark.shape[0] + 118)
+        gem = (sx + 32, 80 - dark.shape[0] + 82)
         gy, gx = np.mgrid[0:560, 0:560]
         away = np.hypot(gx - 280, gy - 280) / 280
         halo = np.zeros((560, 560, 4), np.uint8)
@@ -374,7 +398,7 @@ def build(look: str, short: str) -> None:
     out = np.zeros((h, w, 4), np.float32)
     la = lit * (1 - dim) * spec["lit_a"]
     # Away from the light the ground falls off by itself; in a shade it is darker still.
-    da = np.maximum(dim * spec["dark_a"] * (0.55 + 0.45 * np.clip(lit * 1.6, 0, 1)), (1 - lit) * (0.35 if look != "bone" else 0.1))
+    da = np.maximum(dim * spec["dark_a"] * (0.55 + 0.45 * np.clip(lit * 1.6, 0, 1)), (1 - lit) * 0.35)
     da = np.where(dim > 0, np.maximum(da, dim * spec["dark_a"] * 0.6), da)
     full = la + da * (1 - la)
     for c in range(3):
@@ -383,6 +407,8 @@ def build(look: str, short: str) -> None:
     # In steps, so the picture packs small.
     out[:, :, :3] = np.round(out[:, :, :3] / 6) * 6
     out[:, :, 3] = np.round(out[:, :, 3] / 6) * 6
+    if look == "bone":
+        fallen_leaves(out, (w * 0.4, h * 0.45), 1300 if short == "rows" else 900, 8)
     Image.fromarray(out.astype(np.uint8)).save(folder / "lying@2x.png", optimize=True)
 
     def flat(things: list, name: str) -> tuple[float, float] | None:
@@ -407,6 +433,8 @@ def scene(look: str, spec: dict, room: str, new: str, folder: Path, size: tuple[
     text = re.sub(r'\[node name="Moon\d".*?\n\n', "", text, flags=re.S)
     if spec["lantern"]:
         text = text.replace("res://content/props/iron_lantern/iron_lantern.tres", f"res://content/props/look_lantern_{look}/look_lantern_{look}.tres")
+    if look == "bone":
+        text = text.replace('colours = Array[StringName]([&"wood"])', 'colours = Array[StringName]([&"fire"])')
     refs = [f'[ext_resource type="Texture2D" path="res://content/rooms/graveyard/{new}/lying@2x.png" id="look_lying"]']
     refs += [f'[ext_resource type="Texture2D" path="res://content/rooms/graveyard/{new}/{name}@2x.png" id="look_{name}"]' for name, at in places.items() if at]
     text = text.replace('[sub_resource type="Resource" id="leaves"]', "\n".join(refs) + '\n\n[sub_resource type="Resource" id="leaves"]', 1)

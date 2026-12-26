@@ -31,7 +31,7 @@ from = 2
 size = Vector2(736, 352)
 way = Vector2(1, 0.25)
 spread = 50.0
-colours = Array[StringName]([&"wood"])
+colours = Array[StringName]([&"fire"])
 
 [node name="GraveRows" type="Node2D"]
 
@@ -62,7 +62,7 @@ texture = ExtResource("look_lying")
 [node name="LookFront" type="Sprite2D" parent="."]
 z_index = -1
 texture_filter = 1
-position = Vector2(199.5, -120.5)
+position = Vector2(199.5, -24.5)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("look_front")
 

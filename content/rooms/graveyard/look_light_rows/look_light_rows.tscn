@@ -63,14 +63,14 @@ texture = ExtResource("look_lying")
 [node name="LookBehind" type="Sprite2D" parent="."]
 z_index = -60
 texture_filter = 1
-position = Vector2(293.5, -122.5)
+position = Vector2(290.5, -64.5)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("look_behind")
 
 [node name="LookFront" type="Sprite2D" parent="."]
 z_index = -1
 texture_filter = 1
-position = Vector2(274.5, -70.5)
+position = Vector2(274.5, -32.5)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("look_front")
 

@@ -213,6 +213,8 @@ func _bench(show: Object, players: int) -> void:
 	counted.resize(sets.size())
 	_crowd()
 	await _play(40, players, true)
+	# `--undrawn=1`: nothing is drawn, so a frame's time is the main thread's own work without its drawing.
+	RenderingServer.render_loop_enabled = _args.get("undrawn", "0") != "1"
 	for turn in int(_args["bench"]):
 		for k in sets.size():
 			(show.get("parts") as Dictionary).clear()
@@ -230,8 +232,9 @@ func _bench(show: Object, players: int) -> void:
 				for part: StringName in used:
 					steps[k] += used[part]
 				counted[k] += 1
+	RenderingServer.render_loop_enabled = true
 	var foes: int = (_flow.get("_enemies") as Array).filter(func(foe: Variant) -> bool: return is_instance_valid(foe)).size()
 	for k in sets.size():
 		walls[k].sort()
 		draws[k].sort()
-		print("BENCH %-28s frame %.1f ms  draws %d  its step %.2f ms  foes %d" % [sets[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2], steps[k] / 1000.0 / maxf(counted[k], 1.0), foes])
+		print("BENCH %-28s frame %.2f ms  draws %d  its step %.2f ms  foes %d" % [sets[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2], steps[k] / 1000.0 / maxf(counted[k], 1.0), foes])

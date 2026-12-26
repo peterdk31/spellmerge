@@ -4,6 +4,7 @@
 // ambient and the rooms' tints.
 
 #include "res://core/display/art_detail.gdshaderinc"
+#include "res://gameplay/feel/slow_lights.gdshaderinc"
 
 // The room's light where no spell lights it (1.0: as it is), and the colour of its dark
 // (`RoomBase.shade`; white: an even dark), multiplied together.
@@ -92,7 +93,7 @@ float gain_of(float most) {
 }
 
 // The factor a world pixel at `world_at` under the light `shine` is multiplied by: the room's dark
-// plus the light in its hue; `unchanged` where nothing lights it and there is no dark (the picture as
+// (in the shade or the light of what moves slowly over it: slow_lights.gdshaderinc) plus the light in its hue; `unchanged` where nothing lights it and there is no dark (the picture as
 // it is).
 vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	float most = max(shine.r, max(shine.g, shine.b));
@@ -100,6 +101,12 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	float gain = mix(gain_of(most), smooth_gain_of(most), min(place.a, 1.0)) * max(place.a, 1.0);
 	vec4 tint = tint_count > 0 ? room_tint(world_at) : vec4(1.0, 1.0, 1.0, 0.0);
 	vec3 dark = place.rgb * mix(vec3(1.0), tint.rgb, tint.a);
+	float slow;
+	dark *= slow_factor(world_at, slow);
+	// A slow light may take the dark past the art's own light: held by its brightest channel there, so its hue
+	// stays (cut a channel at a time, a blue moon's light would turn green). Before the lamps and blasts are added,
+	// which only ever brighten.
+	dark /= mix(1.0, max(max(dark.r, max(dark.g, dark.b)), 1.0), slow);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;
 	vec3 hue = gain > 0.0 && most > 0.0 ? mix(shine / most, tint.rgb, tint.a) : vec3(0.0);
 	return dark + hue * gain;

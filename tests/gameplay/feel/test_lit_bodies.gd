@@ -1,0 +1,110 @@
+extends "res://tests/support/suite.gd"
+## What the spells' light is drawn through (gameplay/feel/lit_bodies.gd, `LitArt`; the owner, 2026-12-26) and how
+## strongly by place (`RoomLights.glow_in`, `RoomBase.spell_glow`; `WorldGlow.uncover`): a body's own sprites are
+## lit, its eyes, warnings and drawn shadows are not, and nothing is left behind with "Dynamic lighting" off.
+
+const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
+const WorldGlowScript := preload("res://gameplay/feel/world_glow.gd")
+const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
+const LightGridScript := preload("res://gameplay/feel/light_grid.gd")
+const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
+
+var _world: Fixture = null
+var _lit: LitBodiesScript = null
+
+
+func before_each() -> void:
+	_world = Fixture.new(root)
+	_lit = LitBodiesScript.new()
+
+
+func after_each() -> void:
+	_lit.let_go()
+	_world.free_all()
+
+
+static func _sprite(under: Node, z: int = 0) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.z_index = z
+	under.add_child(sprite)
+	return sprite
+
+
+func _step(frames: int = 1) -> void:
+	var near := NearBodiesScript.new()
+	near.gather(_world.table.view, null)
+	for frame in frames:
+		_lit.step(_world.table.view, near)
+
+
+func test_a_bodys_own_sprites_are_lit_and_its_eyes_and_warnings_are_not() -> void:
+	var body: Actor = _world.actor(Vector2(100.0, 100.0), [&"mover"])
+	var staff: Sprite2D = _sprite(body)
+	var hat: Sprite2D = _sprite(staff)
+	var face := Face.new()
+	body.add_child(face)
+	var eyes: Sprite2D = _sprite(face)
+	var warning: Sprite2D = _sprite(body, RoomBase.LIT_Z)
+	var under: Sprite2D = _sprite(body, -1)
+	var shade: Sprite2D = _sprite(body)
+	shade.add_to_group(LightSpot.DRAWN_SHADOW)
+	_step()
+	check(staff.has_meta(LitArt.META) and hat.has_meta(LitArt.META), "the staff and its hat are lit")
+	check(staff.material == null, "and its material stays null")
+	check(not eyes.has_meta(LitArt.META), "the eyes keep their colour")
+	check(not warning.has_meta(LitArt.META), "a warning over the dark is left out")
+	check(not under.has_meta(LitArt.META) and not shade.has_meta(LitArt.META), "what lies under, and a drawn shadow, too")
+
+
+func test_what_a_body_takes_up_later_is_lit_soon() -> void:
+	var body: Actor = _world.actor(Vector2(100.0, 100.0), [&"mover"])
+	_step()
+	var late: Sprite2D = _sprite(body)
+	var near := NearBodiesScript.new()
+	near.gather(_world.table.view, null)
+	check(near.mover_count > 0, "it moves")
+	for frame in LitBodiesScript.LOOK_AGAIN * near.mover_count + 1:
+		_lit.step(_world.table.view, near)
+	check(late.has_meta(LitArt.META), "found within a round")
+
+
+func test_nothing_is_left_lit_with_the_light_off() -> void:
+	var body: Actor = _world.actor(Vector2(100.0, 100.0), [&"mover"])
+	var staff: Sprite2D = _sprite(body)
+	_step()
+	_lit.let_go()
+	check(not staff.has_meta(LitArt.META), "taken off")
+	LitArt.again(staff)
+	check(not staff.has_meta(LitArt.META), "and not put on again")
+
+
+func test_a_place_says_how_strongly_its_spells_light_it() -> void:
+	check_equal(RoomLightsScript.glow_in(0.5, 0.0), Vector2.ZERO, "0: none")
+	check_equal(RoomLightsScript.glow_in(0.0, 0.0), Vector2.ZERO, "nor in a dark hall")
+	var dusk: Vector2 = RoomLightsScript.glow_in(0.5, 1.0)
+	check(is_equal_approx(RoomLightsScript.glow_in(0.5, 0.5).x * 2.0, dusk.x), "half asked is half")
+	check(RoomLightsScript.glow_in(1.0, 1.0).x < dusk.x * 0.5, "by day it is faint")
+	check_equal(dusk.y, 0.0, "only a dark hall is uncovered")
+	check(RoomLightsScript.glow_in(0.0, 1.0).y > 0.0, "a dark hall is")
+
+
+func test_a_dark_hall_is_uncovered_after_the_carried_lights() -> void:
+	var glow := WorldGlowScript.new(LightGridScript.new())
+	var carried := CarriedLightsScript.new()
+	carried.count = 2
+	glow.lights.burst(Vector2(100.0, 100.0), 60.0, 1.0, 0.4, Color(1.0, 0.5, 0.2))
+	for slot in glow.lights.source.size():
+		glow.lights.hall[slot] = 0.0
+		glow.lights.hall_to[slot] = 0.0
+	glow.lights.write(1.0, 1.0 / 60.0)
+	check_equal(glow.uncover(carried), 2, "a lit place: no more rows")
+	glow.lights.hall.fill(1.0)
+	glow.lights.hall_to.fill(1.0)
+	glow.lights.write(1.02, 1.0 / 60.0)
+	check_equal(glow.uncover(carried), 3, "a dark one: one a light")
+	carried.count = carried.rows.size() / WorldGlowScript.SpellLightScript.STRIDE
+	check_equal(glow.uncover(carried), carried.count, "never past the rows there are")
+	glow.let_go()

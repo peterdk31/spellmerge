@@ -6,7 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## `--room` (a room's id, `hub`), `--players`, `--fight=1` (foes come), `--budget`, `--crowd=1` (forty foes),
 ## `--cards=bolt,fire/bolt,frost` (a spell a seat, by turns), `--at=x,y;x,y` (how far from where they come in they stand), `--aim=x,y` (else the
 ## nearest foe), `--every` (frames between casts), `--skip`, `--film` (frames, every `--step`th saved as
-## `<name>/0000.jpg`), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
+## `<name>/0000.jpg`), `--split=1`, `--mirror=1..3`, `--pause=1`, `--flashes=0`, `--light=0` (Dynamic lighting off), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
 
 const FIGHT_SEED: int = 5
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -43,7 +43,11 @@ func _take_room() -> void:
 	var players: int = int(_args.get("players", "1"))
 	for seat in players:
 		_input.call("add_virtual_device", seat)
-	root.get_node("Feel").call("set_spell_light", true)
+	root.get_node("Feel").call("set_spell_light", _args.get("light", "1") == "1")
+	if _args.has("split"):
+		root.get_node("Feel").call("set_split_mode", SplitScreenSetting.EQUAL)
+	if _args.has("flashes"):
+		root.get_node("Feel").set("flash_enabled", _args["flashes"] == "1")
 	if not await _start(players):
 		return
 	var fight: bool = _args.get("fight", "0") == "1"
@@ -69,11 +73,13 @@ func _take_room() -> void:
 	var shot_name: String = _args.get("name", "spell_light")
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [SHOTS_DIR, shot_name])
 	var step: int = int(_args.get("step", "2"))
+	paused = _args.get("pause", "0") == "1"
 	for at in int(_args.get("film", "2")) / step:
 		RenderingServer.render_loop_enabled = false
 		await _play(maxi(step - 1, 1), players, fight)
 		RenderingServer.render_loop_enabled = true
 		(await grab()).save_jpg("%s/%s/%04d.jpg" % [SHOTS_DIR, shot_name, at], 0.95)
+	paused = false
 
 
 ## A spell a seat, by turns (`--cards`).
@@ -127,9 +133,24 @@ func _start(players: int) -> bool:
 	var fill: StringName = RoomKind.FILL_ENEMIES if _args.get("fight", "0") == "1" else RoomKind.FILL_NONE
 	if _args.get("fill", "") != "":
 		fill = StringName(_args["fill"])
+	if _args.has("mirror"):
+		return await _start_mirrored(room.id, registry, room)
 	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, &"", fill, int(_args.get("budget", "18"))))
 	if not _flow.call("start_run", 0):
 		fail("the run did not start")
+		return false
+	await settle(30)
+	return true
+
+
+## `room` alone, turned over (`--mirror`: 1 across, 2 down, 3 both).
+func _start_mirrored(id: StringName, registry: Node, room: RoomBase) -> bool:
+	PinnedRun.pin(registry, room, &"", RoomKind.FILL_NONE)
+	var map := BiomeMap.new()
+	map.add_room(PinnedRun.room_id(room), Vector2.ZERO, int(_args["mirror"]))
+	map.work_out_depths()
+	if not _flow.call("start_biome", 0, map, [] as Array[RoomFight]) or not await wait_for(func() -> bool: return _flow.call("get_wizard", 0) != null, 600):
+		fail("%s did not start" % id)
 		return false
 	await settle(30)
 	return true

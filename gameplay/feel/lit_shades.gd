@@ -25,7 +25,8 @@ const RowsScript := preload("res://gameplay/feel/shade_rows.gd")
 const FADE: float = 0.4
 const NEW_A_FRAME: int = 4
 ## How far round its thing's ground (px: left, over, right, under) what stands is the thing's own: never in its shade.
-const OWN := Vector4(8.0, 6.0, 8.0, 7.0)
+## Under it farther than any thing's picture ends below its ground: on the line itself each row would fall as it rounds.
+const OWN := Vector4(8.0, 6.0, 8.0, 10.0)
 
 
 ## One shade: of one thing, from one light.

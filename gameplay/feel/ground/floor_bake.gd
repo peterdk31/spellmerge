@@ -373,7 +373,7 @@ static func bakeable(root: Node) -> bool:
 			return false
 		for child: Node in lies.get_children():
 			var thing := child as Sprite2D
-			if thing == null or not thing.visible or not _plain(thing) or thing.material != null or thing.get_child_count() > 0 or thing.top_level:
+			if thing == null or not thing.visible or not _plain(thing, true) or thing.material != null or thing.get_child_count() > 0 or thing.top_level:
 				return false
 	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
 	if holder == null:
@@ -515,8 +515,8 @@ func kept_bytes() -> int:
 
 ## A sprite drawn as a plain texture: no frames, region, flip or skew (its material is `bakeable`'s
 ## to judge; its children are drawn on their own).
-static func _plain(sprite: Sprite2D) -> bool:
-	return not sprite.region_enabled and sprite.hframes == 1 and sprite.vframes == 1 \
+static func _plain(sprite: Sprite2D, may_be_cut: bool = false) -> bool:
+	return (may_be_cut or not sprite.region_enabled) and sprite.hframes == 1 and sprite.vframes == 1 \
 		and not sprite.flip_h and not sprite.flip_v and sprite.skew == 0.0
 
 

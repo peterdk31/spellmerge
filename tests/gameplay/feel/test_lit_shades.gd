@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## easing test_prop_look.gd's.
 
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
+const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const STONE: Texture2D = preload("res://content/props/tombstone_ring/intact@2x.png")
 
@@ -369,3 +370,37 @@ func test_every_room_with_a_live_shade_has_its_light() -> void:
 			if prop != null:
 				check(not prop.looks.any(func(look: PropStateLook) -> bool: return look != null and look.casts > 0.0), "%s: %s casts a shade, but the room names no shade_light" % [id, prop.id])
 		layout.free()
+
+
+## A floor asks for its shades once it is baked into one picture (`FloorBake`): a room with a light must be one that can be.
+func test_every_room_with_a_light_has_a_floor_that_can_be_baked() -> void:
+	var read: int = 0
+	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):
+		var room := root.get_node("Registry").call("get_resource", &"rooms", id) as RoomBase
+		if room == null or room.shade_light == null or room.scene == null:
+			continue
+		var layout: Node = room.build()
+		read += 1
+		var why: PackedStringArray = PackedStringArray()
+		var lying: Node = layout.get_node_or_null(NodePath(FloorBakeScript.LYING))
+		if lying != null:
+			for child: Node in lying.get_children():
+				if child is Sprite2D and not FloorBakeScript._plain(child as Sprite2D, true):
+					why.append(child.name)
+		check(FloorBakeScript.bakeable(layout), "%s: its floor cannot be baked, so it shows no shade (%s)" % [id, ", ".join(why)])
+		layout.free()
+	check(read > 20, "the rooms with a light were read (%d)" % read)
+
+
+## A thing stands where its picture ends (lit_body.gdshaderinc): on its own ground, clear of the line, or its own shade lies on it in bands.
+func test_every_thing_that_throws_a_shade_stands_on_its_own_ground() -> void:
+	var read: int = 0
+	for prop: PropBase in root.get_node("Registry").call("get_all", &"props"):
+		for look: PropStateLook in prop.looks:
+			if look == null or look.casts <= 0.0:
+				continue
+			read += 1
+			for layer: PropLayer in look.layers:
+				var under: float = layer.offset.y - prop.ground_rect().end.y
+				check(under <= LitShadesScript.OWN.w - 1.0, "%s: its picture ends %s px under its ground" % [prop.id, under])
+	check(read > 20, "the things that throw one were read (%d)" % read)

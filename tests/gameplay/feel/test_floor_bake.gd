@@ -711,6 +711,8 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	thing.texture = PlaceholderTexture2D.new()
 	thing.position = Vector2(120.0, 90.0)
 	thing.scale = Vector2(0.5, 0.5)
+	thing.region_enabled = true
+	thing.region_rect = Rect2(4, 8, 40, 24)
 	lying.add_child(thing)
 	var bake: BakeScript = _bake(2)
 	var tiles: TilesScript = bake.bake(layout)
@@ -722,6 +724,7 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	for tile: Node in tiles.viewport.get_children():
 		var copy := tile.get_child(4) as Sprite2D
 		check(copy != null and copy.texture == thing.texture, "after the floor, its 2x art, rock face and glow, before the shades")
+		check(copy != null and copy.region_enabled and copy.region_rect == thing.region_rect, "cut out of its picture as it is")
 		check_equal(tile.get_child_count(), 5 + BakeScript.shades(layout).size(), "once a tile")
 	bake.step(11)
 	check(not lying.visible, "hidden once the bake shows")

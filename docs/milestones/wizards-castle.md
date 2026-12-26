@@ -207,7 +207,9 @@ As for every mini boss, only its name and its line show before the fight, and yo
 - **Cap** is three of `bigger`, not one, so the blow reaches as far as the hood is drawn to fall.
 - **The second half:** the hood cracks, it works faster, and it has a **Bell** (`homing bell`, the owner's yes): hit from outside, the bell sends out a ring that hurts players too. It waits the bell out, so a player shut in alone loses one candle at most.
 - **Its room is a clock without hands,** and the Snuffer is the hand. The numerals are very quiet, so that warnings read over them.
-- **Its death:** it goes out like a candle, and the twelve light again one by one, as the hours strike.
+- **Its smoke** is drawn as smoke: Puff's ring is a wheel of black balls with violet rims, and Smoke's shots are the same balls, so both read as things that hit, on the dark floor and in the dark.
+- **All dark,** its eyes open wide and are drawn over the dark. At any candle they are small again.
+- **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. The twelve light again one by one, as the hours strike.
 - **It has no music of its own.**
 
 **Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 280 health and 45% more for each extra player. At 150 a fight took 17 to 29 s.

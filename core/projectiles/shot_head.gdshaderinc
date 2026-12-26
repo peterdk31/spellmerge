@@ -66,7 +66,7 @@ void vertex() {
 	bool lightning = bit_set(b, L_SPARKS);
 	bool pull = bit_set(b, L_PULL);
 	// The light: lightning flickers, void's is dimmer, and a clod hardly gives any.
-	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) ? 0.35 : 1.0);
+	float flicker = (lightning ? 0.55 + 0.9 * hash_seeded(floor(sim_time * 20.0), 0.0, 21.0, L.seed) : 1.0) * (pull ? 0.6 : 1.0) * (bit_set(b, CLOD) && !pull ? 0.35 : 1.0);
 	vec3 hue = L.glow;
 	vec2 q_lo = vec2(0.0);
 	vec2 q_hi = vec2(0.0);
@@ -133,6 +133,13 @@ void vertex() {
 				q_lo = min(q_lo, mid_world - (r + 7.5) / ART_DETAIL);
 				q_hi = max(q_hi, mid_world + (r + 7.5) / ART_DETAIL);
 				k3.a = 0.0;
+				if (pull) {
+					// With void in it a ball of black smoke (c3's alpha an eighth), its ember as hot as its ramp.
+					a0.z = r + 6.5;
+					q_lo = min(q_lo, mid_world - (r + 10.5) / ART_DETAIL);
+					q_hi = max(q_hi, mid_world + (r + 10.5) / ART_DETAIL);
+					k3 = vec4(L.hot, 0.125);
+				}
 			}
 		}
 	}
@@ -197,7 +204,17 @@ void fragment() {
 		float lit = q.x + q.y;
 		float along;
 		bool speck = v0.z < 0.0;
-		if (c3.a < 0.25) {
+		if (c3.a > 0.0 && c3.a < 0.25) {
+			// Smoke: three lumps grown together, dark, its rim lit up and left, an ember in it, its dark edge outside.
+			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);
+			if (length(q) < 2.6) {
+				colour = length(q) < 1.6 ? vec4(c3.rgb, 1.0) : c1;
+			} else if (lumps <= v0.z) {
+				colour = lumps > v0.z - 1.6 ? (lit < 0.0 ? c1 : c2) : c0;
+			} else if (lumps <= v0.z + 1.0) {
+				colour = c0;
+			}
+		} else if (c3.a < 0.25) {
 			// A clod: a lump, its lit edge up and left, a dark one round it, grass standing on its top.
 			float lump = length(q + vec2(q.y > 0.0 ? 0.6 : -0.4, 0.0));
 			bool blade = q.y < 0.0 && lump > v0.z - 1.0 && lump <= v0.z + 2.0 && mod(q.x, 2.0) < 0.5 && a.x < v0.z;

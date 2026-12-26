@@ -18,6 +18,8 @@ extends BodyPart
 @export var damping: float = 15.0
 @export var burns_rate: float = 0.0
 @export var bares: bool = false
+## Degrees it turns to stand upright as its body turns round (`BowedBody.turning`).
+@export var rights: float = 0.0
 @export_group("")
 
 const SPRING_STEP: float = 1.0 / 120.0
@@ -32,6 +34,10 @@ var _below: Array[BowedPart] = []
 var _off: float = 0.0
 var _speed: float = 0.0
 var _time: float = 0.0
+## The hand its body was last drawn in (`BowedBody.facing`).
+var _hand: float = 1.0
+## Degrees it leant on the screen, in that hand.
+var _leant: float = 0.0
 
 
 func take_rest() -> void:
@@ -52,7 +58,9 @@ func show_pose(body: BodyPose) -> void:
 	take_rest()
 	_time = body.time
 	if _body != null:
+		_turn_over()
 		_swing(_wanted(), _body.since())
+		_leant = _leans()
 		if bares:
 			_stand_up(_body.bare())
 	super.show_pose(body)
@@ -60,6 +68,11 @@ func show_pose(body: BodyPose) -> void:
 
 func turned_by(_pose: BodyPose) -> float:
 	return _off
+
+
+## Degrees its art leans as it is drawn.
+func art_leans() -> float:
+	return 0.0
 
 
 ## Degrees it is off its rest now.
@@ -72,14 +85,36 @@ func frame_for(pose: int) -> int:
 
 
 func _wanted() -> float:
-	var to: float = bends * _body.bend()
+	var to: float = bends * _body.bend() + rights * _body.turning()
 	if plumb > 0.0:
-		var under: float = 0.0
-		for part in _below:
-			under += part.off()
-		# (The foot turns in the picture, the parts on it in its mirrored one.)
-		to -= plumb * (1.0 - _body.landed()) * (under + rad_to_deg(_body.rotation - _body.rest_rotation) * signf(_body.facing()))
+		to -= plumb * (1.0 - _body.landed()) * _under()
 	return clampf(to, -MOST, MOST)
+
+
+## Degrees all the shaft under it is turned by now. (The foot turns in the picture, the parts on it in its mirrored one.)
+func _under() -> float:
+	var under: float = rad_to_deg(_body.rotation - _body.rest_rotation) * signf(_body.facing())
+	for part in _below:
+		under += part.off()
+	return under
+
+
+## Degrees its art leans now, all told.
+func _leans() -> float:
+	return _under() + rad_to_deg(rest_rotation) + _off + art_leans()
+
+
+## As its body is mirrored to its other hand, what hangs plumb or `rights` is too: it leans on the screen as it did the
+## step before, and swings over from there (the shaft is straight by then, and the same from either side).
+func _turn_over() -> void:
+	var hand: float = -1.0 if _body.facing() < 0.0 else 1.0
+	if hand == _hand:
+		return
+	_hand = hand
+	if plumb <= 0.0 and is_zero_approx(rights):
+		return
+	_off -= _leans() + _leant
+	_speed = -_speed
 
 
 func _swing(to: float, delta: float) -> void:

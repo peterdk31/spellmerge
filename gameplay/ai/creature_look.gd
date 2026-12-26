@@ -548,6 +548,7 @@ func step(delta: float) -> void:
 			part.show_pose(_body)
 		if _face != null:
 			_face.dazed_told = _body.daze > 0.5
+			_face.dark_told = _body.dark
 	_hop(delta, dir)
 
 
@@ -623,6 +624,8 @@ func _throw_up() -> void:
 		_struck_at = BodyView.drawn_of(actor) + _body.strikes_way * one.strikes_at
 		_frees = one.free_cue
 		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.strikes_way, one.thrust)
+		if one.gusts > 0.0:
+			Gusts.blow(_struck_at, one.gusts)
 	if _threw and not strikes:
 		LookCues.ask(_frees, actor.id, _struck_at, -_body.strikes_way, 0.0)
 		_frees = &""

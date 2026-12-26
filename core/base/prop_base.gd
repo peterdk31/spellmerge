@@ -79,6 +79,9 @@ extends Resource
 ## Whether a status on it is drawn small, as the weaker ones on a crowded body (gameplay/feel/status_looks.gd): for a
 ## thing so big that its flames would hide what stands behind it. View only.
 @export var statuses_small: bool = false
+## Whether a status on it is drawn at all: false for a thing whose own states show what an element did to it (a candle
+## that void puts out just goes out). View only.
+@export var statuses_shown: bool = true
 ## Whether pale light may be drawn out of the ground at it (a grave, a tombstone, a broken staff): a
 ## boss that comes in by gathering light takes it from these (`BossEntrance.lent_in`). View only.
 @export var lends_light: bool = false

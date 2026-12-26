@@ -8,4 +8,4 @@ id = &"snuffer_puffs"
 sound = &"snuffer_puffs"
 shake = 0.22
 kick = 2.0
-parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 3, "seconds": 0.3, "color": Color(0.42, 0.26, 0.6, 1)}, {"part": &"motes", "kind": &"soot", "count": 22, "radius": 70.0, "spread": 360.0, "up": 1.0, "color": Color(0.16, 0.1, 0.25, 1)}, {"part": &"motes", "kind": &"dust", "count": 14, "radius": 86.0, "spread": 360.0, "up": 0.2, "color": Color(0.36, 0.33, 0.4, 1)}, {"part": &"motes", "kind": &"dust", "count": 10, "radius": 60.0, "spread": 360.0, "up": 0.2, "color": Color(0.16, 0.1, 0.25, 1)}, {"part": &"plume", "kind": &"burst_smoke", "radius": 14.0, "seconds": 0.8}])
+parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 3, "seconds": 0.3, "color": Color(0.42, 0.26, 0.6, 1)}, {"part": &"motes", "kind": &"soot", "count": 22, "radius": 70.0, "spread": 360.0, "up": 1.0, "color": Color(0.16, 0.1, 0.25, 1)}, {"part": &"motes", "kind": &"dust", "count": 14, "radius": 86.0, "spread": 360.0, "up": 0.2, "color": Color(0.36, 0.33, 0.4, 1)}, {"part": &"motes", "kind": &"dust", "count": 10, "radius": 60.0, "spread": 360.0, "up": 0.2, "color": Color(0.16, 0.1, 0.25, 1)}])

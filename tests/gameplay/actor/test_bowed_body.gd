@@ -67,7 +67,24 @@ func test_it_swings_round_to_its_aim_without_a_jump() -> void:
 		seen[0] = foot.facing())
 	check(foot.facing() < -0.95 and foot.scale.x < 0.0, "it is turned round: %.2f" % foot.facing())
 	check(seen[1] < 0.25, "%.2f in a frame at the most" % seen[1])
-	check(seen[2] > 0.0, "and never drawn with no width")
+	check(seen[2] >= BowedBody.HALF * 0.99, "and never narrower than about half: %.2f" % seen[2])
+
+
+func test_what_leans_on_it_does_not_flip_as_it_turns_over() -> void:
+	# (Its head hangs plumb on a shaft that bends, as the Snuffer's does.)
+	length.plumb = 0.5
+	cap.rights = 20.0
+	_step(120)
+	body.aim = Vector2.RIGHT
+	# (Its art leans with it, so what is seen is the way its own middle leans.)
+	var leans: Callable = func() -> float: return (cap.global_transform.basis_xform(Vector2.UP.rotated(deg_to_rad(cap.tilt)))).angle()
+	var seen: Array[float] = [leans.call(), 0.0]
+	_step(90, func() -> void:
+		var now: float = leans.call()
+		seen[1] = maxf(seen[1], absf(rad_to_deg(angle_difference(seen[0], now))))
+		seen[0] = now)
+	check(seen[1] < 9.0, "%.1f degrees in a frame at the most" % seen[1])
+	check(cap.global_transform.determinant() < 0.0, "and it has turned over")
 
 
 func test_it_sags_as_it_waits_and_is_drawn_straight() -> void:

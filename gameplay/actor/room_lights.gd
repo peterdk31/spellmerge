@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Not state: scratch.
 const DERIVED: Array[StringName] = [&"_ids"]
+## No element asked for.
+const ANY: Array[StringName] = []
 static var _ids: PackedInt32Array = PackedInt32Array()
 
 
@@ -31,7 +33,7 @@ static func count(actor: Actor, most: int) -> int:
 	for n in actor.actors.open_ids(_ids):
 		if found >= most:
 			break
-		if shines(actor, _ids[n], []):
+		if shines(actor, _ids[n], ANY):
 			found += 1
 	return found
 

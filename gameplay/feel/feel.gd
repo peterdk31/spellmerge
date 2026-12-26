@@ -108,6 +108,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
+const SmokeRingsScript := preload("res://gameplay/feel/smoke_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
@@ -635,6 +636,8 @@ var _stand_ins: StandInsScript = null
 ## The Pulses' rings (`pulse_rings.gd`, props W9a): motes along each live ring's edge, every frame,
 ## from one typed read of them (`SpellsView.pulses`, a `PulseView`).
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
+## The balls of smoke on those that are of smoke (`smoke_rings.gd`), motes or none.
+var _smoke_rings: SmokeRingsScript = null
 ## No rings: what the rings' look is stepped with while Feel has no spell runtime.
 var _no_rings: PulseView = PulseView.new()
 ## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
@@ -1255,6 +1258,8 @@ func _ready() -> void:
 	add_child(_stand_ins)
 	_portal_look = PortalLookScript.new()
 	add_child(_portal_look)
+	_smoke_rings = SmokeRingsScript.new()
+	add_child(_smoke_rings)
 	_lob_looks = LobLooksScript.new()
 	add_child(_lob_looks)
 	_sky_strikes = SkyStrikes.new()
@@ -1987,6 +1992,8 @@ func step(real_delta: float) -> void:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
 		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
+	if _smoke_rings != null:
+		_smoke_rings.step(seen.pulses() if seen != null else null, real_delta)
 	if _lob_looks != null:
 		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _thunderbolt_looks != null:

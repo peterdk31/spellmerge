@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="CueBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"snuffer_last_smoke"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"smoke", "count": 16, "radius": 12.0, "spread": 40.0, "up": 4.0, "color": Color(0.36, 0.33, 0.4, 1), "way": &"up"}, {"part": &"motes", "kind": &"void_drift", "count": 6, "radius": 18.0, "spread": 360.0, "up": 1.4, "color": Color(0.42, 0.26, 0.6, 1)}])

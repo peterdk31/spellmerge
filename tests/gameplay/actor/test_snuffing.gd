@@ -128,8 +128,8 @@ func test_it_goes_from_one_light_to_the_nearest_next() -> void:
 	check(body.place().distance_to(near.place() + Vector2(-snuff.beside.x, snuff.beside.y)) <= AIStation.THERE + 1.0, "and stands beside it, on the side it came from (%s)" % body.place())
 	check_equal(_state(near), &"lit", "that burns till the cap is down")
 	check(_until(Snuffing.Stage.COVERS), "the cap comes down")
-	check_equal(_state(near), &"snuffed", "and it is out")
-	check(_run(9.0, func() -> bool: return _state(far) == &"snuffed"), "then the next")
+	check_equal(_state(near), &"smothered", "and it is out")
+	check(_run(9.0, func() -> bool: return _state(far) == &"smothered"), "then the next")
 	check_equal(body.snuffing.put_out, 2, "each put out once")
 
 
@@ -183,7 +183,7 @@ func test_lit_again_under_the_cap_it_is_out_as_that_is_lifted() -> void:
 	_run(0.2)
 	light.state_triggers.enter(&"lit")
 	check(_until(Snuffing.Stage.RAISES), "the cap is lifted")
-	check_equal(_state(light), &"snuffed", "off a wick that is out")
+	check_equal(_state(light), &"smothered", "off a wick that is out")
 
 
 func test_what_it_does_by_the_lights_left() -> void:
@@ -227,3 +227,26 @@ func test_a_plan_that_snuffs_does_nothing_else() -> void:
 	plan.lights_least = 2
 	plan.lights_most = 1
 	check_equal(plan.problems(1, false).size(), 1, "nor for no number of lights")
+
+
+## A chill stretches what it does with its cap, as it does all its body does.
+func test_a_chill_slows_its_cap() -> void:
+	_candle(START + Vector2(130.0, 0.0))
+	_snuffer()
+	check(_until(Snuffing.Stage.LOWERS), "it is at it")
+	fx.combat.apply_status(0, body, &"chill", 6.0, 40.0)
+	var steps: Array[int] = [0]
+	_run(6.0, func() -> bool:
+		steps[0] += 1
+		return body.snuffing.stage == Snuffing.Stage.COVERS)
+	check(steps[0] * STEP > snuff.lower_seconds * 1.15, "%.2f seconds down, %.2f unchilled" % [steps[0] * STEP, snuff.lower_seconds])
+
+
+## One it could not get near keeps its cap on, and waits its turn like one it has been to.
+func test_a_light_out_of_its_reach_is_left_for_later() -> void:
+	snuff.leaves = 1
+	var far: Actor = _candle(START + Vector2(300.0, 0.0))
+	_snuffer()
+	body.snuffing.begin(snuff, far)
+	check_equal(body.snuffing.stage, Snuffing.Stage.NONE, "its cap stays on")
+	check(body.snuffing.been.has(far.id), "and it tries another first")

@@ -253,6 +253,39 @@ def _cracks(sheet: Sheet, u: np.ndarray, v: np.ndarray, inside: np.ndarray, pose
         sheet.put(inside & (crack < -1.1), PINK[3])
 
 
+def _edge_of(sheet: Sheet, of: Sheet) -> None:
+    """The outline of what is drawn on `of` alone, white hot with a gold edge inside."""
+    shown = of.drawn()
+    sheet.put(shown & ~nd.binary_erosion(shown, iterations=5), BRASS[-1])
+    sheet.put(shown & ~nd.binary_erosion(shown, iterations=3), ramp("#fff8dc")[0])
+
+
+def smoke_balls() -> Sheet:
+    """Eight frames of a ball of black smoke that rolls over itself, a violet rim round it and an ember in it."""
+    side = 32
+    out = Sheet(side * FRAMES, side)
+    for k in range(FRAMES):
+        one, turn = Sheet(side, side), 2 * np.pi * k / FRAMES
+        x, y = one.xx - side / 2 + 0.5, one.yy - side / 2 + 0.5
+        lumps = [np.hypot(x, y) - 8.0]
+        for lump in range(5):
+            way = turn / 5 + lump * 2 * np.pi / 5
+            far = 5.6 + 1.2 * np.sin(turn + lump * 2.1)
+            lumps.append(np.hypot(x - np.cos(way) * far, y - np.sin(way) * far) - 5.4 - 0.9 * np.cos(turn + lump * 1.7))
+        ball = union(lumps, 1.0)
+        one.put(ball < 1.6, INK)
+        one.put(ball < 0, CLOTH[4])
+        one.put((ball < 0) & (x + y < -4), PINK[2])
+        one.put(ball < -2.0, NIGHT[2])
+        one.put(ball < -4.0, NIGHT[0])
+        ember = np.hypot(x - np.cos(turn) * 1.2, y - np.sin(turn) * 1.2)
+        one.put(ember < 4.0, PINK[1])
+        one.put(ember < 2.6, PINK[3])
+        one.put(ember < 1.3, PINK[4])
+        out.paste(one, k * side, 0)
+    return out
+
+
 def _drips(sheet: Sheet, u: np.ndarray, v: np.ndarray, pose: Pose, at: Point) -> None:
     """Wax off every candle it ever sat on: a cap of it round the knob, run down in fingers, and what hangs off the rim."""
     peak = 0.0  # (The bend is already in `u`.)
@@ -360,7 +393,10 @@ def parts() -> dict[str, Cut]:
     whole, cracked = Sheet(*SIZE), Sheet(*SIZE)
     hood(whole, rim, POSE.head + POSE.tip, POSE)
     hood(cracked, rim, POSE.head + POSE.tip, replace(POSE, cracks=True))
-    for name, one in (("hood", whole), ("hood_cracked", cracked)):
+    fallen, edge = Sheet(*SIZE), Sheet(*SIZE)
+    hood(fallen, rim, POSE.head + POSE.tip, replace(POSE, cracks=True, dents=[*POSE.dents, (0.05, 0.3), (0.12, 0.36), (0.2, 0.31), (0.1, 0.24)]))
+    _edge_of(edge, whole)
+    for name, one in (("hood", whole), ("hood_cracked", cracked), ("hood_fallen", fallen), ("hood_edge", edge)):
         out[name] = _framed([one], (round(rim[0]), round(rim[1])), "dark")
     return out
 
@@ -380,17 +416,17 @@ def places() -> dict[str, dict[str, object]]:
 
 
 def face_eyes() -> Sheet:
-    """Its eyes as a `Face` shows them (`FaceArt`): nine looks and a blink; tired, bold, dazed."""
+    """Its eyes as a `Face` shows them (`FaceArt`): nine looks and a blink; tired, bold, dazed, wide awake."""
     wide, high = FACE
-    out = Sheet(wide * 10, high * 3)
-    for row, lids in enumerate(((0.34, -0.1), (0.14, 0.24), (0.06, -0.24))):
+    out = Sheet(wide * 10, high * 4)
+    for row, lids in enumerate(((0.34, -0.1), (0.14, 0.24), (0.06, -0.24), (-0.1, 0.0))):
         for column in range(10):
             one = Sheet(wide, high)
             if column == 9:
                 eyes(one, (wide / 2, high / 2), 0.0, (0, 0), (0.93, 0.0))
             else:
                 x, y = LOOKS[column]
-                eyes(one, (wide / 2, high / 2), 0.0, (0.75 * x, 0.6 * y) if row < 2 else (0.25 * x, 0.2 * y), lids)
+                eyes(one, (wide / 2, high / 2), 0.0, (0.75 * x, 0.6 * y) if row != 2 else (0.25 * x, 0.2 * y), lids)
             out.paste(one, column * wide, row * high)
     return out
 

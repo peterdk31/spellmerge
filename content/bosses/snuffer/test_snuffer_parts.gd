@@ -6,8 +6,8 @@ extends "res://tests/support/suite.gd"
 
 const PLACES: JSON = preload("res://content/bosses/snuffer/places.json")
 const SCENE: PackedScene = preload("res://content/bosses/snuffer/snuffer.tscn")
-## The parts that are not named as their picture is: its first length is its foot, and its second hood is the same part.
-const NAMED: Dictionary[String, String] = {"post_1": "Foot", "hood_cracked": "Hood"}
+## The parts that are not named as their picture is: its first length is its foot, and its other hoods (cracked, fallen, its bright edge) are the same part.
+const NAMED: Dictionary[String, String] = {"post_1": "Foot", "hood_cracked": "Hood", "hood_fallen": "Hood", "hood_edge": "Hood"}
 
 
 func test_its_parts_stand_where_they_are_drawn() -> void:
@@ -15,7 +15,7 @@ func test_its_parts_stand_where_they_are_drawn() -> void:
 	var places := PLACES.data as Dictionary
 	var parts: Array[BodyPart] = []
 	BodyPart.parts_of(sprite as Sprite2D, parts)
-	check_equal(places.size(), parts.size() + 1, "each part is drawn, the hood twice")
+	check_equal(places.size(), parts.size() + 3, "each part is drawn, the hood four times")
 	for art: String in places:
 		var place: Dictionary = places[art]
 		var part := sprite.find_child(_name(art), true, false) as BodyPart

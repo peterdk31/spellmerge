@@ -33,6 +33,8 @@ SNUFFER_PARTS = {
     "cage": "a street lamp's two brass arms and its cup",
     "hood": "a candle snuffer's hood of six beaten brass plates, soot over its rim and old wax run down it",
     "hood_cracked": "the same hood, split, a pink light in the cracks",
+    "hood_fallen": "the same split hood, beaten in on one side",
+    "hood_edge": "the same hood's outline alone, white hot",
 }
 
 
@@ -104,7 +106,8 @@ def pieces() -> dict[str, Piece]:
         f"{pot}/lid@2x.png": (things.lid, "the pot's iron lid"),
         f"{pot}/fire@2x.png": (things.fire, "eight frames of a hearth fire that loop"),
         f"{PROPS}/castle_tap/tap@2x.png": (things.tap, "a brass tap with a rag tied round it"),
-        f"{SNUFFER}/eyes@2x.png": (snuffer.face_eyes, "a mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed"),
+        f"{SNUFFER}/eyes@2x.png": (snuffer.face_eyes, "a mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed, wide awake"),
+        "art/smoke/ball@2x.png": (snuffer.smoke_balls, "eight frames of a ball of black smoke rolling over itself, a violet rim round it and an ember in it, looping"),
         f"{SNUFFER}/brows@2x.png": (snuffer.face_brows, "its brows in five moods, two licks of black flame"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }

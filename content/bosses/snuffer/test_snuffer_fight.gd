@@ -164,8 +164,35 @@ func test_as_it_falls_the_hours_light_one_after_another() -> void:
 	boss.combat.hit(wizard.id, boss, 100000.0)
 	var order: PackedInt32Array = PackedInt32Array()
 	_until(func() -> bool:
+		# (The end of the fight walks the wizard to the door, and a walk past a candle lights it.)
+		wizard.set_place(Vector2(416.0, 420.0))
 		for n in candles.size():
 			if candles[n].state_triggers.state_id() == &"lit" and not order.has(n):
 				order.append(n)
 		return order.size() == HOURS, 6.0)
 	check_equal(order, PackedInt32Array(range(HOURS)), "from one o'clock to twelve")
+
+
+## Taken as its hood is over a candle and as it comes down on one, restored and played on: the same state each tick.
+func test_restored_with_its_hood_off_it_plays_on_the_same() -> void:
+	_begin()
+	for stage: Snuffing.Stage in [Snuffing.Stage.LOWERS, Snuffing.Stage.COVERS] as Array[Snuffing.Stage]:
+		check(_until(func() -> bool: return boss.snuffing.stage == stage and boss.snuffing.share() > 0.3, 20.0) >= 0.0, "it is at a candle")
+		var snapshot := Snapshot.take(tick.state_areas(), root)
+		check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+		var before: PackedInt64Array = _hashes()
+		var was: Array = [boss.snuffing.stage, boss.snuffing.put_out, boss.snuffing.been.duplicate()]
+		check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "restored without problems")
+		check_equal(boss.snuffing.stage, stage, "back at it")
+		check_equal(_hashes(), before, "stage %d: the same each tick" % stage)
+		check_equal([boss.snuffing.stage, boss.snuffing.put_out, boss.snuffing.been], was, "and it is where it was")
+
+
+func _hashes() -> PackedInt64Array:
+	var walk := StateWalk.new()
+	walk.with_paths = false
+	var found := PackedInt64Array()
+	for i in 240:
+		tick.run(STEP)
+		found.append(SimHash.whole(SimHash.areas(tick.state_areas(), walk)))
+	return found

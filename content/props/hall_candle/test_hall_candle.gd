@@ -58,7 +58,7 @@ func test_fire_lights_it_and_frost_water_and_void_put_it_out() -> void:
 		check_equal(candle.state_triggers.state_id(), &"lit", "fire lights it")
 		check_equal(_lights(candle), 1, "its light")
 		_world.shoot(candle, element)
-		check_equal(candle.state_triggers.state_id(), &"snuffed", "%s puts it out" % element)
+		check_equal(candle.state_triggers.state_id(), &"smothered" if element == &"void" else &"snuffed", "%s puts it out" % element)
 		check_equal(_lights(candle), 0, "dark again")
 
 
@@ -83,7 +83,7 @@ func test_put_out_it_smokes_before_a_walk_lights_it_again() -> void:
 	# Void: frost's chill would slow its clock as it slows a body.
 	_world.shoot(candle, &"void")
 	var smoked: float = candle.state_triggers.clock
-	while candle.state_triggers.state_id() == &"snuffed" and smoked < 3.0:
+	while candle.state_triggers.state_id() == &"smothered" and smoked < 3.0:
 		candle.step(Fixture.STEP)
 		_stand(player, 1)
 		smoked += Fixture.STEP

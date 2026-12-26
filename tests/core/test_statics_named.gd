@@ -42,6 +42,7 @@ const MORE_FOLDERS: Array[String] = ["res://core/sim"]
 ## "file:member" to [kind, who writes it and when; for BEFORE also the functions that may write it].
 const STATICS: Dictionary[String, Array] = {
 	# gameplay/actor: what the looks ask Feel for.
+	"res://gameplay/actor/snuffing.gd:_elements": [TICK, "the one element of the hit that puts a light out, as `_list` hands it over; filled anew at each and read at once"],
 	"res://gameplay/actor/look_cues.gd:_cues": [FRAME, "written by `ask` (a body's look as it is drawn, `show_pose`), read by `play` (Feel's frame), both on the main thread; made once"],
 	"res://gameplay/actor/look_cues.gd:_actors": [FRAME, "as `_cues`"],
 	"res://gameplay/actor/look_cues.gd:_at": [FRAME, "as `_cues`"],

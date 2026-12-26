@@ -14,13 +14,15 @@ extends ActorComponent
 enum Stage { NONE, LOWERS, COVERS, RAISES }
 
 const ActorsScript := preload("res://core/actors/actors.gd")
-## Farther from its place beside the light than this (px) it has been carried off.
-const STRAYS: float = 56.0
+## Farther from its place beside the light than this (px) it has been carried off (more than `AIStation.BESIDE`, from
+## which it may start).
+const STRAYS: float = 72.0
 
-## Scratch: the element as a list, and the ids of a room.
+## Scratch: an element as a list, and the ids of a room.
 const DERIVED: Array[StringName] = [&"_elements", &"_ids"]
 
 static var _ids: PackedInt32Array = PackedInt32Array()
+static var _elements: Array[StringName] = [&""]
 
 var stage: Stage = Stage.NONE
 var snuff: LightSnuff = null
@@ -34,19 +36,21 @@ var flame: Vector2 = Vector2.ZERO
 var put_out: int = 0
 var been: PackedInt32Array = PackedInt32Array()
 
-var _elements: Array[StringName] = []
-
 
 func at_rest() -> bool:
 	return stage == Stage.NONE and snuff == null
 
 
-## Its cap comes off for `target`, by `asked`.
+## Its cap comes off for `target`, by `asked`; but one it could not get near stays on, and that light waits its turn as
+## one it has been to does.
 func begin(asked: LightSnuff, target: Actor) -> void:
 	snuff = asked
 	light = target.id
 	at = target.place()
 	flame = at + target.prop.look_of(target.state_triggers.state_id()).light_at
+	if _is_carried_off():
+		_note_been()
+		return
 	_enter(Stage.LOWERS)
 	_tell(snuff.lower_cue, actor.place())
 
@@ -70,7 +74,8 @@ func step(delta: float) -> void:
 		return
 	if (actor.combat != null and actor.combat.own_dazed(actor, actor.id)) or _is_carried_off():
 		cancel()
-	age += delta
+	# (At its body's own pace: a chill stretches it, a freeze holds the cap where it is.)
+	age += delta * (actor.combat.own_pace(actor, actor.id) if actor.combat != null else 1.0)
 	match stage:
 		Stage.LOWERS:
 			if not _shines():
@@ -113,7 +118,7 @@ static func next(body: Actor, asked: LightSnuff) -> Actor:
 	var found: Actor = null
 	if body.actors == null:
 		return found
-	var elements: Array[StringName] = [asked.element]
+	var elements: Array[StringName] = _list(asked.element)
 	var best: float = INF
 	var again: bool = true
 	for n in body.actors.open_ids(_ids):
@@ -162,21 +167,20 @@ func _is_carried_off() -> bool:
 
 
 func _shines() -> bool:
-	return RoomLights.shines(actor, light, _asked())
+	return RoomLights.shines(actor, light, _list(snuff.element))
 
 
 func _put_out() -> void:
 	var body := actor.actors.node_of(light) as Actor
 	if body != null and body.prop != null and body.state_triggers != null and actor.events != null:
-		var then: StringName = body.prop.put_out_state(body.state_triggers.current(), _asked())
+		var then: StringName = body.prop.put_out_state(body.state_triggers.current(), _list(snuff.element))
 		if then != &"":
 			actor.events.prop_state_requested.emit(light, then)
 
 
-func _asked() -> Array[StringName]:
-	if _elements.size() != 1:
-		_elements.resize(1)
-	_elements[0] = snuff.element
+## `element` as a list, until it is asked for another.
+static func _list(element: StringName) -> Array[StringName]:
+	_elements[0] = element
 	return _elements
 
 

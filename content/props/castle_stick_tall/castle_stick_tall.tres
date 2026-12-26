@@ -81,6 +81,28 @@ state_id = &"snuffed"
 layers = Array[ExtResource("layer")]([SubResource("snuffed_body")])
 fade = 0.5
 
+[sub_resource type="Resource" id="void_smoke"]
+script = ExtResource("motes")
+kind = &"ash"
+rate = 14.0
+from = 2
+at = Vector2(0, -73)
+size = Vector2(4, 4)
+colours = Array[StringName]([&"void", &"stone"])
+
+[sub_resource type="Resource" id="smothered_body"]
+script = ExtResource("layer")
+blown = 1.0
+texture = ExtResource("unlit_art")
+offset = Vector2(5, 6)
+motes = Array[ExtResource("motes")]([SubResource("void_smoke")])
+
+[sub_resource type="Resource" id="smothered_look"]
+script = ExtResource("look")
+state_id = &"smothered"
+layers = Array[ExtResource("layer")]([SubResource("smothered_body")])
+fade = 0.5
+
 [resource]
 script = ExtResource("base")
 id = &"castle_stick_tall"
@@ -95,4 +117,5 @@ footprint_offset = Vector2(0, -7)
 area_size = Vector2(84, 54)
 area_offset = Vector2(0, -7)
 states = ExtResource("states")
-looks = Array[ExtResource("look")]([SubResource("unlit_look"), SubResource("lit_look"), SubResource("snuffed_look")])
+statuses_shown = false
+looks = Array[ExtResource("look")]([SubResource("unlit_look"), SubResource("lit_look"), SubResource("snuffed_look"), SubResource("smothered_look")])

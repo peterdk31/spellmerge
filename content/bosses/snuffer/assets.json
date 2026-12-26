@@ -43,7 +43,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
-			"prompt": "A mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+			"prompt": "A mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed, wide awake. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/bosses/snuffer/hood@2x.png",
@@ -62,6 +62,24 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "The same hood, split, a pink light in the cracks. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/hood_edge@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The same hood's outline alone, white hot. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/hood_fallen@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The same split hood, beaten in on one side. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/bosses/snuffer/post_1@2x.png",

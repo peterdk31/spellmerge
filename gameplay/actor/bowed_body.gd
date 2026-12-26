@@ -3,7 +3,9 @@ extends BodyPart
 ## The foot of a body whose shaft is bowed over (docs/milestones/wizards-castle.md, the Snuffer): the lowest length of it.
 ## It works out what the `BowedPart`s on it show, so its bend is its whole manner:
 ##
-## - **Its turn** (`facing`): its art faces left, and it swings round to the side it aims at, narrowed to an edge halfway.
+## - **Its turn** (`facing`): its art faces left, and it turns round to the side it aims at from its head down: its eyes go
+##   first, its shaft rises straight (`rises`) and what leans on it comes upright (`BowedPart.rights`), so it is much the
+##   same from either side as it turns over, never narrower than `HALF`, and it bows down again to the other side.
 ## - **Its bend** (`bend`, degrees over the whole shaft; above 0 it straightens, below it bows deeper): it sags the longer
 ##   it waits, gives at each step, straightens as a gesture's `BodyGesture.bends` draws it back and is let go of all at
 ##   once, hangs as it is dazed, and lifts its cap off, stoops with it and rises again as it puts a light out.
@@ -26,20 +28,30 @@ extends BodyPart
 ## Putting out a light: degrees it straightens as it lifts its cap off, and it stoops with that as it comes down.
 @export var lifts: float = 34.0
 @export var stoops: float = 30.0
+## Turning round: the seconds it takes, and the degrees it straightens by half way.
+@export var turns_in: float = 0.55
+@export var rises: float = 58.0
+## It goes out as it dies (`GoingOut`), all its parts with it (`BodyPart.goes_along`), with a cue as its head does and as
+## its cap is down.
+@export var goes_out: bool = false
+@export var smokes_cue: StringName = &""
+@export var falls_cue: StringName = &""
 
-## The springs of its turn: how hard it pulls, how much it is damped.
-const TURN: Vector2 = Vector2(150.0, 17.0)
-const SPRING_STEP: float = 1.0 / 120.0
-## How far to a side an aim must lean before it swings over, and the narrowest it is drawn, edge on.
+## How far to a side an aim must lean before it turns over, and the narrowest it is then drawn.
 const SWINGS_AT: float = 0.18
-const EDGE: float = 0.08
+const HALF: float = 0.62
+## Seconds its eyes are ahead of the rest, and how far ahead of its foot its shaft and what leans on it are (shares).
+const EYES_FIRST: float = 0.1
+const SHAFT_AHEAD: float = 0.3
 ## How fast its waiting is forgotten once it does something (shares a second), and its cap comes off and on.
 const WAKES: float = 2.5
 const BARES: float = 5.0
 
 var _side: float = 1.0
 var _turned: float = 1.0
-var _turn_speed: float = 0.0
+## How far round it has come, evenly, and the seconds it still waits.
+var _way: float = 1.0
+var _waits: float = 0.0
 var _waited: float = 0.0
 var _bend: float = 0.0
 var _bare: float = 0.0
@@ -64,6 +76,11 @@ func facing() -> float:
 	return _turned
 
 
+## How near the middle of its turn it is, a little ahead of its foot (0 to 1).
+func turning() -> float:
+	return 1.0 - absf(sin(clampf(_way + _side * SHAFT_AHEAD, -1.0, 1.0) * PI * 0.5))
+
+
 ## Degrees its shaft is straightened by (below 0: bowed deeper).
 func bend() -> float:
 	return _bend
@@ -84,21 +101,22 @@ func since() -> float:
 	return _delta
 
 
+func depart() -> PartLeaving:
+	return GoingOut.of(self) if goes_out else super.depart()
+
+
 func _turned_wide() -> float:
-	return _turned if absf(_turned) >= EDGE else EDGE * (-1.0 if _turned < 0.0 else 1.0)
+	return lerpf(HALF, 1.0, absf(_turned)) * (-1.0 if _turned < 0.0 else 1.0)
 
 
 func _swing_round(body: BodyPose) -> void:
-	if absf(body.aim.x) > SWINGS_AT:
+	if absf(body.aim.x) > SWINGS_AT and _side != -signf(body.aim.x):
 		_side = -signf(body.aim.x)
-	if _delta <= 0.0:
-		return
-	var left: float = _delta
-	while left > 0.0:
-		var dt: float = minf(left, SPRING_STEP)
-		_turn_speed += ((_side - _turned) * TURN.x - _turn_speed * TURN.y) * dt
-		_turned += _turn_speed * dt
-		left -= dt
+		_waits = EYES_FIRST
+	_waits = maxf(_waits - _delta, 0.0)
+	if _waits <= 0.0:
+		_way = move_toward(_way, _side, 2.0 / maxf(turns_in, 0.01) * _delta)
+	_turned = sin(_way * PI * 0.5)
 
 
 func _find_bend(body: BodyPose) -> void:
@@ -111,6 +129,7 @@ func _find_bend(body: BodyPose) -> void:
 	to += body.bent * _side
 	to -= hangs * body.daze
 	to += _stoop(body)
+	to += rises * turning()
 	_landed = body.landed
 	_bend = lerpf(to, lands, _landed)
 	var off: bool = body.snuff_stage == Snuffing.Stage.LOWERS or body.snuff_stage == Snuffing.Stage.COVERS or (body.snuff_stage == Snuffing.Stage.RAISES and body.snuff_share < CapPart.HOME)

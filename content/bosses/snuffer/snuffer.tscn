@@ -27,6 +27,8 @@
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/crown@2x.png" id="t_crown"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/cage@2x.png" id="t_cage"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/hood@2x.png" id="t_hood"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/hood_fallen@2x.png" id="t_fallen"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/hood_edge@2x.png" id="t_edge"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/eyes@2x.png" id="t_eyes"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/brows@2x.png" id="t_brows"]
 
@@ -38,6 +40,7 @@ frame = Vector2i(80, 44)
 eyes_origin = Vector2(0, 0)
 brows_origin = Vector2(0, 0)
 dazed_row = 2
+dark_row = 3
 
 [sub_resource type="Resource" id="Gesture_Inhales"]
 script = ExtResource("gesture")
@@ -68,13 +71,18 @@ slams = -0.05
 script = ExtResource("gesture")
 cue = &"snuffer_rears"
 back = 30.0
-lands = 0.2
+lands = 0.22
+lands_late = 2.8
 bends = 74.0
 quiver = 0.8
 holds = 0.3
-jolt = 3.0
+jolt = 4.0
 slams = 0.12
-follows = 0.65
+follows = 1.0
+strikes_at = 80.0
+gusts = 620.0
+tugs = 2
+free_cue = &"snuffer_pulls_free"
 
 [sub_resource type="Resource" id="Gesture_Rings"]
 script = ExtResource("gesture")
@@ -147,6 +155,9 @@ script = ExtResource("bowed_body")
 fling = 0.4
 gestures = true
 shudder = 1.2
+goes_out = true
+smokes_cue = &"snuffer_last_smoke"
+falls_cue = &"snuffer_hood_falls"
 
 [node name="Post2" type="Sprite2D" parent="Sprite/Foot"]
 use_parent_material = true
@@ -159,6 +170,7 @@ stiffness = 300.0
 damping = 17
 fling = 0.8
 slump_turn = 0.0
+goes_along = true
 
 [node name="Post3" type="Sprite2D" parent="Sprite/Foot/Post2"]
 use_parent_material = true
@@ -171,6 +183,7 @@ stiffness = 280.0
 damping = 16
 fling = 0.95
 slump_turn = 0.0
+goes_along = true
 
 [node name="Post4" type="Sprite2D" parent="Sprite/Foot/Post2/Post3"]
 use_parent_material = true
@@ -183,6 +196,7 @@ stiffness = 250.0
 damping = 14.5
 fling = 1.1
 slump_turn = 0.0
+goes_along = true
 
 [node name="Post5" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4"]
 use_parent_material = true
@@ -195,6 +209,7 @@ stiffness = 220.0
 damping = 13
 fling = 1.25
 slump_turn = 0.0
+goes_along = true
 
 [node name="Post6" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5"]
 use_parent_material = true
@@ -207,6 +222,7 @@ stiffness = 190.0
 damping = 11.5
 fling = 1.4
 slump_turn = 0.0
+goes_along = true
 
 [node name="Dark" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6"]
 use_parent_material = true
@@ -222,6 +238,7 @@ damping = 6.5
 burns_rate = 9.0
 carries_face = true
 fling = 0.0
+goes_along = true
 
 [node name="Crown" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6/Dark"]
 use_parent_material = true
@@ -243,6 +260,7 @@ texture = ExtResource("t_cage")
 offset = Vector2(-19, -40)
 script = ExtResource("bowed")
 fling = 1.0
+goes_along = true
 
 [node name="Hood" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6/Dark"]
 use_parent_material = true
@@ -256,7 +274,12 @@ stiffness = 120.0
 damping = 6.0
 tilt = -23.5
 home_cue = &"snuffer_hood_home"
+edge = ExtResource("t_edge")
+dented = ExtResource("t_fallen")
+sinks = Vector2(14, 40)
+rights = 23.5
 fling = 1.4
+goes_along = true
 
 [node name="Face" type="Node2D" parent="."]
 script = ExtResource("face")

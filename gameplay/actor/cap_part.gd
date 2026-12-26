@@ -5,6 +5,9 @@ extends BowedPart
 ## in an arc, landing on the head it came from. As it comes down the light under it draws in from its edge
 ## (`LightSpot.cover`).
 ##
+## A blow that lands with it (`BodyGesture.lands`) rings it: pressed flat it springs back, trembling, its edge (`edge`)
+## bright for a moment.
+##
 ## Its pivot is the middle of its rim. Drawn only.
 
 ## How far its art leans as it is drawn on its head (degrees), which it is rid of over a flame.
@@ -14,6 +17,11 @@ extends BowedPart
 @export var hovers: float = 34.0
 ## The cue as it is back on its head (`LookCues`).
 @export var home_cue: StringName = &""
+## Its outline alone, drawn over it as it strikes the floor.
+@export var edge: Texture2D = null
+## As its body goes out (`GoingOut`): how far it sinks over its own head (art pixels), and its art once it has fallen.
+@export var sinks: Vector2 = Vector2.ZERO
+@export var dented: Texture2D = null
 
 ## The share of its lowering in which it is over the flame, and from which it comes down.
 const OVER: float = 0.45
@@ -33,6 +41,14 @@ const PRESSED_FOR: float = 0.16
 ## How much of the light is gone as it is down; how near the flame's own light is to the flame (px).
 const COVERED: float = 0.92
 const NEAR: float = 24.0
+## Rung by a blow: how flat it is pressed, how fast that springs, how soon it is still (a second), how far it trembles
+## (degrees); and the seconds its edge is bright, and fades.
+const RUNG_FLAT: float = 0.4
+const RUNG_RATE: float = 34.0
+const RUNG_DIES: float = 6.0
+const RUNG_TURN: float = 5.0
+const RUNG_FOR: float = 0.8
+const BRIGHT: Vector2 = Vector2(0.05, 0.05)
 
 var _stage: int = Snuffing.Stage.NONE
 ## Where it was, and which way up (radians), as it set off home.
@@ -43,6 +59,9 @@ var _last_at: Vector2 = Vector2.ZERO
 var _last_turn: float = 0.0
 var _light: Node2D = null
 var _covered: float = 0.0
+## Seconds since it was rung (below 0: it is still).
+var _rung: float = -1.0
+var _edge: Sprite2D = null
 
 
 func show_pose(body: BodyPose) -> void:
@@ -53,7 +72,12 @@ func show_pose(body: BodyPose) -> void:
 		_enter(stage, body)
 	if stage != Snuffing.Stage.NONE:
 		_fly(body)
+	_ring(body)
 	_cover(body)
+
+
+func art_leans() -> float:
+	return tilt
 
 
 ## Whether it is off its head.
@@ -68,6 +92,7 @@ func _enter(stage: int, body: BodyPose) -> void:
 		_from = _last_at if _stage != Snuffing.Stage.NONE else global_position
 		_from_turn = _last_turn
 	elif stage == Snuffing.Stage.LOWERS:
+		_uncover()
 		_light = _light_at(body.snuff_at)
 	_stage = stage
 	if home:
@@ -107,10 +132,37 @@ func _fly(body: BodyPose) -> void:
 	transform = over.global_transform.affine_inverse() * Transform2D(Vector2(down_way.y, -down_way.x) * long.x * hand, down_way * long.y, at)
 
 
+func _ring(body: BodyPose) -> void:
+	if body.strikes and body.acting != null and body.acting.lands > 0.0:
+		_rung = 0.0
+	elif _rung >= 0.0:
+		_rung += _body.since() if _body != null else 0.0
+	if _rung > RUNG_FOR:
+		_rung = -1.0
+	if _rung >= 0.0 and _stage == Snuffing.Stage.NONE:
+		var left: float = exp(-_rung * RUNG_DIES) * (1.0 - smoothstep(RUNG_FOR * 0.6, RUNG_FOR, _rung))
+		var flat: float = RUNG_FLAT * left * cos(_rung * RUNG_RATE)
+		scale *= Vector2(1.0 + flat * 0.55, 1.0 - flat)
+		rotation += deg_to_rad(RUNG_TURN) * left * sin(_rung * RUNG_RATE * 1.7)
+	_brighten(1.0 - smoothstep(BRIGHT.x, BRIGHT.x + BRIGHT.y, _rung) if _rung >= 0.0 else 0.0)
+
+
+func _brighten(share: float) -> void:
+	if edge == null or (_edge == null and share <= 0.0):
+		return
+	if _edge == null:
+		_edge = Sprite2D.new()
+		_edge.texture = edge
+		_edge.offset = offset
+		_edge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(_edge)
+	_edge.visible = share > 0.0
+	_edge.modulate.a = share
+
+
 ## The light under it, from its edge inwards as it comes down; one it was called off from burns up again.
 func _cover(body: BodyPose) -> void:
-	if _light == null:
-		return
+	# (One freed since is null to `==`, so that is asked first.)
 	if not is_instance_valid(_light) or not _light.is_inside_tree():
 		_light = null
 		_covered = 0.0
@@ -120,6 +172,18 @@ func _cover(body: BodyPose) -> void:
 	LightSpot.cover(_light, _covered)
 	if _covered <= 0.0 and _stage != Snuffing.Stage.LOWERS:
 		_light = null
+
+
+## Its light burns whole again at once: the cap is gone, with its body, or over another.
+func _uncover() -> void:
+	if is_instance_valid(_light):
+		LightSpot.cover(_light, 0.0)
+	_light = null
+	_covered = 0.0
+
+
+func _exit_tree() -> void:
+	_uncover()
 
 
 ## The light that shines at `at` (null: none near).

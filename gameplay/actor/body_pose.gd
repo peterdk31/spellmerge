@@ -77,6 +77,8 @@ var actor_id: int = ActorsScript.NONE
 var snuff_stage: int = Snuffing.Stage.NONE
 var snuff_share: float = 0.0
 var snuff_at: Vector2 = Vector2.ZERO
+## Whether no light shines in its room (told of a body that puts them out).
+var dark: bool = false
 ## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
 var hurting: bool = false
 ## How much of its health is left (0 to 1; 1 for a body with none).
@@ -162,6 +164,8 @@ const CAST_AT: float = 0.75
 const STUCK: float = 0.75
 const TUGGED: float = 0.42
 const TUG_QUIVER: float = 1.6
+## How far up a tug has one that lies where its blow came down (`BodyGesture.lands`; a share).
+const PULLED_UP: float = 0.16
 ## How fast `daze` follows (shares a second).
 const DAZE_RATE: float = 3.5
 ## How fast the point it tips round moves to its gesture's (shares a second).
@@ -294,6 +298,7 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	snuff_stage = seen.snuff_stage()
 	snuff_share = seen.snuff_share()
 	snuff_at = seen.snuff_at()
+	dark = seen.in_the_dark()
 	var ambush: int = seen.ambush_stage()
 	if ambush != Ambush.Stage.NONE and lying == null:
 		lying = LyingPose.new()
@@ -344,6 +349,8 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	var bend: float = 0.0
 	var falls: bool = false
 	var straightens: bool = false
+	# How hard it tugs at where it is stuck now.
+	var held: float = 0.0
 	var fresh: bool = acting == null
 	var begins: bool = fresh or struck > 0.0
 	var blows: bool = false
@@ -438,6 +445,7 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 			var pull: float = absf(sin((STUCK - struck) / STUCK * PI * float(_through.tugs)))
 			throw *= 1.0 - TUGGED * pull
 			quiver = TUG_QUIVER * pull
+			held = pull
 	if acting != null:
 		tips_round = tips_round.lerp(acting.points_round, 1.0 - exp(-delta * TIPS_ROUND_RATE))
 	if not falls:
@@ -481,14 +489,14 @@ func gesture(one: BodyGesture, delta: float, share: float = progress, way: Vecto
 	_rides = rides
 	if falls:
 		var into_blow: float = clampf((share - 1.0 + one.lands) / (one.lands * LANDED), 0.0, 1.0)
-		landed = pow(into_blow, 1.3)
+		landed = pow(into_blow, one.lands_late)
 		_lies_at = _way_to_aim()
 		away = AWAY * sin(PI * landed) * pow(maxf(-aim.y, 0.0), 2.0)
 		tipped = lerpf(_falls_from, _lies_at, landed)
 		_tip_speed = 0.0
 	elif one == null and _through_left > 0.0 and _through.lands > 0.0:
 		# The floor holds it.
-		landed = 1.0
+		landed = 1.0 - PULLED_UP * held
 		away = 0.0
 		tipped = _lies_at
 		_tip_speed = 0.0
@@ -528,9 +536,10 @@ func _come_down(one: BodyGesture, out: Vector2, into: float, delta: float) -> vo
 		_throw_speed = (thrown - was_thrown) / delta * KEEPS.y
 
 
-## Whether its blow comes now, or it goes round with one: the only time it turns this fast.
+## Whether its blow comes now (one that `lands`: all its fall), or it goes round with one: the only time it turns this
+## fast.
 func is_striking() -> bool:
-	return _blows or _rides
+	return _blows or _rides or not is_nan(_falls_from)
 
 
 ## It lets go of the staff it went round with, as many whole turns on as it went: upright is upright.

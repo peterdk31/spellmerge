@@ -2,12 +2,13 @@ extends "res://tests/screenshots/shot_rake.gd"
 ## The Snuffer, the castle's mini boss (content/bosses/snuffer), in its round, from the game itself:
 ##
 ## - `snuffer_snuffs`: its hood off, over the flame and back; `snuffer_room`, `_out`: the room before and after;
+## - `snuffer_turns`: it turns round to a wizard who walked past it;
 ## - `snuffer_puffs`, `snuffer_smokes`, `snuffer_cap_left`, `_right`, `_down`, `_up`: its attacks;
 ## - `snuffer_wakes`: half its health is gone; `snuffer_bell`: a bell over the wizard, rung;
 ## - `snuffer_dark`: every candle out; `snuffer_hunts`: it hunts; `snuffer_relit`: one candle, and it goes back to work;
 ## - `snuffer_dies`, `snuffer_hours`: it goes out, and the hours light again.
 ##
-## `SHOTS_PART=snuff`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `dark` or `dies`: those alone.
+## `SHOTS_PART=snuff`, `turn`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `dark` or `dies`: those alone.
 
 const SNUFFER: EnemyBase = preload("res://content/bosses/snuffer/snuffer.tres")
 const WINDS: Array[StringName] = [&"snuffer_inhales", &"snuffer_smoulders", &"snuffer_rears", &"snuffer_rings"]
@@ -57,6 +58,8 @@ func take() -> void:
 	await settle(40)
 	if part in ["", "snuff"]:
 		await _snuffs()
+	if part in ["", "turn"]:
+		await _turns()
 	if part in ["", "puff"]:
 		await _casts("snuffer_puffs", 0, Vector2(-110.0, 20.0), 5, 10)
 	if part in ["", "smoke"]:
@@ -68,7 +71,7 @@ func take() -> void:
 		await _wakes()
 	if part in ["", "dark"]:
 		await _dark()
-	if part in ["", "dies"]:
+	if part in ["", "dies", "falls"]:
 		await _dies()
 
 
@@ -92,6 +95,8 @@ func _candles() -> Array[Actor]:
 ## The body at the middle, the wizard `off` from it, until it winds up its attack `staff`.
 func _wait_cast(staff: int, off: Vector2) -> void:
 	var brain: AIBrain = (_boss.home_controller as AIController).brain
+	# (One it is at now is half over.)
+	await wait_for(func() -> bool: return not _boss.caster.is_winding(staff), 600)
 	await wait_for(func() -> bool:
 		if _boss.snuffing.stage == Snuffing.Stage.NONE:
 			_boss.set_place(DIAL)
@@ -103,7 +108,7 @@ func _wait_cast(staff: int, off: Vector2) -> void:
 				brain.attack_from[at] = 0.0 if asked else brain.clock + 2.0
 				if asked:
 					brain.attack_next = at
-		return _boss.caster.is_winding(0) and _boss.seen.staff != null and _boss.seen.staff.wind_cue == WINDS[staff], 6000)
+		return _boss.caster.is_winding(staff) and _boss.seen.staff != null and _boss.seen.staff.wind_cue == WINDS[staff], 6000)
 
 
 func _snuffs() -> void:
@@ -124,6 +129,20 @@ func _snuffs() -> void:
 	await shot("snuffer_room_out")
 
 
+## To the other side of it and back, an eye blink of a walk.
+func _turns() -> void:
+	var brain: AIBrain = (_boss.home_controller as AIController).brain
+	_boss.set_place(DIAL)
+	_wizard.set_place(DIAL + Vector2(-120.0, 10.0))
+	await wait_for(func() -> bool: return (_boss.home_controller as AIController).brain.state != AIBrain.State.ATTACK and _boss.snuffing.stage == Snuffing.Stage.NONE, 600)
+	await _light(&"lit")
+	for n in 110:
+		brain.attack_due = brain.clock + 5.0
+		await settle(1)
+	_wizard.set_place(_boss.place() + Vector2(120.0, 10.0))
+	save(_grid(await _bigs(16, 4)), "snuffer_turns")
+
+
 ## The cast of its staff `staff` at a wizard `off` from it: `before` pictures of the wind-up, the rest from the blow on.
 func _casts(name: String, staff: int, off: Vector2, before: int, every: int) -> void:
 	_crop = SLAM if staff == 2 else BIG
@@ -134,7 +153,7 @@ func _casts(name: String, staff: int, off: Vector2, before: int, every: int) -> 
 		# (What it cast before this one has put some out.)
 		await _light(&"lit")
 	var found: Array[Image] = await _bigs(before, every)
-	await wait_for(func() -> bool: return not _boss.caster.is_winding(0), 120)
+	await wait_for(func() -> bool: return not _boss.caster.is_winding(staff), 120)
 	found.append_array(await _bigs(5, 3))
 	await shot(name + "_seen")
 	found.append_array(await _bigs(6, 7))
@@ -169,7 +188,7 @@ func _wakes() -> void:
 	save(_grid(await _bigs(12, 7)), "snuffer_wakes")
 	await _wait_cast(3, Vector2(110.0, 30.0))
 	var found: Array[Image] = await _bigs(4, 14)
-	await wait_for(func() -> bool: return not _boss.caster.is_winding(0), 120)
+	await wait_for(func() -> bool: return not _boss.caster.is_winding(3), 120)
 	found.append_array(await _bigs(4, 5))
 	await settle(40)
 	await shot("snuffer_bell_seen")
@@ -191,9 +210,10 @@ func _dark() -> void:
 	await shot("snuffer_relit")
 
 
-## It goes out in the dark, and the hours come back one by one.
+## It goes out in the dark, and the hours come back one by one (`SHOTS_PART=falls`: with the candles lit).
 func _dies() -> void:
-	await _light(&"unlit")
+	if OS.get_environment("SHOTS_PART") != "falls":
+		await _light(&"unlit")
 	_boss.set_place(DIAL)
 	_wizard.set_place(DIAL + Vector2(120.0, 40.0))
 	await settle(70)
@@ -204,5 +224,5 @@ func _dies() -> void:
 		found.append(crop_round(await grab(), on_screen(fell), BIG))
 		if n in [4, 7, 10, 13]:
 			await shot("snuffer_hours_%d" % n)
-		await settle(7 if n < 6 else 14)
+		await settle(11 if n < 12 else 30)
 	save(_grid(found), "snuffer_dies")

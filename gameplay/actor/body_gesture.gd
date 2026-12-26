@@ -30,6 +30,10 @@ extends Resource
 ## share of the wind-up, so it lies there as the cast leaves and for the follow-through (0: it does not). `back` and
 ## `bends` are then taken away from the side it comes down on.
 @export_range(0.0, 0.5, 0.01) var lands: float = 0.0
+## How late in that share it falls (a power: 1 evenly).
+@export_range(1.0, 5.0, 0.1) var lands_late: float = 1.3
+## The gust its strike sends through the room (`Gusts`), dying out so far off (px; 0: none).
+@export var gusts: float = 0.0
 ## It strikes in this last share of the wind-up, faster and faster from how it is wound: over to `strike`, out to
 ## `thrust`, pressed to `slams`, so it is there as the cast leaves; it goes a little too far, is held for the
 ## follow-through and comes back heavily (0: it is thrown over once the cast has left, for what flies on without it).

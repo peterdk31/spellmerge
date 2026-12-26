@@ -29,7 +29,8 @@ extends "res://tests/support/screenshot.gd"
 ## the pocket world, clear it and come out by its ways out, and its opening and close are timed.
 ## `--direct` plays the direct way (open-world OW11b's timed runs): the bots go for the bosses still
 ## standing alone, fighting what stands on the way (bench/bots/bot.gd, `direct`); without it they clear
-## every fight they can reach, the full exploring run. A world of several biomes ends through the last
+## every fight they can reach, the full exploring run. `--near-shops` has them shop only in the place they are in, never
+## back through the whole world. A world of several biomes ends through the last
 ## gate (open-world OW12): once every boss is down the bots walk into the portal home the last boss left,
 ## the rest brought in, and the run's end (`run_ended`) ends the playtest.
 ##
@@ -141,6 +142,7 @@ var _grown: bool = false
 ## Which boss the bots' builds are grown for so far (`--grown`).
 var _grown_for: int = 0
 var _direct: bool = false
+var _near_shops: bool = false
 ## `--biomes=N`: how many of its listed biomes the run's world holds (0: as the run says).
 var _biomes: int = 0
 ## `--pocket` (open-world OW13): P1 uses a rift shard in the first calm room of the run past the start,
@@ -260,6 +262,8 @@ func take() -> void:
 			_grown = true
 		elif arg == "--direct":
 			_direct = true
+		elif arg == "--near-shops":
+			_near_shops = true
 		elif arg == "--pocket":
 			_pocket = true
 		elif arg == "--fail-on-errors":
@@ -305,6 +309,7 @@ func take() -> void:
 	for index in _players:
 		var bot := BotScript.new()
 		bot.direct = _direct
+		bot.near_shops = _near_shops
 		bot.dust_first = _farm
 		if not bot.join(index, BotScript.Mode.FIGHTER, input, _flow):
 			fail("bot %d could not join" % (index + 1))

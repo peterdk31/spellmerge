@@ -232,7 +232,7 @@ func _standing(id: int) -> Actor:
 
 
 ## The first way of TRIES round `toward` with neither a wall, a pit nor a pillar within its reach, else the one with the
-## farthest wall.
+## most room before a wall or a pillar.
 func _free_way(toward: Vector2) -> Vector2:
 	if actor.projectiles == null:
 		return toward
@@ -245,7 +245,7 @@ func _free_way(toward: Vector2) -> Vector2:
 		var tip: Vector2 = at + one * lie.reach
 		if grid.line_clear(at, tip) and grid.walk_clear(at, tip):
 			return one
-		var room: float = at.distance_to(grid.clip_to_walls(at, tip))
+		var room: float = grid.clear_run(at, one, lie.reach)
 		if room > most:
 			most = room
 			best = one

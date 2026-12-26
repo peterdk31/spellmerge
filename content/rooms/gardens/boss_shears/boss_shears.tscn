@@ -23,6 +23,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_lancet@2x.png" id="lying_window_lancet"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_great_short@2x.png" id="lying_window_great_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_ivy@2x.png" id="lying_thicket_ivy"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up@2x.png" id="lying_thicket_up"]
@@ -163,25 +164,25 @@ position = Vector2(600, 250)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_dew_b")
 
-[node name="WindowLancet1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="WindowGreatShort1" type="Sprite2D" parent="Lying" groups=["on_floor", "wizards_window", "wizard_comes"]]
 texture_filter = 1
 position = Vector2(224, 197)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_window_lancet")
+texture = ExtResource("lying_window_great_short")
 
-[node name="WindowLancet2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="WindowLancet1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(672, 197)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_window_lancet")
 
-[node name="WindowLancet3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="WindowLancet2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(112, 169)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_window_lancet")
 
-[node name="WindowLancet4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="WindowLancet3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(784, 275)
 scale = Vector2(0.5, 0.5)

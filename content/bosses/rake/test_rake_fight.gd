@@ -10,6 +10,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 const TRIAL: StringName = &"rake_trial"
+const LAWN: StringName = &"rake_lawn"
 const STEP: float = 1.0 / 60.0
 const SMACK: int = 0
 const COMB: int = 1
@@ -40,11 +41,14 @@ func after_each() -> void:
 	await commands_applied()
 
 
-## The fight begun with a wizard nothing kills at each of `offs` from the boss.
-func _begin(offs: Array[Vector2]) -> void:
+## The fight begun with a wizard nothing kills at each of `offs` from the boss, its lawn laid by `mirror`.
+func _begin(offs: Array[Vector2], mirror: int = 0) -> void:
 	for seat in offs.size():
 		input.call("add_virtual_device", seat)
-	EventBus.of(root).play_requested.emit(0)
+	if mirror == 0:
+		EventBus.of(root).play_requested.emit(0)
+	else:
+		check(_start_mirrored(mirror), "its lawn, mirrored %d" % mirror)
 	boss = flow.entrances.bodies[0] as Actor
 	look = boss.find_children("*", "FurrowLook", true, false)[0] as FurrowLook
 	for seat in offs.size():
@@ -52,6 +56,16 @@ func _begin(offs: Array[Vector2]) -> void:
 		wizard.health.invincible = true
 		wizard.set_place(boss.place() + offs[seat])
 	check(_until(func() -> bool: return not boss.is_spawning(), 10.0) >= 0.0, "it comes in")
+
+
+## Its lawn alone laid by `mirror` (a run of the start room alone never mirrors it).
+func _start_mirrored(mirror: int) -> bool:
+	var map := BiomeMap.new()
+	map.biome = &"gardens"
+	map.add_room(LAWN, Vector2.ZERO, mirror, &"lair")
+	map.work_out_depths()
+	map.clear_gates()
+	return flow.start_biome(0, map, [RoomFight.of([&"rake"] as Array[StringName])] as Array[RoomFight])
 
 
 func _wizard(seat: int) -> Actor:
@@ -167,6 +181,59 @@ func test_from_half_its_health_it_drags_itself_after_them() -> void:
 	var from: Vector2 = boss.place()
 	_until(func() -> bool: return boss.ambush.stage != Ambush.Stage.LIES, 4.0)
 	check(boss.place().distance_to(from) > 40.0, "it has dragged itself along (%.0f px)" % boss.place().distance_to(from))
+
+
+## In the angle of each hedge corner with a wizard behind it, and the other way about: it comes round the hedge till
+## nothing stands between them, and falls down to lie in wait only where there is room for it.
+## (Two corners each way the lawn lies, so all four of both.)
+func test_it_finds_its_way_round_the_corners() -> void:
+	_check_corners(0, [[Vector2(145, 118), Vector2(74, 74)], [Vector2(751, 446), Vector2(822, 508)]])
+
+
+func test_it_finds_its_way_round_the_corners_of_a_mirrored_lawn() -> void:
+	_check_corners(PieceShape.MIRROR_Y, [[Vector2(751, 118), Vector2(822, 74)], [Vector2(145, 446), Vector2(74, 508)]])
+
+
+## `corners`: a place in the angle of each and one behind it, in the lawn as it is drawn.
+func _check_corners(mirror: int, corners: Array[Array]) -> void:
+	_begin([Vector2(-60.0, 20.0)] as Array[Vector2], mirror)
+	var registry: Node = root.get_node("Registry")
+	var shape: PieceShape = PieceShape.of_room(registry.call("get_resource", &"rooms", LAWN) as RoomBase)
+	var grid: RoomGrid = boss.projectiles.grid()
+	for corner: Array in corners:
+		for out in 2:
+			boss.health.health = boss.health.max_health
+			check(_until(func() -> bool: return boss.ambush.stage == Ambush.Stage.NONE, 20.0) >= 0.0, "it stands")
+			boss.set_place(grid.nearest_ground(shape.flip_point(corner[out], mirror), 9.0))
+			_wizard(0).set_place(grid.nearest_ground(shape.flip_point(corner[1 - out], mirror), 9.0))
+			var at: Vector2 = boss.place()
+			check(not grid.walk_clear(at, _wizard(0).place()), "a hedge stands between %s and %s" % [at, _wizard(0).place()])
+			var was: Array[int] = [boss.ambush.stage]
+			var least: Array[float] = [INF]
+			var took: float = _until(func() -> bool:
+				if boss.ambush.stage == Ambush.Stage.LIES and was[0] != Ambush.Stage.LIES:
+					least[0] = minf(least[0], grid.clear_run(boss.place(), boss.ambush.way, boss.ambush.lie.reach))
+				was[0] = boss.ambush.stage
+				return grid.walk_clear(boss.place(), _wizard(0).place()), 60.0)
+			check(took >= 0.0, "from %s it comes round to %s (at %s after 60 s)" % [at, _wizard(0).place(), boss.place()])
+			check(least[0] >= boss.ambush.lie.reach, "and lies in wait only where there is room for it (%.0f px)" % least[0])
+
+
+## The world's last gate may open in a boss's hall: a spot in the lawn's middle stays flat and dark, with nothing solid
+## and no window, lamp or flower bed on it, however the lawn is laid.
+func test_the_middle_of_its_lawn_is_clear() -> void:
+	var room := root.get_node("Registry").call("get_resource", &"rooms", LAWN) as RoomBase
+	var shape: PieceShape = PieceShape.of_room(room)
+	var spot := Rect2(shape.size * 0.5 - Vector2(50.0, 50.0), Vector2(100.0, 100.0))
+	var layout: Node = own(room.build())
+	for mirror in PieceShape.MIRRORINGS:
+		for prop: Node in layout.get_node("Props").get_children():
+			var ground: Rect2 = (prop.get("prop") as PropBase).ground_rect()
+			ground.position += (prop as Node2D).position
+			check(not spot.intersects(shape.flip_rect(ground, mirror)), "mirrored %d: %s stands off it" % [mirror, prop.name])
+		for thing: Sprite2D in layout.find_children("Window*", "Sprite2D", true, false) + layout.find_children("LampLight*", "Sprite2D", true, false) + layout.find_children("Bed*", "Sprite2D", true, false):
+			var size: Vector2 = thing.get_rect().size * thing.scale
+			check(not spot.intersects(shape.flip_rect(Rect2(thing.position - size * 0.5, size), mirror)), "mirrored %d: %s lies off it" % [mirror, thing.name])
 
 
 func test_it_falls_where_it_stands_and_leaves_nothing() -> void:

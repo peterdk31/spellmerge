@@ -1,8 +1,8 @@
 extends Node2D
 ## The long shades of the rooms that name a low light (`RoomBase.shade_light`, `ShadeLight`): what stands there
-## and casts one (`CastShade`) throws it away from the light, its ground's box or its own shape. All of them are
-## one canvas item, a quad each, one draw call, under the cover, the marks and every body
-## (lit_shades.gdshader: never darker where two meet, ending where the floor does). A room that names none is the
+## and casts one (`CastShade`) throws it away from the light, its ground's box or its own shape. A room's are
+## one canvas item (shade_quads.gd, left out of a view that does not see the room), a quad each, one draw call,
+## all in one material, under the cover, the marks and every body (lit_shades.gdshader: never darker where two meet, ending where the floor does). A room that names none is the
 ## castle gardens' (cast_shades.gd).
 ##
 ## **Live:** a shade follows its node: its height as the node's look eases it; one that comes, goes with its body
@@ -24,6 +24,7 @@ extends Node2D
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const QuadsScript := preload("res://gameplay/feel/shade_quads.gd")
 const RoomsScript := preload("res://gameplay/feel/shade_rooms.gd")
 const PicturesScript := preload("res://gameplay/feel/shade_pictures.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
@@ -67,9 +68,9 @@ var rooms: RoomsScript = RoomsScript.new()
 var pictures: PicturesScript = PicturesScript.new()
 ## How many times something of a shade in a room with no light of its own changed: the gardens' are worked out again then.
 var plain_changes: int = 0
-## How many rows were written and how often the quads were drawn anew, all told (for tests).
+## How many rows were written and how many quads were put anew, all told (for tests).
 var written: int = 0
-var redrawn: int = 0
+var placed: int = 0
 ## By node (instance id): its shades, one a light.
 var _of: Dictionary[int, Array] = {}
 ## By row (null: free), and the rows to write.
@@ -80,11 +81,8 @@ var _unwritten: Dictionary[int, bool] = {}
 var _fading: Array[Shade] = []
 var _rows: Image = null
 var _upload: TextureUpload = TextureUpload.new()
-## The quads: four corners a row, and each one's row.
-var _points: PackedVector2Array = PackedVector2Array()
-var _uvs: PackedVector2Array = PackedVector2Array()
-var _indices: PackedInt32Array = PackedInt32Array()
-var _redraw: bool = false
+## By a room's number: its shades' item, made as its first one comes.
+var _quads: Dictionary[int, QuadsScript] = {}
 var _registry: RegistryScript = null
 
 
@@ -133,10 +131,9 @@ func clear() -> void:
 	_free.clear()
 	_unwritten.clear()
 	_fading.clear()
-	_points.clear()
-	_uvs.clear()
-	_indices.clear()
-	_redraw = true
+	for number: int in _quads:
+		_quads[number].free()
+	_quads.clear()
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(CastShade.GROUP):
 			CastShade.mark(node.get_instance_id())
@@ -155,10 +152,6 @@ func step(delta: float) -> void:
 		_fade(delta)
 	if not _unwritten.is_empty():
 		_write()
-	if _redraw:
-		_redraw = false
-		redrawn += 1
-		queue_redraw()
 
 
 ## The shades whose nodes changed follow them; the new ones past NEW_A_FRAME wait for the next frame.
@@ -266,7 +259,6 @@ func _place(shade: Shade) -> void:
 		if _free.is_empty():
 			shade.row = _by_row.size()
 			_by_row.append(shade)
-			_grow_quads(shade.row)
 		else:
 			shade.row = _free[_free.size() - 1]
 			_free.remove_at(_free.size() - 1)
@@ -275,8 +267,8 @@ func _place(shade: Shade) -> void:
 	shade.box = Rect2(shade.quad[0], Vector2.ZERO)
 	for i in 4:
 		shade.box = shade.box.expand(shade.quad[i])
-		_points[shade.row * 4 + i] = shade.quad[i]
-	_redraw = true
+	_quads_of(shade.room).put(shade.row, shade.quad)
+	placed += 1
 	_part(shade)
 	if not shade.room.rows.has(shade.row):
 		shade.room.rows.append(shade.row)
@@ -288,11 +280,17 @@ func _place(shade: Shade) -> void:
 			_unwritten[other.row] = true
 
 
-func _grow_quads(row: int) -> void:
-	_points.resize((row + 1) * 4)
-	for i in 4:
-		_uvs.append(Vector2(float(row) + 0.5, 0.0))
-	_indices.append_array([row * 4, row * 4 + 1, row * 4 + 2, row * 4, row * 4 + 2, row * 4 + 3])
+## The item that draws the shades of `room`.
+func _quads_of(room: RoomsScript.LitRoom) -> QuadsScript:
+	var quads: QuadsScript = _quads.get(room.number)
+	if quads == null:
+		quads = QuadsScript.new()
+		# Its floor's picture ends its shades, in whole cells: within one past the box. With none, nothing does.
+		if room.floor_size != Vector2i.ZERO:
+			quads.hold_to(room.box.grow(RoomsScript.CELL))
+		_quads[room.number] = quads
+		add_child(quads)
+	return quads
 
 
 ## `shade` meets none any more.
@@ -308,16 +306,14 @@ func _leave_room(shade: Shade) -> void:
 	if shade.room != null and shade.row >= 0:
 		_part(shade)
 		shade.room.rows.erase(shade.row)
+		_quads_of(shade.room).take(shade.row)
 
 
 func _drop(shade: Shade) -> void:
 	_leave_room(shade)
-	for i in 4:
-		_points[shade.row * 4 + i] = Vector2.ZERO
 	_by_row[shade.row] = null
 	_free.append(shade.row)
 	_unwritten.erase(shade.row)
-	_redraw = true
 	for id: int in _of:
 		if _of[id].has(shade):
 			_of[id].erase(shade)
@@ -458,8 +454,3 @@ func _dress() -> void:
 	look.set_shader_parameter(&"rows", _upload.texture)
 	look.set_shader_parameter(&"pictures", pictures.upload.texture)
 	look.set_shader_parameter(&"floors", rooms.upload.texture)
-
-
-func _draw() -> void:
-	if not _points.is_empty():
-		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _indices, _points, PackedColorArray([Color.WHITE]), _uvs)

@@ -74,7 +74,6 @@ NAMES: dict[str, tuple[str, list[tuple]]] = {
     "ø": (font_art.G["o"][0], font_art.G["o"][1] + [("D", 0, 0, "R", "x - 1")]),
     "Å": ("wc", [("O", 0, "W", 0, "c - 2", "tlr"), ("H", 0, "W", "mc - 1"), ("B", "C", "C + 2", "c - 1", "c + 1")]),
 }
-CHARS = font_art.CHARS + "".join(NAMES)
 ## The thin face's parts: the game's face's, with THIN's in their place, and NAMES.
 GLYPHS: dict[str, tuple[str, list[tuple]]] = font_art.G | THIN | NAMES
 
@@ -106,7 +105,7 @@ def draw(face: ThinFace, ch: str) -> font_art.Canvas:
 
 def build() -> tuple[list[list[int]], dict]:
     """The sheet's pixels (rows of 0/1) and its metrics."""
-    return font_art.sheet([ThinFace(cap) for cap in CAPS], SHEET_WIDTH, DETAIL, GLYPHS, CHARS)
+    return font_art.sheet([ThinFace(cap) for cap in CAPS], SHEET_WIDTH, DETAIL, GLYPHS, "".join(NAMES))
 
 
 def main(argv: list[str] | None = None) -> int:

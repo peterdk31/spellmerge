@@ -24,13 +24,31 @@ class ThinFontArtTest(unittest.TestCase):
         for cap in thin_font_art.CAPS:
             face = thin_font_art.ThinFace(cap)
             self.assertEqual(face.t, 1)
-            for ch in thin_font_art.CHARS:
+            for ch in thin_font_art.GLYPHS:
                 cv = thin_font_art.draw(face, ch)
                 self.assertGreater(cv.width, 0, f"{ch!r} at {cap}")
                 if ch != " ":
                     self.assertTrue(cv.on, f"{ch!r} at {cap} draws something")
                 for x, y in cv.on:
                     self.assertTrue(0 <= x < cv.width and -face.desc <= y < face.asc, f"{ch!r} at {cap}")
+
+    def test_every_cell_holds_its_letter(self) -> None:
+        for module, letters, faces in ((font_art, None, [font_art.Face(size) for size in font_art.FACES]), (thin_font_art, thin_font_art.GLYPHS, [thin_font_art.ThinFace(cap) for cap in thin_font_art.CAPS])):
+            rows, meta = module.build()
+            pad = meta["pad"]
+            for face, cells in zip(faces, meta["faces"]):
+                for ch, (x, y, cell, wide) in zip(meta["chars"], cells["glyphs"]):
+                    drawn = {(px, face.asc - 1 - py) for px, py in font_art.draw(face, ch, letters).on}
+                    held = {(px - pad, py - pad) for py in range(cells["cell_height"]) for px in range(cell) if rows[cells["top"] + y + py][x + px]}
+                    self.assertEqual(held, drawn, f"{ch!r} at {cells['size']}")
+
+    def test_a_letter_more_moves_no_other(self) -> None:
+        faces = [thin_font_art.ThinFace(cap) for cap in thin_font_art.CAPS]
+        plain = font_art.sheet(faces, thin_font_art.SHEET_WIDTH, thin_font_art.DETAIL, thin_font_art.GLYPHS)
+        more = thin_font_art.build()
+        for before, after in zip(plain[1]["faces"], more[1]["faces"]):
+            self.assertEqual((before["top"], before["height"], before["glyphs"]), (after["top"], after["height"], after["glyphs"][:len(before["glyphs"])]))
+        self.assertEqual(plain[0], [row[:thin_font_art.SHEET_WIDTH] for row in more[0]])
 
     def test_every_role_size_has_its_face(self) -> None:
         ui_text = (font_art.ROOT / "core/display/ui_text.gd").read_text(encoding="utf-8")

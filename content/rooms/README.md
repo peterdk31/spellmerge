@@ -100,7 +100,7 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 | Room | Kind | What it tells |
 |---|---|---|
 | `shore_shop` | shop | a rowing boat dragged up the sand, the goods on cloths over its benches |
-| `shore_fountain` | fountain | an old basin the tide fills, shells laid round it one for each tide, its water running to the sea |
+| `shore_fountain` | fountain | a pool in the living rock the tide fills, shells laid round it one for each tide, its water running to the sea |
 | `shore_challenge` | challenge | a ship's great blue sail down over the sand, a moon sewn on it |
 | `shore_dig` | treasure | a pit dug where somebody's map said to, two steps down to a great old staff's head |
 | `shore_cave` | treasure | a cave lit from under its water |
@@ -110,6 +110,7 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 | `jungle_roots` | secret | the hollow under a great tree, lit by mushrooms |
 
 - **The pictures** are `wrecks/` (`tools/shore_wreck_art.py`) and `places/` (`tools/shore_places_art.py`). Most lie (`Lying`, baked into the floor); what stands is on the north lip (`NorthWall`, in `north_side`). They are kept off the shared pages (`SharedPageTask.SKIP_DIRS`).
+- **The fountain's rock pool** is the room's `basin` (`shore_basin.tres`, a `RoomBasin`; gameplay/feel/README.md has how a pool is drawn): two pictures by `tools/shore_pool_art.py`, a frame for each mirroring, since its way out must meet the stream (the room's ground) and its light stays in the upper left. Move the pool, the zone or the stream and the tool's `STREAM` moves with them; `test_shore_special_rooms.gd` checks that they meet. Another place's basin is another such `.tres`; a room with none has the cut stone.
 - **A mirrored room moves pieces and never turns them over,** so the big picture lies in the room's middle, the goods' cloths lie the same to both sides of it, and nothing that lies has to join another piece. What has a light of its own (the den's fire) is a piece of its own, so it moves with its light. Water that runs out of the room is ground (`areas`), which is mirrored whole.
 - **`jungle_spellmerger` and `jungle_rooted` are `upright`:** laid up and down, their ferns would stand before the ship's side and the staff. The others are laid all four ways.
 - **Nothing stands before what a room is for.** Palms and other tall props stay out; `tests/content/rooms/test_shore_special_rooms.gd` checks the goods, the pool, the chests, the portal and the rune in every mirroring.

@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## test_room_sockets.gd's, test_template_layout.gd's and test_template_art.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const PoolScript := preload("res://gameplay/feel/fountain_pool.gd")
 const BIOME: StringName = &"shore"
 ## The kinds the shore has rooms of its own for, and how many.
 const KINDS: Dictionary[StringName, int] = {&"shop": 1, &"spellmerger": 1, &"fountain": 1, &"challenge": 1, &"treasure": 3, &"pocket_chest": 3, &"secret": 2}
@@ -186,3 +187,39 @@ func test_every_room_has_a_big_picture_of_its_own() -> void:
 				held[path] = room.id
 	for room in _special():
 		check(held.values().has(room.id), "%s has one" % room.id)
+
+
+## The fountain's rock pool holds the liquid all over the place where one drinks but under its rim, and its one way out
+## lies on the room's stream, however the room is laid (the stream is ground, mirrored whole; the pool is drawn turned).
+func test_the_rock_pool_runs_out_into_the_stream() -> void:
+	var room: RoomBase = _registry.get_resource(&"rooms", &"shore_fountain") as RoomBase
+	var shape: Dictionary = room.ground_shape.data
+	var extent := Vector2(shape["size"][0], shape["size"][1])
+	var stream := PackedVector2Array()
+	for point: Array in shape["areas"][0]["points"]:
+		stream.append(Vector2(point[0], point[1]))
+	var bed: Image = room.basin.bed.get_image()
+	var frame: Vector2 = room.basin.size()
+	for mirror in PieceShape.MIRRORINGS:
+		var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, extent)
+		var pool: Rect2 = places.zone_rects[places.zone_names.find(&"fountain")]
+		var corner: Vector2 = pool.get_center() - frame * 0.5
+		check(pool.grow(PoolScript.SIDE).encloses(Rect2(corner, frame)), "mirrored %d: all of its picture is drawn" % mirror)
+		var held: int = 0
+		var inside: int = 0
+		var out: int = 0
+		var beside: int = 0
+		for y in range(0, int(frame.y) * 2, 2):
+			for x in range(0, int(frame.x) * 2, 2):
+				var at: Vector2 = corner + Vector2(x, y) * 0.5
+				var wet: bool = bed.get_pixel(x + mirror * int(frame.x) * 2, y).r > 0.0
+				if pool.has_point(at):
+					inside += 1
+					held += 1 if wet else 0
+				elif wet:
+					var laid := Vector2(extent.x - at.x if mirror & PieceShape.MIRROR_X else at.x, extent.y - at.y if mirror & PieceShape.MIRROR_Y else at.y)
+					out += 1
+					beside += 0 if Geometry2D.is_point_in_polygon(laid, stream) else 1
+		check(float(held) / float(inside) > 0.7, "mirrored %d: the liquid fills its place (%d of %d)" % [mirror, held, inside])
+		check(out > 60, "mirrored %d: it has a way out (%d)" % [mirror, out])
+		check(float(beside) / float(out) < 0.35, "mirrored %d: which lies on the stream (%d of %d beside it)" % [mirror, beside, out])

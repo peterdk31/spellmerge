@@ -535,6 +535,51 @@ func test_a_gust_rocks_a_blown_layer() -> void:
 	check_equal(_look(body)._guttering(), 1.0, "its light too")
 
 
+## A breath drawn in its room (`Gusts.draw_in`) leans an `indrawn` layer toward who draws it, eased, and lets it go.
+func test_a_breath_leans_an_indrawn_layer_toward_it() -> void:
+	var data: PropBase = EXPLODING_BARREL.duplicate()
+	var look := PropStateLook.new()
+	var layer := PropLayer.new()
+	layer.texture = load(ART % "idle") as Texture2D
+	layer.indrawn = 30.0
+	look.layers = [layer]
+	data.looks = [look]
+	var body: Actor = _barrel(data, (root.get_canvas_transform().affine_inverse() * root.get_visible_rect()).get_center())
+	var sprite := body.get_node("Sprite") as Sprite2D
+	for way: float in [1.0, -1.0] as Array[float]:
+		Gusts.draw_in(body.global_position + Vector2(100.0 * way, 0.0), 1000.0, 1.0)
+		var most: float = 0.0
+		var last: float = 0.0
+		var jump: float = 0.0
+		for n in 90:
+			_look(body)._process(1.0 / 60.0)
+			most = maxf(most, sprite.rotation * way)
+			jump = maxf(jump, absf(sprite.rotation - last))
+			last = sprite.rotation
+		check(most > deg_to_rad(15.0) and most <= deg_to_rad(30.0), "leaned toward it (%s degrees)" % rad_to_deg(most))
+		check(jump < deg_to_rad(7.0), "with no jump (%s)" % rad_to_deg(jump))
+		check(is_zero_approx(sprite.rotation), "and upright again")
+
+
+## A look that stood still through a gust and a breath (a candle that was out) does not replay them as it moves again.
+func test_what_blew_while_it_stood_still_is_over() -> void:
+	var data: PropBase = preload("res://content/props/castle_stick_mid/castle_stick_mid.tres")
+	var body: Actor = _barrel(data, (root.get_canvas_transform().affine_inverse() * root.get_visible_rect()).get_center())
+	body.state_triggers.enter(&"unlit")
+	for n in 60:
+		_look(body)._process(1.0 / 60.0)
+	check(not _look(body).is_processing(), "out, it stands still")
+	Gusts.draw_in(body.global_position + Vector2(100.0, 0.0), 1000.0, 1.0)
+	Gusts.blow(body.global_position - Vector2(80.0, 0.0), 400.0)
+	body.state_triggers.enter(&"lit")
+	var most: float = 0.0
+	for n in 90:
+		_look(body)._process(1.0 / 60.0)
+		for sprite: Node in body.find_children("*", "Sprite2D", true, false):
+			most = maxf(most, absf((sprite as Sprite2D).rotation))
+	check(is_zero_approx(most), "lit later, its flame stands up (%s degrees)" % rad_to_deg(most))
+
+
 ## Far past every view only the clocks run: the layers are left as they were, and the frame the prop comes
 ## into view they are where they would have been. A strip that comes to rest out of sight rests on its last.
 func test_out_of_sight_only_the_clocks_run() -> void:

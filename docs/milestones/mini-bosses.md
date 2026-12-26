@@ -10,7 +10,7 @@
 | **Graveyard** | **the Spade** | **every grave it digs is its door, and your cover** | the Last Mourner |
 | **Beach and jungle** | **the Fishing Rod** | **its hook takes the first thing in the way** | the Castaway |
 | **Gardens** | **the Rake** | **you must step on it** | the Shears |
-| Castle | the Snuffer (planned) | every candle is a leash | the Favourite |
+| Castle | the Snuffer | every candle is a leash | the Favourite |
 
 The pictures are on the branch `shots/claude/mini-bosses` (not for merging). What they fake is in "What the pictures staged".
 
@@ -150,7 +150,7 @@ A foe's health grows with how deep its room is and with the players. Two players
 | **the Spade** | halfway through the second | 2.12 | **180** | 610, 41 s |
 | **the Fishing Rod** | the third place or later | 2.83 | **145**, measured (first 150, then 165) | 595, 45 to 52 s |
 | **the Rake** | the third place or later | 2.48 | **130** (it can be hit only when it is up) | 515, 34 s of hitting |
-| the Snuffer | the castle | 2.48 | 150 | 595, 40 s |
+| the Snuffer | the castle | 2.48 | 150 (built: 280, 65% more a player) | 595, 40 s |
 
 - **Each extra player adds 60%,** as for the bosses. It is in the last column.
 - **How it grows** is the chamber run's own rule (`content/runs/chambers.tres`): from 1 at the start to 2.9 at row 35 (2.25 at row 23, as before the third place), on by the same line to 3.55 at row 47, the gardens' end, and 1.1 for a second player. So halfway through the third place it is 2.83 for two, not the 2.48 of the table: the Fishing Rod has 595 there. Two bots with the cards of one level take 45 to 52 s for that (four fights in `shore_chambers`, its health raised to match; 50 to 59 s with the 165 it had). In the full run itself it is not measured: bots do not get past the second boss.
@@ -219,7 +219,7 @@ Small pieces, each general, none for one boss alone.
 | **MB2** | The Bound Three's health, measured before and after: done with the halfway room | nothing |
 | **MB3** | The Fishing Rod: built, fought by its trial run (`rod_trial`) in a room of its own (`shore_snags`); the halfway fight of the Lost Shore, the chamber runs' third level. Two numbers differ from the table above, for fairness: the whirl has no `reach` (64 px, not 102: who is pulled in can walk out of it in its 0.6 s), and the second hook has a warning of its own once the first has left (0.7 s after it, not 0.5) | the beach's rooms (BJ4 in [third-place.md](third-place.md)) |
 | **MB4** | The Rake: built ("The Rake, as built"), fought by its trial run (`rake_trial`) in a room of its own (`rake_lawn`); since 2026-12-25 the halfway fight of the gardens, the chamber runs' fourth level | the flower beds (CG1) in [castle-gardens.md](castle-gardens.md) |
-| with the castle | The Snuffer | its room and body (CS5 in [wizards-castle.md](wizards-castle.md)) |
+| with the castle | The Snuffer | built, fought by its trial run (`snuffer_trial`): [wizards-castle.md](wizards-castle.md), "The mini boss: the Snuffer" |
 
 docs/STORY.md gets each one with its own PR.
 

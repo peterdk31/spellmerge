@@ -252,3 +252,35 @@ func test_what_a_phase_brings_comes_a_little_at_a_time() -> void:
 				frames.append(part.frame)
 			body.time += STEP
 		check_equal(frames, ([3] if at_once else [0, 1, 2, 3]) as Array[int], "through its frames, or there at once after a snapshot")
+
+
+## A blow that comes down on the floor (`BodyGesture.lands`): late in its fall when it says so (`lands_late`), a blow all
+## the way down; and as it tugs at where it is stuck it comes up a little, and lies there again.
+func test_a_blow_that_lands_falls_late_and_tugs() -> void:
+	var half: Array[float] = []
+	for late: float in [1.0, 3.0] as Array[float]:
+		var one := BodyGesture.new()
+		one.cue = &"falls"
+		one.lands = 0.4
+		one.lands_late = late
+		one.follows = 1.0
+		one.tugs = 2
+		var body := BodyPose.new()
+		body.aim = Vector2.RIGHT
+		for i in 60:
+			body.gesture(one, STEP, float(i + 1) / 60.0)
+			if i == 44:
+				half.append(body.landed)
+				check(body.is_striking(), "a blow as it falls")
+			elif i == 20:
+				check(not body.is_striking(), "none as it winds up")
+		check_equal(body.landed, 1.0, "it is down as the cast leaves")
+		var least: float = 1.0
+		var last: float = 1.0
+		for i in 50:
+			body.gesture(null, STEP)
+			least = minf(least, body.landed)
+			check(absf(body.landed - last) < 0.1, "no jump")
+			last = body.landed
+		check(least < 0.95 and least > 0.7, "it tugs, and stays stuck (%.2f)" % least)
+	check(half[1] < half[0] * 0.6, "%.2f of the way there, %.2f evenly" % [half[1], half[0]])

@@ -1,0 +1,169 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 2.9,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7310
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 700,
+    "to": 4200
+   },
+   "last": 0.008,
+   "gain": -4
+  },
+  {
+   "name": "falls",
+   "source": "bounces",
+   "material": "metal",
+   "pitch": {
+    "from": 210,
+    "to": 280
+   },
+   "count": 6,
+   "gap": 0.2,
+   "keep": 0.74,
+   "lose": 4,
+   "hardness": 0.6,
+   "ring": 0.7,
+   "gain": -3
+  },
+  {
+   "name": "post",
+   "source": "bounces",
+   "material": "iron",
+   "pitch": {
+    "from": 120,
+    "to": 160
+   },
+   "count": 2,
+   "gap": 0.3,
+   "keep": 0.6,
+   "lose": 5,
+   "hardness": 0.5,
+   "ring": 0.4,
+   "start": 0.05,
+   "gain": -5
+  },
+  {
+   "name": "hour_1",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 0.7,
+   "start": 0.3,
+   "gain": -9.0
+  },
+  {
+   "name": "hour_2",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 0.7,
+   "start": 0.44,
+   "gain": -8.65
+  },
+  {
+   "name": "hour_3",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 0.7,
+   "start": 0.58,
+   "gain": -8.3
+  },
+  {
+   "name": "hour_4",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 0.7,
+   "start": 0.72,
+   "gain": -7.95
+  },
+  {
+   "name": "hour_5",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 0.7,
+   "start": 0.86,
+   "gain": -7.6
+  },
+  {
+   "name": "hour_6",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 0.7,
+   "start": 1.0,
+   "gain": -7.25
+  },
+  {
+   "name": "hour_7",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 0.7,
+   "start": 1.14,
+   "gain": -6.9
+  },
+  {
+   "name": "hour_8",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 0.7,
+   "start": 1.28,
+   "gain": -6.550000000000001
+  },
+  {
+   "name": "hour_9",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 0.7,
+   "start": 1.42,
+   "gain": -6.2
+  },
+  {
+   "name": "hour_10",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 0.7,
+   "start": 1.56,
+   "gain": -5.85
+  },
+  {
+   "name": "hour_11",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 0.7,
+   "start": 1.7,
+   "gain": -5.5
+  },
+  {
+   "name": "hour_12",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 0.7,
+   "start": 1.84,
+   "gain": -5.15
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "A brass hood dropped on marble and left to ring, then a stroke for each of the twelve candles that light again behind it."
+}

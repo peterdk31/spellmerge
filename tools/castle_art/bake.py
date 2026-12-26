@@ -13,20 +13,33 @@ from typing import Callable
 from menu_art import png
 
 from . import (
-    cupboard, doorstep, ending, floors, front_hall, hand, library, lying, post, stairs, table, things, walker, walls, wax,
-    wizard,
+    cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lying, post, snuffer, stairs, table, things,
+    walker, walls, wax, wizard,
 )
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
 LYING, WALL, DOOR, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "content/rooms/castle/door", "art/castle", "content/props"
 ENDING = "art/ending"
+SNUFFER = "content/bosses/snuffer"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
 FLOUR = ramp("#5a4c4c", "#6b5c5a", "#7d6e6a")
 BOARD = ramp("#1f141b", "#36262c", "#523c40", "#75594f")
 PLATE = ramp("#1f1418", "#3a2526", "#573a34", "#7a5646")
+
+
+SNUFFER_PARTS = {
+    **{f"post_{k}": "a length of a bent iron lamp post with brass rings" for k in range(1, 7)},
+    "dark": "eight frames of a round black flame that licks downward, looping",
+    "crown": "eight frames of the same black flame standing up, bare of its hood, looping",
+    "cage": "a street lamp's two brass arms and its cup",
+    "hood": "a candle snuffer's hood of six beaten brass plates, soot over its rim and old wax run down it",
+    "hood_cracked": "the same hood, split, a pink light in the cracks",
+    "hood_fallen": "the same split hood, beaten in on one side",
+    "hood_edge": "the same hood's outline alone, white hot",
+}
 
 
 def pieces() -> dict[str, Piece]:
@@ -61,6 +74,7 @@ def pieces() -> dict[str, Piece]:
         f"{LYING}/egg@2x.png": (lying.egg, "a fried egg on the floor"),
         f"{LYING}/broken_plate@2x.png": (lying.broken_plate, "a plate broken in two"),
         f"{LYING}/spill@2x.png": (lying.spill, "thick pale pea soup that boiled over on a floor, bubbles, peas and carrots in it"),
+        f"{LYING}/dial@2x.png": (dial.dial, "an old clock's face let into a marble floor, brass hours, a star, no hands, cracked"),
         f"{LYING}/rug@2x.png": (lying.rug, "a braided rag rug"),
         f"{WALL}/papered@2x.png": (walls.papered, "a length of wall in peeling red damask over a tall wooden skirting"),
         f"{WALL}/arch_way@2x.png": (walls.arch_way, "the dark passage behind an arch"),
@@ -138,13 +152,22 @@ def pieces() -> dict[str, Piece]:
         f"{pot}/lid@2x.png": (things.lid, "the pot's iron lid"),
         f"{pot}/fire@2x.png": (things.fire, "eight frames of a hearth fire that loop"),
         f"{PROPS}/castle_tap/tap@2x.png": (things.tap, "a brass tap with a rag tied round it"),
+        f"{SNUFFER}/eyes@2x.png": (snuffer.face_eyes, "a mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed, wide awake"),
+        "art/smoke/ball@2x.png": (snuffer.smoke_balls, "eight frames of a ball of black smoke rolling over itself, a violet rim round it and an ember in it, looping"),
+        f"{SNUFFER}/brows@2x.png": (snuffer.face_brows, "its brows in five moods, two licks of black flame"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
     # Each later room's own module names its own.
     out |= wax.pieces() | post.pieces()
+    for name, what in SNUFFER_PARTS.items():
+        out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
     for room in (table, library, cupboard, stairs):
         out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out
+
+
+def _part(name: str) -> Sheet:
+    return snuffer.parts()[name].picture
 
 
 def _asset(path: str, what: str) -> dict[str, str]:
@@ -171,6 +194,8 @@ def files(named: str = "") -> dict[str, bytes]:
     """The bytes of every file whose path has `named` in it."""
     all_pieces = pieces()
     out = {path: png.encode(draw().rgba()) for path, (draw, _) in all_pieces.items() if named in path}
+    if named in SNUFFER:
+        out[f"{SNUFFER}/places.json"] = (json.dumps(snuffer.places(), indent="\t") + "\n").encode()
     out |= {path: text.encode() for path, text in _lists(all_pieces).items() if named in path or not named}
     return out
 

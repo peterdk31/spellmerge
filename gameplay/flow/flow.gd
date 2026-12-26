@@ -641,7 +641,7 @@ func step(delta: float) -> void:
 		room_answers.step(delta, contents.bodies)
 		if not foes_stand:
 			_step_regrowth(delta)
-			prop_calls.step(delta, contents.bodies, _room_at, events)
+			prop_calls.step(delta, contents.bodies, _room_at, actors, events)
 	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
@@ -1889,6 +1889,7 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	_note_drops(enemy as Actor)
 	_dig_grave(enemy as Actor)
 	_fill_in(enemy as Actor)
+	_set_death_props(enemy as Actor)
 	adds.orphan(enemy)
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
@@ -2767,6 +2768,14 @@ func _on_prop_dig_requested(actor: int, dig: PropDig, toward: Vector2) -> void:
 		caller.digs.add(dug.id, dig)
 		if dug.health != null:
 			dug.health.spared_by = actor
+
+
+## The body `dead` fell: the props of its room its data names are set, one after another (`EnemyBase.death_props`).
+func _set_death_props(dead: Actor) -> void:
+	if dead == null or dead.data == null or not dead.partners.is_empty():
+		return
+	for props: PhaseProps in dead.data.death_props:
+		prop_calls.add(dead, props, PropCalls.DEAD, _room_at(dead.place()))
 
 
 ## The body `dead` fell: what it dug is filled in.

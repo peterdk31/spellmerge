@@ -24,6 +24,8 @@ extends Resource
 ## down while its body goes on over it. `hop` is then how high the foot is lifted, `hop_squash` how much it gives as it
 ## comes down, and it does not `rock`.
 @export var stride: float = 0.0
+## The cue as its foot sets off for a step, where that stands (content/cues; empty: none): one that drags its foot scrapes.
+@export var step_cue: StringName = &""
 
 @export_group("Casting")
 ## Winding up it rears back from its aim, bows its top back with it, crouches by this share and

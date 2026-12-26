@@ -87,6 +87,8 @@ var _cuts: bool = false
 var _strikes_along: bool = false
 ## What they strike goes back over its hand (`StaffBase.flings_over`).
 var _flings_over: bool = false
+## Its hammers' landing is its cast cue (`StaffBase.lands_itself`).
+var _lands_itself: bool = false
 ## Its swings are two blades that shut (`StaffBase.snips`).
 var _snips: bool = false
 ## The holder's relics' grafts (`Graft`, in the relics' order) and card changes (run loop RL7a).
@@ -114,6 +116,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_cuts = staff != null and staff.cuts
 	_strikes_along = staff != null and staff.strikes_along
 	_flings_over = staff != null and staff.flings_over
+	_lands_itself = staff != null and staff.lands_itself
 	_snips = staff != null and staff.snips
 	_throws_clods = staff != null and staff.throws_clods
 	_out = CompiledStaff.new()
@@ -745,6 +748,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.look_shader = carrier_card.look_shader
 	spell.strikes_along = _strikes_along
 	spell.flings_over = _flings_over
+	spell.lands_itself = _lands_itself
 	if _snips and on.can_snip():
 		spell.snips = true
 		spell.arc = minf(spell.arc, SpellLimits.SNIP_ARC)

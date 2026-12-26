@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"snuffer_hood_off"
+sound = &"snuffer_hood_off"
+parts = Array[Dictionary]([{"part": &"held", "sound": &"snuffer_bends", "seconds": 0.8}])

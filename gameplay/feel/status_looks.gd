@@ -352,7 +352,7 @@ func _take(view: CombatView, at: int) -> void:
 		return
 	var row: int = floori(float(at) / float(CombatScript.STATUS_COUNT))
 	var node: Node2D = view.node_of_row(row)
-	if node == null:
+	if node == null or not shows_on(node):
 		return
 	var i: int = _entry[at]
 	if i >= 0 and _body[i] != node.get_instance_id():
@@ -394,6 +394,12 @@ func _rank() -> void:
 	for i in count:
 		if _at[i] >= 0:
 			_lesser[i] = 1 if _low[i] == 1 or _on_it[_row_at(i)] >= CROWDED and _weight(i) < _most[_row_at(i)] else 0
+
+
+## Whether what `node` has is drawn on it (`PropBase.statuses_shown`).
+static func shows_on(node: Node) -> bool:
+	var body := node as Actor
+	return body == null or body.prop == null or body.prop.statuses_shown
 
 
 ## The row of Combat's that entry `i` is on.

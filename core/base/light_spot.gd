@@ -48,6 +48,8 @@ const TINT: StringName = &"light_tint"
 const FLAME: StringName = &"light_flame"
 ## Whether it is out while the hub is dark (the hub's lanterns; docs/milestones/hub-awakening.md): false when missing.
 const SLEEPS: StringName = &"light_sleeps"
+## How much of its reach something over it takes (`cover`): none when missing.
+const COVERED: StringName = &"light_covered"
 ## How far its light reaches, in pixels (to where it is gone).
 const DEFAULT_REACH: float = 56.0
 ## How bright it is at its middle.
@@ -84,8 +86,16 @@ static func set_strength(node: Node, strength: float) -> void:
 	strengths_set += 1
 
 
+## Something comes down over the spot `node` (a cap): its light draws in from its edge, `share` (0 to 1) of its reach gone.
+static func cover(node: Node, share: float) -> void:
+	if is_equal_approx(float(node.get_meta(COVERED, 0.0)), share):
+		return
+	node.set_meta(COVERED, share)
+	strengths_set += 1
+
+
 static func reach_of(spot: Node) -> float:
-	return float(spot.get_meta(REACH, DEFAULT_REACH))
+	return float(spot.get_meta(REACH, DEFAULT_REACH)) * (1.0 - float(spot.get_meta(COVERED, 0.0)))
 
 
 static func strength_of(spot: Node) -> float:

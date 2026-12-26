@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"snuffer_lifts_off"
+sound = &"snuffer_hood_off"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"smoke", "count": 16, "radius": 16.0, "spread": 80.0, "up": 2.2, "color": Color(0.36, 0.33, 0.4, 1), "way": &"up"}, {"part": &"motes", "kind": &"soot", "count": 8, "radius": 18.0, "spread": 120.0, "up": 2.0, "color": Color(0.16, 0.1, 0.25, 1), "way": &"up"}, {"part": &"plume", "kind": &"ground_smoke", "radius": 6.0, "seconds": 1.6}])

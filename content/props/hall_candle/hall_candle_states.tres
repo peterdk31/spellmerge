@@ -28,7 +28,7 @@ then = &"snuffed"
 [sub_resource type="Resource" id="void_hit"]
 script = ExtResource("trigger")
 element = &"void"
-then = &"snuffed"
+then = &"smothered"
 
 [sub_resource type="Resource" id="smoked_out"]
 script = ExtResource("trigger")
@@ -51,9 +51,30 @@ script = ExtResource("state")
 state_id = &"snuffed"
 triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("smoked_out")])
 
+[sub_resource type="Resource" id="smothered"]
+script = ExtResource("state")
+state_id = &"smothered"
+triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("smoked_out")])
+
+[sub_resource type="Resource" id="takes_again"]
+script = ExtResource("trigger")
+when = 9
+seconds = 5.5
+then = &"glints"
+
+[sub_resource type="Resource" id="stifled"]
+script = ExtResource("state")
+state_id = &"stifled"
+triggers = Array[ExtResource("trigger")]([SubResource("takes_again")])
+
+[sub_resource type="Resource" id="glints"]
+script = ExtResource("state")
+state_id = &"glints"
+triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("walked_up")])
+
 [resource]
 script = ExtResource("states")
-list = Array[ExtResource("state")]([SubResource("unlit"), SubResource("lit"), SubResource("snuffed")])
+list = Array[ExtResource("state")]([SubResource("unlit"), SubResource("lit"), SubResource("snuffed"), SubResource("smothered"), SubResource("stifled"), SubResource("glints")])
 rests = true
 on_entry = &"lit"
 on_cleared = &"lit"

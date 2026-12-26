@@ -1,0 +1,97 @@
+[gd_resource type="Resource" script_class="BodyMoments" format=3]
+
+[ext_resource type="Script" path="res://core/base/body_moments.gd" id="body_moments"]
+[ext_resource type="Script" path="res://core/base/body_moment.gd" id="body_moment"]
+[ext_resource type="PackedScene" path="res://content/bosses/snuffer/snuffer.tscn" id="body"]
+[ext_resource type="Script" path="res://core/base/light_snuff.gd" id="snuff"]
+
+[sub_resource type="Resource" id="Snuff"]
+script = ExtResource("snuff")
+
+[sub_resource type="Resource" id="Moment_snuff"]
+script = ExtResource("body_moment")
+id = &"snuff"
+seconds = 3.6
+snuffs = SubResource("Snuff")
+flame_at = Vector2(-74, -69)
+aim = Vector2(-1, 0)
+
+[sub_resource type="Resource" id="Moment_snuff_right"]
+script = ExtResource("body_moment")
+id = &"snuff_right"
+seconds = 3.6
+snuffs = SubResource("Snuff")
+flame_at = Vector2(74, -69)
+aim = Vector2(1, 0)
+
+[sub_resource type="Resource" id="Moment_daze"]
+script = ExtResource("body_moment")
+id = &"daze"
+seconds = 2.4
+dazed = true
+aim = Vector2(-1, 0.3)
+
+[sub_resource type="Resource" id="Moment_idle"]
+script = ExtResource("body_moment")
+id = &"idle"
+seconds = 6.0
+aim = Vector2(-1, 0.3)
+
+[sub_resource type="Resource" id="Moment_idle_right"]
+script = ExtResource("body_moment")
+id = &"idle_right"
+seconds = 2.0
+aim = Vector2(1, 0.3)
+
+[sub_resource type="Resource" id="Moment_puff"]
+script = ExtResource("body_moment")
+id = &"puff"
+seconds = 1.6
+cue = &"snuffer_inhales"
+wind_up = 0.8
+aim = Vector2(-1, 0.2)
+
+[sub_resource type="Resource" id="Moment_smoke"]
+script = ExtResource("body_moment")
+id = &"smoke"
+seconds = 1.7
+cue = &"snuffer_smoulders"
+wind_up = 0.9
+aim = Vector2(1, 0.2)
+
+[sub_resource type="Resource" id="Moment_cap_left"]
+script = ExtResource("body_moment")
+id = &"cap_left"
+seconds = 1.9
+cue = &"snuffer_rears"
+wind_up = 0.95
+aim = Vector2(-1, 0)
+
+[sub_resource type="Resource" id="Moment_cap_right_down"]
+script = ExtResource("body_moment")
+id = &"cap_right_down"
+seconds = 1.9
+cue = &"snuffer_rears"
+wind_up = 0.95
+aim = Vector2(0.7, 0.7)
+
+[sub_resource type="Resource" id="Moment_cap_up"]
+script = ExtResource("body_moment")
+id = &"cap_up"
+seconds = 1.9
+cue = &"snuffer_rears"
+wind_up = 0.95
+aim = Vector2(-0.2, -1)
+
+[sub_resource type="Resource" id="Moment_bell"]
+script = ExtResource("body_moment")
+id = &"bell"
+seconds = 1.8
+cue = &"snuffer_rings"
+wind_up = 1.0
+aim = Vector2(-1, 0.3)
+
+[resource]
+script = ExtResource("body_moments")
+body = ExtResource("body")
+moments = Array[ExtResource("body_moment")]([SubResource("Moment_snuff"), SubResource("Moment_snuff_right"), SubResource("Moment_daze"), SubResource("Moment_idle"), SubResource("Moment_idle_right"), SubResource("Moment_puff"), SubResource("Moment_smoke"), SubResource("Moment_cap_left"), SubResource("Moment_cap_right_down"), SubResource("Moment_cap_up"), SubResource("Moment_bell")])

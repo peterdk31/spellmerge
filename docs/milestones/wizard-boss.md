@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. His look, his death, the one try and when a run is won are decided; the reward is still open. Nothing is built.** Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-26. Decided by the owner, nothing is built.** The build waits for the Favourite's fight and the first ending. Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -12,7 +12,8 @@
 - **This look and death A** (2026-12-26): "Yes, both"
 - **A shadow of him to practise against:** "No, only in a real run"
 - **What unlocks Penta, Portal and the pact Lean Purse:** "Beating the Favourite"
-- **The reward:** "Something you can use". To the three suggestions below: "MorE IDEAS?"
+- **The reward:** "Something you can use". After more ideas: "Go with 1", the Favourite itself, as a staff. "You carry the wizard's own staff: many card slots, but slow and hungry for mana."
+- **Shall an online guest get it on their own save too:** "No, no exceptions"
 - No Toss: nothing of his may look like a staff you dropped. And he must be able to stand beside the Mourner, "a great designed boss".
 
 **In one sentence: he picks up the king you just broke, and plays your own cards with it better than anybody, always in the same order, until you know him like a piece of music.**
@@ -27,6 +28,7 @@ Pictures, on the branch `shots/claude/wizard-boss-design` (not for merging):
 | `23_he_dies.png` | the biggest moment of his death |
 | `24_he_dies_the_strip.png` | his death from beginning to end |
 | `25_closed_and_open.png` | his outline in black, the robe closed, half open and open |
+| `26_the_favourite_as_your_staff.png` | the reward: the Favourite on a player, at play size, enlarged, and in all four colours |
 
 01 to 19 are from the earlier rounds.
 
@@ -245,22 +247,46 @@ About 8 seconds. **The camera does not move or zoom,** the picture shakes no mor
 
 **Afterwards** you stand in a quiet room, and jump down the hole by yourself: some of them are still down there. In the next run he sits at his desk again, as every boss comes back.
 
-## What you get: something to use
+## What you get: the Favourite itself
 
-**Still open:** the owner asked for more ideas. These are the first three. I checked them against all cards, relics and sigils in the game.
+**A staff that only those who have beaten him can find.** You broke the king, he used it, and now it is yours (picture 26).
 
-| | What it says | Why it is fun | Nearest to it today, and the difference |
-| --- | --- | --- | --- |
-| **1. Trapdoor,** a modifier | "What the next spell hits falls out of the room. After 2 seconds it lands again and takes damage. Bosses and players don't fall." | he threw you down a hole, now you do it. You take the worst enemy out of a fight, and choose what waits where it lands: a pool, a rune, a hammer | Frost holds an enemy in place, where you can go on hitting it. Here it is gone, and you cannot |
-| **2. There and Back,** a sigil | "Put it on a staff. The staff casts its cards from first to last, then from last to first." | every staff is two staffs. You build a row of cards that makes sense both ways, a new puzzle with cards you know | Mirror casts one spell backwards in direction. Nothing in the game turns the order of the cards |
-| **3. Far Eye,** a carrier | "Opens an eye ahead of you for 4 seconds. Your other staffs cast from the eye." | blades and rings from across the room, while your body stands alone | Totem casts one spell by itself. Portals let shots through. Here it is still you who aims and casts |
+| | A starter staff (Curl) | A rolled rare staff | A rolled fabled staff | **The Favourite** |
+| --- | --- | --- | --- | --- |
+| Card slots | 6 | 10 | 12, the most there is | **20** |
+| Mana | 100 | 245 | 300, the most there is | **400** |
+| Mana back a second | 10 | 32.5 | 40 | **6** |
+| Rest after its last card | 0.15 s | 0.35 s | 0.05 s | **3 s** |
+| Wait before every cast | 0 s | 0.1 s | 0 s | **0.2 s** |
+| Damage | 100% | 165% | 200%, the most there is | **200%** |
+| Aim off by up to | 3° | 2° | 0° | **0°** |
 
-- **Not simply stronger:** Trapdoor gives you peace from one enemy and costs you two seconds of hitting it. What has just landed cannot fall again for 6 seconds, or you could keep an enemy falling for ever. There and Back wastes half your casts if you do not build for it. Far Eye leaves you unprotected.
-- **None of them makes him easy.** Trapdoor does nothing to him, and neither does any card that catches enemies. There and Back is not more damage. Far Eye is the only one that could help: a blade from far away is safer against him than one from close by. So his strikes would have to close the eye, and that is one reason why it is not my first choice.
-- **How it gets into the game:** as the three cards and the relic do that a deed unlocks today. A new deed, "Beat the wizard", unlocks it on that save. From then on it can be found in any run played on it, also by a friend who joins. The first time, it lies in the first chest of your next run, so you do not have to hope for it.
-- **Online** a guest who helps to beat him gets nothing on their own save. You decided that for all deeds ("an online guest's own save gains nothing"). For the hardest fight in the game I would make an exception, question 2.
+The numbers of the rolled staffs are the middle of 20,000 staffs rolled by the game's own rules for each.
 
-The strip of his robe and the eyes at the Landing from the last round are left out.
+**What it is good for: spells nobody else can build.** Example: three fire bolts. Where one hits, a slow ring goes out. Each shot of the ring ends in frost bolts, each of those opens a hanging ring of void, and each shot of that ends in a big hammer. That is one single spell of 20 cards, and the game's compiler took all 20. On the best rolled staff it is cut off after 12. **Such a chain costs only 45 mana,** so it is what must be watched first in the build.
+
+**It is not simply stronger.** With three ordinary rows of cards that fill it, or nearly, a full round takes 7.5 to 11 seconds and costs 70 to 190 mana. Held down all the time it is empty after 35 seconds with the hungriest of them, and after nearly 5 minutes with the thriftiest. From then on a full round comes only every 12 to 32 seconds. A fabled staff with as many of the same cards as fit takes 2 to 3 seconds a round and never runs dry. So for steady damage the fabled staff wins.
+
+**The one drawback you feel: it nods off.** After its last card its eyes shut, its head sinks, and for 3 seconds it does nothing. You still dodge and cast with your other three staffs. The hunger comes slowly, the nap comes every round, so you build for it: what do you do in those 3 seconds?
+
+**How it looks in your hand** (picture 26):
+
+- Made smaller from the Favourite's own art: the sprung curl, the pearls, the torn cloak, the golden foot. A third longer than an ordinary staff.
+- **The cloak takes the player's colour,** the gold stays gold.
+- Its eyes sit on its own head, in the curl, and always stay level. For him they were shut the whole time. For you they are open, but for the nap.
+
+**How it gets into the game:**
+
+- A new deed, "Beat the wizard", unlocks it on that save, free, as other deeds do for cards today.
+- From then on it can lie in any chest that can hold a fabled staff, about as rarely as one, and at most one a run. The first time it lies in the first chest of your next run, so you do not have to hope for it.
+- **Online** it is the host's, as every deed is. A guest can carry it in the host's runs, but their own save gains nothing.
+- Two small things are new for the game: chests only know rolled staffs today, not one fixed staff, and only cards, relics and sigils can be locked behind a deed.
+
+**It does not make him easy.** His health waits at the big patterns whatever hits him, and 3 seconds of rest after every round are dangerous in phase 3. How it does against the other bosses must be measured in the build. If it is too strong, the damage goes down first, never the 20 slots.
+
+The next run's Favourite is the boss again, even if you carry this one. Bosses come back, and nobody explains it.
+
+Second Chance and the Pocket Watch, which the owner liked too, become ordinary finds and are built elsewhere. Trapdoor, There and Back, and Far Eye were not taken.
 
 ## What it costs
 
@@ -272,9 +298,9 @@ A session is one task given to Claude, from start to finished pull request. Thes
 | The fight: three phases, the fixed order, the health that waits for the big pattern | 2 |
 | When a run is won: the goal, the three warnings, the save, the panel, online | 1 |
 | The start, his death, the end of the run | 1 |
-| The reward | 1 |
+| The Favourite as a staff: 16 directions in four colours, its face, its nap, the deed, the chest | 2 |
 | Sound, music on the same beat, tuning with one to four players, the web | 2 |
-| **Together** | **10** |
+| **Together** | **11** |
 
 All of it waits for the Favourite's fight and the first ending, which is not built yet. His strikes use what the other bosses' strikes use now, where the blow lands together with the body (`BodyGesture`, `gameplay/actor/README.md`), and `test_boss_blows.gd` checks them.
 
@@ -297,13 +323,6 @@ All of it waits for the Favourite's fight and the first ending, which is not bui
 - **Three tries a visit, and a small old man left over at the end** (third round). The owner: "One." and "He dies".
 - **A shadow of him in the hub** to practise against (fourth round). The owner: "No, only in a real run".
 
-## Questions for the owner
-
-| Question | I would |
-| --- | --- |
-| 1. Which reward? More ideas are on their way | open |
-| 2. Shall a guest who helps to beat him online get the reward on their own save too? | yes, for this one |
-
 ## What was checked, and what the pictures fake
 
 - **All 14 card lists on this page** went through the game's own staff compiler: all cards exist and none is wasted.
@@ -312,5 +331,6 @@ All of it waits for the Favourite's fight and the first ending, which is not bui
 - **They are only the same each time if they begin at the same angle.** So the fight must set the angle itself.
 - **The strikes with shots in between** were tried with a dodging bot in earlier versions. It was hit 4 to 15 times in 16 seconds in phase 1, 18 to 20 times in phase 2 and 21 to 83 times in phase 3. The bot reads blades badly. But phase 3 was clearly too much, so here the pull, the scythe and the quick shots never come together. The strikes now reach farther than they did then, because the staff is so long. That was not tried again.
 - **Everything that listens to the win** was looked up in the code of 2026-12-25. Nothing of it was changed or tried.
-- **Not tried:** the fixed order as a whole, the limit on what one cast may cost, the answer against real builds, four players, the three rewards.
-- **The pictures are frames from the real game,** but he was put there. His pose and place are set by a script, the wizard at the desk is hidden, and his health bar stands at 100%. In 20 the Mourner was placed by hand. In 21 the trail of the staff is drawn in, and the small ring of sparks at his hands is a shot ring that still begins at his body, not at the staff's foot. The grey strip with an arrow in 22 is the game's own aiming mark, which rings do not need and which would be switched off. In 22 to 24 the dark is a simple dark sheet that leaves the shelves too bright, and the violet eyes over the candles in 22 are the hex that void shots leave on what they hit. In 23 and 24 no fight goes on: the light, the eyes and the pieces of the robe are a drawing in the room. The last picture of 24 is only enlarged for this page.
+- **The numbers of the reward** were measured with the game's own staff rolls and compiler. How strong it is in a fight was not.
+- **Not tried:** the fixed order as a whole, the limit on what one cast may cost, the answer against real builds, four players, the Favourite as a staff in play.
+- **The pictures are frames from the real game,** but he was put there. His pose and place are set by a script, the wizard at the desk is hidden, and his health bar stands at 100%. In 20 the Mourner was placed by hand. In 21 the trail of the staff is drawn in, and the small ring of sparks at his hands is a shot ring that still begins at his body, not at the staff's foot. The grey strip with an arrow in 22 is the game's own aiming mark, which rings do not need and which would be switched off. In 22 to 24 the dark is a simple dark sheet that leaves the shelves too bright, and the violet eyes over the candles in 22 are the hex that void shots leave on what they hit. In 23 and 24 no fight goes on: the light, the eyes and the pieces of the robe are a drawing in the room. The last picture of 24 is only enlarged for this page. In 26 the enemies are hidden and the players stand in a row by script; in the build its small art gets a careful pass by hand.

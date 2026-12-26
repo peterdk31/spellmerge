@@ -1168,6 +1168,10 @@ func stop_drawing(caster: int, body: Node2D) -> void:
 ## A step of the body on `row` on its way in (`CombatReels`): asked with its other clocks, every step.
 func _reel_in(row: int, delta: float) -> void:
 	var caster: int = reels.caster_of(row)
+	var table: ActorsScript = _table()
+	if table != null and table.stopped.stands(table.team_of(caster)):
+		# Who draws it in stands still: it draws nothing.
+		return
 	var body := _nodes[row] as Actor
 	tow(caster, body, reels.velocity_of(row, body, _reeled_to(caster), projectiles.grid() if projectiles != null else null, delta))
 
@@ -2398,8 +2402,13 @@ func step(delta: float) -> void:
 	# step): the table's own array, so it is always current; read only.
 	_teams = table.teams() if table != null else PackedInt32Array()
 	var asleep: PackedByteArray = table.asleep if table != null else PackedByteArray()
+	var stopped: StoppedTime = table.stopped if table != null and table.stopped.left > 0.0 else null
 	for i in _in_play:
 		var row: int = _live[i]
+		if stopped != null and stopped.stands(_teams[row] if row < _teams.size() else ActorsScript.NONE):
+			# Its time stands still (`StoppedTime`): nothing on it counts down, a push waits on it, and it
+			# touches nobody.
+			continue
 		if row < asleep.size() and asleep[row] != 0:
 			# Its place sleeps (connected biomes CB3): nothing of it counts down until it wakes.
 			continue
@@ -2589,7 +2598,7 @@ func _touch() -> void:
 	for v in _victims.size():
 		var victim: int = _victims[v]
 		var carrier: int = _carried_by[victim]
-		if carrier != ActorsScript.NONE and _contact_damage[carrier] > 0 and _live_at[carrier] >= 0 and _contact_left[victim] <= 0.0 and carrier < team_rows and _teams[carrier] != _victim_team[v]:
+		if carrier != ActorsScript.NONE and _contact_damage[carrier] > 0 and _live_at[carrier] >= 0 and _contact_left[victim] <= 0.0 and carrier < team_rows and _teams[carrier] != _victim_team[v] and _toucher_teams & _team_bit(_teams[carrier]) != 0:
 			_touched(victim, carrier)
 	if _victims.size() <= CONTACT_DIRECT or projectiles == null:
 		# The victims' hurt shapes once (nothing moves while contact is counted), and the box round
@@ -2619,6 +2628,8 @@ func _touch() -> void:
 			if at.x + own + own_half.x < low.x or at.y + own + own_half.y < low.y or at.x - own - own_half.x > high.x or at.y - own - own_half.y > high.y:
 				continue
 			var team: int = _teams[row] if row < team_rows else ActorsScript.NONE
+			if _toucher_teams & _team_bit(team) == 0:
+				continue
 			for v in victims:
 				var victim: int = _victims[v]
 				if victim == row or _victim_team[v] == team or _contact_left[victim] > 0.0:
@@ -2640,7 +2651,7 @@ func _touch() -> void:
 		var count: int = projectiles.targets_in(centre, HitShape.outer_radius(_hurt_half[victim], _hurt_radius[victim]), ProjectileManagerScript.ACTOR_LAYERS, near)
 		for i in count:
 			var row: int = _row_of_node(near[i])
-			if row != ActorsScript.NONE and row != victim and _contact_damage[row] > 0 and _team(row) != _victim_team[v] and (not box or _shapes_touch(victim, row)):
+			if row != ActorsScript.NONE and row != victim and _contact_damage[row] > 0 and _team(row) != _victim_team[v] and _toucher_teams & _team_bit(_team(row)) != 0 and (not box or _shapes_touch(victim, row)):
 				_touched(victim, row)
 				break
 	_give_scratch()

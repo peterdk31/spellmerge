@@ -98,6 +98,9 @@ func step(delta: float) -> void:
 		if not kit.projectiles.is_alive(slot) or kit.projectiles.get_seq_of(slot) != _pl_seq[i]:
 			_drop(i)
 			continue
+		if kit.shot_stands(slot):
+			i += 1
+			continue
 		if _pl_land[i] > 0.0:
 			_pl_land[i] -= delta
 			if _pl_land[i] <= 0.0:

@@ -281,7 +281,9 @@ func _mark(run: TideRun, shore: TideShore, at: Vector2, reach: float, sight: Cov
 # --- The step --------------------------------------------------------------------------
 
 func step(delta: float) -> void:
-	if _runs.is_empty():
+	var table: ProjectileManagerScript.ActorsScript = projectiles.actor_table() if projectiles != null else null
+	if _runs.is_empty() or (table != null and table.stopped.stands(ProjectileManagerScript.ActorsScript.TEAM_WORLD)):
+		# The sea is nobody's: it stands still while time does (`StoppedTime`).
 		return
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
 	for run in _runs:

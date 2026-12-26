@@ -436,6 +436,11 @@ func end_of(tag: int) -> void:
 			_end_swing(at, false)
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_sw_on, _sw_actor, _sw_born)
+
+
 ## Runs every live swing on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _sw_next_born

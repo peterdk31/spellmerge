@@ -375,6 +375,19 @@ func _renew_arcs() -> void:
 	_arcs = count
 
 
+## The slot of the end of arc `n` whose turn it is.
+func _turn_slot(n: int) -> int:
+	return _a[n] if _turn[n] == 0 else _b[n]
+
+
+## The arcs whose turn is an end's whose time stands still (`StoppedTime`) grow and beat later by the step.
+func stand(rows: StandingRows) -> void:
+	for n in _arcs:
+		if kit.shot_stands(_turn_slot(n)):
+			_born[n] += rows.delta
+			_beat[n] += rows.delta
+
+
 # --- The hit -----------------------------------------------------------------------------
 
 ## Every arc past its beat strikes what its line touches (half of them look each step, as a zap's
@@ -384,12 +397,12 @@ func _strike() -> void:
 	var now: float = kit.clock()
 	var every: int = TickScript.at_rate(SpellLimits.FENCE_LOOK)
 	for n in _arcs:
-		if (n + _steps) % every != 0 or now < _beat[n]:
+		if (n + _steps) % every != 0 or now < _beat[n] or projectiles.stands_still(_turn_slot(n)):
 			continue
 		# A strike before this one may have ended a post.
 		if not _stands(n):
 			continue
-		var slot: int = _a[n] if _turn[n] == 0 else _b[n]
+		var slot: int = _turn_slot(n)
 		var actor: int = projectiles.get_actor_of(slot)
 		var from: Vector2 = projectiles.get_position_of(_a[n])
 		var to: Vector2 = projectiles.get_position_of(_b[n])

@@ -3382,10 +3382,13 @@ func step(delta: float) -> void:
 	var top: int = _high
 	_stepping = true
 	_work_left = work_per_step
+	var stood: int = _job_moves._stand(top, delta)
 	if _kernel != null:
 		_kernel.call(&"pass_common", self, top, delta)
 	else:
 		_job_moves._pass_common(top, delta)
+	if stood > 0:
+		_job_moves._stood(stood)
 	at = _profiled(PROF_COMMON, at)
 	for kind in AFTER_HITS:
 		if _member_count[kind] > 0:
@@ -4674,6 +4677,12 @@ func freeze_shot(slot: int, seconds: float) -> bool:
 		return false
 	_freeze[slot] = maxf(_freeze[slot], seconds)
 	return true
+
+
+## True while the time of the live shot in `slot` stands still (`StoppedTime`), by the team it has now.
+func stands_still(slot: int) -> bool:
+	var table: ActorsScript = actor_table()
+	return table != null and table.stopped.left > 0.0 and slot >= 0 and slot < _cap and _alive[slot] != 0 and table.stopped.stands(_team[slot])
 
 
 ## The shot in `slot` is let go of its local stop now (a field's hold that ended early; the field

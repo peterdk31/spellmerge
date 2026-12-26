@@ -9,7 +9,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 
 ## Not state (core/sim/README.md): the manager, the other jobs this one calls and the manager's
 ## arrays it works on, each the manager's own array (shared, never a copy), linked by `link`.
-const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_hits", &"_job_targets", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_layers", &"_motion", &"_orbit_radius", &"_orbit_angle", &"_orbit_drift", &"_orbit_way", &"_orbit_from", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_floor", &"_trail", &"_trail_x", &"_trail_y", &"_trail_out", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_half_curve", &"_half_left", &"_freeze", &"_stuck_to", &"_stuck_off", &"_speed", &"_caster_slot", &"_caster_seq", &"_caster_at", &"_move_head", &"_move_left", &"_move_vel", &"_move_turn", &"_move_range", &"_move_home", &"_move_curve", &"_move_total", &"_move_next", &"_members", &"_member_count", &"_member_at", &"_kinds", &"_passes", &"_state", &"_wait_state", &"_wait_from", &"_one", &"_shield_order", &"_target_mark", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_target_next", &"_born", &"_anchors"]
+const DERIVED: Array[StringName] = [&"pm", &"_job_guards", &"_job_hits", &"_job_targets", &"_pos", &"_prev", &"_vel", &"_life", &"_radius", &"_actor", &"_team", &"_layers", &"_motion", &"_orbit_radius", &"_orbit_angle", &"_orbit_drift", &"_orbit_way", &"_orbit_from", &"_orbit_centre", &"_turn", &"_home_at", &"_home_range", &"_home_target", &"_seq", &"_flags", &"_shield", &"_deflect", &"_span", &"_radius0", &"_growth", &"_curve_from", &"_floor", &"_trail", &"_trail_x", &"_trail_y", &"_trail_out", &"_curve_to", &"_curve_ease", &"_curve_speed", &"_wave", &"_wave_age", &"_base", &"_linger", &"_hold", &"_stop_at", &"_second", &"_curl", &"_half_curve", &"_half_left", &"_freeze", &"_stuck_to", &"_stuck_off", &"_speed", &"_caster_slot", &"_caster_seq", &"_caster_at", &"_move_head", &"_move_left", &"_move_vel", &"_move_turn", &"_move_range", &"_move_home", &"_move_curve", &"_move_total", &"_move_next", &"_members", &"_member_count", &"_member_at", &"_kinds", &"_passes", &"_state", &"_wait_state", &"_wait_from", &"_one", &"_shield_order", &"_target_mark", &"_alive", &"_targets", &"_target_radius", &"_target_half", &"_target_layer", &"_target_pos", &"_target_key", &"_target_owner", &"_target_team", &"_cell_head", &"_target_next", &"_born", &"_anchors", &"_stood_slots", &"_stood_freeze"]
 ## Of those, this job's own, not the manager's: `link` leaves them.
 const OWN: Array[StringName] = [&"_half_curve", &"_half_left"]
 
@@ -99,6 +99,9 @@ var _target_team: PackedInt32Array
 var _cell_head: PackedInt32Array
 var _target_next: PackedInt32Array
 var _born: PackedFloat32Array
+## The shots held in this step because their time stands still, and the local stop each had (`_stand`).
+var _stood_slots: PackedInt32Array = PackedInt32Array()
+var _stood_freeze: PackedFloat32Array = PackedFloat32Array()
 var _anchors: PackedVector2Array
 ## The speed curve `half_way_left` was last asked of, and its answer (a volley's shots share one).
 var _half_curve: Vector3 = Vector3.INF
@@ -333,6 +336,36 @@ func _set_homing(slot: int, bend: float, within: float) -> bool:
 	else:
 		_leave(slot, Manager.B_HOMING)
 	return true
+
+
+## Before pass 1: every shot whose team's time stands still (`StoppedTime`, by the team it has now: one
+## struck back flies on) is held through this step as by a local stop (`freeze_shot`), whose rule every
+## pass follows, the native ones too; its birth moves on with the clock, so its look keeps its age.
+## Returns how many; `_stood` gives each its own stop back right after the pass.
+func _stand(top: int, delta: float) -> int:
+	var table: Manager.ActorsScript = pm.actor_table()
+	if table == null or table.stopped.left <= 0.0:
+		return 0
+	var stopped: StoppedTime = table.stopped
+	var count: int = 0
+	if _stood_slots.size() < top:
+		_stood_slots.resize(pm._cap)
+		_stood_freeze.resize(pm._cap)
+	for slot in top:
+		if _alive[slot] == 0 or not stopped.stands(_team[slot]):
+			continue
+		_stood_slots[count] = slot
+		_stood_freeze[count] = _freeze[slot]
+		count += 1
+		_freeze[slot] = maxf(_freeze[slot], delta) + delta
+		_born[slot] = ProjectileRows.born_at(_born[slot] + delta)
+	return count
+
+
+## After pass 1: the shots `_stand` held have the local stop they had before it (no shot ends in the pass).
+func _stood(count: int) -> void:
+	for n in count:
+		_freeze[_stood_slots[n]] = _stood_freeze[n]
 
 
 ## Pass 1: every live shot's life runs down; a straight shot flies on along its velocity (the

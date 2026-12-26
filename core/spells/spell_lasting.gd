@@ -202,6 +202,10 @@ func _lc_where(i: int) -> Vector2:
 func _step_live(delta: float) -> void:
 	var i: int = 0
 	while i < rt._lc_count:
+		if rt.stands(SpellTag.caster_of(_lc_tag[i])):
+			# Its caster's time stands still (`StoppedTime`).
+			i += 1
+			continue
 		var spell: CompiledSpell = _profiles.get(_lc_tag[i])
 		var at: Vector2 = _lc_where(i)
 		_lc_left[i] -= delta

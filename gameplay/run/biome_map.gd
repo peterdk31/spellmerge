@@ -294,6 +294,20 @@ func first_room(of_biome: int) -> int:
 	return rooms()
 
 
+## The room behind the door of place `place` (-1: no such place): its first, or, where that one is a doorstep (its way
+## on is a walkway of its own, `RoomSocket.walkway`), the room past it. The templates' shapes are in `shapes`.
+func room_behind(place: int, shapes: Dictionary) -> int:
+	if place < 0 or first_room(place) >= rooms():
+		return -1
+	var first: int = first_room(place)
+	var way_on: int = room_shape(first, shapes).way_on()
+	for bridge in bridges():
+		for end in 2:
+			if way_on >= 0 and end_room(bridge, end) == first and end_socket(bridge, end) == way_on:
+				return end_room(bridge, 1 - end)
+	return first
+
+
 ## Bridge `bridge`'s mark (JOIN_*: JOIN_NONE for a biome's own bridge).
 func join_of(bridge: int) -> int:
 	return bridge_joins[bridge] if bridge >= 0 and bridge < bridge_joins.size() else JOIN_NONE

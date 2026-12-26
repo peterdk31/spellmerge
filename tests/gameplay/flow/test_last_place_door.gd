@@ -2,7 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The world's last place in play (the wizard's castle CS8b; `WorldBosses`, `WorldJoins`, `GatherDoors.hold`),
 ## on the real autoloads, in the trial run that has one:
 ##
-## - its door is shut, none of it is laid and the views are told what it waits for, until every boss
+## - it is come to by its doorstep, whose way on is its door (the wizard's castle CS8a);
+## - its door is shut, nothing behind it is laid and the views are told what it waits for, until every boss
 ##   outside it is down, and one still standing keeps it shut;
 ## - each boss's gate in it waits for the one before;
 ## - the run ends as its last boss falls, not before: by the last gate, the place's own ending not made yet;
@@ -72,20 +73,48 @@ func _hash() -> int:
 	return SimHash.whole(SimHash.areas(tick.state_areas(), walk))
 
 
+## The room behind the door: past the doorstep, the place's first room (CS8a).
+func _behind() -> int:
+	return flow.world_joins.door_room
+
+
+## The bridge from the doorstep to it.
+func _flap_way() -> int:
+	var map: BiomeMap = flow.biome.map
+	for bridge in map.bridges():
+		if map.end_room(bridge, 0) == _behind() and map.end_room(bridge, 1) == map.first_room(PLACE) or map.end_room(bridge, 1) == _behind() and map.end_room(bridge, 0) == map.first_room(PLACE):
+			return bridge
+	return -1
+
+
+func test_the_door_is_the_way_on_from_the_doorstep() -> void:
+	var map: BiomeMap = flow.biome.map
+	var step: int = map.first_room(PLACE)
+	check(flow.world_joins.has_doorstep() and _behind() != step, "a doorstep before the door")
+	check_equal(map.room_templates[step], &"castle_doorstep", "the castle's")
+	check_equal(map.room_templates[_behind()], &"castle_hall", "the front hall behind it")
+	check(_flap_way() >= 0 and map.bridge_templates[_flap_way()] == &"castle_flap_way", "by the flap's own way")
+	check_equal(map.joins_of(step), 2, "one way in, and the flap")
+	for join in flow.world_joins.joins():
+		check(not flow.world_joins.is_last_door(join), "the join into the place is no door of the bosses'")
+
+
 func test_the_door_opens_once_every_boss_outside_is_down() -> void:
 	var map: BiomeMap = flow.biome.map
-	var first: int = map.first_room(PLACE)
+	var step: int = map.first_room(PLACE)
 	var outside: Array[int] = _bosses(false)
 	check_equal(outside.size(), PLACE, "a boss in each place outside")
 	for boss: int in outside:
-		check_equal(flow.world_joins.last_room_shut(), first, "shut while the boss in room %d stands" % boss)
-		check(flow.passed_gates.gate_of(first) == GateRule.GATE_BOSSES and not flow.passed_gates.is_passed(first), "and told so")
-		for room in range(first, map.first_room(PLACE + 1)):
-			check(_held(room) and flow.biome.laid_set()[room] == 0, "room %d of it is not there" % room)
+		check_equal(flow.world_joins.last_room_shut(), _behind(), "shut while the boss in room %d stands" % boss)
+		check(flow.passed_gates.gate_of(_behind()) == GateRule.GATE_BOSSES and not flow.passed_gates.is_passed(_behind()), "and told so")
+		for room in range(step + 1, map.first_room(PLACE + 1)):
+			check(_held(room) and flow.biome.laid_set()[room] == 0, "room %d behind it is not there" % room)
+		check(_held(map.rooms() + _flap_way()), "nor the way to it")
+		check(not _held(step), "the doorstep may be laid")
 		_down(boss)
 	check_equal(flow.world_joins.last_room_shut(), WorldJoins.NONE, "open")
-	check(flow.passed_gates.is_passed(first), "the mark passed")
-	check(not _held(first), "and the place may be laid")
+	check(flow.passed_gates.is_passed(_behind()), "the mark passed")
+	check(not _held(_behind()) and not _held(map.rooms() + _flap_way()), "and the place may be laid")
 
 
 ## A skull a boss is told in the places' order, once as each falls, with a cue at the door, and again as it
@@ -113,7 +142,8 @@ func test_the_view_is_told_who_is_down() -> void:
 	check_equal(told.map(func(one: Array) -> Array: return Array(one[3] as PackedByteArray)), [[0, 1, 0, 0], [1, 1, 0, 0], [1, 1, 1, 0], [1, 1, 1, 1]], "in the places' order")
 	check_equal(cues, [WorldJoins.LIGHT_CUE, WorldJoins.LIGHT_CUE, WorldJoins.LIGHT_CUE, WorldJoins.OPEN_CUE] as Array[StringName], "heard as each lights, the last as the door opens")
 	var room: int = told[0][0]
-	check(flow.biome.map.biome_of(room) != PLACE, "at the room before the door")
+	check_equal(room, flow.biome.map.first_room(PLACE), "at the doorstep, the room before the door")
+	check_equal(told[0][2], Vector2.UP, "the flap in its north")
 	check(flow.biome.room_rect(room).grow(1.0).encloses(told[0][1] as Rect2) and (told[0][2] as Vector2).length() == 1.0, "at its mouth, the way out of it")
 	told.clear()
 	cues.clear()
@@ -124,35 +154,57 @@ func test_the_view_is_told_who_is_down() -> void:
 	flow.events.cue_shown.disconnect(on_cue)
 
 
-## A party at the door has nothing behind it: neither the bridge nor the room it leads to is laid, so nobody
-## crosses to it, and the hall's edge is closed there.
-func test_nothing_is_laid_behind_the_shut_door() -> void:
+## The doorstep is come to as any place is, once the boss before it is down; the flap in its door stays shut.
+func test_a_party_on_the_doorstep_finds_nothing_behind_the_shut_door() -> void:
 	var map: BiomeMap = flow.biome.map
-	var first: int = map.first_room(PLACE)
-	var door: int = -1
+	var step: int = map.first_room(PLACE)
+	var before: int = _bosses(false).back()
+	var into: int = -1
 	for join in flow.world_joins.joins():
-		if flow.world_joins.is_last_door(join):
-			door = flow.world_joins.bridges[join]
-	var near: int = map.end_room(door, 0) if map.end_room(door, 0) != first else map.end_room(door, 1)
-	# The boss of that hall is down already, the others stand; the wizard is at the door.
-	flow.life.set_flag(near, RoomLife.ENTERED, true)
-	_down(near)
-	var mouth: Vector2 = flow.biome.mouth_rect(door, 0 if map.end_room(door, 0) == near else 1).get_center()
-	var place: Vector2 = flow.biome.room_rect(near).get_center().lerp(mouth, 0.7)
-	for at in 120:
-		(flow.get_wizard(0) as Actor).set_local_place(place)
-		tick.run(DT)
-	check(flow.biome.laid_set()[near] != 0, "the hall is laid")
-	check(flow.biome.laid_set()[map.rooms() + door] == 0 and flow.biome.laid_set()[first] == 0, "nothing behind the door")
-	check((flow.projectiles.grid() as RoomGrid).circle_blocked(mouth, 6.0), "the hall's edge closed there")
-	check(not (flow.projectiles.grid() as RoomGrid).is_mouth(mouth), "no mouth in it yet")
+		if flow.world_joins.hidden[join] == 0 and flow.world_joins.biome_b[join] == PLACE:
+			into = join
+	check(not flow.world_joins.is_open(into), "shut while the boss before it stands")
+	flow.life.set_flag(before, RoomLife.ENTERED, true)
+	_down(before)
+	check(flow.world_joins.is_open(into), "open as it falls, the others standing")
+	var way: int = _flap_way()
+	var mouth: Vector2 = flow.biome.mouth_rect(way, 0 if map.end_room(way, 0) == step else 1).get_center()
+	var place: Vector2 = mouth + Vector2(0, 60)
+	_stand_until_laid(place, step)
+	for at in 60:
+		_stand(place)
+	check(flow.biome.laid_set()[step] != 0, "the doorstep is laid")
+	check(flow.life.has(step, RoomLife.ENTERED), "and entered")
+	check_equal(flow.world_scaling.scales[PLACE], 0.0, "which fixes no scale: bosses still stand")
+	# A pocket opened from there (a rift shard's) is as deep as the place all the same.
+	var now: float = WorldRules.biome_scale(flow.world_scaling.depth_of(PLACE), flow.world_joins.bosses.places_done(flow.life), map.depth_step(), map.boss_step())
+	check(now > 1.0, "deep already")
+	check_equal(flow.world_scaling.scale_now(PLACE, flow.world_joins.bosses.places_done(flow.life), map), now, "as strong as the place stands now")
+	check_equal(flow.world_scaling.scales[PLACE], 0.0, "and still not fixed")
+	check(flow.biome.laid_set()[map.rooms() + way] == 0 and flow.biome.laid_set()[_behind()] == 0, "nothing behind the door")
+	check((flow.projectiles.grid() as RoomGrid).circle_blocked(mouth, 6.0), "the flap shut")
 	for boss: int in _bosses(false):
-		if boss != near:
+		if boss != before:
 			_down(boss)
-	_stand_until_laid(place, first)
-	check(flow.biome.laid_set()[first] != 0 and flow.biome.laid_set()[map.rooms() + door] != 0, "both once the door is open")
-	var grid: RoomGrid = flow.projectiles.grid()
-	check(grid.is_mouth(mouth) and not grid.is_shut_mouth(mouth), "and a mouth to walk through")
+	_stand_until_laid(place, _behind())
+	check(flow.biome.laid_set()[_behind()] != 0 and flow.biome.laid_set()[map.rooms() + way] != 0, "both once the door is open")
+	check((flow.projectiles.grid() as RoomGrid).is_mouth(mouth), "and a mouth to walk through")
+	# Through the flap: whoever is in it is in the hall next, with the pair.
+	for at in 240:
+		if flow.life.has(_behind(), RoomLife.ENTERED):
+			break
+		_stand(mouth + Vector2(0, -24))
+	check(flow.life.has(_behind(), RoomLife.ENTERED), "the hall entered")
+	check_equal(flow.world_scaling.scales[PLACE], WorldRules.biome_scale(flow.world_scaling.depth_of(PLACE), _bosses(false).size(), map.depth_step(), map.boss_step()), "the place as strong as every boss outside it down makes it")
+	for at in 30:
+		tick.run(DT)
+	var hall: Rect2 = flow.biome.room_rect(_behind())
+	check(hall.has_point((flow.get_wizard(0) as Actor).place()), "the wizard in it")
+
+
+func _stand(place: Vector2) -> void:
+	(flow.get_wizard(0) as Actor).set_local_place(place)
+	tick.run(DT)
 
 
 ## The wizard held at `place` until piece `piece` is laid (pieces come in stages), at most ten seconds.
@@ -166,7 +218,7 @@ func _stand_until_laid(place: Vector2, piece: int) -> void:
 
 func test_entering_the_place_does_not_open_its_door() -> void:
 	# Another main join opens as the biome behind it is reached; the last place's waits for the bosses.
-	flow.life.set_flag(flow.biome.map.first_room(PLACE), RoomLife.ENTERED, true)
+	flow.life.set_flag(_behind(), RoomLife.ENTERED, true)
 	flow.call(&"_follow_joins")
 	check(flow.world_joins.last_room_shut() != WorldJoins.NONE, "still shut")
 
@@ -215,7 +267,7 @@ func test_a_snapshot_keeps_the_door_and_the_order() -> void:
 	var played: PackedInt64Array = _play_on(last, order[0])
 	check_equal(flow.world_joins.last_room_shut(), WorldJoins.NONE, "opened after the snapshot")
 	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored")
-	var first: int = flow.biome.map.first_room(PLACE)
+	var first: int = _behind()
 	check(flow.world_joins.last_room_shut() == first and _held(first), "the door shut again, the place not there")
 	check(not flow.passed_gates.is_passed(first), "and marked again")
 	check(flow.gates.is_waiting(order[1]), "the second boss waits again")

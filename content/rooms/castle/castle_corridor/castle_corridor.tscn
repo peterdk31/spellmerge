@@ -549,6 +549,7 @@ position = Vector2(359, 71)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("eyes_portrait")
 metadata/looks = 1.6
+metadata/moves_with = NodePath("../../Lying/Portrait1")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/PortraitEyes1"]
 texture_filter = 1
@@ -560,6 +561,7 @@ position = Vector2(645, 71)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("eyes_portrait")
 metadata/looks = 1.6
+metadata/moves_with = NodePath("../../Lying/Portrait2")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/PortraitEyes2"]
 texture_filter = 1
@@ -571,6 +573,7 @@ position = Vector2(931, 71)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("eyes_portrait")
 metadata/looks = 1.6
+metadata/moves_with = NodePath("../../Lying/Portrait3")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/PortraitEyes3"]
 texture_filter = 1

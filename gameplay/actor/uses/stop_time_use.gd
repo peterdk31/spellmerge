@@ -20,7 +20,7 @@ func refusal(body: Node2D) -> String:
 
 func begin(body: Node2D) -> void:
 	var actor := body as Actor
-	actor.actors.stopped.stop_all_but(actor.team(), seconds)
+	actor.actors.stopped.stop_all_but(actor.team(), seconds, actor.place())
 	if actor.events != null:
 		actor.events.cue_shown.emit(actor.id, CUE, actor.place(), Vector2.ZERO, 0.0, Color.WHITE, 0)
 

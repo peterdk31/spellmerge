@@ -28,17 +28,21 @@ var left: float = 0.0
 var whole: float = 0.0
 ## The team whose time goes on.
 var side: int = ActorsScript.NONE
+## Where in the world it was stopped (what a view opens the watch's face at).
+var at: Vector2 = Vector2.ZERO
 ## The seconds asked since the last tick's steps, for `_asked_side`: they begin with the next steps.
 var _asked: float = 0.0
 var _asked_side: int = ActorsScript.NONE
+var _asked_at: Vector2 = Vector2.ZERO
 
 
-## Everything not of `team` stands still for `seconds`, from the next tick's steps on. Asked again while it
-## lasts, the longer of the two stands.
-func stop_all_but(team: int, seconds: float) -> void:
+## Everything not of `team` stands still for `seconds`, from the next tick's steps on, stopped by somebody at
+## `where`. Asked again while it lasts, the longer of the two stands.
+func stop_all_but(team: int, seconds: float, where: Vector2 = Vector2.ZERO) -> void:
 	if seconds > _asked:
 		_asked = seconds
 		_asked_side = team
+		_asked_at = where
 
 
 ## Whether time stands still, or will from the next steps on.
@@ -57,6 +61,7 @@ func step(delta: float) -> void:
 			left = _asked
 			whole = _asked
 			side = _asked_side
+			at = _asked_at
 		_asked = 0.0
 
 
@@ -70,15 +75,18 @@ func copy_from(other: StoppedTime) -> void:
 	left = other.left
 	whole = other.whole
 	side = other.side
+	at = other.at
 
 
 func clear_running() -> void:
 	left = 0.0
 	whole = 0.0
 	side = ActorsScript.NONE
+	at = Vector2.ZERO
 
 
 func clear() -> void:
 	clear_running()
 	_asked = 0.0
 	_asked_side = ActorsScript.NONE
+	_asked_at = Vector2.ZERO

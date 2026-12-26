@@ -217,6 +217,7 @@ const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
+const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
@@ -723,6 +724,10 @@ var _burials: Burials = null
 var _fade_look: FadeLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
 var _hover_end_look: HoverEndLookScript = null
+## Time standing still: the watch's face, the drained enemies, the dust (`stopped_time_look.gd`).
+var _stopped_time_look: StoppedTimeLookScript = null
+## The clock the status looks are drawn by: Feel's, but still while time stands still.
+var _status_clock: float = 0.0
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
 var party_camera: PartyCameraScript = PartyCameraScript.new()
 ## The telegraph lanes of casts winding up (`lane` cue parts; docs/milestones/cast-timing.md, T6b).
@@ -1335,6 +1340,12 @@ func _ready() -> void:
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
 	add_child(_hover_end_look)
+	_stopped_time_look = StoppedTimeLookScript.new()
+	_stopped_time_look.name = "StoppedTimeLook"
+	_stopped_time_look.z_index = MARK_Z
+	_stopped_time_look.air_z = MOTE_Z
+	_stopped_time_look.play_cue = _play_look_cue
+	add_child(_stopped_time_look)
 	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
 	_sweeps = SweepLookScript.new(MARK_Z)
 	_sweeps.play_cue = _play_look_cue
@@ -1920,7 +1931,9 @@ func step(real_delta: float) -> void:
 	if _status_looks != null:
 		_status_looks.combat = combat
 		var table: ActorsView = _actor_view()
-		_status_looks.step(real_delta, _clock, _spectacle.view_boxes(), table.drawn if table != null else null)
+		# What lies on the bodies stands still with them (its picture; the clock is one for all of them).
+		_status_clock += real_delta * (1.0 - (_stopped_time_look.drain() if _stopped_time_look != null else 0.0))
+		_status_looks.step(real_delta, _status_clock, _spectacle.view_boxes(), table.drawn if table != null else null)
 	if _reel_lines != null:
 		_reel_lines.combat = combat
 		_reel_lines.step(real_delta)
@@ -1977,6 +1990,8 @@ func step(real_delta: float) -> void:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)
 	if _hover_end_look != null:
 		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
+	if _stopped_time_look != null:
+		_stopped_time_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:

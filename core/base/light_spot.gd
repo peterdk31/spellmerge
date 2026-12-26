@@ -43,6 +43,11 @@ const STRENGTH: StringName = &"light_strength"
 const FLICKER: StringName = &"light_flicker"
 const ART: StringName = &"light_art"
 const TINT: StringName = &"light_tint"
+## Whether it is a flame, with a soft halo in the air round it (gameplay/feel/lamp_halos.gd): when missing, whether
+## it flickers; a moonbeam or a rune says false.
+const FLAME: StringName = &"light_flame"
+## Whether it is out while the hub is dark (the hub's lanterns; docs/milestones/hub-awakening.md): false when missing.
+const SLEEPS: StringName = &"light_sleeps"
 ## How far its light reaches, in pixels (to where it is gone).
 const DEFAULT_REACH: float = 56.0
 ## How bright it is at its middle.
@@ -54,10 +59,11 @@ const DEFAULT_FLICKER: float = 0.25
 ## Make `node` a light spot (in the group, its numbers as metadata): `tint` when its alpha is above
 ## 0, else the colour of the sprite at `art` from it. The one writer of the metadata, as the `*_of`
 ## functions are its readers (a room's scene writes the same keys by hand).
-static func mark(node: Node, reach: float, strength: float = DEFAULT_STRENGTH, flicker: float = DEFAULT_FLICKER, tint: Color = Color(0, 0, 0, 0), art: NodePath = NodePath()) -> void:
+static func mark(node: Node, reach: float, strength: float = DEFAULT_STRENGTH, flicker: float = DEFAULT_FLICKER, tint: Color = Color(0, 0, 0, 0), art: NodePath = NodePath(), flame: bool = false) -> void:
 	node.set_meta(REACH, reach)
 	node.set_meta(STRENGTH, strength)
 	node.set_meta(FLICKER, flicker)
+	node.set_meta(FLAME, flame)
 	if tint.a > 0.0:
 		node.set_meta(TINT, tint)
 	elif not art.is_empty():
@@ -88,6 +94,14 @@ static func strength_of(spot: Node) -> float:
 
 static func flicker_of(spot: Node) -> float:
 	return float(spot.get_meta(FLICKER, DEFAULT_FLICKER))
+
+
+static func is_flame(spot: Node) -> bool:
+	return bool(spot.get_meta(FLAME, flicker_of(spot) > 0.0))
+
+
+static func sleeps(spot: Node) -> bool:
+	return bool(spot.get_meta(SLEEPS, false))
 
 
 ## The colour of its light: `light_tint` when set, else its art's lightest common colour, white
@@ -123,6 +137,9 @@ static func problems(spot: Node) -> PackedStringArray:
 	for key: StringName in [REACH, STRENGTH, FLICKER]:
 		if spot.has_meta(key) and not (typeof(spot.get_meta(key)) in [TYPE_FLOAT, TYPE_INT]):
 			found.append("%s must be a number" % key)
+	for key: StringName in [FLAME, SLEEPS]:
+		if spot.has_meta(key) and typeof(spot.get_meta(key)) != TYPE_BOOL:
+			found.append("%s must be true or false" % key)
 	if reach_of(spot) <= 0.0:
 		found.append("light_reach must be above 0")
 	if strength_of(spot) < 0.0 or strength_of(spot) > 1.0:

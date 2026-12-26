@@ -110,6 +110,29 @@ func test_a_dark_hall_is_uncovered_after_the_carried_lights() -> void:
 	glow.let_go()
 
 
+## A beam's spell gives its light its colour and its element (it once read a member no spell has).
+func test_a_beam_lights_as_its_spell() -> void:
+	var glow := WorldGlowScript.new(LightGridScript.new())
+	glow.spells = SpellsView.new()
+	var beams: BeamView = glow.spells.beams()
+	beams.hold_own()
+	beams.hold(1, 2)
+	beams.on[0] = 1
+	beams.count[0] = 2
+	beams.points[0] = Vector2.ZERO
+	beams.points[1] = Vector2(100.0, 0.0)
+	beams.reach[0] = 100.0
+	var spell := CompiledSpell.new()
+	spell.look = 1
+	spell.tint = Color(1.0, 0.4, 0.1)
+	beams.spell[0] = spell
+	glow.lights.begin()
+	glow._follow_beams()
+	check_equal(glow.lights.kind[0], GlowScript.FIRE, "a fire beam lights as fire")
+	check_equal(glow.lights.colour[0], glow._colour_of(WorldGlowScript.ActorsScript.NONE, spell.look, spell.tint), "in its spell's colour")
+	glow.let_go()
+
+
 func test_a_beam_lights_as_far_as_it_is_drawn() -> void:
 	var glow := WorldGlowScript.new(LightGridScript.new())
 	glow.spells = SpellsView.new()
@@ -123,7 +146,7 @@ func test_a_beam_lights_as_far_as_it_is_drawn() -> void:
 	beams.points[2] = Vector2(300.0, 0.0)
 	beams.reach[0] = 60.0
 	glow.lights.begin()
-	glow._follow_beams(root.get_node("Projectiles") as WorldGlowScript.ProjectileManagerScript)
+	glow._follow_beams()
 	check_equal(glow.lights.end[0], Vector2(60.0, 0.0), "stopped by a wall, it lights no farther")
 	check_equal(glow.lights.source[1], GlowScript.NONE, "nor the stretch beyond")
 	glow.new_world()

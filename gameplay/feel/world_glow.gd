@@ -16,6 +16,7 @@ extends RefCounted
 
 const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
 const FieldScript := preload("res://gameplay/feel/glow_field.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const StillGlowScript := preload("res://gameplay/feel/still_glow.gd")
 const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
@@ -70,6 +71,8 @@ var _bolt_last: int = -1
 var _place_next: int = 0
 var _colours: Dictionary[int, Color] = {}
 var _row: PackedFloat32Array = PackedFloat32Array()
+## The actors as this frame draws them (their ramps).
+var _table: ActorsView = null
 ## The light's look colours (`LightGrid.glow_of`).
 var _looks: LightGridScript = null
 
@@ -92,6 +95,7 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 		return
 	# Not drawn since the last step: done with before its lights are written over.
 	field.finish()
+	_table = table
 	var shown: int = 0
 	if seen != null:
 		if _boxes.size() < seen.count:
@@ -107,9 +111,9 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 	if manager != null and not _boxes.is_empty():
 		# The beams first: they hold theirs for as long as they shine.
 		if spells != null:
-			_follow_beams(manager)
-		_follow_shots(manager, delta)
-		_follow_spells(manager, delta)
+			_follow_beams()
+		_follow_shots(manager.shot_view, delta)
+		_follow_spells(delta)
 	_ask_places()
 	lights.write(now, delta)
 	if still_on and light != null:
@@ -135,16 +139,15 @@ func flash(at: Vector2, reach: float, strength: float, seconds: float, core: Col
 		_place(slot, true)
 
 
-func _follow_shots(manager: ProjectileManagerScript, delta: float) -> void:
-	var shots: ShotView = manager.shot_view
+func _follow_shots(shots: ShotView, delta: float) -> void:
 	lights.follow(GlowScript.SHOT, shots._seq, shots._pos, shots._prev, shots._alive, shots._radius, shots.slot_high(), Engine.get_physics_interpolation_fraction(), _boxes, delta)
 	for b in lights.begun_count:
 		var slot: int = lights.begun[b]
 		var shot: int = lights.index[slot]
-		_dress(slot, manager.look_color_for(shots.get_actor_of(shot), 1, shots.get_look_of(shot)), shots.get_look_of(shot), shots.get_core_of(shot))
+		_dress(slot, shots.get_actor_of(shot), shots.get_look_of(shot), shots.get_core_of(shot))
 
 
-func _follow_spells(manager: ProjectileManagerScript, delta: float) -> void:
+func _follow_spells(delta: float) -> void:
 	if spells == null:
 		return
 	var lobs: LobView = spells.lobs()
@@ -154,29 +157,29 @@ func _follow_spells(manager: ProjectileManagerScript, delta: float) -> void:
 		# A lob lights the ground under it.
 		for r in lobs.lobs:
 			_grounds[r] = lobs.ground(r) - Vector2(0.0, GlowScript.HEIGHT)
-		_follow_list(manager, GlowScript.LOB, lobs.id, _grounds, lobs.radius, lobs.lobs, lobs.caster, lobs.look, lobs.core, delta)
+		_follow_list(GlowScript.LOB, lobs.id, _grounds, lobs.radius, lobs.lobs, lobs.caster, lobs.look, lobs.core, delta)
 	var saws: SawView = spells.saws()
 	if saws != null and saws.discs > 0:
-		_follow_list(manager, GlowScript.SAW, saws.id, saws.at, saws.radius, saws.discs, saws.caster, saws.look, saws.core, delta)
+		_follow_list(GlowScript.SAW, saws.id, saws.at, saws.radius, saws.discs, saws.caster, saws.look, saws.core, delta)
 	var wisps: WispView = spells.wisps()
 	if wisps != null and wisps.wisps > 0:
-		_follow_list(manager, GlowScript.WISP, wisps.id, wisps.at, wisps.radius, wisps.wisps, wisps.caster, wisps.look, wisps.core, delta)
+		_follow_list(GlowScript.WISP, wisps.id, wisps.at, wisps.radius, wisps.wisps, wisps.caster, wisps.look, wisps.core, delta)
 	var bolts: ThunderboltView = spells.bolts()
 	if bolts != null:
-		_strike(manager, bolts)
+		_strike(bolts)
 
 
 ## One list of carriers that move, each row's place its thing's now.
-func _follow_list(manager: ProjectileManagerScript, from: int, ids: PackedInt64Array, places: PackedVector2Array, sizes: PackedFloat32Array, of: int, casters: PackedInt32Array, looks: PackedInt32Array, cores: PackedColorArray, delta: float) -> void:
+func _follow_list(from: int, ids: PackedInt64Array, places: PackedVector2Array, sizes: PackedFloat32Array, of: int, casters: PackedInt32Array, looks: PackedInt32Array, cores: PackedColorArray, delta: float) -> void:
 	lights.follow(from, ids, places, places, _all, sizes, of, 1.0, _boxes, delta)
 	for b in lights.begun_count:
 		var slot: int = lights.begun[b]
 		var r: int = lights.index[slot]
-		_dress(slot, manager.look_color_for(casters[r], 1, looks[r]), looks[r], cores[r])
+		_dress(slot, casters[r], looks[r], cores[r])
 
 
 ## The beams' stretches as far as each is drawn (`BeamView.reach`), each a line of light.
-func _follow_beams(manager: ProjectileManagerScript) -> void:
+func _follow_beams() -> void:
 	var beams: BeamView = spells.beams()
 	if beams == null:
 		return
@@ -206,12 +209,11 @@ func _follow_beams(manager: ProjectileManagerScript) -> void:
 			if lights.begun_count > 0:
 				lights.most[slot] = GlowScript.BEAM_STRENGTH
 				lights.reach[slot] = GlowScript.BEAM_REACH
-				var look: int = beams.look(r)
-				_dress(slot, manager.look_color_for(beams.caster[r], 1, look), look, beams.tint(r))
+				_dress(slot, beams.caster[r], beams.look(r), beams.tint(r))
 
 
 ## A burst for each thunderbolt that struck since the last frame.
-func _strike(manager: ProjectileManagerScript, bolts: ThunderboltView) -> void:
+func _strike(bolts: ThunderboltView) -> void:
 	# Numbers lower than any seen: a snapshot was restored, or a new run began.
 	var highest: int = -1
 	for r in bolts.bolts:
@@ -223,18 +225,22 @@ func _strike(manager: ProjectileManagerScript, bolts: ThunderboltView) -> void:
 		if bolts.id[r] <= _bolt_last:
 			continue
 		newest = maxi(newest, bolts.id[r])
-		var data: Color = manager.look_color_for(bolts.caster[r], 1, bolts.look[r])
-		var slot: int = lights.burst(bolts.at[r], BOLT_REACH, BOLT_STRENGTH, BOLT_SECONDS, _glow_of(data, bolts.core[r]))
+		var slot: int = lights.burst(bolts.at[r], BOLT_REACH, BOLT_STRENGTH, BOLT_SECONDS, _colour_of(_ramp_of(bolts.caster[r]), bolts.look[r], bolts.core[r]))
 		if slot >= 0:
 			_place(slot, true)
 	_bolt_last = newest
 
 
-## A light begun: its colour, how it behaves and its place's strength.
-func _dress(slot: int, data: Color, look: int, core: Color) -> void:
-	lights.colour[slot] = _glow_of(data, core)
+## A light begun by `caster`'s spell: its colour, how it behaves and its place's strength.
+func _dress(slot: int, caster: int, look: int, core: Color) -> void:
+	lights.colour[slot] = _colour_of(_ramp_of(caster), look, core)
 	lights.kind[slot] = GlowScript.kind_of_look(look)
 	_place(slot, true)
+
+
+## The ramp `caster`'s spells are drawn in (NONE for no actor: the enemy ramp).
+func _ramp_of(caster: int) -> int:
+	return _table.ramp_of(caster) if _table != null else ActorsScript.NONE
 
 
 func _colour_of(ramp: int, look: int, core: Color) -> Color:

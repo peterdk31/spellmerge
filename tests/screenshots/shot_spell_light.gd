@@ -239,9 +239,9 @@ func _bench_parts(spectacle: Node, glow: WorldGlowScript) -> void:
 	var seen: Variant = spectacle.call("view_boxes")
 	var near: Variant = spectacle.get("near")
 	var parts: Dictionary[String, Callable] = {
-		"shots": func() -> void: glow._follow_shots(manager, 0.0),
-		"beams": func() -> void: glow._follow_beams(manager),
-		"other spells": func() -> void: glow._follow_spells(manager, 0.0),
+		"shots": func() -> void: glow._follow_shots(manager.shot_view, 0.0),
+		"beams": func() -> void: glow._follow_beams(),
+		"other spells": func() -> void: glow._follow_spells(0.0),
 		"places": glow._ask_places,
 		"rows": func() -> void: glow.lights.write(1.0, 0.0),
 		"field": func() -> void: glow.field.work(glow.lights.rows, glow.lights.count, 1.0),

@@ -3018,7 +3018,7 @@ func _lay_biome(into: Node2D) -> bool:
 	party_map.begin(biome.map.rooms(), _biome_reveal, _shown_rooms(biome.map))
 	_begin_gates(biome.map)
 	_begin_locks(biome.map)
-	world_joins.begin(biome.map, _is_boss_room)
+	world_joins.begin(biome.map, _is_boss_room, biome.map.room_behind(biome.map.last_place, biome.shapes_of(biome.map)))
 	_mark_last_door()
 	_hold_boss_gates()
 	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)
@@ -3591,8 +3591,8 @@ func _follow_joins() -> void:
 	world_joins.tell_door(biome, life)
 
 
-## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before its first
-## room), as the biome begins.
+## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before the room
+## behind it), as the biome begins.
 func _mark_last_door() -> void:
 	var last: int = world_joins.last_room_shut()
 	if last != WorldJoins.NONE:
@@ -3981,8 +3981,9 @@ func _take_portal_home() -> void:
 ## the first group spawns in, its mouths seal, `room_start` on the wizards in it); a room with no fight
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
-	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands.
-	if biome.map != null:
+	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands. Not by the last
+	# place's doorstep, which is come to with bosses still standing: by what is behind its door.
+	if biome.map != null and not world_joins.is_doorstep(room):
 		world_scaling.fix(biome.map.biome_of(room), world_joins.bosses.places_done(life), biome.map)
 	life.set_flag(room, RoomLife.ENTERED, true)
 	if party_map.enter(room, biome.map):
@@ -4400,7 +4401,7 @@ func _open_pocket(pocket: int, entry: Vector2, host: int, from_biome: int) -> bo
 		ways_out.append(_pocket_spot(room))
 	if not pockets.open(biome.map, pocket, entry, host, ways_out):
 		return false
-	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_of(from_biome) + biome.map.pocket_lift(pocket))
+	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_now(from_biome, world_joins.bosses.places_done(life), biome.map) + biome.map.pocket_lift(pocket))
 	# Whoever stands in it as it opens (a shard's user, one beside a secret room's spot) steps out and
 	# in again to go: nobody is pulled in.
 	for seat in PocketWorlds.SEATS:

@@ -153,3 +153,18 @@ func test_a_copy_of_the_rules_keeps_its_own_borrows() -> void:
 	check_equal(copy.borrows, _moor().borrows, "copied")
 	copy.borrows.clear()
 	check_equal(_moor().borrows, [BorrowingBiome.LENDER] as Array[StringName], "changing the copy changes nothing else")
+
+
+## A kind that stands in another's rooms (`RoomKind.hosted_as`) stands in a room that lists it itself, where the biome or
+## its lender has one: a boss hall made for one boss, and nowhere else changed by it.
+func test_a_room_made_for_a_hosted_kind_takes_it_where_it_may_stand() -> void:
+	check_equal(_moor().hosted_by(_content, &"boss_first"), &"boss", "none made for it here: the boss's halls")
+	var hall := _template(BorrowingBiome.named(&"boss_broom")).duplicate() as RoomBase
+	hall.id = &"moor_first_hall"
+	hall.kinds = [&"boss_first"] as Array[StringName]
+	_registry.add(&"rooms", hall)
+	_content = _registry.run_content()
+	_shapes = _registry.run_shapes(_run)
+	var halls: Array[RoomBase] = _moor().biome_templates(_content, _shapes, &"boss_first", 1)
+	check_equal(halls.map(func(room: RoomBase) -> StringName: return room.id), [&"moor_first_hall"], "the moor's own hall")
+	check_equal(_run.biomes[0].hosted_by(_content, &"boss_first"), &"boss", "the crypt, which does not hold it, as before")

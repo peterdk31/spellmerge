@@ -21,6 +21,10 @@ const MOUTH: float = 64.0
 
 ## The way it faces, out of the slab.
 @export var facing: Facing = Facing.EAST
+## The one walkway that leaves it (`RoomBase.own_way`: a way made for this doorway alone, as the one through a castle's
+## front door). The room is then come into by its other sockets, never by this one, and left for what lies past it by
+## this one alone. Empty: any walkway of the biome, either way.
+@export var walkway: StringName = &""
 
 
 ## The way `facing` points, a whole unit vector (y grows down).

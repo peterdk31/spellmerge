@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bsf35w3qalqgt"
+path="res://.godot/imported/castle_hall_ground_floor@2x.png-aabf84fe29f1819da30de5ef3272be05.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_hall/castle_hall_ground_floor@2x.png"
+dest_files=["res://.godot/imported/castle_hall_ground_floor@2x.png-aabf84fe29f1819da30de5ef3272be05.image"]
+
+[params]
+

@@ -46,6 +46,9 @@ const LAMP_OUT: int = 4
 ## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
+## Where the lamps of a door stand whose mouth is out of sight (`LastDoor.lamps_of`): a callable from the mouth's
+## rectangle to the one they stand by. Invalid: every door's by its own mouth.
+var lamps_by: Callable = Callable()
 ## The colours: the bars' stone (light, dark), a lamp's shades out to lit, a held lamp's.
 var bar_colours: PackedColorArray = Palette.shades_of(&"stone")
 var lamp_colours: PackedColorArray = PackedColorArray([Palette.OUTLINE, Palette.shades_of(&"spark")[0], Palette.shades_of(&"spark")[1], Palette.shades_of(&"spark")[2]])
@@ -335,9 +338,12 @@ func _draw() -> void:
 		var hidden: bool = unseen != null and door < _areas.size() and unseen.hides(_areas[door].get_center())
 		if _rules[door] == RoomKind.DOOR_PORTAL_HOME:
 			_hole.visible = _hole.is_open() and not hidden
-		elif not hidden:
+			continue
+		if not hidden:
 			_draw_bars(door)
-			_draw_lamps(door)
+		var by: Rect2 = lamps_by.call(_areas[door]) if lamps_by.is_valid() else _areas[door]
+		if unseen == null or not unseen.hides(by.get_center()):
+			_draw_lamps(door, by)
 
 
 ## The bars across a door's mouth, across its long side, each sunk by the frame it is at.
@@ -362,13 +368,12 @@ func _draw_bars(door: int) -> void:
 		at += BAR + BAR_GAP
 
 
-## A door's lamps in a row under it, each its shade, a shrinking one
+## A door's lamps in a row under `area`, each its shade, a shrinking one
 ## smaller.
-func _draw_lamps(door: int) -> void:
+func _draw_lamps(door: int, area: Rect2) -> void:
 	var lamps: PackedInt32Array = _lamps[door]
 	if lamps.is_empty():
 		return
-	var area: Rect2 = _areas[door]
 	var row: int = lamps.size() * LAMP + (lamps.size() - 1) * LAMP_GAP
 	var x: int = roundi(area.get_center().x) - row / 2
 	var y: int = roundi(area.end.y) + LAMP_OUT

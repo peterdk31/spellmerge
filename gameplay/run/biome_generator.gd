@@ -170,6 +170,8 @@ static func made_biome(definition: RunDefinition, index: int, content: RunConten
 		return _start_alone(definition, rules, content, shapes, sim, players)
 	var why: String = ""
 	for tried in ATTEMPTS:
+		if sim.is_given_up():
+			break
 		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, entrance, BIOME_PURPOSES, dice_attempt(index, tried, remade), tables)
 		if tried_map[0] != null:
 			return tried_map[0]
@@ -188,6 +190,8 @@ static func made_pocket(definition: RunDefinition, rules: MapRules, key: int, co
 	map.biome = rules.biome
 	var why: String = ""
 	for tried in ATTEMPTS:
+		if sim.is_given_up():
+			break
 		var tried_map: Array = _attempt(definition, rules, content, shapes, sim, players, false, POCKET_PURPOSES, key * ATTEMPTS + tried, tables)
 		if tried_map[0] != null:
 			return tried_map[0]
@@ -236,6 +240,8 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 	var want_start: Array = [start.room_templates[0], start.room_mirrors[0], entrance_socket]
 	var of_tables: GrowthTables = GrowthTables.of(tables, rules, content, shapes)
 	for tried in range(from_try, mini(to_try, ATTEMPTS)):
+		if sim.is_given_up():
+			break
 		if not made_try.is_empty():
 			made_try[0] = tried
 		var attempt: int = dice_attempt(index, tried, remade)

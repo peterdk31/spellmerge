@@ -77,6 +77,8 @@ static func add_pockets(world: WorldMap, definition: RunDefinition, content: Run
 	var x: float = area.position.x
 	var y: float = area.end.y + GAP
 	for at in sources.size():
+		if sim.is_given_up():
+			return
 		var rules: MapRules = definition.biomes[hosts[at]].pocket_rules
 		var made: BiomeMap = BiomeGenerator.made_pocket(definition, rules, sources[at], content, shapes, sim, players, tables)
 		if not made.is_made():

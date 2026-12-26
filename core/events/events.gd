@@ -765,8 +765,9 @@ signal run_ended(victory: bool)
 ## the same on every machine and in every replay; RG5). Heard by run, which makes the run's biome map
 ## (connected biomes CB8) and answers with `run_room_filled` for every room, then `run_biome_chosen`.
 signal run_begun(run_id: StringName, players: int)
-## Sender: flow. The party departs for a run: `run_begun` will come with the same `run_id` and `players`
-## once it has risen, unless one of them changes or the departure is called off. Heard by run, which makes
+## Sender: flow. The run that comes next: told as the hub stands, each time its run or its players change,
+## and as the party departs. `run_begun` will come with the same `run_id` and `players`, unless one of them
+## changes after it or the departure is called off. Heard by run, which makes
 ## the run's world ahead (gameplay/run/world_ahead.gd); it changes nothing the simulation reads.
 signal run_foreseen(run_id: StringName, players: int)
 ## Sender: run, in answer to `run_begun` (connected biomes CB8). Room `room` of the run's biome map

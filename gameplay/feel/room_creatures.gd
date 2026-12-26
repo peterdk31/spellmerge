@@ -13,9 +13,8 @@ const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
 
 const VIEW_ONLY: bool = true
 
-## How far outside the picture one still moves (px), and from how far a blast is heard (px).
+## How far outside the picture one still moves (px).
 const NEAR: float = 240.0
-const HEARS: float = 520.0
 
 ## The nodes, and what moves each, beside them.
 var _nodes: Array[Node2D] = []
@@ -70,7 +69,7 @@ func step(delta: float, picture: Rect2, stirs: StirsScript = null, now: float = 
 			continue
 		if not _nodes[i].is_inside_tree() or not picture.grow(NEAR).has_point(_nodes[i].global_position):
 			continue
-		var loud: float = stirs.loud_at(_nodes[i].global_position, HEARS, now) if stirs != null else 0.0
+		var loud: float = stirs.loud_at(_nodes[i].global_position, _movers[i].hears, now) if stirs != null else 0.0
 		_movers[i].step(delta, loud)
 
 

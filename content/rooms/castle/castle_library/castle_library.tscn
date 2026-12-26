@@ -241,24 +241,24 @@ metadata/light_strength = 0.6
 metadata/light_flicker = 0.0
 
 [node name="Light3" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(500, 352)
+position = Vector2(500, 366)
 metadata/light_tint = Color(0.5, 1, 0.56, 1)
-metadata/light_reach = 120.0
-metadata/light_strength = 0.7
+metadata/light_reach = 230.0
+metadata/light_strength = 0.34
 metadata/light_flicker = 0.05
 
 [node name="Light4" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(810, 312)
+position = Vector2(810, 326)
 metadata/light_tint = Color(0.5, 1, 0.56, 1)
-metadata/light_reach = 120.0
-metadata/light_strength = 0.7
+metadata/light_reach = 230.0
+metadata/light_strength = 0.34
 metadata/light_flicker = 0.05
 
 [node name="Light5" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(110, 512)
+position = Vector2(110, 526)
 metadata/light_tint = Color(0.5, 1, 0.56, 1)
-metadata/light_reach = 120.0
-metadata/light_strength = 0.7
+metadata/light_reach = 230.0
+metadata/light_strength = 0.34
 metadata/light_flicker = 0.05
 
 [node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]

@@ -14,6 +14,8 @@ const SWINGS: float = 0.09
 const SWING: float = 1.5
 const DIES: float = 1.3
 const LIFTS: float = 0.05
+## From how far off its middle it hears (px): it is as long as its room.
+const HEARS: float = 800.0
 ## How loud it has to get (0 to 1).
 const LOUD: float = 0.06
 
@@ -27,6 +29,7 @@ var _phase: float = 0.0
 
 func take(node: Node2D) -> bool:
 	_cloth = node
+	hears = HEARS
 	return true
 
 

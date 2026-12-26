@@ -1,6 +1,6 @@
 extends "res://gameplay/feel/room_creature.gd"
 ## His hand under the table (docs/milestones/wizards-castle.md, CS4b): now and then it comes out from under the cloth,
-## feels about for the spoon he dropped, pats the carpet, pushes the spoon a little farther off, and gives up. Its art is
+## feels about for the spoon he dropped, pats the carpet, pushes the spoon a little off (the next time, back again), and gives up. Its art is
 ## the room's (content/rooms/castle/decals/reaching_hand.tscn): an `Under/Arm` that `Under` cuts off at the cloth, with
 ## the `Hand` on it (a frame a pose, tools/castle_art/table.py), and the `Spoon`.
 ##

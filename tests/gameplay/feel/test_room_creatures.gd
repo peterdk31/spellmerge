@@ -88,7 +88,7 @@ func test_an_ear_flicks_when_it_gets_loud_and_only_then_at_once() -> void:
 	for frame in 30:
 		creatures.step(FRAME, PICTURE, stirs, frame * FRAME)
 	check_equal(cat.twitched, PackedFloat32Array([1.0, 1.0]), "all is quiet: both ears still")
-	stirs.blast(AT + Vector2(CreaturesScript.HEARS + 60.0, 0.0), 40.0, 0.5)
+	stirs.blast(AT + Vector2(cat.hears + 60.0, 0.0), 40.0, 0.5)
 	creatures.step(FRAME, PICTURE, stirs, 0.5)
 	check_equal(cat.twitched, PackedFloat32Array([1.0, 1.0]), "too far off to hear")
 	stirs.blast(AT + Vector2(0.0, 160.0), 40.0, 0.5)
@@ -127,7 +127,8 @@ func test_the_cloth_swings_when_something_heavy_lands_and_comes_to_rest() -> voi
 	creatures.lay(layout)
 	var cloth := layout.get_node(^"Decor/Creature") as Node2D
 	var stirs := StirsScript.new()
-	stirs.blast(AT + Vector2(0.0, 100.0), 40.0, 0.0)
+	# At the room's far end: it is one cloth.
+	stirs.blast(AT + Vector2(480.0, 300.0), 40.0, 0.0)
 	var early: float = 0.0
 	var late: float = 0.0
 	var step_most: float = 0.0

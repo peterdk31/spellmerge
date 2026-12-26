@@ -6,6 +6,9 @@ const VIEW_ONLY: bool = true
 ## A frame longer than this counts as this: a hitch is not a jump.
 const LONGEST: float = 0.1
 
+## From how far a blast is heard (px).
+var hears: float = 520.0
+
 
 ## Takes hold of the art under `node`; false when a part is missing.
 func take(_node: Node2D) -> bool:

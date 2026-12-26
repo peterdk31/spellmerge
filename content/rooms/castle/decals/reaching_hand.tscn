@@ -36,6 +36,7 @@ texture_filter = 1
 position = Vector2(0, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("hand")
+modulate = Color(0.76, 0.8, 1.2, 1)
 centered = false
 offset = Vector2(-146, -190)
 hframes = 6

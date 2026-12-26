@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""The wizard who has just let go (the castle's own: gold hat, orange band, sea teal robe, a pale
-beard; docs/milestones/wizards-castle.md, picture 05) as a body, a hat, an arm and a face, and the
+"""The wizard who has just let go (the man of the castle and the ending: a robe and hat the colour of night
+with gold stitches, a pale beard; docs/milestones/wizards-castle.md, picture 05) as a body, a hat, an arm and a face, and the
 hole in the floor the wizard looks down: the room behind, and the floor's torn edge."""
 
 from __future__ import annotations
@@ -15,8 +15,10 @@ from .draw import OUTLINE, PALETTE, Point, banded, facing, hash2, in_polygon, rg
 from .sprite import Layer, Sprite
 from .staffs import face_parts
 
-ROBE = PALETTE["water"]
-HAT = [rgb("b8801f"), rgb("d9a52a"), rgb("f2c230")]
+# The picture's shader deepens every colour (squares it) and the hole's light is warm, which would leave Night, the castle's
+# cloth, a black grey: his is drawn at its root, its violet raised by what that light takes.
+CLOTH = [np.sqrt(shade * np.array([1.3, 1.1, 1.55])) for shade in PALETTE["night"]]
+GOLD = PALETTE["spark"]
 FACE_SIZE = 2.35
 HOLE_RADIUS = 66
 # The body below the hole's edge stays behind it; the beard and the hand hang over.
@@ -71,16 +73,16 @@ def body() -> Sprite:
     x, y = layer.x, layer.y
     robe = in_polygon(x, y, [(-56, 86), (-51, 50), (-43, 33), (-24, 22), (18, 22), (38, 32), (48, 50), (52, 86)])
     folds = np.sin(x * 0.42 + np.sin(y * 0.05) * 2)
-    colour = ROBE[1] * np.where(folds > 0.55, 0.8, np.where(folds < -0.6, 1.12, 1))[..., None]
+    colour = CLOTH[1] * np.where(folds > 0.55, 0.8, np.where(folds < -0.6, 1.12, 1))[..., None]
     layer.put(robe, colour, facing(x / 52 + folds * 0.4, (y - 60) / 70, 0.65), part=1)
-    _tube(layer, [(-42, 40), (-56, 62), (-36, 44)], [12, 12, 9], ROBE[1], 2)
+    _tube(layer, [(-42, 40), (-56, 62), (-36, 44)], [12, 12, 9], CLOTH[1], 2)
     layer.mask &= np.hypot(x, y) < EDGE_HIDES
     _head(layer)
     _beard(layer)
     _mouth_and_nose(layer)
-    _tube(layer, [(-52, 60), (-45, 44), (-34, 33)], [11.5, 11, 11.5], ROBE[1], 14)
+    _tube(layer, [(-52, 60), (-45, 44), (-34, 33)], [11.5, 11, 11.5], CLOTH[1], 14)
     cuff = np.hypot((x + 31) / 6, (y - 30.5) / 6) < 1
-    layer.put(cuff, ROBE[2], facing((x + 31) / 8, (y - 30) / 8, 0.7), part=15)
+    layer.put(cuff, GOLD[1], facing((x + 31) / 8, (y - 30) / 8, 0.7), part=15)
     layer.mask &= (np.hypot(x, y) < EDGE_HIDES) | (layer.part == _BEARD_PART)
     _hand(layer, (-25.5, 25.5), -0.62, 1.08, 0.12, 16, thumb=-1, fingers=(9, 10, 9.5, 8))
     return layer.finish((0, 0))
@@ -139,24 +141,28 @@ def hat() -> Sprite:
         (-21, 1), (-17, -17), (-11, -33), (-2, -47), (9, -58), (23, -63), (33, -55), (21, -52), (15, -42), (15, -28),
         (18, -13), (20, 1)])
     crease = np.sin(y * 0.32 + x * 0.12)
-    colour = HAT[1] * np.where(crease > 0.8, 0.8, 1)[..., None]
+    colour = CLOTH[1] * np.where(crease > 0.8, 0.8, 1)[..., None]
     layer.put(cone, colour, facing(x / 20 + 0.1 * crease, crease * 0.35 - 0.05, 0.6), part=2)
     band = cone & (y > -13) & (y < -4)
-    layer.put(band, PALETTE["fire"][1], facing(x / 20, x * 0, 0.6), part=3)
+    layer.put(band, GOLD[1], facing(x / 20, x * 0, 0.6), part=3)
     buckle = (abs(x - 2) < 5.2) & (abs(y + 8.5) < 5.4) & ~((abs(x - 2) < 2.6) & (abs(y + 8.5) < 2.8))
-    layer.put(buckle, PALETTE["spark"][2], facing((x - 2) / 9, (y + 8) / 9, 0.7), part=4)
+    layer.put(buckle, PALETTE["fire"][1], facing((x - 2) / 9, (y + 8) / 9, 0.7), part=4)
     brim = (x / 40) ** 2 + ((y - 2 - 0.0045 * x * x) / 7.2) ** 2 < 1
-    layer.put(brim, HAT[1], facing(x / 60, (y - 1) / 9 - 0.1, 0.65), part=5)
-    layer.put(brim & (y - 0.0045 * x * x > 5.2), HAT[0] * 0.8, facing(x / 60, 0.8, 0.5), part=5)
+    layer.put(brim, CLOTH[1], facing(x / 60, (y - 1) / 9 - 0.1, 0.65), part=5)
+    layer.put(brim & (y - 0.0045 * x * x > 5.2), CLOTH[0] * 0.8, facing(x / 60, 0.8, 0.5), part=5)
+    seam = y - 2 - 0.0045 * x * x
+    layer.put(brim & (abs(seam - 1.6) < 0.7) & (abs(x) < 36) & (x % 5.0 < 3.0), GOLD[1], facing(x / 60, x * 0 + 0.1, 0.8), part=5)
+    patch = (abs(x + 7 - 0.12 * y) < 4.2) & (abs(y + 23) < 4.0)
+    layer.put(patch, PALETTE["fire"][1], facing(x / 30, x * 0, 0.7), part=6)
     return layer.finish((0, 0))
 
 
 def arm() -> Sprite:
     """The arm reaching down the hole, its hand open: let go."""
     layer = Layer(-40, -20, 100, 130)
-    _tube(layer, [(-8, -6), (12, 12), (19, 37)], [13, 12, 14], ROBE[1], 1)
+    _tube(layer, [(-8, -6), (12, 12), (19, 37)], [13, 12, 14], CLOTH[1], 1)
     out, _ = segment(layer.x, layer.y, (6.5, 39), (32, 34))
-    layer.put(out < 3.6, ROBE[2], facing(layer.x * 0, (layer.y - 37) / 6, 0.7), part=3)
+    layer.put(out < 3.6, GOLD[1], facing(layer.x * 0, (layer.y - 37) / 6, 0.7), part=3)
     _hand(layer, (21, 50), 1.42, 1.75, 0.33, 4, thumb=1, fingers=(9, 10.5, 10, 8))
     return layer.finish((0, 0))
 

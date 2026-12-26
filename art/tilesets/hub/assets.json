@@ -69,7 +69,7 @@
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
-      "prompt": "The wizard's washing, four 24x36 pieces to hang on the line: a robe, long underpants, striped socks, a pennant. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "prompt": "The wizard's washing, four 24x36 pieces to hang on the line: a night-violet robe with gold stitches and a patch, long underpants, striped socks, his hat drying point down. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {
@@ -78,7 +78,7 @@
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
-      "prompt": "The Lost and Found: what has not been claimed yet, in a heap: a clock, a boot, books, a hat, an umbrella, a wheel (64x44). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "prompt": "The Lost and Found: what has not been claimed yet, in a heap: a clock, a boot, books, a night-violet hat, an umbrella, a wheel (64x44). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {
@@ -114,7 +114,7 @@
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
-      "prompt": "A wardrobe, five 72x84 frames: a crack open with two eyes in the dark, two of its doors swinging, wide open on a row of robes with the eyes between them, and the same blinking. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "prompt": "A wardrobe, five 72x84 frames: a crack open with two eyes in the dark, two of its doors swinging, wide open on a row of the same night-violet robe with the eyes between them, and the same blinking. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     },
     {
@@ -141,7 +141,7 @@
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tool": "Claude (drawn by tools/hub_art.py through tools/prop_art.py from shape and light rules of its own, on tools/sprite_rules.py; the hub's look, 2026-12-24)",
-      "prompt": "What falls down the shaft, four 24x24 pictures: a hat, a boot, a chair, a rubber duck. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
+      "prompt": "What falls down the shaft, four 24x24 pictures: a night-violet hat, a boot, a chair, a rubber duck. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque.",
       "tier": "good"
     }
   ]

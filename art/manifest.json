@@ -1213,7 +1213,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "good",
       "tool": "Claude (tools/menu_art, the main menu picture's parts drawn from shapes and noise with numpy, 2026-12-24)",
-      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the atlas of its moving parts, in pixel art: the four living staffs and their faces, the wizard with hat and arm, the lit room and torn floor of the hole, the staff enemies in their niches, and the loose things that fell along (spell cards, a book, a slipper, a teacup, shards of ice)."
+      "prompt": "The main menu's picture: looking up a stone shaft at a hole in a carpeted floor, where a wizard has just let go; four living staffs fall round a merged spell, and enemies watch from holes in the wall. This is the atlas of its moving parts, in pixel art: the four living staffs and their faces, the wizard with hat and arm (a night-violet robe and hat with gold stitches, a white beard), the lit room and torn floor of the hole, the staff enemies in their niches, and the loose things that fell along (spell cards, a book, a red slipper, a teacup, shards of ice)."
     },
     {
       "path": "art/menu/parts_normals@2x.png",

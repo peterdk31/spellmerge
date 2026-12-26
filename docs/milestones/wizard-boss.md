@@ -52,7 +52,7 @@ He is about 190 units tall and the Favourite 205, so its curl stands a little ab
 - **It has its face, and its eyes are shut.** Through the whole fight. It says nothing and does nothing. He never looks at it.
 - **When he dies it falls out of his hand, and opens its eyes.** It looks at the place where he stood. Then it looks at you.
 
-The wizard at the desk today, with a green robe and a yellow hat, does not fit him. He would have to be drawn again in this robe, before the player's first win too.
+The wizard at the desk wore a green robe and a yellow hat when this was written. Since 2026-12-26 he wears this robe wherever he is drawn, the main menu and his old clothes in the hub too (DECISIONS.md).
 
 ## How it starts
 

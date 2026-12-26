@@ -27,7 +27,7 @@ const float OUT = 3.0;
 const int BREAKERS = 2;
 const float RISE = 74.0;
 
-#include "res://gameplay/feel/water.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 varying vec2 at;
 

@@ -9,6 +9,8 @@ const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader")
 const RING_TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
 
+const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
+
 const VIEW_ONLY: bool = true
 
 ## How many pixels wider than its ring a sprite is.
@@ -18,6 +20,8 @@ const LIGHTER: float = 0.45
 ## How hot a ring is by the end of its time (the ring shader's beat, which fills it).
 const RING_HEAT: float = 0.6
 
+## The dark halls of the world (Feel's; null: none), over whose dark a ring lies.
+var dark_halls: DarkHallsScript = null
 var _rings: Array[Sprite2D] = []
 var _rings_used: int = 0
 var _rings_before: int = 0
@@ -54,6 +58,7 @@ func _ring(at: Vector2, radius: float, through: float, tint: Color) -> void:
 	var side: float = 2.0 * ceilf(radius + RING_EDGE)
 	sprite.visible = true
 	sprite.position = at.round()
+	DarkHallsScript.raise(sprite, dark_halls != null and dark_halls.any and dark_halls.holds(at))
 	sprite.offset = Vector2(-side * 0.5, -side * 0.5)
 	sprite.region_rect = Rect2(0.0, 0.0, side, side)
 	var material := sprite.material as ShaderMaterial

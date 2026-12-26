@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The castle's dark hall to try (CS1, docs/milestones/wizards-castle.md; content/rooms/castle/castle_trial),
-## on the real autoloads: the developer menu's trial run stands with its candles, all of them out until
-## somebody walks up to one; its candles are state (a snapshot plays on the same); and what Feel draws over the dark
+## on the real autoloads: the developer menu's trial run stands with its candles, all of them out but the one by
+## the door, until somebody walks up to one; its candles are state (a snapshot plays on the same); and what Feel draws over the dark
 ## (gameplay/feel/dark_halls.gd): every foe's eyes, and every foe's lane though "Enemy attack warnings" is off.
 ## How dark it is is checked by eye (tests/screenshots/shot_castle.gd): no test says how bright a room is.
 
@@ -81,17 +81,20 @@ func _foes() -> Array[Actor]:
 	return found
 
 
-func test_it_starts_with_no_candle_lit_and_the_first_beside_the_party() -> void:
+func test_it_starts_with_the_candle_by_the_door_lit_and_no_other() -> void:
 	await _enter()
 	for i in 30:
 		tick.run(DT)
 	check_equal(_candles().size(), 12, "its candles")
-	check_equal(_lit(), 0, "all of them out")
+	check_equal(_lit(), 1, "one of them lit")
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.set_place(Actor.place_of(wizard) + Vector2(24.0, 0.0))
+	var by_how_near: Array[Actor] = _candles()
+	by_how_near.sort_custom(func(one: Actor, other: Actor) -> bool: return Actor.place_of(one).distance_to(Actor.place_of(wizard)) < Actor.place_of(other).distance_to(Actor.place_of(wizard)))
+	check_equal(by_how_near[0].state_triggers.state_id(), &"lit", "the nearest to where the party came in")
+	wizard.set_place(Actor.place_of(by_how_near[1]) + Vector2(20.0, 4.0))
 	for i in 10:
 		tick.run(DT)
-	check_equal(_lit(), 1, "a step from the door lights the first")
+	check_equal(by_how_near[1].state_triggers.state_id(), &"lit", "walking up to the next lights it")
 	var room := root.get_node("Registry").call("get_resource", &"rooms", TRIAL) as RoomBase
 	var thrown: Array[StringName] = []
 	for item: Resource in room.places().placed_of(StaffItem):
@@ -132,9 +135,8 @@ func _blocker(box: Vector4) -> LightBlockersScript:
 	return blockers
 
 
-func test_the_players_ring_and_the_floors_warnings_come_over_the_dark_and_go_again() -> void:
+func test_the_players_ring_comes_over_the_dark_and_goes_again() -> void:
 	var halls: DarkHallsScript = _halls()
-	var was: Array = halls.warnings.map(func(look: CanvasItem) -> int: return look.z_index)
 	await _enter()
 	await process_frame
 	await process_frame
@@ -142,14 +144,15 @@ func test_the_players_ring_and_the_floors_warnings_come_over_the_dark_and_go_aga
 	check(halls._ring_at[0].distance_to(BodyView.drawn_of(flow.get_wizard(0) as Actor)) < 2.0, "a ring at the feet of seat 0's wizard")
 	check_equal(Color(halls._ring_colour[0], 1.0), Color(DarkHallsScript.ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(0))), 1.0), "in its colour")
 	check(not halls._ring_at[1].is_finite(), "none for an empty seat")
-	check(halls.warnings.all(func(look: CanvasItem) -> bool: return look.z_index == DarkHallsScript.WARNING_Z), "the warnings are over the dark")
+	for look: StringName in [&"_lob_looks", &"_hover_end_look"] as Array[StringName]:
+		check(feel.get(look).get("dark_halls") == halls, "%s asks it where its warnings lie" % look)
 	flow.stop_run()
 	events.hub_requested.emit(0)
 	for i in 10:
 		flow.step(DT)
 		await physics_frame
 	check(not halls.any and halls.lifted == 0, "back in the hub nothing is lifted")
-	check_equal(halls.warnings.map(func(look: CanvasItem) -> int: return look.z_index), was, "and the warnings lie where they were")
+	check(not halls._ring_at[0].is_finite(), "nor any ring laid")
 
 
 func test_the_dim_setting_lightens_the_hall_step_by_step() -> void:

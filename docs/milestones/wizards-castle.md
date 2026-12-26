@@ -311,10 +311,10 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 
 | Round | Step | What | Its files | Sessions |
 | --- | --- | --- | --- | --- |
-| 1 | **CS2** | The Corridor with the wizard's walk, and the Kitchen, to play alone. The warm colours, the shadows, the rule for things. Measured on the web with four players. **Built 2026-12-26** (content/rooms/README.md, "The castle's halls"). Left for later: the tap's drops put no candle out yet, nothing looks out of the cup or the slipper, his steps have no sound, and no candle by the door is lit by itself (a step to the nearest lights it; the Kitchen has its hearth) | two rooms in `content/rooms/castle/`, their props, `gameplay/feel/`, `tools/castle_art/` | 2 |
+| 1 | **CS2** | The Corridor with the wizard's walk, and the Kitchen, to play alone. The warm colours, the shadows, the rule for things. Measured on the web with four players. **Built 2026-12-26** (content/rooms/README.md, "The castle's halls"). Left for later: the tap's drops put no candle out yet, nothing looks out of the cup or the slipper, and his steps have no sound | two rooms in `content/rooms/castle/`, their props, `gameplay/feel/`, `tools/castle_art/` | 2 |
 | 1 | **CS3** | The five enemies, and the two pieces of AI. **Built 2026-12-26**, so far in the trial run alone | `content/enemies/`, `gameplay/ai/`, a tool of its own for their art | 2 |
 | 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet. **Done** (2026-12-26, below) | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
-| 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below) | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
+| 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below). **Built 2026-12-26** (content/rooms/README.md, "The castle's Wax Room and Post Room"), with the candle by the door, in every dark hall. Left for later: nothing lights every candle when a room is won | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
 | 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs | their folders and props | 1 |
 | 2 | **CS5** | The Snuffer: body, room, fight | `content/bosses/snuffer/`, its room | 1 |
 | 2 | **CS8a** | The front door, the cat flap and the front hall | a room in `content/rooms/gardens/`, the hall in `content/rooms/castle/` | 1 |
@@ -334,7 +334,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 
 **CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens.
 
-**For CS4a, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
+**For CS4a, from CS1's test room (both built 2026-12-26).** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 
 - The eyes and the players' rings over the dark go on and off at once at the hall's edge. They must fade.
 - The landing warnings are raised over the dark in the whole world while a player of this machine stands in a dark hall. With a split screen, a lit room then shows them over its bodies too. They must be raised only in the hall.

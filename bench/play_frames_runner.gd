@@ -40,8 +40,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
 ##    docs/milestones/wizards-castle.md, CS1). `--hall=lit` lights every candle, `--hall=plain` plays the
 ##    same room as one that is no dark hall, `--hall=lit,plain` both;
-##  - **4p corridor web, 4p kitchen web**: the same party and crowd in the castle's Corridor and Kitchen (CS2),
-##    every candle lit: the most light those halls have; in the Corridor the wizard walks past.
+##  - **4p corridor web, 4p kitchen web, 4p wax web, 4p post web**: the same party and crowd in the castle's
+##    Corridor, Kitchen (CS2), Wax Room and Post Room (CS4a), every candle lit: the most light those halls have; in the
+##    Corridor the wizard walks past.
 ##
 ## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
 ## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
@@ -74,8 +75,11 @@ const GHOST_SECONDS: float = 600.0
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
 ## The runs whose start rooms are the castle's halls with a row of their own.
+const CASTLE_HALLS: Dictionary[String, StringName] = {
+	"4p corridor web": &"corridor_trial", "4p kitchen web": &"kitchen_trial", "4p wax web": &"wax_trial", "4p post web": &"post_trial",
+}
+## The one of them the wizard walks past in.
 const CORRIDOR: StringName = &"corridor_trial"
-const KITCHEN: StringName = &"kitchen_trial"
 ## A row's word that every candle of its hall is lit.
 const LIT: String = "lit"
 ## A row's word that the wizard walks past in its hall as it is measured, if he does there (gameplay/feel/passers.gd),
@@ -174,12 +178,11 @@ static func play_rows() -> Array[Dictionary]:
 		hall["run"] = HALL
 		hall["room"] = "start"
 		out.append(hall)
-	var corridor: Dictionary = _row("4p corridor web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-	corridor["run"] = CORRIDOR
-	corridor[WALKS] = true
-	var kitchen: Dictionary = _row("4p kitchen web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-	kitchen["run"] = KITCHEN
-	for hall: Dictionary in [corridor, kitchen]:
+	for label: String in CASTLE_HALLS:
+		var hall: Dictionary = _row(label, 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		hall["run"] = CASTLE_HALLS[label]
+		if CASTLE_HALLS[label] == CORRIDOR:
+			hall[WALKS] = true
 		hall["room"] = "start"
 		hall[LIT] = true
 		out.append(hall)
@@ -475,7 +478,7 @@ func _light_hall(scenario: Dictionary) -> void:
 	var lit: int = 0
 	for body: Node in (_flow.get(&"contents") as Object).get(&"bodies"):
 		var prop := body as Actor
-		if prop != null and prop.prop != null and (prop.prop.id == &"hall_candle" or String(prop.prop.id).begins_with("castle_stick")):
+		if prop != null and prop.prop != null and prop.prop.states != null and prop.prop.states.on_entry == LIT:
 			prop.state_triggers.enter(&"lit")
 			lit += 1
 	print("BENCH: play frames %s: %d candles lit" % [scenario["label"], lit])

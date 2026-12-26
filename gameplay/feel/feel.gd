@@ -1384,9 +1384,10 @@ func _ready() -> void:
 	_lanes.floor_z = MARK_Z
 	add_child(_lanes)
 	_dark_halls = DarkHallsScript.new()
-	_dark_halls.warnings = [_lob_looks, _hover_end_look]
 	add_child(_dark_halls)
 	_lanes.dark_halls = _dark_halls
+	_lob_looks.dark_halls = _dark_halls
+	_hover_end_look.dark_halls = _dark_halls
 	_wind_looks = WindLooksScript.new()
 	_wind_looks.play = _job_casts._play_wind_window
 	_wind_look_of = _job_casts._wind_look_of
@@ -2080,7 +2081,7 @@ func step(real_delta: float) -> void:
 	_spectacle.flashes = flash_enabled
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
-	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
+	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
 	if _lanes != null:
 		_lanes.spells = spells
 		_lanes.step(real_delta)

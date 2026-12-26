@@ -3985,6 +3985,7 @@ func _enter_biome_room(room: int) -> void:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:
 		events.room_entered.emit(biome.map.room_templates[room], room)
+	EntryProps.answer(room, contents.bodies, _wizards)
 	_follow_joins()
 	_open_secret_pocket(room)
 	_open_special_room(room)

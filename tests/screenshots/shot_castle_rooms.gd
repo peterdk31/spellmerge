@@ -1,8 +1,10 @@
 extends "res://tests/support/screenshot.gd"
-## The castle's Corridor and Kitchen (CS2, docs/milestones/wizards-castle.md), each entered from its trial run:
+## The castle's dark fight rooms (CS2, CS4a, docs/milestones/wizards-castle.md), each entered from its trial run:
 ##
-## - `<room>_black`: as the party comes in, nothing lit yet; `<room>_few`: a fight with a few candles lit;
+## - `<room>_black`: as the party comes in, the candle by the door lit and no other; `<room>_few`: a fight with a few candles lit;
+##   `<room>_half`: with every other one;
 ##   `<room>_all`: with all; `<room>_players_4`: four players in it, all lit;
+## - `post_wall` and `post_letter`: the wall of parcels, and a letter on its way down the slide;
 ## - `walk_1` to `walk_8`: the wizard going by, from the first of his steps.
 ##
 ## CASTLE=<part of a name> takes only those.
@@ -12,9 +14,11 @@ const FOREVER: float = 1.0e9
 const PLACES: Dictionary[StringName, Array] = {
 	&"corridor_trial": [Vector2(590, 276), Vector2(420, 330), Vector2(700, 300), Vector2(840, 320)],
 	&"kitchen_trial": [Vector2(420, 276), Vector2(500, 300), Vector2(300, 420), Vector2(660, 420)],
+	&"wax_trial": [Vector2(640, 366), Vector2(520, 380), Vector2(400, 350), Vector2(700, 440)],
+	&"post_trial": [Vector2(560, 330), Vector2(500, 460), Vector2(400, 330), Vector2(620, 430)],
 }
 ## The candles lit first, by their order in the room.
-const FEW: Dictionary[StringName, Array] = {&"corridor_trial": [2, 5], &"kitchen_trial": [1]}
+const FEW: Dictionary[StringName, Array] = {&"corridor_trial": [2, 5], &"kitchen_trial": [1], &"wax_trial": [2], &"post_trial": [3]}
 
 var _flow: Node = null
 var _room: StringName = &""
@@ -29,10 +33,19 @@ func take() -> void:
 	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Hud"]):
 		return
 	_flow = root.get_node("Flow")
-	for room: StringName in [&"corridor_trial", &"kitchen_trial"]:
+	for room: StringName in PLACES:
 		_room = room
 		await _alone()
 		await _party()
+
+
+## `frames` of the game, only the last few drawn (nothing saved needs the others; it needs --fixed-fps, and what it
+## shows may hold no GPU particles).
+func _wait(frames: int) -> void:
+	RenderingServer.render_loop_enabled = false
+	await settle(maxi(frames - 5, 0))
+	RenderingServer.render_loop_enabled = true
+	await settle(5)
 
 
 func _wants(shot_name: String) -> bool:
@@ -51,12 +64,12 @@ func _enter(players: int) -> bool:
 	if not await wait_for(func() -> bool: return _flow.call("get_wizard", players - 1) != null, 300):
 		fail("the hub did not start")
 		return false
-	await settle(30)
+	await _wait(30)
 	EventBus.of(root).apply_command(&"dev_run_requested", [0, _room])
 	if not await wait_for(func() -> bool: return _is_in(), 900):
 		fail("%s did not start" % _room)
 		return false
-	await settle(150)
+	await _wait(150)
 	for seat in players:
 		_wizard(seat).health.invincible = true
 	return true
@@ -71,7 +84,7 @@ func _wizard(seat: int) -> Actor:
 
 
 func _alone() -> void:
-	var names: Array[String] = [_named("black"), _named("few"), _named("all"), "walk"]
+	var names: Array[String] = [_named("black"), _named("few"), _named("half"), _named("all"), "walk", "post_wall", "post_letter"]
 	if not names.any(_wants) or not await _enter(1):
 		return
 	if _wants(_named("black")):
@@ -81,17 +94,37 @@ func _alone() -> void:
 	_wizard(0).set_place(PLACES[_room][0] as Vector2)
 	if _wants(_named("few")):
 		_light(PackedInt32Array(FEW[_room]))
-		await settle(150)
+		await _wait(150)
 		await shot(_named("few"))
+	if _wants(_named("half")):
+		_light(PackedInt32Array(range(0, 12, 2)))
+		await _wait(150)
+		await shot(_named("half"))
 	_light([])
-	await settle(120)
+	await _wait(120)
 	if _wants(_named("all")):
 		await shot(_named("all"))
 	for foe: Node in (_flow.get("_enemies") as Array).duplicate():
 		foe.queue_free()
-	await settle(200)
+	await _wait(200)
 	if _room == &"corridor_trial" and _wants("walk"):
 		await _walk()
+	if _room == &"post_trial" and (_wants("post_wall") or _wants("post_letter")):
+		await _post()
+
+
+func _post() -> void:
+	_wizard(0).set_place(Vector2(330, 230))
+	await _wait(60)
+	await shot("post_wall")
+	_wizard(0).set_place(Vector2(700, 290))
+	await _wait(30)
+	var letter := root.find_child("Letter", true, false) as Node2D
+	if letter == null:
+		fail("no letter comes")
+		return
+	await wait_for(func() -> bool: return letter.modulate.a > 0.9 and letter.position.y > 60.0 and letter.position.y < 130.0, 1400)
+	await shot("post_letter")
 
 
 func _walk() -> void:
@@ -105,7 +138,7 @@ func _walk() -> void:
 		if is_instance_valid(foe) and foe is Actor and (foe as Actor).data is EnemyBase:
 			foe.queue_free()
 	_light(PackedInt32Array([2]))
-	await settle(120)
+	await _wait(120)
 	him.passing.set_off(-1.0)
 	var at: PackedFloat32Array = [1390.0, 900.0, 800.0, 740.0, 650.0, 560.0, 470.0, 400.0]
 	for i in at.size():
@@ -121,7 +154,7 @@ func _party() -> void:
 		(foe as Actor).health.invincible = true
 	for seat in 4:
 		_wizard(seat).set_place(PLACES[_room][seat] as Vector2)
-	await settle(120)
+	await _wait(120)
 	await shot(_named("players_4"))
 
 
@@ -129,6 +162,6 @@ func _party() -> void:
 func _light(which: PackedInt32Array) -> void:
 	var n: int = 0
 	for body: Variant in _flow.get("contents").bodies:
-		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null and String((body as Actor).prop.id).begins_with("castle_stick"):
+		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null and (body as Actor).prop.states != null and (body as Actor).prop.states.on_entry == &"lit":
 			(body as Actor).state_triggers.enter(&"lit" if which.is_empty() or which.has(n) else &"unlit")
 			n += 1

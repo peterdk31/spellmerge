@@ -1,0 +1,80 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Texture2D" path="res://art/grounds/castle_post/castle_post_ground_floor.png" id="1_floor"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+
+[sub_resource type="CanvasItemMaterial" id="GlowAdd"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="Box_16x328"]
+size = Vector2(16, 328)
+
+[sub_resource type="RectangleShape2D" id="Box_248x24"]
+size = Vector2(248, 24)
+
+[sub_resource type="RectangleShape2D" id="Box_328x32"]
+size = Vector2(328, 32)
+
+[sub_resource type="RectangleShape2D" id="Box_1040x48"]
+size = Vector2(1040, 48)
+
+[sub_resource type="RectangleShape2D" id="Box_1040x192"]
+size = Vector2(1040, 192)
+
+[node name="Floor" type="Sprite2D"]
+z_index = -2
+texture_filter = 1
+texture = ExtResource("1_floor")
+centered = false
+metadata/ground_inputs = "b668cd431be6568c"
+
+[node name="Detail" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_post/castle_post_ground_floor@2x.png"
+
+[node name="Glow" type="Sprite2D" parent="."]
+material = SubResource("GlowAdd")
+z_as_relative = false
+z_index = -1
+texture_filter = 2
+scale = Vector2(2, 2)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_post/castle_post_ground_glow.png"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Underside" type="Sprite2D" parent="Walls"]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_post/castle_post_ground_under@2x.png"
+
+[node name="W1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(520, 96)
+shape = SubResource("Box_1040x192")
+
+[node name="W2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(8, 356)
+shape = SubResource("Box_16x328")
+
+[node name="W3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(780, 208)
+shape = SubResource("Box_328x32")
+
+[node name="W4" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1032, 356)
+shape = SubResource("Box_16x328")
+
+[node name="W5" type="CollisionShape2D" parent="Walls"]
+position = Vector2(780, 236)
+shape = SubResource("Box_248x24")
+
+[node name="W6" type="CollisionShape2D" parent="Walls"]
+position = Vector2(520, 544)
+shape = SubResource("Box_1040x48")

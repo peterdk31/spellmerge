@@ -4,5 +4,6 @@
 stands and what lies in its halls, and the wizard going by. `python3 tools/castle_art` writes every file and the
 `assets.json` of each folder it writes to; `--check` writes nothing and fails when a file differs.
 
-`kit.py` is the brush, `floors.py`, `walls.py`, `things.py`, `lying.py` and `walker.py` the pieces, `bake.py` which file
+`kit.py` is the brush, `floors.py`, `walls.py`, `things.py`, `lying.py` and `walker.py` the pieces, `wax.py` and
+`post.py` those of the Wax Room and the Post Room, `bake.py` which file
 is which. Needs numpy and scipy (the other tools need neither: the game never runs this, and CI skips its check)."""

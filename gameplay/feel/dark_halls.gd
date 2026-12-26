@@ -7,12 +7,13 @@ extends Node2D
 ##   back over HIDE_SECONDS.
 ## - **The players' rings:** a small one at the feet of each body a seat drives, in the seat's hat colour,
 ##   open at the back, where its body stands.
-## - **Warnings on the floor:** `Lanes` asks `holds` as a lane opens; the looks in `warnings` are drawn
-##   over the dark (WARNING_Z) while a wizard of this machine stands in a dark hall, else where they were.
+## - **Warnings on the floor:** the looks that draw one (`Lanes`, `LobLooks`, `FloorRings`) ask `holds` where
+##   it lies, and draw it over the dark (WARNING_Z) there, and where they always do in a lit room.
 ##
 ## A shot is over the light in every room, so it needs nothing. Which part of a world is such a hall is by
 ## the room it is nearest to, as its light is (`NearestRooms`), read once as a world is laid: a world with
-## none has nothing to do each frame (`any`). With the spell light off there is no dark, so nothing is
+## none has nothing to do each frame (`any`). Where a hall meets a lit room the eyes and the rings fade as the
+## dark does (`dark_edges.gd`). With the spell light off there is no dark, so nothing is
 ## lifted then either.
 ##
 ## View only: it reads the actor table's view and the light's blockers; nothing in the game reads the dark.
@@ -21,6 +22,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const NearestRoomsScript := preload("res://gameplay/feel/nearest_rooms.gd")
+const DarkEdgesScript := preload("res://gameplay/feel/dark_edges.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const RING: Texture2D = preload("res://art/vfx/seat_ring@2x.png")
@@ -34,20 +36,19 @@ const EYES_Z: int = SpectacleScript.MOTE_Z + 2
 const HIDE_SECONDS: float = 0.12
 ## A body's eyes are looked for behind something once in so many frames, the bodies in turn.
 const LOOK_EVERY: int = 4
+## How dark it must be (`DarkEdges`) for a warning to be drawn over it, and for eyes and rings to begin to be.
+const HOLDS: float = 0.5
+const BEGINS: float = 0.01
 ## World units one of the ring's art pixels is (2x detail).
 const ART_PIXEL: float = 0.5
 
 ## Whether the world has a dark hall, and how many pairs of eyes are lifted now. Read only.
 var any: bool = false
 var lifted: int = 0
-## The looks that warn of something from the floor.
-var warnings: Array[CanvasItem] = []
 ## The rooms' templates by place (Feel's room hearing).
 var pieces: RoomHearingScript = null
 
-var _warnings_z: PackedInt32Array = PackedInt32Array()
-var _warnings_up: bool = false
-var _nearest: NearestRoomsScript = null
+var _edges: DarkEdgesScript = null
 var _laid_places: int = -1
 var _laid_world: int = -1
 var _on: bool = false
@@ -81,26 +82,35 @@ func _init() -> void:
 
 ## Whether world point `at` lies in a dark hall whose dark is drawn.
 func holds(at: Vector2) -> bool:
-	return _on and at.is_finite() and _nearest.at(at) == 1
+	return _dark_at(at).x >= HOLDS
+
+
+## How dark the hall is at world point `at`, and its rooms' own light there (`DarkEdges.at`; no dark drawn: 0).
+func _dark_at(at: Vector2) -> Vector2:
+	return _edges.at(at) if _on and at.is_finite() else Vector2.ZERO
+
+
+## `look`, a warning on the floor, drawn over the dark (`over`), or among its parent's as it was made.
+static func raise(look: CanvasItem, over: bool) -> void:
+	look.z_as_relative = not over
+	look.z_index = WARNING_Z if over else 0
 
 
 ## Once a frame, `delta` real seconds on: `grid` is the world's (null: none), `table` the actor table's
-## view, `seats_here` this machine's seats (bits; 0: every seat), `light` whether the spell light is drawn
-## and `blockers` what stands in its way (null: the "Shadows" setting off, and nothing hides eyes).
-func step(delta: float, grid: RoomGrid, table: ActorsView, seats_here: int, light: bool, blockers: LightBlockersScript) -> void:
+## view, `light` whether the spell light is drawn and `blockers` what stands in its way (null: the "Shadows"
+## setting off, and nothing hides eyes).
+func step(delta: float, grid: RoomGrid, table: ActorsView, light: bool, blockers: LightBlockersScript) -> void:
 	_lay(grid)
 	var was: bool = _on
 	_on = any and light and table != null
 	if not _on and not was:
 		return
-	var up: bool = false
 	if _on:
 		_lift_eyes(delta, table, blockers)
-		up = _lay_rings(table, seats_here)
+		_lay_rings(table)
 	else:
 		_lower_all()
 		_ring_at.fill(Vector2.INF)
-	_raise_warnings(up)
 	queue_redraw()
 
 
@@ -114,15 +124,30 @@ func _lay(grid: RoomGrid) -> void:
 	_laid_world = world
 	any = false
 	var rects: Array[Rect2] = []
-	var is_dark := PackedInt32Array()
+	var number_of := PackedInt32Array()
+	var ambients := PackedFloat32Array()
+	var is_dark := PackedByteArray()
 	for place in places if pieces != null else 0:
 		var room: RoomBase = pieces.room_of(place)
 		if room == null or room.walkway:
 			continue
 		rects.append(grid.place_rect(place))
-		is_dark.append(1 if room.dark_hall else 0)
+		number_of.append(_look_of(room, ambients, is_dark))
 		any = any or room.dark_hall
-	_nearest = NearestRoomsScript.new(rects, is_dark) if any else null
+	_edges = DarkEdgesScript.new(NearestRoomsScript.new(rects, number_of), ambients, is_dark) if any else null
+
+
+## The place of `room`'s look in the lists, put there if it is new (past the most a map tells apart: the last).
+static func _look_of(room: RoomBase, ambients: PackedFloat32Array, is_dark: PackedByteArray) -> int:
+	var dark: int = 1 if room.dark_hall else 0
+	for look in ambients.size():
+		if is_dark[look] == dark and is_equal_approx(ambients[look], room.ambient):
+			return look
+	if ambients.size() == NearestRoomsScript.NUMBERS:
+		return ambients.size() - 1
+	ambients.append(room.ambient)
+	is_dark.append(dark)
+	return ambients.size() - 1
 
 
 func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) -> void:
@@ -137,7 +162,8 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 		var body := table.node_of(id) as Actor
 		var face: Face = body.face() if body != null and body.is_inside_tree() else null
 		var at: Vector2 = body.seen.place_seen() if face != null else Vector2.INF
-		if not holds(at):
+		var dark: Vector2 = _dark_at(at)
+		if dark.x < BEGINS:
 			if _face[id] != 0:
 				_lower(_up.find(id))
 			continue
@@ -153,7 +179,9 @@ func _lift_eyes(delta: float, table: ActorsView, blockers: LightBlockersScript) 
 			_up[lifted] = id
 			lifted += 1
 		_shown[id] = move_toward(_shown[id], _want[id], delta / HIDE_SECONDS)
-		face.lift_eyes(EYES_Z, Color(face.glow, face.glow.a * _shown[id]))
+		# At the hall's edge as bright as the light of the rooms there leaves the body they are in.
+		var bright: float = lerpf(minf(dark.y, 1.0), 1.0, dark.x)
+		face.lift_eyes(EYES_Z, Color(face.glow.r * bright, face.glow.g * bright, face.glow.b * bright, face.glow.a * _shown[id]))
 
 
 ## Whether something solid stands before the eyes at `eyes` of a body whose feet are at the height `feet`.
@@ -180,10 +208,8 @@ func _lower_all() -> void:
 		_lower(lifted - 1)
 
 
-## Each seat's ring at the feet of the body it drives. True while one of this machine's seats' stands in a
-## dark hall.
-func _lay_rings(table: ActorsView, seats_here: int) -> bool:
-	var here: bool = false
+## Each seat's ring at the feet of the body it drives, as strong as it is dark there.
+func _lay_rings(table: ActorsView) -> void:
 	for seat in ActorsScript.SEATS:
 		_ring_at[seat] = Vector2.INF
 		var id: int = table.shown_of_seat(seat)
@@ -191,25 +217,11 @@ func _lay_rings(table: ActorsView, seats_here: int) -> bool:
 		if body == null or not body.is_visible_in_tree():
 			continue
 		var at: Vector2 = body.seen.place_seen()
-		if not holds(at):
+		var dark: float = _dark_at(at).x
+		if dark < BEGINS:
 			continue
-		here = here or seats_here == 0 or seats_here & (1 << seat) != 0
 		_ring_at[seat] = (at / ART_PIXEL).round() * ART_PIXEL
-		_ring_colour[seat] = Color(ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(seat))), 1.0 - body.seen.fall_share())
-	return here
-
-
-## The looks in `warnings` over the dark (`up`), or each back at the z it had.
-func _raise_warnings(up: bool) -> void:
-	if up == _warnings_up:
-		return
-	_warnings_up = up
-	if up:
-		_warnings_z.clear()
-	for i in warnings.size():
-		if up:
-			_warnings_z.append(warnings[i].z_index)
-		warnings[i].z_index = WARNING_Z if up else _warnings_z[i]
+		_ring_colour[seat] = Color(ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(seat))), (1.0 - body.seen.fall_share()) * dark)
 
 
 func _draw() -> void:

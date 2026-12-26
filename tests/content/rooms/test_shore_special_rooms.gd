@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## test_room_sockets.gd's, test_template_layout.gd's and test_template_art.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
+const PoolScript := preload("res://gameplay/feel/fountain_pool.gd")
 const BIOME: StringName = &"shore"
 ## The kinds the shore has rooms of its own for, and how many.
 const KINDS: Dictionary[StringName, int] = {&"shop": 1, &"spellmerger": 1, &"fountain": 1, &"challenge": 1, &"treasure": 3, &"pocket_chest": 3, &"secret": 2}
@@ -203,6 +204,7 @@ func test_the_rock_pool_runs_out_into_the_stream() -> void:
 		var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, mirror, extent)
 		var pool: Rect2 = places.zone_rects[places.zone_names.find(&"fountain")]
 		var corner: Vector2 = pool.get_center() - frame * 0.5
+		check(pool.grow(PoolScript.SIDE).encloses(Rect2(corner, frame)), "mirrored %d: all of its picture is drawn" % mirror)
 		var held: int = 0
 		var inside: int = 0
 		var out: int = 0

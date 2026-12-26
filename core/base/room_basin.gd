@@ -3,11 +3,12 @@ class_name RoomBasin
 extends Resource
 ## What a fountain's pool lies in (`RoomBase.basin`): a place's own basin, as two pictures round the pool's middle,
 ## drawn by gameplay/feel/fountain_pool.gd in place of its cut stone. The healing liquid in it (its colour, rings,
-## glow, and how it sinks as it is drunk) is every fountain's and no basin's to change. Rooms of one biome may share a
-## file. Drawn only: nothing in the game reads it.
+## glow, and when it sinks) is every fountain's; a basin says only how deep it is and how far the liquid falls to dry.
+## Rooms of one biome may share a file. Drawn only: nothing in the game reads it.
 ##
-## Both are 2x art, as big as each other, their middle the pool's middle. A room is laid mirrored and its light stays
-## in the upper left, so a basin that has a side (a way out for its water) is drawn once for each mirroring (`turns`).
+## Both are 2x art, as big as each other, their middle the pool's middle. A frame is at most 22 world units bigger than
+## the pool on every side (`fountain_pool.gd`, SIDE): what lies further out is not drawn. A room is laid mirrored and its
+## light stays in the upper left, so a basin that has a side (a way out for its water) is drawn once for each mirroring (`turns`).
 
 ## How many frames `turns` has: one for each way a room is laid (`PieceShape.MIRROR_X`, `MIRROR_Y`), side by side.
 const TURNS: int = 4

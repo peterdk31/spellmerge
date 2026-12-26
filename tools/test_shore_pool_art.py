@@ -21,7 +21,7 @@ class ShorePoolArtTest(unittest.TestCase):
         reach = re.search(r"const REACH: float = ([\d.]+)", basin)
         deep = re.search(r"var deep: float = ([\d.]+)", basin)
         self.assertEqual(float(reach.group(1)), pool.POOL_REACH)  # type: ignore[union-attr]
-        # shore_basin.tres leaves `deep` as it is.
+        self.assertNotIn("deep =", (pool.HERE.parent / "shore_basin.tres").read_text(encoding="utf-8"), "it leaves `deep` as it is")
         self.assertEqual(float(deep.group(1)), pool.DEEPEST)  # type: ignore[union-attr]
         shader = (pool.ROOT / "gameplay/feel/fountain_pool.gdshader").read_text(encoding="utf-8")
         self.assertIn(f"const float REACH = {pool.POOL_REACH};", shader)

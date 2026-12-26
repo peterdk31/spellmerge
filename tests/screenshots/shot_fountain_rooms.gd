@@ -1,7 +1,7 @@
 extends "res://tests/screenshots/shot_shore_rooms.gd"
-## A fountain's room in play with its pool, whatever its basin (`RoomBase.basin`): `fountain_whole_<id>`, the whole
-## room; `fountain_full_<id>`, `_half_` and `_dry_`, its pool close up; and `fountain_party_<id>`, four wizards
-## round it. `-- --rooms=shore_fountain,crypt_fountain` takes those alone (else every room of kind `fountain`);
+## A fountain's room in play with its pool, whatever its basin (`RoomBase.basin`): `fountain_full_<id>`, `_half_` and
+## `_dry_`, its pool close up; and `fountain_party_<id>`, four wizards round it. With `--whole`:
+## `fountain_whole_<id>`, the whole room with its pool full, alone. `-- --rooms=shore_fountain,crypt_fountain` takes those alone (else every room of kind `fountain`);
 ## `--mirror=1` (across), `2` (down) or `3` (both) lays it so and adds `_m<n>`; `--still` takes the full pool alone.
 
 const PARTY_AT: PackedVector2Array = [Vector2(-22, 6), Vector2(14, -6), Vector2(-60, 40), Vector2(56, 4)]
@@ -35,7 +35,7 @@ func _laid(room: RoomBase) -> BiomeMap:
 
 func _pool(room: RoomBase) -> void:
 	var named: String = "%s%s" % [room.id, "_m%s" % _args["mirror"] if _args.has("mirror") else ""]
-	var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, int(_args.get("mirror", "0")), room.places().size)
+	var places: RoomPlaces = room.places().placed_in(Vector2.ZERO, int(_args.get("mirror", "0")), PieceShape.of_room(room).size)
 	var middle: Vector2 = places.zone_rects[places.zone_names.find(&"fountain")].get_center()
 	var beside: Vector2 = middle + Vector2(0.0, 74.0)
 	_stand_all(PackedVector2Array([beside]))
@@ -44,6 +44,9 @@ func _pool(room: RoomBase) -> void:
 	var most: float = float(rewards.call(&"pool_left", 0))
 	if most <= 0.0:
 		fail("%s has no pool" % room.id)
+		return
+	if _args.has("whole"):
+		await _whole(PieceShape.of_room(room).size, "fountain_whole_%s" % named)
 		return
 	_hud(false)
 	await _close(middle, "fountain_full_%s" % named)
@@ -71,7 +74,10 @@ func _pool(room: RoomBase) -> void:
 		await _pass(150)
 		_hud(false)
 		await _close(middle, "fountain_%s_%s" % [told[0], named])
-	await _whole(room.places().size, "fountain_whole_%s" % named)
+
+
+func _go(at: Vector2) -> void:
+	_stand_all(PackedVector2Array([at]))
 
 
 ## Each seat's wizard at its place of `at`, the last place for all the rest.

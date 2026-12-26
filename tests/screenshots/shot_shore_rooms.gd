@@ -97,19 +97,29 @@ func _hud(on: bool) -> void:
 	root.get_node("Hud").set("visible", on)
 
 
+## Everyone the camera follows stands at `at`.
+func _go(at: Vector2) -> void:
+	_wizard.set_place(at)
+
+
 ## The world from `corner` on, `size` big, from screens side by side.
 func _whole(size: Vector2, named: String) -> void:
 	_hud(false)
-	var whole := Image.create_empty(int(size.x) * 2, int(size.y) * 2, false, Image.FORMAT_RGB8)
-	for y in ceili(size.y / SCREEN_WORLD.y):
-		for x in ceili(size.x / SCREEN_WORLD.x):
-			var middle: Vector2 = ((Vector2(x, y) + Vector2(0.5, 0.5)) * SCREEN_WORLD).min(size - SCREEN_WORLD * 0.5).max(SCREEN_WORLD * 0.5)
-			_wizard.set_place(middle)
+	_go(size * 0.5)
+	await _pass(70)
+	# The picture's pixels to a unit (2, or more in a small room, which is drawn closer), and what a screen shows.
+	var zoom: float = root.get_canvas_transform().get_scale().x
+	var seen: Vector2 = SCREEN_WORLD * 2.0 / zoom
+	var whole := Image.create_empty(ceili(size.x * zoom), ceili(size.y * zoom), false, Image.FORMAT_RGB8)
+	for y in ceili(size.y / seen.y):
+		for x in ceili(size.x / seen.x):
+			var middle: Vector2 = ((Vector2(x, y) + Vector2(0.5, 0.5)) * seen).min(size - seen * 0.5).max(seen * 0.5)
+			_go(middle)
 			await _pass(70)
 			var screen: Image = await grab()
 			screen.convert(Image.FORMAT_RGB8)
 			var from: Vector2 = root.get_canvas_transform().affine_inverse() * Vector2.ZERO
-			whole.blit_rect(screen, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i((from * 2.0).round()))
+			whole.blit_rect(screen, Rect2i(Vector2i.ZERO, screen.get_size()), Vector2i((from * zoom).round()))
 	save(whole, named)
 
 

@@ -13,6 +13,7 @@ const SpellsScript := preload("res://core/spells/spells.gd")
 const TRIAL: StringName = &"snuffer_trial"
 const STEP: float = 1.0 / 60.0
 const HOURS: int = 12
+const CAP: int = 2
 const BELL: int = 3
 const BELL_SECONDS: float = 3.0
 
@@ -263,9 +264,9 @@ func test_the_first_dark_is_a_hunt() -> void:
 	var wound: Array[bool] = [false]
 	_until(func() -> bool:
 		wizard.set_place(Vector2(416.0, 420.0))
-		for staff in 3:
-			wound[0] = wound[0] or boss.caster.is_winding(staff)
-		check(not boss.caster.is_winding(BELL), "no bell in the dark")
+		wound[0] = wound[0] or boss.caster.is_winding(CAP)
+		for staff: int in [0, 1, BELL] as Array[int]:
+			check(not boss.caster.is_winding(staff), "nothing of void in the dark, which would put out the first candle lit")
 		return _lit() > 0 or wound[0], 4.0)
 	check(wound[0] and _lit() == 0, "it strikes before a candle can be lit")
 

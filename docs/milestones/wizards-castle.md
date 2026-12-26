@@ -209,20 +209,20 @@ As for every mini boss, only its name and its line show before the fight, and yo
 - **Its room is a clock without hands,** and the Snuffer is the hand. The numerals are very quiet, so that warnings read over them.
 - **Its smoke** is drawn as smoke: Puff's ring is a wheel of black balls with violet rims, and Smoke's shots are the same balls, so both read as things that hit, on the dark floor and in the dark.
 - **The first dark is certain** (the orchestrator, 2026-12-26: with bots all twelve never went out by its work alone, so most players would never have met the hunt). As it wakes at half health its hood cracks, it draws one long breath, the flames lean toward it, and they go out in a round, the hours backwards, in a second and a half. Nothing strikes meanwhile. The wicks smoke violet and take no light for 5.5 s each (the candles' state `stifled`), about four seconds from the last one out: only its eyes, and the slam that lights the floor.
-- **It is not dark twice running by its doing.** After a dark it puts none out till three shine again (`LightSnuff.rekindled`), and with one or two lit it only slams: no smoke, no bell. The hunt ends with the first one lit, as before.
+- **It is not dark twice running by its doing.** After a dark it puts none out till three shine again (`LightSnuff.rekindled`), and in the dark, and with one or two lit, it only slams: smoke still in the air would put out the first candle you light. The hunt ends with the first one lit, as before.
 - **All dark,** its eyes open wide and are drawn over the dark. At any candle they are small again.
 - **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. Struck down with its hood over a candle, that swings home first. The twelve light again one by one, as the hours strike.
 - **It has no music of its own.**
 
 **Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 220 health and 65% more for each extra player. At 150 a fight took 17 to 29 s, before the first dark was added.
 
-| Players | Fights | Middle | From, to | The first dark lasted | Downed in the dark |
+| Players | Fights | Middle | From, to | The first dark lasted | Downed |
 | --- | --- | --- | --- | --- | --- |
-| one | 8 | 54 s | 25, 97 s | 2 to 16 s | 0 |
-| two | 8 | 46 s | 27, 77 s | 4 to 14 s | 0 |
-| four | 8 | 39 s | 24, 65 s | 4 to 5 s | 0 |
+| one | 8 | 44 s | 25, 87 s | 5 to 20 s | 0 |
+| two | 8 | 47 s | 31, 95 s | 4 to 6 s | 0 |
+| four | 8 | 40 s | 22, 72 s | 5 to 11 s | 0 |
 
-One bot of four was downed once, with candles lit. Bots light candles only by walking past them, without meaning to, so a lone one can be long in the dark (up to 28 s, late in one fight): somebody who sees what a candle does is out of it sooner. Three of the 24 fights had more than one dark.
+Bots light candles only by walking past them, without meaning to, so a lone one can be long in the dark: somebody who sees what a candle does is out of it sooner. 23 of the 24 fights had one dark, and one had two.
 
 ## The boss on the roof: the Lightning Rod
 

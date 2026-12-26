@@ -2901,6 +2901,7 @@ func _clear_run() -> void:
 	world_joins.clear()
 	if joined:
 		world_joins.tell(null, true)
+		world_joins.tell_door(null, life, true)
 	if pockets.pockets() > 0:
 		pockets.clear()
 		pockets.tell(null, null, true)
@@ -3029,6 +3030,7 @@ func _lay_biome(into: Node2D) -> bool:
 	_hold_boss_gates()
 	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)
 	world_joins.tell(biome, true)
+	world_joins.tell_door(biome, life, true)
 	pockets.begin(biome.map)
 	pockets.tell(biome.map, life, true)
 	world_scaling.begin(biome.map)
@@ -3593,6 +3595,7 @@ func _follow_joins() -> void:
 			passed_gates.pass_room(last)
 		laying.hold(_held_pieces())
 		world_joins.tell(biome)
+	world_joins.tell_door(biome, life)
 
 
 ## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before its first
@@ -4721,6 +4724,7 @@ func _rebuild_biome() -> void:
 	passed_gates.tell_all(true)
 	runes.tell_all(biome.map, locks)
 	world_joins.tell(biome, true)
+	world_joins.tell_door(biome, life, true)
 	pockets.forget()
 	pockets.tell(biome.map, life, true)
 	chamber_doors.rebuild(biome, life)

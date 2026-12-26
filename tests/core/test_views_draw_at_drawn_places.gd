@@ -30,6 +30,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/actor/spirit_leaving.gd": [1, "an afterimage of a dead body, where it stood"],
 	"res://gameplay/feel/mouth_symbols.gd": [2, "which wizard is near a mouth and the place it stands on: a test of reach, worked only on change"],
 	"res://gameplay/feel/feel_hits.gd": [3, "a body part's sprite (no body), a moment's place against the node's, a dead body's feet (it stands)"],
+	"res://gameplay/feel/mouth_looks.gd": [1, "the place a room keeps for the last door's skulls, a marker and no body"],
 	"res://gameplay/feel/passers.gd": [1, "a hall's own place, no body: whether it is on screen"],
 	"res://gameplay/feel/watching_eyes.gd": [3, "a pair of painted eyes' place in the room's art, no body: whether it is on screen, where it looks from, and how near a flame is"],
 	"res://gameplay/feel/own_places.gd": [1, "a place painted in the room's art, no body: whether one stands on it"],

@@ -332,7 +332,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 
 **The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way.
 
-**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens.
+**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens. The last door carries a skull a boss outside it, dark until that boss falls (the owner, 2026-12-26; gameplay/feel/README.md, "The last place's door").
 
 **For CS4a, from CS1's test room (both built 2026-12-26).** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 

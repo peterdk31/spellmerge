@@ -78,6 +78,17 @@ func last_opens(life: RoomLife) -> bool:
 	return places_left(life, last) == 0
 
 
+## By boss outside the last place, in the places' order: 1 once it is down (empty: no last place).
+func outside_down(life: RoomLife) -> PackedByteArray:
+	var down := PackedByteArray()
+	if last == NONE:
+		return down
+	for at in rooms.size():
+		if places[at] != last:
+			down.append(1 if life.has(rooms[at], RoomLife.CLEARED) else 0)
+	return down
+
+
 ## How many places but `but` have a boss still standing.
 func places_left(life: RoomLife, but: int = NONE) -> int:
 	var count: int = 0

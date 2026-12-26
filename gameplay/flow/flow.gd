@@ -4138,8 +4138,11 @@ func _tell_fight_begun(room: int) -> void:
 
 ## `bosses` stand and their fight starts (a room's as it is entered, one with an entrance once it has
 ## come in, the developer menu's; docs/milestones/boss-intro.md): the first with an intro opens it and
-## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open.
+## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open. A trial's that falls by
+## itself is told of it too (`FallenBoss`).
 func _open_boss_intro(bosses: Array[Node]) -> void:
+	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
+		fallen_boss.take(bosses)
 	if bosses.is_empty() or state != State.RUNNING or boss_intro.opened:
 		return
 	var game: Sim = Sim.found(self)
@@ -4152,8 +4155,6 @@ func _open_boss_intro(bosses: Array[Node]) -> void:
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
 		var stood: Array[Node] = entrances.step(_driven_bodies())
-		if biome.map.bosses_fall:
-			fallen_boss.take(stood)
 		_open_boss_intro(stood)
 
 

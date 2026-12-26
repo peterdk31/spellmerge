@@ -172,6 +172,15 @@
 			"prompt": "A wall stacked with brown paper parcels, string and labels on them. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/post/parcels_end@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The narrow end of a wall stacked with brown paper parcels. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/post/planks@2x.png",
 			"origin": "ai",
 			"author": "Claude",

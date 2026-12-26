@@ -172,7 +172,7 @@ func test_no_unlock_is_written_without_a_used_slot() -> void:
 func test_the_crypt_as_it_is_holds_every_place_and_earns_nothing() -> void:
 	_lend(_own[0], _own[1], _own[2])
 	var map: BiomeMap = _begin(41)
-	check(map != null and map.world_biomes() == 4, "the first run holds the Vaults, the Graveyard, the beach and the gardens")
+	check(map != null and map.world_biomes() == 5, "the first run holds the Vaults, the Graveyard, the beach, the gardens and the castle")
 	if map == null:
 		return
 	check_equal(run.get(&"unlock_flag"), &"", "no unlock watched")

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wax/papered_end@2x.png" id="papered_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wax/lip_wax_east@2x.png" id="lip_wax_east"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wax/lip_wax_west@2x.png" id="lip_wax_west"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_wax/castle_wax_ground.tscn" id="castle_wax_ground"]
@@ -105,6 +106,18 @@ position = Vector2(936, 504)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("parquet")
 
+[node name="Parquet11" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(1144, 296)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet")
+
+[node name="Parquet12" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(1144, 504)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet")
+
 [node name="Runner1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(104, 384)
@@ -132,6 +145,12 @@ texture = ExtResource("runner")
 [node name="Runner5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(936, 384)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("runner")
+
+[node name="Runner6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(1144, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("runner")
 
@@ -284,6 +303,12 @@ texture_filter = 1
 position = Vector2(936, 96)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("papered")
+
+[node name="Wall6" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(1048, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("papered_end")
 
 [node name="Portrait1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

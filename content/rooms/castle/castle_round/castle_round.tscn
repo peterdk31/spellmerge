@@ -224,25 +224,25 @@ texture = ExtResource("slit")
 
 [node name="Lip1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(104, 622)
+position = Vector2(104, 618)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_hall")
 
 [node name="Lip2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(312, 622)
+position = Vector2(312, 618)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_hall")
 
 [node name="Lip3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(520, 622)
+position = Vector2(520, 618)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_hall")
 
 [node name="Lip4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(728, 622)
+position = Vector2(728, 618)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_hall")
 

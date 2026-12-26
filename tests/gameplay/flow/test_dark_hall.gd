@@ -84,10 +84,11 @@ func _lit() -> int:
 	return _candles().filter(func(candle: Actor) -> bool: return candle.state_triggers.state_id() == &"lit").size()
 
 
+## The foes the room places itself, and those its fight called.
 func _foes() -> Array[Actor]:
 	var found: Array[Actor] = []
-	for body: Node in flow.contents.bodies:
-		if body is Actor and (body as Actor).data != null and (body as Actor).data.id != &"training_dummy":
+	for body: Variant in (flow.contents.bodies as Array) + (flow.get("_enemies") as Array):
+		if is_instance_valid(body) and body is Actor and not found.has(body) and (body as Actor).data != null and (body as Actor).data.id != &"training_dummy":
 			found.append(body as Actor)
 	return found
 
@@ -118,12 +119,18 @@ func test_it_starts_with_the_candle_by_the_door_lit_and_no_other() -> void:
 
 func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_plays_on_the_same() -> void:
 	await _enter(&"wax_trial", &"castle_wax")
+	# Its foes come as its fight calls them.
+	for at in 600:
+		if flow.life.fights[0].queue.is_done():
+			break
+		tick.run(DT)
 	check(_foes().size() > 1, "foes stand in it")
 	for foe: Actor in _foes():
 		check(not flow.room_answers.since.has(0.0), "not won while one stands")
 		Spawning.land_bodies([foe])
 		root.get_node("Combat").call("hit", 0, foe, 100000.0)
-	check(flow.room_answers.since.has(0.0), "won with the last of them")
+	tick.run(DT)
+	check(flow.room_answers.since[0] >= 0.0, "won with the last of them")
 	var before: int = _lit()
 	for i in 20:
 		tick.run(DT)

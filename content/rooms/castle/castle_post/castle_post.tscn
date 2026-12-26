@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_end@2x.png" id="parcels_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post_east@2x.png" id="lip_post_east"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post_west@2x.png" id="lip_post_west"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/letter_comes.tscn" id="letter_comes"]
@@ -108,6 +109,18 @@ texture = ExtResource("planks")
 [node name="Planks10" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(936, 504)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("planks")
+
+[node name="Planks11" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(1144, 296)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("planks")
+
+[node name="Planks12" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(1144, 504)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("planks")
 
@@ -254,6 +267,12 @@ texture_filter = 1
 position = Vector2(936, 96)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("parcels_2")
+
+[node name="Wall6" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(1048, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parcels_end")
 
 [node name="Box1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

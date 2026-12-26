@@ -45,8 +45,13 @@ func take() -> void:
 	for seat in range(1, _players):
 		input.call("add_virtual_device", seat)
 	_ending = "_%d" % _players if _players > 1 else ""
-	var run := root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition
-	for place in run.biomes.size():
+	# The run without its last place, the wizard's castle: one with it ends there, and has no gate.
+	var run := (root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition).copied()
+	run.id = &"crypt_without_the_castle"
+	run.world.biomes_held = run.last_place()
+	root.get_node("Registry").call(&"add", &"runs", run)
+	root.get_node("Flow").set(&"run_id_to_play", run.id)
+	for place in run.world_biomes():
 		var named: StringName = run.biomes[place].biome
 		if only.is_empty() or only == named:
 			await _hall_of(place, named)

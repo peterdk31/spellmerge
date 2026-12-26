@@ -66,7 +66,7 @@ static func pinned_run(run: RunDefinition) -> RunDefinition:
 	var made: RunDefinition = run.copied()
 	made.biomes = made.biomes.slice(0, PINNED_PLACES)
 	made.world.last_level = &""
-	made.world.last_ending = &""
+	made.world.last_ending = &"gate"
 	for later: MapRules in made.biomes.slice(1):
 		later.biome = made.biomes[0].biome
 		later.borrows = [] as Array[StringName]

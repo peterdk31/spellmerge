@@ -180,6 +180,14 @@ def near_side(draw: Callable[[], Sheet], wide: int) -> Sheet:
     return sheet
 
 
+def wall_end(draw: Callable[[], Sheet], wide: int) -> Sheet:
+    """The first `wide` art pixels of `draw`'s length of wall, which goes on into itself: the end of a wall that is no whole
+    number of lengths long. A picture of its own for the same reason as `near_side`'s."""
+    length = draw()
+    sheet = Sheet(wide, length.high)
+    sheet.pixels[:] = length.pixels[:, :wide]
+    return sheet
+
 
 def glazed() -> Sheet:
     """The kitchen's wall: small glazed tiles under years of smoke and fat, some with a sprig on them."""

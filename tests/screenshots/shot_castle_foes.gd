@@ -120,9 +120,13 @@ func _line() -> void:
 	var rows: Array = []
 	for elite: bool in [false, true]:
 		for at in IDS.size():
-			_foe(IDS[at], CLEAR + Vector2((at - 2) * 66.0, 104.0), elite).add_to_group(&"shot_line")
+			var foe: Actor = _foe(IDS[at], CLEAR + Vector2((at - 2) * 66.0, 104.0), elite)
+			foe.add_to_group(&"shot_line")
 		# (An elite's ring is whole a quarter of a second after it is in.)
-		await settle(40)
+		for frame in 40:
+			for at in IDS.size():
+				(get_nodes_in_group(&"shot_line")[at] as Actor).set_place(CLEAR + Vector2((at - 2) * 66.0, 104.0))
+			await settle(1)
 		rows.append([crop_round(await grab(), on_screen(CLEAR + Vector2(0.0, 70.0)), Vector2i(176, 56))])
 		for foe: Node in get_nodes_in_group(&"shot_line"):
 			foe.queue_free()
@@ -144,6 +148,9 @@ func _crowd() -> void:
 func _foe(id: String, at: Vector2, elite: bool = false) -> Actor:
 	var data := root.get_node("Registry").call("get_resource", &"enemies", StringName(id)) as EnemyBase
 	var body := RoomContents.make_body(data, elite) as Actor
+	if elite:
+		# What makes it one, as Flow gives it (its rolled staffs are not shown).
+		body.elite_card = &"bigger"
 	root.add_child(body)
 	body.set_place(at)
 	body.health.max_health = SOLID

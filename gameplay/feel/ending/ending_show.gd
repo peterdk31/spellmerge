@@ -35,6 +35,8 @@ var _drawn: int = 0
 var _on: bool = false
 ## How many staffs come down at its end.
 var _coming: int = 0
+## The Favourite was taken up from where it lay (or laid, where it was gone).
+var _laid: bool = false
 var _table: ActorsScript = null
 ## The holes of the rooms laid (`HOLES`).
 var _holes: Array[Node2D] = []
@@ -96,7 +98,7 @@ func step(delta: float, table: ActorsScript, picture: Rect2) -> void:
 	if _on:
 		clock.step(delta)
 		sounds.step(clock, _coming)
-		if room.fallen == null and clock.seconds < EndingBeats.start_of(EndingBeats.CREDITS):
+		if not _laid:
 			_lay_fallen()
 		room.step(clock, table, delta)
 		if clock.beat() >= EndingBeats.CREDITS and room.fallen != null:
@@ -113,6 +115,7 @@ func _open() -> void:
 	room.looks_at = clock.fell_at
 	add_child(room)
 	_on = true
+	_laid = false
 	var coming := PackedInt32Array()
 	var ramps := PackedInt32Array([0, 1, 2, 3])
 	var bodies: Array[Actor] = [null, null, null, null]
@@ -142,6 +145,7 @@ func _lay_fallen() -> void:
 	var left: PartToppling = remnants.take_lying(clock.beat() > EndingBeats.FALLS) if remnants != null else null
 	if left != null or clock.beat() > EndingBeats.FALLS:
 		room.lay_fallen(left, clock.fell_at)
+		_laid = true
 
 
 func _on_room_built(_room_id: StringName, _number: int, layout: Node) -> void:

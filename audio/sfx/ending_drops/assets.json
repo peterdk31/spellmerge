@@ -8,8 +8,21 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_drops/ending_drops.sound.json",
-			"recipe_hash": "sha256:92cadaa898d107e89b71d85fb91d8f6bc3bb7b79ac3eac3aaab5c9584e5aab20",
+			"recipe_hash": "sha256:fa9445bd40bab86c353cca5d82981637bbe920079b5527a16264fa2b0b6b7ebd",
 			"audio_hash": "sha256:0e903ecfe9d56c013b3591300621fb1963b9d201630d1fe5bf65b9814b4607c8",
+			"loudness": -21.0,
+			"peak": -7.1
+		},
+		{
+			"path": "audio/sfx/ending_drops/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_drops/ending_drops.sound.json",
+			"recipe_hash": "sha256:fa9445bd40bab86c353cca5d82981637bbe920079b5527a16264fa2b0b6b7ebd",
+			"audio_hash": "sha256:80acc34deb46890ae6aed932ffd955f2c74397ee7164ab61fb8c0da66e75ef60",
 			"loudness": -21.0,
 			"peak": -7.1
 		}

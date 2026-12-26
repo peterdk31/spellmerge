@@ -27,12 +27,23 @@ const MOMENTS: Array[Array] = [
 	[EndingBeats.BOTTOM, StageScript.LANDS, &"ending_lands"],
 	[EndingBeats.BOTTOM, EndingBeats.OOPS, &"ending_oops"],
 ]
+## One of the party on the stones.
+const CLATTERS: StringName = &"ending_clatters"
 ## A moment further behind than this (the clock was moved on: a late joiner) is not made up for.
 const LATE: float = 0.5
 
 var audio: AudioScript = null
 
 var _heard: float = 0.0
+
+
+## Every sound it plays (the sound room's list).
+static func ids() -> Array[StringName]:
+	var found: Array[StringName] = [CLATTERS]
+	for moment in MOMENTS:
+		if not found.has(moment[2]):
+			found.append(moment[2])
+	return found
 
 
 ## A new ending, joined at `seconds`.
@@ -49,7 +60,7 @@ func step(clock: EndingClock, coming: int) -> void:
 	for moment in MOMENTS:
 		_play_at(EndingBeats.start_of(int(moment[0])) + float(moment[1]), moment[2], from)
 	for i in coming:
-		_play_at(EndingBeats.start_of(EndingBeats.BOTTOM) + StageScript.comes_at(i, coming) + StageScript.COMES_FOR, &"ending_clatters", from)
+		_play_at(EndingBeats.start_of(EndingBeats.BOTTOM) + StageScript.comes_at(i, coming) + StageScript.COMES_FOR, CLATTERS, from)
 
 
 ## Cut off: it was skipped, or the run is gone.

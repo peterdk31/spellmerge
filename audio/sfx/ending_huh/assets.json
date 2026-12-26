@@ -8,10 +8,23 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_huh/ending_huh.sound.json",
-			"recipe_hash": "sha256:e7e12edfa03a21dcc617e8d6e3f38a4f3c17daedd2738b32da53a3ac7600bafa",
+			"recipe_hash": "sha256:dc3f025622f546c4c8eece258ef9b74c9f156bbd8b2a0df1003cb7b35997bc27",
 			"audio_hash": "sha256:c4f35bfc22fe95b183e98d79d9c49ad5e93efcebf769b9b5600d1cc2422ccf87",
 			"loudness": -23.0,
 			"peak": -9.2
+		},
+		{
+			"path": "audio/sfx/ending_huh/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_huh/ending_huh.sound.json",
+			"recipe_hash": "sha256:dc3f025622f546c4c8eece258ef9b74c9f156bbd8b2a0df1003cb7b35997bc27",
+			"audio_hash": "sha256:03c4ff5db2f2fa68aba21af3407be85859cb4ef67d4c1d145fd5e6dc13373318",
+			"loudness": -23.0,
+			"peak": -8.6
 		}
 	]
 }

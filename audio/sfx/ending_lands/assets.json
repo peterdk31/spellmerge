@@ -8,10 +8,23 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_lands/ending_lands.sound.json",
-			"recipe_hash": "sha256:497f7ce4f0789f738e1aaf21577cd816b589e652a3eb84043c528497befb95a8",
+			"recipe_hash": "sha256:f86fccbd6620d390db3cb49a7e6e4d728b5f2eccd69ad23d920bc7d9255e1f7b",
 			"audio_hash": "sha256:7b70ed870006126537a586edec3b14a5b10fea93bbde640d1161e060b4ce1ddb",
 			"loudness": -19.0,
 			"peak": -4.1
+		},
+		{
+			"path": "audio/sfx/ending_lands/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_lands/ending_lands.sound.json",
+			"recipe_hash": "sha256:f86fccbd6620d390db3cb49a7e6e4d728b5f2eccd69ad23d920bc7d9255e1f7b",
+			"audio_hash": "sha256:4ffef0d629b4d46ca442eea29a6c4ed012190c6b3db229d158c13333027259ad",
+			"loudness": -19.0,
+			"peak": -4.8
 		}
 	]
 }

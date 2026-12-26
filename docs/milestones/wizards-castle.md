@@ -216,11 +216,11 @@ As for every mini boss, only its name and its line show before the fight, and yo
 
 | Players | Fights | Middle | From, to | Downed |
 | --- | --- | --- | --- | --- |
-| one | 6 | 40 s | 32, 92 s | 0 |
+| one | 6 | 34 s | 31, 91 s | 0 |
 | two | 4 | 50 s | 36, 86 s | 0 |
 | four | 4 | 36 s | 36, 48 s | 0 |
 
-All twelve never went dark in those fights; alone, the longest came down to one. Bots light candles by walking past them, without meaning to.
+All twelve never went dark in those fights; alone, the longest came down to two. Bots light candles by walking past them, without meaning to.
 
 ## The boss on the roof: the Lightning Rod
 

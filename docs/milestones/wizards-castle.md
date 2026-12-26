@@ -312,7 +312,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | Round | Step | What | Its files | Sessions |
 | --- | --- | --- | --- | --- |
 | 1 | **CS2** | The Corridor with the wizard's walk, and the Kitchen, to play alone. The warm colours, the shadows, the rule for things. Measured on the web with four players | two rooms in `content/rooms/castle/`, their props, `gameplay/feel/`, `tools/castle_art.py` | 2 |
-| 1 | **CS3** | The five enemies, and the two pieces of AI | `content/enemies/`, `gameplay/ai/`, a tool of its own for their art | 2 |
+| 1 | **CS3** | The five enemies, and the two pieces of AI. **Built 2026-12-26**, so far in the trial run alone | `content/enemies/`, `gameplay/ai/`, a tool of its own for their art | 2 |
 | 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
 | 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below) | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
 | 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs | their folders and props | 1 |

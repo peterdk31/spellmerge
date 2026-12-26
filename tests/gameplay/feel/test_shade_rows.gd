@@ -111,7 +111,7 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 			check(false, "frame %d: %s" % [frame, ", ".join(other)])
 			return
 	check(_rows.used > _rows.things + 20 and _rows.things >= 10, "both had much to do (%d things, %d rows)" % [_rows.things, _rows.used])
-	check(_rows.drawn.count(255) > 2000, "and shapes to draw")
+	check(_rows.drawn.count(255) > 200, "and shapes to draw")
 
 
 func test_a_body_throws_what_it_is_drawn_as() -> void:

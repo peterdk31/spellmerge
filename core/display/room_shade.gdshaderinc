@@ -8,14 +8,18 @@
 // at the foot to the floor at the far end, so a place `height` up is as a floor place that much farther along.
 // `room_shade_cells` names the rows that come near each square of the world, wrapping round it, so every view reads
 // one small picture. The darkest answers: two shades never darken twice.
+//
+// No local here has the name of a uniform or varying of a shader that includes it: on Vulkan Godot takes the one for
+// the other and the shader fails (test_shade_field.gd reads them all).
 #ifndef ROOM_SHADE_INC
 #define ROOM_SHADE_INC
 
+// First two rows of the bodies' places (body_shade.gdshaderinc), then the shades' rows, so many beside each other.
 global uniform sampler2D room_shade_rows : filter_nearest, repeat_disable;
+// The squares, and under them the bodies' shapes as they are drawn now, a bit a texel (gameplay/feel/shade_field.gd).
 global uniform sampler2D room_shade_cells : filter_nearest, repeat_disable;
-// The shapes thrown: the things' own pictures, and the bodies as they are drawn now.
+// The shapes of the things thrown: their own pictures.
 global uniform sampler2D room_shade_pictures : filter_linear, repeat_disable;
-global uniform sampler2D room_shade_drawn : filter_linear, repeat_disable;
 global uniform sampler2D room_shade_floors : filter_linear, repeat_disable;
 // 0: no room has a low light, nothing is read; 1: shades lie on the floor alone; up to 2: so much on what stands there.
 global uniform float room_shade_on;
@@ -31,16 +35,42 @@ const float SHADE_FLOOR = -1.0;
 // How softly a shade's upper edge ends on what stands in it (px).
 const float SHADE_EASE = 5.0;
 
+// The shades beside each other, and under how many of the bodies' rows.
+const int SHADE_ACROSS = 128;
+const int SHADE_STANDS = 2;
+const int SHADE_DRAWN_WIDE = 512;
+
+// Texel `k` of the row of shade `row`.
+vec4 shade_row(int row, int k) {
+	return texelFetch(room_shade_rows, ivec2((row & (SHADE_ACROSS - 1)) * 8 + k, SHADE_STANDS + row / SHADE_ACROSS), 0);
+}
+
+// Whether a body is drawn at the texel `at` of the shapes' picture.
+float shade_drawn(ivec2 at) {
+	ivec2 where = ivec2((at.y & 31) * (SHADE_DRAWN_WIDE / 32) + (at.x >> 5), SHADE_CELLS.y + (at.y >> 5));
+	int bits = int(texelFetch(room_shade_cells, where, 0)[(at.x >> 3) & 3] * 255.0 + 0.5);
+	return float((bits >> (at.x & 7)) & 1);
+}
+
+// The same between the texels, as a picture filtered would have it, no farther than its tile (`least` to `most`).
+float shade_drawn_soft(vec2 texel, vec2 least, vec2 most) {
+	vec2 from = floor(texel - 0.5);
+	vec2 part = texel - 0.5 - from;
+	ivec2 a = ivec2(clamp(from, least, most));
+	ivec2 b = ivec2(clamp(from + 1.0, least, most));
+	return mix(mix(shade_drawn(a), shade_drawn(ivec2(b.x, a.y)), part.x), mix(shade_drawn(ivec2(a.x, b.y)), shade_drawn(b), part.x), part.y);
+}
+
 // How dark the shade of `row` is at the ground place `at`, `height` over it, for body `number` (0: none).
 float shade_row_at(int row, vec2 at, float height, int number) {
-	vec4 one = texelFetch(room_shade_rows, ivec2(0, row), 0);
-	vec4 two = texelFetch(room_shade_rows, ivec2(1, row), 0);
-	vec4 three = texelFetch(room_shade_rows, ivec2(2, row), 0);
-	vec4 four = texelFetch(room_shade_rows, ivec2(3, row), 0);
-	bool stands = height >= 0.0;
-	if (stands) {
+	vec4 one = shade_row(row, 0);
+	vec4 two = shade_row(row, 1);
+	vec4 three = shade_row(row, 2);
+	vec4 four = shade_row(row, 3);
+	bool upright = height >= 0.0;
+	if (upright) {
 		// What throws it is never in it: a body by its number, a thing by the ground it stands on.
-		vec4 own = texelFetch(room_shade_rows, ivec2(4, row), 0);
+		vec4 own = shade_row(row, 4);
 		if (four.z > 1.5 ? int(own.x + 0.5) == number : (at.x > own.x && at.y > own.y && at.x < own.z && at.y < own.w)) {
 			return 0.0;
 		}
@@ -57,7 +87,7 @@ float shade_row_at(int row, vec2 at, float height, int number) {
 		float gone = length(ray) * (1.0 - 1.0 / max(past, 1.0));
 		float in_by = min(dot(two.xy, at - one.xy), dot(two.zw, at - one.zw));
 		along = gone / three.z;
-		float blur = max(three.w * gone, stands ? 1.5 : 0.001);
+		float blur = max(three.w * gone, upright ? 1.5 : 0.001);
 		lies = past >= 1.0 && in_by > 0.0 && along + up < 1.0 ? min(in_by / blur, 1.0) : 0.0;
 	} else {
 		// A shape: `one` its foot and the way it falls, `two` its place on its page, `three` its left side from the
@@ -67,24 +97,25 @@ float shade_row_at(int row, vec2 at, float height, int number) {
 		vec2 side = one.w > 0.0 ? vec2(one.w, -one.z) : vec2(-one.w, one.z);
 		float over = (dot(from, side) / max(1.0 + down / three.w, 0.01) - three.x) / three.y;
 		along = down / three.z;
-		float top = along + up;
-		if (along >= 0.0 && top < 1.0 && over >= 0.0 && over < 1.0) {
-			vec2 texel = two.xy + vec2(over, 1.0 - top) * two.zw;
-			bool drawn = four.z > 1.5;
-			if (stands) {
-				float a = drawn ? textureLod(room_shade_drawn, texel / vec2(textureSize(room_shade_drawn, 0)), 0.0).r : textureLod(room_shade_pictures, texel / vec2(textureSize(room_shade_pictures, 0)), 0.0).a;
+		float to_top = along + up;
+		if (along >= 0.0 && to_top < 1.0 && over >= 0.0 && over < 1.0) {
+			vec2 texel = two.xy + vec2(over, 1.0 - to_top) * two.zw;
+			bool as_drawn = four.z > 1.5;
+			vec2 most = two.xy + two.zw - 1.0;
+			if (upright) {
+				float a = as_drawn ? shade_drawn_soft(texel, two.xy, most) : textureLod(room_shade_pictures, texel / vec2(textureSize(room_shade_pictures, 0)), 0.0).a;
 				lies = smoothstep(0.2, 0.8, a);
 			} else {
-				ivec2 spot = ivec2(min(floor(texel), two.xy + two.zw - 1.0));
-				lies = step(0.5, drawn ? texelFetch(room_shade_drawn, spot, 0).r : texelFetch(room_shade_pictures, spot, 0).a);
+				ivec2 spot = ivec2(min(floor(texel), most));
+				lies = step(0.5, as_drawn ? shade_drawn(spot) : texelFetch(room_shade_pictures, spot, 0).a);
 			}
 		}
 	}
-	if (stands) {
+	if (upright) {
 		lies *= clamp((1.0 - along - up) * four.w / SHADE_EASE, 0.0, 1.0);
 	}
 	// A body's comes in past the small shadow at its foot, which lies on the floor already.
-	float begins = texelFetch(room_shade_rows, ivec2(7, row), 0).z;
+	float begins = shade_row(row, 7).z;
 	if (begins > 0.0) {
 		lies *= smoothstep(0.35, 1.0, along * three.z / begins);
 	}
@@ -121,12 +152,12 @@ vec4 room_shade_of(vec2 at, float height, int number) {
 	if (whose == 0) {
 		return vec4(0.0);
 	}
-	vec4 colour = texelFetch(room_shade_rows, ivec2(5, whose), 0);
+	vec4 colour = shade_row(whose, 5);
 	float ground = 1.0;
 	if (height < 0.0) {
 		// The floor under it: none past its edge nor over a pit, let out over the half cell before them.
-		vec4 floor_box = texelFetch(room_shade_rows, ivec2(6, whose), 0);
-		vec4 last = texelFetch(room_shade_rows, ivec2(7, whose), 0);
+		vec4 floor_box = shade_row(whose, 6);
+		vec4 last = shade_row(whose, 7);
 		if (last.x > 0.0) {
 			vec2 place = clamp((at - floor_box.xy) / SHADE_FLOOR_CELL, vec2(-0.5), last.xy + 0.5);
 			ground = clamp(textureLod(room_shade_floors, (floor_box.zw + place) / vec2(textureSize(room_shade_floors, 0)), 0.0).r * 2.0 - 1.0, 0.0, 1.0);

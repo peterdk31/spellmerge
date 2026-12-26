@@ -2,14 +2,65 @@ extends "res://tests/screenshots/shot_spell_light.gd"
 ## Films of the rooms' low light on bodies and floor alike (gameplay/feel/shade_field.gd). `shot_spell_light.gd`'s
 ## words, and `--walk=x,y` (wizard 0 walks that way), `--turn=<frame>` (and back from there on), `--close=2` (that many
 ## times larger, round wizard 0, or `--round=x,y` from where it came in), `--tell=1` (how many shades there are, and the
-## draw calls). It names nothing of the shades by script, so it films an older game too.
+## draw calls), `--cost=1` (what they cost the main thread, no pictures). It names nothing of the shades by script, so it films an older game too.
 
 var _from: Vector2 = Vector2.INF
 
 
 func _start(players: int) -> bool:
 	_from = Vector2.INF
+	if _args.has("cost"):
+		_args["bench"] = "1"
 	return await super(players)
+
+
+## What a frame costs the main thread, without the simulation and the drawing: every `_process`, and what is done just
+## before the draw. Without one of the new code's names, so an older game says the same of itself.
+func _bench(players: int) -> void:
+	var first := Mark.new()
+	first.process_priority = -1000000
+	var last := Mark.new()
+	last.process_priority = 1000000
+	root.add_child(first)
+	root.add_child(last)
+	var drawn: Array[int] = [0]
+	var pre_draw: Callable = func() -> void: drawn[0] = Time.get_ticks_usec()
+	RenderingServer.frame_pre_draw.connect(pre_draw)
+	var looks := PackedFloat64Array()
+	var before := PackedFloat64Array()
+	var all := PackedFloat64Array()
+	var feel: Node = root.get_node("Feel")
+	feel.call(&"profile_parts", Time.get_ticks_usec)
+	var frames: int = int(_args.get("cost", "1"))
+	var was: PackedInt64Array = (feel.get(&"step_profile") as PackedInt64Array).duplicate()
+	for n in frames:
+		await _play(1, players, _args.get("fight", "0") == "1")
+		await RenderingServer.frame_post_draw
+		looks.append(last.at - first.at)
+		before.append(drawn[0] - last.at)
+		all.append(drawn[0] - first.at)
+	RenderingServer.frame_pre_draw.disconnect(pre_draw)
+	var parts: PackedInt64Array = feel.get(&"step_profile")
+	var names: PackedStringArray = feel.get(&"PROFILE_PARTS")
+	for n in names.size():
+		print("COST part %-14s %.3f ms mean" % [names[n], (parts[n] - was[n]) / 1000.0 / frames])
+	_say("looks", looks)
+	_say("before the draw", before)
+	_say("all", all)
+	_tell()
+
+
+class Mark:
+	extends Node
+	var at: int = 0
+
+	func _process(_delta: float) -> void:
+		at = Time.get_ticks_usec()
+
+
+func _say(what: String, times: PackedFloat64Array) -> void:
+	times.sort()
+	print("COST %-16s %.3f ms median, %.3f ms 95%%" % [what, times[times.size() / 2] / 1000.0, times[times.size() * 95 / 100] / 1000.0])
 
 
 func _play(frames: int, players: int, fight: bool) -> void:

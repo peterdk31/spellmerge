@@ -27,7 +27,7 @@ using namespace godot;
 namespace {
 
 // ShadeRows' constants (checked by `check_shade_rows`).
-constexpr int64_t ROWS = 256, WIDE = 32, CELLS_X = 64, CELLS_Y = 32, NAMES = 32, BODIES = 96, PARTS = 48, PART = 14, DRAWN_WIDE = 512, TEXELS_A_FRAME = 40000;
+constexpr int64_t ROWS = 256, WIDE = 32, CELLS_X = 64, CELLS_Y = 32, NAMES = 32, BODIES = 96, PARTS = 48, PART = 14, DRAWN_WIDE = 512, TEXELS_A_FRAME = 40000, TURNS = 3;
 constexpr double KIND_BODY = 2.0, CELL = 32.0, ACROSS = 2.0, SIDE_MOST = 124.0, TOP_MOST = 240.0, BODY_DARK = 0.85, BODY_LONG = 100.0, BODY_FADE = 0.4, FAINT_FROM = 0.12, FAINT_TO = 0.3,
 				 NEAREST = 24.0, FADE = 0.4, UNDER_SECONDS = 0.25, LONGER = 4.0, SAME_WAY = 0.98, ASKED_AT = 0.35, VIEW_MARGIN = 16.0;
 // Actors', ShadeLight's and ShadeRooms' (checked too).
@@ -79,7 +79,6 @@ constexpr double ENDLESS = 100000.0;
 	X(used, INT) \
 	X(things, INT) \
 	X(lost, INT) \
-	X(any_drawn, BOOL) \
 	X(pictures_wide, INT) \
 	X(next, INT)
 
@@ -146,11 +145,11 @@ struct Slots {
 };
 
 struct Gather : Slots {
+	const StringName *texture = nullptr;
 	Arr<PackedInt64Array> node, part_node, part_texture;
 	Arr<PackedByteArray> due;
 	Arr<PackedFloat32Array> box;
 	Arr<PackedInt32Array> needs;
-	const StringName *texture = nullptr;
 
 	// `_read_parts`.
 	bool read(int64_t s) {
@@ -303,12 +302,12 @@ struct Work : Slots {
 		const int64_t tile_y = tile[s * 4 + 1];
 		const int64_t wide = tile[s * 4 + 2];
 		const int64_t tall = tile[s * 4 + 3];
-		if (tile_x < 0 || tile_y < 0 || wide < 0 || tall < 0 || tile_x + wide > DRAWN_WIDE || (tile_y + tall) * DRAWN_WIDE > drawn.n) {
+		if (tile_x < 0 || tile_y < 0 || wide < 0 || tall < 0 || tile_x + wide > DRAWN_WIDE || (tile_y + tall) * DRAWN_WIDE / 8 > drawn.n) {
 			return;
 		}
 		const double from_left = left[s];
 		for (int64_t j = 0; j < tall; j++) {
-			std::memset(drawn.p + (tile_y + j) * DRAWN_WIDE + tile_x, 0, (size_t)wide);
+			std::memset(drawn.p + (((tile_y + j) * DRAWN_WIDE + tile_x) >> 3), 0, (size_t)(wide >> 3));
 		}
 		int64_t first = wide;
 		int64_t last = -1;
@@ -341,7 +340,7 @@ struct Work : Slots {
 				const double rx = from_left + 0.5 / ACROSS;
 				const double u0 = (double)of[0] * rx + (double)of[1] * ry + (double)of[2];
 				const double v0 = (double)of[3] * rx + (double)of[4] * ry + (double)of[5];
-				uint8_t *row = drawn.p + (tile_y + j) * DRAWN_WIDE + tile_x;
+				const int64_t row = (tile_y + j) * DRAWN_WIDE + tile_x;
 				for (int64_t i = i0; i < i1; i++) {
 					const double u = u0 + ux * (double)i;
 					const double v = v0 + vx * (double)i;
@@ -352,7 +351,7 @@ struct Work : Slots {
 					if (((bits[from + (bit >> 3)] >> (bit & 7)) & 1) == 0) {
 						continue;
 					}
-					row[i] = 255;
+					drawn[(row + i) >> 3] |= (uint8_t)(1 << ((row + i) & 7));
 					first = mini(first, i);
 					last = maxi(last, i);
 					top = maxi(top, tall - j);
@@ -446,7 +445,7 @@ struct Work : Slots {
 			const int64_t texel_y = (int64_t)((double)r[5] + (1.0 - top) * (double)r[7]);
 			if (kind > 1.5) {
 				const int64_t spot = texel_y * DRAWN_WIDE + texel_x;
-				lies = spot >= 0 && spot < drawn.n && drawn[spot] >= 128 ? 1.0 : 0.0;
+				lies = spot >= 0 && spot >> 3 < drawn.n && ((drawn[spot >> 3] >> (spot & 7)) & 1) != 0 ? 1.0 : 0.0;
 			} else {
 				const int64_t spot = (texel_y * pictures_wide + texel_x) * 2 + 1;
 				lies = spot >= 0 && spot < pictures.n && pictures[spot] >= 128 ? 1.0 : 0.0;
@@ -650,7 +649,7 @@ PackedStringArray LightKernel::check_shade_rows(Object *object) const {
 	if ((double)object->get(#name) != (double)name) {                         \
 		wrong.push_back(String("shade rows constant ") + #name + " differs"); \
 	}
-	SR_SAME(ROWS) SR_SAME(WIDE) SR_SAME(CELLS_X) SR_SAME(CELLS_Y) SR_SAME(NAMES) SR_SAME(BODIES) SR_SAME(PARTS) SR_SAME(PART) SR_SAME(DRAWN_WIDE) SR_SAME(TEXELS_A_FRAME)
+	SR_SAME(ROWS) SR_SAME(WIDE) SR_SAME(CELLS_X) SR_SAME(CELLS_Y) SR_SAME(NAMES) SR_SAME(BODIES) SR_SAME(PARTS) SR_SAME(PART) SR_SAME(DRAWN_WIDE) SR_SAME(TEXELS_A_FRAME) SR_SAME(TURNS)
 	SR_SAME(KIND_BODY) SR_SAME(CELL) SR_SAME(ACROSS) SR_SAME(SIDE_MOST) SR_SAME(TOP_MOST) SR_SAME(BODY_DARK) SR_SAME(BODY_LONG) SR_SAME(BODY_FADE) SR_SAME(FAINT_FROM) SR_SAME(FAINT_TO)
 	SR_SAME(NEAREST) SR_SAME(FADE) SR_SAME(UNDER_SECONDS) SR_SAME(LONGER) SR_SAME(SAME_WAY) SR_SAME(ASKED_AT) SR_SAME(VIEW_MARGIN)
 #undef SR_SAME
@@ -683,8 +682,14 @@ int64_t LightKernel::shade_gather(Object *object, bool due_only) {
 	ERR_FAIL_COND_V(!loaded || g.node.n < BODIES || g.part_node.n < BODIES * PARTS || g.part_texture.n < BODIES * PARTS || g.due.n < BODIES || g.box.n < BODIES * 3 || g.needs.n < BODIES, 0);
 	int64_t wanted = 0;
 	int64_t texels = 0;
+	int64_t turn = BODIES;
 	if (!due_only) {
 		std::memset(g.draw.p, 0, (size_t)g.draw.n);
+		int64_t free_slots = 0;
+		for (int64_t s = 0; s < BODIES; s++) {
+			free_slots += g.id[s] == -1 ? 1 : 0;
+		}
+		turn = (BODIES - free_slots + TURNS - 1) / TURNS;
 	}
 	const int64_t from = object->get(k.next);
 	int64_t next = from;
@@ -697,7 +702,7 @@ int64_t LightKernel::shade_gather(Object *object, bool due_only) {
 			if (g.due[s] == 0) {
 				continue;
 			}
-		} else if (texels >= TEXELS_A_FRAME && g.due[s] == 0) {
+		} else if ((texels >= TEXELS_A_FRAME || turn <= 0) && g.due[s] == 0) {
 			continue;
 		}
 		if (!g.read(s)) {
@@ -709,9 +714,10 @@ int64_t LightKernel::shade_gather(Object *object, bool due_only) {
 		g.due[s] = 0;
 		g.draw[s] = 1;
 		texels += (int64_t)g.tile[s * 4 + 2] * (int64_t)g.tile[s * 4 + 3];
-		if (!due_only && texels < TEXELS_A_FRAME) {
+		if (!due_only && texels < TEXELS_A_FRAME && turn > 0) {
 			next = (s + 1) % BODIES;
 		}
+		turn -= 1;
 	}
 	if (next != from) {
 		object->set(k.next, next);
@@ -772,12 +778,10 @@ void LightKernel::shade_work(Object *object, double delta) {
 		w.enter(n, q[0].x, q[0].y, q[1].x, q[1].y, q[2].x, q[2].y, q[3].x, q[3].y);
 	}
 	w.used = n;
-	bool any_drawn = false;
 	for (int64_t s = 0; s < BODIES; s++) {
 		if (w.id[s] >= 0) {
 			if (w.draw[s] != 0) {
 				w.draw_shape(s);
-				any_drawn = true;
 			}
 			w.step_body(s, delta);
 		}
@@ -785,7 +789,6 @@ void LightKernel::shade_work(Object *object, double delta) {
 	object->set(k.things, n);
 	object->set(k.used, w.used);
 	object->set(k.lost, w.lost);
-	object->set(k.any_drawn, any_drawn);
 }
 
 void LightKernel::_bind_shades() {

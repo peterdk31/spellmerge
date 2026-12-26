@@ -335,7 +335,8 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		if not seen.is_empty() and not seen.has_point(feet, margin):
 			continue
 		var key: int = table.key_of(id)
-		var want: Vector2 = _cast_from(feet, id, blockers)
+		# Under a long shade that has come whole it lies under the foot: no light is asked, and it eases out from there.
+		var want: Vector2 = _cast_from(feet, id, blockers) if long_shades == null or long_shades.long_shown[id] < 1.0 else Vector2.ZERO
 		if _stamp[id] != _steps - 1 or _key[id] != key:
 			cast[id] = want
 			_left[id] = 1.0

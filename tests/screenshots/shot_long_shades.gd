@@ -7,6 +7,9 @@ extends "res://tests/support/screenshot.gd"
 ## lies past the floor's edge. `SHOTS_PART`: `crypt`, `graveyard`, `gardens`, `mirrored` alone.
 
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
+const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
+const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
+const FLOOR_SHADER: Shader = preload("res://gameplay/feel/ground/lit_floor.gdshader")
 const STONE: Texture2D = preload("res://content/props/tombstone_ring/intact@2x.png")
 const PinnedRunScript := preload("res://bench/pinned_run.gd")
 const CRYPT: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
@@ -153,13 +156,16 @@ func _mirrored() -> void:
 	var back := ColorRect.new()
 	back.color = Color8(200, 200, 200)
 	back.size = Vector2(1280, 720)
+	# As the baked floors are drawn: they darken themselves.
+	back.material = ShaderMaterial.new()
+	(back.material as ShaderMaterial).shader = FLOOR_SHADER
 	layer.add_child(back)
-	var world := Node2D.new()
-	world.scale = Vector2.ONE * float(PictureGrid.scale_in(root))
-	layer.add_child(world)
+	# The layer is scaled, not a node: a shade and the floor read places in the world.
+	layer.transform = Transform2D.IDENTITY.scaled(Vector2.ONE * float(PictureGrid.scale_in(root)))
 	var shades := LitShadesScript.new()
-	world.add_child(shades)
-	# The things are not under the scaled node: a shade reads its thing's place in the world.
+	layer.add_child(shades)
+	var field := ShadeFieldScript.new()
+	var layouts: Array[Node2D] = []
 	var things := Node2D.new()
 	layer.add_child(things)
 	CastShade.take_changed()
@@ -173,6 +179,9 @@ func _mirrored() -> void:
 		var ground := Node2D.new()
 		ground.name = String(PieceShape.GROUND_NODE)
 		layout.add_child(ground)
+		var baked := Node2D.new()
+		baked.name = FloorBakeScript.SHOWN
+		ground.add_child(baked)
 		var body := StaticBody2D.new()
 		ground.add_child(body)
 		var side := CollisionShape2D.new()
@@ -195,9 +204,11 @@ func _mirrored() -> void:
 			shade.art = STONE if k % 2 == 0 else null
 			shade.position = layout.position + Vector2(320.0 - at.x if flip.x != 0 else at.x, 176.0 - at.y if flip.y != 0 else at.y)
 			things.add_child(shade)
-		layout.free()
+		layouts.append(layout)
 	for n in 60:
 		shades.step(1.0 / 30.0)
+		field.step(1.0 / 30.0, shades, null, null, null, null, null, false)
+		field.finish()
 	if shades.count() != 48:
 		fail("%d shades of 48" % shades.count())
 	await settle(3)
@@ -220,6 +231,9 @@ func _mirrored() -> void:
 	if past > 0:
 		fail("%d pixels past the floor's edge are shaded" % past)
 	print("SHOT: mirrored: darkest %.3f, one shade %.3f, %d past the edge" % [least, darkest, past])
+	field.let_go()
+	for layout: Node2D in layouts:
+		layout.free()
 	layer.queue_free()
 	feel.process_mode = Node.PROCESS_MODE_INHERIT
 	await settle(2)

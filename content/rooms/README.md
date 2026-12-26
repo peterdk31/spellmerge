@@ -46,7 +46,7 @@ Static art is the scene's sprites and tiles, with `mote_source` and `light_spot`
 
 ### Long shades
 
-A room with a low light names it, and what stands there throws a long shade away from it, live: it ends at the floor's edge and at pits, never darkens twice where two meet, and shrinks, goes and comes back with its thing (`gameplay/feel/lit_shades.gd`). Fields only, no script:
+A room with a low light names it, and what stands there throws a long shade away from it, live: it ends at the floor's edge and at pits, never darkens twice where two meet, and shrinks, goes and comes back with its thing. **It is one light for all** (the owner, 2026-12-26: "If built "right" would this still be an issue? Wouldn't shadows just come naturally and work dynamically?", then of the films "Build it"): the shade falls on every wizard, foe and prop that stands in it, as high as it reaches there, and every wizard and foe throws one of its own, as it is drawn at that moment, away from the same light. A new foe needs nothing said for it and a new prop only its `casts`. However many stand there, each throws its whole shade (the owner, 2026-12-26: "Always full shadows"). How: gameplay/feel/README.md, "Long shades from a room's own light". Fields only, no script:
 
 - **The room's light**: `shade_light` in its `.tres`, a `ShadeLight` (core/base/shade_light.gd), one file a biome beside its rooms: `colour` (its alpha: how dark), `long` (px of shade for each px a thing is high), `fade` (the share gone at the far end), `soft` (how a box's sides blur along it), and the light's place: `way` (the way the shades fall; in a mirrored room only its sideways part is mirrored, so a light in the north stays there) with `away` (how far off it stands, so they fan out; 0: all one way).
 - **Or a point light**: a `Marker2D` in the group `shade_light` in the room's scene, where it burns (a bank of candles), at most four; it is mirrored across with the room, never up and down (it stays in the north), and `way` and `away` are not used.
@@ -54,6 +54,7 @@ A room with a low light names it, and what stands there throws a long shade away
 - **A plain sprite of the scene** (a great staff at the wall): the group `cast_shade` and `metadata/casts`, how high it stands; its own shape, from its bottom middle.
 - A thing with a light of its own that moves (one who walks past a lamp): code sets `CastShade.light`, in a room with a `shade_light`.
 - Bake no shade in `Lying` for a thing that casts one: the two would darken twice.
+- **What is baked into the floor falls on no body**: the graveyard's strips of light and its wood's shades (`Dusk*`) are pictures on the floor, and a body that walks through one looks as it did. To fall on bodies a strip would have to be numbers too (a place, a way, a width: a row like a shade's, and a floor that no longer has it painted).
 
 ```
 [node name="CandleBank" type="Marker2D" parent="Decor" groups=["shade_light"]]

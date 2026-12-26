@@ -170,6 +170,54 @@ func test_a_body_is_listed_without_its_face_and_its_light() -> void:
 	_step(4)
 	check_equal(_w.worn.parts_of(foe.id), PackedInt64Array([staff.get_instance_id()]), "its staff alone")
 	var hat: Sprite2D = _w.sprite(staff, ShadeWorld.STONE)
-	var changes: int = _w.worn.parts_changes(foe.id)
+	var changes: int = _w.worn.parts_changes[foe.id]
 	_step(4)
-	check(_w.worn.parts_of(foe.id).has(hat.get_instance_id()) and _w.worn.parts_changes(foe.id) > changes, "a hat it takes up is found")
+	check(_w.worn.parts_of(foe.id).has(hat.get_instance_id()) and _w.worn.parts_changes[foe.id] > changes, "a hat it takes up is found")
+
+
+## Godot's Vulkan compiler reads a local of an included function as the shader's own uniform or varying of the same
+## name, and the shader fails there alone (`stands`, `top` and `drawn` did, 2026-12-26): no local may share one.
+func test_no_shader_that_asks_the_shades_has_a_name_of_theirs() -> void:
+	var comments := RegEx.create_from_string("//[^\n]*")
+	var locals := RegEx.create_from_string("\\b(?:float|int|bool|i?vec[234])\\s+(\\w+)\\s*[=,);]")
+	var own_names := RegEx.create_from_string("(?m)^(?:global |instance )?(?:uniform|varying)\\s+(?:flat\\s+)?\\w+\\s+(\\w+)")
+	var theirs: Dictionary[String, bool] = {}
+	var given: Dictionary[String, bool] = {}
+	for path: String in ["res://core/display/room_shade.gdshaderinc", "res://core/display/body_shade.gdshaderinc"]:
+		var text: String = comments.sub(FileAccess.get_file_as_string(path), "", true)
+		for found: RegExMatch in own_names.search_all(text):
+			given[found.get_string(1)] = true
+		for found: RegExMatch in locals.search_all(text):
+			theirs[found.get_string(1)] = true
+	check(theirs.size() > 20, "the locals are read (%d)" % theirs.size())
+	var asked: int = 0
+	for path: String in _shaders("res://core") + _shaders("res://gameplay") + _shaders("res://content"):
+		var text: String = _whole(path, {})
+		if not text.contains("ROOM_SHADE_INC"):
+			continue
+		asked += 1
+		for found: RegExMatch in own_names.search_all(comments.sub(text, "", true)):
+			var name: String = found.get_string(1)
+			check(given.has(name) or not theirs.has(name), "%s has a `%s` of its own, a local's name in the shades' functions" % [path, name])
+	check(asked > 12, "every shader that asks is read (%d)" % asked)
+
+
+## The shader at `path` with what it includes.
+func _whole(path: String, read: Dictionary) -> String:
+	if read.has(path):
+		return ""
+	read[path] = true
+	var text: String = FileAccess.get_file_as_string(path)
+	for part: String in text.split("#include \"").slice(1):
+		text += _whole(part.get_slice("\"", 0), read)
+	return text
+
+
+func _shaders(under: String) -> PackedStringArray:
+	var found := PackedStringArray()
+	for file: String in DirAccess.get_files_at(under):
+		if file.ends_with(".gdshader"):
+			found.append(under.path_join(file))
+	for folder: String in DirAccess.get_directories_at(under):
+		found.append_array(_shaders(under.path_join(folder)))
+	return found

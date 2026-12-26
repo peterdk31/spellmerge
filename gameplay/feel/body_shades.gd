@@ -15,10 +15,8 @@ const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 const BodyShadowsScript := preload("res://gameplay/feel/body_shadows.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 
-## Tiles are whole blocks of the picture, so many texels a side; its height grows by doubling, between these.
+## Tiles are whole blocks of the picture, so many texels a side.
 const BLOCK: int = 32
-const TALL_LEAST: int = 128
-const TALL_MOST: int = 1024
 ## Room round a body as it is first drawn, for its next pose (px).
 const SPARE: float = 6.0
 ## Past this many bytes the textures' pixels are read again in the next world.
@@ -30,6 +28,9 @@ var _slot_of: PackedInt32Array = PackedInt32Array()
 var _changes: PackedInt32Array = PackedInt32Array()
 var _seen: PackedInt32Array = PackedInt32Array()
 var _steps: int = 0
+## Past every slot in use.
+var _most: int = 0
+var _reach: Array[Rect2] = []
 ## The blocks of the picture taken (1), row by row.
 var _blocks: PackedByteArray = PackedByteArray()
 ## Where each texture's pixels begin in `ShadeRows.bits` (bytes), by its instance id.
@@ -44,8 +45,7 @@ func _init(rows: RowsScript) -> void:
 	_slot_of.fill(-1)
 	_changes.resize(RowsScript.BODIES)
 	_seen.resize(RowsScript.BODIES)
-	_blocks.resize(RowsScript.DRAWN_WIDE / BLOCK * TALL_LEAST / BLOCK)
-	_rows.drawn.resize(RowsScript.DRAWN_WIDE * TALL_LEAST)
+	_blocks.resize(RowsScript.DRAWN_WIDE / BLOCK * RowsScript.DRAWN_TALL / BLOCK)
 
 
 ## Another world.
@@ -53,6 +53,7 @@ func clear() -> void:
 	_rows.clear()
 	_slot_of.fill(-1)
 	_blocks.fill(0)
+	_most = 0
 	if _rows.bits.size() > BITS_MOST:
 		_rows.bits.clear()
 		_bits_of.clear()
@@ -65,41 +66,78 @@ func step(table: ActorsView, near: NearBodiesScript, seen: ViewBoxesScript, bodi
 	if table != null and near != null and bodies != null:
 		var nodes: PackedInt64Array = table.nodes()
 		var places: PackedVector2Array = table.places
-		var margin: float = RowsScript.BODY_LONG + RowsScript.CELL
-		var everywhere: bool = seen == null or seen.is_empty()
+		_take_reach(seen)
+		var everywhere: bool = _reach.is_empty()
+		# The columns read once (each is the rows' own: written here, written there).
+		var slot_id: PackedInt32Array = _rows.slot_id
+		var slot_node: PackedInt64Array = _rows.slot_node
+		var slot_x: PackedFloat32Array = _rows.slot_x
+		var slot_y: PackedFloat32Array = _rows.slot_y
+		var slot_strength: PackedFloat32Array = _rows.slot_strength
+		var slot_radius: PackedFloat32Array = _rows.slot_radius
+		var changes: PackedInt32Array = bodies.parts_changes
+		var parts_node: PackedInt64Array = bodies.parts_node
+		var drawn: DrawnPlaces = table.drawn
 		for n in near.mover_count:
 			var id: int = near.movers[n]
 			var node: int = nodes[id]
-			if not bodies.has_parts(id, node):
+			if parts_node[id] != node:
 				continue
-			var at: Vector2 = table.drawn.drawn_of(id, node, places[id])
-			if not everywhere and not seen.has_point(at, margin):
+			# By the tick's place: where it is drawn is no farther off than a tick's step, a snap aside.
+			var place: Vector2 = places[id]
+			var near_view: bool = everywhere
+			for reach: Rect2 in _reach:
+				near_view = near_view or reach.has_point(place)
+			if not near_view:
 				continue
+			var at: Vector2 = drawn.drawn_of(id, node, place)
 			var s: int = _slot_of[id]
-			if s < 0 or _rows.slot_id[s] != id or _rows.slot_node[s] != node:
+			if s < 0 or slot_id[s] != id or slot_node[s] != node:
 				s = _begin(id, node)
 				if s < 0:
 					lost += 1
 					continue
 			_seen[s] = _steps
-			if _changes[s] != bodies.parts_changes(id):
-				_changes[s] = bodies.parts_changes(id)
+			if _changes[s] != changes[id]:
+				_changes[s] = changes[id]
 				_list(s, bodies.parts_of(id))
-			_rows.slot_x[s] = at.x
-			_rows.slot_y[s] = at.y
-			_rows.slot_strength[s] = shadows.throws(id) if shadows != null else 0.0
+			slot_x[s] = at.x
+			slot_y[s] = at.y
 			if shadows != null:
-				_rows.slot_radius[s] = shadows.foot_of(id)
-	for s in RowsScript.BODIES:
-		if _rows.slot_id[s] < 0:
-			if _rows.slot_tile[s * 4 + 2] > 0:
+				slot_strength[s] = shadows.throws(id)
+				slot_radius[s] = shadows.foot_of(id)
+			else:
+				slot_strength[s] = 0.0
+	_let_go()
+	_gather()
+
+
+## The views' boxes as far round them as a body's shade may reach in.
+func _take_reach(seen: ViewBoxesScript) -> void:
+	_reach.clear()
+	if seen == null:
+		return
+	for k in seen.count:
+		if seen.boxes[k].has_area():
+			_reach.append(seen.boxes[k].grow(RowsScript.BODY_LONG + RowsScript.CELL))
+
+
+## The slots of the bodies not seen this step fade; those that have faded give their tiles back.
+func _let_go() -> void:
+	var slot_id: PackedInt32Array = _rows.slot_id
+	var slot_tile: PackedInt32Array = _rows.slot_tile
+	for s in _most:
+		var id: int = slot_id[s]
+		if id < 0:
+			if slot_tile[s * 4 + 2] > 0:
 				_free_tile(s)
 		elif _seen[s] != _steps and _rows.slot_live[s] != 0:
 			_rows.slot_live[s] = 0
-			if _slot_of[_rows.slot_id[s]] == s:
-				_slot_of[_rows.slot_id[s]] = -1
-				_rows.long_shown[_rows.slot_id[s]] = 0.0
-	_gather()
+			if _slot_of[id] == s:
+				_slot_of[id] = -1
+				_rows.long_shown[id] = 0.0
+	while _most > 0 and slot_id[_most - 1] < 0:
+		_most -= 1
 
 
 ## The sprites read; what a slot wants for it (a texture's pixels, a tile, a bigger one) is found and it is read again.
@@ -137,6 +175,7 @@ func _begin(id: int, node: int) -> int:
 			_rows.slot_used[s * 3 + k] = 0
 		_changes[s] = -1
 		_slot_of[id] = s
+		_most = maxi(_most, s + 1)
 		return s
 	return -1
 
@@ -211,17 +250,11 @@ func _find_tile(s: int) -> void:
 ## The first place `wide` by `tall` blocks fit, taken (x below 0: none).
 func _place(wide: int, tall: int) -> Vector2i:
 	var across: int = RowsScript.DRAWN_WIDE / BLOCK
-	while true:
-		var down: int = _blocks.size() / across
-		for y in down - tall + 1:
-			for x in across - wide + 1:
-				if _is_free(x, y, wide, tall):
-					_mark(Rect2i(x, y, wide, tall), 1)
-					return Vector2i(x, y)
-		if down * BLOCK >= TALL_MOST:
-			break
-		_blocks.resize(_blocks.size() * 2)
-		_rows.drawn.resize(_rows.drawn.size() * 2)
+	for y in RowsScript.DRAWN_TALL / BLOCK - tall + 1:
+		for x in across - wide + 1:
+			if _is_free(x, y, wide, tall):
+				_mark(Rect2i(x, y, wide, tall), 1)
+				return Vector2i(x, y)
 	return Vector2i(-1, -1)
 
 

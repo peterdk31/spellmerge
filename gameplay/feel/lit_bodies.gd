@@ -64,9 +64,9 @@ var numbered: bool = false:
 var _numbers: PackedInt32Array = PackedInt32Array()
 var _numbers_used: int = 0
 ## By actor id: the node its sprites were listed for, them (instance ids), and how often that list changed.
-var _parts_node: PackedInt64Array = PackedInt64Array()
+var parts_node: PackedInt64Array = PackedInt64Array()
 var _parts: Array[PackedInt64Array] = []
-var _parts_changes: PackedInt32Array = PackedInt32Array()
+var parts_changes: PackedInt32Array = PackedInt32Array()
 ## The walk's own: the sprites that stand for the body, and those that take a paint.
 var _found: PackedInt64Array = PackedInt64Array()
 var _taken: Array[CanvasItem] = []
@@ -82,9 +82,9 @@ func _init() -> void:
 	_walked.resize(ActorsScript.ACTORS)
 	var rids: Array[RID] = []
 	_numbers.resize(ActorsScript.ACTORS)
-	_parts_node.resize(ActorsScript.ACTORS)
+	parts_node.resize(ActorsScript.ACTORS)
 	_parts.resize(ActorsScript.ACTORS)
-	_parts_changes.resize(ActorsScript.ACTORS)
+	parts_changes.resize(ActorsScript.ACTORS)
 	for kind: int in [PROP, CREATURE, NUMBERED, LINES, NUMBERED_LINES]:
 		var paint := ShaderMaterial.new()
 		paint.shader = NUMBERED_SHADER if kind == NUMBERED or kind == NUMBERED_LINES else SHADER
@@ -146,31 +146,21 @@ func _light(table: ActorsView, id: int) -> bool:
 	return true
 
 
-## Whether body `id`, now `node`, was walked and is a creature.
-func has_parts(id: int, node: int) -> bool:
-	return _parts_node[id] == node
-
-
-## The sprites body `id` is made of, as its last walk found them (instance ids; none for a prop), and how often they
-## changed.
+## The sprites body `id` is made of, as its last walk found them (instance ids; none for a prop).
 func parts_of(id: int) -> PackedInt64Array:
 	return _parts[id]
 
 
-func parts_changes(id: int) -> int:
-	return _parts_changes[id]
-
-
 func _list(id: int, node: int) -> void:
-	if _parts_node[id] != node:
+	if parts_node[id] != node:
 		# Another body at this id: the last one's numbers went with it.
 		_numbers_used -= _numbers[id]
 		_numbers[id] = 0
-		_parts_node[id] = node
+		parts_node[id] = node
 	elif _parts[id] == _found:
 		return
 	_parts[id] = _found.duplicate()
-	_parts_changes[id] += 1
+	parts_changes[id] += 1
 
 
 ## The sprites last walked, body `id`'s, wear their paint: all with its number, or none.
@@ -191,7 +181,7 @@ func _dress(id: int) -> void:
 ## The numbers of bodies that are gone given back.
 func _make_room(but: int) -> void:
 	for id in _numbers.size():
-		if id != but and _numbers[id] > 0 and not is_instance_id_valid(_parts_node[id]):
+		if id != but and _numbers[id] > 0 and not is_instance_id_valid(parts_node[id]):
 			_numbers_used -= _numbers[id]
 			_numbers[id] = 0
 

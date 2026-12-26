@@ -32,6 +32,11 @@ const ON: StringName = &"room_shade_on"
 const FADE: float = 0.4
 ## How far round a view a room with a low light still counts (px).
 const NEAR: float = 160.0
+## room_shade.gdshaderinc's `SHADE_ACROSS` and `SHADE_STANDS`; the squares' picture's width, and the rows its shapes take.
+const ACROSS: int = 128
+const STANDS: int = 2
+const CELLS_WIDE: int = RowsScript.CELLS_X * RowsScript.NAMES / 4
+const DRAWN_ROWS: int = RowsScript.DRAWN_WIDE * RowsScript.DRAWN_TALL / 32 / CELLS_WIDE
 
 var rows: RowsScript = RowsScript.new()
 var bodies: BodyShadesScript = BodyShadesScript.new(rows)
@@ -45,15 +50,20 @@ var _begun: bool = false
 var _task: int = -1
 var _job: Callable = _work
 var _rooms_shown: PackedFloat32Array = PackedFloat32Array()
+## The room out of view looked at this frame (`_look_round`).
+var _turn: int = 0
+## The views' boxes, NEAR round them.
+var _reach: Array[Rect2] = []
 var _handed: Dictionary[StringName, Texture2D] = {}
 var _told: float = -1.0
-var _row_image: Image = Image.create_empty(RowsScript.WIDE / 4, RowsScript.ROWS, false, Image.FORMAT_RGBAF)
-var _cell_image: Image = Image.create_empty(RowsScript.CELLS_X * RowsScript.NAMES / 4, RowsScript.CELLS_Y, false, Image.FORMAT_RGBA8)
-var _stand_image: Image = Image.create_empty(ActorsScript.ACTORS + 1, 2, false, Image.FORMAT_RGBAF)
+## The two pictures handed over, and what is put into them: the bodies' places over the rows, ACROSS beside each other;
+## the squares over the bodies' shapes, 32 of its bits a texel.
+var _row_image: Image = Image.create_empty(ActorsScript.ACTORS + 1, STANDS + RowsScript.ROWS / ACROSS, false, Image.FORMAT_RGBAF)
+var _cell_image: Image = Image.create_empty(CELLS_WIDE, RowsScript.CELLS_Y + DRAWN_ROWS, false, Image.FORMAT_RGBA8)
+var _stands_part: Image = Image.create_empty(ActorsScript.ACTORS + 1, STANDS, false, Image.FORMAT_RGBAF)
+var _rows_part: Image = Image.create_empty(ACROSS * RowsScript.WIDE / 4, RowsScript.ROWS / ACROSS, false, Image.FORMAT_RGBAF)
 var _row_upload: TextureUpload = TextureUpload.new()
 var _cell_upload: TextureUpload = TextureUpload.new()
-var _stand_upload: TextureUpload = TextureUpload.new()
-var _drawn_upload: TextureUpload = TextureUpload.new()
 
 
 ## Once a frame, `delta` seconds on, once the bodies' small shadows were stepped: the things' shades of `lit`, and those
@@ -68,7 +78,7 @@ func step(delta: float, lit: LitShadesScript, table: ActorsView, near: NearBodie
 	_take_views(seen)
 	if worn != null:
 		worn.numbered = fall_on_bodies and not lit.rooms.rooms.is_empty()
-	var show: bool = _is_near(lit.rooms)
+	var show: bool = _look_round(lit.rooms, delta)
 	if show != shown:
 		shown = show
 		on_bodies = 1.0 if fall_on_bodies else 0.0
@@ -78,7 +88,6 @@ func step(delta: float, lit: LitShadesScript, table: ActorsView, near: NearBodie
 	if not show:
 		_tell(0.0)
 		return
-	_show_floors(lit.rooms, delta)
 	bodies.step(table, near, seen, worn, shadows)
 	rows.views = _views
 	rows.rooms = lit.rooms.rows
@@ -99,6 +108,13 @@ func step(delta: float, lit: LitShadesScript, table: ActorsView, near: NearBodie
 
 func _work() -> void:
 	rows.work(_delta)
+	# (Each part's image is let go of its array's bytes before that is written again: `work` writes the other of the two.)
+	_stands_part.set_data(ActorsScript.ACTORS + 1, STANDS, false, Image.FORMAT_RGBAF, rows.stands.to_byte_array())
+	_rows_part.set_data(ACROSS * RowsScript.WIDE / 4, RowsScript.ROWS / ACROSS, false, Image.FORMAT_RGBAF, rows.rows.to_byte_array())
+	_row_image.blit_rect(_stands_part, Rect2i(0, 0, ActorsScript.ACTORS + 1, STANDS), Vector2i.ZERO)
+	_row_image.blit_rect(_rows_part, Rect2i(0, 0, ACROSS * RowsScript.WIDE / 4, RowsScript.ROWS / ACROSS), Vector2i(0, STANDS))
+	_cell_image.blit_rect(Image.create_from_data(CELLS_WIDE, RowsScript.CELLS_Y, false, Image.FORMAT_RGBA8, rows.cells), Rect2i(0, 0, CELLS_WIDE, RowsScript.CELLS_Y), Vector2i.ZERO)
+	_cell_image.blit_rect(Image.create_from_data(CELLS_WIDE, DRAWN_ROWS, false, Image.FORMAT_RGBA8, rows.drawn), Rect2i(0, 0, CELLS_WIDE, DRAWN_ROWS), Vector2i(0, RowsScript.CELLS_Y))
 
 
 ## What `step` began, waited for and handed over: just before the frame is drawn (nothing begun: nothing done).
@@ -114,15 +130,8 @@ func finish() -> void:
 	rows.thing_quads = PackedVector2Array()
 	rows.thing_rooms = PackedInt32Array()
 	rows.rooms = PackedFloat32Array()
-	_row_image.set_data(RowsScript.WIDE / 4, RowsScript.ROWS, false, Image.FORMAT_RGBAF, rows.rows.to_byte_array())
-	_cell_image.set_data(RowsScript.CELLS_X * RowsScript.NAMES / 4, RowsScript.CELLS_Y, false, Image.FORMAT_RGBA8, rows.cells)
-	_stand_image.set_data(ActorsScript.ACTORS + 1, 2, false, Image.FORMAT_RGBAF, rows.stands.to_byte_array())
-	_hand(&"room_shade_rows", _row_upload.hand(_row_image))
 	_hand(&"room_shade_cells", _cell_upload.hand(_cell_image))
-	_hand(&"room_shade_bodies", _stand_upload.hand(_stand_image))
-	if rows.any_drawn or _drawn_upload.texture == null:
-		# An image of its own, let go at once: one kept would share the pixels the next frame writes into.
-		_hand(&"room_shade_drawn", _drawn_upload.hand(Image.create_from_data(RowsScript.DRAWN_WIDE, rows.drawn.size() / RowsScript.DRAWN_WIDE, false, Image.FORMAT_R8, rows.drawn)))
+	_hand(&"room_shade_rows", _row_upload.hand(_row_image))
 	_tell(1.0 + on_bodies)
 
 
@@ -163,26 +172,26 @@ func _take_views(seen: ViewBoxesScript) -> void:
 		_views.resize(count)
 
 
-## Whether a room with a low light comes near a view (no view: whether there is one).
-func _is_near(rooms: RoomsScript) -> bool:
-	for number: int in rooms.rooms:
-		var box: Rect2 = rooms.rooms[number].box.grow(NEAR)
-		if _views.is_empty():
-			return true
-		for view: Vector4 in _views:
-			if box.intersects(Rect2(view.x, view.y, view.z - view.x, view.w - view.y)):
-				return true
-	return false
-
-
-## A floor shows its shades once it is baked (its own shader draws them): they ease in from there.
-func _show_floors(rooms: RoomsScript, delta: float) -> void:
+## Whether a room with a low light comes near a view (no view: whether there is one). A floor shows its shades once it is
+## baked (its own shader draws them): near a view they ease in from there; one of the others a frame is looked at too.
+func _look_round(rooms: RoomsScript, delta: float) -> bool:
+	var any: bool = false
 	_rooms_shown.resize(rooms.rooms.size())
-	for number: int in rooms.rooms:
-		var room: RoomsScript.LitRoom = rooms.rooms[number]
+	_turn = (_turn + 1) % maxi(rooms.rooms.size(), 1)
+	_reach.clear()
+	for view: Vector4 in _views:
+		_reach.append(Rect2(view.x, view.y, view.z - view.x, view.w - view.y).grow(NEAR))
+	for room: RoomsScript.LitRoom in rooms.rooms.values():
+		var near: bool = _reach.is_empty()
+		for reach: Rect2 in _reach:
+			near = near or reach.intersects(room.box)
+		any = any or near
+		if not near and room.index != _turn:
+			continue
 		var to: float = 1.0 if FloorBakeScript.is_baked(room.layout.get_ref() as Node) else 0.0
 		var now: float = _rooms_shown[room.index]
 		if now != to:
-			now = move_toward(now, to, delta / FADE) if to > 0.0 else 0.0
+			now = move_toward(now, to, delta / FADE) if near and to > 0.0 else to
 			_rooms_shown[room.index] = now
 			rooms.rows[room.index * RoomsScript.ROW + RoomsScript.R_SHOWN] = smoothstep(0.0, 1.0, now)
+	return any

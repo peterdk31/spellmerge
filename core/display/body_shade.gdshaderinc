@@ -10,9 +10,8 @@
 
 #include "res://core/display/room_shade.gdshaderinc"
 
-// Upper row: by a body's number, its ground place, half its width and its height (px; 0: not known). Lower row: how
+// The first two rows of `room_shade_rows`. Upper: by a body's number, its ground place, half its width and its height (px; 0: not known). Lower: how
 // many there are (its first texel), then their numbers.
-global uniform sampler2D room_shade_bodies : filter_nearest, repeat_disable;
 
 // How much of the floor's dark what stands in it takes, so a fight reads.
 const float BODY_TAKES = 0.7;
@@ -30,13 +29,13 @@ vec3 shade_stands_of(int number, vec2 place) {
 	}
 	int found = number;
 	if (number <= 0) {
-		int count = int(texelFetch(room_shade_bodies, ivec2(0, 1), 0).x + 0.5);
+		int count = int(texelFetch(room_shade_rows, ivec2(0, 1), 0).x + 0.5);
 		float best = 1.0;
 		for (int k = 1; k <= count; k++) {
-			int other = int(texelFetch(room_shade_bodies, ivec2(k, 1), 0).x + 0.5);
-			vec4 body = texelFetch(room_shade_bodies, ivec2(other, 0), 0);
+			int other = int(texelFetch(room_shade_rows, ivec2(k, 1), 0).x + 0.5);
+			vec4 whose = texelFetch(room_shade_rows, ivec2(other, 0), 0);
 			// How far out it lies of the middle of the body's box: 1 on its edge, a few px to spare.
-			vec2 off = abs(place - body.xy + vec2(0.0, body.w * 0.5)) / vec2(body.z + 3.0, body.w * 0.5 + 4.0);
+			vec2 off = abs(place - whose.xy + vec2(0.0, whose.w * 0.5)) / vec2(whose.z + 3.0, whose.w * 0.5 + 4.0);
 			float out_by = max(off.x, off.y);
 			if (out_by < best) {
 				best = out_by;
@@ -44,8 +43,8 @@ vec3 shade_stands_of(int number, vec2 place) {
 			}
 		}
 	}
-	vec4 body = texelFetch(room_shade_bodies, ivec2(max(found, 0), 0), 0);
-	return found > 0 && body.w > 0.0 ? vec3(body.xy, float(found)) : vec3(0.0);
+	vec4 whose = texelFetch(room_shade_rows, ivec2(max(found, 0), 0), 0);
+	return found > 0 && whose.w > 0.0 ? vec3(whose.xy, float(found)) : vec3(0.0);
 }
 
 #define BODY_SHADE_VERTEX(number) { \
@@ -59,14 +58,14 @@ vec3 body_shade_left(vec2 at, float foot, int number) {
 	return mix(vec3(1.0), shade.rgb * 1.5, shade.a * BODY_TAKES * (room_shade_on - 1.0));
 }
 
-// (`at` is `shade_world`, `stands` is `shade_stands`: a function cannot read a varying.)
-vec3 body_shaded_at(vec2 at, vec3 stands) {
-	return stands.z > 0.5 ? body_shade_left(at, stands.y, int(stands.z + 0.5)) : vec3(1.0);
+// (`at` is `shade_world`, `standing` is `shade_stands`: a function cannot read a varying.)
+vec3 body_shaded_at(vec2 at, vec3 standing) {
+	return standing.z > 0.5 ? body_shade_left(at, standing.y, int(standing.z + 0.5)) : vec3(1.0);
 }
 
 // The same for what is partly light itself (a staff in a weapon's form): how bright `colour` is keeps it.
-vec3 body_shaded_but_light(vec2 at, vec3 stands, vec3 colour) {
-	return mix(body_shaded_at(at, stands), vec3(1.0), smoothstep(OWN_LIGHT.x, OWN_LIGHT.y, max(colour.r, max(colour.g, colour.b))));
+vec3 body_shaded_but_light(vec2 at, vec3 standing, vec3 colour) {
+	return mix(body_shaded_at(at, standing), vec3(1.0), smoothstep(OWN_LIGHT.x, OWN_LIGHT.y, max(colour.r, max(colour.g, colour.b))));
 }
 
 #endif

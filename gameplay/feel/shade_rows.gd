@@ -41,14 +41,18 @@ const PARTS: int = 48
 ## A sprite's numbers: from a place off its body's feet to its texture's pixels (0 to 5), its frame there (6 to 9),
 ## and the box it is drawn in, off the feet (10 to 13).
 const PART: int = 14
-## The bodies' picture: so many texels wide, two a world pixel across and one up (a shade is drawn out at least twice).
+## The bodies' picture: so many texels wide and tall, a bit each, two a world pixel across and one up (a shade is drawn
+## out at least twice).
 const DRAWN_WIDE: int = 512
+const DRAWN_TALL: int = 1024
 const ACROSS: float = 2.0
 ## What of a body its tile holds at most: so far to either side of its feet, and so high (px).
 const SIDE_MOST: float = 124.0
 const TOP_MOST: float = 240.0
-## The texels drawn anew in a frame, the bodies by turns; those that have none yet always.
+## The texels drawn anew in a frame, the bodies by turns; those that have none yet always. And in how many frames
+## each has its turn at the soonest: a pose is a few frames old at most, its place never.
 const TEXELS_A_FRAME: int = 40000
+const TURNS: int = 3
 
 ## A body's shade beside a thing's: how dark, how long at most (px), how much gone at its end at least.
 const BODY_DARK: float = 0.85
@@ -81,14 +85,12 @@ var cells: PackedByteArray = PackedByteArray()
 var cells_was: PackedByteArray = PackedByteArray()
 ## Each body's ground place, half width and height by its number (its actor id and 1); then how many, and the numbers.
 var stands: PackedFloat32Array = PackedFloat32Array()
-## The bodies' shapes as drawn (DRAWN_WIDE across).
+## The bodies' shapes as drawn: a bit a texel, row by row, the lowest first (a tile starts and ends on whole bytes).
 var drawn: PackedByteArray = PackedByteArray()
 ## The rows in use, the things' of them, and those there was no room for. Read only.
 var used: int = 0
 var things: int = 0
 var lost: int = 0
-## Whether `work` drew any body's shape anew. Read only.
-var any_drawn: bool = false
 
 ## The things' (`lit_shades.gd`), the rooms' (`shade_rooms.gd`), the shapes' page (LA8), and the views' boxes.
 var thing_rows: PackedFloat32Array = PackedFloat32Array()
@@ -153,6 +155,7 @@ func _init() -> void:
 	cells_was.resize(CELLS_X * CELLS_Y * NAMES)
 	_counts.resize(CELLS_X * CELLS_Y)
 	stands.resize((ActorsScript.ACTORS + 1) * 8)
+	drawn.resize(DRAWN_WIDE * DRAWN_TALL / 8)
 	long_shown.resize(ActorsScript.ACTORS)
 	slot_id.resize(BODIES)
 	slot_id.fill(-1)
@@ -222,8 +225,10 @@ func clear() -> void:
 func _gather(due_only: bool) -> int:
 	var wanted: int = 0
 	var texels: int = 0
+	var turn: int = BODIES
 	if not due_only:
 		slot_draw.fill(0)
+		turn = (BODIES - slot_id.count(-1) + TURNS - 1) / TURNS
 	var from: int = next
 	for k in BODIES:
 		var s: int = (from + k) % BODIES
@@ -232,7 +237,7 @@ func _gather(due_only: bool) -> int:
 		if due_only:
 			if slot_due[s] == 0:
 				continue
-		elif texels >= TEXELS_A_FRAME and slot_due[s] == 0:
+		elif (texels >= TEXELS_A_FRAME or turn <= 0) and slot_due[s] == 0:
 			continue
 		if not _read_parts(s):
 			slot_due[s] = 1
@@ -242,8 +247,9 @@ func _gather(due_only: bool) -> int:
 		slot_due[s] = 0
 		slot_draw[s] = 1
 		texels += slot_tile[s * 4 + 2] * slot_tile[s * 4 + 3]
-		if not due_only and texels < TEXELS_A_FRAME:
+		if not due_only and texels < TEXELS_A_FRAME and turn > 0:
 			next = (s + 1) % BODIES
+		turn -= 1
 	return wanted
 
 
@@ -356,7 +362,6 @@ func _work(delta: float) -> void:
 	cells.fill(0)
 	_counts.fill(0)
 	lost = 0
-	any_drawn = false
 	_clear_stands()
 	var n: int = 0
 	for t in thing_rooms.size():
@@ -378,7 +383,6 @@ func _work(delta: float) -> void:
 		if slot_id[s] >= 0:
 			if slot_draw[s] != 0:
 				_draw_shape(s)
-				any_drawn = true
 			_step_body(s, delta)
 
 
@@ -411,8 +415,8 @@ func _draw_shape(s: int) -> void:
 	var tall: int = slot_tile[s * 4 + 3]
 	var left: float = slot_left[s]
 	for j in tall:
-		var row: int = (tile_y + j) * DRAWN_WIDE + tile_x
-		for i in wide:
+		var row: int = ((tile_y + j) * DRAWN_WIDE + tile_x) >> 3
+		for i in wide >> 3:
 			drawn[row + i] = 0
 	var first: int = wide
 	var last: int = -1
@@ -450,7 +454,7 @@ func _draw_shape(s: int) -> void:
 				var bit: int = int(v) * sheet_wide + int(u)
 				if (bits[from + (bit >> 3)] >> (bit & 7)) & 1 == 0:
 					continue
-				drawn[row + i] = 255
+				drawn[(row + i) >> 3] |= 1 << ((row + i) & 7)
 				first = mini(first, i)
 				last = maxi(last, i)
 				top = maxi(top, tall - j)
@@ -663,7 +667,7 @@ func _dark_was(i: int, x: float, y: float, height: float, number: int, way_x: fl
 		var texel_y: int = int(rows_was[i + 5] + (1.0 - top) * rows_was[i + 7])
 		if kind > 1.5:
 			var spot: int = texel_y * DRAWN_WIDE + texel_x
-			lies = 1.0 if spot < drawn.size() and drawn[spot] >= 128 else 0.0
+			lies = 1.0 if spot >> 3 < drawn.size() and (drawn[spot >> 3] >> (spot & 7)) & 1 != 0 else 0.0
 		else:
 			var spot: int = (texel_y * pictures_wide + texel_x) * 2 + 1
 			lies = 1.0 if spot < pictures.size() and pictures[spot] >= 128 else 0.0

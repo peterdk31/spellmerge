@@ -68,6 +68,8 @@ const KEPT_META: StringName = &"floor_bake_kept"
 const HIDDEN_META: StringName = &"floor_bake_hidden"
 ## The sprite that shows the bake, the floor's first child.
 const SHOWN: StringName = &"FloorBakeShown"
+## Where `SHOWN` is under a room (`is_baked`, asked often).
+static var _shown_path: NodePath = NodePath("%s/%s" % [FLOOR, SHOWN])
 ## On a layer whose art was loaded for the bake (`GroundArt`, the near-only ground art): let go once
 ## the bake shows, as drawn art is (`GroundArt` keeps it a while, and puts it on again for a new bake).
 const LET_GO_META: StringName = &"floor_bake_let_go"
@@ -341,7 +343,7 @@ static func _from_file(texture: Texture2D) -> bool:
 
 ## True when `root`'s floor shows its bake.
 static func is_baked(root: Node) -> bool:
-	return root != null and root.has_node(NodePath("%s/%s" % [FLOOR, SHOWN]))
+	return root != null and root.has_node(_shown_path)
 
 
 ## True when everything `bake` would hide draws as it copies it, so the bake draws it all: a plain

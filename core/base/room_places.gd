@@ -50,6 +50,7 @@ var zone_data: Array[Resource] = []
 ## (`RoomSocket.Facing`), in the tree's order.
 var socket_at: PackedVector2Array = PackedVector2Array()
 var socket_facing: PackedInt32Array = PackedInt32Array()
+var socket_walkway: Array[StringName] = []
 ## Its coast's sockets (`CoastSocket`, meta progression MP7): each one's number, where it is and the
 ## way it faces, in the tree's order (`coast_of` finds one by number).
 var coast_number: PackedInt32Array = PackedInt32Array()
@@ -106,6 +107,7 @@ func placed_in(at: Vector2, mirror: int, extent: Vector2) -> RoomPlaces:
 	for i in socket_at.size():
 		out.socket_at.append(_flip(socket_at[i], mirror, extent) + at)
 		out.socket_facing.append(RoomSocket.mirrored(socket_facing[i], mirror))
+	out.socket_walkway = socket_walkway.duplicate()
 	out.coast_number = coast_number.duplicate()
 	for i in coast_at.size():
 		out.coast_at.append(_flip(coast_at[i], mirror, extent) + at)
@@ -259,6 +261,7 @@ func _walk(node: Node, at: Vector2, path: String, bent: String) -> void:
 		if child is RoomSocket:
 			socket_at.append(here)
 			socket_facing.append((child as RoomSocket).facing)
+			socket_walkway.append((child as RoomSocket).walkway)
 			continue
 		if child is CoastSocket:
 			coast_number.append((child as CoastSocket).number)

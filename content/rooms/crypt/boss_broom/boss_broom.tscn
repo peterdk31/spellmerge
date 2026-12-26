@@ -166,6 +166,53 @@ texture = ExtResource("cn_wax_runs_long")
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(296, 31)
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(56, 64)
+
+[node name="Kept2" type="Marker2D" parent="FloorKept"]
+position = Vector2(752, 432)
+
+[node name="Kept3" type="Marker2D" parent="FloorKept"]
+position = Vector2(56, 264)
+
+[node name="Kept4" type="Marker2D" parent="FloorKept"]
+position = Vector2(756, 224)
+
+[node name="Kept5" type="Marker2D" parent="FloorKept"]
+position = Vector2(500, 40)
+
+[node name="Kept6" type="Marker2D" parent="FloorKept"]
+position = Vector2(272, 64)
+
+[node name="Kept7" type="Marker2D" parent="FloorKept"]
+position = Vector2(744, 372)
+
+[node name="Kept8" type="Marker2D" parent="FloorKept"]
+position = Vector2(232, 448)
+
+[node name="Kept9" type="Marker2D" parent="FloorKept"]
+position = Vector2(632, 88)
+
+[node name="Kept10" type="Marker2D" parent="FloorKept"]
+position = Vector2(132, 68)
+
+[node name="Kept11" type="Marker2D" parent="FloorKept"]
+position = Vector2(336, 58)
+
+[node name="Kept12" type="Marker2D" parent="FloorKept"]
+position = Vector2(464, 58)
+
+[node name="Kept13" type="Marker2D" parent="FloorKept"]
+position = Vector2(668, 68)
+
+[node name="Kept14" type="Marker2D" parent="FloorKept"]
+position = Vector2(72, 148)
+
+[node name="Kept15" type="Marker2D" parent="FloorKept"]
+position = Vector2(72, 328)
+
 [node name="Decor" type="Node2D" parent="."]
 
 [node name="Candles10" parent="Decor" instance=ExtResource("3_candles")]

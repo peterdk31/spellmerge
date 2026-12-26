@@ -573,8 +573,10 @@ def rack_light(name: str) -> Sheet:
 
 # --- the strongroom ------------------------------------------------------------------------------
 
-STRONG_WIDE, STRONG_HIGH = 208, 100
-DOOR_AT, LEAF_AT, DOOR_HALF = 64.0, 146.0, 32.0
+# The door is the picture's middle, so its light stays under it in a room laid mirrored (its wall is drawn from STRONG_FROM
+# to STRONG_TO, short enough to clear the room's middle doorway either way).
+STRONG_WIDE, STRONG_HIGH, STRONG_FROM, STRONG_TO = 240, 100, 56, 238
+DOOR_AT, LEAF_AT, DOOR_HALF = 120.0, 202.0, 32.0
 
 
 def strongroom() -> Sheet:
@@ -585,7 +587,7 @@ def strongroom() -> Sheet:
     staffs = [Staff(DOOR_AT - 21, 0.0, "orb", 46), Staff(DOOR_AT - 9, 0.02, "crook", 34), Staff(DOOR_AT + 6, -0.02, "moon", 42), Staff(DOOR_AT + 20, 0.01, "star", 52)]
     lx, ly, lr = LEAF_AT, 40.0, 33.0
     for j in range(2, sheet.h):
-        for i in range(1, sheet.w - 1):
+        for i in range(STRONG_FROM * 2 + 1, STRONG_TO * 2 - 1):
             x, up = (i + 0.5) / 2, STRONG_HIGH - (j + 0.5) / 2
             inside = arch(x - DOOR_AT, up, half, spring)
             near = max(0.0, 1 - math.hypot((x - DOOR_AT) / 1.3, up - 36) / 90)

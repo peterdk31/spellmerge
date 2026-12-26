@@ -164,6 +164,11 @@ position = Vector2(228, 64)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_tally")
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(80, 360)
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Pillar1" type="Node2D" parent="Props"]

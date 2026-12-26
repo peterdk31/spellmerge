@@ -81,6 +81,17 @@ metadata/light_flicker = 0.05
 [node name="ShadeLight2" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(284, 24)
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(88, 88)
+
+[node name="Kept2" type="Marker2D" parent="FloorKept"]
+position = Vector2(296, 232)
+
+[node name="Kept3" type="Marker2D" parent="FloorKept"]
+position = Vector2(296, 88)
+
 [node name="Decor" type="Node2D" parent="."]
 
 [node name="PlayerSpawns" type="Node2D" parent="."]

@@ -215,6 +215,23 @@ position = Vector2(648, 64)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_stub_bucket")
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(56, 52)
+
+[node name="Kept2" type="Marker2D" parent="FloorKept"]
+position = Vector2(616, 368)
+
+[node name="Kept3" type="Marker2D" parent="FloorKept"]
+position = Vector2(88, 200)
+
+[node name="Kept4" type="Marker2D" parent="FloorKept"]
+position = Vector2(108, 84)
+
+[node name="Kept5" type="Marker2D" parent="FloorKept"]
+position = Vector2(564, 84)
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Pillar1" type="Node2D" parent="Props"]

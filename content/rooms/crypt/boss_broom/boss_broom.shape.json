@@ -14,7 +14,7 @@
 		"seed": 5,
 		"pins": [[792, 256, 832, 320], [0, 192, 40, 256], [544, 0, 608, 40]],
 		"bays": [[36, 380, 18], [796, 140, 20], [560, 476, 20], [252, 36, 18]],
-		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Props", "Decor"]}
+		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Props", "Decor", "FloorKept"]}
 	},
 	"areas": [
 		{"ground": "tomb_dust", "centre": [416, 256], "radii": [600, 400], "seed": 3},

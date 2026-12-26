@@ -18,7 +18,7 @@
 		"seed": 4,
 		"pins": [[448, 344, 512, 384], [128, 0, 192, 40], [0, 160, 40, 224], [600, 160, 640, 224]],
 		"bays": [[40, 300, 22], [604, 112, 20]],
-		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Exits", "Props", "Decor"]}
+		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Exits", "Props", "Decor", "FloorKept"]}
 	},
 	"areas": [
 		{"ground": "tomb_setts", "centre": [510, 120], "radii": [70, 44], "rough": [[44, 0.22], [14, 0.08]], "seed": 3}

@@ -181,6 +181,26 @@ metadata/light_flicker = 0.12
 [node name="ShadeLight2" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(448, 31)
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(240, 36)
+
+[node name="Kept2" type="Marker2D" parent="FloorKept"]
+position = Vector2(432, 36)
+
+[node name="Kept3" type="Marker2D" parent="FloorKept"]
+position = Vector2(248, 52)
+
+[node name="Kept4" type="Marker2D" parent="FloorKept"]
+position = Vector2(424, 52)
+
+[node name="Kept5" type="Marker2D" parent="FloorKept"]
+position = Vector2(256, 88)
+
+[node name="Kept6" type="Marker2D" parent="FloorKept"]
+position = Vector2(448, 88)
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Pillar1" type="Node2D" parent="Props"]

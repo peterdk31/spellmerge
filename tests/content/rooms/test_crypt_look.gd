@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The crypt's look (content/rooms/README.md, "The crypt"; docs/milestones/crypt-looks.md, "The candle bank"), over
-## every room of the crypt, found by folder: each has something on its north lip that lights it (a bank of candles,
-## racks of old staffs, or, once, the strongroom's door), clear of every doorway its lip may have in any of the four
+## every room of the crypt, found by folder: each has one great thing on its north lip (a bank of candles, burnt out in
+## the two secret rooms, racks of old staffs, or, once, the strongroom's door), clear of every doorway its lip may have in any of the four
 ## mirrorings, and no two fight rooms are dressed alike.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -14,6 +14,8 @@ const STRONGROOM: String = "res://art/grounds/crypt_floor/strongroom@2x.png"
 ## How far a bank or a wall keeps from a doorway's middle: half its mouth, and a bank a body's step more.
 const WALL_CLEAR: float = RoomSocket.MOUTH * 0.5
 const BANK_CLEAR: float = 44.0
+## How far a piece of a light is from its middle, at most.
+const NEAR: float = 200.0
 ## Half a piece of the bank (tools/crypt_wall_art.py, BANK_WIDE).
 const PIECE: float = 20.0
 ## How far from a room's edge its floor has begun, whatever its lip does.
@@ -45,22 +47,6 @@ func test_every_room_has_its_light_on_its_north_lip() -> void:
 	check_equal(strongrooms, 1, "the strongroom is met once")
 
 
-func test_a_lit_bank_lights_the_floor_before_it() -> void:
-	for room: RoomBase in _rooms:
-		var layout: Node = own(room.scene.instantiate())
-		var lights := PackedFloat32Array()
-		for child: Node in layout.get_children():
-			if child.is_in_group(LightSpot.GROUP):
-				lights.append((child as Node2D).position.x)
-		for piece: Node2D in _bank(layout):
-			if piece.scene_file_path.ends_with("bank_out.tscn"):
-				continue
-			var near: float = INF
-			for x: float in lights:
-				near = minf(near, absf(x - piece.position.x))
-			check(near <= 200.0, "%s: a light stands at its bank's piece at x %d" % [room.id, roundi(piece.position.x)])
-
-
 ## A room mirrored top to bottom has its south doorways on its north lip, so both count.
 func test_nothing_stands_in_a_doorway() -> void:
 	for room: RoomBase in _rooms:
@@ -76,8 +62,12 @@ func test_nothing_stands_in_a_doorway() -> void:
 				var wall := child as Sprite2D
 				if wall.is_in_group(&"painted_light"):
 					continue
-				var half: float = wall.texture.get_width() * wall.scale.x * 0.5
-				check(absf(wall.position.x - door) >= WALL_CLEAR + half - 0.5, "%s: %s is clear of the doorway at %d" % [room.id, wall.name, roundi(door)])
+				var used: Rect2i = wall.texture.get_image().get_used_rect()
+				var from: float = (used.position.x - wall.texture.get_width() * 0.5) * wall.scale.x
+				var wide: float = PieceShape.of_room(room).size.x
+				# Laid mirrored across, a picture is moved, never flipped.
+				for at: Vector2 in [Vector2(wall.position.x, door), Vector2(wide - wall.position.x, wide - door)]:
+					check(at.x + from >= at.y + WALL_CLEAR - 0.5 or at.x + from + used.size.x * wall.scale.x <= at.y - WALL_CLEAR + 0.5, "%s: %s at %d is clear of the doorway at %d" % [room.id, wall.name, roundi(at.x), roundi(at.y)])
 
 
 ## The wall, the bank and its light stay in the north of a room mirrored top to bottom (`MirroredArt.NORTH_SIDE`), so
@@ -104,13 +94,20 @@ func test_what_stands_on_the_north_lip_fits_the_south_one() -> void:
 				check(not _in(solid, Vector2(at.x, high - at.y)), "%s: %s lies on floor, mirrored" % [room.id, child.name])
 
 
-func test_a_bank_that_burns_throws_the_shades() -> void:
+## Every light on a north lip (a burning bank, racks, the strongroom) shines on the floor and throws the room's shades.
+func test_what_burns_on_the_lip_throws_the_shades() -> void:
 	for room: RoomBase in _rooms:
 		var layout: Node = own(room.scene.instantiate())
-		var points: Array[Node] = layout.get_children().filter(func(child: Node) -> bool: return child.is_in_group(ShadeLight.GROUP))
-		check(room.shade_light == null or not points.is_empty(), "%s: its shades run from a light in it" % room.id)
-		for point: Node2D in points:
-			check(layout.get_children().any(func(child: Node) -> bool: return child.is_in_group(LightSpot.GROUP) and absf((child as Node2D).position.x - point.position.x) <= 80.0), "%s: which shines at x %d" % [room.id, roundi(point.position.x)])
+		var burning: Array[Node2D] = _bank(layout).filter(func(piece: Node2D) -> bool: return not piece.scene_file_path.ends_with("bank_out.tscn"))
+		burning.append_array(_drawn(layout, RACK))
+		burning.append_array(_drawn(layout, STRONGROOM))
+		if burning.is_empty():
+			continue
+		check(room.shade_light != null, "%s names its shade light" % room.id)
+		for piece: Node2D in burning:
+			for group: StringName in [ShadeLight.GROUP, LightSpot.GROUP]:
+				var near: bool = layout.get_children().any(func(child: Node) -> bool: return child.is_in_group(group) and absf((child as Node2D).position.x - piece.position.x) <= NEAR)
+				check(near, "%s: a %s by its light at x %d" % [room.id, group, roundi(piece.position.x)])
 
 
 func test_no_two_fight_rooms_are_dressed_alike() -> void:

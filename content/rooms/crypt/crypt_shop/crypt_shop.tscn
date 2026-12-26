@@ -1,7 +1,6 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_shop/crypt_shop_ground.tscn" id="2_ground"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
@@ -88,18 +87,12 @@ metadata/light_flicker = 0.12
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(100, 31)
 
-[node name="Decor" type="Node2D" parent="."]
+[node name="FloorKept" type="Node2D" parent="."]
 
-[node name="Candles3" parent="Decor" instance=ExtResource("3_candles")]
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
 position = Vector2(96, 232)
 
-[node name="Core" parent="Decor/Candles3" index="1"]
-speed_scale = 1.25
-frame = 7
-
-[node name="Flame" parent="Decor/Candles3" index="3"]
-speed_scale = 1.25
-frame = 4
+[node name="Decor" type="Node2D" parent="."]
 
 [node name="Candles4" parent="Decor" instance=ExtResource("cl_candles_stubs")]
 position = Vector2(352, 232)

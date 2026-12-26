@@ -1,5 +1,5 @@
 {
-	"about": "The nave (docs/milestones/crypt-rework.md, CR4): a long floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (tomb_edge) and an invisible wall (its void a wall); the floor of its south-west aisle fallen in, a pit (crypt_pit) west of Pillar5's foot, ringed by floor (two bays push the slab out round it, so its lip and rim are its own and never the edge's); the floor pushed out round every spawn, gate, pillar and decal. tools/ground_shape.py draws arena_02_ground.tscn and its art from this.",
+	"about": "The nave (docs/milestones/crypt-rework.md, CR4): a long floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (tomb_edge) and an invisible wall (its void a wall); the floor of its south-west aisle fallen in, a pit (tomb_pit) west of Pillar5's foot, ringed by floor (two bays push the slab out round it, so its lip and rim are its own and never the edge's); the floor pushed out round every spawn, gate, pillar and decal. tools/ground_shape.py draws arena_02_ground.tscn and its art from this.",
 	"size": [768, 384],
 	"seed": 12,
 	"edge": "tomb_edge",
@@ -13,7 +13,7 @@
 		"rough": [46, 17, 6],
 		"seed": 5,
 		"bays": [[736, 300, 20], [600, 32, 18], [92, 360, 30], [28, 300, 22]],
-		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Exits", "Props", "Decor"]}
+		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Exits", "Props", "Decor", "FloorKept"]}
 	},
 	"pits": [{"centre": [90, 304], "radii": [34, 17], "rough": [[30, 0.12], [10, 0.05]], "seed": 8, "shaft": [{"kind": "roots", "at": 40}]}],
 	"areas": [

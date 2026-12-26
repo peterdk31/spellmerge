@@ -89,7 +89,8 @@
 				"PlayerSpawns",
 				"EnemySpawns",
 				"Props",
-				"Decor"
+				"Decor",
+				"FloorKept"
 			]
 		}
 	},

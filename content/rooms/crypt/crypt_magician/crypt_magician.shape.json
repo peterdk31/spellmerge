@@ -65,6 +65,7 @@
 			"of": [
 				"PlayerSpawns",
 				"Decor",
+				"FloorKept",
 				"Zones"
 			]
 		}

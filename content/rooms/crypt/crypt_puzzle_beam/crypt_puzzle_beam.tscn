@@ -77,6 +77,14 @@ metadata/light_flicker = 0.12
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(104, 31)
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(400, 72)
+
+[node name="Kept2" type="Marker2D" parent="FloorKept"]
+position = Vector2(568, 104)
+
 [node name="Decor" type="Node2D" parent="."]
 
 [node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_stand")]

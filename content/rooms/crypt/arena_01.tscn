@@ -135,6 +135,32 @@ position = Vector2(196, 44)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_step_ladder")
 
+[node name="FloorKept" type="Node2D" parent="."]
+
+[node name="Kept1" type="Marker2D" parent="FloorKept"]
+position = Vector2(560, 296)
+
+[node name="Kept2" type="Marker2D" parent="FloorKept"]
+position = Vector2(480, 60)
+
+[node name="Kept3" type="Marker2D" parent="FloorKept"]
+position = Vector2(352, 88)
+
+[node name="Kept4" type="Marker2D" parent="FloorKept"]
+position = Vector2(56, 56)
+
+[node name="Kept5" type="Marker2D" parent="FloorKept"]
+position = Vector2(552, 56)
+
+[node name="Kept6" type="Marker2D" parent="FloorKept"]
+position = Vector2(40, 168)
+
+[node name="Kept7" type="Marker2D" parent="FloorKept"]
+position = Vector2(568, 168)
+
+[node name="Kept8" type="Marker2D" parent="FloorKept"]
+position = Vector2(504, 300)
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Pillar1" type="Node2D" parent="Props"]

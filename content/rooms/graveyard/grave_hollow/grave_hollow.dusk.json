@@ -1,0 +1,25 @@
+{
+	"about": "A dead tree in the wood for the dead tree in the room.",
+	"sun": [330, -290],
+	"sky": [20, 364],
+	"far": [
+		["moon", 76],
+		["star", 96],
+		["claw", 130],
+		["crook", 276],
+		["ring", 304]
+	],
+	"mid": [
+		["star_r", 288]
+	],
+	"great": [
+		["tree", 106],
+		["moon_r", 308]
+	],
+	"lanes": [
+		["thin", 66],
+		["wide", 148],
+		["broad", 208],
+		["wide", 272]
+	]
+}

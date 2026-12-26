@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RoomBase" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="RoomBase" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_hut/grave_hut.tscn" id="scene"]
@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_ambience.tres" id="ambience"]
 [ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_mist.tres" id="mist"]
 [ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_shade.tres" id="shade"]
+[ext_resource type="Resource" path="res://content/rooms/graveyard/graveyard_slow_light.tres" id="slow_light"]
 
 [resource]
 script = ExtResource("base")
@@ -20,10 +22,12 @@ ambient = 0.55
 soft_light = 1.0
 body_lift = 1.7
 kind_tint = 0.0
-shade = Color(0.72, 0.87, 1, 1)
+shade = Color(0.94, 0.88, 1, 1)
+shade_light = ExtResource("shade")
+slow_light = ExtResource("slow_light")
 air = ExtResource("air")
 ambience = ExtResource("ambience")
 mist = ExtResource("mist")
 music = ExtResource("music")
-floor_mark_colors = PackedColorArray(0.294118, 0.396078, 0.215686, 1, 0.184314, 0.258824, 0.137255, 1, 0.105882, 0.145098, 0.086275, 1)
-debris_colors = PackedColorArray(0.478431, 0.462745, 0.580392, 1, 0.290196, 0.274510, 0.388235, 1, 0.184314, 0.258824, 0.137255, 1)
+floor_mark_colors = PackedColorArray(0.313725, 0.227451, 0.352941, 1, 0.239216, 0.172549, 0.286275, 1, 0.141176, 0.101961, 0.188235, 1)
+debris_colors = PackedColorArray(0.478431, 0.462745, 0.580392, 1, 0.290196, 0.274510, 0.388235, 1, 0.239216, 0.172549, 0.286275, 1)

@@ -145,7 +145,7 @@ func test_decoration_stays_inside_the_room() -> void:
 		var layout: Node = _layout(room)
 		var bounds: Rect2 = RoomScan.wall_bounds(layout)
 		for child in layout.get_children():
-			if child.name != "Walls":
+			if child.name != "Walls" and not String(child.name).begins_with(RoomScan.BEHIND):
 				var lip: bool = RoomScan.ON_THE_LIP.has(child.name)
 				_check_sprites_inside(room, child, Rect2(bounds.position.x, -UP_MOST, bounds.size.x, bounds.end.y + UP_MOST) if lip else bounds)
 

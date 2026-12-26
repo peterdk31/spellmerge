@@ -6,7 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ## `--room` (a room's id, `hub`), `--players`, `--fight=1` (foes come), `--budget`, `--crowd=1` (forty foes),
 ## `--cards=bolt,fire/bolt,frost` (a spell a seat, by turns), `--at=x,y;x,y` (how far from where they come in they stand), `--aim=x,y` (else the
 ## nearest foe), `--every` (frames between casts), `--skip`, `--film` (frames, every `--step`th saved as
-## `<name>/0000.jpg`), `--split=1`, `--mirror=1..3`, `--pause=1`, `--flashes=0`, `--light=0` (Dynamic lighting off), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
+## `<name>/0000.jpg`), `--split=1`, `--mirror=1..3`, `--pause=1`, `--flashes=0`, `--still=1` (lamps light the world too), `--light=0` (Dynamic lighting off), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
 
 const FIGHT_SEED: int = 5
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -57,6 +57,8 @@ func _take_room() -> void:
 		for seat in mini(players, _places.size()):
 			var wizard := _flow.call("get_wizard", seat) as Actor
 			wizard.set_place(wizard.global_position + _places[seat])
+	if _args.get("still", "0") == "1":
+		(root.get_node("Feel").call("spectacle").get("glow") as Object).set("still_on", true)
 	_arm(players)
 	if _args.get("crowd", "0") == "1":
 		_crowd()

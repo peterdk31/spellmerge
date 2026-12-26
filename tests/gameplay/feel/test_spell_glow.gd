@@ -188,6 +188,54 @@ static func _play(glow: GlowScript, field: FieldScript, frames: int, flashes: bo
 		told.call(frame)
 
 
+## Three lamps' rows.
+static func _lamps() -> PackedFloat32Array:
+	var rows := PackedFloat32Array()
+	rows.resize(3 * GlowScript.ROW)
+	for k in 3:
+		var i: int = k * GlowScript.ROW
+		rows[i] = 60.0 + 210.0 * k
+		rows[i + 1] = 90.0 + 33.0 * k
+		rows[i + GlowScript.R_END] = rows[i]
+		rows[i + GlowScript.R_END + 1] = rows[i + 1]
+		rows[i + GlowScript.R_COLOUR] = 1.0
+		rows[i + GlowScript.R_COLOUR + 1] = 0.7
+		rows[i + GlowScript.R_STRENGTH] = 0.4
+		rows[i + GlowScript.R_REACH] = 70.0
+		rows[i + GlowScript.R_GAIN] = 1.3
+	return rows
+
+
+func test_a_lamp_that_stands_costs_nothing_a_frame() -> void:
+	var field := FieldScript.new()
+	field.fit(VIEW)
+	field.hold_still(_lamps(), 3)
+	var none := PackedFloat32Array()
+	field.work(none, 0)
+	check(field.lit, "the lamps light")
+	check_equal(field.still_summed, 1, "summed once")
+	var lit: PackedByteArray = field.bytes.duplicate()
+	field.bytes.fill(9)
+	for frame in 5:
+		field.fit(VIEW)
+		field.work(none, 0)
+	check_equal(field.still_summed, 1, "and not again")
+	check_equal(field.bytes[0], 9, "nor is the picture worked out")
+	field.fit(PackedVector4Array([Vector4(16.0, 0.0, 656.0, 360.0)]))
+	field.work(none, 0)
+	check_equal(field.still_summed, 2, "the view moved to another cell")
+	field.fit(VIEW)
+	var glow := GlowScript.new()
+	_shoot(glow, Vector2(300.0, 100.0))
+	field.work(glow.rows, glow.count)
+	check(field.bytes != lit, "a shot adds to them")
+	field.work(none, 0)
+	check_equal(field.bytes, lit, "gone, only they are left")
+	field.hold_still(none, 0)
+	field.work(none, 0)
+	check(not field.lit, "none held: dark")
+
+
 func test_the_native_kernel_lights_as_the_gdscript_to_the_byte() -> void:
 	if not NativeScript.loaded():
 		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "the native module is loaded")
@@ -205,6 +253,8 @@ func test_the_native_kernel_lights_as_the_gdscript_to_the_byte() -> void:
 				for column: StringName in COLUMNS:
 					var values: Variant = glow.get(column)
 					all.append(values.to_byte_array().hex_encode() if not values is PackedByteArray else values.hex_encode())
+				if frame == 30:
+					field.hold_still(_lamps(), 3)
 				all.append(field.bytes.hex_encode() if frame % 12 == 11 else "")
 				into[frame] = all)
 		for frame: int in seen[0]:

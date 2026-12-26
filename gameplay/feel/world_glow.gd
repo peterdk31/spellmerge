@@ -5,6 +5,7 @@ extends RefCounted
 ##
 ##     lights    `spell_glow.gd`: a light a shot, lob, disc, wisp, beam's stretch, hit and blast, eased
 ##     field     `glow_field.gd`: this frame's lights on a small grid a view, one picture
+##     still     `still_glow.gd`: the lamps and other lights that stand, off as it ships (`still_on`)
 ##     floor     `ground/lit_floor.gdshader`: the baked floor's own shader reads the field
 ##     bodies    `lit_bodies.gd`, `lit_body.gdshader`: the bodies' and props' own sprites read it
 ##
@@ -15,6 +16,7 @@ extends RefCounted
 
 const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
 const FieldScript := preload("res://gameplay/feel/glow_field.gd")
+const StillGlowScript := preload("res://gameplay/feel/still_glow.gd")
 const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
@@ -40,6 +42,10 @@ const HALL_MOST: float = 0.4
 ## The colours remembered, by look.
 const COLOURS_MOST: int = 256
 
+## The lights that stand still too (still_glow.gd): `still_on`, off as it ships; the spell light they are read from.
+var still_on: bool = StillGlowScript.ON
+var light: SpellLightScript = null
+var still: StillGlowScript = StillGlowScript.new()
 ## The spells' views (`hand_spells`; null: none), and the places' strengths.
 var spells: SpellsView = null
 var rooms: RoomLightsScript = null
@@ -93,6 +99,10 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 		_follow_spells(manager, delta)
 	_ask_places()
 	lights.write(now, delta)
+	if still_on and light != null:
+		still.step(field, light, rooms, dark_place)
+	elif still.count > 0:
+		still.let_go(field)
 	field.fit(_boxes)
 	field.work(lights.rows, lights.count, now)
 	bodies.step(table, near)
@@ -261,5 +271,6 @@ func uncover(carried: CarriedLightsScript) -> int:
 ## No light, and nothing drawn through it any more ("Dynamic lighting" off).
 func let_go() -> void:
 	lights.clear()
+	still.let_go(field)
 	field.dark()
 	bodies.let_go()

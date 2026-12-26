@@ -1632,6 +1632,7 @@ func _make_light(on: bool) -> void:
 		add_child(light)
 		glow = WorldGlowScript.new(light.grid)
 		glow.rooms = room_lights
+		glow.light = light
 		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
 		lamp_halos = LampHalosScript.new(LIGHT_Z)
 		add_child(lamp_halos)

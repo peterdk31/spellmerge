@@ -163,6 +163,15 @@ func reset_actor(actor: int) -> void:
 	_pose_ended[actor] = 0
 
 
+## The staffs of those whose time stands still (`StoppedTime`) stay as they are: their animations began
+## later by the step.
+func stand(rows: StandingRows) -> void:
+	for actor in SpellRuntime.ACTORS:
+		if is_finite(_pose_start[actor]) and rows.holds(actor):
+			_pose_start[actor] += rows.delta
+			_pose_edits += 1
+
+
 ## When `actor`'s last staff animation began (INF for none): one cast's carriers start one.
 func started_at(actor: int) -> float:
 	return _pose_start[actor]

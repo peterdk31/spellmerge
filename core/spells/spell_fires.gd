@@ -153,6 +153,9 @@ func has_firing_left(body: int) -> bool:
 ## leaves once it is down again, from where it is then (`_moved_origin`). A fall whose hole is open
 ## (Skyfall) is in the world already and falls on.
 func _held(launch: Runtime.PendingLaunch) -> bool:
+	if rt.stands(launch.actor):
+		# Its caster's time stands still (`StoppedTime`).
+		return true
 	if is_finite(launch.fall_floor):
 		return false
 	if _ends_with_body(launch):

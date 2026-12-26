@@ -119,6 +119,7 @@ const STRIDE: int = LightGridScript.STRIDE
 const ROW_REACH: int = 0
 const ROW_X: int = 3
 const ROW_Y: int = 7
+const SPOT_ROW_COLOUR: int = 8
 const SPOT_ROW_STRENGTH: int = 11
 ## Where a spot row holds where its light stands on the floor, from its middle (x, y).
 const SPOT_ROW_GROUND: int = 14

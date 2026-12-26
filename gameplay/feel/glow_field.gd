@@ -9,6 +9,9 @@ extends RefCounted
 ##   edges catch (frost, a hit); the way to it (0.5: none), how warm it is (fire) and its place's gain.
 ## - **Capped:** the lights' sum bends to at most CAP times a light of 1, so a full fight lays no haze.
 ##
+## - **Lights that stand still** (`hold_still`, still_glow.gd) are summed apart, a view at a time, only as they change
+##   or the view crosses a cell; each frame's sum begins from theirs, and a frame with no other light does nothing.
+##
 ## The native module does it where it is loaded (`LightKernel.glow_field`), the GDScript the same to the byte
 ## (tests/gameplay/feel/test_spell_glow.gd). The pictures' places are global uniforms, set as they change.
 
@@ -44,6 +47,16 @@ var views: int = 0
 var corners: PackedVector2Array = PackedVector2Array()
 var sums: PackedFloat32Array = PackedFloat32Array()
 var bytes: PackedByteArray = PackedByteArray()
+## The still lights' sums, a view after the other, whether there are any (0: none read) and their most gain.
+var still_sums: PackedFloat32Array = PackedFloat32Array()
+var stills: int = 0
+var still_rest: float = 0.0
+## How many times a view's still lights were summed. Read only.
+var still_summed: int = 0
+var _still_rows: PackedFloat32Array = PackedFloat32Array()
+## Each view's corner and cell its still sums were made for (z 0: none), and how many lights moved last frame.
+var _still_at: PackedVector3Array = PackedVector3Array()
+var _moved: int = 0
 ## Whether the picture handed over holds any light. Read only.
 var lit: bool = false
 var _kernel: Object = null
@@ -57,6 +70,7 @@ var _noise: ImageTexture = null
 func _init() -> void:
 	corners.resize(VIEWS_MOST)
 	_keys.resize(VIEWS_MOST)
+	_still_at.resize(VIEWS_MOST)
 	_noise = ImageTexture.create_from_image(_noises())
 	RenderingServer.global_shader_parameter_set(NOISE, _noise)
 	use_native(true)
@@ -98,6 +112,7 @@ func fit(boxes: PackedVector4Array) -> void:
 		corners[k] = Vector2(floorf((boxes[k].x + boxes[k].z) * 0.5 / cell) * cell - cell * float(SLOT_WIDTH / 2), floorf((boxes[k].y + boxes[k].w) * 0.5 / cell) * cell - cell * float(SLOT_HEIGHT / 2))
 	if wanted != views:
 		views = wanted
+		_still_at.fill(Vector3.ZERO)
 		sums.resize(SLOT_WIDTH * SLOT_HEIGHT * SUMS)
 		bytes.resize(maxi(views, 1) * SLOT_WIDTH * SLOT_HEIGHT * 2 * 4)
 		_image = Image.create_empty(maxi(views, 1) * SLOT_WIDTH, SLOT_HEIGHT * 2, false, Image.FORMAT_RGBA8)
@@ -106,8 +121,10 @@ func fit(boxes: PackedVector4Array) -> void:
 ## The first `count` rows of `rows` (spell_glow.gd's) worked out into the picture, and handed over, at the clock
 ## `now`. With none, the shaders are told so and read nothing.
 func work(rows: PackedFloat32Array, count: int, now: float = 0.0) -> void:
-	lit = count > 0 and views > 0
-	if lit:
+	var was: bool = lit
+	lit = (count > 0 or stills > 0) and views > 0
+	var changed: bool = _sum_stills() if lit and stills > 0 else false
+	if lit and (count > 0 or changed or _moved > 0 or not was):
 		if _kernel != null:
 			_kernel.call(&"glow_field", self, rows, count)
 		else:
@@ -118,7 +135,47 @@ func work(rows: PackedFloat32Array, count: int, now: float = 0.0) -> void:
 			_bound = texture
 			RenderingServer.global_shader_parameter_set(MAP, texture)
 		RenderingServer.global_shader_parameter_set(NOW, now)
+	_moved = count
 	_tell()
+
+
+## The first `count` of `rows` light still from now on (0: none), until told anew.
+func hold_still(rows: PackedFloat32Array, count: int) -> void:
+	# The picture is worked out once more, without those that went.
+	_moved = maxi(_moved, stills)
+	stills = count
+	still_rest = 0.0
+	for k in count:
+		still_rest = maxf(still_rest, rows[k * GlowScript.ROW + GlowScript.R_GAIN])
+	_still_rows = rows.duplicate()
+	_still_at.fill(Vector3.ZERO)
+
+
+## The still lights summed anew for each view that moved to another cell; whether any was.
+func _sum_stills() -> bool:
+	var any: bool = false
+	still_sums.resize(views * SLOT_WIDTH * SLOT_HEIGHT * SUMS)
+	for view in views:
+		var key := Vector3(corners[view].x, corners[view].y, cell)
+		if key == _still_at[view]:
+			continue
+		_still_at[view] = key
+		still_summed += 1
+		any = true
+		if _kernel != null:
+			_kernel.call(&"glow_still", self, view, _still_rows, stills)
+		else:
+			_still(view)
+	return any
+
+
+func _still(view: int) -> void:
+	sums.fill(0.0)
+	for k in stills:
+		_light(_still_rows, k * GlowScript.ROW, corners[view].x, corners[view].y)
+	var from: int = view * SLOT_WIDTH * SLOT_HEIGHT * SUMS
+	for k in SLOT_WIDTH * SLOT_HEIGHT * SUMS:
+		still_sums[from + k] = sums[k]
 
 
 ## Every view's slot on the global uniforms, where it changed: its corner, its cell and its number from 1 (0: no
@@ -138,11 +195,15 @@ func dark() -> void:
 
 
 func _work(rows: PackedFloat32Array, count: int) -> void:
-	var rest: float = 0.0
+	var rest: float = still_rest if stills > 0 else 0.0
 	for k in count:
 		rest = maxf(rest, rows[k * GlowScript.ROW + GlowScript.R_GAIN])
 	for view in views:
-		sums.fill(0.0)
+		if stills > 0:
+			var each: int = SLOT_WIDTH * SLOT_HEIGHT * SUMS
+			sums = still_sums.slice(view * each, (view + 1) * each)
+		else:
+			sums.fill(0.0)
 		for k in count:
 			_light(rows, k * GlowScript.ROW, corners[view].x, corners[view].y)
 		_bake(view, rest)

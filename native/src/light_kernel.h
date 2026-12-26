@@ -52,6 +52,7 @@ public:
 	int64_t glow_follow(Object *glow, int64_t from, const PackedInt64Array &ids, const PackedVector2Array &places, const PackedVector2Array &was, const PackedByteArray &alive,
 			const PackedFloat32Array &sizes, int64_t of, double fraction, const PackedVector4Array &views, double delta);
 	int64_t glow_rows(Object *glow, double now, double delta, const Vector4 &wakes, double share, bool beats);
+	void glow_still(Object *field, int64_t view, const PackedFloat32Array &rows, int64_t count);
 	void glow_field(Object *field, const PackedFloat32Array &rows, int64_t count);
 	// At the module's end (register_types.cpp).
 	static void free_names();

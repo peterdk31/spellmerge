@@ -73,6 +73,9 @@ const double EDGES[4] = {0.1, 0.0, 1.0, 0.25};
 	X(views, "views", INT) \
 	X(corners, "corners", PACKED_VECTOR2_ARRAY) \
 	X(sums, "sums", PACKED_FLOAT32_ARRAY) \
+	X(still_sums, "still_sums", PACKED_FLOAT32_ARRAY) \
+	X(stills, "stills", INT) \
+	X(still_rest, "still_rest", FLOAT) \
 	X(bytes, "bytes", PACKED_BYTE_ARRAY)
 
 struct GlowNames {
@@ -546,6 +549,25 @@ int64_t LightKernel::glow_rows(Object *glow, double now, double delta, const Vec
 	return out;
 }
 
+// GlowField._still: the still lights of `view` summed into its part of `still_sums`.
+void LightKernel::glow_still(Object *field, int64_t view, const PackedFloat32Array &rows, int64_t count) {
+	ERR_FAIL_NULL(field);
+	const GlowFieldNames &k = gf();
+	const double cell = field->get(k.cell);
+	Arr<PackedVector2Array> corners;
+	Arr<PackedFloat32Array> still_sums;
+	corners.load(field, k.corners);
+	still_sums.load(field, k.still_sums);
+	const int64_t each = SLOT_WIDTH * SLOT_HEIGHT * SUMS;
+	ERR_FAIL_COND(cell <= 0.0 || view < 0 || corners.n <= view || still_sums.n < (view + 1) * each || rows.size() < count * ROW);
+	float *into = still_sums.p + view * each;
+	std::fill(into, into + each, 0.0f);
+	const float *row = rows.ptr();
+	for (int64_t r = 0; r < count; r++) {
+		light(row + r * ROW, corners[view].x, corners[view].y, cell, into);
+	}
+}
+
 void LightKernel::glow_field(Object *field, const PackedFloat32Array &rows, int64_t count) {
 	ERR_FAIL_NULL(field);
 	const GlowFieldNames &k = gf();
@@ -560,14 +582,24 @@ void LightKernel::glow_field(Object *field, const PackedFloat32Array &rows, int6
 	const int64_t cells = SLOT_WIDTH * SLOT_HEIGHT;
 	ERR_FAIL_COND(cell <= 0.0 || views < 0 || corners.n < views || sums.n < cells * SUMS || bytes.n < views * cells * 2 * 4 || rows.size() < count * ROW);
 	const float *row = rows.ptr();
-	double rest = 0.0;
+	const bool still = (int64_t)field->get(k.stills) > 0;
+	Arr<PackedFloat32Array> still_sums;
+	if (still) {
+		still_sums.load(field, k.still_sums);
+		ERR_FAIL_COND(still_sums.n < views * cells * SUMS);
+	}
+	double rest = still ? (double)field->get(k.still_rest) : 0.0;
 	for (int64_t r = 0; r < count; r++) {
 		rest = maxf(rest, row[r * ROW + R_GAIN]);
 	}
 	const uint8_t rest_byte = byte_of(rest / GAIN_MOST);
 	const int64_t wide = views * SLOT_WIDTH;
 	for (int64_t view = 0; view < views; view++) {
-		std::fill(sums.p, sums.p + cells * SUMS, 0.0f);
+		if (still) {
+			std::copy(still_sums.p + view * cells * SUMS, still_sums.p + (view + 1) * cells * SUMS, sums.p);
+		} else {
+			std::fill(sums.p, sums.p + cells * SUMS, 0.0f);
+		}
 		for (int64_t r = 0; r < count; r++) {
 			light(row + r * ROW, corners[view].x, corners[view].y, cell, sums.p);
 		}
@@ -616,5 +648,6 @@ void LightKernel::_bind_glow() {
 	ClassDB::bind_method(D_METHOD("check_glow_field", "field"), &LightKernel::check_glow_field);
 	ClassDB::bind_method(D_METHOD("glow_follow", "glow", "from", "ids", "places", "was", "alive", "sizes", "of", "fraction", "views", "delta"), &LightKernel::glow_follow);
 	ClassDB::bind_method(D_METHOD("glow_rows", "glow", "now", "delta", "wakes", "share", "beats"), &LightKernel::glow_rows);
+	ClassDB::bind_method(D_METHOD("glow_still", "field", "view", "rows", "count"), &LightKernel::glow_still);
 	ClassDB::bind_method(D_METHOD("glow_field", "field", "rows", "count"), &LightKernel::glow_field);
 }

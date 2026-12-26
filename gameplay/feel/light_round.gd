@@ -68,6 +68,8 @@ var _glow_material := ShaderMaterial.new()
 var _rims: Dictionary[int, Sprite2D] = {}
 var _last: float = 0.0
 var _mood: float = 0.0
+## A foe has fallen: a room that never held one has no fight to breathe out after.
+var _fell: bool = false
 var _mood_from: Vector2 = Vector2.ZERO
 var _mood_radius: float = 0.0
 var _boss: float = 0.0
@@ -107,8 +109,12 @@ func listen(events: EventsScript) -> void:
 	if _events == events or events == null:
 		return
 	_events = events
-	events.enemy_died.connect(func(_killer: int, _enemy: Node, at: Vector2, _shot: int) -> void: _mood_from = at)
+	events.enemy_died.connect(func(_killer: int, _enemy: Node, at: Vector2, _shot: int) -> void:
+		_mood_from = at
+		_fell = true)
 	events.room_cleared.connect(func(_id: StringName, _room: int) -> void:
+		if not _fell:
+			return
 		_mood = maxf(_mood, 0.001)
 		_mood_radius = 0.0)
 	events.boss_shown.connect(func(_a: int, _n: String, _l: String, _m: PackedFloat32Array, _i: bool) -> void: _boss_want = 1.0)

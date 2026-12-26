@@ -119,7 +119,8 @@ vec3 round_dark(vec3 dark, vec2 at) {
 		dark *= mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.62, 1.72), open);
 	}
 	if (round_mood.w > 0.0) {
-		float warmed = round_mood.w * (1.0 - smoothstep(round_mood.z - 150.0, round_mood.z, distance(at, round_mood.xy)));
+		// None where it is day already: there it would only stain the sand.
+		float warmed = (1.0 - smoothstep(0.6, 0.9, max(dark.r, max(dark.g, dark.b)))) * round_mood.w * (1.0 - smoothstep(round_mood.z - 150.0, round_mood.z, distance(at, round_mood.xy)));
 		dark = mix(dark, dark * vec3(2.1, 1.6, 1.08) + vec3(0.07, 0.035, 0.0), warmed);
 	}
 	return dark * mix(vec3(1.0), vec3(0.42, 0.36, 0.52), round_boss);

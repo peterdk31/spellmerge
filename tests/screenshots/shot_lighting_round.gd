@@ -165,6 +165,21 @@ func _clear() -> void:
 			root.get_node("Combat").call("hit", (_flow.call("get_wizard", 0) as Actor).id, foe, 9999.0, Vector2.RIGHT)
 
 
+## Forty foes with health to last the measuring, spread over the room, and wizards that last too.
+func _crowd() -> void:
+	var kinds: Array[StringName] = [&"bone_scepter", &"torch"]
+	for n in 40:
+		var data := (_flow.call("_enemy_data_of", kinds[n % 2]) as EnemyBase).duplicate() as EnemyBase
+		data.max_health = 100000.0
+		var at := Vector2(80.0 + 68.0 * (n % 8), 70.0 + 50.0 * floorf(n / 8.0))
+		_flow.call("_stand_enemy", (_flow.call("get_wizard", 0) as Node).get_parent(), data, at)
+	for seat in 4:
+		var wizard := _flow.call("get_wizard", seat) as Actor
+		if wizard != null:
+			wizard.health.max_health = 100000.0
+			wizard.health.health = 100000.0
+
+
 func _aim(seat: int) -> Vector2:
 	var wizard := _flow.call("get_wizard", seat) as Actor
 	if _args.has("aim"):
@@ -196,17 +211,19 @@ func _bench(show: Object, players: int) -> void:
 		draws.append(PackedInt64Array())
 	steps.resize(sets.size())
 	counted.resize(sets.size())
+	_crowd()
+	await _play(40, players, true)
 	for turn in int(_args["bench"]):
 		for k in sets.size():
 			(show.get("parts") as Dictionary).clear()
 			for part: String in sets[k].split(",", false):
 				show.call("turn_on", StringName(part))
-			for frame in 10:
+			for frame in 8:
 				var used: Dictionary = show.get("step_usec")
 				used.clear()
 				var since: int = Time.get_ticks_usec()
 				await _play(1, players, true)
-				if frame < 3:
+				if frame < 2:
 					continue
 				walls[k].append(Time.get_ticks_usec() - since)
 				draws[k].append(roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))

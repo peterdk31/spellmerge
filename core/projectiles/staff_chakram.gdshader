@@ -17,6 +17,7 @@ render_mode blend_premul_alpha;
 // added. Its drawing is `staff_chakram.gdshaderinc`, shared with the stand-ins' ghost batch.
 // Warmed as a rect (RECT) before the first room.
 
+#include "res://core/display/body_shade.gdshaderinc"
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 
 // How far the staff's head is a ring (0 the staff, 1 the ring), how big, the way the drawn staff
@@ -45,6 +46,7 @@ varying vec2 local;
 varying flat float fade;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	local = VERTEX;
 	fade = COLOR.a;
 }
@@ -52,4 +54,6 @@ void vertex() {
 void fragment() {
 	// Premultiplied: faded as a whole.
 	COLOR = staff_morph_weapon(staff_chakram_colour(local, chakram_size, chakram_dir, chakram_reach, chakram_ring, TIME, glow_color.rgb, chakram_glow, glow_strength, chakram_infusions[0], chakram_infusions[1], chakram_infusion_count), local, chakram) * fade;
+	// The room's long shades on it, as on the body that holds it.
+	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

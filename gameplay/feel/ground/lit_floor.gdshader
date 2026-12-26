@@ -10,7 +10,7 @@ render_mode blend_premul_alpha;
 
 #include "res://gameplay/feel/spell_glow.gdshaderinc"
 #include "res://core/display/art_detail.gdshaderinc"
-#include "res://gameplay/feel/room_shade.gdshaderinc"
+#include "res://core/display/room_shade.gdshaderinc"
 
 uniform bool floor_lit = true;
 
@@ -84,8 +84,8 @@ void fragment() {
 			lit *= own.a / (1.0 + 0.6 * max(lit.r, max(lit.g, lit.b)));
 		}
 	}
-	// TRIAL: what the room's light does not reach; the spells' light goes into it.
-	vec4 shade = room_shade_at(p, -1.0);
+	// What the room's low light does not reach (gameplay/feel/shade_field.gd); the spells' light goes into it.
+	vec4 shade = room_shade_at(p, SHADE_FLOOR);
 	colour.rgb = mix(colour.rgb, shade.rgb * colour.a, shade.a);
 	COLOR = vec4((colour.rgb + lit * item.rgb) * item.a, colour.a);
 }

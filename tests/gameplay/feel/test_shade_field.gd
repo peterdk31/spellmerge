@@ -1,0 +1,175 @@
+extends "res://tests/support/suite.gd"
+## What hands the rooms' long shades to the shaders (gameplay/feel/shade_field.gd; the owner, 2026-12-26): only while a
+## room with a low light is near a view, on the floor once it is baked, on bodies as the effects' quality says, and the
+## small shadow under a foot draws in as the long one comes. How it looks is tests/screenshots/shot_room_shade.gd's.
+
+const ShadeWorld := preload("res://tests/support/shade_world.gd")
+const FieldScript := preload("res://gameplay/feel/shade_field.gd")
+const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
+const RowsScript := preload("res://gameplay/feel/shade_rows.gd")
+const RoomsScript := preload("res://gameplay/feel/shade_rooms.gd")
+const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
+const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
+const FRAME: float = 1.0 / 60.0
+
+var _w: ShadeWorld = null
+var _field: FieldScript = null
+
+
+func before_each() -> void:
+	_w = ShadeWorld.new(root)
+	_field = FieldScript.new()
+
+
+func after_each() -> void:
+	_field.let_go()
+	_w.free_all()
+
+
+func _step(frames: int = 1, on_bodies: bool = true, jobs: FeelJobsScript = null) -> void:
+	for n in frames:
+		_field.finish()
+		_w.before(FRAME, _field.rows if _field.shown else null)
+		_field.step(FRAME, _w.lit, _w.world.table.view, _w.near, _w.seen, _w.worn, _w.shadows, on_bodies, jobs)
+		_field.finish()
+
+
+func test_nothing_is_read_where_no_room_has_a_low_light() -> void:
+	_w.body(Vector2(100, 100))
+	_step(3)
+	check(not _field.shown and _field._told == 0.0, "no room: off")
+	_w.lay(0, Vector2(2000, 0), [] as Array[Vector2])
+	_step(3)
+	check(not _field.shown and _field.rows.used == 0, "one far from every view: off")
+	_w.lay(1, Vector2.ZERO, [] as Array[Vector2])
+	_step(60)
+	check(_field.shown and _field._told == 2.0, "one in view: on, on floor and bodies")
+	check_equal(_field.rows.used, 1, "and the body throws its own")
+	_w.seen.set_one(Rect2(0, 3000, 640, 360))
+	_step(1)
+	check(not _field.shown and _field._told == 0.0, "out of view: off")
+	check_equal(_field.rows.slot_id.count(-1), RowsScript.BODIES, "every place given back")
+
+
+func test_low_effects_keep_the_shades_on_the_floor_and_the_change_is_soft() -> void:
+	check(not EffectsQualityScript.new(EffectsQualityScript.Level.LOW).shade_bodies, "Low: the floor alone")
+	check(EffectsQualityScript.new(EffectsQualityScript.Level.MEDIUM).shade_bodies, "Medium: bodies too")
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	_w.body(Vector2(100, 100))
+	_step(2, false)
+	check_equal(_field._told, 1.0, "the floor alone from the first")
+	var last: float = 1.0
+	for n in 60:
+		_step(1, true)
+		check(_field._told - last < 0.1, "no jump")
+		last = _field._told
+	check_equal(last, 2.0, "on bodies whole")
+	_step(60, false)
+	check_equal(_field._told, 1.0, "and off them")
+
+
+func test_a_floor_shows_its_shades_as_it_is_baked() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	var shown: Node = _w.layouts[0].get_child(0).get_child(0)
+	shown.name = "NotYet"
+	_step(30)
+	var at: int = RoomsScript.R_SHOWN
+	check_equal(_w.lit.rooms.rows[at], 0.0, "no bake: none")
+	shown.name = ShadeWorld.FloorBakeScript.SHOWN
+	var last: float = 0.0
+	for n in 40:
+		_step()
+		check(_w.lit.rooms.rows[at] - last < 0.1, "they come softly")
+		last = _w.lit.rooms.rows[at]
+	check_equal(last, 1.0, "whole")
+
+
+func test_the_small_shadow_draws_in_as_the_long_one_comes() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	var foe: Actor = _w.body(Vector2(100, 100))
+	var spots := PackedFloat32Array()
+	spots.resize(ShadeWorld.BodyShadowsScript.STRIDE)
+	ShadeWorld.BodyShadowsScript.SpellLightScript.write_spot_row(spots, 0, Vector2(60, 100), 200.0, Color.WHITE, 1.0, 0.0, 0.0)
+	var first: float = -1.0
+	for n in 80:
+		_w.shadows.begin_lights()
+		_w.shadows.add_lights(spots, 1, ShadeWorld.BodyShadowsScript.SpellLightScript.SPOT_ROW_STRENGTH, PackedInt32Array())
+		_step()
+		if n == 0:
+			first = _w.shadows._rows[12]
+	check(first > 1.0, "cast aside before the long one has come (%s)" % first)
+	check_equal(_field.rows.long_shown[foe.id], 1.0, "come")
+	check_equal([_w.shadows._rows[12], _w.shadows._rows[13]], [0.0, 0.0], "then it lies under the foot")
+	check(_w.shadows._rows[14] > ShadeWorld.BodyShadowsScript.SMALLEST, "and is still there")
+
+
+func test_beside_the_frame_it_is_the_same() -> void:
+	_w.lay(0, Vector2.ZERO, [Vector2(60, 20)] as Array[Vector2])
+	for n in 6:
+		_w.body(Vector2(50 + 40 * n, 100))
+	var alone := FieldScript.new()
+	var jobs := FeelJobsScript.new()
+	jobs.threaded = true
+	for n in 30:
+		_w.before(FRAME)
+		_field.step(FRAME, _w.lit, _w.world.table.view, _w.near, _w.seen, _w.worn, _w.shadows, true, jobs)
+		_field.finish()
+		alone.step(FRAME, _w.lit, _w.world.table.view, _w.near, _w.seen, _w.worn, _w.shadows, true)
+		alone.finish()
+	check(_field.rows.rows == alone.rows.rows and _field.rows.cells == alone.rows.cells and _field.rows.drawn == alone.rows.drawn, "the same numbers")
+	check(_field.rows.used >= 6, "of all six")
+
+
+func test_a_new_world_forgets_the_last() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	_w.body(Vector2(100, 100))
+	_step(60)
+	check_equal(_field.rows.used, 1, "there")
+	_w.lit.clear()
+	_w.lay(0, Vector2(50, 0), [] as Array[Vector2])
+	_step(1)
+	check_equal(_field.rows.used, 0, "another world: its shade is not carried over")
+	_step(60)
+	check_equal(_field.rows.used, 1, "it comes anew")
+
+
+## A body's sprites carry its number whole or not at all, and no more than the renderer has room for.
+func test_bodies_carry_their_number_while_there_is_room() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	_w.worn.numbers_most = 5
+	var foes: Array[Actor] = []
+	for n in 3:
+		foes.append(_w.body(Vector2(100 + 50 * n, 100)))
+		_w.sprite(foes[n], ShadeWorld.STONE)
+	_step(4)
+	var worn: Array = []
+	for foe: Actor in foes:
+		var paints: Dictionary = {}
+		for child: Node in foe.get_children():
+			if child is Sprite2D:
+				paints[child.get_meta(LitArt.META, -1)] = true
+		check_equal(paints.size(), 1, "one paint for all of a body")
+		worn.append(paints.keys()[0])
+	check_equal(worn.count(LitBodiesScript.NUMBERED), 2, "two bodies of two fit into five")
+	check_equal(worn.count(LitBodiesScript.CREATURE), 1, "the third looks for itself")
+	foes[worn.find(LitBodiesScript.NUMBERED)].free()
+	_step(20)
+	var last: Actor = foes[worn.find(LitBodiesScript.CREATURE)]
+	check_equal((last.get_child(last.get_child_count() - 1) as Node).get_meta(LitArt.META), LitBodiesScript.NUMBERED, "one is gone: its place is the third's")
+
+
+func test_a_body_is_listed_without_its_face_and_its_light() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	var foe: Actor = _w.body(Vector2(100, 100))
+	var face := Face.new()
+	foe.add_child(face)
+	_w.sprite(face, ShadeWorld.STONE)
+	var halo: Sprite2D = _w.sprite(foe, ShadeWorld.STONE)
+	halo.add_to_group(LightSpot.PAINTED)
+	var staff: Sprite2D = foe.get_child(foe.get_child_count() - 3) as Sprite2D
+	_step(4)
+	check_equal(_w.worn.parts_of(foe.id), PackedInt64Array([staff.get_instance_id()]), "its staff alone")
+	var hat: Sprite2D = _w.sprite(staff, ShadeWorld.STONE)
+	var changes: int = _w.worn.parts_changes(foe.id)
+	_step(4)
+	check(_w.worn.parts_of(foe.id).has(hat.get_instance_id()) and _w.worn.parts_changes(foe.id) > changes, "a hat it takes up is found")

@@ -308,6 +308,10 @@ room_shade_cells={
 "type": "sampler2D",
 "value": ""
 }
+room_shade_drawn={
+"type": "sampler2D",
+"value": ""
+}
 room_shade_floors={
 "type": "sampler2D",
 "value": ""

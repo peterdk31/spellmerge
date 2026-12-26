@@ -1,17 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The spells' light on a body's or a prop's own sprite (lit_body.gdshader), for every shader such a sprite is drawn
-// with: `LIT_BODY_VERTEX` in vertex(), `LIT_BODY(how much a creature)` in fragment() once COLOR is the sprite's, before
-// anything that takes its colour away. Macros, for a function cannot be handed TEXTURE.
+// with: `LIT_BODY_VERTEX(its body's number)` in vertex(), `LIT_BODY(how much a creature)` in fragment() once COLOR is the sprite's, before
+// anything that takes its colour away. The rooms' long shades lie on it too (body_shade.gdshaderinc): a creature's
+// part asks from the ground its body stands on, a prop's (`LIT_BODY_VERTEX(-1)`) from its own quad's lowest corner. Macros, for a function cannot be handed TEXTURE.
 #ifndef LIT_BODY_INC
 #define LIT_BODY_INC
 
 #include "res://gameplay/feel/spell_glow.gdshaderinc"
-#include "res://gameplay/feel/room_shade.gdshaderinc"
-
-// TRIAL: whose ground it stands on (its body's id and 1; 0: its own quad's lowest corner).
-instance uniform int shade_body = 0;
-// How much of the floor's dark a body takes, so a fight reads.
-const float BODY_TAKES = 0.7;
+#include "res://core/display/body_shade.gdshaderinc"
 
 const vec3 GREY = vec3(0.35, 0.5, 0.15);
 // How high a spell flies (SpellGlow.HEIGHT), and how far above that its light still reaches.
@@ -20,14 +16,11 @@ const float REACHES_UP = 84.0;
 const float STRENGTH = 3.4;
 const float LEANS = 0.75;
 
-varying vec2 at_world;
 varying flat vec4 glow_view;
-varying flat int shade_number;
 
-#define LIT_BODY_VERTEX { \
-	at_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; \
+#define LIT_BODY_VERTEX(number) { \
+	BODY_SHADE_VERTEX(number) \
 	glow_view = glow_view_of(CANVAS_MATRIX, SCREEN_MATRIX); \
-	shade_number = shade_body; \
 }
 
 // 1 where `uv` lies in the sprite's own part of its page (its size below 0 where it is flipped), 0 past it (open air).
@@ -40,9 +33,10 @@ float within(vec2 uv, vec4 part) {
 #define ART_AT(uv) (textureLod(TEXTURE, uv, 0.0) * within(uv, REGION_RECT))
 
 #define LIT_BODY(body) { \
-	vec3 shaded = vec3(1.0); \
 	vec3 bare = COLOR.rgb; \
-	if (glow_view.w > 0.5 || room_shade_on > 0.5) { \
+	vec3 left = vec3(1.0); \
+	if (glow_view.w > 0.5 || room_shade_on > 1.0) { \
+		vec2 at_world = shade_world; \
 		vec2 wx = vec2(dFdx(at_world.x), dFdy(at_world.x)); \
 		vec2 wy = vec2(dFdx(at_world.y), dFdy(at_world.y)); \
 		vec2 ux = dFdx(UV); \
@@ -52,9 +46,7 @@ float within(vec2 uv, vec4 part) {
 		vec2 falls = vec2(wy.x * uy.y - wy.y * ux.y, wy.y * ux.x - wy.x * uy.x) / (abs(turn) > 1.0e-14 ? turn : 1.0); \
 		vec2 low = REGION_RECT.xy + step(vec2(0.0), falls) * abs(REGION_RECT.zw); \
 		float foot = at_world.y + dot(falls, low - UV); \
-		vec2 stands_at = shade_ground_of(shade_number, vec2(at_world.x, foot)); \
-		vec4 shade = room_shade_at(vec2(at_world.x, stands_at.y), max(stands_at.y - at_world.y, 0.0)); \
-		shaded = mix(vec3(1.0), shade.rgb * 1.5, shade.a * BODY_TAKES); \
+		left = body_shade_left(at_world, shade_stands.z > 0.5 ? shade_stands.y : foot, int(shade_stands.z + 0.5)); \
 		/* The floor a pixel is lit from: at its foot, and the higher up it is, the farther behind. */ \
 		float up = foot - at_world.y; \
 		vec2 cell = glow_cell(glow_view, vec2(at_world.x, foot - max(up, 0.0) * LEANS)); \
@@ -93,7 +85,7 @@ float within(vec2 uv, vec4 part) {
 		} \
 	} \
 	/* The shade falls on what it is; a spell's light on it goes into the shade. */ \
-	COLOR.rgb = bare * shaded + (COLOR.rgb - bare); \
+	COLOR.rgb = bare * left + (COLOR.rgb - bare); \
 }
 
 #endif

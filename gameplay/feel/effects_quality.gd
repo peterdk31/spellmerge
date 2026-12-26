@@ -20,11 +20,12 @@ const DEFAULT_LEVEL: Level = Level.HIGH
 ## their art alone) and the share of the motes spiralling into them (gameplay/feel/hole_looks.gd); the
 ## share of the motes gathering into the staff tips as casts wind up (gameplay/feel/wind_gathers.gd); the
 ## share of the smoke plumes' puffs born (gameplay/feel/plumes.gd: thinner at Low, never none);
-## whether the spells' light lies on the floor too, or on things and bodies alone (gameplay/feel/world_glow.gd).
+## whether the spells' light lies on the floor too, or on things and bodies alone (gameplay/feel/world_glow.gd);
+## whether the rooms' long shades fall on what stands in them, or on the floor alone (gameplay/feel/shade_field.gd).
 const ROWS: Dictionary[Level, Dictionary] = {
-	Level.LOW: {&"light_cell": 16.0, &"light_smooth": true, &"mist_billows": 1, &"air_share": 0.5, &"floor_motes": 0.0, &"floor_shimmer": false, &"hole_warps": 0, &"hole_motes": 0.5, &"wind_motes": 0.5, &"plume_share": 0.4, &"glow_floor": false},
-	Level.MEDIUM: {&"light_cell": 8.0, &"light_smooth": true, &"mist_billows": 2, &"air_share": 0.75, &"floor_motes": 0.5, &"floor_shimmer": true, &"hole_warps": 8, &"hole_motes": 0.75, &"wind_motes": 0.75, &"plume_share": 0.7, &"glow_floor": true},
-	Level.HIGH: {&"light_cell": 8.0, &"light_smooth": true, &"mist_billows": 3, &"air_share": 1.0, &"floor_motes": 1.0, &"floor_shimmer": true, &"hole_warps": 8, &"hole_motes": 1.0, &"wind_motes": 1.0, &"plume_share": 1.0, &"glow_floor": true},
+	Level.LOW: {&"light_cell": 16.0, &"light_smooth": true, &"mist_billows": 1, &"air_share": 0.5, &"floor_motes": 0.0, &"floor_shimmer": false, &"hole_warps": 0, &"hole_motes": 0.5, &"wind_motes": 0.5, &"plume_share": 0.4, &"glow_floor": false, &"shade_bodies": false},
+	Level.MEDIUM: {&"light_cell": 8.0, &"light_smooth": true, &"mist_billows": 2, &"air_share": 0.75, &"floor_motes": 0.5, &"floor_shimmer": true, &"hole_warps": 8, &"hole_motes": 0.75, &"wind_motes": 0.75, &"plume_share": 0.7, &"glow_floor": true, &"shade_bodies": true},
+	Level.HIGH: {&"light_cell": 8.0, &"light_smooth": true, &"mist_billows": 3, &"air_share": 1.0, &"floor_motes": 1.0, &"floor_shimmer": true, &"hole_warps": 8, &"hole_motes": 1.0, &"wind_motes": 1.0, &"plume_share": 1.0, &"glow_floor": true, &"shade_bodies": true},
 }
 
 ## The level and its row's numbers (`_init`). Read only.
@@ -40,6 +41,7 @@ var hole_motes: float = 0.0
 var wind_motes: float = 0.0
 var plume_share: float = 0.0
 var glow_floor: bool = true
+var shade_bodies: bool = true
 
 
 ## The level a step cheaper than `at` (LOW stays LOW), and a step dearer (HIGH stays HIGH).
@@ -87,3 +89,4 @@ func _init(at: Level = DEFAULT_LEVEL) -> void:
 	wind_motes = row[&"wind_motes"]
 	plume_share = row[&"plume_share"]
 	glow_floor = row[&"glow_floor"]
+	shade_bodies = row[&"shade_bodies"]

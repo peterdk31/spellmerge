@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 #include "res://core/display/time_drain.gdshaderinc"
+#include "res://core/display/body_shade.gdshaderinc"
 // A canopy on ribs round a pole (`CanopyBody`, gameplay/actor/canopy_body.gd): a parasol's cloth, an
 // umbrella's, a mushroom's cap. It is a real surface of revolution, seen from before and a little above:
 // each pixel looks for the cloth nearest the eye, so it opens, shuts, turns, tips, tears and blows inside
@@ -254,6 +255,7 @@ vec4 cloth(vec2 p) {
 }
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	tint = COLOR;
 	turned = vec4(normalize(MODEL_MATRIX[0].xy), normalize(MODEL_MATRIX[1].xy));
 	vec2 eye = seen();
@@ -459,5 +461,5 @@ void fragment() {
 	c.rgb = min(c.rgb * min(tint.rgb, vec3(GLOW_MOST)), vec3(1.0));
 	c.rgb = mix(c.rgb, vec3(1.0), state.x * PALE);
 	c.a *= step(at_y, floor_y);
-	COLOR = vec4(drained(c.rgb), c.a * tint.a);
+	COLOR = vec4(drained(c.rgb * body_shaded_at(shade_world, shade_stands)), c.a * tint.a);
 }

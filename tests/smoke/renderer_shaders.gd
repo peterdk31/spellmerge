@@ -14,12 +14,17 @@ extends SceneTree
 ## details 1 px"). The ground's cracks too (`_check_cracks`, the owner, 2026-12-18: "allow it to scale
 ## well in size"): the crack tree the quake and the crack mark draw, at a plain hammer's size and four
 ## Bigger's, its lines one or two art pixels across at both and more of them the bigger it is, and the
-## quake's the same pixels as the mark's it leaves. Needs a
+## quake's the same pixels as the mark's it leaves. The text too (`_check_text`): a known line in
+## each of the two fonts, at every size they are drawn at, pixel for pixel what the glyph sheet's cells hold. Needs a
 ## display (a headless run compiles nothing):
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile --script res://tests/smoke/renderer_shaders.gd -- --expect=mobile
 ##   ... --rendering-method gl_compatibility ... -- --expect=gl_compatibility   the web's renderer
 
+const FontCells := preload("res://tests/support/font_cells.gd")
+## The line `_check_text` draws, and the room round it (art pixels).
+const TEXT_LINE: String = "Licences: Move, 0369 & (Qg)"
+const TEXT_ROOM := Vector2i(24, 90)
 const WarmUp := preload("res://tests/support/warm_up.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
@@ -96,6 +101,8 @@ func _initialize() -> void:
 	await _check_field(failed, method, true)
 	await _check_beams(failed, method)
 	await _check_cracks(failed, method)
+	await _check_text(failed, method, "the game's font", PixelFont.font(), PixelFont.SHEET, PixelFont.METRICS.data, int(PixelFont.METRICS.data["detail"]))
+	await _check_text(failed, method, "the thin font", ThinFont.font(), ThinFont.SHEET, ThinFont.METRICS.data, 1)
 	var feel_node: Node = root.get_node_or_null("Feel")
 	if feel_node != null:
 		# The light made before this was set picks the GPU again.
@@ -286,6 +293,41 @@ func _draw_crack(reach: float, crack_seed: float, by_place: bool) -> Image:
 	drawn.save_png("user://screenshots/renderer_crack_%d%s_%s.png" % [int(reach), "_quake" if by_place else "", RenderingServer.get_current_rendering_method()])
 	view.queue_free()
 	return drawn
+
+
+## TEXT_LINE drawn by `font` at each of its faces' own sizes, at the picture's detail, against the sheet's cells (FontCells;
+## `step` as there): every pixel the same.
+func _check_text(failed: Array[String], method: String, what: String, font: Font, sheet: Image, metrics: Dictionary, step: int) -> void:
+	var detail: int = int(metrics["detail"])
+	var view := SubViewport.new()
+	view.transparent_bg = true
+	view.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	for face: Dictionary in metrics["faces"]:
+		var size: int = int(face["size"])
+		var on: Dictionary[Vector2i, bool] = FontCells.line(sheet, metrics, face, TEXT_LINE, step)
+		var wide: int = 0
+		for at: Vector2i in on:
+			wide = maxi(wide, at.x)
+		view.size = Vector2i(wide, 0) + TEXT_ROOM * 2
+		var page := Node2D.new()
+		page.scale = Vector2.ONE * float(detail)
+		page.draw.connect(func() -> void: page.draw_string(font, Vector2(TEXT_ROOM) / float(detail), TEXT_LINE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, size))
+		view.add_child(page)
+		for frame in 3:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var drawn: Image = view.get_texture().get_image()
+		var wrong: int = 0
+		for y in drawn.get_height():
+			for x in drawn.get_width():
+				wrong += 1 if (drawn.get_pixel(x, y).a > 0.5) != on.has(Vector2i(x, y) - TEXT_ROOM) else 0
+		if wrong > 0 or on.is_empty():
+			failed.append("%s at %d draws %d pixels its sheet's cells do not hold with %s" % [what, size, wrong, method])
+		page.free()
+	print("RENDERER SHADERS: %s drawn at %d sizes" % [what, (metrics["faces"] as Array).size()])
+	view.queue_free()
 
 
 func _check_beams(failed: Array[String], method: String) -> void:

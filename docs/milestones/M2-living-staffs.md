@@ -84,12 +84,12 @@ Played once per new save, skippable by any player, about 14.5 s (the owner's moc
 
 1. "New staff day." The wizard walks in with the old staff (asleep) in one hand and the shiny new one in the other.
 2. A glance left, a glance right, a whistle. Nobody is watching.
-3. The old staff drops down a hole in the floor. "Oops." The wizard dusts off their hands ("Oh well.") and skips away.
+3. The old staff drops down a hole in the floor. "Oops." "Oh well," says the wizard, already out of the picture.
 4. **The fall:** the camera follows the staff down a long shaft, past strays' eyes watching from the walls. It wakes on the way down; its eyes trail above it.
 5. **The thud:** a hard floor, a shake, dust, one bounce, dizzy stars.
 6. "Thrown out? No. Dropped. By accident. Obviously." It rises and points up the shaft: "Home is up there."
 
-With more than one player, the wizard drops one staff per player, faster each time ("Oops. Oops. Oops."). The wizard is drawn in the locked style N (the robe, the pointed hat, two eyes and no mouth): the old player art becomes the villain.
+With more than one player, the wizard drops one staff per player, faster each time ("Oops. Oops. Oops."). The wizard is the man of the castle and the ending (`tools/intro_wizard_art.py`, since 2026-12-26; before, the old player art in style N): a robe and a long hat the colour of night, a white beard.
 
 ## Things that change for players
 

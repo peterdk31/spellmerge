@@ -1,0 +1,55 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 31,
+ "layers": [
+  {
+   "name": "draught",
+   "source": "wind_gaps",
+   "pitch": 44,
+   "rate": 0.07,
+   "last": 3.8,
+   "calm": 0.6,
+   "sing": 0.25
+  },
+  {
+   "name": "beams",
+   "source": "stirring",
+   "material": "wood",
+   "pitch": 72,
+   "rate": 0.09,
+   "last": 1.6,
+   "ring": 1.4,
+   "gain": -9,
+   "send": 5
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 3.2,
+  "mix": -8
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 36
+   },
+   {
+    "type": "low",
+    "hz": 1100,
+    "q": 0.6
+   }
+  ],
+  "glue": {
+   "threshold": -8,
+   "ratio": 2.2,
+   "attack": 0.25,
+   "release": 1.8
+  },
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "A very big house at night, from the floor: air going slowly through the length of it, and now and then a beam high up taking its weight. 31 s round."
+}

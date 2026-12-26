@@ -5,6 +5,8 @@
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_hall/castle_hall.shape.json" id="shape"]
 [ext_resource type="Script" path="res://core/base/shade_light.gd" id="shades"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_ambience.tres" id="ambience"]
 
 [sub_resource type="Resource" id="low_light"]
 script = ExtResource("shades")
@@ -19,6 +21,8 @@ display_name = "The Front Hall"
 biome = &"castle"
 kinds = Array[StringName]([&"boss_first"])
 scene = ExtResource("scene")
+music = ExtResource("music")
+ambience = ExtResource("ambience")
 ground_shape = ExtResource("shape")
 upright = true
 ambient = 0.85

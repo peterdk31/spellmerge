@@ -1,0 +1,77 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 3.4,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8803
+ },
+ "layers": [
+  {
+   "name": "groan",
+   "source": "creaks",
+   "pitch": 300,
+   "rate": {
+    "from": 4,
+    "to": 7
+   },
+   "ring": 0.08,
+   "edge": -4,
+   "length": 1.9,
+   "env": {
+    "points": [
+     [
+      0,
+      0.2
+     ],
+     [
+      0.6,
+      1
+     ],
+     [
+      1.6,
+      0.5
+     ],
+     [
+      1.9,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "beam",
+   "source": "body",
+   "material": "wood",
+   "pitch": 64,
+   "hardness": 0.12,
+   "ring": 2.2,
+   "gain": -8,
+   "start": 0.15
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 48
+   },
+   {
+    "type": "low",
+    "hz": 1900,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -3,
+ "notes": "A beam as long as a street gives a little in the night, and is still again. Under its family's level, so its short knock keeps under the peak limit."
+}

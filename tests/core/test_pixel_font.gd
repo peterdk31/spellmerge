@@ -4,6 +4,39 @@ extends "res://tests/support/suite.gd"
 ## as the old default font's (layouts unchanged), whole-pixel advances, and its sheet all whole
 ## pixels (white, clear or solid).
 
+const FontCells := preload("res://tests/support/font_cells.gd")
+## A word as it must read, size by size of the thin face (a table of cells beside another drawing's sheet reads as garbage).
+const READS: Dictionary[int, String] = {
+	11: """
+##         ##
+###       ###
+# ##     ## #
+#   #   #   #   #####   #     #   #####
+#    # #    #  #     #  #     #  #     #
+#     #     #  #     #  #     #  #     #
+#           #  #     #  #     #  #     #
+#           #  #     #   #   #   ######
+#           #  #     #    # #    #
+#           #  #     #    ###    #
+#           #   #####      #      ######""",
+	14: """
+#
+#
+#          #
+#
+#          #   ########   #######
+#          #  #          #       #
+#          #  #          #       #
+#          #  #          #       #
+#          #  #          #       #
+#          #  #          ########
+#          #  #          #
+#          #  #          #
+#          #  #          #
+#########  #   ########   ########""",
+}
+const WORDS: Dictionary[int, String] = {11: "Move", 14: "Lice"}
+
 
 func test_it_is_every_themes_default_font() -> void:
 	check(ThemeDB.fallback_font == PixelFont.font(), "the fallback font is the pixel font")
@@ -72,6 +105,26 @@ func test_the_sheet_is_whole_pixels() -> void:
 			if c.a != 0.0 and (c.a != 1.0 or c.r != 1.0 or c.g != 1.0 or c.b != 1.0):
 				bad += 1
 	check_equal(bad, 0, "no pixel half clear or not white")
+
+
+## The sheet the game loaded and the table of its cells are of one drawing (a stale import or half an update has old cells).
+func test_each_sheet_is_the_one_its_cells_are_for() -> void:
+	check(FontCells.is_of_one_drawing(PixelFont.SHEET, PixelFont.METRICS.data), "the game's face: import again, or run tools/font_art.py")
+	check(FontCells.is_of_one_drawing(ThinFont.SHEET, ThinFont.METRICS.data), "the thin face: import again, or run tools/thin_font_art.py")
+	var other: Image = ThinFont.SHEET.duplicate() as Image
+	other.set_pixel(3, 3, Color(1.0, 1.0, 1.0, 1.0 - roundf(other.get_pixel(3, 3).a)))
+	check(not FontCells.is_of_one_drawing(other, ThinFont.METRICS.data), "a pixel's difference tells")
+
+
+func test_the_cells_hold_the_letters_they_say() -> void:
+	var words: int = 0
+	for face: Dictionary in ThinFont.METRICS.data["faces"]:
+		var size: int = int(face["size"])
+		if READS.has(size):
+			words += 1
+			var read: PackedStringArray = FontCells.rows(FontCells.line(ThinFont.SHEET, ThinFont.METRICS.data, face, WORDS[size], 1))
+			check_equal("\n" + "\n".join(read), READS[size], "%s at %d" % [WORDS[size], size])
+	check_equal(words, READS.size(), "every word was read")
 
 
 # --- The HUD's thin face (core/display/thin_font.gd, HUD redesign H1) ---------------------------

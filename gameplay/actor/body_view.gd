@@ -80,6 +80,10 @@ var _ambush_stage: int = Ambush.Stage.NONE
 var _ambush_share: float = 0.0
 var _ambush_way: Vector2 = Vector2.RIGHT
 var _ambush_near: bool = false
+var _snuff_stage: int = Snuffing.Stage.NONE
+var _snuff_share: float = 0.0
+var _snuff_at: Vector2 = Vector2.ZERO
+var _snuffed_all: bool = false
 var _tunnels: bool = false
 var _stirs: float = 0.0
 var _burrow_earth: StringName = &""
@@ -421,6 +425,24 @@ func ambush_way() -> Vector2:
 ## Whether somebody comes near it as it lies in wait (`Ambush.is_neared`).
 func ambush_near() -> bool:
 	return _ambush_near if _of != null and _of.detached else (_body.ambush != null and _body.ambush.is_neared())
+
+
+## How it puts a light out with its cap (`Snuffing`): its stage, how far through that it is, and where the flame is.
+func snuff_stage() -> int:
+	return _snuff_stage if _of != null and _of.detached else (_body.snuffing.stage if _body.snuffing != null else Snuffing.Stage.NONE)
+
+
+func snuff_share() -> float:
+	return _snuff_share if _of != null and _of.detached else (_body.snuffing.share() if _body.snuffing != null else 0.0)
+
+
+func snuff_at() -> Vector2:
+	return _snuff_at if _of != null and _of.detached else (_body.snuffing.flame if _body.snuffing != null else Vector2.ZERO)
+
+
+## Whether a body that puts lights out has none left in its room (false for any other).
+func in_the_dark() -> bool:
+	return _snuffed_all if _of != null and _of.detached else (_body.snuffing != null and RoomLights.count(_body, 1) == 0)
 
 
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
@@ -856,6 +878,11 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_ambush_share = body.ambush.share()
 		_ambush_way = body.ambush.way
 		_ambush_near = body.ambush.is_neared()
+	if body.snuffing != null:
+		_snuff_stage = body.snuffing.stage
+		_snuff_share = body.snuffing.share()
+		_snuff_at = body.snuffing.flame
+		_snuffed_all = RoomLights.count(body, 1) == 0
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

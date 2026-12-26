@@ -1,0 +1,90 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8812
+ },
+ "layers": [
+  {
+   "name": "slot",
+   "source": "sharp_tap",
+   "pitch": 240,
+   "ring": 0.08,
+   "gain": -5
+  },
+  {
+   "name": "slides",
+   "source": "dragged",
+   "pitch": 1500,
+   "speed": {
+    "from": 0.9,
+    "to": 0.35
+   },
+   "catches": 60,
+   "stroke": 1.9,
+   "straw": 1.0,
+   "weight": 0.0,
+   "length": 2.0,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.15,
+      0.9
+     ],
+     [
+      1.2,
+      0.55
+     ],
+     [
+      2.0,
+      0
+     ]
+    ]
+   },
+   "gain": 0
+  },
+  {
+   "name": "corner",
+   "source": "flaps",
+   "pitch": 700,
+   "rate": {
+    "from": 14,
+    "to": 6
+   },
+   "over": 0.5,
+   "start": 0.05,
+   "length": 0.6,
+   "gain": -8
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.9,
+  "mix": -13
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   },
+   {
+    "type": "low",
+    "hz": 3600,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -3,
+ "notes": "A letter as big as a barn door comes through the slot and slides over the flagstones by itself. Under its family's level, so its short knock keeps under the peak limit."
+}

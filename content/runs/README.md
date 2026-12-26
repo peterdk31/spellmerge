@@ -38,6 +38,7 @@ A run is defined as data (run generation, docs/milestones/run-generation.md): a 
 | `gardens_chambers` | the fourth level of `chambers` alone (12 rows), without the Magician | the castle gardens walked through from a fresh start (docs/milestones/castle-gardens.md): the Rake halfway, the Shears at its end. `trial`, as `shore_chambers` |
 | `gardens_trial` | `gardens`: its start room alone | the gardens' trial (docs/milestones/castle-gardens.md, CG1): flower beds that lend their element, and hedges. `trial`, as above |
 | `rake_trial` | `gardens`: its start room alone, the Rake's lawn | the Rake's fight alone (docs/milestones/mini-bosses.md). `trial`, as above |
+| `snuffer_trial` | `castle_round`: its lair room alone | the Snuffer's fight, twelve candles in a ring (docs/milestones/wizards-castle.md, CS5). `trial`, as above |
 | `magician_trial` | `crypt`: his room alone (`start_kind` `magician`) | the Magician's three hats to try (docs/milestones/magician.md). `trial`, as above; `trick` names the trick |
 | `scarf_trial` | as `magician_trial` | his endless scarf to try. `trial`, as above |
 | `card_trial` | as `magician_trial` | his card trick to try. `trial`, as above |

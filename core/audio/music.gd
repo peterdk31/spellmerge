@@ -12,7 +12,8 @@ extends Node
 ## fading out, the two sets swap and each goes on from where it was; a third track needs a set, so
 ## the quieter of the two is let go and the louder goes on (never the loudest cut). Every player is
 ## on `bus` (Audio's `MusicDuck`, under `Music`: the duck's own and the setting's). Only `audible`
-## starts a player (Audio's: none on the audio driver with no device).
+## starts a player (Audio's: none on the audio driver with no device). **By light:** a layer the track names in
+## `by_light` goes to `light` (0-1, its caller's) instead of to its whole, at the same pace as any other change.
 
 ## The players of the track playing and of the one fading out, a layer each.
 var _now: Array[AudioStreamPlayer] = []
@@ -34,6 +35,8 @@ var registry: Node = null
 var audible: bool = true
 ## The bus its players are on, set before `_ready`.
 var bus: StringName = &"Master"
+## How much of a layer that follows the light (`MusicTrack.by_light`) is heard, 0 to 1.
+var light: float = 1.0
 
 var _track: MusicTrack = null
 var _intensity: int = 0
@@ -117,12 +120,18 @@ func step(delta: float) -> void:
 		return
 	var rate: float = delta / _track.fade if _track.fade > 0.0 else 1.0
 	for i in MusicTrack.LAYERS_MOST:
-		var target: float = 1.0 if _want[i] == 1 else 0.0
-		_level[i] = move_toward(_level[i], target, rate)
+		_level[i] = move_toward(_level[i], _target(i), rate)
 		_now[i].volume_db = linear_to_db(_level[i])
 	var first: AudioStreamPlayer = _now[0]
 	if first.stream != null and not first.playing:
 		_start_all()
+
+
+## Where layer `layer` of the track playing fades to.
+func _target(layer: int) -> float:
+	if _want[layer] == 0:
+		return 0.0
+	return light if _track.by_light.has(layer) else 1.0
 
 
 ## Leaving the tree (the game quitting): every player lets go of its stream.

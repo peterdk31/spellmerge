@@ -24,7 +24,7 @@
    "source": "sharp_tap",
    "pitch": 104,
    "ring": 0.2,
-   "gain": 0,
+   "gain": -2,
    "name": "l1"
   },
   {
@@ -71,7 +71,7 @@
   "eq": [
    {
     "type": "high",
-    "hz": 45
+    "hz": 75
    }
   ],
   "limit": 8

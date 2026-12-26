@@ -603,6 +603,13 @@ func carrier_from_sky(tag: int) -> bool:
 	return spell != null and spell.has_trait(CarrierTraits.SKY)
 
 
+## True when the caster of the cast under `tag` strikes with itself and shows its own landing (`StaffBase.lands_itself`):
+## its telegraph's lane is gone as that comes down (`lanes.gd`). Of the compiled spell alone.
+func carrier_lands_itself(tag: int) -> bool:
+	var spell: CompiledSpell = _profiles.get(tag)
+	return spell != null and spell.lands_itself
+
+
 ## True when the cast under `tag` sets its caster down where only its leaving picks
 ## (`Carrier.lands_on_target`: a homing leap): a telegraph's ring marks no landing while it winds up
 ## (`lanes.gd`). Its carrier's answer about the compiled spell alone, as those above.

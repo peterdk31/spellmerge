@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/crutch_heave/crutch_heave.sound.json",
-			"recipe_hash": "sha256:ba6c4a6e27622af8e38a0f6cb3d8dce195add4e11a68a0ab759083687eb6b066",
-			"audio_hash": "sha256:e1e823788bdc33f359cf609ab24d3d9cae3d463adc101af98457eebd0cd059a9",
-			"loudness": -22.5,
-			"peak": -7.3
+			"recipe_hash": "sha256:a24cb409e68597908e6ae96aa790838b663ecd48523544dc2805f8b7dce55195",
+			"audio_hash": "sha256:7cc7646c6f50184446d3fd743c8d47ce58d318790be84a44efafc913eef0a6a3",
+			"loudness": -23.5,
+			"peak": -8.0
 		}
 	]
 }

@@ -70,6 +70,8 @@ var pierce: int = 0
 var strikes_along: bool = false
 ## What its hammer strikes goes back over the hand that swings it (`StaffBase.flings_over`).
 var flings_over: bool = false
+## Its landing is its staff's cast cue (`StaffBase.lands_itself`).
+var lands_itself: bool = false
 ## Its swing is two blades that shut (`StaffBase.snips`).
 var snips: bool = false
 ## The circle it goes round when it has the Orbit card (core/spells/orbit.gd): the largest of its

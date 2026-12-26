@@ -38,6 +38,13 @@ func glyph_kind(_player: int) -> int:
 	return _kind
 
 
+## The device used last is `kind`: for a source made after the press that asked for it.
+func start_as(kind: int) -> void:
+	if kind != _kind:
+		_kind = kind
+		glyph_kind_changed.emit(0)
+
+
 ## Counts a direction's key or button press (a tap that comes and goes between two polls still
 ## steps) and follows which device is in use.
 func feed(event: InputEvent) -> void:

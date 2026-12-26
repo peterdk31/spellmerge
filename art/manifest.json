@@ -28,13 +28,22 @@
       "prompt": "Redrawn at 2x detail (two art pixels a world pixel, drawn at half size in the game) from its 1x art with the same layout, frames and silhouette, its diagonals smoothed to one-pixel steps and its outside outline one art pixel thick, then given new detail at the finer pixels: a one-pixel lit edge on each part's top-left and a shaded one on its bottom-right,; palette colours only. The 1x art's prompt: One 48x48 frame of the Favourite, the wizard's shiny new staff, pointing straight up: a Spark gold shaft with two Bone bands, a Bone blade-shaped head with an Ice gem and a Spark glint, the grip at (24, 27). Light from the top-left, 1px dark outline. Only non-overlapping rect elements, whole-number coordinates, palette colours from docs/STYLE.md; no player colours."
     },
     {
-      "path": "art/story/wizard_hat@2x.svg",
+      "path": "art/story/wizard@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (content/wizard/base/wizard_hat_p1.svg with the Player 1 ramp swapped for the Blight ramp by a script); redrawn at 2x detail with new detail by tools/redraw_2x.py --detail (ART1, 2026-11-26)",
-      "prompt": "Redrawn at 2x detail (two art pixels a world pixel, drawn at half size in the game) from its 1x art with the same layout, frames and silhouette, its diagonals smoothed to one-pixel steps and its outside outline one art pixel thick, then given new detail at the finer pixels: a one-pixel lit edge on each part's top-left and a shaded one on its bottom-right,; palette colours only. The 1x art's prompt: The style N wizard's pointed hat (content/wizard/base/wizard_hat_p1.svg) in the Blight ramp, the enemies' colour, for the wizard, the villain of the intro, who wears no player colour. Only rect elements, palette colours from docs/STYLE.md."
+      "tool": "Claude (tools/intro_wizard_art.py, drawn by tools/sprite_rules.py)",
+      "prompt": "Five 44x44 frames, drawn at 2x detail, of the wizard who throws the old staff out, the same man as at his desk and in the ending: a robe and a long hooked hat the colour of night with gold stitches and a gold band, a white beard to his belt, red slippers, a patch; two steps, a look back, whistling, letting go. Palette colours only."
+    },
+    {
+      "path": "art/story/wizard_fingers@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (tools/intro_wizard_art.py, drawn by tools/sprite_rules.py)",
+      "prompt": "The fists of the wizard of art/story/wizard, frame for frame, to lie over the staffs he holds. Palette colours only."
     },
     {
       "path": "art/tilesets/crypt/floor@2x.svg",

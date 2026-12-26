@@ -128,6 +128,8 @@ The characters and the story were rewritten on 2026-10-28 at the owner's word (d
      - **They wear the same bandage,** and neither goes anywhere without the other. When one falls, the other picks it up, ties it on with what is left of the bandage, and goes on for both.
      - **Beaten, they go down together,** the one still holding the other. They lie at the door side by side. It is the nearest to home they have been.
      - Their one-line story: *The day the leg healed, the wizard danced all night. They watched from the umbrella stand.*
+   - **The Snuffer** (the castle's mini boss, docs/milestones/wizards-castle.md) went round every evening and put out twelve candles, one after another, and was never thanked. Then the wizard learned to clap, and every light went out at once. It was dropped down the hole and came back in by a window. It still does its round, because nobody told it to stop.
+     - Its one-line story: *It put out every light, every night. Then came clapping.*
    - **The Lightning Rod** (on the castle's roof, docs/milestones/boss-lightning-rod.md): a staff with a copper weathercock for a head, which crowed at every flash until the wizard threw it out in the middle of a storm. The storm came down after it. Nobody else has ever come looking for a staff that was thrown out. It went back up to the roof, because the storm did not fit indoors.
      - **How it talks:** it shouts, and it crows. Years of thunder have left it half deaf, and it hears you wrong. It wants to be the tallest thing around, and it notices height first.
      - Its one-line story: *It crowed at every flash until the wizard threw it out. The storm followed it down.*

@@ -64,6 +64,24 @@
 			"prompt": "A sea cave's floor, four pools of water lit from below with banks of sand between. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
+			"path": "content/rooms/shore/places/rock_pool@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_pool_art.py from rules of its own; 2026-12-26)",
+			"prompt": "An empty tide pool in living rock: an uneven ring of worn wet stones sunk in sand, no two alike, with barnacles, weed and a starfish, a ledge inside and sand in its deepest place, a low gap where its water leaves. Four frames at 2x detail for a top-down pixel game, one for each way a room is mirrored, each lit from the upper left."
+		},
+		{
+			"path": "content/rooms/shore/places/rock_pool_bed@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_pool_art.py from rules of its own; 2026-12-26)",
+			"prompt": "Not a picture to look at: where the liquid of the rock pool stands, for a shader (red how deep, green how much it covers, blue how far from the pool), four frames as the pool's."
+		},
+		{
 			"path": "content/rooms/shore/places/root_hall@2x.png",
 			"origin": "ai",
 			"author": "Claude",

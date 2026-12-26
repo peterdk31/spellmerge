@@ -34,6 +34,10 @@ const PATS: PackedInt32Array = [0, 8, 9, 10, 10, 9, 8, 0, 8, 9, 10, 10, 9, 8]
 ## How far the hand turns with the way it goes (radians a px to the side).
 const LEANS: float = 0.0028
 
+## Its sounds: the pats as it stays, and the spoon as that is pushed.
+const PATS_SOUND: StringName = &"amb_castle_fingers"
+const SPOON_SOUND: StringName = &"amb_castle_spoon"
+
 ## The stop it is on its way to (-1: it is not out).
 var stop: int = -1
 
@@ -48,6 +52,7 @@ var _pushed_from: float = 0.0
 var _pushed_to: float = 1.0
 var _waits: float = 0.0
 var _on_way: float = 0.0
+var _patted: bool = false
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -83,9 +88,15 @@ func step(delta: float, _loud: float) -> void:
 		return
 	_on_way += delta
 	var last: bool = stop == STOPS.size() - 1
+	if _on_way >= SECONDS[stop] and not last and not _patted:
+		_patted = true
+		_say(PATS_SOUND, _hand)
 	if _on_way >= SECONDS[stop] + (0.0 if last else STAYS):
 		_on_way = 0.0
 		stop += 1
+		_patted = false
+		if stop == FINDS:
+			_say(SPOON_SOUND, _spoon)
 		if last:
 			stop = -1
 			_waits = _dice.randf_range(BETWEEN.x, BETWEEN.y)

@@ -38,6 +38,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ci"))
 from smbot import websmoke  # noqa: E402
 
 TOP: int = 40
+## How long nothing may be heard before the browser is asked for more (`next_event`).
+QUIET_SECONDS: float = 1.0
 ## Keys `--press` can send: the DevTools key event of each.
 KEYS: dict[str, dict] = {
     "Down": {"key": "ArrowDown", "code": "ArrowDown", "windowsVirtualKeyCode": 40},
@@ -104,6 +106,16 @@ def report(profile: dict, top: int = TOP) -> list[str]:
     return lines
 
 
+def next_event(chrome: websmoke.Chrome, deadline: float) -> dict | None:
+    """The browser's next event, None at `deadline`. `Chrome.poll` waits for new bytes and does not look at
+    the messages it read together with the last one, so the lines a page ends on could lie there unheard (a
+    benchmark's `BENCHMARK DONE`, 3 of 14 loads on a busy machine). After a quiet QUIET_SECONDS the browser,
+    never the page, is asked something: reading its answer brings out all that came before."""
+    while (event := chrome.poll(min(deadline, time.monotonic() + QUIET_SECONDS))) is None and time.monotonic() < deadline:
+        chrome.send("Browser.getVersion")
+    return event
+
+
 def press(chrome: websmoke.Chrome, session: str, keys: list[str]) -> None:
     """Sends each key down and up, a moment apart (the engine reads one a frame)."""
     for name in keys:
@@ -134,7 +146,7 @@ def run(build: Path, page_args: list[str], start: str | None, until: str, timeou
         chrome.send("Page.navigate", {"url": url}, session=session)
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            event = chrome.poll(deadline)
+            event = next_event(chrome, deadline)
             if event is None:
                 break
             if event.get("method") == "Runtime.exceptionThrown":

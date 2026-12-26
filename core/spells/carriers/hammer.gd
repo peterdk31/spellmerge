@@ -193,7 +193,8 @@ func _slam_step(at: int, delta: float) -> void:
 		if kit.events != null:
 			kit.events.carrier_shown.emit(_sl_actor[at], &"hammer", impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
 			# Its strike is where it ends for the looks: its card's impact cue, as big as its head's end.
-			kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
+			if not spell.lands_itself:
+				kit.events.carrier_ended.emit(_sl_actor[at], spell.carrier_card_id, impact, _sl_dir[at], face_reach(spell), spell.tint, spell.look)
 	var into: float = _sl_age[at] - _sl_wind[at]
 	var life: float = _sl_life[at]
 	var reach: float = face_reach(spell)

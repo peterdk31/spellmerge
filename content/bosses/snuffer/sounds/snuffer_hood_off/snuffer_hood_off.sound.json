@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7305
+ },
+ "layers": [
+  {
+   "name": "lid",
+   "source": "body",
+   "material": "metal",
+   "pitch": 345,
+   "hardness": 0.35,
+   "ring": 0.5,
+   "gain": 0
+  },
+  {
+   "name": "slides",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1900
+    ],
+    [
+     0.16,
+     3000
+    ]
+   ],
+   "wide": 0.4,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.16
+   },
+   "gain": -2
+  },
+  {
+   "name": "tick",
+   "source": "sharp_tap",
+   "pitch": 620,
+   "ring": 0.05,
+   "gain": -5
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 6500
+   },
+   "last": 0.006,
+   "gain": -2
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -8,
+ "notes": "The hood lifted off, brass sliding on brass."
+}

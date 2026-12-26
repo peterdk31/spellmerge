@@ -39,7 +39,17 @@
    "bunch": 1.0,
    "hardness": 0.4,
    "ring": 0.2,
-   "gain": -12
+   "gain": -6
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1700,
+    "to": 7000
+   },
+   "last": 0.007,
+   "gain": 2
   }
  ],
  "room": {
@@ -56,6 +66,6 @@
   ],
   "limit": 11
  },
- "gain": -7,
+ "gain": -5,
  "notes": "A tug at the wall: the iron grates and does not come."
 }

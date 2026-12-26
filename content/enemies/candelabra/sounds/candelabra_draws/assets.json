@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/candelabra/sounds/candelabra_draws/candelabra_draws.sound.json",
-			"recipe_hash": "sha256:cedf87e3131666650f71ebac9827ce6f9be8a2be29aa4bfef17fbf19b7eda70c",
-			"audio_hash": "sha256:4d4626e5bd46c50ff753f078c1426363528b1ae7eb3958e35277ce17f7332353",
-			"loudness": -31.0,
-			"peak": -18.7
+			"recipe_hash": "sha256:b3d0acc98ba62c44997803eb082620c97850427f2cf511b104a4e14af119497c",
+			"audio_hash": "sha256:97d1ac0a211a0451b47ae58aa9295f1439250b00efbf20aeea383e2ea1cdf148",
+			"loudness": -28.0,
+			"peak": -11.0
 		},
 		{
 			"path": "content/enemies/candelabra/sounds/candelabra_draws/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/candelabra/sounds/candelabra_draws/candelabra_draws.sound.json",
-			"recipe_hash": "sha256:cedf87e3131666650f71ebac9827ce6f9be8a2be29aa4bfef17fbf19b7eda70c",
-			"audio_hash": "sha256:4bf3ca90a9e992b7bb7e939d2ec80fa556a25136547e86644f0742e3e8bff0f6",
-			"loudness": -31.0,
-			"peak": -19.5
+			"recipe_hash": "sha256:b3d0acc98ba62c44997803eb082620c97850427f2cf511b104a4e14af119497c",
+			"audio_hash": "sha256:dd747f77131f3970d45605fc96e34057eeb97f3ff012afa8c252f64be3b7008b",
+			"loudness": -28.0,
+			"peak": -10.7
 		},
 		{
 			"path": "content/enemies/candelabra/sounds/candelabra_draws/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/candelabra/sounds/candelabra_draws/candelabra_draws.sound.json",
-			"recipe_hash": "sha256:cedf87e3131666650f71ebac9827ce6f9be8a2be29aa4bfef17fbf19b7eda70c",
-			"audio_hash": "sha256:501e3ed925976e6abe6711d44357f5af466ecc4302c6ee8f4956a124176ef47e",
-			"loudness": -31.0,
-			"peak": -19.9
+			"recipe_hash": "sha256:b3d0acc98ba62c44997803eb082620c97850427f2cf511b104a4e14af119497c",
+			"audio_hash": "sha256:8f9598a3967eabc597a3a236442fda6b9455f611b9ec0afb1ac9942b7e74b43e",
+			"loudness": -28.0,
+			"peak": -10.7
 		},
 		{
 			"path": "content/enemies/candelabra/sounds/candelabra_draws/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/candelabra/sounds/candelabra_draws/candelabra_draws.sound.json",
-			"recipe_hash": "sha256:cedf87e3131666650f71ebac9827ce6f9be8a2be29aa4bfef17fbf19b7eda70c",
-			"audio_hash": "sha256:eb53abe03ba207f69703465cab5f07dcc893a547fb041861b5f0d2cd4b5860de",
-			"loudness": -31.0,
-			"peak": -20.2
+			"recipe_hash": "sha256:b3d0acc98ba62c44997803eb082620c97850427f2cf511b104a4e14af119497c",
+			"audio_hash": "sha256:b1765852b0fd251032ca212ccc422f64be9880a95e0b8bc7fe8fb3332b5d72f1",
+			"loudness": -28.0,
+			"peak": -11.2
 		}
 	]
 }

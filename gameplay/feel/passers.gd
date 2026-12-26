@@ -14,6 +14,8 @@ const NAME: StringName = &"Passer"
 
 ## Throws the dust his steps bring down (`passer.gd`, `dust`).
 var dust: Callable = Callable()
+## Makes the sound of his steps (`passer.gd`, `say`).
+var say: Callable = Callable()
 
 var _passers: Array[PasserScript] = []
 ## How big each one's hall is, beside `_passers`.
@@ -52,6 +54,7 @@ func lay(layout: Node2D) -> bool:
 	passer.name = NAME
 	passer.z_index = RoomBase.FLOOR_Z
 	passer.dust = dust
+	passer.say = say
 	passer.stand_behind(ways, hall.x)
 	layout.add_child(passer)
 	_passers.append(passer)

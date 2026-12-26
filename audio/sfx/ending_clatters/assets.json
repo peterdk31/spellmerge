@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_clatters/ending_clatters.sound.json",
-			"recipe_hash": "sha256:e03cf9b0dfdc3761455b4e49ad3d7508bedefe6a94f65f4ada2795303f638371",
-			"audio_hash": "sha256:53531051978522ae3c21ef4604764fb53fb4110246ee1ab60c30efdcb8fd7e78",
+			"recipe_hash": "sha256:7ee9c491f0d3a912d4c627cfdd9d394ed4d9c9fcefe7069a21423a472b5578d0",
+			"audio_hash": "sha256:12fc4ab1c88b727fa479c3c161d5c8567ac679e5c7a98fa8acc786f934200f24",
 			"loudness": -24.0,
-			"peak": -9.7
+			"peak": -8.0
 		},
 		{
 			"path": "audio/sfx/ending_clatters/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_clatters/ending_clatters.sound.json",
-			"recipe_hash": "sha256:e03cf9b0dfdc3761455b4e49ad3d7508bedefe6a94f65f4ada2795303f638371",
-			"audio_hash": "sha256:f8d28efaac2bc04545049bc8580a90004d296eb52b17a204d9b9c8e8046e0ad1",
+			"recipe_hash": "sha256:7ee9c491f0d3a912d4c627cfdd9d394ed4d9c9fcefe7069a21423a472b5578d0",
+			"audio_hash": "sha256:250e5882850ba25b4f980c4e2ce1dd27518e13239bf543da00016f2ebc3b105f",
 			"loudness": -24.0,
-			"peak": -9.6
+			"peak": -8.0
 		},
 		{
 			"path": "audio/sfx/ending_clatters/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_clatters/ending_clatters.sound.json",
-			"recipe_hash": "sha256:e03cf9b0dfdc3761455b4e49ad3d7508bedefe6a94f65f4ada2795303f638371",
-			"audio_hash": "sha256:5d6d831003d6d34f702e1a3337b6355a033b7f14ef9dd60b83cd54b925cdbdcd",
+			"recipe_hash": "sha256:7ee9c491f0d3a912d4c627cfdd9d394ed4d9c9fcefe7069a21423a472b5578d0",
+			"audio_hash": "sha256:5d6168b8d2be543296a2b19e11ae0fbbde1f09a6320feaee674b454e7400ddb1",
 			"loudness": -24.0,
-			"peak": -11.1
+			"peak": -9.5
 		},
 		{
 			"path": "audio/sfx/ending_clatters/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_clatters/ending_clatters.sound.json",
-			"recipe_hash": "sha256:e03cf9b0dfdc3761455b4e49ad3d7508bedefe6a94f65f4ada2795303f638371",
-			"audio_hash": "sha256:c8326ebc720cd47c637995dcdfad11e6998473d74504390c135f8aed5f3f4152",
+			"recipe_hash": "sha256:7ee9c491f0d3a912d4c627cfdd9d394ed4d9c9fcefe7069a21423a472b5578d0",
+			"audio_hash": "sha256:fd5505a6d93a47f3100291044f8c7fb0eab7c6b076fb0a027e4446a345989504",
 			"loudness": -24.0,
-			"peak": -9.3
+			"peak": -7.9
 		}
 	]
 }

@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_castle_flap/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_flap/amb_castle_flap.sound.json",
+			"recipe_hash": "sha256:775b836ea996bde836049df519fa692f869d5050b8a8604d985eaea6d1248f9c",
+			"audio_hash": "sha256:fe8afa9624f927f83723a399ecaf259c72ac9d1d323500c0d67370d99c647526",
+			"loudness": -27.0,
+			"peak": -10.1
+		},
+		{
+			"path": "audio/ambience/amb_castle_flap/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_flap/amb_castle_flap.sound.json",
+			"recipe_hash": "sha256:775b836ea996bde836049df519fa692f869d5050b8a8604d985eaea6d1248f9c",
+			"audio_hash": "sha256:fff647eb79f76c828321a378705b84902c3ac0477bab0fdebe6cfae331b31fa5",
+			"loudness": -27.0,
+			"peak": -8.8
+		}
+	]
+}

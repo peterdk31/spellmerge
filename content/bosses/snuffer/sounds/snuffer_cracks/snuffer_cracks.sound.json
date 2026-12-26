@@ -1,0 +1,83 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7308
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1000,
+    "to": 9000
+   },
+   "last": 0.012,
+   "gain": 2
+  },
+  {
+   "name": "splits",
+   "source": "impact",
+   "weight": 0.7,
+   "sharp": 0.8,
+   "dry": 0.6,
+   "size": 0.6,
+   "gain": 0
+  },
+  {
+   "name": "brass",
+   "source": "body",
+   "material": "metal",
+   "pitch": 311,
+   "hardness": 0.9,
+   "ring": 1.2,
+   "gain": -3
+  },
+  {
+   "name": "sour",
+   "source": "body",
+   "material": "metal",
+   "pitch": 327,
+   "hardness": 0.9,
+   "ring": 1.2,
+   "gain": -7
+  },
+  {
+   "name": "bits_metal",
+   "source": "debris",
+   "material": "metal",
+   "pitch": {
+    "from": 700,
+    "to": 2200
+   },
+   "count": 12,
+   "over": 0.7,
+   "bunch": 1.0,
+   "hardness": 0.45,
+   "ring": 0.3,
+   "start": 0.08,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "The hood splits: one sharp crack, and from now on it rings a little sour."
+}

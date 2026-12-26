@@ -1,0 +1,93 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.2,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8807
+ },
+ "layers": [
+  {
+   "name": "purr",
+   "source": "throat",
+   "pitch": 25,
+   "size": 4.5,
+   "rough": 0.35,
+   "gape": 0.25,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.5,
+      0.9
+     ],
+     [
+      1.4,
+      1
+     ],
+     [
+      2.1,
+      0
+     ]
+    ]
+   },
+   "gain": 0
+  },
+  {
+   "name": "chest",
+   "source": "thrum",
+   "pitch": 62,
+   "rate": 24,
+   "ring": 0.05,
+   "bite": 0.2,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.5,
+      0.9
+     ],
+     [
+      1.4,
+      1
+     ],
+     [
+      2.1,
+      0
+     ]
+    ]
+   },
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 38
+   },
+   {
+    "type": "low",
+    "hz": 1100,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": 0,
+ "notes": "The cat on the top shelf is as big as a hay cart, and content: one long breath of it."
+}

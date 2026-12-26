@@ -2,6 +2,11 @@
 
 Why things were decided, so they aren't reversed by accident. Newest first.
 
+## 2026-12-26: the intro's wizard is the wizard of the castle
+
+- **One man everywhere.** The intro's wizard, the walker behind the castle's arches, the one at the desk and the one of the ending are the same: a robe and a long hat the colour of night (the Night ramp), a white beard. So the villain wears Blight no more, and `art/story/wizard_hat@2x.svg` is gone.
+- **He no longer skips away** at the intro's end: the camera has followed the first staff down the shaft before he would.
+
 ## 2026-12-24: Electric Fence is built; the other new cards stay parked (owner decision)
 
 - **The owner:** "Yes, build it", of the one card of docs/milestones/new-cards.md (parked 2026-11-25) taken up again. The builds are the point: the page lists the good ones and those that are not.

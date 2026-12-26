@@ -106,8 +106,8 @@ fade = 0.5
 
 [sub_resource type="Resource" id="stifled_smoke"]
 script = ExtResource("motes")
-kind = &"ash"
-rate = 26.0
+kind = &"smoke"
+rate = 12.0
 from = 2
 at = Vector2(0, -57)
 size = Vector2(4, 4)

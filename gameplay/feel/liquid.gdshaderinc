@@ -268,7 +268,7 @@ vec3 burning_oil(float down, float faces, vec3 shade, vec3 base) {
 // none reaches out of its block, so a place is asked for one only. `liquid_flame_foot` is where the fire a place may lie in
 // stands (.xy) and which one it is (.zw: its block); `liquid_flame` how the place lies in it: 0 outside it, else 1 its
 // tips to 4 its foot.
-const vec2 LIQUID_FLAME = vec2(10.0, 17.0);
+const vec2 LIQUID_FLAME = vec2(11.6, 17.0);
 // The highest one stands over its foot (px), and how far under it one is round.
 const float LIQUID_FLAME_MOST = 14.6;
 const float LIQUID_FLAME_ROUND = 2.2;
@@ -297,16 +297,16 @@ float liquid_flame(vec2 p, vec4 foot, float tall, float t) {
 	vec3 slow = liquid_waves(vec3(foot.z * 0.18 + foot.w * 0.11 + t * 0.045, foot.w * 0.31 - foot.z * 0.1 + t * 0.03, t * 0.11 + foot.z * 0.03));
 	vec3 life = liquid_waves(t * (0.13 + 0.12 * owns) + owns.yzx * 9.0);
 	vec3 beat = liquid_waves(t * (0.9 + 0.7 * owns) + owns.zxy * 5.0);
-	float grown = clamp(0.55 * (slow.x + slow.y) + 0.9 * own, 0.2, 1.0);
-	vec3 high = LIQUID_FLAME_MOST * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.05 + 0.65 * owns.y, 0.05 + 0.65 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
+	float grown = clamp(0.55 * (slow.x + slow.y) + 0.9 * own, 0.3, 1.0);
+	vec3 high = LIQUID_FLAME_MOST * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.2 + 0.5 * owns.y, 0.2 + 0.5 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
 	float over = max(rise, 0.0);
 	float bend = (4.4 * slow.z - 1.6) * over * over / (LIQUID_FLAME_MOST * LIQUID_FLAME_MOST);
-	float x = p.x - foot.x - 1.2 * (own - 0.5) - bend;
-	vec3 off = abs(x - vec3(0.0, -1.7 - 0.8 * owns.z, 1.7 + 0.8 * owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_MOST);
+	float x = p.x - foot.x - (own - 0.5) - bend;
+	vec3 off = abs(x - vec3(0.0, -2.5 - 0.8 * owns.z, 2.5 + 0.8 * owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_MOST);
 	// A round foot, hollow flanks and a long tip.
 	vec3 left = clamp(1.0 - over / max(high, 0.01), 0.0, 1.0);
 	float round_foot = sqrt(clamp(1.0 + min(rise, 0.0) / LIQUID_FLAME_ROUND, 0.0, 1.0));
-	vec3 wide = vec3(3.0, 1.9, 1.9) * min(high * vec3(0.11, 0.19, 0.19) + 0.15, 1.0) * left * (0.5 + 0.5 * left) * round_foot;
+	vec3 wide = vec3(2.7, 2.0, 2.0) * min(high * vec3(0.11, 0.19, 0.19) + 0.15, 1.0) * left * (0.5 + 0.5 * left) * round_foot;
 	vec3 in_from = min(wide - off, step(over, high - 0.5) * 9.0);
 	float most = max(in_from.x, max(in_from.y, in_from.z));
 	if (most <= 0.0) {

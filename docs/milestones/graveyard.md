@@ -85,7 +85,7 @@ The owner, 2026-12-26: "revisit the other biomes and see if you can increase the
 - **C, once: it faces the light.** The sun is gone at the fountain (`grave_fountain`). One giant, its eyes shut, still holds a pale ghost light, and its rays run out over the room.
 - **A bay:** the clearing, the lanes, the neck and the family's plot have a rise at the north edge where one giant stands inside the room, half as tall again as the wood, its shade over the floor.
 - **Each room is an idea of its own**, said in its `<room>.dusk.json`. The hall's: every staff bows towards the gap in the middle, where the widest light falls on the floor; the wood mourns with its boss.
-- The ground is violet (`grave_turf`, `grave_earth`, `grave_edge`), the mist violet and thinner over the middle, the light as dark as it was. No room's cover, spawns, sockets or zones moved.
+- The ground is violet (`grave_turf`, `grave_earth`, `grave_edge`), the mist violet and thinner over the middle, the light as dark as it was. No room's cover, spawns, sockets or zones moved; the four giants are new things in the way, by the north edge.
 
 How a room is dressed: content/rooms/README.md, "The graveyard".
 

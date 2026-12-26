@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PropBase" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="PropBase" load_steps=24 format=3]
 
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="1"]
 [ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar_states.tres" id="2"]

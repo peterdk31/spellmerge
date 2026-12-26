@@ -12,7 +12,7 @@ import graveyard_dusk as gd  # noqa: E402
 
 # How far a staff of the two near ranks keeps from the middle of a doorway: half a bridge and a little.
 CLEAR = 20.0
-SOCKET = re.compile(r'\[node name="Socket(?:North|South)" type="Node2D" parent="\."\]\nposition = Vector2\(([-\d.]+), [-\d.]+\)')
+SOCKET = re.compile(r'\[node name="Socket(?:North|South)" type="Node2D" parent="\."[^\n]*\]\nposition = Vector2\(([-\d.]+), [-\d.]+\)')
 
 
 def spec(room: str) -> dict:
@@ -27,23 +27,27 @@ class GraveyardDuskTest(unittest.TestCase):
             path, text = gd.laid(room)
             self.assertEqual(path.read_text(encoding="utf-8"), text, f"run tools/graveyard_dusk.py {room}")
 
-    def test_laying_it_again_changes_nothing(self) -> None:
+    def test_it_takes_out_all_it_laid(self) -> None:
         for room in gd.rooms():
-            _, text = gd.laid(room)
-            self.assertNotIn("dusk_", gd.stripped(text), room)
+            left = gd.stripped(gd.laid(room)[1])
+            for own in ("dusk_", "Dusk", "Behind"):
+                self.assertNotIn(own, left, room)
 
     def test_no_staff_stands_in_a_doorway(self) -> None:
         """A room is laid mirrored too: its south doorway may be its north one, on either side of its middle."""
+        found = 0
         for room in gd.rooms():
             path, text = gd.laid(room)
             wide = json.loads((path.parent / f"{room}.shape.json").read_text(encoding="utf-8"))["size"][0]
             doors = [x for at in SOCKET.findall(text) for x in (float(at), wide - float(at))]
+            found += len(doors)
             for rank in ("mid", "great"):
                 for head, x, *_ in spec(room).get(rank, []):
                     _, _, w, _, foot = gd.wood_places()[f"{rank}_{head}"]
                     left = x - foot / 2
                     for door in doors:
                         self.assertGreaterEqual(max(left - door, door - left - w / 2), CLEAR, f"{room}: {rank} {head} at {x} and the doorway at {door}")
+        self.assertGreater(found, 20, "the doorways are found")
 
     def test_one_room_alone_faces_the_ghost_light(self) -> None:
         self.assertEqual([room for room in gd.rooms() if "ghost" in spec(room)], ["grave_fountain"])

@@ -1,4 +1,4 @@
-[gd_scene load_steps=24 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_plot/grave_plot_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
@@ -31,7 +31,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_moon@2x.png" id="dusk_shade_moon"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_leaf@2x.png" id="dusk_shade_leaf"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_crook@2x.png" id="dusk_shade_crook"]
-[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_giant_ring@2x.png" id="dusk_shade_giant_ring"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
 
 [sub_resource type="AtlasTexture" id="dusk_1"]
@@ -78,11 +77,6 @@ margin = Rect2(532, 0, 532, 174)
 atlas = ExtResource("dusk_shade_crook")
 region = Rect2(0, 0, 182, 594)
 margin = Rect2(1342, 498, 1342, 498)
-
-[sub_resource type="AtlasTexture" id="dusk_10"]
-atlas = ExtResource("dusk_shade_giant_ring")
-region = Rect2(0, 0, 306, 686)
-margin = Rect2(0, 0, 0, 98)
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -392,13 +386,6 @@ position = Vector2(384, 256)
 rotation = -0.6342
 scale = Vector2(0.5, 0.5)
 texture = SubResource("dusk_9")
-
-[node name="Dusk10" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(384, 256)
-rotation = -0
-scale = Vector2(0.5, 0.5)
-texture = SubResource("dusk_10")
 
 [node name="Props" type="Node2D" parent="."]
 

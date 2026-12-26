@@ -351,13 +351,9 @@ GIANT_WIDE = 104
 GIANT = Rank(3.9, 84.0, (26, 18, 42), (104, 82, 118), (250, 242, 255))
 
 
-def giant_staff(head: str) -> list[list[str | None]]:
-    return staff(head, GIANT.scale, GIANT.shaft, 0.0)
-
-
 def giant(head: str) -> Sheet:
     """A giant staff in the heap of earth it was planted in, its foot the picture's bottom middle, 4 units up."""
-    own = giant_staff(head)
+    own = staff(head, GIANT.scale, GIANT.shaft, 0.0)
     rows: list[list[str | None]] = [[None] * (GIANT_WIDE * 2) for _ in range(len(own) + 8)]
     left = GIANT_WIDE - len(own[0]) // 2
     for y, line in enumerate(own):
@@ -397,7 +393,6 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
     found[DUSK / "ray_wide@2x.png"] = lambda: lane(15.0, 520.0, 5.4, 0.74, 22, GHOST, 1.25)
     found[DUSK / "ghost_pool@2x.png"] = lambda: pool(150, 84)
     for head in GIANTS:
-        found[DUSK / f"shade_giant_{head}@2x.png"] = lambda head=head: shade(giant_staff(head), 2.1, 0.55, 0.78)  # type: ignore[misc]
         found[ga.PROPS / f"giant_{head}/giant_{head}@2x.png"] = lambda head=head: giant(head)  # type: ignore[misc]
     return found
 

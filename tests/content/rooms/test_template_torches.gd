@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## one shared set of frames. No script runs them, so they cost the engine's own animation and nothing
 ## more. Here "torch" is either: a room lit by candles alone (a floating crypt room, whose torches
 ## had no wall to hang on) is lit all the same, and so is one lit by props (the graveyard's lanterns)
-## and a shaft of light.
+## and a shaft of light, or by the graveyard's strips of last light.
 
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -45,7 +45,7 @@ func before_each() -> void:
 			dark_halls.append(room.id)
 		if room.biome == &"shore" and room.ambient >= DAYLIGHT:
 			in_daylight.append(room.id)
-		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found)
+		other_lights[room.id] = _lit_props(room) + layout.get_node("Decor").find_children("Beam*", "Node2D", false).size() + _other_spots(layout.get_node("Decor"), found) + int(layout.has_node(NodePath("%s/Sun" % RoomScan.BEHIND)))
 		for torch in found:
 			room_of[torch] = room.id
 		torches.append_array(found)

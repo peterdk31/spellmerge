@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The graveyard's last light (content/rooms/README.md, "The graveyard"; tools/graveyard_dusk.py): the
-## sun has set in the north, so the wood, the sky and every strip and long shade stay where they are
+## sun has set in the north, so the wood, the sky, the strips and the wood's shades stay where they are
 ## however a room is laid, and the wood stands past the north edge alone.
 const RegistryScript := preload("res://core/registry/registry.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")

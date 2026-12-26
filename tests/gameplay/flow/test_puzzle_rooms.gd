@@ -354,7 +354,7 @@ func test_a_puzzle_room_in_the_second_biome_is_solved_and_cleared_once() -> void
 			best = picked.size()
 			turn = picked
 	check(not turn.is_empty(), "solvable")
-	var bosses_down: bool = flow.world_joins.all_bosses_down(flow.life)
+	var bosses_down: bool = flow.world_joins.bosses.all_down(flow.life)
 	for cell: int in turn:
 		events.emit_signal("floor_struck", 0, flow.puzzles.cell_middle(puzzle, cell), 0.0, 0)
 		_ticks(roundi(PuzzleRooms.TURN_SECONDS / DT) + 2)
@@ -363,7 +363,7 @@ func test_a_puzzle_room_in_the_second_biome_is_solved_and_cleared_once() -> void
 	check_equal(rewards_due, [[room, &"puzzle"]], "its reward offered once")
 	_ticks(30)
 	check_equal(rewards_due.size(), 1, "and never again")
-	check_equal(flow.world_joins.all_bosses_down(flow.life), bosses_down, "no boss counted down by it: the last gate as it was")
+	check_equal(flow.world_joins.bosses.all_down(flow.life), bosses_down, "no boss counted down by it: the last gate as it was")
 
 
 ## Open-world OW13: a pocket world holds no puzzle room (its rules name fights and its chest room

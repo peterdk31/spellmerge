@@ -372,7 +372,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 				found.append("rooms %d and %d are less than %d px apart." % [a, b, int(rules.room_gap)])
 	for room in map.rooms():
 		var host: RoomBase = look.template(map.room_templates[room])
-		if host == null or not host.hosts(map.room_kinds[room]):
+		if host == null or not host.hosts(content.host_kind(map.room_kinds[room])):
 			found.append("room %d's template %s does not host its kind '%s'." % [room, map.room_templates[room], map.room_kinds[room]])
 		elif not look.templates(map.room_kinds[room], 0).has(host):
 			found.append("room %d's template %s is of '%s', whose rooms stand for no '%s' in %s (MapRules.rooms_from)." % [room, map.room_templates[room], host.biome, map.room_kinds[room], rules.biome])
@@ -413,6 +413,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		if line != null and line.before_end and not joined[deepest].has(room):
 			found.append("room %d's kind '%s' stands just before the boss, but no bridge joins it to the boss's room %d." % [room, line.kind, deepest])
 	found.append_array(_off_way_problems(map, joined, by_kind, deepest))
+	found.append_array(_written_way_problems(map, joined, rules, content, deepest))
 	var fights: int = _fights_on_way(joined, map, content, deepest)
 	if fights < rules.fights_on_way:
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
@@ -426,6 +427,30 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			var rule: KindRule = by_kind.get(map.room_kinds[b]) as KindRule
 			if rule != null and not rule.may_follow(map.room_kinds[a]):
 				found.append("the join from room %d to room %d leads from a '%s' to a '%s', which may not follow it." % [a, b, map.room_kinds[a], map.room_kinds[b]])
+	return found
+
+
+## What breaks the written way (`MapRules.way_kinds`) in `map`, whose way's end is room `goal`, one line
+## each: an end not as deep as the way is long (a shorter way was opened), and a boss's room on the way
+## that is not the one way on: another way round it, or a kind other than the way names at its depth.
+static func _written_way_problems(map: BiomeMap, joined: Array[PackedInt32Array], rules: MapRules, content: RunContent, goal: int) -> PackedStringArray:
+	var found := PackedStringArray()
+	if rules.way_kinds.is_empty():
+		return found
+	if map.depths[goal] != rules.way_kinds.size() + 1:
+		found.append("the boss's room %d stands %d bridges deep, the written way's end %d." % [goal, map.depths[goal], rules.way_kinds.size() + 1])
+	for room in range(1, map.rooms()):
+		var of_kind: RoomKind = content.kind(map.room_kinds[room])
+		if room == goal or of_kind == null or of_kind.fill != RoomKind.FILL_BOSS:
+			continue
+		var depth: int = map.depths[room]
+		if depth < 1 or depth > rules.way_kinds.size() or rules.way_kinds[depth - 1] != map.room_kinds[room]:
+			found.append("room %d, a boss's ('%s'), stands %d bridges deep, not where the written way has it." % [room, map.room_kinds[room], depth])
+		var past := PackedByteArray()
+		past.resize(map.rooms())
+		past[room] = 1
+		if GraphBuilder.reached_past(joined, past)[goal] != 0:
+			found.append("a way to the boss goes round room %d, the '%s' that falls before it." % [room, map.room_kinds[room]])
 	return found
 
 
@@ -702,13 +727,13 @@ static func room_fill(map: BiomeMap, room: int, definition: RunDefinition, rules
 	var fill: StringName = kind.fill
 	match fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
-			enemies = RoomFill.spend(content.enemy_pool(rules.biome, depth), RunScaling.scaled_budget(rules.room_budget, scale), dice, Step.FILL)
+			enemies = RoomFill.spend(rules.foe_pool(content, kind, depth), RunScaling.scaled_budget(rules.room_budget, scale), dice, Step.FILL)
 			if fill == RoomKind.FILL_ELITES:
 				elites = enemies.size()
 			elif rules.elite_depth >= 0 and depth >= rules.elite_depth and dice.roll(Step.FILL) < rules.elite_chance:
 				elites = 1
 		RoomKind.FILL_BOSS, RoomKind.FILL_MINI_BOSS:
-			var bosses: Array[EnemyBase] = content.boss_pool(rules.biome, depth) if fill == RoomKind.FILL_BOSS else content.mini_boss_pool(rules.biome, depth, kind.home_first)
+			var bosses: Array[EnemyBase] = rules.foe_pool(content, kind, depth)
 			enemies = [bosses[dice.below(Step.FILL, bosses.size())].id] as Array[StringName]
 	var cards: Array[StringName] = []
 	if elites > 0 and not rules.elite_cards.is_empty():
@@ -946,11 +971,13 @@ class Growth:
 		# the way takes one room more for it.
 		var before_end: int = 1 if _before_end_of(pool) != null else 0
 		way = clampi(way, rules.fights_on_way + 1 + before_end, open_way + 1)
+		if not rules.way_kinds.is_empty():
+			way = rules.way_kinds.size() + 1
 		if way < 2 and not pool.is_empty():
 			way = mini(2, open_way + 1)
 		end_depth = way
 		var on_way: Array[KindRule] = []
-		var why: String = _pick_way(pool, way, end_line, on_way)
+		var why: String = _pick_way(pool, way, end_line, on_way) if rules.way_kinds.is_empty() else _written_way(pool, end_line, on_way)
 		if why != "":
 			return why
 		why = _place_start()
@@ -1149,6 +1176,23 @@ class Growth:
 			if BiomeGenerator._fights(content, rule.kind):
 				fights_left -= 1
 			before = rule.kind
+		if not end_line.may_follow(before) or not look.fills_at(end_line, way, way):
+			return "the boss may not stand %d bridges deep, after a '%s'." % [way, before]
+		return ""
+
+	## The rooms of a written way (`MapRules.way_kinds`), in its order, taken out of `pool` into `on_way`.
+	## "" when each is there and may stand at its depth, else why not.
+	func _written_way(pool: Array[KindRule], end_line: KindRule, on_way: Array[KindRule]) -> String:
+		var way: int = rules.way_kinds.size() + 1
+		var before: StringName = rules.start_kind
+		for depth in range(1, way):
+			var kind: StringName = rules.way_kinds[depth - 1]
+			var rule: KindRule = lines_by_kind.get(kind) as KindRule
+			if rule == null or not pool.has(rule) or not rule.may_follow(before) or not look.fills_at(rule, depth, way):
+				return "no '%s' may stand %d bridges deep on the written way to the boss, after a '%s'." % [kind, depth, before]
+			pool.erase(rule)
+			on_way.append(rule)
+			before = kind
 		if not end_line.may_follow(before) or not look.fills_at(end_line, way, way):
 			return "the boss may not stand %d bridges deep, after a '%s'." % [way, before]
 		return ""

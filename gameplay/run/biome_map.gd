@@ -103,6 +103,10 @@ var biome_ids: Array[StringName] = []
 ## A world's scaling steps (open-world OW12, decision 16; `WorldRules.depth_step` and `boss_step`, set
 ## by the run area as it plays the world; empty: none, every biome at 1).
 var world_steps: PackedFloat32Array = PackedFloat32Array()
+## A world's last place (`WorldRules.last_level`; its biome number, -1: none) and how the run ends there
+## (`WorldRules.ENDINGS`), set by the run area as `world_steps`.
+var last_place: int = -1
+var last_ending: StringName = &""
 ## A world's pocket worlds (open-world OW13; `WorldMap.combined`): the biome number of the first
 ## pocket (every biome from it on is a pocket; -1: none), and by pocket its source (a secret room's
 ## world-wide number, else a rift shard's: -1, -2, ...; `PocketMaker`) and the biome it opens from.
@@ -418,6 +422,8 @@ func copied_into(out: BiomeMap) -> BiomeMap:
 	out.bridge_joins = bridge_joins.duplicate()
 	out.biome_ids = biome_ids.duplicate()
 	out.world_steps = world_steps.duplicate()
+	out.last_place = last_place
+	out.last_ending = last_ending
 	out.pocket_first = pocket_first
 	out.pocket_sources = pocket_sources.duplicate()
 	out.pocket_hosts = pocket_hosts.duplicate()

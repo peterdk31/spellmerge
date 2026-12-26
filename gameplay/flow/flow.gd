@@ -3504,6 +3504,18 @@ func _wake_bodies() -> void:
 				body.unrest()
 
 
+## The game closes in a run: the bodies at rest are out of the tree (`Actor.rest`), so nothing else
+## frees them. (A run's own end wakes them first, `_wake_bodies`, and they go with its world.)
+func _exit_tree() -> void:
+	if actors == null or not is_instance_valid(actors) or actors.dormant_count() == 0:
+		return
+	var count: int = actors.all_ids(_ids_scratch)
+	for n in count:
+		var body := actors.node_of(_ids_scratch[n]) as Actor
+		if body != null:
+			body.free_at_rest()
+
+
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
 ## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
 ## band gates and the puzzle rooms' stones. After pieces were laid or freed it is told with the grid's relay

@@ -2340,6 +2340,15 @@ func is_resting() -> bool:
 	return _rest_parent != null or _resting
 
 
+## Freed while it rests, its id closed: for the game closing in a run (Flow's `_exit_tree`), when no
+## parent it left will take it along. Nothing for a body in the tree.
+func free_at_rest() -> void:
+	if _rest_parent == null:
+		return
+	_close_id()
+	free()
+
+
 ## The parent it is under, or rests from (`rest`): where a snapshot makes it again.
 func rest_parent() -> Node:
 	return _rest_parent if _rest_parent != null else get_parent()

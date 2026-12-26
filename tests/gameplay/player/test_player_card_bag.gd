@@ -193,7 +193,7 @@ func test_a_new_save_s_hub_bag_holds_only_the_unlocked_cards() -> void:
 	for stack: ItemStack in body.inventory.stacks_in(CARDS):
 		ids.append(stack.id)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
-	check_equal(ids, [&"bolt", &"dash", &"fire", &"hammer", &"katana", &"rune", &"second_chance", &"shield", &"zap"] as Array[StringName], "a new save: the core set's cards alone")
+	check_equal(ids, [&"bolt", &"dash", &"fire", &"hammer", &"katana", &"rune", &"shield", &"zap"] as Array[StringName], "a new save: the core set's cards alone")
 	sim.meta = RunMeta.everything()
 	sim.rule_meta()
 	var whole: Actor = _world.wizard(1, Vector2(40.0, 0.0), Fixture.NO_CARDS, null, false)

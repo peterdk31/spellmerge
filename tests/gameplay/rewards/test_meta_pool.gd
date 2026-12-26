@@ -16,7 +16,7 @@ const RunScript := preload("res://gameplay/run/run.gd")
 const IMP: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 
 ## The core set (answers 11 and 20): the starter builds' cards, 2 relics and 2 sigils.
-const CORE_CARDS: Array[StringName] = [&"bolt", &"dash", &"fire", &"hammer", &"katana", &"rune", &"second_chance", &"shield", &"zap"]
+const CORE_CARDS: Array[StringName] = [&"bolt", &"dash", &"fire", &"hammer", &"katana", &"rune", &"shield", &"zap"]
 const CORE_RELICS: Array[StringName] = [&"ember_ward", &"splitting_seed"]
 const CORE_SIGILS: Array[StringName] = [&"cast_when_hurt", &"staff_souls"]
 ## A relic unlocked by a deed here, not a blueprint.

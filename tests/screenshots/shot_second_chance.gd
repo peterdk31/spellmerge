@@ -4,6 +4,7 @@ extends "res://tests/support/screenshot.gd"
 ## (`second_chance_crypt`, `_graveyard`) and on the bright sand (`second_chance_sand`); `<room>_kinds`: ghosts of
 ## several kinds of foe standing beside the living ones; `<room>_fight`: two ghosts among eight foes at play size.
 ##
+## SHOTS_SEATS=1: in place of those, `<room>_seats`, a ghost of each of four players' in their colours.
 ## SHOTS_ROOM=crypt, graveyard or sand: that one alone.
 
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -37,7 +38,8 @@ func take() -> void:
 	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Combat", "Entities"]):
 		return
 	_flow = root.get_node("Flow")
-	root.get_node("PlayerInput").call("add_virtual_device", 0)
+	for seat in _party():
+		root.get_node("PlayerInput").call("add_virtual_device", seat)
 	var room: String = OS.get_environment("SHOTS_ROOM")
 	if not ROOMS.has(room):
 		room = "crypt"
@@ -56,9 +58,17 @@ func take() -> void:
 	await settle(200)
 	_clear_room()
 	await settle(60)
+	if _party() > 1:
+		await _seats(room)
+		return
 	await _story(room)
 	await _kinds(room)
 	await _fight(room)
+
+
+## How many play: one, or four for the picture of their colours.
+func _party() -> int:
+	return 4 if OS.get_environment("SHOTS_SEATS") != "" else 1
 
 
 func _clear_room() -> void:
@@ -125,6 +135,17 @@ func _kinds(room: String) -> void:
 		for body in alive:
 			body.queue_free()
 	_strip(pictures, "second_chance_%s_kinds" % room)
+
+
+## A ghost of each of four players' side by side, the same foe, at play size and in their own colours.
+func _seats(room: String) -> void:
+	var from: Vector2 = Actor.place_of(_wizard)
+	for seat in 4:
+		var fallen: Actor = await _foe(FALLEN, from + Vector2(-75.0 + 50.0 * seat, -50.0))
+		(root.get_node("Events").get("bus") as Object).emit_signal(&"ghost_requested", (_flow.call("get_wizard", seat) as Actor).id, fallen, fallen.place(), 30.0)
+		fallen.queue_free()
+	await settle(85)
+	save(crop_round(await grab(), on_screen(from + Vector2(0.0, -40.0)), Vector2i(160, 90)), "second_chance_%s_seats" % room)
 
 
 ## Two ghosts and their wizard in a fight with eight foes, the whole picture, at a few moments.

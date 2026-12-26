@@ -105,7 +105,8 @@ func test_he_comes_where_the_last_one_fell_and_everybody_gets_up() -> void:
 	check(foe.place().distance_to(flow.last_foe.at) < 48.0, "where the other fell (%s, %s)" % [foe.place(), flow.last_foe.at])
 	check(not _wizard(0).is_down(), "everybody is on their feet")
 	check_equal(_wizard(0).health.health, _wizard(0).health.max_health, "whole")
-	check_equal(foe.health.max_health, foe.data.max_health * (1.0 + foe.data.health_per_player), "his health is for two")
+	var deep: float = (load("res://content/runs/wizard_trial.tres") as RunDefinition).scaling.room_scale(0, 0, 2)
+	check(is_equal_approx(foe.health.max_health, foe.data.max_health * (1.0 + foe.data.health_per_player) * deep), "his health is for two, as deep in a run: %s" % foe.health.max_health)
 
 
 func test_the_run_is_lost_to_him() -> void:

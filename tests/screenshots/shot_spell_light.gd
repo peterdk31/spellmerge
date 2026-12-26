@@ -166,32 +166,42 @@ func _aim(wizard: Actor) -> Vector2:
 	return way
 
 
-## What each part costs, by turns in one fight so its own changes fall on all alike: the medians of the frames (wall
-## time, this machine's renderer), the draw calls, and with nothing drawn the main thread's own.
+## What each part costs, by turns in one fight, each turn begun with another part, so its own changes fall on all alike (three turns or a multiple): the medians of the frames (wall
+## time, this machine's renderer), the draw calls, and its step alone on the main thread.
 func _bench(players: int) -> void:
 	_drawn_frames.drawing = true
 	draw_between = true
 	var spectacle: Node = root.get_node("Feel").call("spectacle")
 	var glow: Object = spectacle.get("glow")
 	var parts: PackedStringArray = ["off", "things", "all"]
-	for drawn: bool in [true, false]:
-		RenderingServer.render_loop_enabled = drawn
-		var walls: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
-		var draws: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
-		var most: int = 0
-		for turn in int(_args["bench"]):
-			for k in parts.size():
-				glow.set("on", k > 0)
-				glow.call("light_floors", k == 2)
-				await _play(12, players, true)
-				for frame in 8:
-					var since: int = Time.get_ticks_usec()
-					await _play(1, players, true)
-					walls[k].append(Time.get_ticks_usec() - since)
-					draws[k].append(roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+	var walls: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
+	var draws: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
+	var steps := PackedInt64Array()
+	var most: int = 0
+	for turn in int(_args["bench"]):
+		for place in parts.size():
+			var k: int = (place + turn) % parts.size()
+			glow.set("on", k > 0)
+			glow.call("light_floors", k == 2)
+			RenderingServer.render_loop_enabled = false
+			await _play(20, players, true)
+			RenderingServer.render_loop_enabled = true
+			await _play(1, players, true)
+			for frame in 4:
+				var since: int = Time.get_ticks_usec()
+				await _play(1, players, true)
+				walls[k].append(Time.get_ticks_usec() - since)
+				draws[k].append(roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+			if k == 2:
 				most = maxi(most, int((glow.get("lights") as Object).get("count")))
-		for k in parts.size():
-			walls[k].sort()
-			draws[k].sort()
-			print("BENCH %s %-7s frame %.2f ms  draws %d  lights at most %d" % ["drawn  " if drawn else "undrawn", parts[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2], most])
-	RenderingServer.render_loop_enabled = true
+				var table: ActorsView = (root.get_node("Actors").get("view")) as ActorsView
+				for again in 40:
+					var since: int = Time.get_ticks_usec()
+					glow.call("step", float(again), 0.0, root.get_node("Projectiles"), table, spectacle.get("near"), spectacle.call("view_boxes"))
+					steps.append(Time.get_ticks_usec() - since)
+	for k in parts.size():
+		walls[k].sort()
+		draws[k].sort()
+		print("BENCH %-7s frame %.1f ms  draws %d" % [parts[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2]])
+	steps.sort()
+	print("BENCH its step %.3f ms (median), %.3f ms (95%%), lights at most %d" % [steps[steps.size() / 2] / 1000.0, steps[steps.size() * 95 / 100] / 1000.0, most])

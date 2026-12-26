@@ -48,27 +48,25 @@ void fragment() {
 			vec4 way = glow_way(glow_view, cell);
 			vec2 toward = way.xy / max(length(way.xy), 0.35);
 			vec2 on = uv_step.xy * toward.x + uv_step.zw * toward.y;
-			// The ground's height toward the light: a hair on, a stone's lip on, and past it.
+			// The ground's height toward the light: a stone's lip on, and past it.
 			float here = dot(own.rgb, GREY);
-			float near = here - HIGH(UV + on * 0.5);
-			float lip = here - HIGH(UV + on * 2.5);
+			float lip = here - HIGH(UV + on * 1.5);
 			float past = here - HIGH(UV + on * 6.0);
 			float over = 1.0 / (here + 0.06);
-			float facing = (near * 0.7 + lip * 0.9) * 2.0 * over;
+			float facing = lip * 3.0 * over;
 			// A painted shadow's edge is a long step between two flat sides, not a thing that stands up.
 			facing *= 1.0 - 0.85 * smoothstep(0.3, 0.8, min(abs(lip), abs(past)) * over);
 			facing = facing / (1.0 + 0.8 * abs(facing)) * 1.6;
-			vec4 rough = textureLod(spell_glow_noise, p / vec2(500.0, 430.0), 0.0);
 			vec4 grain = textureLod(spell_glow_noise, p / vec2(170.0, 150.0) - vec2(0.0, way.z * spell_glow_now * 0.045), 0.0);
-			float ground = rough.r * 0.65 + grain.g * 0.35;
+			float ground = grain.g;
 			facing += (grain.r - 0.5) * 0.22;
 			// Farther over what stands up, short in what lies low; fire's edge licks.
 			float runs = mix(0.5 + ground, 0.35 + 1.3 * grain.b, way.z * 0.7);
 			float fall = max(amount - 0.07 * (1.0 - ground), 0.0) / amount * runs;
-			float soft = 0.45 + 1.25 * clamp(facing, -0.33, 1.4);
+			float soft = 0.55 + 1.15 * clamp(facing, -0.25, 1.4);
 			float sharp = 0.2 + 1.7 * smoothstep(0.08, 0.8, facing);
 			float caught = mix(soft, sharp, light.a);
-			lit = light.rgb * GLOW_UNBEND * (own.rgb * STRENGTH + 0.05) * caught * fall * way.w * STRENGTH;
+			lit = light.rgb * GLOW_UNBEND * (own.rgb * STRENGTH + 0.07) * caught * fall * way.w * STRENGTH;
 			// A bright floor (sand by day) has little left to be lit with: tinted, never washed out.
 			lit *= 1.0 - 0.75 * smoothstep(0.3, 0.8, here);
 			lit *= own.a / (1.0 + 0.6 * max(lit.r, max(lit.g, lit.b)));

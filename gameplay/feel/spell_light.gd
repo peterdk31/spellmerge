@@ -1,7 +1,9 @@
 extends Node
 ## Spell light (docs/milestones/spell-spectacle.md, P3a): flashes, cues and the room's own lights
-## light the floor, the walls and the bodies round them. Shots and beams cast no light into it (the
-## owner, 2026-12-14): their own additive glow sprites are their light. A child of the
+## light the floor, the walls and the bodies round them. Shots and beams cast no light into it: what
+## they light, the floor's drawing and the sides that face them, is `world_glow.gd`'s, worked out in the floor's
+## and the bodies' own shaders (the owner, 2026-12-26, in place of 2026-12-14's "no light"); here they only
+## uncover a dark hall, as spot rows after the carried ones (`WorldGlow.uncover`). A child of the
 ## spectacle (gameplay/feel/spectacle.gd, under Feel), made only while the "Dynamic lighting" setting
 ## is on (`SpellLightSetting`, `spell_light_changed`); with it off none of these nodes exist.
 ##

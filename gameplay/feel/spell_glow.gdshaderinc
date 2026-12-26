@@ -26,7 +26,7 @@ const vec2 GLOW_SLOT = vec2(112.0, 72.0);
 // A light of 1 is its own colour again.
 const float GLOW_UNBEND = 1.41421;
 // Under this much light a pixel is left as it is (less than a step of an 8 bit colour once lit).
-const float GLOW_LEAST = 0.006;
+const float GLOW_LEAST = 0.01;
 
 // How far (world px, squared) the middle of the picture lies from the middle of slot `view`.
 float glow_apart(vec4 view, vec2 middle) {

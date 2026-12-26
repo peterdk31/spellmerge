@@ -4,7 +4,8 @@ extends RefCounted
 ## place of a light buffer drawn by the GPU. The spell light's (`spell_light.gd`): it hands over the
 ## rows it is handed (the flashes', cues', spots' and carried lights', each in the row format the
 ## GPU's light read before, light.gdshader's: ROWS_*) and the boxes that block light (shots and beams
-## cast no light into it: the owner, 2026-12-14; their own glow sprites are their light);
+## cast no light into it: what they light is `world_glow.gd`'s, the owner, 2026-12-26, in place of
+## 2026-12-14's "no light");
 ## this works the light out at each cell's middle with the shader's falloff and blocking, and writes
 ## one small texture (`texture`) that every reader of the light samples by its world place
 ## (`light_grid.gdshaderinc`): whole cells (hard steps, never blurred), then cut into the light's

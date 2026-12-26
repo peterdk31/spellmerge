@@ -4,12 +4,11 @@ render_mode unshaded;
 // A body's or a prop's own sprite, drawn as with no material, with the spells' light on it (gameplay/feel/
 // lit_bodies.gd puts it on; the owner, 2026-12-26: "Glowing edges"). A spell before it (nearer the picture's foot)
 // lights its face, the side toward it most; one behind it only its edge. What the sprite draws bright (eyes, runes,
-// lamps) is left its own colour. Shared by every body: what differs is `foot_down` and `body`, a few materials.
+// lamps) is left its own colour. One material for every prop and one for every creature, so they share draw calls as
+// they did with none: where a sprite stands is read off its own quad (its lowest corner).
 
 #include "res://gameplay/feel/spell_glow.gdshaderinc"
 
-// How far under its item's origin a sprite's body stands on the floor (world px).
-uniform float foot_down = 0.0;
 // A creature takes the light softer than a stone, and less of its colour.
 uniform float body = 0.0;
 
@@ -22,17 +21,15 @@ const float LEANS = 0.75;
 
 varying vec2 at_world;
 varying flat vec4 glow_view;
-varying flat float foot;
 
 void vertex() {
 	at_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
-	foot = MODEL_MATRIX[3].y + foot_down;
 	glow_view = glow_view_of(CANVAS_MATRIX, SCREEN_MATRIX);
 }
 
-// 1 where `uv` lies in the sprite's own part of its page, 0 past it (open air).
+// 1 where `uv` lies in the sprite's own part of its page (its size below 0 where it is flipped), 0 past it (open air).
 float within(vec2 uv, vec4 part) {
-	vec2 inside = step(part.xy, uv) * step(uv, part.xy + part.zw);
+	vec2 inside = step(part.xy, uv) * step(uv, part.xy + abs(part.zw));
 	return inside.x * inside.y;
 }
 
@@ -45,6 +42,11 @@ void fragment() {
 		vec2 wy = vec2(dFdx(at_world.y), dFdy(at_world.y));
 		vec2 ux = dFdx(UV);
 		vec2 uy = dFdy(UV);
+		// How the world's y falls along the page, and so the quad's lowest corner: where the sprite stands.
+		float turn = ux.x * uy.y - uy.x * ux.y;
+		vec2 falls = vec2(wy.x * uy.y - wy.y * ux.y, wy.y * ux.x - wy.x * uy.x) / (abs(turn) > 1.0e-14 ? turn : 1.0);
+		vec2 low = REGION_RECT.xy + step(vec2(0.0), falls) * abs(REGION_RECT.zw);
+		float foot = at_world.y + dot(falls, low - UV);
 		// The floor a pixel is lit from: at its foot, and the higher up it is, the farther behind.
 		float up = foot - at_world.y;
 		vec2 cell = glow_cell(glow_view, vec2(at_world.x, foot - max(up, 0.0) * LEANS));
@@ -56,7 +58,7 @@ void fragment() {
 				vec4 way = glow_way(glow_view, cell);
 				// What stands up catches more of a faint light than the floor does.
 				vec3 tint = light.rgb * GLOW_UNBEND * high / (0.4 + amount);
-				tint = mix(tint, vec3(dot(tint, vec3(0.34))), body * 0.35) * mix(1.0, 0.6, body);
+				tint = mix(tint, vec3(dot(tint, vec3(0.34))), body * 0.35) * mix(1.45, 0.6, body);
 				// Toward the light as the picture shows it: its side, and over or under it.
 				vec2 pull = vec2(way.x, way.y * 0.55 + clamp((up - FLIES) / 60.0, -0.2, 1.0) * 0.45);
 				vec2 d = pull / max(length(pull), 0.05);
@@ -64,11 +66,10 @@ void fragment() {
 				float det = wx.x * wy.y - wx.y * wy.x;
 				vec2 toward = (ux * (d.x * wy.y - d.y * wx.y) + uy * (d.y * wx.x - d.x * wy.x)) / (abs(det) > 1.0e-9 ? det : 1.0) * 0.5;
 				vec4 next = ART_AT(UV + toward * 1.6);
-				float mid = ART_AT(UV + toward * 5.0).a;
-				float deep = ART_AT(UV + toward * 11.0).a;
+				float deep = ART_AT(UV + toward * 7.0).a;
 				float rim = 1.0 - step(0.5, next.a);
-				float side = (1.0 - step(0.5, mid)) * 0.55 + (1.0 - step(0.5, deep)) * 0.45;
-				vec3 art = texture(TEXTURE, UV).rgb;
+				float side = 1.0 - step(0.5, deep);
+				vec3 art = COLOR.rgb;
 				float here = dot(art, GREY);
 				float facing = clamp((here - dot(next.rgb, GREY) * step(0.5, next.a)) / (here + 0.08), 0.0, 1.0) * (1.0 - rim);
 				float before = smoothstep(-0.45, 0.6, way.y - max(up, 0.0) * LEANS / 70.0);

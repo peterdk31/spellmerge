@@ -1,0 +1,72 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.7,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.0,
+  "seed": 2611
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 6000
+   },
+   "last": 0.008,
+   "gain": 0
+  },
+  {
+   "name": "board",
+   "source": "sharp_tap",
+   "pitch": 190,
+   "ring": 0.12,
+   "gain": -1
+  },
+  {
+   "name": "runs",
+   "source": "knocks",
+   "pitch": 320,
+   "snaps": [
+    [
+     0.05,
+     0.5
+    ],
+    [
+     0.09,
+     0.8
+    ],
+    [
+     0.17,
+     0.45
+    ],
+    [
+     0.24,
+     0.7
+    ]
+   ],
+   "ring": 0.06,
+   "edge": 3,
+   "gain": -5
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.6,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -6,
+ "notes": "The way home begins: a floorboard gives under the ground, and the split runs along the grain. Quieter than the blows after it."
+}

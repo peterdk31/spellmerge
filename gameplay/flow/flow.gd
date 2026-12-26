@@ -245,6 +245,9 @@ const GRAVE_OFF_DROPS: float = 36.0
 ## item or a body (its half and a chest's), off a boss's drops and off another portal or a way out.
 const PORTAL_REACH: float = 192.0
 const PORTAL_OFF_ITEM: float = 38.0
+## Half of what it covers of the floor, its torn edge with it, and what a reward's chest covers, from its spot.
+const PORTAL_HALF: Vector2 = Vector2(38.0, 30.0)
+const CHEST_COVERS: Rect2 = Rect2(-14.0, -28.0, 28.0, 28.0)
 const PORTAL_OFF_DROPS: float = 48.0
 const PORTAL_OFF_PORTAL: float = 56.0
 const SPAWN_LAP_OFFSET: Vector2 = Vector2(-14.0, 14.0)
@@ -4224,7 +4227,7 @@ func _portal_spot(room: int) -> Vector2:
 	var off: Array[Rect2] = _kept_off_portal(room)
 	var is_free: Callable = func(at: Vector2) -> bool:
 		var there: Vector2 = _world_global(at)
-		return SpecialPlaces.clear_of(at, off) and grid.place_at(there) == room and Graves.room_round(there, grid) and grid.walk_clear(from, there) and not _is_washed(there)
+		return SpecialPlaces.clear_of(at, off) and grid.place_at(there) == room and Graves.room_round(there, grid, PORTAL_HALF.x) and grid.walk_clear(from, there) and not _is_washed(there)
 	var spot: Vector2 = Graves.spot(middle, is_free, PORTAL_REACH)
 	return spot if spot != Vector2.INF else middle
 
@@ -4247,7 +4250,8 @@ func _kept_off_portal(room: int) -> Array[Rect2]:
 	var off: Array[Rect2] = []
 	var kind: RoomKind = _kind_of(room)
 	if kind != null and kind.rewards != &"":
-		_keep_off(off, _reward_spots(room), PORTAL_OFF_ITEM)
+		for spot: Vector2 in _reward_spots(room):
+			off.append(Rect2(CHEST_COVERS.position + spot - PORTAL_HALF, CHEST_COVERS.size + PORTAL_HALF * 2.0))
 	if locks.key_drops.has(room):
 		_keep_off(off, _key_spots(room, locks.key_drops.count(room)), PORTAL_OFF_ITEM)
 	_keep_off(off, graves.drops, PORTAL_OFF_DROPS)

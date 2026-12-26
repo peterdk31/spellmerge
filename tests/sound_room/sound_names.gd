@@ -22,6 +22,7 @@ const HubSoundScript := preload("res://gameplay/feel/hub_sound.gd")
 const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
+const TornHoleScript := preload("res://gameplay/feel/torn_hole.gd")
 const TrickShowScript := preload("res://gameplay/feel/trick_show.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 
@@ -44,12 +45,12 @@ var beds: Array[Ambience] = []
 var bed_owners: PackedStringArray = PackedStringArray()
 
 
-## The ids Feel names itself, as [id, where] pairs for `read`: `preset`'s `hit_sound`, each hit kind's
+## The ids Feel names itself, as [id, where] pairs for `read` (a held one [id, where, Kind.HELD]): `preset`'s `hit_sound`, each hit kind's
 ## sound (`kind_looks`, in kind order), `cast` (Feel's `CAST_SOUND`, a carrier's with none), each
 ## kind of pickup's (`PickupSounds.ids`) and each loot tier's landing (`LootLooks.SOUNDS`, played by
 ## loot_landings.gd as a drop lands), the hub's blink and rune chime, an islet's rise
 ## (`islet_rise.gd`), a freed folk's shaft of light (`folk_beams.gd`) and a chamber's doors as they light
-## and as a wizard votes at one (`chamber_door_looks.gd`).
+## and as a wizard votes at one (`chamber_door_looks.gd`), and the way home (`torn_hole.gd`).
 static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	var found: Array = [[preset.hit_sound, "Feel's hit sound (its preset)"]]
 	var kinds_named: Array = preset.kind_looks.keys()
@@ -68,6 +69,9 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	found.append([FolkBeamsScript.SOUND, "Feel's shaft of light as a folk is freed (folk_beams.gd)"])
 	found.append([ChamberDoorLooksScript.LIT_SOUND, "Feel's light of a chamber's doors (chamber_door_looks.gd)"])
 	found.append([ChamberDoorLooksScript.VOTE_SOUND, "Feel's lamp as a wizard votes at a chamber's door (chamber_door_looks.gd)"])
+	for id: StringName in TornHoleScript.SOUNDS:
+		found.append([id, "Feel's way home as it opens (torn_hole.gd)"])
+	found.append([TornHoleScript.ROOM_TONE, "Feel's way home while it is open (torn_hole.gd)", Kind.HELD])
 	for id: StringName in TrickShowScript.SOUNDS:
 		found.append([id, "Feel's sound of the Magician's tricks (trick_show.gd)"])
 	return found
@@ -83,7 +87,7 @@ func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 	beds.clear()
 	bed_owners.clear()
 	for pair: Array in feel:
-		note(pair[0] as StringName, Kind.ONE_SHOT, pair[1] as String)
+		note(pair[0] as StringName, (pair[2] if pair.size() > 2 else Kind.ONE_SHOT) as Kind, pair[1] as String)
 	for id: StringName in ui:
 		note(id, Kind.UI, "the HUD's menu sound (UiSounds)")
 	var folders: Array[StringName] = registry.call(&"get_folders")

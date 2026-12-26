@@ -2,8 +2,8 @@ extends Node2D
 ## A biome's gather doors as the view draws them (connected biomes CB7, its look CB12's, decision
 ## 30): a shut door is stone bars across its mouth with a lamp for each standing wizard beside it,
 ## each lit in its wizard's hat colour as that wizard arrives; a held gate's lamps glow the fire's
-## red; an opening door's bars sink into the floor; the portal home is a ring of void that opens out
-## on its floor, with its lamps (a world's last gate too, open-world OW12).
+## red; an opening door's bars sink into the floor. The portal home (a world's last gate too, open-world
+## OW12) is a hole torn in the wizard's floor, its lamps the candles on its rim: `torn_hole.gd` draws it.
 ## It shows what the bus says (`gather_door_shown`) and, for whose lamp
 ## is whose, the wizards Feel hands it each frame (`see`): lamp k is the k-th standing wizard in seat
 ## order, lit when that wizard is among the `gathered` standing nearest the door (the bus counts who
@@ -11,7 +11,7 @@ extends Node2D
 ## `gathered` lamps are lit, in the spark's shades.
 ##
 ## **Smooth** (docs/STYLE.md): every change plays its frames, by whole pixels, at FPS: the bars sink
-## over OPEN_FRAMES frames, the portal opens over the same, and a lamp steps through LAMP_STAGES shades
+## over OPEN_FRAMES frames, the hole opens over its own, and a lamp steps through LAMP_STAGES shades
 ## each way (a lamp past the count shrinks out the same). A gate held or let go turns its lamps from
 ## the spark's shades to the fire's (or back) through their shared out shade (the outline): down, the
 ## palette changes there, up again; a lamp whose wizard changes (one went down, the lamps after it
@@ -24,12 +24,13 @@ extends Node2D
 const EventsScript := preload("res://core/events/events.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
+const TornHoleScript := preload("res://gameplay/feel/torn_hole.gd")
 
 ## Over the floor and its marks, under the bodies: those of the world are drawn after Feel's at one z.
 const Z: int = 0
 ## Frames a second the changes step at.
 const FPS: float = 12.0
-## The frames an opening door's bars sink over, and the portal opens over.
+## The frames an opening door's bars sink over (and the portal is told to be open after).
 const OPEN_FRAMES: int = 6
 ## A lamp's shades from out to lit (0 out ... LAMP_STAGES lit).
 const LAMP_STAGES: int = 3
@@ -40,22 +41,18 @@ const LAMP: int = 4
 const LAMP_GAP: int = 2
 ## How far out of the mouth the lamps stand, in pixels.
 const LAMP_OUT: int = 4
-## The portal's ring: its outer radius and its thickness, in pixels.
-const PORTAL_RADIUS: int = 20
-const PORTAL_RING: int = 4
 
 ## Where nothing is drawn because nobody has seen it yet (Feel's `UnseenDark.mask`; null: drawn
 ## everywhere): what lies there is left out, and drawn as it stands from the room's reveal (Feel
 ## draws this again whenever the mask changes).
 var unseen: UnseenMaskScript = null
-## The colours: the bars' stone (light, dark), a lamp's shades out to lit, a held lamp's, the ring's.
+## The colours: the bars' stone (light, dark), a lamp's shades out to lit, a held lamp's.
 var bar_colours: PackedColorArray = Palette.shades_of(&"stone")
 var lamp_colours: PackedColorArray = PackedColorArray([Palette.OUTLINE, Palette.shades_of(&"spark")[0], Palette.shades_of(&"spark")[1], Palette.shades_of(&"spark")[2]])
 var held_colours: PackedColorArray = PackedColorArray([Palette.OUTLINE, Palette.shades_of(&"fire")[0], Palette.shades_of(&"fire")[1], Palette.shades_of(&"fire")[2]])
-var ring_colours: PackedColorArray = Palette.shades_of(&"void")
 
 ## Each door told (by its number): its rule, area, how many are gathered of how many stand, held,
-## open; and what is drawn now: the bars' or the ring's frame (0 shut ... OPEN_FRAMES gone or open),
+## open; and what is drawn now: the bars' frame (0 shut ... OPEN_FRAMES gone or open),
 ## each lamp's shade.
 var _rules: Array[StringName] = []
 var _areas: Array[Rect2] = []
@@ -79,11 +76,16 @@ var _ramp_lamps: Array[PackedColorArray] = []
 ## True after a restore's forgetting, until the next drawn frame: a door told meanwhile is drawn as it stands.
 var _as_it_stands: bool = false
 var _clock: float = 0.0
+## The portal home, as it is drawn (a child of its own, made once).
+var _hole: TornHoleScript = null
 
 
 func _ready() -> void:
 	top_level = true
 	z_index = Z
+	_hole = TornHoleScript.new()
+	_hole.name = "TornHole"
+	add_child(_hole)
 	_standing_ramps.resize(ActorsScript.SEATS)
 	_standing_at.resize(ActorsScript.SEATS)
 	for ramp in ActorsScript.SEATS:
@@ -114,6 +116,11 @@ func see(actor_table: ActorsScript) -> void:
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.gather_door_shown, _on_door_shown)
+
+
+## The portal home's look (Feel's jolt as it bursts open; tests).
+func hole() -> TornHoleScript:
+	return _hole
 
 
 ## How many doors are drawn (for tests).
@@ -175,8 +182,18 @@ func advance() -> void:
 		_lamp_ramps[door] = ramps
 		if _drawn_held[door] != _held[door] and _all_out(lamps):
 			_drawn_held[door] = _held[door]
+		if _rules[door] == RoomKind.DOOR_PORTAL_HOME:
+			_show_candles(door, false)
 	_as_it_stands = false
 	queue_redraw()
+
+
+## Portal home `door`'s lamps are the candles on the hole's rim: out (its shade 0 or 1) or in flame.
+func _show_candles(door: int, at_once: bool) -> void:
+	var lit := PackedFloat32Array()
+	for shade in _lamps[door]:
+		lit.append(maxf(float(shade - 1) / float(LAMP_STAGES - 1), 0.0))
+	_hole.show_candles(lit, _lamp_ramps[door], at_once)
 
 
 static func _all_out(lamps: PackedInt32Array) -> bool:
@@ -238,6 +255,10 @@ func _on_door_shown(door: int, rule: StringName, area: Rect2, gathered: int, sta
 		for lamp in _lamp_count(door):
 			lamps.append(LAMP_STAGES if _is_gathered(door, lamp) else 1)
 		_lamps[door] = lamps
+	if rule == RoomKind.DOOR_PORTAL_HOME and open:
+		if not _hole.is_open() or _hole.position != area.get_center():
+			_hole.open_at(area.get_center(), _as_it_stands)
+			_show_candles(door, _as_it_stands)
 	queue_redraw()
 
 
@@ -253,6 +274,7 @@ func _forget() -> void:
 	_lamps.clear()
 	_lamp_ramps.clear()
 	_drawn_held.resize(0)
+	_hole.close()
 	_clock = 0.0
 	queue_redraw()
 
@@ -310,13 +332,12 @@ static func _gap_to(area: Rect2, at: Vector2) -> float:
 
 func _draw() -> void:
 	for door in _rules.size():
-		if unseen != null and door < _areas.size() and unseen.hides(_areas[door].get_center()):
-			continue
+		var hidden: bool = unseen != null and door < _areas.size() and unseen.hides(_areas[door].get_center())
 		if _rules[door] == RoomKind.DOOR_PORTAL_HOME:
-			_draw_portal(door)
-		else:
+			_hole.visible = _hole.is_open() and not hidden
+		elif not hidden:
 			_draw_bars(door)
-		_draw_lamps(door)
+			_draw_lamps(door)
 
 
 ## The bars across a door's mouth, across its long side, each sunk by the frame it is at.
@@ -341,27 +362,7 @@ func _draw_bars(door: int) -> void:
 		at += BAR + BAR_GAP
 
 
-## The portal home's ring, opening out by the frame it is at.
-func _draw_portal(door: int) -> void:
-	var middle := Vector2i(_areas[door].get_center().round())
-	var outer: int = (PORTAL_RADIUS * _frame[door]) / OPEN_FRAMES
-	if outer <= 0:
-		return
-	var inner: int = maxi(outer - PORTAL_RING, 0)
-	# A ring of whole-pixel rows: each row's span between the inner and the outer circle.
-	for y in range(-outer, outer + 1):
-		var half_out: int = int(sqrt(float(outer * outer - y * y)))
-		var half_in: int = int(sqrt(float(inner * inner - y * y))) if absi(y) < inner else -1
-		var colour: Color = ring_colours[2] if y < 0 else ring_colours[1]
-		if half_in < 0:
-			draw_rect(Rect2(middle.x - half_out, middle.y + y, half_out * 2 + 1, 1), colour)
-		else:
-			draw_rect(Rect2(middle.x - half_out, middle.y + y, half_out - half_in, 1), colour)
-			draw_rect(Rect2(middle.x + half_in + 1, middle.y + y, half_out - half_in, 1), colour)
-			draw_rect(Rect2(middle.x - half_in, middle.y + y, half_in * 2 + 1, 1), ring_colours[0])
-
-
-## A door's lamps in a row beside it (under a door, over the portal), each its shade, a shrinking one
+## A door's lamps in a row under it, each its shade, a shrinking one
 ## smaller.
 func _draw_lamps(door: int) -> void:
 	var lamps: PackedInt32Array = _lamps[door]
@@ -370,7 +371,7 @@ func _draw_lamps(door: int) -> void:
 	var area: Rect2 = _areas[door]
 	var row: int = lamps.size() * LAMP + (lamps.size() - 1) * LAMP_GAP
 	var x: int = roundi(area.get_center().x) - row / 2
-	var y: int = roundi(area.position.y) - LAMP_OUT - LAMP if _rules[door] == RoomKind.DOOR_PORTAL_HOME else roundi(area.end.y) + LAMP_OUT
+	var y: int = roundi(area.end.y) + LAMP_OUT
 	var ramps: PackedInt32Array = _lamp_ramps[door]
 	for lamp in lamps.size():
 		var colours: PackedColorArray = lamp_colours

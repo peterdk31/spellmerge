@@ -23,7 +23,10 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_rose@2x.png" id="lying_window_rose"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_small@2x.png" id="lying_thicket_small"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays_b@2x.png" id="lying_thicket_strays_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up_b@2x.png" id="lying_thicket_up_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep@2x.png" id="lying_thicket_deep"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
 
 [node name="GardensFountain" type="Node2D"]
 
@@ -233,11 +236,29 @@ position = Vector2(300, 310)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ThicketSmall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="ThicketStraysB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(338, 278)
+position = Vector2(326, 252)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_small")
+texture = ExtResource("lying_thicket_strays_b")
+
+[node name="ThicketUpB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(412, 268)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_up_b")
+
+[node name="ThicketDeep1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(356, 306)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_deep")
+
+[node name="ThicketThorns1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(300, 340)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_thorns")
 
 [node name="Cover" type="Node2D" parent="."]
 

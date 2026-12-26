@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """What lies on the castle gardens' ground (docs/milestones/castle-gardens.md, "He is watching"), at 2x detail: the light of
 the castle's windows across the lawn, dew, the lines a rake left in the gravel, the moon's long shades, the light under a
-lamp, the thicket in a corner nobody keeps, fallen petals and leaves (content/rooms/gardens/lying/ and night/), and the beds'
+lamp, what grows wild in the corners nobody keeps, fallen petals and leaves (content/rooms/gardens/lying/ and
+night/), and the beds'
 soil in its clipped border (art/tilesets/gardens/).
 
     python3 tools/gardens_lying_art.py            # writes every file
@@ -296,7 +297,7 @@ def _blades(rows: Rows, dice: random.Random, x0: int, y0: int, tall: float, ligh
         for i in range(high):
             x, y = round(x0 + lean * 5 + lean * i * i / 30), y0 - i
             if 0 <= x < w - 1 and 0 <= y < h:
-                rows[y][x] = night.NIGHT[min(3, tone + (i > high * 0.75) - (i < high * 0.3))]
+                rows[y][x] = night.NIGHT[max(0, min(4, tone + (i > high * 0.45) + (i > high * 0.8) - (i < high * 0.25)))]
                 rows[y][x + 1] = night.NIGHT[max(0, tone - 1)]
         if dice.random() < 0.1 and high > 14:
             for dx, dy, tone in ((0, 0, 1), (1, 0, 0), (0, -1, 1), (1, -1, 1), (0, -2, 1), (0, 1, 0)):
@@ -345,39 +346,105 @@ def _briar(rows: Rows, dice: random.Random, x: float, y: float, way: float, long
 ROSE = ("#5e2430", PALETTE["Fire"][0])
 
 
-def thicket(w: int, h: int, seed: int) -> Sheet:
-    """A corner the garden has taken back: grass to a staff's knee, thorns, dark roses, thickest at its middle and
-    let go of toward its rim, so it lies in any corner however the room is mirrored."""
-    dice, hills, patches = random.Random(f"thicket {seed}"), noise(seed, 30), noise(seed + 50, 22)
-    rows = night.blank(w * 2, h * 2)
-
-    def thick(x: float, y: float) -> float:
-        far = math.hypot(x / w - 1, (y / h - 1) * 1.02)
-        return max(0.0, min(1.0, (0.86 - far) * 2.6 + (hills(x, y) - 0.5) * 1.1))
-
-    for _ in range(w * h // 5000 + 1):
-        turn = dice.uniform(0, math.tau)
-        _briar(rows, dice, w + math.cos(turn) * w * 0.35, h + math.sin(turn) * h * 0.35, turn + dice.uniform(1.6, 2.6), dice.randrange(w // 2, w), 2.8)
-    under = rows
-    rows = night.blank(w * 2, h * 2)
-    spots = sorted((gy + dice.randrange(-4, 5), gx + dice.randrange(-4, 5)) for gy in range(24, h * 2 - 6, 8) for gx in range(16, w * 2 - 16, 8))
-    canes = {round((i + 1) * len(spots) / 7) for i in range(5)}
-    for i, (y, x) in enumerate(spots):
-        much = thick(x, y)
-        if dice.random() < much:
-            _blades(rows, dice, x, y, 12 + 22 * much, 0 if patches(x, y) < 0.42 else 1 if patches(x, y) < 0.68 else 2)
-        if i in canes:
-            # The canes lie among the grass, not over all of it.
-            night.lay(rows, under)
-    sheet = Sheet(w, h)
+def _sheet_of(rows: Rows, wash: Callable[[int, int], float]) -> Sheet:
+    """What is drawn in `rows` over the dark its roots stand in, `wash` of it (0 to 1) at a pixel."""
+    sheet = Sheet(len(rows[0]) // 2, len(rows) // 2)
     for y in range(sheet.h):
         for x in range(sheet.w):
-            much = thick(x, y - 8)
-            over(sheet, x, y, rgb(YEW[0]), min(0.8, much * 0.9))
+            over(sheet, x, y, rgb(YEW[0]), max(0.0, min(0.62, wash(x, y))))
             colour = rows[y][x]
             if colour is not None:
                 sheet.put(x, y, rgb(colour))
     return sheet
+
+
+def _grown(w: int, h: int, seed: int, shape: Callable[[float, float], float], canes: int = 0) -> Sheet:
+    """High grass let go of, `w` x `h` units: as thick as `shape` says (0 to 1, by the place from -1 to 1 each way), torn
+    by the ground's own hills, so its rim is tongues and strays and never a line. `canes` thorny ones lie among it."""
+    dice, hills, patches = random.Random(f"grown {seed}"), noise(seed, 38), noise(seed + 50, 26)
+
+    def thick(x: float, y: float) -> float:
+        u, v = x / w - 1, y / h - 1
+        # Nothing at the picture's own edge, whatever the hills say.
+        inside = min(1.0, (1 - abs(u)) * 5, (1 - abs(v)) * 4)
+        return max(0.0, min(1.0, (shape(u, v) + (hills(x, y) - 0.46) * 2.4) * 1.6)) * max(0.0, inside)
+
+    under = night.blank(w * 2, h * 2)
+    for i in range(canes):
+        x, y = w * (0.45 + 1.1 * (i + 0.5) / canes), h * dice.uniform(0.8, 1.2)
+        _briar(under, dice, x, y, dice.uniform(-0.5, 0.5) + (math.pi if i % 2 else 0.0), dice.randrange(70, 120), 2.6)
+    rows = night.blank(w * 2, h * 2)
+    spots = sorted((gy + dice.randrange(-4, 5), gx + dice.randrange(-4, 5)) for gy in range(26, h * 2 - 6, 8) for gx in range(16, w * 2 - 16, 8))
+    for i, (y, x) in enumerate(spots):
+        much = thick(x, y)
+        if i == len(spots) * 3 // 5:
+            # The canes lie among the grass, not over all of it.
+            night.lay(rows, under)
+        if dice.random() < much * 1.1:
+            tone = 0 if patches(x, y) < 0.36 else 1 if patches(x, y) < 0.66 else 2
+            _blades(rows, dice, x, y, 10 + 30 * much * dice.uniform(0.6, 1.0), tone, 4 + round(2 * much))
+    return _sheet_of(rows, lambda x, y: thick(x, y - 6) * 0.75)
+
+
+def thicket_deep(seed: int) -> Sheet:
+    """Where it began, in the corner itself."""
+    return _grown(128, 108, seed, lambda u, v: 1.0 - 1.15 * math.hypot(u, v), 2)
+
+
+def thicket_along(seed: int) -> Sheet:
+    """Its way along a north or a south edge, thinning out both ways."""
+    return _grown(190, 84, seed, lambda u, v: 0.62 - 0.55 * u * u - 1.0 * abs(v - 0.1), 1)
+
+
+def thicket_up(seed: int) -> Sheet:
+    """Its way up a west or an east edge."""
+    return _grown(72, 170, seed, lambda u, v: 0.62 - 0.55 * v * v - 0.8 * abs(u))
+
+
+def thicket_strays(seed: int) -> Sheet:
+    """Its first tufts, far out on the mown lawn or the gravel."""
+    return _grown(124, 84, seed, lambda u, v: 0.02 - 0.35 * math.hypot(u, v))
+
+
+def thicket_ivy(seed: int) -> Sheet:
+    """Ivy flat on the ground: runners that wander out from its middle, their leaves smaller toward their tips."""
+    w, h = 130, 92
+    dice, rows, dark = random.Random(f"ivy {seed}"), night.blank(w * 2, h * 2), {}
+    leaves = []
+    for runner in range(11):
+        turn = math.tau * (runner + dice.uniform(-0.35, 0.35)) / 11
+        x, y, long, bend = float(w), float(h), dice.randrange(46, 112), dice.uniform(0, math.tau)
+        for i in range(long):
+            turn += 0.075 * math.sin(i * 0.11 + bend) + dice.gauss(0, 0.05)
+            x, y = x + math.cos(turn), y + math.sin(turn) * 0.7
+            if not (12 < x < w * 2 - 14 and 12 < y < h * 2 - 14):
+                break
+            rows[int(y)][int(x)] = YEW[0]
+            rows[int(y) + 1][int(x)] = OUTLINE
+            if i % 3 == 0:
+                side = 1 if i % 2 else -1
+                leaves.append((y - side * 3 + dice.uniform(-2, 2), x + side * 3 + dice.uniform(-2, 2), i / long))
+    for y, x, out in sorted(leaves):
+        small = out > 0.6
+        night.leaf(rows, round(x), round(y), (2 if dice.random() < 0.6 else 3), dice.randrange(4), (4, 4, w * 2 - 4, h * 2 - 4), night.SMALL if small else night.LEAVES)
+        for dy in range(-1, 6):
+            for dx in range(-1, 6):
+                dark[(round(x) + dx + 1, round(y) + dy + 2)] = 0.45
+    return _sheet_of(rows, lambda x, y: dark.get((x, y), 0.0))
+
+
+def thicket_thorns(seed: int) -> Sheet:
+    """Thorny canes that crept out on their own, a tuft or two at their foot."""
+    w, h = 140, 80
+    dice, rows = random.Random(f"thorns {seed}"), night.blank(w * 2, h * 2)
+    for i in range(4):
+        turn = (0.25, 2.85, -0.45, 3.6)[i] + dice.uniform(-0.2, 0.2)
+        _briar(rows, dice, w + dice.uniform(-16, 16), h + dice.uniform(-10, 10), turn, dice.randrange(70, 105), 2.5)
+    for _ in range(16):
+        turn, far = dice.uniform(0, math.tau), dice.random()
+        _blades(rows, dice, round(w + math.cos(turn) * far * 60), round(h + 8 + math.sin(turn) * far * 26), dice.uniform(12, 24), 1, 5)
+    solid = [[colour is not None for colour in row] for row in rows]
+    return _sheet_of(rows, lambda x, y: 0.4 if any(0 <= y - d < h * 2 and 0 <= x - d < w * 2 and solid[y - d][x - d] for d in (2, 4)) else 0.0)
 
 
 # --- what fell -------------------------------------------------------------------------------------
@@ -488,9 +555,16 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         NIGHT_LYING / "window_great_short@2x.png": lambda: window(112, 176, great),
         NIGHT_LYING / "dew@2x.png": lambda: dew(5),
         NIGHT_LYING / "dew_b@2x.png": lambda: dew(12),
-        NIGHT_LYING / "thicket@2x.png": lambda: thicket(170, 130, 3),
-        NIGHT_LYING / "thicket_b@2x.png": lambda: thicket(150, 140, 7),
-        NIGHT_LYING / "thicket_small@2x.png": lambda: thicket(104, 86, 5),
+        NIGHT_LYING / "thicket_deep@2x.png": lambda: thicket_deep(3),
+        NIGHT_LYING / "thicket_deep_b@2x.png": lambda: thicket_deep(9),
+        NIGHT_LYING / "thicket_along@2x.png": lambda: thicket_along(4),
+        NIGHT_LYING / "thicket_along_b@2x.png": lambda: thicket_along(11),
+        NIGHT_LYING / "thicket_up@2x.png": lambda: thicket_up(6),
+        NIGHT_LYING / "thicket_up_b@2x.png": lambda: thicket_up(13),
+        NIGHT_LYING / "thicket_strays@2x.png": lambda: thicket_strays(5),
+        NIGHT_LYING / "thicket_strays_b@2x.png": lambda: thicket_strays(15),
+        NIGHT_LYING / "thicket_ivy@2x.png": lambda: thicket_ivy(2),
+        NIGHT_LYING / "thicket_thorns@2x.png": lambda: thicket_thorns(8),
         LYING / "petals_fire@2x.png": lambda: petals("Fire", 4),
         LYING / "petals_frost@2x.png": lambda: petals("Bone", 5),
         LYING / "petals_lightning@2x.png": lambda: petals("Arc", 6),

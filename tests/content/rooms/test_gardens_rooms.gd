@@ -279,20 +279,40 @@ func _lamp_or(prop: PropBase) -> StringName:
 func test_the_windows_lie_in_every_room_and_he_stands_in_some() -> void:
 	var watched: int = 0
 	var rooms: Array[RoomBase] = _rooms()
+	var corners: Dictionary[String, StringName] = {}
 	for room in rooms:
 		var windows: int = 0
 		var his: int = 0
-		var thickets: int = 0
+		var wild: Array[Rect2] = []
+		var pieces: String = ""
+		var deep: int = 0
 		for thing: Sprite2D in BakeScript.lying(own(room.build())):
 			windows += int(_picture(thing).begins_with("window_"))
-			thickets += int(_picture(thing).begins_with("thicket"))
+			if _picture(thing).begins_with("thicket"):
+				var size: Vector2 = thing.get_rect().size * thing.scale
+				wild.append(Rect2(thing.position - size * 0.5, size))
+				pieces += "%s %s, " % [_picture(thing), thing.position - (wild[0].get_center())]
+				deep += int(_picture(thing).begins_with("thicket_deep"))
 			his += int(HIS_WINDOWS.has(_picture(thing)))
 			check_equal(thing.is_in_group(WatchersScript.WINDOW), HIS_WINDOWS.has(_picture(thing)), "%s: he is stood in %s" % [room.id, thing.name])
 		check(windows > 0, "%s: the castle's windows lie in it" % room.id)
 		check(his <= 1, "%s: he stands in one window at most (%d)" % [room.id, his])
-		check_equal(thickets, 1, "%s: one neglected corner" % room.id)
+		check_equal(deep, 1, "%s: one neglected corner" % room.id)
+		check(wild.size() >= 3 and _is_one_patch(wild), "%s: it creeps out of its corner in pieces that touch (%d)" % [room.id, wild.size()])
+		check(not corners.has(pieces), "%s: its corner has a shape of its own, not %s's" % [room.id, corners.get(pieces, &"")])
+		corners[pieces] = room.id
 		watched += his
 	check(watched > 0 and watched * 2 < rooms.size(), "he is seen in some rooms, not in most (%d of %d)" % [watched, rooms.size()])
+
+
+## Whether `pieces` all hang together, each touching another.
+func _is_one_patch(pieces: Array[Rect2]) -> bool:
+	var reached: Array[int] = [0]
+	for from in reached:
+		for i in pieces.size():
+			if i not in reached and pieces[from].intersects(pieces[i]):
+				reached.append(i)
+	return reached.size() == pieces.size()
 
 
 ## A thicket is only looks: it lies over no flower bed, whose edge must be seen, and at no doorway's landing, in every

@@ -20,7 +20,10 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_pair_short@2x.png" id="lying_window_pair_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_lancet@2x.png" id="lying_window_lancet"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_small@2x.png" id="lying_thicket_small"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep_b@2x.png" id="lying_thicket_deep_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_along@2x.png" id="lying_thicket_along"]
 
 [node name="GardensShop" type="Node2D"]
 
@@ -189,11 +192,29 @@ position = Vector2(360, 262)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_balls")
 
-[node name="ThicketSmall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="ThicketStrays1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(356, 250)
+position = Vector2(330, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_small")
+texture = ExtResource("lying_thicket_strays")
+
+[node name="ThicketThorns1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(384, 226)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_thorns")
+
+[node name="ThicketDeepB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(402, 272)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_deep_b")
+
+[node name="ThicketAlong1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(330, 300)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_along")
 
 [node name="Cover" type="Node2D" parent="."]
 

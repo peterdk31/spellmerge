@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c4ox5ks706oue"
-path="res://.godot/imported/thicket_small@2x.png-ff8983f6fe3b52088e6cf04752e99458.ctex"
+uid="uid://dw1prcw5vff2u"
+path="res://.godot/imported/thicket_along_b@2x.png-2148bab5b53d70515c4acd432e5605ee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/gardens/night/thicket_small@2x.png"
-dest_files=["res://.godot/imported/thicket_small@2x.png-ff8983f6fe3b52088e6cf04752e99458.ctex"]
+source_file="res://content/rooms/gardens/night/thicket_along_b@2x.png"
+dest_files=["res://.godot/imported/thicket_along_b@2x.png-2148bab5b53d70515c4acd432e5605ee.ctex"]
 
 [params]
 

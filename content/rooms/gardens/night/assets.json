@@ -73,31 +73,94 @@
 			"prompt": "The moon on a wet lawn, another patch: a faint broken band of pale blue light and a few glints. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
-			"path": "content/rooms/gardens/night/thicket@2x.png",
+			"path": "content/rooms/gardens/night/thicket_deep@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "A neglected corner of a night garden seen from above: high dark blue-green grass, ivy, a few thorny dark red canes in its middle. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+			"prompt": "The corner of a night garden nobody keeps, seen from above: high dark blue-green grass in uneven tongues, a thorny dark red cane or two in it. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
-			"path": "content/rooms/gardens/night/thicket_b@2x.png",
+			"path": "content/rooms/gardens/night/thicket_deep_b@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "Another neglected corner of a night garden seen from above: high dark blue-green grass, ivy, a few thorny dark red canes in its middle. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+			"prompt": "Another corner of a night garden nobody keeps, seen from above: high dark blue-green grass in uneven tongues, a thorny dark red cane or two in it. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
-			"path": "content/rooms/gardens/night/thicket_small@2x.png",
+			"path": "content/rooms/gardens/night/thicket_along@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "A small neglected corner of a night garden seen from above: high dark blue-green grass, ivy and one thorny dark red cane. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+			"prompt": "A long uneven strip of high dark blue-green grass along the edge of a night garden, one thorny cane in it, thinning out both ways. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_along_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "Another long uneven strip of high dark blue-green grass along the edge of a night garden, one thorny cane in it, thinning out both ways. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_up@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "A tall uneven strip of high dark blue-green grass up the side of a night garden, thinning out both ways. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_up_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "Another tall uneven strip of high dark blue-green grass up the side of a night garden, thinning out both ways. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_strays@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "A few stray tufts of high dark blue-green grass, far apart. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_strays_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "Another few stray tufts of high dark blue-green grass, far apart. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_ivy@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "Ivy flat on the ground by night: runners wandering out from a middle, their leaves smaller toward the tips. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/gardens/night/thicket_thorns@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
+			"prompt": "Thorny dark red canes lying across one another on a night lawn, a dark rose or two, a few tufts of grass at their foot. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		}
 	]
 }

@@ -17,7 +17,10 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_rose@2x.png" id="lying_window_rose"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_small@2x.png" id="lying_thicket_small"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up_b@2x.png" id="lying_thicket_up_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep_b@2x.png" id="lying_thicket_deep_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
 
 [node name="GardensHollow" type="Node2D"]
 
@@ -131,11 +134,29 @@ position = Vector2(232, 262)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_cone")
 
-[node name="ThicketSmall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="ThicketUpB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(82, 236)
+position = Vector2(22, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_small")
+texture = ExtResource("lying_thicket_up_b")
+
+[node name="ThicketStrays1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(76, 196)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_strays")
+
+[node name="ThicketDeepB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(62, 250)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_deep_b")
+
+[node name="ThicketThorns1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(106, 286)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_thorns")
 
 [node name="Cover" type="Node2D" parent="."]
 

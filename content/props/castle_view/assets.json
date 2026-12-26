@@ -7,7 +7,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn by tools/castle_view_art.py, 2026-12-25)",
-			"prompt": "At 2x detail for a top-down pixel game: a castle, dark against the last of a setting sun over a line of trees, 700x75 units, its sky going out in dots at its top and sides. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail for a top-down pixel game: a castle over a line of trees, dark before a huge pale moon coming up behind it, 700x125 units, its night sky going out in dots at its top and sides. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
 		},
 		{
 			"path": "content/props/castle_view/night@2x.png",
@@ -16,7 +16,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn by tools/castle_view_art.py, 2026-12-25)",
-			"prompt": "At 2x detail for a top-down pixel game: a line of trees by night, 700x75 units, its sky going out in dots at its top and sides. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
+			"prompt": "At 2x detail for a top-down pixel game: a line of trees by night, 700x125 units, its line going out in dots at its top and sides. Palette colours from docs/STYLE.md only; every pixel fully clear or fully opaque."
 		}
 	]
 }

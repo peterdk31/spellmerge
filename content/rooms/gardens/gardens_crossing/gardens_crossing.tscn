@@ -32,7 +32,10 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_rose@2x.png" id="lying_window_rose"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_lancet@2x.png" id="lying_window_lancet"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_small@2x.png" id="lying_thicket_small"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep_b@2x.png" id="lying_thicket_deep_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays_b@2x.png" id="lying_thicket_strays_b"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp_dead/garden_lamp_dead.tres" id="garden_lamp_dead"]
 
 [node name="GardensCrossing" type="Node2D"]
@@ -433,11 +436,29 @@ position = Vector2(672, 318)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_shade_bush_balls")
 
-[node name="ThicketSmall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+[node name="ThicketDeepB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(662, 146)
+position = Vector2(706, 146)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_small")
+texture = ExtResource("lying_thicket_deep_b")
+
+[node name="ThicketThorns1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(662, 186)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_thorns")
+
+[node name="ThicketStrays1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(640, 146)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_strays")
+
+[node name="ThicketStraysB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(704, 258)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lying_thicket_strays_b")
 
 [node name="Cover" type="Node2D" parent="."]
 

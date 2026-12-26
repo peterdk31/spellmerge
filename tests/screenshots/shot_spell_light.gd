@@ -190,23 +190,24 @@ func _aim(wizard: Actor) -> Vector2:
 	return way
 
 
-## What each part costs, by turns in one fight, each turn begun with another part, so its own changes fall on all alike (three turns or a multiple): the medians of the frames (wall
+## What each part costs, by turns in one fight, each turn begun with another part, so its own changes fall on all alike (four turns or a multiple; `lamps`: all, and the lights that stand): the medians of the frames (wall
 ## time, this machine's renderer), the draw calls, and its step alone on the main thread.
 func _bench(players: int) -> void:
 	_drawn_frames.drawing = true
 	draw_between = true
 	var spectacle: Node = root.get_node("Feel").call("spectacle")
 	var glow: Object = spectacle.get("glow")
-	var parts: PackedStringArray = ["off", "things", "all"]
-	var walls: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
-	var draws: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
+	var parts: PackedStringArray = ["off", "things", "all", "lamps"]
+	var walls: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
+	var draws: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
 	var steps := PackedInt64Array()
 	var most: int = 0
 	for turn in int(_args["bench"]):
 		for place in parts.size():
 			var k: int = (place + turn) % parts.size()
 			glow.set("on", k > 0)
-			glow.call("light_floors", k == 2)
+			glow.call("light_floors", k >= 2)
+			glow.set("still_on", k == 3)
 			RenderingServer.render_loop_enabled = false
 			await _play(20, players, true)
 			RenderingServer.render_loop_enabled = true

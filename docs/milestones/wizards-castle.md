@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-26: designed, not built as a place.** The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page now holds two looks, three rooms, the way in, new enemies, the length and the steps. The open questions are at the end.
+**Status, 2026-12-26: designed, not built as a place.** The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page now holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The open questions are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -42,7 +42,7 @@ The first plan's pictures, on `shots/claude/castle-plan`, are out of date.
 
 **I would take B, with A's heap of wax as one of its rooms.** B is funnier, it tells the story in every room, and its floor is calmer, so shots show better. A is warmer, but a whole place of wax would look the same in every room.
 
-**What each costs.** Both were drawn in the web's way, by the processor alone, one player and no foes. A frame took 20.1 to 22.1 ms in A and 20.6 to 22.3 ms in B, with 17 draw calls in each. So the look does not decide the cost. **Not measured:** a graphics card, a web build, four players.
+**What each costs: the same.** One player and no foes, drawn in the web's way by the processor alone: a frame took 20.1 to 22.1 ms in A and 20.6 to 22.3 ms in B, with 17 draw calls in each. These numbers only compare A with B. They are from another day than the candles' numbers further down, so do not compare the two. **Not measured:** a graphics card, a web build, four players.
 
 **Rules the pictures taught:**
 
@@ -99,22 +99,20 @@ So you always see **what can hurt you**. What the dark hides is which foe it is,
 
 - **Four players** means four small lights and four pairs of hands. Your ring keeps your player colour over the dark. In the hub's dark all eyes stay plain white, as you decided on 2026-12-04; there nobody is in a fight.
 - **Nothing is told by colour alone.** Foes have angry brows and no ring, players a ring and no brows. A lane has a dotted edge and an arrow. A lit candle has a flame, an unlit one has none.
-- **A setting, "Dark halls": black or dim.** Dim shows the whole room faintly. It is each machine's own choice, also online, because nothing in the game reads the dark.
+- **A setting, "Brighter dark halls", off or on.** On, it shows the whole room faintly. It is each machine's own choice, also online, because nothing in the game reads the dark.
 
 ### How it is drawn
 
-Nearly all of it is there already. The hub starts in the same near-black.
+All of it is built and in the dark test room.
 
-| Piece | Today |
+| Piece | As built |
 | --- | --- |
 | How dark a room is | a number on each room (`RoomBase.ambient`, `shade`). The hub's dark uses 0.012, picture 01 too |
-| A candle that lights and goes out | the fire pit's states: fire lights it, frost or water puts it out. Data only |
-| Eyes over the dark | the hub's own (`Face.lift_eyes`) |
-| Your small light | every wizard carries one (`carried_lights.gd`), but it did not show in this plan's test hall. CS1 finds out why |
+| A candle that lights and goes out | the hall candle's own states: fire or a player walking up lights it; frost, water or void puts it out |
+| Eyes, rings in each player's colour, and landing warnings over the dark | `gameplay/feel/dark_halls.gd` |
+| Small foes' lanes | always shown in a dark hall, whatever the setting says |
+| Your small light | every wizard carries one (`carried_lights.gd`) |
 | Pillars that throw a shade | the light has it, 32 at most in view |
-| **Lit by a player walking up** | **new, small:** a prop hears anybody who walks near; it must hear players only |
-| **Rings and marks on the floor, over the dark** | **new, small:** today they lie under the light, so a black hall would hide them. Lanes already show |
-| **Your ring, over the dark** | **new, small** |
 
 **Both renderers.** On a graphics card the light is worked out there. On the web and on OpenGL the processor does it, and is made to look the same. The castle should need no new shader.
 
@@ -124,7 +122,7 @@ Nearly all of it is there already. The hub starts in the same near-black.
 | --- | --- | --- |
 | a whole frame, middle value | 8.8 to 9.3 ms | 9.2 to 10.2 ms |
 
-So nine more lit candles cost 0.4 to 1.4 ms a frame there, with the drawing also done by the processor. **Not measured:** a real graphics card and a web build. The rule: at most 12 lights in a room.
+So nine more lit candles cost 0.4 to 1.4 ms a frame there, with the drawing also done by the processor. **Not measured:** a real graphics card and a web build. The rule: at most 12 candles in a room.
 
 ### What I would not do
 
@@ -149,7 +147,7 @@ Cost is how much of a fight's budget one takes. Costs, healths and cards are gue
 | **Latchkey** | 3, 16 | Runs straight at you along a lane you can see. If you step aside, it sticks in the wall like a key in a lock | `heavy dash` | Stand with something hard behind you, and move late |
 | **Snow Globe.** The big one | 5, 34 | Shakes itself, and snow falls where you stand | `bigger frost lob` | It is slow. Reach it, or keep your candles away from the snow |
 
-- **What changed from the first draft:** the Candlestick got three arms and a reason to be watched. The Polished Cane went, since the boss Cane stands at the door and Rime Crook has the same shape. The Halberd went too: it was a weapon and not a wizard's staff. The Latchkey has its long lane now.
+- **What changed from the first draft:** the Candlestick got three arms and a reason to be watched. The Polished Cane went, since the boss Cane stands at the door and Rime Crook has the same shape. The Halberd went too: it was a weapon and not a wizard's staff. The Latchkey takes over its long lane.
 - **They are bigger than today's,** about 70 units tall against 50. In a room with things of the wizard's size, small ones got lost.
 - **From today's game,** by adding the place to their list: Cinder Rod (it lights candles by accident), Rime Crook (it puts them out), Grave Lantern (another lamp).
 - **Two small pieces of AI are new:** going for the nearest lit candle (the Feather Duster, and the Snuffer too), and sticking in a wall after a run (the Latchkey).
@@ -184,13 +182,13 @@ Health to start from: 150, about 40 seconds of fight ([mini-bosses.md](mini-boss
 
 ## The boss on the roof: the Lightning Rod
 
-A full boss, and it must be beaten (the owner, 2026-12-24). It is built with its roof: [boss-lightning-rod.md](boss-lightning-rod.md). The roof is the one time you stand outside, just before the end.
+A full boss, and it must be beaten (the owner, 2026-12-24). It is built with its roof: [boss-lightning-rod.md](boss-lightning-rod.md). It is the one time you go outside again, just before the end.
 
 ## The last boss: the Favourite
 
 Lore line: *The wizard's current staff. Never dropped. Not once.*
 
-It is everything you are not: new, polished, and wanted. It is built in the wizard's room, and [boss-favourite.md](boss-favourite.md) says how it fights, how it casts your cards and what limits a copy. That page replaces the plan that stood here.
+It is everything you are not: new, polished, and wanted. Its intro: "You came up through the carpet. It was a good carpet." "I have never been dropped. Not once." "Quietly, please. We are working." It is built in the wizard's room, and [boss-favourite.md](boss-favourite.md) says how it fights, how it casts your cards and what limits a copy. That page replaces the plan that stood here.
 
 **Its end.** It drops, and lies there. It is the first time it has been on a floor. Then the ending comes, below.
 
@@ -204,9 +202,11 @@ It is everything you are not: new, polished, and wanted. It is built in the wiza
 | 2 | Three fight rooms | yes |
 | 3 | **The Snuffer's round,** off the way | no, you may walk past |
 | 4 | Three fight rooms, and a shop off the way | the fights, yes |
-| 5 | **The stairs and the roof:** the Lightning Rod | yes |
+| 5 | **The stairs,** and then **the roof** (two rooms): the Lightning Rod | yes |
 | 6 | **The Broom Cupboard,** the rest room. One hook on its wall is empty and has a name under it. It is the Old Broom's | |
 | 7 | **The wizard's room:** the Favourite | yes |
+
+The shop is borrowed from the crypt, as in the other places, and is lit.
 
 **The six fight rooms,** each with something large that moves or watches:
 
@@ -236,16 +236,16 @@ So six fits as the game is now, and four would need changes. In six rooms you me
 | Part | Minutes |
 | --- | --- |
 | Six fight rooms, everything included | about 3.5 |
-| The pair | 1.5 to 3 (a guess, from the Shears) |
-| The Lightning Rod | 1.5 to 3 (a guess, from the Shears) |
+| The pair | 1 to 2.3 |
+| The Lightning Rod | 1 to 1.9 |
 | The Snuffer, if you go there | 0.7 (planned) |
 | The Favourite | 1.5 to 2.3 |
-| **The castle adds** | **about 9 to 13** |
+| **The castle adds** | **about 8 to 11** |
 
 | Computer players' runs | Four places, measured | With the castle, worked out |
 | --- | --- | --- |
-| exploring | 49 to 70 min | 58 to 83 min |
-| the straight way | 29 min | 38 to 42 min |
+| exploring | 49 to 70 min | 57 to 81 min |
+| the straight way | 29 min | 37 to 40 min |
 
 People will need longer than computer players. A castle as big as the gardens would have 12 to 19 fight rooms, and add 4 to 8 minutes more. **If runs are too long already, take rooms from the other four places and not from the castle:** one fight room less in each saves about as much as four of the castle's six.
 
@@ -257,13 +257,13 @@ People will need longer than computer players. A castle as big as the gardens wo
 
 ## The last gate and the ending
 
-**Two rules pulled against each other.** The older one said that the last gate is the door of the wizard's room. The newer one, in the game now, says that it opens in the hall where the last boss fell (the owner, 2026-12-25).
+**The last gate opens where the last boss fell** (the owner, 2026-12-25). The older plan made it the door of the wizard's room instead. Both cannot be true.
 
-**My answer: keep the newer rule, and change nothing in it.** The Favourite is always the last boss to fall, since its door waits for all the others. So the last gate always opens in the wizard's room. **It is the hole in the floor there,** the one you all fell through. As the Favourite falls, the boards round it tear up, and the way out is open.
+**My answer: keep the newer rule, with no exception for the castle.** The Favourite is always the last boss to fall, since its door waits for all the others. So the last gate always opens in the wizard's room. **It is the hole in the floor there,** the one you all fell through. As the Favourite falls, the boards round it tear up, and the way out is open.
 
-- There is one gate and one hole, and no second rule for the castle.
+- There is one gate, one hole and one rule. The code must still learn that the castle has three bosses (CS8b): today it would count only the first.
 - After your first win, when the wizard fights too, the last boss to fall is the wizard. The hole opens then instead.
-- For the other halls a torn hole is being drawn as it looks from below. This room needs it once from above.
+- This room needs its own picture of the torn hole, seen from above.
 - In a run without the castle the gate opens as it does today.
 
 **The wizard's room** is built: a desk, a bed, too many books, a stand of new staffs, and in the middle of the carpet the hole you fell through. The hole is the one pit in the castle, and the room is always lit. Falling in costs what every pit costs. The boss flies over it.
@@ -307,7 +307,7 @@ Nothing comes from other files or other games.
 
 CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
 
-**The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way. The castle has three bosses, in a fixed order. The world must learn that.
+**The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way. The castle has three bosses, in a fixed order. As it is, the last gate would open when the pair fell. The world must learn to wait for all three, and the wizard's door for the first two.
 
 **For CS4, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 
@@ -319,11 +319,11 @@ CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
 | | Question | I would |
 | --- | --- | --- |
 | A | Which look: wax everywhere, or the floor nobody looks at? | **The floor,** with the wax as one of its rooms |
-| B | Is a small castle right: six fight rooms and three bosses, 9 to 13 minutes? | **Yes.** It is the end of a long run |
+| B | Is a small castle right: six fight rooms and three bosses, 8 to 11 minutes? | **Yes.** It is the end of a long run |
 | C | Is the last gate the hole in the wizard's floor, torn open as the Favourite falls? | **Yes** |
 | D | The five new enemies: all of them? | **Yes,** and the Snow Globe last |
 
-**The first plan's questions,** from 2026-12-24. Question 3 waits until you have tried the dark test room. Question 6 is settled: the whole wizard is built, seen from behind.
+**The first plan's questions,** from 2026-12-24. Only 3 is still open, until you have tried the dark test room. 1 is settled by your pick of the King, 4 is built as written, and 6 is built: the whole wizard, seen from behind.
 
 | # | Question | I would |
 | --- | --- | --- |
@@ -337,7 +337,7 @@ CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
 ## What was checked, and what the pictures staged
 
 - **The rooms and both looks** are real rooms in the running game, with today's foes really casting. They were a throwaway copy: nothing of them is in the game. Their sources are beside the pictures.
-- **The size and the length:** the table of worlds made is measured. The castle's minutes are worked out from other fights' measured times, and the two marked as guesses are guesses.
+- **The size and the length:** the table of worlds made is measured. The castle's minutes are worked out from computer players' measured times: the bosses' own, and a fight room's from the other places. The Snuffer's is a plan.
 - **The renderers:** all pictures were drawn with OpenGL only. CS2 must look at the other one.
 
 | Picture | Faked |

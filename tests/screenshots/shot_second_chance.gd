@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## The Second Chance card in the game: a wizard's bolt fells a foe, which gets up as a ghost, fights another and
 ## leaves. A strip of crops by moment, left to right and top to bottom, on a dark floor
 ## (`second_chance_crypt`, `_graveyard`) and on the bright sand (`second_chance_sand`); `<room>_kinds`: ghosts of
-## several kinds of foe standing beside the living ones.
+## several kinds of foe standing beside the living ones; `<room>_fight`: two ghosts among eight foes at play size.
 ##
 ## SHOTS_ROOM=crypt, graveyard or sand: that one alone.
 
@@ -20,8 +20,8 @@ const KINDS: Array[EnemyBase] = [
 const FALLEN: EnemyBase = preload("res://content/enemies/ember_imp/ember_imp.tres")
 const FOE: EnemyBase = preload("res://content/enemies/tomb_cudgel/tomb_cudgel.tres")
 ## Frames after the kill of each picture (the last ones after the ghost starts to leave).
-const AT: Array[int] = [0, 8, 20, 32, 44, 56, 100, 150]
-const LEAVING: Array[int] = [2, 14, 26, 38]
+const AT: Array[int] = [0, 10, 20, 32, 42, 54, 74, 130]
+const LEAVING: Array[int] = [8, 22, 36, 50]
 const COLUMNS: int = 4
 const HALF: Vector2i = Vector2i(100, 64)
 
@@ -58,6 +58,7 @@ func take() -> void:
 	await settle(60)
 	await _story(room)
 	await _kinds(room)
+	await _fight(room)
 
 
 func _clear_room() -> void:
@@ -124,6 +125,28 @@ func _kinds(room: String) -> void:
 		for body in alive:
 			body.queue_free()
 	_strip(pictures, "second_chance_%s_kinds" % room)
+
+
+## Two ghosts and their wizard in a fight with eight foes, the whole picture, at a few moments.
+func _fight(room: String) -> void:
+	var entities: Node = root.get_node("Entities")
+	entities.call("clear")
+	_clear_room()
+	var from: Vector2 = Actor.place_of(_wizard)
+	for n in 2:
+		var fallen: Actor = await _foe(KINDS[n * 2], from + Vector2(60.0, -30.0 + 60.0 * n))
+		(root.get_node("Events").get("bus") as Object).emit_signal(&"ghost_requested", _wizard.id, fallen, fallen.place(), 30.0)
+		fallen.queue_free()
+	for n in 8:
+		var foe: Actor = await _foe(KINDS[n % KINDS.size()], from + Vector2(130.0, 0.0) + Vector2.from_angle(TAU * n / 8.0) * Vector2(80.0, 70.0))
+		foe.health.max_health = 500.0
+		foe.health.reset(500.0)
+	for ghost: Actor in entities.call("ghosts_of", _wizard.id):
+		ghost.health.max_health = 500.0
+		ghost.health.reset(500.0)
+	for n in 3:
+		await settle(110 if n == 0 else 40)
+		save(await grab(), "second_chance_%s_fight%d" % [room, n])
 
 
 func _foe(data: EnemyBase, at: Vector2) -> Actor:

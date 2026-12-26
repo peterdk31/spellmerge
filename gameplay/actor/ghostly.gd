@@ -14,8 +14,8 @@ extends ActorComponent
 
 ## The spawn style's id of a ghost getting up: no style of the registry's, `GhostLook` draws it.
 const RISE: StringName = &"ghost"
-const RISE_SECONDS: float = 0.8
-const LEAVE_SECONDS: float = 0.7
+const RISE_SECONDS: float = 1.1
+const LEAVE_SECONDS: float = 1.0
 const HEALTH_SHARE: float = 0.75
 
 ## Seconds it still stands, once it is up.

@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## Blueprints' data and the core set's lock (meta progression MP9, docs/milestones/meta-progression.md,
 ## "Blueprints", "The pool filter", "the core set"; the owner's answer 39, "Lock in MP9"): the content
 ## locks every card, relic and sigil but the core set (the starter builds' 8 cards, Ember Ward and
-## Splitting Seed, `staff_souls` and `cast_when_hurt`), 109 items, each by a line in its own file, 4 of
+## Splitting Seed, `staff_souls` and `cast_when_hurt`, and Second Chance, findable in any run: 2026-12-26), 109 items, each by a line in its own file, 4 of
 ## them by the plan's deeds; a new save's pools are the core set; the drops' blueprints (the Old Broom 2,
 ## the Bound Three 1, the crypt's elites 1 at 0.05); the blueprint table's rows (`BlueprintTable`,
 ## `BlueprintRow`): one for each blueprint that drops, priced by tier (6, 8, 12, 20, 30) or its own cost,
@@ -10,7 +10,7 @@ extends "res://tests/support/suite.gd"
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 
-const CORE: Array[StringName] = [&"bolt", &"cast_when_hurt", &"dash", &"ember_ward", &"fire", &"hammer", &"katana", &"rune", &"shield", &"splitting_seed", &"staff_souls", &"zap"]
+const CORE: Array[StringName] = [&"bolt", &"cast_when_hurt", &"dash", &"ember_ward", &"fire", &"hammer", &"katana", &"rune", &"second_chance", &"shield", &"splitting_seed", &"staff_souls", &"zap"]
 ## The plan's deeds ("Balance": the first set) and what each unlocks.
 const DEEDS: Dictionary = {&"big_bang": &"old_broom_downed", &"penta": &"four_wizards_won", &"possess": &"ten_reactions", &"portal": &"every_build_won"}
 const PLACE: StringName = &"blueprint_table"

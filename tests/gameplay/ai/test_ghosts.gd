@@ -222,6 +222,33 @@ func test_a_totems_kill_counts_for_its_caster() -> void:
 	check_equal(_ghosts().size(), 1, "its caster's ghost gets up")
 
 
+func test_a_possessed_foes_kill_counts_for_who_drives_it() -> void:
+	_setup()
+	var driven: Actor = world.imp(Vector2(80.0, 0.0))
+	check(Possession.begin(wizard, driven, 5.0) != null, "possessed")
+	_kill(world.imp(Vector2(40.0, 0.0)), driven.id)
+	check_equal(_ghosts().size(), 1, "the wizard's ghost gets up")
+
+
+func test_killed_over_a_hole_it_gets_up_at_the_edge() -> void:
+	_setup()
+	var hole := Rect2(100.0, -40.0, 80.0, 80.0)
+	world.projectiles.set_holes([hole] as Array[Rect2])
+	_kill(world.imp(Vector2(140.0, 0.0)))
+	check(not hole.has_point(_ghosts()[0].place()), "on the ground")
+	world.run_all(RISE + 4)
+	check_equal(_ghosts().size(), 1, "and there it stands")
+
+
+func test_one_with_a_mend_and_a_bolt_spares_its_friends() -> void:
+	_setup()
+	var data: EnemyBase = AiFixture.staffed([[&"mend", &"bolt"], [&"bolt"]])
+	_kill(world.imp(Vector2(40.0, 0.0), data))
+	world.run_all(RISE)
+	var ghost: Actor = _ghosts()[0]
+	check(world.projectiles.passed_by(ghost.id) != 0, "its bolt never hurts them")
+
+
 func test_a_boss_a_mini_boss_and_a_ghost_do_not_rise() -> void:
 	_setup()
 	var boss: EnemyBase = IMP.duplicate() as EnemyBase

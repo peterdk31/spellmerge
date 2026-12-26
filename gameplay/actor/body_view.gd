@@ -64,6 +64,8 @@ var _hovers: bool = false
 var _over_props: bool = false
 var _hover_left: float = INF
 var _hover_age: float = 0.0
+var _ghost_left: float = INF
+var _ghost_shown: float = 1.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
 var _gone: bool = false
@@ -337,6 +339,16 @@ static func _left_of(body: Actor) -> float:
 ## is gone (`FadeAway.shown`, `glow`, `is_gone`: 1, 0 and false for a body that never fades).
 func fade_shown() -> float:
 	return _fade_shown if _of != null and _of.detached else _shown_of(_body)
+
+
+## Seconds a ghost still stands (`Ghostly.left`), INF for a body that is none.
+func ghost_left() -> float:
+	return _ghost_left if _of != null and _of.detached else (_body.ghost.left if _body.ghost != null else INF)
+
+
+## How much of a ghost shows as it leaves (`Ghostly.shown`), 1 for a body that is none.
+func ghost_shown() -> float:
+	return _ghost_shown if _of != null and _of.detached else (_body.ghost.shown() if _body.ghost != null else 1.0)
 
 
 ## A ghost that vanishes fades from as much of it as it shows.
@@ -835,6 +847,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_burrow_earth = fade.earth()
 	if body.ghost != null:
 		_fade_shown = _shown_of(body)
+		_ghost_left = body.ghost.left
+		_ghost_shown = body.ghost.shown()
 	if body.hooks != null:
 		_take_hooks(body.hooks)
 	if body.ambush != null:

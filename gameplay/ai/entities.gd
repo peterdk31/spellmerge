@@ -588,6 +588,9 @@ func _on_ghost_requested(caster: int, target: Node, at: Vector2, seconds: float)
 	_tag[row] = NO_TAG
 	_left[row] = INF
 	_position[row] = fallen.place()
+	if projectiles != null and not fallen.hovers():
+		# Killed in the air over a hole, it gets up at the edge.
+		_position[row] = projectiles.nearest_ground(_position[row], fallen.wall_radius())
 	_key[row] = 0
 	_born[row] = _spawned
 	_spawned += 1
@@ -656,12 +659,12 @@ func _step_ghost(row: int, delta: float) -> void:
 		body.ghost.send_away()
 
 
-## Row `row`'s ghost: its spells pass its raiser and its raiser's side, but for a staff that only heals (as a
-## soul's, `_pass_friends`).
+## Row `row`'s ghost: its spells pass its raiser and its raiser's side, but for one that can only heal: its mends
+## are for them. One staff of several that harms is enough to spare them all.
 func _pass_side(row: int) -> void:
 	if _soul_id[row] < 0 or projectiles == null:
 		return
-	var passes: bool = not _only_heals(_bodies[row].caster)
+	var passes: bool = _harms(_bodies[row].caster) or not _only_heals(_bodies[row].caster)
 	projectiles.set_pass_allies(_soul_id[row], passes)
 	projectiles.set_pass_actor(_soul_id[row], _owner[row] if passes else -1)
 
@@ -673,6 +676,17 @@ static func _only_heals(caster: Caster) -> bool:
 	for hand in SpellLimits.STAFFS:
 		var sense: CastSense = caster.next_cast_sense(hand)
 		if sense != null and sense.heals and not sense.harms():
+			return true
+	return false
+
+
+## True when a staff `caster` holds harms with its next cast.
+static func _harms(caster: Caster) -> bool:
+	if caster == null:
+		return false
+	for hand in SpellLimits.STAFFS:
+		var sense: CastSense = caster.next_cast_sense(hand)
+		if sense != null and sense.harms():
 			return true
 	return false
 
@@ -1068,6 +1082,9 @@ func _leave(row: int, kind: StringName, announce: bool) -> void:
 		_position[row] = body.place()
 		# Out of play: its id, hurt circle and caster close, and nothing aims at it any more; its node
 		# leaves the tree after the tick's steps (perf plan change 4, T4-7b).
+		body.leave_play()
+	elif body != null and kind == GHOST and body.is_resting():
+		# Put to rest with its room: its id closes too.
 		body.leave_play()
 
 

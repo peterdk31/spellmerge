@@ -24,6 +24,7 @@ icon = ExtResource("2_icon_2x")
 icon_small = ExtResource("2_icon")
 mana_mult = 1.5
 wind_down_mult = 1.25
+look_id = &"drift"
 behaviour_id = &"second_chance"
 behaviour_strength = 10.0
 levels = Array[ExtResource("9_level")]([SubResource("Resource_level1")])

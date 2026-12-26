@@ -20,6 +20,7 @@ func before_each() -> void:
 	var fallen: Actor = fx.imp(Vector2(30.0, 0.0))
 	fallen.registry = fx.registry
 	ghost = Risen.make(fallen, fx.players[0], 2.0)
+	ghost.ramp = fx.actors.ramp_of(fx.players[0].id)
 	ghost.set_local_place(Vector2(30.0, 0.0))
 	fx.wire(ghost)
 	root.add_child(ghost)
@@ -32,9 +33,7 @@ func after_each() -> void:
 
 
 func _shown(parameter: StringName) -> float:
-	for drawn: Variant in look._drawn.values():
-		return (drawn as GhostLookScript.Drawn).body.get_shader_parameter(parameter)
-	return -1.0
+	return look.material_of(ghost).get_shader_parameter(parameter)
 
 
 ## Steps the ghost's own clock and spawn, then draws it.
@@ -55,28 +54,50 @@ func test_it_comes_up_and_fades_with_no_jump() -> void:
 	look.step(fx.actors)
 	var risen: float = _shown(&"risen")
 	check(risen < 0.1, "in the ground at first")
-	for i in 14:
+	for i in 20:
 		_frame()
 		check(_shown(&"risen") >= risen and _shown(&"risen") - risen < 0.3, "up a little each frame")
 		risen = _shown(&"risen")
 	check_equal(risen, 1.0, "up")
-	check_equal(_shown(&"shown"), 1.0, "and all there")
+	check_equal(_shown(&"gone"), 0.0, "and all there")
 	ghost.ghost.send_away()
-	var shown: float = 1.0
-	for i in 10:
+	var gone: float = 0.0
+	for i in 15:
 		_frame()
-		check(_shown(&"shown") <= shown and shown - _shown(&"shown") < 0.2, "less of it each frame")
-		shown = _shown(&"shown")
-	check(shown < 0.15, "nearly gone")
+		check(_shown(&"gone") >= gone and _shown(&"gone") - gone < 0.15, "a little less of it each frame")
+		gone = _shown(&"gone")
+	check(gone > 0.85, "nearly gone")
+
+
+func test_it_flickers_in_its_last_seconds_alone() -> void:
+	ghost.ghost.left = 4.0
+	var least: float = 1.0
+	for i in 200:
+		_frame()
+		if ghost.ghost.left > GhostLookScript.FLICKERS:
+			check_equal(_shown(&"strength"), 1.0, "steady before")
+		least = minf(least, _shown(&"strength"))
+		check(_shown(&"strength") >= 1.0 - GhostLookScript.FLICKER_DEPTH - 0.001, "never quite out")
+	check(least < 0.6, "then it flickers")
+
+
+func test_it_hangs_behind_the_way_it_goes() -> void:
+	look.step(fx.actors)
+	ghost.velocity = Vector2(80.0, 0.0)
+	var last: Vector2 = Vector2.ZERO
+	for i in 20:
+		look.step(fx.actors, null, 1.0 / 60.0)
+		var trail: Vector2 = look.material_of(ghost).get_shader_parameter(&"trail")
+		check(trail.distance_to(last) < 3.0, "eased")
+		last = trail
+	check(last.x < -5.0 and last.length() <= GhostLookScript.TRAIL_MOST, "behind it, and no further than its most")
 
 
 func test_its_eyes_and_light_are_its_raisers() -> void:
 	look.step(fx.actors)
-	for drawn: Variant in look._drawn.values():
-		var of: GhostLookScript.Drawn = drawn
-		check_equal(of.body.get_shader_parameter(&"light"), ProjectileManagerScript.ramp_light(fx.actors.ramp_of(ghost.id)), "in its ramp's light")
-		check(not of.face_items.is_empty(), "its eyes are drawn on their own")
-		check(not of.items.is_empty(), "and its body")
+	check_equal(look.material_of(ghost).get_shader_parameter(&"light"), ProjectileManagerScript.ramp_light(fx.actors.ramp_of(ghost.id)), "in its ramp's light")
+	check_equal(fx.actors.ramp_of(ghost.id), fx.actors.ramp_of(fx.players[0].id), "its raiser's")
+	check(not look._drawn[ghost.get_instance_id()].eyes.is_empty(), "its eyes are marked")
 
 
 func test_it_is_let_go_as_it_goes() -> void:
@@ -89,8 +110,8 @@ func test_it_is_let_go_as_it_goes() -> void:
 func test_the_other_fade_leaves_it_alone() -> void:
 	var fades := own(FadeLookScript.new()) as Node
 	root.add_child(fades)
-	var before: int = fades.get_child_count()
 	ghost.ghost.send_away()
 	ghost.ghost.step(Fixture.STEP)
+	check(ghost.seen.fade_shown() < 1.0, "it fades, as its bars and lights do")
 	fades.call("step", fx.actors)
-	check_equal(fades.get_child_count(), before, "one look draws a ghost's fading")
+	check_equal(fades.call("drawn"), 0, "by its own look alone")

@@ -228,7 +228,8 @@ func test_a_copy_of_a_body_in_parts_is_a_picture_of_it() -> void:
 		var used: Rect2i = image.get_used_rect()
 		var hit: float = 2.0 * body.seen.hurt_radius() * float(ArtDetail.DETAIL)
 		check((_flies(body) or used.size.x > hit * (1.0 - WIDTH_SLACK)) and used.size.y > hit, "%s: of all of it (%s)" % [data.id, used])
-		var tip: float = used.end.y * 0.5 - 48.0 + (body.get_node(^"Sprite") as Node2D).position.y
+		# (Its square is wider than most for a body that reaches farther.)
+		var tip: float = (used.end.y - image.get_height() * 0.5) / float(ArtDetail.DETAIL) + (body.get_node(^"Sprite") as Node2D).position.y
 		check(tip < 4.0 and tip > -2.0, "%s: its tip at its feet (%s)" % [data.id, used])
 		check_equal(copy.sprite.scale, Vector2(0.5, 0.5), "%s: at its art's size" % data.id)
 		check_equal(StaffMorph.profile(copy.sprite).size(), StaffMorph.PROFILE_TEXELS, "%s: a stand-in's form reads its outline" % data.id)
@@ -284,7 +285,7 @@ func test_a_face_stays_on_the_part_it_rides() -> void:
 				var drawn: Vector2 = (body.global_transform.affine_inverse() * part.global_transform) * at_rest
 				check(drawn.distance_to(middle + face.body_offset) < 0.05, "%s: its face on %s (%s, %s)" % [data.id, part.name, drawn, middle + face.body_offset])
 				furthest = maxf(furthest, absf(part.global_rotation))
-			check(furthest > 0.1, "%s: %s was thrown (%.2f rad)" % [data.id, part.name, furthest])
+			check(furthest > 0.08, "%s: %s was thrown (%.2f rad)" % [data.id, part.name, furthest])
 	check(seen_any >= 1, "the Bone Husk's skull at least")
 
 

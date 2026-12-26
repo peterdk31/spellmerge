@@ -1,0 +1,54 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.3,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7214
+ },
+ "layers": [
+  {
+   "name": "body",
+   "source": "body",
+   "material": "glass",
+   "pitch": 1900,
+   "hardness": 0.4,
+   "ring": 0.25,
+   "gain": 0
+  },
+  {
+   "name": "bits",
+   "source": "debris",
+   "material": "ice",
+   "pitch": {
+    "from": 2400,
+    "to": 5200
+   },
+   "count": 4,
+   "over": 0.12,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -10,
+ "notes": "The snow is flung against the glass."
+}

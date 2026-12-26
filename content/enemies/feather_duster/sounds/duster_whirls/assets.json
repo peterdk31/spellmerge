@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_whirls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_whirls/duster_whirls.sound.json",
+			"recipe_hash": "sha256:4784c56384788ef218ddc9435a3dc1c01dcca07f5e9e8936ce4d2783a1d28133",
+			"audio_hash": "sha256:7d4415333f5931790db7cf3a4b41be738373695557a5513d9650307f213f160b",
+			"loudness": -32.0,
+			"peak": -20.8
+		},
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_whirls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_whirls/duster_whirls.sound.json",
+			"recipe_hash": "sha256:4784c56384788ef218ddc9435a3dc1c01dcca07f5e9e8936ce4d2783a1d28133",
+			"audio_hash": "sha256:31e2c6ff08e01da12b92b1c9af657fb0b1d0caabfb8e4b779bc1b815bd00c7ae",
+			"loudness": -32.0,
+			"peak": -19.0
+		},
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_whirls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_whirls/duster_whirls.sound.json",
+			"recipe_hash": "sha256:4784c56384788ef218ddc9435a3dc1c01dcca07f5e9e8936ce4d2783a1d28133",
+			"audio_hash": "sha256:eb56acd6a8ee29bcb49d898ae96b6a6528ff6828df85e8f6f301673c70cc7e91",
+			"loudness": -32.0,
+			"peak": -19.6
+		},
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_whirls/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_whirls/duster_whirls.sound.json",
+			"recipe_hash": "sha256:4784c56384788ef218ddc9435a3dc1c01dcca07f5e9e8936ce4d2783a1d28133",
+			"audio_hash": "sha256:1ab63f3eefebe47a31b8022cea793ec652f5bdc7d598fa4603c1dc2839e4f700",
+			"loudness": -32.0,
+			"peak": -20.3
+		}
+	]
+}

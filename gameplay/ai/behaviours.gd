@@ -23,6 +23,7 @@ const LIST: Array[Script] = [
 	preload("res://gameplay/ai/behaviours/break_out.gd"),
 	preload("res://gameplay/ai/behaviours/across_bed.gd"),
 	preload("res://gameplay/ai/behaviours/tend.gd"),
+	preload("res://gameplay/ai/behaviours/put_out.gd"),
 ]
 
 ## Not state: the behaviours made once (core/sim/README.md).
@@ -65,6 +66,8 @@ static func fits(use: StringName, sense: CastSense) -> bool:
 			return sense.spawns or sense.opens or sense.sustained
 		StaffUses.TEND:
 			return sense.reach > 0.0 and not sense.homing and not sense.elements.is_empty()
+		StaffUses.PUT_OUT:
+			return not sense.elements.is_empty() and (sense.reach > 0.0 or sense.close_reach > 0.0)
 	return false
 
 

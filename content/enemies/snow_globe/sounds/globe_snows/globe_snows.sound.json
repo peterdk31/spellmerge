@@ -1,0 +1,74 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.8,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7215
+ },
+ "layers": [
+  {
+   "name": "body",
+   "source": "body",
+   "material": "glass",
+   "pitch": 1300,
+   "hardness": 0.5,
+   "ring": 0.7,
+   "gain": -3
+  },
+  {
+   "name": "bits",
+   "source": "debris",
+   "material": "glass",
+   "pitch": {
+    "from": 2100,
+    "to": 5200
+   },
+   "count": 9,
+   "over": 0.5,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -10
+  },
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3600
+    ],
+    [
+     0.4,
+     1100
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.02,
+    "decay": 0.45
+   },
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "The snow leaves the glass, ringing as it goes up."
+}

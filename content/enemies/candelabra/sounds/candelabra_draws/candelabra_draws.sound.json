@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.9,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7201
+ },
+ "layers": [
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     500
+    ],
+    [
+     0.8,
+     2400
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.7,
+    "decay": 0.12
+   },
+   "gain": 0
+  },
+  {
+   "name": "bits",
+   "source": "debris",
+   "material": "coin",
+   "pitch": {
+    "from": 900,
+    "to": 2100
+   },
+   "count": 4,
+   "over": 0.6,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -16
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "Its three flames draw breath and grow."
+}

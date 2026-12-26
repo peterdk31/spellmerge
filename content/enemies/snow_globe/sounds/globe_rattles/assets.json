@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_rattles/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_rattles/globe_rattles.sound.json",
+			"recipe_hash": "sha256:5b90c7d84decdfdd1b8383871dc6dcdef76757ace5f5bef450749c1579c4b1a8",
+			"audio_hash": "sha256:602d2697001dad7a91bb1109603d86c6f4958f5787689300ac8e5e04869b95da",
+			"loudness": -36.0,
+			"peak": -20.2
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_rattles/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_rattles/globe_rattles.sound.json",
+			"recipe_hash": "sha256:5b90c7d84decdfdd1b8383871dc6dcdef76757ace5f5bef450749c1579c4b1a8",
+			"audio_hash": "sha256:29ac14f1754da42c832a89997e1930bd4254a4ef1b9929c802a9ba290977da0d",
+			"loudness": -36.0,
+			"peak": -17.1
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_rattles/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_rattles/globe_rattles.sound.json",
+			"recipe_hash": "sha256:5b90c7d84decdfdd1b8383871dc6dcdef76757ace5f5bef450749c1579c4b1a8",
+			"audio_hash": "sha256:8c39855bcc58e02b5caf34a69fe4fc7d6b4d5b068a0ee9c70c1a5883ae664796",
+			"loudness": -36.0,
+			"peak": -16.9
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_rattles/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_rattles/globe_rattles.sound.json",
+			"recipe_hash": "sha256:5b90c7d84decdfdd1b8383871dc6dcdef76757ace5f5bef450749c1579c4b1a8",
+			"audio_hash": "sha256:169b900daeea3b4c6fa60e57eccd45f9854bd24578c9d55819eafe384e0885e4",
+			"loudness": -36.0,
+			"peak": -18.8
+		}
+	]
+}

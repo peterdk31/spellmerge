@@ -22,7 +22,7 @@ const DUCKED: float = 0.08
 const PEEKS: float = 0.45
 const OUT: float = 1.0
 ## How near somebody has to be for it to climb out, and how far to be gone again (world pixels, from its home's feet).
-const NEAR: float = 96.0
+const NEAR: float = CupLodger.NEAR
 const GONE: float = 128.0
 ## Seconds it stays ducked, and how much faster it ducks than it climbs.
 const DUCKS_FOR: float = 0.85

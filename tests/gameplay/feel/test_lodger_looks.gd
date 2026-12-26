@@ -6,6 +6,9 @@ const MovesScript := preload("res://gameplay/feel/lodger_moves.gd")
 const DT: float = 1.0 / 60.0
 const NEAR := Vector2(-40.0, 30.0)
 const FAR := Vector2(400.0, 30.0)
+## The most any of its numbers may change in a frame: its look, from one side to the other (2 wide), eases by a ninth of
+## the way (LOOKS_AT_RATE), 0.22: half a pixel of a pupil.
+const MOST: float = 0.25
 
 var moves: MovesScript
 var lodger: LodgerBase
@@ -28,7 +31,7 @@ func _run(seconds: float, to: Vector2, alarmed: bool = false) -> void:
 			moves.speaks = false
 		var now: Array[float] = [moves.rise, moves.shown, moves.look.x, moves.look.y, moves.lean, moves.bend, moves.stretch, moves.startle]
 		for at in _was.size():
-			check(absf(now[at] - _was[at]) < 0.2, "nothing jumps (%d: %.2f to %.2f)" % [at, _was[at], now[at]])
+			check(absf(now[at] - _was[at]) < MOST, "nothing jumps (%d: %.2f to %.2f)" % [at, _was[at], now[at]])
 		_was = now
 
 

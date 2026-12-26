@@ -26,9 +26,10 @@ const NONE: int = -1
 const SEATS: int = 4
 ## How many different ways its talk may go (`talk`).
 const TALKS: int = 1 << 20
-## Seconds from the win until it is out and gives, and how near a body is by then (world pixels, from its home's feet).
+## Seconds from the win until it is out and gives, and how near a body is by then (world pixels, from its home's feet;
+## the view has it climb out at the same: whoever it talks to is given to).
 const COMES_OUT: float = 4.0
-const NEAR: float = 78.0
+const NEAR: float = 96.0
 ## Where gifts may lie, from its home's feet, the best first: in a row before it, else beside its mouth, else behind it;
 ## each seat has its own of those that are open ground for this radius (one home stands at its table's very edge).
 const GIFT_GROUND: float = 14.0

@@ -114,6 +114,8 @@ func _roll(frames: int, each: Callable) -> void:
 			DirAccess.make_dir_recursive_absolute(folder)
 			image.save_jpg("%s/%04d.jpg" % [folder, _taken], 0.97)
 			_taken += 1
+			# The picture is taken within its frame: on to the next, as below.
+			await settle(1)
 		else:
 			# Only what is saved is drawn, but for the frame before it (what is handed to the drawing server a frame late).
 			# Needs --fixed-fps 60: a frame not drawn takes no time of its own.

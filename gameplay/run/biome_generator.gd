@@ -298,8 +298,10 @@ static func start_rolled(hosts: Array[RoomBase], shapes: Dictionary, dice: MapDi
 	if hosts.is_empty():
 		return []
 	var host: RoomBase = hosts[dice.below(Step.PLACE, hosts.size())]
-	var mirror: int = PieceShape.MIRRORINGS[dice.below(Step.PLACE, PieceShape.MIRRORINGS.size())]
-	var socket: int = dice.below(Step.PLACE, (shapes[host.id] as PieceShape).sockets()) if entrance else -1
+	var shape: PieceShape = shapes[host.id]
+	var mirrorings: PackedInt32Array = shape.mirrorings()
+	var mirror: int = mirrorings[dice.below(Step.PLACE, mirrorings.size())]
+	var socket: int = dice.below(Step.PLACE, shape.sockets()) if entrance else -1
 	return [host.id, mirror, socket]
 
 
@@ -792,7 +794,7 @@ class Growth:
 	extends RefCounted
 	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"look", &"tables", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"pocket_rects", &"pocket_from_rects", &"loop_clear", &"bridges_clear", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"pocket_spots", &"spots_indexed", &"spots_to_index", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"spots", &"wants", &"met", &"met_rooms", &"target_points", &"avoid_rooms", &"avoid_pieces", &"avoid_box", &"avoid_box_made", &"want_start"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
-	## has had them all repeats no more.
+	## has had them all repeats no more (those an upright one is never laid in count as had, `barred`).
 	const ALL_MIRRORINGS: int = 0b1111
 	## Why a growth stops that leaves no hidden join (`_meets_too_few`).
 	const NO_MEETING: String = "no room of it meets a neighbour's doorway."
@@ -1094,7 +1096,7 @@ class Growth:
 		return counted
 
 	## The lines with no limit into `pool` by weight until `count` rooms (the boss's counted), each
-	## taking no more rooms than `per_template` for each template hosting it.
+	## taking no more rooms than `per_template` for each template hosting it, nor than its mirrorings.
 	func _add_fillers(lines: Array[KindRule], end_line: KindRule, pool: Array[KindRule], count: int, per_template: int) -> void:
 		if _counted(pool) + 1 >= count:
 			return
@@ -1102,7 +1104,9 @@ class Growth:
 		var weights := PackedFloat32Array()
 		var room_left := PackedInt32Array()
 		for rule: KindRule in lines:
-			var left: int = look.templates(rule.kind, 1).size() * per_template - pool.count(rule)
+			var left: int = -pool.count(rule)
+			for host: RoomBase in look.templates(rule.kind, 1):
+				left += mini(per_template, (shapes[host.id] as PieceShape).mirrorings().size())
 			if rule != end_line and rule.max_per_run == 0 and left > 0:
 				fillers.append(rule)
 				weights.append(rule.weight)
@@ -1479,7 +1483,7 @@ class Growth:
 						if room_templates[parent] == host.id or (fresh and had != 0):
 							continue
 						var host_shapes: Array[PieceShape] = tables.shapes_of(host.id)
-						for mirror: int in PieceShape.MIRRORINGS:
+						for mirror: int in host_shapes[0].mirrorings():
 							if (had & (1 << mirror)) != 0:
 								continue
 							var shape: PieceShape = host_shapes[mirror]
@@ -1559,7 +1563,7 @@ class Growth:
 						continue
 				var far: Vector2 = at + crossing.span
 				var facing: int = RoomSocket.opposite(crossing.far_facing)
-				for mirror: int in PieceShape.MIRRORINGS:
+				for mirror: int in host_shapes[0].mirrorings():
 					if (had & (1 << mirror)) != 0:
 						continue
 					var shape: PieceShape = host_shapes[mirror]
@@ -1957,7 +1961,7 @@ class Growth:
 		room_bridges.append(0)
 		_changed()
 		if rule != null:
-			used[template] = int(used.get(template, 0)) | (1 << mirror)
+			used[template] = int(used.get(template, 0)) | (1 << mirror) | shape.barred()
 		if loops:
 			for socket in shape.sockets():
 				var key: Vector3i = _key(room, socket)

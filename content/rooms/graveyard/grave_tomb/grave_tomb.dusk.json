@@ -1,0 +1,23 @@
+{
+	"about": "A family behind the family's stones: a tall one, a taller one, and a small one between them.",
+	"sun": [60, -290],
+	"sky": [20, 364],
+	"far": [
+		["star", 112],
+		["moon", 280]
+	],
+	"mid": [
+		["moon_r", 130]
+	],
+	"great": [
+		["crook_r", 88],
+		["claw_l", 298]
+	],
+	"lanes": [
+		["thin", 66],
+		["wide", 112],
+		["broad", 192],
+		["wide", 246],
+		["thin", 326]
+	]
+}

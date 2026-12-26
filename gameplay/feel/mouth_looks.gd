@@ -31,6 +31,9 @@ extends Node2D
 ## open as it falls; a hidden join's mouths are drawn not at all while it is hidden (its rooms' lip
 ## whole), and shimmer in once it shows.
 ##
+## **The last place's door** (the wizard's castle): its bosses' skulls in a row over it, or at the place
+## the room before it keeps for them (`BossSkulls.SPOT_GROUP`), on a layer of their own above the dark and the bodies, as the gates' marks are (SKULLS_Z).
+##
 ## **Far mouths** (the owner, 2026-12-13: "Yes, throttle them"): with Feel's near places
 ## (`near_places.gd`), a mouth on a place near a view is read every frame, one on a far place only in
 ## the far places' round (`NearPlaces.far_list`: FAR_A_FRAME far places a frame, the performance pass
@@ -45,9 +48,13 @@ const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const StoneBarsScript := preload("res://gameplay/feel/stone_bars.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
+const BossSkullsScript := preload("res://gameplay/feel/boss_skulls.gd")
+const UnseenDarkScript := preload("res://gameplay/feel/unseen_dark.gd")
 
 ## Over the floor and the cover's marks, under the bodies (the world's are drawn after Feel's at one z).
 const Z: int = 0
+## The last door's skulls: as the gates' marks (`GateWorldMarks.Z`), told over an unvisited room's dim.
+const SKULLS_Z: int = UnseenDarkScript.Z - 1
 ## Frames a second the changes step at, and the shimmer's loop.
 const FPS: float = 12.0
 const SHIMMER_FPS: float = 8.0
@@ -143,16 +150,28 @@ var _found_world: int = -1
 var _clock: float = 0.0
 var _shimmer_clock: float = 0.0
 var _shimmer_frame: int = 0
+## The last door's skulls and the layer they are drawn on.
+var _skulls: BossSkullsScript = BossSkullsScript.new()
+var _skull_layer: Node2D = null
 
 
 func _ready() -> void:
 	top_level = true
 	z_index = Z
+	_skull_layer = Node2D.new()
+	_skull_layer.name = "BossSkulls"
+	_skull_layer.z_as_relative = false
+	_skull_layer.z_index = SKULLS_Z
+	_skull_layer.draw.connect(_draw_skulls)
+	add_child(_skull_layer)
 
 
 func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
+		_skulls.bind(events)
+		ViewLater.hear(events.last_door_shown, _on_last_door_shown)
+		ViewLater.hear(events.piece_laid, _on_piece_laid)
 
 
 ## How many mouths are drawn (for tests).
@@ -205,6 +224,7 @@ func laid(grid: RoomGrid) -> void:
 ## and every change stepped at FPS. A world laid with no laying's event told (a test's grid laid by
 ## hand) has its mouths found here, as before (`laid` does it in the game).
 func step(delta: float, grid: RoomGrid) -> void:
+	_step_skulls(delta)
 	var places: int = grid.places() if grid != null else 0
 	if places != _found_places or _found_world != _world_now():
 		_find(grid, places)
@@ -234,6 +254,39 @@ func step(delta: float, grid: RoomGrid) -> void:
 		advance()
 	if shimmering:
 		queue_redraw()
+
+
+## The last door's skulls (for tests).
+func skulls() -> BossSkullsScript:
+	return _skulls
+
+
+func _step_skulls(delta: float) -> void:
+	if _skulls.is_moving():
+		_skulls.step(delta)
+		_skull_layer.queue_redraw()
+
+
+func _on_last_door_shown(_room: int, _mouth: Rect2, _way: Vector2, _down: PackedByteArray, _again: bool) -> void:
+	_skull_layer.queue_redraw()
+
+
+## The room before the door may bring the skulls' own place with it.
+func _on_piece_laid(_room_id: StringName, room: int, _layout_root: Node) -> void:
+	if room == _skulls.room:
+		_skull_layer.queue_redraw()
+
+
+## Where the skulls stand now: the place the room laid keeps for them, or past the mouth.
+func _place_skulls() -> void:
+	var spot := get_tree().get_first_node_in_group(BossSkullsScript.SPOT_GROUP) as Node2D
+	_skulls.spot = spot.global_position if spot != null else Vector2.INF
+
+
+func _draw_skulls() -> void:
+	_place_skulls()
+	if _skulls.count() > 0 and (unseen == null or not unseen.hides_void(_skulls.mouth.get_center())):
+		_skulls.draw_in_world(_skull_layer)
 
 
 ## What each mouth wants from `grid`: open (shimmering) unless sealed or shut, sealed while the room
@@ -522,6 +575,8 @@ func _size_lists() -> void:
 
 
 func _draw() -> void:
+	# Feel draws this again as what is seen changes, the skulls with it.
+	_skull_layer.queue_redraw()
 	# Everything below is in art pixels (DETAIL a world pixel each way).
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE / float(DETAIL))
 	if _by_place():

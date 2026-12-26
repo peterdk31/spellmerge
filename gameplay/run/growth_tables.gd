@@ -100,7 +100,7 @@ func _add_pockets(rules: MapRules, content: RunContent, shapes: Dictionary) -> v
 				opens = true
 		if not opens:
 			continue
-		for mirror: int in PieceShape.MIRRORINGS:
+		for mirror: int in (shapes[room.id] as PieceShape).mirrorings():
 			var shape: PieceShape = BiomeGenerator.mirrored_shape(room.id, mirror, shapes, mirrored)
 			for a in shape.sockets():
 				for b in shape.sockets():

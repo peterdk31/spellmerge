@@ -45,7 +45,7 @@ LIGHT = {"a": "Color(1, 0.62, 0.26, 1)", "b": "Color(1, 0.76, 0.44, 1)", "c": "C
 ROOMS = {
     "arena_01": dict(size=(640, 384), foot=42, cx=336, half=124, socket=[160], south=[480], folder=CRYPT, reach=430,
                      pillars=[(176, 160), (464, 160), (176, 256), (464, 256), (304, 192)], heaps=[]),
-    "boss_broom": dict(size=(832, 512), foot=38, cx=330, half=172, socket=[576], south=[], folder=CRYPT / "boss_broom", reach=560,
+    "boss_broom": dict(size=(832, 512), foot=38, cx=330, half=172, socket=[576], south=[], folder=CRYPT / "boss_broom", reach=690,
                        pillars=[(440, 184), (232, 288), (600, 264), (392, 376)],
                        heaps=[(176, 152), (664, 136), (168, 408), (688, 400), (416, 88), (118, 236), (714, 260), (268, 452), (544, 440)]),
 }
@@ -230,7 +230,7 @@ def bank(room: dict) -> tuple[Sheet, list]:
     lit = 0.34 + 0.95 * np.clip(1 - far / (half * 1.05), 0, 1) ** 1.2
     top = broken_top(s, -58, -14, 5)
     rise = np.abs(s.x - cx) < half + 22
-    top = np.where(rise, np.minimum(top, -74), top)
+    top = np.where(rise, np.minimum(top, -44 - half * 0.34), top)
     where = (s.y > top) & (s.y < foot) & (s.x > 46) & (s.x < w - 46)
     for at in room["socket"]:
         where &= np.abs(s.x - at) > 44
@@ -280,16 +280,17 @@ def fan(room: dict) -> Sheet:
     rays = np.interp(angle, np.linspace(-0.4, math.pi + 0.4, 60), np.convolve(np.random.default_rng(3).random(62), np.ones(3) / 3, "valid"))
     light = np.clip(1 - d / reach, 0, 1) ** 1.25 * (0.82 + 0.3 * rays)
     shade = np.zeros_like(light)
-    for things, r, most in ((room["pillars"], 13.0, 9.0), (room["heaps"], 15.0, 0.9)):
+    for things, r, most in ((room["pillars"], 13.0, 9.0), (room["heaps"], 15.0, 0.0)):
         for px, py in things:
             py -= 4
             far = math.hypot(px - cx, py - cy)
+            long = most or 64 / far
             ux, uy = (px - cx) / far, (py - cy) / far
             along = (s.x - cx) * ux + (s.y - cy) * uy
             across = np.abs(-(s.x - cx) * uy + (s.y - cy) * ux)
             past = along / far
             edge = 1 - smooth(-1.0 - 5 * np.maximum(past - 1, 0), 1.0 + 5 * np.maximum(past - 1, 0), across - r * past)
-            shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / most, 0, 1) ** 0.7)
+            shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / long, 0, 1) ** 0.7)
     light = stepped(np.clip(light, 0, 1), 12, 2)
     shade = stepped(shade, 10, 8, 0.5)
     s.over("#0d0608", 0.62 * (1 - light) ** 1.5)
@@ -298,7 +299,7 @@ def fan(room: dict) -> Sheet:
     s.over("#120709", 0.60 * shade * np.clip(0.35 + light * 1.4, 0, 1))
     # Wax run out over the floor before it.
     pools = smooth(0.62, 0.68, noise(s.x.shape, 26, 71) + 0.42 * np.clip(1 - (s.y - room["foot"]) / 22, -3, 1) * (np.abs(s.x - cx) < half) - 0.12)
-    s.over("#c08a55", pools * (np.abs(s.x - cx) < half) * 0.8)
+    s.over("#c08a55", pools * (np.abs(s.x - cx) < half) * 0.5)
     return s
 
 
@@ -509,16 +510,17 @@ def wedge(room: dict) -> Sheet:
     spill = np.clip(1 - np.hypot((s.x - cx) / 1.25, s.y - foot) / (h * 0.95), 0, 1) ** 1.3
     shade = np.zeros_like(lit)
     sx, sy = cx, foot - 90.0
-    for things, r, most in ((room["pillars"], 12.5, 1.5), (room["heaps"], 15.0, 0.35)):
+    for things, r, most in ((room["pillars"], 12.5, 1.5), (room["heaps"], 15.0, 0.0)):
         for px, py in things:
             py -= 4
             far = math.hypot(px - sx, py - sy)
+            long = most or 64 / far
             ux, uy = (px - sx) / far, (py - sy) / far
             along = (s.x - sx) * ux + (s.y - sy) * uy
             across = np.abs(-(s.x - sx) * uy + (s.y - sy) * ux)
             past = along / far
             edge = 1 - smooth(-1 - 4 * np.maximum(past - 1, 0), 1 + 4 * np.maximum(past - 1, 0), across - r * past)
-            shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / most, 0, 1) ** 0.6)
+            shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / long, 0, 1) ** 0.6)
     s.over("#0b0410", 0.60 * (1 - np.maximum(lit, spill * 0.75)) ** 1.1)
     s.over("#e08a78", 0.24 * stepped(spill, 8, 3) * (1 - shade))
     s.over("#ffe7b4", np.where(cloth, 0.26, 0.52) * stepped(np.clip(lit, 0, 1), 12, 5) * (1 - shade))

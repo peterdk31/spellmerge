@@ -57,6 +57,8 @@ var _from_turn: float = 0.0
 ## Where and which way up it was last drawn off its head.
 var _last_at: Vector2 = Vector2.ZERO
 var _last_turn: float = 0.0
+## Where it sits on its head, in that, whether it is there or not.
+var _seat: Transform2D = Transform2D.IDENTITY
 var _light: Node2D = null
 var _covered: float = 0.0
 ## Seconds since it was rung (below 0: it is still).
@@ -70,6 +72,7 @@ func show_pose(body: BodyPose) -> void:
 	var stage: int = body.snuff_stage
 	if stage != _stage:
 		_enter(stage, body)
+	_seat = transform
 	if stage != Snuffing.Stage.NONE:
 		_fly(body)
 	_ring(body)
@@ -78,6 +81,11 @@ func show_pose(body: BodyPose) -> void:
 
 func art_leans() -> float:
 	return tilt
+
+
+## Where it sits on its head as that is now, in it.
+func seat() -> Transform2D:
+	return _seat if is_off() else transform
 
 
 ## Whether it is off its head.
@@ -172,6 +180,13 @@ func _cover(body: BodyPose) -> void:
 	LightSpot.cover(_light, _covered)
 	if _covered <= 0.0 and _stage != Snuffing.Stage.LOWERS:
 		_light = null
+
+
+## The light it covers is another's to uncover from now (`GoingOut`, as its body goes; null: it covers none).
+func hand_over_light() -> Node2D:
+	var light: Node2D = _light if is_instance_valid(_light) and _covered > 0.0 else null
+	_light = null
+	return light
 
 
 ## Its light burns whole again at once: the cap is gone, with its body, or over another.

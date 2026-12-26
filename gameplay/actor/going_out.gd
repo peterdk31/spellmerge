@@ -4,6 +4,9 @@ extends PartLeaving
 ## its cap sinks over its own head and its eyes shut, what burned under it is gone with a last curl of smoke, its shaft
 ## bows down to the floor, and its cap stays lying there, whole but for a dent, a while after the rest has faded.
 ##
+## Struck down with its cap off its head, over a flame, that comes back to it in an arc as it sinks, the light under it
+## grows whole again, and what stood up bare in its place (`BowedPart.bares`) shrinks away before it is there.
+##
 ## It holds copies of its body's parts (`BodyPart.goes_along`) as they were drawn. Drawn only; it allocates nothing once
 ## made.
 
@@ -27,6 +30,11 @@ const CAP_LEANS: float = 104.0
 const ROCKS: float = 0.13
 const ROCK_RATE: float = 17.0
 const ROCK_DIES: float = 4.5
+## A cap that was off: how high its way back goes (px), the share of that way by which what stood bare is gone, and how
+## fast a light it covered is whole again (shares a second).
+const ARC_BACK: float = 30.0
+const BARE_FOR: float = 0.7
+const UNCOVERS: float = 2.0
 ## How flat its cap is pressed as it lands.
 const PRESSED: float = 0.3
 ## Lying it is on the floor, under the bodies.
@@ -47,6 +55,13 @@ var _eyes_made: Vector2 = Vector2.ONE
 var _eyes_middle: Vector2 = Vector2.ZERO
 var _eyes_at: Vector2 = Vector2.ZERO
 var _cap: Sprite2D = null
+## Where its cap was, off its head (in that), and whether it was; what stood up bare, and how big.
+var _off_at: Transform2D = Transform2D.IDENTITY
+var _was_off: bool = false
+var _bares: Array[Node2D] = []
+var _bares_made: PackedVector2Array = PackedVector2Array()
+var _light: Node2D = null
+var _covered: float = 0.0
 var _cap_from: Transform2D = Transform2D.IDENTITY
 var _cap_turn: float = 0.0
 var _cap_to: float = 0.0
@@ -90,11 +105,24 @@ func _take(part: BodyPart, copy: Node2D) -> void:
 			_cap = its
 			_dented = (one as CapPart).dented
 			_sinks = (one as CapPart).sinks
+			_take_off(one as CapPart)
 		elif one.carries_face:
 			_head = its
-		if its != _cap and its != _head:
+		if one.bares:
+			_bares.append(its)
+			_bares_made.append(its.scale)
+		elif its != _cap and its != _head:
 			_shaft.append(its)
 		_take(one, its)
+
+
+## Takes from `cap` where it sits on its head, where it is now, and the light it covers.
+func _take_off(cap: CapPart) -> void:
+	_was_off = cap.is_off()
+	_off_at = _cap.transform
+	_cap_from = cap.seat()
+	_light = cap.hand_over_light()
+	_covered = float(_light.get_meta(LightSpot.COVERED, 0.0)) if _light != null else 0.0
 
 
 func _put_eyes_on(foot: BowedBody) -> void:
@@ -116,7 +144,7 @@ func _begin() -> void:
 	_turns[0] = rotation
 	if _cap == null:
 		return
-	_cap_from = _cap.transform
+	_cap.transform = _cap_from
 	_cap_made = _cap.scale
 	_cap.position = _cap_from.origin + _sinks
 	var side: float = -1.0 if global_transform.determinant() < 0.0 else 1.0
@@ -130,7 +158,7 @@ func _begin() -> void:
 	_cap_turn = _cap_from.get_rotation()
 	_cap_to = _cap_turn + angle_difference(_up_of(_cap), -PI * 0.5 - side * deg_to_rad(CAP_LEANS)) * side
 	_bow(0.0)
-	_cap.position = _cap_from.origin
+	_cap.transform = _off_at if _was_off else _cap_from
 
 
 ## The way `one`'s top points in the world (radians).
@@ -149,6 +177,7 @@ func step(delta: float) -> bool:
 	if not _set:
 		_begin()
 	_age += delta
+	_uncover(_covered - delta * UNCOVERS)
 	if _cap == null:
 		modulate.a = 1.0 - smoothstep(LIES, LIES + FADES, _age)
 		return _age < LIES + FADES
@@ -163,6 +192,7 @@ func step(delta: float) -> bool:
 func _go_out() -> void:
 	var sunk: float = smoothstep(SINKS.x, SINKS.y, _age)
 	_cap.position = _cap_from.origin + _sinks * sunk
+	var back: float = smoothstep(0.0, SINKS.y, _age) if _was_off else 1.0
 	if _eyes != null:
 		# (They shut to their middle.)
 		var open: float = 1.0 - smoothstep(SHUTS.x, SHUTS.y, _age)
@@ -177,8 +207,38 @@ func _go_out() -> void:
 	var fell: float = pow(clampf((_age - BOWS.x) / (BOWS.y - BOWS.x), 0.0, 1.0), FALLS_LATE)
 	_bow(fell)
 	_cap.rotation = lerpf(_cap_turn, _cap_to, fell)
+	if _was_off:
+		_come_back(back)
 	if fell >= 1.0:
 		_come_down()
+
+
+## Its cap `back` (a share) of the way to its head from where it was off it.
+func _come_back(back: float) -> void:
+	for n in _bares.size():
+		var left: float = 1.0 - smoothstep(0.0, BARE_FOR, back)
+		_bares[n].scale = _bares_made[n] * left
+		_bares[n].visible = left > 0.0
+	if back >= 1.0:
+		_cap.scale = _cap_made
+		return
+	_cap.position = _off_at.origin.lerp(_cap.position, back)
+	_cap.global_position += Vector2.UP * ARC_BACK * sin(back * PI)
+	_cap.rotation = lerp_angle(_off_at.get_rotation(), _cap_turn, back)
+	_cap.scale = _off_at.get_scale().lerp(_cap_made, back)
+
+
+## The light its cap covered, `share` of it gone still.
+func _uncover(share: float) -> void:
+	if _covered <= 0.0:
+		return
+	_covered = maxf(share, 0.0)
+	if is_instance_valid(_light):
+		LightSpot.cover(_light, _covered)
+
+
+func _exit_tree() -> void:
+	_uncover(0.0)
 
 
 ## Its cap hits the floor: it comes off its head and lies there by itself.

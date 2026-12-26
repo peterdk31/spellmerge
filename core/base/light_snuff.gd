@@ -14,6 +14,8 @@ extends Resource
 @export_range(0.1, 10.0) var lower_seconds: float = 0.8
 @export_range(0.1, 10.0) var cover_seconds: float = 1.4
 @export_range(0.1, 10.0) var raise_seconds: float = 0.6
+## Seconds more its cap stays down while one player plays alone: a longer opening for a lone wizard.
+@export_range(0.0, 5.0) var alone_adds: float = 0.0
 ## The last so many it put out it leaves alone though they are lit again, while any other shines: so it goes on round its
 ## room, and a stray shot at the one behind it does not hold it there.
 @export_range(0, 12) var leaves: int = 0
@@ -35,6 +37,8 @@ func problems() -> PackedStringArray:
 			found.append("%s is %s; above 0." % part)
 	if not beside.is_finite() or beside.x <= 0.0:
 		found.append("beside %s; so many px to a side, above 0." % beside)
+	if not is_finite(alone_adds) or alone_adds < 0.0:
+		found.append("alone_adds %s; 0 or more." % alone_adds)
 	if leaves < 0:
 		found.append("leaves %d; 0 or more." % leaves)
 	if not is_finite(takes) or takes < 1.0:

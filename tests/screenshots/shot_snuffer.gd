@@ -8,7 +8,8 @@ extends "res://tests/screenshots/shot_rake.gd"
 ## - `snuffer_dark`: every candle out; `snuffer_hunts`: it hunts; `snuffer_relit`: one candle, and it goes back to work;
 ## - `snuffer_dies`, `snuffer_hours`: it goes out, and the hours light again.
 ##
-## `SHOTS_PART=snuff`, `turn`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `dark` or `dies`: those alone.
+## `SHOTS_PART=snuff`, `turn`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `dark` or `dies`: those alone;
+## `caught`, struck down with its hood over a candle.
 
 const SNUFFER: EnemyBase = preload("res://content/bosses/snuffer/snuffer.tres")
 const WINDS: Array[StringName] = [&"snuffer_inhales", &"snuffer_smoulders", &"snuffer_rears", &"snuffer_rings"]
@@ -73,6 +74,8 @@ func take() -> void:
 		await _dark()
 	if part in ["", "dies", "falls"]:
 		await _dies()
+	if part == "caught":
+		await _caught()
 
 
 ## Every candle of the room to `state`.
@@ -211,6 +214,19 @@ func _dark() -> void:
 
 
 ## It goes out in the dark, and the hours come back one by one (`SHOTS_PART=falls`: with the candles lit).
+func _caught() -> void:
+	_wizard.set_place(DIAL + Vector2(0.0, 60.0))
+	await wait_for(func() -> bool: return _boss.snuffing.stage == Snuffing.Stage.COVERS, 3000)
+	await settle(20)
+	var fell: Vector2 = _boss.global_position + ABOVE
+	_boss.combat.hit(_wizard.id, _boss, 100000.0)
+	var found: Array[Image] = []
+	for n in 16:
+		found.append(crop_round(await grab(), on_screen(fell), BIG))
+		await settle(8 if n < 12 else 30)
+	save(_grid(found), "snuffer_caught")
+
+
 func _dies() -> void:
 	if OS.get_environment("SHOTS_PART") != "falls":
 		await _light(&"unlit")

@@ -32,6 +32,8 @@ var age: float = 0.0
 var light: int = ActorsScript.NONE
 var at: Vector2 = Vector2.ZERO
 var flame: Vector2 = Vector2.ZERO
+## How long its cap stays down over this one (`LightSnuff.cover_seconds`, `alone_adds`).
+var stays: float = 0.0
 ## How many it has put out so far, and the last of them, the latest at the end (`LightSnuff.leaves`).
 var put_out: int = 0
 var been: PackedInt32Array = PackedInt32Array()
@@ -64,8 +66,8 @@ func is_busy() -> bool:
 func cancel() -> void:
 	if stage != Stage.LOWERS and stage != Stage.COVERS:
 		return
-	if stage == Stage.COVERS and actor.combat != null:
-		actor.combat.open_guard(actor.id, 0.0)
+	if stage == Stage.COVERS:
+		_bare(0.0)
 	_enter(Stage.RAISES)
 
 
@@ -74,8 +76,9 @@ func step(delta: float) -> void:
 		return
 	if (actor.combat != null and actor.combat.own_dazed(actor, actor.id)) or _is_carried_off():
 		cancel()
-	# (At its body's own pace: a chill stretches it, a freeze holds the cap where it is.)
-	age += delta * (actor.combat.own_pace(actor, actor.id) if actor.combat != null else 1.0)
+	# (At its body's own pace: a chill stretches it, a freeze holds the cap where it is; a daze lets it go home.)
+	var goes: bool = actor.combat == null or (stage == Stage.RAISES and actor.combat.own_dazed(actor, actor.id))
+	age += delta * (1.0 if goes else actor.combat.own_pace(actor, actor.id))
 	match stage:
 		Stage.LOWERS:
 			if not _shines():
@@ -85,13 +88,16 @@ func step(delta: float) -> void:
 				_put_out()
 				put_out += 1
 				_note_been()
-				if actor.combat != null:
-					actor.combat.open_guard(actor.id, snuff.cover_seconds, snuff.takes)
+				stays = snuff.cover_seconds + (snuff.alone_adds if _is_one_alone() else 0.0)
+				_bare(stays)
 				_tell(snuff.cover_cue, flame)
 		Stage.COVERS:
-			if age >= snuff.cover_seconds:
+			# (As long as its cap is down, however slowly its time goes.)
+			_bare(stays - age + delta)
+			if age >= stays:
 				if _shines():
 					_put_out()
+				_bare(0.0)
 				_enter(Stage.RAISES)
 				_tell(snuff.raise_cue, flame)
 		Stage.RAISES:
@@ -105,7 +111,7 @@ func share() -> float:
 		Stage.LOWERS:
 			return clampf(age / snuff.lower_seconds, 0.0, 1.0)
 		Stage.COVERS:
-			return clampf(age / snuff.cover_seconds, 0.0, 1.0)
+			return clampf(age / stays, 0.0, 1.0)
 		Stage.RAISES:
 			return clampf(age / snuff.raise_seconds, 0.0, 1.0)
 	return 0.0
@@ -159,6 +165,20 @@ func _note_been() -> void:
 	been.append(light)
 	while been.size() > snuff.leaves:
 		been.remove_at(0)
+
+
+## Bare for `seconds` more: each hit counts for more (0: it is shut).
+func _bare(seconds: float) -> void:
+	if actor.combat != null:
+		actor.combat.open_guard(actor.id, maxf(seconds, 0.0), snuff.takes)
+
+
+## Whether one player plays, and no more.
+func _is_one_alone() -> bool:
+	var playing: int = 0
+	for seat in ActorsScript.SEATS:
+		playing += 1 if actor.actors.actor_of_seat(seat) != ActorsScript.NONE else 0
+	return playing == 1
 
 
 func _is_carried_off() -> bool:

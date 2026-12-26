@@ -202,14 +202,14 @@ As for every mini boss, only its name and its line show before the fight, and yo
 `content/bosses/snuffer/`, its room `content/rooms/castle/castle_round/`, its trial run `snuffer_trial` (developer menu, Tools, Trial runs).
 
 - **Its look: the Bowed Lamp** (the owner's pick of three). An iron post in six lengths, bowed over with waiting, a ring at its foot that scrapes over the marble at every step, and a brass hood over a black flame of a head. It sags as it waits, straightens as it lifts its hood, and whips over as it slams. Six moving lengths and not a stiff pole: that is where the weight comes from (`BowedBody`, `BowedPart`, `CapPart`).
-- **Snuffing** (`AttackPlan.snuffs`, `Snuffing`): the hood comes off, the crown of its head stands up, the hood comes down over the flame, and the light draws in under it until the whole room's shadows have turned. While the hood is down its bare head takes half as much again: the guard other bosses open too.
+- **Snuffing** (`AttackPlan.snuffs`, `Snuffing`): the hood comes off, the crown of its head stands up, the hood comes down over the flame, and the light draws in under it until the whole room's shadows have turned. While the hood is down its bare head takes half as much again: the guard other bosses open too. Alone you get 0.4 s more of it at each candle (`LightSnuff.alone_adds`).
 - **It leaves the last four candles it has been to for later,** lit again or not. Players light candles just by walking past, and without this it stood at one candle all fight long.
 - **Cap** is three of `bigger`, not one, so the blow reaches as far as the hood is drawn to fall.
 - **The second half:** the hood cracks, it works faster, and it has a **Bell** (`homing bell`, the owner's yes): hit from outside, the bell sends out a ring that hurts players too. It waits the bell out, so a player shut in alone loses one candle at most.
 - **Its room is a clock without hands,** and the Snuffer is the hand. The numerals are very quiet, so that warnings read over them.
 - **Its smoke** is drawn as smoke: Puff's ring is a wheel of black balls with violet rims, and Smoke's shots are the same balls, so both read as things that hit, on the dark floor and in the dark.
 - **All dark,** its eyes open wide and are drawn over the dark. At any candle they are small again.
-- **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. The twelve light again one by one, as the hours strike.
+- **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. Struck down with its hood over a candle, that swings home first. The twelve light again one by one, as the hours strike.
 - **It has no music of its own.**
 
 **Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 280 health and 65% more for each extra player. At 150 a fight took 17 to 29 s.

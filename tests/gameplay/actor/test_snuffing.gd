@@ -214,6 +214,51 @@ func test_a_light_with_a_wall_beside_it_is_put_out_from_the_other_side() -> void
 	check(Snuffing.spot(body, snuff, light).x < light.place().x, "though it stands on the wall's side")
 
 
+## Dazed under its cap, that goes home all the same: it does not hang in the air till it comes to.
+func test_a_daze_lets_the_cap_go_home() -> void:
+	_candle(START + Vector2(130.0, 0.0))
+	_snuffer()
+	_until(Snuffing.Stage.COVERS)
+	fx.combat.daze(body, 5.0)
+	check(_until(Snuffing.Stage.NONE, snuff.raise_seconds + 0.2), "it is on its head again")
+	check(fx.combat.own_dazed(body, body.id), "still dazed")
+
+
+## Chilled or frozen it is bare as long as its cap is down, though that takes longer.
+func test_it_is_bare_as_long_as_its_cap_is_down() -> void:
+	_candle(START + Vector2(130.0, 0.0))
+	_snuffer()
+	_until(Snuffing.Stage.COVERS)
+	fx.combat.apply_status(0, body, &"chill", 9.0, 50.0)
+	var under: Array[int] = [0, 0]
+	_run(9.0, func() -> bool:
+		if body.snuffing.stage == Snuffing.Stage.COVERS:
+			under[0] += 1
+			under[1] += 1 if fx.combat.open_left(body.id) > 0.0 else 0
+		return body.snuffing.stage == Snuffing.Stage.RAISES)
+	check(under[0] * STEP > snuff.cover_seconds * 1.2, "%.2f seconds, chilled" % (under[0] * STEP))
+	check(under[1] >= under[0] - 1, "bare in %d steps of %d" % [under[1], under[0]])
+	_run(STEP)
+	check_equal(fx.combat.open_left(body.id), 0.0, "and shut as it is lifted")
+
+
+## A lone player gets a longer opening; two do not.
+func test_it_stays_longer_over_a_light_with_one_player() -> void:
+	snuff.alone_adds = 0.5
+	var stayed: Array[float] = []
+	for seats: int in [1, 2] as Array[int]:
+		_candle(START + Vector2(130.0, 0.0))
+		_snuffer()
+		for seat in seats:
+			fx.actors.open(0, 0, seat) if fx.actors.actor_of_seat(seat) < 0 else 0
+		_until(Snuffing.Stage.COVERS)
+		stayed.append(body.snuffing.stays)
+		after_each()
+		before_each()
+		snuff.alone_adds = 0.5
+	check_equal(stayed, [snuff.cover_seconds + 0.5, snuff.cover_seconds] as Array[float], "longer alone")
+
+
 func test_a_plan_that_snuffs_does_nothing_else() -> void:
 	var plan := AttackPlan.new()
 	plan.snuffs = snuff

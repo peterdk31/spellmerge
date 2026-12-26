@@ -6,7 +6,7 @@ extends "res://tests/bots/wizard_fight.gd"
 ##
 ## `--step=0-4` how far their builds have grown (bench/bots/grown_builds.gd: the bosses of a run), `--strong=` one of
 ## STRONG instead, for all of them; `--undying`: they are healed after every hit, so the whole fight is seen and what it
-## costs is counted; `--blind`: they read no blow, only shots; `--sturdy=` his health times so much; `--seconds=` the most it may take, `--seed=` its dice.
+## costs is counted; `--times=` a strong build's damage so much; `--blind`: they read no blow, only shots; `--sturdy=` his health times so much; `--seconds=` the most it may take, `--seed=` its dice.
 
 const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const Elites := preload("res://tests/bots/elite_fights.gd")
@@ -28,12 +28,26 @@ const STRONG: Dictionary[StringName, Array] = {
 class Stepping extends Elites.Reading:
 	const REACTS: float = 0.2
 	const WIDE: float = 14.0
+	## How near it walks up to strike, for a build that only strikes near.
+	const STRIKES: float = 60.0
+	## It turns aside only for what comes this near within so many ticks.
+	const NEAR_MISS: float = 6.0
+	const SOON: Array[int] = [6, 14, 22]
+
+	var walks_up: bool = false
 
 	## The blow it was shown: from how near and how far it strikes, and the seconds since and to it.
 	var near: float = 0.0
 	var far: float = 0.0
 	var since: float = 0.0
 	var left: float = 0.0
+
+	func _threatened() -> bool:
+		var at: Vector2 = wizard.place() + wizard.body_offset
+		for ticks in SOON:
+			if reader._gap_at(at, ticks) - wizard.hurtbox.outer_radius() < NEAR_MISS:
+				return true
+		return false
 
 	func shown(sense: CastSense, seconds: float) -> void:
 		near = sense.strikes_from
@@ -43,11 +57,15 @@ class Stepping extends Elites.Reading:
 
 	func fill_frame(frame: InputFrame, delta: float) -> void:
 		super.fill_frame(frame, delta)
-		if left <= 0.0 or not is_instance_valid(foe) or not is_instance_valid(wizard):
+		if not is_instance_valid(foe) or not is_instance_valid(wizard):
 			return
 		left -= delta
 		since += delta
 		var out: Vector2 = wizard.place() - foe.place()
+		if walks_up and not _threatened():
+			frame.set_move(-out.normalized() if out.length() > STRIKES else Vector2.ZERO)
+		if left <= 0.0:
+			return
 		var off: float = out.length()
 		if since < REACTS or off > far + WIDE or off < near - WIDE:
 			return
@@ -57,6 +75,7 @@ class Stepping extends Elites.Reading:
 
 var _step: int = 4
 var _blind: bool = false
+var _times: float = 1.0
 var _strong: StringName = &""
 var _undying: bool = false
 var _seed: int = 1
@@ -78,6 +97,7 @@ func read_arg(name: String, value: String) -> void:
 		"--strong": _strong = StringName(value)
 		"--undying": _undying = true
 		"--blind": _blind = true
+		"--times": _times = value.to_float()
 		"--sturdy": _sturdy = value.to_float()
 		"--seed": _seed = value.to_int()
 
@@ -111,12 +131,14 @@ func play() -> void:
 			staff.cooldown = 0.15
 			staff.mana_regen = 1000.0
 			staff.max_mana = 1000.0
+			staff.damage_mult = _times
 			_wizards[seat].caster.replace_staffs([staff] as Array[StaffBase], [Array(STRONG[_strong], TYPE_STRING_NAME, &"", null)])
 		elif not bot.draw(_players) or not GrownScript.grow(_wizards[seat], bot.build, _step):
 			fail("P%d has no build" % (seat + 1))
 		bot.reader = reader
 		bot.foe = _boss
 		bot.wizard = _wizards[seat]
+		(bot as Stepping).walks_up = _strong == &"blade"
 		bot.floor_box = grid.place_rect(grid.place_at(_boss.place())).grow(-40.0)
 	EventBus.of(root).damage_dealt.connect(_on_dealt)
 	if not _blind:

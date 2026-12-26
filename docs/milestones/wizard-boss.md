@@ -156,7 +156,7 @@ What flies back can never cost you more than 20 in one answer, however strong yo
 
 Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/wizard_trial.tres`): the Favourite falls by itself after about 10 seconds, everybody gets up, and he stands where it fell.
 
-**He is data** (`content/bosses/the_wizard/`): six phases, three for the hands and three for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
+**He is data** (`content/bosses/wizard/`): six phases, three for the hands and three for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
 
 | New | What it does | Where |
 | --- | --- | --- |

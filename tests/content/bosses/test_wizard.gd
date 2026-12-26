@@ -1,11 +1,11 @@
 extends "res://tests/support/suite.gd"
-## The wizard (content/bosses/the_wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
+## The wizard (content/bosses/wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
 ## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, a
 ## hit of no more than his page says, and his big patterns made from the same place along the same line.
 
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
-const DATA: EnemyBase = preload("res://content/bosses/the_wizard/the_wizard.tres")
+const DATA: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
 const DT: float = 1.0 / 60.0
 const LEAST_WARNING: float = 0.5
 const REST: float = 1.0
@@ -75,8 +75,8 @@ func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringNam
 		hits[what] = maxf(hits.get(what, 0.0), amount)
 
 
-## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die.
-func _play(phase: int, seconds: float) -> void:
+## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die, or who walks by `steps`.
+func _play(phase: int, seconds: float, steps: StepsOut = null) -> void:
 	flow.run_id_to_play = &"wizard_trial"
 	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
 	events.play_requested.emit(0)
@@ -94,9 +94,13 @@ func _play(phase: int, seconds: float) -> void:
 		boss.health.health = boss.health.max_health * DATA.phases[phase].health_below
 		boss.phases.begin(phase)
 	var player := flow.get_wizard(0) as Actor
+	if steps != null:
+		steps.boss = boss
+		steps.body = player
+		root.get_node("Frames").call("set_source", 0, steps)
 	for at in roundi(seconds / DT):
 		player.health.heal(1000.0)
-		if at % 30 == 0:
+		if steps == null and at % 30 == 0:
 			player.set_local_place(player.local_place() + (boss.place() + Vector2(-56.0, 0.0) - player.place()).limit_length(40.0))
 		tick.run(DT)
 		ticks += 1
@@ -177,6 +181,49 @@ func test_a_big_pattern_is_the_same_each_time() -> void:
 		check((cast[2] as Vector2).distance_to(casts[0][2]) < 0.5, "from one place")
 		check(absf((cast[3] as Vector2).angle_to(plant.way())) < 0.001, "along one line")
 	check(boss.health.waiting, "and his health waits")
+
+
+## The walk of one who sees each blow REACTS late: out of it, or in under the one that lands farther off; between two they
+## stand where he strikes from. No dash.
+class StepsOut extends FrameSource:
+	var boss: Actor
+	var body: Actor
+	var near: float = 0.0
+	var far: float = 0.0
+	var since: float = 0.0
+	var left: float = 0.0
+
+	func fill_frame(frame: InputFrame, delta: float) -> void:
+		frame.clear()
+		var out: Vector2 = body.place() - boss.place()
+		var off: float = out.length()
+		left -= delta
+		since += delta
+		if left > 0.0 and since >= REACTS:
+			var under: bool = near > 0.0 and off - near < far - off
+			if off < far + 14.0 and off > near - 14.0:
+				frame.set_move((-out if under else out).normalized())
+		elif left <= 0.0 and absf(off - 66.0) > 4.0:
+			frame.set_move((out if off < 66.0 else -out).normalized())
+
+
+## The whole search for a way through him is `tests/bots/wizard_perfect.gd`; this is what every blow asks of a player.
+func test_whoever_steps_out_of_each_blow_is_never_struck_by_one() -> void:
+	var steps := StepsOut.new()
+	var shown := func(by: int, hand: int, _card: StringName, _from: Vector2, _way: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
+		var sense: CastSense = boss.caster.next_cast_sense(hand) if boss != null and by == boss.id else null
+		if sense != null and sense.reach > 0.0 and sense.close_reach > 30.0 and sense.close_reach < 120.0:
+			steps.near = sense.strikes_from
+			steps.far = sense.close_reach
+			steps.since = 0.0
+			steps.left = seconds + 0.1
+	events.cast_winding.connect(shown)
+	await _play(-1, 24.0, steps)
+	events.cast_winding.disconnect(shown)
+	root.get_node("Frames").call("set_source", 0, null)
+	check(_names().count("The Hand") >= 4 and _names().has("The Late One"), "he struck: %s" % [_names()])
+	for what in hits:
+		check(what.contains("bolt"), "struck by %s for %.1f" % [what, hits[what]])
 
 
 func test_nothing_he_does_costs_more_than_his_page_says() -> void:

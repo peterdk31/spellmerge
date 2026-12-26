@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://content/bosses/the_wizard/plain@2x.png"
+source_file="res://content/bosses/wizard/plain@2x.png"
 dest_files=["res://.godot/imported/plain@2x.png-8bf36229f81ec3d87f20bb59f3746fa2.ctex"]
 
 [params]

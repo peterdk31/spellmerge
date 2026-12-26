@@ -8,12 +8,12 @@
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
 [ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
 [ext_resource type="Script" path="res://core/base/staff_plant.gd" id="plant"]
-[ext_resource type="PackedScene" path="res://content/bosses/the_wizard/the_wizard.tscn" id="scene"]
+[ext_resource type="PackedScene" path="res://content/bosses/wizard/wizard.tscn" id="scene"]
 [ext_resource type="Resource" path="res://content/bosses/favourite/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Staff_blade"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Hand"
 slots = 2
 draw = 1
@@ -31,7 +31,7 @@ cards = Array[StringName]([&"reach", &"katana"])
 
 [sub_resource type="Resource" id="Staff_hammer"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Late One"
 slots = 4
 draw = 1
@@ -49,7 +49,7 @@ cards = Array[StringName]([&"bigger", &"reach", &"heavy", &"hammer"])
 
 [sub_resource type="Resource" id="Staff_blade2"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Hand"
 slots = 2
 draw = 1
@@ -67,7 +67,7 @@ cards = Array[StringName]([&"reach", &"katana"])
 
 [sub_resource type="Resource" id="Staff_hammer3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Late One"
 slots = 4
 draw = 1
@@ -85,7 +85,7 @@ cards = Array[StringName]([&"bigger", &"reach", &"heavy", &"hammer"])
 
 [sub_resource type="Resource" id="Staff_hang2"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Ring That Waits"
 slots = 4
 draw = 1
@@ -104,7 +104,7 @@ cards = Array[StringName]([&"nova", &"plus_three", &"linger", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_needle3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Needle"
 slots = 2
 draw = 1
@@ -122,7 +122,7 @@ cards = Array[StringName]([&"reach", &"javelin"])
 
 [sub_resource type="Resource" id="Staff_seals3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Seals"
 slots = 2
 draw = 1
@@ -140,7 +140,7 @@ cards = Array[StringName]([&"penta", &"rune"])
 
 [sub_resource type="Resource" id="Staff_ring"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Ring"
 slots = 5
 draw = 1
@@ -159,7 +159,7 @@ cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"reach", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_arms1"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Lesson"
 slots = 7
 draw = 1
@@ -179,7 +179,7 @@ cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow
 
 [sub_resource type="Resource" id="Staff_hang"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Ring That Waits"
 slots = 4
 draw = 1
@@ -198,7 +198,7 @@ cards = Array[StringName]([&"nova", &"plus_three", &"linger", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_needle"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Needle"
 slots = 2
 draw = 1
@@ -216,7 +216,7 @@ cards = Array[StringName]([&"reach", &"javelin"])
 
 [sub_resource type="Resource" id="Staff_seals"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Seals"
 slots = 2
 draw = 1
@@ -234,7 +234,7 @@ cards = Array[StringName]([&"penta", &"rune"])
 
 [sub_resource type="Resource" id="Staff_answer"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Answer"
 slots = 4
 draw = 1
@@ -253,7 +253,7 @@ cards = Array[StringName]([&"deflect", &"bigger", &"reach", &"scythe"])
 
 [sub_resource type="Resource" id="Staff_arms2"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Breath"
 slots = 7
 draw = 1
@@ -273,7 +273,7 @@ cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow
 
 [sub_resource type="Resource" id="Staff_voids2"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Breath"
 slots = 5
 draw = 1
@@ -292,7 +292,7 @@ cards = Array[StringName]([&"nova", &"slow", &"reach", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_scythe"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Scythe"
 slots = 3
 draw = 1
@@ -310,7 +310,7 @@ cards = Array[StringName]([&"bigger", &"reach", &"scythe"])
 
 [sub_resource type="Resource" id="Staff_quick"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Three"
 slots = 3
 draw = 1
@@ -328,7 +328,7 @@ cards = Array[StringName]([&"faster", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_quick_b"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Three"
 slots = 3
 draw = 1
@@ -346,7 +346,7 @@ cards = Array[StringName]([&"faster", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_quick_c"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Three"
 slots = 3
 draw = 1
@@ -364,7 +364,7 @@ cards = Array[StringName]([&"faster", &"void", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_pull"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Pull"
 slots = 1
 draw = 1
@@ -382,7 +382,7 @@ cards = Array[StringName]([&"black_hole"])
 
 [sub_resource type="Resource" id="Staff_arms3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "Everyone"
 slots = 7
 draw = 1
@@ -402,7 +402,7 @@ cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow
 
 [sub_resource type="Resource" id="Staff_hang3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "Everyone"
 slots = 4
 draw = 1
@@ -421,7 +421,7 @@ cards = Array[StringName]([&"nova", &"plus_three", &"linger", &"bolt"])
 
 [sub_resource type="Resource" id="Staff_voids3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "Everyone"
 slots = 6
 draw = 1
@@ -440,7 +440,7 @@ cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"reach", &"void", &
 
 [sub_resource type="Resource" id="Staff_both3"]
 script = ExtResource("staff")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "Everyone"
 slots = 6
 draw = 1
@@ -832,10 +832,10 @@ clears_air = true
 
 [resource]
 script = ExtResource("base")
-id = &"the_wizard"
+id = &"wizard"
 display_name = "The Wizard"
 lore = "It will do."
-max_health = 3600.0
+max_health = 2400.0
 health_per_player = 0.5
 move_speed = 95.0
 contact_damage = 0

@@ -7,7 +7,7 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"wizard_trial"
-const FOE: StringName = &"the_wizard"
+const FOE: StringName = &"wizard"
 
 var flow: FlowScript
 var tick: TickScript
@@ -129,6 +129,9 @@ func test_the_run_is_won_as_he_falls_whoever_is_down() -> void:
 	events.crumble_requested.emit(foe.id)
 	_run_until(func() -> bool: return flow.last_foe.is_beaten(), 600)
 	check(flow.last_foe.is_beaten(), "he fell")
+	check(ended.is_empty(), "the run goes on")
+	var facts := root.get_node("Progression").get(&"facts") as RunFacts
+	check_equal(facts.value(RunFacts.BOSSES_DOWN, FOE), 1, "and it is counted before it ends, for the deed")
 	check_equal(decided, [true] as Array[bool], "won")
 	_down(0)
 	check(not (flow.call(&"_can_be_lost") as bool), "lost no more")

@@ -53,6 +53,8 @@ const THERE_ASIDE: float = 8.0
 const NOTHING: float = 0.001
 ## A frame longer than this counts as this: a hitch is not a jump.
 const LONGEST: float = 0.1
+## The fastest his own acts change how he stands (turn, lean, aside a second).
+const FASTEST: Vector3 = Vector3(1.5, 1.5, OUT)
 
 ## What he does now, how far into it he is, how long it lasts at its height (seconds), and which way (-1 west,
 ## 1 east; walking back, the side he comes from).
@@ -168,8 +170,8 @@ func step(delta: float) -> void:
 		_settle(delta)
 	if delta > 0.0:
 		_pace = (Vector3(turn, lean, aside) - was) / delta
-		# (Out of sight he may change sides in one frame: that is no speed.)
-		_pace.z = clampf(_pace.z, -OUT, OUT)
+		# (Out of sight he may change sides in one frame, and look the other way: that is no speed.)
+		_pace = _pace.clamp(-FASTEST, FASTEST)
 
 
 ## Hands the shader how he stands.

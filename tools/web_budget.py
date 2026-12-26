@@ -103,7 +103,8 @@ class Cost:
 ## The four apart were set anew that night on a map of their own (bench/play_frames_runner.gd,
 ## `FOUR_ROOMS`), by the slower of two sets of three: 48.0 / 68.9 ms, 22.2 a tick, 251 draws.
 ## The gardens' four foes (2026-12-25): about 15% over the slowest of four runs, 51.0 / 76.4 ms, 22.3 a
-## tick, 271 draws (the fastest: 42.4 / 68.8, 18.9).
+## tick, 271 draws (the fastest: 42.4 / 68.8, 18.9). Its draws were set anew 2026-12-26, 10% over the 339 that
+## main draws since the gardens' tall things lift the bodies behind them (35 more); its times are as they were.
 ## The gardens' row (2026-12-25) is set by one set of three: 26.1 / 42.1 ms, 9.8 a tick, 162 draws, the beach
 ## 27.6 / 41.4, 12.0, 244 beside it.
 ## The Shears in two was set 2026-12-25 from one set of three: 20.1 / 29.4 ms, 6.1 a tick, 120 draws; 30% over its
@@ -119,7 +120,7 @@ BUDGETS: dict[str, Cost] = {
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),
     "4p gardens web": Cost(30.0, 48.4, 11.3, 178),
     "4p roof web": Cost(29.0, 44.0, 7.7, 133),
-    "4p garden foes web": Cost(58.7, 87.9, 25.6, 298),
+    "4p garden foes web": Cost(58.7, 87.9, 25.6, 373),
     "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
     "4p king web": Cost(23.0, 35.0, 7.2, 145),
 }

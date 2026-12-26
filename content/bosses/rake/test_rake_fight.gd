@@ -184,7 +184,7 @@ func test_from_half_its_health_it_drags_itself_after_them() -> void:
 
 
 ## In the angle of each hedge corner with a wizard behind it, and the other way about: it comes round the hedge till
-## nothing stands between them, and falls down to lie in wait only where there is room for it.
+## nothing stands between them, and falls down to lie in wait only where its head lies on open ground.
 ## (Two corners each way the lawn lies, so all four of both.)
 func test_it_finds_its_way_round_the_corners() -> void:
 	_check_corners(0, [[Vector2(145, 118), Vector2(74, 74)], [Vector2(751, 446), Vector2(822, 508)]])
@@ -200,6 +200,7 @@ func _check_corners(mirror: int, corners: Array[Array]) -> void:
 	var registry: Node = root.get_node("Registry")
 	var shape: PieceShape = PieceShape.of_room(registry.call("get_resource", &"rooms", LAWN) as RoomBase)
 	var grid: RoomGrid = boss.projectiles.grid()
+	var lay: int = 0
 	for corner: Array in corners:
 		for out in 2:
 			boss.health.health = boss.health.max_health
@@ -216,7 +217,9 @@ func _check_corners(mirror: int, corners: Array[Array]) -> void:
 				was[0] = boss.ambush.stage
 				return grid.walk_clear(boss.place(), _wizard(0).place()), 60.0)
 			check(took >= 0.0, "from %s it comes round to %s (at %s after 60 s)" % [at, _wizard(0).place(), boss.place()])
-			check(least[0] >= boss.ambush.lie.reach, "and lies in wait only where there is room for it (%.0f px)" % least[0])
+			lay += 1 if least[0] < INF else 0
+			check(least[0] >= boss.ambush.lie.hit_at, "and lies in wait with its head on open ground, not through a hedge (%.0f px of room)" % least[0])
+	check(lay > 0, "it lay in wait on the way at least once")
 
 
 ## The world's last gate may open in a boss's hall: a spot in the lawn's middle stays flat and dark, with nothing solid

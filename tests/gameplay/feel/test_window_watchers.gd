@@ -190,6 +190,26 @@ func test_he_is_gone_while_a_boss_lies_hidden() -> void:
 
 
 ## Which side he leaves by says nothing: it is his own dice, not where the boss lies.
+## Halfway through a stroll out and back by one side he looks the other way from one frame to the next, out of sight:
+## called just then, that is no speed he takes along.
+func test_called_as_he_turns_about_out_of_sight_he_does_not_spin() -> void:
+	for next: WatcherScript.Fight in [WatcherScript.Fight.ON, WatcherScript.Fight.HIDDEN]:
+		var him: WatcherScript = _him()
+		# (Away for 6.2 s: he comes back by the side he left by.)
+		him.begin(WatcherScript.Act.LEAVE, 1.0, 6.2)
+		for i in 60 * 30:
+			him.step(FRAME)
+			if him.is_out() and him.turn < 0.0:
+				break
+		check(him.is_out() and him.turn < 0.0, "he has turned about, out of sight")
+		him.heed(next)
+		var most: float = 0.0
+		for i in 60 * 4:
+			him.step(FRAME)
+			most = maxf(most, absf(him.turn))
+		check(most < 1.4, "he turns no further than to look aside (%.2f)" % most)
+
+
 func test_he_leaves_by_either_side() -> void:
 	var sides: Dictionary[float, bool] = {}
 	for dice_seed in 20:
@@ -275,4 +295,7 @@ func test_he_sets_off_as_the_boss_wakes() -> void:
 	boss.spawn_left -= 0.5
 	watchers.step(FRAME, Rect2(0, 0, 640, 360), fx.actors.view)
 	check_equal(him.fight, WatcherScript.Fight.ON, "it wakes")
+	for i in 5:
+		watchers.step(FRAME, Rect2(0, 0, 640, 360), fx.actors.view)
+	check_equal(him.fight, WatcherScript.Fight.ON, "and he keeps coming to a fight till it stands")
 	fx.free_all()

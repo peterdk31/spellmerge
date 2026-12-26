@@ -107,7 +107,8 @@ func step(delta: float, picture: Rect2, bodies: ActorsView = null) -> void:
 		if watcher.is_visible_in_tree() and picture.intersects(Rect2(watcher.global_position, Vector2.ZERO).grow(REACH)):
 			var room := Rect2(_place_of(watcher), _rooms[i])
 			var fight: WatcherScript.Fight = _fight_in(room, bodies)
-			if fight == WatcherScript.Fight.NONE and watcher.awaits_fight() and _wakes_in(room, bodies):
+			# (Asked on till the boss stands and is shown, so he keeps coming to a fight.)
+			if fight == WatcherScript.Fight.NONE and (watcher.awaits_fight() or watcher.fight == WatcherScript.Fight.ON) and _wakes_in(room, bodies):
 				fight = WatcherScript.Fight.ON
 			watcher.heed(fight)
 			watcher.step(delta)

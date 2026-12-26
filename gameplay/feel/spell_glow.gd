@@ -86,6 +86,11 @@ const BURST_REACH: float = 1.5
 const BURST_LEAST: float = 70.0
 const BURST_FAINT: float = 0.45
 const BURST_SAME: float = 26.0
+## How much brighter a second one may be and still be the same, how faint a burst may be taken over, and how soon one
+## ends that others need the room of (s).
+const BURST_LIKE: float = 1.6
+const BURST_OUT: float = 0.06
+const BURST_ENDS: float = 0.1
 ## From how many lights each gives less, and by how much a light more.
 const CROWD_FROM: float = 6.0
 const CROWD_SHARE: float = 0.03
@@ -278,6 +283,11 @@ func _let_go(score: float, views: PackedVector4Array) -> void:
 		pop[least] = 0.0
 
 
+## No room for a light `strong` at `place` (`hold` said -1): the least one held goes out for it, if it is worth less.
+func make_room(place: Vector2, strong: float, views: PackedVector4Array) -> void:
+	_let_go(_worth(place.x, place.y, strong, views), views)
+
+
 ## The slot of the light of `from` with the id `of`, held from now on (-1: none yet, and room for none). A new one
 ## (`begun_count` 1) starts dark.
 func hold(from: int, of: int) -> int:
@@ -305,7 +315,8 @@ func hold(from: int, of: int) -> int:
 
 
 ## A hit's or a blast's light (a cue's `light` part): round `place`, `far` px, `strong` at its most, over `lasts`
-## seconds, in `tint`. The slot it took. One more than BURSTS takes the place of the one nearest its end.
+## seconds, in `tint`. The slot it took (-1: none). With every slot taken the faintest soon goes out for the next ones,
+## and this one takes its place only if it is all but out: none is cut off.
 func burst(place: Vector2, far: float, strong: float, lasts: float, tint: Color) -> int:
 	var slot: int = MOVING
 	var least: float = INF
@@ -317,15 +328,16 @@ func burst(place: Vector2, far: float, strong: float, lasts: float, tint: Color)
 				slot = k
 			continue
 		var left: float = most[k] * (1.0 - age[k] / seconds[k])
-		if at[k].distance_squared_to(place) < BURST_SAME * BURST_SAME and colour[k].is_equal_approx(tint) and age[k] < seconds[k] * 0.5:
-			# Lit again where it is: it lasts on from where it was, no brighter at once.
-			most[k] = maxf(most[k], bright)
-			seconds[k] = maxf(seconds[k], age[k] + lasts * 0.6)
-			reach[k] = maxf(reach[k], maxf(far * BURST_REACH, BURST_LEAST))
+		if at[k].distance_squared_to(place) < BURST_SAME * BURST_SAME and colour[k].is_equal_approx(tint) and age[k] < seconds[k] * 0.5 and bright <= left * BURST_LIKE:
+			# Lit again where it is: it lasts on, exactly as bright now as it was. (A brighter one is a light of its own.)
+			_last_until(k, maxf(seconds[k], age[k] + lasts * 0.6), left)
 			return k
 		if left < least:
 			least = left
 			slot = k
+	if source[slot] == BURST and least > BURST_OUT:
+		_last_until(slot, minf(seconds[slot], age[slot] + BURST_ENDS), least)
+		return -1
 	source[slot] = BURST
 	id[slot] = 0
 	at[slot] = place
@@ -339,6 +351,12 @@ func burst(place: Vector2, far: float, strong: float, lasts: float, tint: Color)
 	colour[slot] = tint
 	kind[slot] = kind_of(tint)
 	return slot
+
+
+## Burst `k`, `left` bright now, lasts until its age is `ends`, fading from what it is.
+func _last_until(k: int, ends: float, left: float) -> void:
+	seconds[k] = ends
+	most[k] = left / maxf(1.0 - age[k] / ends, 0.001)
 
 
 ## How a light behaves by its look's bits (the element cards').

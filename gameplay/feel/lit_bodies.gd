@@ -18,7 +18,7 @@ const SHADER: Shader = preload("res://gameplay/feel/lit_body.gdshader")
 const PROP: int = 0
 const CREATURE: int = 1
 const BODIES_A_FRAME: int = 6
-const LOOK_AGAIN: int = 4
+const LOOK_AGAIN: int = 2
 ## A prop no taller lies flat: nothing of it stands up to be lit.
 const FLAT: float = 10.0
 ## The sprites remembered before those that are gone are forgotten.
@@ -61,8 +61,8 @@ func step(table: ActorsView, near: NearBodiesScript) -> void:
 	for n in mini(BODIES_A_FRAME, _new.size()):
 		var id: int = _new[_new.size() - 1]
 		_new.resize(_new.size() - 1)
-		_walked[id] = table.nodes()[id]
-		_light(table, id)
+		if _light(table, id):
+			_walked[id] = table.nodes()[id]
 	if _worn.size() > _worn_most:
 		_worn = _worn.filter(func(held: WeakRef) -> bool: return held.get_ref() != null)
 		_worn_most = maxi(WORN_MOST, _worn.size() * 2)
@@ -81,13 +81,15 @@ func _find_new(table: ActorsView, near: NearBodiesScript) -> void:
 			_new.append(id)
 
 
-func _light(table: ActorsView, id: int) -> void:
+## Body `id` walked; false: it is not there (yet), so it is still new when the bodies near change again.
+func _light(table: ActorsView, id: int) -> bool:
 	var body := table.node_of(id) as Actor
 	if body == null or not body.is_inside_tree():
-		return
+		return false
 	if body.prop != null and body.prop.body_rect().size.y < FLAT:
-		return
+		return true
 	_walk(body, PROP if body.prop != null else CREATURE, 0)
+	return true
 
 
 ## The sprites under `node`, drawn at z `z`, worn paint `paint`.

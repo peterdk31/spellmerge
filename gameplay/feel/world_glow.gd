@@ -87,14 +87,22 @@ func light_floors(on: bool) -> void:
 func step(now: float, delta: float, manager: ProjectileManagerScript, table: ActorsView, near: NearBodiesScript, seen: ViewBoxesScript) -> void:
 	if not on:
 		return
-	_boxes.clear()
+	var shown: int = 0
 	if seen != null:
+		if _boxes.size() < seen.count:
+			_boxes.resize(seen.count)
 		for k in seen.count:
 			var box: Rect2 = seen.boxes[k]
 			if box.has_area():
-				_boxes.append(Vector4(box.position.x, box.position.y, box.end.x, box.end.y))
+				_boxes[shown] = Vector4(box.position.x, box.position.y, box.end.x, box.end.y)
+				shown += 1
+	if _boxes.size() != shown:
+		_boxes.resize(shown)
 	lights.begin()
 	if manager != null and not _boxes.is_empty():
+		# The beams first: they hold theirs for as long as they shine.
+		if spells != null:
+			_follow_beams(manager)
 		_follow_shots(manager, delta)
 		_follow_spells(manager, delta)
 	_ask_places()
@@ -113,7 +121,8 @@ func flash(at: Vector2, reach: float, strength: float, seconds: float, core: Col
 	if not on or reach <= 0.0 or strength <= 0.0 or seconds <= 0.0 or not at.is_finite():
 		return
 	var slot: int = lights.burst(at, reach, strength, seconds, _colour_of(ramp, look, core))
-	_place(slot, true)
+	if slot >= 0:
+		_place(slot, true)
 
 
 func _follow_shots(manager: ProjectileManagerScript, delta: float) -> void:
@@ -142,7 +151,6 @@ func _follow_spells(manager: ProjectileManagerScript, delta: float) -> void:
 	var wisps: WispView = spells.wisps()
 	if wisps != null and wisps.wisps > 0:
 		_follow_list(manager, GlowScript.WISP, wisps.id, wisps.at, wisps.radius, wisps.wisps, wisps.caster, wisps.look, wisps.core, delta)
-	_follow_beams(manager)
 	var bolts: ThunderboltView = spells.bolts()
 	if bolts != null:
 		_strike(manager, bolts)
@@ -157,7 +165,7 @@ func _follow_list(manager: ProjectileManagerScript, from: int, ids: PackedInt64A
 		_dress(slot, manager.look_color_for(casters[r], 1, looks[r]), looks[r], cores[r])
 
 
-## The beams' stretches, each a line of light.
+## The beams' stretches as far as each is drawn (`BeamView.reach`), each a line of light.
 func _follow_beams(manager: ProjectileManagerScript) -> void:
 	var beams: BeamView = spells.beams()
 	if beams == null:
@@ -166,15 +174,23 @@ func _follow_beams(manager: ProjectileManagerScript) -> void:
 	for r in beams.rows:
 		if beams.on[r] == 0:
 			continue
+		var left: float = beams.reach[r]
 		for n in range(1, beams.count[r]):
+			if left <= 0.0:
+				break
 			if parts >= GlowScript.BEAM_PARTS:
 				return
 			var from: Vector2 = beams.points[r * beams.stride + n - 1]
 			var to: Vector2 = beams.points[r * beams.stride + n]
+			var length: float = from.distance_to(to)
+			if length > left:
+				to = from.move_toward(to, left)
+			left -= length
 			parts += 1
 			var slot: int = lights.hold(GlowScript.BEAM, beams.born[r] * GlowScript.BEAM_PARTS + n)
 			if slot < 0:
-				return
+				lights.make_room(from, GlowScript.BEAM_STRENGTH, _boxes)
+				continue
 			lights.at[slot] = from
 			lights.end[slot] = to
 			if lights.begun_count > 0:
@@ -187,6 +203,12 @@ func _follow_beams(manager: ProjectileManagerScript) -> void:
 
 ## A burst for each thunderbolt that struck since the last frame.
 func _strike(manager: ProjectileManagerScript, bolts: ThunderboltView) -> void:
+	# Numbers lower than any seen: a snapshot was restored, or a new run began.
+	var highest: int = -1
+	for r in bolts.bolts:
+		highest = maxi(highest, bolts.id[r])
+	if highest >= 0 and highest < _bolt_last:
+		_bolt_last = -1
 	var newest: int = _bolt_last
 	for r in bolts.bolts:
 		if bolts.id[r] <= _bolt_last:
@@ -194,7 +216,8 @@ func _strike(manager: ProjectileManagerScript, bolts: ThunderboltView) -> void:
 		newest = maxi(newest, bolts.id[r])
 		var data: Color = manager.look_color_for(bolts.caster[r], 1, bolts.look[r])
 		var slot: int = lights.burst(bolts.at[r], BOLT_REACH, BOLT_STRENGTH, BOLT_SECONDS, _glow_of(data, bolts.core[r]))
-		_place(slot, true)
+		if slot >= 0:
+			_place(slot, true)
 	_bolt_last = newest
 
 
@@ -266,6 +289,12 @@ func uncover(carried: CarriedLightsScript) -> int:
 		SpellLightScript.write_spot_row(carried.rows, out, foot, minf(lights.rows[i + GlowScript.R_REACH] * HALL_SHARE, farthest), tint, minf(lights.rows[i + GlowScript.R_STRENGTH] * HALL_STRENGTH, HALL_MOST) * hall, 0.0, 0.0)
 		out += 1
 	return out
+
+
+## Another world laid: nothing of the last one's lights shows in it.
+func new_world() -> void:
+	lights.clear()
+	_bolt_last = -1
 
 
 ## No light, and nothing drawn through it any more ("Dynamic lighting" off).

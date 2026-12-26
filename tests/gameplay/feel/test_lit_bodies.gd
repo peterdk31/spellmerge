@@ -108,3 +108,24 @@ func test_a_dark_hall_is_uncovered_after_the_carried_lights() -> void:
 	carried.count = carried.rows.size() / WorldGlowScript.SpellLightScript.STRIDE
 	check_equal(glow.uncover(carried), carried.count, "never past the rows there are")
 	glow.let_go()
+
+
+func test_a_beam_lights_as_far_as_it_is_drawn() -> void:
+	var glow := WorldGlowScript.new(LightGridScript.new())
+	glow.spells = SpellsView.new()
+	var beams: BeamView = glow.spells.beams()
+	beams.hold_own()
+	beams.hold(1, 3)
+	beams.on[0] = 1
+	beams.count[0] = 3
+	beams.points[0] = Vector2.ZERO
+	beams.points[1] = Vector2(100.0, 0.0)
+	beams.points[2] = Vector2(300.0, 0.0)
+	beams.reach[0] = 60.0
+	glow.lights.begin()
+	glow._follow_beams(root.get_node("Projectiles") as WorldGlowScript.ProjectileManagerScript)
+	check_equal(glow.lights.end[0], Vector2(60.0, 0.0), "stopped by a wall, it lights no farther")
+	check_equal(glow.lights.source[1], GlowScript.NONE, "nor the stretch beyond")
+	glow.new_world()
+	check_equal(glow.lights.source[0], GlowScript.NONE, "another world begins dark")
+	glow.let_go()

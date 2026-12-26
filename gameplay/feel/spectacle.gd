@@ -2099,6 +2099,8 @@ func lift_bodies(table: ActorsScript, delta: float) -> void:
 func _lay_rooms(grid: RoomGrid) -> void:
 	if room_lights.lay(grid):
 		_light_rooms()
+		if glow != null:
+			glow.new_world()
 
 
 ## The light where nothing lights it, onto the spell light (while there is one): the hub's dark, or the

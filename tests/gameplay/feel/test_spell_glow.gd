@@ -188,6 +188,45 @@ static func _play(glow: GlowScript, field: FieldScript, frames: int, flashes: bo
 		told.call(frame)
 
 
+func test_a_fight_full_of_blasts_cuts_none_off() -> void:
+	var glow := GlowScript.new()
+	glow.flashes = false
+	var last: float = 0.0
+	for frame in 60:
+		# One a frame, each far from the others: soon more than there is room for.
+		glow.burst(Vector2(100.0 * frame, 0.0), 60.0, 1.0, 0.5, Color(1.0, 0.5, 0.2))
+		glow.write(1.0, FRAME)
+		var least: float = INF
+		for k in glow.count:
+			least = minf(least, glow.rows[k * GlowScript.ROW + GlowScript.R_STRENGTH])
+		check(_strength(glow) > last - 1.6 * 0.25 * GlowScript.BURST_STRENGTH, "frame %d: %s after %s" % [frame, _strength(glow), last])
+		last = _strength(glow)
+
+
+func test_a_blast_lit_again_does_not_jump() -> void:
+	var glow := GlowScript.new()
+	for frame in 12:
+		if frame == 0:
+			glow.burst(Vector2.ZERO, 60.0, 1.0, 0.5, Color(1.0, 0.5, 0.2))
+		glow.write(1.0, FRAME)
+	var before: float = glow.rows[GlowScript.R_STRENGTH]
+	var slot: int = glow.burst(Vector2(4.0, 0.0), 60.0, 0.5, 0.5, Color(1.0, 0.5, 0.2))
+	check_equal(slot, GlowScript.MOVING, "a like one near is the same light")
+	glow.write(1.0, 0.0001)
+	check(absf(glow.rows[GlowScript.R_STRENGTH] - before) < 0.02, "as bright as it was (%s, %s)" % [glow.rows[GlowScript.R_STRENGTH], before])
+	check(glow.burst(Vector2(4.0, 0.0), 60.0, 4.0, 0.5, Color(1.0, 0.5, 0.2)) != slot, "a much brighter one is its own, and rises softly")
+
+
+func test_a_view_at_the_edge_of_a_cell_size_does_not_flicker() -> void:
+	var field := FieldScript.new()
+	field.fit(PackedVector4Array([Vector4(0.0, 0.0, 833.0, 400.0)]))
+	check_equal(field.cell, FieldScript.CELL * 2.0, "just too wide")
+	field.fit(PackedVector4Array([Vector4(0.0, 0.0, 831.0, 400.0)]))
+	check_equal(field.cell, FieldScript.CELL * 2.0, "just not: it stays")
+	field.fit(PackedVector4Array([Vector4(0.0, 0.0, 700.0, 400.0)]))
+	check_equal(field.cell, FieldScript.CELL, "well within: fine again")
+
+
 ## Three lamps' rows.
 static func _lamps() -> PackedFloat32Array:
 	var rows := PackedFloat32Array()

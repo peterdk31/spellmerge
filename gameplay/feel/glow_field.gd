@@ -24,6 +24,8 @@ const SLOT_HEIGHT: int = 72
 const CELL: float = 8.0
 ## Cells kept round a view past its box, each side.
 const SPARE: int = 4
+## How far inside smaller cells' slot a view comes before it takes them again.
+const CLOSER: float = 0.9
 ## Floats a cell sums: the colour, the weight, the way (weighed), the edges' share, the warmth, the gain.
 const SUMS: int = 9
 ## The warmest a wake cools to, and how far it does by kind (spell_glow.gd's kinds).
@@ -59,6 +61,7 @@ var _still_at: PackedVector3Array = PackedVector3Array()
 var _moved: int = 0
 ## Whether the picture handed over holds any light. Read only.
 var lit: bool = false
+var _other: PackedByteArray = PackedByteArray()
 var _kernel: Object = null
 var _image: Image = null
 var _upload: TextureUpload = TextureUpload.new()
@@ -105,8 +108,10 @@ func fit(boxes: PackedVector4Array) -> void:
 	for k in wanted:
 		across = maxf(across, boxes[k].z - boxes[k].x)
 		down = maxf(down, boxes[k].w - boxes[k].y)
+	# A view that just fits smaller cells again keeps its larger ones, so a zoom at the edge does not flicker.
+	var was: float = cell if wanted == views else CELL
 	cell = CELL
-	while across > cell * float(SLOT_WIDTH - 2 * SPARE) or down > cell * float(SLOT_HEIGHT - 2 * SPARE):
+	while not _fits(across, down, 1.0 if cell >= was else CLOSER):
 		cell *= 2.0
 	for k in wanted:
 		corners[k] = Vector2(floorf((boxes[k].x + boxes[k].z) * 0.5 / cell) * cell - cell * float(SLOT_WIDTH / 2), floorf((boxes[k].y + boxes[k].w) * 0.5 / cell) * cell - cell * float(SLOT_HEIGHT / 2))
@@ -115,7 +120,13 @@ func fit(boxes: PackedVector4Array) -> void:
 		_still_at.fill(Vector3.ZERO)
 		sums.resize(SLOT_WIDTH * SLOT_HEIGHT * SUMS)
 		bytes.resize(maxi(views, 1) * SLOT_WIDTH * SLOT_HEIGHT * 2 * 4)
+		_other.resize(bytes.size())
 		_image = Image.create_empty(maxi(views, 1) * SLOT_WIDTH, SLOT_HEIGHT * 2, false, Image.FORMAT_RGBA8)
+
+
+## Whether a view so large lies within `share` of a slot of cells of `cell`.
+func _fits(across: float, down: float, share: float) -> bool:
+	return across <= cell * float(SLOT_WIDTH - 2 * SPARE) * share and down <= cell * float(SLOT_HEIGHT - 2 * SPARE) * share
 
 
 ## The first `count` rows of `rows` (spell_glow.gd's) worked out into the picture, and handed over, at the clock
@@ -125,6 +136,10 @@ func work(rows: PackedFloat32Array, count: int, now: float = 0.0) -> void:
 	lit = (count > 0 or stills > 0) and views > 0
 	var changed: bool = _sum_stills() if lit and stills > 0 else false
 	if lit and (count > 0 or changed or _moved > 0 or not was):
+		# The picture still holds the last bytes: written over they would be copied first.
+		var last: PackedByteArray = bytes
+		bytes = _other
+		_other = last
 		if _kernel != null:
 			_kernel.call(&"glow_field", self, rows, count)
 		else:

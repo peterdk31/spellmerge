@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_lifts/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_lifts/ending_lifts.sound.json",
+			"recipe_hash": "sha256:288d70a7dbf92a1c21b88d1463d167f01bb4b96da2740ebea1e4707e095dc0f9",
+			"audio_hash": "sha256:d23c8d77bb877e5378ea9c3145b76afeb49fc18faa553fbdb9e6310adc3c453e",
+			"loudness": -23.0,
+			"peak": -9.9
+		}
+	]
+}

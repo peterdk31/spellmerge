@@ -1,0 +1,79 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 2.2,
+ "variants": 1,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.04,
+  "seed": 9104
+ },
+ "layers": [
+  {
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 5000
+   },
+   "last": 0.004,
+   "gain": -6,
+   "name": "l0"
+  },
+  {
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.5,
+     1900
+    ],
+    [
+     1.3,
+     1100
+    ],
+    [
+     2.0,
+     600
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.03,
+    "decay": 1.3
+   },
+   "gain": 0,
+   "name": "l1"
+  },
+  {
+   "source": "flaps",
+   "pitch": 420,
+   "rate": {
+    "from": 7,
+    "to": 4
+   },
+   "over": 1.7,
+   "gain": -5,
+   "name": "l2"
+  }
+ ],
+ "room": {
+  "kind": "open",
+  "seconds": 0.8,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -6,
+ "notes": "Up, past yards of robe: heavy cloth going by."
+}

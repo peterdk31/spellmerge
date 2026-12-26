@@ -547,6 +547,7 @@ func _ready() -> void:
 	boss_intro.events = events
 	screen_wait.events = events
 	ending.events = events
+	fallen_boss.events = events
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events

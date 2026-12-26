@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_shadow/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_shadow/ending_shadow.sound.json",
+			"recipe_hash": "sha256:1355db40a562e69ee9a87b4f2a0142ce4090517a75deae1f319f4e751156a1a1",
+			"audio_hash": "sha256:fdab898a749445256858dc58ba87a53fd72442de68262187fa711dad8c65993e",
+			"loudness": -23.0,
+			"peak": -7.3
+		}
+	]
+}

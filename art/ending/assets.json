@@ -1,6 +1,15 @@
 {
 	"assets": [
 		{
+			"path": "art/ending/bottom@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A crypt's floor of worn flags at the foot of a shaft. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "art/ending/brows@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -46,6 +55,24 @@
 			"prompt": "His long white moustache. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "art/ending/shaft_back@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A nearly black brick wall that tiles. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "art/ending/shaft_wall@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "One ragged side of a deep brick shaft that goes on for ever. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "art/ending/sleeve@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -53,6 +80,15 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "A night-violet sleeve with a gold thread half pulled out of its hem and a grey patch, hanging down out of the dark. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "art/ending/study@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "Tall wooden shelves crammed with old books and jars. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "art/ending/wizard@2x.png",

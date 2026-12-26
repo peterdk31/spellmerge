@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_oops/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_oops/ending_oops.sound.json",
+			"recipe_hash": "sha256:df5bea63e3b9593736b09a90d8b7dabaf92f1fe76b5ba4a5c71135239deff14b",
+			"audio_hash": "sha256:afaf3f0fc57924f35aabeacf4d30eaca463e58b2bc981bc42f2c5b97da243a56",
+			"loudness": -29.0,
+			"peak": -17.1
+		}
+	]
+}

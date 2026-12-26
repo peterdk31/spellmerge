@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_huh/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_huh/ending_huh.sound.json",
+			"recipe_hash": "sha256:e7e12edfa03a21dcc617e8d6e3f38a4f3c17daedd2738b32da53a3ac7600bafa",
+			"audio_hash": "sha256:c4f35bfc22fe95b183e98d79d9c49ad5e93efcebf769b9b5600d1cc2422ccf87",
+			"loudness": -23.0,
+			"peak": -9.2
+		}
+	]
+}

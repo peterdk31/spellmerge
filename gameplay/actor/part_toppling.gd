@@ -71,6 +71,11 @@ static func _take_along(from: BodyPart, onto: Sprite2D) -> void:
 		_take_along(part, copy)
 
 
+## It has come to rest on the floor.
+func lies() -> bool:
+	return _lies >= 0.0
+
+
 func step(delta: float) -> bool:
 	_age += delta
 	if not _placed:

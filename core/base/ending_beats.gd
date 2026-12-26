@@ -8,7 +8,10 @@ extends RefCounted
 ## he DROPS the Favourite down the hole; the CREDITS as it falls; the BOTTOM it lies at.
 enum { FALLS, SHADOW, FEELS, PATS, TAKES, LIFTS, FACE, DROPS, CREDITS, BOTTOM }
 ## Seconds each stands, by its number.
-const SECONDS: Array[float] = [3.0, 3.0, 4.6, 4.2, 3.2, 4.0, 5.6, 4.6, 22.0, 4.4]
+const SECONDS: Array[float] = [3.0, 3.0, 4.6, 4.2, 3.2, 4.0, 5.6, 4.6, 22.0, 5.4]
+## Seconds into FACE he says "Huh. Still works.", and into BOTTOM his "Oops." comes down the hole.
+const HE_SAYS: float = 3.0
+const OOPS: float = 0.95
 
 
 ## Seconds from the ending's first moment to `beat`'s (to its very end for a beat past the last).

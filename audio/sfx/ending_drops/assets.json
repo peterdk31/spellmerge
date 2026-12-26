@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_drops/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_drops/ending_drops.sound.json",
+			"recipe_hash": "sha256:92cadaa898d107e89b71d85fb91d8f6bc3bb7b79ac3eac3aaab5c9584e5aab20",
+			"audio_hash": "sha256:0e903ecfe9d56c013b3591300621fb1963b9d201630d1fe5bf65b9814b4607c8",
+			"loudness": -21.0,
+			"peak": -7.1
+		}
+	]
+}

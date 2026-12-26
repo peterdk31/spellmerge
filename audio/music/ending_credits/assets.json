@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/ending_credits/ending_credits.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/ending_credits/ending_credits.score.json",
+			"recipe_hash": "sha256:f2bc8d4224a674d00b66af6bea270b3edeacadc80bcf036e60610b4f5e260133",
+			"audio_hash": "sha256:795ebf055cee327cdd16b4d36803699818a73caca77f5ec6a3733452ccd45a14",
+			"loudness": -25.0,
+			"peak": -7.5
+		}
+	]
+}

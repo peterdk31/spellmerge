@@ -93,7 +93,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "da740109b244cb7d"
+metadata/ground_inputs = "ee3063dfe036bdc9"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1

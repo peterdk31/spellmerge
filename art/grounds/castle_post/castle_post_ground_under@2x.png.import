@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b2stjhb4fbcqp"
+path="res://.godot/imported/castle_post_ground_under@2x.png-698a2fa00d1e184d86bb75b51fa8b57f.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_post/castle_post_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_post_ground_under@2x.png-698a2fa00d1e184d86bb75b51fa8b57f.image"]
+
+[params]
+

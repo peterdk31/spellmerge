@@ -16,13 +16,20 @@ const AT_ITS_FOOT: float = 3.0
 const STAND_AT: PackedFloat32Array = [2.8, 3.1, 3.5, 3.9, 4.4, 4.7]
 const WAITS: Array[StringName] = [&"Crutch", &"Cane"]
 
-## In the lit rooms what is drawn on or beside another: its place, the other's, as paths from the layout.
+## What is drawn on or beside another: its place, the other's, as paths from the layout (the heap and the slide stand in a
+## notch of the wall, so at its mirror image).
 const TOGETHER: Dictionary[StringName, Array] = {
 	&"castle_table": [[^"Decor/ReachingHand1", ^"Lying/TableRug1"], [^"Decor/HangingCloth1", ^"Lying/TableRug1"], [^"Decor/SitterFeet1", ^"Decor/Light3"]],
 	&"castle_library": [[^"Decor/SleepingCat1", ^"Lying/CatNook1"], [^"Decor/Light1", ^"Lying/LibraryWindow1"]],
 	&"castle_cupboard": [[^"Decor/CupboardLantern1", ^"Decor/Light1"], [^"Lying/HookEmpty1", ^"Lying/PlateOldBroom1"]],
 	&"castle_stairs": [[^"Lying/RoofDoor1", ^"Lying/StairScarf1"], [^"Lying/StairBooks1", ^"Lying/RoofDoor1"], [^"Lying/StairBooks2", ^"Lying/RoofDoor1"], [^"Lying/StairBooks3", ^"Lying/RoofDoor1"]],
+	&"castle_wax": [[^"Decor/Heap1", ^"Lying/Flow1"]],
+	&"castle_post": [[^"Decor/Slide1", ^"Lying/StrawBox1"]],
 }
+
+## How many things that belong to another a room has at least: the old staff's eyes in its heap; the letter on its slide, the
+## eyes in the three parcels and the four places in the box of straw.
+const BELONGS: Dictionary[StringName, int] = {&"castle_hall": 3, &"castle_corridor": 3, &"castle_wax": 1, &"castle_post": 8}
 
 var _registry: RegistryScript = null
 
@@ -73,7 +80,7 @@ func test_who_stands_in_the_flap_throws_the_shade_at_its_own_foot() -> void:
 
 ## Every part of a thing stands to it as it is drawn, in both layings; the thing itself did move.
 func test_what_belongs_to_a_thing_stays_on_it() -> void:
-	for id: StringName in [&"castle_hall", &"castle_corridor"]:
+	for id: StringName in BELONGS:
 		var stands: Array[PackedVector2Array] = []
 		var things: Array[PackedVector2Array] = []
 		for mirror: int in LAYINGS:
@@ -89,7 +96,7 @@ func test_what_belongs_to_a_thing_stays_on_it() -> void:
 					at.append(thing.global_position)
 			stands.append(found)
 			things.append(at)
-		check(stands[0].size() >= 3, "%s has some (%d)" % [id, stands[0].size()])
+		check(stands[0].size() >= BELONGS[id], "%s has some (%d)" % [id, stands[0].size()])
 		check(stands[0] == stands[1] and stands[1] == stands[2], "%s: as drawn in every laying" % id)
 		for part in things[0].size():
 			check(things[0][part].x != things[1][part].x, "%s: thing %d is laid mirrored" % [id, part])
@@ -161,7 +168,7 @@ func test_a_props_own_art_is_where_the_prop_stands() -> void:
 				check((of[1] as PackedFloat32Array).has(at.x), "laid %d: the %s at %s has its own at %s" % [mirror, of[0], at, of[1]])
 
 
-func test_the_lit_rooms_things_stand_together_in_every_laying() -> void:
+func test_the_rooms_things_stand_together_in_every_laying() -> void:
 	for id: StringName in TOGETHER:
 		for pair: Array in TOGETHER[id]:
 			var apart := PackedVector2Array()

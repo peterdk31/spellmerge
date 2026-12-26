@@ -47,7 +47,7 @@ const STYLE_LOOP: StringName = &"loop"
 const STYLE_HUB: StringName = &"hub"
 const STYLES: Array[StringName] = [STYLE_LONG, STYLE_BRANCHING, STYLE_LOOP, STYLE_HUB]
 ## How a run ends in its last place (`last_ending`): the last gate, or the place's own ending (Flow's
-## `_own_ending`; the gate stands in while it has none).
+## `_open_ending`: the wizard's, CS9).
 const ENDING_GATE: StringName = &"gate"
 const ENDING_OWN: StringName = &"own"
 const ENDINGS: Array[StringName] = [ENDING_GATE, ENDING_OWN]

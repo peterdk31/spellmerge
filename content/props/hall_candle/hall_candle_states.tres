@@ -76,3 +76,5 @@ triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("
 script = ExtResource("states")
 list = Array[ExtResource("state")]([SubResource("unlit"), SubResource("lit"), SubResource("snuffed"), SubResource("smothered"), SubResource("stifled"), SubResource("glints")])
 rests = true
+on_entry = &"lit"
+on_cleared = &"lit"

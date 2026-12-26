@@ -10,7 +10,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/hops@2x.png" id="art_hops"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
-[ext_resource type="Resource" path="res://content/props/driftwood/driftwood.tres" id="driftwood"]
 
 [node name="ShoreDig" type="Node2D"]
 
@@ -29,33 +28,28 @@ texture = ExtResource("art_dune_c")
 
 [node name="Dig1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(192, 180)
+position = Vector2(192, 160)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_dig")
 
 [node name="TuftC1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(60, 250)
+position = Vector2(62, 196)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_tuft_c")
 
 [node name="Hops1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(290, 276)
+position = Vector2(256, 270)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("art_hops")
 
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Shells1" type="Node2D" parent="Props"]
-position = Vector2(64, 88)
+position = Vector2(164, 268)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("shells")
-
-[node name="Driftwood1" type="Node2D" parent="Props"]
-position = Vector2(300, 274)
-script = ExtResource("prop_stand_in")
-prop = ExtResource("driftwood")
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

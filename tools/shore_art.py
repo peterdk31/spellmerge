@@ -33,6 +33,17 @@ LEAF = dict(material="Leaf")
 SAND = dict(material="Skin", surface="pores")
 
 
+# The shore's own shades of three materials (docs/milestones/third-place.md, "White noon, green cave"): leaves
+# greener and deeper than the palette's dull olive, sun-bleached wood, sea-blue rock with a pale top. Its props alone wear
+# them: they stand nowhere else.
+SHORE = {
+    "Leaf": ("#1b4a34", "#46823e", "#b6cc58"),
+    "Wood": ("#3d2a2e", "#7a4a35", "#c08a58"),
+    "Stone": ("#39405c", "#69708c", "#b0b2ba"),
+}
+_WORN = {was: now for name, ramp in SHORE.items() for was, now in zip(PALETTE[name], ramp)}
+
+
 def _along(points: list[Point], t: float) -> tuple[Point, Point]:
     """The point `t` (0 to 1) along the line `points`, and which way it runs there."""
     lengths = [math.dist(a, b) for a, b in zip(points, points[1:])]
@@ -259,7 +270,9 @@ def picture(path: Path) -> Canvas:
     """The file `path` drawn."""
     if path not in _drawn:
         draw, w, h = looks()[path]
-        _drawn[path] = sr.draw(draw(), w, h)
+        drawn = sr.draw(draw(), w, h)
+        drawn.pixels = [[_WORN.get(c, c) if c is not None else None for c in row] for row in drawn.pixels]
+        _drawn[path] = drawn
     return _drawn[path]
 
 

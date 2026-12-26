@@ -233,7 +233,7 @@ func _on_tide_looked(_actor: int, at: Vector2, look: TideLook) -> void:
 			continue
 		var far: float = shore.far_of(at)
 		var lane: int = shore.lane_of(at)
-		var runs: float = shore.tide.reach
+		var runs: float = shore.tide.reach + shore.coast_of(lane)
 		if run.phase == TideRun.Phase.COMING:
 			runs = run.reaches[lane] if lane >= 0 and lane < run.reaches.size() else -1.0
 		if far <= runs:
@@ -345,7 +345,7 @@ func _begin(run: TideRun, shore: TideShore, grid: RoomGrid) -> void:
 	run.reaches.resize(shore.lanes)
 	for lane in shore.lanes:
 		var bend: float = BEND_LONG_SHARE * DMath.sin(long_at + float(lane) * TAU / BEND_LONG) + (1.0 - BEND_LONG_SHARE) * DMath.sin(short_at + float(lane) * TAU / BEND_SHORT)
-		var reach: float = tide.reach - tide.wobble * (0.5 - 0.5 * bend)
+		var reach: float = tide.reach + shore.coast_of(lane) - tide.wobble * (0.5 - 0.5 * bend)
 		if grid != null:
 			var from: Vector2 = shore.point_at(lane, 0.0)
 			reach = shore.far_of(grid.clip_to_walls(from, shore.point_at(lane, reach)))

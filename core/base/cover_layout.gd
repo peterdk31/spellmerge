@@ -63,6 +63,8 @@ var cells: PackedByteArray = PackedByteArray()
 var blocked: PackedByteArray = PackedByteArray()
 ## The extent a piece's cover is kept within (`of_template`: its shape's size; zero: none worked out).
 var extent: Vector2 = Vector2.ZERO
+## How the room's sea looks (`RoomBase.sea`; null: none), for the look of the water on its floor. Drawn only.
+var sea: RoomSea = null
 var _problems: PackedStringArray = PackedStringArray()
 
 const BLOCKED_WALL: int = 1
@@ -82,6 +84,7 @@ static func of(layout_root: Node, room: RoomBase, all_kinds: Array[CoverKind]) -
 	made.kinds.sort_custom(func(a: CoverKind, b: CoverKind) -> bool: return String(a.id) < String(b.id))
 	var places: RoomPlaces = RoomPlaces.read(layout_root)
 	made.size = places.size
+	made.sea = room.sea if room != null else null
 	made.columns = ceili(places.size.x / float(CELL))
 	made.rows = ceili(places.size.y / float(CELL))
 	made.cells.resize(made.columns * made.rows)
@@ -157,6 +160,7 @@ func placed(at: Vector2, mirror: int, extent: Vector2 = Vector2.ZERO) -> CoverLa
 	out.rows = rows
 	out.kinds = kinds
 	out._problems = _problems
+	out.sea = sea
 	var flip_x: bool = (mirror & PieceShape.MIRROR_X) != 0
 	var flip_y: bool = (mirror & PieceShape.MIRROR_Y) != 0
 	# Row by row (a piece's cells are thousands; each row copied whole; `cells` and `blocked` hold

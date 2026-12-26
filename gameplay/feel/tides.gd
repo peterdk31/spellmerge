@@ -16,6 +16,7 @@ extends Node2D
 ## frame costs a look at one count. Pure view: the simulation reads nothing here.
 
 const EventsScript := preload("res://core/events/events.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const SHADER: Shader = preload("res://gameplay/feel/tide.gdshader")
 const WET_SHADER: Shader = preload("res://gameplay/feel/wet_sand.gdshader")
@@ -29,9 +30,12 @@ const BREAKS: StringName = &"tide_breaks"
 const LEAST: float = 8.0
 ## Seconds the wet sand takes to dry once the wave is past (its shader's `dry`).
 const DRY: float = 12.0
+## How dark the line the foam carries before it is, where the room's sea has one (`RoomSea.rim`).
+const RIM_SHARE: float = 0.75
 
-## The bus (Feel's).
+## The bus and the registry (Feel's).
 var events: EventsScript = null
+var registry: RegistryScript = null
 ## Plays a cue: (cue: StringName, actor: int, at: Vector2, way: Vector2, size: float). Set by Feel.
 var play_cue: Callable = Callable()
 ## Washes the floor's marks away: (over: Rect2, world pixels), once a wave as its front is halfway. Set by Feel.
@@ -39,6 +43,8 @@ var wash: Callable = Callable()
 ## The waves' looks, by room, and how many are showing.
 var _looks: Dictionary[int, Look] = {}
 var _showing: int = 0
+## How the sea of each room that has one of its own looks (`RoomBase.sea`), by room.
+var _seas: Dictionary[int, RoomSea] = {}
 var _z: int = 0
 ## The wet sands' layer, its owner's to add under the ground cover.
 var wet_layer: Node2D = Node2D.new()
@@ -90,6 +96,7 @@ func _ready() -> void:
 	ViewLater.hear(events.tide_told, _on_tide_told)
 	ViewLater.hear(events.tide_moved, _on_tide_moved)
 	ViewLater.hear(events.room_built, _on_room_built)
+	ViewLater.hear(events.piece_laid, _on_piece_laid)
 
 
 ## How many waves are showing (for tests).
@@ -162,8 +169,20 @@ func _hide(look: Look) -> void:
 		_showing -= 1
 
 
+## Room `number` is of the template `room_id`: its sea's look is kept for its waves.
+func _on_piece_laid(room_id: StringName, number: int, _layout_root: Node) -> void:
+	var room: RoomBase = registry.get_resource(&"rooms", room_id) as RoomBase if registry != null else null
+	if room != null and room.sea != null:
+		_seas[number] = room.sea
+	else:
+		_seas.erase(number)
+
+
 ## A new world: the last one's waves go with it.
-func _on_room_built(_room_id: StringName, number: int, _layout_root: Node) -> void:
+func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
+	if number == EventsScript.FIRST_ROOM:
+		_seas.clear()
+	_on_piece_laid(room_id, number, layout_root)
 	if number != EventsScript.FIRST_ROOM:
 		return
 	for room: int in _looks:
@@ -188,7 +207,7 @@ func _on_tide_told(room: int, tide: RoomTide, corner: Vector2, inland: Vector2, 
 	if tide == null or reaches.is_empty():
 		return
 	if look == null:
-		look = _made()
+		look = _made(_seas.get(room))
 		_looks[room] = look
 	var most: float = 0.0
 	var all: float = 0.0
@@ -244,14 +263,16 @@ func _wet(look: Look, tide: RoomTide) -> void:
 		_wet_showing += 1
 
 
-func _made() -> Look:
+## A room's look, in the colours of its `sea` (null: the palette's water).
+func _made(sea: RoomSea) -> Look:
 	var look := Look.new()
 	look.shading = ShaderMaterial.new()
 	look.shading.shader = SHADER
-	look.shading.set_shader_parameter(&"deep", Palette.shades_of(&"water")[0])
-	look.shading.set_shader_parameter(&"water", Palette.shades_of(&"water")[1])
-	look.shading.set_shader_parameter(&"light", Palette.shades_of(&"water")[2])
-	look.shading.set_shader_parameter(&"foam", Palette.shades_of(&"bone")[2])
+	look.shading.set_shader_parameter(&"deep", sea.deep if sea != null else Palette.shades_of(&"water")[0])
+	look.shading.set_shader_parameter(&"water", sea.shallow if sea != null else Palette.shades_of(&"water")[1])
+	look.shading.set_shader_parameter(&"light", sea.thin if sea != null else Palette.shades_of(&"water")[2])
+	look.shading.set_shader_parameter(&"foam", sea.foam if sea != null else Palette.shades_of(&"bone")[2])
+	look.shading.set_shader_parameter(&"rim", Color(sea.rim, RIM_SHARE) if sea != null else Color(0.0, 0.0, 0.0, 0.0))
 	look.sprite = Sprite2D.new()
 	look.sprite.name = "Wave"
 	look.sprite.centered = false

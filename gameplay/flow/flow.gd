@@ -642,7 +642,7 @@ func step(delta: float) -> void:
 		if not foes_stand:
 			_step_regrowth(delta)
 			prop_calls.step(delta, contents.bodies, _room_at, actors, events)
-	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
+	if mode == MODE_RUN and _bosses_fall():
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
@@ -4141,7 +4141,7 @@ func _tell_fight_begun(room: int) -> void:
 ## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open. A trial's that falls by
 ## itself is told of it too (`FallenBoss`).
 func _open_boss_intro(bosses: Array[Node]) -> void:
-	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
+	if _bosses_fall():
 		fallen_boss.take(bosses)
 	if bosses.is_empty() or state != State.RUNNING or boss_intro.opened:
 		return
@@ -4149,6 +4149,11 @@ func _open_boss_intro(bosses: Array[Node]) -> void:
 	# The last one's intro is done with (it closed before anyone could walk on): this one's may open.
 	boss_intro.clear(game)
 	boss_intro.open_in(bosses, game)
+
+
+## True where the map ends as its bosses fall (`BiomeMap.bosses_fall`); the hub has no map.
+func _bosses_fall() -> bool:
+	return biome != null and biome.map != null and biome.map.bosses_fall
 
 
 ## The bosses asleep are woken by whoever comes near; the intro of one that stands now opens.

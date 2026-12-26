@@ -44,6 +44,22 @@ func test_each_floor_can_be_baked() -> void:
 		check(BakeScript.bakeable(_layout(id)), "%s's floor is baked, and what lies on it ends with it" % id)
 
 
+## They have a painted north, so they are never laid upside down, and a doorway to the south the near side's edge leaves open.
+func test_each_is_upright_with_an_open_doorway_south() -> void:
+	for id: StringName in ROOMS:
+		check(_room(id).upright, "%s is never laid upside down" % id)
+		var layout: Node = _layout(id)
+		var south := layout.get_node_or_null(^"SocketSouth") as RoomSocket
+		check(south != null and south.facing == RoomSocket.Facing.SOUTH, "%s has a doorway south" % id)
+		if south == null:
+			continue
+		var mouth := Rect2(south.position.x - RoomSocket.MOUTH * 0.5, south.position.y, RoomSocket.MOUTH, 24.0)
+		for node: Node in layout.get_node(^"Lying").get_children():
+			var edge := node as Sprite2D
+			if edge != null and not edge.is_in_group(&"on_floor"):
+				check(not (edge.transform * edge.get_rect()).grow(-0.1).intersects(mouth), "%s: %s leaves the doorway open" % [id, edge.name])
+
+
 func test_each_is_a_lit_room_of_a_trial_run() -> void:
 	for id: StringName in ROOMS:
 		var room: RoomBase = _room(id)

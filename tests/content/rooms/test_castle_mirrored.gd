@@ -21,7 +21,7 @@ const TOGETHER: Dictionary[StringName, Array] = {
 	&"castle_table": [[^"Decor/ReachingHand1", ^"Lying/TableRug1"], [^"Decor/HangingCloth1", ^"Lying/TableRug1"], [^"Decor/SitterFeet1", ^"Decor/Light3"]],
 	&"castle_library": [[^"Decor/SleepingCat1", ^"Lying/CatNook1"], [^"Decor/Light1", ^"Lying/LibraryWindow1"]],
 	&"castle_cupboard": [[^"Decor/CupboardLantern1", ^"Decor/Light1"], [^"Lying/HookEmpty1", ^"Lying/PlateOldBroom1"]],
-	&"castle_stairs": [[^"Lying/RoofDoor1", ^"Lying/StairScarf1"]],
+	&"castle_stairs": [[^"Lying/RoofDoor1", ^"Lying/StairScarf1"], [^"Lying/StairBooks1", ^"Lying/RoofDoor1"], [^"Lying/StairBooks2", ^"Lying/RoofDoor1"], [^"Lying/StairBooks3", ^"Lying/RoofDoor1"]],
 }
 
 var _registry: RegistryScript = null

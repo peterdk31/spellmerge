@@ -95,8 +95,9 @@ func _run() -> void:
 
 
 ## A run as the arguments ask for it, its ticks stepped as this game steps them: on the tick's own
-## thread where the setting has it on (every build with threads, by default). The run is then hashed
-## between ticks; not told so, it would read the state while the thread writes it.
+## thread where the setting has it on (every build with threads, by default; a thread that will not
+## start leaves one thread, hashed right too). The run is then hashed between ticks; not told so, it
+## would read the state while the thread writes it.
 static func made_run(tree: SceneTree, ticks: int, native: bool) -> ReplayRun:
 	var run := ReplayRun.new(tree)
 	run.ticks = ticks

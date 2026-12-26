@@ -35,6 +35,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/passers.gd": [1, "a hall's own place, no body: whether it is on screen"],
 	"res://gameplay/feel/watching_eyes.gd": [3, "a pair of painted eyes' place in the room's art, no body: whether it is on screen, where it looks from, and how near a flame is"],
 	"res://gameplay/feel/own_places.gd": [1, "a place painted in the room's art, no body: whether one stands on it"],
+	"res://gameplay/feel/room_creatures.gd": [2, "a room's own art, no body: whether it is on screen, and where it hears from"],
 	"res://gameplay/feel/window_watchers.gd": [2, "a window's picture on the ground and its room's place, no body: whether it is on screen, and which room a boss stands in"],
 	"res://gameplay/feel/spell_light.gd": [1, "a light spot's node, no body"],
 	"res://gameplay/feel/sky_strikes.gd": [2, "a caller's crown (a node of its drawn look) and a strike's own node, no body"],

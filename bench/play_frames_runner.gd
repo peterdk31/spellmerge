@@ -42,7 +42,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##    same room as one that is no dark hall, `--hall=lit,plain` both;
 ##  - **4p corridor web, 4p kitchen web, 4p wax web, 4p post web**: the same party and crowd in the castle's
 ##    Corridor, Kitchen (CS2), Wax Room and Post Room (CS4a), every candle lit: the most light those halls have; in the
-##    Corridor the wizard walks past.
+##    Corridor the wizard walks past;
+##  - **4p table web, 4p library web**: the same in the castle's lit rooms with a fight in them (CS4b).
 ##
 ## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
 ## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
@@ -74,9 +75,10 @@ const GHOST_FOES: int = 8
 const GHOST_SECONDS: float = 600.0
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
-## The runs whose start rooms are the castle's halls with a row of their own.
+## The runs whose start rooms are the castle's halls and lit rooms with a row of their own.
 const CASTLE_HALLS: Dictionary[String, StringName] = {
 	"4p corridor web": &"corridor_trial", "4p kitchen web": &"kitchen_trial", "4p wax web": &"wax_trial", "4p post web": &"post_trial",
+	"4p table web": &"table_trial", "4p library web": &"library_trial",
 }
 ## The one of them the wizard walks past in.
 const CORRIDOR: StringName = &"corridor_trial"

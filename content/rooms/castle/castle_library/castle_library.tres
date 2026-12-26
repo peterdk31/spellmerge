@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_library/castle_library.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/castle/castle_library/castle_library.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_shade.tres" id="shade_light"]
+
+[resource]
+script = ExtResource("base")
+id = &"castle_library"
+display_name = "The Library"
+biome = &"castle_library"
+kinds = Array[StringName]([&"start"])
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+ambient = 0.55
+body_lift = 1.25
+soft_light = 1.0
+kind_tint = 0.0
+upright = true
+shade = Color(1, 0.84, 0.78, 1)
+air = ExtResource("air")
+shade_light = ExtResource("shade_light")
+floor_mark_colors = PackedColorArray(0.227, 0.133, 0.122, 1, 0.165, 0.098, 0.106, 1, 0.09, 0.06, 0.075, 1)
+debris_colors = PackedColorArray(0.55, 0.42, 0.3, 1, 0.36, 0.25, 0.2, 1, 0.16, 0.1, 0.11, 1)

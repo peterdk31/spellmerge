@@ -334,10 +334,12 @@ texture = ExtResource("slide")
 
 [node name="LetterComes1" parent="Decor" instance=ExtResource("letter_comes")]
 position = Vector2(780, 36)
+metadata/moves_with = NodePath("../Slide1")
 
 [node name="NewEyes1" type="Node2D" parent="Decor" groups=["watching_eyes"]]
 position = Vector2(146, 71.5)
 metadata/looks = 1.5
+metadata/moves_with = NodePath("../../Lying/Box1")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/NewEyes1"]
 texture_filter = 1
@@ -354,6 +356,7 @@ texture = ExtResource("lids_star")
 [node name="NewEyes2" type="Node2D" parent="Decor" groups=["watching_eyes"]]
 position = Vector2(426, 83.5)
 metadata/looks = 1.5
+metadata/moves_with = NodePath("../../Lying/Box2")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/NewEyes2"]
 texture_filter = 1
@@ -370,6 +373,7 @@ texture = ExtResource("lids_moon")
 [node name="NewEyes3" type="Node2D" parent="Decor" groups=["watching_eyes"]]
 position = Vector2(982, 83.5)
 metadata/looks = 1.5
+metadata/moves_with = NodePath("../../Lying/Box3")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/NewEyes3"]
 texture_filter = 1
@@ -386,6 +390,7 @@ texture = ExtResource("lids_orb")
 [node name="PlaceCurl" type="Node2D" parent="Decor" groups=["own_places"]]
 position = Vector2(360.5, 372)
 metadata/staff = &"curl"
+metadata/moves_with = NodePath("../../Lying/StrawBox1")
 
 [node name="Glow" type="Sprite2D" parent="Decor/PlaceCurl"]
 visible = false
@@ -396,6 +401,7 @@ texture = ExtResource("glow_curl")
 [node name="PlaceStar" type="Node2D" parent="Decor" groups=["own_places"]]
 position = Vector2(433.5, 372)
 metadata/staff = &"star"
+metadata/moves_with = NodePath("../../Lying/StrawBox1")
 
 [node name="Glow" type="Sprite2D" parent="Decor/PlaceStar"]
 visible = false
@@ -406,6 +412,7 @@ texture = ExtResource("glow_star")
 [node name="PlaceMoon" type="Node2D" parent="Decor" groups=["own_places"]]
 position = Vector2(506.5, 372)
 metadata/staff = &"moon"
+metadata/moves_with = NodePath("../../Lying/StrawBox1")
 
 [node name="Glow" type="Sprite2D" parent="Decor/PlaceMoon"]
 visible = false
@@ -416,6 +423,7 @@ texture = ExtResource("glow_moon")
 [node name="PlaceCrystal" type="Node2D" parent="Decor" groups=["own_places"]]
 position = Vector2(579.5, 372)
 metadata/staff = &"crystal"
+metadata/moves_with = NodePath("../../Lying/StrawBox1")
 
 [node name="Glow" type="Sprite2D" parent="Decor/PlaceCrystal"]
 visible = false

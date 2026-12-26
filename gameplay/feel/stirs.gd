@@ -234,6 +234,17 @@ static func blast_envelope(age: float) -> float:
 	return (1.0 - t) * (1.0 - t) * cos(t * PI * 1.5)
 
 
+## How loud it is at `point` at Feel's clock `now` (0 to 1): the loudest blast still pushing, heard from `hears` px off and
+## the louder the nearer (`room_creatures.gd`). Not how it pushes there (`blast_push`): noise goes farther than its wind.
+func loud_at(point: Vector2, hears: float, now: float) -> float:
+	var loudest: float = 0.0
+	for slot in BLASTS:
+		var held: Vector4 = _blasts[slot]
+		if _blast_strength[slot] > 0.0 and now - held.w <= RISE + FALL:
+			loudest = maxf(loudest, _blast_strength[slot] * (1.0 - point.distance_to(Vector2(held.x, held.y)) / hears))
+	return loudest
+
+
 ## The blasts' push at `point` at Feel's clock `now`: the way out from each blast that reaches it,
 ## as strong as it is there (nearer its middle more), added, the sum at most 1 long (blasts side by
 ## side push no further than one). The shader's `stir_blasts_at`, line for line.

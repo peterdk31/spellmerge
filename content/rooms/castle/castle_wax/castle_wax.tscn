@@ -235,7 +235,7 @@ texture = ExtResource("flow_a")
 
 [node name="Flow4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(980, 468)
+position = Vector2(962, 468)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("flow_b")
 
@@ -392,6 +392,7 @@ metadata/looks = 4.0
 metadata/opens = 0.68
 metadata/wakes_by = 170.0
 metadata/wakes_at = 3.0
+metadata/moves_with = NodePath("../Heap1")
 
 [node name="Pupils" type="Sprite2D" parent="Decor/HeapEyes"]
 texture_filter = 1

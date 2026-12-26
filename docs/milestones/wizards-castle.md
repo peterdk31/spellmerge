@@ -315,7 +315,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 1 | **CS3** | The five enemies, and the two pieces of AI. **Built 2026-12-26**, so far in the trial run alone | `content/enemies/`, `gameplay/ai/`, a tool of its own for their art | 2 |
 | 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet. **Done** (2026-12-26, below) | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
 | 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below). **Built 2026-12-26** (content/rooms/README.md, "The castle's Wax Room and Post Room"), with the candle by the door and the wave of candles as a room is won, in every dark hall | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
-| 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs | their folders and props | 1 |
+| 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs. **Built 2026-12-26**, each alone as a trial run (content/rooms/README.md, "The castle's lit rooms"). | their folders and props | 1 |
 | 2 | **CS5** | The Snuffer: body, room, fight | `content/bosses/snuffer/`, its room | 1 |
 | 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://bxfo0jj5tccmx"
+path="res://.godot/imported/castle_stairs_ground_floor@2x.png-a49cff1fb1724cea98e8e74c6d3370e7.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_stairs/castle_stairs_ground_floor@2x.png"
+dest_files=["res://.godot/imported/castle_stairs_ground_floor@2x.png-a49cff1fb1724cea98e8e74c6d3370e7.image"]
+
+[params]
+

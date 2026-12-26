@@ -196,11 +196,15 @@ func of_kind(kind: Script) -> Array[Node]:
 	return found
 
 
-## Whether a foe the layout of room `room` placed still stands in it.
+## Whether a foe the layout of room `room` placed still stands in it: none to practise on (`EnemyBase.for_practice`), and
+## none a player drives.
 func has_foe_in(room: int) -> bool:
 	for body: Node in bodies:
 		var actor := body as Actor if is_instance_valid(body) else null
-		if actor != null and actor.data is EnemyBase and actor.room == room and not actor.is_dying():
+		if actor == null or actor.room != room or actor.is_dying() or (actor.controller != null and actor.controller.seat >= 0):
+			continue
+		var foe := actor.data as EnemyBase
+		if foe != null and not foe.for_practice:
 			return true
 	return false
 

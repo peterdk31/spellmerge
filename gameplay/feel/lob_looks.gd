@@ -304,10 +304,12 @@ func _draw() -> void:
 	_draw_floor(false)
 
 
-## The floor's part of the lobs that land in a dark hall (`over_dark`, on `_dark_floor`), or of the others.
+## The floor's part over the dark of a hall (`over_dark`, on `_dark_floor`), or on the floor: the rings of the lobs that land
+## there, and each lob's shadow as far as it is dark where it is now.
 func _draw_floor(over_dark: bool) -> void:
 	var on: CanvasItem = _dark_floor if over_dark else self
 	for r in _view.lobs:
+		_draw_shadow(on, r, over_dark)
 		if lands_in_dark(r) != over_dark:
 			continue
 		var tint: Color = _colour[r]
@@ -320,11 +322,19 @@ func _draw_floor(over_dark: bool) -> void:
 		var mark := Color(tint.r, tint.g, tint.b, MARK_ALPHA * smoothstep(0.0, 0.35, share))
 		on.draw_arc(_view.to[r], wide, 0.0, TAU, 32, mark, MARK_LINE, false)
 		on.draw_circle(_view.to[r], 1.0, mark, true, -1.0, false)
-		var size: float = AirRules.shadow_share(_view.height(r))
-		var ground: Vector2 = (_view.ground(r) * 2.0).round() * 0.5
-		on.draw_set_transform(ground, 0.0, Vector2(SHADOW_SIZE.x, SHADOW_SIZE.y) * size * _view.grown[r])
-		on.draw_circle(Vector2.ZERO, 1.0, Color(Palette.OUTLINE, SHADOW_ALPHA * size), true, -1.0, false)
-		on.draw_set_transform(Vector2.ZERO)
+
+
+## Lob `r`'s shadow on `on`: a flight over a hall's edge takes it from the floor over the dark, or back.
+func _draw_shadow(on: CanvasItem, r: int, over_dark: bool) -> void:
+	var ground: Vector2 = (_view.ground(r) * 2.0).round() * 0.5
+	var dark: float = dark_halls.dark_at(ground) if dark_halls != null and dark_halls.any else 0.0
+	var part: float = dark if over_dark else 1.0 - dark
+	if part < DarkHallsScript.BEGINS:
+		return
+	var size: float = AirRules.shadow_share(_view.height(r))
+	on.draw_set_transform(ground, 0.0, Vector2(SHADOW_SIZE.x, SHADOW_SIZE.y) * size * _view.grown[r])
+	on.draw_circle(Vector2.ZERO, 1.0, Color(Palette.OUTLINE, SHADOW_ALPHA * size * part), true, -1.0, false)
+	on.draw_set_transform(Vector2.ZERO)
 
 
 ## Whether lob `r` of this frame lands in a dark hall.

@@ -136,6 +136,17 @@ func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_pl
 	check_equal(_hashes(60), first, "the same game, tick for tick")
 
 
+## The training dummy of the first hall never falls, and keeps nobody from winning it.
+func test_a_hall_with_a_body_to_practise_on_is_won_without_it() -> void:
+	await _enter()
+	check(flow.contents.bodies.any(func(body: Variant) -> bool: return body is Actor and (body as Actor).data is EnemyBase and ((body as Actor).data as EnemyBase).for_practice), "one stands in it")
+	for foe: Actor in _foes():
+		check(not flow.room_answers.since.has(0.0), "not won while a foe stands")
+		Spawning.land_bodies([foe])
+		root.get_node("Combat").call("hit", 0, foe, 100000.0)
+	check(flow.room_answers.since.has(0.0), "won with the last of them")
+
+
 ## The game steps on the tick's own thread, where the engine refuses to put a node of the tree into a container typed
 ## by a script: nothing would light, and only an error would say so.
 func test_the_candles_light_on_the_ticks_own_thread() -> void:

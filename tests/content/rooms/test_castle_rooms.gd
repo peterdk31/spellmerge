@@ -158,3 +158,16 @@ func _in_group(layout: Node, group: StringName) -> int:
 	for node: Node in layout.find_children("*", "", true, false):
 		found += 1 if node.is_in_group(group) else 0
 	return found
+
+
+## A curve through its keys may leave the place two of them hold: the letter lies where it fell till it is gone.
+func test_the_letter_that_came_down_lies_still() -> void:
+	var letter := own((load("res://content/rooms/castle/decals/letter_comes.tscn") as PackedScene).instantiate()) as Node
+	var player := letter.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var way: Animation = player.get_animation(player.get_animation_list()[0])
+	var at: int = way.find_track(^"Letter:position", Animation.TYPE_VALUE)
+	var rests := way.track_get_key_value(at, way.track_get_key_count(at) - 1) as Vector2
+	for i in 45:
+		var second: float = 10.0 + 0.2 * float(i)
+		var lies := way.value_track_interpolate(at, second) as Vector2
+		check(lies.distance_to(rests) < 0.5, "at %.1f s at %s, not %s" % [second, lies, rests])

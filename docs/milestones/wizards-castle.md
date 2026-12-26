@@ -339,10 +339,10 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 - **For CS8c:** `last_place_trial`'s table is the castle's to begin with; its second rest room is a fountain until the Broom Cupboard hosts `rest` with a `depth_from` above 0 (the doorstep is a `rest` that stands first alone).
 - **The bosses' skulls** hang over the flap (`FlapWay/Skulls`, in the group `last_door_skulls`), in the picture from the mat with the whole flap: `WorldJoins.tell_door` tells of the flap where there is a doorstep, else of the join into the place.
 
-**For CS4a, from CS1's test room (both built 2026-12-26).** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
+**For CS4a, from CS1's test room (both built 2026-12-26).** CS1 was one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 
-- The eyes and the players' rings over the dark go on and off at once at the hall's edge. They must fade.
-- The landing warnings are raised over the dark in the whole world while a player of this machine stands in a dark hall. With a split screen, a lit room then shows them over its bodies too. They must be raised only in the hall.
+- The eyes and the players' rings over the dark went on and off at once at the hall's edge. They fade with the dark (`dark_edges.gd`).
+- The landing warnings were raised over the dark in the whole world while a player of this machine stood in a dark hall, so with a split screen a lit room showed them over its bodies too. Each is now raised only where it lies in the hall.
 
 ## Questions the owner has answered
 

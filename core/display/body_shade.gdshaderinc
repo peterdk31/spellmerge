@@ -22,13 +22,14 @@ varying vec2 shade_world;
 // The ground place it stands on, and its number (0: none known).
 varying flat vec3 shade_stands;
 
-// The body of number `number`, or with 0 the one that holds `place` best: its ground place, and its number.
+// The body of number `number`, or with 0 the one that holds `place` best: its ground place, and its number. Below 0:
+// it is no body's (a prop, which stands where it is drawn).
 vec3 shade_stands_of(int number, vec2 place) {
 	if (room_shade_on <= 1.0) {
 		return vec3(0.0);
 	}
 	int found = number;
-	if (number <= 0) {
+	if (number == 0) {
 		int count = int(texelFetch(room_shade_rows, ivec2(0, 1), 0).x + 0.5);
 		float best = 1.0;
 		for (int k = 1; k <= count; k++) {

@@ -13,7 +13,8 @@ extends RefCounted
 ## each pixel at its height over the ground its body stands on. So a creature's sprites carry its number there
 ## (NUMBERED; its actor id and 1), a whole body or none, `numbers_most` sprites at most: the web's renderer keeps few
 ## such numbers. A body past that looks for itself among the bodies near by its sprites' places, the same but where
-## one stands right in another. What a body draws by lines (a staff's tassel) takes the shade alone (LINES).
+## one stands right in another. What a body draws by lines (a staff's tassel, a pixel
+## wide) stays as it is: a paint on it would cost a draw call a body.
 ##
 ## The same walk tells which sprites a body is made of (`parts_of`), for the shade it throws (body_shades.gd): not
 ## its face, nothing of light or spirit. View only.
@@ -21,17 +22,13 @@ extends RefCounted
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
-const StaffTasselScript := preload("res://gameplay/player/staff_tassel.gd")
 const SHADER: Shader = preload("res://gameplay/feel/lit_body.gdshader")
 const NUMBERED_SHADER: Shader = preload("res://gameplay/feel/lit_body_numbered.gdshader")
 
-## The paints: a prop's, a creature's (softer), a creature's that carries its number, and its lines' (LINES: that looks
-## for its body; NUMBERED_LINES).
+## The paints: a prop's, a creature's (softer), and a creature's that carries its number.
 const PROP: int = 0
 const CREATURE: int = 1
 const NUMBERED: int = 2
-const LINES: int = 3
-const NUMBERED_LINES: int = 4
 ## Sprites that may carry a number where the renderer keeps them in one small table (Compatibility: 64 KB, 256 a
 ## sprite), some left for others; and elsewhere.
 const NUMBERS_FEW: int = 224
@@ -70,7 +67,6 @@ var parts_changes: PackedInt32Array = PackedInt32Array()
 ## The walk's own: the sprites that stand for the body, and those that take a paint.
 var _found: PackedInt64Array = PackedInt64Array()
 var _taken: Array[CanvasItem] = []
-var _lines: Array[CanvasItem] = []
 
 
 static func warm() -> void:
@@ -85,12 +81,11 @@ func _init() -> void:
 	parts_node.resize(ActorsScript.ACTORS)
 	_parts.resize(ActorsScript.ACTORS)
 	parts_changes.resize(ActorsScript.ACTORS)
-	for kind: int in [PROP, CREATURE, NUMBERED, LINES, NUMBERED_LINES]:
+	for kind: int in [PROP, CREATURE, NUMBERED]:
 		var paint := ShaderMaterial.new()
-		paint.shader = NUMBERED_SHADER if kind == NUMBERED or kind == NUMBERED_LINES else SHADER
+		paint.shader = NUMBERED_SHADER if kind == NUMBERED else SHADER
 		if paint.shader == SHADER:
 			paint.set_shader_parameter(&"body", 0.0 if kind == PROP else 1.0)
-		paint.set_shader_parameter(&"drawn", kind == LINES or kind == NUMBERED_LINES)
 		_paints.append(paint)
 		rids.append(paint.get_rid())
 	LitArt.lay_out(rids)
@@ -135,7 +130,6 @@ func _light(table: ActorsView, id: int) -> bool:
 		return true
 	_found.clear()
 	_taken.clear()
-	_lines.clear()
 	_walk(body, 0)
 	if body.prop != null:
 		for item: CanvasItem in _taken:
@@ -165,7 +159,7 @@ func _list(id: int, node: int) -> void:
 
 ## The sprites last walked, body `id`'s, wear their paint: all with its number, or none.
 func _dress(id: int) -> void:
-	var wanted: int = _taken.size() + _lines.size() if numbered else 0
+	var wanted: int = _taken.size() if numbered else 0
 	if _numbers_used - _numbers[id] + wanted > numbers_most:
 		_make_room(id)
 	if _numbers_used - _numbers[id] + wanted > numbers_most:
@@ -174,8 +168,6 @@ func _dress(id: int) -> void:
 	_numbers[id] = wanted
 	for item: CanvasItem in _taken:
 		_paint(item, NUMBERED if wanted > 0 else CREATURE, id + 1)
-	for item: CanvasItem in _lines:
-		_paint(item, NUMBERED_LINES if wanted > 0 else LINES, id + 1)
 
 
 ## The numbers of bodies that are gone given back.
@@ -193,12 +185,12 @@ func _paint(item: CanvasItem, paint: int, number: int = 0) -> void:
 	else:
 		_worn.append(weakref(item))
 	LitArt.wear(item, paint)
-	if paint == NUMBERED or paint == NUMBERED_LINES:
+	if paint == NUMBERED:
 		RenderingServer.canvas_item_set_instance_shader_parameter(item.get_canvas_item(), &"shade_body", number)
 
 
-## The sprites under `node`, drawn at z `z`: into `_taken` those that take a paint, into `_lines` what is drawn by
-## lines, into `_found` those the body is made of.
+## The sprites under `node`, drawn at z `z`: into `_taken` those that take a paint, into `_found` those the
+## body is made of.
 func _walk(node: Node, z: int) -> void:
 	for child in node.get_children():
 		if child is Face:
@@ -215,8 +207,6 @@ func _walk(node: Node, z: int) -> void:
 				_taken.append(item)
 			if item is Sprite2D and not item is SpiritBody:
 				_found.append(item.get_instance_id())
-		elif item is StaffTasselScript or item.get_parent() is StaffTasselScript:
-			_lines.append(item)
 		_walk(item, own)
 
 

@@ -10,16 +10,11 @@ render_mode unshaded;
 
 // Its body's actor id and 1.
 instance uniform int shade_body = 0;
-uniform bool drawn = false;
 
 void vertex() {
 	LIT_BODY_VERTEX(shade_body)
 }
 
 void fragment() {
-	if (drawn) {
-		COLOR.rgb *= body_shaded_at(shade_world, shade_stands);
-	} else {
-		LIT_BODY(1.0)
-	}
+	LIT_BODY(1.0)
 }

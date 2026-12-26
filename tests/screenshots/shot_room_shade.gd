@@ -2,7 +2,9 @@ extends "res://tests/screenshots/shot_spell_light.gd"
 ## Films of the rooms' low light on bodies and floor alike (gameplay/feel/shade_field.gd). `shot_spell_light.gd`'s
 ## words, and `--walk=x,y` (wizard 0 walks that way), `--turn=<frame>` (and back from there on), `--close=2` (that many
 ## times larger, round wizard 0, or `--round=x,y` from where it came in), `--tell=1` (how many shades there are, and the
-## draw calls), `--cost=1` (what they cost the main thread, no pictures). It names nothing of the shades by script, so it films an older game too.
+## draw calls), `--cost=240` (what so many frames cost the main thread, no pictures),
+## `--numbers=0` (so many sprites carry their body's number), `--effects=1` (`EffectsSetting`). It films an
+## older game too: nothing of the shades is named by script.
 
 var _from: Vector2 = Vector2.INF
 
@@ -11,6 +13,10 @@ func _start(players: int) -> bool:
 	_from = Vector2.INF
 	if _args.has("cost"):
 		_args["bench"] = "1"
+	if _args.has("numbers"):
+		((root.get_node("Feel").call("spectacle") as Node).get("glow") as Object).get("bodies").set("numbers_most", int(_args["numbers"]))
+	if _args.has("effects"):
+		root.get_node("Feel").call("set_effects_mode", int(_args["effects"]))
 	return await super(players)
 
 

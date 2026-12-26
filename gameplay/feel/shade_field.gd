@@ -13,7 +13,7 @@ extends RefCounted
 ##
 ## **When there is nothing to show** (no room with a low light near a view) the shaders are told so and read nothing.
 ## **Effects at Low** keeps the shades on the floor alone (`EffectsQuality.shade_bodies`), "Shadows" off throws none of
-## bodies, "Dynamic lighting" off lights no body and so darkens none; the things' lie on the floor always. View only.
+## bodies, "Dynamic lighting" off draws bodies plainly (none darkens, none throws); the things' lie on the floor always. View only.
 
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const RoomsScript := preload("res://gameplay/feel/shade_rooms.gd")

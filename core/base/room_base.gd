@@ -92,6 +92,10 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## foes and players stand out of a night: 1 (the default) as dark as the floor. One over `ambient` is as
 ## much as it can be worth. Its own part of a world, as `ambient` is. Drawn only with spell light.
 @export_range(1.0, 3.0, 0.05) var body_lift: float = 1.0
+## What stands high over it and lets its light down in patches that move slowly (`SlowLight`; atmosphere.md,
+## G): branches in the moon, clouds, a low sun. Rooms of one biome share a file beside them. Its own part of a
+## world, as `ambient` is. Null (the default): none, its light is even. Drawn only, with spell light.
+@export var slow_light: SlowLight = null
 ## How much of its kind's tint (`RoomKind.light_tint`: a boss's red, a rest's yellow) the room's light
 ## takes: 1 (the default) all of it, 0 none, for a place whose own colour is its look. Drawn only with
 ## spell light.
@@ -246,6 +250,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 	found.append_array(air_problems())
 	if mist != null:
 		found.append_array(mist.problems(String(id)))
+	if slow_light != null:
+		found.append_array(slow_light.problems(String(id)))
 	if rim != null:
 		found.append_array(rim.problems(String(id)))
 	if shade_light != null:

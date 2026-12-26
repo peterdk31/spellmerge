@@ -24,6 +24,7 @@ const BESIDE: Dictionary[String, Array] = {
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 		"window_watcher", "lit_shades",
 	],
+	"the glow in the air round a flame, which lies over the lamp it is on and what stands by it": ["lamp_halo"],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }
 

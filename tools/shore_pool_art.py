@@ -6,7 +6,8 @@ content/rooms/shore/shore_basin.tres is this one). Two pictures at 2x detail in 
 side by side, one for each way a room is laid, for the light stays in the upper left:
 
 - `rock_pool@2x.png`: the ring of stones and the bared hollow, with no water in it;
-- `rock_pool_bed@2x.png`: where the liquid stands (red: how deep; green: how much it covers; blue: how far from the pool).
+- `rock_pool_bed@2x.png`: where the liquid stands (red: how deep; green: how much it covers; blue: how far from the pool;
+  see-through: where it foams as it spills).
 
     python3 tools/shore_pool_art.py            # writes both
     python3 tools/shore_pool_art.py --check    # fails when a file differs from what the rules draw
@@ -101,7 +102,9 @@ STONES = (
 )
 # Small ones, wedged behind and beside the big: turn, out, radius.
 PEBBLES = ((67.0, 25.0, 7.5), (73.0, 31.0, 4.0), (126.0, 26.0, 5.0), (131.0, 33.0, 3.5), (149.0, 27.0, 8.0), (188.0, 23.0, 7.0), (194.0, 29.0, 4.0),
-    (247.0, 21.0, 7.5), (284.0, 23.0, 5.5), (303.0, 25.0, 8.5), (309.0, 32.0, 4.0), (318.0, 27.0, 5.0), (359.0, 25.0, 6.0), (24.0, 19.0, 7.0), (20.0, 28.0, 3.5))
+    (247.0, 21.0, 7.5), (284.0, 23.0, 5.5), (303.0, 25.0, 8.5), (309.0, 32.0, 4.0), (318.0, 27.0, 5.0), (359.0, 25.0, 6.0), (24.0, 19.0, 7.0), (20.0, 28.0, 3.5),
+    # The lip its water spills over: low ones, in and out of line, water between them.
+    (28.6, 3.0, 5.0), (35.2, 0.0, 3.4), (40.6, 6.0, 4.6))
 
 
 def _edge(turn: float) -> Point:
@@ -123,7 +126,7 @@ def _placed(turn: float, out: float) -> tuple[float, float, float]:
 
 def _way_half(down: float) -> float:
     """Half the width of the pool's way out, `down` pixels along it."""
-    return GAP_HALF + down * 0.12 + 2.0 * math.sin(down * 0.23)
+    return GAP_HALF + 4.0 + max(0.0, down) * 0.16 + 2.0 * math.sin(down * 0.23)
 
 
 class Rock:
@@ -240,7 +243,8 @@ class Pool:
         """How deep the hollow is at a pixel under the liquid (world units, `DEEPEST` at most)."""
         px, py = self._plan(x, y)
         if (x, y) in self.way_out:
-            return max(0.3, 2.6 - 0.05 * self.way_out[(x, y)] + 0.6 * self.noise.at(px / 5.0, py / 5.0))
+            # It falls dry from its far end up to the lip, long before the pool has sunk half.
+            return max(0.4, 5.2 - 0.12 * self.way_out[(x, y)] + 1.2 * (self.noise.at(px / 5.0, py / 5.0) - 0.5))
         far = self.deep[(x, y)] / 2.0
         deep = far + 5.0 * smooth(0.0, 6.0, far) * (self.noise.deep(px / 34.0 + 9.0, py / 34.0 + 9.0, 3) - 0.5)
         # The ledge: a shelf along the far side and round its corner, broken off short.
@@ -249,7 +253,7 @@ class Pool:
             deep = min(deep, 2.2 + 0.18 * far + 1.6 * (self.noise.deep(px / 9.0, py / 9.0, 2) - 0.5) + (1.0 - shelf) * 9.0)
         # Shoaling to the way out.
         down, off = self._along(px, py)
-        deep = min(deep, 2.4 + 0.42 * max(0.0, -down) + 0.10 * abs(off))
+        deep = min(deep, 4.8 + 0.42 * max(0.0, -down) + 0.10 * abs(off))
         return min(DEEPEST, max(0.3, deep))
 
     def ledge(self, px: float, py: float) -> float:
@@ -297,7 +301,7 @@ def _hollow(sheet: Sheet, pool: Pool) -> None:
         if (x, y) in pool.way_out:
             down = pool.way_out[(x, y)]
             # The sill: wet stone worn low, thinning out under the stream.
-            if down < 13.0 * noise.at(px / 5.0, py / 5.0):
+            if down < 9.0 * noise.at(px / 5.0, py / 5.0) and abs(pool._along(px, py)[1]) < GAP_HALF - 5.0 + 4.0 * noise.at(px / 4.0, py / 4.0):
                 sheet.put(x, y, WET[max(1, min(4, round(tone + 0.9)))])
             continue
         sand = here > 19.5 + 5.0 * (noise.at(px / 10.0, py / 8.0 + 6.0) - 0.5)
@@ -438,6 +442,17 @@ def _art(mirror: int) -> Sheet:
     return sheet
 
 
+def _foam(noise: Noise, down: float, off: float) -> float:
+    """How much a place under the lip foams: a thin line, broken and wavering, and a few flecks carried on from it."""
+    line = 11.0 + 5.0 * (noise.at(off / 6.0 + 3.0, 1.0) - 0.5) + 2.5 * math.sin(off * 0.33)
+    broken = noise.at(off / 4.0 + 11.0, down / 9.0 + 5.0)
+    thick = 2.3 * smooth(0.30, 0.52, broken)
+    if abs(down - line) < thick and abs(off) < _way_half(down):
+        return 1.0 - 0.6 * abs(down - line) / thick
+    fleck = noise.at(off / 2.4 + 40.0, down / 5.0 + 9.0)
+    return 0.55 if fleck > 0.83 and line < down < line + 22.0 and abs(off) < _way_half(down) - 3.0 else 0.0
+
+
 def _bed(mirror: int) -> Sheet:
     """Where the liquid stands. It covers no weed that floats on it."""
     sheet, pool, noise, floats = Sheet(W, H), _pool(mirror), Noise(207), Sheet(W, H)
@@ -448,20 +463,21 @@ def _bed(mirror: int) -> Sheet:
                 sheet.put(x, y, (0, 0, min(255, max(1, round(pool.off[(x, y)] / 2.0 / POOL_REACH * 255)))))
                 continue
             px, py = pool._plan(x, y)
-            deep, cover = pool.depth(x, y), 1.0
+            deep, cover, foam = pool.depth(x, y), 1.0, 0.0
             if (x, y) in pool.way_out:
-                # The pool's green runs out into the stream's blue in tongues along it.
+                # The pool's green runs out into the stream's blue in long uneven streaks, thin at both sides.
                 down, off = pool._along(px, py)
-                cover = 1.0 - smooth(12.0, 40.0, down + 14.0 * (noise.at(off / 3.0 + 30.0, down / 26.0) - 0.5))
-                # Its sides thin out too, once it is past the stones.
-                side = _way_half(down) - abs(off) + 9.0 * (1.0 - smooth(2.0, 12.0, down))
-                cover = math.floor(cover * smooth(0.0, 9.0, side + 3.0 * (noise.at(down / 4.0, 9.0) - 0.5)) * 5.0 + 0.5) / 5.0
+                streak = noise.at(off / 2.6 + 30.0, down / 30.0) - 0.5
+                side = smooth(0.0, 15.0, _way_half(down) - abs(off) + 10.0 * streak)
+                cover = side * (1.0 - smooth(4.0, 42.0, down + 34.0 * streak))
+                cover = math.floor(cover * 6.0 + noise.at(px / 2.2 + 7.0, py / 2.2)) / 6.0
+                foam = _foam(noise, down, off)
             elif pool.ledge(px, py) > 0.0 and pool.deep[(x, y)] > 3.0:
                 cover = 0.70 if deep < 5.0 else 0.85
             if floats.pixels[y * floats.w + x][3] == 255:
                 cover = 0.0
             off_pool = min(255, round(pool.off[(x, y)] / 2.0 / POOL_REACH * 255))
-            sheet.put(x, y, (max(1, round(deep / DEEPEST * 255)), round(cover * 255), off_pool))
+            sheet.put(x, y, (max(1, round(deep / DEEPEST * 255)), round(min(1.0, cover) * 255), off_pool), 255 - round(foam * 200))
     return sheet
 
 

@@ -19,7 +19,8 @@ const REACH: float = 24.0
 @export var art: Texture2D = null
 ## Where the liquid stands, not a picture to look at: red, how deep the hollow is (0: never under the liquid, 1: `deep`);
 ## green, how much the liquid covers what is under it when it is over it; blue, how far from the pool a pixel is
-## (0 to 1 over `REACH`; its way out is not the pool), for the glow round it.
+## (0 to 1 over `REACH`; its way out is not the pool), for the glow round it; alpha,
+## where it foams as it spills out (1: nowhere, lower: the more).
 @export var bed: Texture2D = null
 ## Its deepest place, below the brim (world units; the liquid's edge draws in about as far as it sinks).
 @export_range(4.0, 64.0, 0.5) var deep: float = 30.0

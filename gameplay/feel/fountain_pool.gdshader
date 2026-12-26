@@ -26,7 +26,7 @@ uniform float clock = 0.0;
 // Which layer this sprite draws: the basin, or its light.
 uniform bool glow_layer = false;
 // A basin of the room's own in place of the cut stone (core/base/room_basin.gd): its picture and where the liquid stands in
-// it (`bed`: red how deep, green how much the liquid covers, blue how far from the pool), a frame's size (world units), which
+// it (`bed`: red how deep, green how much the liquid covers, blue how far from the pool, alpha where it foams), a frame's size (world units), which
 // frame, how deep red's 1 is and how far it sinks to dry.
 uniform bool own_basin = false;
 uniform sampler2D basin_art : filter_nearest, repeat_disable;
@@ -95,9 +95,17 @@ vec2 basin_uv(vec2 q) {
 }
 
 // What `bed` says at `q`: how deep, how much it covers, how far from the pool (world units).
-vec3 basin_at(vec2 q) {
+vec4 basin_at(vec2 q) {
 	vec2 uv = basin_uv(q);
-	return uv.x < 0.0 ? vec3(0.0, 0.0, REACH) : textureLod(basin_bed, uv, 0.0).rgb * vec3(basin_deep, 1.0, REACH);
+	return uv.x < 0.0 ? vec4(0.0, 0.0, REACH, 1.0) : textureLod(basin_bed, uv, 0.0) * vec4(basin_deep, 1.0, REACH, 1.0);
+}
+
+// Whether the water spilling out of a basin foams at `q`, as much as `bed` says (`foam`, 0 to 1): it comes and goes along
+// the line, and thins to nothing as the pool sinks under its lip.
+bool foams(vec2 q, float foam, float f) {
+	float runs = smoothstep(0.78, 0.98, f);
+	float lap = 0.5 + 0.25 * sin(q.x * 0.9 + clock * 3.1) + 0.25 * sin(q.y * 1.1 - clock * 2.3);
+	return foam > 0.0 && foam * runs > 0.28 + 0.34 * lap;
 }
 
 // The liquid at `q`, `depth` in from its edge (`north`: under its north rim), its middle and half size `s_centre` and
@@ -156,16 +164,22 @@ void fragment() {
 	float cover = 1.0;
 	float from_pool = d;
 	bool north = q.y < s_min.y + 2.5;
+	float foam = 0.0;
 	if (own_basin) {
-		vec3 bed = basin_at(q);
+		vec4 bed = basin_at(q);
 		float sunk = empty * basin_sinks;
 		from_pool = bed.b;
 		d = bed.r > 0.0 ? -bed.r : max(bed.b, 0.01);
 		ds = sunk - bed.r;
 		cover = bed.g;
+		foam = (1.0 - bed.a) * 1.275;
 		north = basin_at(q - vec2(0.0, 2.0)).r <= sunk;
 	}
 	float crest = crest_at(q, s_centre, clock);
+	if (own_basin && from_pool > 0.0) {
+		// No rings past the lip: the water runs there.
+		crest = 0.0;
+	}
 	float blotch = blotches(q, clock);
 	bool in_liquid = d <= 0.0 && ds <= 0.0;
 
@@ -212,6 +226,9 @@ void fragment() {
 		float under = bare.a * (1.0 - over);
 		float whole = over + under;
 		colour = whole > 0.0 ? vec4((wet * over + bare.rgb * under) / whole, whole) : vec4(0.0);
+		if (in_liquid && foams(q, foam, f)) {
+			colour = vec4(SHINE, 1.0);
+		}
 	} else if (d > RIM) {
 		colour = vec4(0.0);
 	} else if (d > 0.0) {

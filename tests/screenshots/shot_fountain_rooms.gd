@@ -1,5 +1,5 @@
 extends "res://tests/screenshots/shot_shore_rooms.gd"
-## A fountain's room in play with its pool, whatever its basin (`RoomBase.basin`): `fountain_full_<id>`, `_half_` and
+## A fountain's room in play with its pool, whatever its basin (`RoomBase.basin`): `fountain_full_<id>`, `_sinking_`, `_half_` and
 ## `_dry_`, its pool close up; and `fountain_party_<id>`, four wizards round it. With `--whole`:
 ## `fountain_whole_<id>`, the whole room with its pool full, alone. `-- --rooms=shore_fountain,crypt_fountain` takes those alone (else every room of kind `fountain`);
 ## `--mirror=1` (across), `2` (down) or `3` (both) lays it so and adds `_m<n>`; `--still` takes the full pool alone.
@@ -59,7 +59,7 @@ func _pool(room: RoomBase) -> void:
 	_stand_all(spread)
 	await _pass(60)
 	save(await grab(), "fountain_party_%s" % named)
-	for told: Array in [["half", most * 0.5], ["dry", 0.0]]:
+	for told: Array in [["sinking", most * 0.86], ["half", most * 0.5], ["dry", 0.0]]:
 		_stand_all(PackedVector2Array([middle]))
 		# Not drawn while they drink: it needs `--fixed-fps`; take it out if the game gets GPU particles.
 		RenderingServer.render_loop_enabled = false

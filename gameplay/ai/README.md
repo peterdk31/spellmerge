@@ -82,6 +82,8 @@ Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBa
 - **`once`**: each staff of the attack casts one time and lets its button go, though it is ready again before the attack ends.
 - **`opening`** (an `AttackOpening`): the attack leaves its body open. When its last cast is out the brain stands still in `State.OPEN` for `seconds`, showing its gesture `cue`, and every hit counts `takes` times (`Combat.open_guard`). A daze or a new phase ends it.
 - **A staff that copies** is not drawn while it holds no spell, or holds one that does not reach.
+- **`at_wall`** (an `AttackOpening`'s; the Latchkey): it is open only if the attack's own run ended at something hard, and from that moment on. Once set off, such a run is aimed no more, so the body sticks the way its lane was drawn. One that met nothing ends with its pause.
+- **`sees`** (`AttackPlan`): begun only with a clear line to its target and, for a run, a way that ends in no hole and no harm; until then the body walks to where that is so.
 - **`covers`** marks a small one made only in a partner's opening. Keep it shorter than the opening, or nobody has a moment to strike.
 - **`AIProfile.parts_targets`:** it goes for the nearest foe no partner is after, while there is one; what taunts is still gone for first.
 
@@ -169,7 +171,7 @@ Test: `tests/gameplay/ai/test_ai_skipping.gd`.
 
 ## Uses
 
-The owner, 2026-12-01: "A list of uses per staff". An enemy's data may list what each staff is for (`StaffCards.uses`). The names are declared once, in `StaffUses` (core/base/staff_uses.gd): `fight`, `hop`, `close_in`, `run_up`, `dodge`, `evade`, `guard`, `heal_ally`, `open`, `tend`. Each behaviour that presses a staff says its own (`AIBehaviour.use()`), so no name is typed twice.
+The owner, 2026-12-01: "A list of uses per staff". An enemy's data may list what each staff is for (`StaffCards.uses`). The names are declared once, in `StaffUses` (core/base/staff_uses.gd): `fight`, `hop`, `close_in`, `run_up`, `dodge`, `evade`, `guard`, `heal_ally`, `open`, `put_out`, `tend`. Each behaviour that presses a staff says its own (`AIBehaviour.use()`), so no name is typed twice.
 
 - **No list: the AI decides,** as before. A bot, a staff taken off the ground and every enemy that lists nothing play as they did.
 - **A list only restricts.** A behaviour may press a staff when the staff's list is empty or names the behaviour's use, and the behaviour's own checks pass (reach, mana, a landing that hits).
@@ -184,6 +186,7 @@ A staff is kept for `tend` by its list alone: no staff without one is thrown at 
 The gardens' beds (docs/milestones/castle-gardens.md; gameplay/cover/README.md) reach the AI as `Entities.floors`, the same maps the spells read (`FloorLends`, told by `floor_lends_told`, told again after a restore). The AI names no element and no kind of bed.
 
 - **Across a bed** (`across_bed.gd`), for a profile with `seeks_beds` seconds above 0: with a staff that shoots and some flower open, it walks to the nearest of 32 places round its target from which the line to it is clear and crosses open flowers. On such a line it wants nothing and the fight goes on. It looks for `seeks_beds` seconds at most, then fights from where it stands for as long. With no such place it looks again a second later.
+- **Put out** (`put_out.gd`), for a staff whose `uses` name `put_out` (the Feather Duster): the nearest prop in the room that shines now, and that one of the cast's elements turns into a state without light (`PropBase.put_out_by`, from the prop's own states and looks), is walked to and the staff cast beside it, before any fight. It names no prop and no element. With none lit it wants nothing. It is found again at each decision.
 - **Tend** (`tend.gd`), for a staff whose `uses` name `tend`: a shut cell that one of the cast's elements brings back sooner than it comes by itself (`FloorLends.mended_by`, worked out from the kinds' own states in `CoverMoves`) is thrown at, a spot on the floor (`AIBrain.plan_spot`). A throw lands as far as it goes, so it first walks to where the spot is that far off, 4 seconds at most: of all rooms' beds the one that asks the shortest walk, `WALKS` px at most. With nothing to throw at it looks again a second later. With none shut, an open cell the element would make spread (water: the bed's rim opens) is thrown at, when one is a throw away already. The staff's cooldown is how often it does.
 
 ## Lying in wait

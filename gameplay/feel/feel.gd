@@ -185,6 +185,8 @@ const HubFolkScript := preload("res://gameplay/feel/hub_folk.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const RimRuinsScript := preload("res://gameplay/feel/rim_ruins.gd")
+const SurfScript := preload("res://gameplay/feel/surf.gd")
+const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
@@ -660,7 +662,7 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
-## The long shades of what stands in a low sun and changes (`cast_shades.gd`).
+## The long shades of what stands in a low light and changes (`cast_shades.gd`).
 var _cast_shades: CastShadesScript = null
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
 var _bed_aim: BedAimScript = null
@@ -811,6 +813,10 @@ var _unseen: UnseenDarkScript = null
 var _unseen_rooms: UnseenRoomsScript = UnseenRoomsScript.new()
 ## Each laid room's decals (the candles, a torch) drawn from one page each (`decal_pages.gd`).
 var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
+## The sea at rest along the rooms' shores (`surf.gd`).
+var _surf: SurfScript = SurfScript.new()
+## The wizard's shadow in the castle gardens' windows (`window_watchers.gd`).
+var _window_watchers: WindowWatchersScript = WindowWatchersScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
@@ -1265,6 +1271,7 @@ func _ready() -> void:
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
 	_tides.events = events
+	_tides.registry = registry
 	_tides.play_cue = _play_look_cue
 	_tides.wash = _wash_marks
 	# The sand a wave wets lies under the cover's water, the wave over it.
@@ -1515,7 +1522,9 @@ func _ready() -> void:
 	_unseen.bind(events)
 	_unseen_rooms.bind(events)
 	_unseen_rooms.near_places = _near_places
+	_surf.bind(events, registry)
 	_rim_ruins.bind(events, registry)
+	_window_watchers.bind(events)
 	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
@@ -1983,9 +1992,11 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cast_shades.step()
+	_window_watchers.step(real_delta, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)
+	_surf.step(real_delta)
 	_tides.step(real_delta, _actor_view(), _near_bodies)
 	if _spectacle != null and _spectacle.marks != null:
 		_spectacle.marks.step_washed(real_delta)

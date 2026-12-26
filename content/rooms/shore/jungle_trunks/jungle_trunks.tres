@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_ambience.tres" id="ambience"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/shore/rim/jungle_rim.tres" id="rim"]
 
 [resource]
 script = ExtResource("base")
@@ -16,9 +17,9 @@ kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 depth_from = 0.5
-ambient = 0.72
-body_lift = 1.2
-shade = Color(0.93, 1, 0.86, 1)
+ambient = 0.58
+body_lift = 1.65
+shade = Color(0.8, 1, 0.91, 1)
 soft_light = 1.0
 kind_tint = 0.0
 ambience = ExtResource("ambience")
@@ -26,3 +27,4 @@ music = ExtResource("music")
 air = ExtResource("air")
 floor_mark_colors = PackedColorArray(0.435294, 0.352941, 0.247059, 1, 0.364706, 0.290196, 0.2, 1, 0.149020, 0.211765, 0.113725, 1)
 debris_colors = PackedColorArray(0.435294, 0.352941, 0.247059, 1, 0.364706, 0.290196, 0.2, 1, 0.149020, 0.211765, 0.113725, 1)
+rim = ExtResource("rim")

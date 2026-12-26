@@ -1,31 +1,31 @@
 {
-	"about": "The gardens' gravel: fine, pale and warm, so brown staffs and small foes stand out on it. The rake's lines are pictures laid on it (content/rooms/gardens/lying).",
-	"base": "#b89c76",
+	"about": "The gardens' gravel: fine slate, cold and pale, so brown staffs and small foes stand out on it. The rake's lines are pictures laid on it (content/rooms/gardens/lying).",
+	"base": "#7f8a9e",
 	"patches": {
-		"colour": "#b0946f",
+		"colour": "#768196",
 		"scales": [
 			110,
 			44,
 			17
 		],
-		"above": 0.55
+		"above": 0.5
 	},
 	"speckle": [
 		[
-			"#d2b88f",
-			0.014
+			"#90a0b2",
+			0.016
 		],
 		[
-			"#93785a",
-			0.014
+			"#4f5767",
+			0.02
 		]
 	],
 	"fine": {
 		"grains": [
 			[
-				"#ccb189",
-				"#977c5d",
-				0.02
+				"#90a0b2",
+				"#4f5767",
+				0.03
 			]
 		]
 	}

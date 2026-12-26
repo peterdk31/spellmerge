@@ -40,9 +40,9 @@ class GardensThingsArtTest(unittest.TestCase):
         rows = gt.half_clipped().pixels
         tops = [next(y for y, row in enumerate(rows) if row[x] is not None) for x in range(len(rows[0]))]
         west, east = tops[: len(tops) // 2], tops[len(tops) // 2 + 20: -10]
-        self.assertEqual(len(set(west)), 1, "the west half: one straight line")
+        self.assertEqual(len(set(west)), 2, "the west half: battlements, blocks and gaps")
         self.assertGreater(len(set(east)), 5, "the east half: bumps")
-        self.assertLess(max(east), west[0], "grown over the other")
+        self.assertLess(sum(east) / len(east), max(west), "grown over the other's gaps")
 
 
 if __name__ == "__main__":

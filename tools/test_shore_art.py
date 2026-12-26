@@ -22,12 +22,12 @@ class ShoreArtTest(unittest.TestCase):
     def test_the_files_are_what_the_rules_draw(self) -> None:
         self.assertEqual(sa.main(["--check"]), 0, "run tools/shore_art.py and commit its files")
 
-    def test_palette_only_no_player_colour_nor_blight_and_closed(self) -> None:
-        palette = set(pixel_grid.palette())
+    def test_palette_or_the_shores_own_shades_no_player_colour_nor_blight_and_closed(self) -> None:
+        palette = set(pixel_grid.palette()) | {c for ramp in sa.SHORE.values() for c in ramp}
         for path in sa.looks():
             rows = sa.picture(path).pixels
             colours = {c for row in rows for c in row} - {None}
-            self.assertTrue(colours and colours <= palette, f"{path}: palette colours only")
+            self.assertTrue(colours and colours <= palette, f"{path}: the palette's or the shore's own colours")
             self.assertFalse(colours & PLAYER, f"{path}: no player colour")
             self.assertFalse(colours & set(sr.PALETTE["Blight"]), f"{path}: no Blight (the enemies' spells)")
             high, wide = len(rows), len(rows[0])

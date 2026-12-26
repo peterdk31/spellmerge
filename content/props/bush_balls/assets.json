@@ -7,7 +7,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "A bush clipped to three balls, one on another, in a clay pot. Drawn at 2x detail for a top-down pixel game, lit by a low sun from the top left; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "A bush clipped to three balls, one on another, in a slate pot. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		}
 	]
 }

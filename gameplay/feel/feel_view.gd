@@ -364,6 +364,7 @@ func _draw_effects_row(row: EffectsQualityScript.Level, eased: bool = false) -> 
 	spectacle.set_effects_quality(row, eased)
 	if feel._cover_rooms != null:
 		feel._cover_rooms.set_floor_quality(spectacle.quality.floor_motes, spectacle.quality.floor_shimmer)
+		feel._surf.moving = spectacle.quality.floor_shimmer
 	if feel.events != null:
 		feel.events.effects_row_changed.emit(EffectsQualityScript.setting_of(row))
 

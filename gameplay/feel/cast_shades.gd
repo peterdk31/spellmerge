@@ -1,5 +1,5 @@
 extends Node2D
-## The long shades of what stands in a low sun and changes (`CastShade`; the castle gardens' hedges, which
+## The long shades of what stands in a low light and changes (`CastShade`; the castle gardens' hedges, which
 ## the Shears cuts low): all of them one shape, drawn in one call under the cover, the floor's marks and
 ## every body. It is worked out again only when a shade came, went, moved or changed its height
 ## (`CastShade.changes`), so a frame in which nothing changes costs one comparison.
@@ -19,7 +19,7 @@ extends Node2D
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 ## How far a shade reaches for each pixel its thing is high, east and south.
 const SUN: Vector2 = Vector2(1.5, 0.5)
-const COLOUR: Color = Color8(48, 28, 78, 112)
+const COLOUR: Color = Color8(6, 10, 30, 130)
 ## Edges nearer than this (px) are one.
 const SAME: float = 0.001
 

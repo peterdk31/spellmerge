@@ -30,6 +30,20 @@ extends Resource
 ## share of the wind-up, so it lies there as the cast leaves and for the follow-through (0: it does not). `back` and
 ## `bends` are then taken away from the side it comes down on.
 @export_range(0.0, 0.5, 0.01) var lands: float = 0.0
+## It strikes in this last share of the wind-up, faster and faster from how it is wound: over to `strike`, out to
+## `thrust`, pressed to `slams`, so it is there as the cast leaves; it goes a little too far, is held for the
+## follow-through and comes back heavily (0: it is thrown over once the cast has left, for what flies on without it).
+@export_range(0.0, 0.5, 0.01) var blow: float = 0.0
+## Its foot is what strikes (a kick): its `blow` turns it over so its foot points along its aim, whichever way that is,
+## in place of `strike`.
+@export var foot_first: bool = false
+## Its body is the weapon its cast swings: it goes round its point `points_round` as the staff animation turns the staff
+## (`BodySwing`), out along itself by `thrust`. Wound `back` against the swing, it sets off in the `blow` share of its
+## wind-up (a whirl); with no `back` it is wound up on the staff itself (a slash). With no staff animation to follow it
+## strikes as any does.
+@export var swings: bool = false
+## How hard the blow jars it (px, dying away).
+@export var jolt: float = 0.0
 ## How far its staff bends back like a spring by the wind-up's end (degrees, over all its `BodyPart.bend_share`); it
 ## straightens as the cast leaves, and quivers.
 @export var bends: float = 0.0

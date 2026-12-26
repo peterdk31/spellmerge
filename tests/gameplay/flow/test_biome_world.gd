@@ -164,6 +164,24 @@ func test_a_world_restored_lays_the_restored_map_again() -> void:
 	other_into.free()
 
 
+## A world let go with layouts kept off the tree (one let go, one told, one built ahead) frees them: they
+## stayed in memory as the game closed in a run (2026-12-26).
+func test_the_layouts_kept_off_the_tree_go_with_the_world() -> void:
+	var into := Node2D.new()
+	root.add_child(into)
+	var world: BiomeWorld = _biome_world(into)
+	var want := PackedByteArray()
+	want.resize(world.places())
+	want[0] = 1
+	world.lay_pieces(want, false, PackedByteArray(), 1, 2)
+	var kept: Array = world._leaving.duplicate()
+	kept.append_array([world._ahead_node, world._told_node])
+	check(kept.size() > 2 and kept.all(func(layout: Variant) -> bool: return is_instance_valid(layout)), "layouts of each kind are kept: %s" % [kept])
+	world = null
+	check(kept.all(func(layout: Variant) -> bool: return not is_instance_valid(layout)), "each is freed with it")
+	into.free()
+
+
 ## The grid's members as bytes, but its count of layings (`places_laid`: how often places were laid,
 ## for its readers, never what they are).
 func _grid_bytes(grid: RoomGrid) -> Dictionary:

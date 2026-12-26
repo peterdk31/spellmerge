@@ -39,7 +39,7 @@ OUT: RGB = rgb("#14121f")
 SOOT: RGB = rgb("#120e0e")
 # The wall's stone, from its joints to where the light is on it.
 STONE: tuple[RGB, ...] = tuple(rgb(c) for c in ("#171413", "#2b2523", "#443b37", "#665b52", "#958879", "#cabda9"))
-WAX: tuple[RGB, ...] = tuple(rgb(c) for c in ("#6b5f50", "#9a8d78", "#c8bba0", "#e8ddc3", "#fff8e6"))
+WAX: tuple[RGB, ...] = tuple(rgb(c) for c in ("#6a6158", "#989085", "#c6beb0", "#e6dfd1", "#fff9ec"))
 BRASS: tuple[RGB, ...] = tuple(rgb(c) for c in ("#123f38", "#1f6a5c", "#3b9a85", "#86d6bf"))
 WOOD: tuple[RGB, ...] = tuple(rgb(c) for c in ("#1f1512", "#38261c", "#573d29", "#7c5a39", "#a57f52"))
 IRON: tuple[RGB, ...] = tuple(rgb(c) for c in ("#17171b", "#2a2a30", "#44444c", "#686872", "#98989f"))
@@ -715,37 +715,35 @@ def bank_light(half: float, reach: float, seed: int) -> Sheet:
                 continue
             # Its rays spread from behind it, not from one point: a hundred small lights.
             turn = math.atan2(y + half * 1.1, x)
-            light = (1 - far) ** 1.35 * (0.86 + 0.2 * rays.deep(turn * 7.0, seed, 2))
+            light = (1 - far) ** 1.25 * (0.86 + 0.2 * rays.deep(turn * 7.0, seed, 2))
             light = max(0.0, stepped(light, 14, grain.at(i, j)))
-            sheet.over(i, j, PALE, 0.40 * light)
+            sheet.over(i, j, PALE, 0.52 * light)
             sheet.over(i, j, white, 0.55 * max(0.0, light - 0.58))
     return sheet
 
 
-def wax_pool(w: int, h: int, seed: int, lobes: int) -> Sheet:
-    """Wax run out over the flagstones in `lobes` round spills that ran into each other, a drop or two beside them."""
-    sheet, noise, dice = Sheet(w, h), Noise(seed), random.Random(f"wax {seed}")
-    flat = 0.55
-    spills = [(w * (0.2 + 0.6 * k / max(1, lobes - 1)) + dice.uniform(-3, 3), h * dice.uniform(0.4, 0.6), h * dice.uniform(0.2, 0.36)) for k in range(lobes)]
-    drops = [(dice.uniform(3, w - 3), dice.uniform(3, h - 3), dice.uniform(1.0, 2.2)) for _ in range(lobes)]
+def wax_runs(w: int, h: int, seed: int, runs: int) -> Sheet:
+    """Wax that dripped off the rails and ran a little way over the flagstones from the picture's top: `runs` thin runs,
+    each ending in a drop, no two as long, and drops that fell by themselves."""
+    sheet, dice = Sheet(w, h), random.Random(f"wax {seed}")
+    noise = Noise(seed)
+    lines = [(w * (k + dice.uniform(0.25, 0.75)) / runs, h * dice.choice((0.2, 0.34, 0.5, 0.72)) * dice.uniform(0.8, 1.15), dice.uniform(0.7, 1.3)) for k in range(runs)]
+    drops = [(dice.uniform(3, w - 3), dice.uniform(3, h - 2), dice.uniform(0.7, 1.7)) for _ in range(runs)]
 
-    def thick(x: float, y: float) -> float:
-        """How far inside the wax a place is (below 0: outside)."""
-        pulled = sum(r * r / (((x - cx) ** 2 + ((y - cy) / flat) ** 2) + 1) for cx, cy, r in spills)
-        whole = pulled - 0.92 + (noise.at(x / 6, y / 4) - 0.5) * 0.3
-        rim = min(x, w - x, y, h - y) / 3
-        return min(rim, max(whole, max(1 - math.hypot(x - cx, (y - cy) / flat) / r for cx, cy, r in drops)))
+    def inside(x: float, y: float) -> bool:
+        for at, long, half in lines:
+            bend = x - at - (noise.at(at + 3, y / 7) - 0.5) * 5
+            if (0 <= y < long and abs(bend) < half * (1.5 - 0.7 * y / long)) or math.hypot(bend, (y - long) / 0.7) < half * 1.6:
+                return True
+        return any(math.hypot(x - cx, (y - cy) / 0.6) < r for cx, cy, r in drops)
 
     for j in range(sheet.h):
         for i in range(sheet.w):
             x, y = (i + 0.5) / 2, (j + 0.5) / 2
-            here = thick(x, y)
-            if here <= 0:
-                if thick(x - 0.7, y - 0.9) > 0:
-                    sheet.over(i, j, SOOT, 0.4)
-                continue
-            lip, shade = thick(x - 0.5, y - 0.6) <= 0, thick(x + 0.5, y + 0.6) <= 0
-            sheet.put(i, j, WAX[3] if lip else WAX[0] if shade else WAX[2] if here > 0.5 and noise.at(x / 5 + 7, y / 3) > 0.36 else WAX[1])
+            if inside(x, y):
+                sheet.put(i, j, WAX[3] if not inside(x - 0.5, y - 0.5) else WAX[1] if not inside(x + 0.5, y + 0.5) else WAX[2])
+            elif inside(x - 0.6, y - 0.8):
+                sheet.over(i, j, SOOT, 0.4)
     return sheet
 
 
@@ -766,10 +764,10 @@ def looks() -> Looks:
         found[FLOORS / f"{name}_light@2x.png"] = lambda name=name: rack_light(name)  # type: ignore[misc]
     found[FLOORS / "strongroom@2x.png"] = strongroom
     found[FLOORS / "strongroom_light@2x.png"] = strongroom_light
-    for name, half, reach, seed in (("bank_light_great", 120.0, 330.0, 3), ("bank_light", 80.0, 240.0, 5), ("bank_light_small", 34.0, 150.0, 8)):
+    for name, half, reach, seed in (("bank_light_great", 120.0, 430.0, 3), ("bank_light", 80.0, 330.0, 5), ("bank_light_small", 34.0, 210.0, 8)):
         found[FLOORS / f"{name}@2x.png"] = lambda half=half, reach=reach, seed=seed: bank_light(half, reach, seed)  # type: ignore[misc]
-    for name, w, h, seed, lobes in (("wax_pool", 56, 28, 4, 3), ("wax_pool_long", 112, 30, 9, 6), ("wax_spot", 26, 14, 12, 2)):
-        found[FLOORS / f"{name}@2x.png"] = lambda w=w, h=h, seed=seed, lobes=lobes: wax_pool(w, h, seed, lobes)  # type: ignore[misc]
+    for name, w, h, seed, runs in (("wax_runs", 56, 28, 4, 5), ("wax_runs_long", 112, 30, 9, 9), ("wax_drops", 26, 14, 12, 2)):
+        found[FLOORS / f"{name}@2x.png"] = lambda w=w, h=h, seed=seed, runs=runs: wax_runs(w, h, seed, runs)  # type: ignore[misc]
     return found
 
 

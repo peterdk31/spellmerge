@@ -11,7 +11,7 @@
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_low_b.tscn" id="cn_bank_low_b"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/bank_light_small@2x.png" id="cn_bank_light_small"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_spot@2x.png" id="cn_wax_spot"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_drops@2x.png" id="cn_wax_drops"]
 
 [sub_resource type="CanvasItemMaterial" id="glow_add"]
 blend_mode = 1
@@ -20,7 +20,7 @@ blend_mode = 1
 
 [node name="Floor" parent="." instance=ExtResource("2_ground")]
 
-[node name="NorthWall" type="Node2D" parent="."]
+[node name="NorthWall" type="Node2D" parent="." groups=["north_side"]]
 z_index = -3
 
 [node name="WallLow1" type="Sprite2D" parent="NorthWall"]
@@ -49,7 +49,7 @@ position = Vector2(388, -10)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_wall_glow")
 
-[node name="Bank" type="Node2D" parent="."]
+[node name="Bank" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
 
 [node name="BankLow1" parent="Bank" instance=ExtResource("cn_bank_low")]
@@ -64,58 +64,64 @@ position = Vector2(368, 45)
 [node name="BankLow2" parent="Bank" instance=ExtResource("cn_bank_low")]
 position = Vector2(408, 45)
 
-[node name="Lying" type="Node2D" parent="."]
+[node name="Lying" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
 
 [node name="BankLightSmall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(124, 115)
+position = Vector2(124, 143)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_bank_light_small")
 
-[node name="WaxSpot1" type="Sprite2D" parent="Lying"]
+[node name="WaxDrops1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(93.6, 62)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wax_spot")
+texture = ExtResource("cn_wax_drops")
 
-[node name="WaxSpot2" type="Sprite2D" parent="Lying"]
+[node name="WaxDrops2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(125.76, 67)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wax_spot")
+texture = ExtResource("cn_wax_drops")
 
 [node name="BankLightSmall2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(388, 115)
+position = Vector2(388, 143)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_bank_light_small")
 
-[node name="WaxSpot3" type="Sprite2D" parent="Lying"]
+[node name="WaxDrops3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(420, 60)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wax_spot")
+texture = ExtResource("cn_wax_drops")
 
-[node name="WaxSpot4" type="Sprite2D" parent="Lying"]
+[node name="WaxDrops4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(427.2, 67)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wax_spot")
+texture = ExtResource("cn_wax_drops")
 
-[node name="BankLight" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(124, 42)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
 metadata/light_reach = 150
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.12
 
-[node name="BankLight2" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
+position = Vector2(124, 31)
+
+[node name="BankLight2" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(388, 42)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
 metadata/light_reach = 150
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.12
+
+[node name="ShadeLight2" type="Marker2D" parent="." groups=["shade_light"]]
+position = Vector2(388, 31)
 
 [node name="Decor" type="Node2D" parent="."]
 

@@ -2,7 +2,8 @@ extends "res://tests/support/screenshot.gd"
 ## The crypt's rooms as they are played (docs/milestones/crypt-looks.md, "The candle bank"): the whole room from
 ## further off as `crypt_<room>_whole`, and, where foes come, a fight in it as `crypt_<room>`: the wizard at the
 ## players' places, foes at the enemies', everyone's shots in the air. `SHOTS_PART=arena_01,crypt_lair`, say:
-## those rooms alone; `SHOTS_LOOK=whole` leaves the fights out.
+## those rooms alone; `SHOTS_LOOK=whole` leaves the fights out;
+## `SHOTS_MIRROR=2` lays them mirrored (`PieceShape.MIRROR_X` 1, `MIRROR_Y` 2), as `crypt_<room>_whole_mirror_2`.
 
 const PinnedRunScript := preload("res://bench/pinned_run.gd")
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -71,8 +72,8 @@ func take() -> void:
 
 func _room(shot_name: String, room: RoomBase, fights: bool) -> void:
 	var flow: Node = root.get_node("Flow")
-	flow.set("run_id_to_play", PinnedRunScript.pin(root.get_node("Registry"), room, &"", RoomKind.FILL_NONE))
-	if not flow.call("start_run", 0):
+	var mirror: int = OS.get_environment("SHOTS_MIRROR").to_int()
+	if not (_start_mirrored(flow, room, mirror) if mirror != 0 else _start(flow, room)):
 		fail("the run did not start in %s" % room.id)
 		return
 	var wizard := flow.call("get_wizard", 0) as Actor
@@ -81,11 +82,25 @@ func _room(shot_name: String, room: RoomBase, fights: bool) -> void:
 		if is_instance_valid(body):
 			(body as Node).queue_free()
 	var places: PackedVector2Array = _points(room, &"EnemySpawns")
-	if fights and not places.is_empty():
+	if fights and mirror == 0 and not places.is_empty():
 		await _fight(shot_name, wizard, _middle(_points(room, &"PlayerSpawns")), places)
-	await _whole(shot_name, room)
+	await _whole(shot_name + "_whole" + ("_mirror_%d" % mirror if mirror != 0 else ""), room)
 	flow.call("stop_run")
 	await settle(10)
+
+
+func _start(flow: Node, room: RoomBase) -> bool:
+	flow.set("run_id_to_play", PinnedRunScript.pin(root.get_node("Registry"), room, &"", RoomKind.FILL_NONE))
+	return flow.call("start_run", 0)
+
+
+## `room` alone, laid mirrored by `mirror`.
+func _start_mirrored(flow: Node, room: RoomBase, mirror: int) -> bool:
+	var map := BiomeMap.new()
+	map.biome = room.biome
+	map.add_room(room.id, Vector2.ZERO, mirror, &"start")
+	map.work_out_depths()
+	return flow.call("start_biome", 0, map, [RoomFight.new()] as Array[RoomFight])
 
 
 func _fight(shot_name: String, wizard: Actor, at: Vector2, places: PackedVector2Array) -> void:
@@ -126,7 +141,7 @@ func _whole(shot_name: String, room: RoomBase) -> void:
 	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / (size.y + 128.0)) * float(PictureGrid.scale_in(root)))
 	camera.reset_smoothing()
 	await settle(3)
-	await shot("crypt_%s_whole" % shot_name)
+	await shot("crypt_" + shot_name)
 	feel.process_mode = Node.PROCESS_MODE_INHERIT
 
 

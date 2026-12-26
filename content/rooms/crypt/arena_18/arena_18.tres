@@ -8,6 +8,7 @@
 [ext_resource type="Resource" path="res://content/rooms/crypt/crypt_rim.tres" id="12_rim"]
 [ext_resource type="Resource" path="res://content/rooms/crypt/crypt_music.tres" id="12_music"]
 [ext_resource type="JSON" path="res://content/rooms/crypt/arena_18/arena_18.shape.json" id="20_shape"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_shades.tres" id="shades"]
 
 [resource]
 script = ExtResource("1_base")
@@ -17,7 +18,7 @@ biome = &"crypt"
 kinds = Array[StringName]([&"fight"])
 scene = ExtResource("2_scene")
 ground_shape = ExtResource("20_shape")
-ambient = 0.55
+ambient = 0.5
 soft_light = 1.0
 body_lift = 1.6
 shade = Color(1, 0.93, 0.88, 1)
@@ -28,3 +29,4 @@ rim = ExtResource("12_rim")
 music = ExtResource("12_music")
 floor_mark_colors = PackedColorArray(0.352941, 0.313725, 0.286275, 1, 0.278431, 0.239216, 0.227451, 1, 0.196078, 0.168627, 0.164706, 1)
 debris_colors = PackedColorArray(0.596078, 0.549020, 0.494118, 1, 0.352941, 0.313725, 0.286275, 1, 0.196078, 0.168627, 0.164706, 1)
+shade_light = ExtResource("shades")

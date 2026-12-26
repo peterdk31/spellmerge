@@ -10,7 +10,7 @@ A kind of ground cover ([docs/milestones/ground-cover.md](../../docs/milestones/
 - **A flat kind** (`look = FLAT`, the floor): no sheet; each state's look is `flat_material`, `flat_motion` (still, grow, shrink, crackle, grow in), `flat_under`, `flat_spark`, `flat_surface`, `flat_under_surface`, `flat_glow`, `flat_glow_strength`, `flat_trace`, `flat_trace_seconds` (docs/milestones/floor-look.md). A new kind of surface is a `FlatSurface` row and a branch of the shader's `surface`.
 - **The sheet:** frames of `frame_size` side by side in one row, each tuft drawn from its foot (the frame's bottom middle). An animated state's tuft plays the frames from its first.
 - **Smooth** (docs/STYLE.md, "Smooth"): a change of look is a state that plays its frames through (`animation_frames` at least 3, within its `after` seconds), each stage's last frame the next one's first look; a kind of several tuft shapes lists each state's frames in the same order as its rest's (`CoverTufts.frame`).
-- **Palette colours only:** growth is **Leaf** (never a player's green), fire Fire and Spark, ash Stone, webs Bone. No outline: tufts are the floor's.
+- **Palette colours only:** growth is **Leaf** (never a player's green), fire Fire and Spark, ash Stone, webs Tomb and Bone. No outline: tufts are the floor's.
 - **A status a body stands in** is asked again every `status_every` seconds; keep a chill shorter than that so cover alone never stacks it into a freeze.
 - **Rooms place it** (content/rooms/README.md): each biome's fill, then a room's `CoverField`s over it. A field naming a kind that does not exist is a problem the rooms' test names.
 

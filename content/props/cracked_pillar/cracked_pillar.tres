@@ -21,6 +21,7 @@ others = Array[Texture2D]([ExtResource("statue_intact")])
 [sub_resource type="Resource" id="intact_look"]
 script = ExtResource("5")
 state_id = &"intact"
+casts = 47.0
 hit_cue = &"pillar_dust"
 layers = Array[ExtResource("4")]([SubResource("intact_layer_0")])
 
@@ -46,6 +47,7 @@ motes = Array[ExtResource("7")]([SubResource("cracked_0_motes_0")])
 [sub_resource type="Resource" id="cracked_look"]
 script = ExtResource("5")
 state_id = &"cracked"
+casts = 47.0
 hit_cue = &"pillar_dust"
 cue = &"pillar_crack"
 layers = Array[ExtResource("4")]([SubResource("cracked_layer_0")])

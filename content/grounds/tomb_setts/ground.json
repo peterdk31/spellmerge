@@ -1,17 +1,17 @@
 {
 	"about": "Small worn setts of the crypt's grey-bone stone, an older paving than the flagstones round it: closer jointed and a shade darker. An area's material.",
-	"base": "#554b45",
+	"base": "#5a524e",
 	"slabs": {
 		"size": 13,
 		"jitter": 0.6,
 		"squash": 0.75,
-		"tone": "#5e544c",
+		"tone": "#645c56",
 		"vary": 0.9,
-		"joint": "#322a28",
+		"joint": "#342e2d",
 		"joint_width": 1.0,
-		"light": "#6d6258",
+		"light": "#746b64",
 		"light_width": 1.0
 	},
-	"toward_edge": {"colour": "#6f645a", "reach": 26, "most": 0.55, "scales": [11, 4]},
-	"speckle": [["#352d2b", 0.004]]
+	"toward_edge": {"colour": "#766e66", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["#383230", 0.004]]
 }

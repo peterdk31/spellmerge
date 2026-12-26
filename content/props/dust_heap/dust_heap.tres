@@ -57,6 +57,7 @@ smoulders = true
 [sub_resource type="Resource" id="heap_look"]
 script = ExtResource("8")
 state_id = &"heap"
+casts = 10.0
 fade = 0.35
 layers = Array[ExtResource("6")]([SubResource("heap_layer_0"), SubResource("heap_layer_1")])
 

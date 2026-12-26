@@ -45,6 +45,7 @@ motes = Array[ExtResource("6")]([SubResource("idle_0_motes_0")])
 [sub_resource type="Resource" id="idle_look"]
 script = ExtResource("8")
 state_id = &"idle"
+casts = 16.0
 layers = Array[ExtResource("7")]([SubResource("idle_layer_0")])
 
 [sub_resource type="Resource" id="shattered_0_motes_0"]

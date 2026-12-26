@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctfaj6id8qlhg"
-path="res://.godot/imported/wax_spot@2x.png-37a64fd0f143773bbf1bcacaa26367b5.ctex"
+path="res://.godot/imported/wax_drops@2x.png-8712f900bf5241fe4b93c2f78e16bdee.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/grounds/crypt_floor/wax_spot@2x.png"
-dest_files=["res://.godot/imported/wax_spot@2x.png-37a64fd0f143773bbf1bcacaa26367b5.ctex"]
+source_file="res://art/grounds/crypt_floor/wax_drops@2x.png"
+dest_files=["res://.godot/imported/wax_drops@2x.png-8712f900bf5241fe4b93c2f78e16bdee.ctex"]
 
 [params]
 

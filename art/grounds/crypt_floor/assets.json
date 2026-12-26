@@ -154,7 +154,7 @@
       "prompt": "The light a bank of candles throws over the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/grounds/crypt_floor/wax_pool@2x.png",
+      "path": "art/grounds/crypt_floor/wax_runs@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
@@ -163,7 +163,7 @@
       "prompt": "Spilt candle wax set on the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/grounds/crypt_floor/wax_pool_long@2x.png",
+      "path": "art/grounds/crypt_floor/wax_runs_long@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
@@ -172,7 +172,7 @@
       "prompt": "Spilt candle wax set on the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/grounds/crypt_floor/wax_spot@2x.png",
+      "path": "art/grounds/crypt_floor/wax_drops@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",

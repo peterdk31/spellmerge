@@ -1,17 +1,17 @@
 {
 	"about": "The crypt's flagstones swept clean: the Old Broom's ring, the faint broken arcs its bristles left going round and round its middle, a shade lighter. An area's material.",
-	"base": "#5e544c",
+	"base": "#645c56",
 	"slabs": {
 		"size": 30,
 		"jitter": 0.85,
 		"squash": 0.8,
-		"tone": "#6d6258",
+		"tone": "#746b64",
 		"vary": 0.8,
-		"joint": "#352d2b",
+		"joint": "#383230",
 		"joint_width": 1.1,
-		"light": "#6f645a",
+		"light": "#766e66",
 		"light_width": 1.0
 	},
-	"strokes": {"colour": "#70655b", "spacing": 9, "share": 0.45, "inner": 30},
-	"speckle": [["#352d2b", 0.003]]
+	"strokes": {"colour": "#776f67", "spacing": 9, "share": 0.45, "inner": 30},
+	"speckle": [["#383230", 0.003]]
 }

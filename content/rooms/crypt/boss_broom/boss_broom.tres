@@ -8,6 +8,7 @@
 [ext_resource type="JSON" path="res://content/rooms/crypt/boss_broom/boss_broom.shape.json" id="20_shape"]
 [ext_resource type="Script" path="res://core/base/prop_regrowth.gd" id="30_regrowth"]
 [ext_resource type="Resource" path="res://content/rooms/crypt/crypt_rim.tres" id="13_rim"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_shades.tres" id="shades"]
 
 [sub_resource type="Resource" id="dust_gathers"]
 script = ExtResource("30_regrowth")
@@ -24,7 +25,7 @@ biome = &"crypt"
 kinds = Array[StringName]([&"boss"])
 scene = ExtResource("2_scene")
 ground_shape = ExtResource("20_shape")
-ambient = 0.55
+ambient = 0.5
 soft_light = 1.0
 body_lift = 1.6
 shade = Color(1, 0.93, 0.88, 1)
@@ -35,3 +36,4 @@ rim = ExtResource("13_rim")
 regrowth = SubResource("dust_gathers")
 floor_mark_colors = PackedColorArray(0.352941, 0.313725, 0.286275, 1, 0.278431, 0.239216, 0.227451, 1, 0.196078, 0.168627, 0.164706, 1)
 debris_colors = PackedColorArray(0.596078, 0.549020, 0.494118, 1, 0.352941, 0.313725, 0.286275, 1, 0.196078, 0.168627, 0.164706, 1)
+shade_light = ExtResource("shades")

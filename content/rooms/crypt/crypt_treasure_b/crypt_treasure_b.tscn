@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_treasure_b/crypt_treasure_b_ground.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/medallion@2x.png" id="cl_medallion"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_put_away@2x.png" id="cl_staff_put_away"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_full@2x.png" id="cn_rack_full"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_full_light@2x.png" id="cn_rack_full_light"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_ruin@2x.png" id="cn_wall_ruin"]
@@ -24,14 +23,7 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_medallion")
 centered = false
 
-[node name="Look2" type="Sprite2D" parent="."]
-texture_filter = 1
-position = Vector2(72, 236)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_staff_put_away")
-centered = false
-
-[node name="NorthWall" type="Node2D" parent="."]
+[node name="NorthWall" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
 
 [node name="RackFull1" type="Sprite2D" parent="NorthWall"]
@@ -46,7 +38,7 @@ position = Vector2(284, -8)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_wall_ruin")
 
-[node name="Lying" type="Node2D" parent="."]
+[node name="Lying" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
 
 [node name="RackFullLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
@@ -55,12 +47,15 @@ position = Vector2(100, 148)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_rack_full_light")
 
-[node name="RackLight1" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="RackLight1" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(100, 30)
 metadata/light_tint = Color(1, 0.9, 0.74, 1)
 metadata/light_reach = 130
 metadata/light_strength = 0.7
 metadata/light_flicker = 0.05
+
+[node name="ShadeLight1" type="Marker2D" parent="." groups=["shade_light"]]
+position = Vector2(100, 24)
 
 [node name="Decor" type="Node2D" parent="."]
 

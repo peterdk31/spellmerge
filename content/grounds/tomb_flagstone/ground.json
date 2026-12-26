@@ -1,29 +1,29 @@
 {
-	"about": "The crypt's floor (docs/milestones/crypt-looks.md, \"The candle bank\"): large irregular flagstones of pale, dusty, grey-bone stone, softly jointed, dust gathering toward the floor's edges. Dark enough by itself (its base stays under `GroundGlare.GLARE_FROM`) that every shot's light shows on it: the candles make it pale.",
-	"base": "#5e544c",
+	"about": "The crypt's floor (docs/milestones/crypt-looks.md, \"The candle bank\"): large irregular flagstones of pale, dusty, grey-bone stone, softly jointed, darker toward the floor's edges. Dark enough by itself (its base stays under `GroundGlare.GLARE_FROM`) that every shot's light shows on it: the candles make it pale.",
+	"base": "#645c56",
 	"slabs": {
 		"size": 30,
 		"jitter": 0.85,
 		"squash": 0.8,
-		"tone": "#685d54",
+		"tone": "#6e665f",
 		"vary": 0.8,
-		"joint": "#352d2b",
+		"joint": "#383230",
 		"joint_width": 1.1,
-		"light": "#6f645a",
+		"light": "#766e66",
 		"light_width": 1.0
 	},
-	"toward_edge": {"colour": "#6f645a", "reach": 26, "most": 0.55, "scales": [11, 4]},
-	"speckle": [["#352d2b", 0.004], ["#6f645a", 0.002]],
+	"toward_edge": {"colour": "#4a4440", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["#383230", 0.004], ["#766e66", 0.002]],
 	"marks": {
-		"stone": ["#5e544c"],
-		"worn": ["#86796d", "#6d6259"],
-		"edge": ["#8a7d70", "#302826"],
-		"earth": ["#49403b", "#524943", "#3e3532", "#7d7065"],
-		"inlay": ["#3a322f", "#9c8e7f", "#302826"],
-		"root": ["#645a52", "#403733"],
-		"damp": ["#40403f"],
-		"soot": ["#29211f"],
-		"wine": ["#4a3032"],
-		"moss": ["#4c4f3b"]
+		"stone": ["#645c56"],
+		"worn": ["#8e857b", "#746b65"],
+		"edge": ["#93897f", "#322c2b"],
+		"earth": ["#4d4642", "#57504b", "#413a38", "#857b72"],
+		"inlay": ["#3d3735", "#a69b90", "#322c2b"],
+		"root": ["#6a635d", "#433c39"],
+		"damp": ["#464645"],
+		"soot": ["#2b2423"],
+		"wine": ["#4a3638"],
+		"moss": ["#535546"]
 	}
 }

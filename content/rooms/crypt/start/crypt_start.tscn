@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/start/crypt_start_ground.tscn" id="2_ground"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
@@ -6,7 +6,6 @@
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/papers@2x.png" id="cl_papers"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_put_away@2x.png" id="cl_staff_put_away"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/books@2x.png" id="cl_books"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_robbed@2x.png" id="cn_rack_robbed"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_robbed_light@2x.png" id="cn_rack_robbed_light"]
@@ -25,13 +24,6 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_papers")
 centered = false
 
-[node name="Look3" type="Sprite2D" parent="."]
-texture_filter = 1
-position = Vector2(76, 196)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_staff_put_away")
-centered = false
-
 [node name="Look4" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(272, 176)
@@ -39,7 +31,7 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_books")
 centered = false
 
-[node name="NorthWall" type="Node2D" parent="."]
+[node name="NorthWall" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
 
 [node name="RackRobbed1" type="Sprite2D" parent="NorthWall"]
@@ -54,7 +46,7 @@ position = Vector2(284, -12)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_rack_kept")
 
-[node name="Lying" type="Node2D" parent="."]
+[node name="Lying" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
 
 [node name="RackRobbedLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
@@ -69,19 +61,25 @@ position = Vector2(284, 148)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_rack_kept_light")
 
-[node name="RackLight1" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="RackLight1" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(100, 30)
 metadata/light_tint = Color(1, 0.9, 0.74, 1)
 metadata/light_reach = 130
 metadata/light_strength = 0.7
 metadata/light_flicker = 0.05
 
-[node name="RackLight2" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="ShadeLight1" type="Marker2D" parent="." groups=["shade_light"]]
+position = Vector2(100, 24)
+
+[node name="RackLight2" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(284, 30)
 metadata/light_tint = Color(1, 0.9, 0.74, 1)
 metadata/light_reach = 130
 metadata/light_strength = 0.7
 metadata/light_flicker = 0.05
+
+[node name="ShadeLight2" type="Marker2D" parent="." groups=["shade_light"]]
+position = Vector2(284, 24)
 
 [node name="Decor" type="Node2D" parent="."]
 

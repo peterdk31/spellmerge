@@ -1,8 +1,8 @@
 {
 	"about": "Dust and grit lying thick on the crypt's floor: the drifts the Old Broom sweeps out of its ring. A quiet grey-bone a shade off the stone, in soft patches, a little paler toward the floor's edge. An area's material.",
-	"base": "#5a5049",
-	"patches": {"colour": "#5e544c", "scales": [22, 8], "above": 0.5},
-	"toward_edge": {"colour": "#655b52", "reach": 30, "most": 0.7, "scales": [12, 5]},
-	"speckle": [["#352d2b", 0.004], ["#655b52", 0.004], ["#afa18f", 0.0015]],
-	"fine": {"grains": [["#655b52", "#4d443f", 0.004]]}
+	"base": "#5f5852",
+	"patches": {"colour": "#645c56", "scales": [22, 8], "above": 0.5},
+	"toward_edge": {"colour": "#4a4440", "reach": 30, "most": 0.7, "scales": [12, 5]},
+	"speckle": [["#383230", 0.004], ["#6b645d", 0.004], ["#bbb0a2", 0.0015]],
+	"fine": {"grains": [["#6b645d", "#514b47", 0.004]]}
 }

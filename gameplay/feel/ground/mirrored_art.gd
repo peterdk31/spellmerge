@@ -20,7 +20,9 @@ extends RefCounted
 ## - a node with children that is no sprite, shade or plain decal (`Walls`, `Decor`, `Shade`, a decal
 ##   that holds collision or places) is a holder: each child is its own thing.
 ##
-## A point light of the long shades (`ShadeLight.GROUP`) is mirrored across only, its height kept.
+## What stands in the north is mirrored across only, its height kept: a point light of the long shades
+## (`ShadeLight.GROUP`), and what a room puts in the group NORTH_SIDE, a holder with all it holds (a crypt room's
+## wall and its bank of candles, seen from the front).
 ##
 ## Left where they are: the `Floor` (drawn again mirrored), the collision (the template's, which every
 ## reader mirrors itself), and the editor's placements, zones, sockets, previews and spawn and door
@@ -28,6 +30,7 @@ extends RefCounted
 ## only: it moves no node the simulation reads (`tests/gameplay/feel/test_mirrored_art.gd`).
 
 const FLOOR: StringName = &"Floor"
+const NORTH_SIDE: StringName = &"north_side"
 ## Set on a layout whose art was put (`place`): a layout is put once, however often it is heard.
 const PLACED_META: StringName = &"art_mirrored"
 ## How much of a thing's box a wall covers for it to lie on that wall (`_wall_under`).
@@ -113,6 +116,7 @@ static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, 
 		if item == null or _left(item, node, node == root):
 			continue
 		var xf: Transform2D = above * item.transform
+		var turn: int = mirror & PieceShape.MIRROR_X if item.is_in_group(ShadeLight.GROUP) or item.is_in_group(NORTH_SIDE) else mirror
 		var box: Rect2
 		if item.scene_file_path != "" and not _holds_places(item):
 			box = _decal_box(item, xf)
@@ -121,15 +125,12 @@ static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, 
 		elif item is Polygon2D:
 			box = _points_box(item as Polygon2D, xf)
 		elif item.get_child_count() > 0:
-			_put(root, item, xf, shape, walls, mirror, paths, steps)
+			_put(root, item, xf, shape, walls, turn, paths, steps)
 			continue
 		else:
 			box = Rect2(xf.origin, Vector2.ZERO)
 		box = _wall_under(box, walls)
-		var moved: Rect2 = shape.flip_rect(box, mirror)
-		if item.is_in_group(ShadeLight.GROUP):
-			# A low light stays in the north, and its shades run south (`ShadeLight`).
-			moved.position.y = box.position.y
+		var moved: Rect2 = shape.flip_rect(box, turn)
 		var step: Vector2 = above.affine_inverse().basis_xform(moved.position - box.position)
 		item.position += step
 		paths.append(root.get_path_to(item))

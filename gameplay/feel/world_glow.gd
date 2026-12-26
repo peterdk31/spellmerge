@@ -40,7 +40,7 @@ const HALL_SHARE: float = 1.35
 const HALL_REACH: float = 78.0
 const HALL_BURST_REACH: float = 130.0
 const HALL_STRENGTH: float = 0.3
-const HALL_WHITE: float = 0.8
+const HALL_WHITE: float = 0.55
 const HALL_MOST: float = 0.5
 ## The colours remembered, by look.
 const COLOURS_MOST: int = 256

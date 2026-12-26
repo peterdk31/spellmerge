@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## with it and without (`--glow=0`), one seed. With --fixed-fps 60 only.
 ##
 ## `-- --scenes=name=gardens+room=gardens_avenue+at=x,y+cards=bolt,fire|...` over the words given for all:
-## `--room` (a room's id, `hub`), `--players`, `--fight=1` (foes come), `--budget`, `--crowd=1` (forty foes),
+## `--room` (a room's id, `hub`), `--players`, `--fight=1` (foes come), `--budget`, `--crowd=40` (so many foes) of `--foes=torch,...`,
 ## `--cards=bolt,fire/bolt,frost` (a spell a seat, by turns), `--at=x,y;x,y` (how far from where they come in they stand), `--aim=x,y` (else the
 ## nearest foe), `--every` (frames between casts), `--skip`, `--film` (frames, every `--step`th saved as
 ## `<name>/0000.jpg`), `--split=1`, `--mirror=1..3`, `--pause=1`, `--flashes=0`, `--still=1` (lamps light the world too), `--light=0` (Dynamic lighting off), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
@@ -61,7 +61,7 @@ func _take_room() -> void:
 	if _args.get("still", "0") == "1":
 		(root.get_node("Feel").call("spectacle").get("glow") as Object).set("still_on", true)
 	_arm(players)
-	if _args.get("crowd", "0") == "1":
+	if int(_args.get("crowd", "0")) > 0:
 		_crowd()
 	root.get_node("Hud").set("visible", false)
 	# The game steps and nothing is drawn while it waits; it needs --fixed-fps, and must go if the game gets GPU
@@ -161,9 +161,9 @@ func _start_mirrored(id: StringName, registry: Node, room: RoomBase) -> bool:
 
 ## Forty foes with health to last the measuring, spread over the room, and wizards that last too.
 func _crowd() -> void:
-	var kinds: Array[StringName] = [&"bone_scepter", &"torch"]
-	for n in 40:
-		var data := (_flow.call("_enemy_data_of", kinds[n % 2]) as EnemyBase).duplicate() as EnemyBase
+	var kinds: PackedStringArray = str(_args.get("foes", "bone_scepter,torch")).split(",")
+	for n in int(_args.get("crowd", "0")):
+		var data := (_flow.call("_enemy_data_of", StringName(kinds[n % kinds.size()])) as EnemyBase).duplicate() as EnemyBase
 		data.max_health = 100000.0
 		var at := Vector2(80.0 + 68.0 * (n % 8), 70.0 + 50.0 * floorf(n / 8.0))
 		_flow.call("_stand_enemy", (_flow.call("get_wizard", 0) as Node).get_parent(), data, at)

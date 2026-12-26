@@ -149,6 +149,7 @@ const CuePlanScript := preload("res://gameplay/feel/cue_plan.gd")
 const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
+const EndingShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
 const DrawnBossesScript := preload("res://gameplay/feel/drawn_bosses.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
@@ -190,6 +191,8 @@ const SurfScript := preload("res://gameplay/feel/surf.gd")
 const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
+const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
+const RoomCreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
@@ -747,6 +750,8 @@ var party_camera: PartyCameraScript = PartyCameraScript.new()
 var _lanes: LanesScript = null
 ## What dead layered bodies leave: their parts flying apart (boss plan OB8, `remnants.gd`).
 var _remnants: RemnantsScript = null
+## The run's ending, drawn (`ending/ending_show.gd`).
+var _ending: EndingShowScript = null
 ## Props a black hole swallowed, falling into it (H8, `swallowed_props.gd`).
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
@@ -835,9 +840,13 @@ var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _surf: SurfScript = SurfScript.new()
 ## The wizard's shadow in the castle gardens' windows (`window_watchers.gd`).
 var _window_watchers: WindowWatchersScript = WindowWatchersScript.new()
-## The wizard going by behind his castle's arches (`passers.gd`), and the eyes in its rooms' art (`watching_eyes.gd`).
+## The wizard going by behind his castle's arches (`passers.gd`), the eyes in its rooms' art (`watching_eyes.gd`), and
+## what lives in it (`room_creatures.gd`).
 var _passers: PassersScript = PassersScript.new()
 var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
+## The places in a room's art shaped like the players' staffs (`own_places.gd`).
+var _own_places: OwnPlacesScript = OwnPlacesScript.new()
+var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
 ## The door of the world's last place, where a room draws one (`last_door.gd`).
 var _last_door: LastDoorScript = LastDoorScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
@@ -1387,9 +1396,10 @@ func _ready() -> void:
 	_lanes.floor_z = MARK_Z
 	add_child(_lanes)
 	_dark_halls = DarkHallsScript.new()
-	_dark_halls.warnings = [_lob_looks, _hover_end_look]
 	add_child(_dark_halls)
 	_lanes.dark_halls = _dark_halls
+	_lob_looks.dark_halls = _dark_halls
+	_hover_end_look.dark_halls = _dark_halls
 	_wind_looks = WindLooksScript.new()
 	_wind_looks.play = _job_casts._play_wind_window
 	_wind_look_of = _job_casts._wind_look_of
@@ -1400,6 +1410,11 @@ func _ready() -> void:
 	_remnants = RemnantsScript.new()
 	_remnants.name = "Remnants"
 	add_child(_remnants)
+	_ending = EndingShowScript.new()
+	_ending.name = "Ending"
+	_ending.remnants = _remnants
+	_ending.sounds.audio = audio
+	add_child(_ending)
 	_swallowed = SwallowedPropsScript.new()
 	_swallowed.name = "SwallowedProps"
 	add_child(_swallowed)
@@ -1570,6 +1585,8 @@ func _ready() -> void:
 	_passers.dust = _drop_dust
 	_passers.bind(events)
 	_watching_eyes.bind(events)
+	_own_places.bind(events)
+	_room_creatures.bind(events)
 	_last_door.bind(events)
 	_gather_doors.lamps_by = _last_door.lamps_of
 	_storms.bind(events, registry)
@@ -1763,6 +1780,7 @@ func _ready() -> void:
 	ViewLater.hear_at(events.possess_ended, _job_cues._on_possess_ended, _job_cues._second_body_moment)
 	ViewLater.hear_at(events.boss_shown, _job_cues._on_boss_shown, _job_cues._first_body_moment)
 	_intro_sound.bind(events)
+	_ending.bind(events)
 	_pickup_sounds.bind(events)
 	_intro_wait.bind(events)
 	ViewLater.hear_at(_intro_wait.released, _job_cues._on_boss_released, _job_cues._first_body_moment)
@@ -1909,6 +1927,7 @@ func step(real_delta: float) -> void:
 	# The views in the dark, before they lighten below: a far move's cameras jump, unseen.
 	var dark_seats: int = _view_fades.dark_seats() if _view_fades != null else 0
 	party_camera.hidden_seats = dark_seats
+	party_camera.staged = _ending.view() if _ending != null else Rect2()
 	# Which body each seat's picture follows, the pictures still last frame's; with no fades a cut is made at once.
 	party_camera.followed.step(_actor_table(), dark_seats if _view_fades != null else -1, seats_here, split_screen.camera.views if split_screen != null else null, party_camera.visible_rect())
 	party_camera.look(_actor_table(), seats_here)
@@ -1926,6 +1945,7 @@ func step(real_delta: float) -> void:
 			for seat in split_screen.seat_darkness.size():
 				split_screen.seat_darkness[seat] = _view_fades.darkness[seat]
 		split_screen.camera.hidden_seats = dark_seats
+		split_screen.camera.one = party_camera.staged.has_area()
 		split_screen.camera.followed = party_camera.followed
 		split_screen.step(real_delta, _actor_table(), seats_here, world_camera)
 		_spectacle.set_void_blank(split_screen.void_rect(), split_screen.void_view())
@@ -2052,6 +2072,8 @@ func step(real_delta: float) -> void:
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())
+	_own_places.step(real_delta, _actor_view())
+	_room_creatures.step(real_delta, picture, _spectacle.stirs, _clock)
 	_last_door.step(real_delta, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
@@ -2083,10 +2105,11 @@ func step(real_delta: float) -> void:
 		_wind_gathers.spells = spells
 		_wind_gathers.flash_on = flash_enabled
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
+	_spectacle.hand_spells(seen)
 	_spectacle.flashes = flash_enabled
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
-	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
+	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
 	if _lanes != null:
 		_lanes.spells = spells
 		_lanes.step(real_delta)
@@ -2101,6 +2124,13 @@ func step(real_delta: float) -> void:
 		_ambience.step(real_delta, focus)
 	_profile_mark(5)
 	_job_statuses._step_labels(real_delta)
+	if _ending != null:
+		# Before the remnants' own step: what it takes of them is not stepped there again.
+		_ending.step(real_delta, _actor_table(), party_camera.visible_rect())
+		_marker_layer.visible = _ending.markers_shown()
+		_body_sounds.stage_music(_ending.is_staged(), _ending.music())
+		if _ambience != null:
+			_ambience.hushed = _ending.is_staged()
 	if _remnants != null:
 		_remnants.step(real_delta)
 	if _swallowed != null:

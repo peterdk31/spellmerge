@@ -26,7 +26,7 @@ import graveyard_art as ga  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from graveyard_art import strokes  # noqa: E402
 from prop_art import mound, spine  # noqa: E402
-from shore_paint import RGB, ROOT, Looks, Noise, Point, Sheet, fill, rgb, run, smooth, stroke  # noqa: E402
+from shore_paint import RGB, ROOT, Looks, Noise, Point, Sheet, fill, leaf, rgb, run, smooth, stroke  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE  # noqa: E402
 
 HERE = ROOT / "content/rooms/shore/wrecks"
@@ -39,7 +39,7 @@ SHIP_WOOD = tuple(rgb(c) for c in ("#17181a", "#2a2624", "#40372f", "#57493b", "
 PAINT = tuple(rgb(c) for c in ("#1f4a5c", "#2f7083", "#5aa0a6"))
 IRON = tuple(rgb(c) for c in ("#2b2833", "#4a4654", "#77727f"))
 ROPE = tuple(rgb(c) for c in ("#7d6040", "#b08e5e", "#dcc08a"))
-CLOTHS = (("#7a2f3a", "#a8434a", "#c9685f"), ("#1f4f63", "#2f7a8a", "#5caaa8"), ("#8a5a24", "#bd8636", "#dfb25c"))
+CLOTHS = (("#4a3036", "#6b4246", "#8a5c58"), ("#2b3f49", "#3d5a63", "#5f7f82"), ("#54412f", "#7a6040", "#9a8058"))
 MOSS = tuple(rgb(c) for c in ("#1b2e22", "#2a4530", "#3f6640", "#5f8a4c", "#8db45c"))
 
 # What stands of the ship is as green and dark as what lies of it.
@@ -443,23 +443,30 @@ def ship() -> Sheet:
             else:
                 colour = SHIP_WOOD[max(1, min(5, 4 + grain(noise, dx, dy, 55)))]
             sheet.put(x, y, colour)
-    # The sun through its broken side: bars, side by side, leaning as the light does.
+    # The sun through its broken side: bars as uneven as the gaps they fall through, each of its own width, strength and
+    # length, its ends worn away in steps; a rib across them, and leaves of what grows over it, break some.
+    leaves = [fill(leaf((x, y), turn, 46.0, 10.0)) for x, y, turn in ((196.0, 150.0, 0.5), (222.0, 176.0, -0.3), (384.0, 372.0, 0.9), (420.0, 168.0, 2.3), (398.0, 190.0, 2.9), (262.0, 330.0, 0.2))]
+    shaded = set().union(*leaves)
+    bars = ((-8.0, 13.0, 0.55, 0.30, 0.62), (28.0, 30.0, 1.0, 0.02, 0.92), (74.0, 9.0, 0.45, 0.22, 0.66), (96.0, 40.0, 0.9, 0.0, 0.84), (150.0, 20.0, 0.7, 0.12, 1.0), (186.0, 34.0, 1.0, 0.08, 0.80), (238.0, 11.0, 0.5, 0.34, 0.78), (262.0, 24.0, 0.65, 0.26, 0.96))
     for y in range(sheet.h):
+        along = (y - 60.0) / (sheet.h - 120.0)
         for x in range(sheet.w):
             dx, dy = abs(x + 0.5 - cx), abs(y + 0.5 - cy)
             on_block = dx < step * 1.22 and dy < step * 0.80 and dx + dy < step * 1.66
-            if sheet.pixels[y * sheet.w + x][3] < 255 or on_block:  # none on the block: the stone on it must be read
+            if sheet.pixels[y * sheet.w + x][3] < 255 or on_block or (x, y) in shaded:  # none on the block: the stone on it must be read
                 continue
-            lean = x - 0.62 * (y - cy) - cx
-            number = lean // 58.0
-            bar = lean - number * 58.0
-            if not 6.0 < bar < 36.0 + 8.0 * math.sin(number * 2.1):
-                continue
-            # Each bar ends in its own place, thinning in steps.
-            along = (y - cy + 14.0 * math.sin(number * 3.7)) / (178.0 - 9.0 * number * number)
-            body = (1.0 - abs(along)) * 1.6 + 0.5 * (wild.at(x / 26.0, y / 22.0) - 0.5)
-            if abs(number) <= 3.0 and body > 0.0:
-                sheet.over(x, y, SUN_HEART, (0.10, 0.19, 0.28, 0.36)[min(3, int(body * 5.0))])
+            lean = x + 0.5 - 118.0 - (y - 60.0) * 0.58
+            rib = abs(y + 0.5 - 196.0 - (x - 300.0) * 0.10) < 7.0
+            for at, wide, strong, start, end in bars:
+                edge = min(lean - at, at + wide - lean) + 5.0 * (noise.at(x / 11.0, y / 17.0) - 0.5)
+                if edge <= 0.0:
+                    continue
+                worn = 0.10 * (noise.at(lean / 8.0, at) - 0.5)
+                fade = min(1.0, edge / 6.0) * smooth(start + worn, start + worn + 0.22, along) * (1.0 - smooth(end + worn - 0.30, end + worn, along))
+                share = 0.36 * strong * fade * (0.25 if rib else 1.0)
+                if share > 0.03:
+                    sheet.over(x, y, SUN_HEART, math.ceil(share * 14.0) / 14.0 * 0.95)
+                break
     return sheet
 
 

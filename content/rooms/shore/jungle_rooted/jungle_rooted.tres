@@ -20,6 +20,7 @@ scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 ambient = 0.6
 slow_light = ExtResource("slow_light")
+upright = true
 body_lift = 1.6
 shade = Color(0.8, 1, 0.91, 1)
 shade_light = ExtResource("shade_light")

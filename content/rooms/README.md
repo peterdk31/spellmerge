@@ -104,6 +104,7 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 
 - **The pictures** are `wrecks/` (`tools/shore_wreck_art.py`) and `places/` (`tools/shore_places_art.py`). Most lie (`Lying`, baked into the floor); what stands is on the north lip (`NorthWall`, in `north_side`). They are kept off the shared pages (`SharedPageTask.SKIP_DIRS`).
 - **A mirrored room moves pieces and never turns them over,** so the big picture lies in the room's middle, the goods' cloths lie the same to both sides of it, and nothing that lies has to join another piece. What has a light of its own (the den's fire) is a piece of its own, so it moves with its light. Water that runs out of the room is ground (`areas`), which is mirrored whole.
+- **`jungle_spellmerger` and `jungle_rooted` are `upright`:** laid up and down, their ferns would stand before the ship's side and the staff. The others are laid all four ways.
 - **Nothing stands before what a room is for.** Palms and other tall props stay out; `tests/content/rooms/test_shore_special_rooms.gd` checks the goods, the pool, the chests, the portal and the rune in every mirroring.
 - **Light:** the beach's has short hard shades (`noon_shades.tres`), the rooted staff's a soft one (`jungle_shades.tres`). The cave and the hollow have no slow light: no cloud and no branch is over them. The jungle's rooms and the cave have `rim/vines_rim.tres`, a rim with no leaves, which would stand before what is on their north lip.
 

@@ -24,6 +24,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
 ##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p garden
 ##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
+##  - **4p castle foes web**: the same against forty of the castle's own five, in its dark hall;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
@@ -50,6 +51,8 @@ const FOES_A_ROOM: int = 12
 ## The gardens' own foes, by turns, and how many stand at once in their row.
 const GARDEN_FOES: Array[StringName] = [&"dibber", &"hoe", &"watering_can", &"topiary"]
 const GARDEN_CROWD: int = 40
+## The castle's own, as many, in theirs.
+const CASTLE_FOES: Array[StringName] = [&"candelabra", &"feather_duster", &"door_knocker", &"latchkey", &"snow_globe"]
 ## The map of the web's four apart, whatever the crypt gains (the web budget's row, tools/web_budget.py): the
 ## wizards' rooms first, those seed 11 gave them as its budget was set, then their neighbours, for the rooms laid
 ## round a wizard cost a frame too (four rooms with none about them: 40 ms, in the crypt 58, 2026-12-24).
@@ -124,6 +127,11 @@ static func play_rows() -> Array[Dictionary]:
 	foes_row["room"] = "start"
 	foes_row["foes"] = GARDEN_FOES
 	out.append(foes_row)
+	var castle_row: Dictionary = foes_row.duplicate()
+	castle_row["label"] = "4p castle foes web"
+	castle_row["run"] = HALL
+	castle_row["foes"] = CASTLE_FOES
+	out.append(castle_row)
 	var imps: Dictionary = foes_row.duplicate()
 	imps["label"] = "4p garden imps web"
 	imps["foes"] = [] as Array[StringName]

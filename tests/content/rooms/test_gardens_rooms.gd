@@ -315,6 +315,23 @@ func _is_one_patch(pieces: Array[Rect2]) -> bool:
 	return reached.size() == pieces.size()
 
 
+## Nothing grows across the window he stands in. (Every picture moves by its middle, so one way tells for all four.)
+func test_a_thicket_leaves_his_window_alone() -> void:
+	for room in _rooms():
+		var his: Array[Rect2] = []
+		var wild: Array[Rect2] = []
+		for thing: Sprite2D in BakeScript.lying(own(room.build())):
+			# A thicket's picture fades out in its outer eighth, and his window's sides lean in.
+			var size: Vector2 = thing.get_rect().size * thing.scale * 0.75
+			if HIS_WINDOWS.has(_picture(thing)):
+				his.append(Rect2(thing.position - size * 0.5, size))
+			elif _picture(thing).begins_with("thicket"):
+				wild.append(Rect2(thing.position - size * 0.5, size))
+		for window in his:
+			for piece in wild:
+				check(not window.intersects(piece), "%s: the thicket at %s is clear of his window" % [room.id, piece.get_center()])
+
+
 ## A thicket is only looks: it lies over no flower bed, whose edge must be seen, and at no doorway's landing, in every
 ## mirroring (it moves by its middle).
 func test_a_thicket_hides_no_bed_and_no_doorway() -> void:

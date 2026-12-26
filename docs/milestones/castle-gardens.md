@@ -225,7 +225,7 @@ Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_lo
 
 Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
-**One long staff, sawn in two along its length** to make the handles of garden shears. It kept these gardens for years and never cut a hedge crooked. Then the wizard wanted to see the sunset from the window, and a hedge was in the way. The Shears would not cut it. So it was thrown out, over that same hedge. It has cut its way back in, and it is still angry with the hedge (pictures 04 and 05).
+**One long staff, sawn in two along its length** to make the handles of garden shears. It kept these gardens for years and never cut a hedge crooked. Then the wizard wanted to see the moon rise from the window, and a hedge was in the way. The Shears would not cut it. So it was thrown out, over that same hedge. It has cut its way back in, and it is still angry with the hedge (pictures 04 and 05).
 
 **Its intro**
 
@@ -243,7 +243,7 @@ Lore line: *Its hedges were perfect. The wizard wanted a view.*
 
 **Alone:** in phase 2 the halves take turns to throw, and the other only walks. Shut needs both. **With four:** both throw at once, and Shut picks a new target each time. A line that crosses two players is a reason to spread out.
 
-**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle against the sunset. It is a good view.
+**Its end.** The pin drops and rolls away. Both blades fall point down in the lawn and stand there, dead straight. Behind them is the castle before a huge moon. It is a good view.
 
 **As built** (`content/bosses/shears/`, its hall `content/rooms/gardens/boss_shears/`, the run `shears_trial`): the look is the Closed Leaf (the owner's pick): shut, one staff and one big leaf of steel, which splits from top to bottom to snip.
 

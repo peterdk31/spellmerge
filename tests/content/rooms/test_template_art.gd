@@ -209,7 +209,7 @@ func _check_sprites_inside(room: RoomBase, node: Node, bounds: Rect2, offset: Ve
 	if sprite != null and not _is_light(sprite):
 		var at: Rect2 = RoomScan.sprite_rect(sprite)
 		at.position += offset - (at.size * 0.5 if sprite.centered else Vector2.ZERO)
-		var cut: bool = sprite.is_in_group(BakeScript.ON_FLOOR)
+		var cut: bool = sprite.is_in_group(BakeScript.ON_FLOOR) and sprite.get_parent().name == "Lying"
 		check(bounds.has_point(at.get_center()) if cut else bounds.encloses(at), "%s: %s at %s is inside the room" % [room.id, sprite.name, at])
 	var here: Vector2 = offset + ((node as Node2D).position if node is Node2D else Vector2.ZERO)
 	for child in node.get_children():

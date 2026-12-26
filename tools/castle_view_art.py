@@ -21,9 +21,10 @@ from sprite_rules import OUTLINE, PALETTE, ROOT  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 OUT = ROOT / "content/props/castle_view"
-WIDE, HIGH = 1400, 250
-# The moon's middle and how far it reaches: behind the castle, half over its roofs.
-MOON = (806, 122, 104)
+WIDE, HIGH = 1400, 210
+# The moon's middle and how far it reaches: rising out of the trees, behind the castle. Low, for where the hall lies at
+# the top of its run's map the camera stops 132 pixels over the picture's foot.
+MOON = (806, 120, 104)
 CASTLE = 860
 # Dots of a 4x4 pattern: where a shade gives way to the next.
 DOTS = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))

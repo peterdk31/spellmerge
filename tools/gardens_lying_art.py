@@ -4,8 +4,7 @@
 """What lies on the castle gardens' ground (docs/milestones/castle-gardens.md, "He is watching"), at 2x detail: the light of
 the castle's windows across the lawn, dew, the lines a rake left in the gravel, the moon's long shades, the light under a
 lamp, what grows wild in the corners nobody keeps, fallen petals and leaves (content/rooms/gardens/lying/ and
-night/), and the beds'
-soil in its clipped border (art/tilesets/gardens/).
+night/), and the beds' soil in its clipped border (art/tilesets/gardens/).
 
     python3 tools/gardens_lying_art.py            # writes every file
     python3 tools/gardens_lying_art.py --check    # fails when a file differs from what the rules draw

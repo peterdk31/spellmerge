@@ -62,6 +62,13 @@ metadata/light_reach = 150.0
 metadata/light_strength = 0.45
 metadata/light_flicker = 0.0
 
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot", "north_side"]]
+position = Vector2(192, 56)
+metadata/light_tint = Color(0.75, 1, 0.8, 1)
+metadata/light_reach = 80.0
+metadata/light_strength = 0.35
+metadata/light_flicker = 0.0
+
 [node name="Motes1" type="Node2D" parent="Decor" groups=["mote_source"]]
 position = Vector2(192, 160)
 metadata/mote_source = SubResource("motes_0")

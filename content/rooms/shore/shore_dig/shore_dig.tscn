@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/shore/shore_dig/shore_dig_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="art_dune_c"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/dig@2x.png" id="art_dig"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/hops@2x.png" id="art_hops"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
+[ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
+[ext_resource type="Resource" path="res://content/props/driftwood/driftwood.tres" id="driftwood"]
+
+[node name="ShoreDig" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="DuneC1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(264, 72)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_dune_c")
+
+[node name="Dig1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(192, 180)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_dig")
+
+[node name="TuftC1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(60, 250)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_tuft_c")
+
+[node name="Hops1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(290, 276)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_hops")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Shells1" type="Node2D" parent="Props"]
+position = Vector2(64, 88)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("shells")
+
+[node name="Driftwood1" type="Node2D" parent="Props"]
+position = Vector2(300, 274)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("driftwood")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 128)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 128)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 192)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 192)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 314.0
+offset_top = 80.0
+offset_right = 338.0
+offset_bottom = 104.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="Reward1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 168.0
+offset_top = 160.0
+offset_right = 216.0
+offset_bottom = 192.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"reward"
+
+[node name="Portal1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 168.0
+offset_top = 144.0
+offset_right = 216.0
+offset_bottom = 176.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"portal"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 160)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(352, 160)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(192, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(192, 288)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

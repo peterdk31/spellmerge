@@ -275,7 +275,7 @@ def grotto() -> Sheet:
         """Pixels in from the water's edge (below 0: sand)."""
         dx, dy = abs(x - cx), abs(y - cy)
         wave = 16.0 * (noise.deep(x / 60.0, y / 48.0, 2) - 0.5) + 4.0 * math.sin(x * 0.05 + y * 0.07)
-        round_bank = (math.hypot(dx / 1.28, dy) - 122.0) * 0.9
+        round_bank = (math.hypot(dx / 1.12, dy) - 158.0) * 0.9
         return min(round_bank, dx - 62.0 + 10.0 * math.sin(y * 0.02), dy - 54.0 + 8.0 * math.sin(x * 0.018)) + wave
 
     for y in range(sheet.h):
@@ -409,23 +409,23 @@ def rooted_staff() -> object:
 
     clump(24.0, 34.0, 15.0, 1)
     clump(75.0, 25.0, 15.0, 2)
-    for a, b, r0, seed in (((46.0, 116.0), (14.0, 131.0), 4.6, 51), ((52.0, 116.0), (84.0, 130.0), 4.6, 52), ((47.0, 118.0), (31.0, 136.0), 4.2, 53), ((51.0, 118.0), (65.0, 136.0), 4.2, 54)):
+    for a, b, r0, seed in (((46.0, 98.0), (12.0, 112.0), 4.8, 51), ((52.0, 98.0), (86.0, 111.0), 4.8, 52), ((47.0, 100.0), (30.0, 117.0), 4.4, 53), ((51.0, 100.0), (66.0, 117.0), 4.4, 54)):
         parts.append(spine([a, ((a[0] * 2 + b[0]) / 3, a[1] + 8.0), ((a[0] + b[0] * 2) / 3, b[1] - 2.0), b], r0, 1.4, seed=seed, **bark))
     parts.append(spine([(45.0, 78.0), (34.0, 70.0), (24.0, 56.0), (25.0, 44.0), (19.0, 32.0)], 3.6, 1.6, seed=61, **bark))
     parts.append(spine([(66.0, 48.0), (72.0, 38.0), (76.0, 26.0)], 3.0, 1.6, seed=62, **bark))
-    parts.append(spine([(49.0, 124.0), (48.0, 104.0), (50.0, 84.0), (46.0, 68.0)], 7.4, 5.6, seed=63, **bark))
+    parts.append(spine([(49.0, 106.0), (48.0, 92.0), (49.0, 78.0), (46.0, 68.0)], 7.4, 5.6, seed=63, **bark))
     crook = [(46.0, 70.0), (39.0, 58.0), (35.0, 44.0), (38.0, 30.0), (48.0, 22.0), (59.0, 25.0), (65.0, 35.0), (63.0, 46.0), (55.0, 50.0)]
     parts.append(spine(crook, 5.8, 2.8, seed=64, **bark))
     stone = [(50.0, 27.4), (56.0, 35.0), (51.0, 45.0), (45.0, 36.0)]
     parts += [sr.poly(stone, bevel=1.4, material="Water", glint=True)]
-    parts += [sr.poly([(41.6, 91.6), (49.4, 93.4), (57.0, 91.8), (56.8, 96.2), (49.2, 97.8), (41.4, 96.0)], bevel=0.9, material="Spark"), sr.poly([(43.0, 80.2), (49.6, 81.8), (56.0, 80.0), (56.2, 83.6), (49.8, 85.4), (43.0, 83.8)], bevel=0.9, material="Spark")]
+    parts += [sr.poly([(41.4, 83.4), (49.0, 85.0), (56.4, 83.4), (56.4, 87.0), (49.0, 88.8), (41.2, 87.2)], bevel=0.9, material="Spark"), sr.poly([(41.6, 75.0), (48.4, 76.8), (55.0, 74.8), (55.6, 78.2), (48.8, 80.2), (42.0, 78.6)], bevel=0.9, material="Spark")]
     # A burl with its eyes shut, as every cast-off staff's here.
-    parts.append(sr.ball((48.6, 106.0), 8.2, 6.2, **bark))
-    parts.append(strokes([[(42.6, 105.6), (44.4, 107.2), (46.4, 105.8)], [(50.8, 105.8), (52.8, 107.2), (54.6, 105.6)]], OUTLINE, 0.6))
+    parts.append(sr.ball((48.6, 96.0), 8.4, 6.0, **bark))
+    parts.append(strokes([[(42.6, 95.6), (44.4, 97.2), (46.4, 95.8)], [(50.8, 95.8), (52.8, 97.2), (54.6, 95.6)]], OUTLINE, 0.6))
     clump(40.0, 16.0, 13.0, 3)
     clump(62.0, 13.0, 11.0, 4)
     clump(20.0, 24.0, 11.0, 5)
-    return _worn(parts, 96, 140, {"Wood": ("#33262b", "#6b4a3a", "#a57a52"), "Leaf": ("#1b4a34", "#46823e", "#a8c65a")})
+    return _worn(parts, 96, 122, {"Wood": ("#33262b", "#6b4a3a", "#a57a52"), "Leaf": ("#1b4a34", "#46823e", "#a8c65a")})
 
 
 # --- secret: the den behind the thicket ---------------------------------------------------------
@@ -548,7 +548,7 @@ def root_hall() -> Sheet:
     middle, thick as walls at the edge, small lit mushrooms along them, the earth between trodden bare."""
     sheet, noise, dice = Sheet(280, 280), Noise(113), random.Random(113)
     cx, cy = sheet.w / 2, sheet.h / 2
-    earth = ramp("#241f1c", "#332b25", "#40362c", "#4c4033")
+    earth = ramp("#2f2822", "#43382d", "#544636", "#645440")
     for y in range(sheet.h):
         for x in range(sheet.w):
             far = math.hypot((x - cx) / (cx - 8.0), (y - cy) / (cy - 8.0)) + 0.24 * (noise.deep(x / 60.0, y / 50.0, 2) - 0.5)

@@ -7,7 +7,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_slow_light.tres" id="slow_light"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
-[ext_resource type="Resource" path="res://content/rooms/shore/rim/jungle_rim.tres" id="rim"]
+[ext_resource type="Resource" path="res://content/rooms/shore/rim/vines_rim.tres" id="rim"]
 
 [resource]
 script = ExtResource("base")

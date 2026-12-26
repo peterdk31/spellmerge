@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/shore_shop/shore_shop_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The floor of The Rowing Boat, drawn per pixel by tools/ground_shape.py from content/rooms/shore/shore_shop/shore_shop.shape.json: pale sand, its edge a crumbled lip; clear wherever a body may not stand."
+		},
+		{
+			"path": "art/grounds/shore_shop/shore_shop_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The same floor of The Rowing Boat at 2x detail, by tools/ground_shape.py from content/rooms/shore/shore_shop/shore_shop.shape.json."
+		},
+		{
+			"path": "art/grounds/shore_shop/shore_shop_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The light of the sea falling off into the noon round The Rowing Boat, at half size, by tools/ground_shape.py from content/rooms/shore/shore_shop/shore_shop.shape.json."
+		},
+		{
+			"path": "art/grounds/shore_shop/shore_shop_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The bank of sand and rock under the south edge of The Rowing Boat, at 2x detail, by tools/ground_shape.py from content/rooms/shore/shore_shop/shore_shop.shape.json."
+		}
+	]
+}

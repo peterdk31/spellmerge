@@ -2,12 +2,11 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of a world's last place (the wizard's castle CS8b; gameplay/flow/README.md, "The last
 ## place"), in the trial run that has one (`last_place_trial`).
 ##
-## Shots: P1 before its door, the cat flap on its doorstep, shut while bosses outside it stand (last_place_shut), and the Y map
+## Shots: P1 before its door, the cat flap on its doorstep, shut, a dark skull over it for each boss outside that stands (last_place_shut), and the Y map
 ## then, nothing behind the door (last_place_map_shut); every boss
-## outside down, the door open (last_place_open) and the place on the map (last_place_map_open).
+## outside down, the all skulls blazing (last_place_blaze) and the flap open (last_place_open) and the place on the map (last_place_map_open).
 
 const SEED: int = 0xca57
-const CURSOR_STEPS: int = 14
 const TRIAL: StringName = &"last_place_trial"
 
 
@@ -43,18 +42,28 @@ func take() -> void:
 	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, mouth.get_center() + Vector2(-10, 50))
 	# The far move's loading screen first.
 	await settle(400)
-	await shot("last_place_shut")
+	# The first pictures with none down: that boss told as standing too.
+	var bus: EventBus = flow.get("events") as EventBus
+	var none := PackedByteArray()
+	none.resize(joins.bosses.outside_down(life).size())
+	bus.last_door_shown.emit(near, mouth, biome.socket_way(near, biome.map.end_socket(door, near_end)), none, true)
 	# Every room but the last place's on the map.
 	for room in biome.map.first_room(joins.bosses.last):
 		(flow.get("party_map") as PartyMap).seen[room] = PartyMap.ENTERED
 	flow.call("_tell_seen", false)
 	await settle(120)
-	await _map_shot("last_place_map_shut")
+	await shot("last_place_shut")
+	await _map_shot("last_place_map_shut", near)
+	# That boss told down as it is, so the next one's skull flares alone.
+	bus.last_door_shown.emit(near, mouth, biome.socket_way(near, biome.map.end_socket(door, near_end)), joins.bosses.outside_down(life), true)
+	var outside: Array[int] = []
 	for at in joins.bosses.rooms.size():
 		if joins.bosses.places[at] != joins.bosses.last:
 			life.set_flag(joins.bosses.rooms[at], RoomLife.CLEARED, true)
 	flow.call("_follow_joins")
-	await settle(200)
+	await settle(22)
+	await shot("last_place_blaze")
+	await settle(178)
 	await shot("last_place_open")
 	# In the flap, a second wizard still on the mat: the door counts them, then the hall is next, with the pair in it.
 	Actor.set_place_of(flow.call("get_wizard", 1) as Actor, mouth.get_center() + Vector2(60, 60))
@@ -69,18 +78,17 @@ func take() -> void:
 		if biome.map.biome_of(room) == joins.bosses.last:
 			(flow.get("party_map") as PartyMap).seen[room] = PartyMap.ENTERED
 	flow.call("_tell_seen", false)
-	await _map_shot("last_place_map_open")
+	await _map_shot("last_place_map_open", near)
 	flow.call("stop_run")
 	await settle(5)
 
 
-func _map_shot(name: String) -> void:
+## The large map with its cursor on room `room`.
+func _map_shot(name: String, room: int) -> void:
 	await _tap_map()
 	await settle(60)
-	# The cursor from the start room to the far end, where the last place is.
-	for step in CURSOR_STEPS:
-		await _tap(KEY_D)
-	await settle(60)
+	(root.get_node("Flow").get("events") as EventBus).map_pick_changed.emit(0, room, PackedInt32Array([-1, -1, -1, -1]))
+	await settle(90)
 	await shot(name)
 	await _tap_map()
 	await settle(30)

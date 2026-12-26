@@ -40,7 +40,7 @@ import prop_art as pa  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from graveyard_art import about, dull, tarnished  # noqa: E402
 from prop_art import chunk, column, lerp, shifted, spine, tilted  # noqa: E402
-from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, ring, rod  # noqa: E402
+from sprite_rules import GAME_RAMPS, OUTLINE, PALETTE, Hit, Part, ball, box, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 ROOT = sr.ROOT
@@ -356,7 +356,7 @@ def _laid(head: str, cx: float, cy: float, turn: float, length: float = 20.0, sc
 def faded(parts: list[Part]) -> list[Part]:
     """`parts` with their brightest colours a step down: their magic gone, so nothing in the walls
     shines like a shot."""
-    down = {ramp[2]: ramp[1] for ramp in PALETTE.values()} | {ramp[1]: ramp[0] for ramp in PALETTE.values()}
+    down = {ramp[2]: ramp[1] for ramp in GAME_RAMPS} | {ramp[1]: ramp[0] for ramp in GAME_RAMPS}
     return [replace(part, colour=down.get(part.colour, part.colour)) if part.colour is not None else tarnished(part) for part in parts]
 
 
@@ -1105,7 +1105,7 @@ def old_wizard() -> list[Part]:
 
 def stony(parts: list[Part]) -> list[Part]:
     """`parts` in the room's own stone: put away for good, not a thing to break in a fight."""
-    to = {colour: PALETTE["Tomb"][i] for ramp in PALETTE.values() for i, colour in enumerate(ramp)}
+    to = {colour: PALETTE["Tomb"][i] for ramp in GAME_RAMPS for i, colour in enumerate(ramp)}
     return [replace(part, colour=to.get(part.colour, part.colour)) if part.colour is not None else replace(part, material="Tomb") for part in parts]
 
 

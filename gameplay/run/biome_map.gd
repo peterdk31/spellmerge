@@ -500,6 +500,8 @@ func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 			continue
 		if shape.walkway:
 			found.append("%s is a walkway: a room's template is a room." % what)
+		if not shape.mirrorings().has(room_mirrors[room]):
+			found.append("%s is upright and laid mirrored up and down (RoomBase.upright)." % what)
 		found.append_array(_place_problems(what, room_places[room]))
 		if templates:
 			found.append_array(_shape_problems(shape, shape_problems))

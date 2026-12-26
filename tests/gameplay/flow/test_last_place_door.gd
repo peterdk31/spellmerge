@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 ##   outside it is down, and one still standing keeps it shut;
 ## - each boss's gate in it waits for the one before;
 ## - the run ends as its last boss falls, not before: by the last gate, the place's own ending not made yet;
+## - the views are told its bosses, who is down, as each falls and again after a restore (`last_door_shown`);
 ## - a snapshot (a late joiner's too) keeps the door, the gates and the laying, played on the same.
 
 # unit-test-shards: 4
@@ -114,6 +115,43 @@ func test_the_door_opens_once_every_boss_outside_is_down() -> void:
 	check_equal(flow.world_joins.last_room_shut(), WorldJoins.NONE, "open")
 	check(flow.passed_gates.is_passed(_behind()), "the mark passed")
 	check(not _held(_behind()) and not _held(map.rooms() + _flap_way()), "and the place may be laid")
+
+
+## A skull a boss is told in the places' order, once as each falls, with a cue at the door, and again as it
+## stands after a restore.
+func test_the_view_is_told_who_is_down() -> void:
+	var told: Array = []
+	var cues: Array[StringName] = []
+	var on_door := func(room: int, mouth: Rect2, way: Vector2, down: PackedByteArray, again: bool) -> void:
+		told.append([room, mouth, way, down, again])
+	var on_cue := func(_caster: int, cue: StringName, _at: Vector2, _way: Vector2, _size: float, _tint: Color, _look: int) -> void:
+		if cue == WorldJoins.LIGHT_CUE or cue == WorldJoins.OPEN_CUE:
+			cues.append(cue)
+	flow.events.last_door_shown.connect(on_door)
+	flow.events.cue_shown.connect(on_cue)
+	var outside: Array[int] = _bosses(false)
+	var areas: Dictionary = tick.state_areas()
+	var before: Snapshot = null
+	# The second place's boss first: its own skull, not the first in the row.
+	for at: int in [1, 0, 2, 3]:
+		if at == 3:
+			before = Snapshot.take(areas, root)
+		_down(outside[at])
+		_down(outside[at])
+	check_equal(told.size(), 4, "told once as each falls")
+	check_equal(told.map(func(one: Array) -> Array: return Array(one[3] as PackedByteArray)), [[0, 1, 0, 0], [1, 1, 0, 0], [1, 1, 1, 0], [1, 1, 1, 1]], "in the places' order")
+	check_equal(cues, [WorldJoins.LIGHT_CUE, WorldJoins.LIGHT_CUE, WorldJoins.LIGHT_CUE, WorldJoins.OPEN_CUE] as Array[StringName], "heard as each lights, the last as the door opens")
+	var room: int = told[0][0]
+	check_equal(room, flow.biome.map.first_room(PLACE), "at the doorstep, the room before the door")
+	check_equal(told[0][2], Vector2.UP, "the flap in its north")
+	check(flow.biome.room_rect(room).grow(1.0).encloses(told[0][1] as Rect2) and (told[0][2] as Vector2).length() == 1.0, "at its mouth, the way out of it")
+	told.clear()
+	cues.clear()
+	check_equal(before.restore(areas, root), PackedStringArray(), "restored")
+	check_equal(told.size(), 1, "told again after a restore")
+	check_equal([Array(told[0][3] as PackedByteArray), told[0][4], cues.size()], [[1, 1, 1, 0], true, 0], "as it stands, nothing heard")
+	flow.events.last_door_shown.disconnect(on_door)
+	flow.events.cue_shown.disconnect(on_cue)
 
 
 ## The doorstep is come to as any place is, once the boss before it is down; the flap in its door stays shut.

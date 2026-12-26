@@ -222,6 +222,16 @@ func test_the_kinds_behind_a_rooms_doors_differ() -> void:
 			check(shown.size() > 1 or map.leads_to(room).size() == 1, "seed %d: room %d's doors show %s" % [seed_value, room, shown.keys()])
 
 
+## An upright room (`RoomBase.upright`) is laid as drawn or mirrored across, never up and down.
+func test_upright_rooms_are_never_laid_upside_down() -> void:
+	for id: StringName in _shapes:
+		(_shapes[id] as PieceShape).upright = not (_shapes[id] as PieceShape).walkway
+	for seed_value in 10:
+		var map: ChamberMap = _map(seed_value)
+		check_equal(map.problems(_shapes) + ChamberGenerator.rule_problems(map, _run, _content, _shapes), PackedStringArray(), "seed %d: sound, its rules kept" % seed_value)
+		check(Array(map.room_mirrors).all(func(mirror: int) -> bool: return mirror & PieceShape.MIRROR_Y == 0), "seed %d: every room upright" % seed_value)
+
+
 func test_a_kind_stands_no_more_than_its_most() -> void:
 	var few: KindRule = KindRule.make(&"treasure", 1, -2, 50.0)
 	few.max_per_run = 2

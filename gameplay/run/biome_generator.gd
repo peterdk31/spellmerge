@@ -796,7 +796,7 @@ class Growth:
 	extends RefCounted
 	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"look", &"tables", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"pocket_rects", &"pocket_from_rects", &"loop_clear", &"bridges_clear", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"pocket_spots", &"spots_indexed", &"spots_to_index", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"spots", &"wants", &"met", &"met_rooms", &"target_points", &"avoid_rooms", &"avoid_pieces", &"avoid_box", &"avoid_box_made", &"want_start"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
-	## has had them all repeats no more.
+	## has had them all repeats no more (those an upright one is never laid in count as had, `barred`).
 	const ALL_MIRRORINGS: int = 0b1111
 	## Why a growth stops that leaves no hidden join (`_meets_too_few`).
 	const NO_MEETING: String = "no room of it meets a neighbour's doorway."
@@ -1098,7 +1098,7 @@ class Growth:
 		return counted
 
 	## The lines with no limit into `pool` by weight until `count` rooms (the boss's counted), each
-	## taking no more rooms than `per_template` for each template hosting it.
+	## taking no more rooms than `per_template` for each template hosting it, nor than its mirrorings.
 	func _add_fillers(lines: Array[KindRule], end_line: KindRule, pool: Array[KindRule], count: int, per_template: int) -> void:
 		if _counted(pool) + 1 >= count:
 			return

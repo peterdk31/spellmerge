@@ -55,6 +55,9 @@ def _palette() -> dict[str, tuple[str, str, str]]:
 
 
 PALETTE = _palette()
+# The game's own ramps, for looking a colour up: a tool may add ramps of its own to PALETTE (castle_shapes.py),
+# with colours these have too, and what another tool draws must not depend on whether it is loaded.
+GAME_RAMPS = tuple(PALETTE.values())
 
 
 def unit(x: float, y: float, z: float) -> Vec3:

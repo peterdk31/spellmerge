@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/skulls_blaze/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/skulls_blaze/skulls_blaze.sound.json",
+			"recipe_hash": "sha256:63348088cadbb796793cc20415699c061d57fca98183a716be42cf877ddab71e",
+			"audio_hash": "sha256:5d64cc2b8db5ef0d70e1dfe7cdfd55d6a6f55d9dea10afcfcdb3f27526787319",
+			"loudness": -21.0,
+			"peak": -9.0
+		},
+		{
+			"path": "audio/sfx/skulls_blaze/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/skulls_blaze/skulls_blaze.sound.json",
+			"recipe_hash": "sha256:63348088cadbb796793cc20415699c061d57fca98183a716be42cf877ddab71e",
+			"audio_hash": "sha256:92d9030f0e8f82dc4f29266fda73dba17fcea2254e17fa7cc56ff5040d2be160",
+			"loudness": -21.0,
+			"peak": -9.2
+		},
+		{
+			"path": "audio/sfx/skulls_blaze/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/skulls_blaze/skulls_blaze.sound.json",
+			"recipe_hash": "sha256:63348088cadbb796793cc20415699c061d57fca98183a716be42cf877ddab71e",
+			"audio_hash": "sha256:ca7a9d589999de68c09ccac4722f3061ae8d85711f914ebf891300fed0545325",
+			"loudness": -21.0,
+			"peak": -9.0
+		}
+	]
+}

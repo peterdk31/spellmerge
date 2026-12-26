@@ -75,6 +75,11 @@ func test_the_kitchen_lights_itself_and_its_soup_looks_out() -> void:
 	check_equal(moving, 3, "the fire, the pot, the tap")
 
 
+func test_they_are_never_laid_upside_down() -> void:
+	for id: StringName in HALLS:
+		check((_registry.get_resource(&"rooms", id) as RoomBase).upright, "%s: its north is drawn as a wall" % id)
+
+
 func test_its_wall_is_its_own_art_and_no_void() -> void:
 	for id: StringName in HALLS:
 		var layout: Node = own(_room(id).scene.instantiate())

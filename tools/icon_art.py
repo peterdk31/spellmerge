@@ -779,17 +779,17 @@ def thistledown() -> list[Part]:
 
 def pocket_watch() -> list[Part]:
     """A brass pocket watch, its crown and ring on top, its two hands just before twelve on a pale face."""
-    face = (8.0, 9.4)
+    face = (8.0, 9.2)
     parts: list[Part] = [
-        ring((8.0, 2.0), 1.9, 1.0, material="Spark", seam=False),
-        box(7.0, 2.6, 9.0, 4.4, bevel=0.5, material="Spark"),
-        ball(face, 6.2, 6.2, material="Spark", glint=True),
-        ball(face, 4.5, 4.5, material="Bone", colour=sr.PALETTE["Bone"][2]),
+        ring((8.0, 2.6), 1.8, 0.8, material="Spark", seam=False),
+        box(7.0, 3.4, 9.0, 4.6, bevel=0.5, material="Spark"),
+        ball(face, 5.6, 5.6, material="Spark", glint=True),
+        ball(face, 4.1, 4.1, material="Bone", colour=sr.PALETTE["Bone"][2]),
     ]
-    for x, y in ((0.0, -3.6), (3.6, 0.0), (0.0, 3.6), (-3.6, 0.0)):
+    for x, y in ((0.0, -3.2), (3.2, 0.0), (0.0, 3.2), (-3.2, 0.0)):
         parts.append(ball((face[0] + x, face[1] + y), 0.5, 0.5, colour=sr.PALETTE["Stone"][1], seam=False))
-    parts.append(rod(face, (8.0, 6.4), 0.4, colour=sr.PALETTE["Stone"][0], seam=False))
-    parts.append(rod(face, (6.2, 7.6), 0.45, colour=sr.PALETTE["Stone"][0], seam=False))
+    parts.append(rod(face, (8.0, 6.5), 0.4, colour=sr.PALETTE["Stone"][0], seam=False))
+    parts.append(rod(face, (6.4, 7.7), 0.45, colour=sr.PALETTE["Stone"][0], seam=False))
     parts.append(ball(face, 0.7, 0.7, colour=sr.PALETTE["Fire"][0], seam=False))
     return parts
 

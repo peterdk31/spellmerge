@@ -8,7 +8,10 @@ extends "res://tests/support/relic_clip.gd"
 ## `-- <clip>` takes that one alone.
 
 const WATCH: StringName = &"pocket_watch"
-const BOSS: EnemyBase = preload("res://content/bosses/old_broom/old_broom.tres")
+const BOSS: EnemyBase = preload("res://content/bosses/last_mourner/last_mourner.tres")
+## How many of the boss's shots are in the air as it is stopped, and the most ticks waited for them.
+const BOSS_SHOTS: int = 14
+const BOSS_WAIT: int = 1500
 const SHOOTERS: Array[StringName] = [&"ember_imp", &"bone_husk", &"spitter", &"rime_crook", &"bone_scepter", &"ember_imp", &"spitter"]
 
 
@@ -42,8 +45,8 @@ func _boss_pattern() -> bool:
 	_put(_two, middle + Vector2(-110.0, -20.0))
 	var boss := BOSS.scene.instantiate() as Actor
 	boss.data = BOSS
-	_stand(boss, middle + Vector2(70.0, 0.0))
-	return await _stopped("boss_pattern", middle, 150, [boss] as Array[Actor])
+	_stand(boss, middle + Vector2(60.0, 0.0))
+	return await _stopped("boss_pattern", middle, 60, [boss] as Array[Actor])
 
 
 ## The watch used once `foes` have shots in the air (after `at_least` ticks), and the clip of it.
@@ -54,11 +57,12 @@ func _stopped(clip: String, middle: Vector2, at_least: int, foes: Array[Actor]) 
 	_two.health.max_health = 1000.0
 	_two.health.health = 1000.0
 	await settle(at_least)
-	for foe in foes:
-		if clip == "full_room" and is_instance_valid(foe):
-			for i in 5:
-				_one.projectiles.spawn(foe.caster_number(), foe.place() + Vector2(-12.0, -10.0), Vector2.from_angle(PI + (i - 2) * 0.22) * 55.0, 5.0, 5.0, _one.projectiles.LAYER_PLAYER)
-	await settle(24)
+	if clip == "boss_pattern" and not await wait_for(_boss_shoots, BOSS_WAIT):
+		fail("the boss never had %d shots in the air" % BOSS_SHOTS)
+		return false
+	if clip == "full_room":
+		_volleys(foes[0], middle)
+		await settle(10)
 	var frames: Array[Image] = []
 	for tick in 190:
 		if tick == 12:
@@ -84,3 +88,20 @@ func _stopped(clip: String, middle: Vector2, at_least: int, foes: Array[Actor]) 
 		if is_instance_valid(foe):
 			foe.queue_free()
 	return true
+
+
+## Three arcs of `foe`'s shots on their way to the players: what is in the air of a full room.
+func _volleys(foe: Actor, middle: Vector2) -> void:
+	for row in 3:
+		for i in 7:
+			var way: Vector2 = Vector2.from_angle(PI + (i - 3) * 0.16)
+			_one.projectiles.spawn(foe.caster_number(), middle + Vector2(110.0, 0.0) + way * (60.0 + 34.0 * row), way * 60.0, 5.0, 5.0, _one.projectiles.LAYER_PLAYER)
+
+
+func _boss_shoots() -> bool:
+	var shots: Node = _one.projectiles
+	var count: int = 0
+	for slot in shots._high:
+		if shots.is_alive(slot) and _one.actors.team_of(shots.get_actor_of(slot)) == _one.actors.TEAM_ENEMIES:
+			count += 1
+	return count >= BOSS_SHOTS

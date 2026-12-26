@@ -1,0 +1,85 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.55,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7301
+ },
+ "layers": [
+  {
+   "name": "ring",
+   "source": "body",
+   "material": "iron",
+   "pitch": 310,
+   "hardness": 0.3,
+   "ring": 0.16,
+   "gain": -7
+  },
+  {
+   "name": "drag",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1700
+    ],
+    [
+     0.32,
+     2600
+    ]
+   ],
+   "wide": 0.5,
+   "env": {
+    "attack": 0.008,
+    "decay": 0.36
+   },
+   "gain": 0
+  },
+  {
+   "name": "bits_stone",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 900,
+    "to": 3200
+   },
+   "count": 16,
+   "over": 0.34,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.03,
+   "start": 0.02,
+   "gain": -3
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 6500
+   },
+   "last": 0.007,
+   "gain": 1
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 140
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "The iron ring at its foot dragged a step over marble. It is all you hear of it once the lights are out. As loud as a blow of its size: in the dark nothing else says where it is."
+}

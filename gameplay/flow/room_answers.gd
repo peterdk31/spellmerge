@@ -7,6 +7,7 @@ extends RefCounted
 ##   door that is, so no room starts at nothing.
 ## - **Its fight won** (`PropStates.on_cleared`): every one of them goes into that state, in a wave outward from where the last foe
 ##   fell that reaches the farthest after WAVE_SECONDS: every candle lights, and nobody searches a black room for the way out.
+##   A kind the fallen body sets itself (`EnemyBase.death_props`, by `PropCalls`) is left to it.
 ##
 ## Flow tells it both and steps it (it holds one). Its state is a row for each room with a foe fallen in it, until its
 ## wave is over; the props' states are their own.
@@ -59,13 +60,13 @@ func won(room: int, middle: Vector2) -> void:
 		since[row] = 0.0
 
 
-## Each wave on by `delta`, over the props among `bodies`.
-func step(delta: float, bodies: Array[Node]) -> void:
+## Each wave on by `delta`, over the props among `bodies` but those `calls` are still to set (null: none).
+func step(delta: float, bodies: Array[Node], calls: PropCalls = null) -> void:
 	for row in range(rooms.size() - 1, -1, -1):
 		if since[row] < 0.0:
 			continue
 		since[row] += delta
-		_wave(row, bodies)
+		_wave(row, bodies, calls)
 		if since[row] >= WAVE_SECONDS:
 			rooms.remove_at(row)
 			fell_at.remove_at(row)
@@ -85,13 +86,13 @@ func _add(room: int, at: Vector2, seconds: float) -> void:
 
 
 ## Every prop of the row's room the wave has reached goes into its state.
-func _wave(row: int, bodies: Array[Node]) -> void:
+func _wave(row: int, bodies: Array[Node], calls: PropCalls) -> void:
 	# By an engine type, as `came_in`'s.
 	var answering: Array[Node] = []
 	var farthest: float = 0.0
 	for body: Node in bodies:
 		var prop: Actor = _answering(body, rooms[row])
-		if prop != null and prop.state_triggers.states.on_cleared != &"":
+		if prop != null and prop.state_triggers.states.on_cleared != &"" and not (calls != null and calls.may_set(prop.prop.id, rooms[row])):
 			answering.append(prop)
 			farthest = maxf(farthest, prop.place().distance_to(fell_at[row]))
 	var share: float = minf(since[row] / WAVE_SECONDS, 1.0)

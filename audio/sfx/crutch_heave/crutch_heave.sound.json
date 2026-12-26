@@ -15,7 +15,7 @@
    "stroke": 1.0,
    "round": 2.4,
    "ring": 0.08,
-   "edge": -6
+   "edge": -3
   },
   {
    "name": "beam",
@@ -28,7 +28,7 @@
    "stroke": 1.0,
    "round": 2.4,
    "ring": 0.05,
-   "edge": -2,
+   "edge": 1,
    "gain": -5
   }
  ],
@@ -41,11 +41,11 @@
   "eq": [
    {
     "type": "high",
-    "hz": 70
+    "hz": 100
    }
   ],
   "limit": 8
  },
- "gain": 1.5,
+ "gain": 0.5,
  "notes": "The Crutch winds up (0.5 to 0.9 s of it is heard, from its start): old, thick wood bent back, catch by catch, quicker as it goes."
 }

@@ -376,3 +376,18 @@ func test_an_outline_is_as_wide_as_the_art() -> void:
 	var top: Color = data.get_pixel(BodyOutlinesScript.BANDS - 2, row)
 	check(foot.r > 0.2 and foot.g > 0.2, "broad at its foot, to both sides")
 	check(top.r < 0.08 and top.g < 0.08, "thin at its top")
+
+
+## A prop that shows what was done to it by its own state (`PropBase.statuses_shown`: a candle put out) has none drawn on it.
+func test_a_prop_may_keep_its_statuses_to_itself() -> void:
+	var shown: Dictionary[bool, bool] = {}
+	for on: bool in [true, false] as Array[bool]:
+		var data: PropBase = (load("res://content/props/hall_candle/hall_candle.tres") as PropBase).duplicate() as PropBase
+		data.statuses_shown = on
+		var prop: Actor = _world.add(PropBody.make(data), Vector2(200.0, 200.0))
+		_world.combat.apply_status(0, prop, &"hex", 3.0, 2.0)
+		_run(0.2)
+		shown[on] = _looks.shows(prop, &"hex")
+		check_equal(StatusLooksScript.shows_on(prop), on, "asked of the prop")
+	check_equal(shown[true], true, "as over any body")
+	check_equal(shown[false], false, "nothing over it")

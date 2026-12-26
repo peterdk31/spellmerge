@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/snuffer/sounds/snuffer_smoulders/snuffer_smoulders.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/snuffer/sounds/snuffer_smoulders/snuffer_smoulders.sound.json",
+			"recipe_hash": "sha256:e7d4402bc6f85fe5a175b28f9c2a676f8ea178e9a4fde79279cd7cc1560f216b",
+			"audio_hash": "sha256:b3a190bce1a6c192f60a24be87de46b7bf91a13f425ab3750b75c2cfdd934b65",
+			"loudness": -27.0,
+			"peak": -11.9
+		}
+	]
+}

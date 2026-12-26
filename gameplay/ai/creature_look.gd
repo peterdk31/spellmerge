@@ -396,6 +396,9 @@ func cast_rise() -> Vector2:
 			caster = head
 	if caster != null:
 		return caster.to_global(caster.middle()) - actor.global_position - actor.hand_offset
+	if _face_part is BowedPart:
+		# (It bends far and turns round: where its head hangs now.)
+		return _face_part.to_global(_face_part.offset) - actor.global_position - actor.hand_offset
 	return (_stands * _head) * seen.size - actor.hand_offset if _head.is_finite() else Vector2.ZERO
 
 
@@ -545,6 +548,7 @@ func step(delta: float) -> void:
 			part.show_pose(_body)
 		if _face != null:
 			_face.dazed_told = _body.daze > 0.5
+			_face.dark_told = _body.dark
 	_hop(delta, dir)
 
 
@@ -620,6 +624,8 @@ func _throw_up() -> void:
 		_struck_at = BodyView.drawn_of(actor) + _body.strikes_way * one.strikes_at
 		_frees = one.free_cue
 		LookCues.ask(one.strike_cue, actor.id, _struck_at, _body.strikes_way, one.thrust)
+		if one.gusts > 0.0:
+			Gusts.blow(_struck_at, one.gusts)
 	if _threw and not strikes:
 		LookCues.ask(_frees, actor.id, _struck_at, -_body.strikes_way, 0.0)
 		_frees = &""
@@ -827,7 +833,10 @@ func _step_motion(delta: float, progress: float) -> void:
 	_motion.step(delta, seen.velocity, seen.aim, progress, _dazed, hops and _stride == null, planted, arriving)
 	if _stride != null:
 		# (Frozen, its foot is held where it is too.)
+		var stood: bool = not _stride.is_stepping()
 		_stride.step(0.0 if _motion.held else delta, BodyView.drawn_of(actor), seen.velocity)
+		if stood and _stride.is_stepping():
+			LookCues.ask(manner.step_cue, actor.id, BodyView.drawn_of(actor) + _stride.foot, seen.velocity.normalized())
 
 
 ## Its face comes with the last of its getting up (`risen`).
@@ -1071,6 +1080,8 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	_find_glances(look.glances)
 	_change_seconds = phase.transition
 	_change_into = _change_seconds if at_once else 0.0
+	if _change != null and _change.breath > 0.0 and not at_once:
+		Gusts.draw_in(seen.place_seen(), _change.breath, _change_seconds * _change.over_by)
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

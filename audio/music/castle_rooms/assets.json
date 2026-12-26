@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/castle_rooms/castle_rooms.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/castle_rooms/castle_rooms.score.json",
+			"recipe_hash": "sha256:ea9e78929b2de2f1880d543f432287dda25877fac62cbfc3469a7402ae03cc0f",
+			"audio_hash": "sha256:73741078e01b33e14859bfed5a82d5fa1203f07acd5d70310499a243d541c31c",
+			"loudness": -26.5,
+			"peak": -9.1
+		},
+		{
+			"path": "audio/music/castle_rooms/castle_rooms_dark.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/castle_rooms/castle_rooms.score.json",
+			"recipe_hash": "sha256:ea9e78929b2de2f1880d543f432287dda25877fac62cbfc3469a7402ae03cc0f",
+			"audio_hash": "sha256:e549049f4cc543100acc9b32a828918661f9da12ae5810ab9a75ee720785930c",
+			"loudness": -30.5,
+			"peak": -9.4
+		},
+		{
+			"path": "audio/music/castle_rooms/castle_rooms_fight.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/castle_rooms/castle_rooms.score.json",
+			"recipe_hash": "sha256:ea9e78929b2de2f1880d543f432287dda25877fac62cbfc3469a7402ae03cc0f",
+			"audio_hash": "sha256:b6947f61276522bf00ed234a1ef4b543c54a7009baf4046ee4e40da5621c2856",
+			"loudness": -27.3,
+			"peak": -10.5
+		}
+	]
+}

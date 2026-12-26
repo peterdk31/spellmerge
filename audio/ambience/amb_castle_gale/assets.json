@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_castle_gale/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_gale/amb_castle_gale.sound.json",
+			"recipe_hash": "sha256:c28b104ae4459384b45a49f8da7a4b2d72b2c6b83291d1aea58f833610f04533",
+			"audio_hash": "sha256:ad938e733d1eaa181ebd2853fe2f21e85b21593731c4198ef4693db8fc585b12",
+			"loudness": -20.0,
+			"peak": -8.2
+		},
+		{
+			"path": "audio/ambience/amb_castle_gale/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_gale/amb_castle_gale.sound.json",
+			"recipe_hash": "sha256:c28b104ae4459384b45a49f8da7a4b2d72b2c6b83291d1aea58f833610f04533",
+			"audio_hash": "sha256:6a3f4d9c0dc622daaeedfb8ef589ddc6e20a132d133807cf8a92c01e009fdbbb",
+			"loudness": -20.0,
+			"peak": -7.9
+		},
+		{
+			"path": "audio/ambience/amb_castle_gale/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_gale/amb_castle_gale.sound.json",
+			"recipe_hash": "sha256:c28b104ae4459384b45a49f8da7a4b2d72b2c6b83291d1aea58f833610f04533",
+			"audio_hash": "sha256:9eeaeac0c765d81a89e655404b4e363add528233e12461c23b38868344b9c4b7",
+			"loudness": -20.0,
+			"peak": -8.2
+		}
+	]
+}

@@ -171,6 +171,24 @@ func test_the_orders() -> void:
 					check_equal(ids[n], laid[n].id, "as they lie")
 
 
+## Round their middle by the clock, or back, whatever way they are laid: straight up is twelve, the last or the first.
+func test_round_by_the_clock() -> void:
+	var hours: Array[float] = []
+	for hour in range(1, 13):
+		hours.append(PropCalls._hour(Vector2.UP.rotated(TAU * hour / 12.0) * 80.0))
+	for n in range(1, hours.size()):
+		check(hours[n] > hours[n - 1] + 0.4, "%d after %d" % [n + 1, n])
+	check(hours[0] > 0.0, "one is the first")
+	for off: float in [-0.001, 0.0, 0.001] as Array[float]:
+		check(PropCalls._hour(Vector2(off, -90.0)) > 6.0, "a hair to a side it is twelve still")
+	var boss: Actor = _begin([] as Array[PhaseProps])
+	var room: int = int(flow.call(&"_room_at", boss.place()))
+	var there: PackedInt32Array = PropCalls._listed(_entry(PhaseProps.Order.ROUND), boss.place(), room, flow.contents.bodies, flow._room_at)
+	var back: PackedInt32Array = PropCalls._listed(_entry(PhaseProps.Order.ROUND_BACK), boss.place(), room, flow.contents.bodies, flow._room_at)
+	back.reverse()
+	check_equal(back, there, "the one is the other backwards")
+
+
 func test_none_closes_on_a_body() -> void:
 	_stood_on(0.0)
 
@@ -301,6 +319,26 @@ func _goes_on_the_same(beams: bool) -> void:
 	check_equal(SimHash.areas(tick.call(&"state_areas"), StateWalk.new()), hashes, "every area as it was the first time")
 
 
+## What a body sets as it dies (`EnemyBase.death_props`) comes though its caller is gone, over a snapshot too.
+func test_the_dead_set_theirs_too() -> void:
+	var boss: Actor = _begin([] as Array[PhaseProps])
+	var many: int = _thickets().size()
+	_data.death_props = [_entry(PhaseProps.Order.LAID)] as Array[PhaseProps]
+	root.get_node("Combat").call("hit", (flow.get_wizard(0) as Actor).id, boss, 100000.0)
+	_run(GAP + 0.1)
+	check_equal(_up().size(), 2, "one after another")
+	var snapshot := Snapshot.take(tick.call(&"state_areas"), root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	_run(GAP * many)
+	check_equal(_up().size(), many, "all of them")
+	check(flow.prop_calls.callers.is_empty(), "and the call is over")
+	check_equal(snapshot.restore(tick.call(&"state_areas"), root), PackedStringArray(), "restored without problems")
+	check_equal(_up().size(), 2, "as many as there were")
+	_run(GAP * many)
+	check_equal(_up().size(), many, "and all of them again")
+	_data.death_props = [] as Array[PhaseProps]
+
+
 func test_what_is_wrong_with_an_entry() -> void:
 	check_equal(_entry().problems(), PackedStringArray(), "sound")
 	check_equal(_entry().prop_problems(registry.call("get_resource", &"props", THICKET) as PropBase), PackedStringArray(), "and its prop has those states")
@@ -314,6 +352,11 @@ func test_what_is_wrong_with_an_entry() -> void:
 	phase.props = [bad, null] as Array[PhaseProps]
 	data.phases = [phase] as Array[EnemyPhase]
 	check_equal(data.problems().size(), 3, "its enemy's data says so: %s" % data.problems())
+	data.phases = [] as Array[EnemyPhase]
+	var over := _entry()
+	over.every = 2.0
+	data.death_props = [over] as Array[PhaseProps]
+	check_equal(data.problems().size(), 1, "nor round and round by the dead: %s" % data.problems())
 	for folder: StringName in [&"bosses", &"enemies"]:
 		for id: StringName in registry.call("get_ids", folder):
 			for each: EnemyPhase in (registry.call("get_resource", folder, id) as EnemyBase).phases:

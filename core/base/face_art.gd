@@ -21,6 +21,9 @@ extends Resource
 ## The row both sheets show while the body stands dazed (a full stagger meter), its brows worried; -1: none
 ## of its own, it looks as ever.
 @export var dazed_row: int = -1
+## The row the eyes show while no light shines in the room of a body that puts them out (`Face.dark_told`); -1: none of
+## its own.
+@export var dark_row: int = -1
 
 ## The eyes sheet's columns: nine looks and the blink (Face.BLINK_COLUMN + 1), and the brows
 ## sheet's: a column a mood (Face.Mood).

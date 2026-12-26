@@ -15,6 +15,9 @@ enum Order {
 	## From the room's left to its right, or from its top down; those in line one after another.
 	ACROSS,
 	DOWN,
+	## Round their middle as a clock's hands go, what stands straight above it last; or the other way, that one first.
+	ROUND,
+	ROUND_BACK,
 }
 
 ## The kind of prop (its id), and the state each is set into (`PropState.state_id`).

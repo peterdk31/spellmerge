@@ -16,6 +16,9 @@ const VIEW_ONLY: bool = true
 ## How far outside the picture one still moves (px).
 const NEAR: float = 240.0
 
+## Makes a creature's sounds (`room_creature.gd`, `say`).
+var say: Callable = Callable()
+
 ## The nodes, and what moves each, beside them.
 var _nodes: Array[Node2D] = []
 var _movers: Array[CreatureScript] = []
@@ -44,6 +47,7 @@ func lay(layout: Node) -> int:
 			continue
 		var mover: CreatureScript = _kind_of(node)
 		if mover != null and mover.take(node):
+			mover.say = say
 			_nodes.append(node)
 			_movers.append(mover)
 			found += 1

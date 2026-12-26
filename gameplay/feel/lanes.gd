@@ -41,6 +41,8 @@ extends Node2D
 ##   tail is now), as if what was cast takes it along, and its arrowhead stays where it is to the
 ##   last. An opening lane is a shorter lane likewise, its gradient over half of what is drawn.
 ##   One that ends while it opens ends from what it had reached.
+## - The lane of a caster that strikes with itself (`SpellsView.carrier_lands_itself`) ends `LANDS_EARLY`
+##   seconds before its cast leaves: it is gone as the body comes down on it, and never lies over that.
 ## - A lane that ends answers for no caster any more and asks nothing of the runtime, so the next
 ##   lane of the same caster and staff (a second hop's ring, a second shot's lane) opens beside it.
 ## - Only a new world stops them at once (`clear`: Feel, as a run's first room is entered or the
@@ -104,6 +106,10 @@ const DOT: float = 3.0
 ## breaks apart (`telegraph.gdshader`'s `telegraph_break`), in at least `END_FRAMES` frames.
 const BREAK_TIME: float = 0.3
 
+## How long before its cast leaves the lane of a caster that strikes with itself ends (s): its body is down a little
+## before that (`BodyPose.LANDED`), and the lane takes `END_TIME` and a few frames to go.
+const LANDS_EARLY: float = 0.24
+
 ## The spell runtime (`Spells`), never asked itself: everything a lane asks is asked of its view
 ## (`_seen`; tests/core/test_view_reads_spells.gd).
 var spells: Node = null
@@ -162,6 +168,8 @@ var _end: PackedFloat32Array = PackedFloat32Array()
 var _beat: PackedFloat32Array = PackedFloat32Array()
 ## 1 for a lane whose wind-up was broken (`break_apart`): it ends by breaking apart where it is.
 var _broken: PackedByteArray = PackedByteArray()
+## Seconds before its cast leaves it ends (`LANDS_EARLY`; 0: as that leaves).
+var _early: PackedFloat32Array = PackedFloat32Array()
 ## Whose each lane is (`play`'s `kind`, `TelegraphLanes.Kind`), which says the setting it follows.
 var _kind: PackedByteArray = PackedByteArray()
 ## 1 for a lane whose caster stood in a dark hall as it opened (`dark_halls`): over the dark, not on the
@@ -201,6 +209,7 @@ func _ready() -> void:
 	_reach.resize(MOST)
 	_beat.resize(MOST)
 	_broken.resize(MOST)
+	_early.resize(MOST)
 	_kind.resize(MOST)
 	_over_dark.resize(MOST)
 	for i in MOST:
@@ -271,6 +280,7 @@ func _open(caster: int, tag: int, seconds: float, tint: Color, length: float, la
 	_beat[at] = 0.0
 	_broken[at] = 0
 	_kind[at] = kind
+	_early[at] = minf(LANDS_EARLY, seconds * OPEN_SHARE) if _seen.has_method(&"carrier_lands_itself") and bool(_seen.call(&"carrier_lands_itself", tag)) else 0.0
 	_over_dark[at] = 1 if over_dark else 0
 	_tag[at] = tag
 	_ring[at] = landing.z
@@ -366,7 +376,7 @@ func step(delta: float = 0.0) -> void:
 		else:
 			if spells != null:
 				# A ring stays until its caster has landed; a lane ends as its cast leaves.
-				shown = _place_ring(i, delta) if _ring[i] > 0.0 else bool(_seen.call("is_winding", _caster[i], _staff[i])) and _place(i)
+				shown = _place_ring(i, delta) if _ring[i] > 0.0 else _winds_on(i) and _place(i)
 				if shown:
 					_grow(i, delta)
 			# Its first closing frame is this one: where it was, already smaller.
@@ -378,6 +388,13 @@ func step(delta: float = 0.0) -> void:
 			_beat[i] = maxf(_beat[i] - delta, 0.0)
 			(_sprites[i].material as ShaderMaterial).set_shader_parameter(&"telegraph_beat", _beat[i] / BEAT_TIME)
 		i += 1
+
+
+## Whether lane `i` still shows its wind-up: until its cast leaves, or a little less (`_early`).
+func _winds_on(i: int) -> bool:
+	if not bool(_seen.call("is_winding", _caster[i], _staff[i])):
+		return false
+	return _early[i] <= 0.0 or float(_seen.call("cooldown_left", _caster[i], _staff[i])) > _early[i]
 
 
 ## The cast `caster`'s staff `staff` wound up has left (`cast_left`): its lane's own wind-up is
@@ -721,6 +738,7 @@ func _remove(i: int) -> void:
 		_shown[i] = _shown[last]
 		_end[i] = _end[last]
 		_broken[i] = _broken[last]
+		_early[i] = _early[last]
 		_kind[i] = _kind[last]
 		_over_dark[i] = _over_dark[last]
 	_broken[last] = 0

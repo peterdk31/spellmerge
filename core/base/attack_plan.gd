@@ -51,6 +51,9 @@ extends Resource
 ## It lies flat first and waits to be trodden on (`LieInWait`; null: it does not): its one staff winds up as a foe's foot
 ## is on it, along the way it lies, and its `seconds` run from there. With nobody's it ends uncast.
 @export var lies: LieInWait = null
+## It puts out a light of its room (`LightSnuff`; null: none). It walks to the nearest for it, is drawn only while one
+## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
+@export var snuffs: LightSnuff = null
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -96,6 +99,10 @@ extends Resource
 ## number).
 @export_range(0, 8) var charge_least: int = 0
 @export_range(-1, 8) var charge_most: int = -1
+## Drawn, and begun, only while so many lights shine in its room (`RoomLights`), at least and at most (below 0: any
+## number): what it does in the dark, and what it does while there is a light left.
+@export_range(0, 64) var lights_least: int = 0
+@export_range(-1, 64) var lights_most: int = -1
 ## At least so many seconds from one start of it to the next, and half of them before the first (0: no clock).
 @export_range(0.0, 120.0) var every: float = 0.0
 ## Next without a draw as soon as it can be made (its clock, its charges, its reach): what may not wait its turn.
@@ -112,7 +119,7 @@ extends Resource
 ## as many in theirs (`by_circle`); `has_rest`: and a resting place.
 func problems(held: int, has_rest: bool) -> PackedStringArray:
 	var found := PackedStringArray()
-	if (staffs.is_empty() and digs == null) or staffs.size() > EnemyBase.MAX_STAFFS:
+	if (staffs.is_empty() and digs == null and snuffs == null) or staffs.size() > EnemyBase.MAX_STAFFS:
 		found.append("it names %d staffs; 1 to %d." % [staffs.size(), EnemyBase.MAX_STAFFS])
 	for at in staffs.size():
 		if staffs[at] < 0 or staffs[at] >= held:
@@ -148,6 +155,13 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 			found.append("it lies in wait, so it has one staff, cast once.")
 		if by_circle or at_rest or follows or each_another or burrows != null or on_wave > 0.0:
 			found.append("it lies in wait where it stands and strikes the way it lies: no circle, resting place, burrow, wave or other aim.")
+	if snuffs != null:
+		for line: String in snuffs.problems():
+			found.append("snuffs: %s" % line)
+		if not staffs.is_empty() or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
+			found.append("it puts a light out (snuffs), and nothing else.")
+	if lights_most >= 0 and lights_least > lights_most:
+		found.append("lights_least %d is over lights_most %d." % [lights_least, lights_most])
 	if by_circle and alone:
 		found.append("its circle casts it (by_circle), so it is not for a body alone.")
 	if not is_finite(beat) or beat < 0.0 or turns < 1:

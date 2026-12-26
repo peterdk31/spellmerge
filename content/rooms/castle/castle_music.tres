@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MusicTrack" format=3]
+
+[ext_resource type="Script" path="res://core/base/music_track.gd" id="music"]
+
+[resource]
+script = ExtResource("music")
+layers = Array[StringName]([&"castle_rooms_dark", &"castle_rooms", &"castle_rooms_fight"])
+mixes = Array[PackedInt32Array]([PackedInt32Array(0, 1), PackedInt32Array(0, 1, 2)])
+fade = 2.5
+by_light = PackedInt32Array(1)

@@ -3,10 +3,10 @@ extends RefCounted
 ## from its data, never from a list kept here: the cues' `sound` and their `held` parts', a carrier
 ## card's `cast_sound` and `hit_sound` and an infusion's `cast_hint` (Feel's cast sounds), an enemy's
 ## `death_sound`, its phases' held `look.sound` and its adds' `circle_sound`, its music, a room's music and its ambience's
-## layers and accents (and its dark bed's), and the ids Feel names itself (`feel_names`: its preset's
+## layers and accents (and its dark bed's), what moves in a room's art (`RoomNoises.SOUNDS`), and the ids Feel names itself (`feel_names`: its preset's
 ## `hit_sound` and each hit kind's `kind_looks` sound, the cast sound, the pickups' and the loot
 ## landings' by tier, the hub's blink and rune chime, an islet's rise, a freed folk's shaft and a
-## chamber's doors) and
+## chamber's doors, and what lives in the castle's rooms) and
 ## the HUD's menu sounds (`UiSounds.IDS`, played on the UI bus; sound plan AU8), which the room
 ## hands to `read`. Each id has the kind it is played as (the first that names it wins) and every
 ## place it is named; every music track and ambience is kept too, with its owner.
@@ -26,6 +26,11 @@ const TornHoleScript := preload("res://gameplay/feel/torn_hole.gd")
 const EndingSoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const TrickShowScript := preload("res://gameplay/feel/trick_show.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
+const RoomNoisesScript := preload("res://gameplay/feel/room_noises.gd")
+const PasserScript := preload("res://gameplay/feel/passer.gd")
+const CatScript := preload("res://gameplay/feel/sleeping_cat.gd")
+const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
+const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 
 ## Music finished before its place is built, and what it waits for: heard here, and no file nothing names.
 ## When the place's data names a track, its line here goes (a test says so).
@@ -44,6 +49,10 @@ var track_owners: PackedStringArray = PackedStringArray()
 ## Every ambience the data names (each once), and its first owner's name, by index.
 var beds: Array[Ambience] = []
 var bed_owners: PackedStringArray = PackedStringArray()
+
+## The metadata of an animation that sounds, as a scene stores it, and the things of rooms read already.
+const SOUNDS_PROPERTY: StringName = &"metadata/room_sounds"
+var _read_things: Dictionary[PackedScene, bool] = {}
 
 
 ## The ids Feel names itself, as [id, where] pairs for `read` (a held one [id, where, Kind.HELD]): `preset`'s `hit_sound`, each hit kind's
@@ -79,6 +88,13 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 		found.append([id, "Feel's music of the run's credits (ending/ending_music.tres)", Kind.MUSIC])
 	for id: StringName in TrickShowScript.SOUNDS:
 		found.append([id, "Feel's sound of the Magician's tricks (trick_show.gd)"])
+	found.append([PasserScript.STEP_SOUND, "Feel's wizard going by behind the arches (passer.gd)", Kind.ACCENT])
+	found.append([CatScript.PURR, "Feel's cat on the library's shelf (sleeping_cat.gd)", Kind.ACCENT])
+	found.append([CatScript.GRUMBLE, "Feel's cat after a noise (sleeping_cat.gd)", Kind.ACCENT])
+	found.append([HandScript.PATS_SOUND, "Feel's hand under the table (reaching_hand.gd)", Kind.ACCENT])
+	found.append([HandScript.SPOON_SOUND, "Feel's hand as it finds the spoon (reaching_hand.gd)", Kind.ACCENT])
+	found.append([LastDoorScript.OPENS_SOUND, "Feel's cat flap as it opens (last_door.gd)"])
+	found.append([LastDoorScript.PEEKS_SOUND, "Feel's cat flap as something looks out (last_door.gd)", Kind.ACCENT])
 	return found
 
 
@@ -91,6 +107,7 @@ func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 	track_owners.clear()
 	beds.clear()
 	bed_owners.clear()
+	_read_things.clear()
 	for pair: Array in feel:
 		note(pair[0] as StringName, (pair[2] if pair.size() > 2 else Kind.ONE_SHOT) as Kind, pair[1] as String)
 	for id: StringName in ui:
@@ -117,6 +134,7 @@ func read(registry: Node, feel: Array, ui: Array[StringName] = []) -> void:
 				var room := resource as RoomBase
 				_read_track(room.music, "room %s" % room.id)
 				_read_bed(room.ambience, "room %s" % room.id)
+				_read_art(room.scene, "room %s" % room.id)
 	for id: StringName in WAITING_MUSIC:
 		if not kinds.has(id):
 			var track := MusicTrack.new()
@@ -156,14 +174,33 @@ func bed_of(id: StringName) -> Ambience:
 	return null
 
 
-## The decibels the accent `id` plays at in `bed` (the bed's and the accent's own; 0: none).
+## The decibels the accent `id` plays at in `bed` (the bed's and the accent's own; 0: not one of its), or at in no bed
+## (null: a small sound of what lives in a room, `RoomNoises`).
 static func accent_volume(bed: Ambience, id: StringName) -> float:
 	if bed == null:
-		return 0.0
+		return RoomNoisesScript.LEVEL
 	for accent: AmbienceAccent in bed.accents:
 		if accent != null and accent.sounds.has(id):
 			return bed.volume + accent.volume
 	return 0.0
+
+
+## What the things placed in the room `scene` name for their animations (`RoomNoises.SOUNDS`), read with none of them made.
+func _read_art(scene: PackedScene, owner: String) -> void:
+	if scene == null:
+		return
+	var room: SceneState = scene.get_state()
+	for i in room.get_node_count():
+		var thing: PackedScene = room.get_node_instance(i)
+		if thing == null or _read_things.has(thing):
+			continue
+		_read_things[thing] = true
+		var parts: SceneState = thing.get_state()
+		for node in parts.get_node_count():
+			for at in parts.get_node_property_count(node):
+				if parts.get_node_property_name(node, at) == SOUNDS_PROPERTY:
+					for id: Variant in parts.get_node_property_value(node, at) as Dictionary:
+						note(StringName(id), Kind.ACCENT, "%s's %s" % [owner, parts.get_node_name(0)])
 
 
 func _read_cue(cue: CueBase) -> void:

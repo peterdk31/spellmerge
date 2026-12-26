@@ -199,10 +199,10 @@ func test_the_duster_puts_out_the_nearest_lit_candle_before_all_else() -> void:
 	var far: Actor = _candle(AT + Vector2(260.0, 60.0), true)
 	_wizard().set_local_place(AT + Vector2(-60.0, -40.0))
 	var body: Actor = _foe(DUSTER, AT)
-	check(_till(func() -> bool: return near.state_triggers.state_id() == &"snuffed", 8.0) >= 0.0, "the nearest goes out")
+	check(_till(func() -> bool: return near.state_triggers.state_id() == &"smothered", 8.0) >= 0.0, "the nearest goes out")
 	check_equal(far.state_triggers.state_id(), &"lit", "the farther still burns")
 	check_equal(dark.state_triggers.state_id(), &"unlit", "one that never burnt is none of its business")
-	check(_till(func() -> bool: return far.state_triggers.state_id() == &"snuffed", 14.0) >= 0.0, "then the next")
+	check(_till(func() -> bool: return far.state_triggers.state_id() == &"smothered", 14.0) >= 0.0, "then the next")
 	check_equal(_wizard().health.health, TOUGH, "and it hurt nobody on the way")
 	check(_till(func() -> bool: return _wizard().health.health < TOUGH, 14.0) >= 0.0, "in the dark it comes for them")
 	for candle in [dark, near, far]:

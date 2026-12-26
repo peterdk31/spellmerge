@@ -12,6 +12,7 @@ const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const ThreadErrors := preload("res://tests/support/thread_errors.gd")
 const Spawning := preload("res://tests/support/spawning.gd")
+const AudioScript := preload("res://core/audio/audio.gd")
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"castle_trial"
 
@@ -20,7 +21,7 @@ const TRIAL: StringName = &"castle_trial"
 class EnteredInAStep extends RoomAnswers:
 	var wizards: Array[Node2D] = []
 
-	func step(_delta: float, bodies: Array[Node]) -> void:
+	func step(_delta: float, bodies: Array[Node], _calls: PropCalls = null) -> void:
 		RoomAnswers.came_in(0, bodies, wizards)
 
 
@@ -114,6 +115,25 @@ func test_it_starts_with_the_candle_by_the_door_lit_and_no_other() -> void:
 	for element: StringName in [&"fire", &"frost", &"water", &"void"] as Array[StringName]:
 		check(thrown.has(element), "a staff of %s lies there" % element)
 	check(room.places().holes.is_empty(), "no pit in the dark")
+
+
+## What Feel tells of it (CS10): the music how many of its candles burn, and the room's noises that nobody fights.
+func test_its_music_follows_its_candles() -> void:
+	await _enter()
+	for i in 30:
+		tick.run(DT)
+		feel.call(&"step", DT)
+	var audio := root.get_node("Audio") as AudioScript
+	check(absf(audio.music.light - 1.0 / 12.0) < 0.001, "one of twelve burns (%s)" % audio.music.light)
+	for candle: Actor in _candles():
+		candle.state_triggers.enter(&"lit")
+	for i in 30:
+		tick.run(DT)
+		feel.call(&"step", DT)
+	check_equal(audio.music.light, 1.0, "all of them do")
+	for asks: String in ["_passers", "_room_creatures", "_last_door"]:
+		check((feel.get(asks).get(&"say") as Callable).is_valid(), "%s can be heard" % asks)
+	check(feel.get("_room_noises").get(&"audio") == audio, "on the game's own Audio")
 
 
 func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_plays_on_the_same() -> void:

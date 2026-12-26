@@ -330,13 +330,13 @@ def _grow(on: set[tuple[int, int]], shadow: bool) -> set[tuple[int, int]]:
 
 
 def sheet(faces: list[Face], width: int, detail: int,
-          glyphs: dict[str, tuple[str, list[tuple]]] | None = None) -> tuple[list[list[int]], dict]:
-    """A sheet's pixels (rows of 0/1) and its metrics: each face a band of three rows (the glyphs,
+          glyphs: dict[str, tuple[str, list[tuple]]] | None = None, chars: str = CHARS) -> tuple[list[list[int]], dict]:
+    """A sheet's pixels (rows of 0/1) and its metrics, of `chars`: each face a band of three rows (the glyphs,
     their outline, the outline with its shadow), `width` pixels wide, `detail` sheet pixels a layout
     pixel. Each face is named by its `size` (a font size: this face's layout pixels, the thin face's
     cap height in picture pixels)."""
     placed: list[tuple[int, int, set[tuple[int, int]], int]] = []  # x, y(top), pixels, ascent per draw
-    meta: dict = {"detail": detail, "pad": PAD, "chars": CHARS, "faces": [],
+    meta: dict = {"detail": detail, "pad": PAD, "chars": chars, "faces": [],
                   "glyph": "each glyph, in the order of chars: [x, y in its face's band, cell width, width]"}
     y = 0
     for face in faces:
@@ -344,7 +344,7 @@ def sheet(faces: list[Face], width: int, detail: int,
         cells: list[list[int]] = []
         x = 0
         band_y = y
-        for ch in CHARS:
+        for ch in chars:
             cv = draw(face, ch, glyphs)
             cell_w = cv.width + PAD * 2
             if x + cell_w > width:

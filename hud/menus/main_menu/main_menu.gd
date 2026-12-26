@@ -37,6 +37,8 @@ extends Control
 ## past the last button and a held repeat stopping at the end. Host and Join are one row (left and right);
 ## B in the online box is Cancel; Join focuses Paste first (Connect once a code is filled), so the d-pad
 ## never moves a caret; a row of prompts along the bottom shows the glyphs of the pad in use.
+## **Licences** (small, over the version at the right): the page of every licence the game is made with
+## (`hud/menus/licences/`), made the first time it is asked for, in the place of the menu's lines.
 ## **Sounds** (sound plan AU8; `hud/widgets/ui_sounds.gd`): a button pressed is `ui_choose` (Cancel
 ## `ui_back`), sent as `ui_sound_requested`; the focus moving makes no sound (owner, 2026-11-19), and
 ## no seat has joined here for a pad to rumble.
@@ -46,6 +48,7 @@ const OnlineWords := preload("res://hud/widgets/online_words.gd")
 const OnlineLineScript := preload("res://hud/widgets/online_line.gd")
 const PickerScript := preload("res://hud/menus/save_picker/save_picker.gd")
 const PadScript := preload("res://hud/menus/pad_menu/menu_pad.gd")
+const LicencesScript := preload("res://hud/menus/licences/licences_page.gd")
 const BackdropScript := preload("res://hud/menus/main_menu/picture/menu_backdrop.gd")
 
 ## Layout pixels from the left edge to the menu's lines and prompts (the picker's too), and from the top
@@ -159,6 +162,8 @@ var slots: SaveSlots = null
 var registry: Object = null
 ## The save picker, made in `_ready`, and what a slot chosen in it goes on to (PICK_PLAY, PICK_HOST).
 var picker: PickerScript = null
+## The licences page (null until first asked for).
+var licences: LicencesScript = null
 ## The pad's stepping and prompts for the menu's own buttons (the picker has its own).
 var _pad: PadScript = PadScript.new()
 var _picking_for: StringName = &""
@@ -171,6 +176,7 @@ var display: Node = null
 @onready var _backdrop: BackdropScript = %Backdrop
 @onready var _lines: Control = %Lines
 @onready var _version: Label = %Version
+@onready var _licences: Button = %Licences
 @onready var _play: Button = %Play
 @onready var _unlocked: Button = %Unlocked
 @onready var _fullscreen: Button = %Fullscreen
@@ -214,7 +220,7 @@ func _ready() -> void:
 	if events == null:
 		events = EventBus.of(self)
 	# The sounds first, so a press is marked before its handler moves the focus.
-	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _host, _join, _copy, _paste, _connect]:
+	for chosen: Button in [_play, _unlocked, _fullscreen, _benchmark, _host, _join, _licences, _copy, _paste, _connect]:
 		chosen.pressed.connect(_chose.bind(UiSounds.CHOOSE))
 	_cancel.pressed.connect(_chose.bind(UiSounds.BACK))
 	_play.pressed.connect(_on_play_pressed)
@@ -227,6 +233,7 @@ func _ready() -> void:
 	if display != null:
 		display.connect(&"fullscreen_changed", func(_on: bool) -> void: _show_fullscreen())
 		_show_fullscreen()
+	_licences.pressed.connect(_on_licences_pressed)
 	_host.pressed.connect(_on_host_pressed)
 	_join.pressed.connect(_on_join_pressed)
 	_copy.pressed.connect(_on_copy_pressed)
@@ -284,9 +291,9 @@ func _on_focus_changed(control: Control) -> void:
 	_backdrop.look_at_control(control)
 
 
-## The menu's buttons as the pad steps them: a row each, Host and Join side by side.
+## The menu's buttons as the pad steps them: a row each, Host and Join side by side, Licences last.
 func _menu_rows() -> Array[Array]:
-	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_host, _join]]
+	return [[_play], [_unlocked], [_fullscreen], [_benchmark], [_host, _join], [_licences]]
 
 
 ## The online box's buttons: its code's Copy, the other's Paste and Connect, and Cancel.
@@ -496,9 +503,7 @@ func _make_picker() -> void:
 ## With `fresh`, the chosen slot's save is made by it (the picker's `open`).
 func _open_picker(what: StringName, title: String, fresh: Callable = Callable()) -> void:
 	_picking_for = what
-	_lines.visible = false
-	_pad.close()
-	_pad.visible = false
+	_hide_lines()
 	picker.open(title, fresh)
 
 
@@ -533,9 +538,18 @@ func _come_back() -> void:
 		_play.grab_focus()
 
 
-## The menu's lines in the picker's place again.
+## The menu's lines and its pad make room for the picker or the licences page.
+func _hide_lines() -> void:
+	_lines.visible = false
+	_licences.visible = false
+	_pad.close()
+	_pad.visible = false
+
+
+## The menu's lines in their place again.
 func _show_lines() -> void:
 	_lines.visible = true
+	_licences.visible = true
 	_version.visible = true
 	_pad.visible = true
 	_pad.open(_menu_rows())
@@ -551,6 +565,23 @@ func _on_picker_closed() -> void:
 		back_to = _unlocked
 	_picking_for = &""
 	back_to.grab_focus()
+
+
+func _on_licences_pressed() -> void:
+	if licences == null:
+		licences = LicencesScript.new()
+		licences.name = "LicencesPage"
+		licences.events = events
+		licences.closed.connect(_on_licences_closed)
+		add_child(licences)
+		licences.pad().start_as(_pad)
+	_hide_lines()
+	licences.open()
+
+
+func _on_licences_closed() -> void:
+	_show_lines()
+	_licences.grab_focus()
 
 
 ## Benchmark (the owner's decision of 2026-11-22, D1: an option of the menu in every build): the
@@ -596,7 +627,7 @@ func _set_online_open(open: bool) -> void:
 	if not picker.visible:
 		_pad.open(_online_rows() if open else _menu_rows())
 	_show_prompts()
-	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _host.get_parent() as Control, _hint, %Tagline as Control]:
+	for button: Control in [_play, _unlocked, _fullscreen, _benchmark, _licences, _host.get_parent() as Control, _hint, %Tagline as Control]:
 		button.visible = not open
 	if not open:
 		_fullscreen.visible = display != null

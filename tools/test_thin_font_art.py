@@ -24,7 +24,7 @@ class ThinFontArtTest(unittest.TestCase):
         for cap in thin_font_art.CAPS:
             face = thin_font_art.ThinFace(cap)
             self.assertEqual(face.t, 1)
-            for ch in font_art.CHARS:
+            for ch in thin_font_art.CHARS:
                 cv = thin_font_art.draw(face, ch)
                 self.assertGreater(cv.width, 0, f"{ch!r} at {cap}")
                 if ch != " ":

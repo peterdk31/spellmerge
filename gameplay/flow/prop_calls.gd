@@ -4,9 +4,14 @@ extends RefCounted
 ## its entry, its phase and its room, the seconds to its next prop, those still to come in their order, and those
 ## whose turn came while a body stood in their way. Each is asked on the bus in its turn (`prop_state_requested`);
 ## one that would close on a body waits and is asked again at every step. A call stands still while its caller is
-## possessed, and ends with its caller's death or its phase. Flow's state (it holds one).
+## possessed, and ends with its caller's death or its phase; the ones a body makes as it dies
+## (`EnemyBase.death_props`) have no caller any more, and go on to their end. Flow's state (it holds one).
 
 const EventsScript := preload("res://core/events/events.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+
+## The phase of a call its body made as it died.
+const DEAD: int = -1
 
 ## State as who they point at (core/sim/README.md).
 const REFS: Array[StringName] = [&"callers"]
@@ -15,6 +20,8 @@ var callers: Array[Node] = []
 var entries: Array[PhaseProps] = []
 var phases: PackedInt32Array = PackedInt32Array()
 var rooms: PackedInt32Array = PackedInt32Array()
+## Where the callers stood as they called.
+var places: PackedVector2Array = PackedVector2Array()
 var left: PackedFloat64Array = PackedFloat64Array()
 ## Whether the call's round has begun (its props are listed as it does), and the seconds since.
 var begun: PackedByteArray = PackedByteArray()
@@ -25,8 +32,9 @@ var held_up: Array[PackedInt32Array] = []
 
 
 ## The phase `phase` of `caller`, in `room`, sets the props `entry` names.
-func add(caller: Node, entry: PhaseProps, phase: int, room: int) -> void:
-	callers.append(caller)
+func add(caller: Actor, entry: PhaseProps, phase: int, room: int) -> void:
+	callers.append(caller if phase != DEAD else null)
+	places.append(caller.place())
 	entries.append(entry)
 	phases.append(phase)
 	rooms.append(room)
@@ -38,19 +46,21 @@ func add(caller: Node, entry: PhaseProps, phase: int, room: int) -> void:
 
 
 ## Every call on by `delta`, over the bodies `bodies` of the rooms; `room_at` tells the room of a place
-## ((at: Vector2) -> int).
-func step(delta: float, bodies: Array[Node], room_at: Callable, events: EventsScript) -> void:
+## ((at: Vector2) -> int), `table` who is who.
+func step(delta: float, bodies: Array[Node], room_at: Callable, table: ActorsScript, events: EventsScript) -> void:
 	var row: int = 0
 	while row < callers.size():
 		var caller := callers[row] as Actor if is_instance_valid(callers[row]) else null
-		if caller == null or caller.is_dying() or caller.phases == null or caller.phases.current != phases[row]:
-			_forget(row)
-			continue
-		if caller.possessed_by != null:
-			row += 1
-			continue
+		if phases[row] != DEAD:
+			if caller == null or caller.is_dying() or caller.phases == null or caller.phases.current != phases[row]:
+				_forget(row)
+				continue
+			if caller.possessed_by != null:
+				row += 1
+				continue
+			places[row] = caller.place()
 		left[row] -= delta
-		_ask_held_up(row, caller, events)
+		_ask_held_up(row, table, events)
 		if begun[row] != 0:
 			since[row] += delta
 		elif left[row] <= 0.0:
@@ -58,8 +68,8 @@ func step(delta: float, bodies: Array[Node], room_at: Callable, events: EventsSc
 			since[row] = -left[row]
 			# Those a body still stands on are listed anew.
 			held_up[row].clear()
-			to_come[row] = _listed(entries[row], caller.place(), rooms[row], bodies, room_at)
-		_set_due(row, caller, events)
+			to_come[row] = _listed(entries[row], places[row], rooms[row], bodies, room_at)
+		_set_due(row, table, events)
 		if begun[row] != 0 and to_come[row].is_empty() and _is_over(row):
 			continue
 		row += 1
@@ -71,28 +81,28 @@ func clear() -> void:
 
 
 ## Sets the props of call `row` that are due.
-func _set_due(row: int, caller: Actor, events: EventsScript) -> void:
+func _set_due(row: int, table: ActorsScript, events: EventsScript) -> void:
 	var entry: PhaseProps = entries[row]
 	var next: int = 0
 	while begun[row] != 0 and left[row] <= 0.0 and next < to_come[row].size():
 		var id: int = to_come[row][next]
 		next += 1
 		left[row] += entry.gap
-		if not _set_one(id, entry, caller, events):
+		if not _set_one(id, entry, table, events):
 			held_up[row].append(id)
 	if next > 0:
 		to_come[row] = to_come[row].slice(next)
 
 
-func _ask_held_up(row: int, caller: Actor, events: EventsScript) -> void:
+func _ask_held_up(row: int, table: ActorsScript, events: EventsScript) -> void:
 	for n in range(held_up[row].size() - 1, -1, -1):
-		if _set_one(held_up[row][n], entries[row], caller, events):
+		if _set_one(held_up[row][n], entries[row], table, events):
 			held_up[row].remove_at(n)
 
 
 ## The prop `id` is set, or needs no setting (gone, or in no state the entry takes): false while a body is in its way.
-static func _set_one(id: int, entry: PhaseProps, caller: Actor, events: EventsScript) -> bool:
-	var prop := caller.actors.node_of(id) as Actor
+static func _set_one(id: int, entry: PhaseProps, table: ActorsScript, events: EventsScript) -> bool:
+	var prop := table.node_of(id) as Actor
 	if prop == null or prop.is_dying() or prop.prop == null or prop.prop.id != entry.prop or prop.state_triggers == null or not entry.takes(prop.state_triggers.state_id()):
 		return true
 	if not prop.state_triggers.closes_on_nobody(entry.state):
@@ -160,6 +170,7 @@ func _forget(row: int) -> void:
 	entries.remove_at(row)
 	phases.remove_at(row)
 	rooms.remove_at(row)
+	places.remove_at(row)
 	left.remove_at(row)
 	begun.remove_at(row)
 	since.remove_at(row)

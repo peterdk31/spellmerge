@@ -162,6 +162,11 @@ func lies_any() -> bool:
 	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.lies != null)
 
 
+## Whether an attack of it puts out a light (`AttackPlan.snuffs`).
+func snuffs_any() -> bool:
+	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.snuffs != null)
+
+
 ## Whether an attack of it hooks (`AttackPlan.hooks`).
 func hooks_any() -> bool:
 	return attack_plans.any(func(plan: AttackPlan) -> bool: return plan != null and plan.hooks != null)

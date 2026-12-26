@@ -1,0 +1,146 @@
+class_name Snuffing
+extends ActorComponent
+## A body that puts lights out with its cap (`AttackPlan.snuffs`, `LightSnuff`). The actor adds it itself for a body whose
+## attacks do (`AIProfile.snuffs_any`).
+##
+##     LOWERS   its cap is off and comes down over the light. Called off now, the light burns on.
+##     COVERS   the cap is down: the light is out (`prop_state_requested`, the state the element's own row names), and the
+##              body is open meanwhile (`Combat.open_guard`). Lit again under the cap, it is out again as that is lifted.
+##     RAISES   the cap goes back.
+##
+## A daze, a phase, another driver, a shove that carries it off or the light gone out by itself has the cap go back from
+## where it is. Its brain asks `is_busy`. How it is drawn is its body's (`SnuffPose`, by `BodyView`).
+
+enum Stage { NONE, LOWERS, COVERS, RAISES }
+
+const ActorsScript := preload("res://core/actors/actors.gd")
+## Farther from its place beside the light than this (px) it has been carried off.
+const STRAYS: float = 56.0
+
+## Scratch: the element as a list.
+const DERIVED: Array[StringName] = [&"_elements"]
+
+var stage: Stage = Stage.NONE
+var snuff: LightSnuff = null
+## Seconds into its stage.
+var age: float = 0.0
+## The light it is at (an actor id), and where that stands.
+var light: int = ActorsScript.NONE
+var at: Vector2 = Vector2.ZERO
+## How many it has put out so far.
+var put_out: int = 0
+
+var _elements: Array[StringName] = []
+
+
+func at_rest() -> bool:
+	return stage == Stage.NONE and snuff == null
+
+
+## Its cap comes off for `target`, by `asked`.
+func begin(asked: LightSnuff, target: Actor) -> void:
+	snuff = asked
+	light = target.id
+	at = target.place()
+	_enter(Stage.LOWERS)
+	_tell(snuff.lower_cue, actor.place())
+
+
+## Whether its cap is off its head.
+func is_busy() -> bool:
+	return stage != Stage.NONE
+
+
+## Called off: the cap goes back, from wherever it is.
+func cancel() -> void:
+	if stage != Stage.LOWERS and stage != Stage.COVERS:
+		return
+	if stage == Stage.COVERS and actor.combat != null:
+		actor.combat.open_guard(actor.id, 0.0)
+	_enter(Stage.RAISES)
+
+
+func step(delta: float) -> void:
+	if stage == Stage.NONE:
+		return
+	if (actor.combat != null and actor.combat.own_dazed(actor, actor.id)) or _is_carried_off():
+		cancel()
+	age += delta
+	match stage:
+		Stage.LOWERS:
+			if not _shines():
+				cancel()
+			elif age >= snuff.lower_seconds:
+				_enter(Stage.COVERS)
+				_put_out()
+				put_out += 1
+				if actor.combat != null:
+					actor.combat.open_guard(actor.id, snuff.cover_seconds, snuff.takes)
+				_tell(snuff.cover_cue, at)
+		Stage.COVERS:
+			if age >= snuff.cover_seconds:
+				if _shines():
+					_put_out()
+				_enter(Stage.RAISES)
+				_tell(snuff.raise_cue, at)
+		Stage.RAISES:
+			if age >= snuff.raise_seconds:
+				_enter(Stage.NONE)
+
+
+## How far through its stage it is, 0 to 1. For looks.
+func share() -> float:
+	match stage:
+		Stage.LOWERS:
+			return clampf(age / snuff.lower_seconds, 0.0, 1.0)
+		Stage.COVERS:
+			return clampf(age / snuff.cover_seconds, 0.0, 1.0)
+		Stage.RAISES:
+			return clampf(age / snuff.raise_seconds, 0.0, 1.0)
+	return 0.0
+
+
+## Where `asked` has `actor` stand to put out the light `target`: on the side of it that is nearer, or the other one if
+## nobody could stand there (Vector2.INF: neither).
+static func spot(body: Actor, asked: LightSnuff, target: Actor) -> Vector2:
+	var from: Vector2 = target.place()
+	var side: float = -1.0 if body.place().x < from.x else 1.0
+	for way: float in [side, -side]:
+		var here: Vector2 = from + Vector2(way * asked.beside.x, asked.beside.y)
+		if body.projectiles == null or not (body.projectiles.grid().circle_blocked(here, body.wall_radius(), true, false, body.hovers_on()) or body.would_fall_at(here, 0.0)):
+			return here
+	return Vector2.INF
+
+
+func _is_carried_off() -> bool:
+	var off: Vector2 = actor.place() - at
+	return Vector2(absf(off.x) - snuff.beside.x, off.y - snuff.beside.y).length_squared() > STRAYS * STRAYS
+
+
+func _shines() -> bool:
+	return RoomLights.shines(actor, light, _asked())
+
+
+func _put_out() -> void:
+	var body := actor.actors.node_of(light) as Actor
+	if body != null and body.prop != null and body.state_triggers != null and actor.events != null:
+		var then: StringName = body.prop.put_out_state(body.state_triggers.current(), _asked())
+		if then != &"":
+			actor.events.prop_state_requested.emit(light, then)
+
+
+func _asked() -> Array[StringName]:
+	if _elements.size() != 1:
+		_elements.resize(1)
+	_elements[0] = snuff.element
+	return _elements
+
+
+func _enter(next: Stage) -> void:
+	stage = next
+	age = 0.0
+
+
+func _tell(cue: StringName, where: Vector2) -> void:
+	if cue != &"" and actor.events != null:
+		actor.events.cue_shown.emit(actor.id, cue, where, Vector2.UP, 0.0, Color.WHITE, 0)

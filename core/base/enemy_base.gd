@@ -53,6 +53,9 @@ extends Resource
 ## A cue of its own its body's breaking plays besides its death's (content/cues; empty: none): the dust an old
 ## broom goes up in.
 @export var death_cue: StringName = &""
+## The props of its room it sets into a state as it dies, one after another (`PhaseProps`; `every` 0): the lights it put
+## out, lit again.
+@export var death_props: Array[PhaseProps] = []
 ## Its intro (docs/milestones/boss-intro.md, `BossIntro`; null: none, the entrance banner): the
 ## overlay that stops the game as its fight starts, its portrait, lines, accent and cues. A
 ## sub-resource of its data, as its music is.
@@ -303,6 +306,11 @@ func problems() -> PackedStringArray:
 		found.append_array(music.problems(String(id)))
 	if boss_intro != null:
 		found.append_array(boss_intro.problems(String(id)))
+	for k in death_props.size():
+		for line: String in (death_props[k].problems() if death_props[k] != null else PackedStringArray(["empty."])):
+			found.append("%s: death_props %d: %s" % [id, k, line])
+		if death_props[k] != null and death_props[k].every > 0.0:
+			found.append("%s: death_props %d: every %s, but nobody is left to end it." % [id, k, death_props[k].every])
 	if entrance != null:
 		found.append_array(entrance.problems(String(id)))
 		if not boss:

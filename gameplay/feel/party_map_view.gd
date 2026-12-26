@@ -68,6 +68,9 @@ extends CanvasLayer
 ## shadow round its light), which rises in by rows and sinks out by rows as it opens, a row a frame at
 ## FPS (drawn as it stands with every map shut or told again).
 ##
+## **The last place's door** (`boss_skulls.gd`, `GateMarks.skulls`): over the door, once its room is drawn, a
+## skull a boss that keeps it shut, lit as that boss falls.
+##
 ## **A chamber run** (docs/milestones/chamber-runs.md, CH3; `chamber_map_look.gd`): its rooms stand a
 ## world apart and nothing can be gone back to, so its map shows only the party's room, in its shape, with
 ## what waits behind each door, and the way the party came over it. Every map open as the party moves
@@ -758,6 +761,8 @@ func is_moving() -> bool:
 		if _stage[seat] != _stage_wanted(seat) or _pick_stage[seat] != _pick_wanted(seat) or (_pick_changes(seat) and _pick_wanted_next(seat) > 0):
 			return true
 	if _any_open():
+		if marks != null and marks.skulls.is_moving():
+			return true
 		if _home_rows != _home_rows_wanted():
 			return true
 		for place in _shade.size():
@@ -784,6 +789,8 @@ func advance() -> void:
 			_ways[seat] = _ways_next[seat]
 		_pick_stage[seat] += signi(_pick_wanted(seat) - _pick_stage[seat])
 	_home_rows += signi(_home_rows_wanted() - _home_rows)
+	if marks != null:
+		marks.skulls.step(1.0 / FPS)
 	for place in _shade.size():
 		_shade[place] += signi(_shade_wanted(place) - _shade[place])
 		_in[place] += signi(_in_wanted(place) - _in[place])
@@ -921,6 +928,8 @@ func _settled() -> void:
 ## Every piece's look as it stands (with every map shut, nothing is seen changing).
 func _settle() -> void:
 	_home_rows = _home_rows_wanted()
+	if marks != null:
+		marks.skulls.settle()
 	for place in _shade.size():
 		_shade[place] = _shade_wanted(place)
 		_in[place] = _in_wanted(place)
@@ -1139,6 +1148,8 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 			KindSymbolScript.draw(canvas, marks.pixels_of(place), marks.shades_of(place, _mark_lit[place]), mark_corner(origin, scale, place), _mark_rows[place], scale, GateMarksScript.MARK_SIDE)
 		if _seal_rows[place] > 0:
 			_draw_seal(canvas, origin, scale, place)
+	if marks != null and marks.skulls.count() > 0 and draws(marks.skulls.room):
+		marks.skulls.draw_on_map(canvas, origin + ((marks.skulls.mouth.get_center() - _area.position) / MAP_CELL).floor() * scale, scale)
 	if home != null and _home_rows > 0 and _home_place >= 0 and _home_place < _rects.size():
 		KindSymbolScript.draw(canvas, home.pixels, home.shades, mark_corner(origin, scale, _home_place), _home_rows, scale, GateMarksScript.MARK_SIDE)
 	if in_chambers():

@@ -2,12 +2,12 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of a world's last place (the wizard's castle CS8b; gameplay/flow/README.md, "The last
 ## place"), in the trial run that has one (`last_place_trial`).
 ##
-## Shots: P1 before its door, sealed while bosses outside it stand (last_place_shut), and the Y map
-## then, nothing behind the door (last_place_map_shut); every boss
-## outside down, the door open (last_place_open) and the place on the map (last_place_map_open).
+## Shots: P1 before its door, a dark skull a boss outside it (last_place_shut), and the Y map then, nothing
+## behind the door (last_place_map_shut); half of them down, the newest flaring (last_place_flare), then
+## at rest (last_place_half, last_place_map_half); the last one down, all blazing (last_place_blaze), and the
+## door open (last_place_open) with the place on the map (last_place_map_open).
 
 const SEED: int = 0xca57
-const CURSOR_STEPS: int = 14
 const TRIAL: StringName = &"last_place_trial"
 
 
@@ -33,42 +33,64 @@ func take() -> void:
 			door = joins.bridges[join]
 	var near_end: int = 0 if biome.map.biome_of(biome.map.end_room(door, 0)) != joins.bosses.last else 1
 	var near: int = biome.map.end_room(door, near_end)
-	# The boss in the hall before the door is down (its fight would shut the hall), one outside stands.
+	# The boss in the hall before the door is down (its fight would shut the hall).
 	life.set_flag(near, RoomLife.ENTERED, true)
 	life.set_flag(near, RoomLife.CLEARED, true)
 	var mouth: Rect2 = biome.mouth_rect(door, near_end)
 	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, biome.room_rect(near).get_center().lerp(mouth.get_center(), 0.7))
 	# The far move's loading screen first.
 	await settle(400)
-	await shot("last_place_shut")
+	# The first pictures with none down: that boss told as standing too.
+	var bus: EventBus = flow.get("events") as EventBus
+	var none := PackedByteArray()
+	none.resize(joins.bosses.outside_down(life).size())
+	bus.last_door_shown.emit(near, mouth, biome.socket_way(near, biome.map.end_socket(door, near_end)), none, true)
 	# Every room but the last place's on the map.
 	for room in biome.map.first_room(joins.bosses.last):
 		(flow.get("party_map") as PartyMap).seen[room] = PartyMap.ENTERED
 	flow.call("_tell_seen", false)
 	await settle(120)
-	await _map_shot("last_place_map_shut")
+	await shot("last_place_shut")
+	await _map_shot("last_place_map_shut", near)
+	var outside: Array[int] = []
 	for at in joins.bosses.rooms.size():
 		if joins.bosses.places[at] != joins.bosses.last:
-			life.set_flag(joins.bosses.rooms[at], RoomLife.CLEARED, true)
-	flow.call("_follow_joins")
-	await settle(90)
+			outside.append(joins.bosses.rooms[at])
+	# The hall's own is down; a second falls, its skull lighting.
+	for at in outside.size():
+		if outside[at] == near:
+			continue
+		life.set_flag(outside[at], RoomLife.CLEARED, true)
+		flow.call("_follow_joins")
+		var down: int = 0
+		for boss: int in outside:
+			down += 1 if life.has(boss, RoomLife.CLEARED) else 0
+		if down == outside.size():
+			await settle(22)
+			await shot("last_place_blaze")
+		elif down == outside.size() / 2:
+			await settle(14)
+			await shot("last_place_flare")
+		await settle(120)
+		if down == outside.size() / 2:
+			await shot("last_place_half")
+			await _map_shot("last_place_map_half", near)
 	await shot("last_place_open")
 	for room in biome.map.rooms():
 		if biome.map.biome_of(room) == joins.bosses.last:
 			(flow.get("party_map") as PartyMap).seen[room] = PartyMap.ENTERED
 	flow.call("_tell_seen", false)
-	await _map_shot("last_place_map_open")
+	await _map_shot("last_place_map_open", near)
 	flow.call("stop_run")
 	await settle(5)
 
 
-func _map_shot(name: String) -> void:
+## The large map with its cursor on room `room`.
+func _map_shot(name: String, room: int) -> void:
 	await _tap_map()
 	await settle(60)
-	# The cursor from the start room to the far end, where the last place is.
-	for step in CURSOR_STEPS:
-		await _tap(KEY_D)
-	await settle(60)
+	(root.get_node("Flow").get("events") as EventBus).map_pick_changed.emit(0, room, PackedInt32Array([-1, -1, -1, -1]))
+	await settle(90)
 	await shot(name)
 	await _tap_map()
 	await settle(30)

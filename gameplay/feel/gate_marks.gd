@@ -8,6 +8,8 @@ extends RefCounted
 ## the answer and dimmed while none does; it goes once its gate is passed (`party_map_view.gd` steps
 ## it). Plain data the view reads; nothing in the game reads it.
 ##
+## The last place's door (`GateRule.GATE_BOSSES`) has no mark here: its bosses' skulls tell it (`skulls`).
+##
 ## **A mark** (MARK_SIDE × MARK_SIDE pixels, as a kind's symbol is drawn: `KindSymbol`): a key door's a
 ## small key in brass (the spark's shades, as the padlock's), a rock's a gem in its element's tint (the
 ## palette material nearest the card's tint, as the rock's cracks: `LockLooks.nearest_material`);
@@ -20,6 +22,7 @@ extends RefCounted
 ## once a card, `_meets`).
 
 const LockLooksScript := preload("res://gameplay/feel/lock_looks.gd")
+const BossSkullsScript := preload("res://gameplay/feel/boss_skulls.gd")
 
 ## A mark's light stages: 0 dimmed (no seat holds the answer: drawn all in its shadow), 1 half (its
 ## light in its base), LIT its own shades.
@@ -50,6 +53,8 @@ const MATERIALS: Dictionary[StringName, StringName] = {
 	GateRule.GATE_BLOCK: &"stone", GateRule.GATE_DARK: &"spark", GateRule.GATE_HOLE: &"mana",
 }
 
+## The last place's door's skulls, as the Y map draws them (it steps them too).
+var skulls: BossSkullsScript = BossSkullsScript.new()
 ## The registry the elements are read from (Feel's; null in a test: the spark's tint).
 var registry: Node = null
 ## By room: its gate (empty: none), its need, passed (1), the mark's pixels and shades.
@@ -84,6 +89,7 @@ func _init() -> void:
 func bind(events: EventBus) -> void:
 	if events == null:
 		return
+	skulls.bind(events)
 	ViewLater.hear(events.gates_shown, _on_gates_shown)
 	ViewLater.hear(events.gate_passed, _on_gate_passed)
 	ViewLater.hear(events.bag_changed, _on_bag_changed)

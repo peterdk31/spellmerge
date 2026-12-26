@@ -15,12 +15,10 @@ const PAGE_LEAST: int = 128
 ## light's length, fade and colour, its floor's place and size on the page, how many point lights and where, the way
 ## back to an endless sky's light, and how much of its shades its floor shows (0 to 1).
 const ROW: int = 32
-const R_BOX: int = 0
 const R_LONG: int = 4
 const R_FADE: int = 5
 const R_COLOUR: int = 6
 const R_FLOOR_AT: int = 10
-const R_FLOOR_SIZE: int = 12
 const R_LIGHTS: int = 14
 const R_POINTS: int = 15
 const R_BACK: int = 23
@@ -79,6 +77,8 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	MirroredArtScript.place(layout)
 	_stand_shades(layout)
 	if rooms.has(number):
+		# Laid again (freed as it was far off): the same light and floor, another node.
+		rooms[number].layout = weakref(layout)
 		return false
 	var lit := LitRoom.new()
 	lit.number = number

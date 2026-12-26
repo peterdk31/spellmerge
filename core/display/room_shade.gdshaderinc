@@ -84,10 +84,10 @@ float shade_row_at(int row, vec2 at, float height, int number) {
 		vec2 across = one.zw - one.xy;
 		vec2 out_of = vec2(-across.y, across.x);
 		float past = dot(out_of, ray) / dot(out_of, one.xy - three.xy);
-		float gone = length(ray) * (1.0 - 1.0 / max(past, 1.0));
+		float from_top = length(ray) * (1.0 - 1.0 / max(past, 1.0));
 		float in_by = min(dot(two.xy, at - one.xy), dot(two.zw, at - one.zw));
-		along = gone / three.z;
-		float blur = max(three.w * gone, upright ? 1.5 : 0.001);
+		along = from_top / three.z;
+		float blur = max(three.w * from_top, upright ? 1.5 : 0.001);
 		lies = past >= 1.0 && in_by > 0.0 && along + up < 1.0 ? min(in_by / blur, 1.0) : 0.0;
 	} else {
 		// A shape: `one` its foot and the way it falls, `two` its place on its page, `three` its left side from the

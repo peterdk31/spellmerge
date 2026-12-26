@@ -255,7 +255,6 @@ vec4 cloth(vec2 p) {
 }
 
 void vertex() {
-	BODY_SHADE_VERTEX(0)
 	tint = COLOR;
 	turned = vec4(normalize(MODEL_MATRIX[0].xy), normalize(MODEL_MATRIX[1].xy));
 	vec2 eye = seen();
@@ -290,6 +289,7 @@ void vertex() {
 	vec2 moved = clamp(corner, floor(box.xy) - 1.0, ceil(box.zw) + 1.0) - corner;
 	VERTEX += moved * 2.0;
 	UV += moved * 2.0 * TEXTURE_PIXEL_SIZE;
+	BODY_SHADE_VERTEX(0)
 	at_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
 }
 

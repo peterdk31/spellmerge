@@ -169,6 +169,7 @@ func _begin(id: int, node: int) -> int:
 		_rows.slot_longer[s] = 0.0
 		_rows.slot_radius[s] = 0.0
 		_rows.slot_due[s] = 1
+		_rows.slot_bare[s] = 0
 		for k in ShadeLight.MOST:
 			_rows.slot_under[s * ShadeLight.MOST + k] = 0.0
 		for k in 3:
@@ -220,13 +221,15 @@ func _bits(texture: Texture2D) -> int:
 	return _bits_of[key]
 
 
-## A tile for slot `s` that holds the box its sprites are drawn in now, and what its last one held.
+## A tile for slot `s` that holds the box its sprites are drawn in now, and what its last one held. With no room for a
+## bigger one it keeps the one it has, its shape as it was, and asks again the next frame.
 func _find_tile(s: int) -> void:
 	var least: float = _rows.slot_box[s * 3] - SPARE
 	var most: float = _rows.slot_box[s * 3 + 1] + SPARE
 	var top: float = _rows.slot_box[s * 3 + 2] + SPARE
 	var t: int = s * 4
-	if _rows.slot_tile[t + 2] > 0:
+	var had: PackedInt32Array = _rows.slot_tile.slice(t, t + 4)
+	if had[2] > 0:
 		least = minf(least, _rows.slot_left[s])
 		most = maxf(most, _rows.slot_left[s] + float(_rows.slot_tile[t + 2]) / RowsScript.ACROSS)
 		top = maxf(top, float(_rows.slot_tile[t + 3]))
@@ -237,8 +240,11 @@ func _find_tile(s: int) -> void:
 	var tall: int = clampi(ceili(top / BLOCK), 1, ceili((RowsScript.TOP_MOST + 1.0) / BLOCK))
 	var spot: Vector2i = _place(wide, tall)
 	if spot.x < 0:
-		_rows.slot_parts[s] = 0
 		lost += 1
+		if had[2] > 0:
+			_mark(_blocks_of(had), 1)
+			for k in 4:
+				_rows.slot_tile[t + k] = had[k]
 		return
 	_rows.slot_left[s] = least
 	_rows.slot_tile[t] = spot.x * BLOCK
@@ -274,6 +280,11 @@ func _mark(blocks: Rect2i, taken: int) -> void:
 
 func _free_tile(s: int) -> void:
 	var t: int = s * 4
-	_mark(Rect2i(_rows.slot_tile[t] / BLOCK, _rows.slot_tile[t + 1] / BLOCK, _rows.slot_tile[t + 2] / BLOCK, _rows.slot_tile[t + 3] / BLOCK), 0)
+	_mark(_blocks_of(_rows.slot_tile.slice(t, t + 4)), 0)
 	for k in 4:
 		_rows.slot_tile[t + k] = 0
+
+
+## The blocks a tile (texels) takes.
+static func _blocks_of(tile: PackedInt32Array) -> Rect2i:
+	return Rect2i(tile[0] / BLOCK, tile[1] / BLOCK, tile[2] / BLOCK, tile[3] / BLOCK)

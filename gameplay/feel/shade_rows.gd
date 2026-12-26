@@ -125,6 +125,8 @@ var slot_under: PackedFloat32Array = PackedFloat32Array()
 var slot_tile: PackedInt32Array = PackedInt32Array()
 var slot_left: PackedFloat32Array = PackedFloat32Array()
 var slot_used: PackedInt32Array = PackedInt32Array()
+## Whether nothing of it showed as it was last to be drawn (1): it keeps the shape it had, while its shade goes.
+var slot_bare: PackedByteArray = PackedByteArray()
 ## Whether it must be gathered (1), and whether it is to be drawn anew (1).
 var slot_due: PackedByteArray = PackedByteArray()
 var slot_draw: PackedByteArray = PackedByteArray()
@@ -161,7 +163,7 @@ func _init() -> void:
 	slot_id.fill(-1)
 	slot_room.resize(BODIES)
 	slot_room.fill(-1)
-	for column: Variant in [slot_node, slot_live, slot_parts, slot_x, slot_y, slot_radius, slot_strength, slot_come, slot_longer, slot_left, slot_due, slot_draw, needs]:
+	for column: Variant in [slot_node, slot_live, slot_parts, slot_x, slot_y, slot_radius, slot_strength, slot_come, slot_longer, slot_left, slot_bare, slot_due, slot_draw, needs]:
 		column.resize(BODIES)
 	slot_under.resize(BODIES * ShadeLight.MOST)
 	slot_tile.resize(BODIES * 4)
@@ -246,9 +248,9 @@ func _gather(due_only: bool) -> int:
 			continue
 		slot_due[s] = 0
 		slot_draw[s] = 1
-		texels += slot_tile[s * 4 + 2] * slot_tile[s * 4 + 3]
 		if not due_only and texels < TEXELS_A_FRAME and turn > 0:
 			next = (s + 1) % BODIES
+		texels += slot_tile[s * 4 + 2] * slot_tile[s * 4 + 3]
 		turn -= 1
 	return wanted
 
@@ -409,6 +411,12 @@ func _clear_stands() -> void:
 
 ## Slot `s`'s sprites drawn into its tile: a texel is on where one of them shows.
 func _draw_shape(s: int) -> void:
+	slot_bare[s] = 1
+	for k in slot_parts[s]:
+		if parts[(s * PARTS + k) * PART + 8] > 0.0:
+			slot_bare[s] = 0
+	if slot_bare[s] != 0:
+		return
 	var tile_x: int = slot_tile[s * 4]
 	var tile_y: int = slot_tile[s * 4 + 1]
 	var wide: int = slot_tile[s * 4 + 2]
@@ -494,12 +502,12 @@ func _step_body(s: int, delta: float) -> void:
 	var high: float = float(slot_used[s * 3 + 2])
 	var has_shape: bool = slot_tile[s * 4 + 2] > 0 and last > first and high > 0.0
 	var come: float = slot_come[s]
-	var target: float = slot_strength[s] if live and has_shape else 0.0
+	var target: float = slot_strength[s] if live and has_shape and slot_bare[s] == 0 else 0.0
 	var room: int = slot_room[s]
 	if live:
 		var here: int = _room_at(x, y, room)
-		if here != room:
-			# Another light's: the shade goes, then comes from there.
+		if here != room or here < 0:
+			# Another light's, or none's: the shade goes, then comes from there.
 			target = 0.0
 			if come <= 0.0:
 				room = here

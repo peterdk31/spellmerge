@@ -65,6 +65,7 @@ constexpr double ENDLESS = 100000.0;
 	X(slot_tile, PACKED_INT32_ARRAY) \
 	X(slot_left, PACKED_FLOAT32_ARRAY) \
 	X(slot_used, PACKED_INT32_ARRAY) \
+	X(slot_bare, PACKED_BYTE_ARRAY) \
 	X(slot_due, PACKED_BYTE_ARRAY) \
 	X(slot_draw, PACKED_BYTE_ARRAY) \
 	X(slot_box, PACKED_FLOAT32_ARRAY) \
@@ -261,7 +262,7 @@ struct Gather : Slots {
 
 struct Work : Slots {
 	Arr<PackedFloat32Array> rows, was, stands, thing_rows, rooms, long_shown, x, y, radius, strength, come, longer, under;
-	Arr<PackedByteArray> cells, cells_was, counts, drawn, pictures, bits;
+	Arr<PackedByteArray> cells, cells_was, counts, drawn, pictures, bits, bare;
 	Arr<PackedVector2Array> quads;
 	Arr<PackedInt32Array> thing_rooms, used_of;
 	Arr<PackedVector4Array> views;
@@ -298,6 +299,15 @@ struct Work : Slots {
 
 	// `_draw_shape`.
 	void draw_shape(int64_t s) {
+		bare[s] = 1;
+		for (int64_t n = 0; n < count_of(s); n++) {
+			if (part[(s * PARTS + n) * PART + 8] > 0.0f) {
+				bare[s] = 0;
+			}
+		}
+		if (bare[s] != 0) {
+			return;
+		}
 		const int64_t tile_x = tile[s * 4];
 		const int64_t tile_y = tile[s * 4 + 1];
 		const int64_t wide = tile[s * 4 + 2];
@@ -533,11 +543,11 @@ struct Work : Slots {
 		const double high = (double)used_of[s * 3 + 2];
 		const bool has_shape = tile[s * 4 + 2] > 0 && last > first && high > 0.0;
 		double now = come[s];
-		double target = lives && has_shape ? (double)strength[s] : 0.0;
+		double target = lives && has_shape && bare[s] == 0 ? (double)strength[s] : 0.0;
 		int64_t in = room[s];
 		if (lives) {
 			const int64_t here = room_at(px, py, in);
-			if (here != in) {
+			if (here != in || here < 0) {
 				target = 0.0;
 				if (now <= 0.0) {
 					in = here;
@@ -713,10 +723,10 @@ int64_t LightKernel::shade_gather(Object *object, bool due_only) {
 		}
 		g.due[s] = 0;
 		g.draw[s] = 1;
-		texels += (int64_t)g.tile[s * 4 + 2] * (int64_t)g.tile[s * 4 + 3];
 		if (!due_only && texels < TEXELS_A_FRAME && turn > 0) {
 			next = (s + 1) % BODIES;
 		}
+		texels += (int64_t)g.tile[s * 4 + 2] * (int64_t)g.tile[s * 4 + 3];
 		turn -= 1;
 	}
 	if (next != from) {
@@ -752,12 +762,13 @@ void LightKernel::shade_work(Object *object, double delta) {
 	w.quads.load(object, k.thing_quads);
 	w.thing_rooms.load(object, k.thing_rooms);
 	w.used_of.load(object, k.slot_used);
+	w.bare.load(object, k.slot_bare);
 	w.views.load(object, k.views);
 	w.pictures_wide = object->get(k.pictures_wide);
 	w.room_count = w.rooms.n / ROW;
 	ERR_FAIL_COND(!loaded || w.rows.n < ROWS * WIDE || w.was.n < ROWS * WIDE || w.stands.n < (ACTORS + 1) * 8 || w.long_shown.n < ACTORS || w.x.n < BODIES || w.y.n < BODIES ||
 			w.radius.n < BODIES || w.strength.n < BODIES || w.come.n < BODIES || w.longer.n < BODIES || w.under.n < BODIES * MOST || w.cells.n < CELLS_X * CELLS_Y * NAMES ||
-			w.cells_was.n < CELLS_X * CELLS_Y * NAMES || w.counts.n < CELLS_X * CELLS_Y || w.used_of.n < BODIES * 3 || w.thing_rows.n < w.thing_rooms.n * WIDE || w.quads.n < w.thing_rooms.n * 4);
+			w.cells_was.n < CELLS_X * CELLS_Y * NAMES || w.counts.n < CELLS_X * CELLS_Y || w.used_of.n < BODIES * 3 || w.bare.n < BODIES || w.thing_rows.n < w.thing_rooms.n * WIDE || w.quads.n < w.thing_rooms.n * 4);
 	std::memset(w.cells.p, 0, (size_t)w.cells.n);
 	std::memset(w.counts.p, 0, (size_t)w.counts.n);
 	w.clear_stands();

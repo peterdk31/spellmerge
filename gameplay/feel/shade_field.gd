@@ -181,7 +181,8 @@ func _look_round(rooms: RoomsScript, delta: float) -> bool:
 	_reach.clear()
 	for view: Vector4 in _views:
 		_reach.append(Rect2(view.x, view.y, view.z - view.x, view.w - view.y).grow(NEAR))
-	for room: RoomsScript.LitRoom in rooms.rooms.values():
+	for number: int in rooms.rooms:
+		var room: RoomsScript.LitRoom = rooms.rooms[number]
 		var near: bool = _reach.is_empty()
 		for reach: Rect2 in _reach:
 			near = near or reach.intersects(room.box)

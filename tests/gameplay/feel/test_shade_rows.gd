@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The rooms' long shades as numbers (gameplay/feel/shade_rows.gd, body_shades.gd; the owner, 2026-12-26): the native
 ## twin (`LightKernel.shade_gather`, `shade_work`) does what the GDScript does, to the byte; a body throws what it is
-## drawn as, however many there are; and nothing changes in one jump.
+## drawn as, however many there are; and nothing changes in one jump. How dark a place is, is asked of the numbers'
+## own reader here (`ShadeWorld.dark_at`); the shader's is looked at by tests/screenshots/shot_long_shades.gd.
 
 const ShadeWorld := preload("res://tests/support/shade_world.gd")
 const RowsScript := preload("res://gameplay/feel/shade_rows.gd")
@@ -231,6 +232,71 @@ func test_a_shade_comes_goes_and_changes_rooms_without_a_jump() -> void:
 	check_equal(_rows_of(id).size(), 1 if again.id == id else 0, "then no more")
 	check_equal(_rows.slot_id.count(-1), RowsScript.BODIES - 1, "and its place is free")
 	check_equal(_bodies._blocks.count(1), _rows.slot_tile[_rows.slot_id.find(again.id) * 4 + 2] * _rows.slot_tile[_rows.slot_id.find(again.id) * 4 + 3] / 1024, "its tile too")
+
+
+func test_out_of_every_light_the_small_shadow_is_whole_again() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	var foe: Actor = _w.body(Vector2(380, 120))
+	_step(60)
+	foe.set_place(Vector2(430, 120))
+	_step(90)
+	check_equal(_come(foe.id), 0.0, "no long shade there, and none said to be")
+	foe.set_place(Vector2(300, 120))
+	_step(60)
+	check_equal(_come(foe.id), 1.0, "and again in the light")
+
+
+func test_a_body_that_hides_loses_its_shade_softly() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	var foe: Actor = _w.body(Vector2(100, 100))
+	var drawn := foe.get_child(foe.get_child_count() - 1) as Sprite2D
+	_step(60)
+	var last: float = _rows.rows[_rows_of(foe.id)[0] * RowsScript.WIDE + 12]
+	for n in 120:
+		drawn.visible = n >= 60
+		_step()
+		var found: Array[int] = _rows_of(foe.id)
+		var dark: float = _rows.rows[found[0] * RowsScript.WIDE + 12] if not found.is_empty() else 0.0
+		check(absf(dark - last) < 0.1, "frame %d: from %.2f to %.2f" % [n, last, dark])
+		last = dark
+		if n == 59:
+			check_equal(dark, 0.0, "gone")
+	check(last > 0.7, "and there again")
+
+
+func test_with_the_picture_full_a_body_keeps_the_shape_it_has() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	var foe: Actor = _w.body(Vector2(100, 100))
+	_step(60)
+	var free: PackedByteArray = _bodies._blocks.duplicate()
+	_bodies._blocks.fill(1)
+	var drawn := foe.get_child(foe.get_child_count() - 1) as Sprite2D
+	drawn.scale *= 2.0
+	drawn.position.y *= 2.0
+	_step(10)
+	check_equal(_rows_of(foe.id).size(), 1, "it throws what it did")
+	check_equal(_come(foe.id), 1.0, "whole")
+	var tall: float = _rows.rows[_rows_of(foe.id)[0] * RowsScript.WIDE + 7]
+	_bodies._blocks = free
+	_step(2)
+	check(_rows.rows[_rows_of(foe.id)[0] * RowsScript.WIDE + 7] > tall * 1.8, "and what it is as there is room")
+
+
+func test_a_shape_bigger_than_a_frames_share_does_not_stop_the_turns() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	for n in 6:
+		var foe: Actor = _w.body(Vector2(60 + n * 50, 200))
+		if n == 0:
+			(foe.get_child(foe.get_child_count() - 1) as Sprite2D).scale *= 6.0
+	_step(4)
+	check(_rows.slot_tile[2] * _rows.slot_tile[3] > RowsScript.TEXELS_A_FRAME, "one is")
+	var met: Dictionary[int, bool] = {}
+	for n in 12:
+		_step()
+		for s in 6:
+			if _rows.slot_draw[s] != 0:
+				met[s] = true
+	check_equal(met.size(), 6, "each has its turn")
 
 
 func test_a_body_under_the_ground_or_a_ghost_throws_none() -> void:

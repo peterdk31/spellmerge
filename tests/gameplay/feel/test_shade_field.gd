@@ -82,6 +82,14 @@ func test_a_floor_shows_its_shades_as_it_is_baked() -> void:
 		check(_w.lit.rooms.rows[at] - last < 0.1, "they come softly")
 		last = _w.lit.rooms.rows[at]
 	check_equal(last, 1.0, "whole")
+	# Far off it is freed, and laid again as the players come back.
+	_w.layouts.pop_front().free()
+	_step(2)
+	check_equal(_w.lit.rooms.rows[at], 0.0, "freed: none")
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	_step(40)
+	check_equal(_w.lit.rooms.rows[at], 1.0, "laid again: whole again")
+	check_equal(_w.lit.rooms.rooms.size(), 1, "and one room still")
 
 
 func test_the_small_shadow_draws_in_as_the_long_one_comes() -> void:
@@ -158,6 +166,26 @@ func test_bodies_carry_their_number_while_there_is_room() -> void:
 	check_equal((last.get_child(last.get_child_count() - 1) as Node).get_meta(LitArt.META), LitBodiesScript.NUMBERED, "one is gone: its place is the third's")
 
 
+## A limb drawn with its parent's paint takes a place in the renderer's table too.
+func test_a_limb_with_its_parents_paint_counts_and_has_the_number() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	_w.worn.numbers_most = 3
+	var foes: Array[Actor] = []
+	var limbs: Array[Sprite2D] = []
+	for n in 2:
+		foes.append(_w.body(Vector2(100 + 50 * n, 100)))
+		limbs.append(_w.sprite(foes[n].get_child(foes[n].get_child_count() - 1) as Node2D, ShadeWorld.STONE))
+		limbs[n].use_parent_material = true
+	_step(4)
+	var numbered: int = 0
+	for n in 2:
+		var is_numbered: bool = limbs[n].get_parent().get_meta(LitArt.META) == LitBodiesScript.NUMBERED
+		numbered += 1 if is_numbered else 0
+		if is_numbered:
+			check_equal(RenderingServer.canvas_item_get_instance_shader_parameter(limbs[n].get_canvas_item(), &"shade_body"), foes[n].id + 1, "its limb has its number")
+	check_equal(numbered, 1, "two sprites a body: one body fits into three")
+
+
 func test_a_body_is_listed_without_its_face_and_its_light() -> void:
 	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
 	var foe: Actor = _w.body(Vector2(100, 100))
@@ -192,7 +220,7 @@ func test_no_shader_that_asks_the_shades_has_a_name_of_theirs() -> void:
 	check(theirs.size() > 20, "the locals are read (%d)" % theirs.size())
 	var asked: int = 0
 	var asks: Dictionary[String, bool] = {}
-	for name: String in ["lit_floor", "lit_body", "lit_body_numbered", "body_drained", "shot_sprite", "bristles", "canopy", "ground_cut",
+	for name: String in ["lit_floor", "lit_body", "lit_body_numbered", "body_drained", "body_dissolve", "shot_sprite", "bristles", "canopy", "ground_cut",
 			"staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe", "staff_katana"]:
 		asks[name] = true
 	for path: String in _shaders("res://core") + _shaders("res://gameplay") + _shaders("res://content"):

@@ -110,6 +110,7 @@ const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
+const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
@@ -219,6 +220,7 @@ const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
 const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
+const GhostLookScript := preload("res://gameplay/feel/ghost_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
@@ -729,6 +731,8 @@ var _entrance_look: EntranceLook = null
 var _burials: Burials = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
+## Bodies that got up again as ghosts (`ghost_look.gd`).
+var _ghost_look: GhostLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
 var _hover_end_look: HoverEndLookScript = null
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
@@ -1235,6 +1239,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(OrbLooks.SHADER, ShaderWarmupScript.BATCH)
+	ShaderWarmupScript.want(LampHalosScript.SHADER, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1349,6 +1354,9 @@ func _ready() -> void:
 	_fade_look.burrows.ground.z_index = MARK_Z
 	_fade_look.sinks.lift_of = _leap_look.height_of
 	add_child(_fade_look)
+	_ghost_look = GhostLookScript.new()
+	_ghost_look.name = "GhostLook"
+	add_child(_ghost_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
@@ -2001,6 +2009,8 @@ func step(real_delta: float) -> void:
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)
+	if _ghost_look != null:
+		_ghost_look.step(_actor_table(), _near_bodies, real_delta)
 	if _hover_end_look != null:
 		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
@@ -2052,6 +2062,7 @@ func step(real_delta: float) -> void:
 		_wind_gathers.spells = spells
 		_wind_gathers.flash_on = flash_enabled
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
+	_spectacle.flashes = flash_enabled
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
 	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)

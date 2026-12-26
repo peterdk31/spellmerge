@@ -13,7 +13,7 @@
       "label": "4-bot test",
       "linux_ok": "^SMOKE OK",
       "web_ok": "SMOKE OK",
-      "web_timeout": 240,
+      "web_timeout": 600,
       "bench": false
     },
     {

@@ -24,6 +24,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
 ##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p garden
 ##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
+##  - **4p ghosts web**: four wizards with their eight ghosts (the Second Chance card, gameplay/ai/README.md, "Ghosts")
+##    beside eight foes; **4p ghosts living web**, the same with eight living foes in the ghosts' stead, and
+##    **4p ghosts off web**, with neither; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
@@ -62,10 +65,14 @@ const FOUR_ROOMS: Array[StringName] = [
 ]
 ## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
 const GARDENS: StringName = &"gardens_kitchen"
+## The living foes of the "4p ghosts" rows, and how long a ghost is asked for: past the measuring.
+const GHOST_FOES: int = 8
+const GHOST_SECONDS: float = 600.0
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
-## The castle's halls with a row of their own: the row, and the run whose start room each is.
-const CASTLE_HALLS: Dictionary[String, StringName] = {"4p corridor web": &"corridor_trial", "4p kitchen web": &"kitchen_trial"}
+## The runs whose start rooms are the castle's halls with a row of their own.
+const CORRIDOR: StringName = &"corridor_trial"
+const KITCHEN: StringName = &"kitchen_trial"
 ## A row's word that every candle of its hall is lit.
 const LIT: String = "lit"
 ## A row's word that the wizard walks past in its hall as it is measured, if he does there (gameplay/feel/passers.gd),
@@ -89,6 +96,8 @@ const QUALITY_MODES: Dictionary[String, int] = {"low": EffectsSetting.LOW, "medi
 var effects_drawn: Dictionary[String, String] = {}
 ## How many of a row's own kinds were made, and each kind's data with a crowd's health.
 var _foes_made: int = 0
+## The ghosts that stood when last told ("ghosts").
+var _ghosts_up: int = 0
 var _tough: Dictionary[StringName, EnemyBase] = {}
 ## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), wet
 ## again every LAKE_WATER seconds and struck by lightning every LAKE_STRIKE (live, spent, wet), so the
@@ -157,13 +166,19 @@ static func play_rows() -> Array[Dictionary]:
 		hall["run"] = HALL
 		hall["room"] = "start"
 		out.append(hall)
-	for label: String in CASTLE_HALLS:
-		var castle: Dictionary = _row(label, 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
-		castle["run"] = CASTLE_HALLS[label]
-		castle["room"] = "start"
-		castle[LIT] = true
-		castle[WALKS] = true
-		out.append(castle)
+	var corridor: Dictionary = _row("4p corridor web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	corridor["run"] = CORRIDOR
+	corridor[WALKS] = true
+	var kitchen: Dictionary = _row("4p kitchen web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	kitchen["run"] = KITCHEN
+	for hall: Dictionary in [corridor, kitchen]:
+		hall["room"] = "start"
+		hall[LIT] = true
+		out.append(hall)
+	for on: Array in [["4p ghosts web", GHOST_FOES, true], ["4p ghosts living web", GHOST_FOES * 2, false], ["4p ghosts off web", GHOST_FOES, false]]:
+		var ghosts: Dictionary = _row(String(on[0]), 4, int(on[1]), false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		ghosts["ghosts"] = bool(on[2])
+		out.append(ghosts)
 	var beach: Dictionary = _row("4p beach web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
@@ -474,6 +489,8 @@ func _send_him_past() -> void:
 ## on the game (stress_runner.gd's `_frame_work`: with the steps parked in the threaded mode).
 func _frame_work(delta: float) -> void:
 	super(delta)
+	if _active and bool(rows[scenarios[_current]].get("ghosts", false)):
+		_raise_ghosts()
 	if not _lake or not _active:
 		return
 	_lake_water -= delta
@@ -494,3 +511,24 @@ func _frame_work(delta: float) -> void:
 		_lake_water = LAKE_WATER
 	if _lake_strike <= 0.0:
 		_lake_strike = LAKE_STRIKE
+
+
+## A row with "ghosts": each wizard's two kept up, got up from its scenario's own foes, which live on.
+func _raise_ghosts() -> void:
+	var entities: Node = get_tree().root.get_node_or_null(^"Entities")
+	var events: EventBus = EventBus.of(get_tree().root)
+	if entities == null or events == null or _enemies.is_empty():
+		return
+	var up: int = 0
+	for n in _wizards.size():
+		var wizard := _wizards[n] as Actor
+		var foe := _enemies[n % _enemies.size()] as Actor
+		if not is_instance_valid(wizard) or not is_instance_valid(foe):
+			continue
+		var standing: int = (entities.call(&"ghosts_of", wizard.id) as Array[Actor]).size()
+		up += standing
+		if standing < Risen.MOST:
+			events.emit_signal(&"ghost_requested", wizard.id, foe, foe.place(), GHOST_SECONDS)
+	if up != _ghosts_up:
+		_ghosts_up = up
+		print("BENCH: play frames %s: %d ghosts up" % [String(rows[scenarios[_current]]["label"]), up])

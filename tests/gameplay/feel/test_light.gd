@@ -201,11 +201,22 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if item == feel._lopped or feel._lopped.is_ancestor_of(item):
 			check(_drawn_z(item) < at, "a lopped top's %s (z %d) is under the light, as its prop is" % [feel.get_path_to(item), _drawn_z(item)])
 			continue
+		# The torn hole home lies on the floor under the bodies (torn_hole.gd), lit as the floor; only the warm
+		# air over it is over the light.
+		var home: CanvasItem = feel._gather_doors.hole()
+		if item != home._air and (item == home or home.is_ancestor_of(item)):
+			check(_drawn_z(item) < at, "the hole home's %s (z %d) lies under the light, with the floor" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
 		# The hub's magic field (HA-R) is over the light at the light's own z, drawn after its rect
 		# (Godot draws an equal z in tree order), with the veil it sits in.
 		var field: CanvasItem = feel.hub_dark().field()
 		if field != null and (item == field or field.is_ancestor_of(item)) and _drawn_z(item) == at:
 			check(item.is_greater_than(light.apply), "the hub's field %s (z %d, the light's) is drawn after the light's rect" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
+		# The flames' halos (lamp_halos.gd) at the light's z, drawn after its rect and under the hub's veil.
+		if item == feel.spectacle().lamp_halos:
+			check(_drawn_z(item) == at and item.is_greater_than(light.apply), "the flames' halos are drawn just after the light's rect")
+			check(feel.hub_dark().is_greater_than(item), "and before the hub's veil")
 			continue
 		# A hole's lens (warp_lens.gd) at the light's z, drawn before its rect (tree order), so lit as the floor.
 		if (item is BackBufferCopy and light.lens.copies.has(item as BackBufferCopy)) or (item is ColorRect and light.lens.rects.has(item as ColorRect)):

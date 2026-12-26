@@ -109,6 +109,15 @@
       "prompt": "A flat white ring on the floor round a body's feet, 30x16 units, one unit thick, open at the back where the body stands; tinted in the seat's hat colour as it is drawn. Drawn at 2x detail (two art pixels a world unit), every pixel fully clear or fully opaque."
     },
     {
+      "path": "art/vfx/slow_light.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/slow_light_art.py from shape rules and seeded noise)",
+      "prompt": "A 512x512 picture that repeats seamlessly, a pattern a channel, bright where light comes through: red, soft-edged forking boughs with pointed leaves; green, smooth clouds."
+    },
+    {
       "path": "art/vfx/telegraph_dash.svg",
       "origin": "ai",
       "author": "Claude",

@@ -19,6 +19,24 @@ func test_every_run_can_be_made_from_the_content() -> void:
 	check_equal(_registry.validate_runs(), PackedStringArray(), "every run, room kind and template is sound")
 
 
+## A trial of one room lays the first that hosts its kind: a new room of that place would take its turn (the castle's
+## front door opened on the Broom Cupboard, 2026-12-26). So where several do, it names its own (`MapRules.start_room`).
+func test_a_trial_of_one_room_of_the_castle_says_which() -> void:
+	var content: RunContent = _registry.run_content()
+	var seen: int = 0
+	for item: Resource in _registry.get_all(&"runs"):
+		var run := item as RunDefinition
+		if run == null or run.is_chambers() or run.biomes.is_empty() or run.biomes[0].biome != &"castle" or not run.biomes[0].start_only():
+			continue
+		seen += 1
+		var rules: MapRules = run.biomes[0]
+		var shapes: Dictionary = _registry.run_shapes(run)
+		check(rules.start_room != &"" or rules.biome_templates(content, shapes, rules.start_kind, 0).size() == 1, "%s: which of the rooms of the kind '%s'" % [run.id, rules.start_kind])
+	check(seen > 10, "the castle's trials are found: %d" % seen)
+	var door := _registry.get_resource(&"runs", &"front_door_trial") as RunDefinition
+	check_equal(door.biomes[0].lone_room(content, _registry.run_shapes(door)).id, &"castle_doorstep", "the front door's is the doorstep")
+
+
 func test_the_crypt_run_has_its_biome_s_rooms() -> void:
 	var crypt := _registry.get_resource(&"runs", &"crypt") as RunDefinition
 	check(crypt != null and crypt.biomes.size() == 5, "the crypt run, its five levels")

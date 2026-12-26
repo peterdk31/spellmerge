@@ -707,8 +707,9 @@ func may_hold(content: RunContent, room: RoomBase) -> bool:
 	return room.kinds.any(func(kind_id: StringName) -> bool: return _asks_for(content, kind_id) and rooms_from(content, kind_id).has(room.biome))
 
 
-## True when a map by these rules may ask for a room that hosts `kind_id`: a line's or the start's. Rules with no lines (a
-## chamber level's, whose table is `ChamberRules`') may ask for any.
+## True when a map by these rules may ask for a room that hosts `kind_id`: a line's or the start's. Rules with no lines
+## may ask for any. (A chamber level's breather rows, `ChamberRules.breather_rows`, are not read: what they borrow counts
+## for a biome only where a world's level of it asks for that kind too, as each does today.)
 func _asks_for(content: RunContent, kind_id: StringName) -> bool:
 	if kinds.is_empty() or hosted_by(content, start_kind) == kind_id:
 		return true

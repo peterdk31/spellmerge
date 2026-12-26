@@ -7,6 +7,8 @@ extends "res://tests/support/screenshot.gd"
 const STAFF := preload("res://content/wizard/staffs/favourite_staff/favourite_staff.tres")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const ROW: Array[StringName] = [&"bolt", &"fire", &"homing", &"bolt", &"spray", &"frost", &"bolt", &"chain", &"bolt", &"orbit", &"bolt", &"pierce", &"fire", &"bolt", &"plus_two", &"bolt", &"bolt", &"bolt", &"bigger", &"bolt"]
+const FIGHT_ROOM: StringName = &"gardens_trial"
+const FOES: Array[StringName] = [&"dibber", &"hoe", &"watering_can", &"topiary", &"grave_lantern"]
 const CHAIN: Array[StringName] = [&"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_two", &"plus_two", &"fire", &"homing", &"bolt"]
 
 var _input: Node = null
@@ -27,8 +29,13 @@ func take() -> void:
 			_input.call("join", int(_input.get("KEYBOARD")))
 		else:
 			_input.call("add_virtual_device", seat)
-		party.put(seat, _loadout(CHAIN if chain else ROW))
-	_flow.mode = FlowScript.MODE_HUB
+		party.put(seat, _loadout(CHAIN if chain or OS.get_cmdline_user_args().has("--fight") else ROW))
+	var fight: bool = OS.get_cmdline_user_args().has("--fight")
+	if fight:
+		var registry: Node = root.get_node("Registry")
+		_flow.run_id_to_play = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", FIGHT_ROOM) as RoomBase, &"", RoomKind.FILL_NONE)
+	else:
+		_flow.mode = FlowScript.MODE_HUB
 	_flow.start_run(0, party)
 	if not await wait_for(func() -> bool: return _flow.get_wizard(3) != null):
 		fail("four wizards did not come")
@@ -37,6 +44,9 @@ func take() -> void:
 	_start = _flow.get_wizard(0).global_position
 	if chain:
 		await _chain()
+		return
+	if fight:
+		await _fight()
 		return
 	if keyboard:
 		await _keyboard()
@@ -178,3 +188,24 @@ func _chain() -> void:
 	for at in 10:
 		await settle(14)
 		await shot("favourite_chain_%d" % at)
+
+
+func _fight() -> void:
+	var foes: Array[Actor] = []
+	for i in 24:
+		var data := root.get_node("Registry").call("get_resource", &"enemies", FOES[i % FOES.size()]) as EnemyBase
+		var foe := RoomContents.make_body(data, false) as Actor
+		root.add_child(foe)
+		foe.set_place(_start + Vector2(150.0 + 42.0 * (i % 8), -70.0 + 60.0 * floorf(i / 8.0)))
+		foes.append(foe)
+	for seat in 4:
+		Actor.set_place_of(_flow.get_wizard(seat), _start + Vector2(-20.0 * (seat % 2), -60.0 + 40.0 * seat))
+		_input.call("send_virtual_aim", seat, Vector2.RIGHT)
+	await settle(40)
+	for seat in 4:
+		_input.call("send_virtual", seat, &"staff_1", 1.0)
+	for at in 12:
+		await settle(12)
+		await shot("favourite_fight_%d" % at)
+		var left: int = foes.filter(func(foe: Variant) -> bool: return is_instance_valid(foe) and (foe as Actor).health.health > 0.0).size()
+		print("SHOT: %.1f s, %d of 24 foes stand, %d shots" % [(at + 1) * 0.2, left, int(root.get_node("Projectiles").call("get_count"))])

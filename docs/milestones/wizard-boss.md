@@ -272,6 +272,8 @@ The numbers of the rolled staffs are the middle of 20,000 staffs rolled by the g
 - No starter, no enemy and none of the bots' builds costs more, and one of 271 ready combos does (Fire fan orbit, 25 mana to 33).
 - Three homing bolts, each opening a ring on its hit, each shot of that ending in three more, each of those in one more ring: 672 spells, 101 mana.
 - The largest chain a full Favourite pays for: a ring of 24 shots, each ending in another ring of 24, each of those in five homing fire bolts. 3,456 spells, 394 mana. It is empty after it, and it takes more than a minute to be full again.
+- Four players with that chain at once, in a fight: 24 garden foes are gone in about 2 seconds, and two of the wizards are down by it too. The Favourite (the boss) loses about 930 of the 1,920 health it has against one player.
+- The web's budget holds with four of them casting it over and over, which no real mana allows ("4p chains web", bench/play_frames_runner.gd: 29 ms a frame, 45 at the 95th percentile, 1,000 shots at most). The simulation's tick then takes 20 ms, twice an ordinary fight's. Outside the web, where 6,000 shots may fly, the tick in which all four rings burst together took 95 ms.
 
 **It is not simply stronger.** With three ordinary rows of cards that fill it, or nearly, a full round takes 7.5 to 11 seconds and costs 70 to 190 mana. Held down all the time it is empty after 35 seconds with the hungriest of them, and after nearly 5 minutes with the thriftiest. From then on a full round comes only every 12 to 32 seconds. A fabled staff with as many of the same cards as fit takes 2 to 3 seconds a round and never runs dry. So for steady damage the fabled staff wins.
 

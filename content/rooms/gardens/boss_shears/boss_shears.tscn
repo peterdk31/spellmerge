@@ -476,6 +476,17 @@ border_color = Color(0.95, 0.76, 0.19, 1)
 border_width = 2.0
 zone_name = &"rune"
 
+[node name="Reward" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 436.0
+offset_top = 248.0
+offset_right = 460.0
+offset_bottom = 272.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"reward"
+
 [node name="SocketWest" type="Node2D" parent="."]
 position = Vector2(64, 256)
 script = ExtResource("socket")

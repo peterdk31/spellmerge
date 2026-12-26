@@ -187,8 +187,17 @@ func _play_phase(phase: EnemyPhase, only: PackedStringArray) -> void:
 		print("PATTERN %s: %d hits on the wizard, %d shots at most" % [name, _hits, most])
 
 
+## Every body a room's fight sent in, and every one its scene places itself (a boss at its own spot,
+## the Favourite's and the Castaway's: `RoomContents.bodies`, null where a body went).
+func _bodies() -> Array[Node]:
+	var out: Array[Node] = []
+	out.append_array(_flow.get("_enemies"))
+	out.append_array((_flow.get("contents") as RoomContents).bodies)
+	return out.filter(func(body: Variant) -> bool: return is_instance_valid(body))
+
+
 func _find(id: StringName) -> bool:
-	for enemy: Node in _flow.get("_enemies"):
+	for enemy: Node in _bodies():
 		var actor := enemy as Actor
 		if actor != null and actor.data != null and actor.data.id == id:
 			_boss = actor
@@ -217,9 +226,10 @@ func _set_cover() -> void:
 func _heal() -> void:
 	for body: Actor in [_wizard, _boss]:
 		body.health.heal(body.health.max_health)
-	for enemy: Node in _flow.get("_enemies"):
-		if is_instance_valid(enemy) and (enemy as Actor).is_add:
-			(enemy as Actor).health.heal((enemy as Actor).health.max_health)
+	for enemy: Node in _bodies():
+		var add := enemy as Actor
+		if add != null and add.is_add:
+			add.health.heal(add.health.max_health)
 
 
 func _play(pattern: Dictionary) -> void:

@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## - every place is there, once, its own boss in its hall, the Castaway on the shore, the Shears in the
 ##   gardens; its foes and fight
 ##   rooms are its own;
-## - the last gate stays shut in the Vaults' boss room until every boss is down;
+## - no last gate stands until every boss is down; it opens where the last fell (test_last_gate.gd);
 ## - three more players come in while the first still stands in the start room, one after another; one
 ##   who comes once somebody has left it waits for the run's end;
 ## - four wizards spread over the four places play on the same after a snapshot (what a machine joining
@@ -102,14 +102,13 @@ func test_the_places_get_harder_by_even_steps() -> void:
 
 func test_the_last_gate_opens_with_the_last_boss() -> void:
 	check(flow.start_run(0), "the run starts")
-	var home: int = _room(0, &"boss")
 	for place in PLACES.size():
-		check(flow.gates.portal_room == home and not flow.gates.portal_open, "%d bosses down: the last gate stands shut in the Vaults" % place)
+		check(flow.gates.portal_room == GatherDoors.NONE, "%d bosses down: no last gate" % place)
 		var hall: int = _room(place, &"boss")
 		flow.life.fights[hall] = RoomFight.new()
 		flow.call(&"_enter_biome_room", hall)
 		check(flow.life.has(hall, RoomLife.CLEARED), "the boss of place %d is down" % place)
-	check(flow.gates.portal_open and flow.gates.portal_room == home, "the last boss down opens it")
+	check(flow.gates.portal_room == _room(PLACES.size() - 1, &"boss"), "the last boss down opens it, where it fell")
 
 
 func test_three_more_players_join_and_one_too_late_waits() -> void:

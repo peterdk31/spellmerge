@@ -30,7 +30,7 @@ extends "res://tests/support/screenshot.gd"
 ## `--direct` plays the direct way (open-world OW11b's timed runs): the bots go for the bosses still
 ## standing alone, fighting what stands on the way (bench/bots/bot.gd, `direct`); without it they clear
 ## every fight they can reach, the full exploring run. A world of several biomes ends through the last
-## gate (open-world OW12): once every boss is down the bots walk into the start biome's portal home,
+## gate (open-world OW12): once every boss is down the bots walk into the portal home the last boss left,
 ## the rest brought in, and the run's end (`run_ended`) ends the playtest.
 ##
 ## `--biomes=N` makes the run's world of N of its listed biomes (`WorldRules.biomes_held`, for this

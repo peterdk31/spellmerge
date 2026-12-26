@@ -39,7 +39,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
 ##    docs/milestones/wizards-castle.md, CS1). `--hall=lit` lights every candle, `--hall=plain` plays the
-##    same room as one that is no dark hall, `--hall=lit,plain` both.
+##    same room as one that is no dark hall, `--hall=lit,plain` both;
+##  - **4p corridor web, 4p kitchen web**: the same party and crowd in the castle's Corridor and Kitchen (CS2),
+##    every candle lit: the most light those halls have; in the Corridor the wizard walks past.
 ##
 ## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
 ## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
@@ -71,6 +73,15 @@ const GHOST_FOES: int = 8
 const GHOST_SECONDS: float = 600.0
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
+## The runs whose start rooms are the castle's halls with a row of their own.
+const CORRIDOR: StringName = &"corridor_trial"
+const KITCHEN: StringName = &"kitchen_trial"
+## A row's word that every candle of its hall is lit.
+const LIT: String = "lit"
+## A row's word that the wizard walks past in its hall as it is measured, if he does there (gameplay/feel/passers.gd),
+## and how long he has been on his way as it begins (seconds): in the picture, his light and his shadow on the floor.
+const WALKS: String = "walks"
+const WALKS_FOR: float = 14.0
 ## How many times over a boss's health lasts in a row that measures one of its phases.
 const BOSS_LASTS: float = 1000.0
 const PLAIN_AMBIENT: float = 0.62
@@ -162,6 +173,15 @@ static func play_rows() -> Array[Dictionary]:
 		var hall: Dictionary = _row(String(on[0]), 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, int(on[1]), int(on[2]))
 		hall["run"] = HALL
 		hall["room"] = "start"
+		out.append(hall)
+	var corridor: Dictionary = _row("4p corridor web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	corridor["run"] = CORRIDOR
+	corridor[WALKS] = true
+	var kitchen: Dictionary = _row("4p kitchen web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	kitchen["run"] = KITCHEN
+	for hall: Dictionary in [corridor, kitchen]:
+		hall["room"] = "start"
+		hall[LIT] = true
 		out.append(hall)
 	for on: Array in [["4p ghosts web", GHOST_FOES, true], ["4p ghosts living web", GHOST_FOES * 2, false], ["4p ghosts off web", GHOST_FOES, false]]:
 		var ghosts: Dictionary = _row(String(on[0]), 4, int(on[1]), false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
@@ -447,17 +467,30 @@ func _plain_hall(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: the hall is no dark one" % scenario["label"])
 
 
-## `--hall=lit`: every candle of the hall lit.
+## `--hall=lit`, and a row that says LIT: every candle of the hall lit.
 func _light_hall(scenario: Dictionary) -> void:
-	if _run_of(scenario) != HALL or not hall_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("lit"):
+	var asked: bool = _run_of(scenario) == HALL and hall_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("lit")
+	if not asked and not scenario.get(LIT, false):
 		return
 	var lit: int = 0
 	for body: Node in (_flow.get(&"contents") as Object).get(&"bodies"):
 		var prop := body as Actor
-		if prop != null and prop.prop != null and prop.prop.id == &"hall_candle":
+		if prop != null and prop.prop != null and (prop.prop.id == &"hall_candle" or String(prop.prop.id).begins_with("castle_stick")):
 			prop.state_triggers.enter(&"lit")
 			lit += 1
 	print("BENCH: play frames %s: %d candles lit" % [scenario["label"], lit])
+	if scenario.get(WALKS, false):
+		_send_him_past()
+
+
+## The wizard behind the hall's arches is well on his way (WALKS).
+func _send_him_past() -> void:
+	var passers: Object = get_tree().root.get_node(^"Feel").get(&"_passers")
+	for him: Object in passers.call(&"standing"):
+		var passing: Object = him.get(&"passing")
+		passing.call(&"set_off", 1.0)
+		for i in roundi(WALKS_FOR * 10.0):
+			passing.call(&"step", 0.1)
 
 
 ## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on): a frame's work

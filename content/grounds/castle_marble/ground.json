@@ -1,0 +1,5 @@
+{
+	"about": "Under the castle halls' marble (docs/milestones/wizards-castle.md, CS2): a warm near-black, seen only where no square lies. The chequer itself is laid (content/rooms/castle/lying/marble_*).",
+	"base": "#1e141a",
+	"speckle": [["#2b1d23", 0.01]]
+}

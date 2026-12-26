@@ -41,6 +41,7 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `sand`, `wet_sand`, `shallows` | the beach's rooms (docs/milestones/third-place.md) | bright noon sand, the darker sand the sea has just left, and the sea's edge. A ground as pale as these (`GroundGlare.GLARE_FROM`) makes the shots over it lay their light down dark, so they show: check a new pale ground with `tests/screenshots/shot_ground_contrast.gd` |
 | `jungle_moss`, `jungle_path`, `jungle_sand` | the jungle's rooms (docs/milestones/third-place.md, BJ2) | deep moss in green shade, quieter than the leaves on it, the damp earth feet have worn through it, and the sandy earth where beach and jungle meet |
 | `lawn`, `lawn_light`, `raked_gravel`, `garden_kerb` | the castle gardens' rooms (docs/milestones/castle-gardens.md, CG3) | mown grass in two greens, laid as straight stripes 32 units wide; pale honey gravel (pale enough to glare: the shots' light is drawn dark on it, as on sand), its raked lines lying on it (`content/rooms/gardens/lying/`); the narrow edging along the walks |
+| `castle_marble`, `castle_tiles` | the castle's halls (docs/milestones/wizards-castle.md, CS2) | the near-black under the marble and the tiles, which are laid over it (content/rooms/castle/lying) |
 
 How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `dust` over the hall, then `swept` inside it).
 

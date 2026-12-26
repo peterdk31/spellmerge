@@ -125,6 +125,18 @@ func test_a_pillar_blocks_by_its_ground_with_its_shaft_over_it() -> void:
 	check(not blockers.step(_world.table, _clock), "nothing changed: nothing to hand over")
 
 
+func test_a_prop_that_holds_back_half_a_light_throws_half_a_shadow() -> void:
+	var pillar: Actor = _pillar(Vector2(100.0, 100.0))
+	var half: PropBase = pillar.prop.duplicate() as PropBase
+	half.light_held = 0.5
+	pillar.prop = half
+	var blockers := LightBlockersScript.new()
+	blockers.step(_world.table, _clock)
+	check_equal(blockers.bodies[0].w, 0.5, "half as dark")
+	check_equal(blockers.bodies[0].y, 100.0 - 61.0, "its shaft as high as ever")
+	check_equal(blockers.shade_from(Vector2(100.0, 80.0), Vector2(100.0, 140.0)), 0.5, "behind it half the light")
+
+
 func test_a_crumbling_pillar_eases_its_shadow_out() -> void:
 	var pillar: Actor = _pillar(Vector2(100.0, 100.0))
 	var blockers := LightBlockersScript.new()

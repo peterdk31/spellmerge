@@ -72,6 +72,32 @@ func _ghost(at: Vector2 = Vector2.ZERO, seconds: float = 10.0) -> Actor:
 	return up[-1] if not up.is_empty() else null
 
 
+## While the enemies' time stands still (`StoppedTime`; the Pocket Watch) a ghost goes on as its raiser's friends
+## do: it fights, and its seconds run by its own clock, no faster. While its raiser's stands, it stands with them.
+func test_it_goes_on_while_the_enemies_time_stands_still() -> void:
+	_setup()
+	var ghost: Actor = _ghost()
+	world.imp(Vector2(120.0, 0.0))
+	world.run_all(roundi((AIBrain.RETARGET_TIME + 0.5) / STEP))
+	# The Tick steps no body that stands: the fixture steps the foe no more.
+	world.enemies.clear()
+	var stopped: StoppedTime = world.actors.stopped
+	var steps: int = roundi(2.0 / STEP)
+	var cast: Array[int] = [0]
+	world.bus.actor_cast.connect(func(by: int, _body: Node) -> void: cast[0] += 1 if by == ghost.id else 0)
+	for side: int in [ActorsScript.TEAM_WIZARDS, ActorsScript.TEAM_ENEMIES]:
+		stopped.stop_all_but(side, 3.0)
+		stopped.step(STEP)
+		var left: float = ghost.ghost.left
+		cast[0] = 0
+		world.run_all(steps)
+		var goes: bool = side == ActorsScript.TEAM_WIZARDS
+		check(absf(left - ghost.ghost.left - (steps * STEP if goes else 0.0)) < 0.001, "side %d goes on: its seconds ran %s" % [side, left - ghost.ghost.left])
+		check((cast[0] > 0) == goes, "side %d goes on: it cast %d times" % [side, cast[0]])
+		check(stopped.stands(ghost.team()) != goes, "it is no foe to the stop")
+		stopped.clear()
+
+
 func test_a_kill_of_a_spell_with_the_card_raises_what_it_killed() -> void:
 	_setup()
 	var foe: Actor = world.imp(Vector2(40.0, 0.0))

@@ -1,0 +1,77 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.1,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 2613
+	},
+	"layers": [
+		{
+			"name": "catch",
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1200,
+				"to": 6000
+			},
+			"last": 0.004,
+			"gain": 0
+		},
+		{
+			"name": "weight",
+			"source": "sharp_tap",
+			"pitch": 96,
+			"ring": 0.3,
+			"gain": -13
+		},
+		{
+			"name": "body",
+			"source": "sharp_tap",
+			"pitch": 205,
+			"ring": 0.14,
+			"gain": -9
+		},
+		{
+			"name": "breath",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					700
+				],
+				[
+					0.12,
+					1500
+				],
+				[
+					0.5,
+					500
+				]
+			],
+			"wide": 0.7,
+			"env": {
+				"attack": 0.004,
+				"decay": 0.5
+			},
+			"gain": -3
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.8,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 45
+			}
+		],
+		"limit": 8
+	},
+	"gain": -7,
+	"notes": "Time goes on: the works catch, something deep lets go, and the held breath is out."
+}

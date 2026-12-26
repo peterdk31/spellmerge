@@ -265,6 +265,8 @@ func _bench(show: Object, players: int) -> void:
 	for k in sets.size():
 		walls.append(PackedInt64Array())
 		draws.append(PackedInt64Array())
+	var parts_usec: Dictionary[String, int] = {}
+	var lights: int = 0
 	steps.resize(sets.size())
 	counted.resize(sets.size())
 	_crowd()
@@ -273,11 +275,9 @@ func _bench(show: Object, players: int) -> void:
 	RenderingServer.render_loop_enabled = _args.get("undrawn", "0") != "1"
 	for turn in int(_args["bench"]):
 		for k in sets.size():
-			(show.get("parts") as Dictionary).clear()
-			for part: String in sets[k].split(",", false):
-				show.call("turn_on", StringName(part))
+			_glow.set("way", int(sets[k]))
 			for frame in 8:
-				var used: Dictionary = show.get("step_usec")
+				var used: Dictionary = _glow.get("step_usec")
 				used.clear()
 				var since: int = Time.get_ticks_usec()
 				await _play(1, players, true)
@@ -287,10 +287,15 @@ func _bench(show: Object, players: int) -> void:
 				draws[k].append(roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
 				for part: StringName in used:
 					steps[k] += used[part]
+					parts_usec["%s %s" % [sets[k], part]] = parts_usec.get("%s %s" % [sets[k], part], 0) + int(used[part])
 				counted[k] += 1
+				lights = maxi(lights, int(_glow.get("lit")))
 	RenderingServer.render_loop_enabled = true
 	var foes: int = (_flow.get("_enemies") as Array).filter(func(foe: Variant) -> bool: return is_instance_valid(foe)).size()
 	for k in sets.size():
 		walls[k].sort()
 		draws[k].sort()
 		print("BENCH %-28s frame %.2f ms  draws %d  its step %.2f ms  foes %d" % [sets[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2], steps[k] / 1000.0 / maxf(counted[k], 1.0), foes])
+	print("BENCH most lights at once ", lights)
+	for name: String in parts_usec:
+		print("BENCH part %s: %.2f ms" % [name, parts_usec[name] / 1000.0 / maxf(counted[sets.find(name.get_slice(" ", 0))], 1.0)])

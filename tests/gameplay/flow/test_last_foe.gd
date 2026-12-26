@@ -33,6 +33,8 @@ func before_each() -> void:
 func after_each() -> void:
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
+	# A run won asks for the hub: it stands before it is stopped, as the run is.
+	await commands_applied()
 	flow.stop_run()
 	flow.world_parent = null
 	flow.mode = FlowScript.MODE_RUN
@@ -76,7 +78,9 @@ func _wizard(seat: int) -> Actor:
 
 func _down(seat: int) -> void:
 	var health: Health = _wizard(seat).health
-	health.take(health.health + 1000.0, -1)
+	# Just stood up, it is protected for a moment.
+	_run_until(func() -> bool: return health.take(health.health + 1000.0, -1), 300)
+	check(_wizard(seat).is_downed(), "P%d is down" % (seat + 1))
 
 
 func _stands() -> bool:
@@ -109,9 +113,13 @@ func test_the_run_is_lost_to_him() -> void:
 	_run_until(_stands, 600)
 	_down(0)
 	_run_until(func() -> bool: return not decided.is_empty(), 900)
-	check(not decided.has(true), "never won (%s)" % [decided])
 	check(flow.last_foe.stage != LastFoe.Stage.FELL, "he did not fall")
-	check(flow.call(&"_can_be_lost") as bool or not ended.is_empty(), "it can be lost")
+	check_equal(decided, [false] as Array[bool], "lost")
+	var foe := flow.last_foe.body as Actor
+	foe.health.take(foe.health.health + 1000.0, 0)
+	_run_until(func() -> bool: return not ended.is_empty(), 900)
+	check_equal(decided, [false] as Array[bool], "and not won by what strikes him as they leave")
+	check_equal(ended, [false] as Array[bool], "the party goes home, lost")
 
 
 func test_the_run_is_won_as_he_falls_whoever_is_down() -> void:
@@ -126,6 +134,46 @@ func test_the_run_is_won_as_he_falls_whoever_is_down() -> void:
 	check(not (flow.call(&"_can_be_lost") as bool), "lost no more")
 	_run_until(func() -> bool: return not ended.is_empty(), 900)
 	check_equal(ended, [true] as Array[bool], "the party goes home, won")
+	check_equal(decided, [true] as Array[bool], "told once")
+
+
+func test_leaving_for_the_menu_after_he_fell_keeps_the_win() -> void:
+	_play(1)
+	_run_until(_stands, 600)
+	events.crumble_requested.emit((flow.last_foe.body as Actor).id)
+	_run_until(func() -> bool: return flow.last_foe.is_beaten(), 600)
+	var reached: Array[bool] = []
+	var hear := func(victory: bool) -> void: reached.append(victory)
+	events.run_outcome_reached.connect(hear)
+	flow.call(&"_on_main_menu_requested", 0)
+	events.run_outcome_reached.disconnect(hear)
+	check_equal(reached, [true] as Array[bool], "won")
+
+
+## In his first big pattern: his health waits, the staff is planted, the order stands still, nobody may be helped up.
+func test_a_snapshot_in_a_big_pattern_plays_on_the_same() -> void:
+	_play(2)
+	_run_until(_stands, 600)
+	var foe := flow.last_foe.body as Actor
+	foe.health.take(foe.health.max_health * 0.5, 0)
+	_run_until(func() -> bool: return foe.health.waiting, 600)
+	check(foe.health.waiting, "his health waits")
+	for i in 90:
+		tick.run(DT)
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	check_equal(snapshot.problems, PackedStringArray(), "taken without problems")
+	var first: Array[int] = _hashes(40)
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "restored without problems")
+	check((flow.last_foe.body as Actor).health.waiting, "it waits still")
+	check_equal(_hashes(40), first, "the same state at every tick")
+
+
+func _hashes(ticks: int) -> Array[int]:
+	var found: Array[int] = []
+	for i in ticks:
+		tick.run(DT)
+		found.append(hash(SimHash.areas(tick.state_areas(), StateWalk.new())))
+	return found
 
 
 func test_a_snapshot_before_he_comes_brings_him_on_the_same_tick() -> void:

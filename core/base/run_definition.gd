@@ -227,6 +227,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append_array(_chamber_problems(content, shapes, name))
 	elif biomes.is_empty():
 		found.append("%s: no biomes." % name)
+	found.append_array(last_foe_problems(content))
 	var seen: Array[StringName] = []
 	for at in biomes.size():
 		var rules: MapRules = biomes[at]
@@ -248,6 +249,19 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append_array(scaling.problems(name))
 	if found.is_empty():
 		found.append_array(change_problems(func(changed: RunDefinition) -> PackedStringArray: return changed.biome_problems(content, shapes)))
+	return found
+
+
+## What is wrong with its `last_foe`, one line each: one that is no boss, or in a run that ends by the gate, where nobody
+## would ever call it.
+func last_foe_problems(content: RunContent) -> PackedStringArray:
+	var found := PackedStringArray()
+	if last_foe == &"":
+		return found
+	if content.foes_named([last_foe] as Array[StringName], RoomKind.FILL_BOSS).is_empty():
+		found.append("%s: last_foe '%s' is no boss." % [id, last_foe])
+	if ending != WorldRules.ENDING_OWN and (world == null or world.last_ending != WorldRules.ENDING_OWN):
+		found.append("%s: last_foe '%s' never comes: the run has no ending of its own." % [id, last_foe])
 	return found
 
 

@@ -6,11 +6,14 @@ extends "res://tests/bots/wizard_fight.gd"
 ##
 ## `--step=0-4` how far their builds have grown (bench/bots/grown_builds.gd: the bosses of a run), `--strong=` one of
 ## STRONG instead, for all of them; `--undying`: they are healed after every hit, so the whole fight is seen and what it
-## costs is counted; `--sturdy=` his health times so much; `--seconds=` the most it may take, `--seed=` its dice.
+## costs is counted; `--blind`: they read no blow, only shots; `--sturdy=` his health times so much; `--seconds=` the most it may take, `--seed=` its dice.
 
 const GrownScript := preload("res://bench/bots/grown_builds.gd")
 const Elites := preload("res://tests/bots/elite_fights.gd")
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
+## What reaches from him farther than the first and no farther than the second is a blow (his shots reach over the room).
+const WAY_OFF: float = 30.0
+const BLOWS_REACH: float = 120.0
 ## Builds far past what a run gives, on a staff that never runs dry: for what his answer turns back.
 const STRONG: Dictionary[StringName, Array] = {
 	&"shots": [&"overcharge", &"overcharge", &"bigger", &"plus_three", &"homing", &"bolt"],
@@ -20,7 +23,40 @@ const STRONG: Dictionary[StringName, Array] = {
 	&"blade": [&"overcharge", &"overcharge", &"bigger", &"katana"],
 }
 
+## A bot that reads the shots, and steps out of a blow it has been shown, REACTS seconds after its warning began: away from
+## him, or in under a blow that comes down farther out.
+class Stepping extends Elites.Reading:
+	const REACTS: float = 0.2
+	const WIDE: float = 14.0
+
+	## The blow it was shown: from how near and how far it strikes, and the seconds since and to it.
+	var near: float = 0.0
+	var far: float = 0.0
+	var since: float = 0.0
+	var left: float = 0.0
+
+	func shown(sense: CastSense, seconds: float) -> void:
+		near = sense.strikes_from
+		far = sense.close_reach
+		since = 0.0
+		left = seconds + 0.1
+
+	func fill_frame(frame: InputFrame, delta: float) -> void:
+		super.fill_frame(frame, delta)
+		if left <= 0.0 or not is_instance_valid(foe) or not is_instance_valid(wizard):
+			return
+		left -= delta
+		since += delta
+		var out: Vector2 = wizard.place() - foe.place()
+		var off: float = out.length()
+		if since < REACTS or off > far + WIDE or off < near - WIDE:
+			return
+		var goes_in: bool = near > WIDE and off - near < far - off
+		frame.set_move((-out if goes_in else out).normalized())
+
+
 var _step: int = 4
+var _blind: bool = false
 var _strong: StringName = &""
 var _undying: bool = false
 var _seed: int = 1
@@ -41,12 +77,13 @@ func read_arg(name: String, value: String) -> void:
 		"--step": _step = value.to_int()
 		"--strong": _strong = StringName(value)
 		"--undying": _undying = true
+		"--blind": _blind = true
 		"--sturdy": _sturdy = value.to_float()
 		"--seed": _seed = value.to_int()
 
 
 func make_bot() -> BotScript:
-	return Elites.Reading.new()
+	return Stepping.new()
 
 
 func bot_mode() -> BotScript.Mode:
@@ -82,6 +119,8 @@ func play() -> void:
 		bot.wizard = _wizards[seat]
 		bot.floor_box = grid.place_rect(grid.place_at(_boss.place())).grow(-40.0)
 	EventBus.of(root).damage_dealt.connect(_on_dealt)
+	if not _blind:
+		EventBus.of(root).cast_winding.connect(_on_winding)
 	EventBus.of(root).player_downed.connect(func(_seat: int) -> void: _downs += 1)
 	_boss.health.max_health *= _sturdy
 	_boss.health.health *= _sturdy
@@ -102,8 +141,18 @@ func play() -> void:
 	print("  by %s; the most turned back at one in an answer %.1f" % [_by, _most_back])
 
 
+func _on_winding(caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
+	if not is_instance_valid(_boss) or caster != _boss.id:
+		return
+	var sense: CastSense = _boss.caster.next_cast_sense(staff)
+	if sense == null or sense.close_reach <= WAY_OFF or sense.close_reach > BLOWS_REACH or sense.reach <= 0.0:
+		return
+	for bot: Stepping in _bots:
+		bot.shown(sense, seconds)
+
+
 func _somebody() -> bool:
-	return _wizards.any(func(wizard: Actor) -> bool: return is_instance_valid(wizard) and not wizard.is_down())
+	return _wizards.any(func(wizard: Actor) -> bool: return is_instance_valid(wizard) and not wizard.is_downed())
 
 
 func _on_dealt(caster: int, target: Node, amount: float, _at: Vector2) -> void:

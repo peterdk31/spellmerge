@@ -106,7 +106,7 @@ He has 3,600 health alone. The Favourite has 1,920.
 
 | What he casts | Cards | Warning | What you do |
 | --- | --- | --- | --- |
-| **The blade,** twice | `bigger reach katana` | he draws the staff back, 0.5 s | step out of its reach, then back in |
+| **The blade,** twice | `reach katana` | he draws the staff back, 0.5 s | step out of its reach, then back in |
 | **The hammer,** late | `bigger reach heavy hammer` | he lifts the staff, 0.8 s, and a ring on the floor | wait for it. Whoever leaves on the beat walks back into it |
 | **The ring** | `nova plus_three slow reach bolt` | the curl lights up, 0.8 s | stand in a gap |
 | **Big pattern: the Lesson,** 12 seconds | the ring every 1.2 s, and arms that turn: `faster_casting faster_casting nova slow reach void bolt` | he stops in the middle and plants the staff on the floor | walk round him with the arms, and through each ring |
@@ -142,7 +142,7 @@ What flies back can never cost you more than 20 in one answer, however strong yo
 
 | What is new | Cards | Warning | What you do |
 | --- | --- | --- | --- |
-| **The scythe,** in place of the blades | `bigger reach scythe` | he leans far back, 0.6 s | step far out. It goes all the way round him, so no side is safe, and close to him is the worst place |
+| **The scythe,** in place of the blades | `bigger reach scythe` | he leans far back, 0.75 s | step far out. It goes all the way round him, so no side is safe, and close to him is the worst place |
 | **The pull** | `black_hole` | a dark spot grows, 1.0 s | walk away from it early. He does not strike while it pulls |
 | **Three quick shots** | `faster void bolt`, three times | he points with the curl, 0.6 s | keep moving, one way |
 | **Big pattern: Everyone,** 18 seconds, at 10% | four voices, one after another: the turning arms; `nova plus_three linger bolt`; `nova plus_three slow reach void bolt`; `nova plus_two linger reach void bolt` | he plants the staff on the floor, and all the eyes in the robe open | everything you have learned, in the order you learned it |
@@ -163,7 +163,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | A fixed order | attacks come as a list says, never drawn; he turns to the next player after each set of three | `AIProfile.attack_order`, `AttackPlan.turns_on` |
 | Health that waits | it stands at 70, 35 and 10% until the big pattern has gone on for its time; the bar cools to grey | `EnemyPhase.health_waits` |
 | A planted staff | a pattern begins at the staff's foot, along the same line every time | `AttackPlan.plants` |
-| The most a cast may cost | 35 a cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
+| The most a cast may cost | 25 (phase 1) or 35 for what strikes within a second of one cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
 | His own spells spare him | he walked onto his own seals and lost 70 health a time | `ActorStats.spares_itself` |
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
@@ -175,7 +175,9 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **The three quick shots are single shots, not fans of three.** He aims until a quarter of a second before each leaves, and from then until it is with you, you walk 30 to 40 units. Against a single shot (13 units either side) that is enough. The side shots of a fan fly 15 degrees off: 70 to 95 units from him no step aside gets out, and farther off only one that stops in a gap a few units wide.
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
-- **He walks at 140 units a second,** a player at 90. At 95 whoever kept their distance was hardly ever struck at in phase 1. He stands still while he strikes, so stepping out of a blow works as before.
+- **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
+- **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes.
+- **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
 - **Nothing can daze him,** or the order would break. A question for the owner.
 

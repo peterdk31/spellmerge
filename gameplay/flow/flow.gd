@@ -687,8 +687,8 @@ func _foes_stand() -> bool:
 func _depart_for_hub(victory: bool) -> void:
 	if departure.begin(maxi(_starter, 0), Departure.To.HUB, victory):
 		# The outcome is decided now (MP5d): what still lies of the run can no longer be taken. The run's own
-		# ending has said so as the game stood still for it.
-		if events != null and mode == MODE_RUN and not ending.opened:
+		# ending has said so as the game stood still for it, and so has the fall of the last foe.
+		if events != null and mode == MODE_RUN and not ending.opened and not last_foe.is_beaten():
 			events.run_outcome_decided.emit(victory)
 		_tell_departure()
 
@@ -1235,10 +1235,10 @@ func stop_run() -> void:
 
 
 ## This machine goes back to the main menu (`main_menu_requested`, the pause menu): the run, the
-## intro or the loading stops and its world goes; the HUD shows the menu. One left in its ending is won.
+## intro or the loading stops and its world goes; the HUD shows the menu. One left in its ending, or after its last foe fell, is won.
 func _on_main_menu_requested(_player: int) -> void:
 	_settle_tick()
-	if ending.opened and events != null:
+	if (ending.opened or last_foe.is_beaten()) and events != null:
 		events.run_outcome_reached.emit(true)
 	stop_run()
 	# The next game is this machine's own, not the kind a party (or its host) chose.
@@ -1903,7 +1903,8 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 		if biome.map != null and biome.map.last_foe != &"" and fallen.spells != null:
 			# Nothing of the last one strikes in the next one's fight, nor after his.
 			fallen.spells.clear_air(fallen.id)
-	if last_foe.fell(enemy):
+	if not departure.is_under_way() and last_foe.fell(enemy):
+		# He falls before the party left: won, also with everybody down.
 		_restart_left = -1.0
 		if events != null:
 			events.run_outcome_decided.emit(true)

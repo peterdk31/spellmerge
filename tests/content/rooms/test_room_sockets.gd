@@ -136,12 +136,19 @@ func test_the_socket_preview_reads_its_scene() -> void:
 		layout.free()
 
 
-## A room drawn with a wall to its north is never laid upside down (`RoomBase.upright`), and stays so mirrored.
-func test_an_upright_room_is_never_laid_upside_down() -> void:
+## A doorway with a walkway of its own (`RoomSocket.walkway`) is the one way on; a room drawn with a wall to its north is
+## never laid upside down (`RoomBase.upright`). Both stay true of it mirrored.
+func test_a_way_on_of_its_own_and_an_upright_room() -> void:
 	var shape := PieceShape.new()
-	check_equal(shape.mirrorings(), PieceShape.MIRRORINGS, "any other: laid every way")
+	shape.size = Vector2(320.0, 192.0)
+	shape.socket_at = PackedVector2Array([Vector2(32.0, 96.0), Vector2(160.0, 32.0)])
+	shape.socket_facing = PackedInt32Array([RoomSocket.Facing.WEST, RoomSocket.Facing.NORTH])
+	check(shape.way_on() == -1 and shape.is_open_to_any(1), "none has one: any doorway either way")
+	check_equal(shape.mirrorings(), PieceShape.MIRRORINGS, "laid every way")
 	check_equal(shape.barred(), 0, "none barred")
+	shape.socket_walkway = [&"", &"a_way"] as Array[StringName]
 	shape.upright = true
 	for laid: PieceShape in [shape, shape.mirrored(PieceShape.MIRROR_X)]:
+		check(laid.way_on() == 1 and laid.is_open_to_any(0) and not laid.is_open_to_any(1), "the north one the way on, the other a way in")
 		check_equal(laid.mirrorings(), PackedInt32Array([0, PieceShape.MIRROR_X]), "across, never up and down")
 	check_equal(shape.barred(), (1 << PieceShape.MIRROR_Y) | (1 << (PieceShape.MIRROR_X | PieceShape.MIRROR_Y)), "the other two barred")

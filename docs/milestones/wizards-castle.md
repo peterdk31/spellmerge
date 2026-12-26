@@ -317,7 +317,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below) | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
 | 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs | their folders and props | 1 |
 | 2 | **CS5** | The Snuffer: body, room, fight | `content/bosses/snuffer/`, its room | 1 |
-| 2 | **CS8a** | The front door, the cat flap and the front hall | a room in `content/rooms/gardens/`, the hall in `content/rooms/castle/` | 1 |
+| 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
 | 3 | **CS8c** | The castle in every run. Counted over many worlds | `content/runs/crypt.tres`, the chamber runs | 1 |
 | 4 | **CS10** | Music and sounds; [STORY.md](../STORY.md) | `audio/` | 1 |
@@ -333,6 +333,11 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 **The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way.
 
 **CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens. The last door carries a skull a boss outside it, dark until that boss falls (the owner, 2026-12-26; gameplay/feel/README.md, "The last place's door").
+
+**CS8a as built, 2026-12-26.** The castle's first room is the doorstep, outside. You come to it as to any place, once the boss before it is down, and find the door shut: what waits for the last boss is its cat flap (`RoomSocket.walkway`, `BiomeMap.room_behind`, `WorldJoins.door_room`; gameplay/run/README.md). While it is shut the wizard's cat looks out under it now and then. It opens the first time somebody is there to see it: two knocks from inside, it flies up, light falls down the steps, and the Crutch and the Cane hop into it and look out. Through it is the front hall and their fight. The place's rooms are laid upright, for a door cannot stand on its head.
+
+- **For CS8c:** `last_place_trial`'s table is the castle's to begin with; its second rest room is a fountain until the Broom Cupboard hosts `rest` with a `depth_from` above 0 (the doorstep is a `rest` that stands first alone).
+- **The bosses' skulls** hang over the flap (`FlapWay/Skulls`, in the group `last_door_skulls`), in the picture from the mat with the whole flap: `WorldJoins.tell_door` tells of the flap where there is a doorstep, else of the join into the place.
 
 **For CS4a, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 

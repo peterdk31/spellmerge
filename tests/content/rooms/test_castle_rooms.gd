@@ -86,6 +86,35 @@ func test_its_wall_is_its_own_art_and_no_void() -> void:
 		check_equal(PieceShape.ground_wall_rects(layout).size(), 0, "%s: the painted wall counts as no void" % id)
 
 
+## The way in (CS8a): the doorstep is left by the flap alone, whose walkway is long enough to come out past the front as it
+## is drawn, into the hall's south doorway; neither room is ever laid upside down.
+func test_the_flap_leads_from_the_doorstep_to_the_hall() -> void:
+	var step: PieceShape = PieceShape.of_room(_room(&"castle_doorstep"))
+	var hall: PieceShape = PieceShape.of_room(_room(&"castle_hall"))
+	var way: PieceShape = PieceShape.of_room(_room(&"castle_flap_way"))
+	check(step.upright and hall.upright and _room(&"castle_flap_way").own_way, "upright, by a way of its own")
+	check(step.way_on() >= 0 and step.socket_walkway[step.way_on()] == &"castle_flap_way", "the doorstep's one way on")
+	check_equal(step.socket_facing[step.way_on()], RoomSocket.Facing.NORTH, "through the door")
+	check_equal(hall.way_on(), -1, "the hall is left by any doorway")
+	var south: int = hall.socket_facing.find(RoomSocket.Facing.SOUTH)
+	check_equal(way.size.y, step.socket_at[step.way_on()].y + hall.size.y - hall.socket_at[south].y, "as long as the front is high and the hall's south wall deep")
+
+
+func test_the_front_hall_is_lit_and_has_the_four_the_pair_need() -> void:
+	var room: RoomBase = _room(&"castle_hall")
+	check(not room.dark_hall and room.hosts(&"boss_first"), "no dark hall, the first boss's")
+	var layout: Node = own(room.scene.instantiate())
+	var men: Array[Vector2] = []
+	for node: Node in layout.get_node(^"Props").get_children():
+		var named: String = String((node.get("prop") as PropBase).id)
+		if named.begins_with("castle_stick"):
+			check_equal(node.get("starts") as StringName, &"lit", "%s is lit" % node.name)
+		if named.begins_with("castle_man"):
+			men.append((node as Node2D).position)
+	check_equal(men.size(), 4, "four chess men for pillars")
+	check_equal(_in_group(layout, EyesScript.EYES), 3, "his portrait, and somebody up two sleeves")
+
+
 func _in_group(layout: Node, group: StringName) -> int:
 	var found: int = 0
 	for node: Node in layout.find_children("*", "", true, false):

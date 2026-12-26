@@ -212,15 +212,15 @@ As for every mini boss, only its name and its line show before the fight, and yo
 - **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. The twelve light again one by one, as the hours strike.
 - **It has no music of its own.**
 
-**Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 280 health and 45% more for each extra player. At 150 a fight took 17 to 29 s.
+**Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 280 health and 65% more for each extra player. At 150 a fight took 17 to 29 s.
 
 | Players | Fights | Middle | From, to | Downed |
 | --- | --- | --- | --- | --- |
-| one | 6 | 40 s | 32, 106 s | 0 |
-| two | 6 | 39 s | 26, 81 s | 0 |
-| four | 4 | 30 s | 25, 31 s | 0 |
+| one | 6 | 40 s | 32, 92 s | 0 |
+| two | 4 | 50 s | 36, 86 s | 0 |
+| four | 4 | 36 s | 36, 48 s | 0 |
 
-All twelve went dark in one of those sixteen fights, the longest. Bots light candles by walking past them, without meaning to.
+All twelve never went dark in those fights; alone, the longest came down to one. Bots light candles by walking past them, without meaning to.
 
 ## The boss on the roof: the Lightning Rod
 

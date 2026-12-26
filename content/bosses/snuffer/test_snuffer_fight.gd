@@ -125,8 +125,12 @@ func test_in_the_dark_it_hunts_until_one_candle_is_lit() -> void:
 	check(nearest[0] < 120.0, "it comes for the wizard: %.0f px" % nearest[0])
 	check_equal(_lit(), 0, "with none lit")
 	check_equal(boss.snuffing.stage, Snuffing.Stage.NONE, "its hood on its head")
-	_candles()[5].state_triggers.enter(&"lit")
-	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "one candle, and it is back at work")
+	var candle: Actor = _candles()[5]
+	check(_until(func() -> bool:
+		# (Smoke it threw before may put it out on the way.)
+		if candle.state_triggers.state_id() != &"lit":
+			candle.state_triggers.enter(&"lit")
+		return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "one candle, and it is back at work")
 
 
 ## Whether it winds its bell up.
@@ -158,9 +162,13 @@ func test_its_bell_costs_a_lone_wizard_one_candle_at_most() -> void:
 
 func test_as_it_falls_the_hours_light_one_after_another() -> void:
 	_begin()
-	_all(&"unlit")
-	tick.run(STEP)
 	var candles: Array[Actor] = _candles()
+	# Long out, put out by its void a moment ago, and by water: every one lights again.
+	var out: Array[StringName] = [&"unlit", &"smothered", &"snuffed"]
+	for n in candles.size():
+		candles[n].state_triggers.enter(out[n % out.size()])
+	tick.run(STEP)
+	check_equal(_lit(), 0, "all out")
 	boss.combat.hit(wizard.id, boss, 100000.0)
 	var order: PackedInt32Array = PackedInt32Array()
 	_until(func() -> bool:

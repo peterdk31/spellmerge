@@ -358,17 +358,19 @@ signal dev_spawn_requested(player: int, id: StringName)
 ## the hub, the circle's run the default one again. Only the host's seats send it
 ## (`InputFrame.HOST_ONLY`).
 signal dev_run_requested(player: int, id: StringName)
-## Sender: hud (the developer menu's Sounds). It wants every sound the game names. This machine's own: nothing in the game
-## hears it. Heard by feel, which answers with `sounds_listed` (`sound_desk.gd`, made the first time).
-signal sounds_requested
+## Sender: hud (the developer menu's Sounds). `player` opened them: it wants every sound the game names, with the
+## menus' own (`ui`, `UiSounds.IDS`). This machine's own: nothing in the game hears it. Heard by feel, which answers with
+## `sounds_listed` (`sound_desk.gd`, made the first time).
+signal sounds_requested(player: int, ui: Array[StringName])
 ## Sender: feel. The sounds to listen to, a Dictionary each: `id`, `section` (`SoundDesk`'s) and `tag` ("" or a word such as
 ## NEW). For the view only. Heard by hud (the developer menus).
 signal sounds_listed(rows: Array[Dictionary])
-## Sender: hud (the developer menu's Sounds). Play the sound `id` as the game would, or stop it when it is the one that goes on
-## (music, a room's bed, a held sound); empty: stop, and the game has its own music and bed again. Heard by feel.
-signal sound_try_requested(id: StringName)
+## Sender: hud (the developer menu's Sounds). Play the sound `id` as the game would for `player`, or stop it when it is the one
+## that goes on (music, a room's bed, a held sound); empty: `player` left them, and with the last one gone the game has its own
+## music and bed again. Heard by feel.
+signal sound_try_requested(player: int, id: StringName)
 ## Sender: hud (the developer menu's Sounds). The music that follows a hall's candles is heard as with `share` (0 to 1) of them
-## lit, while sounds are tried. Heard by feel.
+## lit, while sounds are tried: one share for every seat. Heard by feel and by hud (every developer menu shows it).
 signal sound_light_requested(share: float)
 ## Sender: feel. The sound tried that goes on now (empty: none does). For the view only. Heard by hud (the developer menus).
 signal sound_tried(id: StringName)

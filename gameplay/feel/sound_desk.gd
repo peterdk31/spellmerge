@@ -8,7 +8,7 @@ extends Node
 ##
 ## **Playing** (`sound_try_requested`): music, a room's bed and a held sound go on until asked for again, one at a time; a
 ## one-shot, an accent or a menu's sound is heard over it. From the first one on, the game's own music and bed are silent,
-## until the menu lets go (an empty id). View only: nothing in the game hears it.
+## until the last seat with the menu's Sounds open has left them (an empty id). There is one desk for every seat. View only: nothing in the game hears it.
 
 const VIEW_ONLY: bool = true
 
@@ -63,10 +63,17 @@ var has_music: bool = false
 var _names: SoundNames = null
 var _rows: Array[Dictionary] = []
 var _held: int = 0
+## Where a held sound is heard from: the middle of what this machine shows, as it moves.
+var _ear: Node2D = Node2D.new()
+## The seats that have the menu's Sounds open.
+var _seats: Dictionary[int, bool] = {}
 var _share: float = 1.0
 
 
 func _ready() -> void:
+	_ear.name = "Ear"
+	add_child(_ear)
+	set_process(false)
 	ViewLater.hear(events.sound_try_requested, try_sound)
 	ViewLater.hear(events.sound_light_requested, light)
 
@@ -76,17 +83,32 @@ func _exit_tree() -> void:
 	let_go()
 
 
-## Sends the list (made the first time).
-func list() -> void:
-	events.sounds_listed.emit(rows())
+## Only while a sound is held: it is heard from the middle of the picture, and one stopped by the game (a new world lets go
+## of every held sound) goes on no more.
+func _process(_delta: float) -> void:
+	if not audio.is_held(_held):
+		_go_on(&"")
+		return
+	_ear.global_position = _middle()
+
+
+func _middle() -> Vector2:
+	var at: Vector2 = Vector2(focus.call()) if focus.is_valid() else Vector2.INF
+	return at if at.is_finite() else Vector2.ZERO
+
+
+## `player` opened them: sends the list, made the first time with the menus' own sounds `ui`.
+func list(player: int, ui: Array[StringName]) -> void:
+	_seats[player] = true
+	events.sounds_listed.emit(rows(ui))
 
 
 ## Every sound to listen to: `id`, `section`, `tag`.
-func rows() -> Array[Dictionary]:
+func rows(ui: Array[StringName]) -> Array[Dictionary]:
 	if _names != null:
 		return _rows
 	_names = SoundNames.new()
-	_names.read(registry, feel_names, UiSounds.IDS)
+	_names.read(registry, feel_names, ui)
 	for id in NEW_SOUNDS:
 		_rows.append({"id": id, "section": NEW, "tag": NEW_TAG})
 	for id in MENDED:
@@ -101,10 +123,12 @@ static func tag_of(id: StringName) -> String:
 	return NEW_TAG if NEW_SOUNDS.has(id) else (MENDED_TAG if MENDED.has(id) else "")
 
 
-## Plays `id` (`sound_try_requested`), stops it when it goes on, and with an empty id lets go of everything.
-func try_sound(id: StringName) -> void:
+## Plays `id` (`sound_try_requested`), or stops it when it goes on; an empty id: `player` left, and the last one lets go.
+func try_sound(player: int, id: StringName) -> void:
 	if id == &"":
-		let_go()
+		_seats.erase(player)
+		if _seats.is_empty():
+			let_go()
 		return
 	if _names == null or not _names.kinds.has(id):
 		return
@@ -113,14 +137,13 @@ func try_sound(id: StringName) -> void:
 		candles.tried = _share
 		body_sounds.try_music(true)
 		ambience.try_bed(true)
-	var at: Vector2 = Vector2(focus.call()) if focus.is_valid() else Vector2.INF
 	match _names.kinds[id]:
 		SoundNames.Kind.ONE_SHOT:
 			audio.play(id)
 		SoundNames.Kind.UI:
 			audio.play_ui(id)
 		SoundNames.Kind.ACCENT:
-			audio.play_accent(id, at if at.is_finite() else Vector2.ZERO, SoundNames.accent_volume(_names.bed_of(id), id), 1.0)
+			audio.play_accent(id, _middle(), SoundNames.accent_volume(_names.bed_of(id), id), 1.0)
 		_:
 			_go_on(&"" if id == trying else id)
 
@@ -159,10 +182,12 @@ func _go_on(id: StringName) -> void:
 			SoundNames.Kind.BED:
 				bed = _names.bed_of(id)
 			SoundNames.Kind.HELD:
-				_held = audio.hold(id, null, Vector2.INF, INF)
+				_ear.global_position = _middle()
+				_held = audio.hold(id, _ear, _middle(), INF)
 	body_sounds.try_music(true, track, intensity)
 	ambience.try_bed(true, bed)
 	trying = id
+	set_process(_held != 0)
 	events.sound_tried.emit(id)
 
 

@@ -420,9 +420,9 @@ func test_the_tools_tab_lists_the_trial_runs_and_starts_one() -> void:
 # --- The sounds -----------------------------------------------------------------------------------
 
 func _sounds_menu(tried: Array) -> Control:
-	_bus.sounds_requested.connect(func() -> void:
+	_bus.sounds_requested.connect(func(_player: int, _ui: Array[StringName]) -> void:
 		_bus.sounds_listed.emit([{"id": &"song", "section": &"new_sounds", "tag": "NEW"}, {"id": &"thud", "section": &"new_sounds", "tag": "MENDED"}, {"id": &"song", "section": &"music", "tag": "NEW"}] as Array[Dictionary]))
-	_bus.sound_try_requested.connect(func(id: StringName) -> void: tried.append(id))
+	_bus.sound_try_requested.connect(func(_player: int, id: StringName) -> void: tried.append(id))
 	_bus.sound_light_requested.connect(func(share: float) -> void: tried.append(share))
 	var menu: Control = _open_menu()
 	menu.call(&"show_tab", Rows.SOUNDS)
@@ -479,3 +479,41 @@ func test_the_mouse_works_the_menu() -> void:
 	var tabs: Control = menu.get("_tabs")
 	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, tabs.position + (tabs.call(&"tab_rect", Rows.TOOLS) as Rect2).get_center())
 	check_equal(menu.call(&"tab"), Rows.TOOLS, "a click on a tab shows it")
+
+
+## Through the window's own input: the keyboard's seat alone, and never a closed menu.
+func test_only_the_keyboards_seat_has_the_mouse() -> void:
+	var tried: Array = []
+	var menu: Control = _sounds_menu(tried)
+	menu.call(&"move", Vector2i(0, 1))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = menu.get_global_transform_with_canvas() * (menu.call(&"row_rect", 1) as Rect2).get_center()
+	var before: int = tried.size()
+	menu.call(&"_unhandled_input", click)
+	check_equal(tried.size(), before, "a seat on another device: nothing")
+	_input.leave(0)
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.physical_keycode = KEY_SPACE
+	key.pressed = true
+	_input.handle_event(key)
+	var seat: int = _input.player_of(InputManagerScript.KEYBOARD)
+	check(seat >= 0, "the keyboard has a seat")
+	var theirs: Control = _menu(seat)
+	theirs.call(&"move_room", Rect2(0.0, 0.0, 640.0, 360.0))
+	check(bool(theirs.call(&"uses_mouse")), "and the mouse")
+	theirs.call(&"_unhandled_input", click)
+	check(not theirs.call(&"is_open"), "closed: nothing")
+	check(theirs.call(&"open_menu"), "opened, at the new sounds as it was left")
+	check_equal(theirs.call(&"focused_section"), &"new_sounds", "the section it remembers")
+	click.position = theirs.get_global_transform_with_canvas() * (theirs.call(&"row_rect", 1) as Rect2).get_center()
+	theirs.call(&"_unhandled_input", click)
+	check_equal(str(tried.back()), "thud", "its click plays the row")
+
+
+func test_the_candles_are_one_for_every_seat() -> void:
+	var menu: Control = _sounds_menu([])
+	_bus.sound_light_requested.emit(0.25)
+	check_equal(menu.call(&"candles"), 0.25, "another seat's shows here")

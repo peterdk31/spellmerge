@@ -216,6 +216,7 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 		# A simulation event: a view hears it after the tick's steps (core/sim/view_later.gd).
 		ViewLater.hear(_events.run_ended, _on_run_ended)
 		ViewLater.hear(_events.sounds_listed, _on_sounds_listed)
+		ViewLater.hear(_events.sound_light_requested, _on_light)
 		ViewLater.hear(_events.sound_tried, _on_sound_tried)
 
 
@@ -461,7 +462,7 @@ func send_picked() -> void:
 		return
 	if _tab == Rows.SOUNDS:
 		# (No sound of the menu's own over it.)
-		_events.sound_try_requested.emit(StringName(row["id"]))
+		_events.sound_try_requested.emit(index, StringName(row["id"]))
 		return
 	if _tab == Rows.SPAWN:
 		_events.dev_spawn_requested.emit(index, Rows.spawn_of(row))
@@ -532,10 +533,10 @@ func _ask_sounds() -> void:
 	if _events == null:
 		return
 	if _open and _tab == Rows.SOUNDS:
-		_events.sounds_requested.emit()
+		_events.sounds_requested.emit(index, UiSounds.IDS)
 		_events.sound_light_requested.emit(_candles)
 	elif _asked:
-		_events.sound_try_requested.emit(&"")
+		_events.sound_try_requested.emit(index, &"")
 	_asked = _open and _tab == Rows.SOUNDS
 
 
@@ -548,9 +549,13 @@ func light_candles(share: float) -> void:
 	share = clampf(share, 0.0, 1.0)
 	if not _open or _tab != Rows.SOUNDS or share == _candles:
 		return
+	_events.sound_light_requested.emit(share)
+
+
+## Set here or in another seat's menu: every one shows the same.
+func _on_light(share: float) -> void:
 	_candles = share
-	_events.sound_light_requested.emit(_candles)
-	_after_focus()
+	_sounds_changed()
 
 
 func _on_sounds_listed(rows: Array[Dictionary]) -> void:
@@ -868,6 +873,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * (event as InputEventMouse).position
 	if event is InputEventMouseMotion:
+		# (A button let go outside the window is not told.)
+		_drags = _drags and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT != 0
 		point(at)
 	elif (event as InputEventMouseButton).pressed:
 		press_mouse((event as InputEventMouseButton).button_index, at)

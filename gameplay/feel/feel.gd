@@ -3053,7 +3053,9 @@ func ambience() -> RoomAmbienceScript:
 
 
 ## The developer menu wants the sounds (`Events.sounds_requested`): the desk that plays them, made and loaded here alone.
-func _on_sounds_requested() -> void:
+func _on_sounds_requested(player: int, ui: Array[StringName]) -> void:
+	if audio == null or registry == null or preset == null or _body_sounds == null:
+		return
 	if _sound_desk == null:
 		_sound_desk = (load("res://gameplay/feel/sound_desk.gd") as GDScript).new() as Node
 		_sound_desk.name = "SoundDesk"
@@ -3066,7 +3068,7 @@ func _on_sounds_requested() -> void:
 		for member: StringName in given:
 			_sound_desk.set(member, given[member])
 		add_child(_sound_desk)
-	_sound_desk.call(&"list")
+	_sound_desk.call(&"list", player, ui)
 
 
 ## The cast sounds (for tests).

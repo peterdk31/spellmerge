@@ -110,6 +110,7 @@ const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
+const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
@@ -1227,6 +1228,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(OrbLooks.SHADER, ShaderWarmupScript.BATCH)
+	ShaderWarmupScript.want(LampHalosScript.SHADER, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -2033,6 +2035,7 @@ func step(real_delta: float) -> void:
 		_wind_gathers.spells = spells
 		_wind_gathers.flash_on = flash_enabled
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
+	_spectacle.flashes = flash_enabled
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
 	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)

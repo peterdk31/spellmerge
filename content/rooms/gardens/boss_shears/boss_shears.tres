@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://content/rooms/gardens/boss_shears/boss_shears.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/gardens/boss_shears/boss_shears.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/gardens/evening_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/gardens/gardens_slow_light.tres" id="slow_light"]
 
 [resource]
 script = ExtResource("base")
@@ -16,6 +17,7 @@ kinds = Array[StringName]([&"boss"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 ambient = 0.6
+slow_light = ExtResource("slow_light")
 body_lift = 1.55
 soft_light = 1.0
 kind_tint = 0.0

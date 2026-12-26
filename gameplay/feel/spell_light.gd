@@ -182,6 +182,8 @@ var _unseen_changes: int = -1
 ## The spots need writing again (one came or went), their rows as placed and how many, and the rows
 ## as moved this frame (`show_spots`; empty: as placed).
 var _spots_dirty: bool = true
+## Whether every spot is out (`set_spots_out`).
+var _spots_out: bool = false
 ## `LightSpot.strengths_set` as the spots were last written.
 var _strengths_seen: int = 0
 var _spot_buffer: PackedFloat32Array = PackedFloat32Array()
@@ -605,6 +607,11 @@ func _fit_factor_views(views: Array[Viewport], void_view: Viewport) -> void:
 	targets.use_views(_factor_views)
 
 
+## A number of the light's look that its owner keeps (`slow_lights.gd`'s), set on the factor's pass.
+func set_look(uniform: StringName, value: Variant) -> void:
+	_set_apply(uniform, value)
+
+
 ## The light's look's uniform `uniform` set to `value`: the factor's (`targets.material`), which the
 ## apply rect reads back.
 func _set_apply(uniform: StringName, value: Variant) -> void:
@@ -992,12 +999,21 @@ func hide_unseen(mask: UnseenMaskScript) -> void:
 	_spots_dirty = true
 
 
+## The room's spots out (the hub's dark) or lit again.
+func set_spots_out(out: bool) -> void:
+	if out != _spots_out:
+		_spots_out = out
+		_spots_dirty = true
+
+
 ## Write the room's light spots (every node in `LightSpot.GROUP` in the tree, but where `unseen`
 ## hides) as spot rows: done when one comes, goes or is given another strength, or the mask changes (`follow`), not every frame.
 func draw_spots() -> void:
 	_spots_dirty = false
 	_changed = true
-	var found: Array[Node] = get_tree().get_nodes_in_group(LightSpot.GROUP)
+	var found: Array[Node] = []
+	if not _spots_out:
+		found = get_tree().get_nodes_in_group(LightSpot.GROUP)
 	var at: int = 0
 	_spot_buffer.resize(found.size() * STRIDE)
 	for node in found:

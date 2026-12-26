@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SlowLight" format=3]
+
+[ext_resource type="Script" path="res://core/base/slow_light.gd" id="slow"]
+
+[resource]
+script = ExtResource("slow")
+pattern = 1
+shade = Color(0.86, 0.78, 0.78, 1)
+light = Color(1, 0.97, 0.86, 1)
+open_from = 0.03
+open_to = 0.55
+size = 1300.0
+second = 0.3
+drift = Vector2(6, 2)

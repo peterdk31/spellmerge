@@ -335,7 +335,7 @@ OSSUARY_TOP_SKULLS: list[float] = [42.0, 92.0]
 def ossuary_wall() -> list[Part]:
     """A low wall built of the dead: long bones stacked along its top in three courses, two skulls
     set in them, then a face of bone ends packed in rows round three arched niches, a skull in each,
-    on a stone sill. The bones are dusty and dim (Stone), the skulls their own bone a shade down
+    on a stone sill. The bones are dusty and dim (Tomb, by `DIM_BONE`), the skulls their own bone a shade down
     (`DIM_BONE`), so the wall stays calm behind a fight."""
     parts: list[Part] = [box(0.4, 0.4, 127.6, 31.6, bevel=1.2, corner=0.6, material="Stone", colour=S0, seam=False)]
     # The top: three courses of long bones end to end, each course set over from the one below.
@@ -736,8 +736,10 @@ def _one(parts: Callable[[], list[Part]], w: int, h: int, outline: bool = True) 
 
 
 # The ossuary's skulls a shade down (the owner, 2026-11-27, on #968: a background wall stays calm
-# behind a fight): Bone's light to its base, its base to its shadow, its shadow to Stone's light.
-DIM_BONE = {B2: B1, B1: B0, B0: S2}
+# behind a fight): Bone's light to its base, its base to its shadow, its shadow to its stone's light;
+# and that stone is the crypt's own, Tomb (docs/milestones/crypt-looks.md, "The candle bank").
+T0, T1, T2 = PALETTE["Tomb"]
+DIM_BONE = {B2: B1, B1: B0, B0: T2, S0: T0, S1: T1, S2: T2}
 
 
 def _dimmed(draw: Callable[[], Canvas], shades: dict[str, str]) -> Callable[[], Canvas]:

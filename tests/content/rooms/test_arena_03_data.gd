@@ -2,8 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The ossuary court's data (content/rooms/crypt/arena_03, crypt rework CR5, docs/milestones/
 ## crypt-rework.md): a floating room drawn from its shape, its four pillars `crypt_pillar` props and its
 ## two sockets; its landmark the four low walls built of bones (each a wall of the room's own `Walls`,
-## drawn by a sprite of its box's size), bones piled at their feet and candles low beside them; the
-## court in the middle lit by a shaft; no pit; and its side ways beside `Pillar1` and `Pillar2` still
+## drawn by a sprite of its box's size), bones piled at their feet; no pit; and its side ways beside `Pillar1` and `Pillar2` still
 ## the crypt's narrowest, the slab's edge pinned to the 32 px line there (rule 2).
 
 const RoomData := preload("res://content/rooms/crypt/arena_03.tres")
@@ -61,32 +60,6 @@ func test_its_landmark_is_its_low_walls_of_bones() -> void:
 	for pile in piles:
 		for wall in walls:
 			check(not pile.intersects(wall.grow(-0.5)), "the pile %s lies clear of the wall %s" % [pile, wall])
-
-
-## The court between the rows of low walls is lit by a shaft of light, and lit candles stand low
-## beside the walls of bones (the room's torches, "The rooms": a floating room has no wall to hang one on).
-func test_the_court_is_lit_by_a_shaft_and_candles_beside_its_walls() -> void:
-	var beam: Node2D = room_root.get_node_or_null("Decor/Beam") as Node2D
-	check(beam != null, "the shaft of light")
-	if beam != null:
-		check(Rect2(288, 160, 64, 128).has_point(beam.position), "it falls on the court: %s" % beam.position)
-		check(beam.get_node("Light").is_in_group(&"light_spot"), "it lights the floor")
-	var low_walls: Array[Rect2] = []
-	for child in room_root.get_node("Walls").get_children():
-		if child is Sprite2D and (child as Sprite2D).texture == BoneWall:
-			low_walls.append(RoomScan.sprite_rect(child as Sprite2D))
-	var beside: int = 0
-	for child in room_root.get_node("Decor").get_children():
-		var light: Node2D = child.get_node_or_null("Light") as Node2D
-		if not String(child.name).begins_with("Candles") or light == null:
-			continue
-		check(light.is_in_group(&"light_spot"), "%s lights the floor" % child.name)
-		var at: Vector2 = (child as Node2D).position + light.position
-		for box in low_walls:
-			if box.grow(40.0).has_point(at) and not box.has_point(at):
-				beside += 1
-				break
-	check(beside >= 4, "candles stand beside the walls of bones (%d)" % beside)
 
 
 ## The ossuary court has no pit: its low walls make the room ("The rooms").

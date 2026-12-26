@@ -216,6 +216,9 @@ func step(delta: float) -> void:
 	for at in _pt_on.size():
 		if _pt_on[at] == 0:
 			continue
+		if kit.stands(_pt_actor[at]):
+			_pt_zap_at[at] += delta
+			continue
 		_pt_life[at] -= delta
 		if _pt_life[at] <= 0.0:
 			_close(at, true)

@@ -1,0 +1,10 @@
+{
+	"id": "second_chance_blast",
+	"name": "Rise, both of you",
+	"does": "One blast fells two foes, and both get up as ghosts.",
+	"needs": "second_chance",
+	"casts": [{"staff": 0, "cards": ["second_chance", "blast", "bolt"]}],
+	"imps": [[70, 0, 1], [84, 14, 1]],
+	"seconds": 1.0,
+	"checks": [{"kind": "ghosts", "min": 2}]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/time_tick/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_tick/time_tick.sound.json",
+			"recipe_hash": "sha256:f2a80c06618498da0be6b171b238559cd6ed930eb8efb1db0ddba7f0fb01aba6",
+			"audio_hash": "sha256:5deb899602685c86c906124f22847ebfa2df849f00462ede78dcc4a49e85529e",
+			"loudness": -31.0,
+			"peak": -10.9
+		},
+		{
+			"path": "audio/sfx/time_tick/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_tick/time_tick.sound.json",
+			"recipe_hash": "sha256:f2a80c06618498da0be6b171b238559cd6ed930eb8efb1db0ddba7f0fb01aba6",
+			"audio_hash": "sha256:18e9c46048da3be97290d00b3bcb1f8d8a4a8254215007f37faae2fe30ee985a",
+			"loudness": -31.0,
+			"peak": -11.5
+		},
+		{
+			"path": "audio/sfx/time_tick/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_tick/time_tick.sound.json",
+			"recipe_hash": "sha256:f2a80c06618498da0be6b171b238559cd6ed930eb8efb1db0ddba7f0fb01aba6",
+			"audio_hash": "sha256:0c99c0058c628478e128d9c95707fbe7518de28448b070d3c49b44bf24a0d935",
+			"loudness": -31.0,
+			"peak": -11.0
+		},
+		{
+			"path": "audio/sfx/time_tick/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_tick/time_tick.sound.json",
+			"recipe_hash": "sha256:f2a80c06618498da0be6b171b238559cd6ed930eb8efb1db0ddba7f0fb01aba6",
+			"audio_hash": "sha256:b43478b8f14bcce911d075c64e74d7df288397323b906ab25e0f41174cfc9213",
+			"loudness": -31.0,
+			"peak": -10.9
+		}
+	]
+}

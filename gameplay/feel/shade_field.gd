@@ -47,8 +47,7 @@ var _world: int = 0
 var _views: PackedVector4Array = PackedVector4Array()
 var _delta: float = 0.0
 var _begun: bool = false
-var _task: int = -1
-var _job: Callable = _work
+var _job: FeelJobsScript.InFrame = FeelJobsScript.InFrame.new(_work)
 var _rooms_shown: PackedFloat32Array = PackedFloat32Array()
 ## The room out of view looked at this frame (`_look_round`).
 var _turn: int = 0
@@ -101,8 +100,7 @@ func step(delta: float, lit: LitShadesScript, table: ActorsView, near: NearBodie
 	_hand(&"room_shade_floors", lit.rooms.upload.texture)
 	_delta = delta
 	_begun = true
-	_task = jobs.start(_job) if jobs != null else -1
-	if _task < 0:
+	if jobs == null or not jobs.start(_job, true):
 		_work()
 
 
@@ -122,9 +120,7 @@ func finish() -> void:
 	if not _begun:
 		return
 	_begun = false
-	if _task >= 0:
-		FeelJobsScript.wait(_task)
-		_task = -1
+	_job.wait()
 	# Not held on to, or their writers would copy them.
 	rows.thing_rows = PackedFloat32Array()
 	rows.thing_quads = PackedVector2Array()
@@ -136,8 +132,8 @@ func finish() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _task >= 0:
-		FeelJobsScript.wait(_task)
+	if what == NOTIFICATION_PREDELETE:
+		_job.let_go()
 
 
 ## Nothing shown from now on (Feel leaves).

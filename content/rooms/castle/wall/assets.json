@@ -73,7 +73,16 @@
 			"prompt": "The foot of a hanging linen tablecloth with a red and gold border. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
-			"path": "content/rooms/castle/wall/cloth_lip@2x.png",
+			"path": "content/rooms/castle/wall/cloth_lip_east@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A hanging cloth's folds and fringe seen from above, running across. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cloth_lip_west@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
@@ -208,6 +217,15 @@
 			"prompt": "A tall leaded window with a crescent moon, papers and a dead plant on its sill. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/lip_cupboard@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A cupboard floor's south edge, up to its doorway, with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/lip_hall@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -224,6 +242,15 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "A kitchen floor's south edge with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/lip_stairs@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A stairwell floor's south edge, up to its doorway, with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wall/papered@2x.png",

@@ -6,6 +6,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const CatScript := preload("res://gameplay/feel/sleeping_cat.gd")
 const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
 const EyesScript := preload("res://gameplay/feel/watching_eyes.gd")
+const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 
 const ROOMS: Dictionary[StringName, StringName] = {&"castle_table": &"table_trial", &"castle_library": &"library_trial", &"castle_cupboard": &"cupboard_trial", &"castle_stairs": &"stairs_trial"}
 const FIGHTS: Array[StringName] = [&"castle_table", &"castle_library"]
@@ -35,6 +36,12 @@ func _in_group(layout: Node, group: StringName) -> int:
 	for node: Node in layout.find_children("*", "", true, false):
 		found += 1 if node.is_in_group(group) else 0
 	return found
+
+
+## What lies on the floor is cut off at its edge by the bake alone (a picture cut by a region keeps a room from it).
+func test_each_floor_can_be_baked() -> void:
+	for id: StringName in ROOMS:
+		check(BakeScript.bakeable(_layout(id)), "%s's floor is baked, and what lies on it ends with it" % id)
 
 
 func test_each_is_a_lit_room_of_a_trial_run() -> void:

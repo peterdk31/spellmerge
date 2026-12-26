@@ -4,6 +4,9 @@
 the table's legs, what fell off it, and the hand that comes down for its spoon."""
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
+
 import numpy as np
 from scipy import ndimage as nd
 
@@ -172,7 +175,7 @@ def hanging(high: int = 272) -> Sheet:
 
 
 def lip() -> Sheet:
-    """The cloth along the near side, seen from above as it hangs."""
+    """A length of the cloth along the near side, seen from above as it hangs."""
     sheet = Sheet(WIDE, 88)
     _ribbon(sheet, sheet.yy - 26, sheet.xx, 332)
     dice = np.random.default_rng(6)
@@ -181,6 +184,16 @@ def lip() -> Sheet:
         long = 9 + dice.uniform(0, 9)
         thread = (np.abs(sheet.xx - x - np.sin(sheet.yy / 5) * 1.2) < 1.2) & (sheet.yy > 40) & (sheet.yy < 46 + long)
         sheet.put(thread & ~sheet.drawn(), LINEN[2])
+    return sheet
+
+
+def near_side(draw: Callable[[], Sheet], wide: int) -> Sheet:
+    """A near side's edge `wide` art pixels long, up to a doorway or on from it: `draw`'s length laid again and again.
+    One whole picture: a room with a cut one in its `Lying` cannot be baked (gameplay/feel/ground/floor_bake.gd)."""
+    length = draw()
+    sheet = Sheet(wide, length.high)
+    for x in range(0, wide, length.wide):
+        sheet.paste(length, x, 0)
     return sheet
 
 
@@ -386,7 +399,8 @@ def pieces(lying: str, wall: str, props: str, art: str) -> dict[str, tuple]:
         f"{wall}/cloth@2x.png": (cloth, "a length of linen tablecloth hanging in folds with a red and gold border, firelight under its hem"),
         f"{wall}/cloth_foot@2x.png": (swaying, "the foot of a hanging linen tablecloth with a red and gold border"),
         f"{wall}/cloth_side@2x.png": (hanging, "a hanging cloth's folds seen from above, running down"),
-        f"{wall}/cloth_lip@2x.png": (lip, "a hanging cloth's folds and fringe seen from above, running across"),
+        f"{wall}/cloth_lip_west@2x.png": (partial(near_side, lip, 1152), "a hanging cloth's folds and fringe seen from above, running across"),
+        f"{wall}/cloth_lip_east@2x.png": (partial(near_side, lip, 768), "a hanging cloth's folds and fringe seen from above, running across"),
         f"{wall}/sitter@2x.png": (sitter, "a seated wizard's robe and chair where the tablecloth is pushed aside, his hearth behind him"),
         f"{wall}/sitter_slipper@2x.png": (slipper, "a red slipper seen from before, its toe curled up to a bell"),
         f"{props}/castle_table_leg/leg@2x.png": (leg, "a table's huge turned oak leg on a lion's paw, its top lost in the dark"),

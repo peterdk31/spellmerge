@@ -17,8 +17,8 @@ const STAND: Dictionary[StringName, Array] = {
 }
 ## Where one alone stands: as many pictures as places.
 const ALONE: Dictionary[StringName, Array] = {
-	&"table_trial": [Vector2(180, 380), Vector2(860, 350)],
-	&"library_trial": [Vector2(170, 340), Vector2(600, 240)],
+	&"table_trial": [Vector2(180, 380), Vector2(860, 350), Vector2(640, 440)],
+	&"library_trial": [Vector2(170, 340), Vector2(600, 240), Vector2(352, 480)],
 	&"cupboard_trial": [Vector2(256, 300), Vector2(300, 212)],
 	&"stairs_trial": [Vector2(256, 880), Vector2(256, 600), Vector2(300, 280)],
 }

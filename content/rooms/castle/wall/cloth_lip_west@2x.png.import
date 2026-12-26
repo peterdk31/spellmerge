@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b601wpj026rjv"
-path="res://.godot/imported/cloth_lip@2x.png-923809c0feb7c0ece138433c92b7d66e.ctex"
+uid="uid://cy0fjw11ny6go"
+path="res://.godot/imported/cloth_lip_west@2x.png-f6ef94f2766a4fc0178a8c6cc63db0ef.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/castle/wall/cloth_lip@2x.png"
-dest_files=["res://.godot/imported/cloth_lip@2x.png-923809c0feb7c0ece138433c92b7d66e.ctex"]
+source_file="res://content/rooms/castle/wall/cloth_lip_west@2x.png"
+dest_files=["res://.godot/imported/cloth_lip_west@2x.png-f6ef94f2766a4fc0178a8c6cc63db0ef.ctex"]
 
 [params]
 

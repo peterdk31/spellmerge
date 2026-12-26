@@ -14,7 +14,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_b@2x.png" id="letter_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/sock@2x.png" id="sock"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_red@2x.png" id="button_red"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_hall@2x.png" id="lip_hall"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_stairs@2x.png" id="lip_stairs"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/sleepy_clock.tscn" id="sleepy_clock"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_tall/castle_stick_tall.tres" id="castle_stick_tall"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
@@ -148,37 +148,17 @@ position = Vector2(210, 585)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("button_red")
 
-[node name="LipHall1" type="Sprite2D" parent="Lying"]
+[node name="LipStairs1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(104, 1008)
+position = Vector2(112, 1008)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lip_hall")
-region_enabled = true
-region_rect = Rect2(0, 0, 416, 88)
+texture = ExtResource("lip_stairs")
 
-[node name="LipHall2" type="Sprite2D" parent="Lying"]
+[node name="LipStairs2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(216, 1008)
+position = Vector2(400, 1008)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lip_hall")
-region_enabled = true
-region_rect = Rect2(0, 0, 32, 88)
-
-[node name="LipHall3" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(352, 1008)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lip_hall")
-region_enabled = true
-region_rect = Rect2(160, 0, 256, 88)
-
-[node name="LipHall4" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(464, 1008)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lip_hall")
-region_enabled = true
-region_rect = Rect2(0, 0, 192, 88)
+texture = ExtResource("lip_stairs")
 
 [node name="Walls" type="StaticBody2D" parent="."]
 collision_layer = 1

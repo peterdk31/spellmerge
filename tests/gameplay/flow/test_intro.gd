@@ -271,3 +271,23 @@ func test_every_caption_passes_the_story_validator() -> void:
 				check(false, StoryValidator.format(problem))
 		at += STEP
 	check(seen.has("Merge spells and climb back up."), "the last line is read")
+
+
+## The wizard comes in from out of the picture, holds each staff in his fist until it drops, and his hand is open as it falls.
+func test_the_wizard_holds_each_staff_and_lets_go() -> void:
+	var shown := IntroScript.new()
+	own(shown)
+	shown.setup([0, 1] as Array[int], null)
+	check(shown._wizard.position.x + 44.0 <= 0.0, "he is not in the picture at the start")
+	while shown.time < shown.drop_time(0) - STEP:
+		shown.step(STEP)
+	var fist: Vector2 = shown._fingers.position + IntroScript.WIZARD_FEET + IntroScript.STAFF_HAND - Vector2(0.0, IntroScript.GROUND)
+	check_equal(shown.staff_position(0), fist, "the staff is in his fist")
+	check(fist.x > IntroScript.SHAFT_LEFT, "over the hole")
+	check_equal(shown._wizard.frame, IntroScript.Pose.WHISTLE, "whistling")
+	shown.step(STEP * 2.0)
+	check_equal(shown._wizard.frame, IntroScript.Pose.LET_GO, "his hand opens")
+	check_equal(shown._fingers.frame, shown._wizard.frame, "his fingers with him")
+	while shown.time < shown.drop_time(1) - STEP:
+		shown.step(STEP)
+	check_equal(shown._wizard.frame, IntroScript.Pose.WHISTLE, "and closes on the next")

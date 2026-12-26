@@ -2,7 +2,7 @@ extends Node2D
 ## The intro (living staffs H6, docs/milestones/M2-living-staffs.md, "The intro"): "New staff
 ## day." The wizard walks in with the old staff asleep in one hand and the shiny new one (the
 ## Favourite) in the other, glances round, whistles, drops the old staff down a hole in the
-## floor ("Oops."), dusts off their hands ("Oh well.") and skips away. The camera follows the
+## floor ("Oops.", and from out of the picture, "Oh well."). The camera follows the
 ## staff down a long shaft past strays' eyes in the walls; it wakes on the way down, its eyes
 ## trailing above it; THUD on a hard floor (a shake, dust, a bounce, dizzy stars); "An accident.
 ## The wizard even said oops."; it rises and looks up the shaft: "Home is at the top."
@@ -21,16 +21,17 @@ extends Node2D
 ## Time moves only by `step(delta)` (Flow calls it), so tests step it with fixed deltas. The
 ## world is the mockup's: one tall column 128 px wide (the tower room, the shaft, the crypt),
 ## drawn at PIXEL_SCALE under a camera that follows the first staff down. The background is drawn
-## in code from docs/STYLE.md's palette; the wizard is the style N art (content/wizard/base/) in
-## a Blight hat (art/story/wizard_hat@2x.svg: the villain wears no player colour); the staffs are
+## in code from docs/STYLE.md's palette; the wizard is the man of the
+## castle and of the run's ending (docs/milestones/wizards-castle.md; art/story/wizard@2x.png, drawn by
+## tools/intro_wizard_art.py), his fingers a sheet of their own over what he holds; the staffs are
 ## the curl head sheet with the face sheets' eyes and brows (art/faces/), drawn here frame by
 ## frame rather than by `Face`, which needs an actor. The captions are here too, until
 ## content/story has a schema for cutscenes (M3).
 
 signal finished(skipped: bool)
 
-const WIZARD_IDLE: Texture2D = preload("res://content/wizard/base/wizard_idle@2x.svg")
-const WIZARD_HAT: Texture2D = preload("res://art/story/wizard_hat@2x.svg")
+const WIZARD: Texture2D = preload("res://art/story/wizard@2x.png")
+const WIZARD_FINGERS: Texture2D = preload("res://art/story/wizard_fingers@2x.png")
 const FAVOURITE: Texture2D = preload("res://art/story/favourite@2x.svg")
 const STAFF_HEAD: Texture2D = preload("res://content/wizard/staffs/curl/head@2x.png")
 const EYES: Texture2D = preload("res://art/faces/eyes@2x.svg")
@@ -63,10 +64,20 @@ const SCREEN: Vector2 = Vector2(640.0, 360.0)
 const VIEW_TOP: float = 12.0
 ## Strays watching from niches in the shaft wall.
 const WATCHERS: Array[Vector2] = [Vector2(64, 130), Vector2(92, 205), Vector2(63, 290), Vector2(93, 350)]
-## Where the hand holding the old staff is on the wizard, and the Favourite's hand.
-const STAFF_HAND: Vector2 = Vector2(6.0, 31.0)
+## The wizard's frames (tools/intro_wizard_art.py, FRAMES): two steps, a look back, whistling and letting
+## go; and the point between his feet in one.
+enum Pose { STEP_A, STEP_B, LOOK_BACK, WHISTLE, LET_GO }
+const WIZARD_FEET: Vector2 = Vector2(20.0, 42.0)
+## Where he stands, from the world's top, and where he comes from, wholly out of the picture.
+const GROUND: float = 41.0
+const COMES_FROM: float = -26.0
+## The seconds his hand stays open after each staff but the last, and those of one step.
+const LETS_GO: float = 0.3
+const STEP: float = 0.26
+## Where the hand holding the old staff is, from the point between his feet at the world's top, and the Favourite's hand.
+const STAFF_HAND: Vector2 = Vector2(17.0, 25.0)
 ## Where the wizard stands to drop: on the hole's edge, the staff hand over the hole.
-const STAND_X: float = 66.0
+const STAND_X: float = 59.0
 ## The shaft's dark column (the hole) and the lanes the staffs fall down: the grip stays inside
 ## it, LANE_SPREAD apart when several fall at once.
 const SHAFT_LEFT: float = 70.0
@@ -76,7 +87,7 @@ const LANE_SPREAD: float = 3.5
 ## of tumbling, so it never pokes through the shaft walls.
 const FALL_ROCK: float = 0.35
 const FALL_ROCK_RATE: float = 7.0
-const FAVOURITE_HAND: Vector2 = Vector2(-5.0, 31.0)
+const FAVOURITE_HAND: Vector2 = Vector2(-11.0, 26.0)
 ## The face on a staff: the eyes' anchor from the grip (the "Close" height) and the sheet frames,
 ## in world units (a sheet at 2x detail has twice as many of its own pixels a frame: ArtDetail).
 const FACE_ANCHOR: Vector2 = Vector2(-5.0, -8.0)
@@ -137,7 +148,7 @@ var _done: bool = false
 var _view: Node2D = null
 var _world: Node2D = null
 var _wizard: Sprite2D = null
-var _hat: Sprite2D = null
+var _fingers: Sprite2D = null
 var _favourite: Sprite2D = null
 var _staffs: Array[Sprite2D] = []
 var _eyes: Array[Sprite2D] = []
@@ -310,8 +321,7 @@ func _build() -> void:
 	_world.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_world.draw.connect(_draw_world)
 	_view.add_child(_world)
-	_wizard = _sprite(WIZARD_IDLE, 4, 1)
-	_hat = _sprite(WIZARD_HAT, 1, 1)
+	_wizard = _sprite(WIZARD, Pose.size(), 1)
 	_favourite = _sprite(FAVOURITE, 1, 1)
 	_keeper = _sprite(KEEPER_ASLEEP, KEEPER_FRAMES, 1)
 	_keeper.position = KEEPER_FEET - Vector2(KEEPER_FRAME.x * 0.5, KEEPER_FRAME.y)
@@ -320,6 +330,7 @@ func _build() -> void:
 		_eyes.append(_sheet(EYES))
 		_brows.append(_sheet(BROWS))
 		_staff_at.append(Vector2.ZERO)
+	_fingers = _sprite(WIZARD_FINGERS, Pose.size(), 1)
 	_veil = Node2D.new()
 	_veil.z_index = OVER_DARK_Z - 1
 	_veil.draw.connect(_draw_veil)
@@ -375,32 +386,23 @@ func rune_step_at(at: float) -> int:
 ## Where everything is at `time`.
 func _pose() -> void:
 	var last_drop: float = _drops[_drops.size() - 1]
-	# The wizard: walks in, glances, looks down, dusts off their hands, skips away.
-	var wx: float = 160.0
+	# The wizard: walks in, glances back, whistles, lets go; the camera has left him by the time he would go.
+	var wx: float = STAND_X
 	var wy: float = 0.0
-	var pose: int = 0
-	var leave: float = last_drop + 1.6
+	var pose: Pose = Pose.STEP_A
 	if time < 2.5:
-		wx = lerpf(10.0, STAND_X, time / 2.5)
-		wy = -roundf(absf(sin(time * 9.0)))
+		wx = lerpf(COMES_FROM, STAND_X, time / 2.5)
+		wy = -roundf(absf(sin(time / STEP * PI)))
+		pose = Pose.STEP_A if int(time / STEP) % 2 == 0 else Pose.STEP_B
 	elif time < FIRST_DROP:
-		wx = STAND_X
-		pose = 2 if time < 2.9 else (3 if time < 3.3 else 1)
-	elif time < leave:
-		wx = STAND_X
-		pose = 0 if time < last_drop + 0.8 else 1
-	elif time < leave + 0.8:
-		wx = lerpf(STAND_X, 160.0, (time - leave) / 0.8)
-		wy = -roundf(absf(sin(time * 14.0)) * 2.0)
-		pose = 1
-	var on_stage: bool = wx < 150.0
-	_wizard.visible = on_stage
-	_hat.visible = on_stage
-	_favourite.visible = on_stage
-	var wizard_at := Vector2(roundf(wx) - 16.0, 11.0 + wy)
+		pose = Pose.LOOK_BACK if time < 2.95 else Pose.WHISTLE
+	else:
+		pose = Pose.LET_GO if _hand_is_open() else Pose.WHISTLE
+	var wizard_at := Vector2(roundf(wx), GROUND + wy) - WIZARD_FEET
 	_wizard.position = wizard_at
 	_wizard.frame = pose
-	_hat.position = wizard_at
+	_fingers.position = wizard_at
+	_fingers.frame = pose
 	_favourite.position = Vector2(roundf(wx), 0.0) + FAVOURITE_HAND + Vector2(0.0, wy) - Vector2(24.0, 27.0)
 	# The staffs: held (asleep, pointing up), falling (spinning, waking), down, then up.
 	_camera = 0.0
@@ -420,6 +422,14 @@ func _pose() -> void:
 	_veil.queue_redraw()
 
 
+## Whether a staff has just left his hand.
+func _hand_is_open() -> bool:
+	for index in _drops.size():
+		if time >= _drops[index] and time < _drops[index] + LETS_GO:
+			return true
+	return time >= _drops[_drops.size() - 1]
+
+
 ## Staff `index`: its sprite frame and place, and its face.
 func _pose_staff(index: int, hand: Vector2, next_held: int) -> void:
 	var drop: float = _drops[index]
@@ -437,14 +447,14 @@ func _pose_staff(index: int, hand: Vector2, next_held: int) -> void:
 	var visible_now: bool = true
 	if time < drop:
 		at = hand
-		visible_now = index == next_held and hand.x < 150.0
+		visible_now = index == next_held
 	elif time < hit:
 		var k: float = (time - drop) / (hit - drop)
 		var fall: float = (k / 0.2) * (k / 0.2) * 0.1 if k < 0.2 else 0.1 + (k - 0.2) / 0.8 * 0.9
-		var y: float = 31.0 + (FLOOR - 4.0 - 31.0) * fall
+		var y: float = STAFF_HAND.y + (FLOOR - 4.0 - STAFF_HAND.y) * fall
 		# From the hand (over the hole) into its lane, down the shaft inside its walls, and out
 		# into the crypt toward where it lands.
-		var x: float = lerpf(hand.x if hand.x < 150.0 else shaft_x, shaft_x, minf(k / 0.1, 1.0))
+		var x: float = lerpf(hand.x, shaft_x, minf(k / 0.1, 1.0))
 		if y < SHAFT_END:
 			x = clampf(x + roundf(sin(time * 9.0 + float(index)) * 0.6), SHAFT_LEFT + 2.0, SHAFT_RIGHT - 2.0)
 		else:

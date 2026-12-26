@@ -64,7 +64,7 @@ The floor is seen **square**, straight down: floor tiles are square and never sq
 
 ## Palette
 
-64 colours: one outline colour and twenty-one materials of three shades each. Write hex values in lower case. No other colour is allowed in a final or placeholder asset.
+67 colours: one outline colour and twenty-two materials of three shades each. Write hex values in lower case. No other colour is allowed in a final or placeholder asset.
 
 | Material | Shadow | Base | Light | Use |
 | --- | --- | --- | --- | --- |
@@ -84,6 +84,7 @@ The floor is seen **square**, straight down: floor tiles are square and never sq
 | **Yew** | `#13242f` | `#1b3a41` | `#2f5d5c` | What the castle gardens clip: hedges, borders, bushes in pots, the thicket in their corners (the owner's pick, 2026-12-25, docs/milestones/castle-gardens.md). A blue-green near black, bluer and far darker than Player 3's green |
 | **Moonlight** | `#5b8f88` | `#9cc7c2` | `#c4e2ec` | The moon on the gardens' leaves and stone: thin edges and single leaves, and the moon itself, in the pond and over the castle; never any other surface |
 | **Slate** | `#2c3349` | `#4b556e` | `#8e9ab2` | The gardens' stone at night: kerbs, statues, lamps, the castle's own wall. Bluer and colder than Stone |
+| **Tomb** | `#322b2a` | `#5a5049` | `#988c7e` | The crypt's own stone (the owner's pick, 2026-12-26, docs/milestones/crypt-looks.md): a dusty grey-bone, warmer than Stone and paler than Oil; never a body's |
 | **Oil** | `#211a1e` | `#4a3729` | `#b88a3e` | Oil on the floor and the Oil card (docs/milestones/oil-spill.md): a dark umber slick with an amber sheen, the darkest base of the palette, browner than Stone and far darker than Wood's and Blight's |
 | **Blight** (ochre) | `#4d3f12` | `#a68a2a` | `#e3cf6b` | Enemies' spells: where a player's colour shows in a shot, an enemy's shows this (the owner, 2026-10-27). A dull ochre, darker than Spark's gold and far from the four player hues |
 | **Player 1** (blue) | `#1d3a6b` | `#3b73c9` | `#7fc0f0` | Player 1's robe, hat, panel and markers |

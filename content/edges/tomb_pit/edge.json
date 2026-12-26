@@ -1,0 +1,50 @@
+{
+	"about": "Where the crypt's floor fell in: `crypt_pit` in the crypt's own grey-bone stone, the cold light on the storey far below as it was. The graveyard keeps the cool one.",
+	"full_width": 12,
+	"deep": "#151212",
+	"lip": {
+		"width": 0,
+		"shades": ["#5e544c", "#5e544c"]
+	},
+	"shaft": {
+		"deep": "#12100f",
+		"cut": ["#9a8c7d", "#75695f", "#6c6158", "#6c6158", "#5e544c", "#272120", "#1a1616", "#201b1a"],
+		"lip": {
+			"tones": ["#655b52", "#6d6258", "#72675d"],
+			"light": "#96897a",
+			"dark": "#352d2b",
+			"sunk": "#4e443f",
+			"length": [16, 30],
+			"depth": [8, 18],
+			"gone": 45,
+			"sinks": 20,
+			"loose": 20
+		},
+		"wall": {
+			"courses": [13, 11, 9, 7, 6, 5],
+			"missing": [0, 4, 12, 26, 48, 70],
+			"block": [18, 26],
+			"fade": [12, 34, 54, 70, 82, 91],
+			"faces": ["#5e544c", "#655a52", "#564d46"],
+			"light": "#84776b",
+			"joint": "#272120",
+			"shade": 14,
+			"most": 60
+		},
+		"below": {
+			"glow": ["#090b15", "#0d121f", "#131b2c"],
+			"rubble": ["#1e2a40", "#080a12"]
+		},
+		"things": {
+			"wood": ["#7d5f4c", "#573f38", "#2e2329"],
+			"stone": ["#a19383", "#72675d", "#352d2b"],
+			"root": ["#5d4c4a", "#392e37"]
+		}
+	},
+	"rim": {
+		"kind": "pit_dust",
+		"per_100px": 5,
+		"every": 4,
+		"colours": ["tomb", "bone"]
+	}
+}

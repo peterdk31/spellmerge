@@ -5,8 +5,8 @@
 		64
 	],
 	"seed": 489,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 16,
 	"outlines": [

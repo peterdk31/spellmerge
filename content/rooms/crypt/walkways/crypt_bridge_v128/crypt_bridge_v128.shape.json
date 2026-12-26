@@ -5,8 +5,8 @@
 		128
 	],
 	"seed": 428,
-	"edge": "crypt_edge",
-	"ground": "causeway_ns",
+	"edge": "tomb_edge",
+	"ground": "tomb_causeway_ns",
 	"void": "wall",
 	"keep_clear_round": 16,
 	"outlines": [

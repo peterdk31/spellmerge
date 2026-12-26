@@ -1,0 +1,29 @@
+{
+	"about": "The crypt's floor (docs/milestones/crypt-looks.md, \"The candle bank\"): large irregular flagstones of pale, dusty, grey-bone stone, softly jointed, dust gathering toward the floor's edges. Dark enough by itself (its base stays under `GroundGlare.GLARE_FROM`) that every shot's light shows on it: the candles make it pale.",
+	"base": "#5e544c",
+	"slabs": {
+		"size": 30,
+		"jitter": 0.85,
+		"squash": 0.8,
+		"tone": "#685d54",
+		"vary": 0.8,
+		"joint": "#352d2b",
+		"joint_width": 1.1,
+		"light": "#6f645a",
+		"light_width": 1.0
+	},
+	"toward_edge": {"colour": "#6f645a", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["#352d2b", 0.004], ["#6f645a", 0.002]],
+	"marks": {
+		"stone": ["#5e544c"],
+		"worn": ["#86796d", "#6d6259"],
+		"edge": ["#8a7d70", "#302826"],
+		"earth": ["#49403b", "#524943", "#3e3532", "#7d7065"],
+		"inlay": ["#3a322f", "#9c8e7f", "#302826"],
+		"root": ["#645a52", "#403733"],
+		"damp": ["#40403f"],
+		"soot": ["#29211f"],
+		"wine": ["#4a3032"],
+		"moss": ["#4c4f3b"]
+	}
+}

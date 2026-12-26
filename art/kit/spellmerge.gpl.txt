@@ -48,6 +48,9 @@ Columns: 3
  44  51  73 Slate shadow
  75  85 110 Slate base
 142 154 178 Slate light
+ 50  43  42 Tomb shadow
+ 90  80  73 Tomb base
+152 140 126 Tomb light
  33  26  30 Oil shadow
  74  55  41 Oil base
 184 138  62 Oil light

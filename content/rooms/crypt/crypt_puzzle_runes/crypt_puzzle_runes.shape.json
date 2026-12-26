@@ -5,8 +5,8 @@
 		384
 	],
 	"seed": 91,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"frame": {
@@ -70,7 +70,7 @@
 		}
 	},
 	"areas": [
-		{"ground": "flagstone_broad", "centre": [256, 190], "radii": [110, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 41}
+		{"ground": "tomb_flagstone_broad", "centre": [256, 190], "radii": [110, 70], "rough": [[44, 0.22], [14, 0.08]], "seed": 41}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[286, 282], [85, 130]]},

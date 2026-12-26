@@ -55,14 +55,14 @@ PROPS = ROOT / "content/props"
 Point = tuple[float, float]
 Look = tuple[Callable[[int], list[Part]], int, int, int, bool]
 
-STONE = dict(material="Stone", surface="worn", raised=True)
+STONE = dict(material="Tomb", surface="worn", raised=True)
 WAX = dict(material="Bone")
 BONE = dict(material="Bone", surface="pores")
 WOOD = dict(material="Wood", surface="grain")
 BOARD = dict(material="Wood", surface="board")
 IRON = dict(material="Stone", surface="", raised=True)
 ROOT_BARK = dict(material="Oil", surface="grain")
-S0, S1, S2 = PALETTE["Stone"]
+S0, S1, S2 = PALETTE["Tomb"]
 B0, B1, B2 = PALETTE["Bone"]
 W0, W1, W2 = PALETTE["Wood"]
 G0, G1, G2 = PALETTE["Spark"]
@@ -939,7 +939,7 @@ def jar_shattering(pot: bool, frame: int) -> list[Part]:
     keep = ga.remembered(rest)
     foot = [ga.clipped(part, keep) for part in whole]
     parts: list[Part] = [
-        ball((12.0, 22.0), lerp(3.0, 11.0, t), 1.5, lean=0.3, material="Stone", surface="speckle"),
+        ball((12.0, 22.0), lerp(3.0, 11.0, t), 1.5, lean=0.3, material="Tomb", surface="speckle"),
         ball((12.0, 15.0), 6.6, 2.6, colour=OUTLINE, seam=False), *foot,
         strokes([[(4.8, 14.4), (7.0, 15.8), (9.6, 14.2), (12.0, 15.6), (14.6, 14.0), (17.0, 15.8), (19.2, 14.6)]], OUTLINE, 0.34),
     ]
@@ -1049,6 +1049,65 @@ def shards() -> list[Part]:
     def shard(cx: float, cy: float, s: float, turn: float, seed: int) -> Part:
         return shifted(poly([(-2.6 * s, 1.4 * s), (-1.8 * s, -1.4 * s), (0.6 * s, -1.9 * s), (2.6 * s, -0.4 * s), (1.0 * s, 1.7 * s)], bevel=0.7, seed=seed, **CLAY), cx, cy, turn)  # type: ignore[arg-type]
     return [shard(9.0, 17.0, 1.2, 0.2, 441), shard(16.4, 20.0, 1.4, -0.4, 442), shard(22.6, 16.4, 1.0, 0.9, 443), shard(13.0, 13.4, 0.7, 1.4, 444), shard(24.6, 21.4, 0.6, 0.0, 445)]
+
+
+def candle_box() -> list[Part]:
+    """New candles in their box, the lid off: somebody will be back to light them."""
+    return [
+        ball((16.0, 21.6), 12.4, 1.5, colour=S0, seam=False),
+        *[part for i, x in enumerate((8.0, 11.2, 14.6, 17.8, 21.4, 24.4)) for part in (
+            box(x - 1.1, 7.6 + (i * 5 % 3), x + 1.1, 15.0, bevel=0.7, seed=701 + i, **WAX), rod((x, 6.6 + (i * 5 % 3)), (x + 0.2, 7.6 + (i * 5 % 3)), 0.24, colour=OUTLINE, seam=False))],
+        box(4.6, 13.0, 27.6, 21.6, bevel=0.8, seed=711, **BOARD),  # type: ignore[arg-type]
+        strokes([[(5.6, 17.2), (26.8, 17.2)]], W0, 0.34),
+        box(1.4, 20.6, 13.0, 22.6, bevel=0.5, seed=712, **BOARD),  # type: ignore[arg-type]
+    ]
+
+
+def snuffer() -> list[Part]:
+    """A candle snuffer on its long pole, put down."""
+    return [
+        rod((4.0, 11.6), (39.0, 5.4), 0.95, seed=721, **WOOD),  # type: ignore[arg-type]
+        poly([(38.2, 2.6), (45.4, 3.4), (45.8, 7.6), (39.4, 7.8)], bevel=0.9, material="Water"),
+        rod((37.0, 5.8), (39.2, 5.4), 1.2, material="Water"),
+    ]
+
+
+def step_ladder() -> list[Part]:
+    """A step ladder, for the candles nobody can reach."""
+    def leg(a: Point, b: Point, seed: int) -> Part:
+        return rod(a, b, 1.1, seed=seed, **WOOD)  # type: ignore[arg-type]
+    return [
+        ball((16.0, 45.0), 13.0, 1.6, colour=S0, seam=False),
+        leg((14.0, 5.0), (25.6, 42.0), 731), leg((19.4, 5.0), (29.6, 41.0), 732),
+        *[rod((8.6 + k * 0.9 - 2.4 * (k / 4), y), (20.2 - k * 0.5, y), 1.25, seed=740 + k, **WOOD) for k, y in enumerate((36.6, 29.0, 21.4, 13.8))],  # type: ignore[arg-type]
+        leg((12.4, 4.6), (5.0, 45.0), 733), leg((20.0, 4.6), (19.2, 45.0), 734),
+        box(10.0, 2.6, 22.6, 5.6, bevel=0.6, seed=735, **BOARD),  # type: ignore[arg-type]
+        box(13.4, 0.2, 15.4, 2.8, bevel=0.6, seed=736, **WAX), box(16.4, 1.2, 18.6, 2.8, bevel=0.5, seed=737, **WAX),  # type: ignore[arg-type]
+    ]
+
+
+def stub_bucket() -> list[Part]:
+    """A bucket of burnt stubs, kept to be melted down again."""
+    return [
+        ball((12.0, 21.4), 8.6, 1.4, colour=S0, seam=False),
+        poly([(4.6, 9.4), (19.4, 9.4), (17.6, 21.4), (6.4, 21.4)], bevel=1.2, seed=751, **IRON),  # type: ignore[arg-type]
+        ball((12.0, 9.4), 7.4, 2.1, colour=OUTLINE, seam=False),
+        *[box(x - 1.2, y, x + 1.2, y + 4.4, bevel=0.7, seed=752 + i, **WAX) for i, (x, y) in enumerate(((7.4, 6.4), (10.4, 4.8), (13.4, 6.0), (16.4, 6.8)))],  # type: ignore[arg-type]
+        strokes([[(5.0, 11.6), (19.0, 11.6)]], S2, 0.26), strokes([[(5.6, 18.4), (18.4, 18.4)]], OUTLINE, 0.3),
+    ]
+
+
+def tally() -> list[Part]:
+    """A tally in chalk on the floor, by fives, the last one not finished."""
+    lines: list[list[Point]] = []
+    for row in range(2):
+        for five in range(4 - row):
+            x, y = 3.0 + five * 9.6, 3.0 + row * 9.6
+            count = 2 if row == 1 and five == 2 else 4
+            lines += [[(x + k * 1.9, y + (k % 2) * 0.5), (x + k * 1.9 - 0.4, y + 6.0)] for k in range(count)]
+            if count == 4:
+                lines.append([(x - 1.2, y + 5.0), (x + 7.0, y + 1.2)])
+    return [strokes(lines, S2, 0.42)]
 
 
 def runner() -> list[Part]:
@@ -1326,7 +1385,7 @@ RIM: list[tuple[str, Callable[[], list[Part]], int, int]] = [
 # --- the files ----------------------------------------------------------------------------------
 
 # Flat things of the floor and flames: no outline round them.
-UNOUTLINED = {"flame", "runner", "floor_ring", "medallion", "drain", "claw_marks", "nest"}
+UNOUTLINED = {"tally", "flame", "runner", "floor_ring", "medallion", "drain", "claw_marks", "nest"}
 
 
 def looks() -> dict[Path, Look]:
@@ -1355,6 +1414,11 @@ def looks() -> dict[Path, Look]:
         room(name, draw, w, h)
     room("staff_heap", staff_heap, 56, 32)
     room("staff_put_away", staff_put_away, 48, 20)
+    room("candle_box", candle_box, 32, 24)
+    room("snuffer", snuffer, 48, 16)
+    room("step_ladder", step_ladder, 32, 48)
+    room("stub_bucket", stub_bucket, 24, 24)
+    room("tally", tally, 40, 20)
     room("runner", runner, 128, 48, folder=FLOORS)
     room("floor_ring", floor_ring, 160, 160, folder=FLOORS)
     room("medallion", medallion, 64, 64, folder=FLOORS)

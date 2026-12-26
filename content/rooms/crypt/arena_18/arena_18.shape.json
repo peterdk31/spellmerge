@@ -5,8 +5,8 @@
 		416
 	],
 	"seed": 181,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"outlines": [
@@ -2993,8 +2993,8 @@
 		}
 	],
 	"areas": [
-		{"ground": "setts", "centre": [150, 150], "radii": [80, 44], "rough": [[44, 0.22], [14, 0.08]], "seed": 33},
-		{"ground": "dust", "centre": [740, 330], "radii": [70, 30], "rough": [[44, 0.22], [14, 0.08]], "seed": 34}
+		{"ground": "tomb_setts", "centre": [150, 150], "radii": [80, 44], "rough": [[44, 0.22], [14, 0.08]], "seed": 33},
+		{"ground": "tomb_dust", "centre": [740, 330], "radii": [70, 30], "rough": [[44, 0.22], [14, 0.08]], "seed": 34}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[837, 204], [157, 271], [670, 211], [376, 208]]},

@@ -2,9 +2,9 @@
 	"about": "The nave (docs/milestones/crypt-rework.md, CR4): a long floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall); the floor of its south-west aisle fallen in, a pit (crypt_pit) west of Pillar5's foot, ringed by floor (two bays push the slab out round it, so its lip and rim are its own and never the edge's); the floor pushed out round every spawn, gate, pillar and decal. tools/ground_shape.py draws arena_02_ground.tscn and its art from this.",
 	"size": [768, 384],
 	"seed": 12,
-	"edge": "crypt_edge",
-	"pit_edge": "crypt_pit",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"pit_edge": "tomb_pit",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"frame": {
 		"inset": 32,
@@ -17,7 +17,7 @@
 	},
 	"pits": [{"centre": [90, 304], "radii": [34, 17], "rough": [[30, 0.12], [10, 0.05]], "seed": 8, "shaft": [{"kind": "roots", "at": 40}]}],
 	"areas": [
-		{"ground": "setts", "centre": [640, 220], "radii": [80, 50], "rough": [[44, 0.22], [14, 0.08]], "seed": 5}
+		{"ground": "tomb_setts", "centre": [640, 220], "radii": [80, 50], "rough": [[44, 0.22], [14, 0.08]], "seed": 5}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[276, 94], [481, 275], [669, 100], [234, 144]]},

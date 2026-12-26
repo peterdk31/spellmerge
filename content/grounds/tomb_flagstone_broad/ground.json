@@ -1,0 +1,17 @@
+{
+	"about": "Broad slabs of the crypt's grey-bone stone, half as wide again as its flagstones, laid where a room mattered: a little paler and more even. An area's material.",
+	"base": "#6c6158",
+	"slabs": {
+		"size": 48,
+		"jitter": 0.6,
+		"squash": 0.7,
+		"tone": "#766a5f",
+		"vary": 0.8,
+		"joint": "#352d2b",
+		"joint_width": 1.2,
+		"light": "#84776b",
+		"light_width": 1.0
+	},
+	"toward_edge": {"colour": "#6f645a", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["#352d2b", 0.004], ["#6f645a", 0.002]]
+}

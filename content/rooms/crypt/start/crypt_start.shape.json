@@ -2,8 +2,8 @@
 	"about": "The crypt's start room (docs/milestones/connected-biomes.md, CB8): the small safe slab the hub's stone brings the party to, a floating slab of the crypt's flagstones in the dark, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), a socket on each side for the bridges out. No fight stands here. tools/ground_shape.py draws crypt_start_ground.tscn and its art from this.",
 	"size": [384, 320],
 	"seed": 31,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"frame": {
@@ -17,7 +17,7 @@
 		"clear": {"round": 28, "of": ["PlayerSpawns", "Decor"]}
 	},
 	"areas": [
-		{"ground": "flagstone_broad", "centre": [192, 160], "radii": [96, 72], "rough": [[44, 0.22], [14, 0.08]], "seed": 49}
+		{"ground": "tomb_flagstone_broad", "centre": [192, 160], "radii": [96, 72], "rough": [[44, 0.22], [14, 0.08]], "seed": 49}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[119, 85], [96, 219]]},

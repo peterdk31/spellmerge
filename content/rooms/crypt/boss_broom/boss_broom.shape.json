@@ -1,9 +1,9 @@
 {
-	"about": "The broom's hall (docs/milestones/crypt-rework.md, CR7): a floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall). The Old Broom keeps the middle of its hall swept: dust over the whole hall, then a swept ring of clean stone with the strokes of its bristles round the middle, the dust left lying in drifts round it and against the slab's edge; no pit (the boss never falls); bays where the slab runs out; three doorways (the owner, 2026-12-15: the way in, and up to two onward joins into the next biomes, barred until the boss falls; an unused one stays lip); the floor pushed out round every spawn, pillar, heap and decal. tools/ground_shape.py draws boss_broom_ground.tscn and its art from this.",
+	"about": "The broom's hall (docs/milestones/crypt-rework.md, CR7): a floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (tomb_edge) and an invisible wall (its void a wall). The Old Broom keeps the middle of its hall swept: dust over the whole hall, then a swept ring of clean stone with the strokes of its bristles round the middle, the dust left lying in drifts round it and against the slab's edge; no pit (the boss never falls); bays where the slab runs out; three doorways (the owner, 2026-12-15: the way in, and up to two onward joins into the next biomes, barred until the boss falls; an unused one stays lip); the floor pushed out round every spawn, pillar, heap and decal. tools/ground_shape.py draws boss_broom_ground.tscn and its art from this.",
 	"size": [832, 512],
 	"seed": 21,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"frame": {
@@ -17,8 +17,8 @@
 		"clear": {"round": 28, "of": ["PlayerSpawns", "EnemySpawns", "Props", "Decor"]}
 	},
 	"areas": [
-		{"ground": "dust", "centre": [416, 256], "radii": [600, 400], "seed": 3},
-		{"ground": "swept", "centre": [416, 262], "radii": [258, 150], "rough": [[80, 0.06], [26, 0.05], [9, 0.025]], "seed": 6}
+		{"ground": "tomb_dust", "centre": [416, 256], "radii": [600, 400], "seed": 3},
+		{"ground": "tomb_swept", "centre": [416, 262], "radii": [258, 150], "rough": [[80, 0.06], [26, 0.05], [9, 0.025]], "seed": 6}
 	],
 	"marks": [
 		{"kind": "inlay", "pattern": "star", "at": [[416, 264]], "radius": 58}

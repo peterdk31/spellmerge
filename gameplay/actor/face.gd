@@ -148,6 +148,8 @@ var _eyes_seen: Rect2 = Rect2()
 var _eyes_seen_in: Texture2D = null
 var _eyes_seen_row: int = -1
 var _eyes: Sprite2D = null
+## The eyes once more, over the dark, where a dark hall meets a lit room (`lay_eyes_over`; null: never was one).
+var _eyes_over: Sprite2D = null
 var _brows: Sprite2D = null
 var _rng: RandomNumberGenerator = null
 ## True once the generator is seeded from its body's key (`_seed`, at its first step).
@@ -359,6 +361,7 @@ func is_glancing() -> bool:
 func lift_eyes(z: int, tint: Color) -> void:
 	if _eyes == null:
 		return
+	_lay_over_none()
 	_eyes.z_as_relative = false
 	_eyes.z_index = z
 	_eyes.texture = _eyes_sheet
@@ -369,9 +372,45 @@ func lift_eyes(z: int, tint: Color) -> void:
 func lower_eyes() -> void:
 	if _eyes == null:
 		return
+	_lay_over_none()
 	_eyes.z_as_relative = true
 	_eyes.z_index = 0
 	_tint_eyes(glow)
+
+
+## Its eyes on its body as ever, and once more at the absolute `z` (over the light), `share` strong: between eyes the light
+## falls on and eyes over the dark, where the one goes over into the other. Till `lift_eyes` or `lower_eyes`.
+func lay_eyes_over(z: int, share: float) -> void:
+	if _eyes == null:
+		return
+	if eyes_lifted():
+		lower_eyes()
+	if _eyes_over == null:
+		_eyes_over = Sprite2D.new()
+		_eyes_over.centered = false
+		_eyes_over.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_eyes_over.z_as_relative = false
+		_eyes_over.use_parent_material = true
+		_eyes.add_child(_eyes_over)
+	# A child of the eyes: their place, size and colour are its own.
+	_eyes_over.z_index = z
+	_eyes_over.texture = _eyes.texture
+	_eyes_over.offset = _eyes.offset
+	_eyes_over.hframes = _eyes.hframes
+	_eyes_over.vframes = _eyes.vframes
+	_eyes_over.frame = _eyes.frame
+	_eyes_over.modulate.a = share
+	_eyes_over.visible = true
+
+
+func _lay_over_none() -> void:
+	if _eyes_over != null:
+		_eyes_over.visible = false
+
+
+## How strong its eyes are drawn over the dark beside those on its body (`lay_eyes_over`), for tests.
+func eyes_over() -> float:
+	return _eyes_over.modulate.a if _eyes_over != null and _eyes_over.visible else 0.0
 
 
 ## True while its eyes are drawn over the dark (`lift_eyes`), for tests.

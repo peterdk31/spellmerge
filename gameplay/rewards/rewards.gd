@@ -212,6 +212,8 @@ var dev_gifts: DevGifts = DevGifts.new()
 var dust: DustPiles = DustPiles.new()
 ## The blueprints on the floor and the ids laid this run (blueprint_drops.gd, meta progression MP9).
 var sheets: BlueprintDrops = BlueprintDrops.new()
+## The seat every pile and blueprint comes to by itself (the run's ending), -1: whoever walks over it.
+var handed_to: int = -1
 ## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
 ## progression MP5c).
 var shrines: RuneShrines = RuneShrines.new()
@@ -346,6 +348,7 @@ func _ready() -> void:
 	events.room_cleared.connect(_on_room_cleared)
 	events.dev_run_marked.connect(_on_dev_run_marked)
 	events.run_outcome_decided.connect(_on_run_outcome_decided)
+	events.ending_opened.connect(_on_ending_opened)
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"reward_pick_requested", _on_reward_pick_requested)
 	events.listen(&"shelf_buy_requested", _on_shelf_buy_requested)
@@ -1228,6 +1231,13 @@ func _on_run_outcome_decided(_victory: bool) -> void:
 	_offer_no_dust()
 
 
+## The run's own ending opened (Flow's `EndingHold`): nobody can walk over to what the last boss dropped any more, so
+## it comes to them.
+func _on_ending_opened(seat: int, _fell_at: Vector2, _ticks: int, fresh: bool) -> void:
+	if fresh:
+		handed_to = seat
+
+
 ## The run offers no Runedust from now on (a dev run, or its outcome reached): the piles lying are said
 ## gone, none lies or waits any more, and a shrine's piles not yet taken leave its offers.
 func _offer_no_dust() -> void:
@@ -1313,7 +1323,7 @@ func _take_piles() -> void:
 	_find_takers()
 	var at: int = 0
 	while at < dust.numbers.size():
-		var taker: int = _taker_of(dust.at[at], DustPiles.REACH)
+		var taker: int = _taker_of(dust.at[at], DustPiles.REACH) if handed_to < 0 else handed_to
 		if taker == ActorsScript.NONE:
 			at += 1
 			continue
@@ -1415,7 +1425,7 @@ func _take_blueprints() -> void:
 	_find_takers()
 	var at: int = 0
 	while at < sheets.numbers.size():
-		var taker: int = _taker_of(sheets.at[at], BlueprintDrops.REACH)
+		var taker: int = _taker_of(sheets.at[at], BlueprintDrops.REACH) if handed_to < 0 else handed_to
 		if taker == ActorsScript.NONE:
 			at += 1
 			continue

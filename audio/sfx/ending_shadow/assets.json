@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_shadow/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_shadow/ending_shadow.sound.json",
+			"recipe_hash": "sha256:4d3e6c0952c072d4c75bd5dbe016e44a925579011b10afb61ff0a607007ab6f9",
+			"audio_hash": "sha256:fdab898a749445256858dc58ba87a53fd72442de68262187fa711dad8c65993e",
+			"loudness": -23.0,
+			"peak": -7.3
+		},
+		{
+			"path": "audio/sfx/ending_shadow/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_shadow/ending_shadow.sound.json",
+			"recipe_hash": "sha256:4d3e6c0952c072d4c75bd5dbe016e44a925579011b10afb61ff0a607007ab6f9",
+			"audio_hash": "sha256:0c27c63fa4aded9ccd15789fc38abeb74bfc99323a37908d4746e9508f21b2a2",
+			"loudness": -23.0,
+			"peak": -6.9
+		}
+	]
+}

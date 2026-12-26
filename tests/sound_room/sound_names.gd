@@ -23,6 +23,7 @@ const RuneChimesScript := preload("res://gameplay/feel/rune_chimes.gd")
 const IsletRiseScript := preload("res://gameplay/feel/islet_rise.gd")
 const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 const TornHoleScript := preload("res://gameplay/feel/torn_hole.gd")
+const EndingSoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const TrickShowScript := preload("res://gameplay/feel/trick_show.gd")
 const FolkBeamsScript := preload("res://gameplay/feel/folk_beams.gd")
 
@@ -50,7 +51,7 @@ var bed_owners: PackedStringArray = PackedStringArray()
 ## kind of pickup's (`PickupSounds.ids`) and each loot tier's landing (`LootLooks.SOUNDS`, played by
 ## loot_landings.gd as a drop lands), the hub's blink and rune chime, an islet's rise
 ## (`islet_rise.gd`), a freed folk's shaft of light (`folk_beams.gd`) and a chamber's doors as they light
-## and as a wizard votes at one (`chamber_door_looks.gd`), and the way home (`torn_hole.gd`).
+## and as a wizard votes at one (`chamber_door_looks.gd`), the way home (`torn_hole.gd`), and the run's ending (`ending_sounds.gd`).
 static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	var found: Array = [[preset.hit_sound, "Feel's hit sound (its preset)"]]
 	var kinds_named: Array = preset.kind_looks.keys()
@@ -72,6 +73,10 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	for id: StringName in TornHoleScript.SOUNDS:
 		found.append([id, "Feel's way home as it opens (torn_hole.gd)"])
 	found.append([TornHoleScript.ROOM_TONE, "Feel's way home while it is open (torn_hole.gd)", Kind.HELD])
+	for id: StringName in EndingSoundsScript.ids():
+		found.append([id, "Feel's sound of the run's ending (ending/ending_sounds.gd)"])
+	for id: StringName in EndingSoundsScript.CREDITS.layers:
+		found.append([id, "Feel's music of the run's credits (ending/ending_music.tres)", Kind.MUSIC])
 	for id: StringName in TrickShowScript.SOUNDS:
 		found.append([id, "Feel's sound of the Magician's tricks (trick_show.gd)"])
 	return found

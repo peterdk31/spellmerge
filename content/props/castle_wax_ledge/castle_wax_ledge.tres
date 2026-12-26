@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/castle_wax_ledge/ledge_1@2x.png" id="ledge_1_art"]
+[ext_resource type="Texture2D" path="res://content/props/castle_wax_ledge/ledge_2@2x.png" id="ledge_2_art"]
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("layer")
+texture = ExtResource("ledge_1_art")
+others = Array[Texture2D]([ExtResource("ledge_2_art")])
+offset = Vector2(0, 7)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("body")])
+
+[resource]
+script = ExtResource("base")
+id = &"castle_wax_ledge"
+display_name = "A bank of old wax"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(120, 52)
+offset = Vector2(0, -26)
+footprint_size = Vector2(122, 24)
+footprint_offset = Vector2(0, -12)
+blocks_light = true
+light_held = 0.65
+statuses_small = true
+shaft_size = Vector2(124, 54)
+shaft_offset = Vector2(0, -27)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

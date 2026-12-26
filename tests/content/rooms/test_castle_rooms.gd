@@ -1,13 +1,15 @@
 extends "res://tests/support/suite.gd"
-## The castle's halls (docs/milestones/wizards-castle.md, CS2; content/rooms/README.md, "The castle"): the Corridor and
-## the Kitchen, each a trial of its own from the developer menu. Read as they are laid.
+## The castle's halls (docs/milestones/wizards-castle.md, CS2, CS4a; content/rooms/README.md, "The castle"): the Corridor,
+## the Kitchen, the Wax Room and the Post Room, each a trial of its own from the developer menu. Read as they are laid.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const PropStandIn := preload("res://tools/prop_stand_in.gd")
+const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
+const FlowScript := preload("res://gameplay/flow/flow.gd")
 const EyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 
-const HALLS: Dictionary[StringName, StringName] = {&"castle_corridor": &"corridor_trial", &"castle_kitchen": &"kitchen_trial"}
+const HALLS: Dictionary[StringName, StringName] = {&"castle_corridor": &"corridor_trial", &"castle_kitchen": &"kitchen_trial", &"castle_wax": &"wax_trial", &"castle_post": &"post_trial"}
 ## The most candles a dark hall has (docs/milestones/wizards-castle.md: what the lights cost on the web).
 const CANDLES: int = 12
 ## What lies flat is no prop: these folders' names say so.
@@ -39,7 +41,7 @@ func test_they_begin_with_no_candle_lit_and_have_no_more_than_a_hall_may() -> vo
 		var layout: Node = own(_room(id).scene.instantiate())
 		var candles: int = 0
 		for node: Node in layout.get_node(^"Props").get_children():
-			if node.get_script() == PropStandIn and String((node.get("prop") as PropBase).id).begins_with("castle_stick"):
+			if node.get_script() == PropStandIn and _is_candle(node.get("prop") as PropBase):
 				candles += 1
 				check((node.get("starts") as StringName) == &"", "%s: %s is not lit" % [id, node.name])
 		check(candles >= 4 and candles <= CANDLES, "%s: %d candles" % [id, candles])
@@ -52,10 +54,46 @@ func test_what_stands_stops_and_what_lies_does_not() -> void:
 		for node: Node in layout.get_node(^"Props").get_children():
 			var prop := node.get("prop") as PropBase
 			check(prop.has_footprint() and prop.invincible, "%s: %s stands on ground of its own, and stays" % [id, prop.id])
-			var candle: bool = String(prop.id).begins_with("castle_stick")
+			var candle: bool = _is_candle(prop)
 			check_equal(prop.blocks_light, not candle, "%s: %s throws a shadow, unless it is the light" % [id, prop.id])
 		for node: Node in layout.get_node(^"Lying").get_children():
 			check(node is Sprite2D and node.get_child_count() == 0, "%s: %s is a picture on the floor" % [id, node.name])
+
+
+## A candle is what is lit as the party comes in, and by walking up to it.
+static func _is_candle(prop: PropBase) -> bool:
+	return prop.states != null and prop.states.on_entry == &"lit"
+
+
+func test_none_has_a_pit_in_the_dark() -> void:
+	for id: StringName in HALLS:
+		check(_room(id).places().holes.is_empty(), "%s: solid floor" % id)
+
+
+func test_the_heap_of_wax_sleeps_until_its_candles_are_lit_and_is_no_body() -> void:
+	var layout: Node = own(_room(&"castle_wax").scene.instantiate())
+	check_equal(_in_group(layout, EyesScript.EYES), 1, "the old staff in the heap")
+	var eyes := layout.get_node(^"Decor/HeapEyes") as Node2D
+	var reach: float = float(eyes.get_meta(EyesScript.WAKES_BY_META, 0.0))
+	var light: float = 0.0
+	for node: Node in layout.get_node(^"Props").get_children():
+		var prop := node.get("prop") as PropBase
+		if _is_candle(prop) and ((node as Node2D).position + prop.looks[1].light_at).distance_to(eyes.position) < reach:
+			light += prop.looks[1].light_strength
+	check(light >= float(eyes.get_meta(EyesScript.WAKES_AT_META, INF)), "the candles round it are enough to wake it (%.1f)" % light)
+
+
+func test_the_post_room_has_new_staffs_looking_out_and_a_letter_that_comes() -> void:
+	var layout: Node = own(_room(&"castle_post").scene.instantiate())
+	check_equal(_in_group(layout, EyesScript.EYES), 3, "the new staffs in the wall")
+	var shapes: Array[StringName] = []
+	for node: Node in layout.get_node(^"Decor").get_children():
+		if node.is_in_group(OwnPlacesScript.PLACES):
+			shapes.append(node.get_meta(OwnPlacesScript.STAFF_META) as StringName)
+	check_equal(shapes, FlowScript.STARTER_HEADS, "the straw's places, one for each staff a player starts with")
+	var players: Array[Node] = layout.find_children("*", "AnimationPlayer", true, false)
+	check_equal(players.size(), 1, "the slide's letter")
+	check((players[0] as AnimationPlayer).autoplay != "", "it comes by itself")
 
 
 func test_the_corridor_has_his_way_past_and_eyes_that_watch() -> void:
@@ -120,3 +158,16 @@ func _in_group(layout: Node, group: StringName) -> int:
 	for node: Node in layout.find_children("*", "", true, false):
 		found += 1 if node.is_in_group(group) else 0
 	return found
+
+
+## A curve through its keys may leave the place two of them hold: the letter lies where it fell till it is gone.
+func test_the_letter_that_came_down_lies_still() -> void:
+	var letter := own((load("res://content/rooms/castle/decals/letter_comes.tscn") as PackedScene).instantiate()) as Node
+	var player := letter.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var way: Animation = player.get_animation(player.get_animation_list()[0])
+	var at: int = way.find_track(^"Letter:position", Animation.TYPE_VALUE)
+	var rests := way.track_get_key_value(at, way.track_get_key_count(at) - 1) as Vector2
+	for i in 45:
+		var second: float = 10.0 + 0.2 * float(i)
+		var lies := way.value_track_interpolate(at, second) as Vector2
+		check(lies.distance_to(rests) < 0.5, "at %.1f s at %s, not %s" % [second, lies, rests])

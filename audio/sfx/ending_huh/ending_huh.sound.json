@@ -1,0 +1,82 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.35,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.04,
+  "seed": 9105
+ },
+ "layers": [
+  {
+   "source": "throat",
+   "pitch": {
+    "from": 92,
+    "to": 74
+   },
+   "size": 1.0,
+   "rough": 0.22,
+   "gape": 0.75,
+   "length": 0.24,
+   "start": 0.0,
+   "gain": 0,
+   "name": "l0"
+  },
+  {
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 5000
+   },
+   "last": 0.003,
+   "gain": -14,
+   "name": "l1"
+  },
+  {
+   "source": "throat",
+   "pitch": {
+    "from": 84,
+    "to": 90
+   },
+   "size": 1.0,
+   "rough": 0.22,
+   "gape": 0.35,
+   "length": 0.2,
+   "start": 0.52,
+   "gain": -2,
+   "name": "l2"
+  },
+  {
+   "source": "throat",
+   "pitch": {
+    "from": 88,
+    "to": 68
+   },
+   "size": 1.0,
+   "rough": 0.22,
+   "gape": 0.65,
+   "length": 0.32,
+   "start": 0.76,
+   "gain": -1,
+   "name": "l3"
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 55
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -6,
+ "notes": "An old man, near, to himself: one breath of surprise, a pause, two words."
+}

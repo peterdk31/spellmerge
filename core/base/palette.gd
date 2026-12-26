@@ -31,6 +31,7 @@ const MATERIALS: Dictionary[StringName, Array] = {
 	&"moonlight": [Color("5b8f88"), Color("9cc7c2"), Color("c4e2ec")],
 	&"slate": [Color("2c3349"), Color("4b556e"), Color("8e9ab2")],
 	&"tomb": [Color("322b2a"), Color("5a5049"), Color("988c7e")],
+	&"night": [Color("1b162e"), Color("2d2549"), Color("514574")],
 	&"oil": [Color("211a1e"), Color("4a3729"), Color("b88a3e")],
 	&"blight": [Color("4d3f12"), Color("a68a2a"), Color("e3cf6b")],
 	&"player_1": [Color("1d3a6b"), Color("3b73c9"), Color("7fc0f0")],

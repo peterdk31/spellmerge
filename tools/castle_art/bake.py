@@ -12,11 +12,12 @@ from typing import Callable
 
 from menu_art import png
 
-from . import doorstep, floors, front_hall, lying, things, walker, walls
+from . import cupboard, doorstep, ending, floors, front_hall, hand, library, lying, post, stairs, table, things, walker, walls, wax, wizard
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
 LYING, WALL, DOOR, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "content/rooms/castle/door", "art/castle", "content/props"
+ENDING = "art/ending"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
@@ -67,6 +68,8 @@ def pieces() -> dict[str, Piece]:
         f"{WALL}/sink@2x.png": (walls.sink, "a stone sink full of dirty plates"),
         f"{WALL}/lip_hall@2x.png": (partial(walls.lip, BOARD), "a hall floor's south edge with cobwebs hanging off it"),
         f"{WALL}/lip_kitchen@2x.png": (partial(walls.lip, PLATE), "a kitchen floor's south edge with cobwebs hanging off it"),
+        f"{WALL}/lip_stairs@2x.png": (partial(table.near_side, partial(walls.lip, BOARD), 448), "a stairwell floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_cupboard@2x.png": (partial(table.near_side, partial(walls.lip, PLATE), 448), "a cupboard floor's south edge, up to its doorway, with cobwebs hanging off it"),
         f"{WALL}/eyes_portrait@2x.png": (partial(things.eyes, "#f2c230", 14), "two small gold eyes"),
         f"{WALL}/pupils_small@2x.png": (partial(things.pupils, 14), "two small pupils"),
         f"{WALL}/soup_pupils@2x.png": (things.soup_pupils, "two tall pupils with a glint"),
@@ -74,6 +77,18 @@ def pieces() -> dict[str, Piece]:
         f"{PASSER}/walker@2x.png": (walker.sheet, "an old wizard seen from the hat's brim down, a candle held out before him, and one of his curled slippers"),
         f"{PASSER}/flames@2x.png": (things.flames, "eight frames of a candle flame that loop"),
         f"{PASSER}/shadow@2x.png": (walker.shadow, "a wizard's long flat black shadow with a bent hat"),
+        f"{ENDING}/hand@2x.png": (hand.sheet, f"{hand.FRAMES} frames of an old wizard's huge bony hand from above, ink on two fingers: it feels its way over a carpet (a loop of {hand.FEELING}), lays itself flat, and closes finger and thumb"),
+        f"{ENDING}/sleeve@2x.png": (hand.sleeve, "a night-violet sleeve with a gold thread half pulled out of its hem and a grey patch, hanging down out of the dark"),
+        f"{ENDING}/hand_up@2x.png": (partial(hand.held_up, 0), f"{hand.ROLLS} frames of the same old hand held up in its night-violet sleeve, the stem of something small to go between its fingertip and its thumb: it rolls it a little"),
+        f"{ENDING}/hand_up_thumb@2x.png": (partial(hand.held_up, 1), "the thumb of that hand, that goes behind the stem"),
+        f"{ENDING}/wizard@2x.png": (wizard.near, "a very old wizard from his hat to his knees, near, lit by one candle from below: a night-violet robe, a gold cord, a white beard to his belt, no eyes drawn"),
+        f"{ENDING}/eyes@2x.png": (wizard.looks, f"{len(wizard.LOOKS)} frames of his tired blue eyes: they look at what he holds, narrow, shut, go wide and look away"),
+        f"{ENDING}/brows@2x.png": (wizard.brows, "his two bushy white eyebrows"),
+        f"{ENDING}/moustache@2x.png": (wizard.moustache, "his long white moustache"),
+        f"{ENDING}/study@2x.png": (ending.study, "tall wooden shelves crammed with old books and jars"),
+        f"{ENDING}/shaft_wall@2x.png": (ending.shaft_wall, "one ragged side of a deep brick shaft that goes on for ever"),
+        f"{ENDING}/shaft_back@2x.png": (ending.shaft_back, "a nearly black brick wall that tiles"),
+        f"{ENDING}/bottom@2x.png": (ending.bottom, "a crypt's floor of worn flags at the foot of a shaft"),
     }
     out |= {
         f"{DOOR}/front@2x.png": (doorstep.front, "the foot of a castle's front: blue stone, ivy, and a purple plank door so big that its top is out of the picture, a cat flap's hole in it"),
@@ -122,6 +137,10 @@ def pieces() -> dict[str, Piece]:
         f"{PROPS}/castle_tap/tap@2x.png": (things.tap, "a brass tap with a rag tied round it"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
+    # Each later room's own module names its own.
+    out |= wax.pieces() | post.pieces()
+    for room in (table, library, cupboard, stairs):
+        out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out
 
 

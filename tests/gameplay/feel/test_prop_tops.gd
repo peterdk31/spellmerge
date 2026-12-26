@@ -25,6 +25,7 @@ const BESIDE: Dictionary[String, Array] = {
 		"window_watcher", "watch_face",
 		"passer",
 	],
+	"the wizard's hand and the dark round the ending, over a room that stands still: nothing flies in it": ["hand_shadow", "iris"],
 	"the glow in the air round a flame, which lies over the lamp it is on and what stands by it": ["lamp_halo"],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }
@@ -181,6 +182,10 @@ func test_every_tall_props_pictures_have_room() -> void:
 			sprite.free()
 	check(_tops._places.size() > 20, "all their pictures (%d)" % _tops._places.size())
 	check_equal(_tops.not_packed, 0, "none is left out")
+	var least: int = 0
+	for at: Vector2i in _tops._places.values():
+		least = maxi(least, at.y)
+	check(least < PropTops.ART_MOST * 7 / 8, "with room for more: the lowest starts at row %d of %d" % [least, PropTops.ART_MOST])
 
 
 func test_no_room_has_more_tall_props_in_a_cell_than_it_holds() -> void:

@@ -3512,8 +3512,8 @@ func _exit_tree() -> void:
 	var count: int = actors.all_ids(_ids_scratch)
 	for n in count:
 		var body := actors.node_of(_ids_scratch[n]) as Actor
-		if body != null:
-			body.free_at_rest()
+		if body != null and body.close_at_rest():
+			body.free()
 
 
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were

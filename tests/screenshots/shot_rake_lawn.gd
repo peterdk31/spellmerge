@@ -11,7 +11,6 @@ extends "res://tests/support/screenshot.gd"
 ## as the Rake wakes.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
-const WatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const WatcherScript := preload("res://gameplay/feel/window_watcher.gd")
 const COMB: int = 1
 ## The film: a picture every so many ticks, and how many.
@@ -61,7 +60,10 @@ func _begin(run_id: StringName) -> bool:
 
 
 func _him() -> WatcherScript:
-	var standing: Array[WatcherScript] = (root.get_node("Feel").get("_window_watchers") as WatchersScript).standing()
+	# By a call, not by preloading window_watchers.gd: loaded by the main script, before the autoloads, it
+	# leaves every script and texture in use at exit.
+	var watchers: RefCounted = root.get_node("Feel").get("_window_watchers")
+	var standing: Array[WatcherScript] = watchers.call("standing")
 	if standing.is_empty():
 		fail("he has no window here")
 		return null

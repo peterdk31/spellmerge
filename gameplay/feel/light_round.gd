@@ -21,6 +21,11 @@ const CLOUDS: Texture2D = preload("res://gameplay/feel/light_round_clouds.png")
 const BRANCHES: Texture2D = preload("res://gameplay/feel/light_round_branches.png")
 const STRIDE: int = SpellLightScript.STRIDE
 const SHOTS: int = 10
+## Lightning from the sky: at most this many bolts light the whole room, each this far, going out over STRIKE_GOES s.
+const STRIKES: int = 2
+const STRIKE_REACH: float = 420.0
+const STRIKE_GOES: float = 0.55
+const STRIKE_COLOUR := Color(0.62, 0.78, 1.0)
 const SHOT_REACH: float = 165.0
 const LIGHTS: int = 20
 const CASTERS: int = 96
@@ -43,6 +48,9 @@ class Lamp:
 
 var parts: Dictionary[StringName, bool] = {}
 ## Which slow light the room has: "clouds", "branches", "evening" or none.
+var flashes: bool = true
+## The bolts from the sky there are (Feel hands them).
+var bolts: ThunderboltView = null
 var slow: StringName = &""
 var _lamps: Array[Lamp] = []
 var _lamp_count: int = 0
@@ -250,7 +258,7 @@ func _step_shots(light: SpellLightScript, carried: CarriedLightsScript, manager:
 		var glow: Vector3 = light.grid.glow_of(row, 0)
 		_shot_colour[free] = Color(glow.x, glow.y, glow.z)
 	_rows = carried.rows.slice(0, carried.count * STRIDE)
-	_rows.resize((carried.count + SHOTS) * STRIDE)
+	_rows.resize((carried.count + SHOTS + STRIKES) * STRIDE)
 	var count: int = carried.count
 	for k in SHOTS:
 		if _shot_strength[k] <= 0.0:
@@ -259,6 +267,22 @@ func _step_shots(light: SpellLightScript, carried: CarriedLightsScript, manager:
 		SpellLightScript.write_spot_row(_rows, count, _shot_at[k], _shot_reach[k], _shot_colour[k], _shot_strength[k], 0.0, 0.0, Vector2(0.0, 12.0))
 		count += 1
 		_add_lamp(_shot_at[k], foot, _shot_reach[k] * 1.25, _shot_strength[k], _shot_colour[k])
+	# Lightning from the sky: the whole room's light and shadows for a moment, in over two frames and out slowly, faint
+	# and slower with the "Flashes" setting off.
+	var struck: int = 0
+	for r in (bolts.bolts if bolts != null else 0):
+		if struck >= STRIKES or bolts.age[r] >= STRIKE_GOES * 2.0:
+			continue
+		var goes: float = STRIKE_GOES if flashes else STRIKE_GOES * 2.0
+		var out: float = 1.0 - clampf(bolts.age[r] / goes, 0.0, 1.0)
+		var strength: float = out * out * (3.0 - 2.0 * out) * smoothstep(0.0, 0.035 if flashes else 0.3, bolts.age[r]) * (1.0 if flashes else 0.35)
+		if strength <= 0.0:
+			continue
+		var foot: Vector2 = bolts.at[r]
+		SpellLightScript.write_spot_row(_rows, count, foot, STRIKE_REACH, STRIKE_COLOUR, strength, 0.0, 0.0, Vector2.ZERO)
+		count += 1
+		struck += 1
+		_add_lamp(foot, foot, STRIKE_REACH * 1.3, strength * 1.4, STRIKE_COLOUR)
 	light.light_carried(_rows, count)
 
 

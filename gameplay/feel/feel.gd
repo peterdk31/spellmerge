@@ -1951,6 +1951,8 @@ func step(real_delta: float) -> void:
 	if _thunderbolt_looks != null:
 		_profile_mark(2)
 		var bolts: ThunderboltView = seen.bolts() if seen != null else null
+		_spectacle.round.bolts = bolts
+		_spectacle.round.flashes = flash_enabled
 		_sky_strikes.flashes = flash_enabled
 		_sky_strikes.take(bolts, _actor_view(), projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, real_delta)
 		_storm_rings.step(_actor_view(), real_delta)

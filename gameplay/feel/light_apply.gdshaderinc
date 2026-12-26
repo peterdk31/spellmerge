@@ -140,5 +140,5 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	vec3 lit = dark + hue * gain;
 	// The moon through branches may go over the art's own light: held under it by its brightest channel, so a
 	// clamp never turns its blue to green.
-	return round_kind == 0 ? lit : lit / max(max(lit.r, max(lit.g, lit.b)), 1.0);
+	return lit / mix(1.0, max(max(lit.r, max(lit.g, lit.b)), 1.0), round_kind == 0 ? round_mood.w : 1.0);
 }

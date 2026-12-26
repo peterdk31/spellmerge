@@ -115,6 +115,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"staff_equip_moving_requested",
 	&"dev_run_requested",
 	&"card_give_requested",
+	&"ending_skip_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",
@@ -146,6 +147,7 @@ const COMMAND_SHAPES: PackedStringArray = [
 	"iii",
 	"s",
 	"si",
+	"",
 ]
 ## The commands only the host's seats may send (the developer menu's, the owner's of 2026-12-09: "In
 ## an online game, only the host's seats may use it"). The host drops them from a guest's frames

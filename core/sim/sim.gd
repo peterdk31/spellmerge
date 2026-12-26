@@ -143,9 +143,13 @@ func hold(ticks: int) -> void:
 
 
 ## The reason a run's new world stands stopped until every seat's machine has drawn it behind its
-## loading screen (Flow's `ScreenWait`; the rule `SessionRules.screen_waits`). The one stop whose
-## picture runs on (`stops_picture`): the screens' work is drawing.
+## loading screen (Flow's `ScreenWait`; the rule `SessionRules.screen_waits`). Its picture runs on: the
+## screens' work is drawing.
 const WORLD_SHOWN: StringName = &"world_shown"
+## The reason the run's ending stands the game still (Flow's `EndingHold`): the ending is the picture.
+const ENDING: StringName = &"ending"
+## The stops whose picture runs on (`stops_picture`).
+const PICTURE_RUNS_ON: Array[StringName] = [WORLD_SHOWN, ENDING]
 
 
 ## The game stops for `reason` until `go(reason)`; stopping twice for one reason is once.
@@ -170,10 +174,10 @@ func stopped_for(reason: StringName) -> bool:
 
 
 ## True while a reason stops the game whose picture stands (the tree paused: every stop but
-## WORLD_SHOWN, whose screens are drawing behind it).
+## PICTURE_RUNS_ON's).
 func stops_picture() -> bool:
 	for reason: StringName in stops:
-		if reason != WORLD_SHOWN:
+		if not PICTURE_RUNS_ON.has(reason):
 			return true
 	return false
 

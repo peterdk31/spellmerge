@@ -1079,10 +1079,10 @@ func _steps_known() -> int:
 
 
 ## The tree's pause follows the sim's stop (the picture stands while the game is stopped, but for
-## `Sim.WORLD_SHOWN`); set
+## `Sim.PICTURE_RUNS_ON`); set
 ## only when it changes, so a test's own pause is left alone.
 func _show_stop() -> void:
-	# A new world waiting for its screens is drawn on (`Sim.WORLD_SHOWN`): its looks are the wait.
+	# A new world waiting for its screens is drawn on, and so is the run's ending (`Sim.PICTURE_RUNS_ON`).
 	var stopped: bool = sim.stops_picture()
 	if stopped != _shown_stopped:
 		_shown_stopped = stopped

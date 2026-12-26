@@ -387,6 +387,10 @@ var adds_circles: AddsCircles = AddsCircles.new()
 var bursts: BurstLines = BurstLines.new()
 ## The boss's intro of the room (docs/milestones/boss-intro.md, `BossIntroHold`).
 var boss_intro: BossIntroHold = BossIntroHold.new()
+## The run's own ending (the wizard's castle CS9, `EndingHold`).
+var ending: EndingHold = EndingHold.new()
+## A trial's bosses, which fall by themselves (`FallenBoss`).
+var fallen_boss: FallenBoss = FallenBoss.new()
 ## The bosses still asleep or on their way in (`BossEntrances`).
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
@@ -511,7 +515,7 @@ var _parked: int = 0
 func _ready() -> void:
 	# The tick steps it (core/sim/tick.gd, core/sim/sim_area.gd).
 	# Its intro's watch runs through the intro's own stop, when nothing else of Flow steps.
-	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).fresh_because(FRESH_BECAUSE)
+	SimArea.join(self, &"Flow").steps(&"Flow", step).steps(&"Flow", _watch_boss_intro, [BossIntroHold.STOP]).steps(&"Flow", _watch_screen_wait, [Sim.WORLD_SHOWN]).steps(&"Flow", _step_ending, [EndingHold.STOP]).fresh_because(FRESH_BECAUSE)
 	if slots == null:
 		slots = SaveSlots.new()
 	if _is_automated():
@@ -542,6 +546,7 @@ func _ready() -> void:
 		frames.set_run_source(_run_kind_now)
 	boss_intro.events = events
 	screen_wait.events = events
+	ending.events = events
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
@@ -571,6 +576,7 @@ func _ready() -> void:
 	# Commands, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"run_requested", _on_run_requested)
 	events.listen(&"boss_intro_next_requested", _on_boss_intro_next_requested)
+	events.listen(&"ending_skip_requested", _on_ending_skip_requested)
 	events.listen(&"world_shown_requested", _on_world_shown_requested)
 	events.listen(&"all_cards_requested", _on_all_cards_requested)
 	events.listen(&"map_teleport_requested", _on_map_teleport_requested)
@@ -590,6 +596,7 @@ func _ready() -> void:
 	events.run_room_filled.connect(_on_run_room_filled)
 	events.run_stats_ruled.connect(_on_run_stats_ruled)
 	events.run_biome_chosen.connect(_on_run_biome_chosen)
+	events.run_best_told.connect(ending.rank)
 	events.run_prop_placed.connect(_on_run_prop_placed)
 	events.adds_requested.connect(_on_adds_requested)
 	events.adds_dismissed.connect(_on_adds_dismissed)
@@ -631,6 +638,9 @@ func step(delta: float) -> void:
 		if not foes_stand:
 			_step_regrowth(delta)
 			prop_calls.step(delta, contents.bodies, _room_at, events)
+	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
+		if fallen_boss.step(TickScript.rate):
+			_end_world(0)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -667,8 +677,9 @@ func _foes_stand() -> bool:
 ## now (`run_outcome_decided`, MP5d). The run steps on meanwhile.
 func _depart_for_hub(victory: bool) -> void:
 	if departure.begin(maxi(_starter, 0), Departure.To.HUB, victory):
-		# The outcome is decided now (MP5d): what still lies of the run can no longer be taken.
-		if events != null and mode == MODE_RUN:
+		# The outcome is decided now (MP5d): what still lies of the run can no longer be taken. The run's own
+		# ending has said so as the game stood still for it.
+		if events != null and mode == MODE_RUN and not ending.opened:
 			events.run_outcome_decided.emit(victory)
 		_tell_departure()
 
@@ -950,6 +961,8 @@ func rebuild_derived() -> void:
 	_tell_departure()
 	# So is a world waiting for its screens.
 	screen_wait.rebuild_derived()
+	# And the run's ending, wherever it is.
+	ending.rebuild_derived()
 	# The Armory's stands, reach and picks are told again at the next count.
 	armory.tell_all()
 	# Who waits to join is told as the snapshot has it, in a biome or not.
@@ -1119,6 +1132,33 @@ func _on_world_shown_requested(player: int) -> void:
 		_drop_stood_presses()
 
 
+## A seat skips the run's ending (a command, at the tick's start): it is over for everyone.
+func _on_ending_skip_requested(player: int) -> void:
+	if ending.opened and get_wizard(player) != null:
+		_end_ending()
+
+
+## The ending's tick while the game still goes (`EndingBeats.FALLS`), and through its own stop.
+func _step_ending(_delta: float) -> void:
+	if not ending.opened:
+		return
+	var game: Sim = Sim.found(self)
+	var stood: bool = game.stopped_for(EndingHold.STOP)
+	var over: bool = ending.step(game, TickScript.rate, _wizard_bits())
+	if not stood and game.stopped_for(EndingHold.STOP):
+		# From here nobody can reach what lies there: the outcome is decided.
+		events.run_outcome_decided.emit(true)
+	if over:
+		_end_ending()
+
+
+## The ending is over: the party goes home, won.
+func _end_ending() -> void:
+	_depart_for_hub(true)
+	ending.close(Sim.found(self))
+	_drop_stood_presses()
+
+
 ## Flow's step through the screens' stop: every wizard gone, or no word for QUIET_MOST ticks, lets it go.
 func _watch_screen_wait(_delta: float) -> void:
 	if screen_wait.watch(_wizard_bits(), Sim.found(self)):
@@ -1186,9 +1226,11 @@ func stop_run() -> void:
 
 
 ## This machine goes back to the main menu (`main_menu_requested`, the pause menu): the run, the
-## intro or the loading stops and its world goes; the HUD shows the menu.
+## intro or the loading stops and its world goes; the HUD shows the menu. One left in its ending is won.
 func _on_main_menu_requested(_player: int) -> void:
 	_settle_tick()
+	if ending.opened and events != null:
+		events.run_outcome_reached.emit(true)
 	stop_run()
 	# The next game is this machine's own, not the kind a party (or its host) chose.
 	run_id_to_play = DEFAULT_RUN_ID
@@ -1846,6 +1888,8 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	_tell_callers()
 	var finished: Array = bursts.fell(enemy)
 	var fallen := enemy as Actor
+	if fallen != null and fallen.data != null and fallen.data.boss:
+		ending.fell_at = position
 	if fallen != null and not fallen.partners.is_empty():
 		# Its partners fight on: they hear of it, and the last of them brings the payoff.
 		finished = []
@@ -1863,9 +1907,9 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 
 
 ## True while everyone down ends the run: in a run under way (never in the hub, where a fall costs
-## nothing).
+## nothing, nor once the run's ending has begun: it is won).
 func _can_be_lost() -> bool:
-	return state == State.RUNNING and mode == MODE_RUN
+	return state == State.RUNNING and mode == MODE_RUN and not ending.opened
 
 
 func _on_player_downed(player: int) -> void:
@@ -2330,6 +2374,8 @@ func _forget_enemies() -> void:
 	boss_intro.clear(Sim.found(self))
 	if was_open:
 		_drop_stood_presses()
+	ending.close(Sim.found(self))
+	fallen_boss.clear()
 
 
 ## The wizards in play (1 at least): what an enemy's health and a phase's adds are counted for.
@@ -4073,7 +4119,10 @@ func _open_boss_intro(bosses: Array[Node]) -> void:
 ## The bosses asleep are woken by whoever comes near; the intro of one that stands now opens.
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
-		_open_boss_intro(entrances.step(_driven_bodies()))
+		var stood: Array[Node] = entrances.step(_driven_bodies())
+		if biome.map.bosses_fall:
+			fallen_boss.take(stood)
+		_open_boss_intro(stood)
 
 
 ## Room `room`'s queue `delta` seconds on: each enemy it calls spawns in at the room's spawns
@@ -4148,23 +4197,29 @@ func _clear_biome_room(room: int) -> void:
 	if world_joins.joins() == 0:
 		# A run of one biome ends at its boss's portal home, as always.
 		if gates.opens_home(room) and chamber_doors.may_end_in(room):
-			_open_portal_home(room)
+			_end_world(room)
 	elif world_joins.last_boss_fell_in(room, life):
 		_end_world(room)
 
 
-## The world's last boss fell in room `room`: the run ends here, by the last place's own ending where the
-## world names one (`WorldRules.last_ending`), else through the last gate (open-world OW12).
+## The run's last boss fell in room `room`: the run ends here, by its own ending where its map asks for one
+## (`BiomeMap.last_ending`), else through the last gate (open-world OW12).
 func _end_world(room: int) -> void:
-	if biome.map.last_ending == WorldRules.ENDING_OWN and _own_ending(room):
+	if biome.map.last_ending == WorldRules.ENDING_OWN:
+		_open_ending()
 		return
 	_open_portal_home(room)
 
 
-## The last place's own ending begun in room `room`: true when it takes the run to its end. None is made
-## yet (the wizard's castle CS9), so the last gate stands in for it.
-func _own_ending(_room: int) -> bool:
-	return false
+## The run's own ending (the wizard's castle CS9): won from now on, whoever is down; the wizard picks one of the
+## party up (`EndingHold`).
+##
+## WHERE HIS OWN FIGHT BEGINS INSTEAD (docs/milestones/wizard-boss.md, not built): here, for a party in which someone
+## has won before. This ending is then the fight's to open, or not.
+func _open_ending() -> void:
+	_restart_left = -1.0
+	events.run_best_asked.emit()
+	ending.open_with(_wizard_bits())
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop

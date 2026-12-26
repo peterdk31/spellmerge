@@ -334,6 +334,9 @@ signal shelf_buy_requested(player: int, item: int)
 ## start, whose intro (`BossIntroHold`) turns the page only while `page` is still the page, so two
 ## seats pressing on one tick turn one page.
 signal boss_intro_next_requested(player: int, page: int)
+## Sender: hud. `player` skips the run's ending (offered only on a machine that has seen it to its end): a command,
+## heard by flow at the next tick's start, whose ending (`EndingHold`) is over for everyone; nothing with none open.
+signal ending_skip_requested(player: int)
 ## Sender: hud (the cheat code, `hud/widgets/cheat_code.gd`; owner, 2026-11-19). `player` typed the
 ## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card, every relic and every premade staff (hub awakening HA-C). A command: heard by flow at
 ## the next tick's start, which fills their bags only while the hub runs.
@@ -624,6 +627,16 @@ signal boss_intro_paged(page: int)
 ## snapshot restored with none open (whatever the HUD shows closes). View only; heard by the HUD (the
 ## overlay goes, the boss bar comes) and feel.
 signal boss_intro_closed(actor: int)
+## Sender: flow (`EndingHold`, the wizard's castle CS9). The run's own ending is open: the wizard comes for seat
+## `seat`'s wizard; the run's last boss fell at `fell_at` (the world's pixels). `ticks` in already (0 as it opens),
+## `fresh` true only then: sent again, not fresh, when he comes for another (the first left) and after a snapshot
+## restored it. Heard by feel, which plays it, the HUD, and rewards (what the boss dropped is the party's).
+signal ending_opened(seat: int, fell_at: Vector2, ticks: int, fresh: bool)
+## Sender: flow (`EndingHold`). The ending came to beat `beat` (`EndingBeats`). View only; heard by feel and the HUD.
+signal ending_beat_told(beat: int)
+## Sender: flow (`EndingHold`). The ending is over, played out or skipped, or its run is gone (and after a snapshot
+## restored with none open). View only; heard by feel and the HUD.
+signal ending_closed()
 ## Sender: actor (`BossPresence`, boss plan OB16). The shown boss `actor` has `health` of
 ## `max_health` now (a hit, a heal, a player joining or leaving, a snapshot put back). View only;
 ## heard by the HUD.
@@ -771,6 +784,12 @@ signal run_prop_placed(room: int, prop: StringName)
 ## core names no area's class), a copy of the run's own. Heard by flow, which keeps a copy as its
 ## world's state and lays it. None comes when the map could not be made.
 signal run_biome_chosen(map: RefCounted)
+## Sender: flow, as the run's own ending opens: who did best in the run? Heard by run, which answers at once with
+## `run_best_told`.
+signal run_best_asked()
+## Sender: run, in answer to `run_best_asked`: the seats that took part, the one that dealt the most damage first
+## (equal: the lower seat first). Heard by flow while it asks.
+signal run_best_told(seats: PackedInt32Array)
 ## Sender: flow. The room a fight of the biome stands in is `scale` times harder than the run's first
 ## room with one player (`run_room_filled`'s scale), sent before each enemy of the room's fight
 ## stands (two fights at once each stand at their own). Heard by difficulty, which scales every enemy

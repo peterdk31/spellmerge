@@ -161,7 +161,8 @@ func test_the_run_ends_where_the_last_of_them_falls() -> void:
 	check_equal(ends, [false, false, true] as Array[bool], "as the third falls, not before")
 	check_equal(flow.gates.portal_room, GatherDoors.NONE, "no gate yet")
 	flow.call(&"_end_world", order[2])
-	check_equal(flow.gates.portal_room, order[2], "the last gate stands in for the ending, there")
+	check_equal(flow.gates.portal_room, GatherDoors.NONE, "nor then")
+	check(flow.ending.opened, "the run's own ending opens instead")
 
 
 func test_a_snapshot_keeps_the_door_and_the_order() -> void:

@@ -3,11 +3,14 @@ extends Sprite2D
 ## docs/milestones/floor-look.md): one sprite over the room's cover grid, drawn by
 ## `cover_flat.gdshader` from a texture of a texel a cell (red: the state the cell shows; green: when
 ## it began to show it, Feel's clock; blue: the state it showed before, for the mark a state leaves;
-## alpha: which of its 8 neighbours are drawn, NEIGHBOURS' bits, so the shader reads one texel a
-## pixel but at a shape's inner bends).
+## alpha: what is round it, packed (`_packed_of`), so the shader reads one texel a pixel but where looks
+## meet or move).
 ## Feel's `cover.gd` makes one for each kind of `CoverKind.Look.FLAT` a room has (`lay`), tells it each
 ## cell's change (`show_cell`) and hands its picture over once a frame when one changed (`hand`). Its
-## states' looks (`CoverState.flat_*`, the palette's shades) are the shader's uniforms, set once.
+## states' looks (`CoverState.flat_*`, the palette's shades) are the shader's uniforms, set once: a table of looks
+## (a material's shades in the way of its surface, shared by the states that show it) and a row a state
+## that names them. What lies on the cells is drawn as one round shape, at most a third of a cell from theirs
+## (`cover_flat.gdshader`).
 ##
 ## A puddle grows and shrinks as one shape (the owner, 2026-11-26): a second texture, `depths`, holds
 ## each growing or shrinking cell's distance from its motion's edge (in cells, at its middle: red) and
@@ -27,9 +30,20 @@ const SHADER: Shader = preload("res://gameplay/feel/cover_flat.gdshader")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const CoverClockScript := preload("res://gameplay/feel/cover_clock.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
-## The most states a flat kind's look holds (the shader's STATES: ten arrays of it, 200 of the 224
-## uniform vectors a fragment shader has at the least, OpenGL ES 3).
+const CoverRingsScript := preload("res://gameplay/feel/cover_rings.gd")
+## The most states a flat kind has, and the most looks they show between them (the shader's STATES and LOOKS: two
+## and four arrays of them; a fragment shader has 224 uniform vectors at the least, OpenGL ES 3).
 const STATES: int = 20
+const LOOKS: int = 10
+## The bits of a cell's packed alpha past its neighbours' (the shader's): whether looks meet or move among it and
+## them, whether one of them burns, and from LEND up the state of a drawn one, a bare cell's.
+const MIXED: int = 256
+const FLAMES: int = 512
+const LEND: int = 1024
+## The most bodies whose steps ring on it (Cover.BODIES).
+const BODIES: int = 32
+## The uniforms a look's row is handed in: its shadow (alpha its surface), base, light and spark.
+const LOOK_UNIFORMS: Array[StringName] = [&"look_shade", &"look_base", &"look_light", &"look_spark"]
 ## Art pixels a world pixel of the look (ArtDetail, core/display/art_detail.gd): the shader works its
 ## shapes out at this detail, 64 px a 32-unit cell (the floor's look, ART0's 2x detail).
 const DETAIL: int = ArtDetail.DETAIL
@@ -51,9 +65,19 @@ var _columns: int = 0
 var _state: PackedInt32Array = PackedInt32Array()
 var _was: PackedInt32Array = PackedInt32Array()
 var _since: PackedFloat32Array = PackedFloat32Array()
-## Each cell's drawn neighbours (NEIGHBOURS' bits), and whether each state is drawn.
-var _mask: PackedInt32Array = PackedInt32Array()
-var _drawn: PackedByteArray = PackedByteArray()
+## Each cell's packed surroundings, the cells whose own wait to be worked out again (each once), and each state's look
+## (-1: not drawn) and whether that burns.
+var _packed: PackedInt32Array = PackedInt32Array()
+var _stale: PackedInt32Array = PackedInt32Array()
+var _is_stale: PackedByteArray = PackedByteArray()
+var _look: PackedInt32Array = PackedInt32Array()
+var _burns: PackedByteArray = PackedByteArray()
+## The rings on its water, and how many cells show water.
+var rings: CoverRingsScript = null
+var _water: PackedByteArray = PackedByteArray()
+var _water_cells: int = 0
+var _shimmer: bool = true
+var _looks: int = 0
 var _rows: int = 0
 ## When the sea last drew back from each cell (`drain`, Feel's clock; long before any clock: never), and
 ## how soon after a cell must begin to dry to go as the sea's water does (the cover steps in between).
@@ -107,6 +131,7 @@ var _patch_colour: PackedColorArray = PackedColorArray()
 func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	kind = laid.kinds[kind_index]
 	mark = kind_index + 1
+	rings = CoverRingsScript.new(BODIES)
 	centered = false
 	position = laid.origin
 	scale = Vector2(CoverLayout.CELL, CoverLayout.CELL)
@@ -129,8 +154,12 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_since.fill(now)
 	_drained_at.resize(cells)
 	_drained_at.fill(NEVER)
-	_mask.resize(cells)
-	_mask.fill(0)
+	_packed.resize(cells)
+	_packed.fill(0)
+	_stale.resize(0)
+	_is_stale.resize(cells)
+	_is_stale.fill(0)
+	_water_cells = 0
 	_depth.resize(cells)
 	_stack.resize(cells)
 	_seen.resize(cells)
@@ -162,7 +191,7 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	if _is_drawn(0):
 		# Every cell at rest is drawn: each one's neighbours inside the grid are.
 		for cell in cells:
-			_mask[cell] = _mask_of(cell)
+			_packed[cell] = _packed_of(cell)
 			_write(cell)
 	ViewReadersScript.set_uniform(made, &"cells", texture)
 	_work_depths()
@@ -185,27 +214,40 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	ViewReadersScript.mark_changed(self)
 
 
-## The uniforms of the kind's states' looks (the shader's arrays, STATES long), and their glow.
+## The shader's row of the look of `material` in the way of `surface`, crackling or giving off its `spark`: the one
+## already in `looks`, or a new one.
+func _look_row(looks: Array[PackedColorArray], material: StringName, surface: int, spark: StringName, crackles: bool) -> int:
+	var shades: PackedColorArray = Palette.shades_of(material)
+	var row := PackedColorArray([Color(shades[0], float(surface)), shades[1], shades[2], Color(0.0, 0.0, 0.0, 0.0)])
+	if spark != &"" and Palette.has(spark):
+		row[3] = Color(Palette.shades_of(spark)[2], 1.0 if crackles else 0.5)
+	for at in looks.size():
+		# An under look names no spark: the look it is of, whatever it sparks with.
+		if looks[at] == row or (spark == &"" and looks[at][0] == row[0] and looks[at][1] == row[1]):
+			return at
+	looks.append(row)
+	return looks.size() - 1
+
+
+## The uniforms of the kind's states' looks (the shader's `states`, `traces` and `look_*`), and their glow.
 func _set_looks(made: ShaderMaterial) -> void:
-	var fills := PackedColorArray()
-	var edges := PackedColorArray()
-	var glints := PackedColorArray()
-	var unders := PackedColorArray()
-	var under_edges := PackedColorArray()
-	var under_lights := PackedColorArray()
-	var sparks := PackedColorArray()
-	var motions := PackedColorArray()
-	var surfaces := PackedColorArray()
+	var looks: Array[PackedColorArray] = []
+	var rows := PackedVector4Array()
+	rows.resize(STATES)
+	rows.fill(Vector4(-1.0, -1.0, 0.0, 1.0))
 	var traces := PackedColorArray()
-	for list: PackedColorArray in [fills, edges, glints, unders, under_edges, under_lights, sparks, motions, surfaces, traces]:
-		list.resize(STATES)
-		list.fill(Color(0.0, 0.0, 0.0, 0.0))
+	traces.resize(STATES)
+	traces.fill(Color(0.0, 0.0, 0.0, 0.0))
 	_glow.resize(STATES)
 	_glow.fill(0.0)
 	_glow_colour.resize(STATES)
 	_glow_colour.fill(Color.BLACK)
-	_drawn.resize(STATES)
-	_drawn.fill(0)
+	_look.resize(STATES)
+	_look.fill(-1)
+	_burns.resize(STATES)
+	_burns.fill(0)
+	_water.resize(STATES)
+	_water.fill(0)
 	_moving.resize(STATES)
 	_moving.fill(0)
 	_shrinking.resize(STATES)
@@ -215,44 +257,40 @@ func _set_looks(made: ShaderMaterial) -> void:
 		if state == null:
 			continue
 		if state.flat_trace != &"" and Palette.has(state.flat_trace):
-			traces[at] = Palette.shades_of(state.flat_trace)[0]
-		surfaces[at] = Color(float(state.flat_surface), state.flat_trace_seconds, float(state.flat_under_surface), 0.0)
+			traces[at] = Color(Palette.shades_of(state.flat_trace)[0], state.flat_trace_seconds)
 		if state.flat_glow != &"" and Palette.has(state.flat_glow) and state.flat_glow_strength > 0.0:
 			_glow[at] = state.flat_glow_strength
 			_glow_colour[at] = Palette.shades_of(state.flat_glow)[2]
 		if state.flat_material == &"" or not Palette.has(state.flat_material):
 			continue
-		var shades: PackedColorArray = Palette.shades_of(state.flat_material)
-		_drawn[at] = 1
+		_look[at] = _look_row(looks, state.flat_material, state.flat_surface, state.flat_spark, state.flat_motion == CoverState.FlatMotion.CRACKLE)
+		_burns[at] = 1 if state.flat_surface == CoverState.FlatSurface.FIRE else 0
+		_water[at] = 1 if state.flat_surface == CoverState.FlatSurface.WATER else 0
 		if state.flat_motion == CoverState.FlatMotion.GROW or state.flat_motion == CoverState.FlatMotion.SHRINK or state.flat_motion == CoverState.FlatMotion.GROW_IN:
 			_moving[at] = 1
 			_shrinking[at] = 1 if state.flat_motion == CoverState.FlatMotion.SHRINK else 0
-		edges[at] = shades[0]
-		fills[at] = shades[1]
-		glints[at] = shades[2]
-		if state.flat_under != &"" and Palette.has(state.flat_under):
-			var under: PackedColorArray = Palette.shades_of(state.flat_under)
-			under_edges[at] = under[0]
-			unders[at] = under[1]
-			under_lights[at] = under[2]
-		if state.flat_spark != &"" and Palette.has(state.flat_spark):
-			sparks[at] = Palette.shades_of(state.flat_spark)[2]
-		motions[at] = Color(float(state.flat_motion), float(state.animation_frames), float(state.animation_fps), 1.0 if state.animation_loops else 0.0)
-	ViewReadersScript.set_uniform(made, &"fills", fills)
-	ViewReadersScript.set_uniform(made, &"edges", edges)
-	ViewReadersScript.set_uniform(made, &"glints", glints)
-	ViewReadersScript.set_uniform(made, &"unders", unders)
-	ViewReadersScript.set_uniform(made, &"under_edges", under_edges)
-	ViewReadersScript.set_uniform(made, &"under_lights", under_lights)
-	ViewReadersScript.set_uniform(made, &"sparks", sparks)
-	ViewReadersScript.set_uniform(made, &"motions", motions)
-	ViewReadersScript.set_uniform(made, &"surfaces", surfaces)
+		rows[at] = Vector4(float(_look[at]), -1.0, float(state.flat_motion), float(maxi(state.animation_frames, 1)) / maxf(state.animation_fps, 1.0))
+	# The looks under them last, so each finds the state's whose own it is, spark and all.
+	for at in mini(kind.states.size(), STATES):
+		var state: CoverState = kind.states[at]
+		if state != null and _look[at] >= 0 and state.flat_under != &"" and Palette.has(state.flat_under):
+			rows[at].y = float(_look_row(looks, state.flat_under, state.flat_under_surface, &"", false))
+	assert(looks.size() <= LOOKS, "a flat kind shows at most LOOKS looks")
+	for part in LOOK_UNIFORMS.size():
+		var shades := PackedColorArray()
+		shades.resize(LOOKS)
+		for at in mini(looks.size(), LOOKS):
+			shades[at] = looks[at][part]
+		ViewReadersScript.set_uniform(made, LOOK_UNIFORMS[part], shades)
+	ViewReadersScript.set_uniform(made, &"states", rows)
 	ViewReadersScript.set_uniform(made, &"traces", traces)
+	_looks = looks.size()
 	_rest_trace = traces[0].a > 0.0
 
 
 ## The animated detail (ripples, twinkles, wisps) played (on) or held still (the effects' Low row).
 func set_shimmer(on: bool) -> void:
+	_shimmer = on
 	if material != null:
 		ViewReadersScript.set_uniform(material as ShaderMaterial, &"shimmer", on)
 
@@ -268,23 +306,22 @@ func show_cell(cell: int, columns: int, state: int, now: float) -> void:
 	_was[cell] = was
 	_state[cell] = state
 	_since[cell] = now
-	_write(cell)
 	_fresh[cell] = 1
 	if _is_open(state) != _is_open(was):
 		_open.change(cell, _is_open(state))
 	if _is_moving(state):
 		_shape_dirty = true
-	if _is_drawn(state) != _is_drawn(was):
-		# Its neighbours' masks change with it.
-		var x: int = cell % _columns
-		var y: int = cell / _columns
-		for bit in NEIGHBOURS.size():
-			var nx: int = x + NEIGHBOURS[bit].x
-			var ny: int = y + NEIGHBOURS[bit].y
-			if nx >= 0 and ny >= 0 and nx < _columns and ny < _rows:
-				var other: int = ny * _columns + nx
-				_mask[other] = _mask_of(other)
-				_write(other)
+	if _water[state] != _water[was]:
+		_water_cells += 1 if _water[state] != 0 else -1
+	# What is round it changes for its neighbours too: worked out once, at the next `hand`.
+	var x: int = cell % _columns
+	var y: int = cell / _columns
+	for ny in range(maxi(y - 1, 0), mini(y + 2, _rows)):
+		for nx in range(maxi(x - 1, 0), mini(x + 2, _columns)):
+			var other: int = ny * _columns + nx
+			if _is_stale[other] == 0:
+				_is_stale[other] = 1
+				_stale.append(other)
 	_dirty = true
 	if _glowing_at[cell] < 0 and (_glow_of(state) > 0.0 or _glow_of(was) > 0.0):
 		_glowing_at[cell] = _glowing.size()
@@ -322,20 +359,45 @@ func _is_open(state: int) -> bool:
 
 
 func _is_drawn(state: int) -> bool:
-	return state >= 0 and state < _drawn.size() and _drawn[state] != 0
+	return state >= 0 and state < _look.size() and _look[state] >= 0
 
 
-## Which of cell `cell`'s neighbours are drawn (NEIGHBOURS' bits).
-func _mask_of(cell: int) -> int:
+## What is round cell `cell`, as the shader reads it: its drawn neighbours (NEIGHBOURS' bits), MIXED where one of them or
+## itself moves or two of them show two looks, FLAMES where one burns, and, for a bare cell, a drawn neighbour's state.
+func _packed_of(cell: int) -> int:
 	var x: int = cell % _columns
 	var y: int = cell / _columns
-	var mask: int = 0
+	var state: int = _state[cell]
+	var look: int = _look[state]
+	var found: int = (MIXED if _moving[state] != 0 else 0) | (FLAMES if _burns[state] != 0 else 0)
+	var lent: int = 0
 	for bit in NEIGHBOURS.size():
 		var nx: int = x + NEIGHBOURS[bit].x
 		var ny: int = y + NEIGHBOURS[bit].y
-		if nx >= 0 and ny >= 0 and nx < _columns and ny < _rows and _is_drawn(_state[ny * _columns + nx]):
-			mask |= 1 << bit
-	return mask
+		if nx < 0 or ny < 0 or nx >= _columns or ny >= _rows:
+			continue
+		var near: int = _state[ny * _columns + nx]
+		var other: int = _look[near]
+		if other < 0:
+			continue
+		found |= 1 << bit
+		if look < 0:
+			look = other
+			lent = near
+		if other != look or _moving[near] != 0:
+			found |= MIXED
+		if _burns[near] != 0:
+			found |= FLAMES
+	return found + lent * LEND
+
+
+## The cells whose surroundings changed, worked out again and written.
+func _refresh() -> void:
+	for cell in _stale:
+		_is_stale[cell] = 0
+		_packed[cell] = _packed_of(cell)
+		_write(cell)
+	_stale.resize(0)
 
 
 ## Each cell that began a growing or shrinking state this frame: its distance from its motion's edge
@@ -450,7 +512,7 @@ func depth_of(cell: int) -> Vector2:
 func _write(cell: int) -> void:
 	var x: int = cell % _columns
 	var y: int = cell / _columns
-	_cells.set_pixel(x, y, Color(float(_state[cell]), _since[cell], float(_was[cell]), float(_mask[cell])))
+	_cells.set_pixel(x, y, Color(float(_state[cell]), _since[cell], float(_was[cell]), float(_packed[cell])))
 	if _box_to.x <= _box_from.x:
 		_box_from = Vector2i(x, y)
 		_box_to = Vector2i(x + 1, y + 1)
@@ -487,7 +549,28 @@ func drawn_region() -> Rect2i:
 
 ## Cell `cell`'s drawn neighbours (NEIGHBOURS' bits; for tests).
 func neighbours_drawn(cell: int) -> int:
-	return _mask[cell] if cell >= 0 and cell < _mask.size() else 0
+	return packed_at(cell) & 255
+
+
+## What is round cell `cell`, packed (`_packed_of`; for tests).
+func packed_at(cell: int) -> int:
+	_refresh()
+	return _packed[cell] if cell >= 0 and cell < _packed.size() else 0
+
+
+## How many looks its states show between them (for tests).
+func look_count() -> int:
+	return _looks
+
+
+## Whether water lies on any cell of it.
+func has_water() -> bool:
+	return _water_cells > 0
+
+
+## The rings on its water, or null where nothing should make one: no water, or everything held still.
+func rings_wanted() -> CoverRingsScript:
+	return rings if _shimmer and _water_cells > 0 else null
 
 
 func _glow_of(state: int) -> float:
@@ -551,7 +634,7 @@ func _drop_glowing(at: int) -> void:
 
 ## Whether `hand` would hand nothing over but the clock: nothing changed since, no water still easing.
 func is_settled() -> bool:
-	return not (_shape_dirty or _box_moved or _dirty or _open.is_easing())
+	return not (rings.is_running() or _shape_dirty or _box_moved or _dirty or _open.is_easing())
 
 
 ## Settled until Feel's clock `now`, its frames not handed: water that changes next eases from then.
@@ -563,6 +646,8 @@ func still_until(now: float) -> void:
 ## when a cell changed.
 func hand(now: float) -> void:
 	CoverClockScript.hand(now)
+	rings.hand(material as ShaderMaterial, now)
+	_refresh()
 	if _shape_dirty:
 		_shape_dirty = false
 		_work_depths()

@@ -315,3 +315,33 @@ func test_the_sprite_is_cut_to_the_cells_it_draws() -> void:
 	laid.kinds = [kind] as Array[CoverKind]
 	var everywhere := _flat(laid)
 	check_equal(everywhere.drawn_region(), Rect2i(0, 0, laid.columns, laid.rows), "a rest state drawn: the whole grid")
+
+
+## The states share few looks (the shader's table of them), water under ice or oil under a fire the same as their own.
+func test_the_states_share_their_looks() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	check_equal(flat.look_count(), 7, "water, live water, ice, steam, oil, fire, soot")
+	check(flat.look_count() <= CoverFlatScript.LOOKS, "within the shader's")
+	var rows: PackedVector4Array = (flat.material as ShaderMaterial).get_shader_parameter(&"states")
+	check_equal(rows[_state(&"dry")].x, -1.0, "dry floor has none")
+	check_equal(rows[_state(&"freezing")].y, rows[_state(&"wet")].x, "ice grows over the water itself")
+	check_equal(rows[_state(&"catching")].y, rows[_state(&"oiled")].x, "fire over the oil itself")
+	check_equal(rows[_state(&"burning_down")].y, rows[_state(&"scorched")].x, "and dies down to the soot itself")
+
+
+## A cell tells the shader where it must look round it: where looks meet or move, and where a flame may stand over it.
+func test_a_cell_says_what_is_round_it() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	var wet: int = _state(&"wet")
+	for cell: int in [9, 10]:
+		flat.show_cell(cell, laid.columns, wet, 1.0)
+	check_equal(flat.packed_at(9), 2, "one look, still: nothing to look up")
+	check_equal(flat.packed_at(1) / CoverFlatScript.LEND, wet, "a bare cell is lent its neighbour's look")
+	flat.show_cell(10, laid.columns, _state(&"freezing"), 2.0)
+	check(flat.packed_at(9) & CoverFlatScript.MIXED != 0, "ice comes beside it")
+	flat.show_cell(10, laid.columns, wet, 3.0)
+	check_equal(flat.packed_at(9), 2, "and is gone")
+	flat.show_cell(10, laid.columns, _state(&"burning"), 4.0)
+	check(flat.packed_at(1) & CoverFlatScript.FLAMES != 0, "a flame may stand over the cell above a burning one")

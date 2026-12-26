@@ -24,6 +24,8 @@
 
 - **The owner's answers (2026-11-26):** puddles shrink as one puddle from their outer edge (built); the +14% on 4p is fine, since Low turns the extras off; the light strengths (live 0.3 Arc, steam 0.15 Bone) and the shading (water sunken, ice raised) stay as built.
 
+- **The liquids anew (the owner, 2026-12-26):** water, ice, oil, burning oil and soot are drawn round and by the shared liquid (docs/STYLE.md, "Liquids"; gameplay/feel/README.md, "The liquids"); at Low a live lake's crackle and a fire's flames hold still too, their glow and sparks still telling them. Where this page says otherwise of the look, those two hold.
+
 ## Tests and shots
 
 - `tests/gameplay/feel/test_floor_look.gd`: the states' looks as data; a bad glow or mark named; a cell keeps the state before; live water lights a patch a row at its cells' middle, eased in and out, none from still water; a renewal restarts nothing; the lights' limit; Low holds the floor still and gives off none of its motes; a frame of the lights allocates nothing; each cell's distance from its puddle's edge and its puddle's deepest, worked out again as what is drawn changes; freezing creeps in, drying and steam shrink.

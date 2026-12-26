@@ -5,80 +5,72 @@ shader_type canvas_item;
 // one sprite a room, its texture (and `cells`) the room's cover grid (a texel a cell,
 // `CoverLayout.CELL` px of the world): red the state the cell shows (its index in its kind's states),
 // green when it began to show it (Feel's clock, `cover_view_time`'s), blue the state it showed before, alpha
-// which of its 8 neighbours are drawn (bits NB_*, kept by cover_flat.gd), so a pixel reads one texel but
-// at an inner bend. The
-// sprite is scaled by the cell's side, so UV * the grid's size * CELL * art_detail is the room's art
-// pixel. The cells stay the game's grid; only the look is shaped.
+// what is round it, packed by cover_flat.gd (`NB_*`, `MIXED`, `FLAMES`, `LEND`), so a pixel reads one texel
+// but where looks meet or move. The sprite is scaled by the cell's side, so UV * the grid's size * CELL *
+// art_detail is the room's art pixel. The cells stay the game's grid; only the look is shaped.
 //
-// **Shapes.** A drawn cell (its `fills` alpha above 0) fills its cell and joins its drawn neighbours.
-// A side toward an undrawn cell (or the grid's edge) is its shape's edge, wobbling in or out by whole
-// pixels along its length (a hash of where along the world's line it lies, so two cells' edges meet);
-// where two such sides meet the corner is rounded (a stepped quarter circle, CORNER world px), and where
-// three drawn cells meet round an undrawn one, the undrawn one draws the inner bend (a fillet) in its
-// neighbour's look, so a puddle is one rounded shape across its cells. The shape's outer pixel is its
-// material's shadow (`edges`). Everything is whole pixels: no blur, no fade (docs/STYLE.md, "Smooth").
+// **Shape.** What lies on the cells is drawn as one round, joined shape, like something spilt, never as the cells: each
+// cell spreads over its neighbours by a quadratic B-spline (three cells wide, so a cell's own 3 x 3 is all a pixel
+// needs), and the liquid lies where the sum is over LEVEL. A straight edge lies about on its cells' own, a corner is round,
+// a bend is filled, and nowhere is the drawn edge farther than a third of a cell from the cells'
+// (tests/gameplay/feel/test_liquid_edge.gd checks every neighbourhood). The sum and its slope also say how
+// far in from the bank a pixel lies and which way the bank faces. Whole art pixels: no blur (docs/STYLE.md).
 //
-// **Motion** (`motions` .x; CoverState.FlatMotion), played from when the cell began to show its state
-// over .y frames at .z a second (.w above 0.5: looping), the puddle as one shape (the owner, 2026-11-26):
-// a front moves through the puddle's distance from its edge (`depths`, `front`) by steps of its frames:
-// STILL; GROW, spreading from the puddle's middle out; SHRINK, shrinking from its outer edge in, gone
-// at its last frame (water the sea draws back from, whose `depths` green is below 0, breaks up in pools
-// instead, `pools`: its rows go one after another as one sheet); CRACKLE, sparks and arcs of `sparks` a frame each; GROW_IN, creeping from its
-// outer edge in.
-// While a state grows or shrinks, `unders` (alpha above 0) is drawn joined where it is not: ice over
-// the water it freezes.
+// **Looks** (`look_*`): a state's look is a material's shades in the way of its surface (CoverState.FlatSurface, the
+// liquids of liquid.gdshaderinc): WATER clear, with rings where something touched it (`rings`); ICE a raised
+// sheet, cracks and a shine that widens where the spell light is on it; STEAM water with wisps rising as it goes;
+// OIL heavy and black, its shine in the light near it; FIRE that oil between low flames that stand up from it;
+// SCORCH soot, its edge crumbling, with embers that wink out; PLAIN its base and glints. A look whose spark has an
+// alpha crackles with it (live water).
 //
-// **Surface** (`surfaces` .x; CoverState.FlatSurface): PLAIN, its base and glints; WATER, a deep band
-// of its shadow under its upper left bank, a rim of its light inside its lower right one and ripples
-// that shimmer; ICE, a raised sheet lit along its upper left edge, cracks of its shadow, a shine of its
-// light that widens where the spell light is on it (`view_light`, the light grid) and twinkles; STEAM,
-// wisps of `sparks` rising, thinning over the state's frames; OIL, a slick lying in the floor as
-// water does, its sheen (thin streaks of its light) drifting a pixel every other shimmer frame; FIRE,
-// a low bed of its shadow glowing in flickering patches of its base with thin tongues an art pixel
-// wide, a new height each frame of FIRE_FPS, Bone's white heat at their roots (every row: it is
-// danger), the rest of the fire its state's motes (smoke, specks, cinders); SCORCH, soot
-// speckled with its base, cracks of its shadow, and embers of `sparks` that wink out over the state's
-// frames (docs/milestones/oil-spill.md). Under a state that grows or shrinks, `surfaces` .z is the
-// surface drawn on `unders`: WATER, OIL or SCORCH. `shimmer` off (the effects' Low row)
-// holds the ripples, the twinkles and the wisps still; a crackle plays at every row (it is the game's
-// danger).
+// **Motion** (`states`: its look, the look under it, CoverState.FlatMotion, its seconds): a moving state's look
+// covers its cell from 0 to 1 as its front passes the cell (`depths`: how deep in its puddle the cell lies), and
+// what it leaves is the look under it, or none. The amounts are spread as the cells are, so a front runs along the
+// same round shape, from cell to cell without a seam: GROW from the puddle's middle out, SHRINK from its
+// edge in, GROW_IN from its edge in. Water the sea draws back from (`depths` green below 0) breaks up in
+// pools instead (`pools`): its rows go one after another as one sheet.
 //
-// **Trace** (`traces`, `surfaces` .y its seconds): a cell undrawn now whose last state leaves a mark
-// (dried water's damp, steam's scorch) shows a sparse speckle of it, thinning away in 4 steps.
+// `shimmer` off (the effects' Low row) holds everything still. **Trace** (`traces`, its alpha the seconds): a cell
+// undrawn now whose last state leaves a mark (dried water's damp, steam's scorch) shows a sparse speckle of
+// it in the same round shape, thinning away in 4 steps.
 
 #include "res://gameplay/feel/light_views.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 const float CELL = 16.0;
 const int STATES = 20;
+const int LOOKS = 10;
+const int RINGS = 12;
 // The most seconds between two neighbouring cells the same wave lets go of.
 const float SEA_APART = 0.5;
 // Cells a texel of `open_water` (OpenWater.PITCH).
 const float OPEN_PITCH = 3.0;
-// A cell's drawn neighbours, by bit (CoverFlat.NEIGHBOURS).
-const int NB_L = 1;
-const int NB_R = 2;
-const int NB_U = 4;
-const int NB_D = 8;
-const int NB_UL = 16;
-const int NB_UR = 32;
-const int NB_DL = 64;
-const int NB_DR = 128;
-// The rounded corner's radius and how far an edge wobbles, in world px (times art_detail).
-const int CORNER = 6;
-const int WOBBLE_RUN = 4;
-// The shimmer's clock (frames a second) and the light's brightest channel from which ice's shine
+// A cell's drawn neighbours, by bit (CoverFlat.NEIGHBOURS): left, right, up, down, then up-left, up-right, down-left,
+// down-right; then whether looks meet or move among it and them, whether one of them burns, and (from LEND up) the
+// state of a drawn one, which an undrawn cell's rounded bends are drawn in.
+const int MIXED = 256;
+const int FLAMES = 512;
+const int LEND = 1024;
+// How much must lie at a place for it to be drawn, how much the edge wanders round that, and how far round the
+// middle of a cell that is not drawn stays bare whatever lies round it (cells).
+const float LEVEL = 0.44;
+const float WANDER = 0.05;
+const float BARE = 0.24;
+// The clocks of what plays in frames (frames a second), and the light's brightest channel from which ice's shine
 // widens and turns white-hot (the apply rect's lit and bright steps, SpellLight.lit_steps .y, .w).
 const float SHIMMER_FPS = 6.0;
 const float WISP_FPS = 12.0;
-// How far apart the bands of sky in a puddle lie (world px, across them).
-const float SKY_APART = 24.0;
-const float FIRE_FPS = 12.0;
-const int SURFACE_WATER = 1;
-const int SURFACE_OIL = 4;
-const int SURFACE_FIRE = 5;
-const int SURFACE_SCORCH = 6;
+const float CRACKLE_FPS = 12.0;
+// A flame is its own light: what it holds up against a dark room's shade.
+const float FLAME_LIT = 1.3;
 const float ICE_LIT = 0.16;
 const float ICE_BRIGHT = 0.45;
+// How long a ring runs (s; cover_rings.gd, SECONDS).
+const float RING_SECONDS = 1.1;
+// CoverState.FlatMotion.
+const int GROW = 1;
+const int SHRINK = 2;
+const int CRACKLE = 3;
 
 // Feel's clock, one global uniform for every view (gameplay/feel/cover_clock.gd).
 global uniform float cover_view_time;
@@ -90,107 +82,39 @@ uniform vec2 room_origin = vec2(0.0);
 // The effects' row's animated detail (EffectsQuality.floor_shimmer).
 uniform bool shimmer = true;
 // Clear water, a room's to choose (`RoomSea`): the floor seen through a thin sheet of this, a bright line along its
-// edge and a slow net of light in it. Alpha 0: the water every other place has.
+// edge and a slow net of light where it lies wide. Alpha 0: the water every other place has.
 uniform vec4 clear_water : source_color = vec4(0.0);
 uniform vec4 clear_light : source_color = vec4(0.0);
-// Ice's white-hot shine (Bone's light).
+// White heat (Bone's light).
 uniform vec4 white_hot = vec4(0.957, 0.945, 0.918, 1.0);
 // The room's cover grid (the sprite's own texture, handed again whenever it is).
 uniform sampler2D cells : filter_nearest;
-// Each cell's distance from its puddle's edge (red, cells at its middle; -0.5 not drawn) and its
-// puddle's most (green), worked out by cover_flat.gd as what is drawn changes.
+// Each moving cell's distance from its motion's edge (red, cells at its middle) and its motion's most (green), worked
+// out by cover_flat.gd as the motion begins.
 uniform sampler2D depths : filter_nearest;
 // How open the water is round each place (open_water.gd).
 uniform sampler2D open_water : filter_linear, repeat_disable;
-uniform vec4 fills[STATES];
-uniform vec4 edges[STATES];
-uniform vec4 glints[STATES];
-uniform vec4 unders[STATES];
-uniform vec4 under_edges[STATES];
-uniform vec4 under_lights[STATES];
-uniform vec4 sparks[STATES];
-uniform vec4 motions[STATES];
-uniform vec4 surfaces[STATES];
+// Where something touched the water: its place (world px), when (Feel's clock) and how far its ring runs (px).
+uniform int ring_count = 0;
+uniform vec4 rings[RINGS];
+// A state's look and the look under it (-1: none), its motion and how long that takes (s); the mark it leaves (alpha:
+// its seconds).
+uniform vec4 states[STATES];
 uniform vec4 traces[STATES];
+// A look's shades (the shadow's alpha its CoverState.FlatSurface) and its spark's light (alpha above 0: it crackles).
+uniform vec4 look_shade[LOOKS];
+uniform vec4 look_base[LOOKS];
+uniform vec4 look_light[LOOKS];
+uniform vec4 look_spark[LOOKS];
 
 void vertex() {
 	LIGHT_VIEW_FIND;
-}
-
-vec4 cell_at(ivec2 cell, ivec2 size) {
-	if (cell.x < 0 || cell.y < 0 || cell.x >= size.x || cell.y >= size.y) {
-		return vec4(-1.0, 0.0, -1.0, 0.0);
-	}
-	return texelFetch(cells, cell, 0);
-}
-
-bool drawn(int state) {
-	return state >= 0 && state < STATES && fills[state].a > 0.0;
-}
-
-int state_of(vec4 texel) {
-	return texel.r < -0.5 ? -1 : int(texel.r + 0.5);
 }
 
 uint pixel_hash(ivec2 p, int salt) {
 	uint h = uint(p.x) * 374761393u + uint(p.y) * 668265263u + uint(salt) * 2246822519u;
 	h = (h ^ (h >> 13u)) * 1274126177u;
 	return h ^ (h >> 16u);
-}
-
-// The frame of state `s`'s motion, `age` seconds after the cell began to show it.
-int frame_of(int s, float age) {
-	vec4 motion = motions[s];
-	int frames = max(int(motion.y + 0.5), 1);
-	int frame = int(floor(max(age, 0.0) * max(motion.z, 1.0)));
-	return motion.w > 0.5 ? frame % frames : min(frame, frames - 1);
-}
-
-// How far in a closed side's edge lies at `along` art px along the world's line `line`: 0 to 2 world
-// px, a height a run of WOBBLE_RUN world px, stepped by whole pixels from one run's height to the next.
-int wobble(int along, int line, int salt, int d) {
-	int run = WOBBLE_RUN * d;
-	int k = along / run;
-	int t = along - k * run;
-	int a = int(pixel_hash(ivec2(k, line), salt) % uint(2 * d + 1));
-	int b = int(pixel_hash(ivec2(k + 1, line), salt) % uint(2 * d + 1));
-	return (a * (run - t) + b * t) / run;
-}
-
-// Whether state `s` grows or shrinks (GROW, SHRINK, GROW_IN): its front moves through the puddle.
-bool moving(int s) {
-	int kind = int(motions[s].x + 0.5);
-	return kind == 1 || kind == 2 || kind == 4;
-}
-
-// Whether state `s` has finished growing in (GROW or GROW_IN at its last frame): its shape is whole.
-bool settled(int s, float age) {
-	int kind = int(motions[s].x + 0.5);
-	if (kind != 1 && kind != 4) {
-		return !moving(s);
-	}
-	return frame_of(s, age) >= max(int(motions[s].y + 0.5), 1) - 1;
-}
-
-// The distance from its motion's edge (cells) at the room's art pixel `px`, for a cell whose texel is
-// `here`: the cells' distances (`depths` red, at each cell's middle) weighed between the four nearest
-// middles, a cell not of the same motion (another state, another start or the sea's) or outside the grid -0.5;
-// never below 0 inside the cell.
-float depth_at(ivec2 px, int side, ivec2 size, vec4 here) {
-	vec2 p = (vec2(px) + 0.5) / float(side) - 0.5;
-	ivec2 c = ivec2(floor(p));
-	vec2 t = p - floor(p);
-	float v[4];
-	for (int k = 0; k < 4; k++) {
-		ivec2 at = c + ivec2(k % 2, k / 2);
-		bool inside = at.x >= 0 && at.y >= 0 && at.x < size.x && at.y < size.y;
-		ivec2 safe = clamp(at, ivec2(0), size - ivec2(1));
-		vec4 other = texelFetch(cells, safe, 0);
-		bool same = inside && abs(other.r - here.r) < 0.5 && other.g == here.g;
-		vec2 depth = texelFetch(depths, safe, 0).rg;
-		v[k] = same && depth.g >= 0.0 ? depth.r : -0.5;
-	}
-	return max(mix(mix(v[0], v[1], t.x), mix(v[2], v[3], t.x), t.y), 0.0);
 }
 
 // Where the water the sea draws back from stands longest at art pixel `px` (0 to 1): pools and the necks between them, each cell
@@ -217,11 +141,10 @@ float sea_step(ivec2 cell, ivec2 size, float own) {
 	return texel.g < 0.0 && abs(texel.r - own) < SEA_APART ? texel.r - own : SEA_APART;
 }
 
-// When the sea let go of art pixel `px` (Feel's clock): its cell's moment (`depths` red, where its green is
-// below 0) at the cell's middle, and between two middles between theirs, so its rows have no seam; past
-// the last cell let go, on at the pace of the two behind it.
-float sea_start(ivec2 px, int side, ivec2 size) {
-	ivec2 cell = px / ivec2(side);
+// When the sea let go of art pixel `px` (Feel's clock), by cell `cell` (the one it lies in, or the one that lends it its
+// look): the cell's moment (`depths` red, where its green is below 0) at the cell's middle, and between two middles
+// between theirs, so its rows have no seam; past the last cell let go, on at the pace of the two behind it.
+float sea_start(ivec2 px, ivec2 cell, int side, ivec2 size) {
 	vec2 off = (vec2(px - cell * side) + 0.5) / float(side) - 0.5;
 	float own = texelFetch(depths, cell, 0).r;
 	float at = own;
@@ -233,106 +156,6 @@ float sea_start(ivec2 px, int side, ivec2 size) {
 		at += abs(along) * (ahead < SEA_APART ? ahead : (behind < SEA_APART ? -behind : 0.0));
 	}
 	return at;
-}
-
-// How far (art px; below 0: not yet or no longer there) pixel `px` lies inside the front of state
-// `s`'s motion, `age` seconds after its cell (texel `here`) began to show it, its motion `most` cells
-// deep at its deepest: GROW spreads from the middle out, SHRINK shrinks from the outer edge in,
-// GROW_IN creeps from the outer edge in, all by steps of the state's frames and as one shape. The last
-// frame is exact: GROW and GROW_IN whole (the next state's shape), SHRINK gone.
-int front(int s, float age, ivec2 px, int side, ivec2 size, vec4 here, float most, int d) {
-	int kind = int(motions[s].x + 0.5);
-	int frames = max(int(motions[s].y + 0.5), 1);
-	int frame = frame_of(s, age);
-	if (kind == 2 && most < 0.0) {
-		// The sea's water, let go row by row (cover_flat.gd, `drain`): one sheet that breaks up in pools,
-		// by the seconds, not the frames, and whole at its first.
-		float gone = clamp((cover_view_time - sea_start(px, side, size)) * motions[s].z / float(max(frames - 1, 1)), 0.0, 1.0);
-		int in_from = int(floor((pools(px, d) + 0.3 - gone * 1.4) * float(40 * d)));
-		// Far from where it breaks up the sheet is as it was (`water`: its swells whole by then).
-		return in_from >= 12 * d ? 9999 : in_from;
-	}
-	if (frame >= frames - 1) {
-		return kind == 2 ? -1 : 9999;
-	}
-	// Past the deepest pixel, its wobble taken in.
-	float deepest = most * float(side) + float(2 * d) + 1.0;
-	float depth = depth_at(px, side, size, here) * float(side) + float(wobble(px.x + px.y, 7, 3, d));
-	if (kind == 1) {
-		return int(floor(depth - deepest * float(frames - 1 - frame) / float(frames)));
-	}
-	if (kind == 2) {
-		return int(floor(depth - deepest * float(frame + 1) / float(frames)));
-	}
-	return int(floor(deepest * float(frame + 1) / float(frames) - depth));
-}
-
-// The distance (whole art px, 0 the outer pixel, below 0 outside) from pixel `f` of a cell of side
-// `side` to its shape's edge, its closed sides given by `cl` (left, right, up, down; an open side is
-// joined), `px` the room's pixel (for the wobble), `cell` the cell; `inset` more in from every side.
-// `nb` the cell's drawn neighbours (NB_*; 0 while it is a shape of its own): a closed side's end that
-// meets an inner bend (the side's neighbour beyond its end and the cell past it drawn) follows the
-// bend's arc, the same arc the undrawn cell draws its fillet to, so the shape has no seam there.
-// `low` is set to whether the nearest edge faces down or right (the shape's far, lower right side).
-int edge_dist(ivec2 f, int side, bvec4 cl, ivec2 px, ivec2 cell, int inset, int nb, int d, out bool low) {
-	int last = side - 1;
-	int best = 9999;
-	low = false;
-	int r = CORNER * d;
-	// A streak a cell wide (what a shot leaves) narrows between its cells' borders, each by its own.
-	bool across = cl.z && cl.w;
-	if (across != (cl.x && cl.y)) {
-		int along = across ? f.x : f.y;
-		float narrow = 1.5 + 3.5 * float(pixel_hash(cell, 41) % 256u) / 255.0;
-		inset += int(floor(narrow * float(d) * (0.5 - 0.5 * cos(6.2831853 * (float(along) + 0.5) / float(side)))));
-	}
-	vec2 c = vec2(f) + 0.5;
-	float fr = float(r);
-	float fs = float(side);
-	// Each closed side: its straight edge, or the bend's arc at an end that meets one.
-	if (cl.x) {
-		vec2 centre = f.y < r && (nb & (NB_U | NB_UL)) == (NB_U | NB_UL) ? vec2(-fr, fr) : (f.y > last - r && (nb & (NB_D | NB_DL)) == (NB_D | NB_DL) ? vec2(-fr, fs - fr) : vec2(-1.0e6));
-		int v = centre.x > -1.0e5 ? int(floor(length(c - centre) - float(r))) : f.x - inset - wobble(px.y, cell.x * 2, 1, d);
-		if (v < best) { best = v; low = false; }
-	}
-	if (cl.y) {
-		vec2 centre = f.y < r && (nb & (NB_U | NB_UR)) == (NB_U | NB_UR) ? vec2(fs + fr, fr) : (f.y > last - r && (nb & (NB_D | NB_DR)) == (NB_D | NB_DR) ? vec2(fs + fr, fs - fr) : vec2(-1.0e6));
-		int v = centre.x > -1.0e5 ? int(floor(length(c - centre) - float(r))) : last - f.x - inset - wobble(px.y, cell.x * 2 + 2, 1, d);
-		if (v < best) { best = v; low = true; }
-	}
-	if (cl.z) {
-		vec2 centre = f.x < r && (nb & (NB_L | NB_UL)) == (NB_L | NB_UL) ? vec2(fr, -fr) : (f.x > last - r && (nb & (NB_R | NB_UR)) == (NB_R | NB_UR) ? vec2(fs - fr, -fr) : vec2(-1.0e6));
-		int v = centre.x > -1.0e5 ? int(floor(length(c - centre) - float(r))) : f.y - inset - wobble(px.x, cell.y * 2, 2, d);
-		if (v < best) { best = v; low = false; }
-	}
-	if (cl.w) {
-		vec2 centre = f.x < r && (nb & (NB_L | NB_DL)) == (NB_L | NB_DL) ? vec2(fr, fs + fr) : (f.x > last - r && (nb & (NB_R | NB_DR)) == (NB_R | NB_DR) ? vec2(fs - fr, fs + fr) : vec2(-1.0e6));
-		int v = centre.x > -1.0e5 ? int(floor(length(c - centre) - float(r))) : last - f.y - inset - wobble(px.x, cell.y * 2 + 2, 2, d);
-		if (v < best) { best = v; low = true; }
-	}
-	// A rounded corner where two closed sides meet: the distance in from a quarter circle, its radius
-	// no more than half the (inset) shape, so one corner's square never reaches another's.
-	int lo = inset;
-	int hi = last - inset;
-	int rr = min(r, (hi - lo + 1) / 2);
-	bool left = f.x < lo + rr;
-	bool right = f.x >= hi + 1 - rr;
-	bool top = f.y < lo + rr;
-	bool bottom = f.y >= hi + 1 - rr;
-	ivec2 corner = ivec2(-1);
-	if (cl.x && cl.z && left && top) { corner = ivec2(lo + rr, lo + rr); }
-	else if (cl.y && cl.z && right && top) { corner = ivec2(hi + 1 - rr, lo + rr); }
-	else if (cl.x && cl.w && left && bottom) { corner = ivec2(lo + rr, hi + 1 - rr); }
-	else if (cl.y && cl.w && right && bottom) { corner = ivec2(hi + 1 - rr, hi + 1 - rr); }
-	if (corner.x >= 0 && rr > 0) {
-		vec2 from = c - vec2(corner);
-		int v = int(floor(float(rr) - length(from)));
-		if (v < best) {
-			best = v;
-			low = from.x + from.y > 0.0;
-		}
-	}
-	return best;
 }
 
 // Ice's cracks: thin lines of its shadow, one or none a block of 10 world px, a hash of the block.
@@ -386,27 +209,6 @@ bool twinkle(ivec2 px, int t, int d) {
 	return lit;
 }
 
-// Water's ripples: dashes of its light an art pixel tall, a block of 7 x 4 world px each, each growing
-// and shrinking by an art pixel each side a frame of a 6-frame cycle from its own phase, with a second,
-// shorter dash under its middle at its widest (a ripple's two crests).
-bool ripple(ivec2 px, int t, int d) {
-	ivec2 size = ivec2(7, 4) * d;
-	ivec2 block = px / size;
-	ivec2 l = px - block * size;
-	uint h = pixel_hash(block, 5);
-	if (h % 3u != 0u) {
-		return false;
-	}
-	int y0 = int((h >> 4u) % uint(size.y - 1));
-	int phase = (t + int((h >> 8u) % 6u)) % 6;
-	int reach = phase < 3 ? phase + 1 : 6 - phase;
-	int mid = size.x / 2;
-	if (l.y == y0) {
-		return abs(l.x - mid) < reach + 1;
-	}
-	return l.y == y0 + 1 && reach >= 3 && abs(l.x - mid) < 2;
-}
-
 // Live water's arcs: a zig-zag of the spark's light an art pixel thick (it steps a pixel up or down
 // each pixel along), across a block of 12 world px, a new one each frame.
 bool arc(ivec2 px, int frame, int d) {
@@ -440,322 +242,377 @@ bool wisp(ivec2 px, int rise, int share, int d) {
 	return px.x - bx * w == x && ly >= y0 && ly < y0 + len;
 }
 
-// The swells on open water at art pixel `px` (-1 to 1): two long waves, each bent by the other, drifting
-// a few world pixels a second.
-float swells(ivec2 px, int d) {
-	vec2 p = vec2(px) / float(d);
-	float time = shimmer ? cover_view_time : 0.0;
-	float bent = p.y * 0.034 + 1.5 * sin(p.x * 0.021 + time * 0.16);
-	return sin(p.x * 0.017 + 1.3 * sin(bent - time * 0.11)) * 0.6 + sin(bent + 0.9 * sin(p.x * 0.031 - time * 0.2)) * 0.4;
-}
-
-// How much of the sky lies in the water at art pixel `px`: 0 none, 1 its broad band, 2 the bright one in
-// that. The bands lie aslant across a puddle, one every SKY_APART world px, swaying a little.
-int sky_in(ivec2 px, int d) {
-	vec2 p = vec2(px) / float(d);
-	float time = shimmer ? cover_view_time : 0.0;
-	float at = fract((p.x * 0.55 + p.y * 1.2 + 1.5 * sin(time * 1.3 + p.x * 0.2)) / SKY_APART);
-	return at < 0.36 ? (at > 0.09 && at < 0.22 ? 2 : 1) : 0;
-}
-
 // How open the water is round art pixel `px`, 0 to 1: one read (open_water.gd).
 float openness(ivec2 px, int d) {
 	vec2 at = (vec2(px) + 0.5) / (CELL * float(d) * OPEN_PITCH) + 0.5;
 	return textureLod(open_water, at / vec2(textureSize(open_water, 0)), 0.0).r;
 }
 
-float value_hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
+// The look under state `s`'s while it moves (-1: none): its own, or what lay there before it grew over it.
+int look_under(int s, float was) {
+	int under = int(floor(states[s].y + 0.5));
+	int before = int(was + 0.5);
+	return under < 0 && int(states[s].z + 0.5) == GROW && was > -0.5 && before < STATES ? int(floor(states[before].x + 0.5)) : under;
 }
 
-float value_noise(vec2 p) {
-	vec2 cell = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(value_hash(cell), value_hash(cell + vec2(1.0, 0.0)), f.x), mix(value_hash(cell + vec2(0.0, 1.0)), value_hash(cell + vec2(1.0, 1.0)), f.x), f.y);
+// How much of the cell `at`, whose texel is `texel` and whose state is `s`, its state's look covers (0 to 1): all of it,
+// or as far as its motion's front has passed it (.x); and as much of a cell just past the motion's edge (.y).
+vec2 amount_of(ivec2 at, vec4 texel, int s) {
+	int motion = int(states[s].z + 0.5);
+	if (motion == 0 || motion == CRACKLE) {
+		return vec2(1.0);
+	}
+	vec2 depth = texelFetch(depths, at, 0).rg;
+	if (depth.g < 0.0) {
+		// The sea's water: its own way of going (`sea_left`).
+		return vec2(1.0);
+	}
+	// The front starts and ends where the drawn edge does (LEVEL, or half against another look), so it moves
+	// from the state's first moment to its last however small the puddle is.
+	float along = clamp((cover_view_time - texel.g) / states[s].w, 0.0, 1.0);
+	vec2 lies = vec2(depth.r, -0.5);
+	if (motion == SHRINK) {
+		return clamp(lies + 0.5 - along * (depth.g + 0.2), 0.0, 1.0);
+	}
+	if (motion == GROW) {
+		return clamp(lies - 0.5 - depth.g + mix(0.9, depth.g + (look_under(s, texel.b) >= 0 ? 1.8 : 1.0), along), 0.0, 1.0);
+	}
+	return clamp(along * (depth.g + 0.5) - lies + 0.5, 0.0, 1.0);
 }
 
-// Clear water at interior pixel `px`, `dist` in from its edge.
-vec4 clear_sheet(ivec2 px, int dist, int d) {
-	if (dist <= 2 * d) {
-		return vec4(clear_light.rgb, 0.9);
-	}
-	vec2 p = vec2(px) / float(d);
-	float time = shimmer ? cover_view_time : 0.0;
-	vec2 q = p + 7.0 * vec2(value_noise(p * 0.05 + time * 0.12), value_noise(p * 0.05 + 40.0 - time * 0.10));
-	float net = min(abs(value_noise(q * vec2(0.045, 0.085)) - 0.5), abs(value_noise(q * vec2(0.060, 0.11) + 90.0) - 0.5));
-	return net < 0.02 ? vec4(clear_light.rgb, 0.42) : vec4(clear_water.rgb, dist <= 9 * d ? 0.62 : 0.5);
+// What the bits `bits` (NB_*; `own`: the cell itself too) spread to a place whose weights are `wx`, `wy` and their slopes
+// `dx`, `dy`: how much (.x), and its slope (.yz).
+vec3 spread(int bits, float own, vec3 wx, vec3 wy, vec3 dx, vec3 dy) {
+	vec3 up = vec3(ivec3(bits >> 4, bits >> 2, bits >> 5) & ivec3(1));
+	vec3 mid = vec3(float(bits & 1), own, float((bits >> 1) & 1));
+	vec3 low = vec3(ivec3(bits >> 6, bits >> 3, bits >> 7) & ivec3(1));
+	vec3 rows = vec3(dot(up, wx), dot(mid, wx), dot(low, wx));
+	return vec3(dot(rows, wy), dot(vec3(dot(up, dx), dot(mid, dx), dot(low, dx)), wy), dot(rows, dy));
 }
 
-// Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
-// and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
-// catches the light; ripples shimmer on it, and the sky lies in it (`sky_in`), a small one lighter than a sea. Away from its banks slow swells of light and shade pass over
-// it, as wide as several cells, so a sea is no flat sheet: each narrows
-// toward a shore and ends in a point of its own before it (`openness`).
-vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
-	if (clear_water.a > 0.0) {
-		return clear_sheet(px, dist, d);
+// How far in (world px) from where `lies` (`spread`'s) is `level` a place is: exact along a straight edge, and never
+// more than about a cell.
+float bank(vec3 lies, float level) {
+	float slope = dot(lies.yz, lies.yz);
+	return CELL * (sqrt(slope + 2.0 * max(lies.x - level, 0.0)) - sqrt(slope));
+}
+
+// The weights of a cell and its two neighbours at `at` (-0.5 to 0.5 round its middle) along one side, and their slopes.
+vec3 weights(float at) {
+	return vec3(0.5 * (0.5 - at) * (0.5 - at), 0.75 - at * at, 0.5 * (0.5 + at) * (0.5 + at));
+}
+
+vec3 slopes(float at) {
+	return vec3(at - 0.5, -2.0 * at, at + 0.5);
+}
+
+vec4 water(vec4 shade, vec4 base, vec4 light, vec4 spark, vec2 p, ivec2 px, float down, float faces, float t, int d) {
+	bool clear = clear_water.a > 0.0;
+	Liquid w = liquid_set(clear ? LIQUID_CLEAR : LIQUID_WATER, shade.rgb, clear ? clear_water.rgb : base.rgb, clear ? clear_light.rgb : light.rgb, white_hot.rgb);
+	vec4 colour = clear_liquid(p, down, faces, w, t);
+	if (clear && down > 6.0) {
+		// Where a tide has left it wide, the net of light the sea it came from has.
+		float open = smoothstep(0.6, 0.9, openness(px, d));
+		if (open > 0.0 && water_threads(p, t, 7.0, vec2(0.045, 0.085), vec2(0.060, 0.11)) < 0.02 * open) {
+			colour = w.thin;
+		}
 	}
-	if (dist <= d) {
-		return low ? light : shadow;
+	for (int k = 0; k < ring_count; k++) {
+		vec2 off = room_origin + p - rings[k].xy;
+		float along = (cover_view_time - rings[k].z) / RING_SECONDS;
+		if (max(abs(off.x), abs(off.y)) < rings[k].w + 2.0 && along >= 0.0 && along < 1.0) {
+			colour = liquid_lay(colour, w.rim, 0.75 * water_ring(off, along, rings[k].w));
+		}
 	}
-	// A puddle is light, with the sky in it (as the one under a soaked body); a sea is deep.
-	float open = openness(px, d);
-	float puddle = 1.0 - smoothstep(0.45, 0.85, open);
-	int sky = puddle > 0.0 ? sky_in(px, d) : 0;
-	base = mix(base, sky > 0 ? light : mix(base, light, 0.35), puddle * (sky > 0 ? 0.75 : 1.0));
-	if (sky == 2) {
-		base = mix(base, white_hot, 0.7 * puddle);
+	if (spark.a > 0.0) {
+		int frame = int(floor(t * CRACKLE_FPS));
+		if (pixel_hash(px, frame + 1) % uint(41 * d * d) == 0u || arc(px, frame, d)) {
+			return spark;
+		}
 	}
-	if (ripple(px, t, d)) {
+	return colour;
+}
+
+// Ice: a raised sheet, lit along the side toward the light, clouds frozen into it; nothing in it moves but its twinkles.
+vec4 ice(vec4 shade, vec4 base, vec4 light, vec2 p, ivec2 px, float down, float faces, vec2 world, int d) {
+	if (down < 1.7) {
+		return faces > 0.0 ? mix(light, white_hot, 0.45) : (down < 1.1 ? shade : mix(base, light, 0.3));
+	}
+	if (crack(px, d)) {
+		return shade;
+	}
+	float cloud = water_noise(p * 0.09) + 0.22 * (1.0 - smoothstep(1.0, 7.0, down));
+	int band = shine(px, d, true);
+	int t = shimmer ? int(floor(cover_view_time * SHIMMER_FPS)) : 0;
+	bool grain = pixel_hash(px, 3) % uint(23 * d * d) == 0u;
+	if (band > 0 || grain) {
+		vec3 near = view_light(world);
+		float lit = max(near.r, max(near.g, near.b));
+		if (lit >= ICE_LIT || (band > 0 && shine(px, d, false) > 0)) {
+			return lit >= ICE_BRIGHT && band != 1 ? white_hot : light;
+		}
+	}
+	if (twinkle(px, t, d)) {
 		return light;
 	}
-	if (dist <= 3 * d) {
-		return base;
-	}
-	float swell = swells(px, d);
-	if (abs(swell) < 0.7) {
-		return base;
-	}
-	// Where the sheet breaks up (`front`) too, so they leave before the water does.
-	float shut = 0.4 * max(1.0 - smoothstep(0.6, 1.0, open), 1.0 - clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0));
-	if (swell > 0.75 + shut) {
-		return mix(base, light, swell > 0.92 + shut ? 0.3 : 0.16);
-	}
-	return swell < -0.7 - shut ? mix(base, shadow, 0.3) : base;
+	return cloud > 0.66 ? mix(base, light, 0.55) : (cloud > 0.5 ? mix(base, light, 0.27) : (cloud < 0.28 ? mix(base, shade, 0.3) : base));
 }
 
-// Oil's sheen: thin streaks of its light, an art pixel tall, stepping up a pixel every 3 world px
-// along, a block of 9 x 5 world px each, half the blocks; the whole sheen drifts right an art pixel
-// every other shimmer frame.
-bool sheen(ivec2 px, int t, int d) {
-	ivec2 size = ivec2(9, 5) * d;
-	// Wrapped so it never goes below 0 (integer division truncates toward 0).
-	int period = size.x * 64;
-	ivec2 at = ivec2(px.x + period - (t / 2) % period, px.y);
-	ivec2 block = at / size;
-	ivec2 l = at - block * size;
-	uint h = pixel_hash(block, 23);
-	if (h % 2u != 0u) {
-		return false;
+// A heavy liquid in the light near it, so a flame by a slick shows in it before it is lit.
+vec4 oil(vec4 shade, vec4 base, vec4 light, vec2 p, float down, float faces, float t, vec2 world) {
+	vec2 shine_there = thick_shine(p, down, faces, t);
+	float lit = 0.0;
+	vec3 warm = light.rgb;
+	if (shine_there.x > 0.0) {
+		vec3 near = view_light(world);
+		float most = max(near.r, max(near.g, near.b));
+		lit = smoothstep(0.05, 0.4, most);
+		warm = near / max(most, 0.001);
 	}
-	int x0 = int((h >> 4u) % uint(size.x / 2));
-	int y0 = d + int((h >> 8u) % uint(size.y - d));
-	int len = 2 * d + int((h >> 12u) % uint(3 * d));
-	int along = l.x - x0;
-	return along >= 0 && along < len && l.y == y0 - along / (3 * d);
+	return vec4(thick_liquid(down, faces, shine_there, shade.rgb, base.rgb, light.rgb, lit, warm), 1.0);
 }
 
-// Oil's detail: a slick lies in the floor as water does (its upper left bank in its shadow, a rim of
-// its light inside its lower right one), its sheen drifting on it.
-vec4 oil(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
-	if (dist <= d) {
-		return low ? light : shadow;
-	}
-	return sheen(px, t, d) ? light : base;
-}
-
-// Fire on the floor (ART2; the owner, 2026-11-26: "too chunky ... a completely new direction":
-// the fire is mostly motes, its smoke, specks and cinders given off by the state, content/cover).
-// Drawn here, low and thin at the art's detail: the fire's bed (`shadow`) glowing in patches of
-// `base` that flicker a step at a time (a few, 2 art pixels each, new every flicker), one in five of
-// `light`, and small tongues an art pixel wide: one a block of 4 x 6 world px (each row of blocks
-// shifted by its own hash), a third of the blocks with one, its height 2 to 5 art pixels new every
-// flicker, a tall one's root white-hot (it is danger), `heart` above it, `light` and its tip `base`;
-// now and then an ember of `heart` in the bed.
-vec4 flames(vec4 base, vec4 shadow, vec4 light, vec4 heart, ivec2 px, int flicker, int d) {
-	int w = 4 * d;
-	int tall = 6 * d;
-	int row = px.y / tall;
-	int x = px.x + int(pixel_hash(ivec2(row, 3), 41) % uint(w));
-	ivec2 block = ivec2(x / w, row);
-	ivec2 l = ivec2(x - block.x * w, px.y - row * tall);
-	uint still = pixel_hash(block, 31);
-	uint now = pixel_hash(block + ivec2(flicker * 11, flicker * 5), 47);
-	// A tongue: an art pixel wide at its column, climbing from the block's foot.
-	int up = tall - 1 - l.y;
-	int cx = 1 + int((still >> 9u) % uint(max(w - 2, 1)));
-	int height = 2 + int(now % 4u);
-	if (still % 3u == 0u && l.x == cx && up < height) {
-		return up == 0 ? (height >= 4 ? white_hot : heart) : (up == 1 ? heart : (up < height - 1 ? light : base));
-	}
-	// The bed: a few small glows, 2 art pixels each, a step at a time.
-	uint patch = pixel_hash(px / 2 + ivec2(flicker * 7, flicker * 3), 59);
-	if (patch % 16u == 0u) {
-		return pixel_hash(px / 2, 61) % 5u == 0u ? light : base;
-	}
-	return pixel_hash(px + ivec2(flicker, 0), 53) % uint(61 * d * d) == 0u ? heart : shadow;
-}
-
-// Scorch's detail: soot (`shadow`) speckled with `base`, cracks, and embers of `ember` that wink out
-// one by one over the state's frames (each its own last frame), `frame` of them.
-vec4 scorch(vec4 base, vec4 shadow, vec4 ember, ivec2 px, int frame, int d) {
+// Scorch: soot speckled with its base, cracks, and embers of `ember` that wink out one by one, `frame` of 4 gone.
+vec4 scorch(vec4 shade, vec4 base, vec4 ember, ivec2 px, int frame, int d) {
 	uint h = pixel_hash(px, 37);
 	if (h % uint(97 * d * d) == 0u && int((h >> 10u) % 4u) > frame) {
 		return ember;
 	}
-	if (crack(px + ivec2(5 * d, 3 * d), d)) {
-		return shadow;
-	}
-	return h % 5u == 0u ? base : shadow;
+	return h % 5u == 0u && !crack(px + ivec2(5 * d, 3 * d), d) ? base : shade;
 }
 
-// The look under a state that grows or shrinks (`surfaces` .z: WATER, OIL or SCORCH).
-vec4 under_look(int s, ivec2 px, int dist, bool low, int t, int d) {
-	int kind = int(surfaces[s].z + 0.5);
-	if (kind == SURFACE_OIL) {
-		return oil(unders[s], under_edges[s], under_lights[s], px, dist, low, t, d);
+// Look `look` at a place `down` px in from its bank, which `faces` there; `age` since its cell began to show its state.
+// Alpha 0: nothing of it there.
+vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec2 world, int d) {
+	int kind = int(look_shade[look].a + 0.5);
+	vec4 shade = vec4(look_shade[look].rgb, 1.0);
+	vec4 base = look_base[look];
+	vec4 light = look_light[look];
+	float t = shimmer ? cover_view_time : 0.0;
+	if (kind == LIQUID_SCORCH) {
+		// Its edge crumbles.
+		if (down < 2.5 && float(pixel_hash(px, 43) % 256u) / 256.0 > 0.25 + down * 0.35) {
+			return vec4(0.0);
+		}
+		return scorch(shade, base, look_spark[look], px, int(floor(age * 2.0)), d);
 	}
-	if (kind == SURFACE_SCORCH) {
-		return scorch(unders[s], under_edges[s], sparks[s], px, 0, d);
+	if (down < 0.5 && kind != LIQUID_FIRE) {
+		return shade;
 	}
-	return water(unders[s], under_edges[s], under_lights[s], px, dist, low, t, d);
+	if (kind == LIQUID_WATER || kind == LIQUID_STEAM) {
+		return water(shade, base, light, kind == LIQUID_WATER ? look_spark[look] : vec4(0.0), p, px, down, faces, t, d);
+	}
+	if (kind == LIQUID_ICE) {
+		return ice(shade, base, light, p, px, down, faces, world, d);
+	}
+	if (kind == LIQUID_OIL) {
+		return oil(shade, base, light, p, down, faces, t, world);
+	}
+	if (kind == LIQUID_FIRE) {
+		return vec4(burning_oil(down, faces, shade.rgb, base.rgb), 1.0);
+	}
+	return pixel_hash(px, 0) % uint(31 * d * d) == 0u ? light : base;
 }
 
-// The colour of interior pixel `px` (`dist` in from its edge, `low` its facing) of state `s`, `frame`
-// of its motion, `t` the shimmer's frame.
-vec4 surface(int s, ivec2 px, int dist, bool low, int frame, int t, int d, vec2 world) {
-	int kind = int(surfaces[s].x + 0.5);
-	int motion = int(motions[s].x + 0.5);
-	vec4 colour = fills[s];
-	if (pixel_hash(px, 0) % uint(31 * d * d) == 0u && kind != 2 && kind < SURFACE_FIRE) {
-		colour = glints[s];
+// The flame at `p` (world px in the room), standing on a burning cell: alpha 0 for none. Seen by how bright its foot is,
+// not by its red alone (`flame_shade`).
+vec4 flames(vec2 p, ivec2 size) {
+	vec3 block = liquid_flame_block(p);
+	vec2 foot = liquid_foot(block);
+	ivec2 cell = ivec2(floor(foot / CELL));
+	if (cell.x < 0 || cell.y < 0 || cell.x >= size.x || cell.y >= size.y) {
+		return vec4(0.0);
 	}
-	if (kind == SURFACE_OIL) {
-		colour = oil(fills[s], edges[s], glints[s], px, dist, low, t, d);
-	} else if (kind == SURFACE_FIRE) {
-		colour = flames(fills[s], edges[s], glints[s], sparks[s], px, int(floor(cover_view_time * FIRE_FPS)), d);
-	} else if (kind == SURFACE_SCORCH) {
-		colour = scorch(fills[s], edges[s], sparks[s], px, frame, d);
-	} else if (kind == 1 || kind == 3) {
-		colour = water(fills[s], edges[s], glints[s], px, dist, low, t, d);
-	} else if (kind == 2) {
-		// Ice: a raised sheet, lit along its upper left edge.
-		float lit = 0.0;
-		vec3 light = view_light(world);
-		lit = max(light.r, max(light.g, light.b));
-		if (!low && dist <= d) {
-			colour = glints[s];
-		} else if (crack(px, d)) {
-			colour = edges[s];
-		} else {
-			int band = shine(px, d, lit >= ICE_LIT);
-			if (band == 2 && lit >= ICE_BRIGHT) {
-				colour = white_hot;
-			} else if (band > 0) {
-				colour = glints[s];
-			} else if (twinkle(px, t, d) || (lit >= ICE_LIT && pixel_hash(px, 3) % uint(23 * d * d) == 0u)) {
-				colour = lit >= ICE_BRIGHT ? white_hot : glints[s];
-			}
-		}
+	// What burns under its foot, and how much, says how high it stands.
+	vec4 texel = texelFetch(cells, cell, 0);
+	int s = int(texel.r + 0.5);
+	int look = int(floor(states[s].x + 0.5));
+	if (look < 0 || int(look_shade[look].a + 0.5) != LIQUID_FIRE) {
+		return vec4(0.0);
 	}
-	if (motion == 3) {
-		if (pixel_hash(px, frame + 1) % uint(41 * d * d) == 0u || arc(px, frame, d)) {
-			colour = sparks[s];
-		}
+	vec2 c = foot / CELL - vec2(cell) - 0.5;
+	// Its foot is on the liquid, a little in from the bank.
+	if (spread(int(texel.a + 0.5) & 255, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x < LEVEL + 0.12) {
+		return vec4(0.0);
 	}
-	return colour;
+	float heat = liquid_flame(p, block, foot, smoothstep(0.1, 0.9, amount_of(cell, texel, s).x), shimmer ? cover_view_time : 0.0);
+	return heat < 0.5 ? vec4(0.0) : vec4(FLAME_LIT * flame_shade(heat, look_base[look].rgb, look_light[look].rgb, look_spark[look].rgb), 1.0);
+}
+
+// The seconds the mark on a cell whose texel is `texel` has of its whole life left, 0 to 1 (0: none there).
+float marked(vec4 texel) {
+	int was = int(texel.b + 0.5);
+	if (texel.b < -0.5 || was >= STATES || int(floor(states[int(texel.r + 0.5)].x + 0.5)) >= 0 || traces[was].a <= 0.0) {
+		return 0.0;
+	}
+	return clamp(1.0 - (cover_view_time - texel.g) / traces[was].a, 0.0, 1.0);
+}
+
+// The mark the last state left on a bare cell (texel `here`), thinning away in the round shape of what lay there: alpha
+// 0 for none. `wx` and `wy`: its place's weights.
+vec4 trace(vec4 here, ivec2 px, ivec2 cell, ivec2 size, vec3 wx, vec3 wy) {
+	float left = marked(here);
+	if (left <= 0.0) {
+		return vec4(0.0);
+	}
+	if (int(states[int(here.b + 0.5)].z + 0.5) == SHRINK && texelFetch(depths, cell, 0).g < 0.0) {
+		// The sea's water leaves no speckle: the wet sand under it is its mark (wet_sand.gdshader).
+		return vec4(0.0);
+	}
+	if (int(pixel_hash(px, 21) % 24u) >= int(ceil(left * 4.0))) {
+		return vec4(0.0);
+	}
+	float lies = 0.3 * (water_noise(vec2(px) * 0.055) - 0.5);
+	for (int k = 0; k < 9; k++) {
+		ivec2 step_to = ivec2(k % 3, k / 3);
+		ivec2 at = clamp(cell + step_to - ivec2(1), ivec2(0), size - ivec2(1));
+		lies += marked(texelFetch(cells, at, 0)) > 0.0 ? wx[step_to.x] * wy[step_to.y] : 0.0;
+	}
+	return lies > LEVEL + 0.1 ? vec4(traces[int(here.b + 0.5)].rgb, 1.0) : vec4(0.0);
+}
+
+// How far in (world px; below 0: gone) art pixel `px` lies in the sheet the sea draws back from, by cell `cell`, whose
+// state's motion takes `seconds`: it breaks up in pools, whole at its first moment.
+float sea_left(ivec2 px, ivec2 cell, int side, ivec2 size, float seconds, int d) {
+	float gone = clamp((cover_view_time - sea_start(px, cell, side, size)) / seconds, 0.0, 1.0);
+	return (pools(px, d) + 0.3 - gone * 1.4) * 40.0;
 }
 
 void fragment() {
 	int d = max(art_detail, 1);
 	ivec2 size = max(textureSize(cells, 0), ivec2(1));
 	int side = 16 * d;
-	int last = side - 1;
 	ivec2 px = ivec2(floor(UV * vec2(size) * CELL * float(d)));
 	ivec2 cell = clamp(px / ivec2(side), ivec2(0), size - ivec2(1));
-	ivec2 f = px - cell * ivec2(side);
-	vec2 world = room_origin + (vec2(px) + 0.5) / float(d);
 	vec4 here = texelFetch(cells, cell, 0);
+	vec2 c = (vec2(px - cell * ivec2(side)) + 0.5) / float(side) - 0.5;
+	vec2 p = (vec2(px) + 0.5) / float(d);
 	int s = int(here.r + 0.5);
-	int t = shimmer ? int(floor(cover_view_time * SHIMMER_FPS)) : 0;
-	int r = CORNER * d;
-	int nb = int(here.a + 0.5);
-	if (!drawn(s)) {
-		// The inner bend where three drawn cells (still, joined) meet round this one, in the look of
-		// the one above or below it.
-		int sx = f.x < r ? -1 : (f.x > last - r ? 1 : 0);
-		int sy = f.y < r ? -1 : (f.y > last - r ? 1 : 0);
-		int want = (sx < 0 ? NB_L : NB_R) | (sy < 0 ? NB_U : NB_D) | (sx < 0 ? (sy < 0 ? NB_UL : NB_DL) : (sy < 0 ? NB_UR : NB_DR));
-		bool bend = false;
-		if (sx != 0 && sy != 0 && (nb & want) == want) {
-			vec4 a = cell_at(cell + ivec2(sx, 0), size);
-			vec4 b = cell_at(cell + ivec2(0, sy), size);
-			vec4 c = cell_at(cell + ivec2(sx, sy), size);
-			int sa = state_of(a);
-			int sb = state_of(b);
-			int sc = state_of(c);
-			if (drawn(sa) && drawn(sb) && drawn(sc) && settled(sa, cover_view_time - a.g) && settled(sb, cover_view_time - b.g) && settled(sc, cover_view_time - c.g)) {
-				ivec2 into = ivec2(sx < 0 ? r : side - r, sy < 0 ? r : side - r);
-				float from_far = length(vec2(f) + 0.5 - vec2(into));
-				if (from_far > float(r)) {
-					bend = true;
-					s = sb;
-					here = b;
-					COLOR = from_far < float(r) + 1.0 ? edges[s] : surface(s, px, int(from_far) - r, sy < 0, frame_of(s, cover_view_time - b.g), t, d, world);
-				}
+	int packed = int(here.a + 0.5);
+	int look = int(floor(states[s].x + 0.5));
+	bool drawn = look >= 0;
+	// A flame hides what is under it, so the liquid is worked out only where none stands.
+	vec4 colour = (packed & FLAMES) != 0 ? flames(p, size) : vec4(0.0);
+	if (colour.a <= 0.0 && (drawn || (packed & 255) != 0)) {
+		vec3 wx = weights(c.x);
+		vec3 wy = weights(c.y);
+		vec3 dx = slopes(c.x);
+		vec3 dy = slopes(c.y);
+		// The cell whose state this pixel shows: its own, or the one that lends a bare cell's bends its look.
+		vec4 shown = here;
+		vec3 lies;
+		float front = 99.0;
+		float steaming = 0.0;
+		float sea = 99.0;
+		float own = drawn ? 1.0 : 0.0;
+		if ((packed & MIXED) == 0) {
+			lies = spread(packed & 255, own, wx, wy, dx, dy);
+			if (!drawn) {
+				shown.r = float(packed / LEND);
+				look = int(floor(states[int(shown.r + 0.5)].x + 0.5));
 			}
-		}
-		if (!bend) {
-			// The mark the last state left, thinning away.
-			int was = int(here.b + 0.5);
-			if (here.b < -0.5 || was < 0 || was >= STATES || traces[was].a <= 0.0) {
-				discard;
-			}
-			if (motions[was].x > 1.5 && motions[was].x < 2.5 && texelFetch(depths, cell, 0).g < 0.0) {
-				// The sea's water leaves no speckle: the wet sand under it is its mark (wet_sand.gdshader).
-				discard;
-			}
-			float age = cover_view_time - here.g;
-			float seconds = max(surfaces[was].y, 0.25);
-			int step_of = int(floor(age / seconds * 4.0));
-			if (age < 0.0 || step_of >= 4 || int(pixel_hash(px, 21) % 24u) >= 4 - step_of) {
-				discard;
-			}
-			COLOR = traces[was];
-		}
-	} else {
-		bvec4 joined = bvec4((nb & NB_L) == 0, (nb & NB_R) == 0, (nb & NB_U) == 0, (nb & NB_D) == 0);
-		float age = cover_view_time - here.g;
-		int frame = frame_of(s, age);
-		bool low = false;
-		int dist = edge_dist(f, side, joined, px, cell, 0, nb, d, low);
-		// While it grows or shrinks, its front moves through the puddle as one shape (the owner,
-		// 2026-11-26: a puddle shrinks as one puddle from its outer edge, never cell by cell).
-		if (moving(s)) {
-			int ahead = front(s, age, px, side, size, here, texelFetch(depths, cell, 0).g, d);
-			if (ahead < dist) {
-				dist = ahead;
-				low = false;
-			}
-		}
-		int kind = int(surfaces[s].x + 0.5);
-		if (dist < 0) {
-			bool under_low = false;
-			int under = unders[s].a > 0.0 ? edge_dist(f, side, joined, px, cell, 0, nb, d, under_low) : -1;
-			if (under >= 0) {
-				// The water under ice keeps its look while the ice grows over it or shrinks off it.
-				COLOR = under == 0 ? under_edges[s] : under_look(s, px, under, under_low, t, d);
-			} else if (kind == 3) {
-				// Steam rises off where the water was.
-				int full = edge_dist(f, side, joined, px, cell, 0, nb, d, under_low);
-				int share = 3 - abs(frame - 1);
-				if (full < 0 || share <= 0 || !wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, share, d)) {
-					discard;
-				}
-				COLOR = sparks[s];
-			} else {
-				discard;
-			}
-		} else if (dist == 0) {
-			COLOR = edges[s];
 		} else {
-			COLOR = surface(s, px, dist, low, frame, t, d, world);
-			if (kind == 3 && wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, max(3 - abs(frame - 1), 0), d)) {
-				COLOR = sparks[s];
+			// Looks meet here, or one moves: each cell round spreads its own, and the one that lies thickest shows.
+			vec3 of[LOOKS];
+			for (int k = 0; k < LOOKS; k++) {
+				of[k] = vec3(0.0);
+			}
+			lies = vec3(0.0);
+			float lent = 0.0;
+			// The bare floor round it, and how a front between two looks stands there.
+			vec3 open = vec3(0.0);
+			float moving = 0.0;
+			float beyond = 0.0;
+			ivec2 fronts = ivec2(0);
+			for (int k = 0; k < 9; k++) {
+				ivec2 step_to = ivec2(k % 3, k / 3);
+				ivec2 at = cell + step_to - ivec2(1);
+				vec3 weight = vec3(wx[step_to.x] * wy[step_to.y], dx[step_to.x] * wy[step_to.y], wx[step_to.x] * dy[step_to.y]);
+				if (at.x < 0 || at.y < 0 || at.x >= size.x || at.y >= size.y) {
+					open += weight;
+					continue;
+				}
+				vec4 texel = k == 4 ? here : texelFetch(cells, at, 0);
+				int other = int(texel.r + 0.5);
+				int over = int(floor(states[other].x + 0.5));
+				if (over < 0) {
+					open += weight;
+					continue;
+				}
+				vec2 amounts = amount_of(at, texel, other);
+				float amount = amounts.x;
+				int under = min(amounts.x, amounts.y) < 1.0 ? look_under(other, texel.b) : -1;
+				of[over] += weight * amount;
+				if (under >= 0) {
+					of[under] += weight * (1.0 - amount);
+					if (weight.x > moving) {
+						moving = weight.x;
+						beyond = amounts.y;
+						fronts = ivec2(over, under);
+					}
+				}
+				lies += weight * (under >= 0 ? 1.0 : amount);
+				if (k == 4) {
+					own = under >= 0 ? 1.0 : amount;
+				}
+				if (int(look_shade[over].a + 0.5) == LIQUID_STEAM) {
+					steaming += weight.x;
+				}
+				if (!drawn && weight.x > lent) {
+					lent = weight.x;
+					shown = texel;
+				}
+				if (int(states[other].z + 0.5) == SHRINK && (k == 4 || !drawn) && texelFetch(depths, at, 0).g < 0.0) {
+					sea = min(sea, sea_left(px, at, side, size, states[other].w, d));
+				}
+			}
+			if (moving > 0.0) {
+				// As if the puddle went on there, or the front would run along the cells' sides.
+				of[fronts.x] += open * beyond;
+				of[fronts.y] += open * (1.0 - beyond);
+			}
+			int second = -1;
+			look = 0;
+			for (int k = 1; k < LOOKS; k++) {
+				if (of[k].x > of[look].x) {
+					second = look;
+					look = k;
+				} else if (second < 0 || of[k].x > of[second].x) {
+					second = k;
+				}
+			}
+			if (of[second].x > 0.0) {
+				vec3 lead = of[look] - of[second];
+				front = CELL * lead.x / max(length(lead.yz), 0.5);
+			}
+		}
+		// The bank wanders a little, slowly along it.
+		lies.x += lies.x < 0.8 ? WANDER * (2.0 * water_noise(p * 0.17) - 1.0) * clamp((0.8 - lies.x) * 5.0, 0.0, 1.0) : 0.0;
+		bool bare = own < 0.25 && dot(c, c) < BARE * BARE * (1.0 - own * 4.0) && (!drawn || int(states[s].z + 0.5) == GROW);
+		if (lies.x > LEVEL && sea >= 0.0 && !bare) {
+			// Along a ridge between two banks it faces neither, with no line between them.
+			float faces = dot(-lies.yz, LIQUID_LIGHT) / max(length(lies.yz), 0.5);
+			float down = min(bank(lies, LEVEL), sea);
+			// Ice lies on its water with an edge of its own.
+			if (int(look_shade[look].a + 0.5) == LIQUID_ICE) {
+				down = min(down, front);
+			}
+			colour = surface(look, p, px, down, faces, cover_view_time - shown.g, room_origin + p, d);
+		}
+		if (steaming > 0.5) {
+			// Steam rises off where the water is and was.
+			float along = (cover_view_time - shown.g) / states[int(shown.r + 0.5)].w;
+			int share = 3 - int(abs(floor(along * 4.0) - 1.0));
+			if (share > 0 && wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, share, d)) {
+				colour = look_spark[int(floor(states[int(shown.r + 0.5)].x + 0.5))];
 			}
 		}
 	}
+	if (colour.a <= 0.0 && !drawn) {
+		colour = trace(here, px, cell, size, weights(c.x), weights(c.y));
+	}
+	if (colour.a <= 0.0) {
+		discard;
+	}
+	COLOR = colour;
 }

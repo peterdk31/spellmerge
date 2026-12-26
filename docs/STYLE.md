@@ -168,6 +168,18 @@ Animation may be smooth (the owner, 2026-12-04; it replaces the 2026-11-16 rule 
 
 The art only shows timing; it doesn't set it. The telegraph's length and the moment damage lands are set by the AI and the scene, never by the animation.
 
+## Liquids
+
+What is worked out by a shader and not painted (the owner, 2026-12-26): water, live water, ice, oil, burning oil, soot, the Pool card's pools and the puddle under a soaked body are one family (`gameplay/feel/liquid.gdshaderinc`; gameplay/feel/README.md, "The liquids").
+
+- **Round, like something spilt:** never the cells' squares, and at most a third of a cell from them, since the cells are what plays.
+- **Told apart without colour,** by shape and movement: clear ones have a crisp rim, brightest toward the light, and a bed that deepens in clear steps; ice is a raised sheet with cracks and a long shine; oil is nearly black and thick, lit along one side; burning oil is that black between low flames that stand up from it, palest at the foot; soot crumbles at its edge; what heals is lit from below and bubbles.
+- **No net of light in small water:** one or two broad soft glints and slow swells. Only the sea and what a tide leaves have the net.
+- **It stands out from its ground:** on dark ground fuller, with a brighter rim; on bright ground thin (`LIQUID_CLEAR`).
+- **Art's own pixels and the material's shades,** hard-edged; where water is thin it hides less of the floor.
+
+The gardens' pond keeps the look of its own that it has.
+
 ## Sound
 
 The game's sound is made from code, with no recording and no outside service. **Effects are sharp and light** (the owner, 2026-12-22): one clean thing that happens at once, bright at its edge, and is gone. **Music is a dark orchestra**, and stays as it is. Nothing sounds like a synthesiser: no bare oscillator, no beep.

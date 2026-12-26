@@ -313,9 +313,10 @@ Nothing comes from other files or other games.
 - **Hedges are cut like battlements,** and low ones shallower. The Shears cuts them as before.
 - **The castle's own wall** stands along the north edge of every room, with its towers and lit windows; but not of the Shears's hall, where the castle itself comes up at the end.
 - **The windows** lie across the ground, two to four in a fight room, one or two in a small one, placed by hand: the biggest where the walks lead.
-- **The wizard's shadow** stands in one of them in five of the twenty rooms (and in the trial room): the Long Walk, the Knot, the Corner, the Rake's lawn and one treasure room. So he is met now and then, and never twice in a room. Mostly he only stands there. Every 12 to 28 seconds he turns his head, leans closer, or walks off and leaves the window empty for a while. It is drawn only: he sees nothing, and no rule of the game knows of him.
+- **The wizard's shadow** stands in one of them in six of the twenty rooms (and in the trial room): the Long Walk, the Knot, the Corner, the Rake's lawn, the Shears's hall and one treasure room. So he is met now and then, and never twice in a room. Mostly he only stands there. Every 12 to 28 seconds he turns his head, leans closer, or walks off and leaves the window empty for a while. It is drawn only: he sees nothing, and no rule of the game knows of him.
 - **One neglected corner in each room:** high grass, thorns, ivy, and often a lamp that has gone out. It creeps out of its corner along the edges, uneven, over the gravel and round the lamp, and thins out into the mown lawn, in a shape of its own in each room (the owner, 2026-12-25: "Yes, with wilder corners"). It stops nobody and hides nobody: bodies walk over it, and it lies on no flower bed and at no doorway.
-- **What may come,** not built: he is gone while the Rake lies in wait, and he comes to the window as a boss fight starts.
+- **He comes to watch, and is gone during the ambush** (the owner's picks, 2026-12-26): on the Rake's lawn and in the Shears's hall his window is empty until the boss wakes; then he walks up to the glass and watches the fight. Whenever the Rake lies hidden in the grass he walks off, and his window is empty until it is up again: a quiet hint that something is wrong. Which side he leaves by says nothing of where it lies.
+- **The Rake's lawn** (the owner's pick, 2026-12-25: "corners and statue"): the loose hedge bars are four L-shaped corners, and the wizard's statue stands between two lamps at the far end.
 
 ## The steps
 

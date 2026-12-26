@@ -111,6 +111,23 @@ func test_the_start_room_alone_needs_only_its_room() -> void:
 	check(_names(run.biome_problems(content, {}), "the start room alone is 0 to 0"), "rooms 1 to 0 is named")
 
 
+## A mini boss's room alone with no mini boss at its depth is refused, not made: the generator picks one of
+## the pool (a graveyard lair pinned, its mini boss from depth 2 on, 2026-12-26).
+func test_a_mini_boss_room_alone_needs_a_mini_boss_at_its_depth() -> void:
+	var rules := MapRules.new()
+	rules.biome = BIOME
+	rules.rooms_min = 0
+	rules.rooms_max = 0
+	rules.start_kind = &"lair"
+	var spade: EnemyBase = _enemy(&"spade", 2, true)
+	spade.stagger = EnemyBase.MINI_BOSS
+	var content: RunContent = RunContent.gather([_kind(&"lair", RoomKind.FILL_MINI_BOSS)], [_room(&"den", [&"lair"] as Array[StringName])], [_enemy(&"rat"), spade])
+	var shapes: Dictionary = {&"den": MadeUpBiome.room_shape(&"den", Vector2(640, 384), 0)}
+	check(_names(_run(rules).biome_problems(content, shapes), "no mini boss fights in cellar by depth 0"), "one from depth 2 on does not fill the first room")
+	spade.min_depth = 0
+	check_equal(_run(rules).biome_problems(content, shapes), PackedStringArray(), "one from the first room on does")
+
+
 func test_the_pools_follow_biome_and_depth() -> void:
 	var content: RunContent = RunContent.gather([], [], [_enemy(&"rat"), _enemy(&"ghoul", 2), _enemy(&"king", 0, true)])
 	check_equal(content.enemy_pool(BIOME, 0).size(), 1, "the rat alone at the first room")

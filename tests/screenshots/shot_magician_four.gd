@@ -39,7 +39,7 @@ func take() -> void:
 	# By round and seat: how far from the star's hat each stands.
 	for off: Array in [[0, 0, 1, 2], [0, 0, 0, 0], [1, 1, 2, 2]]:
 		await _until(TrickLook.Phase.PICK, 0.2)
-		var number: int = _tricks().rounds[0] + 1
+		var number: int = _tricks().hats.rounds[0] + 1
 		var beside: Dictionary = {}
 		for seat in 4:
 			var place: int = (_tricks().hats.star_place(0) + int(off[seat])) % TrickLook.HATS

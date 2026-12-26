@@ -4,8 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ## court east; tests/support/biome_maps.gd), played by the keyboard.
 ##
 ## Shots: P1 in the antechamber holding M (Y on a pad), the map open, the nave picked and outlined in
-## its colour (map_teleport_pick); F (A on a pad) pressed: P1 in the nave two frames on, built out of
-## light as it materializes (map_teleport_leave, map_teleport_arrive), then standing
+## its colour (map_teleport_pick); F (A on a pad) pressed: two frames on, as its view begins to darken
+## (map_teleport_leave), and P1 in the nave, built out of light as it materializes (map_teleport_arrive), then standing
 ## (map_teleport_stood); the column of light a teleport leaves where it stood, staged beside P1 and
 ## cropped 4x: its first look and two looks on (map_teleport_column_1, map_teleport_column_3); a
 ## second player joining now that the party has left the start room, its corner panel saying WAIT
@@ -50,6 +50,10 @@ func take() -> void:
 	_key(input, KEY_F, false)
 	_key(input, KEY_M, false)
 	save(await grab(), "map_teleport_leave")
+	# Its view darkens and the nave is laid before it goes (Flow, `_teleports_waiting`).
+	if not await wait_for(func() -> bool: return (flow.get("biome") as BiomeWorld).room_rect(0).has_point(wizard.global_position), 240):
+		fail("the wizard did not teleport to the nave")
+		return
 	await settle(8)
 	save(await grab(), "map_teleport_arrive")
 	await settle(40)
@@ -61,9 +65,6 @@ func take() -> void:
 	await settle(10)
 	image = await grab()
 	save_crop(image, on_screen(beside + Vector2(0, -10)), "map_teleport_column_3", Vector2i(32, 24))
-	if not (flow.get("biome") as BiomeWorld).room_rect(0).has_point(wizard.global_position):
-		fail("the wizard did not teleport to the nave")
-		return
 	# Another player joins now: the party has left the start room, so it waits.
 	input.call("add_virtual_device", 2)
 	await settle(20)

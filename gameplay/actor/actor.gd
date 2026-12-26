@@ -2171,7 +2171,11 @@ func die(killer: int) -> void:
 		return
 	_end_rest()
 	_dying = true
-	# Its other half goes with it: none is left to fight on.
+	# Its other half goes with it: none is left to fight on. The half crumbles the tick after, when this
+	# body is freed, so it lets go of it now.
+	for body in partners:
+		if body.half_of == self:
+			body.partners.erase(self)
 	partners = partners.filter(func(body: Actor) -> bool: return body.half_of != self)
 	if not partners.is_empty():
 		# Its fight goes on with those that stand: its payoff waits for the last of them.

@@ -112,3 +112,20 @@ func test_who_leaves_is_not_who_comes_down_last() -> void:
 	bus.ending_opened.emit(2, Vector2(500.0, 340.0), int((EndingBeats.start_of(EndingBeats.FEELS) + 1.1) * 60.0), false)
 	show.step(DT, null, Rect2())
 	check_equal(Array(show.stage._coming), [2], "that one left: now the next")
+
+
+func test_there_is_one_of_him() -> void:
+	var desk: PropBase = load("res://content/props/wizards_desk/wizards_desk.tres") as PropBase
+	check(desk.looks[0].layers.any(func(layer: PropLayer) -> bool: return layer.texture == RoomScript.AT_DESK), "he sits at the desk as a layer of its own")
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
+	show.step(DT, null, Rect2())
+	var him := own(Sprite2D.new()) as Sprite2D
+	show.room._at_desk = him
+	show.step(DT, null, Rect2())
+	check_equal(him.modulate, Color.WHITE, "he sits there as it falls")
+	for beat: int in [EndingBeats.FEELS, EndingBeats.PATS, EndingBeats.TAKES, EndingBeats.DROPS]:
+		show.clock.seconds = EndingBeats.start_of(beat) + 0.5
+		show.room._step_desk(show.clock, null)
+		check_equal(him.modulate.a, 0.0, "beat %d: nobody sits there while the hand is in the room" % beat)
+	show.room.clear(null)
+	check_equal(him.modulate, Color.WHITE, "put back as it is over")

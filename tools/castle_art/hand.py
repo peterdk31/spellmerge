@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field, replace
+from functools import cache
 
 import numpy as np
 from scipy import ndimage as nd
@@ -30,12 +31,24 @@ BACK = np.array([0.45, -0.70, 0.35])
 BACK = BACK / np.linalg.norm(BACK)
 
 
+def turned(xx: np.ndarray, yy: np.ndarray, by: float, about: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
+    """The points turned `by` radians `about` one."""
+    if not by:
+        return xx, yy
+    dx, dy = xx - about[0], yy - about[1]
+    return about[0] + dx * np.cos(by) - dy * np.sin(by), about[1] + dx * np.sin(by) + dy * np.cos(by)
+
+
 class Clay:
     """A surface seen from above: the height of the topmost flesh at each art pixel (-inf: none)."""
 
-    def __init__(self, wide: int, high: int) -> None:
+    def __init__(self, wide: int, high: int, turn: float = 0.0, about: tuple[float, float] = (0.0, 0.0)) -> None:
+        """`turn`: the whole of it is turned in the picture by so many radians `about` a point; it is still sculpted
+        as if it were not."""
         self.wide, self.high = wide, high
-        self.yy, self.xx = np.mgrid[0:high, 0:wide].astype(float)
+        self.turn, self.about = turn, about
+        yy, xx = np.mgrid[0:high, 0:wide].astype(float)
+        self.xx, self.yy = turned(xx, yy, -turn, about)
         self.top = np.full((high, wide), -np.inf)
 
     def limb(self, a: np.ndarray, b: np.ndarray, ra: float, rb: float, steps: int = 0) -> np.ndarray:
@@ -44,8 +57,9 @@ class Clay:
         far = float(np.hypot(b[0] - a[0], b[1] - a[1]))
         steps = steps or max(2, int(far / 1.5) + 2)
         most = max(ra, rb) + 2
-        x0, x1 = int(max(0, min(a[0], b[0]) - most)), int(min(self.wide, max(a[0], b[0]) + most))
-        y0, y1 = int(max(0, min(a[1], b[1]) - most)), int(min(self.high, max(a[1], b[1]) + most))
+        (ax, ay), (bx, by) = turned(a[0], a[1], self.turn, self.about), turned(b[0], b[1], self.turn, self.about)
+        x0, x1 = int(max(0, min(ax, bx) - most)), int(min(self.wide, max(ax, bx) + most))
+        y0, y1 = int(max(0, min(ay, by) - most)), int(min(self.high, max(ay, by) + most))
         if x1 <= x0 or y1 <= y0:
             return out
         xx, yy, part = self.xx[y0:y1, x0:x1], self.yy[y0:y1, x0:x1], out[y0:y1, x0:x1]
@@ -87,6 +101,8 @@ class Finger:
     inked: float = 0.0
     # How far each bone turns aside from the one before it (radians, as `points`).
     turns: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    # How much lower it goes besides, for each px of its bones: to pass under another one.
+    sinks: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -161,7 +177,7 @@ def _laid(finger: Finger, wrist: np.ndarray, arch: float, size: float) -> _Bones
         down += bend
         aside += turn
         way = np.array([np.sin(aside) * np.cos(down), np.cos(aside) * np.cos(down), -np.sin(down)])
-        at = at + way * bone * size
+        at = at + (way - np.array([0.0, 0.0, finger.sinks])) * bone * size
         out.joints.append(at)
     return out
 
@@ -207,10 +223,11 @@ def _cut(value: np.ndarray, colours: np.ndarray, steps: tuple[float, ...], clean
 STEPS = (0.07, 0.36, 0.66, 0.92)
 
 
-def draw(sheet: Sheet, wrist: tuple[float, float], pose: Pose = FEELS, size: float = 1.0, candle: np.ndarray = CANDLE) -> np.ndarray:
-    """The hand on `sheet`, its wrist's middle at `wrist` (art pixels), the fingers down, lit from `candle`. Returns
-    its height map."""
-    clay = Clay(sheet.wide, sheet.high)
+def draw(sheet: Sheet, wrist: tuple[float, float], pose: Pose = FEELS, size: float = 1.0, candle: np.ndarray = CANDLE, turn: float = 0.0) -> np.ndarray:
+    """The hand on `sheet`, its wrist's middle at `wrist` (art pixels), the fingers down (turned by `turn` radians in
+    the picture), lit from `candle`. Returns whose flesh is on top at each pixel: 0 the thumb, 1 to 4 the fingers, 9
+    the hand, -1 none."""
+    clay = Clay(sheet.wide, sheet.high, turn, wrist)
     base = np.array([wrist[0], wrist[1], 40.0 * size])
     tops: list[np.ndarray] = []
     colours = np.zeros((sheet.high, sheet.wide), int)  # 0 skin, 1 nail
@@ -281,7 +298,9 @@ def draw(sheet: Sheet, wrist: tuple[float, float], pose: Pose = FEELS, size: flo
         way = j[3] - j[2]
         far = np.hypot(way[0], way[1])
         tilt = far / max(np.linalg.norm(way), 1e-6)
-        if tilt > 0.30:
+        # Curled right round, its end is under it, out of sight: no nail, no ink.
+        under = sum(finger.bends) - pose.arch > 1.75
+        if tilt > 0.30 and not under:
             way = way / max(far, 1e-6)
             centre = j[3][:2] + way[:2] * 1.5 * size
             along = ((clay.xx - centre[0]) * way[0] + (clay.yy - centre[1]) * way[1]) / tilt
@@ -295,7 +314,7 @@ def draw(sheet: Sheet, wrist: tuple[float, float], pose: Pose = FEELS, size: flo
             nails.append((plate & np.isfinite(skin), along / long))
         else:
             nails.append((np.zeros_like(stain), along * 0))
-        if finger.inked:
+        if finger.inked and not under:
             # Ink from the pen: worst at the tip's side, up over the first joint, never washed off.
             way3 = j[3] - j[2]
             flat = max(np.hypot(way3[0], way3[1]), 1e-6)
@@ -366,14 +385,14 @@ def draw(sheet: Sheet, wrist: tuple[float, float], pose: Pose = FEELS, size: flo
     drop = np.maximum.reduce([np.roll(solid, s, axis) - solid for s in (1, -1) for axis in (0, 1)])
     crease = here & (drop > 7 * size)
     sheet.put(crease, SKIN[0] * 0.75)
-    return whole
+    return np.where(here, owner, -1)
 
 
-def drape(sheet: Sheet, wrist: tuple[float, float], size: float = 1.0, long: float = 420.0, seed: int = 3, candle: np.ndarray = CANDLE) -> None:
+def drape(sheet: Sheet, wrist: tuple[float, float], size: float = 1.0, long: float = 420.0, seed: int = 3, candle: np.ndarray = CANDLE, turn: float = 0.0) -> None:
     """His sleeve on `sheet`, from its hem at the wrist up out of the picture: heavy night cloth hanging in folds from
     the arm in it, its gold thread half pulled out, dark by dark steps upwards."""
     k = size
-    yy, xx = sheet.yy, sheet.xx
+    xx, yy = turned(sheet.xx.astype(float), sheet.yy.astype(float), -turn, wrist)
     up = (wrist[1] - yy) / k
     aside = (xx - wrist[0]) / k
     sag = noise(sheet.high, sheet.wide, 60 * k, seed, 2) - 0.5
@@ -475,11 +494,50 @@ def sleeve() -> Sheet:
     return out
 
 
-def held_up() -> Sheet:
-    """The same hand from below, held up before his face with something small between finger and thumb."""
-    out = Sheet(520, 700)
+# The hand held up before his face, the stem of something small between finger and thumb: ROLLS frames, as it rolls it
+# from the one side to the other. The arm comes up from the left below.
+HELD = (700, 760)
+HELD_WRIST = (420.0, 250.0)
+ROLLS = 5
+ARM = 0.35
+
+
+def _rolls(share: float) -> Pose:
+    """The grip, its fingertip before the stem and the thumb behind, slid past each other by
+    `share` (-1 to 1), so that what is between them rolls."""
+    index = replace(bent(_INDEX, (0.40 - 0.09 * share, 0.45, 0.0), -0.60, (0.0, -0.15, -0.10)), inked=0.35)
+    thumb = replace(
+        bent(_THUMB, (0.30, 0.06, 0.02), -0.515, (0.0, 0.12, 0.12)),
+        root=(-50, 48), bones=tuple(bone * (1.086 - 0.022 * share) for bone in _THUMB.bones), sinks=0.30,
+    )
+    return Pose((index, bent(_MIDDLE, (0.35, 1.15, 0.70), -0.05 + 0.01 * share), bent(_RING, (0.55, 1.25, 0.80), 0.08), bent(_LITTLE, (0.62, 1.20, 0.80), 0.25)), thumb, 0.16)
+
+
+def _held(at: int) -> tuple[np.ndarray, np.ndarray]:
+    """Frame `at`: what is before the stem, and the thumb behind it."""
+    out = Sheet(*HELD)
     candle = CANDLE * np.array([-1.0, -1.0, 1.0])
-    draw(out, (292.0, 238.0), TAKES, HAND_SIZE, candle)
-    drape(out, (292.0, 222.0), HAND_SIZE, 420, 3, candle)
-    out.pixels = out.pixels[::-1, ::-1].copy()
+    whose = draw(out, HELD_WRIST, _rolls(at / (ROLLS - 1) * 2.0 - 1.0), HAND_SIZE, candle, ARM)
+    drape(out, (HELD_WRIST[0] + 16 * np.sin(ARM), HELD_WRIST[1] - 16 * np.cos(ARM)), HAND_SIZE, 520, 3, candle, ARM)
+    pixels = out.pixels[::-1, ::-1]
+    thumb = whose[::-1, ::-1] == 0
+    others = nd.binary_dilation(whose[::-1, ::-1] > 0)
+    behind = nd.binary_dilation(thumb) & ~others
+    front, back = pixels.copy(), pixels.copy()
+    front[behind] = 0
+    back[~behind] = 0
+    return front, back
+
+
+@cache
+def _held_all() -> tuple[tuple[np.ndarray, np.ndarray], ...]:
+    with ProcessPoolExecutor() as hands:
+        return tuple(hands.map(_held, range(ROLLS)))
+
+
+def held_up(layer: int) -> Sheet:
+    """Its frames side by side: `layer` 0 what goes before the stem, 1 what goes behind it."""
+    out = Sheet(HELD[0] * ROLLS, HELD[1])
+    for at, layers in enumerate(_held_all()):
+        out.pixels[:, at * HELD[0]:(at + 1) * HELD[0]] = layers[layer]
     return out

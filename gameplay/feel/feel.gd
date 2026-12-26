@@ -2111,6 +2111,8 @@ func step(real_delta: float) -> void:
 		_ending.step(real_delta, _actor_table(), party_camera.visible_rect())
 		_marker_layer.visible = _ending.markers_shown()
 		_body_sounds.stage_music(_ending.is_staged(), _ending.music())
+		if _ambience != null:
+			_ambience.hushed = _ending.is_staged()
 	if _remnants != null:
 		_remnants.step(real_delta)
 	if _swallowed != null:

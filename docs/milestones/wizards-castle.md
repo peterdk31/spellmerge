@@ -298,11 +298,11 @@ People will need longer than computer players. A castle as big as the gardens wo
 
 1. **It falls** (3 s). The Favourite lies on the carpet; the game still goes. The run is won from this moment. Then the game stands, its panels fade, and split views merge into one picture.
 2. **The shadow** of a hand comes over the carpet before there is a hand.
-3. **The hand** feels over the carpet, larger than anything there. The sleeve goes up out of the picture; the small wizard at the desk goes on writing with the other one.
+3. **The hand** feels over the carpet, larger than anything there. The sleeve goes up out of the picture. There is one of him: the shadow has taken him off his stool, and his quill still rocks in the ink.
 4. **Not that one.** He pats the Favourite three times. It looks up, hopeful. Nothing is heard until he takes the one he came for.
 5. **This one.** Finger and thumb close on the one that dealt the most.
-6. **Up,** past his cord and his beard, to his face.
-7. **"Huh. Still works."** He narrows his eyes; you blink; his brows go up.
+6. **Up** with the one he holds, past his cord and his beard, to his face.
+7. **"Huh. Still works."** He has you by the stem, fingertip before it and thumb behind, and turns you a little to see both sides. He narrows his eyes; you blink; his brows go up.
 8. **Down the hole.** He holds the Favourite over it, and lets go.
 9. **The credits,** as it falls past the bricks and the eyes in them, to the hub's own tune.
 10. **The bottom:** the crypt, the Runekeeper asleep. A thump. "Oops." He has dropped all of you too, the one he picked last.

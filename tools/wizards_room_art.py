@@ -25,6 +25,7 @@ from staff_art import Canvas  # noqa: E402
 
 PROPS = sr.ROOT / "content/props"
 DESK_SIZE = (104, 72)
+QUILL_SIZE = (16, 14)
 BED_SIZE = (52, 84)
 SHELF_SIZE = (68, 80)
 STAND_SIZE = (60, 64)
@@ -240,15 +241,33 @@ def desk() -> list[Part]:
     for x in (6.0, 88.0):
         parts.append(box(x, 34.0, x + 10.0, 62.0, bevel=1.4, material="Wood"))
     parts += [box(3.0, 24.0, 101.0, 44.0, bevel=1.4, corner=1.0, material="Wood"), box(3.0, 38.0, 101.0, 46.0, bevel=1.4, material="Wood")]
-    # Papers, an ink pot with a quill, books in a heap, and a candle.
+    # Papers, an ink pot (`quill` stands in it), books in a heap, and a candle.
     for x, y, lean in ((12.0, 27.0, 2.0), (17.0, 30.0, -1.5), (66.0, 28.0, 1.0)):
         parts.append(poly([(x, y), (x + 13.0, y + lean * 0.4), (x + 12.0 + lean, y + 8.0), (x - 1.0 + lean, y + 7.6)], bevel=0.4, material="Bone"))
         for line in range(3):
             parts.append(rod((x + 2.0 + lean * 0.4, y + 2.0 + line * 1.8), (x + 9.0 + lean * 0.4, y + 2.2 + line * 1.8), 0.28, material="Stone", seam=False))
     parts += [box(82.0, 24.0, 97.0, 28.0, bevel=0.8, material="Fire"), box(83.0, 20.5, 96.0, 24.0, bevel=0.8, material="Water"), box(84.5, 17.0, 97.0, 20.5, bevel=0.8, material="Void")]
-    parts += [ball((34.0, 28.5), 3.0, 2.8, material="Mana"), rod((34.5, 26.0), (39.0, 15.0), 0.5, 1.3, material="Bone")]
+    parts += [ball((34.0, 28.5), 3.0, 2.8, material="Mana")]
     parts += [ball((7.5, 25.0), 4.0, 1.7, material="Spark"), rod((7.5, 24.0), (7.5, 15.0), 2.0, material="Bone"), ball((7.5, 11.0), 1.6, 3.4, material="Fire", glint=True)]
     return parts
+
+
+def quill() -> list[Part]:
+    """The quill in the ink pot, by itself: it rocks on its nib, the picture's bottom middle."""
+    return [rod((QUILL_SIZE[0] * 0.5, 13.0), (QUILL_SIZE[0] * 0.5 + 4.5, 2.0), 0.5, 1.3, material="Bone")]
+
+
+def stool() -> list[Part]:
+    """What he sits on, for when he does not: three legs, a round seat, a cushion of his robe's cloth, sat flat."""
+    x = 52.0
+    return [
+        rod((x, 56.0), (x, 66.0), 1.5, material="Wood"),
+        rod((x - 9.0, 56.0), (x - 11.0, 70.0), 1.6, material="Wood"),
+        rod((x + 9.0, 56.0), (x + 11.0, 70.0), 1.6, material="Wood"),
+        ball((x, 55.0), 13.0, 4.6, material="Wood"),
+        ball((x, 53.2), 11.6, 3.6, material="Night"),
+        ball((x - 0.5, 52.6), 5.0, 1.2, colour=sr.PALETTE["Night"][0], seam=False),
+    ]
 
 
 def wizard() -> list[Part]:
@@ -280,6 +299,8 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     """Each file and what draws it, once however often it is asked."""
     drawn = {
         "wizards_desk/desk": (desk, DESK_SIZE),
+        "wizards_desk/quill": (quill, QUILL_SIZE),
+        "wizards_desk/stool": (stool, DESK_SIZE),
         "wizards_bed/bed": (bed, BED_SIZE),
         "wizards_shelf/shelf": (shelf, SHELF_SIZE),
         "wizards_shelf/shelf_b": (functools.partial(shelf, 12), SHELF_SIZE),

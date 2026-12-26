@@ -17,6 +17,7 @@ const EYES: Texture2D = preload("res://art/ending/eyes@2x.png")
 const BROWS: Texture2D = preload("res://art/ending/brows@2x.png")
 const MOUSTACHE: Texture2D = preload("res://art/ending/moustache@2x.png")
 const HAND_UP: Texture2D = preload("res://art/ending/hand_up@2x.png")
+const THUMB: Texture2D = preload("res://art/ending/hand_up_thumb@2x.png")
 const WALL: Texture2D = preload("res://art/ending/shaft_wall@2x.png")
 const BACK: Texture2D = preload("res://art/ending/shaft_back@2x.png")
 const BOTTOM: Texture2D = preload("res://art/ending/bottom@2x.png")
@@ -37,10 +38,18 @@ const HE_AT: Vector2 = Vector2(470.0, -6.0)
 const EYES_AT: Vector2 = Vector2(170.0, 276.0)
 const BROW_AT: Array[Vector2] = [Vector2(166.0, 254.0), Vector2(302.0, 254.0)]
 const MOUSTACHE_AT: Vector2 = Vector2(172.0, 404.0)
-const BELOW: float = -838.0
-## His hand up: its picture's corner, and the grip of the staff that stands on his thumb, behind his finger.
-const HAND_AT: Vector2 = Vector2(116.0, 216.0)
-const HAND_PINCH: Vector2 = Vector2(334.0, 114.0)
+const BELOW: float = -760.0
+## His hand up: a frame's corner, and where in it the grip of the one he holds is: its stem before his thumb, behind his
+## fingertip. Its frames: finger and thumb slid past each other, from the one side to the other (tools/castle_art/hand.py,
+## ROLLS), so what they hold rolls, at most HAND_ROLLS radians either way.
+const HAND_AT: Vector2 = Vector2(-124.0, 78.0)
+const HAND_PINCH: Vector2 = Vector2(574.0, 226.0)
+const HAND_FRAMES: int = 5
+const HAND_ROLLS: float = 0.24
+## Seconds into the beat LIFTS his hand comes up out of the dark, and how far from its place it goes up with us till we
+## are at his face.
+const HAND_COMES: float = 2.0
+const HAND_WITH_US: Vector2 = Vector2(196.0, 74.0)
 ## How much bigger than in play the one he holds is drawn: we are as near as he is (whole pixels, as the boss intros'
 ## portraits).
 const NEAR: float = 2.0
@@ -99,6 +108,7 @@ var _eyes: Sprite2D = null
 var _brows: Array[Sprite2D] = []
 var _moustache: Sprite2D = null
 var _hand: Sprite2D = null
+var _thumb: Sprite2D = null
 var _glow: Sprite2D = null
 var _double: DoubleScript = DoubleScript.new()
 var _shaft: Node2D = Node2D.new()
@@ -162,9 +172,12 @@ func _make_near() -> void:
 		_brows.append(brow)
 	_moustache = _picture(MOUSTACHE, _he, MOUSTACHE_AT)
 	_glow = _light(_near, Color(1.0, 0.52, 0.20), CANDLE_REACH)
+	_thumb = _picture(THUMB, _near)
 	_near.add_child(_double)
 	_double.scale = Vector2.ONE * NEAR / ART
 	_hand = _picture(HAND_UP, _near)
+	_thumb.hframes = HAND_FRAMES
+	_hand.hframes = HAND_FRAMES
 	# The light is his candle's: under it all goes off into the dark, where his words are.
 	var foot: Sprite2D = _picture(_fade_down(), _near, Vector2(-20.0, SIZE.y - FOOT))
 	foot.scale = Vector2(SIZE.x + 40.0, FOOT + 20.0) / foot.texture.get_size()
@@ -377,7 +390,7 @@ func _step_near(clock: EndingClock, delta: float) -> void:
 	if not _near.visible:
 		return
 	# Up (he comes down the picture) and, at the end, down again.
-	var up: float = smoothstep(1.6, EndingBeats.SECONDS[EndingBeats.LIFTS] + 1.1, lifts)
+	var up: float = smoothstep(2.3, EndingBeats.SECONDS[EndingBeats.LIFTS] + 1.1, lifts)
 	var down: float = pow(clampf((on - EndingBeats.SECONDS[EndingBeats.FACE] + 0.5) / 0.9, 0.0, 1.0), 2.0)
 	var breath: float = sin(_seconds * 1.7) * 2.0
 	_he.position = (HE_AT + Vector2(0.0, lerpf(BELOW, 0.0, up) - 900.0 * down + breath)).round()
@@ -385,21 +398,29 @@ func _step_near(clock: EndingClock, delta: float) -> void:
 	var flicker: float = 0.90 + 0.06 * sin(_seconds * 11.0) + 0.04 * sin(_seconds * 23.0 + 1.0)
 	_study.modulate = Color(0.34, 0.25, 0.26).lerp(Color(0.40, 0.29, 0.27), flicker) * Color(1.0, 1.0, 1.0, smoothstep(2.3, 3.3, lifts))
 	_he.modulate = Color(1.0, 0.95, 0.90) * Color(flicker, flicker, flicker, 1.0) if up > 0.99 else Color(1.0, 0.95, 0.90).lerp(Color(0.62, 0.55, 0.60), 1.0 - up)
-	_he.modulate.a = 1.0
+	# Out of the dark, never seen through.
+	_he.modulate = DARK.lerp(_he.modulate, smoothstep(2.4, 3.2, lifts))
+	_he.modulate.a = smoothstep(2.2, 2.5, lifts)
 	_glow.position = CANDLE_AT + Vector2(0.0, -500.0 * down)
 	_glow.modulate = Color(flicker, flicker, flicker, up)
 	_near.modulate = Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.0, 0.42, off))
 	_step_face(on, up)
-	# The hand comes up with it, from below.
-	var rises: float = smoothstep(-0.7, 1.0, on)
+	# The hand comes up out of the dark with the one it holds, and we go up with them.
+	var rises: float = smoothstep(HAND_COMES, HAND_COMES + 1.2, lifts)
+	var with_us: Vector2 = HAND_WITH_US * (1.0 - smoothstep(-0.8, 1.1, on))
 	var sway := Vector2(sin(_seconds * 0.9) * 3.0, sin(_seconds * 1.3 + 1.0) * 4.0)
 	# He holds it a little nearer, to look.
 	var nearer: Vector2 = Vector2(34.0, -22.0) * smoothstep(1.6, 2.5, on)
-	_hand.position = (HAND_AT + nearer + sway + Vector2(0.0, 760.0 * (1.0 - rises) - 900.0 * down)).round()
+	_hand.position = (HAND_AT + with_us + nearer + sway + Vector2(0.0, 760.0 * (1.0 - rises) - 900.0 * down)).round()
+	_thumb.position = _hand.position
+	# He turns it a little, to see it from both sides.
+	var rolled: float = -smoothstep(0.5, 1.1, on) + 2.0 * smoothstep(1.45, 2.15, on) - smoothstep(2.75, 3.3, on)
+	_hand.frame = clampi(roundi((rolled + 1.0) * 0.5 * float(HAND_FRAMES - 1)), 0, HAND_FRAMES - 1)
+	_thumb.frame = _hand.frame
 	_double.look = Vector2i(1, -1) if on < 4.7 else Vector2i(1, 0)
 	_double.mood = Face.Mood.RAISED if on < IT_BLINKS + 0.2 else Face.Mood.NEUTRAL
 	_double.shut = on > IT_BLINKS and on < IT_BLINKS + 0.14 or on > IT_BLINKS + 0.28 and on < IT_BLINKS + 0.40
-	_double.lay(_hand.position + HAND_PINCH, 0.03 * sin(_seconds * 1.1), delta)
+	_double.lay(_hand.position + HAND_PINCH, HAND_ROLLS * rolled + 0.02 * sin(_seconds * 1.1), delta)
 
 
 func _step_face(on: float, up: float) -> void:

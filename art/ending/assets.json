@@ -43,7 +43,16 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
-			"prompt": "The same old hand held up in its night-violet sleeve, something small to go between finger and thumb. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+			"prompt": "5 frames of the same old hand held up in its night-violet sleeve, the stem of something small to go between its fingertip and its thumb: it rolls it a little. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "art/ending/hand_up_thumb@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The thumb of that hand, that goes behind the stem. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "art/ending/moustache@2x.png",

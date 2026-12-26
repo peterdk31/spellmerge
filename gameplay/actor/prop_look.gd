@@ -382,6 +382,16 @@ func _draw_layer(sprite: Sprite2D, layer: PropLayer) -> void:
 	layer.redraw(sprite, _drawn_for, _place)
 
 
+## The sprite of the layer whose picture is `art` in the look shown (null: none).
+func sprite_of(art: Texture2D) -> Sprite2D:
+	if shown == null:
+		return null
+	for i in mini(_sprites.size(), shown.layers.size()):
+		if shown.layers[i] != null and shown.layers[i].texture == art:
+			return _sprites[i]
+	return null
+
+
 ## A node giving off `source` from the feet, its mask (if any) `sprite`'s art.
 func _add_motes(source: MoteSource, sprite: Sprite2D, label: String) -> void:
 	var node := Node2D.new()

@@ -9,10 +9,14 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const DoubleScript := preload("res://gameplay/feel/ending/staff_double.gd")
 const FallenScript := preload("res://gameplay/feel/ending/fallen_favourite.gd")
+## Himself at his desk: a layer of the desk's look (content/props/wizards_desk/).
+const AT_DESK: Texture2D = preload("res://content/props/wizards_desk/wizard@2x.png")
 
 const VIEW_ONLY: bool = true
 
 const SEATS: int = 4
+## What he goes off into as the shadow comes.
+const DUSK := Color(0.12, 0.09, 0.18)
 ## Where his fingers feel first and next, from the one he is after (world units).
 const FEELS_AT: Vector2 = Vector2(-78.0, 26.0)
 const FEELS_NEXT: Vector2 = Vector2(78.0, 44.0)
@@ -51,6 +55,9 @@ var _away: bool = false
 var _looked: PackedInt64Array = PackedInt64Array([0, 0, 0, 0])
 var _looks: Array[Array] = [[], [], [], []]
 var _column: float = 0.0
+## Himself at his desk (null: none, or not looked for yet).
+var _at_desk: Sprite2D = null
+var _sought_desk: bool = false
 ## What is left of a jump in his way (he turned to another one: the first left), eased out.
 var _aside: Vector3 = Vector3.ZERO
 
@@ -86,6 +93,7 @@ func step(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 	if clock.seat != _seat:
 		_turn_to(clock, table)
 	_step_party(clock, table, delta)
+	_step_desk(clock, table)
 	var dropping: bool = clock.beat() >= EndingBeats.DROPS
 	if dropping:
 		_step_drop(clock, delta)
@@ -100,6 +108,8 @@ func step(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 func clear(table: ActorsScript) -> void:
 	_show_body(true)
 	_body = null
+	if is_instance_valid(_at_desk):
+		_at_desk.modulate = Color.WHITE
 	for seat in SEATS:
 		var body: Actor = body_of(table, seat)
 		if body == null:
@@ -316,6 +326,31 @@ func _step_party(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 				if clock.beat() < EndingBeats.TAKES:
 					(look as Face).show_mood(Face.Mood.WORRIED if clock.beat() == EndingBeats.FEELS else Face.Mood.RAISED, 0.2)
 			look.step(delta)
+
+
+## There is one of him: while his hand is in the room nobody sits at the desk. The shadow takes him off his stool.
+func _step_desk(clock: EndingClock, table: ActorsScript) -> void:
+	if not _sought_desk and table != null:
+		_sought_desk = true
+		_at_desk = _find_at_desk(table)
+	if not is_instance_valid(_at_desk):
+		return
+	_at_desk.modulate = Color.WHITE.lerp(DUSK, clock.eased(EndingBeats.SHADOW, 0.0, 0.7))
+	_at_desk.modulate.a = 1.0 - clock.eased(EndingBeats.SHADOW, 0.4, 1.3)
+
+
+static func _find_at_desk(table: ActorsScript) -> Sprite2D:
+	var ids := PackedInt32Array()
+	for at in table.open_ids(ids):
+		var body: Node = table.node_of(ids[at])
+		if body == null:
+			continue
+		for child in body.get_children():
+			var look := child as PropLook
+			var found: Sprite2D = look.sprite_of(AT_DESK) if look != null else null
+			if found != null:
+				return found
+	return null
 
 
 ## The looks of seat `seat`'s `body`, listed once a body.

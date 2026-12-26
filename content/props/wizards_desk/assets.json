@@ -6,7 +6,25 @@
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
-			"prompt": "A wizard's oak desk with papers, an ink pot with a quill, a heap of books and a candle. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"prompt": "A wizard's oak desk with papers, an ink pot, a heap of books and a candle. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_desk/quill@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A white quill leaning in an ink pot, by itself. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
+			"tier": "placeholder"
+		},
+		{
+			"path": "content/props/wizards_desk/stool@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn by tools/wizards_room_art.py from shape and light rules of its own, on tools/sprite_rules.py)",
+			"prompt": "A three-legged wooden stool with a flat cushion the colour of night, empty. Drawn at 2x detail for a top-down pixel game, lit from the top left, a dark outline round the outside; palette colours of docs/STYLE.md.",
 			"tier": "placeholder"
 		},
 		{

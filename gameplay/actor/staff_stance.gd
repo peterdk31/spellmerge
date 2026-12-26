@@ -29,6 +29,8 @@ enum When {
 @export_group("How it stands")
 ## It leans over so far into its aim (below 0: back from it).
 @export var lean: float = 0.0
+## It leans so far whichever way its aim points, to the side it faced as the moment began.
+@export var topples: bool = false
 ## How much lower it stands (a share of its height; below 0: taller), and how far off the floor.
 @export_range(-0.4, 0.6, 0.01) var sinks: float = 0.0
 @export var rises: float = 0.0

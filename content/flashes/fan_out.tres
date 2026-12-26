@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="FlashKind" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/flash_kind.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"fan_out"
+seconds = 0.45
+step = 10.0
+room_light = 0.4
+spiral_arms = 4
+spiral_gap = 10.0
+spiral = Array[Dictionary]([{"from_z": 2.0, "to_z": 10.0, "way": &"out"}, {"at": 0.92, "off": true}])
+spiral_turn = Array[Dictionary]([{"from": 0.0, "to": 1.2, "way": &"out"}])
+glow = Array[Dictionary]([{"from": 0.7, "to": 0.0, "way": &"in"}])
+glow_ring = Array[Dictionary]([{"from": 0.3}])
+glow_ring_reach = Array[Dictionary]([{"from_z": 3.0}])
+glow_middle = Array[Dictionary]([{"from": 0.3, "to": 0.0}])
+glow_middle_reach = Array[Dictionary]([{"from_z": 7.0}])
+first = Array[Dictionary]([{"shade": &"hot"}, {"at": 0.4, "shade": &"hi"}])
+second = Array[Dictionary]([{"shade": &"hi"}, {"at": 0.5, "shade": &"mid"}])

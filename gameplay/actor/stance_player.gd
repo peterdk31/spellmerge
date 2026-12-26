@@ -25,6 +25,8 @@ var _round: PackedFloat32Array = PackedFloat32Array()
 var _on: PackedByteArray = PackedByteArray()
 ## Its body's casts as each came on: a wind-up broken off strikes nothing.
 var _casts: PackedInt32Array = PackedInt32Array()
+## The side it faced then (-1 or 1), for one that topples.
+var _side: PackedFloat32Array = PackedFloat32Array()
 
 
 func _init(stances: Array[StaffStance]) -> void:
@@ -34,6 +36,7 @@ func _init(stances: Array[StaffStance]) -> void:
 	_round.resize(stances.size())
 	_on.resize(stances.size())
 	_casts.resize(stances.size())
+	_side.resize(stances.size())
 
 
 ## Forget what it stood in (a snapshot gave its body its state back).
@@ -61,6 +64,7 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 				_on[at] = 1
 				_round[at] = 0.0
 				_casts[at] = motion.casts
+				_side[at] = -1.0 if seen.aim.x < 0.0 else 1.0
 			_into[at] = into
 			var goal: float = smoothstep(0.0, 1.0, into) if one.when == StaffStance.When.WINDS else 1.0
 			_shown[at] = move_toward(_shown[at], goal, delta / one.comes)
@@ -83,7 +87,7 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 			swing = sin(_round[at] * TAU) * hard
 			if floorf(before - FAR) != floorf(_round[at] - FAR) and into >= 0.0:
 				LookCues.ask(one.shake_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead - Vector2(0.0, one.cue_up), -seen.aim)
-		turn += deg_to_rad(one.lean * seen.aim.x * share + one.shakes * swing)
+		turn += deg_to_rad(one.lean * (_side[at] if one.topples else seen.aim.x) * share + one.shakes * swing)
 		moved += seen.aim * (one.shift * share - one.tugs * maxf(swing, 0.0)) - Vector2(0.0, one.rises * share)
 		sink += one.sinks * share
 		if one.whirls > 0.0:

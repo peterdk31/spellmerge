@@ -121,7 +121,8 @@ func _line() -> void:
 	for elite: bool in [false, true]:
 		for at in IDS.size():
 			_foe(IDS[at], CLEAR + Vector2((at - 2) * 66.0, 104.0), elite).add_to_group(&"shot_line")
-		await settle(12)
+		# (An elite's ring is whole a quarter of a second after it is in.)
+		await settle(40)
 		rows.append([crop_round(await grab(), on_screen(CLEAR + Vector2(0.0, 70.0)), Vector2i(176, 56))])
 		for foe: Node in get_nodes_in_group(&"shot_line"):
 			foe.queue_free()
@@ -177,6 +178,9 @@ func _light(count: int) -> void:
 
 
 func _view(foe: Actor) -> Image:
+	if foe.data.id == &"snow_globe":
+		# As wide as its throw, with where it lands.
+		return crop_round(await grab(), on_screen(foe.global_position + OVER + Vector2(52.0, 10.0)), HALF + Vector2i(44, 0))
 	return crop_round(await grab(), on_screen(foe.global_position + OVER), HALF)
 
 

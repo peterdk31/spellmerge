@@ -24,16 +24,16 @@ lean = -7.0
 sinks = -0.05
 comes = 0.12
 goes = 0.06
-squash = 5.0
-end_cue = &"knocker_knocks"
+squash = 7.0
 
 [sub_resource type="Resource" id="stance_open"]
 script = ExtResource("stance")
 when = 2
 cue = &"knocker_listens"
-lean = 15.0
-shift = 3.0
-sinks = 0.05
+lean = 52.0
+topples = true
+shift = 4.0
+sinks = 0.08
 mood = 1
 shakes = 1.0
 rate = 1.2

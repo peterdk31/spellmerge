@@ -150,8 +150,12 @@ func test_the_latchkey_sticks_in_a_wall_it_was_drawn_into() -> void:
 	check(body.aim.dot(Vector2.RIGHT) > 0.99, "with its bit in the wall, wherever they went (%s)" % body.aim)
 	_run(90)
 	check(_is_open(body) and body.place().distance_to(stuck) < 1.0, "and there it stays")
-	var free: float = _till(func() -> bool: return not _is_open(body), 3.0)
+	var early: Array[bool] = [false]
+	var free: float = _till(func() -> bool:
+		early[0] = early[0] or (_is_open(body) and body.seen.is_telegraphing())
+		return not _is_open(body), 3.0)
 	check(free > 0.0, "till it has tugged itself out")
+	check(not early[0], "and no next run is wound up, nor its lane drawn, before that")
 
 
 func test_the_latchkey_that_meets_nothing_is_not_open() -> void:

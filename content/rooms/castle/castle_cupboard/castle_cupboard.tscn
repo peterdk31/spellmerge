@@ -154,18 +154,32 @@ texture_filter = 1
 position = Vector2(104, 402)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_kitchen")
+region_enabled = true
+region_rect = Rect2(0, 0, 416, 88)
 
 [node name="LipKitchen2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(312, 402)
+position = Vector2(216, 402)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_kitchen")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 88)
 
 [node name="LipKitchen3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(408, 402)
+position = Vector2(352, 402)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_kitchen")
+region_enabled = true
+region_rect = Rect2(160, 0, 256, 88)
+
+[node name="LipKitchen4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(464, 402)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lip_kitchen")
+region_enabled = true
+region_rect = Rect2(0, 0, 192, 88)
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
@@ -254,6 +268,11 @@ facing = 3
 position = Vector2(480, 288)
 script = ExtResource("socket")
 facing = 1
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(256, 384)
+script = ExtResource("socket")
+facing = 2
 
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("socket_preview")

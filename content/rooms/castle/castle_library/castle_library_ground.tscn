@@ -6,11 +6,11 @@
 [sub_resource type="CanvasItemMaterial" id="GlowAdd"]
 blend_mode = 1
 
-[sub_resource type="RectangleShape2D" id="Box_32x336"]
-size = Vector2(32, 336)
+[sub_resource type="RectangleShape2D" id="Box_32x352"]
+size = Vector2(32, 352)
 
-[sub_resource type="RectangleShape2D" id="Box_1024x48"]
-size = Vector2(1024, 48)
+[sub_resource type="RectangleShape2D" id="Box_1024x32"]
+size = Vector2(1024, 32)
 
 [sub_resource type="RectangleShape2D" id="Box_1024x192"]
 size = Vector2(1024, 192)
@@ -20,7 +20,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "ff388c6bdb0abbcc"
+metadata/ground_inputs = "ca1a70410424da80"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -54,13 +54,13 @@ position = Vector2(512, 96)
 shape = SubResource("Box_1024x192")
 
 [node name="W2" type="CollisionShape2D" parent="Walls"]
-position = Vector2(16, 360)
-shape = SubResource("Box_32x336")
+position = Vector2(16, 368)
+shape = SubResource("Box_32x352")
 
 [node name="W3" type="CollisionShape2D" parent="Walls"]
-position = Vector2(1008, 360)
-shape = SubResource("Box_32x336")
+position = Vector2(1008, 368)
+shape = SubResource("Box_32x352")
 
 [node name="W4" type="CollisionShape2D" parent="Walls"]
-position = Vector2(512, 552)
-shape = SubResource("Box_1024x48")
+position = Vector2(512, 560)
+shape = SubResource("Box_1024x32")

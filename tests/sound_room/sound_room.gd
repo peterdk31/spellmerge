@@ -29,7 +29,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const PRESET: FeelPresetScript = preload("res://gameplay/feel/presets/punchy.tres")
-const SoundNames := preload("res://tests/sound_room/sound_names.gd")
+const SoundNames := preload("res://gameplay/feel/sound_names.gd")
 const RoomSounds := preload("res://tests/sound_room/room_sounds.gd")
 const FIXTURE_TRACK: MusicTrack = preload("res://tests/sound_room/room_track.tres")
 

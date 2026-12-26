@@ -391,7 +391,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 - The eyes and the players' rings over the dark went on and off at once at the hall's edge. They fade with the dark (`dark_edges.gd`).
 - The landing warnings were raised over the dark in the whole world while a player of this machine stood in a dark hall, so with a split screen a lit room showed them over its bodies too. Each is now raised only where it lies in the hall.
 
-**CS10 as built, 2026-12-26** (nobody has listened yet but by measuring; all of it is in the sound room, `tests/sound_room/`):
+**CS10 as built, 2026-12-26** (nobody has listened yet but by measuring; all of it is in the developer menu's Sounds, under New):
 
 - **The castle's piece** (`audio/music/castle_rooms/`): D minor, slow, 73 s round. The low strings breathe in for a bar and out for a bar, and a clock ticks a long way up. Its tune is the hub's, which you woke to where he had dropped you: first in pieces on one plucked line, then whole on a cello; where it went home there, it turns dark here. A fight adds low strings that run, drums and brass.
 - **The black halls:** the plucked line and one low string are always heard; the rest comes in as far as the candles are lit (`MusicTrack.by_light`, `hall_candles.gd`), so a won room opens up with its wave of light.

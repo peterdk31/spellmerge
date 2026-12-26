@@ -185,6 +185,8 @@ var _pressed_physics: Array[Dictionary] = []
 ## Per player: action -> how many times it went down since the start. Unlike the
 ## press frames, a tap that is released within the same frame still counts.
 var _press_count: Array[Dictionary] = []
+## Per player: the actions whose last press was a mouse button's (`pressed_by_mouse`).
+var _mouse_pressed: Array[Dictionary] = []
 ## Per player: every action's presses summed (`presses_of`): one number that moves on any press.
 var _presses: PackedInt32Array = PackedInt32Array()
 var _captured: Array[bool] = []
@@ -226,6 +228,7 @@ func _init() -> void:
 		_pressed_process.append(process)
 		_pressed_physics.append(physics)
 		_press_count.append(counts)
+		_mouse_pressed.append({})
 		_presses.append(0)
 		_captured.append(false)
 		_waiting.append(false)
@@ -646,6 +649,12 @@ func get_press_count(player: int, action: StringName) -> int:
 	return _press_count[player][action]
 
 
+## True when the last press of `action` was a mouse button's: a menu that takes the mouse itself (the
+## developer menu) leaves that press out, or one click would do both.
+func pressed_by_mouse(player: int, action: StringName) -> bool:
+	return _valid(player) and _mouse_pressed[player].get(action, false)
+
+
 ## How many presses `player` made since the start, of every action together: unchanged, no
 ## `get_press_count` of theirs changed either (the HUD's poll skips a quiet seat by it, hud/README.md,
 ## "Work only on change"). Never captured, as `get_press_count`.
@@ -758,6 +767,8 @@ func _source_of(event: InputEvent) -> int:
 ## of its sources.
 func _set_source(player: int, action: StringName, source: int, strength: float) -> void:
 	var sources: Dictionary = _sources[player][action]
+	if strength > 0.0 and sources.is_empty():
+		_mouse_pressed[player][action] = source >= SOURCE_MOUSE and source < SOURCE_BUTTON
 	if strength > 0.0:
 		sources[source] = strength
 	else:

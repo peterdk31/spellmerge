@@ -36,6 +36,11 @@ var room_music_held: bool = false
 var _staged: bool = false
 var _staged_music: MusicTrack = null
 
+## A sound is being tried (`try_music`, the developer menu's Sounds): its track and intensity over all of the above.
+var _tried: bool = false
+var _tried_music: MusicTrack = null
+var _tried_intensity: int = 1
+
 var _wait: float = 0.0
 ## The phase each actor id's body was last seen in (`Phases.current`), and that body (its instance
 ## id).
@@ -78,6 +83,14 @@ func stage_music(on: bool, track: MusicTrack) -> void:
 	_wait = 0.0
 
 
+## While `on`, `track` at `intensity` is what plays (null: silence), whatever else has the music.
+func try_music(on: bool, track: MusicTrack = null, intensity: int = 1) -> void:
+	_tried = on
+	_tried_music = track
+	_tried_intensity = intensity
+	_wait = 0.0
+
+
 ## `delta` real seconds on: the bodies of `table` looked at when due, and the music asked for.
 func step(delta: float, actor_table: ActorsScript) -> void:
 	# The frame reads the table's view, never the table (perf plan T4-10c).
@@ -103,7 +116,9 @@ func step(delta: float, actor_table: ActorsScript) -> void:
 				found = true
 				track = body.data.music
 				intensity = intensity_of(body)
-		if _staged:
+		if _tried:
+			audio.play_track(_tried_music, _tried_intensity)
+		elif _staged:
 			audio.play_track(_staged_music, 1)
 		else:
 			audio.play_track(track, intensity)

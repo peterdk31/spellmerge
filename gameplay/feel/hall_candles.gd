@@ -14,6 +14,9 @@ const POLL: float = 0.25
 ## The share lit when last looked at (0 to 1).
 var share: float = 1.0
 
+## The share told instead while sounds are tried (`sound_desk.gd`; below 0: none is).
+var tried: float = -1.0
+
 var _place: int = -1
 var _wait: float = 0.0
 var _ids: PackedInt32Array = PackedInt32Array()
@@ -30,7 +33,7 @@ func step(delta: float, room: RoomBase, place: int, grid: RoomGrid, table: Actor
 		_wait = POLL
 		_place = place
 		share = _lit_in(place, grid, table) if room != null and room.dark_hall and grid != null and table != null else 1.0
-	return share
+	return share if tried < 0.0 else tried
 
 
 func _lit_in(place: int, grid: RoomGrid, table: ActorsView) -> float:

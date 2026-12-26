@@ -1,5 +1,5 @@
 extends RefCounted
-## The sound room's list (docs/milestones/sound.md, section 7): every sound id the game names, read
+## The list of the sound room (docs/milestones/sound.md, section 7) and of the developer menu's Sounds (`sound_desk.gd`): every sound id the game names, read
 ## from its data, never from a list kept here: the cues' `sound` and their `held` parts', a carrier
 ## card's `cast_sound` and `hit_sound` and an infusion's `cast_hint` (Feel's cast sounds), an enemy's
 ## `death_sound`, its phases' held `look.sound` and its adds' `circle_sound`, its music, a room's music and its ambience's
@@ -14,6 +14,8 @@ extends RefCounted
 ##     var names := SoundNames.new()
 ##     names.read(registry, SoundNames.feel_names(preset, &"cast"))
 ##     for id: StringName in names.ids(): ...
+
+const VIEW_ONLY: bool = true
 
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const PickupSoundsScript := preload("res://gameplay/feel/pickup_sounds.gd")

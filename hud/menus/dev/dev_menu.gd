@@ -643,8 +643,9 @@ func _on_paged(player: int, way: int) -> void:
 		show_tab(clampi(_tab + way, 0, Rows.TABS.size() - 1))
 
 
+## (The mouse's buttons are LT and RT's actions too, and a click is the menu's own: `press_mouse`.)
 func _on_jumped(player: int, way: int) -> void:
-	if player == index:
+	if player == index and not _input.pressed_by_mouse(index, UIFocusScript.JUMP_NEXT if way > 0 else UIFocusScript.JUMP_PREV):
 		page(way)
 
 
@@ -918,13 +919,19 @@ func press_mouse(button: MouseButton, at: Vector2) -> void:
 	for tab in Rows.TABS.size():
 		if _tabs.tab_rect(tab).has_point(at - _tabs.position):
 			show_tab(tab)
+			# (On the tabs' own row no section is open, and the mouse has no step down from it.)
+			_open_section(0)
 			return
 	for section in _section_rows.size():
 		if _section_rows[section].has_point(at):
-			_in_list = false
-			_row = section + 1
-			_after_focus()
+			_open_section(section)
 			return
+
+
+func _open_section(section: int) -> void:
+	_in_list = false
+	_row = section + 1
+	_after_focus()
 
 
 ## The list's row under `at` (-1: none).

@@ -479,6 +479,7 @@ func test_the_mouse_works_the_menu() -> void:
 	var tabs: Control = menu.get("_tabs")
 	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, tabs.position + (tabs.call(&"tab_rect", Rows.TOOLS) as Rect2).get_center())
 	check_equal(menu.call(&"tab"), Rows.TOOLS, "a click on a tab shows it")
+	check(not (menu.call(&"rows") as Array).is_empty(), "with its first section open")
 
 
 ## Through the window's own input: the keyboard's seat alone, and never a closed menu.
@@ -511,6 +512,20 @@ func test_only_the_keyboards_seat_has_the_mouse() -> void:
 	click.position = theirs.get_global_transform_with_canvas() * (theirs.call(&"row_rect", 1) as Rect2).get_center()
 	theirs.call(&"_unhandled_input", click)
 	check_equal(str(tried.back()), "thud", "its click plays the row")
+	# The same click is the keyboard seat's RT as well, which pages a list.
+	theirs.call(&"point", (theirs.call(&"row_rect", 0) as Rect2).get_center())
+	var focus: Node = theirs.get("_ui_focus")
+	focus.call(&"poll", 0.0)
+	_input.handle_event(click)
+	click.pressed = false
+	_input.handle_event(click)
+	focus.call(&"poll", 0.0)
+	check_equal((theirs.call(&"window") as RefCounted).call(&"focus"), 0, "the click pages nothing")
+	key.keycode = KEY_J
+	key.physical_keycode = KEY_J
+	_input.handle_event(key)
+	focus.call(&"poll", 0.0)
+	check_equal((theirs.call(&"window") as RefCounted).call(&"focus"), 1, "its key does")
 
 
 func test_the_candles_are_one_for_every_seat() -> void:

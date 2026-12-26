@@ -10,6 +10,8 @@ extends ActorComponent
 ##
 ## - `power`: × the damage of its spell hits, read by Combat at the hit from the caster's body
 ##   (its slam and the burn its hit puts on too; not its contact damage nor its heals).
+## - `cast_at_most`, `returned_at_most`: the most one cast of it, and the shots it turned back, take from one body
+##   (Combat's `HarmCaps`).
 ## - `mass`: a shove on it (Combat's knockback, a pull) is divided by it.
 ## - `spell_scale`: × the radius of its spells, built into its staffs (`Caster`), so a change
 ##   asks its caster to build them again (`apply` says so).
@@ -34,6 +36,8 @@ const LEAST: float = 0.05
 @export var base: ActorStats = null
 
 var power: float = 1.0
+var cast_at_most: float = 0.0
+var returned_at_most: float = 0.0
 var mass: float = 1.0
 var spell_scale: float = 1.0
 var resist: PackedFloat64Array = PackedFloat64Array()
@@ -68,11 +72,15 @@ func apply(from: ActorStats) -> bool:
 		resist.resize(RESIST_COUNT)
 	if from == null:
 		power = 1.0
+		cast_at_most = 0.0
+		returned_at_most = 0.0
 		mass = 1.0
 		spell_scale = 1.0
 		resist.fill(0.0)
 	else:
 		power = maxf(from.power, 0.0)
+		cast_at_most = maxf(from.cast_at_most, 0.0)
+		returned_at_most = maxf(from.returned_at_most, 0.0)
 		mass = maxf(from.mass, LEAST)
 		spell_scale = maxf(from.spell_scale, LEAST)
 		for st in CombatScript.STATUS_COUNT:
@@ -94,8 +102,10 @@ func resist_of(st: int) -> float:
 func at_rest() -> bool:
 	var from: ActorStats = source()
 	if from == null:
-		return power == 1.0 and mass == 1.0 and spell_scale == 1.0 and resist.count(0.0) == resist.size()
+		return power == 1.0 and cast_at_most == 0.0 and returned_at_most == 0.0 and mass == 1.0 and spell_scale == 1.0 and resist.count(0.0) == resist.size()
 	if power != maxf(from.power, 0.0) or mass != maxf(from.mass, LEAST) or spell_scale != maxf(from.spell_scale, LEAST):
+		return false
+	if cast_at_most != maxf(from.cast_at_most, 0.0) or returned_at_most != maxf(from.returned_at_most, 0.0):
 		return false
 	for st in CombatScript.STATUS_COUNT:
 		if st != CombatScript.ST_FREEZE and resist[st] != from.resist_of(CombatScript.STATUSES[st]):

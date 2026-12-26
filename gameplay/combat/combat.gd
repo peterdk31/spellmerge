@@ -249,6 +249,8 @@ var hit_stop: HitStop = HitStop.new()
 var stagger: CombatStagger = CombatStagger.new()
 ## The bodies the Reel card draws in to its casters (`reels.gd`).
 var reels: CombatReels = CombatReels.new()
+## What one cast of a body, and what it turned back, took from another (`harm_caps.gd`; `ActorStats.cast_at_most`).
+var caps: HarmCaps = HarmCaps.new()
 ## The actor table. Null uses the projectile manager's, else the `Actors` autoload, else one
 ## of Combat's own (a scene with neither).
 var actors: ActorsScript = null
@@ -1319,6 +1321,10 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 		kept *= _weakness(row, profile)
 	if by >= 0 and not (profile != null and profile.breaks_own) and _spares(row, by):
 		kept = 0.0
+	if kept > 0.0 and by >= 0 and by < _body.size() and by != row and _body[by] == BODY_ACTOR:
+		var stats: Stats = (_nodes[by] as Actor).stats
+		if stats != null and (stats.cast_at_most > 0.0 or stats.returned_at_most > 0.0):
+			kept = caps.left_of(stats, by, row, _tag, kept)
 	if strength > 0.0:
 		_knock[row] = direction * strength / _mass(row)
 	_last_by[row] = by
@@ -2387,6 +2393,7 @@ func step(delta: float) -> void:
 	_steps += 1
 	_bind_hit_stop()
 	hit_stop.step()
+	caps.step(delta)
 	var table: ActorsScript = _table()
 	_follow_dormancy(table)
 	if _barrier_due != 0:
@@ -2899,6 +2906,7 @@ func _free_row(row: int) -> void:
 	_node_id[row] = 0
 	_clear_state(row)
 	stagger.clear(row)
+	caps.forget(row)
 	# Nobody is drawn on to a body that takes the id next.
 	if reels.count > 0:
 		for other: int in _live:

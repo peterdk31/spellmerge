@@ -69,6 +69,10 @@ extends Resource
 ## (`AIAttackPlans.draw`): those not made for longest are likeliest, and none twice running. A staff an attack names is cast by its attacks only; its behaviours press the others as
 ## ever. Empty: its behaviours choose every cast (every enemy before this).
 @export var attack_plans: Array[AttackPlan] = []
+## Its attacks in a fixed order, by their places in `attack_plans` (one may come more than once), in place of the
+## draw: what comes next is always the same. After the last it goes on from `attack_order_again`. Empty: they are drawn.
+@export var attack_order: PackedInt32Array = PackedInt32Array()
+@export_range(0, 64) var attack_order_again: int = 0
 ## How much of the pause after an attack (`AttackPlan.pause`) is left as its health runs out: 1 all of it,
 ## less for one that presses harder the worse it fares (a share of it all the way down).
 @export_range(0.1, 1.0) var attack_pause_least: float = 1.0
@@ -212,6 +216,7 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 		found.append("attack_pause_least is %s; 0.1 to 1." % attack_pause_least)
 	if not (attack_first >= 0.0 and attack_first <= 10.0):
 		found.append("attack_first is %s; 0 to 10." % attack_first)
+	found.append_array(_order_problems())
 	for at in range(hands, staffs.size() if not attack_plans.is_empty() else 0):
 		if planned_staffs() & (1 << at) == 0:
 			found.append("staff %d is past its %d hands and no attack plan has it." % [at, hands])
@@ -239,6 +244,24 @@ func attack_plan_problems(staffs: Array[StaffCards], hands: int, circle: int = 0
 			found.append("attack plan %d: it needs %d hands; %d of the %d are kept by staffs no plan has." % [at, attack_plans[at].staffs.size(), kept, hands])
 		for line: String in attack_plans[at].problems(staffs.size(), has_rest()):
 			found.append("attack plan %d: %s" % [at, line])
+	return found
+
+
+## What is wrong with the fixed order of its attacks (`attack_order`), one line each.
+func _order_problems() -> PackedStringArray:
+	var found := PackedStringArray()
+	if attack_order.is_empty():
+		return found
+	for at: int in attack_order:
+		if at < 0 or at >= attack_plans.size():
+			found.append("attack_order names attack plan %d; it has %d." % [at, attack_plans.size()])
+	for at in attack_plans.size():
+		if not attack_order.has(at):
+			found.append("attack plan %d is not in attack_order, so it is never made." % at)
+		elif attack_plans[at] != null and attack_plans[at].is_drawn_by_state():
+			found.append("attack plan %d waits for something of its own (a wave, a partner, a door...), so it has no place in a fixed order." % at)
+	if attack_order_again < 0 or attack_order_again >= attack_order.size():
+		found.append("attack_order_again is %d; 0 to %d." % [attack_order_again, attack_order.size() - 1])
 	return found
 
 

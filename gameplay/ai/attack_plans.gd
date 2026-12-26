@@ -14,6 +14,9 @@ const LEAN: float = 0.6
 ## Seconds a body waits for a partner to take its turn before it takes another itself: one that is dazed,
 ## frozen or finds nobody within reach never stops the fight.
 const TURN_PATIENCE: float = 7.0
+## Seconds past its time an attack in a fixed order (`AIProfile.attack_order`) waits for what it asks (a target near, a
+## clear way): then it is made as things are, so nobody holds the order up by staying away.
+const ORDER_PATIENCE: float = 4.0
 ## The most seconds a body holds back for a wave it means to ride (`AttackPlan.on_wave`).
 const WAVE_PATIENCE: float = 3.0
 ## The most seconds later than `on_wave` that it still catches the wave; one nearer is let go by.
@@ -40,6 +43,11 @@ static func restart(brain: AIBrain) -> void:
 	brain.attack_waits.fill(1)
 	for plan: AttackPlan in plans:
 		brain.attack_from.append(brain.clock + plan.every * 0.5)
+	brain.attack_step = 0
+	brain.attack_began = false
+	if in_order(brain):
+		take(brain, brain.profile.attack_order[0])
+		return
 	for at in plans.size():
 		if plans[at].opens:
 			take(brain, at)
@@ -50,7 +58,13 @@ static func restart(brain: AIBrain) -> void:
 ## towards attack that have not been used yet"): each by its weight, its lean, and the draws since its last
 ## one squared, never the last one again. One that has waited half as long again as there are attacks comes
 ## without a roll, so all come round. One that is `urgent` comes before them all. Only those that can be made now (`serves`); the one there is, if there is one.
+## A profile with a fixed order (`AIProfile.attack_order`) draws nothing: the next is the next in it.
 static func draw(brain: AIBrain) -> void:
+	if in_order(brain):
+		var order: PackedInt32Array = brain.profile.attack_order
+		brain.attack_step = brain.attack_step + 1 if brain.attack_step + 1 < order.size() else brain.profile.attack_order_again
+		take(brain, order[brain.attack_step])
+		return
 	var plans: Array[AttackPlan] = brain.profile.attack_plans
 	@warning_ignore("integer_division")
 	var overdue: int = plans.size() + plans.size() / 2
@@ -79,6 +93,17 @@ static func draw(brain: AIBrain) -> void:
 			break
 		left -= weight
 	take(brain, chosen)
+
+
+## Whether its attacks come in a fixed order (`AIProfile.attack_order`).
+static func in_order(brain: AIBrain) -> bool:
+	return not brain.profile.attack_order.is_empty()
+
+
+## Whether the next attack of a fixed order still waits for what it asks: it keeps its place, and is made as things are
+## once ORDER_PATIENCE is over.
+static func _order_waits(brain: AIBrain, plan: AttackPlan) -> bool:
+	return brain.clock - brain.attack_due < ORDER_PATIENCE and (not serves(brain, plan) or (plan.sees and not _is_clear(brain, plan)))
 
 
 ## Takes the first attack that may not wait its turn (`AttackPlan.urgent`) and can be made now, if one can and
@@ -255,12 +280,15 @@ static func begin(brain: AIBrain) -> bool:
 		# Its profile was handed to it since it began.
 		restart(brain)
 	AIShut.hear(brain)
-	if not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
+	var ordered: bool = in_order(brain)
+	if not ordered and not brain.profile.attack_plans.is_empty() and (brain.attack_next < 0 or not serves(brain, current(brain))):
 		draw(brain)
 	var plan: AttackPlan = current(brain)
 	if plan == null or brain.target == null or brain.actor.caster == null or not brain.casts_now() or brain.clock < brain.attack_due:
 		return false
-	if _took_urgent(brain):
+	if ordered and _order_waits(brain, plan):
+		return false
+	if not ordered and _took_urgent(brain):
 		plan = current(brain)
 	if plan.at_rest and not AIStation.is_there(brain):
 		return false
@@ -280,7 +308,7 @@ static func begin(brain: AIBrain) -> bool:
 		if has(brain, hand) and brain.actor.caster.is_winding(hand):
 			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
 			return false
-	if plan.sees and not _is_clear(brain, plan):
+	if not ordered and plan.sees and not _is_clear(brain, plan):
 		# (`flank.gd` walks it to where it is.)
 		return false
 	if not plan.by_circle:
@@ -298,6 +326,8 @@ static func begin(brain: AIBrain) -> bool:
 	brain.attack_from[clock_of] = brain.clock + brain.profile.attack_plans[clock_of].every
 	if brain.actor.mover != null:
 		brain.actor.mover.ended_walled = false
+	if plan.plants != null:
+		_plant(brain, plan)
 	brain.begin_attack(plan.seconds)
 	if brain.actor.hooks != null:
 		brain.actor.hooks.line = plan.hooks
@@ -313,6 +343,36 @@ static func begin(brain: AIBrain) -> bool:
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true
+
+
+## The body plants its staff for `plan`, and the count its rings turn by starts anew.
+static func _plant(brain: AIBrain, plan: AttackPlan) -> void:
+	brain.actor.plant_staff(plan.plants.foot, plan.plants.way())
+	if brain.actor.spells == null:
+		return
+	for at: int in plan.staffs:
+		var hand: int = hand_of(brain, at)
+		if hand >= 0:
+			brain.actor.spells.count_anew(brain.actor.caster_number(), hand)
+
+
+## The player the body turns to after an attack that turns on (`AttackPlan.turns_on`): the next standing one of its
+## room by seat after its target's, round and round; null with no other.
+static func next_by_seat(brain: AIBrain) -> Actor:
+	var actor: Actor = brain.actor
+	if actor.actors == null:
+		return null
+	var now: int = -1
+	for seat in actor.actors.SEATS:
+		var id: int = actor.actors.actor_of_seat(seat)
+		if id >= 0 and brain.target != null and actor.actors.node_of(id) == brain.target:
+			now = seat
+	for step in range(1, actor.actors.SEATS):
+		var id: int = actor.actors.actor_of_seat((now + step) % actor.actors.SEATS if now >= 0 else step - 1)
+		var body := actor.actors.node_of(id) as Actor if id >= 0 else null
+		if body != null and body != actor and body.room == actor.room and AIBrain.can_target(body):
+			return body
+	return null
 
 
 ## Whether its next attack is due and waits for a clear way to its target alone (`AttackPlan.sees`).

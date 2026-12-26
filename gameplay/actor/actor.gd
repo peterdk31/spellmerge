@@ -235,6 +235,9 @@ const ON_SCREEN_MARGIN: float = 96.0
 @export var hand_offset: Vector2 = Vector2(0.0, -12.0)
 ## The staff tip's distance from the hand along the aim (0: spells start at the hand).
 @export var staff_reach: float = 0.0
+## True while its staff stands planted on the floor (`plant_staff`), and where its hand is otherwise.
+var staff_planted: bool = false
+var _hand_lifted: Vector2 = Vector2.ZERO
 
 ## The enemy's numbers, applied to the components in `_ready`. Set before adding the actor.
 var data: EnemyBase = null
@@ -2129,6 +2132,25 @@ func butt_position() -> Vector2:
 	return aim_pivot() - aim * (caster.butt() if caster != null else 0.0)
 
 
+## Plants its staff on the floor, its foot at `foot` from the body's own (`AttackPlan.plants`): every cast along `way`
+## leaves from there until `lift_staff`.
+func plant_staff(foot: Vector2, way: Vector2) -> void:
+	if not staff_planted:
+		_hand_lifted = hand_offset
+	staff_planted = true
+	hand_offset = foot * size - way * reach()
+	view_due = true
+
+
+## Takes its planted staff up again (nothing for one it holds).
+func lift_staff() -> void:
+	if not staff_planted:
+		return
+	staff_planted = false
+	hand_offset = _hand_lifted
+	view_due = true
+
+
 ## The number it casts under in Spells and the projectile manager, -1 for none.
 func caster_number() -> int:
 	return _caster_number
@@ -2784,6 +2806,7 @@ func set_size(factor: float) -> void:
 	scale = Vector2(factor, factor)
 	body_offset *= by
 	hand_offset *= by
+	_hand_lifted *= by
 	if footprint != null:
 		footprint.scale_by(by)
 	if front_guard != null:

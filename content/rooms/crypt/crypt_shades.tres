@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ShadeLight" format=3]
+
+[ext_resource type="Script" path="res://core/base/shade_light.gd" id="base"]
+
+[resource]
+script = ExtResource("base")
+colour = Color(0.062745, 0.047059, 0.043137, 0.66)
+long = 8.0
+fade = 1.0
+soft = 0.03

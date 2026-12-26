@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The crypt room's data (content/rooms/crypt/arena_01): the resource is a RoomBase, the scene
 ## has no scripts, and its spawns and doors are its scene's markers (props W8a: `RoomPlaces`). The
 ## antechamber (crypt rework CR3, docs/milestones/crypt-rework.md): a floating room drawn from its
-## shape, its pillars props and four sockets, its landmark the fallen column under a shaft of light.
+## shape, its pillars props and four sockets (its look is test_crypt_look.gd's).
 
 const RoomData := preload("res://content/rooms/crypt/arena_01.tres")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
@@ -37,13 +37,3 @@ func test_spawn_groups_hold_only_markers() -> void:
 ## anywhere along an edge) (`RoomScan.floating_room_problems`).
 func test_it_is_a_floating_room_drawn_from_its_shape() -> void:
 	check_equal(RoomScan.floating_room_problems(RoomData as RoomBase, room_root, 4, 4), PackedStringArray(), "a floating room")
-
-
-func test_its_landmark_stands_under_the_shaft() -> void:
-	var decor: Node = room_root.get_node("Decor")
-	var beam: Node2D = decor.get_node_or_null("Beam") as Node2D
-	var column: Sprite2D = decor.get_node_or_null("FallenColumn") as Sprite2D
-	check(beam != null and column != null, "the shaft of light and the fallen column")
-	if beam != null and column != null:
-		check(RoomScan.sprite_rect(column).has_point(beam.position), "the shaft falls on the fallen column")
-		check(beam.get_node("Light").is_in_group(&"light_spot"), "the shaft lights the floor")

@@ -48,6 +48,16 @@ const MOST_OFF_WAY_LOOT: float = 4.0
 ## How many times a biome may hold one template: once in each mirroring (open-world OW1, decision 11:
 ## unique first, then mirrored repeats; `PieceShape.MIRRORINGS`).
 const MOST_REPEATS: int = 4
+
+
+## How many rooms of `templates` a biome holds at most: each once in every mirroring it may be laid in
+## (`PieceShape.mirrorings`: MOST_REPEATS, fewer for an upright one's).
+static func most_laid(templates: Array[RoomBase], shapes: Dictionary) -> int:
+	var most: int = 0
+	for room: RoomBase in templates:
+		most += (shapes[room.id] as PieceShape).mirrorings().size()
+	return most
+
 ## The ways a secret room is reached (`secret_ways`, by index).
 const SECRET_BRIDGE: int = 0
 const SECRET_WALL: int = 1
@@ -214,7 +224,7 @@ func start_only() -> bool:
 ## or boss to fill it; too few fight templates with two sockets for the way's fights (a room on the
 ## way has a way in and a way on); no walkway of the biome with two sockets; and too few templates for
 ## `rooms_min`. "Too few" is only what open-world OW1's repeats need (decision 11): a template stands
-## once in each of its MOST_REPEATS mirrorings a biome, and never two neighbours alike, so two at
+## once in each of its MOST_REPEATS mirrorings a biome (an upright one in fewer: `most_laid`), and never two neighbours alike, so two at
 ## least where more than one room needs them; the generator places every template once first.
 func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArray:
 	var found: PackedStringArray = _biome_range_problems()
@@ -263,7 +273,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	for rule: KindRule in lines:
 		var hosts: Array[RoomBase] = biome_templates(content, shapes, rule.kind, 1)
 		for room: RoomBase in hosts:
-			used[room.id] = true
+			used[room.id] = room
 		if rule.stands_deepest():
 			ends += 1
 			if rule.least != 1 or rule.max_per_run != 1:
@@ -289,8 +299,8 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		for foe: StringName in rule.foes:
 			if content.foes_named([foe] as Array[StringName], of_kind.fill).is_empty():
 				found.append("%s: kind '%s' names '%s' (foes), nobody who fills such a room ('%s')." % [biome, rule.kind, foe, of_kind.fill])
-		if hosts.size() * MOST_REPEATS < rule.least:
-			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome)." % [biome, rule.kind, rule.least, hosts.size(), _whose(content, rule.kind), MOST_REPEATS])
+		if most_laid(hosts, shapes) < rule.least:
+			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome, an upright one in half of them)." % [biome, rule.kind, rule.least, hosts.size(), _whose(content, rule.kind), MOST_REPEATS])
 	for rule: KindRule in kinds:
 		if rule == null or rule.replaces == &"":
 			continue
@@ -319,10 +329,10 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append("%s: %d fixed rooms (each kind's least, the boss's too), more than rooms_max %d." % [biome, fixed + 1, rooms_max])
 	if fixed_fights < fights_on_way:
 		found.append("%s: %d fights fixed (the least of kinds filled with enemies, not dead ends), fewer than the %d on the way to the boss (fights_on_way)." % [biome, fixed_fights, fights_on_way])
-	if spine_templates.size() * MOST_REPEATS < fights_on_way or (fights_on_way > 1 and spine_templates.size() < 2):
-		found.append("%s: %d %s rooms hosting a fight have two sockets, too few for the %d fights on the way to the boss (a room on the way has a way in and a way on, a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, spine_templates.size(), biome, fights_on_way, MOST_REPEATS])
 	var spine: Array[RoomBase] = []
 	spine.assign(spine_templates.values())
+	if most_laid(spine, shapes) < fights_on_way or (fights_on_way > 1 and spine_templates.size() < 2):
+		found.append("%s: %d %s rooms hosting a fight have two sockets, too few for the %d fights on the way to the boss (a room on the way has a way in and a way on, a template stands once in each of its %d mirrorings a biome, an upright one in half of them, and never two neighbours alike)." % [biome, spine_templates.size(), biome, fights_on_way, MOST_REPEATS])
 	# Two wherever fights follow each other on the way: never two neighbours alike.
 	var abreast: int = 2 if fights_on_way > 1 else 1
 	var gap: float = RoomBase.depth_gap(spine, abreast) if spine.size() >= abreast else -1.0
@@ -340,8 +350,10 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, _whose_of(_walkways_from(content, false)), (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
 	if has_elites and elite_cards.is_empty():
 		found.append("%s: its rooms may hold elites (a challenge room, or elite_chance from elite_depth on), but elite_cards is empty: an elite gets one of them." % biome)
-	if used.size() * MOST_REPEATS < rooms_min or (rooms_min > 1 and used.size() < 2):
-		found.append("%s: %d %s rooms with a socket host its kinds, too few for rooms_min %d (a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, used.size(), biome, rooms_min, MOST_REPEATS])
+	var hosting: Array[RoomBase] = []
+	hosting.assign(used.values())
+	if most_laid(hosting, shapes) < rooms_min or (rooms_min > 1 and used.size() < 2):
+		found.append("%s: %d %s rooms with a socket host its kinds, too few for rooms_min %d (a template stands once in each of its %d mirrorings a biome, an upright one in half of them, and never two neighbours alike)." % [biome, used.size(), biome, rooms_min, MOST_REPEATS])
 	found.append_array(_gate_problems(content, shapes, lines))
 	return found
 

@@ -147,6 +147,11 @@ func test_a_template_with_kinds_and_no_biome_is_named() -> void:
 	check(_names(_room(&"hall", [&"fight", &"fight"] as Array[StringName]).template_problems(known), "twice"), "a kind twice")
 	check(_names(_room(&"hall", [&"feast"] as Array[StringName]).template_problems(known), "no room kind"), "an unknown kind")
 	check_equal(_room(&"hub", [] as Array[StringName], &"").template_problems(known), PackedStringArray(), "a room for no run is fine")
+	var way: RoomBase = _room(&"way", [] as Array[StringName])
+	way.walkway = true
+	check_equal(way.template_problems(known), PackedStringArray(), "a walkway")
+	way.upright = true
+	check(_names(way.template_problems(known), "upright"), "but not an upright one")
 
 
 func test_an_enemy_with_a_bad_cost_is_named() -> void:

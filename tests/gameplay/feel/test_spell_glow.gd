@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 
 const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
 const FieldScript := preload("res://gameplay/feel/glow_field.gd")
+const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const NativeScript := preload("res://core/native/native.gd")
 
 const FRAME: float = 1.0 / 60.0
@@ -119,6 +120,25 @@ func test_the_sum_is_capped() -> void:
 	check(field.lit, "lit")
 	field.work(glow.rows, 0)
 	check(not field.lit, "none: the shaders are told so")
+
+
+func test_a_worker_thread_makes_the_same_picture() -> void:
+	var jobs := FeelJobsScript.new()
+	jobs.threaded = true
+	var beside := FieldScript.new()
+	var here := FieldScript.new()
+	var glow := GlowScript.new()
+	for frame in 12:
+		_shoot(glow, Vector2(100.0 + 20.0 * frame, 100.0))
+		here.fit(TWO)
+		here.work(glow.rows, glow.count, 1.0)
+		beside.fit(TWO)
+		beside.begin(glow.rows, glow.count, 1.0, jobs)
+		beside.finish()
+		check_equal(beside.bytes, here.bytes, "frame %d" % frame)
+	beside.begin(glow.rows, glow.count, 1.0, jobs)
+	beside.dark()
+	check(not beside.lit, "let go with a picture on its way")
 
 
 func test_a_views_slot_lies_on_the_worlds_grid_and_holds_its_box() -> void:

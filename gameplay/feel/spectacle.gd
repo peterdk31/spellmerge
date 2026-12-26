@@ -1613,6 +1613,7 @@ func set_spell_light(on: bool) -> bool:
 func _make_light(on: bool) -> void:
 	spell_light = on
 	if glow != null:
+		RenderingServer.frame_pre_draw.disconnect(glow.finish)
 		glow.let_go()
 		glow = null
 	if light != null:
@@ -1633,6 +1634,8 @@ func _make_light(on: bool) -> void:
 		glow = WorldGlowScript.new(light.grid)
 		glow.rooms = room_lights
 		glow.light = light
+		glow.jobs = jobs
+		RenderingServer.frame_pre_draw.connect(glow.finish)
 		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
 		lamp_halos = LampHalosScript.new(LIGHT_Z)
 		add_child(lamp_halos)
@@ -1771,6 +1774,9 @@ func _notification(what: int) -> void:
 		for ahead: MaskAhead in _later_masks:
 			if ahead != null:
 				ahead.take()
+		# The bodies wear its paints and a worker may be making its picture.
+		if glow != null:
+			glow.let_go()
 		# What the GPU's parting made is the renderer's until let go.
 		_let_parting_gpu_go(false)
 

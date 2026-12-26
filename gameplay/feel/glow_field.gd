@@ -12,10 +12,14 @@ extends RefCounted
 ## - **Lights that stand still** (`hold_still`, still_glow.gd) are summed apart, a view at a time, only as they change
 ##   or the view crosses a cell; each frame's sum begins from theirs, and a frame with no other light does nothing.
 ##
+## - **Beside the frame's other work:** `begin` hands it to a worker thread where there are any, `finish` waits for it
+##   and hands the picture over just before the frame is drawn (`WorldGlow.finish`).
+##
 ## The native module does it where it is loaded (`LightKernel.glow_field`), the GDScript the same to the byte
 ## (tests/gameplay/feel/test_spell_glow.gd). The pictures' places are global uniforms, set as they change.
 
 const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
+const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const NativeScript := preload("res://core/native/native.gd")
 
 const VIEWS_MOST: int = 4
@@ -62,6 +66,14 @@ var _moved: int = 0
 ## Whether the picture handed over holds any light. Read only.
 var lit: bool = false
 var _other: PackedByteArray = PackedByteArray()
+## What `begin` began: its lights, whether a picture is being made of them, and the task that makes it (-1: none).
+var _rows: PackedFloat32Array = PackedFloat32Array()
+var _count: int = 0
+var _now: float = 0.0
+var _begun: bool = false
+var _made: bool = false
+var _task: int = -1
+var _job: Callable = _make
 var _kernel: Object = null
 var _image: Image = null
 var _upload: TextureUpload = TextureUpload.new()
@@ -102,6 +114,7 @@ func use_native(on: bool) -> bool:
 
 ## A slot for each of `boxes` (x0, y0, x1, y1; the views' parts of the world).
 func fit(boxes: PackedVector4Array) -> void:
+	finish()
 	var wanted: int = clampi(boxes.size(), 0, VIEWS_MOST)
 	var across: float = 1.0
 	var down: float = 1.0
@@ -132,30 +145,67 @@ func _fits(across: float, down: float, share: float) -> bool:
 ## The first `count` rows of `rows` (spell_glow.gd's) worked out into the picture, and handed over, at the clock
 ## `now`. With none, the shaders are told so and read nothing.
 func work(rows: PackedFloat32Array, count: int, now: float = 0.0) -> void:
+	begin(rows, count, now)
+	finish()
+
+
+## `work` begun, on a worker thread of `jobs` (null, or none there: at once); `finish` hands it over, before the
+## frame is drawn. Nothing of this or of `rows` is written until then.
+func begin(rows: PackedFloat32Array, count: int, now: float, jobs: FeelJobsScript = null) -> void:
+	finish()
 	var was: bool = lit
 	lit = (count > 0 or stills > 0) and views > 0
 	var changed: bool = _sum_stills() if lit and stills > 0 else false
-	if lit and (count > 0 or changed or _moved > 0 or not was):
-		# The picture still holds the last bytes: written over they would be copied first.
-		var last: PackedByteArray = bytes
-		bytes = _other
-		_other = last
-		if _kernel != null:
-			_kernel.call(&"glow_field", self, rows, count)
-		else:
-			_work(rows, count)
+	_made = lit and (count > 0 or changed or _moved > 0 or not was)
+	_moved = count
+	_begun = true
+	if not _made:
+		return
+	# The picture still holds the last bytes: written over they would be copied first.
+	var last: PackedByteArray = bytes
+	bytes = _other
+	_other = last
+	_rows = rows
+	_count = count
+	_now = now
+	_task = jobs.start(_job) if jobs != null else -1
+	if _task < 0:
+		_make()
+
+
+func _make() -> void:
+	if _kernel != null:
+		_kernel.call(&"glow_field", self, _rows, _count)
+	else:
+		_work(_rows, _count)
+
+
+## What `begin` began, waited for and handed over (nothing begun: nothing done).
+func finish() -> void:
+	if not _begun:
+		return
+	_begun = false
+	if _task >= 0:
+		FeelJobsScript.wait(_task)
+		_task = -1
+	if _made:
 		_image.set_data(views * SLOT_WIDTH, SLOT_HEIGHT * 2, false, Image.FORMAT_RGBA8, bytes)
 		var texture: Texture2D = _upload.hand(_image)
 		if texture != _bound:
 			_bound = texture
 			RenderingServer.global_shader_parameter_set(MAP, texture)
-		RenderingServer.global_shader_parameter_set(NOW, now)
-	_moved = count
+		RenderingServer.global_shader_parameter_set(NOW, _now)
 	_tell()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _task >= 0:
+		FeelJobsScript.wait(_task)
 
 
 ## The first `count` of `rows` light still from now on (0: none), until told anew.
 func hold_still(rows: PackedFloat32Array, count: int) -> void:
+	finish()
 	# The picture is worked out once more, without those that went.
 	_moved = maxi(_moved, stills)
 	stills = count
@@ -205,6 +255,7 @@ func _tell() -> void:
 
 ## No light from now on (the light is let go).
 func dark() -> void:
+	finish()
 	lit = false
 	_tell()
 

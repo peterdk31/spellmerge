@@ -76,6 +76,13 @@ static func start_beside(job: Callable) -> int:
 	return WorkerThreadPool.add_task(job, false, "Feel beside the frames")
 
 
+## `job` started on a worker thread to be waited for in this same frame (`wait`), while the calling thread goes on
+## with the frame's other work (the spells' light on its grid, glow_field.gd); its task, or -1 with `threaded` off:
+## the caller does the work itself. The class doc's rules hold for it, and it goes before the jobs beside the frames.
+func start(job: Callable) -> int:
+	return WorkerThreadPool.add_task(job, true, "Feel in the frame") if threaded else -1
+
+
 ## True when the job beside the frames `task` is done (a task of -1 never started: done).
 static func is_done(task: int) -> bool:
 	return task < 0 or WorkerThreadPool.is_task_completed(task)

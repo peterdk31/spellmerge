@@ -16,6 +16,7 @@ extends RefCounted
 
 const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
 const FieldScript := preload("res://gameplay/feel/glow_field.gd")
+const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const StillGlowScript := preload("res://gameplay/feel/still_glow.gd")
 const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
@@ -49,6 +50,8 @@ var still: StillGlowScript = StillGlowScript.new()
 ## The spells' views (`hand_spells`; null: none), and the places' strengths.
 var spells: SpellsView = null
 var rooms: RoomLightsScript = null
+## Feel's worker threads (null: none used).
+var jobs: FeelJobsScript = null
 ## Set in the hub's dark: the place's strength while it lasts (x < 0: the rooms').
 var dark_place: Vector2 = Vector2(-1.0, 0.0)
 ## Whether anything is lit (a benchmark holds it against none).
@@ -87,6 +90,8 @@ func light_floors(on: bool) -> void:
 func step(now: float, delta: float, manager: ProjectileManagerScript, table: ActorsView, near: NearBodiesScript, seen: ViewBoxesScript) -> void:
 	if not on:
 		return
+	# Not drawn since the last step: done with before its lights are written over.
+	field.finish()
 	var shown: int = 0
 	if seen != null:
 		if _boxes.size() < seen.count:
@@ -112,8 +117,13 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 	elif still.count > 0:
 		still.let_go(field)
 	field.fit(_boxes)
-	field.work(lights.rows, lights.count, now)
+	field.begin(lights.rows, lights.count, now, jobs)
 	bodies.step(table, near)
+
+
+## The light worked out handed over: just before every draw (the spectacle connects it).
+func finish() -> void:
+	field.finish()
 
 
 ## A hit's or a blast's light, as a cue's `light` part tells it (`SpellLight.flash`'s numbers).
@@ -196,9 +206,8 @@ func _follow_beams(manager: ProjectileManagerScript) -> void:
 			if lights.begun_count > 0:
 				lights.most[slot] = GlowScript.BEAM_STRENGTH
 				lights.reach[slot] = GlowScript.BEAM_REACH
-				var spell: CompiledSpell = beams.spell[r]
-				var look: int = spell.look if spell != null else 0
-				_dress(slot, manager.look_color_for(beams.caster[r], 1, look), look, spell.core_color if spell != null else Color.WHITE)
+				var look: int = beams.look(r)
+				_dress(slot, manager.look_color_for(beams.caster[r], 1, look), look, beams.tint(r))
 
 
 ## A burst for each thunderbolt that struck since the last frame.

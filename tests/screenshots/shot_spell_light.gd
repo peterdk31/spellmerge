@@ -8,6 +8,7 @@ extends "res://tests/support/screenshot.gd"
 ## nearest foe), `--every` (frames between casts), `--skip`, `--film` (frames, every `--step`th saved as
 ## `<name>/0000.jpg`), `--split=1`, `--mirror=1..3`, `--pause=1`, `--flashes=0`, `--still=1` (lamps light the world too), `--light=0` (Dynamic lighting off), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
 
+const WorldGlowScript := preload("res://gameplay/feel/world_glow.gd")
 const FIGHT_SEED: int = 5
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 
@@ -222,9 +223,49 @@ func _bench(players: int) -> void:
 					var since: int = Time.get_ticks_usec()
 					glow.call("step", float(again), 0.0, root.get_node("Projectiles"), table, spectacle.get("near"), spectacle.call("view_boxes"))
 					steps.append(Time.get_ticks_usec() - since)
+	_bench_parts(spectacle, glow as WorldGlowScript)
 	for k in parts.size():
 		walls[k].sort()
 		draws[k].sort()
 		print("BENCH %-7s frame %.1f ms  draws %d" % [parts[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2]])
 	steps.sort()
 	print("BENCH its step %.3f ms (median), %.3f ms (95%%), lights at most %d" % [steps[steps.size() / 2] / 1000.0, steps[steps.size() * 95 / 100] / 1000.0, most])
+
+
+## The step's parts by themselves, 200 times each on the last frame: ms a frame.
+func _bench_parts(spectacle: Node, glow: WorldGlowScript) -> void:
+	var table: ActorsView = (root.get_node("Actors").get("view")) as ActorsView
+	var manager := root.get_node("Projectiles") as WorldGlowScript.ProjectileManagerScript
+	var seen: Variant = spectacle.call("view_boxes")
+	var near: Variant = spectacle.get("near")
+	var parts: Dictionary[String, Callable] = {
+		"shots": func() -> void: glow._follow_shots(manager, 0.0),
+		"beams": func() -> void: glow._follow_beams(manager),
+		"other spells": func() -> void: glow._follow_spells(manager, 0.0),
+		"places": glow._ask_places,
+		"rows": func() -> void: glow.lights.write(1.0, 0.0),
+		"field": func() -> void: glow.field.work(glow.lights.rows, glow.lights.count, 1.0),
+		"its kernel": func() -> void: glow.field._kernel.call(&"glow_field", glow.field, glow.lights.rows, glow.lights.count),
+		"its upload": func() -> void: glow.field._upload.hand(glow.field._image),
+		"bodies": func() -> void: glow.bodies.step(table, near),
+		"uncover": func() -> void: glow.uncover(spectacle.get("carried_lights")),
+		"all": func() -> void: glow.step(1.0, 0.0, manager, table, near, seen),
+	}
+	for part: String in parts:
+		var since: int = Time.get_ticks_usec()
+		for again in 200:
+			parts[part].call()
+		print("BENCH   %-13s %.4f ms" % [part, (Time.get_ticks_usec() - since) / 200000.0])
+	# As in a frame: begun, the frame's other work for 2 ms, then waited for and handed over.
+	var begun: int = 0
+	var waited: int = 0
+	for again in 200:
+		var since: int = Time.get_ticks_usec()
+		glow.step(1.0, 0.0, manager, table, near, seen)
+		begun += Time.get_ticks_usec() - since
+		while Time.get_ticks_usec() - since < 2000:
+			pass
+		since = Time.get_ticks_usec()
+		glow.finish()
+		waited += Time.get_ticks_usec() - since
+	print("BENCH   in a frame    %.4f ms to begin, %.4f ms to hand over (threads %s)" % [begun / 200000.0, waited / 200000.0, glow.jobs.threaded])

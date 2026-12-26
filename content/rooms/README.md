@@ -88,6 +88,28 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 - **A hedge's shade is live** (`PropStateLook.casts`, `gameplay/feel/cast_shades.gd`), so it shortens as the Shears cuts it. Place the hedge and nothing else; hedges in a row, at a corner or of any length share one shade with no darker seam. Keep it clear of the baked ones (`test_gardens_rooms.gd` checks, in all four mirrorings: a hedge's ground is mirrored with it, `PropBase.mirrors_ground`, so a corner stays closed).
 - **A flower bed**: its soil, a `<element>_bed_rim` field over the whole of it and a `<element>_bed` one 16 units inside. No sign: the flowers say their element.
 
+## The shore's special rooms
+
+`content/rooms/shore/`, the Lost Shore's own (the owner, 2026-12-26), each with the size, doorways and zones of the graveyard's room of its kind, so it stands wherever that one does. The Magician's and the puzzle rooms, and the bridges, are still the crypt's (`MapRules.borrows`). Each tells one thing of the shore the wizards' cast-off staffs wash up on, by one big picture no other room has:
+
+| Room | Kind | What it tells |
+|---|---|---|
+| `shore_shop` | shop | a rowing boat dragged up the sand, the goods on cloths over its benches |
+| `shore_fountain` | fountain | an old basin the tide fills, shells laid round it one for each tide, its water running to the sea |
+| `shore_challenge` | challenge | a ship's great blue sail down over the sand, a moon sewn on it |
+| `shore_dig` | treasure | a pit dug where somebody's map said to, two steps down to a great old staff's head |
+| `shore_cave` | treasure | a cave lit from under its water |
+| `jungle_rooted` | treasure | a cast-off staff that took root in the one hole in the roof, and blossoms |
+| `jungle_spellmerger` | Spellmerger | a ship far inland, the sun through its boards, the stone where its mast stood |
+| `jungle_den` | secret | somebody lives here, and is out |
+| `jungle_roots` | secret | the hollow under a great tree, lit by mushrooms |
+
+- **The pictures** are `wrecks/` (`tools/shore_wreck_art.py`) and `places/` (`tools/shore_places_art.py`). Most lie (`Lying`, baked into the floor); what stands is on the north lip (`NorthWall`, in `north_side`). They are kept off the shared pages (`SharedPageTask.SKIP_DIRS`).
+- **A mirrored room moves pieces and never turns them over,** so the big picture lies in the room's middle, the goods' cloths lie the same to both sides of it, and nothing that lies has to join another piece. What has a light of its own (the den's fire) is a piece of its own, so it moves with its light. Water that runs out of the room is ground (`areas`), which is mirrored whole.
+- **`jungle_spellmerger` and `jungle_rooted` are `upright`:** laid up and down, their ferns would stand before the ship's side and the staff. The others are laid all four ways.
+- **Nothing stands before what a room is for.** Palms and other tall props stay out; `tests/content/rooms/test_shore_special_rooms.gd` checks the goods, the pool, the chests, the portal and the rune in every mirroring.
+- **Light:** the beach's has short hard shades (`noon_shades.tres`), the rooted staff's a soft one (`jungle_shades.tres`). The cave and the hollow have no slow light: no cloud and no branch is over them. The jungle's rooms and the cave have `rim/vines_rim.tres`, a rim with no leaves, which would stand before what is on their north lip.
+
 ## The crypt
 
 `content/rooms/crypt/` (docs/milestones/crypt-looks.md, "The candle bank"): pale, bone-coloured stone (`tomb_*` grounds, `tomb_edge`, `tomb_pit`, the palette's Tomb), what is left of a tall wall on the north lip, vaults under the south lip (the shared `crypt_rim.tres`), and one great light. How a room is dressed, checked over every room by `tests/content/rooms/test_crypt_look.gd`:

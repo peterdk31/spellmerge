@@ -892,6 +892,10 @@ func _watch() -> void:
 			if not said:
 				_stuck_said.append(here)
 				_say("stuck P%d at %s in %s" % [index + 1, here, where])
+				# Whom it may be waiting for: a shut door waits for the whole party.
+				for seat in _bots.size():
+					if wizards[seat] != null:
+						_say("  P%d%s at %s: %s" % [seat + 1, " (down)" if wizards[seat].is_down() else "", wizards[seat].global_position.round(), _wants(seat)])
 				_queue_shot("stuck_p%d_%d" % [index + 1, _ticks])
 
 

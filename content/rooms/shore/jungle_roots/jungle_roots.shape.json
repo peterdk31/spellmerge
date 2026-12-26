@@ -1,0 +1,55 @@
+{
+	"about": "A secret place in the jungle (content/rooms/README.md, \"The shore's special rooms\"): the hollow a great tree stands over on its roots, lit by the mushrooms on them. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws jungle_roots_ground.tscn and its art from this.",
+	"size": [
+		320,
+		320
+	],
+	"seed": 381,
+	"edge": "crypt_edge",
+	"ground": "jungle_path",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 24,
+		"wander": [
+			6,
+			8
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 382,
+		"pins": [
+			[
+				0,
+				128,
+				40,
+				192
+			],
+			[
+				280,
+				128,
+				320,
+				192
+			],
+			[
+				128,
+				0,
+				192,
+				40
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

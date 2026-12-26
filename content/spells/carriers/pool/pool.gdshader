@@ -304,13 +304,18 @@ vec4 liquid(vec2 q, float depth) {
 	vec3 shade = palette_turn(pal, 0, 0, lo);
 	int kind = int(pal.x);
 	float t = sim_time;
+	if (palette_count(pal) > 1.5) {
+		// Its light runs in its other infusions, in turn by a slow noise.
+		float others = palette_count(pal) - 1.0;
+		light = palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(t * 0.05, 7.0)) * others), others - 1.0)), 2, light);
+	}
 	vec2 out_from = q - me.xy;
 	float faces = dot(out_from, LIQUID_LIGHT) / max(length(out_from), 4.0);
 	if (kind == FIRE_POOL && mends < 0.5) {
-		return cover(burning_oil(depth, faces, shade, base), 1.0);
+		return cover(burning_oil(depth, faces, shade, palette_count(pal) > 1.5 ? light : base), 1.0);
 	}
 	if (kind == OIL_POOL) {
-		return cover(thick_liquid(depth, faces, thick_shine(q, depth, faces, t), shade, base, light, 0.0, light), 1.0);
+		return cover(thick_liquid(thick_skin(q, depth, faces, shade, base, t), light, 0.0, light), 1.0);
 	}
 	int lies_as = kind == ICE_POOL ? LIQUID_SLUSH : (kind == VOID_POOL ? LIQUID_VOID : (has_layer(L_SPARKS) ? LIQUID_CHARGED : LIQUID_WATER));
 	if (mends > 0.5) {
@@ -324,11 +329,6 @@ vec4 liquid(vec2 q, float depth) {
 		return cover(shade, 0.95);
 	}
 	Liquid w = liquid_set(lies_as, shade, base, light, hot);
-	if (palette_count(pal) > 1.5) {
-		// Its glints and swells run in its other infusions, in turn by a slow noise.
-		float others = palette_count(pal) - 1.0;
-		w.glint = vec4(palette_turn(pal, 1 + int(min(floor(noise(q * 0.05 + vec2(t * 0.05, 7.0)) * others), others - 1.0)), 2, light), 0.95);
-	}
 	vec4 colour = clear_liquid(q, depth, faces, w, t);
 	return cover(colour.rgb, colour.a);
 }
@@ -336,14 +336,13 @@ vec4 liquid(vec2 q, float depth) {
 // The flames of a burning pool at `q`, standing on it: alpha 0 for none. The merged outline is asked at each
 // foot (`field`), so none stands off it, and they shrink with it as it dries.
 vec4 pool_flames(vec2 q, float recede) {
-	vec3 block = liquid_flame_block(q);
-	vec2 foot = liquid_foot(block);
+	vec4 foot = liquid_flame_foot(q);
 	bool ours;
-	float in_from = -field(foot, ours) - recede;
-	if (in_from < 1.5 || !ours) {
+	float in_from = -field(foot.xy, ours) - recede;
+	if (in_from < 0.5) {
 		return vec4(0.0);
 	}
-	float heat = liquid_flame(q, block, foot, min(in_from / 3.0, 1.0), sim_time);
+	float heat = liquid_flame(q, foot, smoothstep(0.5, 4.0, in_from), sim_time);
 	return heat < 0.5 ? vec4(0.0) : cover(flame_shade(heat, palette_turn(pal, 0, 1, mid), palette_turn(pal, 0, 2, hi), SPARK_LIGHT), 1.0);
 }
 
@@ -385,7 +384,7 @@ vec4 body_look() {
 	float m = field(q, mine);
 	// Drying out, its liquid pulls back from its outline to its middle, leaving a wet stain that fades.
 	float recede = life.y * (min(r.x, r.y) * life.x + 1.0);
-	if (int(pal.x) == FIRE_POOL && mends < 0.5 && m < LIQUID_FLAME_MOST) {
+	if (int(pal.x) == FIRE_POOL && mends < 0.5 && mine && m < LIQUID_FLAME_MOST) {
 		vec4 flame = pool_flames(q, recede);
 		if (flame.a > 0.0) {
 			return flame;

@@ -33,14 +33,13 @@ const vec2 LIQUID_LIGHT = vec2(-0.6, -0.8);
 
 // A clear liquid. Every colour's alpha is how much of the floor under it that part hides.
 struct Liquid {
-	// Its bank's line toward the light and elsewhere, then its bed's steps and the light that lies on it.
+	// Its bank's line, the sheet inside that, the water from there on, where it is deepest, and the light on its swells.
 	vec4 rim;
-	vec4 lip;
 	vec4 thin;
 	vec4 shallow;
 	vec4 deep;
 	vec4 glint;
-	// How wide the line is (px), and how far in its shallows and its middle begin.
+	// How wide the line is (px), how far a step of its shallows takes, and how far in from the bank it is deepest.
 	float line;
 	float shelf;
 	float reach;
@@ -85,36 +84,34 @@ float water_ring(vec2 off, float along, float reach) {
 // The numbers and colours of the clear liquid `kind`, from its material's three shades and white heat.
 Liquid liquid_set(int kind, vec3 shade, vec3 base, vec3 light, vec3 white) {
 	Liquid w;
-	w.rim = vec4(mix(light, white, 0.8), 1.0);
-	w.lip = vec4(mix(light, white, 0.2), 0.97);
-	w.thin = vec4(mix(base, light, 0.85), 0.93);
-	w.shallow = vec4(mix(base, light, 0.45), 0.95);
-	w.deep = vec4(mix(base, shade, 0.3), 0.96);
-	w.glint = vec4(mix(light, white, 0.7), 0.95);
-	w.line = 1.0;
-	w.shelf = 4.5;
-	w.reach = 8.5;
+	// Its body is brighter than a dim floor even where it is deepest, so it is found by its light alone.
+	w.rim = vec4(mix(light, white, 0.85), 1.0);
+	w.thin = vec4(light, 0.94);
+	w.shallow = vec4(mix(base, light, 0.72), 0.94);
+	w.deep = vec4(mix(base, light, 0.34), 0.95);
+	w.glint = vec4(mix(light, white, 0.45), 0.95);
+	w.line = 1.9;
+	w.shelf = 1.6;
+	w.reach = 12.0;
 	w.swell = 1.0;
 	w.calm = 1.0;
 	w.bubbles = 0.0;
 	if (kind == LIQUID_CLEAR) {
 		// Thin: bright ground is seen through it.
 		w.rim = vec4(light, 0.95);
-		w.lip = vec4(light, 0.75);
 		w.thin = vec4(light, 0.42);
-		w.shallow = vec4(base, 0.52);
-		w.deep = vec4(base, 0.68);
+		w.shallow = vec4(base, 0.5);
+		w.deep = vec4(base, 0.72);
 		w.glint = vec4(light, 0.7);
-		w.swell = 0.6;
 	} else if (kind == LIQUID_MEND) {
 		// Lit from below: dark at its bank, brightest in its middle.
-		w.lip = vec4(light, 0.95);
+		w.rim = vec4(mix(light, white, 0.4), 0.95);
 		w.thin = vec4(mix(shade, base, 0.7), 0.94);
 		w.shallow = vec4(mix(base, light, 0.25), 0.95);
-		w.deep = vec4(mix(base, light, 0.8), 0.97);
-		w.glint = vec4(mix(light, white, 0.5), 0.9);
-		w.shelf = 2.6;
-		w.reach = 5.0;
+		w.deep = vec4(mix(base, light, 0.85), 0.97);
+		w.line = 1.2;
+		w.reach = 8.0;
+		w.swell = 0.0;
 		w.bubbles = 0.9;
 	} else if (kind == LIQUID_SLUSH) {
 		// Half frozen: pale all through, hardly moving.
@@ -160,29 +157,23 @@ vec4 liquid_lay(vec4 under, vec4 over, float share) {
 // The clear liquid `w`.
 vec4 clear_liquid(vec2 p, float down, float faces, Liquid w, float t) {
 	t *= w.calm;
-	// One slow noise bends every line of it.
+	float grain = water_hash(floor(p * 2.0));
+	// One slow noise bends its line and its bed. The line is whole toward the light, thin and dim on the other side.
 	float lap = water_noise(p * 0.09 + vec2(t * 0.16, -t * 0.12));
-	if (down < w.line * (0.7 + 0.6 * lap) + 2.0 * max(faces, 0.0)) {
-		return faces > 0.15 ? w.rim : w.lip;
+	if (down < w.line * (0.6 + 0.45 * faces + 0.6 * lap)) {
+		return mix(w.thin, w.rim, clamp(0.8 + 0.5 * faces, 0.5, 1.0));
 	}
-	float bed = down + 2.6 * (lap - 0.5);
-	vec4 colour = bed < w.shelf ? w.thin : (bed < w.reach ? w.shallow : w.deep);
-	// Slow swells where it is deep, each ending in a shape of its own before the bank.
-	if (w.swell > 0.0 && down > 5.0) {
-		float swell = water_noise(p * vec2(0.042, 0.07) + vec2(t * 0.11, 30.0 + t * 0.07));
-		float shut = 0.3 * (1.0 - smoothstep(5.0, 13.0, down));
-		if (swell > 0.46 + shut) {
-			colour = liquid_lay(colour, w.shallow, (swell > 0.53 + shut ? 0.85 : 0.45) * w.swell);
+	// Its bed sinks in soft steps, dealt by the grain; the side toward the light stands steeper.
+	float bed = down + 4.0 * (lap - 0.5) + 0.8 * faces;
+	vec4 colour = mix(w.thin, w.shallow, water_shelf(bed - w.line, w.shelf, 2.0, grain));
+	colour = mix(colour, w.deep, water_shelf(bed - w.reach * 0.4, w.reach * 0.2, 3.0, grain));
+	if (w.swell > 0.0) {
+		// Slow swells on its skin, lying a little aslant, one or two in a puddle, each ending before the bank.
+		vec2 q = p + vec2(0.0, 11.0 * lap + 0.22 * p.x);
+		float lift = water_noise(vec2(q.x * 0.03 + t * 0.03, q.y * 0.075 - t * 0.1)) - 0.45 * (1.0 - smoothstep(3.0, 11.0, down)) + 0.05 * (grain - 0.5);
+		if (lift > 0.56) {
+			colour = liquid_lay(colour, w.glint, (lift > 0.7 ? 0.72 : (lift > 0.63 ? 0.45 : 0.2)) * w.swell);
 		}
-		if (swell > 0.62 + shut) {
-			colour = liquid_lay(colour, w.glint, (swell > 0.67 + shut ? 0.85 : 0.4) * w.swell);
-		}
-	}
-	// The glint: the light's own shape lying along the bank toward it, broad in its middle and thin at its ends.
-	float broad = 3.4 * smoothstep(0.25, 0.85, faces + 0.35 * (lap - 0.5));
-	float across = abs(down - 7.4 - 1.2 * (lap - 0.5));
-	if (across < broad) {
-		colour = liquid_lay(colour, w.glint, across < broad - 1.0 ? 0.85 : 0.4);
 	}
 	if (w.bubbles > 0.0 && down > 2.0) {
 		float bubble = liquid_bubble(p, t, w.bubbles);
@@ -193,41 +184,73 @@ vec4 clear_liquid(vec2 p, float down, float faces, Liquid w, float t) {
 	return colour;
 }
 
-// Where a heavy liquid shines at `p` (.x: 0 nowhere to 1) and how much light must lie there for it to (.y): asked
-// first, so a caller reads the light only where it shows.
-vec2 thick_shine(vec2 p, float down, float faces, float t) {
-	float lap = water_noise(p * 0.07 + vec2(-t * 0.05, t * 0.04));
-	if (down < 4.5) {
-		// Its round edge, lit along the side toward the light; a dull line of it comes back on the other.
-		if (faces > 0.0) {
-			float broad = 1.7 * smoothstep(0.0, 0.7, faces);
-			return abs(down - 1.9) < broad ? vec2(abs(down - 1.9) < broad - 0.6 ? 1.0 : 0.55, 0.0) : vec2(0.0);
+// A place on a heavy liquid's skin before any light falls on it: its colour, how much it shines (0 to 1), how much more it
+// does in a full light, and how white that shine is. Asked first, so a caller reads the light only where it shows.
+struct Skin {
+	vec3 body;
+	float shine;
+	float in_light;
+	float white;
+};
+
+// How wide a heavy liquid's round shoulder is (px), and the two colours of the film on it (Void's and Ice's shadows,
+// docs/STYLE.md).
+const float THICK_SHOULDER = 7.0;
+const vec3 THICK_FILM_WARM = vec3(0.29, 0.078, 0.314);
+const vec3 THICK_FILM_COLD = vec3(0.122, 0.439, 0.502);
+
+// The skin of the heavy liquid of `shade` and `base`: it stands up from the floor, so its bank is a round shoulder, lit
+// where it faces the light and dark where it turns away, and a slow film lies on top.
+Skin thick_skin(vec2 p, float down, float faces, vec3 shade, vec3 base, float t) {
+	float grain = water_hash(floor(p * 2.0));
+	float lap = water_noise(p * 0.13 + vec2(-t * 0.05, t * 0.04));
+	Skin skin = Skin(mix(shade, base, 0.2), 0.0, 0.0, 0.0);
+	if (down < THICK_SHOULDER) {
+		// How the shoulder is turned: at its foot all the way out, level at its top.
+		float turned = faces * sqrt(1.0 - down / THICK_SHOULDER) + 0.1 * (grain - 0.5) + 0.25 * (lap - 0.5);
+		if (down < 0.8) {
+			return Skin(shade * 0.55, 0.0, 0.0, 0.0);
 		}
-		return abs(down - 1.7) < 0.6 * smoothstep(-0.2, -0.7, faces) ? vec2(0.4, 0.0) : vec2(0.0);
+		if (faces > 0.25 && abs(down - 2.4) < 0.4 + 1.1 * (faces - 0.25) * lap) {
+			return Skin(base, 1.0, 0.0, 0.35);
+		}
+		if (faces < -0.35 && abs(down - 1.7) < 0.5 && lap > 0.3) {
+			// What the floor throws back onto the side turned away.
+			return Skin(base, 0.35, 0.5, 0.0);
+		}
+		if (turned > 0.28) {
+			return Skin(base, turned > 0.55 ? 0.55 : 0.15, 0.3, 0.0);
+		}
+		if (turned < -0.3) {
+			return Skin(shade * 0.7, 0.0, 0.0, 0.0);
+		}
 	}
-	// A broad light lying on it, broader the more light there is.
-	float gleam = lap + 0.16 * smoothstep(4.5, 9.0, down) * faces;
+	// The film: a few bands of colour one inside the other, wandering slowly.
+	vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p + 16.0 * lap;
+	float hill = water_noise(q * vec2(0.034, 0.05) + vec2(t * 0.02, -t * 0.03));
+	float band = fract(hill * 4.0 + t * 0.02) + 0.05 * (grain - 0.5);
+	float inside = smoothstep(4.0, 9.0, down);
+	if (hill > 0.42) {
+		if (band < 0.34) {
+			skin.shine = (band < 0.16 ? 0.55 : 0.24) * inside;
+			skin.in_light = 0.35 * inside;
+		} else if (band < 0.55) {
+			skin.body = mix(skin.body, band < 0.46 ? THICK_FILM_WARM : THICK_FILM_COLD, 0.4 * inside);
+		}
+	}
+	// A light lying on it: long, lying down, few, and broader the more light there is.
+	float gleam = water_noise(vec2(p.x * 0.055 + t * 0.05, p.y * 0.2 - 0.02 * p.x));
 	if (gleam > 0.68) {
-		return vec2(gleam > 0.74 ? 0.7 : 0.35, 0.0);
+		skin.shine = gleam > 0.84 ? 0.8 : skin.shine;
+		skin.in_light = 0.8;
 	}
-	return gleam > 0.5 ? vec2(gleam > 0.56 ? 0.6 : 0.3, (0.68 - gleam) * 4.0) : vec2(0.0);
+	return skin;
 }
 
-// The heavy liquid of `shade`, `base` and `light` there, `shine` as `thick_shine` has it, in the light that falls on
-// it: how much (`lit`, 0 to 1) and its colour (`warm`), which its shine takes.
-vec3 thick_liquid(float down, float faces, vec2 shine, vec3 shade, vec3 base, vec3 light, float lit, vec3 warm) {
-	// It stands up from the floor: its side toward the light is paler, the far one its darkest.
-	vec3 body = mix(shade, base, 0.12);
-	if (down < 4.5) {
-		float round_edge = 4.5 * smoothstep(-0.1, 0.6, faces);
-		if (down < round_edge) {
-			body = mix(shade, base, down < 0.75 * round_edge ? 0.7 : 0.35);
-		} else if (down < 3.0 * smoothstep(0.1, -0.5, faces)) {
-			body = shade * 0.62;
-		}
-	}
-	float much = shine.x * (shine.y > 0.0 ? smoothstep(shine.y, shine.y + 0.25, lit) : 1.0);
-	return mix(body, mix(light, warm, 0.85 * lit), much);
+// The heavy liquid whose skin is `skin` and whose shine is `light`, in the light that falls on it: how much (`lit`, 0 to
+// 1) and its colour (`warm`), which its shine takes.
+vec3 thick_liquid(Skin skin, vec3 light, float lit, vec3 warm) {
+	return mix(skin.body, mix(mix(light, warm, 0.8 * lit), vec3(1.0), skin.white), min(skin.shine + skin.in_light * lit, 1.0));
 }
 
 // The heavy liquid under its own flames, of the fire's `shade` and `base`: black, its round edge glowing with them.
@@ -239,53 +262,57 @@ vec3 burning_oil(float down, float faces, vec3 shade, vec3 base) {
 	return down < 2.0 + 1.2 * max(faces, 0.0) ? shade : (down < 4.5 ? mix(black, shade, 0.4) : black);
 }
 
-// The flames standing on a burning liquid: in columns LIQUID_FLAME.x px wide, each cut into blocks LIQUID_FLAME.y px high
-// at a height of its own, with one flame at most in a block and none ever out of it. So a place is asked for one flame
-// only, and they stand in no rows. `liquid_flame_block` is the block a place lies in (.z: its column's height),
-// `liquid_foot` where that block's flame stands, and `liquid_flame` how the place lies in it: 0 outside it, else 1 its
-// tip to 4 its foot.
-const vec2 LIQUID_FLAME = vec2(7.0, 15.0);
-// How far under its foot's middle a flame is round (px), and the highest one stands over it.
+// The flames standing on a burning liquid: small fires, each a tongue with two lesser ones joined to its foot, one at most
+// in a block of LIQUID_FLAME px. The blocks of a column hang at a height of their own, so the fires stand in no rows, and
+// none reaches out of its block, so a place is asked for one only. `liquid_flame_foot` is where the fire a place may lie in
+// stands (.xy) and which one it is (.zw: its block); `liquid_flame` how the place lies in it: 0 outside it, else 1 its
+// tips to 4 its foot.
+const vec2 LIQUID_FLAME = vec2(10.0, 17.0);
+// The highest one stands over its foot (px), and how far under it one is round.
+const float LIQUID_FLAME_MOST = 14.6;
 const float LIQUID_FLAME_ROUND = 2.2;
-const float LIQUID_FLAME_MOST = 12.5;
-
-vec3 liquid_flame_block(vec2 p) {
-	float column = floor(p.x / LIQUID_FLAME.x);
-	float off = LIQUID_FLAME.y * water_hash(vec2(column, 5.0));
-	return vec3(column, floor((p.y + off) / LIQUID_FLAME.y), off);
-}
-
-vec2 liquid_foot(vec3 block) {
-	return vec2((block.x + 0.5) * LIQUID_FLAME.x, (block.y + 1.0) * LIQUID_FLAME.y - block.z - LIQUID_FLAME_ROUND);
-}
 
 // A smooth wave, 0 to 1 and back in one turn of `x`: a sine's look for a few steps (a flame is asked for at every pixel of a
 // fire).
-float liquid_wave(float x) {
+vec3 liquid_waves(vec3 x) {
 	x = abs(fract(x) * 2.0 - 1.0);
 	return x * x * (3.0 - 2.0 * x);
 }
 
-// `tall`: how much of its height it has now (0 to 1).
-float liquid_flame(vec2 p, vec3 block, vec2 foot, float tall, float t) {
-	vec2 off = p - foot;
-	// They burn in clumps that wander over it, tallest in their middle, and leave it black between.
-	float own = water_hash(block.xy + 29.0);
-	float clump = 0.5 * (liquid_wave(foot.x * 0.016 + foot.y * 0.007 + t * 0.045) + liquid_wave(foot.y * 0.019 - foot.x * 0.009 + t * 0.03));
-	float grown = clamp((clump + 0.4 * own) * 1.4, 0.0, 1.0);
-	float beat = t * (0.8 + 0.5 * own) + own * 7.0;
-	float high = tall * LIQUID_FLAME_MOST * (0.25 + 0.75 * grown) * (0.6 + 0.4 * liquid_wave(beat));
-	float up = -off.y / max(high, 0.01);
-	if (grown <= 0.0 || up < -0.18 || up > 1.0) {
+vec4 liquid_flame_foot(vec2 p) {
+	float column = floor(p.x / LIQUID_FLAME.x);
+	float off = LIQUID_FLAME.y * fract(column * 0.382 + 0.3 * water_hash(vec2(column, 5.0)));
+	float row = floor((p.y + off) / LIQUID_FLAME.y);
+	return vec4((column + 0.5) * LIQUID_FLAME.x, (row + 1.0) * LIQUID_FLAME.y - off - LIQUID_FLAME_ROUND, column, row);
+}
+
+// `foot`: `liquid_flame_foot`'s of `p`; `tall`: how much of its height the fire has there (0 to 1).
+float liquid_flame(vec2 p, vec4 foot, float tall, float t) {
+	float rise = foot.y - p.y;
+	float own = water_hash(foot.zw + 29.0);
+	vec3 owns = fract(own * vec3(7.3, 23.7, 61.1));
+	// They burn in clumps that wander over the liquid; each tongue dies down and comes up again in its own time and
+	// flickers; and one slow draught bends them all, more the higher.
+	vec3 slow = liquid_waves(vec3(foot.z * 0.18 + foot.w * 0.11 + t * 0.045, foot.w * 0.31 - foot.z * 0.1 + t * 0.03, t * 0.11 + foot.z * 0.03));
+	vec3 life = liquid_waves(t * (0.13 + 0.12 * owns) + owns.yzx * 9.0);
+	vec3 beat = liquid_waves(t * (0.9 + 0.7 * owns) + owns.zxy * 5.0);
+	float grown = clamp(0.55 * (slow.x + slow.y) + 0.9 * own, 0.2, 1.0);
+	vec3 high = LIQUID_FLAME_MOST * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.05 + 0.65 * owns.y, 0.05 + 0.65 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
+	float over = max(rise, 0.0);
+	float bend = (4.4 * slow.z - 1.6) * over * over / (LIQUID_FLAME_MOST * LIQUID_FLAME_MOST);
+	float x = p.x - foot.x - 1.6 * (own - 0.5) - bend;
+	vec3 off = abs(x - vec3(0.0, -2.4 - owns.z, 2.4 + owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_MOST);
+	// A round foot, hollow flanks and a long tip.
+	vec3 left = clamp(1.0 - over / max(high, 0.01), 0.0, 1.0);
+	float round_foot = sqrt(clamp(1.0 + min(rise, 0.0) / LIQUID_FLAME_ROUND, 0.0, 1.0));
+	vec3 wide = vec3(3.0, 2.2, 2.2) * min(high * vec3(0.11, 0.19, 0.19) + 0.15, 1.0) * left * (0.5 + 0.5 * left) * round_foot;
+	vec3 in_from = min(wide - off, step(over, high - 0.5) * 9.0);
+	float most = max(in_from.x, max(in_from.y, in_from.z));
+	if (most <= 0.0) {
 		return 0.0;
 	}
-	// It leans over as it rises (never out of its column): a round foot, a hollow flank and a long tip.
-	float lean = (2.2 * liquid_wave(beat * 0.6 - up * 0.5) - 1.1) * up;
-	float left = 1.0 - max(up, 0.0);
-	float half_wide = min(tall, 1.0) * (0.55 + 0.45 * grown) * (up < 0.1 ? 2.8 * sqrt(max(0.0, (up + 0.18) / 0.28)) : 2.8 * left * mix(left, 1.0, 0.45) + 0.25);
-	float in_from = half_wide - abs(off.x - lean);
-	// Hottest low in its middle.
-	return in_from <= 0.0 ? 0.0 : clamp(floor(in_from * 1.1 + left * 2.8), 1.0, 4.0);
+	// Hottest low in the thick of it.
+	return clamp(floor(0.9 + 0.9 * most + (in_from.x > 0.0 ? 2.2 * left.x * min(high.x * 0.12, 1.0) : 0.9 * max(left.y, left.z))), 1.0, 4.0);
 }
 
 // A flame's shade by its `heat` (`liquid_flame`'s): the spark's pale yellow low in it, through the fire's `light` to its `base`

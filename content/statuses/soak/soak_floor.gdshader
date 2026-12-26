@@ -32,8 +32,9 @@ void fragment() {
 	vec4 drawn = vec4(0.0);
 	if (inside > 0.0) {
 		Liquid w = liquid_set(LIQUID_WATER, shades[0], shades[1], shades[2], WHITE_HOT);
-		// No line but toward the light: it often lies in a puddle of the floor's own, and is no island there.
-		w.lip = w.thin;
+		// A thinner line and no swells: it often lies in a puddle of the floor's own, and is no island there.
+		w.line = 1.2;
+		w.swell = 0.0;
 		vec4 lying = clear_liquid(b.p + b.seed * 40.0, inside, dot(b.p, LIQUID_LIGHT) / max(length(b.p), 4.0), w, sim_time);
 		drawn = solid(lying.rgb, lying.a);
 		for (int i = 0; i < 2; i++) {

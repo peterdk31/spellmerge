@@ -18,11 +18,14 @@ const TOUCH_LEAST: float = 9.0
 const TOUCH_MOST: float = 24.0
 ## How far (px) a body walks between two of its rings, and farther than it ever goes in a frame.
 const STRIDE: float = 9.0
-const JUMP: float = 32.0
+const JUMP: float = 12.0
 const NEVER: float = -1.0e6
 
 var _rows: PackedVector4Array = PackedVector4Array()
 var _next: int = 0
+## `_rows` as they are handed over, in two copies, and which of them the material holds.
+var _sent: Array[PackedVector4Array] = []
+var _turn: int = 0
 ## Whether the shader has rings to draw, and whether they changed since it was handed them.
 var _shown: bool = false
 var _changed: bool = false
@@ -35,6 +38,7 @@ var _ringed_at: PackedFloat32Array = PackedFloat32Array()
 func _init(bodies: int) -> void:
 	_rows.resize(MOST)
 	_rows.fill(Vector4(0.0, 0.0, NEVER, 0.0))
+	_sent = [_rows.duplicate(), _rows.duplicate()]
 	_was.resize(bodies)
 	_was.fill(Vector2.INF)
 	_ringed.resize(bodies)
@@ -79,7 +83,14 @@ func hand(material: ShaderMaterial, now: float) -> void:
 	if _changed:
 		_changed = false
 		_shown = true
-		ViewReadersScript.set_uniform(material, &"rings", _rows)
+		# Handed in turn from two copies: writing the one the material holds would copy it anew.
+		_turn = 1 - _turn
+		var sent: PackedVector4Array = _sent[_turn]
+		_sent[_turn] = PackedVector4Array()
+		for at in MOST:
+			sent[at] = _rows[at]
+		_sent[_turn] = sent
+		ViewReadersScript.set_uniform(material, &"rings", sent)
 		ViewReadersScript.set_uniform(material, &"ring_count", MOST)
 	elif _shown and running(now) == 0:
 		_shown = false

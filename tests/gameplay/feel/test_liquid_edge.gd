@@ -65,6 +65,26 @@ func test_the_edge_stays_by_its_cells() -> void:
 	check(out > 0.1 and short > 0.1, "and it is round, not the cells' own edge")
 
 
+## Each of the 512 patterns of a cell and its eight neighbours: a drawn cell's middle is always drawn, a bare one's never,
+## whatever lies round it and however the edge wanders.
+func test_a_middle_is_drawn_as_its_cell_is() -> void:
+	var level: float = _constant("LEVEL")
+	var wander: float = _constant("WANDER")
+	var middle: Vector3 = _weights(0.0)
+	var wrong: int = 0
+	for pattern in 512:
+		var drawn: bool = pattern & 256 != 0
+		var lies: float = middle.y * middle.y if drawn else 0.0
+		for bit in 8:
+			if pattern & (1 << bit):
+				var near: Vector2i = CoverFlatScript.NEIGHBOURS[bit]
+				lies += middle[near.x + 1] * middle[near.y + 1]
+		# A bare cell's middle is kept bare whatever lies round it (`BARE`).
+		var shows: bool = lies - wander > level if drawn else lies + wander > level and _constant("BARE") <= 0.0
+		wrong += 1 if shows != drawn else 0
+	check_equal(wrong, 0, "patterns whose middle is drawn wrong")
+
+
 func test_the_shader_and_its_script_agree() -> void:
 	check_equal(int(_constant("STATES")), CoverFlatScript.STATES, "states")
 	check_equal(int(_constant("LOOKS")), CoverFlatScript.LOOKS, "looks")
@@ -85,6 +105,5 @@ func test_the_liquids_go_by_the_surfaces_numbers() -> void:
 		check(include.code.contains("const int LIQUID_%s = %d;" % [surface, CoverState.FlatSurface[surface]]), "%s is %d in the include" % [surface, CoverState.FlatSurface[surface]])
 	var seen: Dictionary[String, bool] = {}
 	for found in RegEx.create_from_string("const int (LIQUID_[A-Z]+) = ([0-9]+);").search_all(include.code):
-		if found.get_string(1) != "LIQUID_FLAME_ROWS":
-			check(not seen.has(found.get_string(2)), "%s has a number of its own" % found.get_string(1))
-			seen[found.get_string(2)] = true
+		check(not seen.has(found.get_string(2)), "%s has a number of its own" % found.get_string(1))
+		seen[found.get_string(2)] = true

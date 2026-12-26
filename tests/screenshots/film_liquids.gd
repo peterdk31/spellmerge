@@ -71,7 +71,7 @@ func take() -> void:
 		if not await _enter(ResourceLoader.load(PLACES[part]) as RoomBase):
 			return
 		if low:
-			(root.get_node("Feel").get("cover") as Node).call("set_floor_quality", 0.0, false)
+			(root.get_node("Feel").call("cover") as Node).call("set_floor_quality", 0.0, false)
 		match part:
 			"side_dark", "side_light": await _side()
 			"oil": await _oil()

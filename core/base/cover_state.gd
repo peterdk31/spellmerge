@@ -56,14 +56,15 @@ enum FlatMotion { STILL, GROW, SHRINK, CRACKLE, GROW_IN }
 ## CRACKLE: the material of its sparks (&"arc").
 @export var flat_spark: StringName = &""
 ## The detail drawn on its surface (look only; the floor's look, docs/milestones/floor-look.md): PLAIN
-## its base and glints; WATER a bright rim toward the light, a bed that deepens in steps, slow swells;
+## its base and glints; WATER a bright rim toward the light, a soft darker middle, slow swells;
 ## ICE a raised sheet, lit along its upper left edge, cracks of its shadow, a shine of its light that
 ## catches the spell light (brighter where the floor is lit) and twinkles; STEAM wisps of `flat_spark`
 ## rising off it, thinning as it goes; OIL nearly black and thick, its round edge lit on one side, its
 ## shine in the light near it; FIRE that oil between low flames that stand on it, `flat_spark`'s light
 ## at their feet; SCORCH soot and cracks, its edge crumbling, with embers (`flat_spark`'s light) that
 ## wink out over its first seconds (docs/milestones/oil-spill.md). A new liquid is a new row here and
-## a set in gameplay/feel/liquid.gdshaderinc (docs/STYLE.md, "Liquids").
+## a set in gameplay/feel/liquid.gdshaderinc, and its line in the shader's `surface` (docs/STYLE.md,
+## "Liquids").
 enum FlatSurface { PLAIN, WATER, ICE, STEAM, OIL, FIRE, SCORCH }
 @export var flat_surface: FlatSurface = FlatSurface.PLAIN
 ## The detail drawn on `flat_under` while it shows (water's under ice; oil under a fire catching or put

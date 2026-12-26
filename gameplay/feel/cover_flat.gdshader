@@ -20,8 +20,8 @@ shader_type canvas_item;
 // liquids of liquid.gdshaderinc): WATER clear, with rings where something touched it (`rings`); ICE a raised
 // sheet, cracks and a shine that widens where the spell light is on it; STEAM water with wisps rising as it goes;
 // OIL heavy and black, its shine in the light near it; FIRE that oil between low flames that stand up from it;
-// SCORCH soot, its edge crumbling, with embers that wink out; PLAIN its base and glints. A look whose spark has an
-// alpha crackles with it (live water).
+// SCORCH soot, its edge crumbling, with embers that wink out; PLAIN its base and glints. A look whose spark has the
+// alpha 1 crackles with it (live water).
 //
 // **Motion** (`states`: its look, the look under it, CoverState.FlatMotion, its seconds): a moving state's look
 // covers its cell from 0 to 1 as its front passes the cell (`depths`: how deep in its puddle the cell lies), and
@@ -101,7 +101,7 @@ uniform vec4 rings[RINGS];
 // its seconds).
 uniform vec4 states[STATES];
 uniform vec4 traces[STATES];
-// A look's shades (the shadow's alpha its CoverState.FlatSurface) and its spark's light (alpha above 0: it crackles).
+// A look's shades (the shadow's alpha its CoverState.FlatSurface) and its spark's light (alpha 1: it crackles; 0.5: it gives it off, STEAM, FIRE and SCORCH).
 uniform vec4 look_shade[LOOKS];
 uniform vec4 look_base[LOOKS];
 uniform vec4 look_light[LOOKS];
@@ -324,7 +324,7 @@ vec4 water(vec4 shade, vec4 base, vec4 light, vec4 spark, vec2 p, ivec2 px, floa
 			colour = liquid_lay(colour, w.rim, 0.75 * water_ring(off, along, rings[k].w));
 		}
 	}
-	if (spark.a > 0.0) {
+	if (spark.a > 0.75) {
 		int frame = int(floor(t * CRACKLE_FPS));
 		if (pixel_hash(px, frame + 1) % uint(41 * d * d) == 0u || arc(px, frame, d)) {
 			return spark;
@@ -358,27 +358,33 @@ vec4 ice(vec4 shade, vec4 base, vec4 light, vec2 p, ivec2 px, float down, float 
 	return cloud > 0.66 ? mix(base, light, 0.55) : (cloud > 0.5 ? mix(base, light, 0.27) : (cloud < 0.28 ? mix(base, shade, 0.3) : base));
 }
 
-// A heavy liquid in the light near it, so a flame by a slick shows in it before it is lit.
+// A heavy liquid in the light near it, so a flame by a slick shows in it before it is lit: one read, only where it
+// shines.
 vec4 oil(vec4 shade, vec4 base, vec4 light, vec2 p, float down, float faces, float t, vec2 world) {
-	vec2 shine_there = thick_shine(p, down, faces, t);
+	Skin skin = thick_skin(p, down, faces, shade.rgb, base.rgb, t);
 	float lit = 0.0;
 	vec3 warm = light.rgb;
-	if (shine_there.x > 0.0) {
+	if (skin.shine + skin.in_light > 0.0) {
 		vec3 near = view_light(world);
 		float most = max(near.r, max(near.g, near.b));
-		lit = smoothstep(0.05, 0.4, most);
+		lit = smoothstep(0.03, 0.35, most);
 		warm = near / max(most, 0.001);
 	}
-	return vec4(thick_liquid(down, faces, shine_there, shade.rgb, base.rgb, light.rgb, lit, warm), 1.0);
+	return vec4(thick_liquid(skin, light.rgb, lit, warm), 1.0);
 }
 
-// Scorch: soot speckled with its base, cracks, and embers of `ember` that wink out one by one, `frame` of 4 gone.
-vec4 scorch(vec4 shade, vec4 base, vec4 ember, ivec2 px, int frame, int d) {
+// Scorch: soot in crusts, dull cracks between them that glow and cool for its first seconds, and embers of `ember` that
+// wink out one by one, `age` seconds since it burned.
+vec4 scorch(vec4 shade, vec4 base, vec4 ember, vec2 p, ivec2 px, float age, int d) {
 	uint h = pixel_hash(px, 37);
-	if (h % uint(97 * d * d) == 0u && int((h >> 10u) % 4u) > frame) {
+	float crust = water_noise(p * 0.13 + 60.0);
+	if (h % uint(97 * d * d) == 0u && float((h >> 10u) % 4u) > age * 2.0) {
 		return ember;
 	}
-	return h % 5u == 0u && !crack(px + ivec2(5 * d, 3 * d), d) ? base : shade;
+	if (crack(px + ivec2(5 * d, 3 * d), d) || abs(crust - 0.5) < 0.012) {
+		return mix(vec4(shade.rgb * 0.55, 1.0), ember, 0.6 * clamp(1.2 - age / (1.0 + 3.0 * crust), 0.0, 1.0));
+	}
+	return h % (crust > 0.62 ? 3u : 7u) == 0u ? base : shade;
 }
 
 // Look `look` at a place `down` px in from its bank, which `faces` there; `age` since its cell began to show its state.
@@ -394,7 +400,7 @@ vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec
 		if (down < 2.5 && float(pixel_hash(px, 43) % 256u) / 256.0 > 0.25 + down * 0.35) {
 			return vec4(0.0);
 		}
-		return scorch(shade, base, look_spark[look], px, int(floor(age * 2.0)), d);
+		return scorch(shade, base, vec4(look_spark[look].rgb, 1.0), p, px, age, d);
 	}
 	if (down < 0.5 && kind != LIQUID_FIRE) {
 		return shade;
@@ -417,9 +423,8 @@ vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec
 // The flame at `p` (world px in the room), standing on a burning cell: alpha 0 for none. Seen by how bright its foot is,
 // not by its red alone (`flame_shade`).
 vec4 flames(vec2 p, ivec2 size) {
-	vec3 block = liquid_flame_block(p);
-	vec2 foot = liquid_foot(block);
-	ivec2 cell = ivec2(floor(foot / CELL));
+	vec4 foot = liquid_flame_foot(p);
+	ivec2 cell = ivec2(floor(foot.xy / CELL));
 	if (cell.x < 0 || cell.y < 0 || cell.x >= size.x || cell.y >= size.y) {
 		return vec4(0.0);
 	}
@@ -430,12 +435,11 @@ vec4 flames(vec2 p, ivec2 size) {
 	if (look < 0 || int(look_shade[look].a + 0.5) != LIQUID_FIRE) {
 		return vec4(0.0);
 	}
-	vec2 c = foot / CELL - vec2(cell) - 0.5;
-	// Its foot is on the liquid, a little in from the bank.
-	if (spread(int(texel.a + 0.5) & 255, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x < LEVEL + 0.12) {
-		return vec4(0.0);
-	}
-	float heat = liquid_flame(p, block, foot, smoothstep(0.1, 0.9, amount_of(cell, texel, s).x), shimmer ? cover_view_time : 0.0);
+	vec2 c = foot.xy / CELL - vec2(cell) - 0.5;
+	float lies = spread(int(texel.a + 0.5) & 255, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x;
+	// Its foot is on the liquid; the tallest stand near the bank.
+	float tall = smoothstep(LEVEL + 0.03, LEVEL + 0.2, lies) * mix(1.0, 0.72, smoothstep(0.7, 0.97, lies)) * smoothstep(0.1, 0.9, amount_of(cell, texel, s).x);
+	float heat = liquid_flame(p, foot, tall, shimmer ? cover_view_time : 0.0);
 	return heat < 0.5 ? vec4(0.0) : vec4(FLAME_LIT * flame_shade(heat, look_base[look].rgb, look_light[look].rgb, look_spark[look].rgb), 1.0);
 }
 
@@ -502,7 +506,10 @@ void fragment() {
 		vec4 shown = here;
 		vec3 lies;
 		float front = 99.0;
+		// How much of it is steam's, and that steam's wisps and how far it has gone.
 		float steaming = 0.0;
+		vec3 wisps = vec3(0.0);
+		float steam_along = 1.0;
 		float sea = 99.0;
 		float own = drawn ? 1.0 : 0.0;
 		if ((packed & MIXED) == 0) {
@@ -557,6 +564,8 @@ void fragment() {
 				}
 				if (int(look_shade[over].a + 0.5) == LIQUID_STEAM) {
 					steaming += weight.x;
+					wisps = look_spark[over].rgb;
+					steam_along = (cover_view_time - texel.g) / states[other].w;
 				}
 				if (!drawn && weight.x > lent) {
 					lent = weight.x;
@@ -601,10 +610,10 @@ void fragment() {
 		}
 		if (steaming > 0.5) {
 			// Steam rises off where the water is and was.
-			float along = (cover_view_time - shown.g) / states[int(shown.r + 0.5)].w;
+			float along = steam_along;
 			int share = 3 - int(abs(floor(along * 4.0) - 1.0));
 			if (share > 0 && wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, share, d)) {
-				colour = look_spark[int(floor(states[int(shown.r + 0.5)].x + 0.5))];
+				colour = vec4(wisps, 1.0);
 			}
 		}
 	}

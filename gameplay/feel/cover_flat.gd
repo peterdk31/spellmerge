@@ -266,6 +266,9 @@ func _set_looks(made: ShaderMaterial) -> void:
 		_look[at] = _look_row(looks, state.flat_material, state.flat_surface, state.flat_spark, state.flat_motion == CoverState.FlatMotion.CRACKLE)
 		_burns[at] = 1 if state.flat_surface == CoverState.FlatSurface.FIRE else 0
 		_water[at] = 1 if state.flat_surface == CoverState.FlatSurface.WATER else 0
+		if at == 0:
+			# Every cell rests in the first as it is laid.
+			_water_cells = _state.size() * _water[0]
 		if state.flat_motion == CoverState.FlatMotion.GROW or state.flat_motion == CoverState.FlatMotion.SHRINK or state.flat_motion == CoverState.FlatMotion.GROW_IN:
 			_moving[at] = 1
 			_shrinking[at] = 1 if state.flat_motion == CoverState.FlatMotion.SHRINK else 0

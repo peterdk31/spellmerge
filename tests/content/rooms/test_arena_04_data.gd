@@ -3,9 +3,8 @@ extends "res://tests/support/suite.gd"
 ## a floating room drawn from its shape, its ring of four pillars `crypt_pillar` props and its two
 ## sockets; its landmark the ring round the middle, where the floor fell in: a round pit inside the ring
 ## in the edge style `crypt_pit`, small enough to dash over, ringed by floor and clear of every spawn and
-## pillar; the shaft falling into the pit; four
-## sarcophagi (each a low wall of the room's own `Walls`, drawn by a sprite of its box's size) with lit
-## candles beside them.
+## pillar; four
+## sarcophagi (each a low wall of the room's own `Walls`, drawn by a sprite of its box's size).
 
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomData := preload("res://content/rooms/crypt/arena_04.tres")
@@ -99,20 +98,9 @@ func test_no_enemy_starts_in_the_ring() -> void:
 		check(not ring.has_point(point), "the enemy spawn %s stands outside the ring %s" % [point, ring])
 
 
-## The shaft of light falls into the pit, lighting the floor round it.
-func test_the_shaft_falls_into_the_pit() -> void:
-	var beam: Node2D = room_root.get_node_or_null("Decor/Beam") as Node2D
-	check(beam != null, "the shaft of light")
-	if beam == null:
-		return
-	var pit: Rect2 = _pit(RoomPlaces.hole_rects(room_root))
-	check(pit.has_point(beam.position), "it falls into the pit: %s in %s" % [beam.position, pit])
-	check(beam.get_node("Light").is_in_group(&"light_spot"), "it lights the floor")
-
-
 ## The four sarcophagi: each a low wall of the room's own `Walls`, drawn by a sprite of the sarcophagus
-## art of its box's size, with a lit candle cluster at each end (on the floor, never over it).
-func test_its_four_sarcophagi_have_candles_beside_them() -> void:
+## art of its box's size.
+func test_its_four_sarcophagi_are_walls_of_their_size() -> void:
 	var walls: Array[Rect2] = RoomScan.wall_rects(room_root)
 	var boxes: Array[Rect2] = []
 	for child in room_root.get_node("Walls").get_children():
@@ -123,18 +111,6 @@ func test_its_four_sarcophagi_have_candles_beside_them() -> void:
 		check(walls.has(box), "%s is a wall of its sprite's size: %s" % [child.name, box])
 		boxes.append(box)
 	check_equal(boxes.size(), 4, "four sarcophagi")
-	for box in boxes:
-		var ends: Dictionary[bool, int] = {true: 0, false: 0}
-		for child in room_root.get_node("Decor").get_children():
-			var light: Node2D = child.get_node_or_null("Light") as Node2D
-			if not String(child.name).begins_with("Candles") or light == null:
-				continue
-			var at: Vector2 = (child as Node2D).position + light.position
-			if box.grow(40.0).has_point(at):
-				check(not box.has_point(at), "%s stands beside the sarcophagus %s, not on it" % [child.name, box])
-				check(light.is_in_group(&"light_spot"), "%s lights the floor" % child.name)
-				ends[at.x < box.get_center().x] += 1
-		check(ends[true] >= 1 and ends[false] >= 1, "candles burn at each end of the sarcophagus %s (%s)" % [box, ends])
 
 
 ## The box round every hole: the pit and the wide part of its cracks.

@@ -8,8 +8,6 @@ place under the wizard's tower where worn-out staffs and forgotten things were p
   all burn with (`FLAMES`: where each wick is), skulls, bones and rubble in three drawings each,
   sarcophagi (a sleeper, one opened to put staffs in, one used as a shelf), the workbench and the staff rack that
   take a sarcophagus's place, the fallen column.
-- **What is left of its walls** (`RIM`), along a room's rim where nobody walks: broken walls, a niche of
-  old staffs, shelves, stairs to nowhere.
 - **What tells what the place was**: worn-out staffs in a heap and laid out with their tags, books,
   papers, broken pots; and flat things of the floor, quieter than anything that moves over it (a worn
   runner, a carved ring, a drain, a nest, claw marks, a carved medallion).
@@ -30,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
@@ -1260,128 +1257,6 @@ def staff_rack() -> list[Part]:
     return parts
 
 
-# --- what stands along the rim ------------------------------------------------------------------
-#
-# The crypt's walls, what is left of them: pieces that stand on a room's top lip with the dark behind
-# them, and one that goes down from its bottom lip (gameplay/feel/rim_ruins.gd puts them). Nobody walks
-# there. Drawn a shade down (`far`), so a body in front of one stands out.
-
-COURSE = 7.2
-
-
-def far(parts: list[Part]) -> list[Part]:
-    """`parts`, each a step darker: they stand back from the room's light."""
-    return [dull(part) for part in parts]
-
-
-def _wall(w: float, h: float, top: list[Point], seed: int, hole: Callable[[float, float], bool] | None = None) -> list[Part]:
-    """A wall `w` wide on a foot at `h`, in courses, its broken top along `top` stepping from stone to
-    stone, what `hole` covers left out and dark."""
-    dice = random.Random(seed)
-
-    def height(x: float) -> float:
-        for (x0, y0), (x1, y1) in zip(top, top[1:]):
-            if x0 <= x <= x1:
-                return lerp(y0, y1, (x - x0) / (x1 - x0))
-        return h
-
-    stones: list[tuple[float, float, float, float]] = []
-    row, y1 = 0, h - 1.0
-    while y1 > 2.0:
-        x = 1.0 - (row % 2) * 5.0
-        while x < w - 1.0:
-            wide = dice.uniform(8.6, 13.0)
-            x0, x1 = max(1.0, x), min(w - 1.0, x + wide)
-            if x1 - x0 > 3.0 and height((x0 + x1) / 2.0) < y1 - COURSE * 0.45:
-                stones.append((x0, y1 - COURSE, x1, y1))
-            x += wide
-        y1 -= COURSE
-        row += 1
-    parts: list[Part] = [box(x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2, bevel=0.0, colour=OUTLINE, seam=False) for x0, y0, x1, y1 in stones]
-    for k, (x0, y0, x1, y1) in enumerate(stones):
-        chip = dice.choice((0.3, 0.5, 1.6))
-        parts.append(poly([(x0 + 0.3, y0 + chip), (x0 + 0.3 + chip, y0 + 0.3), (x1 - 0.4, y0 + 0.3), (x1 - 0.3, y1 - 0.5), (x0 + 0.5, y1 - 0.3)], bevel=0.8, seam=False, seed=seed + k, **STONE))  # type: ignore[arg-type]
-    if hole is not None:
-        parts = [*parts, Part(lambda x, y: Hit((0.0, 0.0, 1.0), 0.0, 0.0) if hole(x, y) else None, colour=OUTLINE, seam=False)]
-    return parts
-
-
-def _fallen(w: float, h: float, places: list[tuple[float, float, float]], seed: int) -> list[Part]:
-    """Stones off the wall lying along its foot."""
-    return [_block(x, h - size * 0.42, size, size * 0.7, turn, seed + k) for k, (x, size, turn) in enumerate(places)]
-
-
-def rim_wall() -> list[Part]:
-    """High at its left, stepping down, a crack through it."""
-    return far([*_wall(64.0, 48.0, [(0.0, 9.0), (16.0, 3.0), (26.0, 14.0), (40.0, 18.0), (50.0, 32.0), (64.0, 38.0)], 401),
-                strokes([[(15.0, 6.0), (17.6, 13.0), (14.4, 20.0), (18.8, 28.0), (16.2, 36.0)]], OUTLINE, 0.45), *_fallen(64.0, 48.0, [(56.0, 7.0, 0.3), (45.0, 5.0, -0.4)], 410)])
-
-
-def rim_low() -> list[Part]:
-    """Two courses still standing, and a third in places."""
-    return far([*_wall(64.0, 28.0, [(0.0, 18.0), (10.0, 10.0), (22.0, 8.0), (30.0, 16.0), (46.0, 5.0), (56.0, 12.0), (64.0, 20.0)], 421), *_fallen(64.0, 28.0, [(28.0, 6.0, 0.2), (60.0, 4.6, -0.3)], 430)])
-
-
-def _arched(cx: float, half: float, top: float, foot: float) -> Callable[[float, float], bool]:
-    def test(x: float, y: float) -> bool:
-        if abs(x - cx) > half or y > foot:
-            return False
-        return y >= top + half or math.hypot(x - cx, y - top - half) <= half
-    return test
-
-
-def rim_niche() -> list[Part]:
-    """A niche with three old staffs stood in it, put away and not come back for."""
-    hole = _arched(32.0, 12.4, 12.0, 45.0)
-    held = [part for head, x, lean in (("moon", 26.4, 0.09), ("crook", 38.0, -0.08)) for part in faded(_laid(head, x, 33.8, lean, 28.0, 0.72))]
-    rim = [(32.0 + math.cos(a) * 14.0, 24.4 - math.sin(a) * 14.0) for a in [math.pi * k / 7.0 for k in range(8)]]
-    keystones: list[Part] = []
-    for k, ((x0, y0), (x1, y1)) in enumerate(zip(rim, rim[1:])):
-        keystones.append(_block((x0 + x1) / 2.0, (y0 + y1) / 2.0, 6.0, 4.0, math.atan2(y1 - y0, x1 - x0) + math.pi, 440 + k))
-    return far([*_wall(64.0, 50.0, [(0.0, 26.0), (9.0, 14.0), (18.0, 4.0), (44.0, 2.0), (52.0, 12.0), (64.0, 30.0)], 441, hole), *keystones,
-                *[ga.clipped(part, hole) for part in held], box(17.6, 44.0, 46.4, 47.6, bevel=0.8, corner=0.4, seed=449, **STONE)])  # type: ignore[arg-type]
-
-
-def rim_shelf() -> list[Part]:
-    """Shelves let into the wall: books, a pot, a skull, one board hanging by its last nail."""
-    hole = lambda x, y: 9.0 < x < 55.0 and 13.0 < y < 41.0
-    return far([
-        *_wall(64.0, 48.0, [(0.0, 12.0), (12.0, 5.0), (34.0, 7.0), (46.0, 3.0), (58.0, 10.0), (64.0, 22.0)], 461, hole),
-        box(8.4, 24.6, 40.0, 26.6, bevel=0.5, seed=470, **BOARD), about([box(-8.0, -1.0, 8.0, 1.0, bevel=0.5, seed=471, **BOARD)], (0.0, 0.0), 47.4, 28.6, 0.42)[0],  # type: ignore[arg-type]
-        *_book(11.0, 24.6, 9.0, 2.6, "Wood"), *_book(11.8, 22.0, 7.6, 2.4, "Oil"), ball((26.4, 20.8), 3.6, 3.8, seed=472, **CLAY), box(24.4, 16.2, 28.4, 17.6, bevel=0.4, corner=0.4, **CLAY),  # type: ignore[arg-type]
-        *skull_at(35.6, 21.2, 0.7, 473),
-        *_book(12.0, 41.0, 11.0, 3.0, "Oil"), *faded(_laid("ring", 38.0, 37.6, -1.5, 26.0, 0.62)), box(8.0, 40.6, 56.0, 43.0, bevel=0.6, seed=474, **STONE),  # type: ignore[arg-type]
-    ])
-
-
-def rim_stairs() -> list[Part]:
-    """Stairs up along the wall, to a door that is not there any more."""
-    parts = _wall(56.0, 50.0, [(0.0, 46.0), (6.0, 42.0), (44.0, 11.0), (46.0, 3.0), (52.0, 4.0), (56.0, 18.0)], 481)
-    for k in range(7):
-        x0, y0 = 1.6 + k * 6.2, 41.6 - k * 5.2
-        parts += [box(x0 + 1.0, y0 + 2.0, x0 + 7.4, y0 + 7.4, bevel=0.6, seam=False, seed=482 + k, **STONE), strokes([[(x0 + 1.0, y0 + 3.2), (x0 + 7.4, y0 + 3.2)]], OUTLINE, 0.4),  # type: ignore[arg-type]
-                  box(x0 - 0.4, y0, x0 + 8.0, y0 + 2.8, bevel=0.7, seed=490 + k, **STONE)]  # type: ignore[arg-type]
-    return far([*parts, *_fallen(56.0, 50.0, [(52.0, 5.6, 0.3)], 499)])
-
-
-def rim_steps_down() -> list[Part]:
-    """Steps down off the bottom lip, into nothing: each narrower and darker, the last one loose."""
-    parts: list[Part] = []
-    for k in range(6):
-        y0, half = 1.0 + k * 5.6, 17.0 - k * 1.2
-        lean = 0.0 if k < 5 else 0.18
-        step = [box(-half, 3.0, half, 6.4, bevel=0.0, colour=OUTLINE), box(-half, 0.0, half, 4.0, bevel=0.8, corner=0.3, seed=500 + k, **STONE)]  # type: ignore[arg-type]
-        step = [shifted(part, 20.0 + (0.0 if k < 5 else 2.6), y0 + (0.0 if k < 5 else 2.0), lean) for part in step]
-        parts += [part for part in (step if k < 2 else far(step))]
-    return parts
-
-
-RIM: list[tuple[str, Callable[[], list[Part]], int, int]] = [
-    ("rim_wall", rim_wall, 64, 48), ("rim_low", rim_low, 64, 28), ("rim_niche", rim_niche, 64, 50), ("rim_shelf", rim_shelf, 64, 48),
-    ("rim_stairs", rim_stairs, 56, 50), ("rim_steps_down", rim_steps_down, 40, 40),
-]
-
-
 # --- the files ----------------------------------------------------------------------------------
 
 # Flat things of the floor and flames: no outline round them.
@@ -1408,15 +1283,13 @@ def looks() -> dict[Path, Look]:
     room("bone_pile_long", bone_pile_long, 32, 16)
     room("sarcophagus_open", sarcophagus_open, 64, 32)
     room("sarcophagus_shelf", sarcophagus_shelf, 64, 32)
-    room("workbench", workbench, 64, 32)
-    room("staff_rack", staff_rack, 64, 32)
-    for name, draw, w, h in RIM:
-        room(name, draw, w, h)
+    room("workbench", workbench, 64, 32, folder=FLOORS)
+    room("staff_rack", staff_rack, 64, 32, folder=FLOORS)
     room("staff_heap", staff_heap, 56, 32)
     room("staff_put_away", staff_put_away, 48, 20)
-    room("candle_box", candle_box, 32, 24)
-    room("snuffer", snuffer, 48, 16)
-    room("step_ladder", step_ladder, 32, 48)
+    room("candle_box", candle_box, 32, 24, folder=FLOORS)
+    room("snuffer", snuffer, 48, 16, folder=FLOORS)
+    room("step_ladder", step_ladder, 32, 48, folder=FLOORS)
     room("stub_bucket", stub_bucket, 24, 24)
     room("tally", tally, 40, 20)
     room("runner", runner, 128, 48, folder=FLOORS)

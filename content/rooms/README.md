@@ -63,6 +63,18 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 - **A hedge's shade is live** (`PropStateLook.casts`, `gameplay/feel/cast_shades.gd`), so it shortens as the Shears cuts it. Place the hedge and nothing else; hedges in a row, at a corner or of any length share one shade with no darker seam. Keep it clear of the baked ones (`test_gardens_rooms.gd` checks, in all four mirrorings: a hedge's ground is mirrored with it, `PropBase.mirrors_ground`, so a corner stays closed).
 - **A flower bed**: its soil, a `<element>_bed_rim` field over the whole of it and a `<element>_bed` one 16 units inside. No sign: the flowers say their element.
 
+## The crypt
+
+`content/rooms/crypt/` (docs/milestones/crypt-looks.md, "The candle bank"): pale, bone-coloured stone (`tomb_*` grounds, `tomb_edge`, `tomb_pit`, the palette's Tomb), what is left of a tall wall on the north lip, vaults under the south lip (the shared `crypt_rim.tres`), and one great light. How a room is dressed, checked over every room by `tests/content/rooms/test_crypt_look.gd`:
+
+- **One light on the north lip.** Most rooms: a **bank of candles** (`Bank`, `z_index` -2), pieces of `decals/bank_low`, `bank_mid`, `bank_high` (each with a `_b`) and `bank_out` (burnt out) side by side, 40 px each, their feet at y 45 (34 in an alcove). The start, treasure and Spellmerger rooms: **racks of old staffs** (`rack_*`) either side of the door. The **strongroom's** door: once, in `crypt_lair`, barred, so it is not taken for a way out.
+- **The wall** (`NorthWall`, `z_index` -3, so the slab's lip covers its foot and a room to the north covers its top): pieces of `art/grounds/crypt_floor/` (`niche_*` behind a bank, `wall_*`), their middles at y -8 (-28 in an alcove). Between the pieces is dark: a few, not a row.
+- **Clear of doorways.** A bank keeps 44 px and a wall 32 px from the middle of every north **and south** doorway: a room is laid mirrored too, and its south doors are then on its north lip.
+- **An alcove** is a rough box in the shape's `outlines`, over the bank (12 px wider at each end) from y 72 up to y 12, and the same at the south lip for the mirrored room. Sockets, spawns, zones and cover do not move for it.
+- **The light:** a `light_spot` at the bank's foot and its fan on the floor (`bank_light*`, under `Lying`, in the group `on_floor`, so it is baked into the floor and costs no frame).
+- **Its own idea.** Where the bank stands, how long and high, what is dark, and one thing that tells of somebody (a snuffer dropped by dead candles, a ladder, a tally on the floor, a bucket of stubs). At most one small candle decal elsewhere, no shaft of light, and few small things: no evenly spread litter.
+- **Flames** are one strip a piece, on the place's shared page with its rails; the wall, the racks and other big pictures are kept off that page (`tests/core/test_shared_pages.gd`).
+
 ## The graveyard
 
 `content/rooms/graveyard/` (docs/milestones/graveyard.md, GY8), the run's second level: a rest (`grave_rest`), a boss's hall (`boss_mourner`) and eight fight rooms, each playing another way: `grave_rows` (cover in rows by a path), `grave_plot` (a fenced plot with two gaps), `grave_open` (open ground round three graves), `grave_grove` (trees nothing breaks), `grave_lanes` (three lanes between fences), `grave_corner` (all the cover in one corner), `grave_neck` (two yards and a neck), `grave_ring` (a round clearing). The special rooms of its own, one of each kind, each with the size, sockets and zones of the crypt's room of that kind: `grave_shop`, `grave_spellmerger`, `grave_fountain`, `grave_challenge`; and treasure and secret rooms ("Its chest rooms" below). Every other kind of room is the crypt's, borrowed. It is night (the owner, 2026-12-22: "Darker and moodier"): `ambient` 0.55 with a cold `shade`, `soft_light`, bodies lifted by `body_lift` 1.7, dim moonlit pools (`Moon*` light spots) and the lanterns' deep blue. All share one light, shade, mist, air and ambience; the fight rooms play the calm `graveyard_rooms`, the hall its boss's track.
@@ -81,7 +93,7 @@ A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `ou
 
 - **Never edit a ground scene by hand:** edit the shape and draw it again. `python3 -m unittest discover -s tools` fails when a shape, the room's placements, edge style, ground or generator changed since.
 - A room whose `.tres` names `ground_shape` is drawn again by the game as Flow lays it out, mirrored or not (gameplay/feel/README.md, "The ground, drawn as a room is laid out"); a new room drawn from a shape must name it.
-- A floating room (edge style `crypt_edge`, `void` a wall) hangs in the world's void; a biome's room, bridge or seam places no backdrop of its own.
+- A floating room (edge style `tomb_edge` or `crypt_edge`, `void` a wall) hangs in the world's void; a biome's room, bridge or seam places no backdrop of its own.
 - **Holes:** a `StaticBody2D` whose `collision_layer` is exactly `RoomBase.HOLE_LAYER` (2), with `RectangleShape2D`s over the cells (`RoomPlaces.hole_rects`); a wall wins over a hole. Outside a room with holes is a hole too. A spawn, door or placement over a hole is a problem. Falls: `Actor` (gameplay/actor/README.md), `HoleRules` (core/base).
 
 ## An island across a gap
@@ -89,7 +101,7 @@ A room may draw its floor from `<room>.shape.json` beside its scene: `size`, `ou
 A fight room may have an island no walk reaches, always extra, with something worth it on it (docs/milestones/across-the-void.md; the owner, 2026-12-23): `arena_07`, `arena_08`, `arena_09`, `arena_17`, `grave_corner`, `grave_neck`. What it holds is rolled from content/isles; Flow's `Isles` wards it till the room is cleared, then opens it, and its plate raises a bridge for everyone. To add one to a room:
 
 - **Four zones** (`RoomZone`; `IsleKind.ZONES`): `isle` (the box round it on the 8 px grid, a cell past its lip each way: every floor cell in it is warded, so none may lie outside), `isle_gifts` (the square its things lie round), `isle_plate` and `isle_bridge` (over the gap, from floor to floor, 32 px wide). All four or none.
-- **The gap** is the last of the shape's `pits` (`pit_edge` `crypt_pit`), **56 px** wide (`tests/content/rooms/test_isles_drawn.gd` allows 48 to 64), rough as any edge. It names what sticks out of its shaft (`shaft`, with a `centre`: content/edges/README.md), and its room's mist has `pit_share` 0, or the gap greys over and reads as floor. Spawns, props, sockets and the `rune` zone stay on the room's side; no door needs the island. Never in a boss's hall.
+- **The gap** is the last of the shape's `pits` (`pit_edge` `tomb_pit` in the crypt), **56 px** wide (`tests/content/rooms/test_isles_drawn.gd` allows 48 to 64), rough as any edge. It names what sticks out of its shaft (`shaft`, with a `centre`: content/edges/README.md), and its room's mist has `pit_share` 0, or the gap greys over and reads as floor. Spawns, props, sockets and the `rune` zone stay on the room's side; no door needs the island. Never in a boss's hall.
 - About one room in six of a run has one: count them before adding more.
 
 ### Ways across a gap

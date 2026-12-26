@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="RoomRim" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://core/base/room_rim.gd" id="1_base"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/vault_one@2x.png" id="vault_one"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/vault_two@2x.png" id="vault_two"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/vault_three@2x.png" id="vault_three"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/vault_one@2x.png" id="vault_one"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/vault_two@2x.png" id="vault_two"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/vault_three@2x.png" id="vault_three"]
 
 [resource]
 script = ExtResource("1_base")

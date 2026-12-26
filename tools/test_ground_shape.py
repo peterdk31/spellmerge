@@ -594,7 +594,7 @@ class MarksTest(unittest.TestCase):
 
     def test_every_paving_reads_as_stone(self) -> None:
         # A joint is known by its dark: a paving darker than that would be marked as one great joint.
-        for name in ("flagstone", "flagstone_broad", "setts"):
+        for name in ("flagstone", "tomb_flagstone", "tomb_flagstone_broad", "tomb_setts"):
             area = {"ground": name, "centre": [160, 112], "radii": [200, 160], "seed": 3}
             floor = gs.Drawing({**self.shape, "areas": [area]}, [], HALL_CLEAR).fine
             green = [floor.floor[(y * floor.w + x) * 4 + 1] for y in range(160, 280) for x in range(200, 420)]

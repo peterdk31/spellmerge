@@ -1,31 +1,23 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bank_low@2x.png" id="1_rail"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bank_low_flames@2x.png" id="2_flames"]
 
 [sub_resource type="AtlasTexture" id="Frame0"]
 atlas = ExtResource("2_flames")
-region = Rect2(0, 0, 80, 80)
+region = Rect2(0, 0, 80, 44)
 
 [sub_resource type="AtlasTexture" id="Frame1"]
 atlas = ExtResource("2_flames")
-region = Rect2(80, 0, 80, 80)
+region = Rect2(80, 0, 80, 44)
 
 [sub_resource type="AtlasTexture" id="Frame2"]
 atlas = ExtResource("2_flames")
-region = Rect2(160, 0, 80, 80)
+region = Rect2(160, 0, 80, 44)
 
 [sub_resource type="AtlasTexture" id="Frame3"]
 atlas = ExtResource("2_flames")
-region = Rect2(240, 0, 80, 80)
-
-[sub_resource type="AtlasTexture" id="Frame4"]
-atlas = ExtResource("2_flames")
-region = Rect2(320, 0, 80, 80)
-
-[sub_resource type="AtlasTexture" id="Frame5"]
-atlas = ExtResource("2_flames")
-region = Rect2(400, 0, 80, 80)
+region = Rect2(240, 0, 80, 44)
 
 [sub_resource type="SpriteFrames" id="Flames"]
 animations = [{
@@ -41,16 +33,10 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("Frame3")
-}, {
-"duration": 1.0,
-"texture": SubResource("Frame4")
-}, {
-"duration": 1.0,
-"texture": SubResource("Frame5")
 }],
 "loop": true,
 "name": &"default",
-"speed": 7.0
+"speed": 6.0
 }]
 
 [node name="BankLow" type="Node2D"]
@@ -63,7 +49,7 @@ texture = ExtResource("1_rail")
 
 [node name="Candlelight" type="AnimatedSprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -20)
+position = Vector2(0, -29)
 scale = Vector2(0.5, 0.5)
 sprite_frames = SubResource("Flames")
 autoplay = "default"

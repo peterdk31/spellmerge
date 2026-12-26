@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Pillar forest (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark a forest of nine pillars in three rows, some cracked, where a shot finds cover and a dash finds a way. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, north, east, south) by pins. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws arena_09_ground.tscn and its art from this.",
+	"about": "The crypt's Pillar forest (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark a forest of nine pillars in three rows, some cracked, where a shot finds cover and a dash finds a way. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), held straight under its sockets (west, north, east, south) by pins. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws arena_09_ground.tscn and its art from this.",
 	"size": [
 		768,
 		576
@@ -10,6 +10,10 @@
 	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
+	"outlines": [
+		{"points": [[76, 72], [79, 17], [85, 12], [331, 12], [337, 17], [340, 72]]},
+		{"points": [[76, 504], [79, 559], [85, 564], [331, 564], [337, 559], [340, 504]]}
+	],
 	"frame": {
 		"inset": 32,
 		"corner": 40,

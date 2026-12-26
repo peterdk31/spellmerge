@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Twin wells (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark two round wells where the floor fell in, west and east of the middle, a pillar between them north and south. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws arena_07_ground.tscn and its art from this.",
+	"about": "The crypt's Twin wells (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark two round wells where the floor fell in, west and east of the middle, a pillar between them north and south. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north, south) by pins. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws arena_07_ground.tscn and its art from this.",
 	"size": [
 		768,
 		512

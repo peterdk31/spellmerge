@@ -57,7 +57,21 @@ Which of its drawings a prop shows follows from where it stands (`PropLayer.othe
 | Secret | the staff heap nobody was meant to find |
 | The broom's hall | its swept ring (its own session's; only its light changed here) |
 
+## The candle bank
+
+**The owner, 2026-12-26:** "revisit the other biomes and see if you can increase their visual identity aswell". Shown three directions for the crypt they picked "A, with B and C as specials", and for shapes "Crypt: alcoves". How a room is dressed is in [content/rooms/README.md](../../content/rooms/README.md), "The crypt"; this is what was done and why.
+
+- **A, most rooms: the candle bank.** Pale, dusty, bone-coloured stone (the palette's new row, Tomb) and one great bank of many small candles on green brass rails against what is left of the north wall, its light fanned over the floor. The rooms have a few big shapes, light and dark, in place of many small lights: the shafts of light and most candle decals and litter are gone.
+- **B, the start, treasure and Spellmerger rooms: the staffs put away.** Bays of tagged old staffs lit from behind, their shades over the floor; full, robbed, barred, or one bay alone.
+- **C, once: the strongroom** (`crypt_lair`). A round brass door standing open on sick yellow-green light, bars across it, eyes behind them.
+- **Alcoves** in five fight rooms (01, 04, 09, 10 and 19, with the bank in them; the south lip has the same bay, for the mirrored room). Sockets, spawns, zones and cover are where they were.
+- **The stone is a shade under the picture shown**, so `GroundGlare` leaves it alone and every element's shots glow; the pillars, tombs, jars and walls of bones were redrawn from cool violet to the stone's own warm grey.
+- **What stands on the rim** (this file's "The rim") was replaced: the ruins on the north lip are now each room's own `NorthWall`, and `crypt_rim.tres` hangs a row of vaults under the south lip, the broom's hall too.
+- **What it costs.** The flames of a whole bank are a few animated strips; the wall, racks and vaults are plain sprites; the light and wax on the floor are baked into it. The big pictures are off the shared texture pages: the graveyard's page, which borrows crypt rooms, stops at 1700 rows.
+
 ## The rim
+
+Replaced on 2026-12-26 by "The candle bank" above: the pieces named here are gone; how a rim is laid is the same.
 
 The slabs had no edge but mist. Now what is left of the crypt's walls stands along them, where nobody walks: `RoomBase.rim` names a `RoomRim` (`content/rooms/crypt/crypt_rim.tres`, shared by every crypt room but the broom's hall; the bridges, corners and seams between rooms have none), and `gameplay/feel/rim_ruins.gd` lays its pieces as a room is laid.
 

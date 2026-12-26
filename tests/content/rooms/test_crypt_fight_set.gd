@@ -2,8 +2,8 @@ extends "res://tests/support/suite.gd"
 ## The crypt's set of fight rooms (connected biomes CB13, docs/milestones/connected-biomes.md, and the
 ## owner's answer of 2026-11-19: "keeps growing the crypt's templates toward 12 to 16 fights"), each
 ## template found by folder: every one in the crypt rework's style (drawn from its shape, its floor
-## colours named, lit by candle clusters and the shaft, cobwebs in its corners), of mixed sizes about 1
-## to 2 screens (decision 1), and most with a third socket, so a way through a room leaves a socket
+## colours named, cobwebs in its corners), of mixed sizes about 1
+## to 2 screens (decision 1; its light and wall are test_crypt_look.gd's), and most with a third socket, so a way through a room leaves a socket
 ## free for a branch or a loop (a way uses two). Each template's own rules (sockets on the lip, every
 ## socket reaching every other, spawns clear, the 32 px rule, all four mirrorings) are
 ## test_room_sockets.gd's and test_template_layout.gd's.
@@ -35,15 +35,6 @@ func test_every_fight_room_is_of_the_crypt_s_style() -> void:
 		check(room.ground_shape != null, "%s is drawn from its shape" % room.id)
 		check(not room.floor_mark_colors.is_empty() and not room.debris_colors.is_empty(), "%s names its floor-mark and debris colours" % room.id)
 		var layout: Node = own(room.scene.instantiate())
-		var candles: int = 0
-		var beams: int = 0
-		for node: Node in layout.find_children("*", "Node2D", true, false):
-			if node.scene_file_path.begins_with("res://content/rooms/crypt/decals/candles"):
-				candles += 1
-			elif node.scene_file_path.ends_with("decor/beam.tscn"):
-				beams += 1
-		check(candles >= 4, "%s is lit by four candle clusters at least: %d" % [room.id, candles])
-		check_equal(beams, 1, "%s has the shaft of light" % room.id)
 		var webs: int = 0
 		for field: Node in layout.find_children("*", "CoverField", true, false):
 			webs += 1 if (field as CoverField).kind == &"cobweb" else 0

@@ -62,14 +62,14 @@ position = Vector2(284, 148)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_rack_robbed_light")
 
-[node name="BankLight" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="RackLight1" type="Marker2D" parent="." groups=["light_spot"]]
 position = Vector2(100, 30)
 metadata/light_tint = Color(1, 0.9, 0.74, 1)
 metadata/light_reach = 130
 metadata/light_strength = 0.7
 metadata/light_flicker = 0.05
 
-[node name="BankLight2" type="Marker2D" parent="." groups=["light_spot"]]
+[node name="RackLight2" type="Marker2D" parent="." groups=["light_spot"]]
 position = Vector2(284, 30)
 metadata/light_tint = Color(1, 0.9, 0.74, 1)
 metadata/light_reach = 130

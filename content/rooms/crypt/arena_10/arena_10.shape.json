@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Sunken chapel (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark the chapel's apse sunk into the dark, a pit at its north end, two sarcophagi standing before it as pews. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north) by pins. tools/ground_shape.py draws arena_10_ground.tscn and its art from this.",
+	"about": "The crypt's Sunken chapel (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark the chapel's apse sunk into the dark, a pit at its north end, two sarcophagi standing before it as pews. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, north) by pins. tools/ground_shape.py draws arena_10_ground.tscn and its art from this.",
 	"size": [
 		640,
 		512
@@ -9,6 +9,10 @@
 	"pit_edge": "tomb_pit",
 	"ground": "tomb_flagstone",
 	"void": "wall",
+	"outlines": [
+		{"points": [[440, 72], [443, 17], [449, 12], [575, 12], [581, 17], [584, 72]]},
+		{"points": [[440, 440], [443, 495], [449, 500], [575, 500], [581, 495], [584, 440]]}
+	],
 	"frame": {
 		"inset": 32,
 		"corner": 40,

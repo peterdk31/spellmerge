@@ -1,16 +1,17 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_spellmerger/crypt_spellmerger_ground.tscn" id="2_ground"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="cb_socket_preview"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="gc_preview"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/papers@2x.png" id="cl_papers"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/books@2x.png" id="cl_books"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_kept@2x.png" id="cn_rack_kept"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_kept_light@2x.png" id="cn_rack_kept_light"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_barred@2x.png" id="cn_rack_barred"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_barred_light@2x.png" id="cn_rack_barred_light"]
 
 [node name="CryptReward" type="Node2D"]
 
@@ -39,36 +40,51 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_books")
 centered = false
 
-[node name="Look4" type="Sprite2D" parent="."]
+[node name="NorthWall" type="Node2D" parent="."]
+z_index = -2
+
+[node name="RackKept1" type="Sprite2D" parent="NorthWall"]
 texture_filter = 1
-position = Vector2(240, 56)
+position = Vector2(100, -12)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_books")
-centered = false
+texture = ExtResource("cn_rack_kept")
+
+[node name="RackBarred1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(284, -12)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_rack_barred")
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="RackKeptLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(100, 148)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_rack_kept_light")
+
+[node name="RackBarredLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(284, 148)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_rack_barred_light")
+
+[node name="RackLight1" type="Marker2D" parent="." groups=["light_spot"]]
+position = Vector2(100, 30)
+metadata/light_tint = Color(1, 0.9, 0.74, 1)
+metadata/light_reach = 130
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.05
+
+[node name="RackLight2" type="Marker2D" parent="." groups=["light_spot"]]
+position = Vector2(284, 30)
+metadata/light_tint = Color(1, 0.9, 0.74, 1)
+metadata/light_reach = 130
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.05
 
 [node name="Decor" type="Node2D" parent="."]
-
-[node name="Candles1" parent="Decor" instance=ExtResource("cl_candles_skull")]
-position = Vector2(96, 96)
-
-[node name="Core" parent="Decor/Candles1" index="1"]
-speed_scale = 1.1
-frame = 5
-
-[node name="Flame" parent="Decor/Candles1" index="3"]
-speed_scale = 1.1
-frame = 2
-
-[node name="Candles2" parent="Decor" instance=ExtResource("cl_candles_stand")]
-position = Vector2(288, 96)
-
-[node name="Core" parent="Decor/Candles2" index="1"]
-speed_scale = 0.9
-frame = 2
-
-[node name="Flame" parent="Decor/Candles2" index="3"]
-speed_scale = 0.9
-frame = 6
 
 [node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_stubs")]
 position = Vector2(96, 224)
@@ -80,17 +96,6 @@ frame = 7
 [node name="Flame" parent="Decor/Candles3" index="3"]
 speed_scale = 1.25
 frame = 4
-
-[node name="Candles4" parent="Decor" instance=ExtResource("3_candles")]
-position = Vector2(288, 224)
-
-[node name="Core" parent="Decor/Candles4" index="1"]
-speed_scale = 0.95
-frame = 3
-
-[node name="Flame" parent="Decor/Candles4" index="3"]
-speed_scale = 0.95
-frame = 0
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

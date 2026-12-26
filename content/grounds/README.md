@@ -31,18 +31,18 @@ A colour is a palette material's shade (`leaf.shadow`) or `#rrggbb`; the hub's g
 | `grave_earth` | the graveyard's worn patches and paths | `earth`, darker and greyer |
 | `earth` | areas (clearings, paths) | trodden earth in Wood's shades, flecked with pebbles |
 | `roof_slates` | the castle's roof | wet slates by night in even rows, cool blue and dark, a lit lip on each |
-| `flagstone` | the crypt's floor | large irregular flagstones of one cool, quiet Stone, softly jointed, grit toward the floor's edges |
-| `setts` | areas (old or mended paving) | small worn setts, closer jointed and a shade darker than the flagstones |
-| `flagstone_broad` | areas (where a room mattered) | broad slabs, half as wide again as the flagstones, a little paler |
-| `dust` | areas (drifts) | dust and grit lying thick enough to hide the stone, a shade darker than the swept stone, in soft patches, heaped a little paler toward the floor's edge (`toward_edge`) |
-| `swept` | areas (the broom's ring) | flagstones swept clean, the strokes of a broom round the area's middle |
-| `causeway` | the crypt's west-east walkways (connected biomes CB12) | narrow dressed stones laid across the walkway in courses, smaller and more even than the flagstones, each lit along its upper joint, grit toward its sides |
-| `causeway_ns` | the crypt's north-south walkways and a corner walkway's north arm (connected biomes CB13) | the causeway laid the other way: the same stones, each wider than tall, so the courses still run across the walkway; the light still from the upper left |
+| `flagstone` | the castle's trial (the crypt's floor until its new look) | large irregular flagstones of one cool, quiet Stone, softly jointed, grit toward the floor's edges |
+| `dust` | none now (the crypt's drifts until its new look; test fixtures) | dust and grit lying thick enough to hide the stone, a shade darker than the swept stone, in soft patches, heaped a little paler toward the floor's edge (`toward_edge`) |
+| `swept` | none now (the broom's ring until its new look; test fixtures) | flagstones swept clean, the strokes of a broom round the area's middle |
+| `tomb_flagstone` | the crypt's floor (docs/milestones/crypt-looks.md, "The candle bank") | large irregular flagstones of pale, dusty bone-grey stone (Tomb), a shade under what makes shots lie flat (`GroundGlare`) |
+| `tomb_setts`, `tomb_flagstone_broad` | the crypt's areas | small worn setts, a shade darker; broad slabs, a little paler |
+| `tomb_dust`, `tomb_swept` | the crypt's drifts and the broom's ring | dust thick enough to hide the stone; flagstones swept clean, the strokes of a broom round the area's middle |
+| `tomb_causeway`, `tomb_causeway_ns` | the crypt's walkways, west-east and north-south | narrow dressed stones laid across the walkway in courses, the light from the upper left in both |
 | `sand`, `wet_sand`, `shallows` | the beach's rooms (docs/milestones/third-place.md) | bright noon sand, the darker sand the sea has just left, and the sea's edge. A ground as pale as these (`GroundGlare.GLARE_FROM`) makes the shots over it lay their light down dark, so they show: check a new pale ground with `tests/screenshots/shot_ground_contrast.gd` |
 | `jungle_moss`, `jungle_path`, `jungle_sand` | the jungle's rooms (docs/milestones/third-place.md, BJ2) | deep moss in green shade, quieter than the leaves on it, the damp earth feet have worn through it, and the sandy earth where beach and jungle meet |
 | `lawn`, `lawn_light`, `raked_gravel`, `garden_kerb` | the castle gardens' rooms (docs/milestones/castle-gardens.md, CG3) | mown grass in two greens, laid as straight stripes 32 units wide; pale honey gravel (pale enough to glare: the shots' light is drawn dark on it, as on sand), its raked lines lying on it (`content/rooms/gardens/lying/`); the narrow edging along the walks |
 
-How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `dust` over the hall, then `swept` inside it).
+How a material is drawn is `tools/ground_materials.py`. Areas are drawn in order, a later one over an earlier one (the broom's ring: `tomb_dust` over the hall, then `tomb_swept` inside it).
 
 ## Marks
 

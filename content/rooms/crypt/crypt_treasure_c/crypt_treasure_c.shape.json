@@ -1,5 +1,5 @@
 {
-	"about": "The crypt's Barred strongroom (docs/milestones/connected-biomes.md, CB11): A treasure room behind a key door: a small floating slab, its treasure a reward for each wizard as the party steps in. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides for the bridges. tools/ground_shape.py draws crypt_treasure_c_ground.tscn and its art from this.",
+	"about": "The crypt's Barred strongroom (docs/milestones/connected-biomes.md, CB11): A treasure room behind a key door: a small floating slab, its treasure a reward for each wizard as the party steps in. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), sockets on its east and north and south and west sides for the bridges. tools/ground_shape.py draws crypt_treasure_c_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320

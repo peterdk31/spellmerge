@@ -134,20 +134,14 @@ class CryptArtTest(unittest.TestCase):
     def test_what_stands_in_a_sarcophagus_s_place_fills_it(self) -> None:
         """What blocks looks as large as it blocks: the wall under each is the whole 64 by 32 units."""
         for name in ("workbench", "staff_rack"):
-            left, top, right, bottom = box_of(frames_of(ca.CRYPT / f"{name}@2x.png")[0])
+            left, top, right, bottom = box_of(frames_of(ca.FLOORS / f"{name}@2x.png")[0])
             self.assertLessEqual(max(left, 127 - right), 2 * sr.DETAIL, f"{name}: as wide as it blocks")
             self.assertLessEqual(max(top, 63 - bottom), 3 * sr.DETAIL, f"{name}: as deep as it blocks")
-
-    def test_what_stands_on_the_rim_reaches_the_edge_it_stands_on(self) -> None:
-        for name, _draw, _w, h in ca.RIM:
-            _left, top, _right, bottom = box_of(frames_of(ca.CRYPT / f"{name}@2x.png")[0])
-            hangs = name == "rim_steps_down"
-            self.assertLessEqual(top if hangs else h * sr.DETAIL - 1 - bottom, 2, f"{name}: no gap at its lip")
 
     def test_the_floors_things_are_quieter_than_what_moves(self) -> None:
         """What lies flat in a fight's floor keeps to the dark and middle shades, but for thin lines."""
         light = {sr.PALETTE["Bone"][2], sr.PALETTE["Spark"][1], sr.PALETTE["Spark"][2]}
-        for name in ("runner", "floor_ring", "medallion", "drain", "claw_marks"):
+        for name in ("runner", "floor_ring", "medallion", "drain", "claw_marks", "tally"):
             for frame in frames_of(next(p for p in ca.looks() if p.name == f"{name}@2x.png")):
                 self.assertFalse({c for row in frame for c in row} & light, f"{name}: nothing bright on the floor")
 

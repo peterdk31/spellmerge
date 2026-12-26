@@ -11,7 +11,7 @@ script = ExtResource("4_motes")
 kind = &"pit_dust"
 rate = 38.0
 from = 1
-colours = Array[StringName]([&"stone", &"bone"])
+colours = Array[StringName]([&"tomb", &"bone"])
 
 [sub_resource type="RectangleShape2D" id="Box_16x8"]
 size = Vector2(16, 8)
@@ -57,7 +57,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "c2ff6c5887f821d8"
+metadata/ground_inputs = "95ec06f4f45c6f18"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1

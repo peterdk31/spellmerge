@@ -35,6 +35,330 @@
       "tier": "good",
       "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
       "prompt": "A nest of rags, straw and bones, trodden flat. (96x72 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, no outline, for it lies flat. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_full@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A bay of old staffs put away with tags on them, lit from behind. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_full_light@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a rack of staffs throws on the floor, the staffs' shades in it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_kept@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A bay of old staffs put away with tags on them, lit from behind. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_kept_light@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a rack of staffs throws on the floor, the staffs' shades in it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_robbed@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A bay of old staffs put away with tags on them, lit from behind. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_robbed_light@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a rack of staffs throws on the floor, the staffs' shades in it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_barred@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A bay of old staffs put away with tags on them, lit from behind. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/rack_barred_light@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a rack of staffs throws on the floor, the staffs' shades in it. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/strongroom@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A strongroom's barred doorway, its round brass door standing open, old staffs behind the bars, two of them with eyes. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/strongroom_light@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The strongroom's sick yellow-green light on the floor, its bars' shades in it, a cart's brass rails running out. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/bank_light_great@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a bank of candles throws over the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/bank_light@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a bank of candles throws over the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/bank_light_small@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The light a bank of candles throws over the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wax_pool@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Spilt candle wax set on the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wax_pool_long@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Spilt candle wax set on the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wax_spot@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Spilt candle wax set on the floor. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_whole@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: whole. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_ruin@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: ruin. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_low@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: low. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_stub@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: stub. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_tumbled@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: tumbled. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_tombs@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: tombs. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_walled_up@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: walled up. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_roots@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A ruined piece of an old crypt's wall: roots. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/niche_great@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "An arched niche in an old crypt's wall. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/niche_side@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "An arched niche in an old crypt's wall. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/wall_glow@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The candles' light on the wall behind them. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/vault_one@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Vaults under a floating floor, fading down into the dark. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/vault_two@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Vaults under a floating floor, fading down into the dark. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/vault_three@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Vaults under a floating floor, fading down into the dark. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/bank_out@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green, burnt out. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/grounds/crypt_floor/step_ladder@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A wooden step ladder, two candle ends on its top. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/snuffer@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A long candle snuffer lying on the floor. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/candle_box@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A wooden box of new candles, its lid beside it. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/workbench@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A wooden workbench where staffs were mended: one lies in its vice, a saw, shavings and a candle end on it, a drawer and spare parts under it. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/grounds/crypt_floor/staff_rack@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
+      "prompt": "A wooden rack of six worn-out wizard's staffs with a gap between them and a label under the gap. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     }
   ]
 }

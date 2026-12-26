@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## What stands along a floating room's rim (gameplay/feel/rim_ruins.gd, `RoomRim`): in every room that
 ## has a rim, laid any way up, each piece stands on the slab's own top lip or hangs from its bottom lip,
 ## clear of the doors, over no other piece and out of the way of every body; the same room looks the same
-## each time; all of it draws from the place's shared page; a layout is given its pieces once.
+## each time; what is on the place's shared page draws from it; a layout is given its pieces once.
 const RimRuinsScript := preload("res://gameplay/feel/rim_ruins.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
@@ -13,7 +13,10 @@ const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const CryptRim: RoomRim = preload("res://content/rooms/crypt/crypt_rim.tres")
 const Arena02: PackedScene = preload("res://content/rooms/crypt/arena_02.tscn")
 
-const PLACE: StringName = &"crypt"
+## A rim whose pieces are on its place's shared page (the crypt's vaults are too big for one).
+const GardensRim: RoomRim = preload("res://content/rooms/gardens/gardens_rim.tres")
+const Avenue: PackedScene = preload("res://content/rooms/gardens/gardens_avenue/gardens_avenue.tscn")
+const PLACE: StringName = &"gardens"
 
 
 func _rooms() -> Array[RoomBase]:
@@ -85,19 +88,19 @@ func test_a_laid_room_is_given_its_pieces_once_from_the_place_s_page_under_every
 	TexturePage.forget_shared()
 	SharedPageTask.built = false
 	SharedPageTask.build_now(root)
-	var layout := own(Arena02.instantiate()) as Node2D
-	var count: int = RimRuinsScript.lay(layout, CryptRim, PLACE)
-	check(count >= 3, "the nave's rim has pieces (%d)" % count)
-	check_equal(RimRuinsScript.lay(layout, CryptRim, PLACE), 0, "none laid again on it")
+	var layout := own(Avenue.instantiate()) as Node2D
+	var count: int = RimRuinsScript.lay(layout, GardensRim, PLACE)
+	check(count >= 3, "the avenue's rim has pieces (%d)" % count)
+	check_equal(RimRuinsScript.lay(layout, GardensRim, PLACE), 0, "none laid again on it")
 	var holder := layout.get_node(NodePath(RimRuinsScript.HOLDER)) as Node2D
 	check_equal(holder.get_child_count(), count, "each a sprite")
 	check(holder.z_index < 0, "under the bodies")
 	var page: Texture2D = TexturePage.pages_of(PLACE)[0]
 	for sprite: Sprite2D in holder.get_children():
-		check(sprite.texture is AtlasTexture and (sprite.texture as AtlasTexture).atlas == page, "%s drawn from the crypt's page" % sprite.name)
+		check(sprite.texture is AtlasTexture and (sprite.texture as AtlasTexture).atlas == page, "%s drawn from the gardens' page" % sprite.name)
 	RimRuinsScript._spots.clear()
-	var again := own(Arena02.instantiate()) as Node2D
-	RimRuinsScript.lay(again, CryptRim, PLACE)
+	var again := own(Avenue.instantiate()) as Node2D
+	RimRuinsScript.lay(again, GardensRim, PLACE)
 	for i in count:
 		check_equal((again.get_node(NodePath(RimRuinsScript.HOLDER)).get_child(i) as Sprite2D).position, (holder.get_child(i) as Sprite2D).position, "the same room, the same rim")
 	TexturePage.forget_shared()

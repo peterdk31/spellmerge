@@ -1,11 +1,15 @@
 {
-	"about": "The crossing (docs/milestones/crypt-rework.md, CR6): a floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall); its four sarcophagi the room's own walls, drawn in its scene. In the middle, inside the ring of four pillars, the floor has fallen in: a round pit (crypt_pit), ringed by floor and small enough to dash over; bays where the slab runs out; the floor pushed out round every spawn, gate, pillar and decal. tools/ground_shape.py draws arena_04_ground.tscn and its art from this.",
+	"about": "The crossing (docs/milestones/crypt-rework.md, CR6): a floating slab of the crypt's flagstones hanging in the dark, its edge a broken lip (tomb_edge) and an invisible wall (its void a wall); its four sarcophagi the room's own walls, drawn in its scene. In the middle, inside the ring of four pillars, the floor has fallen in: a round pit (crypt_pit), ringed by floor and small enough to dash over; bays where the slab runs out; the floor pushed out round every spawn, gate, pillar and decal. tools/ground_shape.py draws arena_04_ground.tscn and its art from this.",
 	"size": [704, 448],
 	"seed": 14,
 	"edge": "tomb_edge",
 	"pit_edge": "tomb_pit",
 	"ground": "tomb_flagstone",
 	"void": "wall",
+	"outlines": [
+		{"points": [[368, 72], [371, 17], [377, 12], [623, 12], [629, 17], [632, 72]]},
+		{"points": [[368, 376], [371, 431], [377, 436], [623, 436], [629, 431], [632, 376]]}
+	],
 	"frame": {
 		"inset": 32,
 		"corner": 40,

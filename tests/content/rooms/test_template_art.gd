@@ -131,12 +131,14 @@ func test_decoration_has_no_collision() -> void:
 				check_equal(_collision_nodes_below(child), 0, "%s: collision objects under %s" % [room.id, child.name])
 
 
+## All but what a crypt room stands on its north lip (its wall and its bank of candles, `RoomScan.ON_THE_LIP`),
+## which rises over the lip where nobody walks.
 func test_decoration_stays_inside_the_room() -> void:
 	for room in templates:
 		var layout: Node = _layout(room)
 		var bounds: Rect2 = RoomScan.wall_bounds(layout)
 		for child in layout.get_children():
-			if child.name != "Walls":
+			if child.name != "Walls" and not RoomScan.ON_THE_LIP.has(child.name):
 				_check_sprites_inside(room, child, bounds)
 
 

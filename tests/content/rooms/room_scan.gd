@@ -4,11 +4,14 @@ extends RefCounted
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
-## The most a crypt room's light is where nothing lights it, and the colour of its dark: cool, so the
-## candles' warm light reads against it (crypt rework rule 6; docs/milestones/crypt-looks.md: soft pools
-## of light need a dark round them). No least: how dark a room may be is the owner's.
+## The most a crypt room's light is where nothing lights it, and the colour of its dark: a little warm,
+## so its bone-coloured stone stays bone in the shade (docs/milestones/crypt-looks.md, "The candle bank"). No least: how dark a room may be is the owner's.
 const CRYPT_AMBIENT_MOST: float = 0.6
-const CRYPT_SHADE: Color = Color(0.82, 0.88, 1.0, 1.0)
+const CRYPT_SHADE: Color = Color(1.0, 0.93, 0.88, 1.0)
+## What a crypt room stands behind its north lip: its foot goes under the slab, so any lip fits it. No backdrop.
+const NORTH_WALL: StringName = &"NorthWall"
+## The nodes of a crypt room that stand on its north lip and rise over it.
+const ON_THE_LIP: Array[StringName] = [NORTH_WALL, &"Bank"]
 
 
 ## Every room template a run's map can pick (a room that hosts a kind, content/rooms/README.md), by
@@ -86,7 +89,8 @@ static func sprite_rect(sprite: Sprite2D) -> Rect2:
 ## The names of what `root` (a room's, a bridge's or a seam's layout) draws under its `Floor`: its
 ## own children at a lower z (a layout with no `Floor` is named too). A biome's piece draws none (the owner, 2026-11-23: no background of a
 ## room's own round its edge): what shows off its slab is the world's void, Feel's
-## (gameplay/feel/void_backdrop.gd), and a backdrop over the piece's rectangle would hide it.
+## (gameplay/feel/void_backdrop.gd), and a backdrop over the piece's rectangle would hide it. A crypt room's
+## NORTH_WALL is none: it stands over the lip.
 static func drawn_under_floor(root: Node) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var ground: CanvasItem = root.get_node_or_null("Floor") as CanvasItem
@@ -95,7 +99,7 @@ static func drawn_under_floor(root: Node) -> PackedStringArray:
 		return found
 	for child: Node in root.get_children():
 		var item: CanvasItem = child as CanvasItem
-		if item != null and item != ground and item.visible and item.z_index < ground.z_index:
+		if item != null and item != ground and item.name != NORTH_WALL and item.visible and item.z_index < ground.z_index:
 			found.append(String(item.name))
 	return found
 
@@ -132,7 +136,7 @@ static func floating_room_problems(room: RoomBase, root: Node, pillars: int, soc
 	if room.ambient > CRYPT_AMBIENT_MOST:
 		problems.append("its ambient is %.2f, over a crypt room's %.2f (rule 6; docs/milestones/crypt-looks.md)" % [room.ambient, CRYPT_AMBIENT_MOST])
 	if not room.shade.is_equal_approx(CRYPT_SHADE):
-		problems.append("its dark is %s, not a crypt room's cool %s (rule 6; atmosphere A)" % [room.shade, CRYPT_SHADE])
+		problems.append("its dark is %s, not a crypt room's %s (crypt-looks.md)" % [room.shade, CRYPT_SHADE])
 	if room.floor_mark_colors.is_empty() or room.debris_colors.is_empty():
 		problems.append("it does not name its floor-mark and debris colours (rule 9)")
 	var ids: Dictionary[StringName, int] = {}

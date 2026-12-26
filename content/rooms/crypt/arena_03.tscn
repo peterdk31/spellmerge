@@ -1,12 +1,10 @@
-[gd_scene load_steps=28 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/arena_03_ground.tscn" id="2_ground"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles.tscn" id="3_candles"]
-[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="4_beam"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/ossuary_wall@2x.png" id="5_ossuary"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile@2x.svg" id="6_bones"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble@2x.svg" id="7_rubble"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull@2x.svg" id="8_skull"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="10_prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar.tres" id="12_pillar"]
 [ext_resource type="Script" path="res://core/base/cover_field.gd" id="gc_field"]
@@ -16,19 +14,28 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_side@2x.png" id="cl_skull_side"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_sunk@2x.png" id="cl_skull_sunk"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_flag@2x.png" id="cl_rubble_flag"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/rubble_carved@2x.png" id="cl_rubble_carved"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_ribs@2x.png" id="cl_bone_pile_ribs"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_long@2x.png" id="cl_bone_pile_long"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stand.tscn" id="cl_candles_stand"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_skull.tscn" id="cl_candles_skull"]
-[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/candles_stubs.tscn" id="cl_candles_stubs"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/papers@2x.png" id="cl_papers"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/drain@2x.png" id="cl_drain"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/staff_heap@2x.png" id="cl_staff_heap"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/niche_side@2x.png" id="cn_niche_side"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_tombs@2x.png" id="cn_wall_tombs"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/niche_great@2x.png" id="cn_niche_great"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_high.tscn" id="cn_bank_high"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_mid_b.tscn" id="cn_bank_mid_b"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/bank_light_small@2x.png" id="cn_bank_light_small"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_pool@2x.png" id="cn_wax_pool"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_spot@2x.png" id="cn_wax_spot"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_out.tscn" id="cn_bank_out"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_pool_long@2x.png" id="cn_wax_pool_long"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/snuffer@2x.png" id="cn_snuffer"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_128x32"]
 size = Vector2(128, 32)
+
+[sub_resource type="CanvasItemMaterial" id="glow_add"]
+blend_mode = 1
 
 [node name="Arena03" type="Node2D"]
 
@@ -100,6 +107,92 @@ polygon = PackedVector2Array(224, 296, 234, 301, 235, 314, 233, 328, 110, 330, 1
 color = Color(0.078, 0.071, 0.122, 0.35)
 polygon = PackedVector2Array(544, 296, 554, 301, 555, 314, 553, 328, 430, 330, 420, 320, 544, 320)
 
+[node name="NorthWall" type="Node2D" parent="."]
+z_index = -3
+
+[node name="NicheSide1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(104, -8)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_niche_side")
+
+[node name="WallTombs1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(300, -8)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_wall_tombs")
+
+[node name="NicheGreat1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(500, -8)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_niche_great")
+
+[node name="WallGlow1" type="Sprite2D" parent="NorthWall" groups=["painted_light"]]
+material = SubResource("glow_add")
+texture_filter = 1
+position = Vector2(104, -10)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_wall_glow")
+
+[node name="Bank" type="Node2D" parent="."]
+z_index = -2
+
+[node name="BankHigh1" parent="Bank" instance=ExtResource("cn_bank_high")]
+position = Vector2(84, 45)
+
+[node name="BankMidB1" parent="Bank" instance=ExtResource("cn_bank_mid_b")]
+position = Vector2(124, 45)
+
+[node name="BankOut1" parent="Bank" instance=ExtResource("cn_bank_out")]
+position = Vector2(460, 45)
+
+[node name="BankOut2" parent="Bank" instance=ExtResource("cn_bank_out")]
+position = Vector2(500, 45)
+
+[node name="BankOut3" parent="Bank" instance=ExtResource("cn_bank_out")]
+position = Vector2(540, 45)
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="BankLightSmall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 115)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_bank_light_small")
+
+[node name="WaxPool1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(95, 58)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_wax_pool")
+
+[node name="WaxSpot1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(102.4, 61)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_wax_spot")
+
+[node name="WaxPoolLong1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(500, 58)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_wax_pool_long")
+
+[node name="BankLight" type="Marker2D" parent="." groups=["light_spot"]]
+position = Vector2(104, 42)
+metadata/light_tint = Color(1, 0.86, 0.74, 1)
+metadata/light_reach = 150
+metadata/light_strength = 0.75
+metadata/light_flicker = 0.12
+
+[node name="LaidSnuffer1" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(408, 68)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_snuffer")
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Pillar1" type="Node2D" parent="Props"]
@@ -138,31 +231,7 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_drain")
 centered = false
 
-[node name="Look3" type="Sprite2D" parent="."]
-texture_filter = 1
-position = Vector2(344, 40)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_staff_heap")
-centered = false
-
-[node name="Look4" type="Sprite2D" parent="."]
-texture_filter = 1
-position = Vector2(140, 56)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_bone_pile_ribs")
-centered = false
-
-[node name="Look5" type="Sprite2D" parent="."]
-texture_filter = 1
-position = Vector2(164, 46)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_skull_sunk")
-centered = false
-
 [node name="Decor" type="Node2D" parent="."]
-
-[node name="Beam" parent="Decor" instance=ExtResource("4_beam")]
-position = Vector2(320, 228)
 
 [node name="Bones1" type="Sprite2D" parent="Decor"]
 texture_filter = 1
@@ -192,46 +261,11 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("6_bones")
 centered = false
 
-[node name="Bones5" type="Sprite2D" parent="Decor"]
-texture_filter = 1
-position = Vector2(252, 111)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("6_bones")
-centered = false
-
-[node name="Bones6" type="Sprite2D" parent="Decor"]
-texture_filter = 1
-position = Vector2(440, 112)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_bone_pile_ribs")
-centered = false
-
-[node name="Rubble1" type="Sprite2D" parent="Decor"]
-texture_filter = 1
-position = Vector2(56, 56)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("7_rubble")
-centered = false
-
 [node name="Rubble2" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(560, 352)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("7_rubble")
-centered = false
-
-[node name="Rubble3" type="Sprite2D" parent="Decor"]
-texture_filter = 1
-position = Vector2(112, 360)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_rubble_carved")
-centered = false
-
-[node name="Rubble4" type="Sprite2D" parent="Decor"]
-texture_filter = 1
-position = Vector2(496, 52)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("cl_rubble_flag")
 centered = false
 
 [node name="Skull1" type="Sprite2D" parent="Decor"]
@@ -241,63 +275,12 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_skull_side")
 centered = false
 
-[node name="Skull2" type="Sprite2D" parent="Decor"]
-texture_filter = 1
-position = Vector2(368, 176)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("8_skull")
-centered = false
-
 [node name="Skull3" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(104, 152)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cl_skull_sunk")
 centered = false
-
-[node name="Candles1" parent="Decor" instance=ExtResource("cl_candles_stubs")]
-position = Vector2(124, 130)
-
-[node name="Core" parent="Decor/Candles1" index="1"]
-speed_scale = 1.1
-frame = 5
-
-[node name="Flame" parent="Decor/Candles1" index="3"]
-speed_scale = 1.1
-frame = 2
-
-[node name="Candles2" parent="Decor" instance=ExtResource("cl_candles_skull")]
-position = Vector2(484, 130)
-
-[node name="Core" parent="Decor/Candles2" index="1"]
-speed_scale = 0.9
-frame = 2
-
-[node name="Flame" parent="Decor/Candles2" index="3"]
-speed_scale = 0.9
-frame = 5
-
-[node name="Candles3" parent="Decor" instance=ExtResource("cl_candles_stand")]
-position = Vector2(60, 290)
-
-[node name="Core" parent="Decor/Candles3" index="1"]
-speed_scale = 1.2
-frame = 4
-
-[node name="Flame" parent="Decor/Candles3" index="3"]
-speed_scale = 1.2
-frame = 1
-
-[node name="Candles4" parent="Decor" instance=ExtResource("cl_candles_stand")]
-position = Vector2(548, 290)
-
-[node name="Core" parent="Decor/Candles4" index="1"]
-speed_scale = 1.0
-frame = 1
-
-[node name="Flame" parent="Decor/Candles4" index="3"]
-speed_scale = 1.0
-frame = 4
 
 [node name="Candles5" parent="Decor" instance=ExtResource("3_candles")]
 position = Vector2(48, 372)
@@ -309,17 +292,6 @@ frame = 0
 [node name="Flame" parent="Decor/Candles5" index="3"]
 speed_scale = 0.85
 frame = 3
-
-[node name="Candles6" parent="Decor" instance=ExtResource("3_candles")]
-position = Vector2(560, 44)
-
-[node name="Core" parent="Decor/Candles6" index="1"]
-speed_scale = 1.15
-frame = 3
-
-[node name="Flame" parent="Decor/Candles6" index="3"]
-speed_scale = 1.15
-frame = 0
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 

@@ -12,8 +12,8 @@
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_ribs@2x.png" id="cl_bone_pile_ribs"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/bone_pile_long@2x.png" id="cl_bone_pile_long"]
 [ext_resource type="Texture2D" path="res://art/tilesets/crypt/skull_sunk@2x.png" id="cl_skull_sunk"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/wall_tumbled@2x.png" id="cn_wall_tumbled"]
-[ext_resource type="Texture2D" path="res://art/tilesets/crypt/wall_stub@2x.png" id="cn_wall_stub"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_tumbled@2x.png" id="cn_wall_tumbled"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_stub@2x.png" id="cn_wall_stub"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/strongroom@2x.png" id="cn_strongroom"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/strongroom_light@2x.png" id="cn_strongroom_light"]
 

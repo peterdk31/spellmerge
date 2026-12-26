@@ -10,7 +10,7 @@ extends Resource
 ## rooms built from pieces.
 
 ## The grounds (content/grounds/) laid in slabs (`floor_is_slabs`).
-const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"causeway", &"causeway_ns", &"tomb_flagstone", &"tomb_flagstone_broad", &"tomb_setts", &"tomb_causeway", &"tomb_causeway_ns", &"landing_square"]
+const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagstone_broad", &"tomb_setts", &"tomb_causeway", &"tomb_causeway_ns", &"landing_square"]
 
 ## Unique name of the room, also its file name; the registry finds it by this.
 @export var id: StringName = &""

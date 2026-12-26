@@ -7,11 +7,11 @@ scene puts together its own way (content/rooms/README.md, "The crypt").
 - **The wall** (`WALLS`): ruined masonry, tombs in rows, an arch walled up, roots, and the niches a bank stands before. A
   piece's bottom lies FOOT_UNDER units under the floor's lip, so any lip fits it.
 - **The bank** (`BANKS`): steps of candles on brass rails gone green, BANK_WIDE units a piece, laid side by side in any
-  order. Its flames are one strip a piece (`<piece>_flames`), so a hundred flames are a handful of pictures.
+  order. Its flames are one strip a piece (`<piece>_flames`, `flames_span` from its top), so a hundred flames are a handful of pictures.
 - **The staffs put away** (`RACKS`): a bay of old staffs lit from behind, and the light it throws, the staffs' shades in it.
 - **The strongroom's door** (once), and its light.
 - **The vaults** (`VAULTS`) a slab stands on, hung under its south lip by the rooms' `RoomRim`.
-- **What lies** (`content/rooms/crypt/lying`): the bank's light on the floor, and spilt wax.
+- **What lies** (`FLOORS`): the bank's light on the floor, and spilt wax.
 
     python3 tools/crypt_wall_art.py            # writes every file
     python3 tools/crypt_wall_art.py --check    # fails when a file differs from what the rules draw
@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from shore_paint import RGB, ROOT, Looks, Noise, Sheet, rgb, run, smooth  # noqa: E402
 
 STANDING = ROOT / "art/tilesets/crypt"
-# The pictures only a bake draws, or only one room: off the shared texture pages (core/loading/shared_page_task.gd).
+# The pictures only a bake draws, or a room shows a few of, too big to share a page with every body: off the shared texture pages (core/loading/shared_page_task.gd).
 FLOORS = ROOT / "art/grounds/crypt_floor"
 
 OUT: RGB = rgb("#14121f")
@@ -49,7 +49,7 @@ PALE: RGB = rgb("#f2dcc2")
 FOOT_UNDER, HIGH = 16, 96
 COURSE = 11.0
 BANK_WIDE = 40
-FLAME_FRAMES = 6
+FLAME_FRAMES = 4
 RACK_WIDE, RACK_HIGH = 80, 104
 VAULT_WIDE, VAULT_DEEP = 58, 58
 
@@ -333,8 +333,8 @@ BANKS: dict[str, Bank] = {
     "bank_mid_b": Bank(54, 2, 22),
     "bank_high": Bank(74, 3, 7),
     "bank_high_b": Bank(74, 3, 31),
-    # Nobody has lit it for years, but for a candle or two.
-    "bank_out": Bank(54, 2, 9, 0.12),
+    # Nobody has lit it for years: it has no flames.
+    "bank_out": Bank(54, 2, 9, 0.0),
 }
 RISE, TREAD = 13.0, 6.0
 
@@ -402,16 +402,23 @@ def bank(name: str) -> Sheet:
 FLAME: tuple[float, ...] = (0.5, 0.8, 1.2, 1.7, 2.1, 2.4, 2.4, 1.9, 1.1)
 
 
+def flames_span(name: str) -> tuple[int, int]:
+    """Where a piece's flames begin and end from its top (units): their strip is no higher (the shared texture pages,
+    core/loading/shared_page_task.gd, have few rows left)."""
+    wicks = [(c.foot - c.tall, 0.9 + c.r * 0.14) for c in candles_of(BANKS[name]) if c.lit]
+    return max(0, math.floor(min(y - len(FLAME) * big * 0.64 for y, big in wicks) - 0.5)), math.ceil(max(y for y, _ in wicks) + 0.5)
+
+
 def bank_flames(name: str) -> Sheet:
     """The flames of a piece, FLAME_FRAMES pictures side by side, each flame in its own time."""
-    piece = BANKS[name]
-    sheet = Sheet(BANK_WIDE * FLAME_FRAMES, piece.high)
+    piece, (from_top, end) = BANKS[name], flames_span(name)
+    sheet = Sheet(BANK_WIDE * FLAME_FRAMES, end - from_top)
     for number, one in enumerate(c for c in candles_of(piece) if c.lit):
         phase, big = random.Random(f"flame {piece.seed} {number}").random() * math.tau, 0.9 + one.r * 0.14
         for frame in range(FLAME_FRAMES):
             turn = frame / FLAME_FRAMES * math.tau + phase
             sway, tall = math.sin(turn) * 1.3, round(len(FLAME) * big * (1.12 + 0.16 * math.sin(turn * 2 + phase)))
-            left, foot = frame * BANK_WIDE * 2, round((one.foot - one.tall) * 2) - 1
+            left, foot = frame * BANK_WIDE * 2, round((one.foot - one.tall - from_top) * 2) - 1
             for row in range(tall):
                 t = row / max(1, tall - 1)
                 half = FLAME[min(len(FLAME) - 1, round(t * (len(FLAME) - 1)))] * big
@@ -746,13 +753,14 @@ def looks() -> Looks:
     """Every file drawn here."""
     found: Looks = {}
     for name in WALLS:
-        found[STANDING / f"{name}@2x.png"] = lambda name=name: wall(name)  # type: ignore[misc]
-    found[STANDING / "wall_glow@2x.png"] = wall_glow
+        found[FLOORS / f"{name}@2x.png"] = lambda name=name: wall(name)  # type: ignore[misc]
+    found[FLOORS / "wall_glow@2x.png"] = wall_glow
     for name in BANKS:
-        found[STANDING / f"{name}@2x.png"] = lambda name=name: bank(name)  # type: ignore[misc]
-        found[STANDING / f"{name}_flames@2x.png"] = lambda name=name: bank_flames(name)  # type: ignore[misc]
+        found[(STANDING if BANKS[name].burning > 0.0 else FLOORS) / f"{name}@2x.png"] = lambda name=name: bank(name)  # type: ignore[misc]
+        if BANKS[name].burning > 0.0:
+            found[STANDING / f"{name}_flames@2x.png"] = lambda name=name: bank_flames(name)  # type: ignore[misc]
     for name in VAULTS:
-        found[STANDING / f"{name}@2x.png"] = lambda name=name: vault(name)  # type: ignore[misc]
+        found[FLOORS / f"{name}@2x.png"] = lambda name=name: vault(name)  # type: ignore[misc]
     for name in RACKS:
         found[FLOORS / f"{name}@2x.png"] = lambda name=name: rack(name)  # type: ignore[misc]
         found[FLOORS / f"{name}_light@2x.png"] = lambda name=name: rack_light(name)  # type: ignore[misc]

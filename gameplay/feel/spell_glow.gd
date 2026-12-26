@@ -244,20 +244,24 @@ func _write_rows(light: SpellLightScript, view: Rect2) -> int:
 			continue
 		# It flares as it ends: up over the first fifth of its going, then out.
 		var flare: float = sin(clampf((1.0 - _pop[k]) * 5.0, 0.0, 1.0) * PI * 0.5) * _pop[k] * _pop[k] if _pop[k] > 0.0 else 0.0
-		_row(count, _at[k], _end[k], _dir[k], _colour[k], _strength[k] + flare * 0.9 * _most[k], _reach[k] * (1.0 + 0.35 * flare), _kind[k], float(_seq[k] if _seq[k] >= 0 else k) , flare)
+		_row(count, _at[k], _end[k], _dir[k], _colour[k], _strength[k] + flare * 0.6 * _most[k], _reach[k] * (1.0 + 0.35 * flare), _kind[k], float(_seq[k] if _seq[k] >= 0 else k) , flare)
 		count += 1
-	var cues: PackedFloat32Array = light.cue_rows()
-	for i in light.cue_light_count():
+	# By their own slots, not their rows: how old each is tells how far it has come in (never at once).
+	for slot in SpellLightScript.CUE_LIGHTS:
 		if count >= LIGHTS:
 			break
-		var at: int = i * SpellLightScript.STRIDE
-		var middle := Vector2(cues[at + 3], cues[at + 7])
-		if not view.grow(cues[at] * 1.4).has_point(middle):
+		var lasts: float = light._cue_seconds[slot]
+		var age: float = _last - light._cue_from[slot]
+		if lasts <= 0.0 or age >= lasts or light._cue_live == 0:
 			continue
-		var glow: Vector3 = light.grid.glow_of(cues, at)
-		var colour := Color(glow.x, glow.y, glow.z)
-		most = cues[at + 15]
-		_row(count, middle, middle, Vector2.ZERO, colour, most * 1.7, maxf(cues[at] * 1.5, 70.0), _kind_of(colour), float(i), 1.0)
+		var middle: Vector2 = light._cue_at[slot]
+		var reach: float = light._cue_reach[slot]
+		if not view.grow(reach * 1.4).has_point(middle):
+			continue
+		var colour: Color = _glow_of(light, light._cue_data[slot], light._cue_core[slot])
+		var out: float = 1.0 - maxf(age, 0.0) / lasts
+		most = light._cue_strength[slot] * out * smoothstep(-0.017, minf(0.09, lasts * 0.4), age)
+		_row(count, middle, middle, Vector2.ZERO, colour, most * 1.7, maxf(reach * 1.5, 70.0), _kind_of(colour), float(slot), 1.0)
 		count += 1
 	for r in (bolts.bolts if bolts != null else 0):
 		if count >= LIGHTS or bolts.age[r] >= 0.5:

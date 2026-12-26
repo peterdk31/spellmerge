@@ -36,7 +36,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_5@2x.png" id="portrait_5"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_8@2x.png" id="portrait_8"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/slit@2x.png" id="slit"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/eyes_cup@2x.png" id="eyes_cup"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/eyes_portrait@2x.png" id="eyes_portrait"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/pupils_small@2x.png" id="pupils_small"]
 [ext_resource type="Resource" path="res://content/props/castle_books/castle_books.tres" id="castle_books"]
@@ -574,17 +573,6 @@ texture = ExtResource("eyes_portrait")
 metadata/looks = 1.6
 
 [node name="Pupils" type="Sprite2D" parent="Decor/PortraitEyes3"]
-texture_filter = 1
-texture = ExtResource("pupils_small")
-
-[node name="CupEyes1" type="Sprite2D" parent="Decor" groups=["watching_eyes"]]
-texture_filter = 1
-position = Vector2(290, 265)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("eyes_cup")
-metadata/looks = 2.0
-
-[node name="Pupils" type="Sprite2D" parent="Decor/CupEyes1"]
 texture_filter = 1
 texture = ExtResource("pupils_small")
 

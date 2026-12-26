@@ -19,15 +19,6 @@
 			"prompt": "The dark passage behind an arch. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
-			"path": "content/rooms/castle/wall/eyes_cup@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
-			"prompt": "Two small amber eyes. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
-		},
-		{
 			"path": "content/rooms/castle/wall/eyes_portrait@2x.png",
 			"origin": "ai",
 			"author": "Claude",

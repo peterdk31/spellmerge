@@ -1,6 +1,6 @@
 extends RefCounted
 ## Eyes in a room's own art that follow whoever is nearest (docs/milestones/wizards-castle.md: what lives in his pot, the
-## staffs painted over in his portraits, something in his cup). A room's `Decor` holds them: any node of the group EYES,
+## staffs painted over in his portraits). A room's `Decor` holds them: any node of the group EYES,
 ## with a `Pupils` child that moves (at most `metadata/looks` px, LOOKS without) and, if it has one, a `Lids` child it
 ## blinks with. They are the room's art: seen only where there is light, never lifted over the dark as a foe's are
 ## (`dark_halls.gd`), so nobody takes them for a foe.

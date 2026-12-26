@@ -68,7 +68,6 @@ def pieces() -> dict[str, Piece]:
         f"{WALL}/lip_hall@2x.png": (partial(walls.lip, BOARD), "a hall floor's south edge with cobwebs hanging off it"),
         f"{WALL}/lip_kitchen@2x.png": (partial(walls.lip, PLATE), "a kitchen floor's south edge with cobwebs hanging off it"),
         f"{WALL}/eyes_portrait@2x.png": (partial(things.eyes, "#f2c230", 14), "two small gold eyes"),
-        f"{WALL}/eyes_cup@2x.png": (partial(things.eyes, "#ffb45c", 14, 6), "two small amber eyes"),
         f"{WALL}/pupils_small@2x.png": (partial(things.pupils, 14), "two small pupils"),
         f"{WALL}/soup_pupils@2x.png": (things.soup_pupils, "two tall pupils with a glint"),
         f"{WALL}/soup_lids@2x.png": (things.soup_lids, "two green eyelids, shut"),

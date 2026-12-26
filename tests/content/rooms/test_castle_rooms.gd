@@ -61,7 +61,7 @@ func test_what_stands_stops_and_what_lies_does_not() -> void:
 func test_the_corridor_has_his_way_past_and_eyes_that_watch() -> void:
 	var layout: Node = own(_room(&"castle_corridor").scene.instantiate())
 	check_equal(_in_group(layout, PassersScript.WAY), 4, "four arches he goes by behind")
-	check_equal(_in_group(layout, EyesScript.EYES), 4, "three portraits and the cup")
+	check_equal(_in_group(layout, EyesScript.EYES), 3, "his three portraits")
 
 
 func test_the_kitchen_lights_itself_and_its_soup_looks_out() -> void:

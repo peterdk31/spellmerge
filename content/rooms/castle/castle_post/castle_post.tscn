@@ -32,6 +32,10 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_star@2x.png" id="lids_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_moon@2x.png" id="lids_moon"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_orb@2x.png" id="lids_orb"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/glow_curl@2x.png" id="glow_curl"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/glow_star@2x.png" id="glow_star"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/glow_moon@2x.png" id="glow_moon"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/glow_crystal@2x.png" id="glow_crystal"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_tall/castle_stick_tall.tres" id="castle_stick_tall"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_mid/castle_stick_mid.tres" id="castle_stick_mid"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_low/castle_stick_low.tres" id="castle_stick_low"]
@@ -378,6 +382,46 @@ visible = false
 texture_filter = 1
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lids_orb")
+
+[node name="PlaceCurl" type="Node2D" parent="Decor" groups=["own_places"]]
+position = Vector2(360.5, 372)
+metadata/staff = &"curl"
+
+[node name="Glow" type="Sprite2D" parent="Decor/PlaceCurl"]
+visible = false
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("glow_curl")
+
+[node name="PlaceStar" type="Node2D" parent="Decor" groups=["own_places"]]
+position = Vector2(433.5, 372)
+metadata/staff = &"star"
+
+[node name="Glow" type="Sprite2D" parent="Decor/PlaceStar"]
+visible = false
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("glow_star")
+
+[node name="PlaceMoon" type="Node2D" parent="Decor" groups=["own_places"]]
+position = Vector2(506.5, 372)
+metadata/staff = &"moon"
+
+[node name="Glow" type="Sprite2D" parent="Decor/PlaceMoon"]
+visible = false
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("glow_moon")
+
+[node name="PlaceCrystal" type="Node2D" parent="Decor" groups=["own_places"]]
+position = Vector2(579.5, 372)
+metadata/staff = &"crystal"
+
+[node name="Glow" type="Sprite2D" parent="Decor/PlaceCrystal"]
+visible = false
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("glow_crystal")
 
 [node name="Props" type="Node2D" parent="."]
 

@@ -4,7 +4,7 @@ extends "res://tests/support/screenshot.gd"
 ## - `<room>_black`: as the party comes in, the candle by the door lit and no other; `<room>_few`: a fight with a few candles lit;
 ##   `<room>_half`: with every other one;
 ##   `<room>_all`: with all; `<room>_players_4`: four players in it, all lit;
-## - `post_wall` and `post_letter`: the wall of parcels, and a letter on its way down the slide;
+## - `post_wall` and `post_letter`: the wall of parcels, and a letter on its way down the slide; `post_own_place`: a player on the straw place like its staff;
 ## - `walk_1` to `walk_8`: the wizard going by, from the first of his steps.
 ##
 ## CASTLE=<part of a name> takes only those.
@@ -83,14 +83,23 @@ func _wizard(seat: int) -> Actor:
 	return _flow.call("get_wizard", seat) as Actor
 
 
+## The foes the room's layout placed.
+func _foes() -> Array[Actor]:
+	var found: Array[Actor] = []
+	for body: Variant in _flow.get("contents").bodies:
+		if is_instance_valid(body) and body is Actor and (body as Actor).data is EnemyBase:
+			found.append(body as Actor)
+	return found
+
+
 func _alone() -> void:
-	var names: Array[String] = [_named("black"), _named("few"), _named("half"), _named("all"), "walk", "post_wall", "post_letter"]
+	var names: Array[String] = [_named("black"), _named("few"), _named("half"), _named("all"), "walk", "post_wall", "post_letter", "post_own_place"]
 	if not names.any(_wants) or not await _enter(1):
 		return
 	if _wants(_named("black")):
 		await shot(_named("black"))
-	for foe: Node in _flow.get("_enemies") as Array:
-		(foe as Actor).health.invincible = true
+	for foe: Actor in _foes():
+		foe.health.invincible = true
 	_wizard(0).set_place(PLACES[_room][0] as Vector2)
 	if _wants(_named("few")):
 		_light(PackedInt32Array(FEW[_room]))
@@ -104,12 +113,12 @@ func _alone() -> void:
 	await _wait(120)
 	if _wants(_named("all")):
 		await shot(_named("all"))
-	for foe: Node in (_flow.get("_enemies") as Array).duplicate():
+	for foe: Actor in _foes():
 		foe.queue_free()
 	await _wait(200)
 	if _room == &"corridor_trial" and _wants("walk"):
 		await _walk()
-	if _room == &"post_trial" and (_wants("post_wall") or _wants("post_letter")):
+	if _room == &"post_trial" and (_wants("post_wall") or _wants("post_letter") or _wants("post_own_place")):
 		await _post()
 
 
@@ -117,6 +126,9 @@ func _post() -> void:
 	_wizard(0).set_place(Vector2(330, 230))
 	await _wait(60)
 	await shot("post_wall")
+	_wizard(0).set_place(Vector2(470 - 109.5, 372))
+	await _wait(18)
+	save(await grab(), "post_own_place")
 	_wizard(0).set_place(Vector2(700, 290))
 	await _wait(30)
 	var letter := root.find_child("Letter", true, false) as Node2D
@@ -134,9 +146,6 @@ func _walk() -> void:
 		return
 	var him := passers[0] as PasserScript
 	_wizard(0).set_place(Vector2(640, 216))
-	for foe: Node in (_flow.get("contents").bodies as Array).duplicate():
-		if is_instance_valid(foe) and foe is Actor and (foe as Actor).data is EnemyBase:
-			foe.queue_free()
 	_light(PackedInt32Array([2]))
 	await _wait(120)
 	him.passing.set_off(-1.0)
@@ -150,8 +159,8 @@ func _party() -> void:
 	if not _wants(_named("players_4")) or not await _enter(4):
 		return
 	_light([])
-	for foe: Node in _flow.get("_enemies") as Array:
-		(foe as Actor).health.invincible = true
+	for foe: Actor in _foes():
+		foe.health.invincible = true
 	for seat in 4:
 		_wizard(seat).set_place(PLACES[_room][seat] as Vector2)
 	await _wait(120)

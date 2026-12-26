@@ -1860,11 +1860,19 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 		if data != null:
 			events.burst_paid.emit(finished[0] as int, data, player, position)
 	var at: int = _enemies.find(enemy)
-	if at >= 0 and fallen != null and fallen.room >= 0:
-		room_answers.fell(fallen.room, fallen.place())
 	if at >= 0:
 		# Its room is checked at Flow's next step (`_step_biome`).
 		_enemies.remove_at(at)
+	if fallen != null and mode == MODE_RUN and fallen.room >= 0 and fallen.room < life.rooms():
+		_answer_fall(fallen.room, fallen.place())
+
+
+## A foe fell at `at` in `room`, which answers once it is won (`RoomAnswers`): as its fight is over
+## (`_clear_biome_room`), or, with foes its layout placed and no fight of its own (a trial's), as the last of them falls.
+func _answer_fall(room: int, at: Vector2) -> void:
+	room_answers.fell(room, at)
+	if not life.has(room, RoomLife.STARTED) and not _foes_left_in(room) and not contents.has_foe_in(room):
+		room_answers.won(room, at)
 
 
 ## True while everyone down ends the run: in a run under way (never in the hub, where a fall costs
@@ -4121,13 +4129,19 @@ func _scale_for(room: int) -> void:
 func _check_biome_room(room: int) -> void:
 	if not life.has(room, RoomLife.STARTED) or life.has(room, RoomLife.CLEARED) or not life.fights[room].queue.is_done():
 		return
+	if not _foes_left_in(room):
+		_clear_biome_room(room)
+
+
+## Whether a foe still stands in `room` (one a player possesses is none).
+func _foes_left_in(room: int) -> bool:
 	for enemy: Node in _enemies:
 		if not is_instance_valid(enemy):
 			continue
 		var body := enemy as Actor
 		if body != null and not body.is_dying() and body.room == room and (body.controller == null or body.controller.seat < 0):
-			return
-	_clear_biome_room(room)
+			return true
+	return false
 
 
 ## Room `room` is cleared: its seal opens and `room_cleared` is sent, once.

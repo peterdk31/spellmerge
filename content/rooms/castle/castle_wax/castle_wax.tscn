@@ -445,11 +445,6 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("castle_wax_pile_a")
 
 [node name="Pile8" type="Node2D" parent="Props"]
-position = Vector2(892, 300)
-script = ExtResource("prop_stand_in")
-prop = ExtResource("castle_wax_pile_b")
-
-[node name="Pile9" type="Node2D" parent="Props"]
 position = Vector2(966, 424)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("castle_wax_pile_a")

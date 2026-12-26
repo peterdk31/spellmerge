@@ -10,6 +10,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const Spawning := preload("res://tests/support/spawning.gd")
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"castle_trial"
 
@@ -46,14 +47,14 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _enter() -> void:
-	events.apply_command(&"dev_run_requested", [0, TRIAL])
+func _enter(run: StringName = TRIAL, room: StringName = TRIAL) -> void:
+	events.apply_command(&"dev_run_requested", [0, run])
 	for i in 900:
 		if flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING:
 			break
 		flow.step(DT)
 		await physics_frame
-	check(flow.biome.map != null and flow.biome.map.room_templates[0] == TRIAL, "in the hall")
+	check(flow.biome.map != null and flow.biome.map.room_templates[0] == room, "in the hall")
 	(flow.get_wizard(0) as Actor).health.invincible = true
 
 
@@ -64,7 +65,7 @@ func _halls() -> DarkHallsScript:
 func _candles() -> Array[Actor]:
 	var found: Array[Actor] = []
 	for body: Node in flow.contents.bodies:
-		if body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"hall_candle":
+		if body is Actor and (body as Actor).prop != null and (body as Actor).prop.states != null and (body as Actor).prop.states.on_cleared == &"lit":
 			found.append(body as Actor)
 	return found
 
@@ -106,18 +107,13 @@ func test_it_starts_with_the_candle_by_the_door_lit_and_no_other() -> void:
 
 
 func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_plays_on_the_same() -> void:
-	await _enter()
-	(flow.get_wizard(0) as Actor).set_place(Vector2(520.0, 390.0))
-	for wave in 40:
-		if flow.life.has(0, RoomLife.CLEARED):
-			break
-		for foe: Node in (flow.get("_enemies") as Array).duplicate():
-			if is_instance_valid(foe):
-				(foe as Actor).health.empty(0)
-		for i in 30:
-			if not flow.life.has(0, RoomLife.CLEARED):
-				tick.run(DT)
-	check(flow.life.has(0, RoomLife.CLEARED), "the room is won")
+	await _enter(&"wax_trial", &"castle_wax")
+	check(_foes().size() > 1, "foes stand in it")
+	for foe: Actor in _foes():
+		check(not flow.room_answers.since.has(0.0), "not won while one stands")
+		Spawning.land_bodies([foe])
+		root.get_node("Combat").call("hit", 0, foe, 100000.0)
+	check(flow.room_answers.since.has(0.0), "won with the last of them")
 	var before: int = _lit()
 	for i in 20:
 		tick.run(DT)

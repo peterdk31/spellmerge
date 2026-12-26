@@ -42,6 +42,7 @@ light_reach = 128.0
 light_strength = 1.0
 light_at = Vector2(11, -28)
 light_flicker = 0.15
+light_flame = true
 light_tint = Color(0.42, 0.6, 1, 1)
 casts = 50.0
 casts_shape = true

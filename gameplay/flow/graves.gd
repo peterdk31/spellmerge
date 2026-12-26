@@ -79,17 +79,17 @@ static func spot(at: Vector2, is_clear: Callable, reach: float = REACH, step: fl
 	return best
 
 
-## Whether there is clear ground everywhere within ROOM of `at` (`RoomGrid.circle_blocked` looks at the rim
+## Whether there is clear ground everywhere within `room` of `at` (`RoomGrid.circle_blocked` looks at the rim
 ## of a big circle alone: a small stone inside it is missed).
-static func room_round(at: Vector2, grid: RoomGrid) -> bool:
-	if grid.circle_blocked(at, ROOM, true):
+static func room_round(at: Vector2, grid: RoomGrid, room: float = ROOM) -> bool:
+	if grid.circle_blocked(at, room, true):
 		return false
 	var cell: float = float(RoomGrid.WALL_CELL)
-	var most: int = floori(ROOM / cell)
+	var most: int = floori(room / cell)
 	for y in range(-most, most + 1):
 		for x in range(-most, most + 1):
 			var off: Vector2 = Vector2(x, y) * cell
-			if off.length_squared() <= ROOM * ROOM and grid.circle_blocked(at + off, 1.0, true):
+			if off.length_squared() <= room * room and grid.circle_blocked(at + off, 1.0, true):
 				return false
 	return true
 

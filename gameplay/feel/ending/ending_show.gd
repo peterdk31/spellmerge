@@ -37,6 +37,8 @@ var _on: bool = false
 var _coming: int = 0
 ## The Favourite was taken up from where it lay (or laid, where it was gone).
 var _laid: bool = false
+## Whom he takes, as it was last cast (-1: not yet).
+var _cast_seat: int = -1
 var _table: ActorsScript = null
 ## The holes of the rooms laid (`HOLES`).
 var _holes: Array[Node2D] = []
@@ -54,6 +56,7 @@ func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.room_built, _on_room_built)
 		ViewLater.hear(events.piece_laid, _on_room_built)
+		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 
 ## Whether anything of it is drawn.
@@ -96,6 +99,8 @@ func step(delta: float, table: ActorsScript, picture: Rect2) -> void:
 	if _on and not clock.open:
 		_close()
 	if _on:
+		if clock.seat != _cast_seat:
+			_cast()
 		clock.step(delta)
 		sounds.step(clock, _coming)
 		if not _laid:
@@ -103,12 +108,14 @@ func step(delta: float, table: ActorsScript, picture: Rect2) -> void:
 		room.step(clock, table, delta)
 		if clock.beat() >= EndingBeats.CREDITS and room.fallen != null:
 			stage.let_fall(room.let_fallen_go())
+	elif room != null and stage.is_shut():
+		# Skipped, or over: his room stands as it stood until the lid is over it.
+		_leave_room()
 	stage.step(clock, _on_screen(room.hand.pinch() if room != null else Vector2.ZERO, picture), _on_screen(room.hole if room != null else Vector2.ZERO, picture), delta)
 
 
 func _open() -> void:
-	if room != null:
-		room.queue_free()
+	_leave_room()
 	room = RoomScript.new()
 	room.name = "Room"
 	room.hole = _hole()
@@ -116,6 +123,15 @@ func _open() -> void:
 	add_child(room)
 	_on = true
 	_laid = false
+	sounds.open(clock.seconds)
+	stage.open()
+	_cast()
+
+
+## Who is in it, whom he takes last: as it opens, and again when that one left and he turned to another.
+func _cast() -> void:
+	var fresh: bool = _cast_seat < 0 or clock.beat() < EndingBeats.LIFTS
+	_cast_seat = clock.seat
 	var coming := PackedInt32Array()
 	var ramps := PackedInt32Array([0, 1, 2, 3])
 	var bodies: Array[Actor] = [null, null, null, null]
@@ -126,18 +142,37 @@ func _open() -> void:
 	if clock.seat >= 0:
 		coming.append(clock.seat)
 	_coming = coming.size()
-	sounds.open(clock.seconds)
-	stage.open(bodies[clock.seat] if clock.seat >= 0 else null, coming, ramps, bodies)
+	stage.cast(coming, ramps, bodies)
+	# The one already seen in his hand, near, stays who it was.
+	if fresh and clock.seat >= 0:
+		stage.take(bodies[clock.seat])
 
 
 func _close() -> void:
 	_on = false
-	room.clear(_table)
-	room.queue_free()
-	room = null
+	_cast_seat = -1
 	if clock.seconds < EndingBeats.whole() - 0.5:
 		sounds.stop()
 	stage.close()
+
+
+func _leave_room() -> void:
+	if room == null:
+		return
+	room.clear(_table)
+	room.queue_free()
+	room = null
+
+
+## Out to the main menu: gone at once, with no lid over the menu.
+func _on_main_menu_requested(_player: int) -> void:
+	clock.open = false
+	if _on:
+		sounds.stop()
+	_on = false
+	_cast_seat = -1
+	_leave_room()
+	stage.drop()
 
 
 ## The Favourite is taken up once it lies still (at the latest as the hand's shadow comes).

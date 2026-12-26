@@ -73,15 +73,16 @@ func seconds(rate: int) -> float:
 	return float(ticks) / float(rate)
 
 
-## Over, or the run gone: the game goes on.
+## Over, or the run gone: the game goes on. One that never opened forgets where a boss fell, so the next run starts afresh.
 func close(game: Sim) -> void:
-	if not opened:
-		return
+	var was: bool = opened
 	opened = false
 	ticks = 0
 	seat = -1
 	best = PackedInt32Array()
 	fell_at = Vector2.ZERO
+	if not was:
+		return
 	if game != null:
 		game.go(STOP)
 	if events != null:

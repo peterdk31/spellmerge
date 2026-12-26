@@ -4222,6 +4222,9 @@ func _end_world(room: int) -> void:
 ## WHERE HIS OWN FIGHT BEGINS INSTEAD (docs/milestones/wizard-boss.md, not built): here, for a party in which someone
 ## has won before. This ending is then the fight's to open, or not.
 func _open_ending() -> void:
+	if departure.is_under_way():
+		# The party is on its way home, lost: a boss that falls after that wins nothing.
+		return
 	_restart_left = -1.0
 	events.run_best_asked.emit()
 	ending.open_with(_wizard_bits())

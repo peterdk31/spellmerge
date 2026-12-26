@@ -83,3 +83,32 @@ func test_the_music_is_the_credits_alone() -> void:
 	show.step(DT, null, Rect2())
 	_open_at(EndingBeats.CREDITS, 1.0)
 	check_equal(show.music(), SoundsScript.CREDITS, "the credits' own")
+
+
+func test_a_skip_leaves_his_room_until_the_lid_is_shut() -> void:
+	_open_at(EndingBeats.PATS, 1.0)
+	check(show.room.hand.visible, "his hand is there")
+	bus.ending_closed.emit()
+	show.step(DT, null, Rect2())
+	check(show.room != null and show.room.hand.visible, "skipped: it does not vanish in one frame")
+	while not show.stage.is_shut():
+		show.step(DT, null, Rect2())
+	show.step(DT, null, Rect2())
+	check(show.room == null, "gone under the lid")
+
+
+func test_the_main_menu_has_no_lid_over_it() -> void:
+	_open_at(EndingBeats.FEELS, 1.0)
+	bus.main_menu_requested.emit(0)
+	check(not show.is_showing(), "gone at once")
+	bus.ending_closed.emit()
+	show.step(DT, null, Rect2())
+	check(not show.is_showing(), "and it stays gone as the run is stopped")
+
+
+func test_who_leaves_is_not_who_comes_down_last() -> void:
+	_open_at(EndingBeats.FEELS, 1.0)
+	check_equal(Array(show.stage._coming), [0], "the one he is after comes down last")
+	bus.ending_opened.emit(2, Vector2(500.0, 340.0), int((EndingBeats.start_of(EndingBeats.FEELS) + 1.1) * 60.0), false)
+	show.step(DT, null, Rect2())
+	check_equal(Array(show.stage._coming), [2], "that one left: now the next")

@@ -47,6 +47,9 @@ var _seat: int = -1
 var _body: Actor = null
 var _grip: Vector2 = Vector2.ZERO
 var _away: bool = false
+## Each seat's body last looked at (its instance) and its looks.
+var _looked: PackedInt64Array = PackedInt64Array([0, 0, 0, 0])
+var _looks: Array[Array] = [[], [], [], []]
 var _column: float = 0.0
 ## What is left of a jump in his way (he turned to another one: the first left), eased out.
 var _aside: Vector3 = Vector3.ZERO
@@ -307,15 +310,23 @@ func _step_party(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 			to = from + Vector2(0.0, -100.0)
 		elif clock.since(EndingBeats.DROPS) > 0.0 and fallen != null:
 			to = fallen.face_at()
-		for child in body.get_children():
-			var look := child as ActorLook
-			if look == null:
-				continue
+		for look: ActorLook in _looks_of(seat, body):
 			if look is Face:
 				(look as Face).held_look = (to - from).normalized()
 				if clock.beat() < EndingBeats.TAKES:
 					(look as Face).show_mood(Face.Mood.WORRIED if clock.beat() == EndingBeats.FEELS else Face.Mood.RAISED, 0.2)
 			look.step(delta)
+
+
+## The looks of seat `seat`'s `body`, listed once a body.
+func _looks_of(seat: int, body: Actor) -> Array:
+	if _looked[seat] != body.get_instance_id():
+		_looked[seat] = body.get_instance_id()
+		_looks[seat].clear()
+		for child in body.get_children():
+			if child is ActorLook:
+				_looks[seat].append(child as ActorLook)
+	return _looks[seat]
 
 
 ## The wizard of seat `seat` (null: none).

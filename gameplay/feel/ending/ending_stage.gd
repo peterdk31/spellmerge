@@ -56,6 +56,9 @@ const HE_BLINKS: float = 1.35
 const IT_BLINKS: float = 2.55
 const SAYS: float = EndingBeats.HE_SAYS
 const SAID: float = 4.1
+## When he blinks, and his words: when each begins after SAYS and how long it is.
+const BLINKS: Array[float] = [HE_BLINKS, 4.62]
+const WORDS: Array[Vector2] = [Vector2(0.0, 0.22), Vector2(0.52, 0.20), Vector2(0.76, 0.28)]
 
 ## The shaft: how fast it goes by (px a second), where the walls stand, and the Favourite before them.
 const RUSH: float = 620.0
@@ -248,25 +251,31 @@ static func _fade_down() -> GradientTexture2D:
 	return fade
 
 
-## A new ending: `taken`'s double as its body looks (null: a plain one), and the ramps of the seats `coming` down at its
-## end, by seat.
-func open(taken: Actor, coming: PackedInt32Array, ramps: PackedInt32Array, bodies: Array[Actor]) -> void:
+## A new ending.
+func open() -> void:
 	visible = true
 	_closed_for = -1.0
 	_dark = 0.0
 	_rushed = 0.0
+	shake = Vector2.ZERO
+
+
+## The seats `coming` down at its end, in their order, with every seat's ramp and body (null: a plain staff).
+func cast(coming: PackedInt32Array, ramps: PackedInt32Array, bodies: Array[Actor]) -> void:
 	_coming = coming
 	for i in coming.size():
 		if bodies[coming[i]] != null:
 			_comers[i].copy(bodies[coming[i]])
 		else:
 			_comers[i].wear(ramps[coming[i]])
-	take(taken)
 
 
+## The one he holds up to his face (null: a plain staff).
 func take(taken: Actor) -> void:
 	if taken != null:
 		_double.copy(taken)
+	else:
+		_double.wear(0)
 
 
 ## The Favourite falls here now.
@@ -289,6 +298,18 @@ func close() -> void:
 
 func is_closing() -> bool:
 	return _closed_for >= 0.0
+
+
+## The lid is over everything, or there is nothing to cover.
+func is_shut() -> bool:
+	return not visible or _closed_for >= SHUTS_NOW
+
+
+## Gone at once, with no lid.
+func drop() -> void:
+	let_fall(null)
+	visible = false
+	_closed_for = -1.0
 
 
 func is_shut_down() -> bool:
@@ -395,7 +416,7 @@ func _step_face(on: float, up: float) -> void:
 		eyes = LOWER
 	elif on > HE_BLINKS:
 		eyes = AT_IT
-	for blink: float in [HE_BLINKS, 4.62]:
+	for blink: float in BLINKS:
 		var into: float = absf(on - blink)
 		if into < 0.06:
 			eyes = SHUT
@@ -408,7 +429,7 @@ func _step_face(on: float, up: float) -> void:
 	_brows[1].position = (BROW_AT[1] + Vector2(-3.0 * knit, 6.0 * knit - 7.0 * lifted)).round()
 	# "Huh. Still works.": a breath, then two words.
 	var talk: float = 0.0
-	for word: Vector2 in [Vector2(0.0, 0.22), Vector2(0.52, 0.20), Vector2(0.76, 0.28)]:
+	for word: Vector2 in WORDS:
 		var into: float = (on - SAYS - word.x) / word.y
 		if into > 0.0 and into < 1.0:
 			talk = sin(into * PI)

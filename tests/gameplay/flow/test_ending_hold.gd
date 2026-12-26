@@ -226,3 +226,17 @@ func test_a_snapshot_restores_it_and_the_damage() -> void:
 	check(_of(&"opened").has([&"opened", 0, at, false]), "told, not fresh")
 	_run(3)
 	check_equal(flow.ending.ticks, at + 3, "and it goes on")
+
+
+func test_a_run_already_lost_is_not_won() -> void:
+	_play(1)
+	flow.call(&"_depart_for_hub", false)
+	_open()
+	check(not flow.ending.opened, "on the way home, a boss that falls wins nothing")
+
+
+func test_a_boss_that_fell_in_a_lost_run_leaves_nothing_behind() -> void:
+	var hold := EndingHold.new()
+	hold.fell_at = Vector2(10.0, 20.0)
+	hold.close(null)
+	check_equal(hold.fell_at, Vector2.ZERO, "the next run starts afresh")

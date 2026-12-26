@@ -75,6 +75,8 @@ var _veiled: bool = false
 var _away_for: float = 0.0
 var _spoken: Array[Label] = []
 var _pages: Array[Control] = []
+## Each page's labels.
+var _lines: Array[Array] = []
 var _hint: HBoxContainer = null
 var _glyph: ActionGlyphScript = null
 
@@ -106,6 +108,7 @@ func _ready() -> void:
 		frames = get_node_or_null(^"/root/Frames")
 	for page in PAGES:
 		_pages.append(_page(page))
+		_lines.append(_pages[-1].get_children())
 
 
 func bind(events: EventsScript) -> void:
@@ -179,7 +182,7 @@ func _show_words() -> void:
 	var on: float = clock.since(EndingBeats.CREDITS)
 	for i in _pages.size():
 		var out: float = 1.0 - smoothstep(PAGE_TO[i] - FADES, PAGE_TO[i], on)
-		var labels: Array[Node] = _pages[i].get_children()
+		var labels: Array = _lines[i]
 		_pages[i].visible = on > PAGE_FROM[i] and out > 0.0
 		for k in labels.size():
 			var from: float = PAGE_FROM[i] + EACH * float((labels[k] as Label).get_meta(&"entry", k))

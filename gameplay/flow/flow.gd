@@ -478,6 +478,8 @@ var graves: Graves = Graves.new()
 var regrowth: Regrowth = Regrowth.new()
 ## The props a boss's phase is setting, each in its turn (`EnemyPhase.props`).
 var prop_calls: PropCalls = PropCalls.new()
+## The props that answer the party as a room's fight is won (`PropStates.on_cleared`).
+var room_answers: RoomAnswers = RoomAnswers.new()
 var _biome_reveal: int = 0
 ## The room kinds the party's map shows from a biome's start (their `RoomKind.shown_by` run stat above
 ## 0 as the run began: the perks Cartographer and Dowsing Rod, meta progression MP14), sorted.
@@ -636,10 +638,11 @@ func step(delta: float) -> void:
 		bursts.forget_gone()
 		_step_entrances()
 		_step_graves(delta)
+		room_answers.step(delta, contents.bodies)
 		if not foes_stand:
 			_step_regrowth(delta)
 			prop_calls.step(delta, contents.bodies, _room_at, events)
-	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
+	if mode == MODE_RUN and _bosses_fall():
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
@@ -1906,6 +1909,18 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	if at >= 0:
 		# Its room is checked at Flow's next step (`_step_biome`).
 		_enemies.remove_at(at)
+	if fallen != null and mode == MODE_RUN and fallen.room >= 0 and fallen.room < life.rooms():
+		_answer_fall(fallen.room, fallen.place())
+
+
+## A foe fell at `at` in `room`, which answers once it is won (`RoomAnswers`): as its fight is over
+## (`_clear_biome_room`), or, with foes its layout placed and no fight of its own (a trial's), as the last of them falls.
+func _answer_fall(room: int, at: Vector2) -> void:
+	if life.has(room, RoomLife.STARTED) and life.has(room, RoomLife.CLEARED):
+		return  # Its fight was won before: it has answered.
+	room_answers.fell(room, at)
+	if not life.has(room, RoomLife.STARTED) and not _foes_left_in(room) and not contents.has_foe_in(room):
+		room_answers.won(room, at)
 
 
 ## True while everyone down ends the run: in a run under way (never in the hub, where a fall costs
@@ -2372,6 +2387,7 @@ func _forget_enemies() -> void:
 	graves.clear()
 	regrowth.clear()
 	prop_calls.clear()
+	room_answers.clear()
 	var was_open: bool = boss_intro.opened
 	boss_intro.clear(Sim.found(self))
 	if was_open:
@@ -4037,6 +4053,7 @@ func _enter_biome_room(room: int) -> void:
 			push_warning("Flow: the room's bodies: %s" % problem)
 	if events != null:
 		events.room_entered.emit(biome.map.room_templates[room], room)
+	RoomAnswers.came_in(room, contents.bodies, _wizards)
 	_follow_joins()
 	_open_secret_pocket(room)
 	_open_special_room(room)
@@ -4122,11 +4139,16 @@ func _open_boss_intro(bosses: Array[Node]) -> void:
 	boss_intro.open_in(bosses, game)
 
 
+## True where the map ends as its bosses fall (`BiomeMap.bosses_fall`); the hub has no map.
+func _bosses_fall() -> bool:
+	return biome != null and biome.map != null and biome.map.bosses_fall
+
+
 ## The bosses asleep are woken by whoever comes near; the intro of one that stands now opens.
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
 		var stood: Array[Node] = entrances.step(_driven_bodies())
-		if biome.map.bosses_fall:
+		if _bosses_fall():
 			fallen_boss.take(stood)
 		_open_boss_intro(stood)
 
@@ -4169,17 +4191,25 @@ func _scale_for(room: int) -> void:
 func _check_biome_room(room: int) -> void:
 	if not life.has(room, RoomLife.STARTED) or life.has(room, RoomLife.CLEARED) or not life.fights[room].queue.is_done():
 		return
+	if not _foes_left_in(room):
+		_clear_biome_room(room)
+
+
+## Whether a foe still stands in `room` (one a player possesses is none).
+func _foes_left_in(room: int) -> bool:
 	for enemy: Node in _enemies:
 		if not is_instance_valid(enemy):
 			continue
 		var body := enemy as Actor
 		if body != null and not body.is_dying() and body.room == room and (body.controller == null or body.controller.seat < 0):
-			return
-	_clear_biome_room(room)
+			return true
+	return false
 
 
 ## Room `room` is cleared: its seal opens and `room_cleared` is sent, once.
 func _clear_biome_room(room: int) -> void:
+	if life.has(room, RoomLife.STARTED):
+		room_answers.won(room, _world_global(biome.room_rect(room).get_center()))
 	life.set_flag(room, RoomLife.CLEARED, true)
 	life.set_flag(room, RoomLife.SEALED, false)
 	if projectiles != null:

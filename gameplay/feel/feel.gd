@@ -191,6 +191,7 @@ const SurfScript := preload("res://gameplay/feel/surf.gd")
 const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
+const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
 const RoomCreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
@@ -843,6 +844,8 @@ var _window_watchers: WindowWatchersScript = WindowWatchersScript.new()
 ## what lives in it (`room_creatures.gd`).
 var _passers: PassersScript = PassersScript.new()
 var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
+## The places in a room's art shaped like the players' staffs (`own_places.gd`).
+var _own_places: OwnPlacesScript = OwnPlacesScript.new()
 var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
 ## The door of the world's last place, where a room draws one (`last_door.gd`).
 var _last_door: LastDoorScript = LastDoorScript.new()
@@ -1393,9 +1396,10 @@ func _ready() -> void:
 	_lanes.floor_z = MARK_Z
 	add_child(_lanes)
 	_dark_halls = DarkHallsScript.new()
-	_dark_halls.warnings = [_lob_looks, _hover_end_look]
 	add_child(_dark_halls)
 	_lanes.dark_halls = _dark_halls
+	_lob_looks.dark_halls = _dark_halls
+	_hover_end_look.dark_halls = _dark_halls
 	_wind_looks = WindLooksScript.new()
 	_wind_looks.play = _job_casts._play_wind_window
 	_wind_look_of = _job_casts._wind_look_of
@@ -1581,6 +1585,7 @@ func _ready() -> void:
 	_passers.dust = _drop_dust
 	_passers.bind(events)
 	_watching_eyes.bind(events)
+	_own_places.bind(events)
 	_room_creatures.bind(events)
 	_last_door.bind(events)
 	_gather_doors.lamps_by = _last_door.lamps_of
@@ -2067,6 +2072,7 @@ func step(real_delta: float) -> void:
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())
+	_own_places.step(real_delta, _actor_view())
 	_room_creatures.step(real_delta, picture, _spectacle.stirs, _clock)
 	_last_door.step(real_delta, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
@@ -2099,10 +2105,11 @@ func step(real_delta: float) -> void:
 		_wind_gathers.spells = spells
 		_wind_gathers.flash_on = flash_enabled
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
+	_spectacle.hand_spells(seen)
 	_spectacle.flashes = flash_enabled
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
-	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
+	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
 	if _lanes != null:
 		_lanes.spells = spells
 		_lanes.step(real_delta)

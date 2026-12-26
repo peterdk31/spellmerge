@@ -254,6 +254,7 @@ func _apply_glow(sprite: Sprite2D, glow: float) -> void:
 	if glow <= 0.0:
 		if _glow_material != null and sprite.material == _glow_material:
 			sprite.material = null
+			LitArt.again(sprite)
 		return
 	if sprite.material != null and sprite.material != _glow_material:
 		return

@@ -58,6 +58,24 @@ func test_a_mirror_turns_a_quarter_a_target_lights_and_the_beam_reroutes_smoothl
 	check_equal(looks.count(), 0, "-1: every board forgotten")
 
 
+## A board draws its pictures by turns, so all of them are on one page, each its own pixels (a picture in a file
+## of its own was a draw call each: 25 beside the web's start room, 2026-12-26).
+func test_a_board_draws_from_one_page() -> void:
+	_beam(PackedByteArray([PuzzleLook.CRYSTAL, PuzzleLook.MIRROR, PuzzleLook.TARGET]), PackedVector2Array(), false, PuzzleLook.CAUSE_NONE)
+	var pages: Dictionary[Texture2D, bool] = {}
+	for art: Texture2D in LooksScript.BOARD_ART:
+		var drawn := looks._paged[art] as AtlasTexture
+		check(drawn != null, "%s is drawn from a page" % art.resource_path)
+		if drawn == null:
+			continue
+		pages[drawn.atlas] = true
+		check(TexturePage.source_of(drawn) == art and drawn.get_size() == art.get_size(), "%s: a copy of itself" % art.resource_path)
+	check_equal(pages.size(), 1, "one page for them all")
+	for line: String in FileAccess.get_file_as_string("res://gameplay/feel/puzzle_looks.gd").split("\n"):
+		if line.contains("_art.draw_texture"):
+			check(line.contains("(_paged["), "drawn from the page: %s" % line.strip_edges())
+
+
 func test_a_rune_flips_with_light_and_a_reset_ripples() -> void:
 	var goal := PackedByteArray([1, 0, 1])
 	var spots := PackedVector2Array([Vector2(48, -40), Vector2(48, 60), Vector2(140, 16)])

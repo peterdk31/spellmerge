@@ -114,6 +114,10 @@ class Cost:
 ## to 13% over their draws: 32.3 / 46.8 ms, 13.2 a tick, 171 draws and 33.1 / 49.4, 13.0, 187 (the fastest sets: 27.1 /
 ## 39.9, 11.2 and 28.3 / 42.6, 10.8), the gardens' row 27.4 / 40.8, 9.9 beside them. They have twice its foes, and
 ## the game's step is their largest cost: with the motes, the light or the props off a frame took 28 to 29 ms, not 31.
+## Two rows' draws were set anew 2026-12-26, 9% over what they take; their times are as they were. The start row's
+## came down, 52 since a puzzle's board is drawn from one page (gameplay/feel/puzzle_looks.gd; 77 before). The four
+## apart's went up, 288: since the 251 above, the statuses on bodies (about 14, once only the views that see one draw
+## it), the spell lights (14), and a lamp's halo and the long shades (one each a view).
 ## The Wax Room and the Post Room (2026-12-26) cost what those two do, beside them on one machine, so they have the
 ## Corridor's times, and 13% over their own draws (166 and 171).
 ## Under the Table and the Library (2026-12-26) are 15% over the slower of two sets of three, and 10% over their draws:
@@ -121,10 +125,10 @@ class Cost:
 ## faster sets 29.2 / 46.6, 11.7, 178 draws and 25.3 / 38.6, 10.8, and the Corridor 30.9 / 45.9, 12.3 and the Kitchen 29.1 / 44.1, 11.5 that day.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
-    "1p start web": Cost(13.5, 20.0, 3.7, 82),
+    "1p start web": Cost(13.5, 20.0, 3.7, 57),
     "1p near web": Cost(17.6, 27.0, 5.5, 53),
     "1p far web": Cost(24.0, 37.8, 9.2, 99),
-    "4p apart equal web": Cost(55.2, 79.2, 25.5, 275),
+    "4p apart equal web": Cost(55.2, 79.2, 25.5, 314),
     "4p spade web": Cost(27.0, 40.4, 8.9, 117, 30.8),
     "4p rake web": Cost(27.0, 40.4, 8.9, 123, 30.8),
     "4p beach web": Cost(32.9, 50.0, 12.7, 248),

@@ -1,11 +1,11 @@
 {
-	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): seven dead trees, an old one in the middle. A trunk is thin cover that never breaks, so the fight goes round and round them. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_grove_ground.tscn and its art from this.",
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): seven dead trees, an old one in the middle. A trunk is thin cover that never breaks, so the fight goes round and round them. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_grove_ground.tscn and its art from this.",
 	"size": [
 		768,
 		480
 	],
 	"seed": 53,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

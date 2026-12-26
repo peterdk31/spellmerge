@@ -21,7 +21,7 @@ const TRIAL: StringName = &"castle_trial"
 class EnteredInAStep extends RoomAnswers:
 	var wizards: Array[Node2D] = []
 
-	func step(_delta: float, bodies: Array[Node]) -> void:
+	func step(_delta: float, bodies: Array[Node], _calls: PropCalls = null) -> void:
 		RoomAnswers.came_in(0, bodies, wizards)
 
 

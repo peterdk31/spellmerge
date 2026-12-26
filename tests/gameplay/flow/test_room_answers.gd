@@ -85,6 +85,23 @@ func test_a_room_won_with_no_foe_seen_to_fall_lights_from_its_middle() -> void:
 	check_equal(_state(bodies[0] as Actor), &"lit", "then the other")
 
 
+## What the fallen body sets itself (`EnemyBase.death_props`) the wave leaves to it, in its room alone.
+func test_the_wave_leaves_alone_what_the_fallen_body_sets() -> void:
+	var entry := PhaseProps.new()
+	entry.prop = CANDLE.id
+	entry.state = &"lit"
+	entry.wait = 5.0
+	var calls := PropCalls.new()
+	calls.add(_wizard(Vector2(50, 100)), entry, PropCalls.DEAD, ROOM)
+	var bodies: Array[Node] = [_candle(Vector2(100, 100)), _candle(Vector2(100, 200), ROOM + 1)]
+	var answers := RoomAnswers.new()
+	answers.won(ROOM, Vector2(90, 100))
+	answers.won(ROOM + 1, Vector2(90, 100))
+	answers.step(1.1, bodies, calls)
+	check_equal(_state(bodies[0] as Actor), &"unlit", "its own call lights it, in its time")
+	check_equal(_state(bodies[1] as Actor), &"lit", "the next room's is the wave's")
+
+
 func test_a_state_that_is_not_there_is_a_problem() -> void:
 	var states := CANDLE.states.duplicate() as PropStates
 	check_equal(states.problems("it", 0), PackedStringArray(), "the candle's are sound")

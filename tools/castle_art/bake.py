@@ -17,8 +17,8 @@ from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
 LYING, WALL, DOOR, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "content/rooms/castle/door", "art/castle", "content/props"
-ENDING = "art/ending"
 SNUFFER = "content/bosses/snuffer"
+ENDING = "art/ending"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
@@ -154,10 +154,10 @@ def pieces() -> dict[str, Piece]:
         f"{SNUFFER}/brows@2x.png": (snuffer.face_brows, "its brows in five moods, two licks of black flame"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
-    # Each later room's own module names its own.
-    out |= wax.pieces() | post.pieces()
     for name, what in SNUFFER_PARTS.items():
         out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
+    # Each later room's own module names its own.
+    out |= wax.pieces() | post.pieces()
     for room in (table, library, cupboard, stairs):
         out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out

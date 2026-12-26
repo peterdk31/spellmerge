@@ -1,5 +1,5 @@
 extends SceneTree
-## What a full screen of still puddle costs to draw against the same screen empty (ms a frame, a software renderer: only
+## What a full screen of a liquid of the floor (`-- --state=wet`, `oiled`, `burning`, `ice`) costs to draw against the same screen empty (ms a frame, a software renderer: only
 ## the ratio between two looks means anything). `film_waters.gd`'s companion; run old and new in turn.
 
 const Flat := preload("res://gameplay/feel/cover_flat.gd")
@@ -27,9 +27,13 @@ func _initialize() -> void:
 	holder.scale = Vector2(2.0, 2.0)
 	root.add_child(holder)
 	holder.add_child(flat)
+	var shown: StringName = &"wet"
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--state="):
+			shown = StringName(argument.get_slice("=", 1))
 	var wet: int = 0
 	for at in FLOOR.states.size():
-		if FLOOR.states[at].state_id == &"wet":
+		if FLOOR.states[at].state_id == shown:
 			wet = at
 	for cell in laid.cells.size():
 		# Puddles with dry floor between, a third of it.
@@ -39,7 +43,7 @@ func _initialize() -> void:
 	for i in 20:
 		await process_frame
 	for i in 3:
-		print("BENCH water %.2f ms a frame, empty %.2f" % [await _time(), empty])
+		print("BENCH %s %.2f ms a frame, empty %.2f" % [shown, await _time(), empty])
 	quit()
 
 

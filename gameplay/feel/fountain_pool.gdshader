@@ -1,8 +1,8 @@
 shader_type canvas_item;
 render_mode blend_premul_alpha;
 // A fountain's pool (gameplay/feel/fountain_pool.gd): a sunken stone basin set into the floor, an
-// octagon with a carved rim, holding a glowing teal-green healing liquid level with the floor. Soft
-// rings ripple out over it, a few pixels glint, motes rise off it and a soft glow lies round it. As it
+// octagon with a carved rim, holding a glowing teal-green healing liquid level with the floor, lit
+// from within (liquid.gdshaderinc). Bubbles and motes rise off it and a soft glow lies round it. As it
 // is drunk dry (`fill` from 1 to 0) its surface sinks smoothly from the rim (the basin's north wall
 // shows more, its floor wet and dark), its light steps down a shade and the glow and motes fade, until
 // a dim puddle lies in the bottom. A room may bring a basin of its own (`own_basin`): the liquid is the same.
@@ -115,12 +115,12 @@ vec3 liquid(vec2 q, float depth, bool north, vec2 s_centre, vec2 s_half, float f
 	w.rim = vec4(mix(WATER_1, SHINE, 0.15 + 0.85 * lit), 1.0);
 	w.thin = vec4(mix(WATER_0, WATER_1, 0.1 + 0.7 * lit), 1.0);
 	w.shallow = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.25), 0.06 + 0.94 * lit), 1.0);
-	w.deep = vec4(mix(WATER_0, mix(WATER_2, SHINE, 0.25), 0.03 + 0.97 * lit), 1.0);
+	w.deep = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.7), 0.03 + 0.97 * lit), 1.0);
 	w.light = vec4(mix(SHINE, vec3(1.0), 0.4), 0.7 * lit);
 	w.shelf = 4.0;
 	w.reach = 24.0;
 	w.line = 0.9;
-	w.thread = 0.4;
+	w.thread = 0.35;
 	w.mesh = 0.06;
 	w.calm = 0.8;
 	w.bubbles = 0.75 * lit;
@@ -178,9 +178,9 @@ void fragment() {
 			light = WATER_2 * g * g * 0.22 * strength * (d > 0.0 ? 1.0 : 1.0 - cover);
 		}
 		if (in_liquid) {
-			float inner = clamp(-ds / 10.0, 0.0, 1.0);
+			float inner = 1.0 - smoothstep(0.1, 1.0, length((q - s_centre) / s_half));
 			// It breathes, slowly.
-			light += WATER_1 * (0.08 + (0.26 + 0.06 * sin(clock * 1.1)) * inner) * strength * cover;
+			light += WATER_1 * (0.08 + (0.5 + 0.08 * sin(clock * 1.1)) * inner) * strength * cover;
 		}
 		// Motes rising off it, fewer and fainter as it drains, gone when dry.
 		for (int i = 0; i < MOTES; i++) {

@@ -79,9 +79,11 @@ vec3 water_slope(vec2 p) {
 // How far (px) `p` lies from the nearest thread of a net like `water_threads`': true px, however wide its meshes,
 // for water seen close, where the sea's broad patches of light would lie as blots.
 float water_net(vec2 p, float t, float sway, float mesh) {
-	vec2 q = p + sway * vec2(water_noise(p * 0.05 + t * 0.10), water_noise(p * 0.05 + 40.0 - t * 0.08));
+	// Bent often, and each net turned its own way: a thread along the noise's own rows would lie ruler straight.
+	vec2 q = p + sway * vec2(water_noise(p * 0.085 + t * 0.10), water_noise(p * 0.085 + 40.0 - t * 0.08));
+	q = vec2(0.87 * q.x + 0.5 * q.y, 0.87 * q.y - 0.5 * q.x);
 	vec3 one = water_slope(q * mesh);
-	vec3 two = water_slope(q * mesh * 1.34 + 90.0);
+	vec3 two = water_slope(vec2(q.x - 0.7 * q.y, q.y + 0.7 * q.x) * mesh * 1.1 + 90.0);
 	return min(abs(one.x - 0.5) / (length(one.yz) * mesh + 0.004), abs(two.x - 0.5) / (length(two.yz) * mesh * 1.34 + 0.004));
 }
 

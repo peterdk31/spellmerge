@@ -65,6 +65,8 @@ quiver = 0.8
 gathers = 0.04
 slams = -0.05
 follows = 0.4
+blow = 0.12
+jolt = 2.5
 
 [sub_resource type="Resource" id="L_shears_nip_wind_blade_right"]
 script = ExtResource("lean")
@@ -102,6 +104,8 @@ works = 3
 follows = 0.9
 tugs = 2
 free_cue = &"shears_pulls_free"
+blow = 0.12
+jolt = 2.5
 
 [sub_resource type="Resource" id="L_shears_shut_wind_blade_right"]
 script = ExtResource("lean")

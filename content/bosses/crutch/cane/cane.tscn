@@ -49,6 +49,8 @@ strike_cue = &"cane_taps"
 [sub_resource type="Resource" id="Gesture_cane_ice"]
 script = ExtResource("body_gesture")
 cue = &"cane_ice"
+blow = 0.12
+jolt = 2.0
 strike = 0.0
 lift = 22.0
 twirls = 2.0
@@ -72,6 +74,8 @@ slams = -0.1
 follows = 0.5
 strike_cue = &"cane_ticks"
 strikes_at = 20.0
+blow = 0.14
+jolt = 1.5
 
 [sub_resource type="Resource" id="Gesture_cane_crook"]
 script = ExtResource("body_gesture")
@@ -86,6 +90,9 @@ slams = 0.1
 follows = 0.5
 strike_cue = &"cane_hooks"
 strikes_at = 24.0
+blow = 0.14
+jolt = 2.0
+lands = 0.14
 
 [sub_resource type="Resource" id="Gesture_cane_after"]
 script = ExtResource("body_gesture")

@@ -10,6 +10,7 @@ const MANNERS: Array[StaffManner] = [
 	preload("res://content/enemies/manners/stray.tres"),
 	preload("res://content/enemies/manners/light.tres"),
 	preload("res://content/enemies/manners/heavy.tres"),
+	preload("res://content/enemies/manners/strides.tres"),
 	preload("res://content/enemies/manners/planted.tres"),
 	preload("res://content/enemies/manners/hovering.tres"),
 	preload("res://content/enemies/manners/bending.tres"),

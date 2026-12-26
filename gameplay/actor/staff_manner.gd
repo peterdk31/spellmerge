@@ -20,6 +20,10 @@ extends Resource
 ## How high it hops and how much it squashes as it lands (and stretches at the top).
 @export var hop: float = 4.0
 @export_range(0.0, 0.5, 0.01) var hop_squash: float = 0.1
+## Above 0 it walks in steps this long (px) instead of hopping along (`StaffStride`): its foot stands where it was set
+## down while its body goes on over it. `hop` is then how high the foot is lifted, `hop_squash` how much it gives as it
+## comes down, and it does not `rock`.
+@export var stride: float = 0.0
 
 @export_group("Casting")
 ## Winding up it rears back from its aim, bows its top back with it, crouches by this share and

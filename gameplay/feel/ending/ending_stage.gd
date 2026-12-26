@@ -403,7 +403,9 @@ func _step_near(clock: EndingClock, delta: float) -> void:
 	_he.modulate.a = smoothstep(2.2, 2.5, lifts)
 	_glow.position = CANDLE_AT + Vector2(0.0, -500.0 * down)
 	_glow.modulate = Color(flicker, flicker, flicker, up)
-	_near.modulate = Color(1.0, 1.0, 1.0, 1.0 - smoothstep(0.0, 0.42, off))
+	# Off into the dark, never seen through; then the dark opens on his room.
+	var lit: float = 1.0 - smoothstep(-0.05, 0.36, off)
+	_near.modulate = Color(lit, lit, lit, 1.0 - smoothstep(0.36, 0.48, off))
 	_step_face(on, up)
 	# The hand comes up out of the dark with the one it holds, and we go up with them.
 	var rises: float = smoothstep(HAND_COMES, HAND_COMES + 1.2, lifts)

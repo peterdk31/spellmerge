@@ -29,6 +29,7 @@ game draws all its text with):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import struct
 import sys
@@ -330,24 +331,29 @@ def _grow(on: set[tuple[int, int]], shadow: bool) -> set[tuple[int, int]]:
 
 
 def sheet(faces: list[Face], width: int, detail: int,
-          glyphs: dict[str, tuple[str, list[tuple]]] | None = None) -> tuple[list[list[int]], dict]:
+          glyphs: dict[str, tuple[str, list[tuple]]] | None = None, extra: str = "") -> tuple[list[list[int]], dict]:
     """A sheet's pixels (rows of 0/1) and its metrics: each face a band of three rows (the glyphs,
     their outline, the outline with its shadow), `width` pixels wide, `detail` sheet pixels a layout
     pixel. Each face is named by its `size` (a font size: this face's layout pixels, the thin face's
-    cap height in picture pixels)."""
+    cap height in picture pixels). `extra`: letters only this sheet has, in a strip of their own right of the
+    others, so that adding one moves no cell of a letter that was there."""
     placed: list[tuple[int, int, set[tuple[int, int]], int]] = []  # x, y(top), pixels, ascent per draw
-    meta: dict = {"detail": detail, "pad": PAD, "chars": CHARS, "faces": [],
+    meta: dict = {"detail": detail, "pad": PAD, "chars": CHARS + extra, "faces": [],
                   "glyph": "each glyph, in the order of chars: [x, y in its face's band, cell width, width]"}
     y = 0
+    right = width
     for face in faces:
         cell_h = face.asc + face.desc + PAD * 2
         cells: list[list[int]] = []
         x = 0
         band_y = y
-        for ch in CHARS:
+        last_y = y
+        for ch in CHARS + extra:
             cv = draw(face, ch, glyphs)
             cell_w = cv.width + PAD * 2
-            if x + cell_w > width:
+            if len(cells) == len(CHARS):
+                x, last_y, band_y = width, band_y, y
+            elif len(cells) < len(CHARS) and x + cell_w > width:
                 x = 0
                 band_y += cell_h * 3
             for row, pixels in enumerate((cv.on, _grow(cv.on, False), _grow(cv.on, True))):
@@ -355,6 +361,8 @@ def sheet(faces: list[Face], width: int, detail: int,
                 placed.append((x, top, pixels, face.asc))
             cells.append([x, band_y - y, cell_w, cv.width])
             x += cell_w
+        if extra:
+            right, band_y = max(right, x), last_y
         meta["faces"].append({
             "size": face.size, "ascent": face.asc, "descent": face.desc, "cap": face.cap,
             "x_height": face.xh, "stroke": face.t, "gap": face.gap, "cell_height": cell_h,
@@ -362,14 +370,20 @@ def sheet(faces: list[Face], width: int, detail: int,
         })
         y = band_y + cell_h * 3
     height = y
-    rows = [[0] * width for _ in range(height)]
+    rows = [[0] * right for _ in range(height)]
     for x, top, pixels, asc in placed:
         for px, py in pixels:
             # Row asc-1 is the cell's first row under the pad; the baseline row 0 is asc-1 down.
             rx = x + PAD + px
             ry = top + PAD + (asc - 1 - py)
             rows[ry][rx] = 1
+    meta["sheet"] = fingerprint(rows)
     return rows, meta
+
+
+def fingerprint(rows: list[list[int]]) -> str:
+    """The sheet's own mark, kept with its cells, so a test can tell when the two are not of one drawing."""
+    return hashlib.sha256(b"".join(b"\xff\xff" if v else b"\xff\x00" for row in rows for v in row)).hexdigest()
 
 
 def build() -> tuple[list[list[int]], dict]:

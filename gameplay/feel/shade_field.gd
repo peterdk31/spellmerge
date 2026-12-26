@@ -8,8 +8,8 @@ extends RefCounted
 ##     bodies     each body's ground place, so all of its sprites ask from one place
 ##     pictures   the shapes thrown (`ShadePictures`), a body's own outline among them (`body_outline.gd`)
 ##
-## A body throws one with nothing said of it: its outline and its height are read off its art once a kind. One with a
-## light of its own (`BodyLamp`: a ghost, the Last Mourner) throws none. View only.
+## A body throws one with nothing said of it: its outline and its height are read off its art once a kind. What
+## is spirit (a ghost, a `SpiritBody` part) throws none; a body that carries a lamp is as solid as any. View only.
 
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const RoomsScript := preload("res://gameplay/feel/shade_rooms.gd")
@@ -177,7 +177,7 @@ func _take_bodies(delta: float, lit: LitShadesScript, table: ActorsView, near: N
 		if not seen.is_empty() and not seen.has_point(at, BODY_LONG + VIEW_MARGIN):
 			continue
 		var room: RoomsScript.LitRoom = lit.rooms.room_at(at)
-		var throws: bool = room != null and row.has_mover and row.spawn_share() >= 1.0 and not row.is_lying() and not row.is_ghost and not row.is_dying() and body.is_visible_in_tree() and not _shines(body)
+		var throws: bool = room != null and row.has_mover and row.spawn_share() >= 1.0 and not row.is_lying() and not row.is_ghost and not row.is_dying() and body.is_visible_in_tree()
 		_come[id] = move_toward(_come[id], 1.0 if throws else 0.0, delta / FADE)
 		if _come[id] <= 0.0 or room == null:
 			continue
@@ -250,13 +250,6 @@ func _throw(_id: int, _body: Actor, at: Vector2, air: float, radius: float, outl
 static func _contact(radius: float, way: Vector2) -> float:
 	var wide: float = maxf(radius, 4.0) + 1.0
 	return wide * 0.4 / sqrt(way.y * way.y + way.x * way.x * 0.16) + 2.0 * maxf(way.y, 0.0)
-
-
-static func _shines(body: Actor) -> bool:
-	for lamp: BodyLamp in BodyLamp.lit:
-		if lamp.body() == body:
-			return true
-	return false
 
 
 func _put(row: int, numbers: PackedFloat32Array) -> void:

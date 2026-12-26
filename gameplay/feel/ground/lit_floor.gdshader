@@ -67,9 +67,9 @@ void fragment() {
 			facing = facing / (1.0 + 0.8 * abs(facing)) * 1.6;
 			vec4 grain = textureLod(spell_glow_noise, p / vec2(170.0, 150.0) - vec2(0.0, way.z * spell_glow_now * 0.045), 0.0);
 			float ground = grain.g;
-			facing += (grain.r - 0.5) * 0.22;
+			facing += (grain.r - 0.5) * 0.1;
 			// Farther over what stands up, short in what lies low; fire's edge licks.
-			float runs = mix(0.5 + ground, 0.35 + 1.3 * grain.b, way.z * 0.7);
+			float runs = mix(0.72 + 0.5 * ground, 0.55 + 0.85 * grain.b, way.z * 0.7);
 			float fall = max(amount - 0.07 * (1.0 - ground), 0.0) / amount * runs;
 			float soft = 0.42 + 1.35 * clamp(facing, -0.25, 1.4);
 			float sharp = 0.2 + 1.7 * smoothstep(0.08, 0.8, facing);

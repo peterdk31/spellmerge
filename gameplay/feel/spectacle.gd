@@ -52,6 +52,7 @@ const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const KindAirScript := preload("res://gameplay/feel/kind_air.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const BodyLiftScript := preload("res://gameplay/feel/body_lift.gd")
+const LightRoundScript := preload("res://gameplay/feel/light_round.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 ## The void's air (`void_air`) and the most of the motes' ring it may hold at once (in a pool of its
 ## own, `void_pool`, of twice that many rows, the air filling at most VOID_POOL_SHARE of it).
@@ -385,6 +386,8 @@ var kind_air: KindAirScript = KindAirScript.new(_ramp_table)
 var room_lights: RoomLightsScript = RoomLightsScript.new(_ramp_table)
 ## Bodies drawn brighter than a dark room leaves them (`body_lift.gd`).
 var body_lift: BodyLiftScript = BodyLiftScript.new()
+## The lighting round's prototypes (light_round.gd), off but in its picture script.
+var round: LightRoundScript = LightRoundScript.new()
 ## What drifts in the void between a biome's slabs (the owner, 2026-11-19: the void is black "with
 ## some motes emitted"): `VOID_AIR`'s sparse motes (not lit only: the void has no light), given off
 ## over the view outside every place of the grid and over the dark of the unvisited rooms (an unseen
@@ -444,6 +447,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	add_child(round)
 	void_air.use(VOID_AIR)
 	void_blank_air.use(VOID_AIR)
 	ShaderWarmupScript.want(MotesScript.SHADER, ShaderWarmupScript.BATCH)
@@ -635,6 +639,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 		if shadows != null and blockers.step(table, now, near):
 			light.set_blockers(blockers.boxes, blockers.bodies, blockers.count)
 		spot_stirs.step(light, stirs, now)
+	round.step(self, light, carried_lights, projectiles, table, near, now)
 	if shadows != null:
 		shadows.begin_lights()
 		shadows.add_lights(light.spot_rows(), light.spot_count(), SpellLightScript.SPOT_ROW_STRENGTH, _no_owners)

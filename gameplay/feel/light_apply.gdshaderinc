@@ -91,6 +91,40 @@ float gain_of(float most) {
 	return gain;
 }
 
+// The lighting round's prototypes (light_round.gd): the slow light over the dark, and the room's mood.
+uniform sampler2D round_map : filter_linear, repeat_enable;
+uniform int round_kind = 0;
+uniform float round_now = 0.0;
+uniform vec4 round_mood = vec4(0.0);
+uniform float round_boss = 0.0;
+
+vec3 round_dark(vec3 dark, vec2 at) {
+	if (round_kind == 1 || round_kind == 3) {
+		// Clouds: two reads of one soft map drifting apart, so no cloud keeps its shape.
+		vec2 drift = vec2(round_now * 13.0, round_now * 4.0);
+		float a = texture(round_map, (at + drift) / 900.0).r;
+		float b = texture(round_map, (at * 1.7 + drift * 1.25 + 311.0) / 900.0).r;
+		float cloud = smoothstep(0.47, 0.6, a * 0.72 + b * 0.28);
+		if (round_kind == 1) {
+			dark *= mix(vec3(1.0), vec3(0.62, 0.72, 0.86), cloud);
+		} else {
+			dark *= mix(vec3(1.0, 0.93, 0.76), vec3(0.5, 0.55, 0.82), cloud);
+		}
+	} else if (round_kind == 2) {
+		// The moon through branches: two layers of them, each swaying on its own.
+		vec2 sway = vec2(sin(round_now * 0.55) * 7.0 + sin(round_now * 1.27) * 2.5, cos(round_now * 0.43) * 3.0);
+		float near = texture(round_map, (at + sway + vec2(at.y * 0.35, 0.0)) / 512.0).r;
+		float far = texture(round_map, (at * 0.8 - sway * 0.6 + vec2(170.0 + at.y * 0.3, 90.0)) / 512.0).r;
+		float open = near * mix(0.45, 1.0, far);
+		dark *= mix(vec3(0.62, 0.66, 0.8), vec3(1.5, 1.62, 1.72), open);
+	}
+	if (round_mood.w > 0.0) {
+		float warmed = round_mood.w * (1.0 - smoothstep(round_mood.z - 150.0, round_mood.z, distance(at, round_mood.xy)));
+		dark = mix(dark, dark * vec3(1.55, 1.3, 1.02) + vec3(0.05, 0.03, 0.0), warmed);
+	}
+	return dark * mix(vec3(1.0), vec3(0.42, 0.36, 0.52), round_boss);
+}
+
 // The factor a world pixel at `world_at` under the light `shine` is multiplied by: the room's dark
 // plus the light in its hue; `unchanged` where nothing lights it and there is no dark (the picture as
 // it is).
@@ -100,6 +134,7 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	float gain = mix(gain_of(most), smooth_gain_of(most), min(place.a, 1.0)) * max(place.a, 1.0);
 	vec4 tint = tint_count > 0 ? room_tint(world_at) : vec4(1.0, 1.0, 1.0, 0.0);
 	vec3 dark = place.rgb * mix(vec3(1.0), tint.rgb, tint.a);
+	dark = round_dark(dark, world_at);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;
 	vec3 hue = gain > 0.0 && most > 0.0 ? mix(shine / most, tint.rgb, tint.a) : vec3(0.0);
 	return dark + hue * gain;

@@ -244,6 +244,10 @@ common/max_physics_steps_per_frame=3
 
 [shader_globals]
 
+round_mirror={
+"type": "float",
+"value": 0.0
+}
 cover_view_time={
 "type": "float",
 "value": 0.0

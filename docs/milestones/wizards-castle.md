@@ -289,7 +289,7 @@ How many rooms a run gets here is still decided after the playtest, for all plac
 4. The credits roll over it falling. The next run starts at the bottom of the same hole.
 
 - **No vote, and nobody waits.** With a tie, the lowest seat. The others stand round the desk as the picture closes.
-- **If all are down** when the Favourite falls, the run is still won, and the wizard still picks up whoever did the most damage.
+- **If all are down** when the Favourite falls (in a run without the wizard's own fight), the run is still won, and the wizard still picks up whoever did the most damage.
 
 ## Look, light and sound
 

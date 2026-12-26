@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. Decided by the owner, nothing is built.** The build waits for the Favourite's fight and the first ending. Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals. Nothing is built.** The build waits for the Favourite's fight and the first ending. Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -156,6 +156,8 @@ What flies back can never cost you more than 20 in one answer, however strong yo
 
 **The rule, in one place:** a run has one goal, and it is settled as the run starts. Without him the goal is the Favourite's end. With him the goal is his. The run is won when its goal is reached, and lost when everybody is down before that.
 
+If everybody was down as the Favourite fell, the party gets up and meets him, instead of winning as in a run without him. If everybody is down in his fight, the run is lost.
+
 He comes when at least one player of the party has won before. A player who joins later does not change it, so what the game said at the start stays true.
 
 **What I found:** today the whole game learns of a win from one spot, the last gate in `gameplay/flow/flow.gd` (`_take_portal_home`). Everything else only listens. So the rule can stand there alone, as one small file of its own, and most of the list below needs no work.
@@ -219,11 +221,11 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 ## His sigils
 
-He may use sigils, as the Favourite does. **I would give him none.** I looked at `copycat`, which casts what you cast. The Favourite's fight already does that, right before him. And a sigil that rolls dice would break "always the same order".
+He may use sigils, as the Favourite does. **He gets none.** I looked at `copycat`, which casts what you cast. The Favourite's fight already does that, right before him. And a sigil that rolls dice would break "always the same order".
 
 ## Would a new card make him better?
 
-**No, I would build none.** The four questions of [BOSS-DESIGN.md](../BOSS-DESIGN.md) were asked of each attack:
+**No, none is planned.** The four questions of [BOSS-DESIGN.md](../BOSS-DESIGN.md) were asked of each attack:
 
 - **What he needs is there.** Rings, turning arms, hanging shots, seals, pulls and blades are all player cards already.
 - **It is stronger for the story.** He beats you with your own cards. Everything that killed you, you can build yourself one day. A few of the cards, such as `penta`, must be unlocked first.
@@ -249,7 +251,7 @@ About 8 seconds. **The camera does not move or zoom,** the picture shakes no mor
 
 ## What you get: the Favourite itself
 
-**A staff that only those who have beaten him can find.** You broke the king, he used it, and now it is yours (picture 26).
+**A staff that is only found in runs on a save that has beaten him.** You broke the king, he used it, and now it is yours (picture 26).
 
 | | A starter staff (Curl) | A rolled rare staff | A rolled fabled staff | **The Favourite** |
 | --- | --- | --- | --- | --- |
@@ -280,13 +282,13 @@ The numbers of the rolled staffs are the middle of 20,000 staffs rolled by the g
 - A new deed, "Beat the wizard", unlocks it on that save, free, as other deeds do for cards today.
 - From then on it can lie in any chest that can hold a fabled staff, about as rarely as one, and at most one a run. The first time it lies in the first chest of your next run, so you do not have to hope for it.
 - **Online** it is the host's, as every deed is. A guest can carry it in the host's runs, but their own save gains nothing.
-- Two small things are new for the game: chests only know rolled staffs today, not one fixed staff, and only cards, relics and sigils can be locked behind a deed.
+- Chests can hold one fixed staff already, though none does. New are: a staff locked behind a deed (only cards, relics and sigils are today), at most one a run, and the sure one in the next run.
 
 **It does not make him easy.** His health waits at the big patterns whatever hits him, and 3 seconds of rest after every round are dangerous in phase 3. How it does against the other bosses must be measured in the build. If it is too strong, the damage goes down first, never the 20 slots.
 
 The next run's Favourite is the boss again, even if you carry this one. Bosses come back, and nobody explains it.
 
-Second Chance and the Pocket Watch, which the owner liked too, become ordinary finds and are built elsewhere. Trapdoor, There and Back, and Far Eye were not taken.
+The other ideas for the reward are not part of this plan. Two that the owner liked, Second Chance and the Pocket Watch, will be ordinary finds, built as separate work.
 
 ## What it costs
 

@@ -44,6 +44,8 @@ const vec3 WATER_1 = vec3(0.1176, 0.6118, 0.5490);
 const vec3 WATER_2 = vec3(0.4353, 0.8627, 0.7529);
 const vec3 SHINE = vec3(0.7686, 0.9647, 0.9490);
 
+#include "res://gameplay/feel/water.gdshaderinc"
+
 // How far `q` lies outside the octagon of `half_size` round `centre` with corners cut by `cut`
 // (negative inside): the box's distance and the cut corner's.
 float octagon(vec2 q, vec2 centre, vec2 half_size, float cut) {
@@ -109,9 +111,6 @@ void fragment() {
 		} else if (in_liquid) {
 			float inner = clamp(-ds / 10.0, 0.0, 1.0);
 			light = WATER_1 * (0.16 + 0.14 * inner) * strength;
-			if (crest > 0.55 && blotch > 0.45) {
-				light += WATER_2 * 0.16 * strength;
-			}
 		}
 		// Motes rising off it, fewer and fainter as it drains, gone when dry.
 		for (int i = 0; i < MOTES; i++) {
@@ -177,32 +176,28 @@ void fragment() {
 		}
 		colour = vec4(c, 1.0);
 	} else {
-		// The liquid: in shadow under the north rim, a light line along its south edge, its body bright
-		// with soft crests in broken arcs, glints winking; a shade dimmer as it drains.
+		// The liquid: the game's one water (water.gdshaderinc) in the healing's own light: mint at its bank, bright
+		// all through, its net of light near white. As it drains it dims, all of it by one eased share.
 		float depth = -ds;
-		vec3 c = WATER_1;
-		bool north = q.y < s_min.y + 2.5;
-		if (depth < 1.0 && north) {
-			c = OUTLINE;
-		} else if (depth < 2.0 && north) {
-			c = WATER_0;
-		} else if (depth < 0.5) {
-			c = WATER_0;
-		} else if (depth < 1.0 && q.y > s_centre.y && f > 0.2) {
-			c = WATER_2;
-		} else if (crest > 1.0 - 0.3 * f && blotch > 0.45) {
-			c = WATER_2;
-		} else if (crest < -0.85 && blotch > 0.6 && f < 0.7) {
-			c = WATER_0;
-		}
-		float twinkle = hash2(floor(q * 2.0) + floor(clock * 3.0) * 7.0);
-		if (f > 0.25 && twinkle > 1.0 - 0.01 * f) {
-			c = SHINE;
-		}
-		if (f < 0.08 && depth > 1.0) {
-			// The dry puddle: dark, a dull sheen in a corner, a glint now and then.
-			bool sheen = q.x < s_centre.x - s_half.x * 0.2 && q.y < s_centre.y - s_half.y * 0.1 && depth < 3.0;
-			c = sheen ? WATER_1 : WATER_0;
+		float lit = smoothstep(0.0, 0.55, f);
+		StillWater w;
+		w.rim = vec4(mix(WATER_1, SHINE, 0.25 + 0.75 * lit), 1.0);
+		w.thin = vec4(mix(WATER_0, mix(WATER_2, SHINE, 0.25), 0.2 + 0.8 * lit), 1.0);
+		w.shallow = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.5), 0.12 + 0.88 * lit), 1.0);
+		w.deep = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.1), 0.06 + 0.94 * lit), 1.0);
+		w.light = vec4(SHINE, 0.75 * lit);
+		w.shelf = 4.0;
+		w.reach = 26.0;
+		w.line = 1.0;
+		w.thread = 0.5;
+		w.mesh = 0.075;
+		w.calm = 1.2;
+		vec3 c = still_water(q, depth, w, clock).rgb;
+		// A ring of light wells up in its middle now and then: it is no plain water.
+		float well = water_ring(q - s_centre, fract(clock * 0.32) * 1.1, min(s_half.x, s_half.y) * 0.95);
+		c = mix(c, SHINE, 0.7 * well * lit);
+		if (q.y < s_min.y + 2.5 && depth < 2.0) {
+			c = depth < 1.0 ? OUTLINE : WATER_0;
 		}
 		colour = vec4(c, 1.0);
 	}

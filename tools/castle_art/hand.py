@@ -495,9 +495,10 @@ def sleeve() -> Sheet:
 
 
 # The hand held up before his face, the stem of something small between finger and thumb: ROLLS frames, as it rolls it
-# from the one side to the other. The arm comes up from the left below.
-HELD = (700, 760)
-HELD_WRIST = (420.0, 250.0)
+# from the one side to the other. The arm comes up from the left below, and is so long that it has left the picture on the
+# left before its end: he takes it up out of the picture, and nobody must see where it stops.
+HELD = (700, 1260)
+HELD_WRIST = (420.0, 750.0)
 ROLLS = 5
 ARM = 0.35
 
@@ -518,7 +519,7 @@ def _held(at: int) -> tuple[np.ndarray, np.ndarray]:
     out = Sheet(*HELD)
     candle = CANDLE * np.array([-1.0, -1.0, 1.0])
     whose = draw(out, HELD_WRIST, _rolls(at / (ROLLS - 1) * 2.0 - 1.0), HAND_SIZE, candle, ARM)
-    drape(out, (HELD_WRIST[0] + 16 * np.sin(ARM), HELD_WRIST[1] - 16 * np.cos(ARM)), HAND_SIZE, 520, 3, candle, ARM)
+    drape(out, (HELD_WRIST[0] + 16 * np.sin(ARM), HELD_WRIST[1] - 16 * np.cos(ARM)), HAND_SIZE, 1000, 3, candle, ARM)
     pixels = out.pixels[::-1, ::-1]
     thumb = whose[::-1, ::-1] == 0
     others = nd.binary_dilation(whose[::-1, ::-1] > 0)

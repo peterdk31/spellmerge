@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://biisk60jav1an"
+path="res://.godot/imported/castle_table_ground_under@2x.png-9de4d40fd8656631320a49fe504a1a01.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_table/castle_table_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_table_ground_under@2x.png-9de4d40fd8656631320a49fe504a1a01.image"]
+
+[params]
+

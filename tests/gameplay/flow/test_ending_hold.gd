@@ -6,6 +6,8 @@ extends "res://tests/support/suite.gd"
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
+const FeelScript := preload("res://gameplay/feel/feel.gd")
+const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
 const PAUSED: StringName = &"menu_0"
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"ending_trial"
@@ -122,6 +124,22 @@ func test_the_game_goes_on_a_moment_then_stands_with_its_picture() -> void:
 	check(tick.sim.stopped_for(EndingHold.STOP), "and stands from the shadow on")
 	check(not tick.sim.stops_picture() and not paused, "its picture runs on")
 	check_equal(_of(&"decided"), [[&"decided", true]] as Array[Array], "won, decided")
+
+
+func test_the_shadow_takes_him_off_his_stool_and_his_pen_is_not_heard() -> void:
+	_play(1)
+	var feel: FeelScript = root.get_node("Feel") as FeelScript
+	var him: Sprite2D = RoomScript._find_at_desk(flow.actors)
+	check(him != null and him.modulate == Color.WHITE, "he sits at the real desk of the real room")
+	check(not feel.ambience().hushed, "his pen is heard")
+	_open()
+	_to(EndingBeats.FEELS)
+	for i in 600:
+		await process_frame
+		if him.modulate.a == 0.0:
+			break
+	check_equal(him.modulate.a, 0.0, "gone from it once the hand is there")
+	check(feel.ambience().hushed, "and his pen with him")
 
 
 func test_a_pause_stops_it() -> void:

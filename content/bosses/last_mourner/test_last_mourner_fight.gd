@@ -212,8 +212,9 @@ func test_from_its_entrance_to_its_grave() -> void:
 			break
 		if not seen.has(boss.phases.current):
 			seen.append(boss.phases.current)
-		# A steady fight: about 30 damage a second, on what holds it while it is held.
-		if i % 20 == 0:
+		# A steady fight: about 30 damage a second, on what holds it while it is held; none while it is dazed, for a
+		# party quick enough fells it there, before its last rites.
+		if i % 20 == 0 and boss.phases.daze_left <= 0.0:
 			var held: Array[Actor] = _adds() if boss.health.held else ([] as Array[Actor])
 			combat.call("hit", wizard.id, held[0] if not held.is_empty() else boss, 10.0)
 		tick.run(STEP)

@@ -199,6 +199,7 @@ const RoomTintsScript := preload("res://gameplay/feel/room_tints.gd")
 const MouthSymbolsScript := preload("res://gameplay/feel/mouth_symbols.gd")
 const PartyMapViewScript := preload("res://gameplay/feel/party_map_view.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
+const HomeMarkScript := preload("res://gameplay/feel/home_mark.gd")
 const GateWorldMarksScript := preload("res://gameplay/feel/gate_world_marks.gd")
 const KindSymbolScript := preload("res://gameplay/feel/kind_symbol.gd")
 const InputManagerScript := preload("res://core/input/input_manager.gd")
@@ -850,6 +851,8 @@ var _mouth_symbols: MouthSymbolsScript = null
 var _party_map: PartyMapViewScript = null
 ## The gates' need marks the Y map draws (open-world OW4, `gate_marks.gd`).
 var _gate_marks: GateMarksScript = null
+## The open portal home the Y map marks (`home_mark.gd`).
+var _home_mark: HomeMarkScript = null
 ## The same marks over the key doors and rocks in the world (`gate_world_marks.gd`).
 var _gate_world_marks: GateWorldMarksScript = null
 ## The items on the ground (`ground_items.gd`, items I6).
@@ -1576,6 +1579,9 @@ func _ready() -> void:
 	_gate_marks.registry = registry
 	_gate_marks.bind(events)
 	_party_map.marks = _gate_marks
+	_home_mark = HomeMarkScript.new()
+	_home_mark.bind(events)
+	_party_map.home = _home_mark
 	_gate_world_marks = GateWorldMarksScript.new()
 	_gate_world_marks.name = "GateWorldMarks"
 	_gate_world_marks.marks = _gate_marks
@@ -2007,7 +2013,7 @@ func step(real_delta: float) -> void:
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
 	_cast_shades.step()
-	_window_watchers.step(real_delta, picture)
+	_window_watchers.step(real_delta, picture, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)

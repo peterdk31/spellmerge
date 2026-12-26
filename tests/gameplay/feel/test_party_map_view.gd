@@ -21,6 +21,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
 const MapFullScript := preload("res://hud/panels/map_full.gd")
 const DT: float = 1.0 / 60.0
+const SECOND_FRAMES: int = 60
 const WEST: int = 1
 const EAST: int = 2
 ## The screen the tests split (the game's pixels).
@@ -1306,3 +1307,38 @@ func test_the_shut_maps_skipped_frames_miss_nothing() -> void:
 	check(view.skipped_frames - skipped_before > 60 and checked > 60, "most idle frames shut and skipped (%d)" % checked)
 	check(frames.size() >= 2, "the maps opened and shut were told (%d)" % frames.size())
 	view.input = null
+
+
+## The portal home is marked over the room it opens in, rising in by rows on an open map; told again after
+## a restore it stands at once; the doors forgotten, it goes.
+func test_the_portal_home_is_marked_where_it_opens() -> void:
+	_start(1)
+	var view := feel.call(&"party_map") as PartyMapViewScript
+	var views := _two_views()
+	var area := Rect2(flow.biome.room_rect(0).get_center() - Vector2(24.0, 24.0), Vector2(48.0, 48.0))
+	view.step(DT, actors, 1, _grid(), views)
+	check(view.home_place() == -1 and view.home_rows() == 0, "no portal, no mark")
+	events.map_full_shown.emit(0, true)
+	ViewLater.run()
+	for frame in SECOND_FRAMES:
+		view.step(DT, actors, 1, _grid(), views)
+	events.gather_door_shown.emit(3, RoomKind.DOOR_PORTAL_HOME, area, 0, 1, false, true)
+	ViewLater.run()
+	var rows: Array[int] = []
+	for frame in SECOND_FRAMES:
+		view.step(DT, actors, 1, _grid(), views)
+		if rows.is_empty() or rows.back() != view.home_rows():
+			rows.append(view.home_rows())
+	check_equal(view.home_place(), 0, "over the room it stands in")
+	check_equal(rows, [0, 1, 2, 3, 4, 5] as Array[int], "a row at a time")
+	events.gather_door_shown.emit(-1, &"", Rect2(), 0, 0, false, true)
+	events.gather_door_shown.emit(3, RoomKind.DOOR_PORTAL_HOME, area, 0, 1, false, true)
+	ViewLater.run()
+	view.step(DT, actors, 1, _grid(), views)
+	check_equal(view.home_rows(), 5, "told again after a restore: as it stands")
+	events.gather_door_shown.emit(-1, &"", Rect2(), 0, 0, false, false)
+	ViewLater.run()
+	view.step(DT, actors, 1, _grid(), views)
+	check(view.home_place() == -1 and view.home_rows() == 0, "forgotten: gone")
+	events.map_full_shown.emit(0, false)
+	ViewLater.run()

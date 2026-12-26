@@ -183,7 +183,7 @@ Beside them today: the Cinder Rod costs 2 with 10 health, the Tomb Cudgel 4 with
 Since 2026-12-25 the gardens are the world run's fourth place (`content/runs/crypt.tres`), after the Lost Shore: every world holds all four, the first run's too.
 
 - **One gets there** as to every later place: over the bridge out of an earlier boss's hall, once that boss is down, into the Gardener's Bench. The Shears is the boss, the Rake may be in a secret lair, and a pocket world opened here is one of garden rooms.
-- **The last gate** stays in the Old Broom's hall and opens when all four bosses are down. It moves when the castle is built (the owner).
+- **The last gate** opens when all four bosses are down, in the hall the last of them fell in (the owner, 2026-12-25: "opens where the last boss fell"). No gate stands in any hall before. It moves when the castle is built (the owner).
 - **Its walkways** are up to 128 px long, 64 in the other places: the gardens' doorways lie deeper in, and with short ones no world with them could be made.
 - **How hard:** the steps between places stay as they were (0.125 a join and 0.125 a boss down), so the first three places are as hard as before and the gardens go on by the same line: 1.75 times for a fourth place entered last at the end of a chain (1.5 at the least, where it hangs on the Vaults themselves), where the Shore was the last with 1.5. The chamber runs went on by their line too. A fight's budget is 14, as there. **The owner has not judged it.**
 - **The layouts:** "hub", every place round the Old Broom's hall, is still in the list but can no longer be made: the hall has three doorways, one of them its own way in, and three places need three more. Nor can a branching world with all three there. The generator rolls another layout then. A fourth doorway alone made 1 hub in 120 worlds (tried, not kept): the places are too big to lie round one hall. The owner said "keep all layouts" ([third-place.md](third-place.md), answer 8), so what becomes of it is **an open question**: drop it, or make the places smaller.
@@ -197,7 +197,7 @@ Since 2026-12-25 the gardens are the world run's fourth place (`content/runs/cry
   | straight for the bosses (`--direct`), seed 3 | 29 min | 31 of 71 | 3.3 min | not measured | |
 
   The waiting is a gather door's: bots spread out, and the door opens once every wizard of that place is there. While some wait another is always on the way, so the time is the most a party that keeps together would save. The Shears took 68 to 74 s. The bots read nothing and lose no time to dying, as people do. How long a run should be is **an open question**.
-- **After the last boss** the bots walk back to the last gate, and clear what is left on the way. A person can teleport on the map to the Old Broom's hall; once every wizard in that place stands in the open gate, the others are brought. What would make it shorter without the map: the last gate opening where the last boss fell.
+- **After the last boss** the bots of these runs walked back to the last gate, then still in the first place, and cleared what was left on the way. Since 2026-12-25 it opens where the last boss fell, so that walk is gone; the runs were not timed again.
 - **Actor ids** with four players in four places, before any foe (24 worlds, seeds 0 to 23): 547 to 832 open, of 1,024. 832 is the most there can be, the last 192 being kept free of far props; four worlds reach it, and leave out some far props until ids are free. In the whole runs above 832 to 914 were open at the most.
 
 ## In the chamber runs
@@ -313,9 +313,10 @@ Nothing comes from other files or other games.
 - **Hedges are cut like battlements,** and low ones shallower. The Shears cuts them as before.
 - **The castle's own wall** stands along the north edge of every room, with its towers and lit windows; but not of the Shears's hall, where the castle itself comes up at the end.
 - **The windows** lie across the ground, two to four in a fight room, one or two in a small one, placed by hand: the biggest where the walks lead.
-- **The wizard's shadow** stands in one of them in five of the twenty rooms (and in the trial room): the Long Walk, the Knot, the Corner, the Rake's lawn and one treasure room. So he is met now and then, and never twice in a room. Mostly he only stands there. Every 12 to 28 seconds he turns his head, leans closer, or walks off and leaves the window empty for a while. It is drawn only: he sees nothing, and no rule of the game knows of him.
+- **The wizard's shadow** stands in one of them in six of the twenty rooms (and in the trial room): the Long Walk, the Knot, the Corner, the Rake's lawn, the Shears's hall and one treasure room. So he is met now and then, and never twice in a room. Mostly he only stands there. Every 12 to 28 seconds he turns his head, leans closer, or walks off and leaves the window empty for a while. It is drawn only: he sees nothing, and no rule of the game knows of him.
 - **One neglected corner in each room:** high grass, thorns, ivy, and often a lamp that has gone out. It creeps out of its corner along the edges, uneven, over the gravel and round the lamp, and thins out into the mown lawn, in a shape of its own in each room (the owner, 2026-12-25: "Yes, with wilder corners"). It stops nobody and hides nobody: bodies walk over it, and it lies on no flower bed and at no doorway.
-- **What may come,** not built: he is gone while the Rake lies in wait, and he comes to the window as a boss fight starts.
+- **He comes to watch, and is gone during the ambush** (the owner's picks, 2026-12-26): on the Rake's lawn and in the Shears's hall his window is empty until the boss wakes; then he walks up to the glass and watches the fight. Whenever the Rake lies hidden in the grass he walks off, and his window is empty until it is up again: a quiet hint that something is wrong. Which side he leaves by says nothing of where it lies.
+- **The Rake's lawn** (the owner's pick, 2026-12-25: "corners and statue"): the loose hedge bars are four L-shaped corners, and the wizard's statue stands between two lamps at the far end.
 
 ## The steps
 

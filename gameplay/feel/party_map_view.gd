@@ -58,6 +58,10 @@ extends CanvasLayer
 ## rises in by rows as a symbol does, and sinks out by rows once its gate is passed. With every map shut
 ## (or told again after a restore) it is drawn as it stands.
 ##
+## **The portal home** (`home_mark.gd`): over the symbol of the room it stands open in, a small ring in
+## the void's light, rising in by rows from the moment it opens (drawn as it stands with every map shut or
+## told again).
+##
 ## **Joins between biomes** (open-world OW11b, Feel's room hearing: Flow's `world_joins_shown`): a
 ## hidden join is never drawn while hidden (as if there were none), and draws as any bridge once shown;
 ## a main join still sealed carries a small seal over its middle (SEAL_SIDE map pixels, the stone's
@@ -90,6 +94,7 @@ const InputManagerScript := preload("res://core/input/input_manager.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
 const LootLooksScript := preload("res://gameplay/feel/loot_looks.gd")
 const GateMarksScript := preload("res://gameplay/feel/gate_marks.gd")
+const HomeMarkScript := preload("res://gameplay/feel/home_mark.gd")
 const ChamberMapLookScript := preload("res://gameplay/feel/chamber_map_look.gd")
 const ChamberDoorLooksScript := preload("res://gameplay/feel/chamber_door_looks.gd")
 
@@ -143,6 +148,8 @@ var pieces: RoomHearingScript = null
 var loot: LootMarkersScript = null
 ## The gates and their needs (`gate_marks.gd`, Feel's; null: no mark is drawn).
 var marks: GateMarksScript = null
+## The open portal home (`home_mark.gd`, Feel's; null: no mark is drawn).
+var home: HomeMarkScript = null
 var input: InputManagerScript = null
 ## A chamber run's doors as the world draws them (Feel's; null: none on the map), and its map.
 var chamber_doors: ChamberDoorLooksScript = null
@@ -236,6 +243,10 @@ var _seal_rows: PackedInt32Array = PackedInt32Array()
 var _joins_again: int = 0
 var _mark_lit: PackedInt32Array = PackedInt32Array()
 var _marks_again: int = 0
+## The portal home's place (-1: none), its mark's rows shown, and the telling of it read last.
+var _home_place: int = -1
+var _home_rows: int = 0
+var _home_told: int = 0
 ## The wizards' places and colours this frame (world pixels; INF: none), by seat.
 var _wizard_at: PackedVector2Array = PackedVector2Array([Vector2.INF, Vector2.INF, Vector2.INF, Vector2.INF])
 var _wizard_colour: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
@@ -647,6 +658,7 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 		for place in _mark_rows.size():
 			_mark_rows[place] = _mark_rows_wanted(place)
 			_mark_lit[place] = _mark_lit_wanted(place)
+	_read_home(grid)
 	var joins_again: int = pieces.joins_again() if pieces != null else 0
 	if joins_again != _joins_again:
 		# The joins told again (a world begun, a restore): their seals drawn as they stand.
@@ -678,6 +690,16 @@ func step(delta: float, table: ActorsScript, seats_here: int, grid: RoomGrid, vi
 		skipped_frames += 1
 		return
 	_place_and_tell(table, views, delta)
+
+
+## The portal home read where it was told anew: its mark rises in by rows, or stands (told after a restore).
+func _read_home(grid: RoomGrid) -> void:
+	if home == null or grid == null or home.told == _home_told:
+		return
+	_home_told = home.told
+	_home_place = grid.place_at(home.at) if home.at.is_finite() else -1
+	_home_rows = _home_rows_wanted() if home.again else 0
+	home.read()
 
 
 ## The wizards read, and each seat's frame placed in its view and told (`step`'s last part).
@@ -736,6 +758,8 @@ func is_moving() -> bool:
 		if _stage[seat] != _stage_wanted(seat) or _pick_stage[seat] != _pick_wanted(seat) or (_pick_changes(seat) and _pick_wanted_next(seat) > 0):
 			return true
 	if _any_open():
+		if _home_rows != _home_rows_wanted():
+			return true
 		for place in _shade.size():
 			if _shade[place] != _shade_wanted(place) or _in[place] != _in_wanted(place) or _symbol_rows[place] != _rows_wanted(place) or _done[place] != _done_wanted(place):
 				return true
@@ -759,6 +783,7 @@ func advance() -> void:
 			_pick[seat] = _pick_next[seat]
 			_ways[seat] = _ways_next[seat]
 		_pick_stage[seat] += signi(_pick_wanted(seat) - _pick_stage[seat])
+	_home_rows += signi(_home_rows_wanted() - _home_rows)
 	for place in _shade.size():
 		_shade[place] += signi(_shade_wanted(place) - _shade[place])
 		_in[place] += signi(_in_wanted(place) - _in[place])
@@ -826,6 +851,21 @@ func _mark_rows_wanted(place: int) -> int:
 	return GateMarksScript.MARK_SIDE if marks != null and marks.shows(place) and draws_symbol(place) else 0
 
 
+## The portal home's mark's rows: whole while the symbol of the room it stands in is drawn.
+func _home_rows_wanted() -> int:
+	return GateMarksScript.MARK_SIDE if _home_place >= 0 and _home_place < _rects.size() and draws_symbol(_home_place) else 0
+
+
+## The room the portal home is marked over (-1: none) and its mark's rows shown (for tests).
+func home_place() -> int:
+	return _home_place
+
+
+func home_rows() -> int:
+	_settled()
+	return _home_rows
+
+
 ## A sealed join's seal rows: whole over a main join between biomes still sealed whose bridge is drawn.
 func _seal_rows_wanted(place: int) -> int:
 	return SEAL_SIDE if pieces != null and pieces.is_join_sealed(place) and draws(place) else 0
@@ -880,6 +920,7 @@ func _settled() -> void:
 
 ## Every piece's look as it stands (with every map shut, nothing is seen changing).
 func _settle() -> void:
+	_home_rows = _home_rows_wanted()
 	for place in _shade.size():
 		_shade[place] = _shade_wanted(place)
 		_in[place] = _in_wanted(place)
@@ -1098,6 +1139,8 @@ func draw_map(canvas: SeatMap, seat: int) -> void:
 			KindSymbolScript.draw(canvas, marks.pixels_of(place), marks.shades_of(place, _mark_lit[place]), mark_corner(origin, scale, place), _mark_rows[place], scale, GateMarksScript.MARK_SIDE)
 		if _seal_rows[place] > 0:
 			_draw_seal(canvas, origin, scale, place)
+	if home != null and _home_rows > 0 and _home_place >= 0 and _home_place < _rects.size():
+		KindSymbolScript.draw(canvas, home.pixels, home.shades, mark_corner(origin, scale, _home_place), _home_rows, scale, GateMarksScript.MARK_SIDE)
 	if in_chambers():
 		_chambers.draw(canvas, origin, _area.position, ceili(_area.size.x / MAP_CELL), scale, MAP_CELL)
 	_draw_loot(canvas, seat, origin, scale)
@@ -1309,6 +1352,9 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 	_seal_rows.fill(0)
 	_joins_again = pieces.joins_again() if pieces != null else 0
 	_marks_again = marks.told_again if marks != null else 0
+	# Read again on the new pieces (`_read_home`).
+	_home_place = -1
+	_home_told = -1
 	_ends.resize(places * 2)
 	_ends.fill(-1)
 	_area = Rect2()

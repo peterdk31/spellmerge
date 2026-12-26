@@ -492,6 +492,21 @@ func test_a_wave_coming_in_as_others_are_called_runs_out_first() -> void:
 	check(_run().tide.side == RoomTide.Shore.RIGHT, "then theirs")
 
 
+## A called wave that crosses the whole room still comes in as its caller dies: from then on the floor past
+## the room's own reach is dry for good (the last gate opens there).
+func test_its_caller_dead_the_room_is_washed_by_its_own_waves_alone() -> void:
+	var caller: Actor = _walker(Vector2(240.0, 80.0))
+	caller.room = 0
+	_world.bus.tides_called.emit(caller.id, [_called(RoomTide.Shore.LEFT)] as Array[RoomTide])
+	_until(false)
+	check(_look_out(Vector2(400.0, 80.0)).washed, "called, the waves reach it")
+	_world.bus.enemy_died.emit(EventsScript.NO_PLAYER, caller, caller.place(), -1)
+	var look: TideLook = _look_out(Vector2(400.0, 80.0))
+	check(not look.washed, "the caller dead, the room's own waves do not")
+	check(look.until < INF, "but the one coming in is still looked out for")
+	check(_look_out(Vector2(132.0, 80.0)).washed, "the room's own reach is washed as ever")
+
+
 func test_whoever_looks_out_knows_when_the_wave_is_there() -> void:
 	var at := Vector2(132.0, 80.0)
 	var look: TideLook = _look_out(at)

@@ -931,7 +931,7 @@ signal element_lent(element: StringName, at: Vector2)
 ## stays empty (every cell safe). An ask with its answer, so the AI never calls the cover area.
 signal cover_danger_looked(actor: int, at: Vector2, reach: float, sight: CoverSight)
 ## Sender: ai (an attack that rides a wave, `AttackPlan.on_wave`). The actor `actor`, standing at `at`, looks out for
-## the next wave: the tide area fills `look` at once (`TideLook`); in a room with no tide it stays empty.
+## the next wave, or the flow area (no actor) whether waves reach the floor a portal home would open on: the tide area fills `look` at once (`TideLook`); in a room with no tide it stays empty.
 signal tide_looked(actor: int, at: Vector2, look: TideLook)
 ## Sender: the tide area (BJ1, docs/milestones/third-place.md). The foam of a wave of `tide` set out in
 ## room `room` `seconds` ago: 0 as it does, more after a restore. Its lanes, `RoomTide.CELL` wide, are

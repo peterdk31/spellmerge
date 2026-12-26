@@ -33,6 +33,7 @@ const NativeScript := preload("res://core/native/native.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 const PlumesScript := preload("res://gameplay/feel/plumes.gd")
 
+const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const FlownPointsScript := preload("res://gameplay/feel/flown_points.gd")
 
 const VIEW_ONLY: bool = true
@@ -71,6 +72,9 @@ var _pebble: Color = Palette.shades_of(&"stone")[2]
 
 ## The smoke plumes its balls trail (Feel's spectacle's; null: none).
 var plumes: PlumesScript = null
+## The dark halls of the world (Feel's; null: none): a landing in one is drawn over the dark, by `_dark_floor`.
+var dark_halls: DarkHallsScript = null
+var _dark_floor: Node2D = null
 ## The lobs drawn this frame (the view read in `step`; the empty one for none).
 var _none: LobView = LobView.new()
 var _view: LobView = _none
@@ -120,6 +124,12 @@ func _init() -> void:
 	_balls.draw.connect(_draw_balls)
 	_balls.material = _flown.plain
 	add_child(_balls)
+	_dark_floor = Node2D.new()
+	_dark_floor.name = "DarkFloor"
+	DarkHallsScript.raise(_dark_floor, true)
+	_dark_floor.visible = false
+	_dark_floor.draw.connect(_draw_floor.bind(true))
+	add_child(_dark_floor)
 	_ramp.resize(SPARE + 1)
 	_ramp_frame.resize(SPARE + 1)
 	_ramp_frame.fill(-1)
@@ -198,6 +208,9 @@ func step(view: LobView, ramp_of: Callable, births: BirthsScript, seconds: float
 		_flown.hand()
 	queue_redraw()
 	_balls.queue_redraw()
+	_dark_floor.visible = _view.lobs > 0 and dark_halls != null and dark_halls.any
+	if _dark_floor.visible:
+		_dark_floor.queue_redraw()
 
 
 ## Room for `lobs` lobs in this frame's lists.
@@ -288,7 +301,17 @@ func _trail(r: int, was: Vector2, at: Vector2, ramp: int, births: BirthsScript) 
 
 ## The floor's part: each lob's landing ring and its shadow.
 func _draw() -> void:
+	_draw_floor(false)
+
+
+## The floor's part over the dark of a hall (`over_dark`, on `_dark_floor`), or on the floor: the rings of the lobs that land
+## there, and each lob's shadow as far as it is dark where it is now.
+func _draw_floor(over_dark: bool) -> void:
+	var on: CanvasItem = _dark_floor if over_dark else self
 	for r in _view.lobs:
+		_draw_shadow(on, r, over_dark)
+		if lands_in_dark(r) != over_dark:
+			continue
 		var tint: Color = _colour[r]
 		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
 			# A clod is earth, its warning its caster's (`_ramp_for` asked it this frame).
@@ -297,13 +320,26 @@ func _draw() -> void:
 		var share: float = _view.share[r]
 		var wide: float = _view.radius[r] * lerpf(MARK_FROM, 1.0, share)
 		var mark := Color(tint.r, tint.g, tint.b, MARK_ALPHA * smoothstep(0.0, 0.35, share))
-		draw_arc(_view.to[r], wide, 0.0, TAU, 32, mark, MARK_LINE, false)
-		draw_circle(_view.to[r], 1.0, mark, true, -1.0, false)
-		var size: float = AirRules.shadow_share(_view.height(r))
-		var ground: Vector2 = (_view.ground(r) * 2.0).round() * 0.5
-		draw_set_transform(ground, 0.0, Vector2(SHADOW_SIZE.x, SHADOW_SIZE.y) * size * _view.grown[r])
-		draw_circle(Vector2.ZERO, 1.0, Color(Palette.OUTLINE, SHADOW_ALPHA * size), true, -1.0, false)
-		draw_set_transform(Vector2.ZERO)
+		on.draw_arc(_view.to[r], wide, 0.0, TAU, 32, mark, MARK_LINE, false)
+		on.draw_circle(_view.to[r], 1.0, mark, true, -1.0, false)
+
+
+## Lob `r`'s shadow on `on`: a flight over a hall's edge takes it from the floor over the dark, or back.
+func _draw_shadow(on: CanvasItem, r: int, over_dark: bool) -> void:
+	var ground: Vector2 = (_view.ground(r) * 2.0).round() * 0.5
+	var dark: float = dark_halls.dark_at(ground) if dark_halls != null and dark_halls.any else 0.0
+	var part: float = dark if over_dark else 1.0 - dark
+	if part < DarkHallsScript.BEGINS:
+		return
+	var size: float = AirRules.shadow_share(_view.height(r))
+	on.draw_set_transform(ground, 0.0, Vector2(SHADOW_SIZE.x, SHADOW_SIZE.y) * size * _view.grown[r])
+	on.draw_circle(Vector2.ZERO, 1.0, Color(Palette.OUTLINE, SHADOW_ALPHA * size * part), true, -1.0, false)
+	on.draw_set_transform(Vector2.ZERO)
+
+
+## Whether lob `r` of this frame lands in a dark hall.
+func lands_in_dark(r: int) -> bool:
+	return dark_halls != null and dark_halls.any and dark_halls.holds(_view.to[r])
 
 
 ## The air's part: each lob's ball.

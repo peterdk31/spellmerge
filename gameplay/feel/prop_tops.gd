@@ -62,12 +62,12 @@ var _cells: Image = Image.create_empty(CELLS, CELLS, false, Image.FORMAT_RGBA8)
 var _art_upload: TextureUpload = TextureUpload.new()
 var _rows_upload: TextureUpload = TextureUpload.new()
 var _cells_upload: TextureUpload = TextureUpload.new()
-## Where each picture lies in the art (by its texture's instance), and where the next goes: along a shelf.
+## Where the next picture goes, on square pages of ART_SIZE that lie in the art one under another, and where each lies
+## (by its texture's instance).
+var _packer: PagePacker = PagePacker.new(ART_SIZE, 0)
 var _places: Dictionary[int, Vector2i] = {}
 ## The box round all that is ever drawn in a frame of it (its frame's own pixels).
 var _used: Dictionary[int, Rect2i] = {}
-var _next: Vector2i = Vector2i.ZERO
-var _shelf: int = 0
 ## The near tall props' looks and the tops of their hit boxes over their feet, found again as the near
 ## bodies change; and what every sprite of theirs showed as the tables were last written.
 var _looks: Array[PropLook] = []
@@ -271,18 +271,15 @@ func _place_of(sprite: Sprite2D) -> Vector2i:
 	var laid: Image = _in_rows(picture, sprite) if picture != null else null
 	if laid != null and laid.get_width() <= ART_SIZE:
 		var size: Vector2i = laid.get_size()
-		if _next.x + size.x > ART_SIZE:
-			_next = Vector2i(0, _next.y + _shelf)
-			_shelf = 0
-		while _next.y + size.y > _art.get_height() and _art.get_height() < ART_MOST:
+		var spot: Vector3i = _packer.place(size)
+		var at := Vector2i(spot.y, spot.x * ART_SIZE + spot.z)
+		while spot.x >= 0 and at.y + size.y > _art.get_height() and _art.get_height() < ART_MOST:
 			_art.crop(ART_SIZE, _art.get_height() * 2)
-		if _next.y + size.y <= _art.get_height():
-			found = _next
+		if spot.x >= 0 and at.y + size.y <= _art.get_height():
+			found = at
 			var drawn: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_R8)
 			drawn.fill(Color.WHITE)
 			_art.blit_rect_mask(drawn, laid, Rect2i(Vector2i.ZERO, size), found)
-			_next.x += size.x
-			_shelf = maxi(_shelf, size.y)
 	_places[key] = found
 	if found.x < 0:
 		not_packed += 1

@@ -1,0 +1,426 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet@2x.png" id="parquet"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet_row@2x.png" id="parquet_row"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/aisle@2x.png" id="aisle"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/case_shade@2x.png" id="case_shade"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/loose_pages@2x.png" id="loose_pages"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/open_book@2x.png" id="open_book"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/glasses@2x.png" id="glasses"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_a@2x.png" id="letter_a"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/shelves@2x.png" id="shelves"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/library_window@2x.png" id="library_window"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cat_nook@2x.png" id="cat_nook"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/library_ladder@2x.png" id="library_ladder"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/decals/sleeping_cat.tscn" id="sleeping_cat"]
+[ext_resource type="Resource" path="res://content/props/castle_case/castle_case.tres" id="castle_case"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Resource" path="res://content/props/castle_book_tent/castle_book_tent.tres" id="castle_book_tent"]
+[ext_resource type="Resource" path="res://content/props/castle_books/castle_books.tres" id="castle_books"]
+[ext_resource type="Resource" path="res://content/props/castle_lamp/castle_lamp.tres" id="castle_lamp"]
+[ext_resource type="Resource" path="res://content/props/castle_stick_low/castle_stick_low.tres" id="castle_stick_low"]
+[ext_resource type="Resource" path="res://content/enemies/ember_imp/ember_imp.tres" id="ember_imp"]
+[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
+[ext_resource type="Resource" path="res://content/enemies/spitter/spitter.tres" id="spitter"]
+[ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
+[ext_resource type="Resource" path="res://content/enemies/grave_lantern/grave_lantern.tres" id="grave_lantern"]
+[ext_resource type="Resource" path="res://content/enemies/tomb_cudgel/tomb_cudgel.tres" id="tomb_cudgel"]
+[ext_resource type="Script" path="res://core/base/staff_item.gd" id="staff_item"]
+[ext_resource type="Resource" path="res://content/wizard/staffs/star/star.tres" id="star"]
+[ext_resource type="Script" path="res://tools/item_stand_in.gd" id="item"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_library/castle_library_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+
+[sub_resource type="Resource" id="fire"]
+script = ExtResource("staff_item")
+id = &"castle_fire"
+display_name = "Fire bolt"
+staff = ExtResource("star")
+cards = Array[StringName]([&"fire", &"bolt"])
+
+[sub_resource type="Resource" id="frost"]
+script = ExtResource("staff_item")
+id = &"castle_frost"
+display_name = "Frost bolt"
+staff = ExtResource("star")
+cards = Array[StringName]([&"frost", &"bolt"])
+
+[node name="CastleLibrary" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Lying" type="Node2D" parent="." groups=["draws_walls"]]
+z_index = -2
+
+[node name="Parquet1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(128, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet")
+
+[node name="Parquet2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(384, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet")
+
+[node name="Parquet3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(640, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet")
+
+[node name="Parquet4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(896, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet")
+
+[node name="ParquetRow1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(128, 512)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet_row")
+
+[node name="ParquetRow2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(384, 512)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet_row")
+
+[node name="ParquetRow3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(640, 512)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet_row")
+
+[node name="ParquetRow4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(896, 512)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("parquet_row")
+
+[node name="Aisle1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(353, 360)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("aisle")
+
+[node name="Aisle2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(753, 360)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("aisle")
+
+[node name="CaseShade1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(256, 264)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, 0)
+metadata/moves_with = NodePath(".")
+
+[node name="CaseShade2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(450, 412)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, 0)
+metadata/moves_with = NodePath(".")
+
+[node name="CaseShade3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(656, 264)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, 0)
+metadata/moves_with = NodePath(".")
+
+[node name="CaseShade4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(850, 412)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, 0)
+metadata/moves_with = NodePath(".")
+
+[node name="LoosePages1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(566, 440)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("loose_pages")
+
+[node name="OpenBook1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(350, 430)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("open_book")
+
+[node name="LoosePages2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(536, 272)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("loose_pages")
+
+[node name="LoosePages3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(905, 440)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("loose_pages")
+
+[node name="Glasses1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(730, 470)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("glasses")
+
+[node name="LetterA1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(130, 470)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("letter_a")
+
+[node name="Shelves1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(128, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shelves")
+
+[node name="Shelves2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(384, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shelves")
+
+[node name="Shelves3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(640, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shelves")
+
+[node name="Shelves4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(896, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shelves")
+
+[node name="LibraryWindow1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(230, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("library_window")
+
+[node name="CatNook1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(640, 81.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cat_nook")
+
+[node name="LibraryLadder1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(880, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("library_ladder")
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="SleepingCat1" parent="Decor" instance=ExtResource("sleeping_cat")]
+position = Vector2(640, 107)
+metadata/moves_with = NodePath(".")
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(230, 120)
+metadata/light_tint = Color(0.55, 0.72, 1, 1)
+metadata/light_reach = 170.0
+metadata/light_strength = 0.8
+metadata/light_flicker = 0.0
+
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(244, 250)
+metadata/light_tint = Color(0.55, 0.72, 1, 1)
+metadata/light_reach = 190.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.0
+
+[node name="Light3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(500, 366)
+metadata/light_tint = Color(0.5, 1, 0.56, 1)
+metadata/light_reach = 230.0
+metadata/light_strength = 0.34
+metadata/light_flicker = 0.05
+
+[node name="Light4" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(810, 326)
+metadata/light_tint = Color(0.5, 1, 0.56, 1)
+metadata/light_reach = 230.0
+metadata/light_strength = 0.34
+metadata/light_flicker = 0.05
+
+[node name="Light5" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(110, 526)
+metadata/light_tint = Color(0.5, 1, 0.56, 1)
+metadata/light_reach = 230.0
+metadata/light_strength = 0.34
+metadata/light_flicker = 0.05
+
+[node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]
+position = Vector2(500, 250)
+
+[node name="Shade2" type="Marker2D" parent="Decor" groups=["shade_light"]]
+position = Vector2(810, 250)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Case1" type="Node2D" parent="Props"]
+position = Vector2(256, 372)
+script = ExtResource("prop")
+prop = ExtResource("castle_case")
+
+[node name="Case2" type="Node2D" parent="Props"]
+position = Vector2(450, 520)
+script = ExtResource("prop")
+prop = ExtResource("castle_case")
+
+[node name="Case3" type="Node2D" parent="Props"]
+position = Vector2(656, 372)
+script = ExtResource("prop")
+prop = ExtResource("castle_case")
+
+[node name="Case4" type="Node2D" parent="Props"]
+position = Vector2(850, 520)
+script = ExtResource("prop")
+prop = ExtResource("castle_case")
+
+[node name="BookTent1" type="Node2D" parent="Props"]
+position = Vector2(366, 300)
+script = ExtResource("prop")
+prop = ExtResource("castle_book_tent")
+
+[node name="BookTent2" type="Node2D" parent="Props"]
+position = Vector2(760, 408)
+script = ExtResource("prop")
+prop = ExtResource("castle_book_tent")
+
+[node name="Books1" type="Node2D" parent="Props"]
+position = Vector2(556, 488)
+script = ExtResource("prop")
+prop = ExtResource("castle_books")
+
+[node name="Books2" type="Node2D" parent="Props"]
+position = Vector2(936, 268)
+script = ExtResource("prop")
+prop = ExtResource("castle_books")
+
+[node name="Lamp1" type="Node2D" parent="Props"]
+position = Vector2(500, 340)
+script = ExtResource("prop")
+prop = ExtResource("castle_lamp")
+
+[node name="Lamp2" type="Node2D" parent="Props"]
+position = Vector2(810, 300)
+script = ExtResource("prop")
+prop = ExtResource("castle_lamp")
+
+[node name="Lamp3" type="Node2D" parent="Props"]
+position = Vector2(110, 520)
+script = ExtResource("prop")
+prop = ExtResource("castle_lamp")
+
+[node name="StickLow1" type="Node2D" parent="Props"]
+position = Vector2(940, 500)
+script = ExtResource("prop")
+prop = ExtResource("castle_stick_low")
+starts = &"lit"
+
+[node name="Dummies" type="Node2D" parent="."]
+
+[node name="Foes" type="Node2D" parent="."]
+
+[node name="Foe1" type="Node2D" parent="Foes"]
+position = Vector2(560, 420)
+script = ExtResource("enemy")
+enemy = ExtResource("ember_imp")
+
+[node name="Foe2" type="Node2D" parent="Foes"]
+position = Vector2(730, 260)
+script = ExtResource("enemy")
+enemy = ExtResource("spitter")
+
+[node name="Foe3" type="Node2D" parent="Foes"]
+position = Vector2(740, 500)
+script = ExtResource("enemy")
+enemy = ExtResource("splinter")
+
+[node name="Foe4" type="Node2D" parent="Foes"]
+position = Vector2(920, 400)
+script = ExtResource("enemy")
+enemy = ExtResource("grave_lantern")
+
+[node name="Foe5" type="Node2D" parent="Foes"]
+position = Vector2(580, 300)
+script = ExtResource("enemy")
+enemy = ExtResource("tomb_cudgel")
+
+[node name="Items" type="Node2D" parent="."]
+
+[node name="FireBolt" type="Node2D" parent="Items"]
+position = Vector2(60, 416)
+script = ExtResource("item")
+item = SubResource("fire")
+
+[node name="FrostBolt" type="Node2D" parent="Items"]
+position = Vector2(60, 448)
+script = ExtResource("item")
+item = SubResource("frost")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(80, 336)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(80, 368)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(120, 336)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(120, 368)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 338.0
+offset_top = 488.0
+offset_right = 362.0
+offset_bottom = 512.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 352)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(992, 352)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(352, 544)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

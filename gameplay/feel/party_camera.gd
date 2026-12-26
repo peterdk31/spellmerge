@@ -68,6 +68,8 @@ const SHARED_FIT: float = 0.8
 const BACK_ROOM: float = 1.15
 ## How fast the camera eases to its target, per second (higher is snappier).
 const FOLLOW_SPEED: float = 6.0
+## The same for a picture it is asked to show (`staged`): slower, it is looked at, not played in.
+const STAGED_SPEED: float = 2.4
 ## A camera limit this wide or more counts as "no limit" (Godot's default is 10,000,000).
 const LIMIT_UNSET: float = 1000000.0
 
@@ -85,6 +87,9 @@ var pull_zoom: float = MAX_ZOOM
 var scene: Rect2 = Rect2()
 ## The seats whose view is drawn fully dark this frame (a bit a seat; Feel's, before `step`).
 var hidden_seats: int = 0
+## The part of the world Feel asks it to show in place of the wizards' (the run's ending; no area: none): eased to as the
+## wizards' is, but at STAGED_SPEED, and eased from again once it is let go.
+var staged: Rect2 = Rect2()
 
 ## The box round this machine's wizards, kept in the picture while it eases; a negative size
 ## before the first one found.
@@ -122,6 +127,11 @@ func room_entered() -> void:
 ## the world (0: nobody plays here; or their wizards are not made yet) everyone is held.
 func look(table: ActorsScript, seats: int) -> void:
 	if table == null:
+		return
+	if staged.has_area():
+		_held = 0
+		_let_go = true
+		hold(staged.grow(-CAMERA_MARGIN))
 		return
 	_held = followed.standing(table, seats)
 	var found: int = _held
@@ -185,10 +195,11 @@ func step(delta: float) -> void:
 		snap()
 		return
 	_aim()
-	var weight: float = 1.0 - exp(-FOLLOW_SPEED * delta)
+	var weight: float = 1.0 - exp(-(STAGED_SPEED if staged.has_area() else FOLLOW_SPEED) * delta)
 	var at: Vector2 = camera.position.lerp(target_position, weight)
 	var zoom: float = lerpf(camera.zoom.x / _grid(), target_zoom, weight)
-	zoom = _zoom_to_hold(at, zoom)
+	if not staged.has_area():
+		zoom = _zoom_to_hold(at, zoom)
 	camera.zoom = Vector2.ONE * (zoom * _grid())
 	camera.position = _clamp_centre(at, zoom)
 

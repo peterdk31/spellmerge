@@ -125,6 +125,7 @@ func _ready() -> void:
 	events.run_foreseen.connect(_on_run_foreseen)
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.run_outcome_reached.connect(_on_run_outcome_reached)
+	events.run_best_asked.connect(_on_run_best_asked)
 	events.enemy_died.connect(_on_enemy_died)
 	events.damage_dealt.connect(_on_damage_dealt)
 	events.item_picked_up.connect(_on_item_picked_up)
@@ -235,6 +236,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# Its last place and how the run ends there (the wizard's castle CS8b): Flow's joins keep its door.
 		made.last_place = played.last_place()
 		made.last_ending = played.world.last_ending if made.last_place >= 0 else &""
+	if played.ending == WorldRules.ENDING_OWN:
+		made.last_ending = played.ending
+	made.bosses_fall = played.bosses_fall
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
@@ -409,6 +413,11 @@ func _on_run_outcome_reached(victory: bool) -> void:
 	tally.finish(victory, Sim.found(self).tick)
 	events.run_ended.emit(victory)
 	events.run_summary_told.emit(tally.rows())
+
+
+## Flow asks who did best (the run's ending): the seats by the damage they dealt.
+func _on_run_best_asked() -> void:
+	events.run_best_told.emit(tally.best_at(RunTally.Stat.DEALT))
 
 
 ## This machine plays on save slot `slot` from now on (NONE: no save).

@@ -35,6 +35,8 @@ extends Node
 ##   balance, and `runedust_told(balance)` says it again whenever a change was written or another slot
 ##   chosen, so the HUD shows the save's own number and never builds a save path.
 ##
+## - **The run's ending seen** (`ENDING_SEEN`): asked for and set by the ending's words (`ending/ending_words.gd`).
+##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -49,6 +51,9 @@ const FLUSH_EVERY: float = 300.0
 const RUN_FOLDER: StringName = &"runs"
 ## The hub's currency (`currency_changed`'s id) the save keeps.
 const RUNEDUST: StringName = &"runedust"
+
+## The flag of the run's ending seen: it can be skipped from then on.
+const ENDING_SEEN: StringName = &"ending_seen"
 
 ## The slot in play's Runedust balance, said after a change of it was written or a slot was chosen
 ## (`runedust()`'s number then).
@@ -271,6 +276,15 @@ func runedust() -> int:
 	if slots == null or not slots.is_used(slot):
 		return 0
 	return slots.open(slot).meta().runedust
+
+
+## Whether the slot in play has seen the run's ending, and that it has now (`ending/ending_words.gd`).
+func was_ending_seen() -> bool:
+	return has_slot() and slots.open(slot).has_flag(ENDING_SEEN)
+
+
+func keep_ending_seen() -> void:
+	_on_unlock_gained(ENDING_SEEN)
 
 
 ## Whether a used slot is in play (the hub's counter shows only then).

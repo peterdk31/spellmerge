@@ -71,6 +71,7 @@ func _step_reactions(real_delta: float) -> void:
 		if _react_left[at] <= 0.0 or not alive:
 			if alive:
 				sprite.material = null
+				LitArt.again(sprite)
 				sprite.scale = _react_scale[at]
 			_drop_reaction(at)
 		else:

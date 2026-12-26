@@ -2042,6 +2042,7 @@ func step(real_delta: float) -> void:
 		_wind_gathers.spells = spells
 		_wind_gathers.flash_on = flash_enabled
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
+	_spectacle.hand_spells(seen, flash_enabled)
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
 	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)

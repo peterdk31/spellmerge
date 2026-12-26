@@ -92,6 +92,10 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## foes and players stand out of a night: 1 (the default) as dark as the floor. One over `ambient` is as
 ## much as it can be worth. Its own part of a world, as `ambient` is. Drawn only with spell light.
 @export_range(1.0, 3.0, 0.05) var body_lift: float = 1.0
+## How strongly the spells' light shows on its floor, its things and its bodies (gameplay/feel/spell_glow.gd): 1
+## (the default) as elsewhere, already evened out for `ambient`; less where the stone is pale, more where it is
+## dull, 0 none. Its own part of a world, as `ambient` is. Drawn only with spell light.
+@export_range(0.0, 2.0, 0.05) var spell_glow: float = 1.0
 ## How much of its kind's tint (`RoomKind.light_tint`: a boss's red, a rest's yellow) the room's light
 ## takes: 1 (the default) all of it, 0 none, for a place whose own colour is its look. Drawn only with
 ## spell light.

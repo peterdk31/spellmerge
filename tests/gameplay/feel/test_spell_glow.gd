@@ -1,0 +1,215 @@
+extends "res://tests/support/suite.gd"
+## The spells' light on the world (gameplay/feel/spell_glow.gd, glow_field.gd; the owner, 2026-12-26): a light
+## comes, goes and gives way softly, the sum is capped, "Flashes" off holds it still, and the native kernel
+## (`LightKernel.glow_follow`, `glow_rows`, `glow_field`) does what the GDScript does, to the byte.
+
+const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
+const FieldScript := preload("res://gameplay/feel/glow_field.gd")
+const NativeScript := preload("res://core/native/native.gd")
+
+const FRAME: float = 1.0 / 60.0
+const COLUMNS: Array[StringName] = [&"source", &"id", &"index", &"held", &"at", &"end", &"way", &"strength", &"most", &"reach", &"pop", &"age", &"seconds", &"kind", &"colour", &"gain", &"gain_to", &"hall", &"hall_to", &"rows", &"taken"]
+const VIEW: PackedVector4Array = [Vector4(0.0, 0.0, 640.0, 360.0)]
+const TWO: PackedVector4Array = [Vector4(0.0, 0.0, 320.0, 360.0), Vector4(500.0, 100.0, 1220.0, 460.0)]
+
+
+## One shot at `at` (or none: `there` false) followed and written a frame on.
+static func _shoot(glow: GlowScript, at: Vector2, there: bool = true, size: float = 4.0, kind: int = GlowScript.PLAIN, now: float = 1.0) -> void:
+	var places := PackedVector2Array([at])
+	glow.begin()
+	glow.follow(GlowScript.SHOT, PackedInt64Array([7]), places, places, PackedByteArray([1 if there else 0]), PackedFloat32Array([size]), 1, 1.0, VIEW, FRAME)
+	for b in glow.begun_count:
+		var slot: int = glow.begun[b]
+		glow.colour[slot] = Color(1.0, 0.5, 0.2)
+		glow.kind[slot] = kind
+		glow.gain[slot] = 1.0
+		glow.gain_to[slot] = 1.0
+	glow.write(now, FRAME)
+
+
+static func _strength(glow: GlowScript) -> float:
+	var sum: float = 0.0
+	for k in glow.count:
+		sum += glow.rows[k * GlowScript.ROW + GlowScript.R_STRENGTH]
+	return sum
+
+
+func test_a_light_comes_and_goes_softly() -> void:
+	var glow := GlowScript.new()
+	var last: float = 0.0
+	var most: float = 0.0
+	for frame in 90:
+		_shoot(glow, Vector2(100.0 + float(frame) * 3.0, 100.0), frame < 40)
+		var now: float = _strength(glow)
+		check(absf(now - last) < 0.27, "frame %d: %s after %s is no jump" % [frame, now, last])
+		most = maxf(most, now)
+		last = now
+	check(most > 0.7, "it lit (%s)" % most)
+	check_equal(glow.count, 0, "and is out")
+	check_equal(glow.source[0], GlowScript.NONE, "its slot is free again")
+
+
+func test_a_small_shot_is_weak_and_a_blast_strongest() -> void:
+	var small := GlowScript.new()
+	var large := GlowScript.new()
+	for frame in 20:
+		_shoot(small, Vector2(100.0, 100.0), true, 1.5)
+		_shoot(large, Vector2(100.0, 100.0), true, 9.0)
+	check(_strength(small) < _strength(large) * 0.6, "a small shot gives less")
+	var blast := GlowScript.new()
+	blast.burst(Vector2(100.0, 100.0), 60.0, 1.0, 0.4, Color(1.0, 0.5, 0.2))
+	var most: float = 0.0
+	for frame in 30:
+		blast.write(0.0, FRAME)
+		most = maxf(most, _strength(blast))
+	check(most > _strength(large), "a blast gives more")
+	check_equal(blast.count, 0, "and is over")
+
+
+func test_flashes_off_holds_every_light_still() -> void:
+	for kind in [GlowScript.FIRE, GlowScript.LIGHTNING]:
+		var glow := GlowScript.new()
+		glow.flashes = false
+		var last: float = -1.0
+		for frame in 60:
+			_shoot(glow, Vector2(100.0, 100.0), true, 4.0, kind, float(frame) * FRAME)
+			if frame > 20:
+				check(last < 0.0 or is_equal_approx(_strength(glow), last), "kind %d holds still" % kind)
+				last = _strength(glow)
+		_shoot(glow, Vector2(100.0, 100.0), false, 4.0, kind)
+		check(_strength(glow) < last, "and does not flare as it ends")
+
+
+## With every slot taken a stronger light still comes, once the least one has gone out for it.
+func test_a_strong_light_takes_a_weak_ones_place_softly() -> void:
+	var glow := GlowScript.new()
+	var ids := PackedInt64Array()
+	var places := PackedVector2Array()
+	var sizes := PackedFloat32Array()
+	for k in GlowScript.MOVING + 1:
+		ids.append(k + 1)
+		places.append(Vector2(20.0 + float(k % 10) * 5.0, 20.0 + float(k / 10) * 5.0))
+		sizes.append(1.5)
+	places[GlowScript.MOVING] = Vector2(320.0, 180.0)
+	sizes[GlowScript.MOVING] = 9.0
+	var none := PackedByteArray()
+	var held: bool = false
+	for frame in 90:
+		glow.begin()
+		glow.follow(GlowScript.SHOT, ids, places, places, none, sizes, GlowScript.MOVING if frame < 30 else GlowScript.MOVING + 1, 1.0, VIEW, FRAME)
+		glow.write(1.0, FRAME)
+		check(glow.count <= GlowScript.MOVING, "never more than there is room for")
+		held = held or glow.id.has(GlowScript.MOVING + 1)
+	check(held, "the strong one is lit")
+
+
+func test_the_sum_is_capped() -> void:
+	var field := FieldScript.new()
+	var glow := GlowScript.new()
+	for k in 14:
+		glow.burst(Vector2(300.0 + float(k) * 30.0, 180.0), 300.0, 4.0, 1.0, Color(1.0, 0.6, 0.6, 1.0))
+	for frame in 6:
+		glow.write(1.0, FRAME)
+	field.fit(VIEW)
+	field.work(glow.rows, glow.count)
+	var top: int = 0
+	for at in range(0, FieldScript.SLOT_WIDTH * FieldScript.SLOT_HEIGHT * 4, 4):
+		top = maxi(top, field.bytes[at])
+	check(top > 200 and top <= 255, "many lights bend to one's (%d)" % top)
+	check(field.lit, "lit")
+	field.work(glow.rows, 0)
+	check(not field.lit, "none: the shaders are told so")
+
+
+func test_a_views_slot_lies_on_the_worlds_grid_and_holds_its_box() -> void:
+	var field := FieldScript.new()
+	field.fit(TWO)
+	for k in 2:
+		var corner: Vector2 = field.corners[k]
+		check_equal(corner, (corner / field.cell).round() * field.cell, "on the grid")
+		var end: Vector2 = corner + Vector2(FieldScript.SLOT_WIDTH, FieldScript.SLOT_HEIGHT) * field.cell
+		check(corner.x < TWO[k].x and corner.y < TWO[k].y and end.x > TWO[k].z and end.y > TWO[k].w, "round its box")
+	field.fit(PackedVector4Array([Vector4(0.0, 0.0, 2000.0, 1200.0)]))
+	check(field.cell > FieldScript.CELL, "a view that shows more has larger cells")
+
+
+## Seeded lists of shots that come, move, jump and end, bursts and a beam, over `frames` frames.
+static func _play(glow: GlowScript, field: FieldScript, frames: int, flashes: bool, told: Callable) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1234
+	glow.flashes = flashes
+	const SHOTS: int = 90
+	var ids := PackedInt64Array()
+	var places := PackedVector2Array()
+	var was := PackedVector2Array()
+	var alive := PackedByteArray()
+	var sizes := PackedFloat32Array()
+	for k in SHOTS:
+		ids.append(k)
+		places.append(Vector2(rng.randf_range(-100.0, 1300.0), rng.randf_range(-80.0, 520.0)))
+		alive.append(1 if rng.randf() < 0.7 else 0)
+		sizes.append(rng.randf_range(0.5, 11.0))
+	was = places.duplicate()
+	var none := PackedByteArray()
+	for frame in frames:
+		for k in SHOTS:
+			was[k] = places[k]
+			places[k] += Vector2(rng.randf_range(-6.0, 6.0), rng.randf_range(-6.0, 6.0))
+			if rng.randf() < 0.01:
+				places[k] += Vector2(200.0, 0.0)
+			if rng.randf() < 0.03:
+				alive[k] = 1 - alive[k]
+				ids[k] += 1000
+		var delta: float = rng.randf_range(0.004, 0.05)
+		glow.begin()
+		for list in 2:
+			var from: int = [GlowScript.SHOT, GlowScript.SAW][list]
+			var of: int = SHOTS if list == 0 else 5 + frame % 4
+			glow.follow(from, ids, places, was, alive if list == 0 else none, sizes, of, 0.37, TWO, delta)
+			for b in glow.begun_count:
+				var slot: int = glow.begun[b]
+				glow.colour[slot] = Color(rng.randf(), rng.randf(), rng.randf())
+				glow.kind[slot] = rng.randi_range(0, 3)
+				glow.gain[slot] = rng.randf_range(0.3, 3.5)
+				glow.gain_to[slot] = rng.randf_range(0.3, 3.5)
+				glow.hall_to[slot] = float(rng.randi_range(0, 1))
+		var beam: int = glow.hold(GlowScript.BEAM, 5)
+		if beam >= 0:
+			glow.at[beam] = Vector2(40.0, 60.0 + float(frame))
+			glow.end[beam] = Vector2(260.0, 200.0)
+			glow.most[beam] = 0.75
+			glow.reach[beam] = 56.0
+		if rng.randf() < 0.3:
+			glow.burst(Vector2(rng.randf_range(0.0, 1200.0), rng.randf_range(0.0, 460.0)), rng.randf_range(20.0, 120.0), rng.randf_range(0.2, 1.4), rng.randf_range(0.1, 0.8), Color(rng.randf(), rng.randf(), rng.randf()))
+		glow.write(float(frame) * 0.0173, delta)
+		if frame % 12 == 11:
+			field.fit(TWO)
+			field.work(glow.rows, glow.count)
+		told.call(frame)
+
+
+func test_the_native_kernel_lights_as_the_gdscript_to_the_byte() -> void:
+	if not NativeScript.loaded():
+		check(OS.get_environment("SPELLMERGE_NATIVE") != "required", "the native module is loaded")
+		return
+	for flashes: bool in [true, false]:
+		var seen: Array[Dictionary] = [{}, {}]
+		for native in 2:
+			var glow := GlowScript.new()
+			var field := FieldScript.new()
+			check_equal(glow.use_native(native == 1), native == 1, "the lights' kernel knows the script")
+			check_equal(field.use_native(native == 1), native == 1, "the field's kernel knows the script")
+			var into: Dictionary = seen[native]
+			_play(glow, field, 60, flashes, func(frame: int) -> void:
+				var all: Array = [glow.count, glow.begun_count]
+				for column: StringName in COLUMNS:
+					var values: Variant = glow.get(column)
+					all.append(values.to_byte_array().hex_encode() if not values is PackedByteArray else values.hex_encode())
+				all.append(field.bytes.hex_encode() if frame % 12 == 11 else "")
+				into[frame] = all)
+		for frame: int in seen[0]:
+			for part in seen[0][frame].size():
+				if seen[0][frame][part] != seen[1][frame][part]:
+					check(false, "frame %d: %s differs" % [frame, COLUMNS[part - 2] if part >= 2 and part - 2 < COLUMNS.size() else str(part)])
+					return
+	check(true, "the same")

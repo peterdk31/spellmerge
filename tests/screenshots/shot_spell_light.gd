@@ -1,94 +1,197 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of spell light (gameplay/feel/spell_light.gd; docs/milestones/spell-spectacle.md,
-## P3a): shots in the crypt arena, which cast no light into it (the owner, 2026-12-14: their own
-## glow sprites are their light), and the arena's torches, in three steps.
-## The same still frame three times: `spell_light_off` (the setting off: the room as it was),
-## `spell_light_on` (ambient 1.0, as the game draws it now: light only brightens) and
-## `spell_light_ambient_07` (a dev look at a darker room, ambient 0.7); and each at 3x round the
-## middle (`..._3x`). The shots: the four players' plain bolts, a fire, a frost, a storm and a
-## lightning bolt, a bigger fire bolt, an enemy's bolt and a rune, some beside the walls and the
-## pillars; the arena's torches light (P3b). In the middle, a plain bolt beside an atom. The owner's picks of a room's ambient and of the
-## light's steps are drawn by shot_spell_light_rooms.gd.
+## Films of the spells' light on the world (gameplay/feel/world_glow.gd): rooms as they are played, the same moments
+## with it and without (`--glow=0`), one seed. With --fixed-fps 60 only.
+##
+## `-- --scenes=name=gardens+room=gardens_avenue+at=x,y+cards=bolt,fire|...` over the words given for all:
+## `--room` (a room's id, `hub`), `--players`, `--fight=1` (foes come), `--budget`, `--crowd=1` (forty foes),
+## `--cards=bolt,fire/bolt,frost` (a spell a seat, by turns), `--at=x,y;x,y` (how far from where they come in they stand), `--aim=x,y` (else the
+## nearest foe), `--every` (frames between casts), `--skip`, `--film` (frames, every `--step`th saved as
+## `<name>/0000.jpg`), `--glow=0..2` (every room's `spell_glow`), `--bench=<turns>` (no pictures: what it costs).
 
-## The rune card's own shot shader, which draws its still shots.
-const RUNE: Shader = preload("res://content/spells/carriers/rune/rune.gdshader")
-const ManagerScript := preload("res://core/projectiles/projectile_manager.gd")
-const ActorSeats := preload("res://tests/support/actor_seats.gd")
-const ROOM := preload("res://content/rooms/crypt/arena_01.tscn")
-const FIRE := preload("res://content/spells/elements/fire/fire.tres")
-const FROST := preload("res://content/spells/elements/frost/frost.tres")
-const STORM := preload("res://content/spells/elements/storm/storm.tres")
-const LIGHTNING := preload("res://content/spells/elements/lightning/lightning.tres")
-const BIGGER := preload("res://content/spells/modifiers/bigger/bigger.tres")
-const BOLT := preload("res://content/spells/carriers/bolt/bolt.tres")
-const ATOM := preload("res://content/spells/carriers/atom/atom.tres")
-const BOLT_RADIUS: float = 5.0
-const MIDDLE := Vector2(320.0, 180.0)
+const FIGHT_SEED: int = 5
+const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 
-var _shots: Node = null
+var _args: Dictionary[String, String] = {}
+var _frame: int = 0
+var _flow: Node = null
+var _input: Node = null
+var _places: Array[Vector2] = []
+
+
+func _init() -> void:
+	pin_room = false
 
 
 func take() -> void:
-	if not need(["Projectiles", "Feel"]):
+	for word: String in OS.get_cmdline_user_args():
+		_args[word.get_slice("=", 0).trim_prefix("--")] = word.substr(word.find("=") + 1)
+	var all: Dictionary[String, String] = _args.duplicate()
+	for scene: String in all.get("scenes", "name=spell_light").split("|"):
+		_args = all.duplicate()
+		_places.clear()
+		_frame = 0
+		for word: String in scene.split("+"):
+			_args[word.get_slice("=", 0)] = word.substr(word.find("=") + 1)
+		await _take_room()
+		_flow.call("stop_run")
+		await settle(4)
+
+
+func _take_room() -> void:
+	_flow = root.get_node("Flow")
+	_input = root.get_node("PlayerInput")
+	var players: int = int(_args.get("players", "1"))
+	for seat in players:
+		_input.call("add_virtual_device", seat)
+	root.get_node("Feel").call("set_spell_light", true)
+	if not await _start(players):
 		return
-	_shots = root.get_node("Projectiles")
-	var feel: Node = root.get_node("Feel")
-	var actors: ActorSeats.ActorsScript = ActorSeats.autoload()
-	if actors == null:
-		fail("there is no Actors autoload")
+	var fight: bool = _args.get("fight", "0") == "1"
+	if _args.has("at"):
+		for a: String in _args["at"].split(";"):
+			_places.append(Vector2(float(a.get_slice(",", 0)), float(a.get_slice(",", 1))))
+		for seat in mini(players, _places.size()):
+			var wizard := _flow.call("get_wizard", seat) as Actor
+			wizard.set_place(wizard.global_position + _places[seat])
+	_arm(players)
+	if _args.get("crowd", "0") == "1":
+		_crowd()
+	root.get_node("Hud").set("visible", false)
+	# The game steps and nothing is drawn while it waits; it needs --fixed-fps, and must go if the game gets GPU
+	# particles. Its last frames are drawn, for a floor is baked a tile a drawn frame.
+	RenderingServer.render_loop_enabled = false
+	await _play(maxi(int(_args.get("skip", "90")) - 24, 1), players, fight)
+	RenderingServer.render_loop_enabled = true
+	await _play(24, players, fight)
+	if _args.has("bench"):
+		await _bench(players)
 		return
-	ActorSeats.seat_wizards(actors)
-	var enemy: int = ActorSeats.enemy(actors)
-	var room: Node = ROOM.instantiate()
-	root.add_child(room)
-	_shots.call("set_bounds", Rect2(Vector2.ZERO, SCREEN))
-	_shots.call("set_cap", 200)
-	for p in 4:
-		_bolt(p, Vector2(110.0 + 140.0 * p, 70.0), BOLT_RADIUS, Color.WHITE, PackedInt32Array())
-	_bolt(0, Vector2(150.0, 180.0), BOLT_RADIUS, FIRE.get("tint") as Color, PackedInt32Array([int(FIRE.get("look_layer"))]))
-	_bolt(1, Vector2(250.0, 230.0), BOLT_RADIUS, FROST.get("tint") as Color, PackedInt32Array([int(FROST.get("look_layer"))]))
-	_bolt(2, Vector2(390.0, 230.0), BOLT_RADIUS, STORM.get("tint") as Color, PackedInt32Array([int(STORM.get("look_layer"))]))
-	_bolt(3, Vector2(490.0, 180.0), BOLT_RADIUS, LIGHTNING.get("tint") as Color, PackedInt32Array([int(LIGHTNING.get("look_layer"))]))
-	_bolt(0, Vector2(320.0, 300.0), BOLT_RADIUS * 2.0, FIRE.get("tint") as Color, PackedInt32Array([int(FIRE.get("look_layer")), int(BIGGER.get("look_layer"))]))
-	_bolt(enemy, Vector2(560.0, 300.0), BOLT_RADIUS, Color.WHITE, PackedInt32Array())
-	# A bolt and an atom side by side.
-	for card: Resource in [BOLT, ATOM]:
-		_shots.call("spawn", 1, Vector2(285.0 if card == BOLT else 355.0, 150.0), Vector2(0.01, 0.0), 600.0, float(card.get("radius")))
-	var rune: int = _shots.call("spawn", 0, Vector2(80.0, 300.0), Vector2.ZERO, 600.0, 14.0, 1, 0, 0, ManagerScript.MOTION_STILL) as int
-	_shots.call("set_carrier_card", rune, &"rune", _shots.call("register_body", RUNE))
-	_dress(rune, FIRE.get("tint") as Color, PackedInt32Array([int(FIRE.get("look_layer"))]))
-	if int(_shots.get("drawn")) < 0:
-		fail("no shots")
+	var shot_name: String = _args.get("name", "spell_light")
+	DirAccess.make_dir_recursive_absolute("%s/%s" % [SHOTS_DIR, shot_name])
+	var step: int = int(_args.get("step", "2"))
+	for at in int(_args.get("film", "2")) / step:
+		RenderingServer.render_loop_enabled = false
+		await _play(maxi(step - 1, 1), players, fight)
+		RenderingServer.render_loop_enabled = true
+		(await grab()).save_jpg("%s/%s/%04d.jpg" % [SHOTS_DIR, shot_name, at], 0.95)
+
+
+## A spell a seat, by turns (`--cards`).
+func _arm(players: int) -> void:
+	if not _args.has("cards"):
 		return
-	feel.call("set_spell_light", false)
+	var spells: Node = root.get_node("Spells")
+	var kits: PackedStringArray = _args["cards"].split("/")
+	for seat in players:
+		var cards: Array[StringName] = []
+		for card: String in kits[seat % kits.size()].split(","):
+			cards.append(StringName(card))
+		spells.call("install_staff", (_flow.call("get_wizard", seat) as Actor).id, 1, spells.call("compile_staff", cards, STAFF))
+
+
+## `frames` frames of the game, each wizard casting in turn, straight from its staff (mana and wind-ups aside).
+func _play(frames: int, players: int, fight: bool) -> void:
+	var every: int = int(_args.get("every", "40"))
+	for frame in frames:
+		for seat in players if fight or _args.has("aim") else 0:
+			var wizard := _flow.call("get_wizard", seat) as Actor
+			if wizard == null:
+				continue
+			var aim: Vector2 = _aim(wizard)
+			_input.call("send_virtual_aim", seat, aim)
+			if (_frame + seat * 13) % every == 0:
+				root.get_node("Spells").call("cast_staff", wizard.id, 1, wizard.global_position + Vector2(0.0, -12.0) + aim * 14.0, aim, 100.0)
+		_frame += 1
+		await process_frame
+
+
+func _start(players: int) -> bool:
+	var id := StringName(_args.get("room", "gardens_avenue"))
+	var registry: Node = root.get_node("Registry")
+	var room := registry.call("get_resource", &"rooms", id) as RoomBase
+	if room == null:
+		fail("no room %s" % id)
+		return false
+	seed(FIGHT_SEED)
+	if id == &"hub":
+		room.spell_glow = float(_args.get("glow", str(room.spell_glow)))
+		EventBus.of(root).emit_signal("hub_requested", 0)
+		if not await wait_for(func() -> bool: return _flow.get("mode") == &"hub" and _flow.call("get_wizard", players - 1) != null, 600):
+			fail("the hub did not start")
+			return false
+		await settle(20)
+		return true
+	room = room.duplicate() as RoomBase
+	room.id = StringName("%s_lit" % id)
+	room.spell_glow = float(_args.get("glow", str(room.spell_glow)))
+	var fill: StringName = RoomKind.FILL_ENEMIES if _args.get("fight", "0") == "1" else RoomKind.FILL_NONE
+	if _args.get("fill", "") != "":
+		fill = StringName(_args["fill"])
+	_flow.set("run_id_to_play", PinnedRun.pin(registry, room, &"", fill, int(_args.get("budget", "18"))))
+	if not _flow.call("start_run", 0):
+		fail("the run did not start")
+		return false
 	await settle(30)
-	if int(_shots.get("drawn")) < 10:
-		fail("the shots are not drawn, got %d" % int(_shots.get("drawn")))
-		return
-	await _take("spell_light_off")
-	feel.call("set_spell_light", true)
-	if feel.call("light") == null:
-		fail("no spell light with the setting on")
-		return
-	await _take("spell_light_on")
-	feel.call("light").call("set_ambient", 0.7)
-	await _take("spell_light_ambient_07")
-	feel.call("light").call("set_ambient", 1.0)
+	return true
 
 
-func _take(shot_name: String) -> void:
-	await settle(6)
-	var image: Image = await grab()
-	save(image, shot_name)
-	save_crop(image, MIDDLE, shot_name + "_3x", Vector2i(200, 110), 3)
+## Forty foes with health to last the measuring, spread over the room, and wizards that last too.
+func _crowd() -> void:
+	var kinds: Array[StringName] = [&"bone_scepter", &"torch"]
+	for n in 40:
+		var data := (_flow.call("_enemy_data_of", kinds[n % 2]) as EnemyBase).duplicate() as EnemyBase
+		data.max_health = 100000.0
+		var at := Vector2(80.0 + 68.0 * (n % 8), 70.0 + 50.0 * floorf(n / 8.0))
+		_flow.call("_stand_enemy", (_flow.call("get_wizard", 0) as Node).get_parent(), data, at)
+	for seat in 4:
+		var wizard := _flow.call("get_wizard", seat) as Actor
+		if wizard != null:
+			wizard.health.max_health = 100000.0
+			wizard.health.health = 100000.0
 
 
-## A bolt of `caster` that barely moves (the sheet is a still), with a core and layers.
-func _bolt(caster: int, at: Vector2, radius: float, tint: Color, look: PackedInt32Array) -> void:
-	var slot: int = _shots.call("spawn", caster, at, Vector2(0.01, 0.0), 600.0, radius) as int
-	_dress(slot, tint, look)
+## Toward `--aim`, else the nearest foe.
+func _aim(wizard: Actor) -> Vector2:
+	if _args.has("aim"):
+		return Vector2(float(_args["aim"].get_slice(",", 0)), float(_args["aim"].get_slice(",", 1))).normalized()
+	var way := Vector2.UP
+	var nearest: float = INF
+	for foe: Variant in _flow.get("_enemies"):
+		if not is_instance_valid(foe):
+			continue
+		var to: Vector2 = (foe as Node2D).global_position - wizard.global_position
+		if to.length() < nearest and to.length() > 1.0:
+			nearest = to.length()
+			way = to.normalized()
+	return way
 
 
-func _dress(slot: int, tint: Color, look: PackedInt32Array) -> void:
-	_shots.call("set_core", slot, tint)
-	_shots.call("set_look", slot, ManagerScript.pack_look(look))
+## What each part costs, by turns in one fight so its own changes fall on all alike: the medians of the frames (wall
+## time, this machine's renderer), the draw calls, and with nothing drawn the main thread's own.
+func _bench(players: int) -> void:
+	_drawn_frames.drawing = true
+	draw_between = true
+	var spectacle: Node = root.get_node("Feel").call("spectacle")
+	var glow: Object = spectacle.get("glow")
+	var parts: PackedStringArray = ["off", "things", "all"]
+	for drawn: bool in [true, false]:
+		RenderingServer.render_loop_enabled = drawn
+		var walls: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
+		var draws: Array[PackedInt64Array] = [PackedInt64Array(), PackedInt64Array(), PackedInt64Array()]
+		var most: int = 0
+		for turn in int(_args["bench"]):
+			for k in parts.size():
+				glow.set("on", k > 0)
+				glow.call("light_floors", k == 2)
+				await _play(12, players, true)
+				for frame in 8:
+					var since: int = Time.get_ticks_usec()
+					await _play(1, players, true)
+					walls[k].append(Time.get_ticks_usec() - since)
+					draws[k].append(roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+				most = maxi(most, int((glow.get("lights") as Object).get("count")))
+		for k in parts.size():
+			walls[k].sort()
+			draws[k].sort()
+			print("BENCH %s %-7s frame %.2f ms  draws %d  lights at most %d" % ["drawn  " if drawn else "undrawn", parts[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2], most])
+	RenderingServer.render_loop_enabled = true

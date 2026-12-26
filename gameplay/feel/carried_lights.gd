@@ -29,6 +29,9 @@ const CARRIED_STRENGTH: float = 0.4
 const DOWNED_SHARE: float = 0.5
 ## The most lamps of other bodies lit at once.
 const LAMPS: int = 8
+## Room after the lights' own rows for what a frame adds to them before they are handed on (the spells'
+## uncovering a dark hall, `WorldGlow.uncover`).
+const SPARE_ROWS: int = 64
 ## A carried light's flicker (a little: a staff's glow, not a flame's).
 const CARRIED_FLICKER: float = 0.08
 ## How long a whole change of strength takes (s): 0.15 is 9 frames at 60 per second.
@@ -72,7 +75,7 @@ var _lamp_owner: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
-	rows.resize((ActorsScript.SEATS + LAMPS) * SpellLightScript.STRIDE)
+	rows.resize((ActorsScript.SEATS + LAMPS + SPARE_ROWS) * SpellLightScript.STRIDE)
 	strength.resize(ActorsScript.SEATS)
 	owners.resize(ActorsScript.SEATS + LAMPS)
 	_at.resize(ActorsScript.SEATS)

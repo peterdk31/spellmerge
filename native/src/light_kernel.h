@@ -14,8 +14,13 @@
 #pragma once
 
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/packed_float32_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/packed_string_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/packed_vector4_array.hpp>
+#include <godot_cpp/variant/vector4.hpp>
 
 namespace godot {
 
@@ -39,10 +44,21 @@ public:
 	void light_grid_bake(Object *grid);
 	// LightGrid's `clear` (every cell dark again), on its `rgb` in place.
 	void light_grid_clear(Object *grid);
+	// The spells' light on the world (spell_glow.cpp): one line for each member or number of `glow` (a
+	// SpellGlow, gameplay/feel/spell_glow.gd) or `field` (a GlowField, glow_field.gd) that is not the kernel's.
+	PackedStringArray check_glow(Object *glow) const;
+	PackedStringArray check_glow_field(Object *field) const;
+	// SpellGlow's `_follow` and `_write`, and GlowField's `_work`, on their arrays in place.
+	int64_t glow_follow(Object *glow, int64_t from, const PackedInt64Array &ids, const PackedVector2Array &places, const PackedVector2Array &was, const PackedByteArray &alive,
+			const PackedFloat32Array &sizes, int64_t of, double fraction, const PackedVector4Array &views, double delta);
+	int64_t glow_rows(Object *glow, double now, double delta, const Vector4 &wakes, double share, bool beats);
+	void glow_field(Object *field, const PackedFloat32Array &rows, int64_t count);
 	// At the module's end (register_types.cpp).
 	static void free_names();
 
 private:
+	static void _bind_glow();
+	static void _free_glow_names();
 	int _width = 1;
 };
 

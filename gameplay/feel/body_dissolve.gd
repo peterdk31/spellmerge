@@ -79,6 +79,7 @@ func let_go() -> void:
 	for item in _items:
 		if is_instance_valid(item):
 			RenderingServer.canvas_item_set_material(item.get_canvas_item(), item.material.get_rid() if item.material != null else RID())
+			LitArt.again(item)
 	for item in _own:
 		if is_instance_valid(item):
 			RenderingServer.canvas_item_set_self_modulate(item.get_canvas_item(), item.self_modulate)

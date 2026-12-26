@@ -43,7 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from room_art import RUNES  # noqa: E402
-from sprite_rules import OUTLINE, PALETTE  # noqa: E402
+from sprite_rules import GAME_RAMPS, OUTLINE, PALETTE  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -186,7 +186,7 @@ def _drifter(name: str) -> Canvas:
 
     parts, w, h = {"door": (hub_art.door(), 24, 44), "chair": (hub_art.lost(2), 24, 24), "hat": (hub_art.lost(0), 24, 24),
                    "book": (hub_art.book("Leaf"), 24, 18)}[name]
-    darker = {shades[i]: shades[max(0, i - 1)] for shades in PALETTE.values() for i in range(3)}
+    darker = {shades[i]: shades[max(0, i - 1)] for shades in GAME_RAMPS for i in range(3)}
     canvas = sr.draw(parts, w, h)
     canvas.pixels = [[darker.get(c, c) for c in row] for row in canvas.pixels]
     return canvas

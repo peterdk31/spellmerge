@@ -450,6 +450,11 @@ func end_actor(actor: int) -> void:
 			_end_pulse(at, false)
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_pu_on, _pu_actor, _pu_born)
+
+
 ## Runs every live ring on by `delta` (one started meanwhile, by a payload, waits for the next). Its
 ## strikes are cast by what cast it, as a slam's (a pull on its hit moves that); a shot that cast it
 ## and has ended leaves a point.

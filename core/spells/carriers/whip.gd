@@ -461,6 +461,11 @@ func in_hand(actor: int) -> bool:
 	return false
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_wp_on, _wp_actor, _wp_born)
+
+
 ## Runs every live lash on by `delta` (one started meanwhile, by a payload, waits for the next; one a
 ## staff holds cracks as it starts, its wind-up spent before it left).
 func step(delta: float) -> void:

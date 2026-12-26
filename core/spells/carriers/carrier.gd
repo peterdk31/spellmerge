@@ -483,6 +483,14 @@ func on_move_end(_spell: CompiledSpell, _tag: int, _actor: int, _at: Vector2, _h
 	pass
 
 
+## Its rows of casters whose time stands still (`StoppedTime`), just before its step: named by `rows`, so
+## the step passes over them (`StandingRows.park`) and what they keep of the clock is put off. A carrier
+## that keeps no rows of its own, or keeps them by its shots (it asks `CarrierKit.shot_stands` in its
+## step), has nothing to say. tests/core/test_stopped_time.gd plays every carrier through a stop.
+func stand(_rows: StandingRows) -> void:
+	pass
+
+
 ## Runs its rows on by `delta` (`Spells.step`).
 func step(_delta: float) -> void:
 	pass

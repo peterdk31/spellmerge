@@ -364,6 +364,16 @@ func team(actor: int) -> int:
 	return _rt._team(actor)
 
 
+## True while the time of the actor `actor`, or of the shot in `slot` (by the team it flies for now),
+## stands still in this step (`StoppedTime`): what a carrier keeps of them waits as it is.
+func stands(actor: int) -> bool:
+	return _rt.stands(actor)
+
+
+func shot_stands(slot: int) -> bool:
+	return projectiles.stands_still(slot)
+
+
 ## Casts the chain jumps the hits so far queued (after a ray, outside its hit handler).
 func cast_jumps() -> void:
 	_rt._cast_jumps()

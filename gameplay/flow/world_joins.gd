@@ -18,6 +18,9 @@ extends RefCounted
 ##   (`held_pieces`), so nobody comes in across the dark either; the
 ##   bridge to it neither (a bridge laid lays both its rooms), the hall's edge closed where it will leave, and the
 ##   views are told what it waits for (Flow's `Gates`, `GateRule.GATE_BOSSES`).
+## - **Its doorstep** (CS8a): where the place's first room is one (`BiomeMap.room_behind` is a room past it), the
+##   door is that room's way on instead: the join into the place opens as any main join, the doorstep is there to be
+##   seen, and what is held until the bosses are down is everything past it, with the bridge that leads there.
 ## - **A biome's boss is down** when every boss of it is (`bosses`, `WorldBosses`: the one place that
 ##   knows them).
 ## - **The last gate** (OW12) opens where the last boss fell (the owner, 2026-12-25): in that boss's room,
@@ -54,14 +57,18 @@ var bosses: WorldBosses = WorldBosses.new()
 var first_rooms: PackedInt32Array = PackedInt32Array()
 ## How many rooms the world's map has: a join's piece is this plus its bridge.
 var rooms: int = 0
+## The room behind the last place's door (`BiomeMap.room_behind`; NONE: no last place), and 1 once the door opened.
+var door_room: int = NONE
+var door_open: int = 0
 var _told_sealed: PackedInt32Array = PackedInt32Array()
 var _told_hidden: PackedInt32Array = PackedInt32Array()
 var _told_down: PackedByteArray = PackedByteArray()
 
 
 ## A world's joins begin from `map` (every join shut, every hidden one hidden), its rooms' bosses found
-## by `is_boss` (a callable of a room number: true for a boss's room).
-func begin(map: BiomeMap, is_boss: Callable) -> void:
+## by `is_boss` (a callable of a room number: true for a boss's room); `behind_door`: the room behind the last
+## place's door (`BiomeMap.room_behind`; NONE: there is no last place).
+func begin(map: BiomeMap, is_boss: Callable, behind_door: int = NONE) -> void:
 	clear()
 	if map == null:
 		return
@@ -70,6 +77,7 @@ func begin(map: BiomeMap, is_boss: Callable) -> void:
 	for biome in count + 1:
 		first_rooms.append(map.first_room(biome))
 	bosses.begin(map, is_boss)
+	door_room = behind_door if bosses.last != NONE else NONE
 	var depths: PackedInt32Array = biome_depths(map, count)
 	for bridge in map.bridges():
 		var mark: int = map.join_of(bridge)
@@ -98,6 +106,8 @@ func clear() -> void:
 	bosses.clear()
 	first_rooms.resize(0)
 	rooms = 0
+	door_room = NONE
+	door_open = 0
 	_told_sealed.resize(0)
 	_told_hidden.resize(0)
 	_told_down.resize(0)
@@ -126,17 +136,30 @@ func last_boss_fell_in(room: int, life: RoomLife) -> bool:
 	return joins() > 0 and bosses.is_boss(room) and bosses.all_down(life)
 
 
-## True when join `join` is the last place's door.
+## True when join `join` is the last place's door (never of a place with a doorstep, whose door is past its join).
 func is_last_door(join: int) -> bool:
-	return bosses.last != NONE and hidden[join] == 0 and biome_b[join] == bosses.last
+	return bosses.last != NONE and not has_doorstep() and hidden[join] == 0 and biome_b[join] == bosses.last
 
 
-## The first room of the last place while its door is shut (NONE: no last place, or its door open).
+## True when the last place's first room is its doorstep, before its door.
+func has_doorstep() -> bool:
+	return door_room != NONE and door_room != first_rooms[bosses.last]
+
+
+## The room behind the last place's door while it is shut (NONE: no last place, or its door open).
 func last_room_shut() -> int:
-	for join in joins():
-		if open[join] == 0 and is_last_door(join):
-			return first_rooms[bosses.last]
-	return NONE
+	return door_room if door_open == 0 else NONE
+
+
+## True when room `room` of the world is behind the last place's door.
+func _is_behind_door(room: int) -> bool:
+	var first: int = first_rooms[bosses.last]
+	return room >= first and room < first_rooms[bosses.last + 1] and not is_doorstep(room)
+
+
+## True when room `room` is the last place's doorstep: its first room, before its door.
+func is_doorstep(room: int) -> bool:
+	return has_doorstep() and room == first_rooms[bosses.last]
 
 
 ## True when a room of biome `biome` was entered.
@@ -153,6 +176,9 @@ func reached(biome: int, life: RoomLife) -> bool:
 ## none). True when any opened (the laying's held pieces and the view are told again by Flow).
 func follow(life: RoomLife, world: BiomeWorld, grid: RoomGrid) -> bool:
 	var changed: bool = false
+	if last_room_shut() != NONE and bosses.last_opens(life):
+		door_open = 1
+		changed = true
 	for join in joins():
 		if open[join] != 0:
 			continue
@@ -160,7 +186,7 @@ func follow(life: RoomLife, world: BiomeWorld, grid: RoomGrid) -> bool:
 		if hidden[join] != 0:
 			opens = bosses.place_done(biome_a[join], life) and bosses.place_done(biome_b[join], life)
 		elif is_last_door(join):
-			opens = bosses.last_opens(life)
+			opens = door_open != 0
 		else:
 			opens = bosses.place_done(biome_a[join], life) or reached(biome_b[join], life)
 		if opens:
@@ -187,16 +213,16 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 
 
 ## By piece (`pieces` of them), 1 for each hidden join not shown yet and, while its door is shut, for
-## every room and bridge of the last place in `map`, the bridge to it with them: the pieces the laying never lays (`PieceLaying.hold`).
+## every room behind it in `map` and every bridge of theirs, its own with them: the pieces the laying never lays (`PieceLaying.hold`).
 func held_pieces(map: BiomeMap, pieces: int) -> PackedByteArray:
 	var held := PackedByteArray()
 	held.resize(pieces)
 	if map != null and pieces > 0 and last_room_shut() != NONE:
 		for room in range(first_rooms[bosses.last], first_rooms[bosses.last + 1]):
-			held[room] = 1
+			held[room] = 1 if _is_behind_door(room) else 0
 		for bridge in map.bridges():
 			# Its door's bridge too: a bridge laid lays both its rooms (`PieceLaying`).
-			if map.biome_of(map.end_room(bridge, 0)) == bosses.last or map.biome_of(map.end_room(bridge, 1)) == bosses.last:
+			if _is_behind_door(map.end_room(bridge, 0)) or _is_behind_door(map.end_room(bridge, 1)):
 				held[rooms + bridge] = 1
 	for join in joins():
 		var piece: int = rooms + bridges[join]
@@ -238,19 +264,29 @@ func tell_door(world: BiomeWorld, life: RoomLife, again: bool = false) -> void:
 	if events == null or (not again and down == _told_down):
 		return
 	_told_down = down
-	for join in joins():
-		if not is_last_door(join):
-			continue
-		var bridge: int = bridges[join]
-		var end: int = 0 if world.map.biome_of(world.map.end_room(bridge, 0)) != bosses.last else 1
-		var room: int = world.map.end_room(bridge, end)
-		var mouth: Rect2 = world.mouth_rect(bridge, end)
-		events.last_door_shown.emit(room, mouth, world.socket_way(room, world.map.end_socket(bridge, end)), down, again)
+	var door: Vector2i = _door_before(world.map) if world != null else Vector2i(NONE, 0)
+	if door.x != NONE:
+		var room: int = world.map.end_room(door.x, door.y)
+		var mouth: Rect2 = world.mouth_rect(door.x, door.y)
+		events.last_door_shown.emit(room, mouth, world.socket_way(room, world.map.end_socket(door.x, door.y)), down, again)
 		if not again:
 			events.cue_shown.emit(EventsScript.NO_PLAYER, OPEN_CUE if not down.has(0) else LIGHT_CUE, mouth.get_center(), Vector2.ZERO, 0.0, Color.WHITE, 0)
-		return
-	if again:
+	elif again:
 		events.last_door_shown.emit(NONE, Rect2(), Vector2.ZERO, PackedByteArray(), true)
+
+
+## The last place's door in `map` as who comes to it meets it: the bridge behind it, and which end of that stands
+## before the door (the doorstep's, or the join's outside the place). (NONE, 0) with no last place.
+func _door_before(map: BiomeMap) -> Vector2i:
+	if has_doorstep():
+		for bridge in map.bridges():
+			for end in 2:
+				if map.end_room(bridge, 1 - end) == door_room and is_doorstep(map.end_room(bridge, end)):
+					return Vector2i(bridge, end)
+	for join in joins():
+		if is_last_door(join):
+			return Vector2i(bridges[join], 0 if map.biome_of(map.end_room(bridges[join], 0)) != bosses.last else 1)
+	return Vector2i(NONE, 0)
 
 
 ## Each biome's depth in the world by its main joins (the start biome 0; also a biome's scaling,

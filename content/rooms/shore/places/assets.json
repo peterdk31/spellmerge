@@ -52,7 +52,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
-			"prompt": "A treasure dig: a cross raked in the sand and a wide hole dug through it, sand thrown up about it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+			"prompt": "A treasure dig: a cross raked in the sand and a pit cut through it with a spade, two steps down to damp dark sand where a great old staff's head has come to light, the shovel left in the heap. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
 			"path": "content/rooms/shore/places/grotto@2x.png",

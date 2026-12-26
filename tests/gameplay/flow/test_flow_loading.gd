@@ -70,8 +70,8 @@ func _on_finished() -> void:
 	_finished += 1
 
 
-## Step the load by hand until it is done (or `frames` have passed).
-func _load(frames: int = 200) -> void:
+## Step the load by hand until it is done; `frames` only ends a load that never does (it takes more steps as the game grows).
+func _load(frames: int = 5000) -> void:
 	for i in frames:
 		if not loading.is_loading():
 			return

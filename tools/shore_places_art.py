@@ -29,7 +29,7 @@ from jungle_lying_art import MOSS, SHADOW, _root, _sun  # noqa: E402
 from prop_art import spine  # noqa: E402
 from shore_lying_art import DARK, DEEP, GOLD, PALE, SHADE, WHITE  # noqa: E402
 from shore_paint import RGB, ROOT, Looks, Noise, Point, Sheet, fill, leaf, rgb, run, smooth, stroke  # noqa: E402
-from shore_wreck_art import ROPE, SEA_WOOD, grain  # noqa: E402
+from shore_wreck_art import IRON, ROPE, SEA_WOOD, grain  # noqa: E402
 from sprite_rules import OUTLINE, PALETTE  # noqa: E402
 
 HERE = ROOT / "content/rooms/shore/places"
@@ -204,59 +204,156 @@ def sail() -> Sheet:
 # --- treasure: a dig ----------------------------------------------------------------------------
 
 
+PIT = (ramp("#5e4329", "#7d5b37", "#9a7346", "#c39c62"), ramp("#3f2d20", "#573f2a", "#6f5136", "#94704a"), ramp("#261c19", "#37281f", "#4a3627", "#694d35"))
+DUG = ramp("#80603c", "#a07a4b", "#bd955f", "#d9b67c")  # what came out of it, damper than the beach
+PIT_FLOOR = (ramp("#a57f4f", "#b58d59", "#c49c66"), ramp("#735539", "#806040", "#8e6c49"), ramp("#33271f", "#3d2e24", "#48372a"))
+
+
+def _inside(points: list[Point], x: float, y: float) -> bool:
+    held = False
+    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+            held = not held
+    return held
+
+
+def _heap(sheet: Sheet, noise: Noise, cx: float, cy: float, rx: float, ry: float) -> None:
+    """Sand thrown out by the spadeful: one heap with a ridge, its far side dark, clods come to rest about its foot."""
+    for y in range(int(cy - ry * 1.3), int(cy + ry * 1.5)):
+        for x in range(int(cx - rx * 1.3), int(cx + rx * 1.4)):
+            def far(px: float, py: float) -> float:
+                return math.hypot((px - cx) / rx, (py - cy) / ry) + 0.30 * (noise.deep(px / 26.0, py / 18.0, 2) - 0.5)
+            here = far(x, y)
+            if here >= 1.0:
+                if far(x - 9.0, y - 11.0) < 1.0:
+                    sheet.over(x, y, SHADE, 0.46)
+                continue
+            ridge = (x - cx) / rx * 0.55 + (y - cy) / ry * 1.0 + 0.55 * (noise.deep(x / 34.0 + 7.0, y / 20.0, 2) - 0.5)
+            shade = DUG[3 if ridge < -0.46 else (2 if ridge < -0.04 else (1 if ridge < 0.44 else 0))]
+            sheet.put(x, y, shade)
+
+
+def _shovel(sheet: Sheet, x: float, y: float) -> None:
+    """A shovel left standing in a heap, stuck in it at `x`, `y` by its blade and leaning."""
+    top = (x + 50.0, y - 82.0)
+    shaft = stroke([(x, y), top], lambda t: 4.4) | stroke([(top[0] - 15.0, top[1] - 9.0), (top[0] + 15.0, top[1] + 9.0)], lambda t: 5.0)
+    blade = fill([(x - 14.0, y - 18.0), (x + 20.0, y + 3.0), (x + 6.0, y + 27.0), (x - 12.0, y + 26.0), (x - 27.0, y + 6.0)])
+    sheet.lay(stroke([(x + 2.0, y + 12.0), (x + 58.0, y + 30.0)], lambda t: 4.4 - 1.4 * t), SHADE, 0.5)  # its short noon shade
+    for part, colours in ((shaft, ramp("#4a3628", "#8a6844", "#c39c68")), (blade, IRON)):
+        rim = {(px + i, py + j) for px, py in part for i in (-1, 0, 1) for j in (-1, 0, 1)} - part
+        sheet.lay(rim, rgb("#2c2126"), 1.0)
+        for px, py in part:
+            sheet.put(px, py, colours[2 if (px - 3, py - 1) not in part else (0 if (px + 3, py + 1) not in part else 1)])
+    for px in range(int(x) - 36, int(x) + 30):  # the sand it is stuck in, over the blade's foot
+        foot = int(y) + 9 + int(3.0 * math.sin(px * 0.31))
+        for py in range(foot, int(y) + 32):
+            if any((px + i, py + j) in blade for i in (-2, 0, 2) for j in (-2, 0, 2)):
+                sheet.put(px, py, DUG[3 if py < foot + 3 else 2])
+
+
+def _steps(sheet: Sheet, held: set[tuple[int, int]], level: int, x0: int, x1: int, high: int) -> None:
+    """A step cut in the middle of a wall, standing out from it: its tread in the light, its own wall below it."""
+    top = min(y for x, y in held if x0 <= x < x1)
+    for x in range(x0, x1 + 9):
+        for y in range(top + high // 2, top + high + 17):
+            if x >= x1:
+                sheet.over(x, y, (18, 13, 14), 0.42)
+                continue
+            tread = y - top - high // 2
+            sheet.put(x, y, PIT[level][3] if tread < 2 or x < x0 + 3 else (PIT_FLOOR[max(0, level - 1)][2 if level == 0 else 1] if tread < 15 else PIT[level][3 if tread < 18 else (1 if (x - x0) % 23 > 3 else 0)]))
+
+
+def _great_head(sheet: Sheet, held: set[tuple[int, int]], cx: float, cy: float) -> None:
+    """A great old staff's head come to light: a crook as wide as a wizard is tall, banded with bronze gone green, curled
+    round its stone; the rest of it still down in the sand. Drawn only within `held`, the cut it lies in."""
+    old, bronze = ramp("#4b3a38", "#8d735c", "#bda27c", "#e8d3a6"), ramp("#1c3a36", "#2f5f55", "#4f8f7a", "#8cc6a4")
+    stone = ramp("#1d4460", "#2f7f96", "#74c8cf", "#e2fbf0")
+    line = [(cx + 50.0, cy + 78.0), (cx + 44.0, cy + 48.0)]  # up out of the sand, over, and round into itself
+    line += [(cx + (43.0 - 15.0 * k / 24) * math.cos(0.75 - k * 0.232), cy + (43.0 - 15.0 * k / 24) * math.sin(0.75 - k * 0.232)) for k in range(21)]
+    crook = stroke(line, lambda t: 11.5 - 6.0 * t ** 1.5)
+    ball = fill([(cx - 1.0 + 15.0 * math.cos(k * 0.262), cy + 1.0 + 15.0 * math.sin(k * 0.262)) for k in range(24)])
+    whole = crook | ball
+    sheet.lay(({(x + 5, y + 7) for x, y in whole} - whole) & held, (14, 10, 12), 0.6)
+    rim = {(x + i, y + j) for x, y in whole for i in (-1, 0, 1) for j in (-1, 0, 1)} - whole
+    sheet.lay(rim & held, (24, 17, 18), 1.0)
+    bands = set().union(*(fill([(cx + r * math.cos(turn + off), cy + r * math.sin(turn + off)) for r, off in ((20.0, -0.12), (58.0, -0.09), (58.0, 0.09), (20.0, 0.12))]) for turn in (0.35, -1.45, -3.1)))
+    for x, y in crook & held:
+        colours = bronze if (x, y) in bands else old
+        sheet.put(x, y, colours[3 if (x - 3, y - 3) not in crook else (0 if (x + 3, y + 3) not in crook else (2 if (x - 8, y - 8) not in crook else 1))])
+    for x, y in (ball - crook) & held:
+        lit = math.hypot(x - cx + 5.0, y - cy + 5.0)
+        sheet.put(x, y, stone[3 if lit < 3.5 else (2 if lit < 10.0 else (1 if lit < 17.0 else 0))])
+    noise = Noise(43)
+    for x, y in held:  # the sand it still lies in, over its lower right
+        over = (x - cx) * 0.62 + (y - cy) - 60.0 + 13.0 * (noise.deep(x / 22.0, y / 16.0, 2) - 0.5)
+        if over > 0.0 and math.hypot(x - cx, y - cy) < 100.0:
+            sheet.put(x, y, PIT_FLOOR[2][0 if over > 7.0 and noise.at(x / 20.0, y / 9.0) < 0.4 else 1] if over > 4.0 else PIT[2][3])
+
+
 def dig() -> Sheet:
-    """Where somebody's map said to dig: a great cross raked in the sand, and a wide hole gone down through it in two
-    steps, damp at the bottom, what came out thrown up in heaps about it."""
+    """Where somebody's map said to dig: a great cross raked in the sand, and through it a pit cut with a spade, two steps
+    down to damp dark sand, where a great old staff's head has come to light; the sand thrown up in heaps at two corners,
+    the shovel left in one."""
     sheet, noise = Sheet(312, 248), Noise(37)
-    cx, cy = sheet.w / 2, sheet.h / 2
-    for a, b in (((60.0, 46.0), (sheet.w - 62.0, sheet.h - 44.0)), ((sheet.w - 70.0, 40.0), (66.0, sheet.h - 50.0))):
+    for a, b in (((46.0, 40.0), (sheet.w - 44.0, sheet.h - 34.0)), ((sheet.w - 48.0, 36.0), (44.0, sheet.h - 38.0))):
         turn = math.atan2(b[1] - a[1], b[0] - a[0])
         for off in (-9.0, 0.0, 9.0):
             line = [(a[0] + (b[0] - a[0]) * i / 20 - math.sin(turn) * (off + 2.0 * math.sin(i * 0.9)), a[1] + (b[1] - a[1]) * i / 20 + math.cos(turn) * (off + 2.0 * math.sin(i * 0.9))) for i in range(21)]
             held = stroke(line, lambda t: 3.2 * min(1.0, t / 0.05, (1 - t) / 0.05) + 0.6)
             sheet.lay({(x + 2, y + 3) for x, y in held} - held, WHITE, 0.8)
             sheet.lay(held, DARK, 0.62)
-
-    def hollow(x: float, y: float, grow: float) -> float:
-        turn = math.atan2((y - cy) / 0.80, x - cx)
-        edge = 1.0 + 0.07 * math.sin(3 * turn + 1.0) + 0.05 * math.sin(5 * turn + 2.4) + 0.10 * (noise.at(x / 40.0, y / 32.0) - 0.5)
-        return (edge - math.hypot((x - cx) / (178.0 * grow), (y - cy) / (136.0 * grow))) * 140.0 * grow
-
-    # Heaps first, thrown out all round, their lit side up and left.
-    for i in range(13):
-        turn = math.tau * i / 13 + 0.35 * math.sin(i * 2.0)
-        if i in (3, 9):
-            continue
-        hx, hy = cx + math.cos(turn) * 204.0, cy + math.sin(turn) * 160.0
-        rx, ry = 44.0 + 12.0 * math.sin(i * 1.7), 25.0 + 6.0 * math.sin(i * 2.9)
-        for y in range(int(hy - ry) - 6, int(hy + ry) + 14):
-            for x in range(int(hx - rx) - 6, int(hx + rx) + 14):
-                far = math.hypot((x - hx) / rx, (y - hy) / ry) + 0.22 * (noise.at(x / 18.0, y / 14.0) - 0.5)
-                if far < 1.0:
-                    lit = (x - hx) / rx * 0.6 + (y - hy) / ry
-                    clod = noise.deep(x / 13.0, y / 9.0, 2)
-                    sheet.put(x, y, WHITE if lit < -0.50 + 0.5 * (clod - 0.5) else (DEEP if lit > 0.42 + 0.6 * (clod - 0.5) else (PALE if lit < 0.0 + 0.7 * (clod - 0.5) else GOLD)))
-                elif math.hypot((x - 8 - hx) / rx, (y - 9 - hy) / ry) < 0.94:
-                    sheet.over(x, y, SHADE, 0.34)
-    wet = ramp("#8f7148", "#a98853", "#bd9a62", "#c9a86f")
-    for y in range(sheet.h):
-        for x in range(sheet.w):
-            deep = hollow(x + 0.5, y + 0.5, 1.0)
-            if deep <= 0.0:
-                continue
-            low = hollow(x + 0.5, y + 0.5, 0.76)
-            spades = noise.at(x / 22.0, y / 9.0)
-            if low > 0.0:
-                bank = hollow(x - 8.5, y - 12.5, 0.76) <= 0.0
-                colour = DARK if bank else wet[1 if spades < 0.34 else (0 if spades > 0.80 else 2)]
-                if not bank and hollow(x + 5.5, y + 6.5, 0.76) <= 0.0:
-                    colour = GOLD
+    # The three cuts, each a spade's straight strokes, the lowest to the north: the steps down to it are on the near side.
+    cuts: tuple[list[Point], ...] = (
+        [(118, 96), (170, 84), (176, 70), (262, 64), (268, 54), (372, 60), (376, 74), (458, 82), (494, 104), (500, 176), (518, 182), (514, 300), (498, 306), (494, 392), (440, 398), (434, 416), (318, 422), (312, 412), (206, 418), (200, 402), (130, 392), (124, 330), (106, 324), (102, 206), (116, 200)],
+        [(154, 134), (238, 122), (244, 112), (360, 108), (366, 118), (466, 130), (474, 206), (484, 212), (478, 318), (404, 324), (398, 336), (262, 340), (256, 331), (152, 324), (146, 232), (139, 226), (143, 178), (152, 174)],
+        [(190, 170), (268, 160), (274, 151), (384, 156), (390, 164), (448, 170), (456, 226), (449, 278), (352, 288), (346, 279), (196, 282), (184, 222)])
+    tall = (30, 32, 34)
+    for level, cut in enumerate(cuts):
+        held = fill([(float(x), float(y)) for x, y in cut])
+        wall, floor, high = PIT[level], PIT_FLOOR[level], tall[level]
+        for x, y in held:
+            up = next((k for k in range(1, high + 13) if (x, y - k) not in held), 99)
+            left = next((k for k in range(1, 23) if (x - k, y) not in held), 99)
+            if up <= high:  # the far wall, seen whole: a facet for each stroke of the spade
+                stroke_at = (x + 5.0 * math.sin((x // 24) * 2.3) + (up * 0.10)) / 24.0
+                facet, along = math.floor(stroke_at), stroke_at % 1.0
+                shade = 0 if along < 0.09 else (2 if (facet * 7 % 3 == 0) == (along < 0.55) else 1)
+                if up < 4:
+                    shade = 3
+                elif up > high - 6 and along > 0.2:
+                    shade = max(0, shade - 1)
+                sheet.put(x, y, wall[shade])
+            elif left <= 11:  # the wall on the sun's side, in shade
+                sheet.put(x, y, wall[3 if left < 3 else (0 if (y // 22) % 3 == 0 and left > 5 else 1)])
             else:
-                bank = hollow(x - 8.5, y - 12.5, 1.0) <= 0.0
-                colour = DEEP if bank else (wet[3] if spades < 0.42 else GOLD)
-                if not bank and hollow(x + 5.5, y + 6.5, 1.0) <= 0.0:
-                    colour = WHITE
-            sheet.put(x, y, colour)
+                shaded = up <= high + 12 or left <= 22
+                right = (x + 7, y) not in held or (x, y + 7) not in held
+                bite = noise.deep(x / 40.0, y / 13.0, 2)
+                sheet.put(x, y, wall[1] if shaded else (wall[3] if right and (x + 4, y) in held and (x, y + 4) in held else floor[0 if bite < 0.38 else (2 if bite > 0.64 else 1)]))
+        if level == 0:  # a loose lip round the whole of it, bright where it faces the sun
+            for x, y in held:
+                loose = 2 + int(7.0 * noise.deep(x / 19.0, y / 19.0, 2) ** 1.6)
+                for i, j in ((loose, 0), (0, loose), (-loose, 0), (0, -loose)):
+                    if (x + i, y + j) not in held:
+                        for k in range(1, loose + 1):
+                            at = (x + (i > 0) * k - (i < 0) * k, y + (j > 0) * k - (j < 0) * k)
+                            if at not in held:
+                                sheet.put(at[0], at[1], WHITE if i + j > 0 else PALE)
+        if level < 2:
+            _steps(sheet, held, level, 196 + 6 * level, 262 - 8 * level, high)
+    _great_head(sheet, held, 396.0, 216.0)
+    _heap(sheet, noise, 92.0, 76.0, 74.0, 46.0)
+    _heap(sheet, noise, 552.0, 420.0, 58.0, 40.0)
+    dice = random.Random(41)
+    for hx, hy in ((92.0, 76.0), (552.0, 420.0), (540.0, 90.0)):
+        for _ in range(9):
+            x, y, r = hx + dice.gauss(0, 44), hy + dice.gauss(8, 30), dice.uniform(3.5, 7.5)
+            if min(x, y, sheet.w - x, sheet.h - y) < 14.0 or _inside([(float(a), float(b)) for a, b in cuts[0]], x, y):
+                continue
+            sheet.dab(x + 2.0, y + 3.0, r, SHADE, 0.45)
+            sheet.dab(x, y, r, DUG[1])
+            sheet.dab(x - r * 0.25, y - r * 0.3, r * 0.6, DUG[3])
+    _shovel(sheet, 74.0, 100.0)
     return sheet
 
 

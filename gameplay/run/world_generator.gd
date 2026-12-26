@@ -389,7 +389,7 @@ class Layout:
 			if not is_boss and (open[room] == 0 or not WorldGenerator.border_room(map, room, rules, content)):
 				continue
 			for socket in shapes_of[room].sockets():
-				if not joined.has(Vector2i(room, socket)):
+				if not joined.has(Vector2i(room, socket)) and shapes_of[room].is_open_to_any(socket):
 					var row: Array = [room, socket, map.room_places[room] + shapes_of[room].socket_at[socket], shapes_of[room].socket_facing[socket]]
 					if is_boss:
 						of_boss.append(row)

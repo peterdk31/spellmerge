@@ -14,6 +14,8 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
   - **Candle gold and deep red on near-black** are the castle's alone; cold light only at a window slit and the tap. A trail (footprints, the runner, crumbs) leads through each room. Dust stays dull and flat, and what is spilt says what it is by what lies in it (peas and carrots in the soup): never the look of a pool or a warning.
   - **He walks past** behind pictures of the group `wizards_way` (`arch_way`, with `arch_frame` laid over it): `gameplay/feel/passers.gd`. One such wall in the castle is enough.
   - **Eyes that watch:** a node of the group `watching_eyes` in `Decor` with a `Pupils` child, and `Lids` to blink with (`gameplay/feel/watching_eyes.gd`). Sparingly: in these two rooms the portraits and the soup. `Decor` lies under the props, so eyes in a prop would be hidden by it.
+  - **Drawn in parts:** a mirrored room moves each picture to its own mirror image's place, unflipped, which takes a thing's parts from each other. So a part names the thing it is moved with, `metadata/moves_with = NodePath("../../Lying/Portrait1")` (a portrait's eyes, a clock's pendulum), and a thing of many parts with an animation is moved as one: `NodePath(".")` (the flap with who stands in it, their shades and the light). `gameplay/feel/ground/mirrored_art.gd`; test `tests/content/rooms/test_castle_mirrored.gd`.
+  - **The way in** (CS8a): `castle/castle_doorstep`, outdoors in the gardens' look and light (its `shade_light` is their sun), is the first room of the place; its north doorway names `castle/castle_flap_way`, the way through the cat flap, as long as the front is drawn high, and comes out in `castle/castle_hall`, the Crutch and the Cane's: fully lit, one `shade_light` between its candles, four chess men for the pillars their charge breaks on (`castle_man_*`, nothing breaks them). The front (`castle/door/`, `tools/castle_art/doorstep.py`) is baked but for its middle strip, which lies over who steps in at the flap. Both rooms are `upright`.
   - Alive but no part of the game: `castle/decals/soup_pot.tscn`, `castle/decals/dripping_tap.tscn` (its drop is drawn only and puts no candle out).
 - Rooms are discovered by folder through `core/registry`: no list to edit.
 - **The scene is the one place a position is written.** The game builds the layout (`RoomBase.build()`) and reads it (`RoomPlaces.read`), at any depth, in tree order:
@@ -95,7 +97,7 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 | `shore_shop` | shop | a rowing boat dragged up the sand, the goods on cloths over its benches |
 | `shore_fountain` | fountain | an old basin the tide fills, shells laid round it one for each tide, its water running to the sea |
 | `shore_challenge` | challenge | a ship's great blue sail down over the sand, a moon sewn on it |
-| `shore_dig` | treasure | somebody dug where their map said to |
+| `shore_dig` | treasure | a pit dug where somebody's map said to, two steps down to a great old staff's head |
 | `shore_cave` | treasure | a cave lit from under its water |
 | `jungle_rooted` | treasure | a cast-off staff that took root in the one hole in the roof, and blossoms |
 | `jungle_spellmerger` | Spellmerger | a ship far inland, the sun through its boards, the stone where its mast stood |

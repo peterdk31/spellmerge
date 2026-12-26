@@ -11,9 +11,8 @@ const ActorSeats := preload("res://tests/support/actor_seats.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const CryptRim: RoomRim = preload("res://content/rooms/crypt/crypt_rim.tres")
-const Arena02: PackedScene = preload("res://content/rooms/crypt/arena_02.tscn")
 
-## A rim whose pieces are on its place's shared page (the crypt's vaults are too big for one).
+## A rim with walls, whose pieces are on its place's shared page (the crypt's vaults are too big for one).
 const GardensRim: RoomRim = preload("res://content/rooms/gardens/gardens_rim.tres")
 const Avenue: PackedScene = preload("res://content/rooms/gardens/gardens_avenue/gardens_avenue.tscn")
 const PLACE: StringName = &"gardens"
@@ -118,16 +117,16 @@ func test_a_room_laid_upside_down_has_its_walls_on_its_own_top_lip() -> void:
 	feel.drive_engine = false
 	feel.preset = FeelPresetScript.new()
 	root.add_child(feel)
-	var layout := own(Arena02.instantiate()) as Node2D
+	var layout := own(Avenue.instantiate()) as Node2D
 	layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(0, 1))
 	root.add_child(layout)
-	bus.room_built.emit(&"arena_02", 0, layout)
+	bus.room_built.emit(&"gardens_avenue", 0, layout)
 	ViewLater.run()
 	var holder := layout.get_node_or_null(NodePath(RimRuinsScript.HOLDER)) as Node2D
 	check(holder != null and holder.get_child_count() >= 3, "laid as the room was built")
 	if holder == null:
 		return
-	var room := (root.get_node(^"/root/Registry") as RegistryScript).get_resource(&"rooms", &"arena_02") as RoomBase
+	var room := (root.get_node(^"/root/Registry") as RegistryScript).get_resource(&"rooms", &"gardens_avenue") as RoomBase
 	var spots: Array = _spots(room, PieceShape.of_room(room, PieceShape.MIRROR_Y), PieceShape.MIRROR_Y)
 	check_equal(holder.get_child_count(), (spots[0] as Array).size(), "every piece of the upside-down room")
 	check_equal(holder.position, Vector2.ZERO, "not moved as one")

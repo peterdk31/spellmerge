@@ -339,7 +339,7 @@ func test_a_cue_stamps_its_mark_as_big_as_its_reach() -> void:
 	# The antechamber's ground is large art drawn from a shape, so it names its floor's colours
 	# (crypt rework, rule 9; `RoomBase.floor_mark_colors`) instead of having them sampled.
 	var shadow: Color = (registry.get_resource(&"rooms", ARENA) as RoomBase).floor_colors()[2]
-	check(shadow.is_equal_approx(Color("2b2840")), "the crypt floor's shadow is Stone shadow, the joints' colour: %s" % [shadow])
+	check(shadow.is_equal_approx(Color("322b2a")), "the crypt floor's shadow is its own stone's dark, the joints' colour: %s" % [shadow])
 	check(Color(floor_ramp[2].x, floor_ramp[2].y, floor_ramp[2].z).is_equal_approx(Color(shadow.r, shadow.g, shadow.b)), "the crypt floor's shadow, as the room names it: %s" % [floor_ramp[2]])
 	var blast: CueBase = feel.cue_of(&"blast")
 	var part: Dictionary = {}

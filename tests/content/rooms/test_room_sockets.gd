@@ -134,3 +134,14 @@ func test_the_socket_preview_reads_its_scene() -> void:
 		preview.mirror = PieceShape.MIRROR_Y
 		check_equal(preview.broken, PackedInt32Array([0]), "%s: a socket moved off the grid is broken" % id)
 		layout.free()
+
+
+## A room drawn with a wall to its north is never laid upside down (`RoomBase.upright`), and stays so mirrored.
+func test_an_upright_room_is_never_laid_upside_down() -> void:
+	var shape := PieceShape.new()
+	check_equal(shape.mirrorings(), PieceShape.MIRRORINGS, "any other: laid every way")
+	check_equal(shape.barred(), 0, "none barred")
+	shape.upright = true
+	for laid: PieceShape in [shape, shape.mirrored(PieceShape.MIRROR_X)]:
+		check_equal(laid.mirrorings(), PackedInt32Array([0, PieceShape.MIRROR_X]), "across, never up and down")
+	check_equal(shape.barred(), (1 << PieceShape.MIRROR_Y) | (1 << (PieceShape.MIRROR_X | PieceShape.MIRROR_Y)), "the other two barred")

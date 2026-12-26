@@ -27,7 +27,7 @@ class AskingRegistry:
 
 	## The flash kinds the cues name (content/flashes).
 	func get_all(folder: StringName) -> Array[Resource]:
-		return real.get_all(folder) if real != null else [] as Array[Resource]
+		return real.get_all(folder) if real != null else ([] as Array[Resource])
 
 
 var _bus: EventsScript

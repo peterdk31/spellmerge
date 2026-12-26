@@ -39,15 +39,25 @@ func take() -> void:
 	await shot("crypt_hole_fight")
 
 
+## The southernmost y of the pit `pit` of a room's shape: a round one's by its radii, a drawn one's by its corners.
+func _south_of(pit: Dictionary) -> float:
+	if not pit.has("points"):
+		return float(pit["centre"][1]) + float(pit["radii"][1])
+	var south: float = -INF
+	for corner: Array in pit["points"]:
+		south = maxf(south, float(corner[1]))
+	return south
+
+
 ## `room`'s run started and the wizards stood south of its first pit; false (and failed) when it is not.
 func _stand_by_the_pit(flow: Node, registry: RegistryScript, room: RoomBase) -> bool:
-	flow.set("run_id_to_play", PinnedRun.pin(registry, room))
+	flow.set("run_id_to_play", pin_filled(registry, room))
 	if not flow.call("start_run", 0):
 		fail("the run of %s did not start" % room.id)
 		return false
 	await settle(5)
 	var pit: Dictionary = (room.ground_shape.data as Dictionary)["pits"][0]
-	var beside := Vector2(float(pit["centre"][0]), float(pit["centre"][1]) + float(pit["radii"][1]) + BESIDE)
+	var beside := Vector2(float(pit["centre"][0]), _south_of(pit) + BESIDE)
 	# The room's own place in the world: where its first wizard was put, less that spawn.
 	var first := flow.call("get_wizard", 0) as Actor
 	var corner: Vector2 = first.position - room.places().player_spawns[0]

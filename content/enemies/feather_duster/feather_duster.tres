@@ -48,3 +48,4 @@ profile = SubResource("profile")
 cost = 3
 coins = 1
 coins_most = 2
+biomes = Array[StringName]([&"castle"])

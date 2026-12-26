@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_base")
 id = &"knocker_knock_1"
-parts = Array[Dictionary]([{"part": &"light", "radius": 100.0, "strength": 0.9, "seconds": 0.45, "color": Color(1, 0.8, 0.45, 1)}, {"flash": &"quake", "zoom": 3, "way": &"right", "floor": true}, {"flash": &"front", "zoom": 5, "seconds": 0.42, "color": Color(0.96, 0.8, 0.5, 1), "floor": true}, {"flash": &"front", "zoom": 4, "seconds": 0.46, "color": Color(0.96, 0.8, 0.5, 1), "floor": true}, {"flash": &"front", "zoom": 3, "seconds": 0.5, "color": Color(0.96, 0.8, 0.5, 1), "floor": true}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 12, "radius": 50.0, "spread": 360.0, "ring": true, "up": 0.3}, {"part": &"motes", "kind": &"grit", "count": 7, "radius": 25.0, "spread": 360.0, "up": 1.5, "color": Color(0.478, 0.463, 0.58, 1)}, {"part": &"mark", "mark": &"crack", "radius": 14.0, "rot": &"right"}])
+parts = Array[Dictionary]([{"part": &"light", "radius": 100.0, "strength": 0.9, "seconds": 0.45, "color": Color(1, 0.8, 0.45, 1)}, {"flash": &"quake", "zoom": 3, "way": &"right", "floor": true}, {"flash": &"front", "zoom": 5, "seconds": 0.42, "color": Color(0.96, 0.8, 0.5, 1), "floor": true}, {"flash": &"front", "zoom": 4, "seconds": 0.46, "color": Color(0.96, 0.8, 0.5, 1), "floor": true}, {"flash": &"front", "zoom": 3, "seconds": 0.5, "color": Color(0.96, 0.8, 0.5, 1), "floor": true}, {"part": &"motes", "kind": &"dust", "colours": &"surface", "count": 12, "radius": 50.0, "spread": 360.0, "ring": true, "up": 0.3}, {"part": &"motes", "kind": &"grit", "count": 7, "radius": 25.0, "spread": 360.0, "up": 1.5, "color": Color(0.478, 0.463, 0.58, 1)}, {"part": &"mark", "mark": &"crack", "radius": 24.0, "rot": &"right"}])
 sound = &"knocker_knocks"
 shake = 0.19
 kick = 3.0

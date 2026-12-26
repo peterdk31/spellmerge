@@ -82,7 +82,7 @@ func _is_open(body: Actor) -> bool:
 func test_their_data_is_sound_and_told_in_time() -> void:
 	for data in ALL:
 		check_equal(data.problems(), PackedStringArray(), "%s is sound" % data.id)
-		check(data.biomes.is_empty(), "%s is in no run yet" % data.id)
+		check_equal(data.biomes, [&"castle"] as Array[StringName], "%s is the castle's alone" % data.id)
 		for entry in data.staffs:
 			check(entry.staff.wind_up >= 0.5, "%s: %.2f s to read" % [entry.staff.display_name, entry.staff.wind_up])
 		if data in OPENS:

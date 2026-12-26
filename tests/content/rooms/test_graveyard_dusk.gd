@@ -20,10 +20,12 @@ func _rooms() -> Array[RoomBase]:
 	return found
 
 
-## Where the light of `layout` is: its wood's place, and each strip's and shade's.
+## Where the light of `layout` is: its wood's place, each strip's and shade's, and the light the stones'
+## own long shades fall away from.
 func _light(layout: Node) -> Dictionary[String, Vector2]:
 	var found: Dictionary[String, Vector2] = {}
 	found["Behind"] = (layout.get_node(NodePath(RoomScan.BEHIND)) as Node2D).position
+	found["Sun"] = found["Behind"] + (layout.get_node(NodePath("%s/Sun" % RoomScan.BEHIND)) as Node2D).position
 	for child: Node in layout.get_node("Lying").get_children():
 		if String(child.name).begins_with("Dusk"):
 			found[String(child.name)] = (child as Node2D).position
@@ -47,6 +49,7 @@ func test_the_light_stays_in_the_north_however_a_room_is_laid() -> void:
 
 func test_the_wood_stands_past_the_north_edge_under_the_floor() -> void:
 	for room in _rooms():
+		check(room.shade_light != null, "%s: its things throw long shades" % room.id)
 		var layout := own(room.scene.instantiate()) as Node2D
 		var behind := layout.get_node(NodePath(RoomScan.BEHIND)) as Sprite2D
 		check(behind.texture == null and behind.z_index < (layout.get_node("Floor") as CanvasItem).z_index, "%s: behind the floor" % room.id)

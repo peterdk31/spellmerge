@@ -72,7 +72,10 @@ metadata/mote_source = SubResource("leaves")
 z_index = -60
 position = Vector2(159.5, 159.5)
 
-[node name="Piece1" type="Sprite2D" parent="Behind"]
+[node name="Sun" type="Marker2D" parent="Behind" groups=["shade_light"]]
+position = Vector2(100.5, -439.5)
+
+[node name="Piece2" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(-63.5, -180)
 scale = Vector2(0.5, 0.5)
@@ -80,7 +83,7 @@ texture = ExtResource("dusk_wood")
 region_enabled = true
 region_rect = Rect2(122, 0, 256, 250)
 
-[node name="Piece2" type="Sprite2D" parent="Behind"]
+[node name="Piece3" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(64.5, -180)
 scale = Vector2(0.5, 0.5)
@@ -88,7 +91,7 @@ texture = ExtResource("dusk_wood")
 region_enabled = true
 region_rect = Rect2(638, 0, 256, 250)
 
-[node name="Piece3" type="Sprite2D" parent="Behind"]
+[node name="Piece4" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(-100, -150)
 scale = Vector2(0.5, 0.5)
@@ -96,7 +99,7 @@ texture = ExtResource("dusk_wood")
 region_enabled = true
 region_rect = Rect2(704, 750, 34, 126)
 
-[node name="Piece4" type="Sprite2D" parent="Behind"]
+[node name="Piece5" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(89, -150)
 scale = Vector2(0.5, 0.5)
@@ -104,7 +107,7 @@ texture = ExtResource("dusk_wood")
 region_enabled = true
 region_rect = Rect2(740, 750, 22, 126)
 
-[node name="Piece5" type="Sprite2D" parent="Behind"]
+[node name="Piece6" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(110.5, -150)
 scale = Vector2(0.5, 0.5)
@@ -112,7 +115,7 @@ texture = ExtResource("dusk_wood")
 region_enabled = true
 region_rect = Rect2(764, 750, 28, 126)
 
-[node name="Piece6" type="Sprite2D" parent="Behind"]
+[node name="Piece7" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(-71, -153.5)
 scale = Vector2(0.5, 0.5)
@@ -120,7 +123,7 @@ texture = ExtResource("dusk_wood")
 region_enabled = true
 region_rect = Rect2(478, 750, 190, 160)
 
-[node name="Piece7" type="Sprite2D" parent="Behind"]
+[node name="Piece8" type="Sprite2D" parent="Behind"]
 texture_filter = 1
 position = Vector2(76.5, -143.5)
 scale = Vector2(0.5, 0.5)

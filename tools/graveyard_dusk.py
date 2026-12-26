@@ -9,7 +9,8 @@
 
 A room's file, in the room's own units:
 
-- `sun`: the point the light comes from, past the north edge. Every strip and shade runs away from it.
+- `sun`: the point the light comes from, past the north edge. Every strip and shade runs away from it, the live long
+  shades of the room's stones with them (the marker `Sun`).
 - `sky`: from where to where along the edge the last light shows (none: no sky).
 - `far`, `mid`, `great`: the staffs of each rank, `[<head>, x]` or `[<head>_l, x, y]` (`_l`, `_r`: leaning), `y` where its
   foot is (none: on the lip). A great one throws its shade over the floor.
@@ -98,6 +99,7 @@ class Laid:
         if self.giant is not None:
             head, x, y = self.giant
             self._fall(f"shade_giant_{head}", x, y - 2.0, y - 2.0)
+        self._shade_light(*(self.spec["sun"] if "sun" in self.spec else (self.spec["ghost"][0] + GHOST_LIGHT[0], FEET["great"] + GHOST_LIGHT[1])))
         self._sky()
         for rank in RANKS:
             for head, x, *foot in self.spec.get(rank, []):
@@ -105,6 +107,12 @@ class Laid:
                 y = foot[0] if foot else FEET[rank]
                 self._stand([x0, y0, w, h], x + (w / 2 - at) / 2, y - h / 4)
         return self
+
+    def _shade_light(self, x: float, y: float) -> None:
+        """Where the light stands for the long shades of what stands in the room (core/base/shade_light.gd): under
+        `Behind`, so it stays with the strips in a room laid mirrored."""
+        self.behind.append(
+            f'[node name="Sun" type="Marker2D" parent="Behind" groups=["shade_light"]]\nposition = {vector(x - self.middle[0] + 0.5, y - self.middle[1] + 0.5)}\n')
 
     def _fall(self, picture: str, x: float, y: float, crosses: float = SHADE_FROM) -> None:
         """`picture` laid away from the sun, its top at `y` on the line through (`x`, `crosses`): the lip, unless said."""
@@ -195,7 +203,7 @@ def stripped(scene: str) -> str:
     """`scene` without what this tool laid in it."""
     scene = re.sub(r'^\[ext_resource [^\n]*id="dusk_\w+"\]\n', "", scene, flags=re.M)
     scene = re.sub(r'^\[sub_resource type="AtlasTexture" id="dusk_\d+"\]\n(?:.+\n)*\n', "", scene, flags=re.M)
-    return re.sub(r'^\[node name="(?:Behind" type="Sprite2D" parent="\."|Piece\d+" type="Sprite2D" parent="Behind"|Light" type="Marker2D" parent="Behind"|Dusk\d+" type="Sprite2D" parent="Lying")[^\n]*\n(?:.+\n)*\n', "", scene, flags=re.M)
+    return re.sub(r'^\[node name="(?:Behind" type="Sprite2D" parent="\."|Piece\d+" type="Sprite2D" parent="Behind"|(?:Light|Sun)" type="Marker2D" parent="Behind"|Dusk\d+" type="Sprite2D" parent="Lying")[^\n]*\n(?:.+\n)*\n', "", scene, flags=re.M)
 
 
 def giant_in(scene: str) -> tuple[str, float, float] | None:

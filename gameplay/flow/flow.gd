@@ -245,6 +245,9 @@ const GRAVE_OFF_DROPS: float = 36.0
 ## item or a body (its half and a chest's), off a boss's drops and off another portal or a way out.
 const PORTAL_REACH: float = 192.0
 const PORTAL_OFF_ITEM: float = 38.0
+## Half of what it covers of the floor, its torn edge with it, and what a reward's chest covers, from its spot.
+const PORTAL_HALF: Vector2 = Vector2(38.0, 30.0)
+const CHEST_COVERS: Rect2 = Rect2(-14.0, -28.0, 28.0, 28.0)
 const PORTAL_OFF_DROPS: float = 48.0
 const PORTAL_OFF_PORTAL: float = 56.0
 const SPAWN_LAP_OFFSET: Vector2 = Vector2(-14.0, 14.0)
@@ -3512,6 +3515,18 @@ func _wake_bodies() -> void:
 				body.unrest()
 
 
+## The game closes in a run: the bodies at rest are out of the tree (`Actor.rest`), so nothing else
+## frees them. (A run's own end wakes them first, `_wake_bodies`, and they go with its world.)
+func _exit_tree() -> void:
+	if actors == null or not is_instance_valid(actors) or actors.dormant_count() == 0:
+		return
+	var count: int = actors.all_ids(_ids_scratch)
+	for n in count:
+		var body := actors.node_of(_ids_scratch[n]) as Actor
+		if body != null and body.close_at_rest():
+			body.free()
+
+
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
 ## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
 ## band gates and the puzzle rooms' stones. After pieces were laid or freed it is told with the grid's relay
@@ -4220,7 +4235,7 @@ func _portal_spot(room: int) -> Vector2:
 	var off: Array[Rect2] = _kept_off_portal(room)
 	var is_free: Callable = func(at: Vector2) -> bool:
 		var there: Vector2 = _world_global(at)
-		return SpecialPlaces.clear_of(at, off) and grid.place_at(there) == room and Graves.room_round(there, grid) and grid.walk_clear(from, there) and not _is_washed(there)
+		return SpecialPlaces.clear_of(at, off) and grid.place_at(there) == room and Graves.room_round(there, grid, PORTAL_HALF.x) and grid.walk_clear(from, there) and not _is_washed(there)
 	var spot: Vector2 = Graves.spot(middle, is_free, PORTAL_REACH)
 	return spot if spot != Vector2.INF else middle
 
@@ -4243,7 +4258,8 @@ func _kept_off_portal(room: int) -> Array[Rect2]:
 	var off: Array[Rect2] = []
 	var kind: RoomKind = _kind_of(room)
 	if kind != null and kind.rewards != &"":
-		_keep_off(off, _reward_spots(room), PORTAL_OFF_ITEM)
+		for spot: Vector2 in _reward_spots(room):
+			off.append(Rect2(CHEST_COVERS.position + spot - PORTAL_HALF, CHEST_COVERS.size + PORTAL_HALF * 2.0))
 	if locks.key_drops.has(room):
 		_keep_off(off, _key_spots(room, locks.key_drops.count(room)), PORTAL_OFF_ITEM)
 	_keep_off(off, graves.drops, PORTAL_OFF_DROPS)

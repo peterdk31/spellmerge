@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.6,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.0,
+  "seed": 2612
+ },
+ "layers": [
+  {
+   "name": "knock",
+   "source": "knocks",
+   "pitch": 185,
+   "snaps": [
+    [
+     0,
+     1.0
+    ]
+   ],
+   "ring": 0.2,
+   "edge": 3,
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "sharp_tap",
+   "pitch": 200,
+   "ring": 0.16,
+   "gain": -1
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 5500
+   },
+   "last": 0.007,
+   "gain": 1
+  },
+  {
+   "name": "under",
+   "source": "push",
+   "from": 110,
+   "to": 58,
+   "fall": 0.05,
+   "ring": 0.25,
+   "rough": 0.4,
+   "gain": -15
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.7,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 45
+   },
+   {
+    "type": "low_shelf",
+    "hz": 125,
+    "gain": -5,
+    "q": 0.7
+   }
+  ],
+  "limit": 5
+ },
+ "gain": -4,
+ "notes": "One knock on the boards from the other side: something heavy, close under the feet."
+}

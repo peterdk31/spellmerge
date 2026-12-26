@@ -1,0 +1,49 @@
+{
+  "assets": [
+    {
+      "path": "art/last_gate/hole@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/last_gate_art.py from shape and light rules of its own; the open last gate, 2026-12-25)",
+      "prompt": "The way home: a wizard's floorboards torn open from below the ground, eleven pictures side by side: the ground cracking with warm light, then the hole opening to its whole size; long boards running one way, each snapped off unevenly with splinters, black between them and the light, a room far away with one candle in it, a scrap of red carpet and a bent nail on its rim. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/last_gate/room@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/last_gate_art.py from shape and light rules of its own; the open last gate, 2026-12-25)",
+      "prompt": "The same room alone, twice: its candle burning higher, and dimmed as if somebody passed. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/last_gate/candle@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/last_gate_art.py from shape and light rules of its own; the open last gate, 2026-12-25)",
+      "prompt": "A stub of candle run down into its own wax, in each player's colour and the spark's. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/last_gate/flame@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/last_gate_art.py from shape and light rules of its own; the open last gate, 2026-12-25)",
+      "prompt": "That candle's flame in four shapes of a flicker, in each player's colour and the spark's. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    },
+    {
+      "path": "art/last_gate/plank@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tool": "Claude (drawn by tools/last_gate_art.py from shape and light rules of its own; the open last gate, 2026-12-25)",
+      "prompt": "Four broken pieces of floorboard. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game; every pixel fully clear or fully opaque.",
+      "tier": "good"
+    }
+  ]
+}

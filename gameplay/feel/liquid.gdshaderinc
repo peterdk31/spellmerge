@@ -3,9 +3,10 @@
 // (pool.gdshader), the puddle under a soaked body (soak_floor.gdshader) and the sea (surf.gdshader) are made of. A
 // liquid is a set of numbers and colours (`liquid_set`, one row a kind) on the same few pieces, so a new one is a new
 // row and no new shader. Each is told by its shape and its movement as well as its colour (docs/STYLE.md):
-// - clear ones (`clear_liquid`): a crisp rim, brightest on the light's side, a bed that deepens in clear steps, one
-//   broad soft glint inside the rim, slow swells; what heals is lit from below and bubbles;
-// - heavy ones (`thick_liquid`): nearly black, a round edge standing up from the floor, lit on the light's side;
+// - clear ones (`clear_liquid`): a thin crisp rim, brightest on the light's side, a soft darker middle, one or two slow
+//   swells; what heals is lit from below and bubbles;
+// - heavy ones (`thick_skin`, `thick_liquid`): nearly black, a round shoulder standing up from the floor, lit on the
+//   light's side, a slow film of colour on it;
 // - burning ones: a heavy one lit by its own fire, and flames that stand on it (`liquid_flame`).
 //
 // A liquid is asked for at a place (`p`, world px, the middle of an art pixel), `down` px in from its bank, where that
@@ -104,7 +105,7 @@ Liquid liquid_set(int kind, vec3 shade, vec3 base, vec3 light, vec3 white) {
 		w.deep = vec4(base, 0.72);
 		w.glint = vec4(light, 0.7);
 	} else if (kind == LIQUID_MEND) {
-		// Lit from below: dark at its bank, brightest in its middle.
+		// Lit from below: dark inside its rim, brightest in its middle.
 		w.rim = vec4(mix(light, white, 0.4), 0.95);
 		w.thin = vec4(mix(shade, base, 0.7), 0.94);
 		w.shallow = vec4(mix(base, light, 0.25), 0.95);
@@ -300,12 +301,12 @@ float liquid_flame(vec2 p, vec4 foot, float tall, float t) {
 	vec3 high = LIQUID_FLAME_MOST * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.05 + 0.65 * owns.y, 0.05 + 0.65 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
 	float over = max(rise, 0.0);
 	float bend = (4.4 * slow.z - 1.6) * over * over / (LIQUID_FLAME_MOST * LIQUID_FLAME_MOST);
-	float x = p.x - foot.x - 1.6 * (own - 0.5) - bend;
-	vec3 off = abs(x - vec3(0.0, -2.4 - owns.z, 2.4 + owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_MOST);
+	float x = p.x - foot.x - 1.2 * (own - 0.5) - bend;
+	vec3 off = abs(x - vec3(0.0, -1.7 - 0.8 * owns.z, 1.7 + 0.8 * owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_MOST);
 	// A round foot, hollow flanks and a long tip.
 	vec3 left = clamp(1.0 - over / max(high, 0.01), 0.0, 1.0);
 	float round_foot = sqrt(clamp(1.0 + min(rise, 0.0) / LIQUID_FLAME_ROUND, 0.0, 1.0));
-	vec3 wide = vec3(3.0, 2.2, 2.2) * min(high * vec3(0.11, 0.19, 0.19) + 0.15, 1.0) * left * (0.5 + 0.5 * left) * round_foot;
+	vec3 wide = vec3(3.0, 1.9, 1.9) * min(high * vec3(0.11, 0.19, 0.19) + 0.15, 1.0) * left * (0.5 + 0.5 * left) * round_foot;
 	vec3 in_from = min(wide - off, step(over, high - 0.5) * 9.0);
 	float most = max(in_from.x, max(in_from.y, in_from.z));
 	if (most <= 0.0) {

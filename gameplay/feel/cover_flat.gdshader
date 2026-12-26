@@ -374,17 +374,29 @@ vec4 oil(vec4 shade, vec4 base, vec4 light, vec2 p, float down, float faces, flo
 }
 
 // Scorch: soot in crusts, dull cracks between them that glow and cool for its first seconds, and embers of `ember` that
-// wink out one by one, `age` seconds since it burned.
-vec4 scorch(vec4 shade, vec4 base, vec4 ember, vec2 p, ivec2 px, float age, int d) {
+// wink out one by one, `age` seconds since it burned. It cools from its edge in (`inside`: 0 by the edge to 1), so a bare
+// cell's bends, which know no time of their own, are cold like the rest of the edge.
+vec4 scorch(vec4 shade, vec4 base, vec4 ember, vec2 p, ivec2 px, float age, float inside, int d) {
 	uint h = pixel_hash(px, 37);
 	float crust = water_noise(p * 0.13 + 60.0);
 	if (h % uint(97 * d * d) == 0u && float((h >> 10u) % 4u) > age * 2.0) {
 		return ember;
 	}
 	if (crack(px + ivec2(5 * d, 3 * d), d) || abs(crust - 0.5) < 0.012) {
-		return mix(vec4(shade.rgb * 0.55, 1.0), ember, 0.6 * clamp(1.2 - age / (1.0 + 3.0 * crust), 0.0, 1.0));
+		return mix(vec4(shade.rgb * 0.55, 1.0), ember, 0.6 * inside * clamp(1.2 - age / (1.0 + 3.0 * crust), 0.0, 1.0));
 	}
 	return h % (crust > 0.62 ? 3u : 7u) == 0u ? base : shade;
+}
+
+// The seconds since what lies in look `look` on a cell whose texel is `texel` burned: still hot under the last of its
+// fire, and long cold where it crumbles away (another state, whose own time is younger) or belongs to a neighbour.
+float cooled(int look, vec4 texel) {
+	vec4 state = states[int(texel.r + 0.5)];
+	int own = int(floor(state.x + 0.5));
+	if (own == look) {
+		return int(state.z + 0.5) == SHRINK ? 99.0 : cover_view_time - texel.g;
+	}
+	return own >= 0 && int(look_shade[own].a + 0.5) == LIQUID_FIRE ? 0.0 : 99.0;
 }
 
 // Look `look` at a place `down` px in from its bank, which `faces` there; `age` since its cell began to show its state.
@@ -400,7 +412,7 @@ vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec
 		if (down < 2.5 && float(pixel_hash(px, 43) % 256u) / 256.0 > 0.25 + down * 0.35) {
 			return vec4(0.0);
 		}
-		return scorch(shade, base, vec4(look_spark[look].rgb, 1.0), p, px, age, d);
+		return scorch(shade, base, vec4(look_spark[look].rgb, 1.0), p, px, age, smoothstep(5.0, 11.0, down), d);
 	}
 	if (down < 0.5 && kind != LIQUID_FIRE) {
 		return shade;
@@ -606,7 +618,7 @@ void fragment() {
 			if (int(look_shade[look].a + 0.5) == LIQUID_ICE) {
 				down = min(down, front);
 			}
-			colour = surface(look, p, px, down, faces, cover_view_time - shown.g, room_origin + p, d);
+			colour = surface(look, p, px, down, faces, cooled(look, shown), room_origin + p, d);
 		}
 		if (steaming > 0.5) {
 			// Steam rises off where the water is and was.

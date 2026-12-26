@@ -71,7 +71,10 @@ func test_a_middle_is_drawn_as_its_cell_is() -> void:
 	var level: float = _constant("LEVEL")
 	var wander: float = _constant("WANDER")
 	var middle: Vector3 = _weights(0.0)
+	var bare: float = _constant("BARE")
+	check(FlatShader.code.contains("own < 0.25 && dot(c, c) < BARE * BARE"), "the shader keeps a bare cell's middle bare")
 	var wrong: int = 0
+	var needed: int = 0
 	for pattern in 512:
 		var drawn: bool = pattern & 256 != 0
 		var lies: float = middle.y * middle.y if drawn else 0.0
@@ -79,10 +82,14 @@ func test_a_middle_is_drawn_as_its_cell_is() -> void:
 			if pattern & (1 << bit):
 				var near: Vector2i = CoverFlatScript.NEIGHBOURS[bit]
 				lies += middle[near.x + 1] * middle[near.y + 1]
-		# A bare cell's middle is kept bare whatever lies round it (`BARE`).
-		var shows: bool = lies - wander > level if drawn else lies + wander > level and _constant("BARE") <= 0.0
+		var shows: bool = lies - wander > level if drawn else lies + wander > level
+		if shows and not drawn and bare > 0.0:
+			# Bare floor with liquid all round it: only `BARE` keeps its middle.
+			needed += 1
+			shows = false
 		wrong += 1 if shows != drawn else 0
 	check_equal(wrong, 0, "patterns whose middle is drawn wrong")
+	check(needed < 32, "few bare cells would be drawn over without it (%d)" % needed)
 
 
 func test_the_shader_and_its_script_agree() -> void:

@@ -25,9 +25,9 @@ render_mode blend_premul_alpha;
 // from the quad's corners, so two pools agree pixel for pixel.
 //
 // Its liquid is one of the game's (liquid.gdshaderinc), worked out in world space so it runs on across merged pools,
-// each infusion told by how it lies and moves as well as by its colour: water with its bright rim and its glint, oil
-// black and heavy, fire that oil under low flames, what mends lit from below with bubbles rising; its other infusions
-// run in its glints and swells. It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
+// each infusion told by how it lies and moves as well as by its colour: water with its bright rim, oil black and
+// heavy, fire that oil under low flames, what mends lit from below with bubbles rising; its other infusions run in its
+// light (`others_light`). It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
 // motes too, its card's `look_motes`, off its rim for its first moments) and dries out over its
@@ -36,7 +36,8 @@ render_mode blend_premul_alpha;
 // dries. The motes rising off it (the owner, 2026-11-09: "this needs more motes!") are real motes,
 // its card's `look_motes` (`rising`), given off by Feel from where its shots are drawn
 // (gameplay/feel/still_motes.gd).
-// Every infusion shows (its palette, `palette_turn`): its liquid is the first's, and its glints are the others'.
+// Every infusion shows (its palette, `palette_turn`): its liquid is the first's, its light the others': in the water, the
+// oil's shine, the tips of the flames, the rim and bubbles of what mends.
 // It knows its time since it was placed and its life left from its still clock (`still_since`,
 // `still_left`: the code beside its kind, `ProjectileManager.still_code`). Its quad is GRID x zoom
 // pixels square round its centre, from the projectile manager's instance data as a rune's
@@ -295,6 +296,15 @@ vec4 cover(vec3 colour, float amount) {
 	return vec4(colour * amount, amount);
 }
 
+// The light of its other infusions at `q`, in turn by a slow noise; `own` with none.
+vec3 others_light(vec2 q, vec3 own) {
+	float others = palette_count(pal) - 1.0;
+	if (others < 0.5) {
+		return own;
+	}
+	return palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(sim_time * 0.05, 7.0)) * others), others - 1.0)), 2, own);
+}
+
 // Its liquid at `q` (world pixels), `depth` pixels in from its edge (it pulls back from the merged outline as it
 // dries): premultiplied. Which way its edge faces is told by where `q` is from its pool's middle: one look-up of the
 // merged outline a pixel.
@@ -304,20 +314,17 @@ vec4 liquid(vec2 q, float depth) {
 	vec3 shade = palette_turn(pal, 0, 0, lo);
 	int kind = int(pal.x);
 	float t = sim_time;
-	if (palette_count(pal) > 1.5) {
-		// Its light runs in its other infusions, in turn by a slow noise.
-		float others = palette_count(pal) - 1.0;
-		light = palette_turn(pal, 1 + int(min(floor(water_noise(q * 0.05 + vec2(t * 0.05, 7.0)) * others), others - 1.0)), 2, light);
-	}
+	light = others_light(q, light);
 	vec2 out_from = q - me.xy;
 	float faces = dot(out_from, LIQUID_LIGHT) / max(length(out_from), 4.0);
 	if (kind == FIRE_POOL && mends < 0.5) {
-		return cover(burning_oil(depth, faces, shade, palette_count(pal) > 1.5 ? light : base), 1.0);
+		return cover(burning_oil(depth, faces, shade, base), 1.0);
 	}
 	if (kind == OIL_POOL) {
 		return cover(thick_liquid(thick_skin(q, depth, faces, shade, base, t), light, 0.0, light), 1.0);
 	}
 	int lies_as = kind == ICE_POOL ? LIQUID_SLUSH : (kind == VOID_POOL ? LIQUID_VOID : (has_layer(L_SPARKS) ? LIQUID_CHARGED : LIQUID_WATER));
+	vec3 other = light;
 	if (mends > 0.5) {
 		light = MENDING_LIGHT;
 		base = MENDING;
@@ -329,6 +336,10 @@ vec4 liquid(vec2 q, float depth) {
 		return cover(shade, 0.95);
 	}
 	Liquid w = liquid_set(lies_as, shade, base, light, hot);
+	if (mends > 0.5 && palette_count(pal) > 1.5) {
+		// What mends keeps its green, its rim and bubbles the others'.
+		w.rim.rgb = other;
+	}
 	vec4 colour = clear_liquid(q, depth, faces, w, t);
 	return cover(colour.rgb, colour.a);
 }
@@ -342,8 +353,10 @@ vec4 pool_flames(vec2 q, float recede) {
 	if (in_from < 0.5) {
 		return vec4(0.0);
 	}
-	float heat = liquid_flame(q, foot, smoothstep(0.5, 4.0, in_from), sim_time);
-	return heat < 0.5 ? vec4(0.0) : cover(flame_shade(heat, palette_turn(pal, 0, 1, mid), palette_turn(pal, 0, 2, hi), SPARK_LIGHT), 1.0);
+	// As the floor's: the tallest stand near the bank.
+	float tall = smoothstep(0.5, 4.0, in_from) * mix(1.0, 0.72, smoothstep(8.0, 16.0, in_from));
+	float heat = liquid_flame(q, foot, tall, sim_time);
+	return heat < 0.5 ? vec4(0.0) : cover(flame_shade(heat, others_light(foot.xy, palette_turn(pal, 0, 1, mid)), palette_turn(pal, 0, 2, hi), SPARK_LIGHT), 1.0);
 }
 
 vec4 body_look() {

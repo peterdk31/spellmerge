@@ -47,6 +47,9 @@ const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagst
 ## stands against another room's wall, the short doorway breaking the cracked wall opens. Never a
 ## bridge across the void (`MapRules.biome_walkways` leaves it out; `biome_seams` lists it).
 @export var seam: bool = false
+## True for a walkway laid only from a doorway that names it (`RoomSocket.walkway`), however far it walks
+## (`MapRules.longest_bridge`): `MapRules.biome_walkways` leaves it out.
+@export var own_way: bool = false
 ## True for a room laid as its scene has it or mirrored across, never up and down: one whose north is drawn as a wall
 ## with things on it (a castle's hall). It stands twice in a biome at most, not four times (`PieceShape.mirrorings`).
 @export var upright: bool = false

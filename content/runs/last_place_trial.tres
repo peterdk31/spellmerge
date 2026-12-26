@@ -498,16 +498,8 @@ script = ExtResource("3_kind")
 kind = &"fountain"
 first_row = 1
 last_row = -2
-max_per_run = 1
-least = 1
-
-[sub_resource type="Resource" id="last_rest"]
-script = ExtResource("3_kind")
-kind = &"rest"
-first_row = 1
-last_row = -2
-max_per_run = 1
-least = 1
+max_per_run = 2
+least = 2
 
 [sub_resource type="Resource" id="last_mini_boss"]
 script = ExtResource("3_kind")
@@ -531,13 +523,14 @@ off_way = true
 
 [sub_resource type="Resource" id="last_place"]
 script = ExtResource("2_rules")
-biome = &"crypt"
+biome = &"castle"
+borrows = Array[StringName]([&"crypt"])
 level = &"last_place"
 display_name = "The Last Place"
 room_budget = 16
 spawning = SubResource("spawning")
-kinds = Array[ExtResource("3_kind")]([SubResource("last_fights"), SubResource("last_first"), SubResource("last_second"), SubResource("last_boss"), SubResource("last_fountain"), SubResource("last_rest"), SubResource("last_mini_boss"), SubResource("last_shop")])
-way_kinds = Array[StringName]([&"boss_first", &"fight", &"fight", &"fight", &"fight", &"fight", &"fight", &"fountain", &"boss_second", &"rest"])
+kinds = Array[ExtResource("3_kind")]([SubResource("last_fights"), SubResource("last_first"), SubResource("last_second"), SubResource("last_boss"), SubResource("last_fountain"), SubResource("last_mini_boss"), SubResource("last_shop")])
+way_kinds = Array[StringName]([&"boss_first", &"fight", &"fight", &"fight", &"fight", &"fight", &"fight", &"fountain", &"boss_second", &"fountain"])
 rooms_min = 13
 rooms_max = 13
 start_kind = &"rest"

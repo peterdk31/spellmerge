@@ -152,7 +152,7 @@ func test_every_seat_carries_one_and_all_fade_without_a_table() -> void:
 		_body(Vector2(40.0 * seat, 0.0), seat)
 	_settle()
 	check_equal(_lights.count, ActorsScript.SEATS, "one a seat")
-	check_equal(_lights.rows.size(), (ActorsScript.SEATS + CarriedLightsScript.LAMPS) * SpellLightScript.STRIDE, "in rows made once")
+	check_equal(_lights.rows.size(), (ActorsScript.SEATS + CarriedLightsScript.LAMPS + CarriedLightsScript.SPARE_ROWS) * SpellLightScript.STRIDE, "in rows made once, with the spare ones a dark hall's spells take")
 	for i in 30:
 		_lights.step(null, _clock)
 		_clock += FRAME

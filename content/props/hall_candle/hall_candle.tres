@@ -120,6 +120,33 @@ state_id = &"stifled"
 layers = Array[ExtResource("layer")]([SubResource("stifled_body")])
 fade = 0.5
 
+[sub_resource type="Resource" id="glint_sparks"]
+script = ExtResource("motes")
+kind = &"ember"
+rate = 5.0
+from = 2
+at = Vector2(0, -54)
+size = Vector2(4, 4)
+colours = Array[StringName]([&"fire", &"spark"])
+
+[sub_resource type="Resource" id="glints_body"]
+script = ExtResource("layer")
+blown = 7.0
+texture = ExtResource("unlit_art")
+motes = Array[ExtResource("motes")]([SubResource("glint_sparks")])
+
+[sub_resource type="Resource" id="glints_look"]
+script = ExtResource("look")
+state_id = &"glints"
+layers = Array[ExtResource("layer")]([SubResource("glints_body")])
+fade = 0.5
+light_reach = 64.0
+light_strength = 0.55
+light_at = Vector2(0, -52)
+light_flicker = 0.2
+light_flame = true
+light_tint = Color(1, 0.5, 0.22, 1)
+
 [resource]
 script = ExtResource("base")
 id = &"hall_candle"
@@ -135,4 +162,4 @@ area_size = Vector2(56, 40)
 area_offset = Vector2(0, -5)
 states = ExtResource("states")
 statuses_shown = false
-looks = Array[ExtResource("look")]([SubResource("unlit_look"), SubResource("lit_look"), SubResource("snuffed_look"), SubResource("smothered_look"), SubResource("stifled_look")])
+looks = Array[ExtResource("look")]([SubResource("unlit_look"), SubResource("lit_look"), SubResource("snuffed_look"), SubResource("smothered_look"), SubResource("stifled_look"), SubResource("glints_look")])

@@ -8,7 +8,7 @@
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
 the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, four
-in the wizard's room with the Favourite undone, and four in the castle's Corridor and in its Kitchen. It says, a row, each beside its budget:
+in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen and Library and under its table. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
@@ -114,6 +114,9 @@ class Cost:
 ## to 13% over their draws: 32.3 / 46.8 ms, 13.2 a tick, 171 draws and 33.1 / 49.4, 13.0, 187 (the fastest sets: 27.1 /
 ## 39.9, 11.2 and 28.3 / 42.6, 10.8), the gardens' row 27.4 / 40.8, 9.9 beside them. They have twice its foes, and
 ## the game's step is their largest cost: with the motes, the light or the props off a frame took 28 to 29 ms, not 31.
+## Under the Table and the Library (2026-12-26) are 15% over the slower of two sets of three, and 10% over their draws:
+## 31.8 / 48.3 ms, 12.4 a tick (184 draws, its floor unbaked by a mistake since mended) and 29.9 / 46.0, 12.5, 164 draws; the
+## faster sets 29.2 / 46.6, 11.7, 178 draws and 25.3 / 38.6, 10.8, and the Corridor 30.9 / 45.9, 12.3 and the Kitchen 29.1 / 44.1, 11.5 that day.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 82),
@@ -130,6 +133,8 @@ BUDGETS: dict[str, Cost] = {
     "4p king web": Cost(23.0, 35.0, 7.2, 145),
     "4p corridor web": Cost(37.0, 54.0, 15.2, 195),
     "4p kitchen web": Cost(38.0, 57.0, 15.0, 206),
+    "4p table web": Cost(37.0, 56.0, 14.5, 196),
+    "4p library web": Cost(35.0, 53.0, 14.5, 180),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

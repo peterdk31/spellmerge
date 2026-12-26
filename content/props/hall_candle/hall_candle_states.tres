@@ -60,14 +60,19 @@ triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("
 script = ExtResource("trigger")
 when = 9
 seconds = 5.5
-then = &"unlit"
+then = &"glints"
 
 [sub_resource type="Resource" id="stifled"]
 script = ExtResource("state")
 state_id = &"stifled"
 triggers = Array[ExtResource("trigger")]([SubResource("takes_again")])
 
+[sub_resource type="Resource" id="glints"]
+script = ExtResource("state")
+state_id = &"glints"
+triggers = Array[ExtResource("trigger")]([SubResource("fire_hit"), SubResource("walked_up")])
+
 [resource]
 script = ExtResource("states")
-list = Array[ExtResource("state")]([SubResource("unlit"), SubResource("lit"), SubResource("snuffed"), SubResource("smothered"), SubResource("stifled")])
+list = Array[ExtResource("state")]([SubResource("unlit"), SubResource("lit"), SubResource("snuffed"), SubResource("smothered"), SubResource("stifled"), SubResource("glints")])
 rests = true

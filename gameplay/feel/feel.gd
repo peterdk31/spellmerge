@@ -191,6 +191,7 @@ const SurfScript := preload("res://gameplay/feel/surf.gd")
 const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
+const RoomCreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
@@ -838,9 +839,11 @@ var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _surf: SurfScript = SurfScript.new()
 ## The wizard's shadow in the castle gardens' windows (`window_watchers.gd`).
 var _window_watchers: WindowWatchersScript = WindowWatchersScript.new()
-## The wizard going by behind his castle's arches (`passers.gd`), and the eyes in its rooms' art (`watching_eyes.gd`).
+## The wizard going by behind his castle's arches (`passers.gd`), the eyes in its rooms' art (`watching_eyes.gd`), and
+## what lives in it (`room_creatures.gd`).
 var _passers: PassersScript = PassersScript.new()
 var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
+var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
 ## The door of the world's last place, where a room draws one (`last_door.gd`).
 var _last_door: LastDoorScript = LastDoorScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
@@ -1575,6 +1578,7 @@ func _ready() -> void:
 	_passers.dust = _drop_dust
 	_passers.bind(events)
 	_watching_eyes.bind(events)
+	_room_creatures.bind(events)
 	_last_door.bind(events)
 	_gather_doors.lamps_by = _last_door.lamps_of
 	_storms.bind(events, registry)
@@ -2059,6 +2063,7 @@ func step(real_delta: float) -> void:
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())
+	_room_creatures.step(real_delta, picture, _spectacle.stirs, _clock)
 	_last_door.step(real_delta, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)

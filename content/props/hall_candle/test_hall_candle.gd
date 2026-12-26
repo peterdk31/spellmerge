@@ -59,6 +59,8 @@ func test_stifled_it_takes_no_light_for_a_while() -> void:
 		candle.tick_step(1.0 / 60.0)
 		held += 1.0 / 60.0
 	check(held > 4.5 and held < 6.0, "till %.1f s" % held)
+	check_equal(candle.state_triggers.state_id(), &"glints", "then its wick glints: it can be lit")
+	check(not RoomLights.shines(candle, candle.id, RoomLights.ANY), "which is no light yet")
 	_world.shoot(candle, &"fire")
 	check_equal(candle.state_triggers.state_id(), &"lit", "and then it does")
 

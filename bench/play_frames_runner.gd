@@ -41,7 +41,8 @@ extends "res://bench/biome_frames_runner.gd"
 ##    docs/milestones/wizards-castle.md, CS1). `--hall=lit` lights every candle, `--hall=plain` plays the
 ##    same room as one that is no dark hall, `--hall=lit,plain` both;
 ##  - **4p corridor web, 4p kitchen web**: the same party and crowd in the castle's Corridor and Kitchen (CS2),
-##    every candle lit: the most light those halls have; in the Corridor the wizard walks past.
+##    every candle lit: the most light those halls have; in the Corridor the wizard walks past;
+##  - **4p table web, 4p library web**: the same in the castle's lit rooms with a fight in them (CS4b).
 ##
 ## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
 ## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
@@ -73,9 +74,11 @@ const GHOST_FOES: int = 8
 const GHOST_SECONDS: float = 600.0
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
-## The runs whose start rooms are the castle's halls with a row of their own.
+## The runs whose start rooms are the castle's halls and lit rooms with a row of their own.
 const CORRIDOR: StringName = &"corridor_trial"
 const KITCHEN: StringName = &"kitchen_trial"
+const TABLE: StringName = &"table_trial"
+const LIBRARY: StringName = &"library_trial"
 ## A row's word that every candle of its hall is lit.
 const LIT: String = "lit"
 ## A row's word that the wizard walks past in its hall as it is measured, if he does there (gameplay/feel/passers.gd),
@@ -183,6 +186,13 @@ static func play_rows() -> Array[Dictionary]:
 		hall["room"] = "start"
 		hall[LIT] = true
 		out.append(hall)
+	var table: Dictionary = _row("4p table web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	table["run"] = TABLE
+	var library: Dictionary = _row("4p library web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	library["run"] = LIBRARY
+	for lit_room: Dictionary in [table, library]:
+		lit_room["room"] = "start"
+		out.append(lit_room)
 	for on: Array in [["4p ghosts web", GHOST_FOES, true], ["4p ghosts living web", GHOST_FOES * 2, false], ["4p ghosts off web", GHOST_FOES, false]]:
 		var ghosts: Dictionary = _row(String(on[0]), 4, int(on[1]), false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 		ghosts["ghosts"] = bool(on[2])

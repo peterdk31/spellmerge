@@ -224,6 +224,8 @@ func _first_dark() -> void:
 	save(_grid(await _wides(16, 12)), "snuffer_round_out")
 	await _wait_cast(2, Vector2(-100.0, 10.0))
 	save(_grid(await _wides(12, 9)), "snuffer_first_hunt")
+	await wait_for(func() -> bool: return _candles().all(func(one: Actor) -> bool: return one.state_triggers.state_id() != &"stifled"), 500)
+	save(_grid(await _wides(4, 30)), "snuffer_glints")
 
 
 ## Every candle out: it hunts, and one candle calls it back.

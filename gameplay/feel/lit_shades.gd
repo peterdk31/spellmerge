@@ -284,8 +284,10 @@ func _place(shade: Shade) -> void:
 func _quads_of(room: RoomsScript.LitRoom) -> QuadsScript:
 	var quads: QuadsScript = _quads.get(room.number)
 	if quads == null:
-		# Its floor's picture is in whole cells: it may end within one past the box.
-		quads = QuadsScript.new(room.box.grow(RoomsScript.CELL))
+		quads = QuadsScript.new()
+		# Its floor's picture ends its shades, in whole cells: within one past the box. With none, nothing does.
+		if room.floor_size != Vector2i.ZERO:
+			quads.hold_to(room.box.grow(RoomsScript.CELL))
 		_quads[room.number] = quads
 		add_child(quads)
 	return quads

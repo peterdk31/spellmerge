@@ -277,6 +277,35 @@ func test_a_frame_in_which_nothing_changes_does_nothing() -> void:
 	check_equal([_shades.written, _shades.placed], [written + 1, placed], "one row, its quad as it was")
 
 
+func test_a_gone_shades_quad_is_the_next_ones() -> void:
+	_lay(_light())
+	var gone := _thing(Vector2(100, 100))
+	_thing(Vector2(200, 100))
+	_shades.step(0.1)
+	var quads: LitShadesScript.QuadsScript = _shades._quads[0]
+	gone.free()
+	for n in 3:
+		_shades.step(LitShadesScript.FADE)
+	check_equal(quads._place_of.size(), 1, "gone: its quad too")
+	check_equal(quads._points.slice(0, 4), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), "nothing is drawn of it")
+	var next := _thing(Vector2(300, 100))
+	_shades.step(0.1)
+	check_equal(quads._points.size(), 8, "the next takes its place")
+	check_equal(quads._points.slice(0, 4), _of(next).quad, "with its own quad")
+	check_equal(quads._uvs[0].x, float(_of(next).row) + 0.5, "and its own row")
+
+
+## A room whose floor found no room on the page ends no shade: its item is as large as its quads.
+func test_a_room_without_a_floors_picture_is_culled_by_its_quads() -> void:
+	_lay(_light())
+	_shades.rooms.rooms[0].floor_size = Vector2i.ZERO
+	_thing(Vector2(100, 250), 300.0)
+	_shades.step(0.1)
+	await process_frame
+	var box: Rect2 = RenderingServer.debug_canvas_item_get_rect((_shades.get_child(0) as CanvasItem).get_canvas_item())
+	check(box.end.y > 800.0, "past the room (%s)" % box)
+
+
 ## An item a room, no larger than it: the engine leaves the rooms a view does not see out of it.
 func test_each_rooms_shades_are_an_item_of_its_own() -> void:
 	var nodes: Array[CastShade] = []

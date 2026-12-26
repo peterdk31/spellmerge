@@ -1,7 +1,7 @@
 extends Node2D
 ## The long shades thrown in one room, drawn: a quad each, one draw call, in the material of the look it is a
 ## child of (lit_shades.gd). An item a room, so a view that does not see the room leaves them out: nothing of a
-## shade is drawn past its room's floor, so the room's box is all of the item (`_init`), however far its quads
+## shade is drawn past its room's floor, so the room's box is all of the item (`hold_to`), however far its quads
 ## reach. View only.
 
 ## How often it was drawn anew (for tests).
@@ -15,8 +15,12 @@ var _place_of: Dictionary[int, int] = {}
 var _free: PackedInt32Array = PackedInt32Array()
 
 
-func _init(box: Rect2) -> void:
+func _init() -> void:
 	use_parent_material = true
+
+
+## Nothing of its shades is seen outside `box`: a view that does not see that leaves the item out.
+func hold_to(box: Rect2) -> void:
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, box)
 
 

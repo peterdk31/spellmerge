@@ -2,11 +2,12 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 
-// Soak's floor: the puddle under it, lying flat: a light body, dark under its far edge, the sky's bright
-// band across it, the rings its drops make, and drips left behind it as it goes.
+// Soak's floor: the puddle under it, the floor's own water (liquid.gdshaderinc): a bright line round its bank, a net of
+// light, the rings its drops make, and drips left behind it as it goes.
 
 #include "res://gameplay/feel/status_look.gdshaderinc"
 #include "res://content/statuses/soak/wet.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
@@ -31,12 +32,21 @@ void fragment() {
 	float inside = in_puddle(b, b.p, big, shown);
 	vec4 drawn = vec4(0.0);
 	if (inside > 0.0) {
-		drawn = solid(WATER, 0.62);
-		// The sky in it: a broad band, a bright one in that, swaying a little.
-		float across = (b.p.x * 0.55 + b.p.y * 1.2) / max(big, 1.0) + 0.06 * sin(sim_time * 1.3 + b.p.x * 0.2 + b.seed * 9.0);
-		if (across > 0.05 && across < 0.75) {
-			drawn = solid(across > 0.22 && across < 0.45 ? WHITE_HOT : WATER_LIGHT, across > 0.22 && across < 0.45 ? 0.85 : 0.72);
-		}
+		Liquid w;
+		w.rim = vec4(mix(shades[2], WHITE_HOT, 0.3), 0.95);
+		w.thin = vec4(mix(shades[1], shades[2], 0.6), 0.68);
+		w.shallow = vec4(mix(shades[1], shades[2], 0.18), 0.76);
+		w.deep = vec4(mix(shades[1], shades[0], 0.3), 0.84);
+		w.light = vec4(mix(shades[2], WHITE_HOT, 0.35), 0.85);
+		w.shelf = 2.0;
+		w.reach = 12.0;
+		w.line = 1.2;
+		w.thread = 0.45;
+		w.mesh = 0.09;
+		w.calm = 1.0;
+		w.bubbles = 0.0;
+		vec4 lying = still_liquid(b.p + b.seed * 40.0, inside, w, sim_time);
+		drawn = solid(lying.rgb, lying.a);
 		for (int i = 0; i < 2; i++) {
 			float beat = sim_time * 0.7 + float(i) * 0.5 + b.seed;
 			float life = fract(beat);
@@ -44,11 +54,6 @@ void fragment() {
 			if (abs(length((b.p - at) * vec2(1.0, 1.6)) - life * big * 0.7) < 0.45 && life < 0.8) {
 				drawn = lay(drawn, solid(WHITE_HOT, 0.7 * (1.0 - life / 0.8)));
 			}
-		}
-		if (in_puddle(b, b.p - vec2(0.0, 1.0), big, shown) <= 0.0) {
-			drawn = solid(WATER_DEEP, 0.9);
-		} else if (inside < 0.6) {
-			drawn = solid(WATER_LIGHT, 0.9);
 		}
 	}
 	COLOR = drawn;

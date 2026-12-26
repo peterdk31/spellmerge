@@ -2,13 +2,13 @@
 shader_type canvas_item;
 
 // Water standing in a prop's basin (`BasinWater`, a `PropLayer`'s `water`): the game's one water
-// (water.gdshaderinc) where the layer's picture says there is some. That picture is no art but a map, a pixel an art
+// (liquid.gdshaderinc) where the layer's picture says there is some. That picture is no art but a map, a pixel an art
 // pixel: red how far in from its bank or from what floats on it (4 a world px), green how much shade lies on it, clear
 // where there is no water. So the stones, the pads and the leaves stay drawn as they are, in the layer beside it.
 // What stands over it lies in it: a round light (the moon) and tall ones (lit windows), each broken in rows as the
 // ripples pass; and a stream may fall into it. One read a pixel.
 
-#include "res://gameplay/feel/water.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 // Feel's clock (gameplay/feel/cover_clock.gd).
 global uniform float cover_view_time;
@@ -59,7 +59,7 @@ void fragment() {
 	float t = cover_view_time;
 	vec4 colour = vec4(0.0);
 	if (map.a > 0.5) {
-		StillWater w;
+		Liquid w;
 		w.rim = rim;
 		w.thin = thin;
 		w.shallow = shallow;
@@ -71,8 +71,9 @@ void fragment() {
 		w.thread = thread;
 		w.mesh = mesh;
 		w.calm = calm;
+		w.bubbles = 0.0;
 		float down = map.r * 63.75;
-		colour = still_water(p, down, w, t);
+		colour = still_liquid(p, down, w, t);
 		if (fall_wide > 0.0) {
 			// Two rings on their way out from where the stream lands, and the foam it beats up.
 			vec2 off = (p - fall.zw) * vec2(1.0, 2.6);

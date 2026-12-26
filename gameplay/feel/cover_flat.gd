@@ -64,7 +64,7 @@ const NEVER: float = -1.0e6
 const RINGS: int = 6
 const RING_SECONDS: float = 1.1
 const RING_REACH: float = 15.0
-const RING_APART: float = 11.0
+const RING_APART: float = 24.0
 ## How soon one standing still makes another (s).
 const RING_AGAIN: float = 2.4
 var _rings: PackedVector4Array = PackedVector4Array()

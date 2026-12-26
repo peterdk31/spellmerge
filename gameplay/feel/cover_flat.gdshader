@@ -29,12 +29,12 @@ shader_type canvas_item;
 // the water it freezes.
 //
 // **Surface** (`surfaces` .x; CoverState.FlatSurface): PLAIN, its base and glints; WATER, the
-// game's one water (water.gdshaderinc) as a thin sheet with the floor seen through it: a bright line along its
+// game's one water (liquid.gdshaderinc) as a thin sheet with the floor seen through it: a bright line along its
 // bank, a bed that deepens in steps, a net of light drifting on it and rings where something touched it (`rings`); ICE, a raised sheet lit along its upper left edge, cracks of its shadow, a shine of its
 // light that widens where the spell light is on it (`view_light`, the light grid) and twinkles; STEAM,
-// wisps of `sparks` rising, thinning over the state's frames; OIL, a slick lying in the floor as
-// water does, its sheen (thin streaks of its light) drifting a pixel every other shimmer frame; FIRE,
-// a low bed of its shadow glowing in flickering patches of its base with thin tongues an art pixel
+// wisps of `sparks` rising, thinning over the state's frames; OIL, a thick
+// black liquid with a round shining edge and a slow film on it, warmed by the light near it (`view_light`); FIRE,
+// that oil black between patches of its base and light that run up it, with thin tongues an art pixel
 // wide, a new height each frame of FIRE_FPS, Bone's white heat at their roots (every row: it is
 // danger), the rest of the fire its state's motes (smoke, specks, cinders); SCORCH, soot
 // speckled with its base, cracks of its shadow, and embers of `sparks` that wink out over the state's
@@ -47,7 +47,7 @@ shader_type canvas_item;
 // (dried water's damp, steam's scorch) shows a sparse speckle of it, thinning away in 4 steps.
 
 #include "res://gameplay/feel/light_views.gdshaderinc"
-#include "res://gameplay/feel/water.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 const float CELL = 16.0;
 const int STATES = 20;
@@ -461,13 +461,14 @@ float bank(int dist, vec2 c, int side, int nb, int d) {
 vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, float deep, int d) {
 	vec2 p = (vec2(px) + 0.5) / float(d);
 	float t = shimmer ? cover_view_time : 0.0;
-	StillWater w;
+	Liquid w;
 	w.shelf = 3.0;
 	w.reach = 20.0;
 	w.line = 1.5;
 	w.thread = 0.45;
 	w.mesh = 0.07;
 	w.calm = 1.0;
+	w.bubbles = 0.0;
 	if (clear_water.a > 0.0) {
 		w.rim = vec4(clear_light.rgb, 0.95);
 		w.thin = vec4(clear_light.rgb, 0.42);
@@ -482,7 +483,7 @@ vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, float deep, int d) {
 		w.light = vec4(mix(light.rgb, white_hot.rgb, 0.35), 0.85);
 	}
 	float down = min(deep / float(d), BED) + OPEN_BED * smoothstep(0.45, 0.95, openness(px, d));
-	vec4 colour = still_water(p, down, w, t);
+	vec4 colour = still_liquid(p, down, w, t);
 	float ring = 0.0;
 	for (int k = 0; k < ring_count; k++) {
 		ring = max(ring, water_ring(room_origin + p - rings[k].xy, cover_view_time - rings[k].z, rings[k].w));
@@ -490,45 +491,21 @@ vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, float deep, int d) {
 	return ring > 0.0 ? vec4(mix(colour.rgb, w.rim.rgb, 0.8 * ring), max(colour.a, 0.85 * ring)) : colour;
 }
 
-// Oil's sheen: thin streaks of its light, an art pixel tall, stepping up a pixel every 3 world px
-// along, a block of 9 x 5 world px each, half the blocks; the whole sheen drifts right an art pixel
-// every other shimmer frame.
-bool sheen(ivec2 px, int t, int d) {
-	ivec2 size = ivec2(9, 5) * d;
-	// Wrapped so it never goes below 0 (integer division truncates toward 0).
-	int period = size.x * 64;
-	ivec2 at = ivec2(px.x + period - (t / 2) % period, px.y);
-	ivec2 block = at / size;
-	ivec2 l = at - block * size;
-	uint h = pixel_hash(block, 23);
-	if (h % 2u != 0u) {
-		return false;
-	}
-	int x0 = int((h >> 4u) % uint(size.x / 2));
-	int y0 = d + int((h >> 8u) % uint(size.y - d));
-	int len = 2 * d + int((h >> 12u) % uint(3 * d));
-	int along = l.x - x0;
-	return along >= 0 && along < len && l.y == y0 - along / (3 * d);
-}
-
-// Oil's detail: a slick lies in the floor as water does (its upper left bank in its shadow, a rim of
-// its light inside its lower right one), its sheen drifting on it.
-vec4 oil(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
-	if (dist <= d) {
-		return low ? light : shadow;
-	}
-	return sheen(px, t, d) ? light : base;
+// Oil's detail: a thick black liquid (liquid.gdshaderinc), its shine warmed by the light that falls on it, so a flame
+// near a slick shows in it before it is lit.
+vec4 oil(vec4 base, vec4 shadow, vec4 light, ivec2 px, float deep, bool low, int d, vec2 world) {
+	vec3 near = view_light(world);
+	float lit = smoothstep(0.05, 0.4, max(near.r, max(near.g, near.b)));
+	vec3 warm = near / max(max(near.r, max(near.g, near.b)), 0.001);
+	return thick_liquid((vec2(px) + 0.5) / float(d), deep / float(d), low, shadow.rgb, base.rgb, light.rgb, lit, warm, shimmer ? cover_view_time : 0.0);
 }
 
 // Fire on the floor (ART2; the owner, 2026-11-26: "too chunky ... a completely new direction":
 // the fire is mostly motes, its smoke, specks and cinders given off by the state, content/cover).
-// Drawn here, low and thin at the art's detail: the fire's bed (`shadow`) glowing in patches of
-// `base` that flicker a step at a time (a few, 2 art pixels each, new every flicker), one in five of
-// `light`, and small tongues an art pixel wide: one a block of 4 x 6 world px (each row of blocks
+// Drawn here, low and thin at the art's detail: the burning liquid's bed (liquid.gdshaderinc) and small tongues an art pixel wide: one a block of 4 x 6 world px (each row of blocks
 // shifted by its own hash), a third of the blocks with one, its height 2 to 5 art pixels new every
-// flicker, a tall one's root white-hot (it is danger), `heart` above it, `light` and its tip `base`;
-// now and then an ember of `heart` in the bed.
-vec4 flames(vec4 base, vec4 shadow, vec4 light, vec4 heart, ivec2 px, int flicker, int d) {
+// flicker, a tall one's root white-hot (it is danger), `heart` above it, `light` and its tip `base`.
+vec4 flames(vec4 base, vec4 shadow, vec4 light, vec4 heart, ivec2 px, float deep, int flicker, int d) {
 	int w = 4 * d;
 	int tall = 6 * d;
 	int row = px.y / tall;
@@ -544,12 +521,8 @@ vec4 flames(vec4 base, vec4 shadow, vec4 light, vec4 heart, ivec2 px, int flicke
 	if (still % 3u == 0u && l.x == cx && up < height) {
 		return up == 0 ? (height >= 4 ? white_hot : heart) : (up == 1 ? heart : (up < height - 1 ? light : base));
 	}
-	// The bed: a few small glows, 2 art pixels each, a step at a time.
-	uint patch = pixel_hash(px / 2 + ivec2(flicker * 7, flicker * 3), 59);
-	if (patch % 16u == 0u) {
-		return pixel_hash(px / 2, 61) % 5u == 0u ? light : base;
-	}
-	return pixel_hash(px + ivec2(flicker, 0), 53) % uint(61 * d * d) == 0u ? heart : shadow;
+	// The bed: the oil itself, black between the patches of fire that run up it.
+	return burning_liquid((vec2(px) + 0.5) / float(d), deep / float(d), shadow.rgb * vec3(0.24, 0.3, 0.4), mix(shadow.rgb, base.rgb, 0.25), base.rgb, light.rgb, cover_view_time);
 }
 
 // Scorch's detail: soot (`shadow`) speckled with `base`, cracks, and embers of `ember` that wink out
@@ -566,10 +539,10 @@ vec4 scorch(vec4 base, vec4 shadow, vec4 ember, ivec2 px, int frame, int d) {
 }
 
 // The look under a state that grows or shrinks (`surfaces` .z: WATER, OIL or SCORCH).
-vec4 under_look(int s, ivec2 px, int dist, float deep, bool low, int t, int d) {
+vec4 under_look(int s, ivec2 px, float deep, bool low, int d, vec2 world) {
 	int kind = int(surfaces[s].z + 0.5);
 	if (kind == SURFACE_OIL) {
-		return oil(unders[s], under_edges[s], under_lights[s], px, dist, low, t, d);
+		return oil(unders[s], under_edges[s], under_lights[s], px, deep, low, d, world);
 	}
 	if (kind == SURFACE_SCORCH) {
 		return scorch(unders[s], under_edges[s], sparks[s], px, 0, d);
@@ -587,9 +560,9 @@ vec4 surface(int s, ivec2 px, int dist, float deep, bool low, int frame, int t, 
 		colour = glints[s];
 	}
 	if (kind == SURFACE_OIL) {
-		colour = oil(fills[s], edges[s], glints[s], px, dist, low, t, d);
+		colour = oil(fills[s], edges[s], glints[s], px, deep, low, d, world);
 	} else if (kind == SURFACE_FIRE) {
-		colour = flames(fills[s], edges[s], glints[s], sparks[s], px, int(floor(cover_view_time * FIRE_FPS)), d);
+		colour = flames(fills[s], edges[s], glints[s], sparks[s], px, deep, int(floor(cover_view_time * FIRE_FPS)), d);
 	} else if (kind == SURFACE_SCORCH) {
 		colour = scorch(fills[s], edges[s], sparks[s], px, frame, d);
 	} else if (kind == 1 || kind == 3) {
@@ -599,12 +572,17 @@ vec4 surface(int s, ivec2 px, int dist, float deep, bool low, int frame, int t, 
 		float lit = 0.0;
 		vec3 light = view_light(world);
 		lit = max(light.r, max(light.g, light.b));
+		vec2 p = (vec2(px) + 0.5) / float(d);
+		// Clouds frozen into it, and its rim milky: a solid sheet, nothing in it moves.
+		float cloud = 0.6 * water_noise(p * 0.08) + 0.4 * water_noise(p * 0.23 + 40.0) + 0.05 * (water_hash(vec2(px)) - 0.5);
+		cloud += 0.28 * (1.0 - smoothstep(1.0, 6.0, deep / float(d)));
+		colour = cloud > 0.62 ? mix(fills[s], glints[s], 0.55) : (cloud > 0.5 ? mix(fills[s], glints[s], 0.25) : (cloud < 0.33 ? mix(fills[s], edges[s], 0.3) : fills[s]));
 		if (!low && dist <= d) {
 			colour = glints[s];
 		} else if (crack(px, d)) {
 			colour = edges[s];
 		} else {
-			int band = shine(px, d, lit >= ICE_LIT);
+			int band = water_noise(p * 0.12 + 70.0) > 0.42 ? shine(px, d, lit >= ICE_LIT) : 0;
 			if (band == 2 && lit >= ICE_BRIGHT) {
 				colour = white_hot;
 			} else if (band > 0) {
@@ -685,6 +663,8 @@ void fragment() {
 		int frame = frame_of(s, age);
 		bool low = false;
 		int dist = edge_dist(f, side, joined, px, cell, 0, nb, d, low);
+		// How far in from the shape's own edge, whatever its front does: fire burns brightest there, not along a front.
+		int whole = dist;
 		// While it grows or shrinks, its front moves through the puddle as one shape (the owner,
 		// 2026-11-26: a puddle shrinks as one puddle from its outer edge, never cell by cell).
 		if (moving(s)) {
@@ -700,7 +680,7 @@ void fragment() {
 			int under = unders[s].a > 0.0 ? edge_dist(f, side, joined, px, cell, 0, nb, d, under_low) : -1;
 			if (under >= 0) {
 				// The water under ice keeps its look while the ice grows over it or shrinks off it.
-				COLOR = under == 0 ? under_edges[s] : under_look(s, px, under, bank(under, vec2(f) + 0.5, side, nb, d), under_low, t, d);
+				COLOR = under == 0 ? under_edges[s] : under_look(s, px, bank(under, vec2(f) + 0.5, side, nb, d), under_low, d, world);
 			} else if (kind == 3) {
 				// Steam rises off where the water was.
 				int full = edge_dist(f, side, joined, px, cell, 0, nb, d, under_low);
@@ -715,7 +695,7 @@ void fragment() {
 		} else if (dist == 0) {
 			COLOR = edges[s];
 		} else {
-			COLOR = surface(s, px, dist, bank(dist, vec2(f) + 0.5, side, nb, d), low, frame, t, d, world);
+			COLOR = surface(s, px, dist, bank(kind == SURFACE_FIRE ? whole : dist, vec2(f) + 0.5, side, nb, d), low, frame, t, d, world);
 			if (kind == 3 && wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, max(3 - abs(frame - 1), 0), d)) {
 				COLOR = sparks[s];
 			}

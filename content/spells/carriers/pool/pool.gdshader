@@ -24,13 +24,10 @@ render_mode blend_premul_alpha;
 // its colours, so no pixel is drawn twice. Everything is worked out in world pixels, interpolated
 // from the quad's corners, so two pools agree pixel for pixel.
 //
-// Its liquid, between thick and flat (the owner, 2026-11-16: "a mix"): an edge one pixel wide
-// (catching the light along its far side, its base elsewhere: no shaded lip, which made it read as
-// standing on the floor), a film of its base lightened the floor shows through, thicker and
-// darker by a dither in its middle. Over it, in world space so they run on across merged pools: light lines
-// slowly shifting (a warped noise, in its other infusions in turn by a slow noise: the first's
-// with one), ripples spreading and fading (flattened by the slant) and glints of white-hot
-// twinkling. It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
+// Its liquid is one of the game's (liquid.gdshaderinc), worked out in world space so it runs on across merged pools,
+// each infusion told by how it lies and moves as well as by its colour: water with its bright line and its net of
+// light, oil thick and shining, fire on black oil, what mends lit from within with bubbles rising; its other
+// infusions run in its light lines. It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
 // motes too, its card's `look_motes`, off its rim for its first moments) and dries out over its
@@ -51,6 +48,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
 #include "res://core/projectiles/shot_particle.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 // The spark pool's share (set by the projectile manager, 1.0 is everything): the fraction of
 // every shot's particles drawn this frame.
@@ -97,17 +95,16 @@ const float BUMP_PX = 5.0;
 // outline.
 const float DROP_CELL = 6.0;
 const float DROP_BAND = 0.9;
-// Pixels from its edge its shallows end, and where its deep begins (a part of its depth).
-const float SHALLOWS = 3.0;
-const float DEEP = 0.5;
-// Its ripples: one at most in a cell of this many pixels, flattened by the slant.
-const float RIPPLE_CELL = 18.0;
-const float RIPPLE_REACH = 7.0;
-const float SLANT = 1.6;
-// How much of the floor it hides: its edge, its film, its middle, its light lines, its drops.
-const float EDGE_COVER = 0.85;
-const float FILM_COVER = 0.55;
-const float DEEP_COVER = 0.75;
+// The palette's materials (`SHADES`) that lie as a liquid of their own kind.
+const int FIRE_POOL = 0;
+const int ICE_POOL = 2;
+const int VOID_POOL = 3;
+const int OIL_POOL = 7;
+// What mends has no material of its own: it is told by its card's tint (content/spells/elements/mend).
+const vec3 MENDING = vec3(0.5608, 0.8314, 0.4157);
+// How much of the floor it hides: its film, its middle, its light lines, its drops.
+const float FILM_COVER = 0.62;
+const float DEEP_COVER = 0.82;
 const float LINE_COVER = 0.9;
 const float DROP_COVER = 0.7;
 
@@ -123,6 +120,8 @@ varying flat vec4 me;
 varying flat vec2 me_facing;
 varying flat float me_index;
 varying flat vec4 near;
+// 1 where it mends.
+varying flat float mends;
 // The pixel's place in world pixels.
 varying vec2 world;
 
@@ -164,6 +163,7 @@ void vertex() {
 	vec2 turned = MODEL_MATRIX[0].xy;
 	me_facing = length(turned) > 0.0001 ? normalize(turned) : vec2(1.0, 0.0);
 	pal = palette_floats(L.core, L.bits);
+	mends = distance(L.core, MENDING) < 0.02 ? 1.0 : 0.0;
 	world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
 	int own = merge_first + INSTANCE_ID;
 	near = vec4(-1.0);
@@ -292,62 +292,68 @@ bool drop(vec2 q, float beyond, float reach, float dry) {
 	return false;
 }
 
-// True on a ripple's ring at the pixel `q`: each cell of RIPPLE_CELL pixels has one spreading from
-// a place of its own, again and again, thinning as it spreads.
-bool ripple(vec2 q) {
-	vec2 cell = floor(q / RIPPLE_CELL);
-	for (int dy = -1; dy <= 1; dy++) {
-		for (int dx = -1; dx <= 1; dx++) {
-			vec2 k = cell + vec2(float(dx), float(dy));
-			vec2 from = (k + vec2(world_hash(vec3(k, 1.0)), world_hash(vec3(k, 2.0)))) * RIPPLE_CELL;
-			float h = world_hash(vec3(k, 3.0));
-			float age = fract(sim_time / (1.8 + 1.4 * h) + h * 7.0);
-			float off = length((q - from) * vec2(1.0, SLANT));
-			if (age < 0.8 && abs(off - age * RIPPLE_REACH) < 0.5 && world_hash(vec3(floor(q), 4.0)) > age * 1.1) {
-				return true;
-			}
-		}
-	}
-	return false;
-}
-
 // `colour` covering `amount` of the floor, premultiplied.
 vec4 cover(vec3 colour, float amount) {
 	return vec4(colour * amount, amount);
 }
 
-// Its liquid at the pixel `q` (world pixels), `depth` pixels in from its edge (it pulls back from
-// the merged outline as it dries), deep from `deep` pixels in: premultiplied.
-vec4 liquid(vec2 q, float depth, float deep) {
+// Its liquid at the pixel `q` (world pixels), `depth` pixels in from its edge (it pulls back from the merged outline as
+// it dries): the game's liquids (liquid.gdshaderinc), each infusion lying as what it is: premultiplied.
+vec4 liquid(vec2 q, float depth) {
 	vec3 light = palette_turn(pal, 0, 2, hi);
 	vec3 base = palette_turn(pal, 0, 1, mid);
 	vec3 shade = palette_turn(pal, 0, 0, lo);
-	vec2 wp = floor(q);
-	if (depth < 1.0) {
-		// Its edge, catching the light along its far side (which by where it is from its pool's
-		// middle: one look-up of the merged outline a pixel).
-		float up = (q.y - me.y) / max(length(q - me.xy), 1.0);
-		return cover(up < -0.35 ? light : base, EDGE_COVER);
-	}
+	int kind = int(pal.x);
 	float t = sim_time;
-	if (world_hash(vec3(wp, floor(t * 3.0 + world_hash(vec3(wp, 5.0)) * 3.0))) < 0.003) {
-		// A glint.
-		return cover(hot, 1.0);
+	if (mends > 0.5) {
+		light = mix(MENDING, vec3(1.0), 0.6);
+		base = MENDING;
+		shade = MENDING * vec3(0.3, 0.52, 0.42);
+	} else if (kind == OIL_POOL) {
+		return thick_liquid(q, depth, dot(q - me.xy, vec2(0.6, 1.3)) > 0.0, shade, base, light, 0.0, light, t);
+	} else if (kind == FIRE_POOL) {
+		return burning_liquid(q, depth, shade * 0.35, mix(shade, base, 0.25), base, light, t);
 	}
-	if (depth >= SHALLOWS && ripple(q)) {
-		return cover(light, LINE_COVER);
-	}
-	// Light lines through it, each in an infusion of its palette past the first.
-	float n = noise(vec2(q.x * 0.11 + t * 0.12, q.y * 0.17 - t * 0.08));
-	float v = abs(noise(vec2(q.x * 0.09 + n * 1.6, q.y * 0.14 + t * 0.18)) - 0.5);
+	// Its light lines run in its other infusions in turn.
 	float others = max(palette_count(pal) - 1.0, 1.0);
 	int line = 1 + int(min(floor(noise(q * 0.05 + vec2(t * 0.05, 7.0)) * others), others - 1.0));
-	if (depth >= SHALLOWS && v < 0.02) {
-		return cover(palette_turn(pal, line, 2, light), LINE_COVER);
+	Liquid w;
+	w.rim = vec4(mix(light, vec3(1.0), 0.25), 0.95);
+	w.thin = vec4(mix(base, light, 0.5), FILM_COVER);
+	w.shallow = vec4(mix(base, light, 0.1), FILM_COVER + 0.1);
+	w.deep = vec4(mix(base, shade, 0.45), DEEP_COVER);
+	w.light = vec4(palette_turn(pal, line, 2, light), LINE_COVER);
+	w.shelf = 2.5;
+	w.reach = 14.0;
+	w.line = 1.2;
+	w.thread = 0.45;
+	w.mesh = 0.085;
+	w.calm = 1.0;
+	w.bubbles = 0.0;
+	if (mends > 0.5) {
+		// Lit from within: dark at its bank, brightest in its middle, bubbles rising.
+		w.thin = vec4(shade, DEEP_COVER);
+		w.shallow = vec4(mix(shade, base, 0.7), DEEP_COVER);
+		w.deep = vec4(mix(base, light, 0.45), 0.92);
+		w.shelf = 1.5;
+		w.reach = 8.0;
+		w.thread = 0.0;
+		w.bubbles = 0.9;
+	} else if (kind == ICE_POOL) {
+		// Slush: pale all through, a fine web of cracks that hardly moves.
+		w.deep = vec4(mix(base, light, 0.45), DEEP_COVER);
+		w.mesh = 0.14;
+		w.calm = 0.08;
+	} else if (kind == VOID_POOL) {
+		w.deep = vec4(shade * 0.45, 0.95);
+		w.shallow = vec4(shade, 0.9);
+		w.bubbles = 0.4;
+	} else if (has_layer(L_SPARKS)) {
+		// Charged: its web runs fast.
+		w.calm = 3.0;
 	}
-	// A film the floor shows through, thicker and darker in its middle.
-	bool in_deep = depth > deep || (depth > deep - 1.5 && mod(wp.x + wp.y, 2.0) < 1.0);
-	return in_deep ? cover(mix(base, shade, 0.4), DEEP_COVER) : cover(mix(base, light, 0.35), FILM_COVER);
+	vec4 colour = still_liquid(q, depth, w, t);
+	return cover(colour.rgb, colour.a);
 }
 
 vec4 body_look() {
@@ -356,7 +362,8 @@ vec4 body_look() {
 		return vec4(0.0);
 	}
 	vec2 wp = floor(world);
-	vec2 q = wp + 0.5;
+	// Its shapes at the art's detail, two pixels a world pixel.
+	vec2 q = (floor(world * 2.0) + 0.5) * 0.5;
 	// The pixel from its own middle, whole numbers, for its particles.
 	vec2 p = wp - floor(me.xy);
 	// Its hit size, wide and shallow: seen from above at a slant.
@@ -396,7 +403,7 @@ vec4 body_look() {
 		if (-m < recede) {
 			return cover(mix(palette_turn(pal, 0, 0, lo), OUTLINE, 0.5), 0.5 * (1.0 - life.y));
 		}
-		return liquid(q, -m - recede, max(DEEP * min(r.x, r.y) * life.x, SHALLOWS + 1.0) - recede);
+		return liquid(q, -m - recede);
 	}
 	if (colour.a > 0.0) {
 		return colour;
@@ -405,7 +412,7 @@ vec4 body_look() {
 		return vec4(0.0);
 	}
 	if (drop(q, m, me.z * life.x, life.y)) {
-		return cover(mix(palette_turn(pal, 0, 1, mid), palette_turn(pal, 0, 2, hi), 0.35), DROP_COVER);
+		return cover(mends > 0.5 ? MENDING * 0.8 : mix(palette_turn(pal, 0, 1, mid), palette_turn(pal, 0, 2, hi), 0.35), DROP_COVER);
 	}
 	// Its glow: a faint light round the spill, gone as it dries.
 	float lit = 0.08 * falloff(m, 0.4 * min(r.x, r.y) + MELD) * (1.0 - life.y);

@@ -104,15 +104,15 @@ vec3 round_dark(vec3 dark, vec2 at) {
 		vec2 drift = vec2(round_now * 13.0, round_now * 4.0);
 		float a = texture(round_map, (at + drift) / 900.0).r;
 		float b = texture(round_map, (at * 1.7 + drift * 1.25 + 311.0) / 900.0).r;
-		float cloud = smoothstep(0.47, 0.6, a * 0.72 + b * 0.28);
+		float cloud = smoothstep(0.44, 0.64, a * 0.72 + b * 0.28);
 		if (round_kind == 1) {
 			dark *= mix(vec3(1.0), vec3(0.62, 0.72, 0.86), cloud);
 		} else {
-			dark *= mix(vec3(1.0, 0.93, 0.76), vec3(0.5, 0.55, 0.82), cloud);
+			dark *= mix(vec3(1.0, 0.92, 0.74), vec3(0.62, 0.64, 0.84), cloud);
 		}
 	} else if (round_kind == 2) {
 		// The moon through branches: two layers of them, each swaying on its own.
-		vec2 sway = vec2(sin(round_now * 0.55) * 7.0 + sin(round_now * 1.27) * 2.5, cos(round_now * 0.43) * 3.0);
+		vec2 sway = vec2(sin(round_now * 0.8) * 10.0 + sin(round_now * 1.9) * 3.5, cos(round_now * 0.65) * 4.5);
 		float near = texture(round_map, (at + sway + vec2(at.y * 0.35, 0.0)) / 512.0).r;
 		float far = texture(round_map, (at * 0.8 - sway * 0.6 + vec2(170.0 + at.y * 0.3, 90.0)) / 512.0).r;
 		float open = near * mix(0.45, 1.0, far);
@@ -120,7 +120,7 @@ vec3 round_dark(vec3 dark, vec2 at) {
 	}
 	if (round_mood.w > 0.0) {
 		float warmed = round_mood.w * (1.0 - smoothstep(round_mood.z - 150.0, round_mood.z, distance(at, round_mood.xy)));
-		dark = mix(dark, dark * vec3(1.55, 1.3, 1.02) + vec3(0.05, 0.03, 0.0), warmed);
+		dark = mix(dark, dark * vec3(2.1, 1.6, 1.08) + vec3(0.07, 0.035, 0.0), warmed);
 	}
 	return dark * mix(vec3(1.0), vec3(0.42, 0.36, 0.52), round_boss);
 }
@@ -137,5 +137,8 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	dark = round_dark(dark, world_at);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;
 	vec3 hue = gain > 0.0 && most > 0.0 ? mix(shine / most, tint.rgb, tint.a) : vec3(0.0);
-	return dark + hue * gain;
+	vec3 lit = dark + hue * gain;
+	// The moon through branches may go over the art's own light: held under it by its brightest channel, so a
+	// clamp never turns its blue to green.
+	return round_kind == 0 ? lit : lit / max(max(lit.r, max(lit.g, lit.b)), 1.0);
 }

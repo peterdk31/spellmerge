@@ -7,7 +7,6 @@ extends Node2D
 ## - `lamps`: flames breathe and sway instead of stepping, reach further and glow;
 ## - `rim`: bodies and props lit along the side that faces a light, and faintly along the moon's;
 ## - `slow`: cloud shadows, or the moon through branches, drifting over the dark;
-## - `mirror`: light above water shining in it;
 ## - `mood`: the dark warms from where the last foe fell, and closes in as a boss is shown.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -22,13 +21,16 @@ const CLOUDS: Texture2D = preload("res://gameplay/feel/light_round_clouds.png")
 const BRANCHES: Texture2D = preload("res://gameplay/feel/light_round_branches.png")
 const STRIDE: int = SpellLightScript.STRIDE
 const SHOTS: int = 10
-const SHOT_REACH: float = 118.0
+const SHOT_REACH: float = 165.0
 const LIGHTS: int = 20
 const CASTERS: int = 96
 const SHADE := Color(0.012, 0.02, 0.075)
-const SHADE_MOST: float = 0.72
+const SHADE_MOST: float = 0.8
+## A light still throws a shadow this many times as far as it lights the floor.
+const THROW_REACH: float = 1.4
 ## How strong the moon's rim is, and where it comes from.
 const MOON := Color(0.45, 0.6, 0.95)
+const SUN := Vector2(0.9487, 0.3162)
 const MOON_WAY := Vector2(-0.8, -0.6)
 
 class Lamp:
@@ -83,7 +85,7 @@ func _init() -> void:
 
 func turn_on(part: StringName) -> void:
 	if part == &"all":
-		for each: StringName in [&"spells", &"thrown", &"lamps", &"rim", &"slow", &"mirror", &"mood"]:
+		for each: StringName in [&"spells", &"thrown", &"lamps", &"rim", &"slow", &"mood"]:
 			parts[each] = true
 	else:
 		parts[part] = true
@@ -133,18 +135,16 @@ func step(spectacle: Node, light: SpellLightScript, carried: CarriedLightsScript
 	began = _took(&"lights", began)
 	RenderingServer.canvas_item_clear(_floor)
 	shadows_drawn = 0
-	if has(&"thrown"):
+	if has(&"thrown") or (slow == &"evening" and has(&"slow")):
 		_throw(table.view, near, view)
 	began = _took(&"thrown", began)
 	RenderingServer.canvas_item_clear(_glow)
-	if has(&"lamps"):
-		_draw_glows(light, view, now)
+	_draw_glows(light, view, now)
 	began = _took(&"lamps", began)
 	if has(&"rim"):
 		_step_rims(table.view, near, view)
 	began = _took(&"rim", began)
 	_step_factor(light, spectacle, now, delta)
-	RenderingServer.global_shader_parameter_set(&"round_mirror", 1.0 if has(&"mirror") else 0.0)
 	_took(&"factor", began)
 
 
@@ -309,8 +309,11 @@ func _throw(table: ActorsView, near: NearBodiesScript, view: Rect2) -> void:
 		cast += 1
 		if cast > CASTERS:
 			break
+		if slow == &"evening" and has(&"slow"):
+			# The low sun's: one way for everything.
+			_strip(points, colours, indices, middle, SUN, maxf(half.y, 3.0) + half.x * 0.25, minf(tall * 1.5, 110.0), 1.0, 0.4)
 		var all: float = 0.0
-		for k in _lamp_count:
+		for k in (_lamp_count if has(&"thrown") else 0):
 			all += _weight(_lamps[k], middle, half, id)
 		if all <= 0.02:
 			continue
@@ -325,27 +328,32 @@ func _throw(table: ActorsView, near: NearBodiesScript, view: Rect2) -> void:
 			way /= far
 			var side := Vector2(-way.y, way.x)
 			var wide: float = maxf(absf(side.x) * half.x + absf(side.y) * half.y, 2.5)
-			var length: float = clampf(tall * 1.15 * (0.55 + far / 46.0), 16.0, lamp.reach * 0.95)
-			var spread: float = clampf((far + length) / maxf(far, 14.0), 1.0, 2.6)
-			var dark: float = SHADE_MOST * smoothstep(0.0, 0.42, weight) * (weight / maxf(all, 0.3) if all > 0.3 else 1.0)
+			var length: float = clampf(tall * 1.15 * (0.55 + far / 46.0), 18.0, 120.0)
+			var spread: float = clampf((far + length) / maxf(far, 14.0), 1.0, 1.75)
+			var dark: float = SHADE_MOST * smoothstep(0.0, 0.4, weight) * (sqrt(weight / all) if all > 0.0 else 1.0)
 			if body.prop == null:
 				dark *= 0.85
-			var first: int = points.size()
-			for s in 4:
-				var t: float = [0.0, 0.3, 0.68, 1.0][s]
-				var at: Vector2 = middle + way * length * t
-				var w: float = wide * lerpf(1.0, spread, t)
-				points.append(at - side * w)
-				points.append(at + side * w)
-				var c := Color(SHADE, dark * [1.0, 0.82, 0.36, 0.0][s])
-				colours.append(c)
-				colours.append(c)
-				if s < 3:
-					var a: int = first + s * 2
-					indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
+			_strip(points, colours, indices, middle, way, wide, length, spread, dark)
 			shadows_drawn += 1
 	if not points.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(_floor, indices, points, colours)
+
+
+func _strip(points: PackedVector2Array, colours: PackedColorArray, indices: PackedInt32Array, middle: Vector2, way: Vector2, wide: float, length: float, spread: float, dark: float) -> void:
+	var side := Vector2(-way.y, way.x)
+	var first: int = points.size()
+	for s in 4:
+		var t: float = [0.0, 0.3, 0.68, 1.0][s]
+		var at: Vector2 = middle + way * length * t
+		var w: float = wide * lerpf(1.0, spread, t)
+		points.append(at - side * w)
+		points.append(at + side * w)
+		var c := Color(SHADE, dark * [1.0, 0.82, 0.36, 0.0][s])
+		colours.append(c)
+		colours.append(c)
+		if s < 3:
+			var a: int = first + s * 2
+			indices.append_array([a, a + 1, a + 2, a + 1, a + 3, a + 2])
 
 
 func _weight(lamp: Lamp, at: Vector2, half: Vector2, id: int) -> float:
@@ -355,8 +363,8 @@ func _weight(lamp: Lamp, at: Vector2, half: Vector2, id: int) -> float:
 	# A lamp throws no shadow of its own post.
 	if far < maxf(half.x, 6.0) + 3.0:
 		return 0.0
-	var fall: float = 1.0 - far / lamp.reach
-	return lamp.strength * fall * fall if fall > 0.0 else 0.0
+	var fall: float = 1.0 - far / (lamp.reach * THROW_REACH)
+	return lamp.strength * fall if fall > 0.0 else 0.0
 
 
 ## A warm soft disc round every flame, over the dark.
@@ -365,7 +373,11 @@ func _draw_glows(light: SpellLightScript, view: Rect2, _now: float) -> void:
 	var colours := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for i in light.spot_count():
+	for k in (SHOTS if has(&"spells") else 0):
+		if _shot_strength[k] > 0.0:
+			var tint: Color = _shot_colour[k] * (_shot_strength[k] * 0.3)
+			_add_disc(points, colours, uvs, indices, _shot_at[k] + Vector2(0.0, 8.0), _shot_reach[k] * 0.62, tint)
+	for i in (light.spot_count() if has(&"lamps") else 0):
 		var at: int = i * STRIDE
 		if light.spot_rows()[at + 12] <= 0.0:
 			continue
@@ -374,15 +386,19 @@ func _draw_glows(light: SpellLightScript, view: Rect2, _now: float) -> void:
 		if not view.grow(reach).has_point(middle):
 			continue
 		var c := Color(_moved[at + 8], _moved[at + 9], _moved[at + 10]) * (_moved[at + 11] * 0.36)
-		c.a = 1.0
-		var first: int = points.size()
-		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-			points.append(middle + corner * reach)
-			uvs.append(corner)
-			colours.append(c)
-		indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
+		_add_disc(points, colours, uvs, indices, middle, reach, c)
 	if not points.is_empty():
 		RenderingServer.canvas_item_add_triangle_array(_glow, indices, points, colours, uvs)
+
+
+static func _add_disc(points: PackedVector2Array, colours: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array, middle: Vector2, reach: float, colour: Color) -> void:
+	colour.a = 1.0
+	var first: int = points.size()
+	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		points.append(middle + corner * reach)
+		uvs.append(corner)
+		colours.append(colour)
+	indices.append_array([first, first + 1, first + 2, first, first + 2, first + 3])
 
 
 ## A twin of each shown sprite of the bodies in view, drawn just over it: only the pixels at its edge toward
@@ -422,7 +438,7 @@ func _step_rims(table: ActorsView, near: NearBodiesScript, view: Rect2) -> void:
 		var most: float = maxf(lit.r, maxf(lit.g, lit.b))
 		var way: Vector2 = pull / maxf(pull.length(), 0.001)
 		var colour: Color = lit / maxf(most, 0.001)
-		_rim_sprites(body, way, colour, strength * (0.95 if body.prop == null else 0.8))
+		_rim_sprites(body, way, colour, minf(strength * 1.8, 1.5))
 
 
 func _rim_sprites(node: Node, way: Vector2, colour: Color, strength: float) -> void:
@@ -474,7 +490,7 @@ func _rim_sprites(node: Node, way: Vector2, colour: Color, strength: float) -> v
 			material.set_shader_parameter(&"way", turned * flips)
 			material.set_shader_parameter(&"moon_way", moon * flips)
 			material.set_shader_parameter(&"lit", Vector4(colour.r, colour.g, colour.b, strength))
-			material.set_shader_parameter(&"moon", Vector4(MOON.r, MOON.g, MOON.b, moon_strength))
+			material.set_shader_parameter(&"moon", Vector4(moon_tint.r, moon_tint.g, moon_tint.b, moon_strength))
 			_rim_sprites(child, way, colour, strength)
 		elif child is Node2D:
 			_rim_sprites(child, way, colour, strength)
@@ -482,6 +498,7 @@ func _rim_sprites(node: Node, way: Vector2, colour: Color, strength: float) -> v
 
 ## How strong the moon's rim is here (none by day).
 var moon_strength: float = 0.4
+var moon_tint: Color = MOON
 
 
 ## The slow light and the room's mood, on the factor's own pass (half the picture's size; no draw of their own).

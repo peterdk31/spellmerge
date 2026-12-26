@@ -82,7 +82,6 @@ const float ICE_BRIGHT = 0.45;
 
 // Feel's clock, one global uniform for every view (gameplay/feel/cover_clock.gd).
 global uniform float cover_view_time;
-global uniform float round_mirror;
 // Art pixels a world pixel (ArtDetail, core/display/art_detail.gd: CoverFlat.DETAIL, 2): a cell is
 // 16 world px, 16 * art_detail art px; every shape, detail and step is whole art pixels.
 uniform int art_detail = 1;
@@ -632,20 +631,6 @@ vec4 surface(int s, ivec2 px, int dist, bool low, int frame, int t, int d, vec2 
 		colour = scorch(fills[s], edges[s], sparks[s], px, frame, d);
 	} else if (kind == 1 || kind == 3) {
 		colour = water(fills[s], edges[s], glints[s], px, dist, low, t, d);
-		if (round_mirror > 0.5 && dist > d) {
-			// The lighting round: what shines above the water (up the picture) lies in it as a long
-			// broken streak: the light grid read at steps up from here, each row of ripples pushed aside.
-			float row = floor(world.y / 1.5);
-			float push = sin(row * 1.9 + cover_view_time * 2.6) * 3.5 + sin(row * 0.73 - cover_view_time * 1.7) * 3.0;
-			vec3 shone = vec3(0.0);
-			for (int k = 0; k < 5; k++) {
-				vec3 there = view_light(vec2(world.x + push, world.y - 6.0 - float(k) * 17.0));
-				shone += there * there * (1.0 - float(k) * 0.13);
-			}
-			shone *= 0.5 + 0.5 * step(-0.15, sin(row * 2.6 + cover_view_time * 1.9 + sin(world.x * 0.12) * 1.6));
-			colour.rgb = colour.rgb + min(shone * 0.85, vec3(0.9)) * (1.0 - colour.rgb * 0.4);
-			colour.a = min(colour.a + max(shone.r, max(shone.g, shone.b)) * 0.4, 1.0);
-		}
 	} else if (kind == 2) {
 		// Ice: a raised sheet, lit along its upper left edge.
 		float lit = 0.0;

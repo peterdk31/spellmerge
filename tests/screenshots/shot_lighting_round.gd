@@ -11,6 +11,7 @@ const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
 const KEEP: PackedStringArray = ["bolt"]
 
 var _args: Dictionary[String, String] = {}
+var _frame: int = 0
 var _flow: Node = null
 var _input: Node = null
 var _places: Array[Vector2] = []
@@ -21,10 +22,21 @@ func _init() -> void:
 
 
 func take() -> void:
-	_flow = root.get_node("Flow")
-	_input = root.get_node("PlayerInput")
 	for word: String in OS.get_cmdline_user_args():
 		_args[word.get_slice("=", 0).trim_prefix("--")] = word.get_slice("=", 1)
+	var shot_name: String = _args.get("name", "round")
+	var rooms: PackedStringArray = _args.get("room", "gardens_avenue").split(",")
+	for id: String in rooms:
+		_args["room"] = id
+		_args["name"] = shot_name + ("_" + id if rooms.size() > 1 else "")
+		await _take_room()
+		_flow.call("stop_run")
+		await settle(4)
+
+
+func _take_room() -> void:
+	_flow = root.get_node("Flow")
+	_input = root.get_node("PlayerInput")
 	var players: int = int(_args.get("players", "1"))
 	for seat in players:
 		_input.call("add_virtual_device", seat)
@@ -34,7 +46,8 @@ func take() -> void:
 	if show != null:
 		var id: String = _args.get("room", "gardens_avenue")
 		show.set("slow", &"evening" if id == "hub" else (&"clouds" if id.begins_with("shore") else (&"" if id.begins_with("arena") else &"branches")))
-		show.set("moon_strength", 0.0 if id.begins_with("shore") else (0.22 if id == "hub" or id.begins_with("arena") else 0.42))
+		show.set("moon_strength", 0.0 if id.begins_with("shore") else (0.5 if id == "hub" or id.begins_with("arena") else 1.0))
+		show.set("moon_tint", Color(0.85, 0.95, 0.5) if id.begins_with("jungle") else (Color(1.0, 0.8, 0.45) if id == "hub" else Color(0.45, 0.6, 0.95)))
 		show.call("listen", EventBus.of(root))
 		for part: String in _args.get("on", "").split(",", false):
 			show.call("turn_on", StringName(part))
@@ -47,10 +60,10 @@ func take() -> void:
 		for seat in mini(players, _places.size()):
 			(_flow.call("get_wizard", seat) as Actor).set_place(_places[seat])
 	if _args.has("cards"):
+		var spells: Node = root.get_node("Spells")
 		var cards: Array[StringName] = []
 		for card: String in _args["cards"].split(","):
 			cards.append(StringName(card))
-		var spells: Node = root.get_node("Spells")
 		for seat in players:
 			spells.call("install_staff", (_flow.call("get_wizard", seat) as Actor).id, 1, spells.call("compile_staff", cards, STAFF))
 	if _args.get("hud", "0") == "0":
@@ -63,13 +76,28 @@ func take() -> void:
 	await _play(24, players, fight)
 	var shot_name: String = _args.get("name", "round")
 	var frames: int = int(_args.get("film", "0"))
+	if _args.has("bench"):
+		await _bench(show, players)
+		return
+	if _args.has("sets"):
+		# A draft: the same place with one set of parts after another.
+		for parts: String in _args["sets"].split(";"):
+			(show.get("parts") as Dictionary).clear()
+			for part: String in parts.split(",", false):
+				show.call("turn_on", StringName(part))
+			await _play(4, players, fight)
+			save(await grab(), "%s_%s" % [shot_name, parts.replace(",", "_")])
+		return
 	if frames == 0:
 		save(await grab(), shot_name)
 		return
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [SHOTS_DIR, shot_name])
 	for at in frames / 2:
+		# (Every second frame is stepped and not drawn, as the wait above.)
+		RenderingServer.render_loop_enabled = false
 		await _play(1, players, fight, at * 2)
-		if _args.has("clear") and at * 2 == int(_args["clear"]):
+		RenderingServer.render_loop_enabled = true
+		if _args.has("clear") and at * 2 >= int(_args["clear"]) and at % 5 == 0:
 			_clear()
 		(await grab()).save_jpg("%s/%s/%04d.jpg" % [SHOTS_DIR, shot_name, at], 0.95)
 
@@ -80,7 +108,13 @@ func _play(frames: int, players: int, fight: bool, filmed: int = -1) -> void:
 		if fight:
 			for seat in players:
 				_input.call("send_virtual_aim", seat, _aim(seat))
-				_input.call("send_virtual", seat, &"staff_1", 1.0)
+				# Each in turn, straight from its staff (mana and wind-ups aside), every `--every` frames.
+				if (_frame + seat * 13) % int(_args.get("every", "40")) == 0:
+					var wizard := _flow.call("get_wizard", seat) as Actor
+					if wizard != null:
+						var aim: Vector2 = _aim(seat)
+						root.get_node("Spells").call("cast_staff", wizard.id, 1, wizard.global_position + Vector2(0.0, -12.0) + aim * 14.0, aim, 100.0)
+			_frame += 1
 		if filmed >= 0 and _args.has("walk"):
 			var way := Vector2(float(_args["walk"].get_slice(",", 0)), float(_args["walk"].get_slice(",", 1)))
 			for action: Array in [[&"move_right", way.x], [&"move_left", -way.x], [&"move_down", way.y], [&"move_up", -way.y]]:
@@ -91,6 +125,8 @@ func _play(frames: int, players: int, fight: bool, filmed: int = -1) -> void:
 func _start(players: int) -> bool:
 	var id := StringName(_args.get("room", "gardens_avenue"))
 	if id == &"hub":
+		if _args.get("on", "") != "" or _args.has("sets"):
+			(root.get_node("Registry").call("get_resource", &"rooms", &"hub") as RoomBase).soft_light = 1.0
 		EventBus.of(root).emit_signal("hub_requested", 0)
 		if not await wait_for(func() -> bool: return _flow.get("mode") == &"hub" and _flow.call("get_wizard", players - 1) != null, 600):
 			fail("the hub did not start")
@@ -99,6 +135,13 @@ func _start(players: int) -> bool:
 		for body: Actor in (_flow.get("contents") as RoomContents).bodies:
 			if body.prop != null and body.prop.id == &"fire_pit":
 				EventBus.of(root).prop_state_requested.emit(body.id, &"lit")
+		if _args.get("on", "") != "" or _args.has("sets"):
+			for lantern: Node in get_nodes_in_group(&"hub_lantern"):
+				var flame := Marker2D.new()
+				LightSpot.mark(flame, 95.0, 0.9, 0.05, Color(1.0, 0.72, 0.36))
+				lantern.add_child(flame)
+				var art := lantern as Sprite2D
+				flame.position = art.offset + Vector2(24.0, 34.0) if not art.centered else art.offset
 		return true
 	var registry: Node = root.get_node("Registry")
 	var room := (registry.call("get_resource", &"rooms", id) as RoomBase).duplicate() as RoomBase
@@ -119,7 +162,7 @@ func _start(players: int) -> bool:
 func _clear() -> void:
 	for foe: Variant in _flow.get("_enemies"):
 		if is_instance_valid(foe):
-			root.get_node("Combat").call("kill", (foe as Actor).id)
+			root.get_node("Combat").call("hit", (_flow.call("get_wizard", 0) as Actor).id, foe, 9999.0, Vector2.RIGHT)
 
 
 func _aim(seat: int) -> Vector2:
@@ -136,3 +179,42 @@ func _aim(seat: int) -> Vector2:
 			nearest = to.length()
 			way = to.normalized()
 	return way
+
+
+## What each part of `--sets=` costs, by turns in one fight so the fight's own changes fall on all alike: the medians of
+## the frames (wall time on this machine's renderer), Feel's own time for the parts, and the draw calls.
+func _bench(show: Object, players: int) -> void:
+	_drawn_frames.drawing = true
+	draw_between = true
+	var sets: PackedStringArray = _args["sets"].split(";")
+	var walls: Array[PackedInt64Array] = []
+	var draws: Array[PackedInt64Array] = []
+	var steps := PackedInt64Array()
+	var counted := PackedInt64Array()
+	for k in sets.size():
+		walls.append(PackedInt64Array())
+		draws.append(PackedInt64Array())
+	steps.resize(sets.size())
+	counted.resize(sets.size())
+	for turn in int(_args["bench"]):
+		for k in sets.size():
+			(show.get("parts") as Dictionary).clear()
+			for part: String in sets[k].split(",", false):
+				show.call("turn_on", StringName(part))
+			for frame in 10:
+				var used: Dictionary = show.get("step_usec")
+				used.clear()
+				var since: int = Time.get_ticks_usec()
+				await _play(1, players, true)
+				if frame < 3:
+					continue
+				walls[k].append(Time.get_ticks_usec() - since)
+				draws[k].append(roundi(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)))
+				for part: StringName in used:
+					steps[k] += used[part]
+				counted[k] += 1
+	var foes: int = (_flow.get("_enemies") as Array).filter(func(foe: Variant) -> bool: return is_instance_valid(foe)).size()
+	for k in sets.size():
+		walls[k].sort()
+		draws[k].sort()
+		print("BENCH %-28s frame %.1f ms  draws %d  its step %.2f ms  foes %d" % [sets[k], walls[k][walls[k].size() / 2] / 1000.0, draws[k][draws[k].size() / 2], steps[k] / 1000.0 / maxf(counted[k], 1.0), foes])

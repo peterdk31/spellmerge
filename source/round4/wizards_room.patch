@@ -1,0 +1,13 @@
+diff --git a/content/rooms/castle/wizards_room/wizards_room.tscn b/content/rooms/castle/wizards_room/wizards_room.tscn
+index 34489b7a6..023c7cbc5 100644
+--- a/content/rooms/castle/wizards_room/wizards_room.tscn
++++ b/content/rooms/castle/wizards_room/wizards_room.tscn
+@@ -15,7 +15,7 @@
+ [ext_resource type="Resource" path="res://content/props/broken_claw_lying/broken_claw_lying.tres" id="broken_claw_lying"]
+ [ext_resource type="Resource" path="res://content/props/broken_crook_lying/broken_crook_lying.tres" id="broken_crook_lying"]
+ [ext_resource type="Resource" path="res://content/props/hall_candle/hall_candle.tres" id="hall_candle"]
+-[ext_resource type="Resource" path="res://content/bosses/favourite/favourite.tres" id="favourite"]
++[ext_resource type="Resource" path="res://content/bosses/the_wizard/the_wizard.tres" id="favourite"]
+ 
+ [node name="WizardsRoom" type="Node2D"]
+ 

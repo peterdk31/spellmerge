@@ -265,6 +265,7 @@ People will need longer than computer players. A castle as big as the gardens wo
 - After your first win, when the wizard fights too, the last boss to fall is the wizard. The hole opens then instead.
 - This room needs its own picture of the torn hole, seen from above.
 - In a run without the castle the gate opens as it does today.
+- [wizard-boss.md](wizard-boss.md) still calls the door to the Favourite the last gate, in two places. With a yes to question C they change. Its own end, a jump down the hole, already fits.
 
 **The wizard's room** is built: a desk, a bed, too many books, a stand of new staffs, and in the middle of the carpet the hole you fell through. The hole is the one pit in the castle, and the room is always lit. Falling in costs what every pit costs. The boss flies over it.
 

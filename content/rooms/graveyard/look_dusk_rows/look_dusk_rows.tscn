@@ -45,28 +45,28 @@ metadata/mote_source = SubResource("leaves")
 
 [node name="LookLight0" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(166, 46)
-metadata/light_tint = Color(1.0, 0.52, 0.42, 1)
+metadata/light_tint = Color(0.74, 0.62, 1.0, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.22
 metadata/light_flicker = 0.0
 
 [node name="LookLight1" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(349, 46)
-metadata/light_tint = Color(1.0, 0.52, 0.42, 1)
+metadata/light_tint = Color(0.74, 0.62, 1.0, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.22
 metadata/light_flicker = 0.0
 
 [node name="LookLight2" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(499, 46)
-metadata/light_tint = Color(1.0, 0.52, 0.42, 1)
+metadata/light_tint = Color(0.74, 0.62, 1.0, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.22
 metadata/light_flicker = 0.0
 
 [node name="LookLight3" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(666, 46)
-metadata/light_tint = Color(1.0, 0.52, 0.42, 1)
+metadata/light_tint = Color(0.74, 0.62, 1.0, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.22
 metadata/light_flicker = 0.0

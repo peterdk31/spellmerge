@@ -36,10 +36,10 @@ FLAT = ("open_grave", "_lying", "dug_grave")
 LOOKS: dict[str, dict] = {
     # A sun that went down behind a wood of dead staffs.
     "dusk": dict(
-        turf=("#3d2c49", "#453150", "#503a5a", "#2d2039"), earth=("#4a323f", "#533a45", "#35243a", "#62454c"),
+        turf=("#3d2c49", "#453150", "#503a5a", "#2d2039"), earth=("#3b2f45", "#43364d", "#2b2138", "#4d3f5e"),
         edge=("#2a1c33", "#6d4256"), deep="#0c0712", rock=("#2a1c33", "#3a2540"),
-        shade=(1.0, 0.86, 0.94), mist=((0.5, 0.36, 0.6), 0.26, 0.05), lit=(244, 122, 82), lit_a=0.6, dark=(16, 8, 28), dark_a=0.78,
-        spot=(1.0, 0.52, 0.42), lantern=None, air=["fire", "bone"]),
+        shade=(0.94, 0.88, 1.0), mist=((0.5, 0.44, 0.7), 0.26, 0.05), lit=(186, 160, 232), lit_a=0.56, dark=(16, 8, 28), dark_a=0.78,
+        spot=(0.74, 0.62, 1.0), lantern=None, air=["bone"]),
     # A dead tree in the full moon, its shade over a ground the colour of ash.
     "bone": dict(
         turf=("#3d3d48", "#454550", "#565660", "#2e2e38"), earth=("#38353d", "#403c44", "#2c2a33", "#504b52"),
@@ -297,9 +297,9 @@ def forest(w: int, door: float, seed: int, big: float) -> list[tuple[np.ndarray,
             kinds[key] = great_staff(*key, seed=7)
         return kinds[key]
     for row, (scale, length, every, dark, mid, rim) in enumerate((
-            (1.0, 40, 26, (92, 38, 58), (112, 46, 62), (190, 84, 70)),
-            (1.5, 50, 44, (54, 24, 50), (70, 32, 56), (214, 98, 74)),
-            (2.3, 62, 104, (28, 14, 36), (52, 28, 52), (244, 128, 84)))):
+            (1.0, 40, 26, (66, 42, 96), (82, 54, 112), (138, 100, 172)),
+            (1.5, 50, 44, (38, 24, 60), (54, 36, 78), (170, 140, 206)),
+            (2.3, 62, 104, (18, 12, 32), (38, 26, 56), (212, 196, 232)))):
         x, k = 130.0 + row * 13, row
         while x < w - 130:
             gap = 46 if row < 2 else 74
@@ -313,7 +313,7 @@ def forest(w: int, door: float, seed: int, big: float) -> list[tuple[np.ndarray,
 
 def sky(w: int, high: int, seed: int) -> np.ndarray:
     """The last light: a band over the rim, ember at the ground, violet, gone into the void above and at both ends."""
-    stops = [(0.0, (255, 150, 86)), (0.12, (232, 92, 66)), (0.3, (168, 48, 70)), (0.55, (96, 32, 78)), (0.8, (46, 20, 62)), (1.0, (20, 10, 34))]
+    stops = [(0.0, (226, 74, 88)), (0.07, (178, 46, 88)), (0.17, (124, 58, 142)), (0.4, (84, 48, 128)), (0.7, (42, 28, 78)), (1.0, (18, 12, 38))]
     y, x = np.mgrid[0:high, 0:w]
     streak = noise(w, high * 6, 46, seed)[::6][:high] - 0.5
     t = np.clip((high - y) / high + streak * 0.22, 0, 1)

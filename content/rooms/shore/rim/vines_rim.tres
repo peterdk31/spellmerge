@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RoomRim" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_rim.gd" id="base"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/vines@2x.png" id="vines"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/rim/vines_b@2x.png" id="vines_b"]
+
+[resource]
+script = ExtResource("base")
+hanging = Array[Texture2D]([ExtResource("vines"), ExtResource("vines_b")])
+hanging_most = 8
+gap_least = 6.0
+gap_most = 60.0

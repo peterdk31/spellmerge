@@ -1,0 +1,62 @@
+{
+	"about": "The beach's challenge (content/rooms/README.md, \"The shore's special rooms\"): a ship's great sail come down over the sand, a moon sewn on it, room to fight on it and rocks to hide behind at its corners. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_challenge_ground.tscn and its art from this.",
+	"size": [
+		640,
+		448
+	],
+	"seed": 331,
+	"edge": "crypt_edge",
+	"ground": "sand",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 332,
+		"pins": [
+			[
+				0,
+				192,
+				40,
+				256
+			],
+			[
+				600,
+				192,
+				640,
+				256
+			],
+			[
+				288,
+				0,
+				352,
+				40
+			],
+			[
+				288,
+				408,
+				352,
+				448
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

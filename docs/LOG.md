@@ -2,6 +2,25 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The ground cover of rooms off the picture sleeps
+
+The owner's low frame rate on the web was in the world run, standing still. Measured again on main (web release build, one player, `1p near web`; main thread without the draw calls' own work, a 4-core machine; one or more runs each, and the machine drifts by a tenth or more):
+
+| | World run | Chamber | World three weeks ago (2026-12-04) |
+|---|---|---|---|
+| Main thread, median ms | 11.5 to 12.6 | 7.0 | 8.4 to 9.0 |
+| Feel, ms | 6.1 to 6.8 | 3.5 | 3.9 |
+| Tick, ms (its own thread) | 3.4 to 3.8 | 1.9 | not taken |
+| Draw calls | 45 | 28 | 47 |
+| Targets, screens of 1280 x 720 | 1.50 | 1.50 | not taken |
+| Shaded rects, screens | 3.00 | 1.74 | not taken |
+
+**At 4K nothing more is drawn large:** on a 3840 x 2160 canvas the game still draws at 1280 x 720 or less, and only a clear and one rectangle a frame reach the canvas, the finished picture scaled up.
+
+**What a world run does that a chamber does not,** in ms a frame, by timed statements (each a little high for the timing): the ground cover 1.2, the props' own looks 0.3, the mist 0.3, the light 0.3 (nearly all the props that block it), the motes' sources 0.2, the shadows 0.1, then many under 0.1. The engine's own part of the frame is about 1.5 to 2 ms more (some 1,040 drawn items against 225; rooms taken off the tree won about 1 of it, see "Tried and dropped" in docs/milestones/perf-plan.md).
+
+Only the cover was worth more than half a millisecond: 46 rooms' covers were gone through a frame, and the picture met two. A room that gives off nothing and whose bodies stand still now sleeps until something in it changes or the picture meets it. The cover fell from 1.52, 1.53 and 1.57 ms to 0.92, 0.82 and 0.75, and the main thread's median from 12.4, 12.6 and 12.4 to 12.2, 11.5 and 10.4. The picture is the same: a test plays the rooms beside the same ones never let sleep and compares what each is drawn with.
+
 ## 2026-12-25: The picture stays with a possessed foe
 
 A possession has no leash. Once the wizard left standing and the foe it drives were farther apart than a picture shows (from 684 px one above the other, 1.2 screens side by side at the widest zoom), the camera kept to the middle of the two and showed neither. Now the picture holds both while there is room, then stays with the foe, the body the player drives. When the possession ends, or passes to another body, out of the picture, the view goes dark for a moment and lightens there, as after any far move; in the picture it eases as before. In a split screen a view follows the body its player drives, and a wizard left far behind no longer splits the screen. View only: nothing of the game, a replay or a snapshot changes, and online each machine does it for its own players.

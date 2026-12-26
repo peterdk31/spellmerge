@@ -545,6 +545,16 @@ func _drop_glowing(at: int) -> void:
 	_glowing_at[cell] = -1
 
 
+## Whether `hand` would hand nothing over but the clock: nothing changed since, no water still easing.
+func is_settled() -> bool:
+	return not (_shape_dirty or _box_moved or _dirty or _open.is_easing())
+
+
+## Settled until Feel's clock `now`, its frames not handed: water that changes next eases from then.
+func still_until(now: float) -> void:
+	_open.still_until(now)
+
+
 ## The frame's picture: the clock set (the cover's one global, `cover_clock.gd`), the grid handed over
 ## when a cell changed.
 func hand(now: float) -> void:

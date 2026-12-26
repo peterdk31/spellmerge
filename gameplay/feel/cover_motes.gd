@@ -204,6 +204,17 @@ func _settle_dropped() -> void:
 	_dropped.resize(0)
 
 
+## Whether no stream has a cell to give off from, nor owes anything to be settled: a frame's `give_off`
+## would do nothing.
+func is_quiet() -> bool:
+	return _live.is_empty() and _dropped.is_empty()
+
+
+## Quiet until Feel's clock `now`, its frames not given: the next `give_off` counts from then.
+func still_until(now: float) -> void:
+	_last = now
+
+
 ## How many cells give off the motes of state `state` of the layout's kind `kind_id` (for tests).
 func cells_giving_off(kind_id: StringName, state: int) -> int:
 	if _layout == null:

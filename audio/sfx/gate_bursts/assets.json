@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/gate_bursts/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_bursts/gate_bursts.sound.json",
+			"recipe_hash": "sha256:5c08c5ace2d6f2305f4b3a3c6b6958b2a91b160a0ec1295d3277fc76f531ce05",
+			"audio_hash": "sha256:48e0d6e88cc9494aded595c9ed653fee0f56d4e099fc5c78dcb745f05664c0e7",
+			"loudness": -18.5,
+			"peak": -4.2
+		},
+		{
+			"path": "audio/sfx/gate_bursts/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_bursts/gate_bursts.sound.json",
+			"recipe_hash": "sha256:5c08c5ace2d6f2305f4b3a3c6b6958b2a91b160a0ec1295d3277fc76f531ce05",
+			"audio_hash": "sha256:929caa8b5497f79ae6f173261042cfc0d7c7a1356db65efb9b9d6ca535132f81",
+			"loudness": -18.5,
+			"peak": -3.5
+		},
+		{
+			"path": "audio/sfx/gate_bursts/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_bursts/gate_bursts.sound.json",
+			"recipe_hash": "sha256:5c08c5ace2d6f2305f4b3a3c6b6958b2a91b160a0ec1295d3277fc76f531ce05",
+			"audio_hash": "sha256:c3fa3d0186d26691cf0cf060ba7483d965ca0e82eb2e3cdb8cb3ec9e454c2012",
+			"loudness": -18.5,
+			"peak": -4.2
+		}
+	]
+}

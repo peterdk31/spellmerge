@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: The way home is a hole in the wizard's floor
+
+The open last gate was a plain purple disc. It is now the hole the staffs were dropped through, seen from below (the owner's pick of two takes, "the hole, without the wizard"): the ground cracks with light, something knocks, the boards burst up and rain down, and there is a room far away in it with one candle burning. Once in a while its light dims, as if somebody passed. Each player has a candle on the rim, which takes flame in their colour as they step in. It keeps further off the chests, since it is bigger than the disc. The portal home of a run with one place looks the same, and the Y map's mark is in its light. It is heard too, made from code: the crack, one knock from below, the boards bursting, then the far room, hardly there. On the web, four players at the Spade with the hole open: 124 draw calls a frame, 118 with the disc, and no slower (14.6 ms against 14.9, the median of ten runs each).
+
 ## 2026-12-25: The ground cover of rooms off the picture sleeps
 
 The owner's low frame rate on the web was in the world run, standing still. Measured again on main (web release build, one player, `1p near web`; main thread without the draw calls' own work, a 4-core machine; one or more runs each, and the machine drifts by a tenth or more):

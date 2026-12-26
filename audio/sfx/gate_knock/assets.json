@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/gate_knock/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_knock/gate_knock.sound.json",
+			"recipe_hash": "sha256:791707bfd489ae7dc7e47191fb5b2b212e05f2b96616137eed959505cf55d364",
+			"audio_hash": "sha256:a9d9731bc7a8bbf95a8514310d1f085924900e33fdc3a19166e2b2d9d415a3e9",
+			"loudness": -21.0,
+			"peak": -4.6
+		},
+		{
+			"path": "audio/sfx/gate_knock/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_knock/gate_knock.sound.json",
+			"recipe_hash": "sha256:791707bfd489ae7dc7e47191fb5b2b212e05f2b96616137eed959505cf55d364",
+			"audio_hash": "sha256:6f85a1766eac43cf7adf809f7e876207688d15ec9001e2983e73a58f951d6201",
+			"loudness": -21.0,
+			"peak": -5.4
+		},
+		{
+			"path": "audio/sfx/gate_knock/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/gate_knock/gate_knock.sound.json",
+			"recipe_hash": "sha256:791707bfd489ae7dc7e47191fb5b2b212e05f2b96616137eed959505cf55d364",
+			"audio_hash": "sha256:737d6c97d253623aae0723d2f3c00b0e0e7861c8d4e49e684bb4a3bc0f427273",
+			"loudness": -21.0,
+			"peak": -3.6
+		}
+	]
+}

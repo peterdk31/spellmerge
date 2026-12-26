@@ -1,0 +1,54 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 9.6,
+ "layers": [
+  {
+   "name": "air",
+   "source": "stirring",
+   "pitch": 130,
+   "rate": 0.5,
+   "last": 3.2,
+   "ring": 0.6,
+   "gain": 0
+  },
+  {
+   "name": "candle",
+   "source": "crackle",
+   "rate": 1.6,
+   "deep": 0.8,
+   "gain": -9
+  },
+  {
+   "name": "floor",
+   "source": "creaks",
+   "pitch": 420,
+   "rate": {
+    "from": 4,
+    "to": 9
+   },
+   "stroke": 0.7,
+   "round": 9.6,
+   "ring": 0.08,
+   "edge": -2,
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.9,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -13,
+ "notes": "The room at the other end of the hole: its air, a candle's spit now and then, a floorboard far away. Hardly there: 13 dB under a held sound's level. It is a place's own sound, low and warm on purpose, so it is not held to the effects' share of highs (docs/STYLE.md, Sound: a room's own sounds)."
+}

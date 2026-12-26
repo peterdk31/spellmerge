@@ -626,7 +626,7 @@ func test_a_boss_room_stands_the_boss_its_map_names() -> void:
 	_playing(1)
 	check_equal(flow.enemies_left(), 1, "the boss stands")
 	var map: BiomeMap = run.get(&"map") as BiomeMap
-	var named: Array[StringName] = map.enemies_of(0) if map != null else [] as Array[StringName]
+	var named: Array[StringName] = map.enemies_of(0) if map != null else ([] as Array[StringName])
 	check_equal(named, [boss.id] as Array[StringName], "the map names it")
 
 

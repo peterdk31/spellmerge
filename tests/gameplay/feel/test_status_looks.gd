@@ -120,6 +120,12 @@ func test_a_status_is_drawn_only_in_the_views_that_see_it() -> void:
 	soaked.global_position = places[0]
 	_looks.step(STEP, 1.0, views)
 	check_equal(_layers_of(CombatScript.SOAK)[0], BatchViewsScript.layer_of(0), "walked into the first view: drawn there")
+	# Just past every view's box (its row is still written): in every view, as a twin's part of the screen may show it.
+	soaked.global_position = Vector2(300.0 + StatusLooksScript.MARGIN + 20.0, 0.0)
+	_looks.step(STEP, 1.02, views)
+	for layers: int in _layers_of(CombatScript.SOAK):
+		check(layers != 0, "a batch that draws is on some view's layer")
+	check_equal(BatchViewsScript.layers_of(PackedFloat32Array([10.0, 0.0, 0.0, 900.0, 0.0, 10.0, 0.0, 900.0]), 1, 8, views, 0.0), BatchViewsScript.ALL, "seen by none: on every view's")
 	# One picture again: any of the world's.
 	views.set_one(Rect2(-300.0, -170.0, 600.0, 340.0))
 	_looks.step(STEP, 1.05, views)

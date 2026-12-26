@@ -462,6 +462,8 @@ func test_the_blank_quarter_shows_the_void_view_in_a_biome() -> void:
 	_frames(200)
 	check_equal(_split.camera.blank_count(), 1, "a blank")
 	var view: SubViewport = _split.void_view()
+	if view != null:
+		check_equal(view.canvas_cull_mask & BatchViewsScript.ALL, BatchViewsScript.ALL, "it draws every view's batches: what stands in the void is in no cell's box")
 	check(view != null, "the void view was made")
 	if view == null:
 		return
@@ -506,6 +508,7 @@ func test_a_pairs_twin_quarter_shows_the_pairs_own_picture() -> void:
 	check_equal(laid.count, 3, "three panes")
 	var owner: int = _split.camera.blank_owner_view()
 	check_equal(owner, laid.view_of_seat(0), "the blank is the pair's twin")
+	check_equal(_split.view_in_slot(_split.camera.slot_of(owner)).canvas_cull_mask & BatchViewsScript.ALL, BatchViewsScript.ALL, "the pair's view draws every view's batches: its twin's part is in no cell's box")
 	var twin: TextureRect = _split.twin_cell()
 	check(twin != null and twin.visible, "the twin rect is shown")
 	if twin != null:

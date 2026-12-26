@@ -29,7 +29,8 @@ static func layer_of(view: int) -> int:
 
 ## The layers for a batch of the first `count` of `rows` (a 2D MultiMesh's, `stride` floats each, its mesh a quad
 ## of 1 by 1 about its middle, never turned): those of the views of `views` within `margin` (px) of a row's
-## quad, 0 when none is. With one picture, or no view known, the world's.
+## quad, every view's when none is (a row just past them all may still show in a twin's part of the screen, which
+## is in no box). With one picture, or no view known, the world's.
 static func layers_of(rows: PackedFloat32Array, count: int, stride: int, views: ViewBoxesScript, margin: float) -> int:
 	if views == null or views.count < 2 or views.is_empty():
 		return ViewReadersScript.WORLD_LAYER
@@ -44,4 +45,4 @@ static func layers_of(rows: PackedFloat32Array, count: int, stride: int, views: 
 			if box.intersects(Rect2(Vector2(rows[at + 3], rows[at + 7]) - size * 0.5, size)):
 				layers |= layer_of(view)
 				break
-	return layers
+	return layers if layers != 0 else ALL

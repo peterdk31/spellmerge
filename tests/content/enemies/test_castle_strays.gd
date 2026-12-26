@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The castle's five (CS3, docs/milestones/wizards-castle.md, "Enemies"), by their own data: each does its one trick
-## and then has its weak moment, its eyes open and bright through all of it.
+## and then has its weak moment (the Duster's only looks it), its eyes open and bright through all of it.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const EntitiesScript := preload("res://gameplay/ai/entities.gd")
 const CANDLE: PropBase = preload("res://content/props/hall_candle/hall_candle.tres")
@@ -175,6 +175,7 @@ func test_the_latchkey_does_not_run_at_a_wizard_behind_a_wall() -> void:
 		_run(1)
 		if not was and _brain(body).state == AIBrain.State.ATTACK:
 			seen.append(clear or _brain(body).line_clear)
+	check(not seen.is_empty(), "it walks round to where it sees them")
 	check(not seen.has(false), "each run begins with its target in sight")
 
 
@@ -224,3 +225,22 @@ func test_the_globe_lands_its_snow_where_they_stand_then_is_open() -> void:
 	var body: Actor = _foe(GLOBE, AT)
 	check(_till(_is_open.bind(body), 9.0) >= 0.0, "it has shaken itself")
 	check(_till(func() -> bool: return _wizard().health.health < TOUGH, 2.0) >= 0.0, "and the snow comes down on who stands still")
+
+
+func test_a_wind_up_broken_off_knocks_nothing() -> void:
+	var stance := StaffStance.new()
+	stance.comes = 0.1
+	stance.goes = 0.05
+	stance.squash = 5.0
+	var body: Actor = _foe(KNOCKER, AT)
+	for leaves: bool in [false, true]:
+		var player := StancePlayer.new([stance] as Array[StaffStance])
+		var motion := StaffMotion.new(StaffManner.new())
+		for i in 20:
+			player.step(STEP, body, motion, true, float(i) / 20.0)
+		if leaves:
+			motion.release(Vector2.RIGHT)
+		var before: float = motion.tall_speed
+		for i in 20:
+			player.step(STEP, body, motion, false, 0.0)
+		check_equal(motion.tall_speed != before, leaves, "it comes down hard only as its cast leaves (%s)" % leaves)

@@ -255,11 +255,12 @@ static func begin(brain: AIBrain) -> bool:
 		if has(brain, hand) and brain.actor.caster.is_winding(hand):
 			# The last one's still leaves (a chill holds a wind-up back): no attack starts into another.
 			return false
+	if plan.sees and not _is_clear(brain, plan):
+		# (`flank.gd` walks it to where it is.)
+		return false
 	if not plan.by_circle:
 		for at: int in plan.staffs:
 			_take_up(brain, plan, at)
-	if plan.sees and not _is_clear(brain, plan):
-		return false
 	if plan.takes_turn:
 		brain.went_last = true
 		# Should a daze end it before `finish`, its partners' patience counts from here.
@@ -285,6 +286,12 @@ static func begin(brain: AIBrain) -> bool:
 	if plan.raises > 0 and brain.actor.events != null:
 		brain.actor.events.props_raise_requested.emit(brain.actor.id, plan.raises)
 	return true
+
+
+## Whether its next attack is due and waits for a clear way to its target alone (`AttackPlan.sees`).
+static func waits_to_see(brain: AIBrain) -> bool:
+	var plan: AttackPlan = current(brain)
+	return plan != null and plan.sees and brain.clock >= brain.attack_due and not _is_clear(brain, plan)
 
 
 ## Whether nothing is in the way of `plan` to its target, and no run of it would end in a hole or in harm.

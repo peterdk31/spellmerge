@@ -53,6 +53,7 @@ enum When {
 @export var cue_ahead: float = 0.0
 @export var cue_up: float = 0.0
 
+## (Of a wind-up only if its cast left: one broken off strikes nothing.)
 @export_group("As it ends")
 ## How hard it is squashed (above 0) or springs up (below 0) then: its height's share a second.
 @export var squash: float = 0.0

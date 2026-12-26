@@ -23,6 +23,8 @@ var _shown: PackedFloat32Array = PackedFloat32Array()
 var _into: PackedFloat32Array = PackedFloat32Array()
 var _round: PackedFloat32Array = PackedFloat32Array()
 var _on: PackedByteArray = PackedByteArray()
+## Its body's casts as each came on: a wind-up broken off strikes nothing.
+var _casts: PackedInt32Array = PackedInt32Array()
 
 
 func _init(stances: Array[StaffStance]) -> void:
@@ -31,6 +33,7 @@ func _init(stances: Array[StaffStance]) -> void:
 	_into.resize(stances.size())
 	_round.resize(stances.size())
 	_on.resize(stances.size())
+	_casts.resize(stances.size())
 
 
 ## Forget what it stood in (a snapshot gave its body its state back).
@@ -57,6 +60,7 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 			if _on[at] == 0:
 				_on[at] = 1
 				_round[at] = 0.0
+				_casts[at] = motion.casts
 			_into[at] = into
 			var goal: float = smoothstep(0.0, 1.0, into) if one.when == StaffStance.When.WINDS else 1.0
 			_shown[at] = move_toward(_shown[at], goal, delta / one.comes)
@@ -64,8 +68,9 @@ func step(delta: float, body: Actor, motion: StaffMotion, telegraphing: bool, wo
 			_shown[at] = move_toward(_shown[at], 0.0, delta / one.goes)
 			if _shown[at] <= 0.0 and _on[at] != 0:
 				_on[at] = 0
-				motion.tall_speed -= one.squash
-				LookCues.ask(one.end_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead, seen.aim)
+				if one.when != StaffStance.When.WINDS or motion.casts != _casts[at]:
+					motion.tall_speed -= one.squash
+					LookCues.ask(one.end_cue, body.id, BodyView.drawn_of(body) + seen.aim * one.cue_ahead, seen.aim)
 		var share: float = _shown[at]
 		if share <= 0.0:
 			continue

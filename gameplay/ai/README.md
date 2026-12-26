@@ -83,7 +83,7 @@ Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBa
 - **`opening`** (an `AttackOpening`): the attack leaves its body open. When its last cast is out the brain stands still in `State.OPEN` for `seconds`, showing its gesture `cue`, and every hit counts `takes` times (`Combat.open_guard`). A daze or a new phase ends it.
 - **A staff that copies** is not drawn while it holds no spell, or holds one that does not reach.
 - **`at_wall`** (an `AttackOpening`'s; the Latchkey): it is open only if the attack's own run ended at something hard, and from that moment on. Once set off, such a run is aimed no more, so the body sticks the way its lane was drawn. One that met nothing ends with its pause.
-- **`sees`** (`AttackPlan`): begun only with a clear line to its target and, for a run, a way that ends in no hole and no harm; until then the body walks to where that is so.
+- **`sees`** (`AttackPlan`): begun only with a clear line to its target and, for a run, a way that ends in no hole and no harm; until then `flank.gd` walks the body to where that is so.
 - **`covers`** marks a small one made only in a partner's opening. Keep it shorter than the opening, or nobody has a moment to strike.
 - **`AIProfile.parts_targets`:** it goes for the nearest foe no partner is after, while there is one; what taunts is still gone for first.
 

@@ -391,7 +391,7 @@ position = Vector2(640, 400)
 position = Vector2(800, 400)
 
 [node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(520, 400)
+position = Vector2(492, 394)
 
 [node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(330, 350)

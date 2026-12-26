@@ -103,7 +103,7 @@ script = ExtResource("prop")
 prop = ExtResource("wizards_cat")
 
 [node name="Stand" type="Node2D" parent="Props"]
-position = Vector2(774, 322)
+position = Vector2(772, 322)
 script = ExtResource("prop")
 prop = ExtResource("wizards_stand")
 

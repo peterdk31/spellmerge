@@ -118,6 +118,24 @@
 			"prompt": "A dark oak floor in herringbone that goes on into itself. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wax/parquet_end@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The narrow end of a dark oak floor in herringbone. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wax/runner_tail@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The narrow end of a length of deep red carpet with gold bands. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wax/splash_a@2x.png",
 			"origin": "ai",
 			"author": "Claude",

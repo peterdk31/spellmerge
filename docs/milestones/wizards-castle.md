@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-26: designed and agreed, not built as a place.** The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page now holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question; the answers are at the end.
+**Status, 2026-12-26: in every world run, as its fifth place and always the last** (CS8c, below). What is left: its music and sounds (CS10), a playtest (CS11), and the wizard as the very last boss ([wizard-boss.md](wizard-boss.md)). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -365,7 +365,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 2 | **CS5** | The Snuffer: body, room, fight (built 2026-12-26) | `content/bosses/snuffer/`, its room | 1 |
 | 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
-| 3 | **CS8c** | The castle in every run. Counted over many worlds | `content/runs/crypt.tres`, the chamber runs | 1 |
+| 3 | **CS8c** | The castle in every world run. Counted over many worlds. **Built 2026-12-26** (below); the chamber runs are proposed, not built | `content/runs/crypt.tres`, `content/rooms/castle/` | 1 |
 | 4 | **CS10** | Music and sounds; [STORY.md](../STORY.md) | `audio/` | 1 |
 | 5 | **CS11** | A playtest with you, alone and with four; the benchmark | numbers only | 1 |
 
@@ -378,12 +378,45 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 
 **The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way.
 
-**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` ends a run in the wizard's ending in place of the last gate (`Flow._open_ending`, CS9). The last door carries a skull a boss outside it, dark until that boss falls (the owner, 2026-12-26; gameplay/feel/README.md, "The last place's door").
+**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. The castle is such a list in `crypt.tres` (CS8c). `last_ending = &"own"` ends a run in the wizard's ending in place of the last gate (`Flow._open_ending`, CS9). The last door carries a skull a boss outside it, dark until that boss falls (the owner, 2026-12-26; gameplay/feel/README.md, "The last place's door").
 
 **CS8a as built, 2026-12-26.** The castle's first room is the doorstep, outside. You come to it as to any place, once the boss before it is down, and find the door shut: what waits for the last boss is its cat flap (`RoomSocket.walkway`, `BiomeMap.room_behind`, `WorldJoins.door_room`; gameplay/run/README.md). While it is shut the wizard's cat looks out under it now and then. It opens the first time somebody is there to see it: two knocks from inside, it flies up, light falls down the steps, and the Crutch and the Cane hop into it and look out. Through it is the front hall and their fight. The place's rooms are laid upright, for a door cannot stand on its head.
 
-- **For CS8c:** `last_place_trial`'s table is the castle's to begin with; its second rest room is a fountain until the Broom Cupboard hosts `rest` with a `depth_from` above 0 (the doorstep is a `rest` that stands first alone).
 - **The bosses' skulls** hang over the flap (`FlapWay/Skulls`, in the group `last_door_skulls`), in the picture from the mat with the whole flap: `WorldJoins.tell_door` tells of the flap where there is a doorstep, else of the join into the place.
+
+**CS8c as built, 2026-12-26.** The castle is the fifth place of every world run (`content/runs/crypt.tres`). It stands alone in the developer menu as `wizards_castle_trial`.
+
+- **Its rooms:** the doorstep outside, then the 13 of "Rooms and the order". The order is fixed (`MapRules.way_kinds`); which fight room stands where is rolled. No room comes twice.
+- **The Broom Cupboard** is the rest room before the wizard's room (`depth_from`); the doorstep alone is the `rest` that comes first. The Snuffer's round and the shop stand beside the way.
+- **Doorways:** the Corridor, the Kitchen, the Wax Room, the Post Room and the roof have one west, one east and one south, the wizard's room one. All rooms are upright, so no way comes in through a picture.
+- **The ways between** are the castle's own: short tiled ones (`castle_way_*`), a passage round a corner (`castle_passage`) and the way out onto the roof (`castle_roof_way`). Each has a small warm light, so a black room shows where its ways out are.
+- **Foes:** the castle's five, with the strays that suit it (`ember_imp`, `rime_crook`, `grave_lantern`). A fight's budget is 16. Levels step by 0.125 a place, as before.
+- **The end:** `last_ending = &"own"`. No gate opens in a run with the castle; the torn hole stays for runs without one.
+- **A last place that fits nowhere** beside the fourth place has that one place made again, not the whole world (gameplay/run/README.md, "Where it finds no room"). Without it one world in 200 was not made, and the slowest took three times as long.
+
+**Counted over 200 worlds** (`tests/benchmark/last_place_worlds.gd`, seeds 0 to 49, 1000 to 1049, 2000 to 2049 and 3000 to 3049):
+
+| | |
+| --- | --- |
+| Worlds made, by the rules | 200 of 200 |
+| The castle in them, last, reached, with all its rooms | 200 |
+| A room twice | never |
+| The Snuffer's round, the shop | in all 200 |
+| How wide and high the castle lies | 5,200 by 3,900 px in the middle; 8,100 and 5,800 at the most |
+| Making a world, four processes side by side | 2.9 s in the middle, 19 of 20 within 6.1 s, 7.6 s at the most |
+
+A world is made on a worker thread while the party stands in the hub (`WorldAhead`), so its time is no stutter. A party that starts sooner waits behind the loading screen for what is left.
+
+@@BOTS@@
+
+**The chamber runs: proposed, not built.** A chamber run's levels are lists of rows, and the castle would be the fifth level of `chambers` after the gardens. It is more than a list, for four reasons:
+
+1. **Three bosses in one level.** A level has one mini boss's row and its boss at the end. The castle needs fixed rows for the pair, the Snuffer and the Lightning Rod as well.
+2. **Its order is the story:** the hall, the stairs, the roof, the cupboard, the wizard's room, one room each and no choice of doors between them.
+3. **Six fight rooms** are few for rows of two or three doors: about 14 doors would show the same six rooms twice or more.
+4. **The ending** is the world map's. A chamber run ends at a portal home.
+
+So I would build it as **a last level without doors to choose:** the 13 rooms in their order, one door each, with the Snuffer behind a second door that may be left out. That needs a fixed row that names one kind (`ChamberRules`), the own ending for chamber maps, and a scaling that ends at the Favourite. It makes a chamber run about 8 minutes longer. About one session.
 
 **For CS4a, from CS1's test room (both built 2026-12-26).** CS1 was one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 

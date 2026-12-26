@@ -12,10 +12,10 @@ from typing import Callable
 import numpy as np
 from scipy import ndimage as nd
 
-from .floors import SQUARE
+from .floors import SQUARE, runner
 from .kit import INK, IRON, IVORY, WOOD, Sheet, Window, apart, capsule, chance, hx, lit, moved, noise, oval, ramp, rounded, shades, solid, union, wax
 from .walker import stick
-from .walls import HIGH, lip as board, near_side, papered, wall_end
+from .walls import HIGH, lip as board, near_side, papered, length_end
 
 FOLDER, PROPS = "content/rooms/castle/wax", "content/props"
 
@@ -383,7 +383,9 @@ def pieces() -> dict[str, tuple[Callable[[], Sheet], str]]:
         f"{FOLDER}/parquet@2x.png": (parquet, "a dark oak floor in herringbone that goes on into itself"),
         f"{FOLDER}/lip_wax_west@2x.png": (partial(near_side, lip, 640), "a wooden floor's south edge, up to its doorway, with old wax run over it"),
         f"{FOLDER}/lip_wax_east@2x.png": (partial(near_side, lip, 1344), "a wooden floor's south edge, on from its doorway, with old wax run over it"),
-        f"{FOLDER}/papered_end@2x.png": (partial(wall_end, papered, 32), "the narrow end of a wall in peeling red damask over a tall wooden skirting"),
+        f"{FOLDER}/papered_end@2x.png": (partial(length_end, papered, 32), "the narrow end of a wall in peeling red damask over a tall wooden skirting"),
+        f"{FOLDER}/parquet_end@2x.png": (partial(length_end, parquet, 32), "the narrow end of a dark oak floor in herringbone"),
+        f"{FOLDER}/runner_tail@2x.png": (partial(length_end, runner, 32), "the narrow end of a length of deep red carpet with gold bands"),
         f"{FOLDER}/heap@2x.png": (heap, "a hill of old candle wax in many colours with an old crooked staff stuck in it, two great tired eyes in the wax"),
         f"{FOLDER}/heap_pupils@2x.png": (heap_pupils, "two tall pupils with a glint"),
         f"{FOLDER}/heap_lids@2x.png": (heap_lids, "two heavy eyelids of wax, shut"),

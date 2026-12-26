@@ -111,6 +111,28 @@ func test_the_start_room_alone_needs_only_its_room() -> void:
 	check(_names(run.biome_problems(content, {}), "the start room alone is 0 to 0"), "rooms 1 to 0 is named")
 
 
+## Which room it is may be named (`MapRules.start_room`, a trial of one room of a place): that one or none, and
+## only of a map of the start room alone.
+func test_the_start_room_alone_may_be_named() -> void:
+	var rules := MapRules.new()
+	rules.biome = BIOME
+	rules.rooms_min = 0
+	rules.rooms_max = 0
+	rules.start_kind = &"fight"
+	rules.start_room = &"hall"
+	var content: RunContent = _content()
+	var shapes: Dictionary = {&"hall": MadeUpBiome.room_shape(&"hall", Vector2(640, 384), 0)}
+	check_equal(_run(rules).biome_problems(content, shapes), PackedStringArray(), "the room named is there")
+	check_equal(rules.lone_room(content, shapes).id, &"hall", "and is the one laid")
+	rules.start_room = &"no_such_room"
+	check(rules.lone_room(content, shapes) == null, "no other stands in for it")
+	check(_names(_run(rules).biome_problems(content, shapes), "start_room names 'no_such_room'"), "a room there is not is named")
+	rules.start_room = &"hall"
+	rules.rooms_max = 3
+	rules.rooms_min = 3
+	check(_names(_run(rules).biome_problems(content, shapes), "start_room is a map's of the start room alone"), "and one in a map of many rooms")
+
+
 ## A mini boss's room alone with no mini boss at its depth is refused, not made: the generator picks one of
 ## the pool (a graveyard lair pinned, its mini boss from depth 2 on, 2026-12-26).
 func test_a_mini_boss_room_alone_needs_a_mini_boss_at_its_depth() -> void:

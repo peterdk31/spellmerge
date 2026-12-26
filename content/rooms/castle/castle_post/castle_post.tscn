@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/planks_end@2x.png" id="planks_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_end@2x.png" id="parcels_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post_east@2x.png" id="lip_post_east"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post_west@2x.png" id="lip_post_west"]
@@ -114,15 +115,15 @@ texture = ExtResource("planks")
 
 [node name="Planks11" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(1144, 296)
+position = Vector2(1048, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = ExtResource("planks_end")
 
 [node name="Planks12" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(1144, 504)
+position = Vector2(1048, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("planks")
+texture = ExtResource("planks_end")
 
 [node name="Print1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -480,7 +481,7 @@ script = ExtResource("prop_stand_in")
 prop = ExtResource("castle_parcel_open")
 
 [node name="Bundles1" type="Node2D" parent="Props"]
-position = Vector2(52, 264)
+position = Vector2(60, 264)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("castle_bundles")
 
@@ -525,13 +526,13 @@ position = Vector2(700, 400)
 position = Vector2(420, 300)
 
 [node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(900, 350)
+position = Vector2(900, 344)
 
 [node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(640, 440)
 
 [node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(820, 500)
+position = Vector2(836, 494)
 
 [node name="Enemy7" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(300, 420)

@@ -364,7 +364,7 @@ script = ExtResource("socket_preview")
 [node name="EnemySpawns" type="Node2D" parent="."]
 
 [node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(560, 420)
+position = Vector2(560, 396)
 
 [node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(730, 260)

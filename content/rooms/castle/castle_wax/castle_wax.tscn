@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wax/parquet_end@2x.png" id="parquet_end"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wax/runner_tail@2x.png" id="runner_tail"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wax/papered_end@2x.png" id="papered_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wax/lip_wax_east@2x.png" id="lip_wax_east"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wax/lip_wax_west@2x.png" id="lip_wax_west"]
@@ -108,15 +110,15 @@ texture = ExtResource("parquet")
 
 [node name="Parquet11" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(1144, 296)
+position = Vector2(1048, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = ExtResource("parquet_end")
 
 [node name="Parquet12" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(1144, 504)
+position = Vector2(1048, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = ExtResource("parquet_end")
 
 [node name="Runner1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -150,9 +152,9 @@ texture = ExtResource("runner")
 
 [node name="Runner6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(1144, 384)
+position = Vector2(1048, 384)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("runner")
+texture = ExtResource("runner_tail")
 
 [node name="Print1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -489,13 +491,13 @@ position = Vector2(150, 376)
 [node name="EnemySpawns" type="Node2D" parent="."]
 
 [node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(620, 350)
+position = Vector2(626, 350)
 
 [node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(520, 470)
+position = Vector2(546, 470)
 
 [node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
-position = Vector2(470, 330)
+position = Vector2(500, 368)
 
 [node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
 position = Vector2(740, 360)

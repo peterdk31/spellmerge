@@ -8,7 +8,7 @@
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
 the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, four
-in the wizard's room with the Favourite undone, and four in the castle's Corridor and in its Kitchen. It says, a row, each beside its budget:
+in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen and Library and under its table. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the

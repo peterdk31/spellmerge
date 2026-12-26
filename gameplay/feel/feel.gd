@@ -723,6 +723,7 @@ var _entrance_look: EntranceLook = null
 var _burials: Burials = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
+## Bodies that got up again as ghosts (`ghost_look.gd`).
 var _ghost_look: GhostLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
 var _hover_end_look: HoverEndLookScript = null

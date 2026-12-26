@@ -1,0 +1,76 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/shore/wrecks/anchor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "An old iron anchor half under the sand, a length of rope to it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/boat@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A rowing boat dragged up the sand, bright cloths over its benches for goods to lie on. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/hull_a@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A ship's side still standing, ribs above broken planks, hung with moss. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/hull_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A ship's side still standing, turned the other way. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/oar_flag@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "An oar stuck upright in the sand with a striped cloth tied to it. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/oars@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A rowing boat's two oars laid on the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/ship@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "The bottom of a ship far inland, its boards gone green, roots and moss come in, the block its mast stood on. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/wrecks/staff_barrel@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_wreck_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A barrel of washed up wizards' staffs for sale. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		}
+	]
+}

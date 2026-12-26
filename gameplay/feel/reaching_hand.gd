@@ -2,7 +2,7 @@ extends "res://gameplay/feel/room_creature.gd"
 ## His hand under the table (docs/milestones/wizards-castle.md, CS4b): now and then it comes out from under the cloth,
 ## feels about for the spoon he dropped, pats the carpet, pushes the spoon a little farther off, and gives up. Its art is
 ## the room's (content/rooms/castle/decals/reaching_hand.tscn): an `Under/Arm` that `Under` cuts off at the cloth, with
-## the fingers on it, and the `Spoon`.
+## the `Hand` on it (a frame a pose, tools/castle_art/table.py), and the `Spoon`.
 ##
 ## It hurts nobody and nothing in the game reads it. It lies in the room's `Decor`, under every body, shot and warning,
 ## and it moves slowly, straight out and back: never like a blow. View only: its dice are its own.
@@ -11,7 +11,7 @@ extends "res://gameplay/feel/room_creature.gd"
 const GROUP: StringName = &"reaching_hand"
 const ARM: NodePath = ^"Under/Arm"
 const SPOON: NodePath = ^"Spoon"
-const FINGERS: Array[NodePath] = [^"Under/Arm/Index", ^"Under/Arm/Middle", ^"Under/Arm/Ring", ^"Under/Arm/Little", ^"Under/Arm/Thumb"]
+const HAND: NodePath = ^"Under/Arm/Hand"
 
 ## Seconds before the first time, and between two (least, most), while the room is in the picture.
 const FIRST: Vector2 = Vector2(7.0, 16.0)
@@ -26,10 +26,11 @@ const FINDS: int = 4
 ## How far a push sends the spoon (px, and turned by, radians); the next time it is pushed back again.
 const PUSHED: Vector2 = Vector2(-9.0, 3.0)
 const TURNED: float = -0.12
-## How far a finger spreads as it pats, and lifts (its length drawn shorter by), and pats a second.
-const SPREADS: float = 0.07
-const LIFTS: float = 0.2
-const PATS: float = 1.6
+## Its frames: the first FEELING are a loop, each finger in turn up and down again (seconds a round, about); as it stays
+## it lays itself flat and lifts again, twice.
+const FEELING: int = 8
+const ROUND: float = 1.0
+const PATS: PackedInt32Array = [0, 8, 9, 10, 10, 9, 8, 0, 8, 9, 10, 10, 9, 8]
 ## How far the hand turns with the way it goes (radians a px to the side).
 const LEANS: float = 0.0028
 
@@ -38,8 +39,7 @@ var stop: int = -1
 
 var _arm: Node2D = null
 var _spoon: Node2D = null
-var _fingers: Array[Node2D] = []
-var _finger_turns: PackedFloat32Array = PackedFloat32Array()
+var _hand: Sprite2D = null
 var _rests: Vector2 = Vector2.ZERO
 var _spoon_rests: Vector2 = Vector2.ZERO
 var _spoon_turn: float = 0.0
@@ -48,7 +48,6 @@ var _pushed_from: float = 0.0
 var _pushed_to: float = 1.0
 var _waits: float = 0.0
 var _on_way: float = 0.0
-var _pats: float = 0.0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -56,14 +55,9 @@ var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 func take(node: Node2D) -> bool:
 	_arm = node.get_node_or_null(ARM) as Node2D
 	_spoon = node.get_node_or_null(SPOON) as Node2D
-	if _arm == null or _spoon == null:
+	_hand = node.get_node_or_null(HAND) as Sprite2D
+	if _arm == null or _spoon == null or _hand == null:
 		return false
-	for path in FINGERS:
-		var finger := node.get_node_or_null(path) as Node2D
-		if finger == null:
-			return false
-		_fingers.append(finger)
-		_finger_turns.append(finger.rotation)
 	_rests = _arm.position
 	_spoon_rests = _spoon.position
 	_spoon_turn = _spoon.rotation
@@ -99,24 +93,25 @@ func step(delta: float, _loud: float) -> void:
 			_pushed_from = _pushed_to
 			_pushed_to = 1.0 - _pushed_from
 			return
-	_show(delta)
+	_show()
 
 
-func _show(delta: float) -> void:
+func _show() -> void:
 	var from: Vector2 = STOPS[stop - 1] if stop > 0 else Vector2.ZERO
 	var gone: float = smoothstep(0.0, 1.0, _on_way / SECONDS[stop])
 	var at: Vector2 = from.lerp(STOPS[stop], gone)
 	_arm.position = _rests + at
 	_arm.rotation = -at.x * LEANS
-	# It pats while it stays, and feels its way a little while it goes.
-	_pats += delta * PATS
-	var stays: float = clampf((_on_way - SECONDS[stop]) / STAYS, 0.0, 1.0)
-	var pats: float = 0.25 + 0.75 * sin(stays * PI)
-	for i in _fingers.size():
-		var beat: float = 0.5 + 0.5 * sin(_pats * TAU + i * 0.9)
-		_fingers[i].rotation = _finger_turns[i] * (1.0 + SPREADS * pats * beat * 4.0)
-		_fingers[i].scale.y = _fingers[i].scale.x * (1.0 - LIFTS * pats * beat)
+	_hand.frame = _pose()
 	_show_spoon(gone)
+
+
+## The frame it shows now. Whole rounds on every way, so that it ends one as it arrives, and begins the next from there.
+func _pose() -> int:
+	if _on_way < SECONDS[stop]:
+		var rounds: int = maxi(1, roundi(SECONDS[stop] / ROUND))
+		return int(_on_way / SECONDS[stop] * rounds * FEELING) % FEELING
+	return PATS[mini(int((_on_way - SECONDS[stop]) / STAYS * PATS.size()), PATS.size() - 1)]
 
 
 ## The spoon goes with the hand as that finds it, and lies where it was pushed until the next time.

@@ -8,6 +8,7 @@ import numpy as np
 from scipy import ndimage as nd
 
 from .floors import GOLD
+from . import hand as his
 from .kit import BRASS, INK, PAPER, RED, ROBE, ROBE_BY_CANDLE, SILVER, WOOD, Sheet, block, capsule, hx, moved, noise, oval, polygon, ramp, shades, solid, union
 from .walker import FLESH
 from .walls import HIGH
@@ -329,103 +330,36 @@ def napkin() -> Sheet:
     return sheet
 
 
-# ---- His hand (gameplay/feel/reaching_hand.gd has the same places)
+# ---- His hand (`hand.py`: the one he has everywhere), a frame a pose, as gameplay/feel/reaching_hand.gd steps them
 
-HAND_CELL = (760, 280)
-
-
-def hand() -> Sheet:
-    """His right hand and sleeve from above, reaching down the sheet, in parts on one sheet. First the sleeve and palm
-    (the palm's middle: (140, 190)); then its four fingers and the thumb, each pointing down from its knuckle (18
-    pixels from its cell's top, its middle), in cells 60 wide from 300 on; then the shade of all of it."""
-    whole = Sheet(*HAND_CELL)
-    whole.paste(_palm(), 0, 0)
-    for i, (long, thick) in enumerate(FINGERS):
-        whole.paste(_finger(long, thick, 71 + i), 300 + i * 60, 0)
-    return whole
+HAND = 0.9
+HAND_FRAME = (290, 444)
+# The wrist's middle in a frame; the frames, and how many lie side by side.
+HAND_WRIST = (156.0, 146.0)
+HAND_POSES, HAND_ACROSS = his.FEELING + his.PATTING, 6
 
 
-# Each finger's length and half its thickness (art pixels): the first by the thumb, the little one last; the thumb.
-FINGERS = ((92, 14), (104, 14.5), (96, 14), (74, 12), (70, 16))
-SKIN = ramp("#4a2624", "#7c4836", "#ac7354", "#d4a07a", "#f0cba0")
-
-
-def _palm() -> Sheet:
-    sheet = Sheet(280, 280)
-    xx, yy = sheet.xx, sheet.yy
-    x = 140.0
-    back = union([oval(xx, yy, x, 190, 54, 44), oval(xx, yy, x, 156, 38, 40), oval(xx, yy, x - 32, 212, 20, 20), oval(xx, yy, x + 30, 212, 22, 20)], 8)
-    solid(sheet, back, SKIN, 24, (0.05, 0.42, 0.78, 0.96))
-    for dx, bend in ((-22, 4), (0, 0), (20, -4)):
-        vein = np.abs(xx - x - dx - bend * np.sin(yy / 22)) < 1.5
-        sheet.put(vein & (back < -9) & (yy > 156) & (yy < 206), SKIN[2])
-    # His four knuckles, each a hill with creases over it, and the bones that run up from them.
-    for dx, dy, wide in ((-37, 27, 14), (-13, 36, 14.5), (13, 34, 14), (35, 23, 12)):
-        for k in range(26):
-            at = 190 + dy - 18 - k * 1.4
-            sheet.put((np.hypot(xx - x - dx * (1 - k / 60), yy - at) < 2.0) & (back < -7), SKIN[3])
-        hill = oval(xx, yy, x + dx, 190 + dy - 6, wide * 0.72, 9)
-        sheet.put((hill < 0) & (hill > -3) & (yy > 190 + dy - 5) & (np.abs(xx - x - dx) < wide * 0.5) & (back < -2), SKIN[1])
-        sheet.put((hill < -3) & (yy < 190 + dy - 2) & (back < -1), SKIN[3])
-        sheet.put((oval(xx, yy, x + dx - 2, 190 + dy - 9, wide * 0.4, 4) < 0) & (back < -1), SKIN[4])
-        for k in (-3, 1):
-            sheet.put((np.abs(yy - 190 - dy + 6 - k - (xx - x - dx) ** 2 / 50) < 0.8) & (np.abs(xx - x - dx) < wide * 0.44) & (back < -2), SKIN[1])
-    # Spots of age, and the ink he never gets off.
-    for dx, y, r in ((-26, 176, 3), (6, 168, 2.4), (28, 184, 3.2), (-6, 186, 2)):
-        sheet.put((np.hypot(xx - x - dx, (yy - y) * 1.3) < r) & (back < -6), SKIN[1])
-    stain = noise(280, 280, 7, 383)
-    sheet.put((oval(xx, yy, x - 40, 196, 11, 13) < (stain - 0.5) * 12) & (back < -2), hx("#2b2140"))
-    # His cuff and sleeve, up under the cloth.
-    sleeve = polygon(xx, yy, [(x - 74, -10), (x + 74, -10), (x + 70, 90), (x + 62, 138), (x + 24, 150), (x - 20, 146), (x - 62, 134), (x - 70, 80)])
-    inside = sleeve < 0
-    folds = np.sin((yy + (xx - x) * 0.25) / 11 + 0.9 * np.sin((xx - x) / 26)) * 0.52 + 0.42 - ((xx - x) / 80) ** 2 * 0.5 - (xx - x) / 260
-    sheet.put((sleeve >= 0) & (sleeve < 2.2), INK)
-    sheet.put(inside, shades(folds, ROBE_BY_CANDLE, (0.04, 0.36, 0.68, 0.95)))
-    sheet.put(inside & (sleeve > -9) & (yy > 100), ROBE[3])
-    sheet.put(inside & (np.abs(sleeve + 13) < 1.7) & (yy > 96) & (noise(280, 280, 9, 381) > 0.36), BRASS[2])
-    # Stars sewn on it, as on all he wears.
-    for sx, sy, r in ((x - 30, 62, 8), (x + 34, 88, 6.5), (x + 6, 30, 6)):
-        turn = np.arctan2(yy - sy, xx - sx)
-        sheet.put(inside & (np.hypot(xx - sx, yy - sy) < r * (0.72 + 0.34 * np.cos(turn * 5 + np.pi / 2))), BRASS[2])
+def _reaching(at: int) -> Sheet:
+    sheet = Sheet(*HAND_FRAME)
+    his.draw(sheet, HAND_WRIST, his.pose_at(at), HAND)
+    his.drape(sheet, (HAND_WRIST[0], HAND_WRIST[1] - 14), HAND, 420)
     return sheet
 
 
-def _finger(long: float, thick: float, seed: int) -> Sheet:
-    sheet = Sheet(60, 160)
-    xx, yy = sheet.xx, sheet.yy
-    x = 30.0
-    bone = union([capsule(xx, yy, x, 18, x, 18 + long * 0.5, thick, thick * 0.92), capsule(xx, yy, x, 18 + long * 0.5, x, 18 + long - thick, thick * 0.98, thick * 0.84)], 3)
-    solid(sheet, bone, SKIN, 11, (0.05, 0.42, 0.78, 0.96))
-    for share in (0.42, 0.72):
-        y = 18 + long * share
-        for k in (-3, 0, 3):
-            sheet.put((np.abs(yy - y - k - (xx - x) ** 2 / 60) < 0.8) & (np.abs(xx - x) < thick * 0.55), SKIN[1])
-        sheet.put((oval(xx, yy, x - 2, y - 6, thick * 0.42, 4) < 0), SKIN[4] * 0.96)
-    nail = oval(xx, yy, x, 18 + long - thick * 0.95, thick * 0.6, thick * 0.8)
-    sheet.put(nail < 1.6, SKIN[1])
-    sheet.put(nail < 0, hx("#f3d9b8"))
-    sheet.put((nail < 0) & (yy > 18 + long - thick * 0.58), hx("#fff3dc"))
-    sheet.put((nail < 0) & (yy < 18 + long - thick * 1.42), hx("#d9a988"))
-    # Ink, from four hundred years of writing.
-    if seed in (71, 72):
-        sheet.put((bone < -2) & (oval(xx, yy, x + 5, 18 + long * 0.86, 6, 9) < 0) & (nail > 1), hx("#2b2140"))
+def hand() -> Sheet:
+    """His hand and sleeve from above, feeling its way (a loop) and then laid flat to pat."""
+    wide, high = HAND_FRAME
+    sheet = Sheet(wide * HAND_ACROSS, high * -(-HAND_POSES // HAND_ACROSS))
+    for at in range(HAND_POSES):
+        sheet.paste(_reaching(at), at % HAND_ACROSS * wide, at // HAND_ACROSS * high)
     return sheet
 
 
 def hand_shade() -> Sheet:
-    """The hand's shade on the floor, flat black: the palm's middle where the hand's is."""
-    sheet = Sheet(280, 340)
-    xx, yy = sheet.xx, sheet.yy
-    x = 140.0
-    parts = [oval(xx, yy, x, 186, 56, 50), polygon(xx, yy, [(x - 72, -10), (x + 72, -10), (x + 62, 140), (x - 62, 140)])]
-    for (long, thick), (dx, dy, turn) in zip(FINGERS, KNUCKLES):
-        parts.append(capsule(xx, yy, x + dx, 190 + dy, x + dx + np.sin(-turn) * (long - 14), 190 + dy + np.cos(turn) * (long - 14), thick, thick * 0.84))
-    sheet.put(np.min(parts, axis=0) < 0, hx("#080408"))
+    """The hand's shade on the floor, flat black, in the hand's own place."""
+    sheet = _reaching(0)
+    sheet.put(sheet.pixels[..., 3] > 0, hx("#080408"))
     return sheet
-
-
-# Each finger's knuckle from the palm's middle (art pixels) and how it is turned at rest (radians, clockwise from down).
-KNUCKLES = ((-38, 26, 0.16), (-13, 36, 0.04), (13, 34, -0.07), (36, 22, -0.2), (-46, -8, 0.78))
 
 
 def spoon() -> Sheet:
@@ -458,6 +392,6 @@ def pieces(lying: str, wall: str, props: str, art: str) -> dict[str, tuple]:
         f"{props}/castle_table_leg/leg@2x.png": (leg, "a table's huge turned oak leg on a lion's paw, its top lost in the dark"),
         f"{props}/castle_apple/apple@2x.png": (apple, "a huge apple core, red skin left at both ends"),
         f"{props}/castle_cork/cork@2x.png": (cork, "a huge wine cork on end, its foot stained red"),
-        f"{art}/hand@2x.png": (hand, "an old wizard's hand and sleeve from above in parts: palm and sleeve, four fingers, a thumb"),
+        f"{art}/hand@2x.png": (hand, "an old wizard's hand and violet sleeve from above, eleven frames: feeling its way, and patting"),
         f"{art}/hand_shade@2x.png": (hand_shade, "a reaching hand's flat black shadow"),
     }

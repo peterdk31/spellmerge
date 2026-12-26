@@ -20,69 +20,23 @@ offset_bottom = 230.0
 mouse_filter = 2
 
 [node name="Arm" type="Node2D" parent="Under"]
-position = Vector2(150, -75)
+position = Vector2(150, -128)
 
-[node name="Index" type="Sprite2D" parent="Under/Arm"]
+[node name="Shade" type="Sprite2D" parent="Under/Arm"]
 texture_filter = 1
-position = Vector2(-19, 13)
+position = Vector2(7, 10)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("hand")
+texture = ExtResource("shade")
+modulate = Color(1, 1, 1, 0.55)
 centered = false
-offset = Vector2(-30, -18)
-region_enabled = true
-region_rect = Rect2(300, 0, 60, 280)
-rotation = 0.16
+offset = Vector2(-146, -190)
 
-[node name="Middle" type="Sprite2D" parent="Under/Arm"]
-texture_filter = 1
-position = Vector2(-6.5, 18)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("hand")
-centered = false
-offset = Vector2(-30, -18)
-region_enabled = true
-region_rect = Rect2(360, 0, 60, 280)
-rotation = 0.04
-
-[node name="Ring" type="Sprite2D" parent="Under/Arm"]
-texture_filter = 1
-position = Vector2(6.5, 17)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("hand")
-centered = false
-offset = Vector2(-30, -18)
-region_enabled = true
-region_rect = Rect2(420, 0, 60, 280)
-rotation = -0.07
-
-[node name="Little" type="Sprite2D" parent="Under/Arm"]
-texture_filter = 1
-position = Vector2(18, 11)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("hand")
-centered = false
-offset = Vector2(-30, -18)
-region_enabled = true
-region_rect = Rect2(480, 0, 60, 280)
-rotation = -0.2
-
-[node name="Thumb" type="Sprite2D" parent="Under/Arm"]
-texture_filter = 1
-position = Vector2(-23, -4)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("hand")
-centered = false
-offset = Vector2(-30, -18)
-region_enabled = true
-region_rect = Rect2(540, 0, 60, 280)
-rotation = 0.78
-
-[node name="Palm" type="Sprite2D" parent="Under/Arm"]
+[node name="Hand" type="Sprite2D" parent="Under/Arm"]
 texture_filter = 1
 position = Vector2(0, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("hand")
 centered = false
-offset = Vector2(-140, -190)
-region_enabled = true
-region_rect = Rect2(0, 0, 280, 280)
+offset = Vector2(-146, -190)
+hframes = 6
+vframes = 2

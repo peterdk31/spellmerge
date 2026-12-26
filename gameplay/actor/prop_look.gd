@@ -45,7 +45,7 @@ extends ActorLook
 ##   the look before: what that showed fades out over it (`_ghosts`, still copies of its sprites)
 ##   while its own layers past the body fade in. Layers that run on take no part in the fade.
 ## - **its long shade** (`PropStateLook.casts`): a `CastShade` at its feet, kept across its looks, that eases
-##   to each look's height over its `fade`; Feel draws it (gameplay/feel/cast_shades.gd).
+##   to each look's height and comes up as it spawns (`prop_shade.gd`).
 ##
 ## The nodes it adds are written by their own schema's writers (`MoteSource.put`, `LightSpot.mark`)
 ## and point at its sprites by the paths the tree gives, so it assumes nothing of where they sit.
@@ -53,6 +53,8 @@ extends ActorLook
 ## `ActorLook`). Out of sight (SEEN_MARGIN past every view) only its clocks and its light run: its
 ## layers are functions of the clocks, so the frame it comes near they are where they would have been.
 ## View only: nothing in the game reads it.
+
+const PropShadeScript := preload("res://gameplay/actor/prop_shade.gd")
 
 ## The node the body's own picture is (Feel flashes a hit body's `Sprite`).
 const BODY_SPRITE: StringName = &"Sprite"
@@ -124,12 +126,8 @@ var _ghost_fade: PackedFloat32Array = PackedFloat32Array()
 var _cut_clean: bool = false
 ## How it is jerked now (`jerk`: px up, radians).
 var _jerked: Vector2 = Vector2.ZERO
-## The long shade it casts (`PropStateLook.casts`; null: it never cast one), kept across its looks, and how
-## high it stood as the look shown began.
-var _shade: CastShade = null
-var _shade_from: float = 0.0
-## How high the look shown has it stand; a passage leaves it as it was.
-var _shade_to: float = 0.0
+## The long shade it casts (`PropStateLook.casts`), kept across its looks.
+var _shade: PropShadeScript = PropShadeScript.new()
 ## The place it was set up in, whose shared page its layers are drawn from (`TexturePage`).
 var _place: StringName = &""
 
@@ -219,8 +217,7 @@ func _build(look: PropStateLook, entered: bool) -> void:
 	shown = look
 	_rested = not entered
 	if look == null:
-		if _shade != null:
-			_shade.height = 0.0
+		_shade.none()
 		return
 	_ahead.resize(look.layers.size())
 	_fades_in.resize(look.layers.size())
@@ -252,7 +249,10 @@ func _build(look: PropStateLook, entered: bool) -> void:
 		for k in layer.motes.size():
 			if layer.motes[k] != null:
 				_add_motes(layer.motes[k], sprite, "Motes%d_%d" % [i, k])
-	_cast_shade(look)
+	# A passage leaves its shade as it was.
+	if _next == &"":
+		_shade.show_look(self, look, actor.prop.ground_rect(), _drawn_for, _rested)
+	_shade.step(0.0, _come())
 	set_process(_animated())
 
 
@@ -263,28 +263,6 @@ func _place_ahead(layer: PropLayer) -> float:
 		return 0.0
 	var at: Vector2 = seen.place_seen()
 	return fposmod(at.x * 0.037 + at.y * 0.061, float(layer.frames) / layer.fps)
-
-
-## The shade `look` casts: from here on it eases to it (`_show_shade`), at once in a look only shown.
-func _cast_shade(look: PropStateLook) -> void:
-	if _shade == null:
-		if look.casts <= 0.0:
-			return
-		_shade = CastShade.new()
-		_shade.name = "CastShade"
-		_shade.ground = actor.prop.ground_rect()
-		add_child(_shade)
-	_shade_from = _shade.height
-	_shade_to = look.casts if _next == &"" else _shade_from
-	_show_shade()
-
-
-## The shade as high as the look is far into its fade: it shortens as the top comes off.
-func _show_shade() -> void:
-	if _shade == null or shown == null:
-		return
-	var into: float = 1.0 if _rested or shown.fade <= 0.0 else smoothstep(0.0, shown.fade, _clock)
-	_shade.height = lerpf(_shade_from, _shade_to, into)
 
 
 ## A sprite of the frame `layer` cross-fades into, over `sprite` (null: it does not blend).
@@ -476,7 +454,7 @@ func _animated() -> bool:
 			return true
 		if layer != null and layer.is_animated() and not (layer.rest_frame() == layer.frames - 1 and _layer_clock(i) >= layer.settle_seconds()):
 			return true
-	if shown.light_reach > 0.0 and actor != null and actor.seen.is_spawning():
+	if _shade.eases() or ((shown.light_reach > 0.0 or shown.casts > 0.0) and actor != null and actor.seen.is_spawning()):
 		return true
 	if shown.light_reach > 0.0 and not _rested:
 		return _clock < shown.light_after or (shown.light_until > 0.0 and _clock < shown.light_until)
@@ -495,7 +473,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_motion_clock += delta
-	_show_shade()
+	_shade.step(delta, _come())
 	_rocks_for = maxf(_rocks_for - delta, 0.0)
 	var gust: Vector2 = _felt.step(delta, seen.place_seen()) if seen != null else Vector2.ZERO
 	if gust != Vector2.ZERO:
@@ -575,7 +553,7 @@ func _guttering() -> float:
 	return 1.0 - absf(_rocks) * GUTTERS * absf(sin(into * ROCKS_RATE)) * _rocks_for / ROCKS_FOR
 
 
-## How far its light has come up as the prop spawns in (1: it stands).
+## How far its light and its shade have come up as the prop spawns in (1: it stands).
 func _come() -> float:
 	return smoothstep(LIGHTS_FROM, 1.0, actor.seen.spawn_share()) if actor != null and actor.seen.is_spawning() else 1.0
 

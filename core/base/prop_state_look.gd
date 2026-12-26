@@ -40,10 +40,15 @@ extends Resource
 ## that runs on from the look before (`PropLook`) neither fades out nor in. A look only shown (set up,
 ## a snapshot's state given back) shows whole at once.
 @export_range(0.0, 2.0, 0.05) var fade: float = 0.0
-## How high it stands for the long shade it casts away from a low light (px; 0: none), drawn live and eased
-## to this over `fade` as its state is entered (`CastShade`; a passage leaves it as it was): for a thing that changes; one that never does has
-## its shade baked into the floor.
-@export_range(0.0, 128.0, 1.0) var casts: float = 0.0
+## How high it stands for the long shade it casts away from its room's low light (px; 0: none; `ShadeLight`),
+## drawn live and eased to this as its state is entered (`CastShade`; over `fade`, or with none as long as
+## its strips take to rest; a passage leaves it as it was): for a thing that changes; one that never does may have its shade baked into the floor.
+@export_range(0.0, 512.0, 1.0) var casts: float = 0.0
+## True: the shade is its own shape, its first layer's picture at rest laid over from its feet; false: its
+## ground's box.
+@export var casts_shape: bool = false
+## A simpler picture whose shape it throws in place of its art, its bottom middle on the feet (null: its art).
+@export var casts_art: Texture2D = null
 ## The cue (`content/cues/<cue>.tres`) played where the prop stands as the state is entered (not
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
@@ -136,6 +141,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: fade is %s; 0 (at once) or more." % [name, fade])
 	if casts < 0.0:
 		found.append("%s: casts is %s; 0 (no shade) or more." % [name, casts])
+	if casts_art != null and not casts_shape:
+		found.append("%s: casts_art is thrown only with casts_shape." % name)
 	if light_reach < 0.0:
 		found.append("%s: light_reach is %s; 0 (none) or more." % [name, light_reach])
 	if light_reach > 0.0:

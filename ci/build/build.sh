@@ -492,7 +492,9 @@ export_all() {
     check_webrtc_export linux build/linux-test
     while IFS=$'\t' read -r name arg label linux_ok web_ok web_timeout; do
       step "$label (exported Linux build with tests)"
-      godot_checked "$name-linux" timeout 300 build/linux-test/"$GAME_NAME".x86_64 --headless -- "$arg"
+      # Drawn on the main thread: --headless has a stand-in renderer whose texture table is not safe
+      # from the export's render thread, so it reports leaked textures at exit (never in a real window).
+      godot_checked "$name-linux" timeout 300 build/linux-test/"$GAME_NAME".x86_64 --headless --render-thread safe -- "$arg"
       grep -q -- "$linux_ok" "build/logs/$name-linux.log" \
         || { echo "::error::$label did not print '$linux_ok' in the Linux Test export"; exit 1; }
     done <<<"$runs"

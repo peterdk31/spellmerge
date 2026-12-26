@@ -1174,7 +1174,7 @@ def crate_stack() -> list[Part]:
     """Crates nobody has opened, two and one on them, askew."""
     def at(x: float, y: float, turn: float = 0.0) -> list[Part]:
         return about(crate(), (12.0, 22.0), x - 12.0, y - 22.0, turn)
-    return [ball((24.0, 47.0), 23.0, 2.2, colour=S0, seam=False), *at(12.4, 46.4), *at(35.4, 46.8), *at(22.0, 26.0, -0.07), *[sr.moved(part, 14.6, -0.6 + 1.0, 0.5, 0.05) for part in crate(True)]]
+    return [ball((24.0, 47.0), 23.0, 2.2, colour=S0, seam=False), *at(12.8, 46.4), *at(33.6, 46.8), *at(22.0, 27.4, -0.07), *[sr.moved(part, 14.6, -0.6 + 1.0, 0.5, 0.05) for part in crate(True)]]
 
 
 def stub_bucket() -> list[Part]:

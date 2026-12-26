@@ -114,6 +114,8 @@ const ROCKS_RATE: float = 9.0
 const GUTTERS: float = 0.6
 var _felt: Gusts.Felt = Gusts.Felt.new()
 var _rocks: float = 0.0
+## How far a breath drawn leans it now (`Gusts.draw_in`).
+var _drawn: float = 0.0
 var _rocks_for: float = 0.0
 ## The idle motions' clock (s): never set back, so a sway runs on across a change of state.
 var _motion_clock: float = 0.0
@@ -185,6 +187,10 @@ func show_state(state_id: StringName, entered: bool) -> void:
 ## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays).
 func _show(look: PropStateLook, entered: bool) -> void:
 	if look != shown or look == null:
+		if not is_processing():
+			_felt.miss()
+			_drawn = 0.0
+			_rocks_for = 0.0
 		if not _talked:
 			_talk_ending = false
 		_build(look, entered)
@@ -489,6 +495,7 @@ func _process(delta: float) -> void:
 	if gust != Vector2.ZERO:
 		_rocks = signf(gust.x) * minf(gust.length() * 2.0, 1.0)
 		_rocks_for = ROCKS_FOR
+	_drawn = _felt.drawn(delta, seen.place_seen()) if seen != null else 0.0
 	_step_ghosts(delta)
 	if _talking():
 		_talk_clock += delta
@@ -591,6 +598,7 @@ func _smooth_layer(i: int, layer: PropLayer, blend: Sprite2D) -> void:
 	if layer.blown > 0.0 and _rocks_for > 0.0:
 		var rocked: float = ROCKS_FOR - _rocks_for
 		motion.x += deg_to_rad(layer.blown) * _rocks * sin(rocked * ROCKS_RATE) * _rocks_for / ROCKS_FOR
+	motion.x += deg_to_rad(layer.indrawn) * _drawn
 	if layer.smoulders:
 		motion.z *= BodySweep.hottest()
 	var shown_share: float = motion.z

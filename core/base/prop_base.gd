@@ -79,6 +79,9 @@ extends Resource
 ## Whether a status on it is drawn small, as the weaker ones on a crowded body (gameplay/feel/status_looks.gd): for a
 ## thing so big that its flames would hide what stands behind it. View only.
 @export var statuses_small: bool = false
+## Whether a status on it is drawn at all: false for a thing whose own states show what an element did to it (a candle
+## that void puts out just goes out). View only.
+@export var statuses_shown: bool = true
 ## Whether pale light may be drawn out of the ground at it (a grave, a tombstone, a broken staff): a
 ## boss that comes in by gathering light takes it from these (`BossEntrance.lent_in`). View only.
 @export var lends_light: bool = false
@@ -126,15 +129,20 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).replace("_", " ").capitalize()
 
 
-## Whether it gives light in its state `now`, and a hit of one of `elements` takes it into one that gives none: what an AI
-## asks to put a light out.
+## Whether it gives light in its state `now`, and a hit of one of `elements` (none: any) takes it into one that gives
+## none: what an AI asks to put a light out.
 func put_out_by(now: PropState, elements: Array[StringName]) -> bool:
+	return put_out_state(now, elements) != &""
+
+
+## The state such a hit takes it into (empty: none does).
+func put_out_state(now: PropState, elements: Array[StringName]) -> StringName:
 	if now == null or not now.hittable or not _shines(now.state_id):
-		return false
+		return &""
 	for row in now.triggers:
-		if row != null and row.when == PropTrigger.When.ELEMENT_HIT and row.then != &"" and elements.has(row.element) and not _shines(row.then):
-			return true
-	return false
+		if row != null and row.when == PropTrigger.When.ELEMENT_HIT and row.then != &"" and (elements.is_empty() or elements.has(row.element)) and not _shines(row.then):
+			return row.then
+	return &""
 
 
 func _shines(state_id: StringName) -> bool:

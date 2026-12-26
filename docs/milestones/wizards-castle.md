@@ -4,7 +4,7 @@
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
-**Built already,** each alone in the developer menu: the dark test room (`castle_trial`), the pair ([boss-duo.md](boss-duo.md)), the Lightning Rod and its roof ([boss-lightning-rod.md](boss-lightning-rod.md)), and the Favourite in the wizard's room ([boss-favourite.md](boss-favourite.md)). **Not built:** the halls, the enemies, the Snuffer, and the castle's place in the world.
+**Built already,** each alone in the developer menu: the dark test room (`castle_trial`), the pair ([boss-duo.md](boss-duo.md)), the Lightning Rod and its roof ([boss-lightning-rod.md](boss-lightning-rod.md)), and the Favourite in the wizard's room ([boss-favourite.md](boss-favourite.md)), and the Snuffer in its round (below). **Not built:** the halls, the enemies, and the castle's place in the world.
 
 The pictures are on the branch `shots/claude/castle-design` (not for merging). What they fake is in the last section.
 
@@ -184,7 +184,7 @@ Lore line: *It put out every light, every night. Then came clapping.*
 
 The wizard learned to clap the lights out, and dropped it. It came back in through a window. It still does its evening round, because nobody told it to stop.
 
-**The room is the round:** twelve candles in a ring, all lit. Its look is the owner's pick, the brass Dead Lantern ([BOSS-DESIGN.md](../BOSS-DESIGN.md)). It is not built.
+**The room is the round:** twelve candles in a ring, all lit. Its look is the owner's pick, the brass Dead Lantern ([BOSS-DESIGN.md](../BOSS-DESIGN.md)), drawn anew as a bowed lamp-post (below).
 
 | Part | What happens |
 | --- | --- |
@@ -195,7 +195,34 @@ The wizard learned to clap the lights out, and dropped it. It came back in throu
 
 So every candle is a leash. Nothing is lost for good, and you always know what to do. **Alone,** it waits a little longer over each candle. **With four,** it does not go faster; it has more health.
 
-Health to start from: 150, about 40 seconds of fight ([mini-bosses.md](mini-bosses.md)). As for every mini boss, only its name and its line show before the fight, and you may walk past its room.
+As for every mini boss, only its name and its line show before the fight, and you may walk past its room.
+
+### As built (2026-12-26)
+
+`content/bosses/snuffer/`, its room `content/rooms/castle/castle_round/`, its trial run `snuffer_trial` (developer menu, Tools, Trial runs).
+
+- **Its look: the Bowed Lamp** (the owner's pick of three). An iron post in six lengths, bowed over with waiting, a ring at its foot that scrapes over the marble at every step, and a brass hood over a black flame of a head. It sags as it waits, straightens as it lifts its hood, and whips over as it slams. Six moving lengths and not a stiff pole: that is where the weight comes from (`BowedBody`, `BowedPart`, `CapPart`).
+- **Snuffing** (`AttackPlan.snuffs`, `Snuffing`): the hood comes off, the crown of its head stands up, the hood comes down over the flame, and the light draws in under it until the whole room's shadows have turned. While the hood is down its bare head takes half as much again: the guard other bosses open too. Alone you get 0.4 s more of it at each candle (`LightSnuff.alone_adds`).
+- **It leaves the last four candles it has been to for later,** lit again or not. Players light candles just by walking past, and without this it stood at one candle all fight long.
+- **Cap** is three of `bigger`, not one, so the blow reaches as far as the hood is drawn to fall.
+- **The second half:** the hood cracks, it works faster, and it has a **Bell** (`homing bell`, the owner's yes): hit from outside, the bell sends out a ring that hurts players too. It waits the bell out, so a player shut in alone loses one candle at most.
+- **Its room is a clock without hands,** and the Snuffer is the hand. The numerals are very quiet, so that warnings read over them.
+- **Its smoke** is drawn as smoke: Puff's ring is a wheel of black balls with violet rims, and Smoke's shots are the same balls, so both read as things that hit, on the dark floor and in the dark.
+- **The first dark is certain** (the orchestrator, 2026-12-26: with bots all twelve never went out by its work alone, so most players would never have met the hunt). As it wakes at half health its hood cracks, it draws one long breath, the flames lean toward it, and they go out in a round, the hours backwards, in a second and a half. Nothing strikes meanwhile. The wicks smoke violet and take no light for 5.5 s each (the candles' state `stifled`), about four seconds from the last one out; then each wick glints, a red ember, so one sees where to go. Till then only its eyes, and the slam that lights the floor.
+- **It is not dark twice running by its doing.** After a dark it puts none out till three shine again (`LightSnuff.rekindled`), and in the dark, and with one or two lit, it only slams: smoke still in the air would put out the first candle you light. The hunt ends with the first one lit, as before.
+- **All dark,** its eyes open wide and are drawn over the dark. At any candle they are small again.
+- **Its death:** it goes out like a candle: its hood sinks over its head, its eyes shut, its post bows to the floor, and the hood lies there, dented. Struck down with its hood over a candle, that swings home first. The twelve light again one by one, as the hours strike.
+- **It has no music of its own.**
+
+**Measured with bots** (`tests/bots/mini_boss_fights.gd --run=snuffer_trial --growth=2.48`), at 220 health and 65% more for each extra player. At 150 a fight took 17 to 29 s, before the first dark was added.
+
+| Players | Fights | Middle | From, to | The first dark lasted | Downed |
+| --- | --- | --- | --- | --- | --- |
+| one | 8 | 44 s | 25, 87 s | 5 to 20 s | 0 |
+| two | 8 | 47 s | 31, 95 s | 4 to 6 s | 0 |
+| four | 8 | 40 s | 22, 72 s | 5 to 11 s | 0 |
+
+Bots light candles only by walking past them, without meaning to, so a lone one can be long in the dark: somebody who sees what a candle does is out of it sooner. 23 of the 24 fights had one dark, and one had two.
 
 ## The boss on the roof: the Lightning Rod
 
@@ -335,7 +362,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet. **Done** (2026-12-26, below) | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
 | 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below). **Built 2026-12-26** (content/rooms/README.md, "The castle's Wax Room and Post Room"), with the candle by the door and the wave of candles as a room is won, in every dark hall | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
 | 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs. **Built 2026-12-26**, each alone as a trial run (content/rooms/README.md, "The castle's lit rooms"). | their folders and props | 1 |
-| 2 | **CS5** | The Snuffer: body, room, fight | `content/bosses/snuffer/`, its room | 1 |
+| 2 | **CS5** | The Snuffer: body, room, fight (built 2026-12-26) | `content/bosses/snuffer/`, its room | 1 |
 | 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
 | 3 | **CS8c** | The castle in every run. Counted over many worlds | `content/runs/crypt.tres`, the chamber runs | 1 |

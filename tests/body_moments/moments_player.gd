@@ -6,6 +6,8 @@ extends Node2D
 
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const FULL_SPEED: float = 220.0
+## Seconds before its cap comes off for a light.
+const LEADS: float = 0.3
 
 var moments: BodyMoments = null
 var now: BodyMoment = null
@@ -151,6 +153,7 @@ func step(delta: float) -> bool:
 	pose.whole = lerpf(now.whole.x, now.whole.y, clampf(into / now.seconds, 0.0, 1.0))
 	pose.floor_y = global_position.y
 	pose.into = into
+	_put_out()
 	pose.move(velocity, FULL_SPEED, Vector2.ZERO, delta)
 	_swing_staff()
 	if change != null:
@@ -166,6 +169,20 @@ func step(delta: float) -> bool:
 	_show_face(share)
 	_remnants.call("step", delta)
 	return into < now.seconds
+
+
+## Its cap off, over a flame and back on, as `Snuffing` goes through it.
+func _put_out() -> void:
+	if now.snuffs == null:
+		return
+	pose.snuff_at = _home + now.flame_at
+	var left: float = into - LEADS
+	pose.snuff_stage = Snuffing.Stage.NONE
+	for stage: Array in [[Snuffing.Stage.LOWERS, now.snuffs.lower_seconds], [Snuffing.Stage.COVERS, now.snuffs.cover_seconds], [Snuffing.Stage.RAISES, now.snuffs.raise_seconds]]:
+		if left >= 0.0 and left < float(stage[1]):
+			pose.snuff_stage = stage[0]
+			pose.snuff_share = left / float(stage[1])
+		left -= float(stage[1])
 
 
 ## Turn the staff its body goes round with, as its carrier's animation does.

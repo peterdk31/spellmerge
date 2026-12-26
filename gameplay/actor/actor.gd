@@ -480,6 +480,8 @@ var fade: FadeAway = null
 var digs: Digs = null
 ## How it lies in wait (`Ambush`; null: none of its attacks does).
 var ambush: Ambush = null
+## How it puts lights out with its cap (`Snuffing`; null: none of its attacks does).
+var snuffing: Snuffing = null
 ## The body's scale now (`set_size`; 1 as drawn).
 var size: float = 1.0
 var _looks: Array[ActorLook] = []
@@ -2017,6 +2019,8 @@ func step(delta: float) -> void:
 		hooks.step(delta)
 	if ambush != null:
 		ambush.step(delta)
+	if snuffing != null:
+		snuffing.step(delta)
 	if mover != null:
 		mover.step(delta)
 		if delta < full:
@@ -2081,6 +2085,8 @@ func drive(guest: ActorController) -> void:
 		caster.cancel_winds()
 	if ambush != null:
 		ambush.cancel()
+	if snuffing != null:
+		snuffing.cancel()
 	if controller != null:
 		controller.driving = self
 		controller.started(self)
@@ -2554,6 +2560,8 @@ func _find_components() -> void:
 			digs = _first(digs, child) as Digs
 		elif child is Ambush:
 			ambush = _first(ambush, child) as Ambush
+		elif child is Snuffing:
+			snuffing = _first(snuffing, child) as Snuffing
 		elif child is Ghostly:
 			ghost = _first(ghost, child) as Ghostly
 		elif child is ActorComponent:
@@ -2592,7 +2600,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush, ghost]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush, snuffing, ghost]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2641,6 +2649,9 @@ func _apply_data() -> void:
 	if ambush == null and plays.any(func(one: AIProfile) -> bool: return one.lies_any()):
 		ambush = Ambush.new()
 		_add_component(ambush, "Ambush")
+	if snuffing == null and plays.any(func(one: AIProfile) -> bool: return one.snuffs_any()):
+		snuffing = Snuffing.new()
+		_add_component(snuffing, "Snuffing")
 	if is_elite() and _elite_look() == null:
 		# An elite's outline (connected biomes CB11): a look, added as a boss's presence is.
 		var outline := EliteLook.new()

@@ -133,6 +133,8 @@ func begin(index: int) -> void:
 		actor.fade.cancel()
 	if actor.ambush != null:
 		actor.ambush.cancel()
+	if actor.snuffing != null:
+		actor.snuffing.cancel()
 	_let_go()
 	if phase.ends_daze and actor.combat != null:
 		actor.combat.undaze(actor)

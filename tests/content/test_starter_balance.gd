@@ -158,7 +158,7 @@ func _measure(all: Array[StarterBuild], ranks: int, fights: bool, meta: RunMeta 
 	var dps: Dictionary = {}
 	for build: StarterBuild in builds:
 		dps[build.id] = await _dummy_dps(build)
-	for count: int in (COUNTS if fights else [] as Array[int]):
+	for count: int in (COUNTS if fights else ([] as Array[int])):
 		var rows: Dictionary = {}
 		for build: StarterBuild in builds:
 			var row: Dictionary = {"cleared": true, "seconds": 0.0, "taken": 0.0, "friendly": 0.0}

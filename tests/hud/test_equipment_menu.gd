@@ -387,6 +387,16 @@ func test_a_sigil_socket_lights_the_bags_sigils() -> void:
 	check(panel.rect_of("socket0_1").size.x > 0.0, "a second socket now")
 
 
+## A hand with no staff once stopped the panel's drawing (an untyped list for its sigils, 2026-12-26).
+func test_a_hand_with_no_staff_has_no_sigils_and_a_typed_list() -> void:
+	_start()
+	var panel: EquipmentScript = _open()
+	var none: Array = panel.sigils_on(2)
+	check(none.is_empty(), "no staff on the third slot, so no sigils")
+	check(none.is_typed(), "its list is of names, as the drawing takes it")
+	check(panel.sigils_on(0).is_typed(), "as a held staff's is")
+
+
 func test_a_quick_slot_binds_a_usable_item() -> void:
 	_start()
 	check(_wizard.inventory.add(ItemStack.of(ItemKinds.POTION, &"healing", 2)), "two healing potions")

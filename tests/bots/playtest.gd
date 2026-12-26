@@ -104,6 +104,8 @@ const STUCK_AGAIN: int = 3600
 const LONG_FIGHT: float = 90.0
 const DEFAULT_LIMIT: float = 1500.0
 const PROFILE_SECONDS: int = 60
+## Ticks with nothing told after which it is told where each bot is and what it wants.
+const QUIET_TICKS: int = 3600
 ## Real seconds after which the profile is told all the same, so a game that all but stands still says why.
 const PROFILE_REAL: float = 60.0
 ## Game seconds the bots are given in the hub to start the run.
@@ -129,6 +131,7 @@ var _limit: float = DEFAULT_LIMIT
 var _time_told: bool = false
 var _parts: FramePartsScript = null
 var _profiled_tick: int = 0
+var _said_tick: int = 0
 var _profiled_at: int = 0
 var _shots: bool = false
 var _sturdy: bool = false
@@ -758,6 +761,7 @@ func _use_shard() -> void:
 
 ## A report line, with the game time.
 func _say(text: String) -> void:
+	_said_tick = _ticks
 	print("PLAYTEST %.1f: %s" % [float(_ticks) / 60.0, text])
 
 
@@ -873,6 +877,11 @@ func _watch() -> void:
 		wizards.append(_flow.call("get_wizard", index) as Actor)
 	for line in _standstill.lines(wizards, _wants, _ticks):
 		_say(line)
+	# Nothing told for a minute, yet they move: on a long way, or to and fro between two goals.
+	if _ticks - _said_tick >= QUIET_TICKS:
+		for seat in _bots.size():
+			if wizards[seat] != null:
+				_say("on the way, P%d%s at %s: %s" % [seat + 1, " (down)" if wizards[seat].is_down() else "", wizards[seat].global_position.round(), _wants(seat)])
 	for index in _bots.size():
 		var wizard: Actor = wizards[index]
 		if wizard == null or wizard.is_down():

@@ -8,6 +8,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
 const CreatureScript := preload("res://gameplay/feel/room_creature.gd")
 const CatScript := preload("res://gameplay/feel/sleeping_cat.gd")
+const ClothScript := preload("res://gameplay/feel/hanging_cloth.gd")
 const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
 
 const VIEW_ONLY: bool = true
@@ -55,6 +56,8 @@ static func _kind_of(node: Node) -> CreatureScript:
 		return CatScript.new()
 	if node.is_in_group(HandScript.GROUP):
 		return HandScript.new()
+	if node.is_in_group(ClothScript.GROUP):
+		return ClothScript.new()
 	return null
 
 

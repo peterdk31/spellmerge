@@ -173,6 +173,13 @@ z_index = -1
 [node name="CupboardLantern1" parent="Decor" instance=ExtResource("cupboard_lantern")]
 position = Vector2(256, 0)
 
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(256, 150)
+metadata/light_tint = Color(1, 0.7, 0.4, 1)
+metadata/light_reach = 220.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.1
+
 [node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]
 position = Vector2(256, 110)
 

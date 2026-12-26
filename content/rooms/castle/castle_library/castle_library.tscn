@@ -2,8 +2,10 @@
 
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet@2x.png" id="parquet"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet_row@2x.png" id="parquet_row"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/open_book@2x.png" id="open_book"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/aisle@2x.png" id="aisle"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/case_shade@2x.png" id="case_shade"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/loose_pages@2x.png" id="loose_pages"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/open_book@2x.png" id="open_book"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/glasses@2x.png" id="glasses"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_a@2x.png" id="letter_a"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/shelves@2x.png" id="shelves"]
@@ -100,19 +102,65 @@ position = Vector2(896, 512)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("parquet_row")
 
+[node name="Aisle1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(353, 360)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("aisle")
+
+[node name="Aisle2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(753, 360)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("aisle")
+
+[node name="CaseShade1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(308, 264)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+
+[node name="CaseShade2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(502, 412)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+
+[node name="CaseShade3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(708, 264)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+
+[node name="CaseShade4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(902, 412)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("case_shade")
+modulate = Color(1, 1, 1, 0.42)
+
+[node name="LoosePages1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(566, 440)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("loose_pages")
+
 [node name="OpenBook1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(350, 430)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("open_book")
 
-[node name="LoosePages1" type="Sprite2D" parent="Lying"]
+[node name="LoosePages2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(536, 272)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("loose_pages")
 
-[node name="LoosePages2" type="Sprite2D" parent="Lying"]
+[node name="LoosePages3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(905, 440)
 scale = Vector2(0.5, 0.5)
@@ -191,6 +239,27 @@ metadata/light_tint = Color(0.55, 0.72, 1, 1)
 metadata/light_reach = 190.0
 metadata/light_strength = 0.6
 metadata/light_flicker = 0.0
+
+[node name="Light3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(500, 352)
+metadata/light_tint = Color(0.5, 1, 0.56, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.05
+
+[node name="Light4" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(810, 312)
+metadata/light_tint = Color(0.5, 1, 0.56, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.05
+
+[node name="Light5" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(110, 512)
+metadata/light_tint = Color(0.5, 1, 0.56, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.05
 
 [node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]
 position = Vector2(500, 250)

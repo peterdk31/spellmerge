@@ -64,6 +64,15 @@
 			"prompt": "A length of linen tablecloth hanging in folds with a red and gold border, firelight under its hem. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/cloth_foot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The foot of a hanging linen tablecloth with a red and gold border. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/cloth_lip@2x.png",
 			"origin": "ai",
 			"author": "Claude",

@@ -13,7 +13,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## What hangs on a room's wall or is in it, by how its node's name begins: a torch; in the castle a portrait's eyes,
 ## the pot in its hearth, the tap over its sink.
-const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap", "SleepingCat", "SleepyClock", "CupboardLantern", "SitterFeet"]
+const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap", "SleepingCat", "SleepyClock", "CupboardLantern", "SitterFeet", "HangingCloth"]
 
 ## Further up than any wall rises (px).
 const UP_MOST: float = 1000.0

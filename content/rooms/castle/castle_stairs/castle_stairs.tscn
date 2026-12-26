@@ -54,61 +54,61 @@ texture = ExtResource("parquet")
 
 [node name="StairTop1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(256, 256)
+position = Vector2(256, 240)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_top")
 
 [node name="StairLanding1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(256, 576)
+position = Vector2(256, 560)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_landing")
 
 [node name="StairTread1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(256, 772)
+position = Vector2(256, 768)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_tread")
 
 [node name="StairTread2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(256, 684)
+position = Vector2(256, 672)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_tread")
 
 [node name="StairTread3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(256, 468)
+position = Vector2(256, 448)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_tread")
 
 [node name="StairTread4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(256, 380)
+position = Vector2(256, 352)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_tread")
 
 [node name="StairScarf1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(256, 756)
+position = Vector2(256, 752)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_scarf")
 
 [node name="StairBooks1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(400, 512)
+position = Vector2(400, 496)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_books_1")
 
 [node name="StairBooks2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(112, 424)
+position = Vector2(112, 400)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_books_2")
 
 [node name="StairBooks3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(400, 336)
+position = Vector2(400, 304)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_books_3")
 
@@ -197,12 +197,12 @@ region_enabled = true
 region_rect = Rect2(576, 0, 320, 64)
 
 [node name="Front3" type="CollisionShape2D" parent="Walls"]
-position = Vector2(112, 728)
+position = Vector2(112, 720)
 shape = SubResource("front_160")
 
 [node name="Front3Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(32, 712)
+position = Vector2(32, 704)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -210,12 +210,12 @@ region_enabled = true
 region_rect = Rect2(0, 0, 320, 64)
 
 [node name="Front4" type="CollisionShape2D" parent="Walls"]
-position = Vector2(400, 728)
+position = Vector2(400, 720)
 shape = SubResource("front_160")
 
 [node name="Front4Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(320, 712)
+position = Vector2(320, 704)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -223,12 +223,12 @@ region_enabled = true
 region_rect = Rect2(576, 0, 320, 64)
 
 [node name="Front5" type="CollisionShape2D" parent="Walls"]
-position = Vector2(112, 640)
+position = Vector2(112, 624)
 shape = SubResource("front_160")
 
 [node name="Front5Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(32, 624)
+position = Vector2(32, 608)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -236,12 +236,12 @@ region_enabled = true
 region_rect = Rect2(0, 0, 320, 64)
 
 [node name="Front6" type="CollisionShape2D" parent="Walls"]
-position = Vector2(400, 640)
+position = Vector2(400, 624)
 shape = SubResource("front_160")
 
 [node name="Front6Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(320, 624)
+position = Vector2(320, 608)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -249,12 +249,12 @@ region_enabled = true
 region_rect = Rect2(576, 0, 320, 64)
 
 [node name="Front7" type="CollisionShape2D" parent="Walls"]
-position = Vector2(184, 512)
+position = Vector2(184, 496)
 shape = SubResource("front_304")
 
 [node name="Front7Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(32, 496)
+position = Vector2(32, 480)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -262,12 +262,12 @@ region_enabled = true
 region_rect = Rect2(0, 0, 608, 64)
 
 [node name="Front8" type="CollisionShape2D" parent="Walls"]
-position = Vector2(472, 512)
+position = Vector2(472, 496)
 shape = SubResource("front_16")
 
 [node name="Front8Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(464, 496)
+position = Vector2(464, 480)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -275,12 +275,12 @@ region_enabled = true
 region_rect = Rect2(864, 0, 32, 64)
 
 [node name="Front9" type="CollisionShape2D" parent="Walls"]
-position = Vector2(40, 424)
+position = Vector2(40, 400)
 shape = SubResource("front_16")
 
 [node name="Front9Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(32, 408)
+position = Vector2(32, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -288,12 +288,12 @@ region_enabled = true
 region_rect = Rect2(0, 0, 32, 64)
 
 [node name="Front10" type="CollisionShape2D" parent="Walls"]
-position = Vector2(328, 424)
+position = Vector2(328, 400)
 shape = SubResource("front_304")
 
 [node name="Front10Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(176, 408)
+position = Vector2(176, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -301,12 +301,12 @@ region_enabled = true
 region_rect = Rect2(288, 0, 608, 64)
 
 [node name="Front11" type="CollisionShape2D" parent="Walls"]
-position = Vector2(184, 336)
+position = Vector2(184, 304)
 shape = SubResource("front_304")
 
 [node name="Front11Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(32, 320)
+position = Vector2(32, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -314,12 +314,12 @@ region_enabled = true
 region_rect = Rect2(0, 0, 608, 64)
 
 [node name="Front12" type="CollisionShape2D" parent="Walls"]
-position = Vector2(472, 336)
+position = Vector2(472, 304)
 shape = SubResource("front_16")
 
 [node name="Front12Art" type="Sprite2D" parent="Walls"]
 texture_filter = 1
-position = Vector2(464, 320)
+position = Vector2(464, 288)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("stair_front")
 centered = false
@@ -339,6 +339,23 @@ metadata/light_reach = 190.0
 metadata/light_strength = 0.8
 metadata/light_flicker = 0.0
 
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(256, 540)
+metadata/light_tint = Color(1, 0.76, 0.46, 1)
+metadata/light_reach = 260.0
+metadata/light_strength = 0.9
+metadata/light_flicker = 0.1
+
+[node name="Light3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(256, 250)
+metadata/light_tint = Color(1, 0.76, 0.46, 1)
+metadata/light_reach = 230.0
+metadata/light_strength = 0.7
+metadata/light_flicker = 0.1
+
+[node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]
+position = Vector2(256, 520)
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="StickTall1" type="Node2D" parent="Props"]
@@ -354,13 +371,13 @@ prop = ExtResource("castle_stick_mid")
 starts = &"lit"
 
 [node name="StickTall2" type="Node2D" parent="Props"]
-position = Vector2(70, 600)
+position = Vector2(70, 588)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_tall")
 starts = &"lit"
 
 [node name="StickMid2" type="Node2D" parent="Props"]
-position = Vector2(444, 612)
+position = Vector2(444, 590)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
 starts = &"lit"

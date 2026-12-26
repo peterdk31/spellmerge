@@ -266,10 +266,10 @@ def case(seed: int) -> Sheet:
     foot = sheet.high - 10.0
     top = (xx >= x0) & (xx < x1) & (yy >= foot - high - long) & (yy < foot - high)
     grain = nd.gaussian_filter1d(noise(sheet.high, sheet.wide, 3, 451 + seed), 11, axis=0)
-    sheet.put(top, OAK[np.clip(2.1 + (grain - 0.5) * 9, 1, 3).astype(int)])
+    sheet.put(top, OAK[np.clip(2.5 + (grain - 0.5) * 8, 1, 3).astype(int)])
     edge = np.minimum(np.minimum(xx - x0, x1 - 1 - xx), np.minimum(yy - foot + high + long, foot - high - 1 - yy))
-    sheet.put(top & (edge < 6), OAK[3])
-    sheet.put(top & (edge < 2) & ((xx < x0 + 3) | (yy < foot - high - long + 3)), OAK[4])
+    sheet.put(top & (edge < 7), OAK[4])
+    sheet.put(top & (edge < 3), OAK[4] * 1.24)
     sheet.put(top & (np.abs(edge - 7) < 1), OAK[1])
     # Dust on it, and what he put down there.
     lie = noise(sheet.high, sheet.wide, 24, 461 + seed, 3)
@@ -350,6 +350,59 @@ def open_book() -> Sheet:
     return sheet
 
 
+AISLE = (208, 640)
+
+
+def aisle() -> Sheet:
+    """The carpet between two cases, from the wall to the room's near side: deep red, trodden down to its threads."""
+    wide, high = AISLE
+    sheet = Sheet(wide, high)
+    xx, yy = sheet.xx, sheet.yy
+    frayed = noise(high, wide, 7, 501, 2)
+    sides = np.minimum(xx, wide - 1 - xx)
+    ends = np.minimum(yy, high - 1 - yy)
+    lies = ends >= 18
+    red = ramp("#3f141a", "#53191f", "#682226", "#7c2c2a")
+    pile = noise(high, wide, 5, 502)
+    tone = 1.5 + (pile - 0.5) * 1.6 + (noise(high, wide, 80, 503, 2) - 0.5) * 2.6
+    sheet.put(lies, red[np.clip(tone.astype(int), 0, 3)])
+    gold = BRASS * 0.62
+    u, v = np.abs(xx - wide / 2 + 0.5) / 62, np.abs(np.mod(yy - 18, 151) - 75.5) / 62
+    sheet.put(lies & (np.abs(u + v - 0.94) < 0.045) & (frayed > 0.34), gold[2])
+    sheet.put(lies & (u + v < 0.26), gold[1])
+    band = np.minimum(sides, ends - 18)
+    sheet.put(lies & (band >= 11) & (band < 18) & (frayed > 0.3), gold[2])
+    sheet.put(lies & (band >= 23) & (band < 26) & (frayed > 0.4), gold[1])
+    # Where he shuffles along to find a book: the threads show.
+    path = np.abs(xx - wide / 2 - 5 * np.sin(yy / 110)) + (noise(high, wide, 12, 504, 2) - 0.5) * 34
+    sheet.put(lies & (path < 26) & (ends > 40), ramp("#4f2a24", "#63382d")[(noise(high, wide, 4, 505) + 0.2 * np.sin(xx * 1.6) > 0.5).astype(int)])
+    sheet.put(lies & (path >= 26) & (path < 28) & (ends > 40), red[0])
+    fringe = (ends < 18) & (np.mod(xx, 9) < 4) & (ends > 5 + 8 * chance(np.floor(xx / 9), (yy > high / 2) * 1.0))
+    sheet.put(fringe, gold[2])
+    sheet.put(lies & ((sides < 2) | (ends < 20)), red[0])
+    return sheet
+
+
+def case_shade() -> Sheet:
+    """What a case keeps from the window's light: the floor along its far side, black (a room lays it thin)."""
+    _, long, high = CASE
+    sheet = Sheet(120, long + 60)
+    down = sheet.yy
+    sheet.put((sheet.xx < 78 + 8 * (down > 40)) & (down > sheet.xx * 0.6) & (down < long + 20 + sheet.xx * 0.4), hx("#080408"))
+    return sheet
+
+
+def cat_eye() -> Sheet:
+    """The one eye it opens: laid over its shut lid, it opens from the eye's middle."""
+    sheet = Sheet(28, 20)
+    xx, yy = sheet.xx + 0.5, sheet.yy + 0.5
+    ball = oval(xx, yy, 14, 10, 12, 8.6)
+    solid(sheet, ball, ramp("#4d5a1c", "#8fa02c", "#cdd04a", "#f0ef92"), 6)
+    sheet.put(oval(xx, yy, 14, 10, 2.8, 7) < 0, INK)
+    sheet.put(np.hypot(xx - 9.5, yy - 6.5) < 1.7, hx("#fff8ea"))
+    return sheet
+
+
 def pages() -> Sheet:
     """Loose pages, flat on the floor."""
     sheet = Sheet(210, 130)
@@ -403,6 +456,9 @@ def pieces(lying: str, wall: str, props: str, art: str) -> dict[str, tuple]:
         f"{wall}/cat_nook@2x.png": (nook, "a red cushion on a shelf between leaning books"),
         f"{wall}/library_window@2x.png": (moonlit, "a tall leaded window with a crescent moon, papers and a dead plant on its sill"),
         f"{wall}/library_ladder@2x.png": (ladder, "a library's tall oak ladder"),
+        f"{lying}/aisle@2x.png": (aisle, "a long red carpet with gold diamonds between bookcases, threadbare down its middle"),
+        f"{lying}/case_shade@2x.png": (case_shade, "a bookcase's flat black shadow"),
+        f"{art}/cat_eye@2x.png": (cat_eye, "a cat's open yellow-green eye"),
         f"{art}/cat@2x.png": (cat, "a big ginger cat asleep with its chin on its paws"),
         f"{art}/cat_ear@2x.png": (ear, "a ginger cat's ear"),
         f"{art}/cat_tail@2x.png": (tail, "a ginger cat's ringed tail in seven links"),

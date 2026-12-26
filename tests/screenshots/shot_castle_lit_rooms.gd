@@ -1,7 +1,7 @@
 extends "res://tests/screenshots/shot_castle_rooms.gd"
 ## The castle's lit rooms (CS4b, docs/milestones/wizards-castle.md), each entered from its trial run: `<room>_players_4`
 ## with four players in it (the two fights with their foes), `<room>_one` with one, and what lives in them: `hand_1` to
-## `hand_4`, his hand coming out for the spoon; `cat_1` and `cat_2`, its ear as something blows up.
+## `hand_4`, his hand coming out for the spoon; `cat_1` and `cat_2`, its ear as something blows up, and `cat_3` the eye it opens for that; `cloth_1`, the cloth swinging.
 ##
 ## CASTLE=<part of a name> takes only those.
 
@@ -35,6 +35,7 @@ func take() -> void:
 				await _shoot("%s_%d" % [_named("one"), i + 1], [ALONE[room][i]])
 	await _hand()
 	await _cat()
+	await _cloth()
 	# The party last: its four pads stay plugged in.
 	for room: StringName in STAND:
 		_room = room
@@ -68,12 +69,27 @@ func _hand() -> void:
 		return
 	_empty()
 	_wizard(0).set_place(Vector2(430, 370))
-	var hand := _movers()[0] as HandScript
+	var hand: HandScript = null
+	for mover: RefCounted in _movers():
+		hand = mover as HandScript if mover is HandScript else hand
 	await settle(60)
 	hand.set_off()
 	for i in 4:
 		await wait_for(func() -> bool: return hand.stop == [0, 1, 3, 4][i] and hand.get("_on_way") > 1.3, 1200)
 		await shot("hand_%d" % (i + 1))
+
+
+## The cloth as something heavy has landed: at its widest to one side.
+func _cloth() -> void:
+	_room = &"table_trial"
+	if not _wants("cloth") or not await _enter(1):
+		return
+	_empty()
+	_wizard(0).set_place(Vector2(480, 260))
+	await settle(60)
+	root.get_node("Feel").get("_spectacle").call("blast", Vector2(480, 240), 40.0, root.get_node("Feel").get("_clock"))
+	await settle(24)
+	await shot("cloth_1")
 
 
 func _cat() -> void:
@@ -87,3 +103,5 @@ func _cat() -> void:
 	root.get_node("Feel").get("_spectacle").call("blast", Vector2(700, 240), 40.0, root.get_node("Feel").get("_clock"))
 	await settle(6)
 	await shot("cat_2")
+	await settle(50)
+	await shot("cat_3")

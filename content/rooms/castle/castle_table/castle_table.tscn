@@ -10,9 +10,9 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/pea@2x.png" id="pea"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_brass@2x.png" id="button_brass"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth@2x.png" id="cloth"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sitter@2x.png" id="sitter"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth_side@2x.png" id="cloth_side"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth_lip@2x.png" id="cloth_lip"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/decals/hanging_cloth.tscn" id="hanging_cloth"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/sitter_feet.tscn" id="sitter_feet"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/reaching_hand.tscn" id="reaching_hand"]
 [ext_resource type="Resource" path="res://content/props/castle_table_leg/castle_table_leg.tres" id="castle_table_leg"]
@@ -212,12 +212,6 @@ position = Vector2(896, 96)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cloth")
 
-[node name="Sitter1" type="Sprite2D" parent="Lying"]
-texture_filter = 1
-position = Vector2(700, 96)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("sitter")
-
 [node name="ClothSide1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(16, 252)
@@ -268,6 +262,9 @@ texture = ExtResource("cloth_lip")
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
+
+[node name="HangingCloth1" parent="Decor" instance=ExtResource("hanging_cloth")]
+position = Vector2(512, 100)
 
 [node name="SitterFeet1" parent="Decor" instance=ExtResource("sitter_feet")]
 position = Vector2(700, 176)

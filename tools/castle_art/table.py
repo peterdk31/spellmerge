@@ -52,8 +52,32 @@ def _linen(sheet: Sheet, here: np.ndarray, hem: np.ndarray, wide: int) -> None:
     sheet.put(here & (up < 3), np.where(dark[..., None], LINEN[2], LINEN[5]))
 
 
+# How far down the sheet the part of the cloth that sways begins.
+SWAYS_FROM = 200
+
+
 def cloth() -> Sheet:
-    """A length of the cloth seen from under the table, the firelight under its hem."""
+    """A length of the cloth seen from under the table, down to where it sways, and behind that its shade and the
+    firelight under its hem."""
+    sheet = _cloth()
+    xx, yy = sheet.xx, sheet.yy
+    under = (yy >= SWAYS_FROM + 12) & (yy < _hem(xx, WIDE) + 2.5)
+    sheet.put(under, LINEN[0])
+    sheet.put(under & (yy > HIGH - GAP - 22), ramp("#1a0d0f", "#4a1f18")[(yy > HIGH - GAP - 12).astype(int)])
+    return sheet
+
+
+def swaying() -> Sheet:
+    """The foot of that cloth alone, which sways about its first row (gameplay/feel/hanging_cloth.gd)."""
+    whole = _cloth()
+    hem = _hem(whole.xx, WIDE)
+    sheet = Sheet(WIDE, HIGH - SWAYS_FROM)
+    sheet.paste(whole, 0, -SWAYS_FROM)
+    sheet.pixels[(whole.yy >= hem)[SWAYS_FROM:]] = 0
+    return sheet
+
+
+def _cloth() -> Sheet:
     sheet = Sheet(WIDE, HIGH)
     xx, yy = sheet.xx, sheet.yy
     glow = ramp("#1a0d0f", "#4a1f18", "#8a4424", "#c97a3a")
@@ -335,14 +359,34 @@ def _palm() -> Sheet:
     for dx, bend in ((-22, 4), (0, 0), (20, -4)):
         vein = np.abs(xx - x - dx - bend * np.sin(yy / 22)) < 1.5
         sheet.put(vein & (back < -9) & (yy > 156) & (yy < 206), SKIN[2])
+    # His four knuckles, each a hill with creases over it, and the bones that run up from them.
+    for dx, dy, wide in ((-37, 27, 14), (-13, 36, 14.5), (13, 34, 14), (35, 23, 12)):
+        for k in range(26):
+            at = 190 + dy - 18 - k * 1.4
+            sheet.put((np.hypot(xx - x - dx * (1 - k / 60), yy - at) < 2.0) & (back < -7), SKIN[3])
+        hill = oval(xx, yy, x + dx, 190 + dy - 6, wide * 0.72, 9)
+        sheet.put((hill < 0) & (hill > -3) & (yy > 190 + dy - 5) & (np.abs(xx - x - dx) < wide * 0.5) & (back < -2), SKIN[1])
+        sheet.put((hill < -3) & (yy < 190 + dy - 2) & (back < -1), SKIN[3])
+        sheet.put((oval(xx, yy, x + dx - 2, 190 + dy - 9, wide * 0.4, 4) < 0) & (back < -1), SKIN[4])
+        for k in (-3, 1):
+            sheet.put((np.abs(yy - 190 - dy + 6 - k - (xx - x - dx) ** 2 / 50) < 0.8) & (np.abs(xx - x - dx) < wide * 0.44) & (back < -2), SKIN[1])
+    # Spots of age, and the ink he never gets off.
+    for dx, y, r in ((-26, 176, 3), (6, 168, 2.4), (28, 184, 3.2), (-6, 186, 2)):
+        sheet.put((np.hypot(xx - x - dx, (yy - y) * 1.3) < r) & (back < -6), SKIN[1])
+    stain = noise(280, 280, 7, 383)
+    sheet.put((oval(xx, yy, x - 40, 196, 11, 13) < (stain - 0.5) * 12) & (back < -2), hx("#2b2140"))
     # His cuff and sleeve, up under the cloth.
     sleeve = polygon(xx, yy, [(x - 74, -10), (x + 74, -10), (x + 70, 90), (x + 62, 138), (x + 24, 150), (x - 20, 146), (x - 62, 134), (x - 70, 80)])
     inside = sleeve < 0
-    folds = np.sin((yy + (xx - x) * 0.25) / 11) * 0.45 + 0.42 - ((xx - x) / 80) ** 2 * 0.5 - (xx - x) / 260
+    folds = np.sin((yy + (xx - x) * 0.25) / 11 + 0.9 * np.sin((xx - x) / 26)) * 0.52 + 0.42 - ((xx - x) / 80) ** 2 * 0.5 - (xx - x) / 260
     sheet.put((sleeve >= 0) & (sleeve < 2.2), INK)
     sheet.put(inside, shades(folds, ROBE_BY_CANDLE, (0.04, 0.36, 0.68, 0.95)))
     sheet.put(inside & (sleeve > -9) & (yy > 100), ROBE[3])
     sheet.put(inside & (np.abs(sleeve + 13) < 1.7) & (yy > 96) & (noise(280, 280, 9, 381) > 0.36), BRASS[2])
+    # Stars sewn on it, as on all he wears.
+    for sx, sy, r in ((x - 30, 62, 8), (x + 34, 88, 6.5), (x + 6, 30, 6)):
+        turn = np.arctan2(yy - sy, xx - sx)
+        sheet.put(inside & (np.hypot(xx - sx, yy - sy) < r * (0.72 + 0.34 * np.cos(turn * 5 + np.pi / 2))), BRASS[2])
     return sheet
 
 
@@ -356,9 +400,12 @@ def _finger(long: float, thick: float, seed: int) -> Sheet:
         y = 18 + long * share
         for k in (-3, 0, 3):
             sheet.put((np.abs(yy - y - k - (xx - x) ** 2 / 60) < 0.8) & (np.abs(xx - x) < thick * 0.55), SKIN[1])
-    nail = oval(xx, yy, x, 18 + long - thick * 0.9, thick * 0.56, thick * 0.72)
-    sheet.put(nail < 0, SKIN[4])
-    sheet.put((nail < 0) & (nail > -1.4), SKIN[1])
+        sheet.put((oval(xx, yy, x - 2, y - 6, thick * 0.42, 4) < 0), SKIN[4] * 0.96)
+    nail = oval(xx, yy, x, 18 + long - thick * 0.95, thick * 0.6, thick * 0.8)
+    sheet.put(nail < 1.6, SKIN[1])
+    sheet.put(nail < 0, hx("#f3d9b8"))
+    sheet.put((nail < 0) & (yy > 18 + long - thick * 0.58), hx("#fff3dc"))
+    sheet.put((nail < 0) & (yy < 18 + long - thick * 1.42), hx("#d9a988"))
     # Ink, from four hundred years of writing.
     if seed in (71, 72):
         sheet.put((bone < -2) & (oval(xx, yy, x + 5, 18 + long * 0.86, 6, 9) < 0) & (nail > 1), hx("#2b2140"))
@@ -403,6 +450,7 @@ def pieces(lying: str, wall: str, props: str, art: str) -> dict[str, tuple]:
         f"{lying}/napkin@2x.png": (napkin, "a crumpled linen napkin with a red border and a wine stain"),
         f"{lying}/table_spoon@2x.png": (spoon, "a big silver spoon with a star on its handle"),
         f"{wall}/cloth@2x.png": (cloth, "a length of linen tablecloth hanging in folds with a red and gold border, firelight under its hem"),
+        f"{wall}/cloth_foot@2x.png": (swaying, "the foot of a hanging linen tablecloth with a red and gold border"),
         f"{wall}/cloth_side@2x.png": (hanging, "a hanging cloth's folds seen from above, running down"),
         f"{wall}/cloth_lip@2x.png": (lip, "a hanging cloth's folds and fringe seen from above, running across"),
         f"{wall}/sitter@2x.png": (sitter, "a seated wizard's robe and chair where the tablecloth is pushed aside, his hearth behind him"),

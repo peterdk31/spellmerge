@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://art/castle/cat@2x.png" id="cat"]
 [ext_resource type="Texture2D" path="res://art/castle/cat_ear@2x.png" id="ear"]
+[ext_resource type="Texture2D" path="res://art/castle/cat_eye@2x.png" id="eye"]
 [ext_resource type="Texture2D" path="res://art/castle/cat_tail@2x.png" id="tail"]
 
 [node name="SleepingCat" type="Node2D" groups=["sleeping_cat"]]
@@ -31,6 +32,13 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("cat")
 centered = false
 offset = Vector2(-150, -122)
+
+[node name="Eye" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(-48, -22.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("eye")
+visible = false
 
 [node name="Tail" type="Node2D" parent="."]
 position = Vector2(58, -9)

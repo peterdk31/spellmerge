@@ -14,7 +14,7 @@ WIDE = 512
 STONE = ramp("#1d141b", "#2f2229", "#46343a", "#624a4b", "#8b6c62")
 OAK = ramp("#20131a", "#392326", "#573630", "#7a4f3c", "#a8764e")
 # A step's front, high as a player (art pixels), and a tread's depth.
-FRONT, TREAD = 64, 112
+FRONT, TREAD = 64, 128
 
 
 def wall() -> Sheet:
@@ -40,41 +40,50 @@ def wall() -> Sheet:
 
 
 def tread() -> Sheet:
-    """A step's top, a length of it: a worn oak board, its front edge bright, dark at the next step's foot."""
+    """A step's top, a length of it: worn oak, light where feet go, its front edge bright, dark at the next step's foot."""
     sheet = Sheet(896, TREAD)
-    _oak(sheet, 611, 0)
-    yy = sheet.yy
-    sheet.put(yy >= TREAD - 7, OAK[3])
-    sheet.put((yy >= TREAD - 7) & (yy < TREAD - 5), OAK[1])
-    sheet.times((yy >= TREAD - 7) & (noise(TREAD, 896, 14, 612) > 0.66), 0.8)
-    for least, by in ((26, 0.72), (12, 0.66)):
-        sheet.times(yy < least + (noise(TREAD, 896, 30, 613) - 0.5) * 9, by)
+    _oak(sheet, 611, TOPS)
+    _edges(sheet, 612)
     return sheet
 
 
 def landing(high: int, seed: int) -> Sheet:
     """A floor of the same boards, for the landings; dark at its far side."""
     sheet = Sheet(896, high)
-    _oak(sheet, seed, 0)
-    yy = sheet.yy
-    sheet.put(yy >= high - 7, OAK[3])
-    sheet.put((yy >= high - 7) & (yy < high - 5), OAK[1])
-    for least, by in ((26, 0.72), (12, 0.66)):
-        sheet.times(yy < least + (noise(high, 896, 30, seed + 2) - 0.5) * 9, by)
+    _oak(sheet, seed, TOPS)
+    _edges(sheet, seed + 2)
     return sheet
 
 
-def _oak(sheet: Sheet, seed: int, top: int) -> None:
+# What one stands on is lighter than any front: a step is told by that at a glance.
+TOPS = ramp("#4a2f2a", "#64423a", "#7d5546", "#a87a58", "#dba873")
+
+
+def _edges(sheet: Sheet, seed: int) -> None:
+    """The front edge of what one stands on, round and worn bright, and the shade the step behind it lays on it."""
+    yy, high = sheet.yy, sheet.high
+    near = high - 1 - yy
+    worn = noise(high, sheet.wide, 22, seed, 2)
+    sheet.put(near < 13, TOPS[3])
+    sheet.put((near < 11) & (near >= 4) & (worn > 0.36), TOPS[4])
+    sheet.put((near >= 13) & (near < 15), TOPS[0])
+    sheet.times(near < 3, 0.7)
+    lies = (noise(high, sheet.wide, 30, seed + 1) - 0.5) * 8
+    for least, by in ((46, 0.78), (30, 0.7), (14, 0.6)):
+        sheet.times(yy < least + lies, by)
+
+
+def _oak(sheet: Sheet, seed: int, wood: np.ndarray) -> None:
     xx, yy = sheet.xx, sheet.yy
-    board = 56
+    board = 64
     row = np.floor(yy / board)
     grain = nd.gaussian_filter1d(noise(sheet.high, sheet.wide, 4, seed), 18, axis=1)
     worn = np.exp(-(((xx - sheet.wide / 2) / 250) ** 2)) * 0.5
     tone = 0.95 + chance(row, np.full_like(row, seed)) * 0.5 + (grain - 0.5) * 7 + worn
-    sheet.put(np.ones_like(xx, bool), (OAK * 0.92)[np.clip(tone, 0, 2).astype(int)])
+    sheet.put(np.ones_like(xx, bool), wood[np.clip(tone, 0, 2).astype(int)])
     sheet.put((np.mod(yy, board) < 2) & (yy > 4), INK)
     for x in (22, sheet.wide - 23):
-        sheet.put(np.hypot(xx - x, np.mod(yy, board) - 28) < 3, BRASS[1])
+        sheet.put(np.hypot(xx - x, np.mod(yy, board) - 32) < 3, BRASS[1])
 
 
 def front() -> Sheet:
@@ -82,21 +91,19 @@ def front() -> Sheet:
     sheet = Sheet(896, FRONT)
     xx, yy = sheet.xx, sheet.yy
     grain = nd.gaussian_filter1d(noise(FRONT, 896, 3, 621), 12, axis=1)
-    sheet.put(np.ones_like(xx, bool), OAK[np.clip(1.15 + (grain - 0.5) * 7, 0, 2).astype(int)] * 0.86)
-    sheet.put(yy < 9, OAK[4] * 0.92)
-    sheet.put((yy >= 5) & (yy < 9), OAK[3])
-    sheet.put((yy >= 9) & (yy < 16), OAK[0])
+    sheet.put(np.ones_like(xx, bool), OAK[np.clip(1.0 + (grain - 0.5) * 6, 0, 2).astype(int)] * 0.58)
+    sheet.put(yy < 14, OAK[0] * 0.7)
     along = np.mod(xx, 112)
     panel = np.maximum(np.abs(along - 56) - 46, np.abs(yy - 38) - 15)
     sheet.put((panel < 0) & (panel > -3), OAK[0])
-    sheet.put((panel < -3) & (panel > -5) & (yy > 38), OAK[3])
-    sheet.put((panel < -9) & (np.abs(np.hypot(along - 56, (yy - 38) * 1.6) - 11) < 1.6), OAK[2])
+    sheet.put((panel < -3) & (panel > -5) & (yy > 38), OAK[2])
+    sheet.put((panel < -9) & (np.abs(np.hypot(along - 56, (yy - 38) * 1.6) - 11) < 1.6), OAK[1])
     sheet.put(yy >= FRONT - 5, INK)
     return sheet
 
 
 # How far down the scarf's sheet each step's edge is, from the landing it hangs from: a step is FRONT + TREAD.
-SCARF = (300, 760)
+SCARF = (300, 808)
 STEPS_FROM = 116
 
 
@@ -117,15 +124,18 @@ def scarf() -> Sheet:
     fold = np.sin(across / 15 + 1.4 * np.sin(yy / 70)) * 0.3 - (across / 300)
     at = np.mod(yy - STEPS_FROM, FRONT + TREAD)
     falls = (at < FRONT) & (yy > STEPS_FROM) & (yy < STEPS_FROM + 3 * (FRONT + TREAD) - TREAD)
-    light = 0.62 + knit + fold - falls * 0.34
+    light = 0.66 + knit + fold - falls * (0.42 + 0.3 * at / FRONT)
     red, gold, night = RED * 0.94, BRASS * 0.8, ROBE * 1.15
     for k, colours in enumerate((red, red * 0.8, gold)):
         sheet.put(here & (stripe == k), shades(light, colours, (0.14, 0.46, 0.92, 1.4), 0))
     sheet.put(here & (stripe == 2) & (np.abs(np.mod(yy + 4 * np.sin(across / 21), 44) - 22) < 4), night[2])
-    # Where it goes over an edge it shines, and at each front's foot it lies in the dark.
+    # It breaks sharp over each edge: it shines there, and right under it hangs in the dark down to the front's foot.
     edge = here & (yy > STEPS_FROM - 20) & (yy < STEPS_FROM + 2 * (FRONT + TREAD) + 8)
-    sheet.times(edge & ((at > FRONT + TREAD - 9) | (at < 5)), 1.34)
-    sheet.times(here & falls & (at > FRONT - 9), 0.62)
+    sheet.times(edge & (at > FRONT + TREAD - 11), 1.5)
+    sheet.times(edge & (at > FRONT + TREAD - 4), 1.12)
+    sheet.times(here & falls & (at < 14), 0.55)
+    sheet.times(here & falls & (at > FRONT - 12), 0.6)
+    sheet.times(here & (yy > STEPS_FROM + FRONT) & (at >= FRONT) & (at < FRONT + 12) & (yy < STEPS_FROM + 3 * (FRONT + TREAD)), 0.74)
     # A moth has been at it.
     for x, y, r in ((92, 236, 7), (196, 330, 5), (120, 470, 6), (212, 604, 8)):
         hole = np.hypot(xx - x, yy - y) - r
@@ -284,7 +294,7 @@ def pieces(lying: str, wall_at: str, props: str, art: str) -> dict[str, tuple]:
     out: dict[str, tuple] = {
         f"{lying}/stair_tread@2x.png": (tread, "a wide worn oak stair's tread"),
         f"{lying}/stair_landing@2x.png": (partial(landing, 192, 615), "a stair's landing of worn oak boards"),
-        f"{lying}/stair_top@2x.png": (partial(landing, 256, 618), "a stair's top floor of worn oak boards"),
+        f"{lying}/stair_top@2x.png": (partial(landing, 192, 618), "a stair's top floor of worn oak boards"),
         f"{lying}/stair_scarf@2x.png": (scarf, "a huge striped red and gold scarf lying down three steps, moth-eaten"),
         f"{wall_at}/stairwell@2x.png": (wall, "a stairwell's wall of big dressed stones with a painted red line"),
         f"{wall_at}/stair_front@2x.png": (front, "a panelled oak stair's front"),

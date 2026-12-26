@@ -41,13 +41,6 @@ metadata/light_reach = 280.0
 metadata/light_strength = 1.0
 metadata/light_flicker = 0.1
 
-[node name="FloorLight" type="Marker2D" parent="." groups=["light_spot"]]
-position = Vector2(0, 150)
-metadata/light_tint = Color(1, 0.7, 0.4, 1)
-metadata/light_reach = 220.0
-metadata/light_strength = 0.6
-metadata/light_flicker = 0.1
-
 [node name="Swings" type="AnimationPlayer" parent="."]
 libraries = {
 &"": SubResource("swings_library")

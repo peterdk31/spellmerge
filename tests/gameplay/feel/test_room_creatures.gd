@@ -7,9 +7,11 @@ const CreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
 const CatScript := preload("res://gameplay/feel/sleeping_cat.gd")
 const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
+const ClothScript := preload("res://gameplay/feel/hanging_cloth.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const CAT: PackedScene = preload("res://content/rooms/castle/decals/sleeping_cat.tscn")
 const HAND: PackedScene = preload("res://content/rooms/castle/decals/reaching_hand.tscn")
+const CLOTH: PackedScene = preload("res://content/rooms/castle/decals/hanging_cloth.tscn")
 
 const FRAME: float = 1.0 / 60.0
 const AT: Vector2 = Vector2(200, 100)
@@ -55,7 +57,7 @@ func test_it_is_taken_in_once_and_goes_with_its_room() -> void:
 
 
 func test_nothing_of_them_jumps() -> void:
-	for scene: PackedScene in [CAT, HAND]:
+	for scene: PackedScene in [CAT, HAND, CLOTH]:
 		var creatures := CreaturesScript.new()
 		var layout: Node2D = _layout(scene)
 		creatures.lay(layout)
@@ -72,6 +74,7 @@ func test_nothing_of_them_jumps() -> void:
 				if parts[i].is_visible_in_tree():
 					moved = maxf(moved, parts[i].position.distance_to(were[i].origin))
 					turned = maxf(turned, absf(angle_difference(parts[i].rotation, were[i].get_rotation())))
+					turned = maxf(turned, absf(parts[i].skew - were[i].get_skew()))
 				were[i] = parts[i].transform
 		check(moved <= MOVES and turned <= TURNS, "%s: at most %.2f px and %.3f radians a frame" % [scene.resource_path.get_file(), moved, turned])
 		check(turned > 0.0, "%s: it moves" % scene.resource_path.get_file())
@@ -94,6 +97,52 @@ func test_an_ear_flicks_when_it_gets_loud_and_only_then_at_once() -> void:
 	for frame in 120:
 		creatures.step(FRAME, PICTURE, stirs, 0.5 + frame * FRAME)
 	check_equal(cat.twitched, PackedFloat32Array([1.0, 1.0]), "once a noise, then it sleeps on")
+
+
+func test_one_eye_opens_after_a_blast_and_shuts_again() -> void:
+	var creatures := CreaturesScript.new()
+	var layout: Node2D = _layout(CAT)
+	creatures.lay(layout)
+	var eye := layout.get_node(^"Decor/Creature/Eye") as Node2D
+	var high: float = eye.scale.y
+	var stirs := StirsScript.new()
+	creatures.step(FRAME, PICTURE, stirs, 0.0)
+	check(not eye.visible, "asleep: shut")
+	stirs.blast(AT + Vector2(0.0, 160.0), 40.0, 0.0)
+	var widest: float = 0.0
+	var before: float = 0.0
+	var opened: float = 0.0
+	for frame in 240:
+		creatures.step(FRAME, PICTURE, stirs, frame * FRAME)
+		opened = maxf(opened, absf(eye.scale.y - before))
+		before = eye.scale.y
+		widest = maxf(widest, eye.scale.y)
+	check(is_equal_approx(widest, high) and not eye.visible, "opened wide, and shut again")
+	check(opened < high * 0.12, "never in one jump (%.3f of %.3f)" % [opened, high])
+
+
+func test_the_cloth_swings_when_something_heavy_lands_and_comes_to_rest() -> void:
+	var creatures := CreaturesScript.new()
+	var layout: Node2D = _layout(CLOTH)
+	creatures.lay(layout)
+	var cloth := layout.get_node(^"Decor/Creature") as Node2D
+	var stirs := StirsScript.new()
+	stirs.blast(AT + Vector2(0.0, 100.0), 40.0, 0.0)
+	var early: float = 0.0
+	var late: float = 0.0
+	var step_most: float = 0.0
+	var before: float = 0.0
+	for frame in 60 * 10:
+		creatures.step(FRAME, PICTURE, stirs, frame * FRAME)
+		step_most = maxf(step_most, absf(cloth.skew - before))
+		before = cloth.skew
+		if frame < 90:
+			early = maxf(early, absf(cloth.skew))
+		elif frame > 60 * 8:
+			late = maxf(late, absf(cloth.skew))
+	check(early > ClothScript.DRIFTS * 2.0, "it swings (%.3f)" % early)
+	check(late <= ClothScript.DRIFTS * 1.1, "and hangs still but for the draught (%.3f)" % late)
+	check(step_most < 0.012, "never in one jump (%.4f a frame)" % step_most)
 
 
 func test_a_blast_is_heard_the_louder_the_nearer_and_only_while_it_pushes() -> void:

@@ -60,7 +60,6 @@ class DrawTest(unittest.TestCase):
         self.assertEqual(differing, [], "run python3 tools/menu_art")
 
 
-@unittest.skipUnless(HAS_NUMPY, "the PNG reader and writer need numpy")
 @unittest.skipUnless(HAS_NUMPY, "needs numpy")
 class ClothTest(unittest.TestCase):
     def test_the_wizards_cloth_is_violet_in_the_holes_light(self) -> None:
@@ -73,8 +72,10 @@ class ClothTest(unittest.TestCase):
         red, green, blue = wizard.CLOTH[1] ** 2 * warm
         self.assertGreater(blue, red * 1.2)
         self.assertGreater(red, green * 1.2)
+        self.assertGreater(blue, 0.2, "plain Night is a black grey here")
 
 
+@unittest.skipUnless(HAS_NUMPY, "the PNG reader and writer need numpy")
 class PngTest(unittest.TestCase):
     def test_a_picture_reads_back_as_written(self) -> None:
         import numpy as np

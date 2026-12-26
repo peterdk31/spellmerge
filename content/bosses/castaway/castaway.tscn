@@ -69,6 +69,8 @@ free_cue = &"castaway_pulls_free"
 ribs = Vector2(0.42, -0.1)
 strike_ribs = Vector2(0.42, -0.1)
 furl = 1.6
+blow = 0.13
+jolt = 2.5
 
 [sub_resource type="Resource" id="Gesture_plant"]
 script = ExtResource("canopy_gesture")

@@ -130,7 +130,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 			"res://gameplay/feel/mouth_looks.gd": {ViewReads.ANY: 4},
 			"res://gameplay/feel/mouth_symbols.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/near_places.gd": {ViewReads.ANY: 4},
-			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 4},
+			# (One more since the last gate: the place an open portal home is in, once a telling: `_read_home`.)
+			"res://gameplay/feel/party_map_view.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/room_hearing.gd": {ViewReads.ANY: 5},
 			"res://gameplay/feel/dark_halls.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/room_lights.gd": {ViewReads.ANY: 2},

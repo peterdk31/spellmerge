@@ -251,6 +251,26 @@ func test_its_foot_stays_where_it_stands_as_it_winds_up() -> void:
 	check(most > 0.0 and most < 9.0, "its foot is over its shadow as it winds up (%.1f px off)" % most)
 
 
+## Its lash begins from however it is bent: a hook still out may have it bent the other way as its next cast winds up.
+func test_it_lashes_from_however_it_is_bent() -> void:
+	_begin([Vector2(-180.0, 0.0)] as Array[Vector2])
+	var lashed: int = 0
+	var most: float = 0.0
+	for i in 60 * 8:
+		_wizard(0).set_place(boss.place() + Vector2(-180.0, 0.0))
+		var was: float = look._load
+		if boss.caster.is_winding(0) and look._lashed < 0.01:
+			look._load = 1.0
+			was = 1.0
+		await physics_frame
+		if look._lashed > 0.0 and boss.caster.is_winding(0):
+			lashed += 1
+			most = maxf(most, absf(look._load - was))
+	check(lashed > 3, "it lashed (%d)" % lashed)
+	# (Its own fast end is 0.6 of it.)
+	check(most < 0.9, "with no jump (%.2f of its load in one frame)" % most)
+
+
 func test_its_reel_runs_wild_in_its_second_half() -> void:
 	var reel := LineReel.new()
 	for i in 30:

@@ -77,6 +77,45 @@ func test_they_turn_to_the_nearest_player_without_a_jump() -> void:
 	check(pupils.position.x < -3.5, "and after it: %s" % pupils.position)
 
 
+func test_a_sleeper_wakes_as_the_flames_near_it_are_lit() -> void:
+	var eyes := EyesScript.new()
+	var layout: Node2D = _layout()
+	var pair := layout.find_child("Eyes", true, false) as Node2D
+	pair.set_meta(EyesScript.WAKES_BY_META, 100.0)
+	pair.set_meta(EyesScript.WAKES_AT_META, 2.0)
+	pair.set_meta(EyesScript.OPENS_META, 0.6)
+	var flames: Array[Marker2D] = []
+	for off: Vector2 in [Vector2(60, 0), Vector2(-60, 0), Vector2(300, 0)]:
+		var flame := Marker2D.new()
+		flame.position = AT + off
+		LightSpot.mark(flame, 100.0, 0.0)
+		root.add_child(own(flame))
+		flames.append(flame)
+	eyes.lay(layout)
+	var lids := layout.find_child("Lids", true, false) as Sprite2D
+	check(lids.visible and is_equal_approx(lids.scale.y, 1.0), "asleep as the room is laid")
+	LightSpot.set_strength(flames[2], 1.0)
+	check(absf(_lids_after(eyes, lids) - 1.0) < 0.001, "a flame far off wakes nobody")
+	LightSpot.set_strength(flames[0], 1.0)
+	check(absf(_lids_after(eyes, lids) - 0.7) < 0.02, "one of two: half as far as they go")
+	LightSpot.set_strength(flames[1], 1.0)
+	check(absf(_lids_after(eyes, lids) - 0.4) < 0.02, "both: as far as a tired one's go")
+	LightSpot.set_strength(flames[0], 0.0)
+	LightSpot.set_strength(flames[1], 0.0)
+	check(absf(_lids_after(eyes, lids) - 1.0) < 0.02, "and shut again in the dark")
+
+
+## How far down the lids are some seconds on, between two blinks; they never go in a jump but as a blink does.
+func _lids_after(eyes: EyesScript, lids: Sprite2D) -> float:
+	var least: float = 1.0
+	for i in 360:
+		eyes.step(FRAME, PICTURE)
+	for i in roundi(EyesScript.BLINK / FRAME) + 2:
+		eyes.step(FRAME, PICTURE)
+		least = minf(least, lids.scale.y)
+	return least
+
+
 func test_they_blink() -> void:
 	var eyes := EyesScript.new()
 	var layout: Node2D = _layout()

@@ -591,7 +591,7 @@ follows = true
 script = ExtResource("plan")
 staffs = PackedInt32Array(3)
 seconds = 1.0
-pause = 0.3
+pause = 1.1
 once = true
 
 [sub_resource type="Resource" id="Hammer_2"]
@@ -660,7 +660,7 @@ attack_order_again = 0
 script = ExtResource("plan")
 staffs = PackedInt32Array(0)
 seconds = 1.0
-pause = 0.3
+pause = 0.8999999999999999
 plants = SubResource("Foot")
 once = true
 
@@ -687,7 +687,7 @@ gap = 0.35
 script = ExtResource("plan")
 staffs = PackedInt32Array(3)
 seconds = 1.0
-pause = 0.3
+pause = 1.1
 once = true
 
 [sub_resource type="Resource" id="Needle_3"]
@@ -835,7 +835,7 @@ script = ExtResource("base")
 id = &"wizard"
 display_name = "The Wizard"
 lore = "It will do."
-max_health = 2400.0
+max_health = 1700.0
 health_per_player = 0.5
 move_speed = 95.0
 contact_damage = 0

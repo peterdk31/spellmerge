@@ -16,9 +16,11 @@ const PlannerScript := preload("res://tests/support/way_planner.gd")
 const LEG: int = 32
 const AHEAD: int = 104
 const FAR_AHEAD: int = 168
-## Plans tried from one place, and the legs it goes back when none of them holds.
+## Plans tried from one place, and the legs it goes back when none of them holds: one more each time it is stopped
+## before it came further (a corner it walked into long ago), up to so many, then few again.
 const PLANS: int = 4
 const BACK: int = 3
+const FAR_BACK: int = 14
 ## How long past a leg nobody may be hit for it to be taken at once, and at all (ticks).
 const SAFE: int = 60
 const FAIR: int = 6
@@ -100,6 +102,7 @@ func play() -> void:
 	var deepest: int = 0
 	var here: Snapshot = _take()
 	var ahead: int = AHEAD
+	var stopped: int = 0
 	while walk.size() < legs and Time.get_ticks_msec() - began < _limit * 1000.0:
 		await process_frame
 		var leg: Leg = _find_leg(here, ahead)
@@ -110,11 +113,14 @@ func play() -> void:
 			if walk.size() > deepest:
 				deepest = walk.size()
 				ahead = AHEAD
+				stopped = 0
 				_by.clear()
 			continue
 		ahead = FAR_AHEAD
 		_turn += 1
-		for i in mini(BACK, walk.size()):
+		var back: int = BACK + stopped % (FAR_BACK - BACK + 1)
+		stopped += 1
+		for i in mini(back, walk.size()):
 			here = walk.pop_back().before
 		if walk.is_empty() and deepest == 0:
 			break

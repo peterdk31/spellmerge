@@ -94,6 +94,11 @@ const RESET: Texture2D = preload("res://art/tilesets/crypt/puzzle/puzzle_reset@2
 const ALTAR: Texture2D = preload("res://art/tilesets/crypt/puzzle/puzzle_altar@2x.svg")
 const ALTAR_LIT: Texture2D = preload("res://art/tilesets/crypt/puzzle/puzzle_altar_lit@2x.svg")
 const GLOW: GradientTexture2D = preload("res://gameplay/feel/wind_glow.tres")
+## The board's art: a board draws them by turns (a mirror's base, its mirror, the next one's base), so each in
+## a file of its own was a draw call a picture. They are drawn from one page (`TexturePage`), a call a board.
+const BOARD_ART: Array[Texture2D] = [
+	TILE, CRYSTAL, MIRROR_BASE, MIRROR, MIRROR_FIXED, PILLAR, TARGET, TARGET_LIT, RUNE, RUNE_LIT, TABLET, TABLET_MARK, RESET, ALTAR, ALTAR_LIT,
+]
 ## The rune glyphs' frames in their strips.
 const RUNE_FRAMES: int = 4
 ## Where a tall piece's picture lies from its cell's middle (its foot the bottom of its cell), and the
@@ -113,6 +118,8 @@ const REACH: float = 96.0
 var view_boxes: ViewBoxesScript = null
 var ice: PackedColorArray = Palette.shades_of(&"ice")
 
+## Each of BOARD_ART as it is drawn: its copy on their page (made as the first puzzle is told: a world laid).
+var _paged: Dictionary[Texture2D, Texture2D] = {}
 ## By puzzle number (empty rows for none told): its type, board, columns, cells' looks, beam way, goal,
 ## spots and solved.
 var _types: Array[StringName] = []
@@ -345,6 +352,8 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 		_arts.clear()
 		_lamps.clear()
 		return
+	if _paged.is_empty():
+		_page_art()
 	while _types.size() <= puzzle:
 		_grow()
 	var fresh: bool = _types[puzzle] != type or _boards[puzzle] != board or _looks[puzzle].size() != cells.size() or cause == PuzzleLook.CAUSE_NONE
@@ -402,6 +411,12 @@ func _on_puzzle_shown(puzzle: int, type: StringName, room: int, board: Rect2, co
 	_redraw(puzzle)
 
 
+func _page_art() -> void:
+	var regions: Array[Texture2D] = TexturePage.regions_of(BOARD_ART)
+	for i in BOARD_ART.size():
+		_paged[BOARD_ART[i]] = regions[i]
+
+
 func _grow() -> void:
 	_types.append(&"")
 	_still.append(0)
@@ -453,9 +468,9 @@ func _draw_board(puzzle: int, art: Node2D) -> void:
 	_art = art
 	var altar: Vector2 = _spot(puzzle, 2)
 	if altar != Vector2.INF:
-		_art.draw_texture_rect(ALTAR, Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false)
+		_art.draw_texture_rect(_paged[ALTAR], Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false)
 		if _glows[puzzle] > 0.0:
-			_art.draw_texture_rect(ALTAR_LIT, Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false, Color(1.0, 1.0, 1.0, _glows[puzzle]))
+			_art.draw_texture_rect(_paged[ALTAR_LIT], Rect2(altar + ALTAR_AT, Vector2(64.0, 48.0)), false, Color(1.0, 1.0, 1.0, _glows[puzzle]))
 	if _types[puzzle] == PuzzleLook.BEAM:
 		_draw_beam_board(puzzle)
 	else:
@@ -466,28 +481,28 @@ func _draw_beam_board(puzzle: int) -> void:
 	var looks: PackedByteArray = _looks[puzzle]
 	var half := Vector2(CELL, CELL) * 0.5
 	for cell in looks.size():
-		_art.draw_texture_rect(TILE, Rect2(_cell_middle(puzzle, cell) - half, Vector2(CELL, CELL)), false)
+		_art.draw_texture_rect(_paged[TILE], Rect2(_cell_middle(puzzle, cell) - half, Vector2(CELL, CELL)), false)
 	# Row by row, so a piece's top lies over the one behind it.
 	for cell in looks.size():
 		var middle: Vector2 = _cell_middle(puzzle, cell)
 		match PuzzleLook.piece_of(looks[cell]):
 			PuzzleLook.CRYSTAL:
-				_art.draw_texture_rect(CRYSTAL, Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
+				_art.draw_texture_rect(_paged[CRYSTAL], Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
 			PuzzleLook.PILLAR:
-				_art.draw_texture_rect(PILLAR, Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
+				_art.draw_texture_rect(_paged[PILLAR], Rect2(middle + TALL_AT, Vector2(32.0, 48.0)), false)
 			PuzzleLook.TARGET:
-				_art.draw_texture_rect(TARGET, Rect2(middle - half, Vector2(CELL, CELL)), false)
+				_art.draw_texture_rect(_paged[TARGET], Rect2(middle - half, Vector2(CELL, CELL)), false)
 				var lit: float = _lights[puzzle][cell]
 				if lit > 0.0:
-					_art.draw_texture_rect(TARGET_LIT, Rect2(middle - half, Vector2(CELL, CELL)), false, Color(1.0, 1.0, 1.0, lit))
+					_art.draw_texture_rect(_paged[TARGET_LIT], Rect2(middle - half, Vector2(CELL, CELL)), false, Color(1.0, 1.0, 1.0, lit))
 			PuzzleLook.MIRROR:
-				_art.draw_texture_rect(MIRROR_BASE, Rect2(middle - half, Vector2(CELL, CELL)), false)
+				_art.draw_texture_rect(_paged[MIRROR_BASE], Rect2(middle - half, Vector2(CELL, CELL)), false)
 				_art.draw_set_transform(middle, _angles[puzzle][cell], Vector2.ONE)
-				_art.draw_texture_rect(MIRROR, Rect2(-half, Vector2(CELL, CELL)), false)
+				_art.draw_texture_rect(_paged[MIRROR], Rect2(-half, Vector2(CELL, CELL)), false)
 				_art.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			PuzzleLook.FIXED:
 				_art.draw_set_transform(middle, _angle_of_look(looks[cell]), Vector2.ONE)
-				_art.draw_texture_rect(MIRROR_FIXED, Rect2(-half, Vector2(CELL, CELL)), false)
+				_art.draw_texture_rect(_paged[MIRROR_FIXED], Rect2(-half, Vector2(CELL, CELL)), false)
 				_art.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -498,13 +513,13 @@ func _draw_rune_grid(puzzle: int) -> void:
 	for cell in looks.size():
 		var rect := Rect2(_cell_middle(puzzle, cell) - half, Vector2(CELL, CELL))
 		var source := Rect2(Vector2(_glyph_of(cell, maxi(_cols[puzzle], 1)), 0.0) * frame, frame)
-		_art.draw_texture_rect_region(RUNE, rect, source)
+		_art.draw_texture_rect_region(_paged[RUNE], rect, source)
 		var lit: float = _lights[puzzle][cell]
 		if lit > 0.0:
-			_art.draw_texture_rect_region(RUNE_LIT, rect, source, Color(1.0, 1.0, 1.0, lit))
+			_art.draw_texture_rect_region(_paged[RUNE_LIT], rect, source, Color(1.0, 1.0, 1.0, lit))
 	var tablet: Vector2 = _spot(puzzle, 0)
 	if tablet != Vector2.INF:
-		_art.draw_texture_rect(TABLET, Rect2(tablet + TABLET_AT, Vector2(64.0, 80.0)), false)
+		_art.draw_texture_rect(_paged[TABLET], Rect2(tablet + TABLET_AT, Vector2(64.0, 80.0)), false)
 		var goal: PackedByteArray = _goals[puzzle]
 		var cols: int = maxi(_cols[puzzle], 1)
 		for cell in goal.size():
@@ -512,10 +527,10 @@ func _draw_rune_grid(puzzle: int) -> void:
 			var row: int = cell / cols
 			if goal[cell] != 0 and col < TABLET_SIDE and row < TABLET_SIDE:
 				var socket: Vector2 = tablet + TABLET_AT + TABLET_FIRST + Vector2(col, row) * TABLET_PITCH
-				_art.draw_texture_rect(TABLET_MARK, Rect2(socket - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), false)
+				_art.draw_texture_rect(_paged[TABLET_MARK], Rect2(socket - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), false)
 	var reset: Vector2 = _spot(puzzle, 1)
 	if reset != Vector2.INF:
-		_art.draw_texture_rect(RESET, Rect2(reset - half, Vector2(CELL, CELL)), false)
+		_art.draw_texture_rect(_paged[RESET], Rect2(reset - half, Vector2(CELL, CELL)), false)
 
 
 ## Which of the four glyphs rune `cell` of a grid `cols` wide carries: mixed so no row or column

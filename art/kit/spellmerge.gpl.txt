@@ -51,6 +51,9 @@ Columns: 3
  50  43  42 Tomb shadow
  90  80  73 Tomb base
 152 140 126 Tomb light
+ 27  22  46 Night shadow
+ 45  37  73 Night base
+ 81  69 116 Night light
  33  26  30 Oil shadow
  74  55  41 Oil base
 184 138  62 Oil light

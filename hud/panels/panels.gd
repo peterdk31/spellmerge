@@ -213,6 +213,7 @@ const QuickSlotsScript := preload("res://hud/panels/quick_slots.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 ## The registry folder of the run definitions (content/runs).
 const RUN_FOLDER: StringName = &"runs"
+const EndingWordsScript := preload("res://hud/panels/ending/ending_words.gd")
 const SaveKeeperScript := preload("res://hud/panels/save_keeper.gd")
 const RunedustCountScript := preload("res://hud/widgets/runedust_count.gd")
 const RewardMenuScript := preload("res://hud/menus/reward/reward_menu.gd")
@@ -392,6 +393,8 @@ var _boss_bar: BossBarScript = null
 var _boss_banner: BossBannerScript = null
 ## The boss intro's overlay, and what keeps a boss with an intro off the bar and the banner meanwhile.
 var _boss_intro: BossIntroScript = null
+## The words over the run's ending.
+var _ending: EndingWordsScript = null
 var _intro_wait: BossIntroWait = BossIntroWait.new()
 ## The menus' focus sounds (sound plan AU8; `widgets/ui_sounds.gd`).
 var _ui_sounds: UiSounds = null
@@ -608,6 +611,14 @@ func _ready() -> void:
 	root_control.add_child(_boss_intro)
 	root_control.move_child(_boss_intro, _pause_menu.get_index())
 	_boss_intro.bind(events)
+	_ending = EndingWordsScript.new()
+	_ending.name = "EndingWords"
+	_ending.menu_open = _pause_menu.is_open
+	_ending.was_seen = _save_keeper.was_ending_seen
+	_ending.tell_seen = _save_keeper.keep_ending_seen
+	root_control.add_child(_ending)
+	root_control.move_child(_ending, _pause_menu.get_index())
+	_ending.bind(events)
 	_intro_wait.bind(events)
 	_intro_wait.released.connect(_boss_bar.release)
 	_intro_wait.released.connect(_boss_banner.release)
@@ -708,6 +719,10 @@ func _process(delta: float) -> void:
 	_vignette.step(delta)
 	# The intro plays while the tree is paused for it; a boss it held back shows once it is over.
 	_boss_intro.step(delta)
+	var ending_was: bool = _ending.is_showing()
+	_ending.step(0.0 if get_tree().paused else delta)
+	if _ending.is_showing() and not ending_was:
+		_close_play_menus()
 	_intro_wait.settle()
 	_boss_bar.step(delta)
 	step_online_line()
@@ -957,6 +972,10 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				# an A mashed through it takes nothing and opens nothing as it goes.
 				if start_now and _boss_intro.is_open() and not had_menu and not _has_menu(player):
 					_boss_intro.press(player)
+			elif _ending.is_showing():
+				# The run's ending: accept skips it for one who has seen it, and does nothing else.
+				if start_now and not had_menu and not _has_menu(player):
+					_ending.press(player)
 			elif (take_now or back_now) and _ends[player].is_open() and not had_menu and not _has_menu(player) and not _pause_menu.is_open():
 				# The seat's end panel (run loop RL9): its A closes it and still does what A does there (a pick
 				# at the Armory, an item taken), so no press is lost to it; its B closes it and opens nothing.
@@ -968,9 +987,9 @@ func poll(delta: float = 1.0 / 60.0) -> void:
 				# The pickup key alone (A on a pad; F or Enter, never Space, which casts: the owner's playtest of
 				# 2026-12-04), so a cast never does what A does in play.
 				_take(player, take_owner(player, start_now))
-			if alternate_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_showing():
+			if alternate_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _picture_held():
 				_item_hints.cycle(player)
-			if extra_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _boss_intro.is_showing():
+			if extra_now and not had_menu and not _has_menu(player) and not _pause_menu.is_open() and not _picture_held():
 				# Not kept from the map: on a pad Y is the map's button too, so a Y that steps an
 				# altar's action opens no large map (its hold still peeks).
 				if _item_hints.step_action(player) and map_now:
@@ -1148,7 +1167,12 @@ func _on_online_changed(phase: StringName, _code: String, _reason: StringName, _
 ## this poll or the one before (`had_menu`: the press that closed one never opens another), the
 ## pause menu closed and not down.
 func _may_open_menu(player: int, had_menu: bool) -> bool:
-	return not had_menu and not _has_menu(player) and _in_room and not _pause_menu.is_open() and not _panels[player].is_downed() and not _boss_intro.is_showing()
+	return not had_menu and not _has_menu(player) and _in_room and not _pause_menu.is_open() and not _panels[player].is_downed() and not _picture_held()
+
+
+## A picture holds the screen and its presses: a boss's intro or the run's ending.
+func _picture_held() -> bool:
+	return _boss_intro.is_showing() or _ending.is_showing()
 
 
 ## Whether seat `player` may open its large map now: as it may open a menu (`_may_open_menu`), and
@@ -1431,6 +1455,11 @@ func get_boss_intro() -> BossIntroScript:
 ## A boss's intro opened: every builder and inventory closes, so A is only the
 ## intro's (the pause menu stays as it is).
 func _on_boss_intro_opened(_actor: int, _boss_name: String, _lore: String, _intro: BossIntro, _page: int, _fresh: bool) -> void:
+	_close_play_menus()
+
+
+## Every seat's own menus close (a picture takes the screen).
+func _close_play_menus() -> void:
 	for player in PLAYER_COUNT:
 		_map_full.close(player)
 		_radials[player].close_builder()
@@ -1680,6 +1709,7 @@ func _reset_all() -> void:
 	_boss_bar.clear()
 	_boss_banner.clear()
 	_boss_intro.clear()
+	_ending.clear()
 	_intro_wait.clear()
 	_pause_menu.close_menu()
 	for player in PLAYER_COUNT:

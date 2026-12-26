@@ -1,0 +1,64 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.04,
+  "time": 0.04,
+  "seed": 9103
+ },
+ "layers": [
+  {
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 7000
+   },
+   "last": 0.004,
+   "gain": -3,
+   "name": "l0"
+  },
+  {
+   "source": "sharp_tap",
+   "pitch": 330,
+   "ring": 0.06,
+   "gain": 0,
+   "name": "l1"
+  },
+  {
+   "source": "body",
+   "material": "wood",
+   "pitch": 440,
+   "hardness": 0.4,
+   "ring": 0.12,
+   "gain": -4,
+   "name": "l2"
+  },
+  {
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.07,
+   "gain": -5,
+   "start": 0.07,
+   "name": "l3"
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.25,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   }
+  ],
+  "limit": 10
+ },
+ "gain": 0,
+ "notes": "Finger and thumb close on a staff: a click of small wood."
+}

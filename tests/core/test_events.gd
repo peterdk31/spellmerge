@@ -371,6 +371,13 @@ const EVENTS: Dictionary = {
 	&"run_outcome_decided": [["victory", TYPE_BOOL]],
 	&"run_outcome_reached": [["victory", TYPE_BOOL]],
 	&"run_summary_told": [["rows", TYPE_ARRAY]],
+	# The run's own ending (the wizard's castle CS9).
+	&"run_best_asked": [],
+	&"run_best_told": [["seats", TYPE_PACKED_INT32_ARRAY]],
+	&"ending_opened": [["seat", TYPE_INT], ["fell_at", TYPE_VECTOR2], ["ticks", TYPE_INT], ["fresh", TYPE_BOOL]],
+	&"ending_beat_told": [["beat", TYPE_INT]],
+	&"ending_closed": [],
+	&"ending_skip_requested": [["player", TYPE_INT]],
 	&"coins_spent": [["player", TYPE_INT], ["coins", TYPE_INT]],
 	# The guide's speech and the awakening (hub awakening HA-N).
 	&"guide_placed": [["actor", TYPE_INT], ["at", TYPE_VECTOR2], ["lines", TYPE_OBJECT]],
@@ -387,6 +394,7 @@ const NOT_PER_PLAYER: Array[StringName] = [
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",
 	&"room_fight_begun", &"loot_drop_requested", &"walk_over_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_decided", &"run_outcome_reached", &"run_summary_told",
+	&"run_best_asked", &"run_best_told", &"ending_opened", &"ending_beat_told", &"ending_closed",
 	&"isle_shown", &"isle_gifts_due", &"isle_bridged", &"item_place_requested",
 	&"guide_near_changed", &"awakening_pulsed", &"awakening_level", &"hub_dark_shown",
 	&"hit_room_asked", &"hit_damage_asked",

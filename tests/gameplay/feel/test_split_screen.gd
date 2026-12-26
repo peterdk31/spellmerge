@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## drawn once over the views); the views are published for what reads the picture by the screen;
 ## the spell light has a buffer a view and tells each reader every view's transform. Merged again,
 ## all of it is put back.
+const BatchViewsScript := preload("res://gameplay/feel/batch_views.gd")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
 const SplitCameraScript := preload("res://gameplay/feel/split_camera.gd")
@@ -97,8 +98,8 @@ func test_a_split_draws_the_world_in_views_and_the_hud_on_the_root() -> void:
 		var cell := _split.get_node(NodePath("Views/Cell%d" % _split.camera.slot_of(view))) as TextureRect
 		check_equal(shown.canvas_transform, laid.to_screen[view].translated(-cell.position), "view %d draws through its own transform, from its box's corner" % view)
 		check_equal(Vector2(shown.size), cell.size, "view %d is its box's size" % view)
-		check_equal(shown.canvas_cull_mask, SplitScreenScript.WORLD_LAYER | ViewReadersScript.view_layer(view), "view %d draws the world's layer and its own readers'" % view)
-	check_equal(root.canvas_cull_mask & (SplitScreenScript.WORLD_LAYER | ViewReadersScript.ALL_VIEW_LAYERS), 0, "the root draws neither the world nor any view's readers")
+		check_equal(shown.canvas_cull_mask, SplitScreenScript.WORLD_LAYER | ViewReadersScript.view_layer(view) | BatchViewsScript.layer_of(view), "view %d draws the world's layer, its own readers' and the batches seen in it" % view)
+	check_equal(root.canvas_cull_mask & (SplitScreenScript.WORLD_LAYER | ViewReadersScript.ALL_VIEW_LAYERS | BatchViewsScript.ALL), 0, "the root draws neither the world nor any view's readers or batches")
 	# Merged again: everything put back.
 	far.global_position = Vector2(60.0, 0.0)
 	_frames(400)
@@ -461,6 +462,8 @@ func test_the_blank_quarter_shows_the_void_view_in_a_biome() -> void:
 	_frames(200)
 	check_equal(_split.camera.blank_count(), 1, "a blank")
 	var view: SubViewport = _split.void_view()
+	if view != null:
+		check_equal(view.canvas_cull_mask & BatchViewsScript.ALL, BatchViewsScript.ALL, "it draws every view's batches: what stands in the void is in no cell's box")
 	check(view != null, "the void view was made")
 	if view == null:
 		return
@@ -505,6 +508,7 @@ func test_a_pairs_twin_quarter_shows_the_pairs_own_picture() -> void:
 	check_equal(laid.count, 3, "three panes")
 	var owner: int = _split.camera.blank_owner_view()
 	check_equal(owner, laid.view_of_seat(0), "the blank is the pair's twin")
+	check_equal(_split.view_in_slot(_split.camera.slot_of(owner)).canvas_cull_mask & BatchViewsScript.ALL, BatchViewsScript.ALL, "the pair's view draws every view's batches: its twin's part is in no cell's box")
 	var twin: TextureRect = _split.twin_cell()
 	check(twin != null and twin.visible, "the twin rect is shown")
 	if twin != null:

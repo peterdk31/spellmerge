@@ -330,6 +330,19 @@ func test_accents_come_within_their_gaps_and_spreads() -> void:
 	check(seen.has(&"t_drip") and seen.has(&"t_drip_2"), "its sounds picked at random")
 
 
+func test_a_hushed_room_has_its_bed_and_no_accents() -> void:
+	var player: RoomAmbienceScript = _player()
+	player.use(_ambience([_layer(&"t_air")] as Array[AmbienceLayer], [_accent([&"t_drip"] as Array[StringName], 4.0, 5.0)] as Array[AmbienceAccent], 0.0))
+	player.hushed = true
+	for frame in int(20.0 / FRAME):
+		_tick(player, FRAME)
+	check_equal(player.accents_played, 0, "none while it holds")
+	player.hushed = false
+	for frame in int(6.0 / FRAME):
+		_tick(player, FRAME)
+	check(player.accents_played > 0, "and again after")
+
+
 func test_an_accent_follows_the_fade_and_none_comes_without_its_file() -> void:
 	var player: RoomAmbienceScript = _player()
 	var ghost: AmbienceAccent = _accent([&"t_ghost"] as Array[StringName], 1.0, 1.0)

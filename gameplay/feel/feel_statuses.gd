@@ -8,6 +8,7 @@ const FeelScript := preload("res://gameplay/feel/feel.gd")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ElementSoundsScript := preload("res://gameplay/feel/element_sounds.gd")
+const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 
 ## Not Feel's own: Feel, the other jobs this one calls and Feel's containers it works on, each
 ## Feel's own (shared, never a copy), linked by `link`.
@@ -141,7 +142,7 @@ func _on_status_applied(_player: int, target: Variant, _status_id: StringName, s
 		_status_shown[known] = status
 		_pose_status(known)
 		return
-	if not target is Node2D or _status_enemies.size() >= FeelScript.STATUS_SLOTS:
+	if not target is Node2D or not StatusLooksScript.shows_on(target as Node) or _status_enemies.size() >= FeelScript.STATUS_SLOTS:
 		return
 	_status_enemies.append(id)
 	_status_effect.append(-1)

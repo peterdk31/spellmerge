@@ -16,10 +16,6 @@ const WALK: float = 1.3
 ## The share of its cast's reach it goes within, so the light is well inside it.
 const SURE: float = 0.6
 
-## Not state: scratch of `_nearest`.
-const DERIVED: Array[StringName] = [&"_ids"]
-static var _ids: PackedInt32Array = PackedInt32Array()
-
 
 func name() -> String:
 	return "put out"
@@ -35,7 +31,7 @@ func want(brain: AIBrain) -> float:
 	if brain.picks[index] < 0:
 		return 0.0
 	var sense: CastSense = brain.senses[brain.picks[index]]
-	var light: Actor = _nearest(brain.actor, sense.elements)
+	var light: Actor = RoomLights.nearest(brain.actor, sense.elements)
 	if light == null:
 		return 0.0
 	brain.memo[index] = float(light.id)
@@ -73,23 +69,3 @@ static func _within(sense: CastSense) -> float:
 static func _is_near(brain: AIBrain, sense: CastSense, light: Actor) -> bool:
 	var within: float = _within(sense) + AIBrain.CLOSE_ENOUGH
 	return brain.actor.place().distance_squared_to(light.place()) <= within * within
-
-
-## The nearest thing in its room whose light one of `elements` puts out (of two as near the lower id), or null.
-static func _nearest(actor: Actor, elements: Array[StringName]) -> Actor:
-	if actor.actors == null:
-		return null
-	var found: Actor = null
-	var best: float = INF
-	for n in actor.actors.open_ids(_ids):
-		var id: int = _ids[n]
-		var off: float = actor.actors.places[id].distance_squared_to(actor.place())
-		if off >= best:
-			continue
-		var body := actor.actors.node_of(id) as Actor
-		if body == null or body.prop == null or body.room != actor.room or body.state_triggers == null or body.is_dying():
-			continue
-		if body.prop.put_out_by(body.state_triggers.current(), elements):
-			best = off
-			found = body
-	return found

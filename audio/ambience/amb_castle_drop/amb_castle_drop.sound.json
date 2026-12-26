@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 1.4,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.05,
+  "seed": 8811
+ },
+ "layers": [
+  {
+   "name": "drop",
+   "source": "drip",
+   "pitch": 430,
+   "pool": 0.8,
+   "send": 1
+  },
+  {
+   "name": "tin",
+   "source": "body",
+   "material": "metal",
+   "pitch": 233,
+   "hardness": 0.1,
+   "ring": 0.5,
+   "gain": -17
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.0,
+  "mix": -11
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   },
+   {
+    "type": "low",
+    "hz": 2800,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -4,
+ "notes": "The kitchen's tap: one round drop into the sink's standing water, and the sink says so. Under its family's level, so its short knock keeps under the peak limit."
+}

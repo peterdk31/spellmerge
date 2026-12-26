@@ -42,6 +42,7 @@ const MORE_FOLDERS: Array[String] = ["res://core/sim"]
 ## "file:member" to [kind, who writes it and when; for BEFORE also the functions that may write it].
 const STATICS: Dictionary[String, Array] = {
 	# gameplay/actor: what the looks ask Feel for.
+	"res://gameplay/actor/snuffing.gd:_elements": [TICK, "the one element of the hit that puts a light out, as `_list` hands it over; filled anew at each and read at once"],
 	"res://gameplay/actor/look_cues.gd:_cues": [FRAME, "written by `ask` (a body's look as it is drawn, `show_pose`), read by `play` (Feel's frame), both on the main thread; made once"],
 	"res://gameplay/actor/look_cues.gd:_actors": [FRAME, "as `_cues`"],
 	"res://gameplay/actor/look_cues.gd:_at": [FRAME, "as `_cues`"],
@@ -51,6 +52,10 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/actor/gusts.gd:_count": [FRAME, "written by `blow` (a body's look as it is drawn, `show_pose`), read by `Felt` (other looks), on the main thread"],
 	"res://gameplay/actor/gusts.gd:_at": [FRAME, "as `_count`"],
 	"res://gameplay/actor/gusts.gd:_reach": [FRAME, "as `_count`"],
+	"res://gameplay/actor/gusts.gd:_breaths": [FRAME, "written by `draw_in` (a body's look as it hears its phase, through `ViewLater`), read by `Felt` (props' looks), on the main thread"],
+	"res://gameplay/actor/gusts.gd:_drawn_to": [FRAME, "as `_breaths`"],
+	"res://gameplay/actor/gusts.gd:_drawn_from": [FRAME, "as `_breaths`"],
+	"res://gameplay/actor/gusts.gd:_drawn_for": [FRAME, "as `_breaths`"],
 	# core/sim: the flags and the lists of the steps.
 	"res://core/sim/view_later.gd:holding": [TICK, "the Tick's word: set at the open, lifted by `run` (the close, or `on_main`'s body on the main thread, the tick parked)"],
 	"res://core/sim/view_later.gd:holding_for": [TICK, "set by `Tick.run` around steps handed to the tick's own thread: the main thread's, that thread parked (and `on_main`'s body, the same)"],
@@ -168,7 +173,8 @@ const STATICS: Dictionary[String, Array] = {
 	"res://gameplay/ai/behaviours.gd:_all": [TICK, "the behaviours, made by the first brain set up (`AIBrain` alone asks)"],
 	"res://gameplay/ai/behaviours/across_bed.gd:_shares": [TICK, "scratch of `FloorLends.crossed` (DERIVED), one for every AI: a brain's decision in a step alone asks"],
 	"res://gameplay/ai/behaviours/across_bed.gd:_numbers": [TICK, "as `_shares`"],
-	"res://gameplay/ai/behaviours/put_out.gd:_ids": [TICK, "scratch of its search (DERIVED), one for every AI: a brain's decision in a step alone asks"],
+	"res://gameplay/actor/room_lights.gd:_ids": [TICK, "scratch of its searches (DERIVED), one for every body: a brain's decision and a body's own step alone ask"],
+	"res://gameplay/actor/snuffing.gd:_ids": [TICK, "scratch of its search (DERIVED), one for every body: a brain's decision in a step alone asks"],
 	"res://gameplay/ai/entities.gd:found": [BEFORE, "the Entities autoload, as it enters and leaves the tree", ["_enter_tree", "_exit_tree"]],
 	"res://gameplay/ai/ways.gd:_shared": [TICK, "the way-finding's scratch (DERIVED, stamped per ask), made by the first ask: `AIWays.toward`, asked only by a brain's decision in a step"],
 	"res://gameplay/ai/ways.gd:looked": [TICK, "the cells the last ask looked at, written by `AIWays.toward` (a step's); read by tests and the benchmark"],

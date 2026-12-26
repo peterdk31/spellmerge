@@ -1,0 +1,139 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/snuffer/brows@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "Its brows in five moods, two licks of black flame. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/cage@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A street lamp's two brass arms and its cup. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/crown@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "Eight frames of the same black flame standing up, bare of its hood, looping. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/dark@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "Eight frames of a round black flame that licks downward, looping. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/eyes@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed, wide awake. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/hood@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A candle snuffer's hood of six beaten brass plates, soot over its rim and old wax run down it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/hood_cracked@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The same hood, split, a pink light in the cracks. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/hood_edge@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The same hood's outline alone, white hot. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/hood_fallen@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The same split hood, beaten in on one side. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/post_1@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of a bent iron lamp post with brass rings. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/post_2@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of a bent iron lamp post with brass rings. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/post_3@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of a bent iron lamp post with brass rings. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/post_4@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of a bent iron lamp post with brass rings. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/post_5@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of a bent iron lamp post with brass rings. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/bosses/snuffer/post_6@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of a bent iron lamp post with brass rings. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		}
+	]
+}

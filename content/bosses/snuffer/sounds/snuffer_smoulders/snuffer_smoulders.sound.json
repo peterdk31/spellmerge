@@ -1,0 +1,41 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "smoke",
+   "source": "sharp_flame",
+   "pitch": 150,
+   "tilt": -1.8,
+   "rate": 9,
+   "licks": 2.4
+  },
+  {
+   "name": "hiss",
+   "source": "sharp_flame",
+   "pitch": 1900,
+   "tilt": -1.0,
+   "rate": 16,
+   "licks": 2.0,
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.5,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -3,
+ "notes": "Something under the hood smoulders."
+}

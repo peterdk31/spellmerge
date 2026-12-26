@@ -39,6 +39,7 @@ const FLOOR_REACH: float = 250.0
 const FLOOR_STRENGTH: float = 1.0
 const FLOOR_DOWN: float = 20.0
 ## How far one of his steps is felt (px), and the dust it brings down: how many motes, how far round him, and how high.
+const STEP_SOUND: StringName = &"amb_castle_step"
 const FELT: float = 520.0
 const DUST: int = 5
 const DUST_ROUND: float = 210.0
@@ -51,6 +52,8 @@ const FLAMES_A_SECOND: float = 9.0
 var passing: PassingScript = null
 ## Drops a mote of dust over a place on the floor, from so high: (at, high). None: no dust.
 var dust: Callable = Callable()
+## Makes the sound of a step: its id, and where. None: he is not heard.
+var say: Callable = Callable()
 
 ## Each arch's middle at the floor (the layout's pixels), and its material.
 var _arches: PackedVector2Array = PackedVector2Array()
@@ -134,6 +137,8 @@ func shadow_dark() -> float:
 func _tread() -> void:
 	var at := Vector2(passing.along, _nearest_arch(passing.along).y)
 	Gusts.blow(to_global(at), FELT)
+	if say.is_valid():
+		say.call(STEP_SOUND, to_global(at))
 	if dust.is_valid():
 		for i in DUST:
 			dust.call(to_global(at + Vector2(_dice.randf_range(-DUST_ROUND, DUST_ROUND), _dice.randf_range(4.0, 90.0))), _dice.randf_range(DUST_HIGH.x, DUST_HIGH.y))

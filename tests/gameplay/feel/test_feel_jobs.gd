@@ -198,3 +198,98 @@ func test_the_rooms_mists_parted_a_room_a_thread_are_the_same() -> void:
 	check(picture_same, "and every room's picture the same, byte for byte")
 	check(parted, "with cells parted to compare")
 	check(jobs.groups == 90, "the rooms ran on the threads")
+
+
+## The game's own scripts that put work on the engine's pool, and how many tasks of high priority each has under
+## way at the most: with the workers the low ones take, one is left for a frame's groups (feel_jobs.gd, "Who may
+## take a worker").
+## `FeelJobs.start`'s one caller stands for its one.
+const START_CALLER: String = "res://gameplay/feel/glow_field.gd"
+const POOL_USERS: Dictionary[String, int] = {"res://gameplay/feel/feel_jobs.gd": 1, "res://gameplay/run/world_ahead.gd": 1}
+
+
+func test_only_these_put_work_on_the_pool() -> void:
+	var found: Dictionary[String, int] = {}
+	var starters: Array[String] = []
+	for folder: String in ["res://core", "res://gameplay", "res://hud", "res://net", "res://content", "res://bench"]:
+		_pool_users(folder, found, starters)
+	check_equal(starters, [START_CALLER] as Array[String], "who calls FeelJobs.start, a short job of high priority, one at a time")
+	var files: Array = found.keys()
+	files.sort()
+	check_equal(files, POOL_USERS.keys(), "who names WorkerThreadPool: another long job goes through FeelJobs.start_beside")
+	for file: String in found:
+		check_equal(found[file], POOL_USERS.get(file, 0), "%s: its tasks of high priority" % file)
+
+
+## The files under `folder` that call the pool, each with how many calls start a task of high priority, and
+## a row a call of `FeelJobs.start` (its holders name it `jobs`).
+func _pool_users(folder: String, found: Dictionary[String, int], starters: Array[String]) -> void:
+	for file: String in DirAccess.get_files_at(folder):
+		if not file.ends_with(".gd") or file.begins_with("test_"):
+			continue
+		for line: String in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
+			if line.contains("jobs.start(") and not line.strip_edges().begins_with("#"):
+				starters.append(folder.path_join(file))
+			if line.contains("WorkerThreadPool.") and not line.strip_edges().begins_with("#"):
+				var path: String = folder.path_join(file)
+				found[path] = int(found.get(path, 0)) + (1 if line.contains("add_task(") and line.contains(", true") else 0)
+	for sub: String in DirAccess.get_directories_at(folder):
+		_pool_users(folder.path_join(sub), found, starters)
+
+
+func test_the_webs_pool_has_a_worker_for_a_frames_group() -> void:
+	var high: int = 0
+	for file: String in POOL_USERS:
+		high += POOL_USERS[file]
+	var share: float = float(ProjectSettings.get_setting("threading/worker_pool/low_priority_thread_ratio"))
+	var presets := ConfigFile.new()
+	check_equal(presets.load("res://export_presets.cfg"), OK, "the presets")
+	var webs: int = 0
+	for section: String in presets.get_sections():
+		if presets.has_section_key(section, "threads/godot_pool_size"):
+			webs += 1
+			var workers: int = int(presets.get_value(section, "threads/godot_pool_size"))
+			check(high + maxi(1, int(workers * share)) < workers, "%s: %d workers, %d at tasks of high priority and the low ones' share" % [section, workers, high])
+	check(webs > 0, "the web's presets")
+
+
+## Holds its worker until it is let go.
+func _hold(begun: Semaphore, gate: Semaphore) -> void:
+	begun.post()
+	gate.wait()
+
+
+func _nothing(_piece: int) -> void:
+	pass
+
+
+## The game's work at its fullest, each held: a frame's group is done all the same.
+func test_a_frames_group_runs_while_the_games_long_work_does() -> void:
+	if not OS.has_feature("threads") or OS.get_processor_count() < FeelJobsScript.CORES_FOR_THREADS:
+		return
+	var high: int = 0
+	for file: String in POOL_USERS:
+		high += POOL_USERS[file]
+	if high + 2 > OS.get_processor_count():
+		check(false, "more tasks of high priority than leave a worker on %d cores" % OS.get_processor_count())
+		return
+	var begun := Semaphore.new()
+	var gate := Semaphore.new()
+	var held: Array[int] = []
+	for file: String in POOL_USERS:
+		for k in POOL_USERS[file]:
+			held.append(WorkerThreadPool.add_task(_hold.bind(begun, gate), true))
+			begun.wait()
+	for k in 12:
+		held.append(FeelJobsScript.start_beside(_hold.bind(begun, gate)))
+	begun.wait()
+	var group: int = WorkerThreadPool.add_group_task(_nothing, 8, -1, true)
+	var from: int = Time.get_ticks_msec()
+	while not WorkerThreadPool.is_group_task_completed(group) and Time.get_ticks_msec() - from < 5000:
+		OS.delay_usec(200)
+	check(WorkerThreadPool.is_group_task_completed(group), "the group is done with every long job still held")
+	for task in held:
+		gate.post()
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	for task in held:
+		FeelJobsScript.wait(task)

@@ -48,6 +48,23 @@ func test_it_is_sound() -> void:
 	check_equal(CANDLE.look_problems(), PackedStringArray(), "its looks")
 
 
+## Put out by what holds it (`stifled`; the Snuffer's breath) it takes no light, by fire or by whoever is there, till that lets go.
+func test_stifled_it_takes_no_light_for_a_while() -> void:
+	var candle: Actor = _candle()
+	candle.state_triggers.enter(&"stifled")
+	_world.shoot(candle, &"fire")
+	check_equal(candle.state_triggers.state_id(), &"stifled", "fire does not light it")
+	var held: float = 0.0
+	while candle.state_triggers.state_id() == &"stifled" and held < 9.0:
+		candle.tick_step(1.0 / 60.0)
+		held += 1.0 / 60.0
+	check(held > 4.5 and held < 6.0, "till %.1f s" % held)
+	check_equal(candle.state_triggers.state_id(), &"glints", "then its wick glints: it can be lit")
+	check(not RoomLights.shines(candle, candle.id, RoomLights.ANY), "which is no light yet")
+	_world.shoot(candle, &"fire")
+	check_equal(candle.state_triggers.state_id(), &"lit", "and then it does")
+
+
 func test_fire_lights_it_and_frost_water_and_void_put_it_out() -> void:
 	var candle: Actor = _candle()
 	check_equal(_lights(candle), 0, "out: no light")
@@ -58,7 +75,7 @@ func test_fire_lights_it_and_frost_water_and_void_put_it_out() -> void:
 		check_equal(candle.state_triggers.state_id(), &"lit", "fire lights it")
 		check_equal(_lights(candle), 1, "its light")
 		_world.shoot(candle, element)
-		check_equal(candle.state_triggers.state_id(), &"snuffed", "%s puts it out" % element)
+		check_equal(candle.state_triggers.state_id(), &"smothered" if element == &"void" else &"snuffed", "%s puts it out" % element)
 		check_equal(_lights(candle), 0, "dark again")
 
 
@@ -83,7 +100,7 @@ func test_put_out_it_smokes_before_a_walk_lights_it_again() -> void:
 	# Void: frost's chill would slow its clock as it slows a body.
 	_world.shoot(candle, &"void")
 	var smoked: float = candle.state_triggers.clock
-	while candle.state_triggers.state_id() == &"snuffed" and smoked < 3.0:
+	while candle.state_triggers.state_id() == &"smothered" and smoked < 3.0:
 		candle.step(Fixture.STEP)
 		_stand(player, 1)
 		smoked += Fixture.STEP

@@ -76,13 +76,16 @@ extends Resource
 ## Seconds a spell it copied stays on it at least, so there is time to see which one it is.
 @export_range(1.0, 10.0) var copies_for: float = 1.0
 ## Its shots are clods of earth (a spade's): brown, with grass on them, breaking as they land. A look only, and a card
-## that infuses them still colours them.
+## that infuses them still colours them; with void in them they are balls of black smoke, a violet rim round each and an
+## ember in it (a snuffer's).
 @export var throws_clods: bool = false
 ## Its hits hurt what its holder dug itself too (`Health.spared_by`), which the holder's others spare.
 @export var breaks_own: bool = false
 ## Its hits cut what can be cut (`PropTrigger.When.CUT`: a garden hedge), whatever they hurt. Only a staff that says so
 ## does, so no card and no other body cuts anything.
 @export var cuts: bool = false
+## Its cast cue is its hammers' landing (a body that strikes with itself): their card's own end cue is not played.
+@export var lands_itself: bool = false
 ## Its swings are two blades that shut (shears): each strikes only the wedge between them as they stand open
 ## (`SpellLimits.SNIP_ARC` degrees at most), its warning is that wedge, and it is drawn as two edges that meet.
 @export var snips: bool = false

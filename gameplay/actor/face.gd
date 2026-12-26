@@ -136,6 +136,10 @@ var eased_blinks: bool = false
 ## Whether its body stands dazed, told by the body's look as it changes (`CreatureLook`): a face whose art
 ## has a row for that (`FaceArt.dazed_row`) shows it, its brows worried.
 var dazed_told: bool = false
+## Whether it is a body that puts lights out and none shines round it, told the same way (`FaceArt.dark_row`), and what
+## its eyes show.
+var dark_told: bool = false
+var _dark: bool = false
 
 ## How far a blink has the eyes open, eased (`eased_blinks`), and how open they were last drawn.
 var _blink_open: float = 1.0
@@ -368,6 +372,27 @@ func lift_eyes(z: int, tint: Color) -> void:
 	_eyes.modulate = tint
 
 
+## A copy of its eyes as they are drawn now (null: it has none), for what takes its body away: placed in the world, over
+## the dark if they were. A new node, its caller's to add.
+func last_eyes() -> Sprite2D:
+	if _eyes == null or not is_visible_in_tree():
+		return null
+	var copy := Sprite2D.new()
+	copy.texture = _eyes.texture
+	copy.hframes = _eyes.hframes
+	copy.vframes = _eyes.vframes
+	copy.frame = _eyes.frame
+	copy.centered = _eyes.centered
+	copy.offset = _eyes.offset
+	copy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	copy.modulate = _eyes.modulate
+	copy.z_as_relative = _eyes.z_as_relative
+	copy.z_index = _eyes.z_index
+	copy.top_level = true
+	copy.transform = _eyes.global_transform
+	return copy
+
+
 ## Its eyes back among its body's layers, in its own glow.
 func lower_eyes() -> void:
 	if _eyes == null:
@@ -516,7 +541,11 @@ func step(delta: float) -> void:
 			column = (y + 1) * 3 + x + 1
 	# `_eye_row` and `_brow_row` written out too.
 	var dazed: bool = dazed_told and _own_art and art.dazed_row >= 0
-	var row: int = art.dazed_row if dazed else art_row
+	if dark_told != _dark and _own_art and art.dark_row >= 0:
+		# (It blinks between the two.)
+		_dark = dark_told
+		_blink_left = BLINK_TIME[style]
+	var row: int = art.dazed_row if dazed else (art.dark_row if _dark else art_row)
 	var eyes: Vector2i = Vector2i(column, clampi(row, 0, _eyes.vframes - 1) if _own_art else style)
 	if eyes != _eyes_frame:
 		_eyes_frame = eyes

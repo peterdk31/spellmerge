@@ -169,3 +169,6 @@ libraries = {
 &"": SubResource("pot_library")
 }
 autoplay = "boils"
+metadata/room_sounds = {
+&"amb_castle_pot": PackedFloat64Array(3.2)
+}

@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_huh/ending_huh.sound.json",
-			"recipe_hash": "sha256:dc3f025622f546c4c8eece258ef9b74c9f156bbd8b2a0df1003cb7b35997bc27",
-			"audio_hash": "sha256:c4f35bfc22fe95b183e98d79d9c49ad5e93efcebf769b9b5600d1cc2422ccf87",
+			"recipe_hash": "sha256:9fe1dc541d619607acb4ed1a05fb66807ff70d2cb5b5a58883132079b110535c",
+			"audio_hash": "sha256:394493fd044ed824e8b8c7fc74fe788196f63a959216fef69a4522d55aec5ce3",
 			"loudness": -23.0,
-			"peak": -9.2
+			"peak": -9.1
 		},
 		{
 			"path": "audio/sfx/ending_huh/variants/2.ogg",
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_huh/ending_huh.sound.json",
-			"recipe_hash": "sha256:dc3f025622f546c4c8eece258ef9b74c9f156bbd8b2a0df1003cb7b35997bc27",
-			"audio_hash": "sha256:03c4ff5db2f2fa68aba21af3407be85859cb4ef67d4c1d145fd5e6dc13373318",
+			"recipe_hash": "sha256:9fe1dc541d619607acb4ed1a05fb66807ff70d2cb5b5a58883132079b110535c",
+			"audio_hash": "sha256:837565b43a2393b963f709b133e3261748339bee3fb23c5d15a81ae873f03c47",
 			"loudness": -23.0,
 			"peak": -8.6
 		}

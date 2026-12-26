@@ -1952,6 +1952,13 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		return
 	if plan.lies != null and _lies_there(intent):
 		return
+	if plan.snuffs != null:
+		# It turns to its light, and is over as its cap is back.
+		_locked_aim = actor.place().direction_to(actor.snuffing.at)
+		intent.aim = _locked_aim
+		if actor.snuffing.is_busy():
+			return
+		_state_left = 0.0
 	_state_left -= delta * _pace()
 	if AIAttackPlans.has_stuck(self):
 		_state_left = 0.0

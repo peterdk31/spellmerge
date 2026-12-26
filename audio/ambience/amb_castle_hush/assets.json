@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_castle_hush/amb_castle_hush.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_hush/amb_castle_hush.sound.json",
+			"recipe_hash": "sha256:212d38da082544623b37a0737b3ec7826b0e598971b489418e0ab59f5caff571",
+			"audio_hash": "sha256:ee83030479c0ceaed1af1a0b55012ff15ab7d1014c04a965a2bf97f5e0936adf",
+			"loudness": -29.0,
+			"peak": -10.2
+		}
+	]
+}

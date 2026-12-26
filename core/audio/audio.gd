@@ -305,6 +305,11 @@ func held_at(handle: int) -> Vector2:
 	return held.held_at(handle)
 
 
+## How much of the music's layers that follow the light is heard, 0 to 1 (`MusicTrack.by_light`).
+func light_music(share: float) -> void:
+	music.light = clampf(share, 0.0, 1.0)
+
+
 ## Plays `track` (null: silence) at `intensity` (`music.gd`).
 func play_track(track: MusicTrack, intensity: int) -> void:
 	music.registry = registry

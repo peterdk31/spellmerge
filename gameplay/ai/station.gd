@@ -2,7 +2,7 @@ class_name AIStation
 extends RefCounted
 ## Where an AI's body keeps itself in its room by its profile (graveyard GY10; gameplay/ai/README.md,
 ## "Its place in its room"): its resting place (`AIProfile.rest_at`), where it makes the attacks that are
-## made there (`AttackPlan.at_rest`), the door an attack goes under the ground at (`AttackPlan.burrows`), and in view of those below it (`AIProfile.most_below`), and the part of the room it stays in (`AIProfile.stays_in`). All
+## made there (`AttackPlan.at_rest`), the door an attack goes under the ground at (`AttackPlan.burrows`), the side of the light it puts out (`AttackPlan.snuffs`), and in view of those below it (`AIProfile.most_below`), and the part of the room it stays in (`AIProfile.stays_in`). All
 ## steer the walk its brain wrote (`steer`), whatever its behaviour. It keeps nothing: questions of a brain.
 
 ## This near its resting place it is there.
@@ -19,6 +19,8 @@ static func rest_spot(brain: AIBrain) -> Vector2:
 	if plan != null and plan.burrows != null:
 		var door: int = AIAttackPlans.door_of(brain, plan)
 		return actor.digs.spot(door, plan.burrows) if door != AIBrain.ActorsScript.NONE else Vector2.INF
+	if plan != null and plan.snuffs != null:
+		return AIAttackPlans.light_spot(brain, plan) if brain.state != AIBrain.State.ATTACK else Vector2.INF
 	if plan != null and plan.shuts > 0.0:
 		return AIShut.spot(brain)
 	if not brain.profile.has_rest() or actor.projectiles == null:
@@ -68,7 +70,7 @@ static func goes_next(brain: AIBrain) -> bool:
 	if plan != null and plan.shuts > 0.0:
 		# At its target's side until it starts; then it stands, and goes as its cards take it.
 		return brain.state != AIBrain.State.ATTACK
-	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null))
+	return brain.profile.rests or (plan != null and (plan.at_rest or plan.burrows != null or plan.snuffs != null))
 
 
 ## Whether it is to be at its resting place `spot` now, or on its way to it: its profile rests there, or

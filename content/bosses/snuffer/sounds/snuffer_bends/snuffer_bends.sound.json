@@ -1,0 +1,51 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "iron",
+   "source": "creaks",
+   "pitch": 118,
+   "rate": {
+    "from": 5,
+    "to": 24
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0
+  },
+  {
+   "name": "brass",
+   "source": "creaks",
+   "pitch": 290,
+   "rate": {
+    "from": 3,
+    "to": 14
+   },
+   "stroke": 1.0,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.5,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 135
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "An iron post drawn straight that has stood bowed for years."
+}

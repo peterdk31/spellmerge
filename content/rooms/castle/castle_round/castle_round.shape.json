@@ -1,0 +1,34 @@
+{
+	"about": "The Snuffer's round (docs/milestones/wizards-castle.md, CS5): twelve candles stand at the hours of a clock's face let into the floor, and the Snuffer goes round them as its hand. Straight: what is seen of its walls and its floor is laid by the room scene. tools/ground_shape.py draws castle_round_ground.tscn and its art from this.",
+	"size": [
+		832,
+		640
+	],
+	"seed": 213,
+	"edge": "castle_dark",
+	"ground": "castle_marble",
+	"void": "wall",
+	"keep_clear_round": 20,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					192
+				],
+				[
+					800,
+					192
+				],
+				[
+					800,
+					600
+				],
+				[
+					32,
+					600
+				]
+			]
+		}
+	]
+}

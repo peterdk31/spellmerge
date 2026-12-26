@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/snuffer/sounds/snuffer_bends/snuffer_bends.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/snuffer/sounds/snuffer_bends/snuffer_bends.sound.json",
+			"recipe_hash": "sha256:57527ad7fc3bc1e63158f5c9f659f44b2c43ec759dc31926af8267c0af7b40c6",
+			"audio_hash": "sha256:da956168978f16aa588f2e257a6a91ff89419aa56bd4a49e8df0ce2d49526254",
+			"loudness": -24.0,
+			"peak": -9.0
+		}
+	]
+}

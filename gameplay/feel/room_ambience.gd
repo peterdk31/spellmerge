@@ -48,6 +48,9 @@ var _next_at: PackedFloat64Array = PackedFloat64Array()
 var _ambience: Ambience = null
 var _room_ambience: Ambience = null
 var _dark: bool = false
+## A bed is being tried in place of the room's (`try_bed`, the developer menu's Sounds; null: silence).
+var _tried: bool = false
+var _tried_bed: Ambience = null
 
 
 func _ready() -> void:
@@ -93,7 +96,16 @@ func is_dark() -> bool:
 	return _dark
 
 
+## While `on`, `bed` plays (null: silence) in place of the room's.
+func try_bed(on: bool, bed: Ambience = null) -> void:
+	_tried = on
+	_tried_bed = bed
+	_play(_heard())
+
+
 func _heard() -> Ambience:
+	if _tried:
+		return _tried_bed
 	if _dark and _room_ambience != null and _room_ambience.dark != null:
 		return _room_ambience.dark
 	return _room_ambience

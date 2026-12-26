@@ -18,6 +18,13 @@
    "hardness": 0.2,
    "ring": 0.9,
    "gain": 0
+  },
+  {
+   "name": "over",
+   "source": "chime",
+   "pitch": 2520,
+   "ring": 0.5,
+   "gain": -9
   }
  ],
  "room": {
@@ -34,6 +41,6 @@
   ],
   "limit": 11
  },
- "gain": -12,
+ "gain": -7,
  "notes": "Its ring still hums as it listens."
 }

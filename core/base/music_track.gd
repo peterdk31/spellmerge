@@ -30,6 +30,9 @@ const LAYERS_MOST: int = 4
 ## (the hub's, held until its awakening's reveal reaches the coast: hub awakening HA7, Feel's
 ## `HubDark` says when). A room that is never dark plays it as ever.
 @export var held_in_dark: bool = false
+## The layers heard only as far as the room's candles are lit, by their place in `layers`: with half of them lit, at half
+## their level (`Audio.light_music`, told by Feel's `hall_candles.gd`; a room that is no dark hall is all lit). Empty: none.
+@export var by_light: PackedInt32Array = PackedInt32Array()
 
 
 ## How many intensities it has: past the last, it plays as at the last.
@@ -82,6 +85,9 @@ func problems(owner: String) -> PackedStringArray:
 		for layer: int in mixes[i]:
 			if layer < 0 or layer >= layers.size():
 				found.append("%s: its music's mix %d plays layer %d, which is not there" % [owner, i, layer])
+	for layer: int in by_light:
+		if layer < 0 or layer >= layers.size():
+			found.append("%s: its music's by_light names layer %d, which is not there" % [owner, layer])
 	if not mixes.is_empty():
 		for i in layers.size():
 			if first_heard(i) == 0:

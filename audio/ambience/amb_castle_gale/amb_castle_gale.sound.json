@@ -1,0 +1,122 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 6.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8815
+ },
+ "layers": [
+  {
+   "name": "gust",
+   "source": "wind_open",
+   "rate": 0.05,
+   "last": 2.6,
+   "calm": 0.1,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0.8
+     ],
+     [
+      2.2,
+      1
+     ],
+     [
+      4,
+      0.7
+     ],
+     [
+      5.8,
+      0
+     ]
+    ]
+   }
+  },
+  {
+   "name": "whistles",
+   "source": "wind_gaps",
+   "pitch": 110,
+   "rate": 0.05,
+   "last": 2.6,
+   "calm": 0.1,
+   "sing": 0.7,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      1.4,
+      0.6
+     ],
+     [
+      2.6,
+      1
+     ],
+     [
+      4,
+      0.5
+     ],
+     [
+      5.6,
+      0
+     ]
+    ]
+   },
+   "gain": -7
+  },
+  {
+   "name": "shutter",
+   "source": "knocks",
+   "pitch": 150,
+   "snaps": [
+    [
+     2.3,
+     0.7
+    ],
+    [
+     2.52,
+     0.4
+    ],
+    [
+     3.4,
+     0.5
+    ]
+   ],
+   "ring": 0.12,
+   "edge": -6,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.6,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 42
+   },
+   {
+    "type": "low",
+    "hz": 1900,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": 1,
+ "notes": "The storm at the top of the stairs leans on the house: it comes in under the door up there and goes over the steps."
+}

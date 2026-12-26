@@ -771,3 +771,10 @@ func test_a_staff_that_cuts_marks_its_hits() -> void:
 	_staff.cuts = true
 	var spell: CompiledSpell = _compile("bolt").casts[0].group.spells[0]
 	check(spell.hit.cuts and spell.hit.copy().cuts, "a blade's do, a copy of one too")
+
+
+## A body that strikes with itself shows its landing by its cast cue: its hammers say so (`StaffBase.lands_itself`).
+func test_a_staff_that_lands_itself_tells_its_spells() -> void:
+	check(not _compile("bolt").casts[0].group.spells[0].lands_itself, "no staff does by itself")
+	_staff.lands_itself = true
+	check(_compile("bolt").casts[0].group.spells[0].lands_itself, "one that does tells its spells")

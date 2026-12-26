@@ -29,7 +29,7 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
 const FeelPresetScript := preload("res://gameplay/feel/presets/feel_preset.gd")
 const PRESET: FeelPresetScript = preload("res://gameplay/feel/presets/punchy.tres")
-const SoundNames := preload("res://tests/sound_room/sound_names.gd")
+const SoundNames := preload("res://gameplay/feel/sound_names.gd")
 const RoomSounds := preload("res://tests/sound_room/room_sounds.gd")
 const FIXTURE_TRACK: MusicTrack = preload("res://tests/sound_room/room_track.tres")
 
@@ -160,6 +160,11 @@ func set_intensity(index: int, intensity: int) -> void:
 	audio.play_track(tracks[index] if intensity > 0 else null, intensity)
 	for i in _sliders.size():
 		_sliders[i].set_value_no_signal(track_intensity[i])
+
+
+## The share of a hall's candles that is lit, for the tracks that follow them (`MusicTrack.by_light`; `Audio.light_music`).
+func light_music(share: float) -> void:
+	audio.light_music(share)
 
 
 ## Lowers the music by DUCK_DB for DUCK_SECONDS (a cue's `duck`).
@@ -321,6 +326,7 @@ func _side() -> Control:
 	stop_button.text = "Stop all"
 	stop_button.pressed.connect(stop_all)
 	side.add_child(stop_button)
+	side.add_child(_light_slider())
 	for i in tracks.size():
 		var label := Label.new()
 		label.text = "Music of %s (%d layers): intensity" % [track_owners[i], tracks[i].layers.size()]
@@ -336,3 +342,19 @@ func _side() -> Control:
 		side.add_child(slider)
 		_sliders.append(slider)
 	return side
+
+
+## A slider of the candles lit, all of them at first, under its name.
+func _light_slider() -> Control:
+	var box := VBoxContainer.new()
+	var label := Label.new()
+	label.text = "Candles lit (the castle's halls, the Snuffer)"
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(label)
+	var slider := HSlider.new()
+	slider.max_value = 1.0
+	slider.step = 0.125
+	slider.value = 1.0
+	slider.value_changed.connect(light_music)
+	box.add_child(slider)
+	return box

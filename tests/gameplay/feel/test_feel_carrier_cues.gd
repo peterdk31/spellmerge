@@ -276,3 +276,18 @@ func test_a_clod_breaks_as_it_lands() -> void:
 		feel.step(0.01)
 		thrown.append(posmod(feel.motes().next_row() - before, feel.motes().cap()))
 	check(thrown[1] > thrown[0], "%d motes with it, %d without" % [thrown[1], thrown[0]])
+
+
+## A clod with void in it is a ball of smoke: it breaks as smoke does, not as earth.
+func test_a_ball_of_smoke_breaks_as_smoke() -> void:
+	check(FeelScript.SmokeRingsScript.is_smoke(FeelScript.SmokeRingsScript.SMOKE), "a clod's look and void's")
+	check(not FeelScript.SmokeRingsScript.is_smoke(FeelScript.ProjectileManagerScript.LOOK_CLOD), "a clod alone is earth")
+	var before: int = feel.motes().next_row()
+	bus.carrier_ended.emit(0, &"lob", Vector2(10, 10), Vector2.RIGHT, 1.0, FROST, 0)
+	feel.step(0.01)
+	var plain: int = posmod(feel.motes().next_row() - before, feel.motes().cap())
+	before = feel.motes().next_row()
+	bus.carrier_ended.emit(0, &"lob", Vector2(10, 10), Vector2.RIGHT, 1.0, FROST, FeelScript.SmokeRingsScript.SMOKE)
+	feel.step(0.01)
+	check(posmod(feel.motes().next_row() - before, feel.motes().cap()) > plain, "it throws up its own motes")
+	check(registry.get_resource(&"cues", &"smoke_breaks") != null, "by its own cue")

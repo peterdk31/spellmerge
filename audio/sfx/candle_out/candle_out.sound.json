@@ -1,0 +1,71 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.07,
+  "time": 0.06,
+  "seed": 8841
+ },
+ "layers": [
+  {
+   "name": "pinch",
+   "source": "sharp_tap",
+   "pitch": 230,
+   "ring": 0.05,
+   "gain": -3
+  },
+  {
+   "name": "hiss",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     3800
+    ],
+    [
+     0.12,
+     2600
+    ],
+    [
+     0.7,
+     900
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.5
+   },
+   "gain": 0
+  },
+  {
+   "name": "breath",
+   "source": "push",
+   "from": 130,
+   "to": 60,
+   "fall": 0.06,
+   "ring": 0.16,
+   "rough": 0.3,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 125
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -6,
+ "notes": "A candle goes out: the wick hisses and the smoke goes up. Darker and longer than its lighting, so the ear knows which it was."
+}

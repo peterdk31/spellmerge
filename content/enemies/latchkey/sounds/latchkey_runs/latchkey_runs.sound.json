@@ -16,17 +16,17 @@
    "path": [
     [
      0,
-     900
+     1900
     ],
     [
      0.25,
-     3000
+     3200
     ]
    ],
    "wide": 0.8,
    "env": {
-    "attack": 0.04,
-    "decay": 0.25
+    "attack": 0.006,
+    "decay": 0.28
    },
    "gain": 0
   },
@@ -38,6 +38,16 @@
    "hardness": 0.5,
    "ring": 0.4,
    "gain": -12
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1800,
+    "to": 6500
+   },
+   "last": 0.006,
+   "gain": -1
   }
  ],
  "room": {

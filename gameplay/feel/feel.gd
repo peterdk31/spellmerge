@@ -220,6 +220,7 @@ const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
 const GhostLookScript := preload("res://gameplay/feel/ghost_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
@@ -666,7 +667,9 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
-## The long shades of what stands in a low light and changes (`cast_shades.gd`).
+## The long shades of what stands in a low light and changes: those of the rooms that name their light
+## (`lit_shades.gd`), and the castle gardens' (`cast_shades.gd`).
+var _lit_shades: LitShadesScript = null
 var _cast_shades: CastShadesScript = null
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
 var _bed_aim: BedAimScript = null
@@ -1272,7 +1275,12 @@ func _ready() -> void:
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
 	# On the floor, under the water, the cover and the marks.
+	_lit_shades = LitShadesScript.new(MARK_Z)
+	_lit_shades.name = "LitShades"
+	_lit_shades.bind(events, registry)
+	add_child(_lit_shades)
 	_cast_shades = CastShadesScript.new(MARK_Z)
+	_cast_shades.lit = _lit_shades
 	_cast_shades.name = "CastShades"
 	add_child(_cast_shades)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
@@ -2009,6 +2017,7 @@ func step(real_delta: float) -> void:
 	var focus: Vector2 = _job_view._focus(picture)
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
+	_lit_shades.step(real_delta)
 	_cast_shades.step()
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)

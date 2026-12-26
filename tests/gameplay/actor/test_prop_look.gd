@@ -768,6 +768,49 @@ func test_a_hedges_shade_shortens_as_it_is_cut() -> void:
 	check_equal(shade.height, tall, "only shown: at once")
 
 
+## A stone's shade in its own shape: it comes up as the stone spawns, stays one while its states throw one shape,
+## is another where a state throws another, and shrinks as the stone falls though that look has no fade.
+func test_a_stones_shade_comes_and_goes_with_it() -> void:
+	var stone: PropBase = (load("res://content/props/tombstone_ring/tombstone_ring.tres") as PropBase).duplicate()
+	var simple: Texture2D = load("res://content/props/tombstone_round/intact@2x.png")
+	var looks: Array[PropStateLook] = []
+	for look: PropStateLook in stone.looks:
+		look = look.duplicate()
+		look.casts = 0.0 if look.state_id == &"rubble" else 34.0
+		look.casts_shape = true
+		look.casts_art = simple if look.state_id != &"split" else null
+		check(look.problems("stone").is_empty(), "a sound look: %s" % [look.problems("stone")])
+		looks.append(look)
+	stone.looks = looks
+	var body: Actor = PropBody.make(stone)
+	body.spawn(1.0, &"rise")
+	_world.add(body, Vector2(200, 200))
+	var shade := _in_group(body, CastShade.GROUP)[0] as CastShade
+	check_equal(shade.height, 0.0, "none as it starts to rise")
+	var last: float = 0.0
+	for step in range(1, 61):
+		body.spawn_left = maxf(1.0 - float(step) / 60.0, 0.0)
+		_look(body)._process(1.0 / 60.0)
+		check(shade.height >= last and shade.height - last < 3.0, "it comes up smoothly")
+		last = shade.height
+	check_equal(last, 34.0, "whole as it stands")
+	check_equal([shade.art, shade.global_position], [simple, Vector2(200, 200)], "the picture named, from its feet")
+	_enter(body, &"cracked")
+	check(_in_group(body, CastShade.GROUP)[0] == shade and shade.height == 34.0, "cracked: the same shade")
+	_enter(body, &"split")
+	var other := _in_group(body, CastShade.GROUP)
+	check(other.size() == 1 and other[0] != shade, "another shape: another shade in its place")
+	shade = other[0] as CastShade
+	check_equal(shade.region, Rect2i(Vector2i(6 * stone.looks[2].layers[0].frame_px().x, 0), stone.looks[2].layers[0].frame_px()), "its art's, as it rests")
+	_enter(body, &"rubble")
+	last = shade.height
+	for step in 60:
+		_look(body)._process(1.0 / 60.0)
+		check(shade.height <= last and last - shade.height < 3.0, "it falls smoothly")
+		last = shade.height
+	check_equal(last, 0.0, "and is gone")
+
+
 ## A passage between two states (`PropStateLook.passages`) leaves the shade as it was; the state's look eases it.
 func test_a_passage_leaves_the_shade_as_it_was() -> void:
 	var hedge: PropBase = (load("res://content/props/hedge/hedge.tres") as PropBase).duplicate()

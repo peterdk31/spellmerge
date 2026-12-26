@@ -278,7 +278,7 @@ People will need longer than computer players. A castle as big as the gardens wo
 4. The credits roll over it falling. The next run starts at the bottom of the same hole.
 
 - **No vote, and nobody waits.** With a tie, the lowest seat. The others stand round the desk as the picture closes.
-- **If all are down** when the Favourite falls, the run is still won, and the wizard still picks up whoever did the most damage.
+- **If all are down** when the Favourite falls (in a run without the wizard's own fight), the run is still won, and the wizard still picks up whoever did the most damage.
 
 ## Light and sound
 
@@ -328,7 +328,7 @@ CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
 | # | Question | I would |
 | --- | --- | --- |
 | 1 | You said the bosses are thrown-out staffs. The Favourite is the one that was **never dropped**. May it be the exception? | **Yes.** It is thrown out too, in the last second of the game, because you beat it. That makes it the end of your rule and not a break of it. |
-| 2 | An older plan ([M2](M2-living-staffs.md)) has the **wizard as the very last boss,** casting with the Favourite. Is the wizard now never fought? | **Answered, 2026-12-24: "After the first win".** Your first win ends as written here, and he notices nothing. In a run after that, he can be fought as the very last boss, after the Favourite. His fight is still to be designed with the owner; it comes after CS9, and the ending above is made so that it can go on into it |
+| 2 | An older plan ([M2](M2-living-staffs.md)) has the **wizard as the very last boss,** casting with the Favourite. Is the wizard now never fought? | **Answered, 2026-12-24: "After the first win".** Your first win ends as written here, and he notices nothing. In a run after that, he can be fought as the very last boss, after the Favourite. His fight is designed with the owner in [wizard-boss.md](wizard-boss.md) (2026-12-26; in a run with him, the run is won only when he falls); it comes after CS9, and the ending above is made so that it can go on into it |
 | 3 | How dark is a dark hall: **black,** with only eyes, shots and warnings, or **dim**? | **Black,** as in picture 01, with dim as a setting for those who want it |
 | 4 | Warning lanes of small foes are **off** today unless a player turns them on. In a black hall, always show them? | **Yes, in the dark only.** Without them you would be hit by something you had no way to see |
 | 5 | In the ending the wizard picks up **whoever stands nearest the desk.** Is that right, or should it be the one who did the most? | **Answered, 2026-12-24: "Whoever did the most damage".** |

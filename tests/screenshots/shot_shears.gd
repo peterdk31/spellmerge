@@ -1,5 +1,5 @@
 extends "res://tests/support/screenshot.gd"
-## The Shears at the hedges (docs/milestones/castle-gardens.md, "The boss"), filmed in a garden room: it snips a hedge a
+## The Shears at the hedges (docs/milestones/castle-gardens.md, "The boss"), filmed in its hall (or `--room`, one with a place for an enemy): it snips a hedge a
 ## wizard hides behind, as a strip and as single pictures. Its AI is off: it does what is asked of it.
 ##
 ##   godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_shears.gd -- [--room=<id>]
@@ -31,7 +31,7 @@ func take() -> void:
 		return
 	_flow = root.get_node("Flow")
 	var registry: Node = root.get_node("Registry")
-	var room_id: StringName = &"gardens_trial"
+	var room_id: StringName = &"boss_shears"
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--room="):
 			room_id = StringName(arg.trim_prefix("--room="))

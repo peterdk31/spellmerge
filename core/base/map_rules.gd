@@ -455,6 +455,8 @@ func _start_only_problems(content: RunContent, shapes: Dictionary) -> PackedStri
 		found.append("%s: no enemy fights in %s to fill the start room." % [biome, biome])
 	elif start.fill == RoomKind.FILL_BOSS and content.boss_pool(biome, 0).is_empty():
 		found.append("%s: no boss fights in %s to fill the start room." % [biome, biome])
+	elif start.fill == RoomKind.FILL_MINI_BOSS and content.mini_boss_pool(biome, 0).is_empty():
+		found.append("%s: no mini boss fights in %s by depth 0 to fill the start room." % [biome, biome])
 	return found
 
 

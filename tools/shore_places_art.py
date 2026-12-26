@@ -209,14 +209,6 @@ DUG = ramp("#80603c", "#a07a4b", "#bd955f", "#d9b67c")  # what came out of it, d
 PIT_FLOOR = (ramp("#a57f4f", "#b58d59", "#c49c66"), ramp("#735539", "#806040", "#8e6c49"), ramp("#33271f", "#3d2e24", "#48372a"))
 
 
-def _inside(points: list[Point], x: float, y: float) -> bool:
-    held = False
-    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
-        if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
-            held = not held
-    return held
-
-
 def _heap(sheet: Sheet, noise: Noise, cx: float, cy: float, rx: float, ry: float) -> None:
     """Sand thrown out by the spadeful: one heap with a ridge, its far side dark, clods come to rest about its foot."""
     for y in range(int(cy - ry * 1.3), int(cy + ry * 1.5)):
@@ -260,7 +252,7 @@ def _steps(sheet: Sheet, held: set[tuple[int, int]], level: int, x0: int, x1: in
                 sheet.over(x, y, (18, 13, 14), 0.42)
                 continue
             tread = y - top - high // 2
-            sheet.put(x, y, PIT[level][3] if tread < 2 or x < x0 + 3 else (PIT_FLOOR[max(0, level - 1)][2 if level == 0 else 1] if tread < 15 else PIT[level][3 if tread < 18 else (1 if (x - x0) % 23 > 3 else 0)]))
+            sheet.put(x, y, PIT[level][3] if tread < 2 or x < x0 + 3 else (PIT_FLOOR[0][2 if level == 0 else 1] if tread < 15 else PIT[level][3 if tread < 18 else (1 if (x - x0) % 23 > 3 else 0)]))
 
 
 def _great_head(sheet: Sheet, held: set[tuple[int, int]], cx: float, cy: float) -> None:
@@ -348,7 +340,7 @@ def dig() -> Sheet:
     for hx, hy in ((92.0, 76.0), (552.0, 420.0), (540.0, 90.0)):
         for _ in range(9):
             x, y, r = hx + dice.gauss(0, 44), hy + dice.gauss(8, 30), dice.uniform(3.5, 7.5)
-            if min(x, y, sheet.w - x, sheet.h - y) < 14.0 or _inside([(float(a), float(b)) for a, b in cuts[0]], x, y):
+            if min(x, y, sheet.w - x, sheet.h - y) < 14.0 or ga.inside(cuts[0], x, y):
                 continue
             sheet.dab(x + 2.0, y + 3.0, r, SHADE, 0.45)
             sheet.dab(x, y, r, DUG[1])

@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://dofi8lmdx5ljb"
+path="res://.godot/imported/castle_doorstep_ground_under@2x.png-ce0c5081d10b504a57db808980b61ff7.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_doorstep/castle_doorstep_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_doorstep_ground_under@2x.png-ce0c5081d10b504a57db808980b61ff7.image"]
+
+[params]
+

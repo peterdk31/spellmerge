@@ -645,12 +645,24 @@ func line_of(kind_id: StringName) -> KindRule:
 	return null
 
 
+## The kind whose templates a room of kind `kind_id` stands in here: itself where a room of this biome, or of one it
+## borrows from, lists it (a boss hall made for one boss), else whose rooms it stands in anywhere (`RunContent.host_kind`).
+func hosted_by(content: RunContent, kind_id: StringName) -> StringName:
+	var elsewhere: StringName = content.host_kind(kind_id)
+	if elsewhere == kind_id:
+		return kind_id
+	for room: RoomBase in content.rooms:
+		if not room.walkway and room.hosts(kind_id) and (room.biome == biome or borrows.has(room.biome)):
+			return kind_id
+	return elsewhere
+
+
 ## The biomes whose rooms host kind `kind_id` in this one: itself alone when a room of its own hosts
 ## the kind (whatever its sockets: a room of its own that does not fit is a problem to mend, never
 ## filled over by a borrowed one), else those it `borrows` from. A kind that stands in another's rooms
-## (`RoomKind.hosted_as`) is asked for by that one.
+## (`RoomKind.hosted_as`) is asked for by that one, unless a room here lists the kind itself (`hosted_by`).
 func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
-	kind_id = content.host_kind(kind_id)
+	kind_id = hosted_by(content, kind_id)
 	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
 
 
@@ -661,6 +673,8 @@ func may_hold(content: RunContent, room: RoomBase) -> bool:
 		return true
 	if not borrows.has(room.biome):
 		return false
+	if room.own_way:
+		return true
 	if room.walkway:
 		return _walkways_from(content, room.seam).has(room.biome)
 	return room.kinds.any(func(kind_id: StringName) -> bool: return rooms_from(content, kind_id).has(room.biome))
@@ -695,7 +709,7 @@ func _whose_of(from: Array[StringName]) -> String:
 func _borrow_hint(content: RunContent, kind_id: StringName) -> String:
 	if not borrows.is_empty():
 		return ""
-	kind_id = content.host_kind(kind_id)
+	kind_id = hosted_by(content, kind_id)
 	for room: RoomBase in content.rooms:
 		if room.biome == biome and not room.walkway and room.hosts(kind_id):
 			return ""
@@ -706,7 +720,7 @@ func _borrow_hint(content: RunContent, kind_id: StringName) -> String:
 ## `rooms_from`) and have `sockets` sockets at least, by their shapes in `shapes`, in id order; none with an island where
 ## the rules say so (`with_isles`). A kind that stands in another's rooms (`RoomKind.hosted_as`) has that one's.
 func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int) -> Array[RoomBase]:
-	kind_id = content.host_kind(kind_id)
+	kind_id = hosted_by(content, kind_id)
 	var found: Array[RoomBase] = []
 	var from: Array[StringName] = rooms_from(content, kind_id)
 	for room: RoomBase in content.rooms:
@@ -753,14 +767,14 @@ func secret_way_weights() -> PackedFloat32Array:
 
 ## The biomes its bridges (`seams`: its seams) come from (`_sources`).
 func _walkways_from(content: RunContent, seams: bool) -> Array[StringName]:
-	return _sources(content, func(room: RoomBase) -> bool: return room.walkway and room.seam == seams)
+	return _sources(content, func(room: RoomBase) -> bool: return room.walkway and not room.own_way and room.seam == seams)
 
 
 func _walkways(content: RunContent, shapes: Dictionary, seams: bool, longest: float) -> Array[RoomBase]:
 	var found: Array[RoomBase] = []
 	var from: Array[StringName] = _walkways_from(content, seams)
 	for room: RoomBase in content.rooms:
-		if not room.walkway or room.seam != seams or not from.has(room.biome):
+		if not room.walkway or room.own_way or room.seam != seams or not from.has(room.biome):
 			continue
 		var shape: PieceShape = shapes.get(room.id) as PieceShape
 		if shape != null and shape.sockets() == 2 and (seams or longest <= 0.0 or bridge_walk(shape) <= longest):

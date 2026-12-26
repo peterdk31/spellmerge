@@ -11,13 +11,15 @@ extends RefCounted
 ## rules, content and shapes never change while it runs, and nothing outlives it, so rules a test
 ## changes between two makings are read afresh.
 
-const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"leads_to", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes"]
+const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"_own_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"leads_to", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes"]
 
 ## For each facing of a room's socket (`RoomSocket.Facing`), the bridges that cross from it
 ## (`BiomeGenerator.Crossing`), one for each walkway and placement of its ends.
 var crossings: Array = [[], [], [], []]
 ## As `crossings`, the seams' (`MapRules.biome_seams`): a wall-to-wall join's crossings.
 var seam_crossings: Array = [[], [], [], []]
+## By walkway of one doorway's own (`RoomSocket.walkway`): its crossings, as `crossings` (`crossings_from`).
+var _own_crossings: Dictionary[StringName, Array] = {}
 ## Every crossing spans whole pixels (`Growth._closable_at` and the pockets' spots look a socket up
 ## exactly).
 var whole_spans: bool = true
@@ -83,6 +85,19 @@ func shapes_of(id: StringName) -> Array[PieceShape]:
 	return _rows[id]
 
 
+## The bridges that cross from socket `socket` of `shape`: its own walkway's, or the biome's.
+func crossings_from(shape: PieceShape, socket: int) -> Array:
+	if shape.is_open_to_any(socket):
+		return crossings[shape.socket_facing[socket]]
+	var walkway: StringName = shape.socket_walkway[socket]
+	if not _own_crossings.has(walkway):
+		var own: Array = [[], [], [], []]
+		if _shapes.has(walkway):
+			BiomeGenerator.add_crossings(walkway, _shapes, mirrored, own)
+		_own_crossings[walkway] = own
+	return _own_crossings[walkway][shape.socket_facing[socket]]
+
+
 ## Every room template of the biome a pocket may take (two sockets or more, hosting a kind that is
 ## no dead end, one it stands for in this biome: `MapRules.rooms_from`), by how two of its sockets stand apart in each mirroring: `pockets`, keyed by (the
 ## second's place less the first's, the first's facing, the second's), each [its id, the first
@@ -100,8 +115,10 @@ func _add_pockets(rules: MapRules, content: RunContent, shapes: Dictionary) -> v
 				opens = true
 		if not opens:
 			continue
-		for mirror: int in PieceShape.MIRRORINGS:
+		for mirror: int in (shapes[room.id] as PieceShape).mirrorings():
 			var shape: PieceShape = BiomeGenerator.mirrored_shape(room.id, mirror, shapes, mirrored)
+			if shape.way_on() >= 0:
+				continue
 			for a in shape.sockets():
 				for b in shape.sockets():
 					if a == b:

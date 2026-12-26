@@ -34,6 +34,8 @@ const MIRROR_X: int = 1
 const MIRROR_Y: int = 2
 ## The four mirrorings.
 const MIRRORINGS: PackedInt32Array = [0, MIRROR_X, MIRROR_Y, MIRROR_X | MIRROR_Y]
+## Those of an upright room (`RoomBase.upright`): never up and down.
+const UPRIGHT_MIRRORINGS: PackedInt32Array = [0, MIRROR_X]
 
 ## The meta a laid piece's layout carries for the view, how it is placed (`Vector2i`, x or y 1 where
 ## mirrored): Feel's `GroundShape.MIRROR_META` (connected biomes CB4), which draws its ground so.
@@ -76,6 +78,10 @@ var own_walls: Array[Rect2] = []
 ## Its sockets: where each is and the way it faces (`RoomSocket.Facing`), in its own pixels.
 var socket_at: PackedVector2Array = PackedVector2Array()
 var socket_facing: PackedInt32Array = PackedInt32Array()
+## The one walkway that leaves each (`RoomSocket.walkway`; empty: any).
+var socket_walkway: Array[StringName] = []
+## Whether it is never laid mirrored up and down (`RoomBase.upright`).
+var upright: bool = false
 
 
 ## How the piece whose layout is `layout_root` is placed (MIRROR_X, MIRROR_Y, both or 0), from its
@@ -156,6 +162,7 @@ static func of_room(room: RoomBase, mirror: int = 0) -> PieceShape:
 		return null
 	var shape: PieceShape = of(layout, room.id, room.walkway)
 	shape.seam = room.walkway and room.seam
+	shape.upright = room.upright
 	layout.free()
 	return shape.mirrored(mirror)
 
@@ -176,6 +183,7 @@ static func of(layout: Node, template: StringName = &"", is_walkway: bool = fals
 	shape.size = _extent(layout, shape.walls, shape.holes)
 	shape.socket_at = places.socket_at.duplicate()
 	shape.socket_facing = places.socket_facing.duplicate()
+	shape.socket_walkway = places.socket_walkway.duplicate()
 	return shape
 
 
@@ -208,6 +216,8 @@ func mirrored(by: int) -> PieceShape:
 	out.walkway = walkway
 	out.seam = seam
 	out.isles = isles
+	out.upright = upright
+	out.socket_walkway = socket_walkway.duplicate()
 	out.mirror = mirror ^ by
 	out.size = size
 	for rect: Rect2 in walls:
@@ -238,6 +248,29 @@ func flip_rect(rect: Rect2, by: int) -> Rect2:
 ## `point` (in this shape's pixels) mirrored by `by` within its size.
 func flip_point(point: Vector2, by: int) -> Vector2:
 	return Vector2(size.x - point.x if (by & MIRROR_X) != 0 else point.x, size.y - point.y if (by & MIRROR_Y) != 0 else point.y)
+
+
+## The mirrorings it may be laid in (MIRRORINGS, but for an upright one's).
+func mirrorings() -> PackedInt32Array:
+	return UPRIGHT_MIRRORINGS if upright else MIRRORINGS
+
+
+## The mirrorings it is never laid in, a bit each.
+func barred() -> int:
+	return (1 << MIRROR_Y) | (1 << (MIRROR_X | MIRROR_Y)) if upright else 0
+
+
+## True when socket `i` is a doorway anything may be joined to: not one with a walkway of its own (`way_on`).
+func is_open_to_any(i: int) -> bool:
+	return i >= socket_walkway.size() or socket_walkway[i] == &""
+
+
+## The socket that is the one way on from it, by a walkway of its own (`RoomSocket.walkway`); -1 for none.
+func way_on() -> int:
+	for i in socket_walkway.size():
+		if socket_walkway[i] != &"":
+			return i
+	return -1
 
 
 ## How many sockets it has.

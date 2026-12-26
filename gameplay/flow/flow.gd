@@ -3579,8 +3579,8 @@ func _follow_joins() -> void:
 		world_joins.tell(biome)
 
 
-## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before its first
-## room), as the biome begins.
+## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before the room
+## behind it), as the biome begins.
 func _mark_last_door() -> void:
 	var last: int = world_joins.last_room_shut()
 	if last != WorldJoins.NONE:

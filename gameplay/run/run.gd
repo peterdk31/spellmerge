@@ -234,6 +234,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
 		# Its last place and how the run ends there (the wizard's castle CS8b): Flow's joins keep its door.
 		made.last_place = played.last_place()
+		made.last_door = made.room_behind(made.last_place, shapes)
 		made.last_ending = played.world.last_ending if made.last_place >= 0 else &""
 	map = made
 	_watch_unlock(played, content, sim.unlocks)

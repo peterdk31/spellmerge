@@ -1,0 +1,132 @@
+extends RefCounted
+## The door of the world's last place, where a room's art has one (the wizard's castle CS8a: the cat flap in his front
+## door): it is shut until Flow says every boss outside is down (`gates_shown`, `gate_passed`, `GateRule.GATE_BOSSES`),
+## and then opens before whoever comes to see it.
+##
+## The room draws and moves it: a node of the group GROUP among its layout's children, with an `AnimationPlayer` named
+## `Plays` that has four animations: `opens` (once), `open` (over and over from then on), `shuts` (a restore to before)
+## and `peeks` (now and then while it is shut). Its `Glow`, a light spot, shines as bright as its `Light` is drawn.
+##
+## View only: it reads where the players' bodies are drawn; its dice are its own.
+
+const EventsScript := preload("res://core/events/events.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
+
+const VIEW_ONLY: bool = true
+
+const GROUP: StringName = &"last_door"
+const PLAYS: NodePath = ^"Plays"
+const LIGHT: NodePath = ^"Light"
+const GLOW: NodePath = ^"Glow"
+const OPENS: StringName = &"opens"
+const OPEN: StringName = &"open"
+const SHUTS: StringName = &"shuts"
+const PEEKS: StringName = &"peeks"
+## How near somebody is before it opens for them (px), and the seconds between two looks out (least, most).
+const SEEN_FROM: float = 270.0
+const PEEKS_EVERY: Vector2 = Vector2(7.0, 16.0)
+## How bright its light is, all of it drawn, and the steps it goes in (each writes the light spots again).
+const SHINES: float = 1.0
+const SHINES_STEP: float = 0.04
+
+## The door in the room laid (null: none), whether Flow says it is open, and whether that was shown.
+var door: Node2D = null
+var is_open: bool = false
+var shown_open: bool = false
+var _plays: AnimationPlayer = null
+var _light: CanvasItem = null
+var _glow: Node2D = null
+var _peeks_in: float = PEEKS_EVERY.x
+var _shone: float = -1.0
+var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+## Hear the doors and the layouts laid on `events`.
+func bind(events: EventsScript) -> void:
+	if events != null and not ViewLater.hears(events.gate_passed, _on_gate_passed):
+		ViewLater.hear(events.gates_shown, _on_gates_shown)
+		ViewLater.hear(events.gate_passed, _on_gate_passed)
+		ViewLater.hear(events.room_built, _on_room_built)
+		ViewLater.hear(events.piece_laid, _on_room_built)
+
+
+func _on_gates_shown(gates: Array[StringName], _needs: Array[StringName], passed: PackedByteArray, _again: bool) -> void:
+	var at: int = gates.find(GateRule.GATE_BOSSES)
+	is_open = at >= 0 and passed[at] != 0
+	# As it stands, never played: a run begun, a restore, a late joiner.
+	shown_open = is_open
+	_settle()
+
+
+func _on_gate_passed(_room: int, gate: StringName) -> void:
+	if gate == GateRule.GATE_BOSSES:
+		is_open = true
+
+
+func _on_room_built(_room_id: StringName, _number: int, layout_root: Node) -> void:
+	lay(layout_root)
+
+
+## Takes in the door of `layout`, if it has one; true when it does.
+func lay(layout: Node) -> bool:
+	if layout == null:
+		return false
+	for node: Node in layout.get_children():
+		if node is Node2D and node.is_in_group(GROUP) and node.get_node_or_null(PLAYS) is AnimationPlayer:
+			if node != door or not is_instance_valid(_plays):
+				door = node as Node2D
+				_plays = node.get_node(PLAYS) as AnimationPlayer
+				_light = node.get_node_or_null(LIGHT) as CanvasItem
+				_glow = node.get_node_or_null(GLOW) as Node2D
+				_shone = -1.0
+				_settle()
+			return true
+	return false
+
+
+## A frame `delta` long; `bodies`: where the players' bodies are found (null: nobody is).
+func step(delta: float, bodies: ActorsView = null) -> void:
+	if not is_instance_valid(door) or not door.is_inside_tree():
+		return
+	if is_open and not shown_open and _is_seen(bodies):
+		shown_open = true
+		_plays.play(OPENS)
+		_plays.queue(OPEN)
+	elif not is_open:
+		_peeks_in -= delta
+		if _peeks_in <= 0.0:
+			_peeks_in = _dice.randf_range(PEEKS_EVERY.x, PEEKS_EVERY.y)
+			_plays.play(PEEKS)
+	_shine()
+
+
+## It stands as it is, nothing played.
+func _settle() -> void:
+	if not is_instance_valid(door):
+		return
+	_plays.clear_queue()
+	if shown_open:
+		_plays.play(OPEN)
+	elif _plays.has_animation(SHUTS):
+		_plays.play(SHUTS)
+		_plays.seek(_plays.get_animation(SHUTS).length, true)
+
+
+func _shine() -> void:
+	if _glow == null or _light == null:
+		return
+	var shines: float = snappedf(_light.modulate.a * SHINES, SHINES_STEP)
+	if shines != _shone:
+		_shone = shines
+		LightSpot.set_strength(_glow, shines)
+
+
+func _is_seen(bodies: ActorsView) -> bool:
+	if bodies == null:
+		return false
+	for seat in ActorsScript.SEATS:
+		var id: int = bodies.shown_of_seat(seat)
+		var body := bodies.node_of(id) as Actor if id != ActorsScript.NONE else null
+		if body != null and body.is_visible_in_tree() and BodyView.drawn_of(body).distance_to(door.global_position) < SEEN_FROM:
+			return true
+	return false

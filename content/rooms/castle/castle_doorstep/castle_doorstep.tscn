@@ -1,0 +1,734 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_doorstep/castle_doorstep_ground.tscn" id="ground"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake@2x.png" id="rake"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="rake_down"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
+[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves_b@2x.png" id="leaves_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/front@2x.png" id="front"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/lantern@2x.png" id="lantern"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/steps@2x.png" id="steps"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/mat@2x.png" id="mat"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/inside@2x.png" id="inside"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/cane@2x.png" id="cane"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/crutch@2x.png" id="crutch"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/eyes_small@2x.png" id="eyes_small"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/eyes_big@2x.png" id="eyes_big"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/front_strip@2x.png" id="front_strip"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/flap@2x.png" id="flap"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/light_fall@2x.png" id="light_fall"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/shade_crutch@2x.png" id="shade_crutch"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/door/shade_cane@2x.png" id="shade_cane"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Resource" path="res://content/props/castle_boots/castle_boots.tres" id="castle_boots"]
+[ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
+[ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
+[ext_resource type="Resource" path="res://content/props/bush_balls/bush_balls.tres" id="bush_balls"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+
+[sub_resource type="CanvasItemMaterial" id="adds"]
+blend_mode = 1
+
+[sub_resource type="Animation" id="opens"]
+resource_name = "opens"
+length = 6.6
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Flap:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.12, 0.26, 0.5, 0.62, 0.78, 1.3, 1.52, 1.7, 1.86, 2, 2.14, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.5), Vector2(0.5, 0.465), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.43), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.025), Vector2(0.5, 0.1), Vector2(0.5, 0.04), Vector2(0.5, 0.07), Vector2(0.5, 0.055), Vector2(0.5, 0.055)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Light:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.5, 0.62, 0.78, 1.3, 1.6, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.75, 0.42, 0.16, 0), Color(0.75, 0.42, 0.16, 0), Color(0.75, 0.42, 0.16, 0.35), Color(0.75, 0.42, 0.16, 0.05), Color(0.75, 0.42, 0.16, 0.05), Color(0.75, 0.42, 0.16, 1), Color(0.75, 0.42, 0.16, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Light:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.62, 1.3, 1.75, 1.95, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.1), Vector2(0.5, 0.1), Vector2(0.5, 0.1), Vector2(0.5, 0.52), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Crutch:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1.9, 2.05, 2.2, 2.32, 5.2, 5.4, 5.7, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(-74, -35), Vector2(-74, -35), Vector2(-40, -41), Vector2(-13, -35), Vector2(-13, -35), Vector2(-13, -35), Vector2(-16, -38), Vector2(-74, -35), Vector2(-74, -35)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Cane:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 2.3, 2.45, 2.6, 4.9, 5.05, 5.35, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(74, -32), Vector2(74, -32), Vector2(44, -39), Vector2(15, -32), Vector2(15, -32), Vector2(20, -36), Vector2(74, -32), Vector2(74, -32)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("Crutch/Eyes:scale")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0, 3, 3.12, 3.9, 3.97, 4.04, 5.1, 5.2, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 0.05), Vector2(1, 0.05), Vector2(1, 1), Vector2(1, 1), Vector2(1, 0.05), Vector2(1, 1), Vector2(1, 1), Vector2(1, 0.05), Vector2(1, 0.05)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("Cane/Eyes:scale")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0, 2.8, 2.92, 4.3, 4.37, 4.44, 4.8, 4.9, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(1, 0.05), Vector2(1, 0.05), Vector2(1, 1), Vector2(1, 1), Vector2(1, 0.05), Vector2(1, 1), Vector2(1, 1), Vector2(1, 0.05), Vector2(1, 0.05)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("ShadeCrutch:modulate")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0, 1.95, 2.4, 5.1, 5.6, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("ShadeCrutch:scale")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0, 1.95, 2.5, 5.1, 5.6, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.1), Vector2(0.5, 0.1), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.15), Vector2(0.5, 0.15)]
+}
+tracks/9/type = "value"
+tracks/9/imported = false
+tracks/9/enabled = true
+tracks/9/path = NodePath("ShadeCane:modulate")
+tracks/9/interp = 1
+tracks/9/loop_wrap = true
+tracks/9/keys = {
+"times": PackedFloat32Array(0, 2.35, 2.8, 4.8, 5.3, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/10/type = "value"
+tracks/10/imported = false
+tracks/10/enabled = true
+tracks/10/path = NodePath("ShadeCane:scale")
+tracks/10/interp = 1
+tracks/10/loop_wrap = true
+tracks/10/keys = {
+"times": PackedFloat32Array(0, 2.35, 2.9, 4.8, 5.3, 6.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.1), Vector2(0.5, 0.1), Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.15), Vector2(0.5, 0.15)]
+}
+tracks/11/type = "value"
+tracks/11/imported = false
+tracks/11/enabled = true
+tracks/11/path = NodePath("Inside:modulate")
+tracks/11/interp = 1
+tracks/11/loop_wrap = true
+tracks/11/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/12/type = "value"
+tracks/12/imported = false
+tracks/12/enabled = true
+tracks/12/path = NodePath("Cat:modulate")
+tracks/12/interp = 1
+tracks/12/loop_wrap = true
+tracks/12/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="open"]
+resource_name = "open"
+length = 3.2
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Flap:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.6),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.055), Vector2(0.5, 0.06)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Light:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.7, 1.5, 2.3),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Color(0.75, 0.42, 0.16, 1), Color(0.75, 0.42, 0.16, 0.93), Color(0.75, 0.42, 0.16, 1), Color(0.75, 0.42, 0.16, 0.95)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Light:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(0.5, 0.5)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Crutch:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(-74, -35)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Cane:position")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Vector2(74, -32)]
+}
+tracks/5/type = "value"
+tracks/5/imported = false
+tracks/5/enabled = true
+tracks/5/path = NodePath("ShadeCrutch:modulate")
+tracks/5/interp = 1
+tracks/5/loop_wrap = true
+tracks/5/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/6/type = "value"
+tracks/6/imported = false
+tracks/6/enabled = true
+tracks/6/path = NodePath("ShadeCane:modulate")
+tracks/6/interp = 1
+tracks/6/loop_wrap = true
+tracks/6/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/7/type = "value"
+tracks/7/imported = false
+tracks/7/enabled = true
+tracks/7/path = NodePath("Inside:modulate")
+tracks/7/interp = 1
+tracks/7/loop_wrap = true
+tracks/7/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/8/type = "value"
+tracks/8/imported = false
+tracks/8/enabled = true
+tracks/8/path = NodePath("Cat:modulate")
+tracks/8/interp = 1
+tracks/8/loop_wrap = true
+tracks/8/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+
+[sub_resource type="Animation" id="shuts"]
+resource_name = "shuts"
+length = 0.7
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Inside:modulate")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Cat:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 0)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Flap:scale")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.22, 0.36, 0.5, 0.6, 0.7),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.055), Vector2(0.5, 0.5), Vector2(0.5, 0.4), Vector2(0.5, 0.5), Vector2(0.5, 0.48), Vector2(0.5, 0.5)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Light:modulate")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 0.22),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Color(0.75, 0.42, 0.16, 1), Color(0.75, 0.42, 0.16, 0)]
+}
+
+[sub_resource type="Animation" id="peeks"]
+resource_name = "peeks"
+length = 4.2
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Flap:scale")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.6, 2.9, 3.1, 3.25, 3.4, 4.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.5), Vector2(0.5, 0.36), Vector2(0.5, 0.36), Vector2(0.5, 0.5), Vector2(0.5, 0.475), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Inside:modulate")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.05, 3, 3.3, 4.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 1), Color(0.05, 0.04, 0.06, 1), Color(0.05, 0.04, 0.06, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 1)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Cat:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 0.3, 0.6, 2.8, 3, 4.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0), Color(1, 1, 1, 0)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("Cat:position")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1, 1.3, 1.9, 2.2, 4.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0, -13), Vector2(0, -13), Vector2(-14, -13), Vector2(-14, -13), Vector2(14, -13), Vector2(14, -13)]
+}
+tracks/4/type = "value"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("Cat:scale")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(0, 1.55, 1.62, 1.7, 4.2),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, 0.05), Vector2(0.5, 0.5), Vector2(0.5, 0.5)]
+}
+
+[sub_resource type="AnimationLibrary" id="flap_library"]
+_data = {
+&"open": SubResource("open"),
+&"opens": SubResource("opens"),
+&"peeks": SubResource("peeks"),
+&"shuts": SubResource("shuts")
+}
+
+[node name="CastleDoorstep" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Lying" type="Node2D" parent="." groups=["draws_walls"]]
+z_index = -2
+
+[node name="Rake1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(130, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("rake")
+
+[node name="Rake2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(830, 320)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("rake")
+
+[node name="RakeDown1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 416)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("rake_down")
+
+[node name="Leaves1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(190, 384)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaves")
+
+[node name="Leaves2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(700, 410)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("leaves_b")
+
+[node name="Front1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 112)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("front")
+
+[node name="Lantern1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(262, 94)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
+
+[node name="Lantern2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(698, 94)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lantern")
+
+[node name="Steps1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 250)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("steps")
+
+[node name="Mat1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(480, 332)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("mat")
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(262, 110)
+metadata/light_tint = Color(1, 0.72, 0.4, 1)
+metadata/light_reach = 230.0
+metadata/light_strength = 1.0
+metadata/light_flicker = 0.06
+
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(698, 110)
+metadata/light_tint = Color(1, 0.72, 0.4, 1)
+metadata/light_reach = 230.0
+metadata/light_strength = 1.0
+metadata/light_flicker = 0.06
+
+[node name="FlapWay" type="Node2D" parent="." groups=["last_door"]]
+position = Vector2(480, 224)
+
+[node name="Inside" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(0, -47.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("inside")
+z_index = -1
+
+[node name="Cane" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(74, -32)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cane")
+z_index = -1
+
+[node name="Crutch" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(-74, -35)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("crutch")
+z_index = -1
+
+[node name="Eyes" type="Sprite2D" parent="FlapWay/Cane"]
+texture_filter = 1
+position = Vector2(0, -34)
+scale = Vector2(1, 0.05)
+texture = ExtResource("eyes_small")
+
+[node name="Eyes" type="Sprite2D" parent="FlapWay/Crutch"]
+texture_filter = 1
+position = Vector2(0, -50)
+scale = Vector2(1, 0.05)
+texture = ExtResource("eyes_small")
+
+[node name="Cat" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(0, -13)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("eyes_big")
+z_index = -1
+modulate = Color(1, 1, 1, 0)
+
+[node name="Strip" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(0, -112)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("front_strip")
+z_index = 1
+
+[node name="Flap" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(0, -95)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("flap")
+z_index = 2
+centered = false
+offset = Vector2(-76, 0)
+
+[node name="Light" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(0, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("light_fall")
+z_index = -1
+centered = false
+offset = Vector2(-520, 0)
+modulate = Color(0.75, 0.42, 0.16, 0)
+material = SubResource("adds")
+
+[node name="ShadeCrutch" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(-12, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shade_crutch")
+z_index = -1
+centered = false
+offset = Vector2(-150, 0)
+modulate = Color(1, 1, 1, 0)
+
+[node name="ShadeCane" type="Sprite2D" parent="FlapWay"]
+texture_filter = 1
+position = Vector2(22, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("shade_cane")
+z_index = -1
+centered = false
+offset = Vector2(-150, 0)
+modulate = Color(1, 1, 1, 0)
+
+[node name="Glow" type="Marker2D" parent="FlapWay" groups=["light_spot"]]
+position = Vector2(0, -24)
+metadata/light_tint = Color(1, 0.66, 0.3, 1)
+metadata/light_reach = 150.0
+metadata/light_strength = 0.0
+metadata/light_flicker = 0.05
+metadata/light_flame = false
+
+[node name="Skulls" type="Marker2D" parent="FlapWay" groups=["last_door_skulls"]]
+position = Vector2(0, -118)
+
+[node name="Plays" type="AnimationPlayer" parent="FlapWay"]
+root_node = NodePath("..")
+libraries = {
+&"": SubResource("flap_library")
+}
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Boots1" type="Node2D" parent="Props"]
+position = Vector2(752, 304)
+script = ExtResource("prop")
+prop = ExtResource("castle_boots")
+
+[node name="Lamp1" type="Node2D" parent="Props"]
+position = Vector2(284, 266)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
+
+[node name="Lamp2" type="Node2D" parent="Props"]
+position = Vector2(676, 388)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
+
+[node name="Lamp3" type="Node2D" parent="Props"]
+position = Vector2(390, 430)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
+
+[node name="Lamp4" type="Node2D" parent="Props"]
+position = Vector2(570, 430)
+script = ExtResource("prop")
+prop = ExtResource("garden_lamp")
+
+[node name="Cone1" type="Node2D" parent="Props"]
+position = Vector2(108, 258)
+script = ExtResource("prop")
+prop = ExtResource("bush_cone")
+
+[node name="Cone2" type="Node2D" parent="Props"]
+position = Vector2(180, 258)
+script = ExtResource("prop")
+prop = ExtResource("bush_cone")
+
+[node name="Balls1" type="Node2D" parent="Props"]
+position = Vector2(108, 398)
+script = ExtResource("prop")
+prop = ExtResource("bush_balls")
+
+[node name="Balls2" type="Node2D" parent="Props"]
+position = Vector2(180, 398)
+script = ExtResource("prop")
+prop = ExtResource("bush_balls")
+
+[node name="Balls3" type="Node2D" parent="Props"]
+position = Vector2(780, 398)
+script = ExtResource("prop")
+prop = ExtResource("bush_balls")
+
+[node name="Balls4" type="Node2D" parent="Props"]
+position = Vector2(852, 398)
+script = ExtResource("prop")
+prop = ExtResource("bush_balls")
+
+[node name="Cone3" type="Node2D" parent="Props"]
+position = Vector2(852, 258)
+script = ExtResource("prop")
+prop = ExtResource("bush_cone")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(448, 392)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(512, 392)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(448, 420)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(512, 420)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Fountain" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 216.0
+offset_top = 296.0
+offset_right = 280.0
+offset_bottom = 344.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"fountain"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(64, 320)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(896, 320)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(480, 448)
+script = ExtResource("socket")
+facing = 2
+
+[node name="Flap" type="Node2D" parent="."]
+position = Vector2(480, 224)
+script = ExtResource("socket")
+facing = 0
+walkway = &"castle_flap_way"
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

@@ -47,6 +47,12 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## stands against another room's wall, the short doorway breaking the cracked wall opens. Never a
 ## bridge across the void (`MapRules.biome_walkways` leaves it out; `biome_seams` lists it).
 @export var seam: bool = false
+## True for a walkway laid only from a doorway that names it (`RoomSocket.walkway`), however far it walks
+## (`MapRules.longest_bridge`): `MapRules.biome_walkways` leaves it out.
+@export var own_way: bool = false
+## True for a room laid as its scene has it or mirrored across, never up and down: one whose north is drawn as a wall
+## with things on it (a castle's hall).
+@export var upright: bool = false
 ## Seconds after which a downed wizard stands up by itself at full health (the hub: hits hurt there,
 ## but a fall costs nothing; owner, 2026-11-13). Below 0 (the default): never by itself, only by a
 ## teammate's revive or the restart. In such a room everyone down starts no restart.

@@ -1,0 +1,8 @@
+{
+	"about": "Dust and grit lying thick (docs/milestones/crypt-rework.md): the drifts the Old Broom sweeps out of its ring, heaped up against its hall's edge. A quiet grey a shade off the stone, thick enough to hide it, in soft patches, grit in it here and there; thicker and a little paler toward the floor's edge. An area's material.",
+	"base": "#543244",
+	"patches": {"colour": "#593547", "scales": [22, 8], "above": 0.5},
+	"toward_edge": {"colour": "#5f3b4c", "reach": 30, "most": 0.7, "scales": [12, 5]},
+	"speckle": [["#22121d", 0.004], ["#5f3b4c", 0.004], ["#8a6070", 0.0015]],
+	"fine": {"grains": [["#5f3b4c", "#432736", 0.004]]}
+}

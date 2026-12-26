@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://010cghc8jaqj"
+path="res://.godot/imported/arena_01_c_ground_under@2x.png-61a14884d5e47db38df9da1e4df0dc77.image"
+
+[deps]
+
+source_file="res://art/grounds/arena_01_c/arena_01_c_ground_under@2x.png"
+dest_files=["res://.godot/imported/arena_01_c_ground_under@2x.png-61a14884d5e47db38df9da1e4df0dc77.image"]
+
+[params]
+

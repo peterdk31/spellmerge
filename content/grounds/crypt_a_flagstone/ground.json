@@ -1,0 +1,29 @@
+{
+	"about": "The crypt's floor (docs/milestones/crypt-rework.md): large irregular flagstones of one cool, quiet Stone, softly jointed, a lit upper edge, grit and dust gathering toward the floor's edges (its walls and its pits).",
+	"base": "#5c4339",
+	"slabs": {
+		"size": 30,
+		"jitter": 0.85,
+		"squash": 0.8,
+		"tone": "#644a3d",
+		"vary": 0.8,
+		"joint": "#241815",
+		"joint_width": 1.1,
+		"light": "#6a4f41",
+		"light_width": 1.0
+	},
+	"toward_edge": {"colour": "#6a4f41", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["#241815", 0.004], ["#6a4f41", 0.002]],
+	"marks": {
+		"stone": ["#5c4339"],
+		"worn": ["#7d5e4c", "#684d40"],
+		"edge": ["#80614d", "#1e1311"],
+		"earth": ["#3f2d27", "#4c372f", "#30211d", "#755847"],
+		"inlay": ["#2b1d19", "#8c6a54", "#1e1311"],
+		"root": ["#61483c", "#32231e"],
+		"damp": ["#372722"],
+		"soot": ["#1e1311"],
+		"wine": ["#382822"],
+		"moss": ["#563f35"]
+	}
+}

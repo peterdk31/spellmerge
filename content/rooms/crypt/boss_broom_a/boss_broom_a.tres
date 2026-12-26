@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="RoomBase" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="1_base"]
+[ext_resource type="PackedScene" path="res://content/rooms/crypt/boss_broom_a/boss_broom_a.tscn" id="2_scene"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_air.tres" id="9_air"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/crypt_ambience.tres" id="10_ambience"]
+[ext_resource type="Resource" path="res://content/rooms/crypt/boss_broom_a/mist.tres" id="11_mist"]
+[ext_resource type="JSON" path="res://content/rooms/crypt/boss_broom_a/boss_broom_a.shape.json" id="20_shape"]
+[ext_resource type="Script" path="res://core/base/prop_regrowth.gd" id="30_regrowth"]
+
+[sub_resource type="Resource" id="dust_gathers"]
+script = ExtResource("30_regrowth")
+props = Array[StringName]([&"dust_heap"])
+broken = &"burnt"
+also_broken = Array[StringName]([&"scattered"])
+after = 20.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"boss_broom_a"
+display_name = "The broom's crypt"
+biome = &"crypt"
+kinds = Array[StringName]([&"boss"])
+scene = ExtResource("2_scene")
+ground_shape = ExtResource("20_shape")
+ambient = 0.6
+soft_light = 1.0
+body_lift = 1.6
+shade = Color(1, 0.84, 0.7, 1)
+air = ExtResource("9_air")
+ambience = ExtResource("10_ambience")
+mist = ExtResource("11_mist")
+regrowth = SubResource("dust_gathers")
+floor_mark_colors = PackedColorArray(0.341177, 0.325491, 0.478432, 1, 0.290197, 0.274510, 0.388236, 1, 0.168628, 0.156863, 0.250981, 1)
+debris_colors = PackedColorArray(0.639216, 0.623530, 0.721569, 1, 0.478432, 0.462746, 0.580393, 1, 0.168628, 0.156863, 0.250981, 1)

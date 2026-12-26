@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_stance.gd" id="stance"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Resource" path="res://content/enemies/manners/light.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/feather_duster/back@2x.png" id="art_back"]
+[ext_resource type="Texture2D" path="res://content/enemies/feather_duster/handle@2x.png" id="art_handle"]
+[ext_resource type="Texture2D" path="res://content/enemies/feather_duster/skirt_left@2x.png" id="art_skirt_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/feather_duster/skirt_right@2x.png" id="art_skirt_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/feather_duster/crown@2x.png" id="art_crown"]
+[ext_resource type="Texture2D" path="res://content/enemies/feather_duster/heart@2x.png" id="art_heart"]
+
+[sub_resource type="Resource" id="stance_winds"]
+script = ExtResource("stance")
+whirls = 5.0
+sinks = -0.08
+rises = 5.0
+comes = 0.1
+goes = 0.12
+
+[sub_resource type="Resource" id="stance_after"]
+script = ExtResource("stance")
+when = 3
+lasts = 1.3
+shakes = 11.0
+rate = 1.5
+sinks = 0.09
+mood = 4
+comes = 0.2
+goes = 0.4
+
+[node name="FeatherDuster" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 19.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+stances = Array[ExtResource("stance")]([SubResource("stance_winds"), SubResource("stance_after")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Back" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -24)
+texture = ExtResource("art_back")
+offset = Vector2(0, 19)
+script = ExtResource("staff_part")
+hang = 0.25
+whip = 4.0
+flinch = 200.0
+stiffness = 90.0
+damping = 5.0
+flutter = 1.6
+flutter_rate = 0.35
+fling = 1.4
+
+[node name="Handle" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10.5)
+texture = ExtResource("art_handle")
+offset = Vector2(0, -24)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="SkirtLeft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-4.5, -25.5)
+texture = ExtResource("art_skirt_left")
+offset = Vector2(-10, 13)
+script = ExtResource("staff_part")
+whip = 7.0
+opens = 26.0
+snap = -380.0
+flinch = 260.0
+stiffness = 80.0
+damping = 4.5
+flutter = 2.2
+flutter_rate = 0.4
+fling = 1.4
+
+[node name="SkirtRight" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(4.5, -25.5)
+texture = ExtResource("art_skirt_right")
+offset = Vector2(11, 13)
+script = ExtResource("staff_part")
+whip = 7.0
+opens = -26.0
+snap = 380.0
+flinch = 260.0
+stiffness = 80.0
+damping = 4.5
+flutter = 2.2
+flutter_rate = 0.4
+phase = 0.45
+fling = 1.4
+
+[node name="Crown" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -30)
+texture = ExtResource("art_crown")
+offset = Vector2(0, -8)
+script = ExtResource("staff_part")
+hang = -0.2
+whip = 8.0
+flinch = 300.0
+stiffness = 80.0
+damping = 4.5
+flutter = 2.6
+flutter_rate = 0.5
+fling = 1.6
+
+[node name="Heart" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -20)
+texture = ExtResource("art_heart")
+offset = Vector2(0, -9)
+script = ExtResource("staff_part")
+whip = 1.5
+flinch = 110.0
+stiffness = 190.0
+damping = 10.0
+carries_face = true
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(0, -40)
+glow = Color(1, 0.839, 0.984, 1)

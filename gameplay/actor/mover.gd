@@ -90,6 +90,10 @@ const DERIVED: Array[StringName] = [&"_done_modes", &"_done_tags", &"_done_walle
 ## Walking speed in pixels per second at full tilt (an enemy's from `EnemyBase.move_speed`).
 @export var speed: float = 90.0
 
+## Whether the last move of its spells that ended was ended by something hard (as `caster_move_finished` tells it), till the
+## next begins.
+var ended_walled: bool = false
+
 ## The moves running (the first `_count`): each one's mode, velocity, seconds left (0 or less:
 ## done, answered next step), its card's tag, its homing (a dash's, or null), its speed curve
 ## (`MoveCurve`; NONE for an even one), its whole time and whether a wall ended it (`held_up`, a pin
@@ -506,6 +510,7 @@ func _on_caster_move_requested(player: int, mode: StringName, move: Vector2, sec
 	if _count == _lefts.size():
 		# Full: grow (rare; the steady state allocates nothing).
 		_grow(_count * 2)
+	ended_walled = false
 	var time: float = maxf(seconds, MIN_SECONDS)
 	_modes[_count] = mode
 	_velocities[_count] = move / time
@@ -612,6 +617,7 @@ func _answer() -> void:
 		_done_modes[done] = _modes[at]
 		_done_tags[done] = _tags[at]
 		_done_walled[done] = _walled[at]
+		ended_walled = _walled[at] != 0
 		done += 1
 		flew = flew or _modes[at] == &"leap"
 		_count -= 1

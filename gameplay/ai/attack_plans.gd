@@ -258,6 +258,8 @@ static func begin(brain: AIBrain) -> bool:
 	if not plan.by_circle:
 		for at: int in plan.staffs:
 			_take_up(brain, plan, at)
+	if plan.sees and not _is_clear(brain, plan):
+		return false
 	if plan.takes_turn:
 		brain.went_last = true
 		# Should a daze end it before `finish`, its partners' patience counts from here.
@@ -268,6 +270,8 @@ static func begin(brain: AIBrain) -> bool:
 				other.went_last = false
 	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.attack_next
 	brain.attack_from[clock_of] = brain.clock + brain.profile.attack_plans[clock_of].every
+	if brain.actor.mover != null:
+		brain.actor.mover.ended_walled = false
 	brain.begin_attack(plan.seconds)
 	if brain.actor.hooks != null:
 		brain.actor.hooks.line = plan.hooks
@@ -283,9 +287,21 @@ static func begin(brain: AIBrain) -> bool:
 	return true
 
 
+## Whether nothing is in the way of `plan` to its target, and no run of it would end in a hole or in harm.
+static func _is_clear(brain: AIBrain, plan: AttackPlan) -> bool:
+	if not brain.line_clear:
+		return false
+	var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
+	for at: int in plan.staffs:
+		var hand: int = hand_of(brain, at)
+		if hand >= 0 and not brain.move_ends_well(hand, way):
+			return false
+	return true
+
+
 ## The attack under way is over: the next is drawn, due after this one's pause and what its body is open for.
 static func finish(brain: AIBrain) -> void:
-	var opening: AttackOpening = current(brain).opening
+	var opening: AttackOpening = opening_now(brain)
 	brain.attack_due = brain.clock + maxf(pause_after(brain, current(brain)), opening.seconds if opening != null else 0.0)
 	if current(brain).stuck > 0.0 and brain.actor.combat != null:
 		brain.actor.combat.daze(brain.actor, current(brain).stuck, current(brain).stuck_takes)
@@ -293,6 +309,25 @@ static func finish(brain: AIBrain) -> void:
 		brain.opening_until = brain.attack_due
 		brain.turn_since = brain.attack_due
 	draw(brain)
+
+
+## What the body is open for as the attack under way ends now (null: nothing).
+static func opening_now(brain: AIBrain) -> AttackOpening:
+	var opening: AttackOpening = current(brain).opening
+	return opening if opening != null and (not opening.at_wall or has_stuck(brain)) else null
+
+
+## Whether the run of the attack under way that may stick (`AttackOpening.at_wall`) has left: it goes, and sticks, the way
+## it was told, wherever its target is by then.
+static func has_set_off(brain: AIBrain) -> bool:
+	var opening: AttackOpening = current(brain).opening
+	return opening != null and opening.at_wall and brain.attack_wound != 0 and winding(brain) < 0
+
+
+## Whether the attack under way ran into something it sticks in (`AttackOpening.at_wall`).
+static func has_stuck(brain: AIBrain) -> bool:
+	var opening: AttackOpening = current(brain).opening
+	return opening != null and opening.at_wall and brain.actor.mover != null and brain.actor.mover.ended_walled
 
 
 ## The pause after `plan`, shorter as its health falls (`AIProfile.attack_pause_least`).

@@ -1,0 +1,61 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.35,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7207
+ },
+ "layers": [
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 320,
+   "ring": 0.05,
+   "gain": 0
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "iron",
+   "pitch": 700,
+   "hardness": 0.4,
+   "ring": 0.25,
+   "gain": -7
+  },
+  {
+   "name": "bits",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 700,
+    "to": 2000
+   },
+   "count": 3,
+   "over": 0.15,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -7,
+ "notes": "A tug at the wall: the iron grates and does not come."
+}

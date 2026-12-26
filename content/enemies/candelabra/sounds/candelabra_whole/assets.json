@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/candelabra/sounds/candelabra_whole/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/candelabra/sounds/candelabra_whole/candelabra_whole.sound.json",
+			"recipe_hash": "sha256:458724650e4797c155e25abb8bd8c0b3f180d3d9db3c540567f7383fcfbceae0",
+			"audio_hash": "sha256:095852e427907631b39411ad2349ae3e2f4e4adad619517c17f45ac6d2f4412d",
+			"loudness": -33.0,
+			"peak": -15.8
+		},
+		{
+			"path": "content/enemies/candelabra/sounds/candelabra_whole/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/candelabra/sounds/candelabra_whole/candelabra_whole.sound.json",
+			"recipe_hash": "sha256:458724650e4797c155e25abb8bd8c0b3f180d3d9db3c540567f7383fcfbceae0",
+			"audio_hash": "sha256:e35d4986b975e67a3327759255c6b1c67e77642878657a4e49160d128c7ec508",
+			"loudness": -33.0,
+			"peak": -15.3
+		},
+		{
+			"path": "content/enemies/candelabra/sounds/candelabra_whole/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/candelabra/sounds/candelabra_whole/candelabra_whole.sound.json",
+			"recipe_hash": "sha256:458724650e4797c155e25abb8bd8c0b3f180d3d9db3c540567f7383fcfbceae0",
+			"audio_hash": "sha256:97f473b2fe24800c227d7e0d4c983a48440e8e034757531504a69c810b829f00",
+			"loudness": -33.0,
+			"peak": -16.2
+		},
+		{
+			"path": "content/enemies/candelabra/sounds/candelabra_whole/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/candelabra/sounds/candelabra_whole/candelabra_whole.sound.json",
+			"recipe_hash": "sha256:458724650e4797c155e25abb8bd8c0b3f180d3d9db3c540567f7383fcfbceae0",
+			"audio_hash": "sha256:908f9c0dee6700d94a373dbea057e8dcc05a76f48e334a6d7b6c273f8fbaa242",
+			"loudness": -33.0,
+			"peak": -15.3
+		}
+	]
+}

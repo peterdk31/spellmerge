@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_sticks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_sticks/latchkey_sticks.sound.json",
+			"recipe_hash": "sha256:ac4afc29d5af6bf336fd02c7a5d61079b6d0a211e622908065e90195a2789290",
+			"audio_hash": "sha256:face8f40111d039659222826e1087051339f5383190a64bc341ad369f2a13032",
+			"loudness": -26.0,
+			"peak": -6.7
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_sticks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_sticks/latchkey_sticks.sound.json",
+			"recipe_hash": "sha256:ac4afc29d5af6bf336fd02c7a5d61079b6d0a211e622908065e90195a2789290",
+			"audio_hash": "sha256:e539cb6e8b07038906f73fbea24cfa0886aab2229ce1f754914a79733f4c2bcc",
+			"loudness": -26.0,
+			"peak": -7.6
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_sticks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_sticks/latchkey_sticks.sound.json",
+			"recipe_hash": "sha256:ac4afc29d5af6bf336fd02c7a5d61079b6d0a211e622908065e90195a2789290",
+			"audio_hash": "sha256:ecf1a57325dc6a495a9d5f7faab88d8af2946bac215b57f3ff612a7aa48d3b0e",
+			"loudness": -26.0,
+			"peak": -7.1
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_sticks/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_sticks/latchkey_sticks.sound.json",
+			"recipe_hash": "sha256:ac4afc29d5af6bf336fd02c7a5d61079b6d0a211e622908065e90195a2789290",
+			"audio_hash": "sha256:9401bbd764933dab458ef5be1a6c82d1d98a183b16d514e72db9c7c7bf52d79c",
+			"loudness": -26.0,
+			"peak": -7.1
+		}
+	]
+}

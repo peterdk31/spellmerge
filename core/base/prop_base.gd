@@ -120,6 +120,22 @@ func shown_name() -> String:
 	return display_name if display_name != "" else String(id).replace("_", " ").capitalize()
 
 
+## Whether it gives light in its state `now`, and a hit of one of `elements` takes it into one that gives none: what an AI
+## asks to put a light out.
+func put_out_by(now: PropState, elements: Array[StringName]) -> bool:
+	if now == null or not now.hittable or not _shines(now.state_id):
+		return false
+	for row in now.triggers:
+		if row != null and row.when == PropTrigger.When.ELEMENT_HIT and row.then != &"" and elements.has(row.element) and not _shines(row.then):
+			return true
+	return false
+
+
+func _shines(state_id: StringName) -> bool:
+	var look: PropStateLook = look_of(state_id)
+	return look != null and look.light_reach > 0.0
+
+
 ## The look of the state `state_id`: its own, else the one for every state, else null.
 func look_of(state_id: StringName) -> PropStateLook:
 	var every: PropStateLook = null

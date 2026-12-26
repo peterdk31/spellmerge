@@ -1,0 +1,68 @@
+{
+	"back": {
+		"position": [
+			0.0,
+			-24.0
+		],
+		"offset": [
+			0.0,
+			19.0
+		],
+		"under": ""
+	},
+	"handle": {
+		"position": [
+			0.0,
+			10.5
+		],
+		"offset": [
+			0.0,
+			-24.0
+		],
+		"under": ""
+	},
+	"skirt_left": {
+		"position": [
+			-4.5,
+			-25.5
+		],
+		"offset": [
+			-10.0,
+			13.0
+		],
+		"under": ""
+	},
+	"skirt_right": {
+		"position": [
+			4.5,
+			-25.5
+		],
+		"offset": [
+			11.0,
+			13.0
+		],
+		"under": ""
+	},
+	"crown": {
+		"position": [
+			0.0,
+			-30.0
+		],
+		"offset": [
+			0.0,
+			-8.0
+		],
+		"under": ""
+	},
+	"heart": {
+		"position": [
+			0.0,
+			-20.0
+		],
+		"offset": [
+			0.0,
+			-9.0
+		],
+		"under": ""
+	}
+}

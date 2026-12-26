@@ -1,0 +1,130 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_stance.gd" id="stance"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/door_knocker/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/door_knocker/plate@2x.png" id="art_plate"]
+[ext_resource type="Texture2D" path="res://content/enemies/door_knocker/ring@2x.png" id="art_ring"]
+[ext_resource type="Texture2D" path="res://content/enemies/door_knocker/face@2x.png" id="art_face"]
+
+[sub_resource type="Resource" id="stance_winds"]
+script = ExtResource("stance")
+rises = 15.0
+lean = -7.0
+sinks = -0.05
+comes = 0.12
+goes = 0.06
+squash = 5.0
+end_cue = &"knocker_knocks"
+
+[sub_resource type="Resource" id="stance_open"]
+script = ExtResource("stance")
+when = 2
+cue = &"knocker_listens"
+lean = 15.0
+shift = 3.0
+sinks = 0.05
+mood = 1
+shakes = 1.0
+rate = 1.2
+shake_cue = &"knocker_hums"
+cue_up = 40.0
+comes = 0.35
+goes = 0.3
+
+[node name="DoorKnocker" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 15.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+stances = Array[ExtResource("stance")]([SubResource("stance_winds"), SubResource("stance_open")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10.5)
+texture = ExtResource("art_shaft")
+offset = Vector2(0, -32)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="Plate" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -21.5)
+texture = ExtResource("art_plate")
+offset = Vector2(0, -25)
+script = ExtResource("staff_part")
+flinch = 60.0
+whip = 0.8
+stiffness = 210.0
+damping = 11.0
+fling = 1.1
+
+[node name="Ring" type="Sprite2D" parent="Sprite/Plate"]
+use_parent_material = true
+position = Vector2(0, -10)
+texture = ExtResource("art_ring")
+offset = Vector2(0, 29)
+script = ExtResource("staff_part")
+hang = 0.8
+whip = 14.0
+opens = -30.0
+opens_from_aim = true
+snap = 520.0
+flinch = 320.0
+stiffness = 70.0
+damping = 3.2
+flutter = 1.6
+flutter_rate = 0.3
+fling = 1.6
+
+[node name="Face" type="Sprite2D" parent="Sprite/Plate"]
+use_parent_material = true
+position = Vector2(0, -3)
+texture = ExtResource("art_face")
+offset = Vector2(0, -24)
+script = ExtResource("staff_part")
+carries_face = true
+fling = 1.2
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(0, -46)
+glow = Color(1, 0.8, 0.42, 1)

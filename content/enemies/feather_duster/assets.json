@@ -1,0 +1,58 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/feather_duster/back@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/feather_duster.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Feather Duster, a staff whose head is a soft ball of drooping dusky plumes, its face deep in the feathers, drawn in loose parts: the plumes behind. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/feather_duster/handle@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/feather_duster.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Feather Duster, a staff whose head is a soft ball of drooping dusky plumes, its face deep in the feathers, drawn in loose parts: its turned dark wooden handle with brass bands. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/feather_duster/skirt_left@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/feather_duster.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Feather Duster, a staff whose head is a soft ball of drooping dusky plumes, its face deep in the feathers, drawn in loose parts: the plumes hanging to its left. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/feather_duster/skirt_right@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/feather_duster.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Feather Duster, a staff whose head is a soft ball of drooping dusky plumes, its face deep in the feathers, drawn in loose parts: the plumes hanging to its right. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/feather_duster/crown@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/feather_duster.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Feather Duster, a staff whose head is a soft ball of drooping dusky plumes, its face deep in the feathers, drawn in loose parts: the plumes on its crown. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/feather_duster/heart@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/feather_duster.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Feather Duster, a staff whose head is a soft ball of drooping dusky plumes, its face deep in the feathers, drawn in loose parts: the short feathers its face sits in. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

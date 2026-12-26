@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
+			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
+			"audio_hash": "sha256:00e1d37c48beb8eef26c6c8753aefc79369ccc913b55abfbcd9c8567cb4a257b",
+			"loudness": -31.0,
+			"peak": -13.4
+		},
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
+			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
+			"audio_hash": "sha256:f78798d1e05dfcf8973077fd251ca6cec6d53651a7eb13d32dfec145fea5d34f",
+			"loudness": -31.0,
+			"peak": -12.8
+		},
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
+			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
+			"audio_hash": "sha256:c9c0e303d369c9028e315c4b1763d784cea7acf3485615cff5cd940ad4c44cb8",
+			"loudness": -31.0,
+			"peak": -13.2
+		},
+		{
+			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
+			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
+			"audio_hash": "sha256:eb0ecb5099c724d4f19f7cdfe3ce1347d953d6cd9042e2296e8dcf4e4b4df7fd",
+			"loudness": -31.0,
+			"peak": -13.0
+		}
+	]
+}

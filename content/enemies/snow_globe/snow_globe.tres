@@ -1,0 +1,75 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
+[ext_resource type="PackedScene" path="res://content/enemies/snow_globe/snow_globe.tscn" id="scene"]
+
+[sub_resource type="Resource" id="staff"]
+script = ExtResource("staff")
+id = &"snow_globe"
+display_name = "Snow Globe's snowfall"
+slots = 3
+draw = 1
+wind_up = 1.1
+wind_cue = &"globe_shakes"
+cast_cue = &"globe_snows"
+cooldown = 0.6
+spread = 0.0
+max_mana = 16.0
+mana_regen = 8.0
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("entry")
+staff = SubResource("staff")
+cards = Array[StringName]([&"bigger", &"frost", &"lob"])
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("opening")
+cue = &"globe_settles"
+seconds = 2.2
+takes = 1.5
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 1.25
+pause = 1.0
+once = true
+within = 112.0
+sees = true
+opening = SubResource("opening")
+
+[sub_resource type="Resource" id="profile"]
+script = ExtResource("profile")
+name = "snow_globe"
+aggression = 0.3
+caution = 0.4
+lead = 0.3
+dodge = 0.05
+stands_off = 90.0
+attack_plans = Array[ExtResource("plan")]([SubResource("attack")])
+attack_first = 0.8
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats")
+mass = 2.5
+
+[resource]
+script = ExtResource("base")
+id = &"snow_globe"
+display_name = "Snow Globe"
+max_health = 34.0
+move_speed = 22.0
+contact_damage = 0
+scene = ExtResource("scene")
+stats = SubResource("stats")
+staffs = Array[ExtResource("entry")]([SubResource("entry")])
+profile = SubResource("profile")
+cost = 5
+coins = 3
+coins_most = 4

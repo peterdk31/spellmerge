@@ -74,6 +74,9 @@ extends Resource
 @export_range(-1.0, 1.0) var far_lean: float = 0.0
 ## Drawn, and begun, only with its target within so many px (0: from anywhere).
 @export_range(0.0, 1000.0) var within: float = 0.0
+## Begun only with nothing in the way to its target; till then the body walks to where that is so. For a body that shares
+## its room with pillars, whose shots or runs would end in them.
+@export var sees: bool = false
 ## A big attack of a body with partners (`Actor.partners`): made only while none of them is in one, nor in
 ## the pause after one (its opening), and in turn with theirs (`AIAttackPlans.has_turn`). Alone it is as any.
 @export var takes_turn: bool = false

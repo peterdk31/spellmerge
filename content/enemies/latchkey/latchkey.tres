@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="PackedScene" path="res://content/enemies/latchkey/latchkey.tscn" id="scene"]
+
+[sub_resource type="Resource" id="staff"]
+script = ExtResource("staff")
+id = &"latchkey"
+display_name = "Latchkey's run"
+slots = 3
+draw = 1
+wind_up = 0.75
+wind_cue = &"latchkey_sets"
+move_cue = &"latchkey_runs"
+wall_cue = &"latchkey_sticks"
+cooldown = 0.6
+spread = 0.0
+max_mana = 36.0
+mana_regen = 20.0
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("entry")
+staff = SubResource("staff")
+cards = Array[StringName]([&"reach", &"heavy", &"dash"])
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("opening")
+cue = &"latchkey_stuck"
+seconds = 2.2
+takes = 1.5
+at_wall = true
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 1.8
+pause = 0.8
+once = true
+follows = true
+within = 128.0
+sees = true
+opening = SubResource("opening")
+
+[sub_resource type="Resource" id="profile"]
+script = ExtResource("profile")
+name = "latchkey"
+aggression = 0.85
+caution = 0.2
+lead = 0.0
+dodge = 0.25
+stands_off = 84.0
+aim_lock = 0.35
+attack_plans = Array[ExtResource("plan")]([SubResource("attack")])
+attack_first = 0.6
+
+[resource]
+script = ExtResource("base")
+id = &"latchkey"
+display_name = "Latchkey"
+max_health = 16.0
+move_speed = 56.0
+contact_damage = 0
+shows_lanes = true
+scene = ExtResource("scene")
+staffs = Array[ExtResource("entry")]([SubResource("entry")])
+profile = SubResource("profile")
+cost = 3
+coins = 1
+coins_most = 3

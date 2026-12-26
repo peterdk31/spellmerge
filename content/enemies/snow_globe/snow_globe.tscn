@@ -1,0 +1,172 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_stance.gd" id="stance"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment_part"]
+[ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="lamp"]
+[ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/snow_globe/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/snow_globe/glass@2x.png" id="art_glass"]
+[ext_resource type="Texture2D" path="res://content/enemies/snow_globe/drift@2x.png" id="art_drift"]
+[ext_resource type="Texture2D" path="res://content/enemies/snow_globe/flakes@2x.png" id="art_flakes"]
+[ext_resource type="Texture2D" path="res://content/enemies/snow_globe/bowl@2x.png" id="art_bowl"]
+
+[sub_resource type="Resource" id="stance_winds"]
+script = ExtResource("stance")
+shakes = 15.0
+rate = 4.6
+rises = 4.0
+sinks = -0.03
+comes = 0.1
+goes = 0.12
+shake_cue = &"globe_rattles"
+cue_up = 34.0
+squash = 1.5
+
+[sub_resource type="Resource" id="stance_open"]
+script = ExtResource("stance")
+when = 2
+cue = &"globe_settles"
+sinks = 0.07
+shakes = 3.0
+rate = 0.7
+mood = 4
+comes = 0.4
+goes = 0.3
+
+[node name="SnowGlobe" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 17.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+winds_at = Vector2(0, -32)
+stances = Array[ExtResource("stance")]([SubResource("stance_winds"), SubResource("stance_open")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10.5)
+texture = ExtResource("art_shaft")
+offset = Vector2(0, -14)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="Glass" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -12.5)
+texture = ExtResource("art_glass")
+offset = Vector2(0, -34)
+script = ExtResource("staff_part")
+whip = 0.8
+flinch = 60.0
+stiffness = 210.0
+damping = 11.0
+fling = 1.2
+
+[node name="Drift" type="Sprite2D" parent="Sprite/Glass"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("art_drift")
+offset = Vector2(0, -5)
+script = ExtResource("moment_part")
+at_cast = 2
+cast_in = 0.05
+cast_for = 1.5
+cast_out = 1.0
+fling = 0.6
+
+[node name="Flakes" type="Sprite2D" parent="Sprite/Glass"]
+use_parent_material = true
+position = Vector2(0, -35)
+texture = ExtResource("art_flakes")
+offset = Vector2(5, 3)
+script = ExtResource("staff_part")
+grows = true
+fades = true
+grows_from = 0.1
+grows_to = 0.45
+whip = 9.0
+flutter = 16.0
+flutter_rate = 2.4
+stiffness = 60.0
+damping = 2.0
+fling = 0.6
+
+[node name="Settling" type="Sprite2D" parent="Sprite/Glass"]
+use_parent_material = true
+position = Vector2(0, -35)
+texture = ExtResource("art_flakes")
+offset = Vector2(5, 3)
+script = ExtResource("moment_part")
+at_cast = 1
+cast_in = 0.05
+cast_for = 1.5
+cast_out = 1.0
+cast_turn = 50.0
+whip = 9.0
+flutter = 7.0
+flutter_rate = 0.5
+stiffness = 30.0
+damping = 3.0
+fling = 0.6
+
+[node name="Bowl" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 3.5)
+texture = ExtResource("art_bowl")
+offset = Vector2(0, -16)
+script = ExtResource("staff_part")
+flinch = 50.0
+stiffness = 210.0
+damping = 11.0
+carries_face = true
+
+[node name="Lamp" type="Node2D" parent="Sprite/Glass"]
+position = Vector2(17.5, -34)
+script = ExtResource("lamp")
+reach = 62.0
+strength = 0.5
+tint = Color(1, 0.82, 0.5, 1)
+flicker = 0.1
+ground = Vector2(-9, 42)
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(0, -20.5)
+glow = Color(0.784, 0.949, 1, 1)

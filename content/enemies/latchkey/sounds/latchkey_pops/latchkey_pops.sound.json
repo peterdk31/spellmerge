@@ -1,0 +1,72 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.55,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7208
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 5200
+   },
+   "last": 0.006,
+   "gain": 0
+  },
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 260,
+   "ring": 0.06,
+   "gain": 0
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "iron",
+   "pitch": 980,
+   "hardness": 0.7,
+   "ring": 0.6,
+   "gain": -6
+  },
+  {
+   "name": "bits",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 500,
+    "to": 1700
+   },
+   "count": 8,
+   "over": 0.3,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -9,
+   "start": 0.03
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -3,
+ "notes": "It comes out with a pop and a rattle of stone."
+}

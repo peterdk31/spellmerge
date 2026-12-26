@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"latchkey_tugs"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"chip", "count": 4, "radius": 20.0, "spread": 110.0, "up": 1.0, "color": Color(0.45, 0.43, 0.5, 1)}, {"part": &"motes", "kind": &"spark", "count": 5, "radius": 20.0, "spread": 110.0, "up": 0.8, "color": Color(0.93, 0.74, 0.36, 1)}, {"part": &"light", "radius": 64.0, "strength": 0.5, "seconds": 0.35, "color": Color(1, 0.8, 0.45, 1)}])
+sound = &"latchkey_tugs"

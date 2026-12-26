@@ -1,0 +1,72 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7206
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1100,
+    "to": 7000
+   },
+   "last": 0.007,
+   "gain": 2
+  },
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 170,
+   "ring": 0.1,
+   "gain": 0
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "iron",
+   "pitch": 560,
+   "hardness": 0.8,
+   "ring": 0.7,
+   "gain": -5
+  },
+  {
+   "name": "bits",
+   "source": "debris",
+   "material": "stone",
+   "pitch": {
+    "from": 500,
+    "to": 1700
+   },
+   "count": 7,
+   "over": 0.25,
+   "bunch": 1.0,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -12,
+   "start": 0.04
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": 0,
+ "notes": "Its bit goes into the wall: a hard chop of iron in stone, ringing."
+}

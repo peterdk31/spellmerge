@@ -1,0 +1,59 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7205
+ },
+ "layers": [
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.25,
+     3000
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.04,
+    "decay": 0.25
+   },
+   "gain": 0
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "iron",
+   "pitch": 900,
+   "hardness": 0.5,
+   "ring": 0.4,
+   "gain": -12
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "Off along its lane, scraping the floor."
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_knocks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_knocks/knocker_knocks.sound.json",
+			"recipe_hash": "sha256:459bee3a35a55c2a5327ebcb030ad834c4bcaeaab44ebe46295c04d77bdfb68b",
+			"audio_hash": "sha256:82884bc96cb6bc769d4f960e4fe6a60474e9cef157ef6251929450e494ddcc26",
+			"loudness": -27.0,
+			"peak": -7.8
+		},
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_knocks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_knocks/knocker_knocks.sound.json",
+			"recipe_hash": "sha256:459bee3a35a55c2a5327ebcb030ad834c4bcaeaab44ebe46295c04d77bdfb68b",
+			"audio_hash": "sha256:e7d962b873315a101d73aca76fd264b44d318d35a1b751fd8201acad8760789a",
+			"loudness": -27.0,
+			"peak": -8.1
+		},
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_knocks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_knocks/knocker_knocks.sound.json",
+			"recipe_hash": "sha256:459bee3a35a55c2a5327ebcb030ad834c4bcaeaab44ebe46295c04d77bdfb68b",
+			"audio_hash": "sha256:06cd2a5a44f417b8001389d6f7aa6184d587cc2f0ab82831023affe77badc5d5",
+			"loudness": -27.0,
+			"peak": -8.7
+		},
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_knocks/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_knocks/knocker_knocks.sound.json",
+			"recipe_hash": "sha256:459bee3a35a55c2a5327ebcb030ad834c4bcaeaab44ebe46295c04d77bdfb68b",
+			"audio_hash": "sha256:22ceb87762eeef986d9e26b6da163e4cfed9a33575c65550abec9ebbb81315c3",
+			"loudness": -27.0,
+			"peak": -8.0
+		}
+	]
+}

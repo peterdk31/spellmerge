@@ -1953,6 +1953,8 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 	if plan.lies != null and _lies_there(intent):
 		return
 	_state_left -= delta * _pace()
+	if AIAttackPlans.has_stuck(self):
+		_state_left = 0.0
 	if _state_left <= 0.0 or not casts_now() or (plan.by_circle and actor.circled_by == 0):
 		_let_go()
 		if casts_now() and _sees_out(intent):
@@ -1962,12 +1964,13 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 			_turn_to = null
 			_retarget_left = 0.0
 			_track_target()
+		var opening: AttackOpening = AIAttackPlans.opening_now(self)
 		AIAttackPlans.finish(self)
-		if plan.opening != null and casts_now() and actor.combat != null:
-			opened_by = plan.opening.cue
-			opened_for = plan.opening.seconds
+		if opening != null and casts_now() and actor.combat != null:
+			opened_by = opening.cue
+			opened_for = opening.seconds
 			state = State.OPEN
-			actor.combat.open_guard(actor.id, opened_for, plan.opening.takes)
+			actor.combat.open_guard(actor.id, opened_for, opening.takes)
 			return
 		_attack_over()
 		return
@@ -1977,7 +1980,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_note_wound(plan)
 	if plan.each_another and attack_aimed.size() < plan.staffs.size() and attack_since() >= plan.gap * attack_aimed.size() and _leaves_none():
 		_aim_at_another()
-	if plan.follows and target != null and not _attack_locked():
+	if plan.follows and target != null and not _attack_locked() and not AIAttackPlans.has_set_off(self):
 		_aim_attack()
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)

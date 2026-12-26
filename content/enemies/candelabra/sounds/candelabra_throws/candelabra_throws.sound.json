@@ -1,0 +1,66 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7202
+ },
+ "layers": [
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2600
+    ],
+    [
+     0.3,
+     500
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.32
+   },
+   "gain": 0
+  },
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.09,
+   "gain": -4
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "metal",
+   "pitch": 640,
+   "hardness": 0.4,
+   "ring": 0.5,
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -3,
+ "notes": "Three flames thrown at once, and the brass rings after them."
+}

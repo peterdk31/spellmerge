@@ -1,0 +1,58 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.7,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7209
+ },
+ "layers": [
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     500
+    ],
+    [
+     0.2,
+     900
+    ],
+    [
+     0.4,
+     1300
+    ],
+    [
+     0.6,
+     2300
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.5,
+    "decay": 0.14
+   },
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -6,
+ "notes": "Feathers fly out, round and round and faster."
+}

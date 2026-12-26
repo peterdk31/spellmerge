@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="PackedScene" path="res://content/enemies/candelabra/candelabra.tscn" id="scene"]
+
+[sub_resource type="Resource" id="staff"]
+script = ExtResource("staff")
+id = &"candelabra"
+display_name = "Candelabra's three flames"
+slots = 4
+draw = 1
+wind_up = 0.9
+wind_cue = &"candelabra_draws"
+cast_cue = &"candelabra_throws"
+cooldown = 0.6
+spread = 0.0
+max_mana = 18.0
+mana_regen = 12.0
+
+[sub_resource type="Resource" id="entry"]
+script = ExtResource("entry")
+staff = SubResource("staff")
+cards = Array[StringName]([&"plus_two", &"fire", &"slow", &"bolt"])
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("opening")
+cue = &"candelabra_dark"
+seconds = 2.8
+takes = 1.5
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0)
+seconds = 1.0
+pause = 1.1
+once = true
+within = 170.0
+sees = true
+opening = SubResource("opening")
+
+[sub_resource type="Resource" id="profile"]
+script = ExtResource("profile")
+name = "candelabra"
+aggression = 0.45
+caution = 0.4
+lead = 0.35
+dodge = 0.2
+stands_off = 110.0
+attack_plans = Array[ExtResource("plan")]([SubResource("attack")])
+attack_first = 0.8
+
+[resource]
+script = ExtResource("base")
+id = &"candelabra"
+display_name = "Candelabra"
+max_health = 20.0
+move_speed = 30.0
+contact_damage = 0
+scene = ExtResource("scene")
+staffs = Array[ExtResource("entry")]([SubResource("entry")])
+profile = SubResource("profile")
+cost = 4
+coins = 2
+coins_most = 3

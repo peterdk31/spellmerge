@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"knocker_knocks"
+parts = Array[Dictionary]([{"part": &"light", "radius": 90.0, "strength": 0.7, "seconds": 0.4, "color": Color(1, 0.8, 0.45, 1)}, {"part": &"motes", "kind": &"scuff", "colours": &"surface", "count": 12, "radius": 40.0, "spread": 360.0, "ring": true}, {"part": &"motes", "kind": &"surface", "count": 10, "radius": 30.0, "spread": 360.0, "up": 1.4}, {"part": &"motes", "kind": &"spark", "count": 4, "radius": 20.0, "spread": 360.0, "up": 0.8, "color": Color(0.93, 0.74, 0.36, 1)}, {"part": &"mark", "mark": &"crack", "radius": 13.0, "rot": &"right"}])
+sound = &"knocker_knocks"
+shake = 0.22
+kick = 3.0

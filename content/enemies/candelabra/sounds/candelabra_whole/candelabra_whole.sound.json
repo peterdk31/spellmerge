@@ -1,0 +1,60 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.4,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7203
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 5200
+   },
+   "last": 0.004,
+   "gain": -6
+  },
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     700
+    ],
+    [
+     0.12,
+     1900
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.03,
+    "decay": 0.2
+   },
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -7,
+ "notes": "The last wick catches: it is whole again."
+}

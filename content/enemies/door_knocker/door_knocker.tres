@@ -1,0 +1,111 @@
+[gd_resource type="Resource" script_class="EnemyBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="staff"]
+[ext_resource type="Script" path="res://core/base/staff_cards.gd" id="entry"]
+[ext_resource type="Script" path="res://core/base/ai_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://core/base/attack_plan.gd" id="plan"]
+[ext_resource type="Script" path="res://core/base/attack_opening.gd" id="opening"]
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
+[ext_resource type="PackedScene" path="res://content/enemies/door_knocker/door_knocker.tscn" id="scene"]
+
+[sub_resource type="Resource" id="staff_1"]
+script = ExtResource("staff")
+id = &"door_knocker"
+display_name = "Door Knocker's first knock"
+slots = 1
+draw = 1
+wind_up = 0.6
+wind_cue = &"knocker_lifts"
+cooldown = 2.0
+spread = 0.0
+max_mana = 6.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_1"]
+script = ExtResource("entry")
+staff = SubResource("staff_1")
+cards = Array[StringName]([&"pulse"])
+
+[sub_resource type="Resource" id="staff_2"]
+script = ExtResource("staff")
+id = &"door_knocker"
+display_name = "Door Knocker's second knock"
+slots = 2
+draw = 1
+wind_up = 0.6
+wind_cue = &"knocker_lifts"
+cooldown = 2.0
+spread = 0.0
+max_mana = 6.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_2"]
+script = ExtResource("entry")
+staff = SubResource("staff_2")
+cards = Array[StringName]([&"bigger", &"pulse"])
+
+[sub_resource type="Resource" id="staff_3"]
+script = ExtResource("staff")
+id = &"door_knocker"
+display_name = "Door Knocker's third knock"
+slots = 3
+draw = 1
+wind_up = 0.6
+wind_cue = &"knocker_lifts"
+cooldown = 2.0
+spread = 0.0
+max_mana = 6.0
+mana_regen = 4.0
+
+[sub_resource type="Resource" id="entry_3"]
+script = ExtResource("entry")
+staff = SubResource("staff_3")
+cards = Array[StringName]([&"bigger", &"bigger", &"pulse"])
+
+[sub_resource type="Resource" id="opening"]
+script = ExtResource("opening")
+cue = &"knocker_listens"
+seconds = 2.2
+takes = 1.5
+
+[sub_resource type="Resource" id="attack"]
+script = ExtResource("plan")
+staffs = PackedInt32Array(0, 1, 2)
+gap = 0.85
+seconds = 2.45
+pause = 1.2
+once = true
+within = 62.0
+sees = true
+opening = SubResource("opening")
+
+[sub_resource type="Resource" id="profile"]
+script = ExtResource("profile")
+name = "door_knocker"
+aggression = 0.7
+caution = 0.15
+lead = 0.0
+dodge = 0.1
+stands_off = 30.0
+attack_plans = Array[ExtResource("plan")]([SubResource("attack")])
+attack_first = 0.6
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats")
+mass = 2.0
+
+[resource]
+script = ExtResource("base")
+id = &"door_knocker"
+display_name = "Door Knocker"
+max_health = 28.0
+move_speed = 36.0
+contact_damage = 0
+scene = ExtResource("scene")
+stats = SubResource("stats")
+staffs = Array[ExtResource("entry")]([SubResource("entry_1"), SubResource("entry_2"), SubResource("entry_3")])
+profile = SubResource("profile")
+cost = 4
+coins = 2
+coins_most = 4

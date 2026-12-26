@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_snows/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_snows/globe_snows.sound.json",
+			"recipe_hash": "sha256:0eb6c913e38f63671da060596492e720e7677c75e6d130a6dfcd043da525f78d",
+			"audio_hash": "sha256:5b26b33e15edf18320db61492cf599e338530338d164f29f04816ae8452481f3",
+			"loudness": -31.0,
+			"peak": -15.8
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_snows/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_snows/globe_snows.sound.json",
+			"recipe_hash": "sha256:0eb6c913e38f63671da060596492e720e7677c75e6d130a6dfcd043da525f78d",
+			"audio_hash": "sha256:0ad5796c4191d4a84f9e8ceb430a0a85d3ed353393a9ea79d6b81eedfde24b56",
+			"loudness": -31.0,
+			"peak": -15.2
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_snows/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_snows/globe_snows.sound.json",
+			"recipe_hash": "sha256:0eb6c913e38f63671da060596492e720e7677c75e6d130a6dfcd043da525f78d",
+			"audio_hash": "sha256:9d69e2b6e317c83266a91e737a651e68d3bd41fad657e5142e91208ae08992ee",
+			"loudness": -31.0,
+			"peak": -15.8
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_snows/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_snows/globe_snows.sound.json",
+			"recipe_hash": "sha256:0eb6c913e38f63671da060596492e720e7677c75e6d130a6dfcd043da525f78d",
+			"audio_hash": "sha256:757e7d8f8b6a948e943e473840a0ea26cfe747b6506ad8140e7dc7abc55eeab0",
+			"loudness": -31.0,
+			"peak": -16.0
+		}
+	]
+}

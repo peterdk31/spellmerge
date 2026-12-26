@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_lifts/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_lifts/knocker_lifts.sound.json",
+			"recipe_hash": "sha256:576293af725712c1e4a4bd7383bcfac6fbe32ed230fcf38f0fb313a7f05b5e8e",
+			"audio_hash": "sha256:598b4ae16251452dad39d628451be4f1c2bbd6c4e62f76dd33a02407477988c4",
+			"loudness": -33.0,
+			"peak": -16.1
+		},
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_lifts/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_lifts/knocker_lifts.sound.json",
+			"recipe_hash": "sha256:576293af725712c1e4a4bd7383bcfac6fbe32ed230fcf38f0fb313a7f05b5e8e",
+			"audio_hash": "sha256:ce696793f816da8b1abcefbceec4c8c0b7a238ac99e2d42bf7b8d66999baecdf",
+			"loudness": -33.0,
+			"peak": -16.4
+		},
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_lifts/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_lifts/knocker_lifts.sound.json",
+			"recipe_hash": "sha256:576293af725712c1e4a4bd7383bcfac6fbe32ed230fcf38f0fb313a7f05b5e8e",
+			"audio_hash": "sha256:f88397aa09cf73f4d1e92d15d3f395c606bb73aa84a0a38b420ed389a77660a5",
+			"loudness": -33.0,
+			"peak": -16.0
+		},
+		{
+			"path": "content/enemies/door_knocker/sounds/knocker_lifts/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/door_knocker/sounds/knocker_lifts/knocker_lifts.sound.json",
+			"recipe_hash": "sha256:576293af725712c1e4a4bd7383bcfac6fbe32ed230fcf38f0fb313a7f05b5e8e",
+			"audio_hash": "sha256:189d397cb3e9e83fc89e270a64e4e84ed37a42fdc37f3871372f8e73eb4eb91c",
+			"loudness": -33.0,
+			"peak": -16.1
+		}
+	]
+}

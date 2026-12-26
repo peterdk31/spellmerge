@@ -120,6 +120,8 @@ const TALL: float = 40.0
 const LAND_SQUASH: float = 2.4
 ## Whether it is frozen or dazed is asked every so many steps.
 const ASKS_EVERY: int = 4
+## A stance's mood is asked for again every step, and holds this long past the last (s).
+const MOOD_FOR: float = 0.1
 ## How far it has got up from lying in wait as its face begins to show (a share).
 const FACE_FROM: float = 0.55
 
@@ -161,6 +163,9 @@ const FACE_FROM: float = 0.55
 @export var stiff: bool = false
 ## What a layered body does as it winds up each kind of cast (`BodyGesture`, by the staff's wind-up cue).
 @export var gestures: Array[BodyGesture] = []
+## How the whole of a body with a manner stands in its moments, a loose one's too (`StaffStance`): as it winds up, runs or
+## is open after an attack.
+@export var stances: Array[StaffStance] = []
 ## What a layered body does of its own accord between its casts (null: it stands).
 @export var acts: BodyActs = null
 ## The cue as it gets up from lying in wait (`BodyView.is_lying`; empty: none), at its feet. What it lies as and
@@ -248,6 +253,8 @@ var _arriving: bool = false
 ## Whether it lay in wait at the last step, and how much of its face shows.
 var _lay: bool = false
 var _face_shows: float = 1.0
+## Its stances as they show now (null: it has none).
+var _stance: StancePlayer = null
 var _stretched: Vector2 = Vector2.ONE
 var _turned: float = 0.0
 var _skewed: float = 0.0
@@ -357,6 +364,7 @@ func _set_motion() -> void:
 	if _motion == null:
 		_motion = StaffMotion.new(manner)
 		_stride = StaffStride.new(manner) if manner.stride > 0.0 else null
+		_stance = StancePlayer.new(stances) if not stances.is_empty() else null
 		_body.motion = _motion
 		_moved = sprite
 		_moved_rest = _sprite_position
@@ -483,6 +491,10 @@ func step(delta: float) -> void:
 		_showing = telegraphing
 		_glow_up(delta, progress if telegraphing else -1.0)
 		_step_motion(delta, progress if telegraphing else -1.0)
+		if _stance != null:
+			_stance.step(delta, actor, _motion, telegraphing, progress)
+			if _stance.mood >= 0 and _face != null:
+				_face.show_mood(_stance.mood as Face.Mood, MOOD_FOR)
 	elif telegraphing != _showing:
 		_show_telegraph(telegraphing, progress)
 	elif telegraphing:
@@ -679,6 +691,8 @@ func sync() -> void:
 		_motion.forget()
 		if _stride != null:
 			_stride.forget()
+		if _stance != null:
+			_stance.forget()
 		# Up or lying as it is now: nothing gets up again.
 		_lay = seen.is_lying()
 		_motion.rise(0.0, _lay)
@@ -883,6 +897,10 @@ func _carry(dir: Vector2) -> void:
 		at += _stride.foot - Vector2(0.0, _stride.lifted)
 		turn += _stride.leans(seen.drawn_tall)
 		stretch *= _stride.stretch(seen.drawn_tall)
+	if _stance != null:
+		at += _stance.moved
+		turn += _stance.turn
+		stretch *= _stance.stretch
 	var flat: float = _body.flat()
 	if flat > 0.0:
 		# On the floor nothing sways, hops or breathes.

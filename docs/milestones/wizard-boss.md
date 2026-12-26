@@ -43,7 +43,7 @@ He is about 190 units tall and the Favourite 205, so its curl stands a little ab
 
 ### The Favourite in his hand
 
-- **It is the Favourite as you left it:** the curl sprung open, the horns gone, half the cloak torn off. It is cut from its own pictures and not drawn again, so when its new drawing is finished he holds that one.
+- **It is the Favourite as you left it:** the curl sprung open, the horns gone, half the cloak torn off. It is cut from its own pictures and not drawn again. The owner keeps its look as it is ("Keep the current", 2026-12-25), so this is what he holds.
 - **It has its face, and its eyes are shut.** Through the whole fight. It says nothing and does nothing. He never looks at it.
 - **When he dies it falls out of his hand, and opens its eyes.** It looks at the place where he stood. Then it looks at you.
 
@@ -275,7 +275,7 @@ A session is one task given to Claude, from start to finished pull request. Thes
 | Sound, music on the same beat, tuning with one to four players, the web | 2 |
 | **Together** | **11,** or 10 without the shadow |
 
-All of it waits for the Favourite's fight and the first ending, which is not built yet, and his look waits for the Favourite's new drawing.
+All of it waits for the Favourite's fight and the first ending, which is not built yet. His strikes use what the other bosses' strikes use now, where the blow lands together with the body (`BodyGesture`, `gameplay/actor/README.md`), and `test_boss_blows.gd` checks them.
 
 ## Risks
 

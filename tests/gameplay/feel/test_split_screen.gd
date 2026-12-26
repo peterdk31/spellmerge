@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## drawn once over the views); the views are published for what reads the picture by the screen;
 ## the spell light has a buffer a view and tells each reader every view's transform. Merged again,
 ## all of it is put back.
+const BatchViewsScript := preload("res://gameplay/feel/batch_views.gd")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const SplitScreenScript := preload("res://gameplay/feel/split_screen.gd")
 const SplitCameraScript := preload("res://gameplay/feel/split_camera.gd")
@@ -97,8 +98,8 @@ func test_a_split_draws_the_world_in_views_and_the_hud_on_the_root() -> void:
 		var cell := _split.get_node(NodePath("Views/Cell%d" % _split.camera.slot_of(view))) as TextureRect
 		check_equal(shown.canvas_transform, laid.to_screen[view].translated(-cell.position), "view %d draws through its own transform, from its box's corner" % view)
 		check_equal(Vector2(shown.size), cell.size, "view %d is its box's size" % view)
-		check_equal(shown.canvas_cull_mask, SplitScreenScript.WORLD_LAYER | ViewReadersScript.view_layer(view), "view %d draws the world's layer and its own readers'" % view)
-	check_equal(root.canvas_cull_mask & (SplitScreenScript.WORLD_LAYER | ViewReadersScript.ALL_VIEW_LAYERS), 0, "the root draws neither the world nor any view's readers")
+		check_equal(shown.canvas_cull_mask, SplitScreenScript.WORLD_LAYER | ViewReadersScript.view_layer(view) | BatchViewsScript.layer_of(view), "view %d draws the world's layer, its own readers' and the batches seen in it" % view)
+	check_equal(root.canvas_cull_mask & (SplitScreenScript.WORLD_LAYER | ViewReadersScript.ALL_VIEW_LAYERS | BatchViewsScript.ALL), 0, "the root draws neither the world nor any view's readers or batches")
 	# Merged again: everything put back.
 	far.global_position = Vector2(60.0, 0.0)
 	_frames(400)

@@ -9,6 +9,9 @@ const ActorFixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 const CombatScript := preload("res://gameplay/combat/combat.gd")
 const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const StatusBodiesScript := preload("res://gameplay/feel/status_bodies.gd")
+const BatchViewsScript := preload("res://gameplay/feel/batch_views.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
 const BodyOutlinesScript := preload("res://gameplay/feel/body_outlines.gd")
 const STEP: float = 0.05
 ## The bodies with no eyes: posts of straw.
@@ -91,6 +94,46 @@ func test_every_status_is_drawn() -> void:
 		var st: int = CombatScript.STATUS_AT[id]
 		for batch: int in [_looks._front_of[st], _looks._floor_of[st]]:
 			check(batch < 0 or _looks._used[batch] > 0, "%s is drawn" % id)
+
+
+## The screen split in four: a status is drawn in the views that see a body with it and in no other (each
+## status's batch was a draw call in every view: 30 of a web frame's 290, 2026-12-26).
+func test_a_status_is_drawn_only_in_the_views_that_see_it() -> void:
+	var places: Array[Vector2] = [Vector2.ZERO, Vector2(3000.0, 0.0), Vector2(0.0, 3000.0), Vector2(3000.0, 3000.0)]
+	var views := ViewBoxesScript.new()
+	for at in places:
+		views.add(Rect2(at - Vector2(300.0, 170.0), Vector2(600.0, 340.0)))
+	var burning: Array[int] = [1, 3]
+	for k in burning:
+		var body: Node2D = _body()
+		body.global_position = places[k]
+		_world.combat.apply_status(0, body, CombatScript.BURN, 9.0, 2.0)
+	var soaked: Node2D = _body()
+	soaked.global_position = places[2]
+	_world.combat.apply_status(0, soaked, CombatScript.SOAK, 9.0, 2.0)
+	for i in 10:
+		_looks.step(STEP, float(i) * STEP, views)
+	var burn: int = BatchViewsScript.layer_of(1) | BatchViewsScript.layer_of(3)
+	check_equal(_layers_of(CombatScript.BURN), PackedInt32Array([burn]), "the flames in the two views with a burning body")
+	check_equal(_layers_of(CombatScript.SOAK), PackedInt32Array([BatchViewsScript.layer_of(2), BatchViewsScript.layer_of(2)]), "the water, on the body and under it, in the third alone")
+	# It follows its body into another view in the frame it comes there.
+	soaked.global_position = places[0]
+	_looks.step(STEP, 1.0, views)
+	check_equal(_layers_of(CombatScript.SOAK)[0], BatchViewsScript.layer_of(0), "walked into the first view: drawn there")
+	# One picture again: any of the world's.
+	views.set_one(Rect2(-300.0, -170.0, 600.0, 340.0))
+	_looks.step(STEP, 1.05, views)
+	check_equal(_layers_of(CombatScript.SOAK)[0], ViewReadersScript.WORLD_LAYER, "in one picture it is on the world's layer")
+
+
+## The visibility layers of status `id`'s batches that draw now.
+func _layers_of(id: StringName) -> PackedInt32Array:
+	var found := PackedInt32Array()
+	var st: int = CombatScript.STATUS_AT[id]
+	for batch: int in [_looks._front_of[st], _looks._floor_of[st]]:
+		if batch >= 0 and _looks._nodes[batch].visible:
+			found.append(_looks._nodes[batch].visibility_layer)
+	return found
 
 
 ## A look let go while it still comes goes back the way it came: it is never all there for a frame.

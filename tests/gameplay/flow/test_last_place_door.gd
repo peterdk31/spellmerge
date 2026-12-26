@@ -176,6 +176,11 @@ func test_a_party_on_the_doorstep_finds_nothing_behind_the_shut_door() -> void:
 	check(flow.biome.laid_set()[step] != 0, "the doorstep is laid")
 	check(flow.life.has(step, RoomLife.ENTERED), "and entered")
 	check_equal(flow.world_scaling.scales[PLACE], 0.0, "which fixes no scale: bosses still stand")
+	# A pocket opened from there (a rift shard's) is as deep as the place all the same.
+	var now: float = WorldRules.biome_scale(flow.world_scaling.depth_of(PLACE), flow.world_joins.bosses.places_done(flow.life), map.depth_step(), map.boss_step())
+	check(now > 1.0, "deep already")
+	check_equal(flow.world_scaling.scale_now(PLACE, flow.world_joins.bosses.places_done(flow.life), map), now, "as strong as the place stands now")
+	check_equal(flow.world_scaling.scales[PLACE], 0.0, "and still not fixed")
 	check(flow.biome.laid_set()[map.rooms() + way] == 0 and flow.biome.laid_set()[_behind()] == 0, "nothing behind the door")
 	check((flow.projectiles.grid() as RoomGrid).circle_blocked(mouth, 6.0), "the flap shut")
 	for boss: int in _bosses(false):

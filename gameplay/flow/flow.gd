@@ -4392,7 +4392,7 @@ func _open_pocket(pocket: int, entry: Vector2, host: int, from_biome: int) -> bo
 		ways_out.append(_pocket_spot(room))
 	if not pockets.open(biome.map, pocket, entry, host, ways_out):
 		return false
-	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_of(from_biome) + biome.map.pocket_lift(pocket))
+	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_now(from_biome, world_joins.bosses.places_done(life), biome.map) + biome.map.pocket_lift(pocket))
 	# Whoever stands in it as it opens (a shard's user, one beside a secret room's spot) steps out and
 	# in again to go: nobody is pulled in.
 	for seat in PocketWorlds.SEATS:

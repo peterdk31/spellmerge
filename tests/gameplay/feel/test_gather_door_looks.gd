@@ -247,7 +247,15 @@ func test_it_is_heard_as_it_is_seen_and_its_tone_ends_with_it() -> void:
 	_bus.gather_door_shown.emit(-1, &"", Rect2(), 0, 0, false, true)
 	check(not audio.is_held(tone), "it ends with it")
 	_bus.gather_door_shown.emit(1, RoomKind.DOOR_PORTAL_HOME, HOME, 0, 1, false, true)
+	check_equal(hole._heard, 3, "as it stands: its opening is not heard again")
 	_pass(0.1)
 	check(hole._heard == 3 and audio.is_held(hole._tone), "as it stands: the tone alone")
 	hole.close()
 	hole.audio = null
+
+
+func test_feel_gives_the_hole_its_audio_and_its_jolt() -> void:
+	var feel: Node = root.get_node("Feel")
+	var hole := (feel.call(&"gather_doors") as LooksScript).hole()
+	check(hole.audio != null and hole.audio == feel.get(&"audio"), "heard on the game's Audio")
+	check(hole.jolt.is_valid(), "felt")

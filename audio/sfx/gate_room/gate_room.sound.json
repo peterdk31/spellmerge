@@ -50,5 +50,5 @@
   "limit": 9
  },
  "gain": -13,
- "notes": "The room at the other end of the hole: its air, a candle's spit now and then, a floorboard far away. Hardly there: 13 dB under a held sound's level."
+ "notes": "The room at the other end of the hole: its air, a candle's spit now and then, a floorboard far away. Hardly there: 13 dB under a held sound's level. It is a place's own sound, low and warm on purpose, so it is not held to the effects' share of highs (docs/STYLE.md, Sound: a room's own sounds)."
 }

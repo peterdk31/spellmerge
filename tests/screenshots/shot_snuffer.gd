@@ -5,10 +5,11 @@ extends "res://tests/screenshots/shot_rake.gd"
 ## - `snuffer_turns`: it turns round to a wizard who walked past it;
 ## - `snuffer_puffs`, `snuffer_smokes`, `snuffer_cap_left`, `_right`, `_down`, `_up`: its attacks;
 ## - `snuffer_wakes`: half its health is gone; `snuffer_bell`: a bell over the wizard, rung;
+## - `snuffer_round_out`: at half its health it puts all twelve out; `snuffer_first_hunt`: and hunts in the dark;
 ## - `snuffer_dark`: every candle out; `snuffer_hunts`: it hunts; `snuffer_relit`: one candle, and it goes back to work;
 ## - `snuffer_dies`, `snuffer_hours`: it goes out, and the hours light again.
 ##
-## `SHOTS_PART=snuff`, `turn`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `dark` or `dies`: those alone;
+## `SHOTS_PART=snuff`, `turn`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `first`, `dark` or `dies`: those alone;
 ## `caught`, struck down with its hood over a candle.
 
 const SNUFFER: EnemyBase = preload("res://content/bosses/snuffer/snuffer.tres")
@@ -70,6 +71,8 @@ func take() -> void:
 			await _casts("snuffer_cap_%s" % one[0], 2, one[1], 5, 12)
 	if part in ["", "half"]:
 		await _wakes()
+	if part in ["", "first"]:
+		await _first_dark()
 	if part in ["", "dark"]:
 		await _dark()
 	if part in ["", "dies", "falls"]:
@@ -197,6 +200,30 @@ func _wakes() -> void:
 	await shot("snuffer_bell_seen")
 	found.append_array(await _bigs(4, 24))
 	save(_grid(found), "snuffer_bell")
+
+
+## The whole picture so often, each `gap` frames after the last, half as big.
+func _wides(many: int, gap: int) -> Array[Image]:
+	var found: Array[Image] = []
+	for n in many:
+		var image: Image = await grab()
+		image.resize(image.get_width() / 2, image.get_height() / 2, Image.INTERPOLATE_NEAREST)
+		found.append(image)
+		await settle(gap)
+	return found
+
+
+## Half its health is gone: it draws a breath, and puts every candle out; then it hunts.
+func _first_dark() -> void:
+	_boss.set_place(DIAL + Vector2(40.0, 30.0))
+	_wizard.set_place(DIAL + Vector2(-60.0, 10.0))
+	_boss.health.health = _boss.health.max_health * 0.45
+	await wait_for(func() -> bool: return _boss.seen.is_transitioning(), 900)
+	# (It is no enemy of Flow's here, so its room is told of what it asks by hand.)
+	(_flow.get(&"prop_calls") as PropCalls).add(_boss, SNUFFER.phases[0].props[0], 0, int(_flow.call(&"_room_at", _boss.place())))
+	save(_grid(await _wides(16, 12)), "snuffer_round_out")
+	await _wait_cast(2, Vector2(-100.0, 10.0))
+	save(_grid(await _wides(12, 9)), "snuffer_first_hunt")
 
 
 ## Every candle out: it hunts, and one candle calls it back.

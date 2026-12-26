@@ -295,3 +295,18 @@ func test_a_light_out_of_its_reach_is_left_for_later() -> void:
 	body.snuffing.begin(snuff, far)
 	check_equal(body.snuffing.stage, Snuffing.Stage.NONE, "its cap stays on")
 	check(body.snuffing.been.has(far.id), "and it tries another first")
+
+
+## Its room dark, it puts none out till so many are lit again (`rekindled`), and then goes on.
+func test_after_the_dark_it_waits_for_some_to_be_lit() -> void:
+	snuff.rekindled = 2
+	var one: Actor = _candle(START + Vector2(130.0, 0.0))
+	var other: Actor = _candle(START + Vector2(-130.0, 0.0), &"unlit")
+	_snuffer()
+	check(_run(9.0, func() -> bool: return _state(one) == &"smothered") , "it puts the last one out")
+	check(_until(Snuffing.Stage.NONE), "its cap is home")
+	one.state_triggers.enter(&"lit")
+	check(not _until(Snuffing.Stage.LOWERS), "one alone is left burning")
+	check_equal(_state(one), &"lit", "still")
+	other.state_triggers.enter(&"lit")
+	check(_until(Snuffing.Stage.LOWERS), "two, and it is back at work")

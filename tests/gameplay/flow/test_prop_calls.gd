@@ -171,6 +171,24 @@ func test_the_orders() -> void:
 					check_equal(ids[n], laid[n].id, "as they lie")
 
 
+## Round their middle by the clock, or back, whatever way they are laid: straight up is twelve, the last or the first.
+func test_round_by_the_clock() -> void:
+	var hours: Array[float] = []
+	for hour in range(1, 13):
+		hours.append(PropCalls._hour(Vector2.UP.rotated(TAU * hour / 12.0) * 80.0))
+	for n in range(1, hours.size()):
+		check(hours[n] > hours[n - 1] + 0.4, "%d after %d" % [n + 1, n])
+	check(hours[0] > 0.0, "one is the first")
+	for off: float in [-0.001, 0.0, 0.001] as Array[float]:
+		check(PropCalls._hour(Vector2(off, -90.0)) > 6.0, "a hair to a side it is twelve still")
+	var boss: Actor = _begin([] as Array[PhaseProps])
+	var room: int = int(flow.call(&"_room_at", boss.place()))
+	var there: PackedInt32Array = PropCalls._listed(_entry(PhaseProps.Order.ROUND), boss.place(), room, flow.contents.bodies, flow._room_at)
+	var back: PackedInt32Array = PropCalls._listed(_entry(PhaseProps.Order.ROUND_BACK), boss.place(), room, flow.contents.bodies, flow._room_at)
+	back.reverse()
+	check_equal(back, there, "the one is the other backwards")
+
+
 func test_none_closes_on_a_body() -> void:
 	_stood_on(0.0)
 

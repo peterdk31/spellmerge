@@ -65,6 +65,8 @@ extends Resource
 ## How far a gust through its room (`Gusts`, gameplay/actor) rocks it, degrees at the most: a candle, a heap of paper.
 ## Only a layer of a look that moves (`is_animated`, an idle motion) feels one.
 @export_range(0.0, 30.0, 0.5) var blown: float = 0.0
+## How far a breath drawn in its room (`Gusts.draw_in`) leans it toward who draws it, degrees at the most: a flame.
+@export_range(0.0, 60.0, 0.5) var indrawn: float = 0.0
 @export var smoulders: bool = false
 
 ## Where a layer is drawn: AMONG_BODIES (a barrel), OVER_BODIES (a tall prop's top: a wizard behind
@@ -203,9 +205,9 @@ func dress(sprite: Sprite2D, place: StringName = TexturePage.ANYWHERE) -> void:
 
 
 ## Leans and raises `sprite`, dressed as `dress` does, by `motion` (`motion_at`): round its bottom
-## middle (on the feet, moved by its offset), and risen. Nothing when it does not move.
+## middle (on the feet, moved by its offset), and risen. Nothing when it neither moves nor is `indrawn`.
 func lean(sprite: Sprite2D, motion: Vector3) -> void:
-	if not is_moving():
+	if not is_moving() and indrawn <= 0.0:
 		return
 	var rest: Vector2 = drawn_at().floor()
 	sprite.rotation = motion.x

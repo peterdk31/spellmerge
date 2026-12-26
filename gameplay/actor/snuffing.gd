@@ -37,6 +37,8 @@ var stays: float = 0.0
 ## How many it has put out so far, and the last of them, the latest at the end (`LightSnuff.leaves`).
 var put_out: int = 0
 var been: PackedInt32Array = PackedInt32Array()
+## Its whole room has been dark since it last went to put one out (`LightSnuff.rekindled`).
+var darkened: bool = false
 
 
 func at_rest() -> bool:
@@ -53,6 +55,7 @@ func begin(asked: LightSnuff, target: Actor) -> void:
 	if _is_carried_off():
 		_note_been()
 		return
+	darkened = false
 	_enter(Stage.LOWERS)
 	_tell(snuff.lower_cue, actor.place())
 
@@ -72,6 +75,7 @@ func cancel() -> void:
 
 
 func step(delta: float) -> void:
+	darkened = darkened or RoomLights.count(actor, 1) == 0
 	if stage == Stage.NONE:
 		return
 	if (actor.combat != null and actor.combat.own_dazed(actor, actor.id)) or _is_carried_off():
@@ -119,10 +123,11 @@ func share() -> float:
 
 ## The light `asked` has `body` put out next (null: none it could stand at): the one whose place beside it is nearest,
 ## which stays the nearest as it walks there (by the lights themselves two would take it from each other half way). One
-## of the last it put out (`LightSnuff.leaves`), lit again since, only when no other shines.
+## of the last it put out (`LightSnuff.leaves`), lit again since, only when no other shines; none while too few shine
+## again after a dark (`LightSnuff.rekindled`).
 static func next(body: Actor, asked: LightSnuff) -> Actor:
 	var found: Actor = null
-	if body.actors == null:
+	if body.actors == null or (body.snuffing != null and body.snuffing.darkened and RoomLights.count(body, asked.rekindled) < asked.rekindled):
 		return found
 	var elements: Array[StringName] = _list(asked.element)
 	var best: float = INF

@@ -19,6 +19,9 @@ extends Resource
 ## The last so many it put out it leaves alone though they are lit again, while any other shines: so it goes on round its
 ## room, and a stray shot at the one behind it does not hold it there.
 @export_range(0, 12) var leaves: int = 0
+## Once its whole room has been dark it puts none out till so many shine again: it is not dark twice running by its doing
+## alone. 0: it goes on with the first lit.
+@export_range(0, 12) var rekindled: int = 0
 ## What each hit takes from it while the cap is down, in shares of its damage.
 @export_range(1.0, 4.0) var takes: float = 1.0
 ## The moments (content/cues): its cap comes off, it is down over the flame, it is lifted off again.
@@ -41,6 +44,8 @@ func problems() -> PackedStringArray:
 		found.append("alone_adds %s; 0 or more." % alone_adds)
 	if leaves < 0:
 		found.append("leaves %d; 0 or more." % leaves)
+	if rekindled < 0:
+		found.append("rekindled %d; 0 or more." % rekindled)
 	if not is_finite(takes) or takes < 1.0:
 		found.append("takes %s; 1 or more." % takes)
 	return found

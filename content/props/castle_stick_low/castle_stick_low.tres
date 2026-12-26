@@ -43,6 +43,7 @@ motes = Array[ExtResource("motes")]([SubResource("sparks")])
 
 [sub_resource type="Resource" id="lit_flame"]
 script = ExtResource("layer")
+indrawn = 34.0
 blown = 9.0
 texture = ExtResource("flames_art")
 offset = Vector2(0, -33)
@@ -103,6 +104,28 @@ state_id = &"smothered"
 layers = Array[ExtResource("layer")]([SubResource("smothered_body")])
 fade = 0.5
 
+[sub_resource type="Resource" id="stifled_smoke"]
+script = ExtResource("motes")
+kind = &"ash"
+rate = 26.0
+from = 2
+at = Vector2(0, -42)
+size = Vector2(4, 4)
+colours = Array[StringName]([&"void"])
+
+[sub_resource type="Resource" id="stifled_body"]
+script = ExtResource("layer")
+blown = 1.0
+texture = ExtResource("unlit_art")
+offset = Vector2(5, 6)
+motes = Array[ExtResource("motes")]([SubResource("stifled_smoke")])
+
+[sub_resource type="Resource" id="stifled_look"]
+script = ExtResource("look")
+state_id = &"stifled"
+layers = Array[ExtResource("layer")]([SubResource("stifled_body")])
+fade = 0.5
+
 [resource]
 script = ExtResource("base")
 id = &"castle_stick_low"
@@ -118,4 +141,4 @@ area_size = Vector2(84, 54)
 area_offset = Vector2(0, -7)
 states = ExtResource("states")
 statuses_shown = false
-looks = Array[ExtResource("look")]([SubResource("unlit_look"), SubResource("lit_look"), SubResource("snuffed_look"), SubResource("smothered_look")])
+looks = Array[ExtResource("look")]([SubResource("unlit_look"), SubResource("lit_look"), SubResource("snuffed_look"), SubResource("smothered_look"), SubResource("stifled_look")])

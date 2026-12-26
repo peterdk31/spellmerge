@@ -105,6 +105,7 @@ script = ExtResource("snuff")
 element = &"void"
 beside = Vector2(74, 10)
 leaves = 4
+rekindled = 3
 lower_seconds = 0.85
 cover_seconds = 1.3
 alone_adds = 0.4
@@ -119,6 +120,7 @@ script = ExtResource("snuff")
 element = &"void"
 beside = Vector2(74, 10)
 leaves = 4
+rekindled = 3
 lower_seconds = 0.7
 cover_seconds = 1.1
 alone_adds = 0.4
@@ -218,7 +220,7 @@ pause = 0.58
 within = 150.0
 far_lean = -0.7
 weight = 3.0
-lights_least = 1
+lights_least = 3
 
 [sub_resource type="Resource" id="Smoke_2"]
 script = ExtResource("attack")
@@ -228,7 +230,7 @@ seconds = 1.7
 pause = 0.58
 far_lean = 0.6
 weight = 3.0
-lights_least = 1
+lights_least = 3
 
 [sub_resource type="Resource" id="Cap_2"]
 script = ExtResource("attack")
@@ -280,6 +282,7 @@ pause = 2.6
 every = 14.0
 urgent = true
 weight = 2.0
+lights_least = 3
 
 [sub_resource type="Resource" id="Profile_1"]
 script = ExtResource("profile")
@@ -314,13 +317,23 @@ face_row = 1
 change = &"snuffer_wakes"
 cue = &"snuffer_wakes"
 
+[sub_resource type="Resource" id="Puts_all_out"]
+script = ExtResource("props")
+prop = &"castle_stick_mid"
+state = &"stifled"
+order = 6
+wait = 1.2
+gap = 0.135
+
 [sub_resource type="Resource" id="Half"]
 script = ExtResource("phase")
 health_below = 0.5
 staffs = Array[ExtResource("entry")]([SubResource("Puff"), SubResource("Smoke"), SubResource("Cap"), SubResource("Bell")])
 profile = SubResource("Profile_2")
 intensity = 2
-transition = 1.0
+transition = 2.9
+clears_air = true
+props = Array[ExtResource("props")]([SubResource("Puts_all_out")])
 look = SubResource("Cracked")
 
 [sub_resource type="Resource" id="Stats"]
@@ -348,6 +361,7 @@ ground = 26.0
 script = ExtResource("props")
 prop = &"castle_stick_mid"
 state = &"lit"
+order = 5
 wait = 2.0
 gap = 0.14
 
@@ -358,7 +372,7 @@ display_name = "The Snuffer"
 lore = "It put out every light, every night. Then came clapping."
 death_sound = &"snuffer_out"
 death_cue = &"snuffer_out"
-max_health = 280.0
+max_health = 220.0
 health_per_player = 0.65
 move_speed = 62.0
 contact_damage = 0

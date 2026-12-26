@@ -12,6 +12,8 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## The phase of a call its body made as it died.
 const DEAD: int = -1
+## As near to straight above the middle as this it is twelve, not a hair past it (radians).
+const STRAIGHT_UP: float = 0.01
 
 ## State as who they point at (core/sim/README.md).
 const REFS: Array[StringName] = [&"callers"]
@@ -127,13 +129,18 @@ func _is_over(row: int) -> bool:
 
 ## The props of `entry`'s kind in `room`, in its order.
 static func _listed(entry: PhaseProps, from: Vector2, room: int, bodies: Array[Node], room_at: Callable) -> PackedInt32Array:
-	var ids := PackedInt32Array()
-	var ranks := PackedFloat64Array()
+	var found: Array[Actor] = []
+	var box := Rect2()
 	for body: Node in bodies:
 		var prop: Actor = body as Actor if is_instance_valid(body) else null
 		if prop == null or prop.prop == null or prop.prop.id != entry.prop or prop.is_dying() or int(room_at.call(prop.place())) != room:
 			continue
-		var rank: float = _rank(entry.order, prop.place(), from)
+		box = Rect2(prop.place(), Vector2.ZERO) if found.is_empty() else box.expand(prop.place())
+		found.append(prop)
+	var ids := PackedInt32Array()
+	var ranks := PackedFloat64Array()
+	for prop: Actor in found:
+		var rank: float = _rank(entry.order, prop.place(), from, box.get_center())
 		# Kept in order as they come: of two alike the one laid first stays first.
 		var at: int = ranks.size()
 		while at > 0 and ranks[at - 1] > rank:
@@ -143,7 +150,7 @@ static func _listed(entry: PhaseProps, from: Vector2, room: int, bodies: Array[N
 	return ids
 
 
-static func _rank(order: PhaseProps.Order, at: Vector2, from: Vector2) -> float:
+static func _rank(order: PhaseProps.Order, at: Vector2, from: Vector2, middle: Vector2) -> float:
 	match order:
 		PhaseProps.Order.NEAR:
 			return at.distance_squared_to(from)
@@ -153,7 +160,16 @@ static func _rank(order: PhaseProps.Order, at: Vector2, from: Vector2) -> float:
 			return at.x
 		PhaseProps.Order.DOWN:
 			return at.y
+		PhaseProps.Order.ROUND:
+			return _hour(at - middle)
+		PhaseProps.Order.ROUND_BACK:
+			return -_hour(at - middle)
 	return 0.0
+
+
+## How far round from straight up `off` lies, as a clock's hands go: above 0, straight up a whole round.
+static func _hour(off: Vector2) -> float:
+	return fposmod(DMath.angle(Vector2(-off.y, off.x)) - STRAIGHT_UP, TAU) + STRAIGHT_UP
 
 
 ## Whether a call may still set a prop of the kind `prop` in `room`: it is listed, or will be as the call's

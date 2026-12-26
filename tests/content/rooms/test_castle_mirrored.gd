@@ -86,6 +86,29 @@ func test_what_belongs_to_a_thing_stays_on_it() -> void:
 			check(things[0][part].x != things[1][part].x, "%s: thing %d is laid mirrored" % [id, part])
 
 
+## The clock room's twelve candles (props, mirrored by `RoomPlaces`) stand round the dial's middle in both layings, one at
+## each numeral: the numerals are the floor's art and read the same way either way.
+func test_the_hours_stand_round_the_dial() -> void:
+	var room := _registry.get_resource(&"rooms", &"castle_round") as RoomBase
+	var laid: RoomPlaces = RoomPlaces.read(own(room.scene.instantiate()) as Node)
+	var extent: Vector2 = PieceShape.of_room(room).size
+	var rounds: Array[Array] = []
+	for mirror: int in LAYINGS:
+		var places: RoomPlaces = laid.placed_in(Vector2.ZERO, mirror, extent)
+		var dial := _laid(&"castle_round", mirror).get_node(^"Lying/Dial1") as Node2D
+		var hours: Array[Vector2] = []
+		var box := Rect2()
+		for n in places.placed_at.size():
+			if (places.placed[n] as PropBase).id == &"castle_stick_mid":
+				box = Rect2(places.placed_at[n], Vector2.ZERO) if hours.is_empty() else box.expand(places.placed_at[n])
+				hours.append((places.placed_at[n] - dial.global_position).round())
+		check_equal(hours.size(), 12, "laid %d: twelve hours" % mirror)
+		check(absf(box.get_center().x - dial.global_position.x) <= AT_ITS_FOOT, "laid %d: the dial in their middle (%s, %s)" % [mirror, box.get_center(), dial.global_position])
+		hours.sort()
+		rounds.append(hours)
+	check(rounds[0] == rounds[1] and rounds[1] == rounds[2], "a candle at every numeral in both layings")
+
+
 ## Eyes put by themselves on a picture of the wall are not in its middle, so they have to belong to it.
 func test_eyes_by_themselves_belong_to_a_thing() -> void:
 	for room: Resource in _registry.get_all(&"rooms"):

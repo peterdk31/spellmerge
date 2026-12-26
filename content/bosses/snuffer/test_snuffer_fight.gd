@@ -112,7 +112,7 @@ func test_it_goes_from_candle_to_candle_and_is_open_at_each() -> void:
 	check(boss.snuffing.light != first, "to another one")
 
 
-func test_in_the_dark_it_hunts_until_one_candle_is_lit() -> void:
+func test_in_the_dark_it_hunts_until_candles_are_lit() -> void:
 	_begin()
 	_all(&"unlit")
 	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.NONE, 5.0) >= 0.0, "nothing to put out")
@@ -125,12 +125,12 @@ func test_in_the_dark_it_hunts_until_one_candle_is_lit() -> void:
 	check(nearest[0] < 120.0, "it comes for the wizard: %.0f px" % nearest[0])
 	check_equal(_lit(), 0, "with none lit")
 	check_equal(boss.snuffing.stage, Snuffing.Stage.NONE, "its hood on its head")
-	var candle: Actor = _candles()[5]
 	check(_until(func() -> bool:
-		# (Smoke it threw before may put it out on the way.)
-		if candle.state_triggers.state_id() != &"lit":
-			candle.state_triggers.enter(&"lit")
-		return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "one candle, and it is back at work")
+		# (Smoke it threw before may put one out on the way.)
+		for n in 3:
+			if _candles()[n].state_triggers.state_id() != &"lit":
+				_candles()[n].state_triggers.enter(&"lit")
+		return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "three candles, and it is back at them")
 
 
 ## Whether it winds its bell up.
@@ -145,7 +145,11 @@ func test_its_bell_costs_a_lone_wizard_one_candle_at_most() -> void:
 	var bells: int = 0
 	var worst: int = 0
 	for n in 3:
-		if _until(_rings, 60.0) < 0.0:
+		# (It rings only over a room with some lit.)
+		if _until(func() -> bool:
+			if _lit() < 3:
+				_all(&"lit")
+			return _rings(), 60.0) < 0.0:
 			break
 		_until(func() -> bool: return not _rings(), 5.0)
 		# (What flew before it is not the bell's.)
@@ -204,3 +208,75 @@ func _hashes() -> PackedInt64Array:
 		tick.run(STEP)
 		found.append(SimHash.whole(SimHash.areas(tick.state_areas(), walk)))
 	return found
+
+
+## Half its health gone it breathes in and puts all twelve out itself, from twelve o'clock back to one; nothing strikes
+## meanwhile, no candle takes light for a while after, by nobody, and it hunts. Then one lit calls it back.
+func test_as_it_wakes_it_puts_out_every_hour_and_hunts() -> void:
+	_begin()
+	var candles: Array[Actor] = _candles()
+	_all(&"lit")
+	candles[4].state_triggers.enter(&"unlit")
+	wizard.health.invincible = false
+	wizard.health.max_health = 100000.0
+	wizard.health.health = 100000.0
+	_until(func() -> bool: return boss.caster.is_winding(1), 20.0)
+	boss.health.health = boss.health.max_health * 0.45
+	check(_until(func() -> bool: return boss.phases.current == 0, 2.0) >= 0.0, "it wakes")
+	var whole: float = wizard.health.health
+	var order := PackedInt32Array()
+	var took: float = _until(func() -> bool:
+		for n in HOURS:
+			if candles[n].state_triggers.state_id() == &"stifled" and not order.has(n):
+				order.append(n)
+		return order.size() == HOURS, 5.0)
+	var back := PackedInt32Array(range(HOURS))
+	back.reverse()
+	check_equal(order, back, "the hours backwards, the one that was out too")
+	check(took > 2.0 and took < 3.0, "a breath, and out they go (%.2f s)" % took)
+	check_equal(_lit(), 0, "all dark")
+	check_equal(wizard.health.health, whole, "and nothing struck")
+	# Somebody at a candle: it does not light yet.
+	var at: Vector2 = candles[2].place() + Vector2(-14.0, 6.0)
+	var lit_at: float = _until(func() -> bool:
+		wizard.set_place(at)
+		return _lit() > 0, 8.0)
+	check(lit_at > 3.5 and lit_at < 6.0, "no candle takes light for about four seconds (%.2f)" % lit_at)
+	wizard.set_place(Vector2(416.0, 420.0))
+	_until(func() -> bool: return false, 2.0)
+	for n in HOURS:
+		candles[n].state_triggers.enter(&"lit" if n == 2 else &"unlit")
+	check(_until(func() -> bool:
+		wizard.set_place(Vector2(416.0, 420.0))
+		return boss.snuffing.is_busy() or _lit() == 0, 9.0) < 0.0, "that one alone it leaves: not dark twice running by its doing (%s, %d lit)" % [boss.snuffing.stage, _lit()])
+	candles[3].state_triggers.enter(&"lit")
+	candles[4].state_triggers.enter(&"lit")
+	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "three, and it is back at its candles")
+
+
+## It slams in that first dark: whoever does not go near is come for.
+func test_the_first_dark_is_a_hunt() -> void:
+	_begin()
+	boss.health.health = boss.health.max_health * 0.45
+	_until(func() -> bool: return boss.phases.current == 0, 2.0)
+	check(_until(func() -> bool: return _lit() == 0, 5.0) >= 0.0, "all dark")
+	var wound: Array[bool] = [false]
+	_until(func() -> bool:
+		wizard.set_place(Vector2(416.0, 420.0))
+		for staff in 3:
+			wound[0] = wound[0] or boss.caster.is_winding(staff)
+		check(not boss.caster.is_winding(BELL), "no bell in the dark")
+		return _lit() > 0 or wound[0], 4.0)
+	check(wound[0] and _lit() == 0, "it strikes before a candle can be lit")
+
+
+func test_struck_down_in_that_dark_the_hours_light_all_the_same() -> void:
+	_begin()
+	boss.health.health = boss.health.max_health * 0.45
+	_until(func() -> bool: return boss.phases.current == 0, 2.0)
+	_until(func() -> bool: return _lit() == 0, 5.0)
+	_until(func() -> bool: return false, 1.0)
+	boss.combat.hit(wizard.id, boss, 100000.0)
+	check(_until(func() -> bool:
+		wizard.set_place(Vector2(416.0, 420.0))
+		return _lit() == HOURS, 5.0) >= 0.0, "all twelve")

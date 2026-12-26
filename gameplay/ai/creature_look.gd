@@ -1080,6 +1080,8 @@ func _show_phase(phase: EnemyPhase, at_once: bool = false) -> void:
 	_find_glances(look.glances)
 	_change_seconds = phase.transition
 	_change_into = _change_seconds if at_once else 0.0
+	if _change != null and _change.breath > 0.0 and not at_once:
+		Gusts.draw_in(sprite.global_position, _change.breath, _change_seconds * _change.over_by)
 	if look.motes != null:
 		_drop_phase_motes()
 		var on: Sprite2D = sprite

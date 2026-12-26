@@ -96,12 +96,18 @@ follows = 0.5
 [sub_resource type="Resource" id="Gesture_Wakes"]
 script = ExtResource("gesture")
 cue = &"snuffer_wakes"
-rock = 5.0
-rocks = 4.0
-bends = 70.0
-quiver = 1.6
-lift = 5.0
-follows = 0.4
+rock = 3.0
+rocks = 3.0
+bends = -34.0
+quiver = 1.4
+lift = 9.0
+gathers = -0.12
+slams = 0.12
+strike_cue = &"snuffer_breathes"
+gusts = 900.0
+follows = 0.5
+breath = 1400.0
+over_by = 0.4
 
 [node name="Snuffer" type="Node2D"]
 script = ExtResource("actor")

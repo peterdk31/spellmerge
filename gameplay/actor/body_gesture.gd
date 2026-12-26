@@ -93,6 +93,9 @@ extends Resource
 @export var eyes_meet: bool = false
 ## The last share of the wind-up it holds dead still for, before it strikes.
 @export_range(0.0, 0.9, 0.01) var holds: float = 0.0
+## It draws a long breath through a change of phase: what is light in its room (a flame) leans toward it, so far round it
+## (`Gusts.draw_in`; px; 0: it does not).
+@export var breath: float = 0.0
 ## The share of a change of phase (`PhaseLook.change`) it is over at: what is left of the change is stood through.
 @export_range(0.05, 1.0, 0.01) var over_by: float = 1.0
 

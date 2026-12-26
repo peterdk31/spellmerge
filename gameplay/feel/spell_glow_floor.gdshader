@@ -80,6 +80,9 @@ void fragment() {
 	vec2 fine = vec2(high(p + e.xy) - high(p - e.xy), high(p + e.yx) - high(p - e.yx));
 	vec2 broad = vec2(high(p + e.xy * 5.0) - high(p - e.xy * 5.0), high(p + e.yx * 5.0) - high(p - e.yx * 5.0));
 	vec2 grade = (fine + broad * 0.8) / (here + 0.035);
+	// A painted shadow's edge is a long step between two flat sides, not a thing that stands up: it hardly counts.
+	vec2 far_grade = vec2(high(p + vec2(5.0, 0.0)) - high(p - vec2(5.0, 0.0)), high(p + vec2(0.0, 5.0)) - high(p - vec2(0.0, 5.0))) / (here + 0.035);
+	grade *= 1.0 - 0.8 * smoothstep(0.35, 0.9, length(far_grade));
 	// The drawn ground is flat in places: a little roughness of its own, in patches.
 	float rough = glow_noise(p / 6.3) * 0.3 + glow_noise(p / 17.0 + 31.0) * 0.7;
 	grade += vec2(glow_noise(p / 2.3 + 7.0) - 0.5, glow_noise(p / 2.3 + 71.0) - 0.5) * 0.16;
@@ -118,6 +121,8 @@ void fragment() {
 		caught = 0.45 + 1.25 * clamp(facing, -0.33, 1.4);
 		tint = mix(tint, tint * vec3(1.0, 0.55, 0.45), along * 0.7);
 	}
+	// A hit's or a blast's light only catches on the ground's edges: evenly over the floor it would be a disc.
+	caught *= mix(1.0, 0.15 + 0.6 * smoothstep(0.25, 1.0, facing), clamp(l2.w, 0.0, 1.0));
 	float power = l1.a * fall * caught * mix(1.0, cool * cool * (3.0 - 2.0 * cool) * l3.z, along) * mix(glow_beat(l2.y, l2.z), 1.0, along);
 	// The floor's own colour lit, and a little of the light itself off its wet and polished places.
 	vec3 lit = tint * (art.rgb * 1.6 + 0.05) * power * strength / max(dark, 0.22);

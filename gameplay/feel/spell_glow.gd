@@ -57,6 +57,7 @@ var _kind: PackedInt32Array = PackedInt32Array()
 var _colour: PackedColorArray = PackedColorArray()
 var _pop: PackedFloat32Array = PackedFloat32Array()
 var _rows: PackedFloat32Array = PackedFloat32Array()
+var _shared: PackedFloat32Array = PackedFloat32Array()
 var _image: Image = null
 var _texture: ImageTexture = null
 var _thing: ShaderMaterial = ShaderMaterial.new()
@@ -87,6 +88,7 @@ func _init() -> void:
 	_colour.resize(LIGHTS)
 	_pop.resize(LIGHTS)
 	_rows.resize(LIGHTS * ROW)
+	_shared.resize(LIGHTS)
 	_image = Image.create_empty(4, LIGHTS, false, Image.FORMAT_RGBAF)
 	_texture = ImageTexture.create_from_image(_image)
 	_thing.shader = THING_SHADER
@@ -115,9 +117,8 @@ func step(spectacle: Node, light: SpellLightScript, carried: CarriedLightsScript
 	lit = count
 	# Many at once each give a little less, eased, so a full fight is no brighter than a few shots are.
 	if not _again:
-		_crowding = lerpf(_crowding, 1.0 / (1.0 + maxf(float(count) - 6.0, 0.0) * 0.06), 1.0 - exp(-3.0 * delta))
-	for k in count:
-		_rows[k * ROW + 7] *= _crowding
+		_crowding = lerpf(_crowding, 1.0 / (1.0 + maxf(float(count) - 6.0, 0.0) * 0.03), 1.0 - exp(-3.0 * delta))
+	_share(count)
 	_image.set_data(4, LIGHTS, false, Image.FORMAT_RGBAF, _rows.to_byte_array())
 	_texture.update(_image)
 	var dark: float = _dark_at(light, rooms, view.get_center())
@@ -134,6 +135,21 @@ func step(spectacle: Node, light: SpellLightScript, carried: CarriedLightsScript
 	_thing.set_shader_parameter(&"strength", _daylight(dark) * [0.0, 11.0, 1.8, 7.5][way])
 	_step_twins(table.view, near, view, count)
 	_took(&"things (twins)", began)
+
+
+## Lights that stand close share what they give: a dozen fires on one spot are hardly brighter there than two. By how
+## strong and how near each is, so it goes up and down as they come and go, never at once.
+func _share(count: int) -> void:
+	for k in count:
+		var at := Vector2(_rows[k * ROW], _rows[k * ROW + 1])
+		var others: float = 0.0
+		for j in count:
+			if j != k:
+				var i: int = j * ROW
+				others += _rows[i + 7] * maxf(1.0 - at.distance_to(Vector2(_rows[i], _rows[i + 1])) / (_rows[i + 8] * 1.6), 0.0)
+		_shared[k] = _crowding / (1.0 + 0.5 * others)
+	for k in count:
+		_rows[k * ROW + 7] *= _shared[k]
 
 
 ## The film's: the same moment drawn another way.

@@ -38,7 +38,12 @@ const GATE_BLOCK: StringName = &"block"
 const GATE_DARK: StringName = &"dark"
 ## A hole crossed by a card that crosses holes (OW5b).
 const GATE_HOLE: StringName = &"hole"
-## Every gate the game knows.
+## The world's last place shut until every boss outside it is down (`WorldRules.last_level`): no gate of
+## a biome's table (not in GATES), never on a map (`BiomeMap.room_gates`); Flow's `Gates` holds it before
+## that place's first room and tells it as any gate (`gates_shown`). Feel's marks have no picture for it
+## yet (`GateMarks.MARKS`), so the Y map shows the door's seal alone.
+const GATE_BOSSES: StringName = &"bosses"
+## Every gate a biome's table may name.
 const GATES: Array[StringName] = [GATE_KEY, GATE_ROCK, GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]
 ## The gates laid as a band across the way (Flow's `BuildGates`).
 const BAND_GATES: Array[StringName] = [GATE_VINES, GATE_BLOCK, GATE_DARK, GATE_HOLE]

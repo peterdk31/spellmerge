@@ -71,7 +71,7 @@ func kind(id: StringName) -> RoomKind:
 
 
 ## The kind whose templates a room of kind `kind_id` stands in: its `RoomKind.hosted_as`, else itself.
-## A chamber level's alone to ask (`ChamberRules.templates`): a biome's map never places such a kind.
+## Asked by `MapRules.biome_templates` and `rooms_from`, so a biome's map and a chamber level answer alike.
 func host_kind(kind_id: StringName) -> StringName:
 	var of_kind: RoomKind = kind(kind_id)
 	return of_kind.hosted_as if of_kind != null and of_kind.hosted_as != &"" else kind_id
@@ -100,6 +100,17 @@ func boss_pool(biome: StringName, depth: int) -> Array[EnemyBase]:
 	var found: Array[EnemyBase] = []
 	for enemy: EnemyBase in enemies:
 		if enemy.boss and not enemy.is_mini_boss() and enemy.fights_in(biome, depth):
+			found.append(enemy)
+	return found
+
+
+## Those of `ids` who fill a room by `fill` (`RoomKind.FILL_BOSS`: a boss, `FILL_MINI_BOSS`: a mini boss),
+## in id order, whatever biomes and depth they fight at (`KindRule.foes`: a line that names its own).
+func foes_named(ids: Array[StringName], fill: StringName) -> Array[EnemyBase]:
+	var found: Array[EnemyBase] = []
+	for enemy: EnemyBase in enemies:
+		var fills: StringName = RoomKind.FILL_MINI_BOSS if enemy.is_mini_boss() else (RoomKind.FILL_BOSS if enemy.boss else RoomKind.FILL_ENEMIES)
+		if ids.has(enemy.id) and fills == fill:
 			found.append(enemy)
 	return found
 

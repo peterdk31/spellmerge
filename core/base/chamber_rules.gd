@@ -291,14 +291,7 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 func _unfilled(content: RunContent, kind: RoomKind, depth: int) -> String:
 	if kind.fill == RoomKind.FILL_ELITES and rules.elite_cards.is_empty():
 		return "it holds elites, but elite_cards is empty: an elite gets one of them"
-	var pool: Array[EnemyBase] = []
-	match kind.fill:
-		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
-			pool = content.enemy_pool(rules.biome, depth)
-		RoomKind.FILL_BOSS:
-			pool = content.boss_pool(rules.biome, depth)
-		RoomKind.FILL_MINI_BOSS:
-			pool = content.mini_boss_pool(rules.biome, depth, kind.home_first)
-		_:
-			return ""
+	if not kind.holds_fight():
+		return ""
+	var pool: Array[EnemyBase] = rules.foe_pool(content, kind, depth)
 	return "nothing to fill it ('%s') fights in %s by depth %d" % [kind.fill, rules.biome, depth] if pool.is_empty() else ""

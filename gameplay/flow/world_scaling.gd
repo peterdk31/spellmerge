@@ -2,7 +2,7 @@ class_name WorldScaling
 extends RefCounted
 ## Each biome's scale in a world (open-world OW12, docs/milestones/open-world.md, decision 16: "scaling
 ## from both"): a base from its depth in the world (main joins from the start biome) plus a step for
-## each biome's boss already down when a wizard first enters it, fixed then (`fix`) so it never shifts
+## each biome whose boss is down already (`WorldBosses.places_done`: every one of several) when a wizard first enters it, fixed then (`fix`) so it never shifts
 ## under the party. It multiplies every fight of the biome over its own scaling (Flow's `_scale_for`:
 ## `run_room_scaled`, `run_room_leveled`). The steps are the world's (`WorldRules.depth_step`,
 ## `boss_step`, on the map as `BiomeMap.world_steps`); the scale is `WorldRules.biome_scale`.

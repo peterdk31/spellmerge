@@ -22,7 +22,7 @@ var _lines_made: bool = false
 var _templates: Dictionary = {}
 var _by_id: Dictionary = {}
 var _by_id_made: bool = false
-## Whether a room filled so finds its foes at a depth, by "fill:depth".
+## Whether a room filled so finds its foes at a depth, by "fill:depth" (a line naming its foes: by "kind:depth").
 var _pools: Dictionary = {}
 ## What each gate may need, by gate.
 var _needs: Dictionary = {}
@@ -69,7 +69,7 @@ func fills_at(rule: KindRule, depth: int, end_depth: int) -> bool:
 	var fill: StringName = content.kind(rule.kind).fill
 	match fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES, RoomKind.FILL_BOSS, RoomKind.FILL_MINI_BOSS:
-			return _pool_at(fill, depth)
+			return _pool_at(rule, fill, depth)
 	return true
 
 
@@ -80,15 +80,9 @@ func gate_needs(gate: StringName) -> Array[StringName]:
 	return _needs[gate]
 
 
-## True when foes to fill a room by `fill` fight in the biome at `depth`.
-func _pool_at(fill: StringName, depth: int) -> bool:
-	var key: String = "%s:%d" % [fill, depth]
+## True when foes to fill a room of `rule`, filled by `fill`, are there at `depth` (`MapRules.foe_pool`).
+func _pool_at(rule: KindRule, fill: StringName, depth: int) -> bool:
+	var key: String = "%s:%d" % [fill if rule.foes.is_empty() else rule.kind, depth]
 	if not _pools.has(key):
-		match fill:
-			RoomKind.FILL_BOSS:
-				_pools[key] = not content.boss_pool(rules.biome, depth).is_empty()
-			RoomKind.FILL_MINI_BOSS:
-				_pools[key] = not content.mini_boss_pool(rules.biome, depth).is_empty()
-			_:
-				_pools[key] = not content.enemy_pool(rules.biome, depth).is_empty()
+		_pools[key] = not rules.foe_pool(content, content.kind(rule.kind), depth).is_empty()
 	return _pools[key]

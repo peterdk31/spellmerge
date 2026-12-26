@@ -313,7 +313,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | --- | --- | --- | --- | --- |
 | 1 | **CS2** | The Corridor with the wizard's walk, and the Kitchen, to play alone. The warm colours, the shadows, the rule for things. Measured on the web with four players | two rooms in `content/rooms/castle/`, their props, `gameplay/feel/`, `tools/castle_art.py` | 2 |
 | 1 | **CS3** | The five enemies, and the two pieces of AI | `content/enemies/`, `gameplay/ai/`, a tool of its own for their art | 2 |
-| 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
+| 1 | **CS8b** | The world learns a place with three bosses in a fixed order, always last, its door shut until the four are down. Tried with borrowed rooms, in no run yet. **Done** (2026-12-26, below) | `gameplay/run/`, `gameplay/flow/world_joins.gd`, `core/base/world_rules.gd`, `core/base/map_rules.gd` | 1 |
 | 2 | **CS4a** | The Wax Room and the Post Room; what a dark hall needs beside lit rooms (below) | their folders and props, `gameplay/feel/dark_halls.gd` | 1 |
 | 2 | **CS4b** | Under the Table, the Library, the Broom Cupboard, the stairs | their folders and props | 1 |
 | 2 | **CS5** | The Snuffer: body, room, fight | `content/bosses/snuffer/`, its room | 1 |
@@ -331,6 +331,8 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 - CS8c needs all of the rounds before it.
 
 **The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way.
+
+**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens.
 
 **For CS4a, from CS1's test room.** CS1 is one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 

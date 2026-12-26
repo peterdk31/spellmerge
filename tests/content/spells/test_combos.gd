@@ -9,13 +9,13 @@ extends "res://tests/support/suite.gd"
 ## `cards`: one card id per slot, read as a staff reads them; optional `at` seconds, `player`, `dir` [x, y] to cast toward), `imps` ([x, y] from the caster at (0, 0), aiming
 ## along +x), optional `mates` ([x, y, player]: a teammate's body that shots hit), optional `walls` ([x, y, width, height] rects), optional `floor` (true: the floor's cover lies under the arena and the imps stand in it, for a card whose point is the floor: Oil, Spill), optional `pushed` (true: imps move with the push combat gives them, for `magnet`), optional `guard` (true: the caster's own body stands at (0, 0), so a barrier on it works) and `foes` ([x, y] each: an enemy shot sent from there at the caster, up to four), optional `entities` (true: the totems a cast asks for are made, so a totem is a body that is hurt and guarded), optional `moves` (true: a move a card asks of the caster happens at once and is answered, so a teleport lands and strikes there), optional `walks` ([at, x, y] each: at `at` seconds the caster, player 0, and its `guard` body step to [x, y], for an `on near` that arms once its caster is out of its reach), optional `allies` ([x, y, player]: a teammate's wizard body that heals and damage reach), `hurt` (health each wizard body, the `guard` and the `allies`, has lost before the casts, so a heal has room) and `seconds` and `checks`. Check kinds: `damaged` (imps), `damaged_count` (min: imps hurt, whichever they are), `status` (imps, status),
 ## `status_count` (status, min), `lost_at_least` (imps, min: health lost in all), `keeps_burning` (imp), `reaction` (reaction), `max_shots` (max),
-## `reeled` (imps: a hit asked for them to be drawn in to its caster), `caster_moved` (mode: a card moved its caster, for example a dash), `blocked` (min: enemy shots a barrier or a shielded shot stopped), `deflected` (min: enemy shots a deflect turned), `healed` (min: health heals gave wizard bodies), `lost_at_most` (imps, max: health each imp lost, for a hit that should barely hurt or not at all), `spawned` (entity, min: totems a cast asked for).
+## `reeled` (imps: a hit asked for them to be drawn in to its caster), `ghosts` (min: how many of the killed were asked to get up as ghosts), `caster_moved` (mode: a card moved its caster, for example a dash), `blocked` (min: enemy shots a barrier or a shielded shot stopped), `deflected` (min: enemy shots a deflect turned), `healed` (min: health heals gave wizard bodies), `lost_at_most` (imps, max: health each imp lost, for a hit that should barely hurt or not at all), `spawned` (entity, min: totems a cast asked for).
 # A long file: it runs in the heavy tier, in a process of its own (tests/README.md).
 # unit-test-heavy
 const ArenaScript := preload("res://tests/content/spells/combo_arena.gd")
 const ComboFiles := preload("res://tests/support/combo_files.gd")
 const MIN_COMBOS: int = 20
-const CHECK_KINDS: Array[String] = ["damaged", "damaged_count", "status", "status_count", "keeps_burning", "reaction", "max_shots", "caster_moved", "lost_at_least", "blocked", "healed", "lost_at_most", "killed", "spawned", "deflected", "staggered", "reeled"]
+const CHECK_KINDS: Array[String] = ["damaged", "damaged_count", "status", "status_count", "keeps_burning", "reaction", "max_shots", "caster_moved", "lost_at_least", "blocked", "healed", "lost_at_most", "killed", "spawned", "deflected", "staggered", "reeled", "ghosts"]
 
 var _combos: Array = []
 ## Files of the catalogue that are not a JSON object.
@@ -156,6 +156,9 @@ func _problem_with(arena: ArenaScript, check_row: Dictionary) -> String:
 			for index: int in check_row["imps"]:
 				if not arena.reeled.has(arena.imps[index]):
 					return "imp %d was not drawn in" % index
+		"ghosts":
+			if arena.ghosts < int(check_row["min"]):
+				return "%d killed get up as ghosts, wanted %d" % [arena.ghosts, int(check_row["min"])]
 		"staggered":
 			# The imps' interrupt part reached their mark (`share` of it, default 1): a wind-up there
 			# would have broken (gameplay/combat/README.md, "Stagger").

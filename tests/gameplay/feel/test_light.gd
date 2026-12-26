@@ -201,6 +201,12 @@ func test_the_light_is_applied_above_the_bodies_and_under_every_spell() -> void:
 		if item == feel._lopped or feel._lopped.is_ancestor_of(item):
 			check(_drawn_z(item) < at, "a lopped top's %s (z %d) is under the light, as its prop is" % [feel.get_path_to(item), _drawn_z(item)])
 			continue
+		# The torn hole home lies on the floor under the bodies (torn_hole.gd), lit as the floor; only the warm
+		# air over it is over the light.
+		var home: CanvasItem = feel._gather_doors.hole()
+		if item != home._air and (item == home or home.is_ancestor_of(item)):
+			check(_drawn_z(item) < at, "the hole home's %s (z %d) lies under the light, with the floor" % [feel.get_path_to(item), _drawn_z(item)])
+			continue
 		# The hub's magic field (HA-R) is over the light at the light's own z, drawn after its rect
 		# (Godot draws an equal z in tree order), with the veil it sits in.
 		var field: CanvasItem = feel.hub_dark().field()

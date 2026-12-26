@@ -918,9 +918,11 @@ func press_mouse(button: MouseButton, at: Vector2) -> void:
 		return
 	for tab in Rows.TABS.size():
 		if _tabs.tab_rect(tab).has_point(at - _tabs.position):
-			show_tab(tab)
-			# (On the tabs' own row no section is open, and the mouse has no step down from it.)
-			_open_section(0)
+			if tab != _tab or _row == TAB_ROW:
+				show_tab(tab)
+				# (On the tabs' own row no section is open, and the mouse has no step down from it: the
+				# section left there last, as a step down gives.)
+				_open_section(clampi(int(_section_of_tab.get(_tab, 1)), 1, maxi(_sections.size(), 1)) - 1)
 			return
 	for section in _section_rows.size():
 		if _section_rows[section].has_point(at):

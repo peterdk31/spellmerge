@@ -480,6 +480,14 @@ func test_the_mouse_works_the_menu() -> void:
 	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, tabs.position + (tabs.call(&"tab_rect", Rows.TOOLS) as Rect2).get_center())
 	check_equal(menu.call(&"tab"), Rows.TOOLS, "a click on a tab shows it")
 	check(not (menu.call(&"rows") as Array).is_empty(), "with its first section open")
+	var sounds: Vector2 = tabs.position + (tabs.call(&"tab_rect", Rows.SOUNDS) as Rect2).get_center()
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, sounds)
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, (menu.get("_section_rows") as Array[Rect2])[1].get_center())
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, sounds)
+	check_equal(menu.call(&"focused_section"), &"music", "a click on the tab shown changes nothing")
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, tabs.position + (tabs.call(&"tab_rect", Rows.TOOLS) as Rect2).get_center())
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, sounds)
+	check_equal(menu.call(&"focused_section"), &"music", "back on a tab: the section left there")
 
 
 ## Through the window's own input: the keyboard's seat alone, and never a closed menu.

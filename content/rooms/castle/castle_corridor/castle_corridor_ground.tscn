@@ -1,0 +1,66 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://art/grounds/castle_corridor/castle_corridor_ground_floor.png" id="1_floor"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="4_motes"]
+
+[sub_resource type="CanvasItemMaterial" id="GlowAdd"]
+blend_mode = 1
+
+[sub_resource type="RectangleShape2D" id="Box_16x232"]
+size = Vector2(16, 232)
+
+[sub_resource type="RectangleShape2D" id="Box_1248x56"]
+size = Vector2(1248, 56)
+
+[sub_resource type="RectangleShape2D" id="Box_1248x192"]
+size = Vector2(1248, 192)
+
+[node name="Floor" type="Sprite2D"]
+z_index = -2
+texture_filter = 1
+texture = ExtResource("1_floor")
+centered = false
+metadata/ground_inputs = "13c7a662a360bd62"
+
+[node name="Detail" type="Sprite2D" parent="."]
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_corridor/castle_corridor_ground_floor@2x.png"
+
+[node name="Glow" type="Sprite2D" parent="."]
+material = SubResource("GlowAdd")
+z_as_relative = false
+z_index = -1
+texture_filter = 2
+scale = Vector2(2, 2)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_corridor/castle_corridor_ground_glow.png"
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Underside" type="Sprite2D" parent="Walls"]
+z_as_relative = false
+z_index = -2
+texture_filter = 1
+scale = Vector2(0.5, 0.5)
+centered = false
+metadata/ground_art = "res://art/grounds/castle_corridor/castle_corridor_ground_under@2x.png"
+
+[node name="W1" type="CollisionShape2D" parent="Walls"]
+position = Vector2(624, 96)
+shape = SubResource("Box_1248x192")
+
+[node name="W2" type="CollisionShape2D" parent="Walls"]
+position = Vector2(8, 308)
+shape = SubResource("Box_16x232")
+
+[node name="W3" type="CollisionShape2D" parent="Walls"]
+position = Vector2(1240, 308)
+shape = SubResource("Box_16x232")
+
+[node name="W4" type="CollisionShape2D" parent="Walls"]
+position = Vector2(624, 452)
+shape = SubResource("Box_1248x56")

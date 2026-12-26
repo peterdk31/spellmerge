@@ -14,7 +14,8 @@ extends RefCounted
 ##   pillars) blocks by the ground it stands on (its `Footprint` box) while that blocks the bodies
 ##   that walk (its state's `blocks`), and has a column drawn over it: its hurt box, the shaft, lit as
 ##   the floor in front of its base (`lit_as`). Found each frame in the actor table, so a body
-##   made again from a snapshot is found as any other.
+##   made again from a snapshot is found as any other. One that holds back less than all of a light
+##   (`PropBase.light_held`) throws a shadow only so dark.
 ## - **Smooth:** a prop's box comes with the room at full strength, and when it stops blocking (a
 ##   pillar crumbles into rubble) its strength eases to nothing over FADE_SECONDS and its column
 ##   shrinks down to its base with it, so the light comes back over the rubble a band at a time as
@@ -62,6 +63,8 @@ var _walls_stale: bool = false
 var strength: PackedFloat32Array = PackedFloat32Array()
 var _base: PackedVector4Array = PackedVector4Array()
 var _column: PackedVector3Array = PackedVector3Array()
+## How much of a light each holds back (`PropBase.light_held`).
+var _held: PackedFloat32Array = PackedFloat32Array()
 ## Where each prop's feet stood when its base and column were worked out (`step`).
 var _feet: PackedVector2Array = PackedVector2Array()
 ## Each kept base's body size (its row's `size`): `Actor.set_size` scales a footprint in play, so a
@@ -104,6 +107,7 @@ func _init() -> void:
 	strength.fill(-1.0)
 	_base.resize(ActorsScript.ACTORS)
 	_column.resize(ActorsScript.ACTORS)
+	_held.resize(ActorsScript.ACTORS)
 	_feet.resize(ActorsScript.ACTORS)
 	_size.resize(ActorsScript.ACTORS)
 	_key.resize(ActorsScript.ACTORS)
@@ -239,6 +243,7 @@ func step(actor_table: ActorsScript, now: float, near: NearBodiesScript = null) 
 		strength[id] = now_strength
 		_base[id] = base
 		_column[id] = column
+		_held[id] = body.prop.light_held
 		_feet[id] = feet
 		_size[id] = size
 		_key[id] = key
@@ -299,7 +304,7 @@ func _write() -> void:
 		var base: Vector4 = _base[id]
 		var column: Vector3 = _column[id]
 		boxes[count] = base
-		bodies[count] = Vector4(column.x, lerpf(base.y, column.y, left), column.z, left)
+		bodies[count] = Vector4(column.x, lerpf(base.y, column.y, left), column.z, left * _held[id])
 		count += 1
 
 

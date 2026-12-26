@@ -1,0 +1,134 @@
+extends "res://tests/support/screenshot.gd"
+## The castle's Corridor and Kitchen (CS2, docs/milestones/wizards-castle.md), each entered from its trial run:
+##
+## - `<room>_black`: as the party comes in, nothing lit yet; `<room>_few`: a fight with a few candles lit;
+##   `<room>_all`: with all; `<room>_players_4`: four players in it, all lit;
+## - `walk_1` to `walk_8`: the wizard going by, from the first of his steps.
+##
+## CASTLE=<part of a name> takes only those.
+
+const PasserScript := preload("res://gameplay/feel/passer.gd")
+const FOREVER: float = 1.0e9
+const PLACES: Dictionary[StringName, Array] = {
+	&"corridor_trial": [Vector2(590, 276), Vector2(420, 330), Vector2(700, 300), Vector2(840, 320)],
+	&"kitchen_trial": [Vector2(420, 276), Vector2(500, 300), Vector2(300, 420), Vector2(660, 420)],
+}
+## The candles lit first, by their order in the room.
+const FEW: Dictionary[StringName, Array] = {&"corridor_trial": [2, 5], &"kitchen_trial": [1]}
+
+var _flow: Node = null
+var _room: StringName = &""
+var _wanted: String = OS.get_environment("CASTLE")
+
+
+func _init() -> void:
+	pin_room = false
+
+
+func take() -> void:
+	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Hud"]):
+		return
+	_flow = root.get_node("Flow")
+	for room: StringName in [&"corridor_trial", &"kitchen_trial"]:
+		_room = room
+		await _alone()
+		await _party()
+
+
+func _wants(shot_name: String) -> bool:
+	return _wanted.is_empty() or shot_name.contains(_wanted)
+
+
+func _named(what: String) -> String:
+	return "%s_%s" % [String(_room).trim_suffix("_trial"), what]
+
+
+func _enter(players: int) -> bool:
+	_flow.call("stop_run")
+	for seat in players:
+		root.get_node("PlayerInput").call("add_virtual_device", seat)
+	EventBus.of(root).hub_requested.emit(0)
+	if not await wait_for(func() -> bool: return _flow.call("get_wizard", players - 1) != null, 300):
+		fail("the hub did not start")
+		return false
+	await settle(30)
+	EventBus.of(root).apply_command(&"dev_run_requested", [0, _room])
+	if not await wait_for(func() -> bool: return _is_in(), 900):
+		fail("%s did not start" % _room)
+		return false
+	await settle(150)
+	for seat in players:
+		_wizard(seat).health.invincible = true
+	return true
+
+
+func _is_in() -> bool:
+	return _flow.get("mode") == &"run" and _flow.get("biome") != null and String(_flow.get("biome").map.room_templates[0]) == "castle_" + String(_room).trim_suffix("_trial") and _wizard(0) != null
+
+
+func _wizard(seat: int) -> Actor:
+	return _flow.call("get_wizard", seat) as Actor
+
+
+func _alone() -> void:
+	var names: Array[String] = [_named("black"), _named("few"), _named("all"), "walk"]
+	if not names.any(_wants) or not await _enter(1):
+		return
+	if _wants(_named("black")):
+		await shot(_named("black"))
+	for foe: Node in _flow.get("_enemies") as Array:
+		(foe as Actor).health.invincible = true
+	_wizard(0).set_place(PLACES[_room][0] as Vector2)
+	if _wants(_named("few")):
+		_light(PackedInt32Array(FEW[_room]))
+		await settle(150)
+		await shot(_named("few"))
+	_light([])
+	await settle(120)
+	if _wants(_named("all")):
+		await shot(_named("all"))
+	for foe: Node in (_flow.get("_enemies") as Array).duplicate():
+		foe.queue_free()
+	await settle(200)
+	if _room == &"corridor_trial" and _wants("walk"):
+		await _walk()
+
+
+func _walk() -> void:
+	var passers: Array = root.get_node("Feel").get("_passers").call("standing")
+	if passers.is_empty():
+		fail("he does not stand behind the arches")
+		return
+	var him := passers[0] as PasserScript
+	_wizard(0).set_place(Vector2(640, 216))
+	for foe: Node in (_flow.get("contents").bodies as Array).duplicate():
+		if is_instance_valid(foe) and foe is Actor and (foe as Actor).data is EnemyBase:
+			foe.queue_free()
+	_light(PackedInt32Array([2]))
+	await settle(120)
+	him.passing.set_off(-1.0)
+	var at: PackedFloat32Array = [1390.0, 900.0, 800.0, 740.0, 650.0, 560.0, 470.0, 400.0]
+	for i in at.size():
+		await wait_for(func() -> bool: return him.passing.along <= at[i], 3000)
+		await shot("walk_%d" % (i + 1))
+
+
+func _party() -> void:
+	if not _wants(_named("players_4")) or not await _enter(4):
+		return
+	_light([])
+	for foe: Node in _flow.get("_enemies") as Array:
+		(foe as Actor).health.invincible = true
+	for seat in 4:
+		_wizard(seat).set_place(PLACES[_room][seat] as Vector2)
+	await settle(120)
+	await shot(_named("players_4"))
+
+
+## The candles of these places in the room lit (none named: all), the others out.
+func _light(which: PackedInt32Array) -> void:
+	var n: int = 0
+	for body: Variant in _flow.get("contents").bodies:
+		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null and String((body as Actor).prop.id).begins_with("castle_stick"):
+			(body as Actor).state_triggers.enter(&"lit" if which.is_empty() or which.has(n) else &"unlit")
+			n += 1

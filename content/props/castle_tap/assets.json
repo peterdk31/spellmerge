@@ -1,0 +1,22 @@
+{
+	"assets": [
+		{
+			"path": "content/props/castle_tap/drip@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "Sixteen frames of a drop that swells, falls and breaks, looping. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/props/castle_tap/tap@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A brass tap with a rag tied round it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		}
+	]
+}

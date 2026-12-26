@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/castle_slipper/slipper@2x.png" id="slipper_art"]
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("layer")
+texture = ExtResource("slipper_art")
+offset = Vector2(8, 3)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("body")])
+
+[resource]
+script = ExtResource("base")
+id = &"castle_slipper"
+display_name = "His slipper"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(82, 34)
+offset = Vector2(0, -17)
+footprint_size = Vector2(82, 16)
+footprint_offset = Vector2(0, -8)
+blocks_light = true
+light_held = 0.65
+shaft_size = Vector2(84, 42)
+shaft_offset = Vector2(0, -21)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

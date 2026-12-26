@@ -11,6 +11,10 @@ const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
+## What hangs on a room's wall or is in it, by how its node's name begins: a torch; in the castle a portrait's eyes,
+## the pot in its hearth, the tap over its sink.
+const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap"]
+
 var templates: Array[RoomBase] = []
 ## Each template's layout, one instance, by id.
 var layouts: Dictionary[StringName, Node] = {}
@@ -142,7 +146,7 @@ func test_decoration_stays_inside_the_room() -> void:
 
 ## A rubble or skull lies on the floor, never over a wall or a pillar's base, which draw under it;
 ## so does a decal (candles, a fallen column), its every sprite but its light. A torch hangs on the
-## wall and a door is in it: those are named so. Light (an additive sprite: a glow, a shaft falling
+## wall and a door is in it: those are named so (`IN_THE_WALL`). Light (an additive sprite: a glow, a shaft falling
 ## from the top of the screen) falls on anything.
 func test_floor_decoration_lies_clear_of_walls() -> void:
 	for room in templates:
@@ -153,7 +157,7 @@ func test_floor_decoration_lies_clear_of_walls() -> void:
 		laid.append_array(layout.find_children("Look*", "Sprite2D", false, false))
 		for child in laid:
 			var named: String = String(child.name)
-			if named.ends_with("Door") or named.begins_with("Torch"):
+			if named.ends_with("Door") or IN_THE_WALL.any(func(what: String) -> bool: return named.begins_with(what)):
 				continue
 			for sprite: Sprite2D in _floor_sprites(child):
 				var at: Rect2 = RoomScan.sprite_rect(sprite)

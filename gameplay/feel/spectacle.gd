@@ -113,6 +113,12 @@ const EXACT: int = ProjectileManagerScript.LOOK_ENEMY_RAMP << 1
 ## this, and how flat the oval round the character they leave from is.
 const STATUS_DRIFT: float = 6.0
 const STATUS_UP: float = 0.3
+## Dust shaken loose over a hall's floor (`drop_dust`): its kind, how fast it falls (px a second), how long it is seen
+## (seconds), and its colour.
+const FALLING_DUST: StringName = &"falling_dust"
+const DUST_FALLS: Vector2 = Vector2(-62.0, -34.0)
+const DUST_LIFE: Vector2 = Vector2(2.2, 3.4)
+const DUST_COLOUR: Color = Color("a8896e")
 const STATUS_FLAT: float = 0.8
 
 ## What a shot's spell sheds, from its cards (`card_kinds.gd`; spell-spectacle-2.md, S2).
@@ -1023,6 +1029,13 @@ func status_motes(card: StringName, layer: int, at: Vector2, reach: float, core:
 		pool.throw_part(k, from, out, source, core, 1, STATUS_DRIFT, -1.0, STATUS_UP, false, true)
 	if not _hit_held:
 		pool.close_hit()
+
+
+## A mote of dust falls to the floor at `at` from `high` px over it.
+func drop_dust(at: Vector2, high: float) -> void:
+	var kind: int = pool.kind_index(FALLING_DUST) if motes_on() else -1
+	if kind >= 0:
+		pool.burst(kind, at - Vector2(0.0, high), Vector2.ZERO, 1, Vector2(1.0, 7.0), 360.0, DUST_FALLS, DUST_LIFE, MotesScript.spell_source(0, MotesScript.LOOK_EXACT), DUST_COLOUR, high)
 
 
 # --- Cue parts -------------------------------------------------------------------------------

@@ -50,6 +50,7 @@ A colour is a palette material's shade (`leaf.base`, `stone.shadow`) or `#rrggbb
 | `crypt_edge` | the crypt's floating rooms (`edge`; the owner's second round, crypt rework CR-G) | a slab of floor hanging in the dark: a broken flagstone lip with stones and grit fallen along it, the slab's rock underside hanging under its south edges with roots, dust falling off its edge (`pit_dust`); no masonry, no top or face, no seam or glow. The shape's `void` stays `"wall"`, so its edge is an invisible wall |
 | `crypt_pit` | the crypt's holes (`pit_edge`) | the floor fallen in: thick flagstones broken off, their south and east lips lit, the shaft's far wall going down in courses into the dark, cold light on the storey far below, a few stones sunk or lifted round it, dust falling in (`pit_dust`); no seam, no glow, no cracks |
 | `garden_edge` | the castle gardens' rooms (docs/milestones/castle-gardens.md, CG3) | a thin, dead straight slate lip with the moon on it, the terrace's dark wall under its south side with creepers down it, and a wide blue-green glow round it: the lawns below, falling off into the night. The shape's `void` stays `"wall"` |
+| `castle_dark` | the castle's halls (docs/milestones/wizards-castle.md, CS2) | straight, and only a dark line: the walls and the south board are the room's own pieces (content/rooms/castle/wall) |
 
 A shape file names one style for its outlines and frame (`edge`) and may name another for its pits and the cracks from them (`pit_edge`); each pixel's edge is drawn in the style of the open ground nearest it.
 

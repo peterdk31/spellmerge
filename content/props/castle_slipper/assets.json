@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/castle_slipper/slipper@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A huge red slipper with a curled toe and a bell. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		}
+	]
+}

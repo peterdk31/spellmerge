@@ -73,6 +73,9 @@ extends Resource
 ## drawn over it, lit as the floor in front of its base (gameplay/feel/light_blockers.gd). False:
 ## light passes it (most props, low enough to see over). View only.
 @export var blocks_light: bool = false
+## How much of a light it holds back while it does (1: all of it, the crypt's pillars; less: its shadow is half
+## dark, and its front still shows by a light behind it). View only.
+@export_range(0.05, 1.0, 0.05) var light_held: float = 1.0
 ## Whether pale light may be drawn out of the ground at it (a grave, a tombstone, a broken staff): a
 ## boss that comes in by gathering light takes it from these (`BossEntrance.lent_in`). View only.
 @export var lends_light: bool = false

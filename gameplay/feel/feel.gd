@@ -187,6 +187,8 @@ const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const RimRuinsScript := preload("res://gameplay/feel/rim_ruins.gd")
 const SurfScript := preload("res://gameplay/feel/surf.gd")
 const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
+const PassersScript := preload("res://gameplay/feel/passers.gd")
+const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
@@ -820,6 +822,9 @@ var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _surf: SurfScript = SurfScript.new()
 ## The wizard's shadow in the castle gardens' windows (`window_watchers.gd`).
 var _window_watchers: WindowWatchersScript = WindowWatchersScript.new()
+## The wizard going by behind his castle's arches (`passers.gd`), and the eyes in its rooms' art (`watching_eyes.gd`).
+var _passers: PassersScript = PassersScript.new()
+var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
@@ -1532,6 +1537,9 @@ func _ready() -> void:
 	_surf.bind(events, registry)
 	_rim_ruins.bind(events, registry)
 	_window_watchers.bind(events)
+	_passers.dust = _drop_dust
+	_passers.bind(events)
+	_watching_eyes.bind(events)
 	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
@@ -2003,6 +2011,8 @@ func step(real_delta: float) -> void:
 	_spectacle.step_stirs(_clock, picture)
 	_cast_shades.step()
 	_window_watchers.step(real_delta, picture, _actor_view())
+	_passers.step(real_delta, picture)
+	_watching_eyes.step(real_delta, picture, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)
@@ -2817,6 +2827,11 @@ func _place_now(body: Node2D) -> Vector2:
 func _place_seen(body: Node2D) -> Vector2:
 	var table: ActorsView = _actor_view()
 	return table.place_of(body) if table != null else body.global_position
+
+
+## A mote of dust shaken loose `high` px over the floor at `at` (`passers.gd`).
+func _drop_dust(at: Vector2, high: float) -> void:
+	_spectacle.drop_dust(at, high)
 
 
 ## A departing wizard's motes (`DepartureRise`): light off its beam, along its trail.

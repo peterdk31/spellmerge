@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-26: The castle's Corridor and Kitchen
+
+The first two rooms of the wizard's castle, each to try from the developer menu (docs/milestones/wizards-castle.md, CS2). The Corridor has a red runner, marble, arches, portraits whose staffs watch you, and his things: a cup, a slipper, books, a key. He walks past behind the arches, seldom and slowly: dust falls and flames lean, then his candle's light and his long shadow cross the floor. He never notices. The Kitchen starts lit by its hearth alone; something looks out of the pot, and the tap drips. Both start black and are lit candle by candle.
+
+What stands up stops bodies and shots and throws a shadow; what lies flat does neither. A prop may now hold back only part of a light (`PropBase.light_held`), and a room whose own art draws its walls shows no void over them (`draws_walls`).
+
 ## 2026-12-25: The way home is a hole in the wizard's floor
 
 The open last gate was a plain purple disc. It is now the hole the staffs were dropped through, seen from below (the owner's pick of two takes, "the hole, without the wizard"): the ground cracks with light, something knocks, the boards burst up and rain down, and there is a room far away in it with one candle burning. Once in a while its light dims, as if somebody passed. Each player has a candle on the rim, which takes flame in their colour as they step in. It keeps further off the chests, since it is bigger than the disc. The portal home of a run with one place looks the same, and the Y map's mark is in its light. It is heard too, made from code: the crack, one knock from below, the boards bursting, then the far room, hardly there. On the web, four players at the Spade with the hole open: 124 draw calls a frame, 118 with the disc, and no slower (14.6 ms against 14.9, the median of ten runs each).

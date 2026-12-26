@@ -88,6 +88,11 @@ func test_no_place_s_page_is_filling_up() -> void:
 		check(pages[0].get_width() <= TexturePage.SHARED_SIDE, "%s: no wider than WebGL 2 promises" % place)
 
 
+## The places with no foes of their own: the hub, and the castle's rooms to try alone; its foes come with CS3
+## (docs/milestones/wizards-castle.md), its roof has the Lightning Rod alone, a boss, and the wizard's room the Favourite.
+const NO_FOES: Array[StringName] = [&"hub", &"castle", &"castle_corridor", &"castle_kitchen", &"castle_roof", &"wizards_room"]
+
+
 ## Every foe, prop and room that may be met in a place has all its small art on that place's page.
 func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 	var registry: Node = root.get_node(^"/root/Registry")
@@ -102,9 +107,7 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 			if (foe as EnemyBase).biomes.has(place):
 				standing.append(foe)
 		check(rooms > 0, "%s: rooms to look at" % place)
-		# The castle has a room to try the dark in alone; its foes come with CS3 (docs/milestones/wizards-castle.md).
-		# Its roof has the Lightning Rod alone, a boss, and the wizard's room the Favourite.
-		check(place == &"hub" or place == &"castle" or place == &"castle_roof" or place == &"wizards_room" or standing.size() > rooms, "%s: foes to look at" % place)
+		check(NO_FOES.has(place) or standing.size() > rooms, "%s: foes to look at" % place)
 		for run: RunDefinition in registry.call(&"get_all", &"runs"):
 			for rules: MapRules in run.every_rules():
 				if rules.biome != place:

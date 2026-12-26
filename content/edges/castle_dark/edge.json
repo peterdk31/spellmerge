@@ -1,0 +1,9 @@
+{
+	"about": "The edge of a castle hall (docs/milestones/wizards-castle.md, CS2): straight, and only a dark line. Its walls and its south board are the room's own pieces (content/rooms/castle/wall/), and past them it is black.",
+	"full_width": 8,
+	"deep": "#0b070a",
+	"lip": {
+		"width": 2,
+		"shades": ["#0f090e", "#1e141a"]
+	}
+}

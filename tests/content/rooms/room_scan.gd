@@ -76,10 +76,10 @@ static func wall_bounds(root: Node) -> Rect2:
 	return box
 
 
-## The area a Sprite2D covers in the world: its region, or the whole texture, at its scale (a 2x
+## The area a Sprite2D covers in the world: its region, or a frame of its texture, at its scale (a 2x
 ## texture is drawn at half: ArtDetail).
 static func sprite_rect(sprite: Sprite2D) -> Rect2:
-	var size: Vector2 = sprite.region_rect.size if sprite.region_enabled else sprite.texture.get_size()
+	var size: Vector2 = sprite.region_rect.size if sprite.region_enabled else sprite.texture.get_size() / Vector2(sprite.hframes, sprite.vframes)
 	return Rect2(sprite.position, size * sprite.scale.abs())
 
 

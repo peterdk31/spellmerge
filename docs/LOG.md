@@ -21,6 +21,10 @@ The owner's low frame rate on the web was in the world run, standing still. Meas
 
 Only the cover was worth more than half a millisecond: 46 rooms' covers were gone through a frame, and the picture met two. A room that gives off nothing and whose bodies stand still now sleeps until something in it changes or the picture meets it. The cover fell from 1.52, 1.53 and 1.57 ms to 0.92, 0.82 and 0.75, and the main thread's median from 12.4, 12.6 and 12.4 to 12.2, 11.5 and 10.4. The picture is the same: a test plays the rooms beside the same ones never let sleep and compares what each is drawn with.
 
+## 2026-12-25: The last gate opens where the last boss fell
+
+Whichever boss of the world run falls last, the gate home opens in its hall, no longer in the Old Broom's. It opens as near the hall's middle as the floor is free: off pits and props, the players' chests, what the boss dropped, its grave, the ways out and the wizards. Those elsewhere are brought as before. No hall shows a gate until then, so the shut ring of stone is gone. The Y map marks the open gate over its hall. In the Vaults' and the gardens' halls the chests moved (a `reward` zone in each), so no pillar or hedge hides one.
+
 ## 2026-12-25: The picture stays with a possessed foe
 
 A possession has no leash. Once the wizard left standing and the foe it drives were farther apart than a picture shows (from 684 px one above the other, 1.2 screens side by side at the widest zoom), the camera kept to the middle of the two and showed neither. Now the picture holds both while there is room, then stays with the foe, the body the player drives. When the possession ends, or passes to another body, out of the picture, the view goes dark for a moment and lightens there, as after any far move; in the picture it eases as before. In a split screen a view follows the body its player drives, and a wizard left far behind no longer splits the screen. View only: nothing of the game, a replay or a snapshot changes, and online each machine does it for its own players.

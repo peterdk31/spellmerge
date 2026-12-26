@@ -78,7 +78,7 @@ var _met: Dictionary = {}
 
 func _init() -> void:
 	for gate: StringName in MARKS:
-		_gate_pixels[gate] = _pixels_of(MARKS[gate])
+		_gate_pixels[gate] = pixels_of_picture(MARKS[gate])
 
 
 func bind(events: EventBus) -> void:
@@ -222,7 +222,8 @@ func _tint_of(element: StringName) -> PackedColorArray:
 	return Palette.shades_of(LockLooksScript.nearest_material(card.tint))
 
 
-static func _pixels_of(picture: String) -> PackedByteArray:
+## The pixels of `picture` (rows of MARK_SIDE; `#` the lit shade, `+` the base, `.` none).
+static func pixels_of_picture(picture: String) -> PackedByteArray:
 	var out := PackedByteArray()
 	for line in picture.split("\n"):
 		for at in MARK_SIDE:

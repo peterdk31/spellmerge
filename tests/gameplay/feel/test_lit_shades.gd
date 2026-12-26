@@ -267,14 +267,46 @@ func test_a_frame_in_which_nothing_changes_does_nothing() -> void:
 	for n in 10:
 		_shades.step(0.1)
 	var written: int = _shades.written
-	var redrawn: int = _shades.redrawn
+	var placed: int = _shades.placed
 	for n in 10:
 		_shades.step(0.1)
-	check_equal([_shades.written, _shades.redrawn], [written, redrawn], "no row written, nothing drawn anew")
+	check_equal([_shades.written, _shades.placed], [written, placed], "no row written, no quad put anew")
 	thing.height = 12.0
 	_shades.step(0.1)
 	check_equal(_shades._rows.get_pixel(2, _of(thing).row).b, 24.0, "shorter: its row alone")
-	check_equal([_shades.written, _shades.redrawn], [written + 1, redrawn], "one row, its quad as it was")
+	check_equal([_shades.written, _shades.placed], [written + 1, placed], "one row, its quad as it was")
+
+
+## An item a room, no larger than it: the engine leaves the rooms a view does not see out of it.
+func test_each_rooms_shades_are_an_item_of_its_own() -> void:
+	var nodes: Array[CastShade] = []
+	for n in 3:
+		_lay(_light(), [], Vector2(400 * n, 0), Vector2i.ZERO, n)
+		for k in 2:
+			# High ones, whose quads reach far past the room.
+			nodes.append(_thing(Vector2(400 * n + 100 + 100 * k, 250), 300.0))
+	for n in 3:
+		_shades.step(0.1)
+	await process_frame
+	check_equal(_shades.get_child_count(), 3, "one a room")
+	check_equal(RenderingServer.debug_canvas_item_get_rect(_shades.get_canvas_item()).size, Vector2.ZERO, "none on the look's own")
+	for n in 3:
+		var item := _shades.get_child(n) as CanvasItem
+		check(item.use_parent_material, "in the one material")
+		check_equal(RenderingServer.debug_canvas_item_get_rect(item.get_canvas_item()), Rect2(400 * n, 0, 400, 300).grow(8.0), "its box is its room's, a cell round it")
+	var drawn: Array[int] = [_shades._quads[0].redrawn, _shades._quads[1].redrawn, _shades._quads[2].redrawn]
+	check(drawn.min() > 0, "each is drawn")
+	nodes[0].position.x += 5.0
+	nodes[0].force_update_transform()
+	_shades.step(0.1)
+	await process_frame
+	check_equal([_shades._quads[0].redrawn, _shades._quads[1].redrawn, _shades._quads[2].redrawn], [drawn[0] + 1, drawn[1], drawn[2]], "one moves: its room's alone is drawn anew")
+	nodes[0].position.x += 400.0
+	nodes[0].force_update_transform()
+	_shades.step(0.1)
+	check_equal([_shades._quads[0]._place_of.size(), _shades._quads[1]._place_of.size()], [1, 3], "into the next room: that one's")
+	_shades.clear()
+	check_equal(_shades.get_child_count(), 0, "another world: none")
 
 
 func test_many_new_ones_come_a_few_a_frame() -> void:

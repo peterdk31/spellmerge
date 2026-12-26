@@ -2072,7 +2072,7 @@ func _draw_tabs() -> void:
 		var base: StaffBase = _plan(staff).get("staff") as StaffBase
 		var head := Rect2(rect.position + Vector2(1.0, floorf((rect.size.y - 10.0) * 0.5)), Vector2(10.0, 10.0))
 		if base != null and base.head != null:
-			StaffHeadScript.draw(self, base.head, head, index)
+			StaffHeadScript.draw(self, base.still_head(), head, index)
 		else:
 			_text("*", Vector2(rect.get_center().x, head.position.y + 1.0), TEXT if on else MUTED, true, UiText.Role.LABEL)
 		if _tab_hands[at] != NONE:

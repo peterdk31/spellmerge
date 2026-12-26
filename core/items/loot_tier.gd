@@ -54,6 +54,9 @@ static func of(stack: ItemStack, registry: RegistryScript, spells: SpellsScript)
 	if stack == null:
 		return COMMON
 	if stack.kind == ItemKinds.STAFF and stack.staff != null:
+		if stack.staff.deed != &"":
+			# Found only on a save that did its deed: fabled, whatever its numbers trade.
+			return FABLED
 		# Rolled or premade, by its numbers (`StaffRoll.tier_of`), a tier up with a sigil on it: the
 		# premade dev-staff builds are fabled (the owner, 2026-12-03: "they should definitely not be
 		# common drops").

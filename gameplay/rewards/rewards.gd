@@ -217,6 +217,8 @@ var handed_to: int = -1
 ## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
 ## progression MP5c).
 var shrines: RuneShrines = RuneShrines.new()
+## The staffs behind a deed and which lay this run (staff_finds.gd).
+var finds: StaffFinds = StaffFinds.new()
 ## The islands' gifts across a gap (docs/milestones/across-the-void.md, isle_gifts.gd).
 var isle_gifts: IsleGifts = IsleGifts.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
@@ -706,6 +708,8 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array, sea
 			RewardRoll.fill(offer, table, _choices_of(seat, table), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
 			_rolls[seat] += 1
 			_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
+			if not offer.shrine:
+				_put_find(offer)
 			if pile > 0:
 				# Always offered, in a slot of its own roll among the power choices (MP5d).
 				offer.insert(shrines.pile_slot(_sim(), seat, offer.size()), MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
@@ -825,6 +829,9 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	# Its staff choices rolled anew (RL5b), under the reroll's own purpose: a chest's counter moved on
 	# here would shift the seat's next chest's staffs.
 	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
+	if not row.shrine:
+		fresh.seat = player
+		_put_find(fresh)
 	if pile >= 0:
 		fresh.insert(pile, MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
 	row.kinds = fresh.kinds
@@ -839,6 +846,13 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		choices.assign(_offer_view(row)["choices"])
 		events.reward_rerolled.emit(player, offer, choices)
 	_say_waiting(player)
+
+
+## A staff behind a deed lies in the chest `offer`, if one falls to it (`StaffFinds`).
+func _put_find(offer: RewardOffer) -> void:
+	var found: StringName = finds.put_into(offer, offer.seat, _pool(), _sim(), registry, spells)
+	if found != &"" and events != null:
+		events.find_laid.emit(found)
 
 
 func _refuse_reroll(player: int, offer: int) -> void:
@@ -2141,6 +2155,7 @@ func _lay_isle_chests(room: int, table_id: StringName, table: RewardTable, spots
 		IsleGifts.roll_chest(offer, table, _choices_of(seat, table), _sim(), seat, room, cards, odds, registry)
 		if offer.size() == 0:
 			continue
+		_put_find(offer)
 		offer.number = _next_offer
 		_next_offer += 1
 		_offers.append(offer)
@@ -2318,7 +2333,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 		words.append("Comes with %s" % ", ".join(on))
 	return {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
-		"head": stack.staff.head, "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
+		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
 		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}

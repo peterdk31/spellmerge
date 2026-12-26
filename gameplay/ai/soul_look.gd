@@ -116,6 +116,7 @@ func show_staff(staff: StaffBase) -> void:
 		sprite.vframes = StaffLook.RAMPS
 	if _face != null:
 		_face.wear_art(staff.face if staff != null else null)
+		_face.rides_at = staff.face_at if staff != null else 0.0
 		if staff != null:
 			_face.style = staff.face_style as Face.Style
 			_face.resting_mood = staff.resting_mood as Face.Mood
@@ -145,6 +146,7 @@ func step(delta: float) -> void:
 	_place_form(column, dir)
 	if _face != null:
 		_face.body_offset = at - actor.hand_offset
+		StaffLook.carry_face(_face, sprite, column)
 	var breath: float = sin(_age * BREATH_RATE + float(maxi(actor.ramp, 0)) * 1.7)
 	var middle: Vector2 = at + Vector2(StaffLook.FRAME_SIZE, StaffLook.FRAME_SIZE) * 0.5 - StaffLook.GRIP + GLOW_LIFT
 	if glow.position != middle:

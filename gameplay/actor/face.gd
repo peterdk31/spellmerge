@@ -117,6 +117,9 @@ const SHARED_MIDDLE: Vector2 = Vector2(4.0, 2.0)
 
 ## Whether the part it rides sleeps (`BodyPart.face_sleeps`), told by its body's look.
 var asleep: bool = false
+## How far along the staff its own head sits that this face rides (`StaffBase.face_at`, px; `StaffLook.carry_face`): it
+## goes exactly where that head goes, with no lag and no pop. 0: it floats beside its body.
+var rides_at: float = 0.0
 ## The way its look has its eyes held (`BodyGesture.looks`, `PhaseLook.glances`; zero: they are not).
 var held_look: Vector2 = Vector2.ZERO
 ## Where the body is drawn this step relative to rest (the bob, the hop), set by the body's look.
@@ -468,11 +471,16 @@ func brows_frame() -> Vector2i:
 
 ## The eye layer's and the brow layer's offsets from the face at rest (lag and pop), for tests.
 func eye_offset() -> Vector2:
-	return _eyes.position - Vector2(0.0, LID_MIDDLE * (1.0 - _opened)) - anchor - body_offset
+	return _eyes.position - Vector2(0.0, _lid_middle() * (1.0 - _opened)) - anchor - body_offset
 
 
 func brow_offset() -> Vector2:
-	return _brows.position - _eyes.position + Vector2(0.0, LID_MIDDLE * (1.0 - _opened))
+	return _brows.position - _eyes.position + Vector2(0.0, _lid_middle() * (1.0 - _opened))
+
+
+## How far under the face's anchor its eyes close (px): an own art's say (`FaceArt.lid_middle`).
+func _lid_middle() -> float:
+	return art.lid_middle if _own_art else LID_MIDDLE
 
 
 ## The box its open eyes are drawn in, in the face's own space, for what must not cover them
@@ -487,7 +495,7 @@ func eyes_box() -> Rect2:
 		if not _eyes_measured.has(_eyes.texture):
 			_eyes_measured[_eyes.texture] = _measure_eyes(_eyes)
 		_eyes_seen = _eyes_measured[_eyes.texture][row]
-	return Rect2(_eyes.position - Vector2(0.0, LID_MIDDLE * (1.0 - _opened)) + _eyes_seen.position * _eyes.scale.x, _eyes_seen.size * _eyes.scale.x)
+	return Rect2(_eyes.position - Vector2(0.0, _lid_middle() * (1.0 - _opened)) + _eyes_seen.position * _eyes.scale.x, _eyes_seen.size * _eyes.scale.x)
 
 
 ## The box the eyes are drawn in in each row of `eyes`' sheet (the middle look's), by row.
@@ -590,7 +598,10 @@ func _follow(delta: float) -> void:
 	# Each layer trails at most MAX_LAG whole pixels per axis.
 	var eye_lag: Vector2 = (_eye_point - body).clampf(-MAX_LAG, MAX_LAG).round()
 	var brow_lag: Vector2 = (_brow_point - _eye_point).clampf(-MAX_LAG, MAX_LAG).round()
-	if _pop_left > 0.0:
+	if rides_at > 0.0:
+		eye_lag = Vector2.ZERO
+		brow_lag = Vector2.ZERO
+	elif _pop_left > 0.0:
 		eye_lag.y -= POP_EYES
 		brow_lag.y -= POP_BROWS
 	var eyes_at: Vector2 = anchor + body_offset + eye_lag
@@ -599,7 +610,7 @@ func _follow(delta: float) -> void:
 		_brows.position = _brows_at
 	if _opened != 1.0:
 		# Closed about their middle.
-		eyes_at.y += LID_MIDDLE * (1.0 - _opened)
+		eyes_at.y += _lid_middle() * (1.0 - _opened)
 	if eyes_at != _eyes_at:
 		_eyes_at = eyes_at
 		_eyes.position = eyes_at

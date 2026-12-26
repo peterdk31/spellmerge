@@ -40,7 +40,9 @@ const PERKS: StringName = &"perks"
 const PACTS: StringName = &"pacts"
 const PACTS_ON: StringName = &"pacts_on"
 const PERKS_ON: StringName = &"perks_on"
-const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, PERKS, PACTS, PACTS_ON, PERKS_ON]
+## The staffs behind a deed that lay in a chest once (`StaffFinds`): the first time was sure.
+const FINDS: StringName = &"finds"
+const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, PERKS, PACTS, PACTS_ON, PERKS_ON, FINDS]
 
 ## The flags byte: every card, relic and sigil unlocked (`everything`).
 const FLAG_ALL_UNLOCKED: int = 1
@@ -55,7 +57,7 @@ const MAX_RUNEDUST: int = (1 << 28) - 1
 const MAX_BYTES: int = 4096
 ## The bytes of a meta of nothing: the flags, the seats, a Runedust of 0, and a count of none for
 ## the things built and each set.
-const EMPTY_BYTES: int = 3 + 2 + 2 * 8
+const EMPTY_BYTES: int = 3 + 2 + 2 * 9
 
 ## Every card, relic and sigil unlocked, whatever the sets say.
 var all_unlocked: bool = false

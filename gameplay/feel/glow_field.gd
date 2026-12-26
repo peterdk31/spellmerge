@@ -12,8 +12,10 @@ extends RefCounted
 ## - **Lights that stand still** (`hold_still`, still_glow.gd) are summed apart, a view at a time, only as they change
 ##   or the view crosses a cell; each frame's sum begins from theirs, and a frame with no other light does nothing.
 ##
-## - **Beside the frame's other work:** `begin` hands it to a worker thread where there are any, `finish` waits for it
-##   and hands the picture over just before the frame is drawn (`WorldGlow.finish`).
+## - **Beside the frame's other work:** `begin` hands it to a worker thread where there are any, `hand_over` gives the
+##   picture to the shaders just before the frame is drawn (`WorldGlow.hand_over`). **No frame waits for it** (the web's
+##   few workers may all be at long work, a world or a ground made ahead): not done yet, the last picture stays, and
+##   `busy` says that nothing here or in the rows handed in may be written. Only `finish` waits, where the light goes.
 ##
 ## The native module does it where it is loaded (`LightKernel.glow_field`), the GDScript the same to the byte
 ## (tests/gameplay/feel/test_spell_glow.gd). The pictures' places are global uniforms, set as they change.
@@ -178,6 +180,19 @@ func _make() -> void:
 		_kernel.call(&"glow_field", self, _rows, _count)
 	else:
 		_work(_rows, _count)
+
+
+## Whether a worker is still making what `begin` began.
+func busy() -> bool:
+	return _begun and not FeelJobsScript.is_done(_task)
+
+
+## What `begin` began given to the shaders if it is done; whether it is (or nothing was begun). Never waits.
+func hand_over() -> bool:
+	if busy():
+		return false
+	finish()
+	return true
 
 
 ## What `begin` began, waited for and handed over (nothing begun: nothing done).

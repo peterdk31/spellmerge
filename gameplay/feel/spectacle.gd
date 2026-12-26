@@ -1626,7 +1626,7 @@ func set_spell_light(on: bool) -> bool:
 func _make_light(on: bool) -> void:
 	spell_light = on
 	if glow != null:
-		RenderingServer.frame_pre_draw.disconnect(glow.finish)
+		RenderingServer.frame_pre_draw.disconnect(glow.hand_over)
 		glow.let_go()
 		glow = null
 	if light != null:
@@ -1648,7 +1648,7 @@ func _make_light(on: bool) -> void:
 		glow.rooms = room_lights
 		glow.light = light
 		glow.jobs = jobs
-		RenderingServer.frame_pre_draw.connect(glow.finish)
+		RenderingServer.frame_pre_draw.connect(glow.hand_over)
 		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
 		lamp_halos = LampHalosScript.new(LIGHT_Z)
 		add_child(lamp_halos)

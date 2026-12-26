@@ -222,6 +222,7 @@ func _bench(players: int) -> void:
 				var table: ActorsView = (root.get_node("Actors").get("view")) as ActorsView
 				for again in 40:
 					var since: int = Time.get_ticks_usec()
+					(glow as WorldGlowScript).field.finish()
 					glow.call("step", float(again), 0.0, root.get_node("Projectiles"), table, spectacle.get("near"), spectacle.call("view_boxes"))
 					steps.append(Time.get_ticks_usec() - since)
 	_bench_parts(spectacle, glow as WorldGlowScript)
@@ -267,6 +268,6 @@ func _bench_parts(spectacle: Node, glow: WorldGlowScript) -> void:
 		while Time.get_ticks_usec() - since < 2000:
 			pass
 		since = Time.get_ticks_usec()
-		glow.finish()
+		glow.field.finish()
 		waited += Time.get_ticks_usec() - since
 	print("BENCH   in a frame    %.4f ms to begin, %.4f ms to hand over (threads %s)" % [begun / 200000.0, waited / 200000.0, glow.jobs.threaded])

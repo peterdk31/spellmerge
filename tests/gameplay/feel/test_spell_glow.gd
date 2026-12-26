@@ -141,6 +141,38 @@ func test_a_worker_thread_makes_the_same_picture() -> void:
 	check(not beside.lit, "let go with a picture on its way")
 
 
+## The web once stood still in a page (2026-12-26): with every worker at long work a frame waited for its light.
+func test_no_frame_waits_for_a_full_pool() -> void:
+	var jobs := FeelJobsScript.new()
+	jobs.threaded = true
+	var field := FieldScript.new()
+	var glow := GlowScript.new()
+	_shoot(glow, Vector2(100.0, 100.0))
+	field.fit(TWO)
+	field.work(glow.rows, glow.count, 1.0)
+	# A hash: the kernel writes in place, into a copy that still shares the bytes too.
+	var before: int = hash(field.bytes)
+	for again in 40:
+		var gate := Semaphore.new()
+		var long: PackedInt64Array = PackedInt64Array()
+		var workers: int = OS.get_processor_count() * 2 + 4
+		for n in workers:
+			long.append(WorkerThreadPool.add_task(gate.wait, true, "long work"))
+		_shoot(glow, Vector2(100.0 + 5.0 * again, 120.0))
+		field.fit(TWO)
+		field.begin(glow.rows, glow.count, 2.0, jobs)
+		check(field.busy(), "no worker is free")
+		check(not field.hand_over(), "the frame goes on without it")
+		check(field.lit, "the last light stays")
+		for n in workers:
+			gate.post()
+		for task in long:
+			WorkerThreadPool.wait_for_task_completion(task)
+		field.finish()
+		check(not field.busy() and field.hand_over(), "handed over once done")
+	check(hash(field.bytes) != before, "a new picture")
+
+
 func test_a_views_slot_lies_on_the_worlds_grid_and_holds_its_box() -> void:
 	var field := FieldScript.new()
 	field.fit(TWO)

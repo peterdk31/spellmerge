@@ -415,3 +415,128 @@ func test_the_tools_tab_lists_the_trial_runs_and_starts_one() -> void:
 	menu.call(&"accept")
 	check_equal(asked, [[0, &"shore_trial"]], "the command is sent")
 	check(not menu.call(&"is_open"), "and the menu closes")
+
+
+# --- The sounds -----------------------------------------------------------------------------------
+
+func _sounds_menu(tried: Array) -> Control:
+	_bus.sounds_requested.connect(func(_player: int, _ui: Array[StringName]) -> void:
+		_bus.sounds_listed.emit([{"id": &"song", "section": &"new_sounds", "tag": "NEW"}, {"id": &"thud", "section": &"new_sounds", "tag": "MENDED"}, {"id": &"song", "section": &"music", "tag": "NEW"}] as Array[Dictionary]))
+	_bus.sound_try_requested.connect(func(_player: int, id: StringName) -> void: tried.append(id))
+	_bus.sound_light_requested.connect(func(share: float) -> void: tried.append(share))
+	var menu: Control = _open_menu()
+	menu.call(&"show_tab", Rows.SOUNDS)
+	return menu
+
+
+func test_the_sounds_tab_lists_and_plays_what_feel_has() -> void:
+	var tried: Array = []
+	var menu: Control = _sounds_menu(tried)
+	check_equal(tried, [1.0], "asked for as the tab opens, every candle lit")
+	menu.call(&"move", Vector2i(0, 1))
+	check_equal((menu.call(&"rows") as Array).size(), 2, "the new ones first")
+	menu.call(&"accept")
+	menu.call(&"accept")
+	check_equal(tried, [1.0, &"song"], "A plays it")
+	_bus.sound_tried.emit(&"song")
+	check_equal(menu.call(&"picked")["tag"], Rows.PLAYING_TAG, "its row says it goes on")
+	check(String(menu.call(&"action_words")).contains("Stop"), "A stops it")
+	menu.call(&"step_candles")
+	check_equal(tried.back(), 0.0, "X: after all the candles, none")
+	menu.call(&"step_candles")
+	check_equal(tried.back(), 0.25, "then a quarter")
+	menu.call(&"close_menu")
+	check_equal(tried.back(), &"", "closed: it lets go")
+	check(_gives.is_empty() and _spawns.is_empty(), "no command to the simulation")
+
+
+func test_leaving_the_sounds_tab_lets_go() -> void:
+	var tried: Array = []
+	var menu: Control = _sounds_menu(tried)
+	menu.call(&"show_tab", Rows.GIVE)
+	check_equal(tried, [1.0, &""], "once")
+	menu.call(&"close_menu")
+	check_equal(tried.size(), 2, "and not again as it closes")
+
+
+func test_the_mouse_works_the_menu() -> void:
+	var tried: Array = []
+	var menu: Control = _sounds_menu(tried)
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, (menu.get("_section_rows") as Array[Rect2])[0].get_center())
+	check_equal(menu.call(&"focused_section"), &"new_sounds", "a click on a section shows it")
+	menu.call(&"point", (menu.call(&"row_rect", 1) as Rect2).get_center())
+	check_equal(menu.call(&"picked")["id"], &"thud", "the row pointed at is picked")
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, (menu.call(&"row_rect", 0) as Rect2).get_center())
+	check_equal(tried.back(), &"song", "a click plays the row under it")
+	menu.call(&"press_mouse", MOUSE_BUTTON_WHEEL_DOWN, Vector2.ZERO)
+	check_equal(menu.call(&"picked")["id"], &"thud", "the wheel moves the pick")
+	var line: Rect2 = menu.call(&"candles_rect")
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, line.get_center())
+	check_equal(tried.back(), 0.5, "a click on the candles' line lights as many")
+	menu.call(&"point", line.end + Vector2(40.0, 30.0))
+	check_equal(tried.back(), 1.0, "and a drag goes on")
+	menu.set("_drags", false)
+	var tabs: Control = menu.get("_tabs")
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, tabs.position + (tabs.call(&"tab_rect", Rows.TOOLS) as Rect2).get_center())
+	check_equal(menu.call(&"tab"), Rows.TOOLS, "a click on a tab shows it")
+	check(not (menu.call(&"rows") as Array).is_empty(), "with its first section open")
+	var sounds: Vector2 = tabs.position + (tabs.call(&"tab_rect", Rows.SOUNDS) as Rect2).get_center()
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, sounds)
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, (menu.get("_section_rows") as Array[Rect2])[1].get_center())
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, sounds)
+	check_equal(menu.call(&"focused_section"), &"music", "a click on the tab shown changes nothing")
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, tabs.position + (tabs.call(&"tab_rect", Rows.TOOLS) as Rect2).get_center())
+	menu.call(&"press_mouse", MOUSE_BUTTON_LEFT, sounds)
+	check_equal(menu.call(&"focused_section"), &"music", "back on a tab: the section left there")
+
+
+## Through the window's own input: the keyboard's seat alone, and never a closed menu.
+func test_only_the_keyboards_seat_has_the_mouse() -> void:
+	var tried: Array = []
+	var menu: Control = _sounds_menu(tried)
+	menu.call(&"move", Vector2i(0, 1))
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = menu.get_global_transform_with_canvas() * (menu.call(&"row_rect", 1) as Rect2).get_center()
+	var before: int = tried.size()
+	menu.call(&"_unhandled_input", click)
+	check_equal(tried.size(), before, "a seat on another device: nothing")
+	_input.leave(0)
+	var key := InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.physical_keycode = KEY_SPACE
+	key.pressed = true
+	_input.handle_event(key)
+	var seat: int = _input.player_of(InputManagerScript.KEYBOARD)
+	check(seat >= 0, "the keyboard has a seat")
+	var theirs: Control = _menu(seat)
+	theirs.call(&"move_room", Rect2(0.0, 0.0, 640.0, 360.0))
+	check(bool(theirs.call(&"uses_mouse")), "and the mouse")
+	theirs.call(&"_unhandled_input", click)
+	check(not theirs.call(&"is_open"), "closed: nothing")
+	check(theirs.call(&"open_menu"), "opened, at the new sounds as it was left")
+	check_equal(theirs.call(&"focused_section"), &"new_sounds", "the section it remembers")
+	click.position = theirs.get_global_transform_with_canvas() * (theirs.call(&"row_rect", 1) as Rect2).get_center()
+	theirs.call(&"_unhandled_input", click)
+	check_equal(str(tried.back()), "thud", "its click plays the row")
+	# The same click is the keyboard seat's RT as well, which pages a list.
+	theirs.call(&"point", (theirs.call(&"row_rect", 0) as Rect2).get_center())
+	var focus: Node = theirs.get("_ui_focus")
+	focus.call(&"poll", 0.0)
+	_input.handle_event(click)
+	click.pressed = false
+	_input.handle_event(click)
+	focus.call(&"poll", 0.0)
+	check_equal((theirs.call(&"window") as RefCounted).call(&"focus"), 0, "the click pages nothing")
+	key.keycode = KEY_J
+	key.physical_keycode = KEY_J
+	_input.handle_event(key)
+	focus.call(&"poll", 0.0)
+	check_equal((theirs.call(&"window") as RefCounted).call(&"focus"), 1, "its key does")
+
+
+func test_the_candles_are_one_for_every_seat() -> void:
+	var menu: Control = _sounds_menu([])
+	_bus.sound_light_requested.emit(0.25)
+	check_equal(menu.call(&"candles"), 0.25, "another seat's shows here")

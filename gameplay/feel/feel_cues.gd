@@ -523,10 +523,11 @@ func _play_end_cue(cue: StringName, caster: int, at: Vector2, direction: Vector2
 	end_moment()
 
 
-## A shot that was a clod of earth (`ProjectileManager.LOOK_CLOD`) breaks apart at `at`, over its card's own cue.
+## A shot that was a clod of earth (`ProjectileManager.LOOK_CLOD`), or with void in it a ball of smoke, breaks apart at
+## `at`, over its card's own cue.
 func _break_clod(caster: int, at: Vector2, direction: Vector2, look: int, tag: int) -> void:
 	if look & FeelScript.ProjectileManagerScript.LOOK_CLOD != 0 and at.is_finite():
-		play_cue(&"clod_breaks", caster, at, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, tag)
+		play_cue(&"smoke_breaks" if FeelScript.SmokeRingsScript.is_smoke(look) else &"clod_breaks", caster, at, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, tag)
 
 
 ## The cues the carrier card `carrier_card` names and its radius (`CarrierCard.look_cues`: [cast_cue,

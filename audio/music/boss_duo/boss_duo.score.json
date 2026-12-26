@@ -1,0 +1,206 @@
+{
+ "version": 2,
+ "tempo": 140,
+ "beats": 5,
+ "breath": 0.0,
+ "phrase": 4,
+ "key": "C minor",
+ "instruments": {
+  "bass": {
+   "source": "pluck",
+   "players": 5,
+   "body": "bass",
+   "ring": 0.8,
+   "width": 0.3,
+   "gain": 1,
+   "pan": 0.28,
+   "send": -4
+  },
+  "pah": {
+   "source": "pluck",
+   "players": 4,
+   "body": "viola",
+   "ring": 0.35,
+   "width": 0.5,
+   "gain": -6,
+   "pan": -0.2,
+   "send": -3
+  },
+  "stamp": {
+   "source": "hide",
+   "pitch": 54,
+   "big": 1.2,
+   "players": 2,
+   "width": 0.3,
+   "gain": -1,
+   "send": -2
+  },
+  "tap": {
+   "source": "bell",
+   "material": "wood",
+   "pitch": 620,
+   "hardness": 0.55,
+   "ring": 0.15,
+   "gain": -15,
+   "pan": 0.3,
+   "send": -4
+  },
+  "crutch": {
+   "source": "blown",
+   "pipe": "bassoon",
+   "players": 2,
+   "width": 0.2,
+   "gain": 1,
+   "pan": 0.18,
+   "send": -2
+  },
+  "cane": {
+   "source": "blown",
+   "pipe": "clarinet",
+   "players": 1,
+   "width": 0.0,
+   "gain": -1,
+   "pan": -0.22,
+   "send": -1
+  },
+  "horns": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 4,
+   "gain": -4,
+   "pan": -0.28,
+   "send": 2
+  },
+  "a_run": {
+   "source": "strings",
+   "players": 8,
+   "body": "cello",
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.006,
+   "gain": 0,
+   "send": -5
+  },
+  "a_drum": {
+   "source": "hide",
+   "pitch": 66,
+   "big": 1.0,
+   "players": 3,
+   "width": 0.5,
+   "gain": 0,
+   "send": -3
+  },
+  "a_low": {
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 4,
+   "gain": 0,
+   "pan": 0.12,
+   "send": 0
+  }
+ },
+ "sections": {
+  "door": {
+   "bars": 8,
+   "notes": "The heavy one leads: a bassoon and trombones step out, one leg short, and the light one answers at the end of each phrase.",
+   "parts": {
+    "bass": "mf C2:3a G2:2a | C2:3a G2:2a | Ab1:3a Eb2:2a | G1:3a D2:2a | C2:3a G2:2a | F1:3a C2:2a | G1:3a D2:2a | C2:3a G2:2a",
+    "pah": "mp r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s | r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s | r:1 Eb3+Ab3:1s Eb3+Ab3:1s r:1 Eb3+Ab3:1s | r:1 D3+F3+B3:1s D3+F3+B3:1s r:1 D3+F3+B3:1s | r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s | r:1 Ab3+C4:1s Ab3+C4:1s r:1 Ab3+C4:1s | r:1 D3+F3+B3:1s D3+F3+B3:1s r:1 D3+F3+B3:1s | r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s",
+    "stamp": "mf x:3a x:2a | x:3a x:2a | x:3a x:2a | x:3a x:1a x:1a | x:3a x:2a | x:3a x:2a | x:3a x:2a | x:3a x:1a x:1a",
+    "tap": "mp r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s",
+    "a_run": "mf C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s | C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s | Ab2:0.5a Eb2:0.5s C3:0.5s Eb2:0.5s C3:0.5s Eb2:0.5s Ab2:0.5a Eb2:0.5s C3:0.5s Eb2:0.5s | G2:0.5a D2:0.5s B2:0.5s D2:0.5s B2:0.5s D2:0.5s G2:0.5a D2:0.5s B2:0.5s D2:0.5s | C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s | F2:0.5a C2:0.5s Ab2:0.5s C2:0.5s Ab2:0.5s C2:0.5s F2:0.5a C2:0.5s Ab2:0.5s C2:0.5s | G2:0.5a D2:0.5s B2:0.5s D2:0.5s B2:0.5s D2:0.5s G2:0.5a D2:0.5s B2:0.5s D2:0.5s | C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s",
+    "a_drum": "f x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5",
+    "a_low": "f C2+G2:1.5a r:1.5 C2+G2:1a r:1 | C2+G2:3a r:2 | Ab1+Eb2:1.5a r:1.5 Ab1+Eb2:1a r:1 | G1+D2:3a r:2 | C2+G2:1.5a r:1.5 C2+G2:1a r:1 | F1+C2:3a r:2 | G1+D2:1.5a r:1.5 G1+D2:1a r:1 | C2+G2:3a r:2",
+    "crutch": "mf C3:1 Eb3:1 G3:1 F3:1 Eb3:1 | D3:2 Eb3:1 C3:2 | Ab2:1 C3:1 Eb3:1 D3:1 C3:1 | B2:3 G2:2 | C3:1 Eb3:1 G3:1 Ab3:1 G3:1 | F3:2 Ab3:1 C4:2 | B3:1 Ab3:1 F3:1 D3:1 B2:1 | C3:3 r:2",
+    "cane": "r:5 | r:3 mp G4:1s Eb4:1s | r:5 | r:1 D4:1s F4:1s G4:1s B4:1s | r:5 | r:3 F4:1s Ab4:1s | r:5 | r:1 G4:1s Eb4:1s D4:1s C4:1s"
+   }
+  },
+  "turn": {
+   "bars": 8,
+   "notes": "The light one leads: a clarinet has a prettier turn, in the major, as on the night the leg was well, and the heavy one keeps it from falling.",
+   "parts": {
+    "bass": "mf Eb2:3a Bb2:2a | Bb1:3a F2:2a | Ab1:3a Eb2:2a | Eb2:3a Bb2:2a | Db2:3a Ab2:2a | C2:3a G2:2a | G1:3a D2:2a | G1:3a D2:2a",
+    "pah": "mp r:1 G3+Bb3:1s G3+Bb3:1s r:1 G3+Bb3:1s | r:1 F3+Bb3:1s F3+Bb3:1s r:1 F3+Bb3:1s | r:1 Eb3+Ab3:1s Eb3+Ab3:1s r:1 Eb3+Ab3:1s | r:1 G3+Bb3:1s G3+Bb3:1s r:1 G3+Bb3:1s | r:1 F3+Ab3:1s F3+Ab3:1s r:1 F3+Ab3:1s | r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s | r:1 D3+F3+B3:1s D3+F3+B3:1s r:1 D3+F3+B3:1s | r:1 D3+F3+B3:1s D3+F3+B3:1s r:1 D3+F3+B3:1s",
+    "stamp": "mf x:3a x:2a | x:3a x:2a | x:3a x:2a | x:3a x:1a x:1a | x:3a x:2a | x:3a x:2a | x:3a x:2a | x:3a x:1a x:1a",
+    "tap": "mp r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s",
+    "a_run": "mf Eb3:0.5a Bb2:0.5s G3:0.5s Bb2:0.5s G3:0.5s Bb2:0.5s Eb3:0.5a Bb2:0.5s G3:0.5s Bb2:0.5s | Bb2:0.5a F2:0.5s D3:0.5s F2:0.5s D3:0.5s F2:0.5s Bb2:0.5a F2:0.5s D3:0.5s F2:0.5s | Ab2:0.5a Eb2:0.5s C3:0.5s Eb2:0.5s C3:0.5s Eb2:0.5s Ab2:0.5a Eb2:0.5s C3:0.5s Eb2:0.5s | Eb3:0.5a Bb2:0.5s G3:0.5s Bb2:0.5s G3:0.5s Bb2:0.5s Eb3:0.5a Bb2:0.5s G3:0.5s Bb2:0.5s | Db3:0.5a Ab2:0.5s F3:0.5s Ab2:0.5s F3:0.5s Ab2:0.5s Db3:0.5a Ab2:0.5s F3:0.5s Ab2:0.5s | C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s | G2:0.5a D2:0.5s B2:0.5s D2:0.5s B2:0.5s D2:0.5s G2:0.5a D2:0.5s B2:0.5s D2:0.5s | G2:0.5a D2:0.5s B2:0.5s D2:0.5s B2:0.5s D2:0.5s G2:0.5a D2:0.5s B2:0.5s D2:0.5s",
+    "a_drum": "f x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5",
+    "a_low": "f Eb2+Bb2:1.5a r:1.5 Eb2+Bb2:1a r:1 | Bb1+F2:3a r:2 | Ab1+Eb2:1.5a r:1.5 Ab1+Eb2:1a r:1 | Eb2+Bb2:3a r:2 | Db2+Ab2:1.5a r:1.5 Db2+Ab2:1a r:1 | C2+G2:3a r:2 | G1+D2:1.5a r:1.5 G1+D2:1a r:1 | G1+D2:3a r:2",
+    "cane": "mf Bb4:2 G4:1 Eb4:1 G4:1 | F4:2 D4:1 Bb3:2 | C4:1 Eb4:1 Ab4:1 G4:1 F4:1 | G4:3 r:2 | Ab4:2 F4:1 Db4:1 F4:1 | G4:2 Eb4:1 C4:2 | B3:1 D4:1 F4:1 Ab4:1 F4:1 | > D4:3 r:2 mp",
+    "crutch": "mp Eb3:3 Bb2:2 | D3:3 F3:2 | C3:3 Ab2:2 | Bb2:3 Eb3:2 | Db3:3 F3:2 | Eb3:3 C3:2 | < D3:3 F3:2 | G3:3 G2:2 f",
+    "horns": "r:5 | r:5 | r:5 | p < Eb3+Bb3:5 mf | > F3+Db4:5 mp | r:5 | r:5 | r:5"
+   }
+  },
+  "both": {
+   "bars": 8,
+   "notes": "Arm in arm: both at once, the one's tune under the other's.",
+   "parts": {
+    "bass": "mf C2:3a G2:2a | Ab1:3a Eb2:2a | F1:3a C2:2a | G1:3a D2:2a | C2:3a G2:2a | Db2:3a Ab2:2a | G1:3a D2:2a | C2:3a G2:2a",
+    "pah": "mp r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s | r:1 Eb3+Ab3:1s Eb3+Ab3:1s r:1 Eb3+Ab3:1s | r:1 Ab3+C4:1s Ab3+C4:1s r:1 Ab3+C4:1s | r:1 D3+F3+B3:1s D3+F3+B3:1s r:1 D3+F3+B3:1s | r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s | r:1 F3+Ab3:1s F3+Ab3:1s r:1 F3+Ab3:1s | r:1 D3+F3+B3:1s D3+F3+B3:1s r:1 D3+F3+B3:1s | r:1 Eb3+G3:1s Eb3+G3:1s r:1 Eb3+G3:1s",
+    "stamp": "mf x:3a x:2a | x:3a x:2a | x:3a x:2a | x:3a x:1a x:1a | x:3a x:2a | x:3a x:2a | x:3a x:2a | x:3a x:1a x:1a",
+    "tap": "mp r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s | r:1 x:1s x:1s r:1 x:1s | r:1 x:1s x:0.5s x:0.5s r:1 x:1s",
+    "a_run": "mf C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s | Ab2:0.5a Eb2:0.5s C3:0.5s Eb2:0.5s C3:0.5s Eb2:0.5s Ab2:0.5a Eb2:0.5s C3:0.5s Eb2:0.5s | F2:0.5a C2:0.5s Ab2:0.5s C2:0.5s Ab2:0.5s C2:0.5s F2:0.5a C2:0.5s Ab2:0.5s C2:0.5s | G2:0.5a D2:0.5s B2:0.5s D2:0.5s B2:0.5s D2:0.5s G2:0.5a D2:0.5s B2:0.5s D2:0.5s | C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s | Db3:0.5a Ab2:0.5s F3:0.5s Ab2:0.5s F3:0.5s Ab2:0.5s Db3:0.5a Ab2:0.5s F3:0.5s Ab2:0.5s | G2:0.5a D2:0.5s B2:0.5s D2:0.5s B2:0.5s D2:0.5s G2:0.5a D2:0.5s B2:0.5s D2:0.5s | C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s Eb3:0.5s G2:0.5s C3:0.5a G2:0.5s Eb3:0.5s G2:0.5s",
+    "a_drum": "f x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5 | x:1a x:0.5 x:0.5 x:1 x:1a x:0.5a x:0.5",
+    "a_low": "f C2+G2:1.5a r:1.5 C2+G2:1a r:1 | Ab1+Eb2:3a r:2 | F1+C2:1.5a r:1.5 F1+C2:1a r:1 | G1+D2:3a r:2 | C2+G2:1.5a r:1.5 C2+G2:1a r:1 | Db2+Ab2:3a r:2 | G1+D2:1.5a r:1.5 G1+D2:1a r:1 | C2+G2:3a r:2",
+    "crutch": "f C3:1 Eb3:1 G3:1 F3:1 Eb3:1 | C3:2 Eb3:1 Ab2:2 | F2:1 Ab2:1 C3:1 Ab3:1 F3:1 | D3:3 G2:2 | C3:1 Eb3:1 G3:1 Ab3:1 G3:1 | F3:2 Ab3:1 Db3:2 | B2:1 D3:1 F3:1 D3:1 B2:1 | C3:3 r:2",
+    "cane": "mf G4:2 Eb4:1 C4:2 | Ab4:2 G4:1 Eb4:2 | F4:2 Ab4:1 C5:1 Ab4:1 | G4:3 B3:2 | G4:2 Eb4:1 C4:2 | Ab4:2 F4:1 Db4:2 | F4:1 D4:1 B3:1 D4:1 F4:1 | > Eb4:3 C4:2 mp",
+    "horns": "mp C3+G3:5 | > C3+Ab3:5 | mp < C3+F3:5 | D3+G3:5 mf | mp C3+G3:5 | < Db3+Ab3:5 | D3+G3:5 f | > C3+G3:5 mp"
+   }
+  }
+ },
+ "form": [
+  "door",
+  "turn",
+  "both"
+ ],
+ "layers": [
+  {
+   "id": "boss_duo",
+   "instruments": [
+    "bass",
+    "pah",
+    "stamp",
+    "tap",
+    "crutch",
+    "cane",
+    "horns"
+   ],
+   "notes": "The two of them, leaning on each other."
+  },
+  {
+   "id": "boss_duo_last",
+   "instruments": [
+    "a_run",
+    "a_drum",
+    "a_low"
+   ],
+   "notes": "One has fallen, and the other has picked it up and goes on for both: over the first layer, in step."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   },
+   {
+    "type": "peak",
+    "hz": 240,
+    "gain": -1.5,
+    "q": 0.8
+   }
+  ],
+  "glue": {
+   "threshold": 4,
+   "ratio": 1.5,
+   "attack": 0.03,
+   "release": 0.3
+  }
+ },
+ "notes": "The Crutch and the Cane at the front door, two stacked layers: C minor, 24 bars of five (51 s) round at 140 beats a minute. The wizard danced all night when the leg healed; this is that dance with the bad leg still in it, a waltz one step short. The bassoons are the Crutch and the clarinet is the Cane: one leads and the other holds it up, then the other way about, then both. When one has fallen the dance goes on, harder."
+}

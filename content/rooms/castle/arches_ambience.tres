@@ -1,0 +1,47 @@
+[gd_resource type="Resource" script_class="Ambience" format=3]
+
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="ambience"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/ambience_accent.gd" id="accent"]
+
+[sub_resource type="Resource" id="Hush"]
+script = ExtResource("layer")
+sound = &"amb_castle_hush"
+volume = 0.0
+
+[sub_resource type="Resource" id="Settles"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_castle_settles"])
+volume = -2.0
+volume_spread = 3.0
+pitch_spread = 0.08
+gap_min = 18.0
+gap_max = 45.0
+wide = 320.0
+
+[sub_resource type="Resource" id="Chimes"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_castle_chimes"])
+volume = -3.0
+volume_spread = 1.5
+pitch_spread = 0.0
+gap_min = 75.0
+gap_max = 170.0
+wide = 200.0
+
+[sub_resource type="Resource" id="Wax"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_castle_wax"])
+volume = -4.0
+volume_spread = 3.0
+pitch_spread = 0.06
+gap_min = 8.0
+gap_max = 22.0
+wide = 260.0
+
+[resource]
+script = ExtResource("ambience")
+layers = Array[ExtResource("layer")]([SubResource("Hush")])
+accents = Array[ExtResource("accent")]([SubResource("Settles"), SubResource("Chimes"), SubResource("Wax")])
+volume = -8.0
+fade = 2.0

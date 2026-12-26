@@ -82,6 +82,8 @@ func test_his_steps_are_felt_before_his_light_is_seen_and_nothing_jumps() -> voi
 		var him: PasserScript = _him()
 		var felt: Array[float] = []
 		him.dust = func(at: Vector2, _high: float) -> void: felt.append(at.x)
+		var heard: Array[StringName] = []
+		him.say = func(id: StringName, _at: Vector2) -> void: heard.append(id)
 		him.passing.set_off(way)
 		var was_at: float = him.passing.along
 		var was_light: float = 0.0
@@ -105,6 +107,7 @@ func test_his_steps_are_felt_before_his_light_is_seen_and_nothing_jumps() -> voi
 				check(false, "light through the wall at %.1f" % was_at)
 				return
 		check(not him.passing.walks, "he goes all the way")
+		check(heard.size() * PasserScript.DUST == felt.size() and heard.count(PasserScript.STEP_SOUND) == heard.size(), "a step heard with each one felt (%d)" % heard.size())
 		check(felt_first >= PasserScript.DUST * 3, "three steps and more are felt first (%d motes)" % felt_first)
 		check(is_equal_approx(most_light, 1.0), "his light comes whole through an arch")
 		him.step(FRAME)

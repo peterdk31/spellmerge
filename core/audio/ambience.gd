@@ -12,8 +12,8 @@ extends Node
 ## two sets swap and each goes on from where it was; a third (A, B, C) needs a set, so the quieter of
 ## the two is let go and the louder goes on going out.
 ##
-## **Accents** play on ACCENT_VOICES placed voices of their own (a new one takes the next in turn,
-## the one that started first); one ringing when the ambience changes rings out.
+## **Accents** play on ACCENT_VOICES placed voices of their own (a new one takes one that is silent, or with none the
+## one that started first; `has_free_voice`: whether one is silent); one ringing when the ambience changes rings out.
 ##
 ## Every player is on `bus` (Audio's `Ambience`), whose volume is the "Ambience volume" setting
 ## (Audio's buses). Only `audible` starts a player (Audio's). Nothing is allocated while playing.
@@ -45,7 +45,9 @@ var _then_fade: float = 0.0
 var _then_ambience: Ambience = null
 var _ambience: Ambience = null
 var _voices: Array[AudioStreamPlayer2D] = []
-var _next_voice: int = 0
+## Which accent each voice plays, counted from 1 (0: none yet), and the voice of the last one.
+var _started: PackedInt32Array = PackedInt32Array()
+var _last_voice: int = 0
 var _accents: int = 0
 
 
@@ -55,6 +57,7 @@ func _ready() -> void:
 		_then.append(_bed_player())
 	_now_db.resize(Ambience.LAYERS_MOST)
 	_then_db.resize(Ambience.LAYERS_MOST)
+	_started.resize(ACCENT_VOICES)
 	for i in ACCENT_VOICES:
 		var voice := AudioStreamPlayer2D.new()
 		voice.bus = bus
@@ -118,14 +121,13 @@ func play_bed(ambience: Ambience) -> void:
 	_apply()
 
 
-## Plays `stream` as an accent at `at`, `volume` decibels and `pitch` its pitch scale, on the next
-## voice in turn; the voice used.
+## Plays `stream` as an accent at `at`, `volume` decibels and `pitch` its pitch scale, on a
+## silent voice, or with none the one that started first; the voice used.
 func play_accent(stream: AudioStream, at: Vector2, volume: float, pitch: float) -> int:
 	if stream == null:
 		return -1
-	var used: int = _next_voice
+	var used: int = _voice_for_next()
 	var voice: AudioStreamPlayer2D = _voices[used]
-	_next_voice = (_next_voice + 1) % ACCENT_VOICES
 	voice.stream = stream
 	PlacedVoice.set_level(voice, volume)
 	voice.pitch_scale = pitch
@@ -133,7 +135,29 @@ func play_accent(stream: AudioStream, at: Vector2, volume: float, pitch: float) 
 	if audible:
 		voice.play()
 	_accents += 1
+	_started[used] = _accents
+	_last_voice = used
 	return used
+
+
+## Whether an accent could play now without cutting one short.
+func has_free_voice() -> bool:
+	for voice in _voices:
+		if not voice.playing:
+			return true
+	return false
+
+
+## The voice longest at its accent of the silent ones, or of all when none is silent.
+func _voice_for_next() -> int:
+	var found: int = 0
+	for i in range(1, ACCENT_VOICES):
+		var silent: bool = not _voices[i].playing
+		if silent != not _voices[found].playing:
+			found = i if silent else found
+		elif _started[i] < _started[found]:
+			found = i
+	return found
 
 
 ## Once a frame, `delta` real seconds on: the bed fades, the last ambience goes out, and a layer run
@@ -201,7 +225,7 @@ func bed_player(layer: int) -> AudioStreamPlayer:
 
 ## The voice the last accent played on (null: none yet; for tests).
 func accent_voice() -> AudioStreamPlayer2D:
-	return _voices[(_next_voice + ACCENT_VOICES - 1) % ACCENT_VOICES] if _accents > 0 else null
+	return _voices[_last_voice] if _accents > 0 else null
 
 
 ## Every player it has (for tests: the bus).

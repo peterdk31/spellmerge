@@ -75,6 +75,11 @@ func _step_rooms(real_delta: float, seats_here: int) -> void:
 			feel._body_sounds.room_intensity = _hearing.intensity_of(_hearing.followed())
 		if feel._ambience != null:
 			feel._ambience.use(_hearing.air())
+	var followed: int = _hearing.followed() if _hearing.in_biome() else RoomHearingScript.NONE
+	feel._room_noises.audio = audio
+	feel._room_noises.fighting = _hearing.intensity_of(followed) == RoomHearingScript.INTENSE_FIGHT
+	if audio != null:
+		audio.light_music(feel._hall_candles.step(real_delta, _hearing.room_of(followed), followed, grid, table.view if table != null else null))
 	if feel._gather_doors != null:
 		feel._gather_doors.see(table)
 	if feel._chamber_doors != null:

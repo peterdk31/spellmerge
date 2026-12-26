@@ -16,27 +16,73 @@
    "path": [
     [
      0,
-     500
-    ],
-    [
-     0.2,
-     900
-    ],
-    [
-     0.4,
      1300
     ],
     [
-     0.6,
+     0.2,
+     1700
+    ],
+    [
+     0.4,
      2300
+    ],
+    [
+     0.6,
+     3000
     ]
    ],
    "wide": 1.0,
    "env": {
-    "attack": 0.5,
-    "decay": 0.14
+    "points": [
+     [
+      0,
+      0.9
+     ],
+     [
+      0.09,
+      0.35
+     ],
+     [
+      0.2,
+      1
+     ],
+     [
+      0.29,
+      0.35
+     ],
+     [
+      0.37,
+      1
+     ],
+     [
+      0.44,
+      0.4
+     ],
+     [
+      0.5,
+      1
+     ],
+     [
+      0.6,
+      0.7
+     ],
+     [
+      0.69,
+      0
+     ]
+    ]
    },
    "gain": 0
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 6000
+   },
+   "last": 0.008,
+   "gain": 3
   }
  ],
  "room": {
@@ -53,6 +99,6 @@
   ],
   "limit": 11
  },
- "gain": -6,
- "notes": "Feathers fly out, round and round and faster."
+ "gain": -2,
+ "notes": "Feathers fly out, round and round and faster. The first snap of its quills comes at once: that is the warning."
 }

@@ -1,0 +1,73 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 0.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7307
+ },
+ "layers": [
+  {
+   "name": "clank",
+   "source": "sharp_tap",
+   "pitch": 290,
+   "ring": 0.07,
+   "gain": 0
+  },
+  {
+   "name": "brass",
+   "source": "body",
+   "material": "metal",
+   "pitch": 268,
+   "hardness": 0.6,
+   "ring": 0.7,
+   "gain": -2
+  },
+  {
+   "name": "rattle",
+   "source": "bounces",
+   "material": "metal",
+   "pitch": {
+    "from": 300,
+    "to": 420
+   },
+   "count": 3,
+   "gap": 0.1,
+   "keep": 0.6,
+   "lose": 5,
+   "hardness": 0.5,
+   "ring": 0.25,
+   "start": 0.09,
+   "gain": -9
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 6500
+   },
+   "last": 0.008,
+   "gain": 1
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -7,
+ "notes": "The hood lands back on its head, and settles."
+}

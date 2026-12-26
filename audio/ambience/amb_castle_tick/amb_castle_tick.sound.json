@@ -1,0 +1,58 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.015,
+  "time": 0.05,
+  "seed": 8809
+ },
+ "layers": [
+  {
+   "name": "tooth",
+   "source": "knocks",
+   "pitch": 330,
+   "snaps": [
+    [
+     0.0,
+     0.9
+    ]
+   ],
+   "ring": 0.07,
+   "edge": -8,
+   "gain": 0
+  },
+  {
+   "name": "case",
+   "source": "body",
+   "material": "wood",
+   "pitch": 124,
+   "hardness": 0.2,
+   "ring": 0.5,
+   "gain": -7
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.6,
+  "mix": -12
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 70
+   },
+   {
+    "type": "low",
+    "hz": 2300,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "The sleepy clock on the stairs: a slow wooden knock in a case as tall as a house, a tooth of the wheel let go. Under its family's level, so its short knock keeps under the peak limit."
+}

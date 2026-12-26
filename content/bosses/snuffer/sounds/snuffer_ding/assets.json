@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/snuffer/sounds/snuffer_ding/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/snuffer/sounds/snuffer_ding/snuffer_ding.sound.json",
+			"recipe_hash": "sha256:350e0e7cd61c0f2e50a7fa2cf693f7cd114a5d7aeabdcedc622989cd2561736d",
+			"audio_hash": "sha256:fdfadd3b6400adac6206354b57cd0014b1719167dc9472996cad26f841e7cc62",
+			"loudness": -22.0,
+			"peak": -8.9
+		},
+		{
+			"path": "content/bosses/snuffer/sounds/snuffer_ding/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/snuffer/sounds/snuffer_ding/snuffer_ding.sound.json",
+			"recipe_hash": "sha256:350e0e7cd61c0f2e50a7fa2cf693f7cd114a5d7aeabdcedc622989cd2561736d",
+			"audio_hash": "sha256:6c21fee1e9e75567070f1dfa5691d52f120862125cb1ef0ea2626e2a1f874e6f",
+			"loudness": -22.0,
+			"peak": -7.8
+		},
+		{
+			"path": "content/bosses/snuffer/sounds/snuffer_ding/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/snuffer/sounds/snuffer_ding/snuffer_ding.sound.json",
+			"recipe_hash": "sha256:350e0e7cd61c0f2e50a7fa2cf693f7cd114a5d7aeabdcedc622989cd2561736d",
+			"audio_hash": "sha256:84de16ee39908693e8c9820b70581b0ab9d58da2f835d5d52bceb2507c173ced",
+			"loudness": -22.0,
+			"peak": -8.2
+		}
+	]
+}

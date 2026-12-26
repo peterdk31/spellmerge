@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 1.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7304
+ },
+ "layers": [
+  {
+   "name": "first",
+   "source": "chime",
+   "pitch": 784,
+   "ring": 1.0,
+   "gain": 0
+  },
+  {
+   "name": "second",
+   "source": "chime",
+   "pitch": 784,
+   "ring": 1.0,
+   "start": 0.42,
+   "gain": -2
+  },
+  {
+   "name": "third",
+   "source": "chime",
+   "pitch": 784,
+   "ring": 1.0,
+   "start": 0.84,
+   "gain": -3
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2400,
+    "to": 7500
+   },
+   "last": 0.005,
+   "gain": -6
+  },
+  {
+   "name": "over_1",
+   "source": "chime",
+   "pitch": 2352,
+   "ring": 0.4,
+   "start": 0,
+   "gain": -6
+  },
+  {
+   "name": "over_2",
+   "source": "chime",
+   "pitch": 2352,
+   "ring": 0.4,
+   "start": 0.42,
+   "gain": -8
+  },
+  {
+   "name": "over_3",
+   "source": "chime",
+   "pitch": 2352,
+   "ring": 0.4,
+   "start": 0.84,
+   "gain": -9
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -7,
+ "notes": "Three taps on a small bell: somebody is wanted."
+}

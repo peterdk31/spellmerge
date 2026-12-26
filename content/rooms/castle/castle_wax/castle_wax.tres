@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_wax/castle_wax.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_wax/castle_wax.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_ambience.tres" id="ambience"]
 
 [resource]
 script = ExtResource("base")
@@ -12,6 +14,8 @@ display_name = "The Wax Room"
 biome = &"castle_wax"
 kinds = Array[StringName]([&"start"])
 scene = ExtResource("scene")
+music = ExtResource("music")
+ambience = ExtResource("ambience")
 ground_shape = ExtResource("shape")
 upright = true
 dark_hall = true

@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/ambience/amb_castle_chimes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_chimes/amb_castle_chimes.sound.json",
+			"recipe_hash": "sha256:63e10385fef4bc8f329fb08385bfcded5182d7bc4fcef73193711c936576e6cd",
+			"audio_hash": "sha256:a08f3825e6baf08d2bf115f53f7d65ab9f8c03eb1644b6243f8bcc32df5a1c4f",
+			"loudness": -21.0,
+			"peak": -10.9
+		},
+		{
+			"path": "audio/ambience/amb_castle_chimes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/ambience/amb_castle_chimes/amb_castle_chimes.sound.json",
+			"recipe_hash": "sha256:63e10385fef4bc8f329fb08385bfcded5182d7bc4fcef73193711c936576e6cd",
+			"audio_hash": "sha256:8c15f689fb106c67e11e24e1512659f28e3daaac3cb5dd96c37adfafcb225a6e",
+			"loudness": -21.0,
+			"peak": -10.4
+		}
+	]
+}

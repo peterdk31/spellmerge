@@ -85,6 +85,11 @@ func is_pad() -> bool:
 	return GlyphsScript.is_pad(_source.glyph_kind(0))
 
 
+## Words its prompts for the device `other` follows: for a menu made as its button was pressed, which saw no event yet.
+func start_as(other: Control) -> void:
+	_source.start_as((other.get(&"_source") as SourceScript).glyph_kind(0))
+
+
 ## What each prompt says, for the device in use: `pairs` are [action, words, keyboard words]; a pad
 ## gets the action's glyph and the words, the keyboard just its words.
 func prompts_for(pairs: Array[Array]) -> Array[Dictionary]:

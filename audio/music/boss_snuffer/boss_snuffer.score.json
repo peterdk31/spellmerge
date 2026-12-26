@@ -1,0 +1,214 @@
+{
+ "version": 2,
+ "tempo": 176,
+ "beats": 12,
+ "breath": 0.0,
+ "phrase": 4,
+ "key": "C# minor",
+ "instruments": {
+  "breath": {
+   "source": "choir",
+   "players": 4,
+   "vowels": "oo",
+   "width": 0.5,
+   "gain": -3,
+   "send": 1,
+   "eq": [
+    {
+     "type": "low",
+     "hz": 1800
+    }
+   ]
+  },
+  "string": {
+   "source": "strings",
+   "players": 2,
+   "body": "bass",
+   "width": 0.15,
+   "vibrato": 2,
+   "gain": -1,
+   "pan": 0.15,
+   "send": -3
+  },
+  "ticks": {
+   "source": "bell",
+   "material": "wood",
+   "pitch": 740,
+   "hardness": 0.5,
+   "ring": 0.12,
+   "gain": -9,
+   "pan": -0.25,
+   "send": -4
+  },
+  "tocks": {
+   "source": "bell",
+   "material": "thin_steel",
+   "pitch": 520,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -17,
+   "pan": 0.3,
+   "send": -2
+  },
+  "bass": {
+   "source": "pluck",
+   "players": 4,
+   "body": "bass",
+   "ring": 0.8,
+   "width": 0.3,
+   "gain": 0,
+   "pan": 0.25,
+   "send": -4
+  },
+  "one": {
+   "source": "blown",
+   "pipe": "bassoon",
+   "players": 1,
+   "width": 0.0,
+   "gain": -1,
+   "pan": -0.12,
+   "send": -1
+  },
+  "two": {
+   "source": "blown",
+   "pipe": "clarinet",
+   "players": 1,
+   "width": 0.0,
+   "gain": -4,
+   "pan": 0.22,
+   "send": 1
+  },
+  "l_run": {
+   "source": "strings",
+   "players": 7,
+   "body": "cello",
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.006,
+   "gain": -1,
+   "send": -5
+  },
+  "l_drum": {
+   "source": "hide",
+   "pitch": 58,
+   "big": 1.1,
+   "players": 3,
+   "width": 0.4,
+   "gain": 0,
+   "send": -3
+  },
+  "l_low": {
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 3,
+   "gain": -1,
+   "pan": 0.15,
+   "send": 0
+  },
+  "l_toll": {
+   "source": "bell",
+   "material": "metal",
+   "hardness": 0.35,
+   "ring": 1.2,
+   "gain": -6,
+   "pan": -0.2,
+   "send": 3
+  }
+ },
+ "sections": {
+  "round": {
+   "bars": 4,
+   "notes": "The round, begun: a clarinet goes from candle to candle, a plucked bass at its heels. Under it, breath.",
+   "parts": {
+    "breath": "ppp < C#3+G#3:6 pp > C#3+G#3:6 ppp | ppp < D3+G#3:6 pp > C#3+G#3:6 ppp | ppp < C#3+A3:6 pp > C#3+A3:6 ppp | ppp < C3+G#3:6 pp > C3+G#3:6 ppp",
+    "string": "pp C#2:12 | > C#2:9 r:3 | pp A1:12 | > G#1:9 r:3 ppp",
+    "ticks": "p x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1",
+    "tocks": "pp r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1",
+    "bass": "mp C#2:3a r:3 G#2:3 r:3 | C#2:3a r:3 G#2:3 r:3 | A1:3a r:3 E2:3 r:3 | G#1:3a r:3 D#2:3 r:3",
+    "one": "mp C#3:2 E3:1 D#3:2 C#3:1 G#3:3 F#3:2 E3:1 | D#3:2 F#3:1 E3:2 D#3:1 C#3:3 r:3 | C#3:2 E3:1 A3:2 G#3:1 F#3:3 E3:2 C#3:1 | D#3:2 E3:1 F#3:2 D#3:1 G#2:3 r:3",
+    "l_run": "mp [C#3:0.5a G#2:0.5s G#2:0.5s E3:0.5s G#2:0.5s G#2:0.5s]x4 | [D#3:0.5a G#2:0.5s G#2:0.5s F#3:0.5s G#2:0.5s G#2:0.5s]x4 | [A2:0.5a E2:0.5s E2:0.5s C#3:0.5s E2:0.5s E2:0.5s]x4 | [G#2:0.5a D#2:0.5s D#2:0.5s C3:0.5s D#2:0.5s D#2:0.5s]x4",
+    "l_drum": "mf x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a",
+    "l_low": "mf C#2+G#2:3a r:6 C#2+G#2:3 | D#2+A2:3a r:9 | A1+E2:3a r:6 C#2+A2:3 | < G#1+D#2:9 f r:3",
+    "l_toll": "mp C#3:12 | r:12 | A2:12 | r:12"
+   }
+  },
+  "answer": {
+   "bars": 6,
+   "notes": "The same round with a second voice four beats behind the first, then both let go one by one: the last bars are nearly bare.",
+   "parts": {
+    "breath": "ppp < C#3+G#3:6 pp > C#3+G#3:6 ppp | ppp < D3+G#3:6 pp > C#3+G#3:6 ppp | ppp < C#3+A3:6 pp > C#3+A3:6 ppp | ppp < C3+G#3:6 pp > C3+G#3:6 ppp | ppp < C#3+F#3:6 pp > C#3+F#3:6 ppp | ppp < C3+D#3:6 pp > C3+D#3:6 ppp",
+    "string": "pp C#2:12 | > C#2:9 r:3 | pp A1:12 | > G#1:9 r:3 | pp F#1:12 | > G#1:9 r:3 ppp",
+    "ticks": "p x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1 | x:1a x:1 x:1 x:1 x:1 x:1 x:1a x:1 x:1 x:1 x:1 x:1",
+    "tocks": "pp r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1 | r:1 x:2 x:2 x:2 x:2 x:2 x:1",
+    "bass": "mp C#2:3a r:3 G#2:3 r:3 | C#2:3a r:3 G#2:3 r:3 | A1:3a r:3 E2:3 r:3 | G#1:3a r:3 D#2:3 r:3 | F#1:3a r:3 C#2:3 r:3 | G#1:3a r:3 D#2:3 r:3",
+    "one": "mp C#3:2 E3:1 D#3:2 C#3:1 G#3:3 F#3:2 E3:1 | D#3:2 F#3:1 E3:2 D#3:1 C#3:3 r:3 | C#3:2 E3:1 A3:2 G#3:1 F#3:3 E3:2 C#3:1 | D#3:2 E3:1 F#3:2 D#3:1 G#2:3 r:3 | > F#3:3 E3:2 C#3:1 A2:3 r:3 | p D#3:3 C3:3 G#2:3 r:3",
+    "two": "r:3 p C#4:2 E4:1 D#4:2 C#4:1 G#4:3 | F#4:2 E4:1 D#4:2 F#4:1 E4:2 D#4:1 C#4:3 | r:3 C#4:2 E4:1 A4:2 G#4:1 F#4:3 | E4:2 D#4:1 F#4:2 D#4:1 G#3:3 r:3 | r:12 | r:12",
+    "l_run": "mp [C#3:0.5a G#2:0.5s G#2:0.5s E3:0.5s G#2:0.5s G#2:0.5s]x4 | [D#3:0.5a G#2:0.5s G#2:0.5s F#3:0.5s G#2:0.5s G#2:0.5s]x4 | [A2:0.5a E2:0.5s E2:0.5s C#3:0.5s E2:0.5s E2:0.5s]x4 | [G#2:0.5a D#2:0.5s D#2:0.5s C3:0.5s D#2:0.5s D#2:0.5s]x4 | [F#2:0.5a C#2:0.5s C#2:0.5s A2:0.5s C#2:0.5s C#2:0.5s]x4 | [G#2:0.5a D#2:0.5s D#2:0.5s C3:0.5s D#2:0.5s D#2:0.5s]x4",
+    "l_drum": "mf x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a | x:1.5a x:1 x:0.5 x:2a x:1 x:1.5a x:1 x:0.5 x:1a x:1a x:1a",
+    "l_low": "mf C#2+G#2:3a r:6 C#2+G#2:3 | D#2+A2:3a r:9 | A1+E2:3a r:6 C#2+A2:3 | G#1+D#2:9 r:3 | F#1+C#2:3a r:3 F#1+C#2:3a r:3 | < G#1+D#2:12 f",
+    "l_toll": "mp C#3:12 | r:12 | A2:12 | r:12 | F#2:12 | G#2:12"
+   }
+  }
+ },
+ "form": [
+  "round",
+  "answer"
+ ],
+ "layers": [
+  {
+   "id": "boss_snuffer",
+   "instruments": [
+    "breath",
+    "string"
+   ],
+   "notes": "What is left with every candle out: breath, and one low string."
+  },
+  {
+   "id": "boss_snuffer_round",
+   "instruments": [
+    "ticks",
+    "tocks",
+    "bass",
+    "one",
+    "two"
+   ],
+   "notes": "Its round, twelve ticks a bar, a candle each: heard as far as candles are lit (MusicTrack.by_light)."
+  },
+  {
+   "id": "boss_snuffer_late",
+   "instruments": [
+    "l_run",
+    "l_drum",
+    "l_low",
+    "l_toll"
+   ],
+   "notes": "Late with its round: the last half of the fight, and as far as candles are lit too."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.2,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   },
+   {
+    "type": "peak",
+    "hz": 240,
+    "gain": -1.5,
+    "q": 0.8
+   }
+  ],
+  "glue": {
+   "threshold": 4,
+   "ratio": 1.5,
+   "attack": 0.03,
+   "release": 0.3
+  }
+ },
+ "notes": "The Snuffer, three layers in step: C sharp minor, 10 bars of twelve ticks at 176 a minute (41 s) round, a tick for each candle. Its tune is a round, and it is sung as one: the second voice goes the same way four ticks behind. The candles carry the music: as they go out it thins, and in the dark, when it hunts, there is nothing but breath and one low string."
+}

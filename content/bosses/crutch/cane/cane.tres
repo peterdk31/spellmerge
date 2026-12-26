@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
 [ext_resource type="PackedScene" path="res://content/bosses/crutch/cane/cane.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Resource" path="res://content/bosses/crutch/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Staff_peck"]
 script = ExtResource("staff")
@@ -370,5 +371,6 @@ stagger = &"elite"
 hit_color = Color(0.949, 0.761, 0.188, 1)
 staffs = Array[ExtResource("cards")]([SubResource("Cards_peck"), SubResource("Cards_blink"), SubResource("Cards_winds"), SubResource("Cards_front"), SubResource("Cards_points"), SubResource("Cards_draught")])
 profile = SubResource("Profile_first")
+music = ExtResource("music")
 phases = Array[ExtResource("phase")]([SubResource("Phase_last")])
 cost = 1

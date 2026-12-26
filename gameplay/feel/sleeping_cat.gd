@@ -31,6 +31,12 @@ const OPENS_IN: float = 0.35
 const LOOKS_FOR: float = 1.8
 const LID: float = 0.3
 
+## Its sounds: it purrs with every so many breaths, and says what it thinks of a noise: as its eye opens, or
+## as soon after as the noise lets it be heard, while it still looks.
+const PURR: StringName = &"amb_castle_purr"
+const PURRS_EVERY: int = 3
+const GRUMBLE: StringName = &"amb_castle_mrr"
+
 ## How far through its twitch each ear is (0 to 1; 1: still).
 var twitched: PackedFloat32Array = [1.0, 1.0]
 
@@ -50,6 +56,8 @@ var _swung: float = 0.0
 var _crossness: float = 0.0
 var _twitches_in: float = 0.0
 var _heard: bool = false
+var _grumbles: bool = false
+var _breaths: int = 0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -81,6 +89,7 @@ func take(node: Node2D) -> bool:
 func step(delta: float, loud: float) -> void:
 	delta = clampf(delta, 0.0, LONGEST)
 	_clock += delta
+	_purr()
 	_twitches_in -= delta
 	_woken += delta
 	var hears: bool = loud > LOUD
@@ -90,9 +99,12 @@ func step(delta: float, loud: float) -> void:
 		_crossness = 1.0
 		if _woken > OPENS_IN + LOOKS_FOR + LID:
 			_woken = 0.0
+			_grumbles = true
 	elif _twitches_in <= 0.0:
 		_twitch(_dice.randi_range(0, 1))
 	_heard = hears
+	if _grumbles and _woken >= OPENS_IN:
+		_grumbles = not _say(GRUMBLE, _body) and _woken < OPENS_IN + LOOKS_FOR
 	_crossness = move_toward(_crossness, 0.0, delta / 6.0)
 	_breathe()
 	for i in _ears.size():
@@ -104,6 +116,15 @@ func step(delta: float, loud: float) -> void:
 	for i in _links.size():
 		var wave: float = sin(_swung * TAU - i * LATER)
 		_links[i].rotation = wave * TURNS * (0.5 + 0.12 * i) + CURLS * maxf(0.0, i - 5.0)
+
+
+## With every PURRS_EVERYth breath in; not while it is cross.
+func _purr() -> void:
+	var breaths: int = floori(_clock / BREATH)
+	if breaths != _breaths:
+		_breaths = breaths
+		if breaths % PURRS_EVERY == 0 and _crossness == 0.0:
+			_say(PURR, _body)
 
 
 ## An ear flicks, unless it does already.

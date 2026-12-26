@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## The room makes its own Audio (silent in a headless run: its players' streams and buses are what is
 ## checked) on the fixtures in tests/sound_room/fixtures/.
 const SoundRoomScript := preload("res://tests/sound_room/sound_room.gd")
-const SoundNames := preload("res://tests/sound_room/sound_names.gd")
+const SoundNames := preload("res://gameplay/feel/sound_names.gd")
 const StandInGame := preload("res://tests/sound_room/stand_in_game.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
@@ -221,6 +221,25 @@ func test_feels_own_one_shots_are_named_rows() -> void:
 		var row: SoundRoomScript.Row = room.row_of.get(id) as SoundRoomScript.Row
 		check(row != null and row.state == SoundRoomScript.State.HEARD, "%s is named and has its file" % id)
 		check(row != null and row.kind == SoundNames.Kind.ONE_SHOT, "%s is a one-shot row" % id)
+
+
+## What lives and moves in the castle's rooms (CS10) is named, by its script or by its scene, and plays on the ambience's voices.
+func test_a_rooms_small_sounds_are_named_rows() -> void:
+	_open()
+	for id: StringName in [&"amb_castle_step", &"amb_castle_purr", &"amb_castle_fingers", &"amb_castle_flap", &"amb_castle_tick", &"amb_castle_pot", &"amb_castle_letter"]:
+		var row: SoundRoomScript.Row = room.row_of.get(id) as SoundRoomScript.Row
+		check(row != null and row.state == SoundRoomScript.State.HEARD and row.kind == SoundNames.Kind.ACCENT, "%s is an accent, with its file" % id)
+
+
+## The candles' slider: the castle's music thins to its near layer with none lit.
+func test_the_music_that_follows_the_candles_is_heard_in_the_dark() -> void:
+	_open()
+	room.press(&"castle_rooms_dark")
+	room.light_music(0.0)
+	for i in 300:
+		room.audio.step(FRAME)
+	check_equal(room.audio.music.level_of(0), 1.0, "the near layer")
+	check_equal(room.audio.music.level_of(1), 0.0, "and nothing of the house")
 
 
 ## Every held loop and bed layer the game names (AU6) is a Vorbis file imported to loop, and plays

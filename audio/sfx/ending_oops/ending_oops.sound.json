@@ -48,6 +48,16 @@
    "gain": -9,
    "start": 0.3,
    "name": "l2"
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 6000
+   },
+   "last": 0.004,
+   "gain": -9
   }
  ],
  "room": {
@@ -64,6 +74,6 @@
   ],
   "limit": 10
  },
- "gain": -12,
- "notes": "One word, from very far up a hole."
+ "gain": -8,
+ "notes": "One word, from very far up a hole. Near, and as loud as what he said before it: the last word of the story."
 }

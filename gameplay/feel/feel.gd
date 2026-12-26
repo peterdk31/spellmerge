@@ -108,6 +108,7 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
 const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
+const SmokeRingsScript := preload("res://gameplay/feel/smoke_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
@@ -193,6 +194,8 @@ const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
 const RoomCreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
+const RoomNoisesScript := preload("res://gameplay/feel/room_noises.gd")
+const HallCandlesScript := preload("res://gameplay/feel/hall_candles.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
@@ -639,6 +642,8 @@ var _stand_ins: StandInsScript = null
 ## The Pulses' rings (`pulse_rings.gd`, props W9a): motes along each live ring's edge, every frame,
 ## from one typed read of them (`SpellsView.pulses`, a `PulseView`).
 var _pulse_rings: PulseRingsScript = PulseRingsScript.new()
+## The balls of smoke on those that are of smoke (`smoke_rings.gd`), motes or none.
+var _smoke_rings: SmokeRingsScript = null
 ## No rings: what the rings' look is stepped with while Feel has no spell runtime.
 var _no_rings: PulseView = PulseView.new()
 ## The lobs in the air (`lob_looks.gd`, the Lob card): each ball up its arc, its shadow and where it
@@ -847,6 +852,11 @@ var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
 ## The places in a room's art shaped like the players' staffs (`own_places.gd`).
 var _own_places: OwnPlacesScript = OwnPlacesScript.new()
 var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
+## The small sounds they and a room's art make (`room_noises.gd`), and how much of a dark hall is lit (`hall_candles.gd`).
+var _room_noises: RoomNoisesScript = RoomNoisesScript.new()
+var _hall_candles: HallCandlesScript = HallCandlesScript.new()
+## The developer menu's Sounds (`sound_desk.gd`): made, and its script loaded, the first time it is opened.
+var _sound_desk: Node = null
 ## The door of the world's last place, where a room draws one (`last_door.gd`).
 var _last_door: LastDoorScript = LastDoorScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
@@ -1267,6 +1277,8 @@ func _ready() -> void:
 	add_child(_stand_ins)
 	_portal_look = PortalLookScript.new()
 	add_child(_portal_look)
+	_smoke_rings = SmokeRingsScript.new()
+	add_child(_smoke_rings)
 	_lob_looks = LobLooksScript.new()
 	add_child(_lob_looks)
 	_sky_strikes = SkyStrikes.new()
@@ -1583,6 +1595,11 @@ func _ready() -> void:
 	_rim_ruins.bind(events, registry)
 	_window_watchers.bind(events)
 	_passers.dust = _drop_dust
+	_passers.say = _room_noises.say
+	_room_creatures.say = _room_noises.say
+	_last_door.say = _room_noises.say
+	_last_door.sound = _play
+	_room_noises.bind(events)
 	_passers.bind(events)
 	_watching_eyes.bind(events)
 	_own_places.bind(events)
@@ -1805,6 +1822,7 @@ func _ready() -> void:
 	ViewLater.hear(events.effects_changed, _job_view.set_effects_mode)
 	ViewLater.hear(events.enemy_telegraphs_changed, set_enemy_telegraphs)
 	ViewLater.hear(events.boss_telegraphs_changed, set_boss_telegraphs)
+	ViewLater.hear(events.sounds_requested, _on_sounds_requested)
 	ViewLater.hear(events.dark_halls_dim_changed, _spectacle.set_dark_halls_dim)
 	ViewLater.hear_at(events.projectile_expired, _job_hits._on_projectile_expired, _job_hits._expired_moment)
 	ViewLater.hear_at(events.shot_deflected, _job_hits._on_shot_deflected, _job_hits._deflected_moment)
@@ -2012,6 +2030,8 @@ func step(real_delta: float) -> void:
 		_stand_ins.step(seen.stand_ins() if seen != null else null, _actor_table(), real_delta)
 	if _spectacle.motes_on():
 		_pulse_rings.step(seen.pulses() if seen != null else _no_rings, real_delta, _job_beams._swing_ramp, _spectacle.births)
+	if _smoke_rings != null:
+		_smoke_rings.step(seen.pulses() if seen != null else null, real_delta)
 	if _lob_looks != null:
 		_lob_looks.step(seen.lobs() if seen != null else null, _job_beams._swing_ramp, _spectacle.births if _spectacle.motes_on() else null, real_delta)
 	if _thunderbolt_looks != null:
@@ -2075,6 +2095,7 @@ func step(real_delta: float) -> void:
 	_own_places.step(real_delta, _actor_view())
 	_room_creatures.step(real_delta, picture, _spectacle.stirs, _clock)
 	_last_door.step(real_delta, _actor_view())
+	_room_noises.step(real_delta, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)
@@ -2131,6 +2152,7 @@ func step(real_delta: float) -> void:
 		_body_sounds.stage_music(_ending.is_staged(), _ending.music())
 		if _ambience != null:
 			_ambience.hushed = _ending.is_staged()
+		_room_noises.hushed = _ending.is_staged()
 	if _remnants != null:
 		_remnants.step(real_delta)
 	if _swallowed != null:
@@ -3029,6 +3051,25 @@ func held_sounds() -> HeldSoundsScript:
 ## The room's sound under the music (for tests).
 func ambience() -> RoomAmbienceScript:
 	return _ambience
+
+
+## The developer menu wants the sounds (`Events.sounds_requested`): the desk that plays them, made and loaded here alone.
+func _on_sounds_requested(player: int, ui: Array[StringName]) -> void:
+	if audio == null or registry == null or preset == null or _body_sounds == null:
+		return
+	if _sound_desk == null:
+		_sound_desk = (load("res://gameplay/feel/sound_desk.gd") as GDScript).new() as Node
+		_sound_desk.name = "SoundDesk"
+		var names := load("res://gameplay/feel/sound_names.gd") as GDScript
+		var given: Dictionary[StringName, Variant] = {
+			&"audio": audio, &"registry": registry, &"events": events, &"body_sounds": _body_sounds, &"ambience": _ambience,
+			&"candles": _hall_candles, &"feel_names": names.call(&"feel_names", preset, CAST_SOUND),
+			&"focus": func() -> Vector2: return _job_view._focus(_job_view._picture()),
+		}
+		for member: StringName in given:
+			_sound_desk.set(member, given[member])
+		add_child(_sound_desk)
+	_sound_desk.call(&"list", player, ui)
 
 
 ## The cast sounds (for tests).

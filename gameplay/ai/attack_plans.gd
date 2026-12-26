@@ -122,6 +122,10 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		return false
 	if plan.lies != null and brain.actor.ambush == null:
 		return false
+	if plan.snuffs != null and (brain.actor.snuffing == null or not light_spot(brain, plan).is_finite()):
+		return false
+	if not _lights_serve(brain, plan):
+		return false
 	var charges: int = brain.actor.sky_call.charges if brain.actor.sky_call != null else 0
 	var clock_of: int = plan.instead_of if plan.instead_of >= 0 else brain.profile.attack_plans.find(plan)
 	if (plan.every > 0.0 or plan.instead_of >= 0) and brain.clock < brain.attack_from[clock_of]:
@@ -139,6 +143,25 @@ static func serves(brain: AIBrain, plan: AttackPlan) -> bool:
 		if until > plan.on_wave + WAVE_PATIENCE or until < plan.on_wave - WAVE_LATE:
 			return false
 	return brain.actor.circled_by > 0 if plan.by_circle else (brain.actor.circled_by == 0 or not plan.alone)
+
+
+## Whether as many lights shine in its room as `plan` asks for.
+static func _lights_serve(brain: AIBrain, plan: AttackPlan) -> bool:
+	if plan.lights_least <= 0 and plan.lights_most < 0:
+		return true
+	var lit: int = RoomLights.count(brain.actor, maxi(plan.lights_least, plan.lights_most + 1))
+	return lit >= plan.lights_least and (plan.lights_most < 0 or lit <= plan.lights_most)
+
+
+## The light `plan` puts out next (`AttackPlan.snuffs`): the one it is nearest to standing at; null with none left.
+static func light_of(brain: AIBrain, plan: AttackPlan) -> Actor:
+	return Snuffing.next(brain.actor, plan.snuffs)
+
+
+## Where it stands to put that out (Vector2.INF: nowhere).
+static func light_spot(brain: AIBrain, plan: AttackPlan) -> Vector2:
+	var light: Actor = light_of(brain, plan)
+	return Snuffing.spot(brain.actor, plan.snuffs, light) if light != null else Vector2.INF
 
 
 ## Whether each staff of `plan` that copies (`SigilBase.copies`) holds a spell, one that reaches the target from here.
@@ -243,6 +266,8 @@ static func begin(brain: AIBrain) -> bool:
 		return false
 	if plan.burrows != null and not (AIStation.is_there(brain) and brain.actor.fade.ready_for(plan.burrows)):
 		return false
+	if plan.snuffs != null and (brain.actor.snuffing.is_busy() or not AIStation.is_there(brain)):
+		return false
 	if plan.shuts > 0.0 and not AIShut.ready(brain):
 		return false
 	if plan.by_circle and brain.actor.circled_coming > 0:
@@ -280,6 +305,8 @@ static func begin(brain: AIBrain) -> bool:
 		brain.actor.fade.start(plan.burrows)
 	if plan.lies != null:
 		brain.actor.ambush.lie_down(plan.lies, Actor.place_of(brain.target) - brain.actor.place())
+	if plan.snuffs != null:
+		brain.actor.snuffing.begin(plan.snuffs, light_of(brain, plan))
 	if plan.digs != null and brain.actor.events != null:
 		var way: Vector2 = Actor.place_of(brain.target) - brain.actor.place()
 		brain.actor.events.prop_dig_requested.emit(brain.actor.id, plan.digs, brain.actor.place() + way.limit_length(plan.digs.ahead))

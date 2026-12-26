@@ -250,7 +250,7 @@ It is everything you are not: new, polished, and wanted. Its intro: "You came up
 | 6 | **The Broom Cupboard,** the rest room. One hook on its wall is empty and has a name under it. It is the Old Broom's | |
 | 7 | **The wizard's room:** the Favourite | yes |
 
-The shop is borrowed from the crypt, as in the other places, and is lit.
+The shop is lit and the castle's own, as every place's is (`castle_shop`, CS8c).
 
 **The six fight rooms,** each with something large that moves or watches:
 

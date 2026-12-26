@@ -63,6 +63,7 @@ fade = 0.3
 [sub_resource type="Resource" id="lit_look"]
 script = ExtResource("look")
 state_id = &"lit"
+cue = &"candle_lights"
 layers = Array[ExtResource("layer")]([SubResource("lit_body"), SubResource("lit_flame")])
 fade = 0.5
 light_reach = 176.0
@@ -75,6 +76,7 @@ light_tint = Color(1, 0.79, 0.5, 1)
 [sub_resource type="Resource" id="snuffed_look"]
 script = ExtResource("look")
 state_id = &"snuffed"
+cue = &"candle_out"
 layers = Array[ExtResource("layer")]([SubResource("snuffed_body")])
 fade = 0.5
 
@@ -96,6 +98,7 @@ motes = Array[ExtResource("motes")]([SubResource("void_smoke")])
 [sub_resource type="Resource" id="smothered_look"]
 script = ExtResource("look")
 state_id = &"smothered"
+cue = &"candle_out"
 layers = Array[ExtResource("layer")]([SubResource("smothered_body")])
 fade = 0.5
 

@@ -52,6 +52,16 @@
     ]
    ],
    "gain": -6
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6000
+   },
+   "last": 0.007,
+   "gain": 3
   }
  ],
  "room": {
@@ -68,6 +78,6 @@
   ],
   "limit": 8
  },
- "gain": -2.0,
- "notes": "The one left picks up the fallen one: it shifts on the floor, comes loose, and goes up through the air."
+ "gain": -4.0,
+ "notes": "The one left picks up the fallen one: it shifts on the floor, comes loose, and goes up through the air. Under the boss family's level: its sharp edge would pass the peak limit."
 }

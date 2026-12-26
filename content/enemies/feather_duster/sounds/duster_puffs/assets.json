@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
-			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
-			"audio_hash": "sha256:00e1d37c48beb8eef26c6c8753aefc79369ccc913b55abfbcd9c8567cb4a257b",
+			"recipe_hash": "sha256:eb8d75e4498c3e7f80dc8523a3474e4e6a2feeda4fb5126f01cf48370a6eb1eb",
+			"audio_hash": "sha256:b3b5336b5be4e13b21ea7184193382839ff8791c25d9bb04b7acec3e0b0f1ae1",
 			"loudness": -31.0,
-			"peak": -13.4
+			"peak": -13.1
 		},
 		{
 			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
-			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
-			"audio_hash": "sha256:f78798d1e05dfcf8973077fd251ca6cec6d53651a7eb13d32dfec145fea5d34f",
+			"recipe_hash": "sha256:eb8d75e4498c3e7f80dc8523a3474e4e6a2feeda4fb5126f01cf48370a6eb1eb",
+			"audio_hash": "sha256:18971e3a947a51716da918c6c574fcfe2ed4f025a89e7f9b91ff4ae8f8c1d8c8",
 			"loudness": -31.0,
-			"peak": -12.8
+			"peak": -13.1
 		},
 		{
 			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
-			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
-			"audio_hash": "sha256:c9c0e303d369c9028e315c4b1763d784cea7acf3485615cff5cd940ad4c44cb8",
+			"recipe_hash": "sha256:eb8d75e4498c3e7f80dc8523a3474e4e6a2feeda4fb5126f01cf48370a6eb1eb",
+			"audio_hash": "sha256:6619671e27f4561cf36469e7871c562f0ec604bdc305db4ec2d6c89551aaaf4c",
 			"loudness": -31.0,
-			"peak": -13.2
+			"peak": -12.9
 		},
 		{
 			"path": "content/enemies/feather_duster/sounds/duster_puffs/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/feather_duster/sounds/duster_puffs/duster_puffs.sound.json",
-			"recipe_hash": "sha256:89db8d38cceac771ea45ccf23802861ff5c400104322ee5c0f72a699395f1239",
-			"audio_hash": "sha256:eb0ecb5099c724d4f19f7cdfe3ce1347d953d6cd9042e2296e8dcf4e4b4df7fd",
+			"recipe_hash": "sha256:eb8d75e4498c3e7f80dc8523a3474e4e6a2feeda4fb5126f01cf48370a6eb1eb",
+			"audio_hash": "sha256:25d92cbc7d4973e7035602a6c582fbb0d3ddfc40565c90442cad12d0db7195b7",
 			"loudness": -31.0,
-			"peak": -13.0
+			"peak": -12.7
 		}
 	]
 }

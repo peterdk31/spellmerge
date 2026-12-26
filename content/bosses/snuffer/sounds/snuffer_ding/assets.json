@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_ding/snuffer_ding.sound.json",
-			"recipe_hash": "sha256:cb72335ff8d3d0976553074c759b6077655c48357b58879ea1687f44c58a2525",
-			"audio_hash": "sha256:31d03458e5209a5babbbb72261a4b905d50b8667cc4f062e907905e610f59aaf",
+			"recipe_hash": "sha256:350e0e7cd61c0f2e50a7fa2cf693f7cd114a5d7aeabdcedc622989cd2561736d",
+			"audio_hash": "sha256:fdfadd3b6400adac6206354b57cd0014b1719167dc9472996cad26f841e7cc62",
 			"loudness": -22.0,
-			"peak": -10.1
+			"peak": -8.9
 		},
 		{
 			"path": "content/bosses/snuffer/sounds/snuffer_ding/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_ding/snuffer_ding.sound.json",
-			"recipe_hash": "sha256:cb72335ff8d3d0976553074c759b6077655c48357b58879ea1687f44c58a2525",
-			"audio_hash": "sha256:b42c0a2c05b2f93543aae5c0ef02090db83ed02055d85588371bf596e28f3c80",
+			"recipe_hash": "sha256:350e0e7cd61c0f2e50a7fa2cf693f7cd114a5d7aeabdcedc622989cd2561736d",
+			"audio_hash": "sha256:6c21fee1e9e75567070f1dfa5691d52f120862125cb1ef0ea2626e2a1f874e6f",
 			"loudness": -22.0,
-			"peak": -8.3
+			"peak": -7.8
 		},
 		{
 			"path": "content/bosses/snuffer/sounds/snuffer_ding/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_ding/snuffer_ding.sound.json",
-			"recipe_hash": "sha256:cb72335ff8d3d0976553074c759b6077655c48357b58879ea1687f44c58a2525",
-			"audio_hash": "sha256:3f1ca8ba9b20350b80f795c11a2e061725bdcf7a629ad7df3d1ffe898f112ab8",
+			"recipe_hash": "sha256:350e0e7cd61c0f2e50a7fa2cf693f7cd114a5d7aeabdcedc622989cd2561736d",
+			"audio_hash": "sha256:84de16ee39908693e8c9820b70581b0ab9d58da2f835d5d52bceb2507c173ced",
 			"loudness": -22.0,
-			"peak": -8.7
+			"peak": -8.2
 		}
 	]
 }

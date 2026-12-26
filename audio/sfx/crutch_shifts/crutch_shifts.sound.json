@@ -35,6 +35,16 @@
    "ring": 0.06,
    "edge": -4,
    "gain": -10
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 6000
+   },
+   "last": 0.005,
+   "gain": -6
   }
  ],
  "room": {

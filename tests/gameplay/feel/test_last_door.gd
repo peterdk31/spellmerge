@@ -65,9 +65,12 @@ func test_it_opens_once_somebody_comes_to_see_it() -> void:
 	_door.step(0.1)
 	check(_door.is_open and not _door.shown_open, "open, and nobody saw it yet")
 	check(_plays.current_animation != LastDoorScript.OPENS, "so it waits")
+	var heard: Array[StringName] = []
+	_door.sound = func(id: StringName, _at: Vector2) -> void: heard.append(id)
 	_door.near = true
 	_door.step(0.1)
 	check_equal(StringName(_plays.current_animation), LastDoorScript.OPENS, "it opens before them")
+	check_equal(heard, [LastDoorScript.OPENS_SOUND] as Array[StringName], "heard once, as it is seen")
 	_plays.advance(_plays.get_animation(LastDoorScript.OPENS).length + 0.1)
 	check_equal(StringName(_plays.current_animation), LastDoorScript.OPEN, "and stays open")
 	check(_flap_height() < 0.1, "the flap up")

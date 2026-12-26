@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://core/base/phase_props.gd" id="props"]
 [ext_resource type="PackedScene" path="res://content/bosses/snuffer/snuffer.tscn" id="scene"]
 [ext_resource type="Texture2D" path="res://content/bosses/snuffer/hood_cracked@2x.png" id="cracked"]
+[ext_resource type="Resource" path="res://content/bosses/snuffer/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Puff_staff"]
 script = ExtResource("staff")
@@ -345,6 +346,7 @@ stagger = &"mini_boss"
 hit_color = Color(0.71, 0.525, 0.247, 1)
 staffs = Array[ExtResource("entry")]([SubResource("Puff"), SubResource("Smoke"), SubResource("Cap")])
 profile = SubResource("Profile_1")
+music = ExtResource("music")
 phases = Array[ExtResource("phase")]([SubResource("Half")])
 death_props = Array[ExtResource("props")]([SubResource("Relight")])
 biomes = Array[StringName]([&"castle_round"])

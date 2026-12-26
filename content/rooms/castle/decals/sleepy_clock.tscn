@@ -65,3 +65,6 @@ libraries = {
 &"": SubResource("swings_library")
 }
 autoplay = "swings"
+metadata/room_sounds = {
+&"amb_castle_tick": PackedFloat64Array(0.75, 2.25)
+}

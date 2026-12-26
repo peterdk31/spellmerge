@@ -1,0 +1,248 @@
+{
+ "version": 2,
+ "tempo": 72,
+ "beats": 4,
+ "breath": 0.04,
+ "phrase": 4,
+ "key": "D minor",
+ "instruments": {
+  "clavier": {
+   "source": "pluck",
+   "players": 1,
+   "body": "viola",
+   "ring": 0.75,
+   "width": 0.0,
+   "gain": 5,
+   "pan": -0.12,
+   "send": -3
+  },
+  "thread": {
+   "source": "strings",
+   "players": 2,
+   "body": "bass",
+   "width": 0.2,
+   "vibrato": 3,
+   "gain": -3,
+   "pan": 0.15,
+   "send": -3
+  },
+  "sleeper": {
+   "source": "strings",
+   "players": 8,
+   "body": "viola",
+   "width": 0.8,
+   "vibrato": 6,
+   "loose": 0.03,
+   "gain": -4,
+   "pan": -0.1,
+   "send": 2
+  },
+  "giant": {
+   "source": "strings",
+   "players": 6,
+   "body": "bass",
+   "width": 0.4,
+   "vibrato": 3,
+   "gain": -3,
+   "pan": 0.25,
+   "send": 0
+  },
+  "clock": {
+   "source": "bell",
+   "material": "wood",
+   "pitch": 310,
+   "hardness": 0.35,
+   "ring": 0.2,
+   "gain": -17,
+   "pan": 0.35,
+   "send": 5
+  },
+  "cello": {
+   "source": "cello",
+   "gain": 1,
+   "pan": 0.12,
+   "send": 0
+  },
+  "voices": {
+   "source": "choir",
+   "players": 7,
+   "vowels": "oo oh",
+   "width": 0.8,
+   "gain": -4,
+   "send": 4
+  },
+  "horns": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 3,
+   "gain": -6,
+   "pan": -0.3,
+   "send": 4
+  },
+  "f_run": {
+   "source": "strings",
+   "players": 7,
+   "body": "cello",
+   "width": 0.7,
+   "vibrato": 3,
+   "loose": 0.006,
+   "gain": -2,
+   "pan": 0.05,
+   "send": -5
+  },
+  "f_sub": {
+   "source": "strings",
+   "players": 4,
+   "body": "bass",
+   "width": 0.2,
+   "vibrato": 3,
+   "loose": 0.008,
+   "gain": -3,
+   "pan": 0.3,
+   "send": -6
+  },
+  "f_drum": {
+   "source": "hide",
+   "pitch": 52,
+   "big": 1.4,
+   "players": 3,
+   "width": 0.5,
+   "gain": 0,
+   "send": -1
+  },
+  "f_low": {
+   "source": "blown",
+   "pipe": "trombone",
+   "players": 3,
+   "gain": -3,
+   "pan": 0.15,
+   "send": 1
+  },
+  "f_horn": {
+   "source": "blown",
+   "pipe": "horn",
+   "players": 4,
+   "gain": -2,
+   "pan": -0.28,
+   "send": 2
+  }
+ },
+ "sections": {
+  "floor": {
+   "bars": 8,
+   "notes": "The black hall: one plucked line, the hub's tune in pieces, as if remembered from below. Over it, the house: it breathes in for a bar and out for a bar, and does not wake.",
+   "parts": {
+    "clavier": "p r:2 C4:1 A4:1 | > G4:3 r:1 pp | p r:1 D4:0.5 E4:0.5 F4:1 A4:1 | > D4:3 r:1 pp | p r:1 A3:1 D4:1 F4:1 | > G4:2 Bb3:2 pp | p r:2 D4:1 F4:1 | > E4:2 C#4:2 pp",
+    "thread": "pp D2:4 | C2:4 | Bb1:4 | D2:4 | D2:4 | G1:4 | Bb1:4 | A1:4",
+    "sleeper": "pp < D3+A3+F4:4 | mp > C3+G3+E4:4 pp | pp < Bb2+F3+D4:4 | mp > D3+F3+A3:4 pp | pp < D3+A3+F4:4 | mp > G2+D3+Bb3:4 pp | pp < Bb2+F3+D4:4 | mp > A2+E3+C#4:4 pp",
+    "giant": "p D2:3.5 r:0.5 | C2:3.5 r:0.5 | Bb1:3.5 r:0.5 | D2:3.5 r:0.5 | D2:3.5 r:0.5 | G1:3.5 r:0.5 | Bb1:3.5 r:0.5 | A1:3.5 r:0.5",
+    "clock": "pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2",
+    "horns": "r:4 | r:4 | r:4 | r:4 | pp < A3:2 D4:2 p | > D4:4 pp | r:4 | r:4",
+    "f_run": "p [D3:0.25a A2:0.25s A2:0.25s D3:0.25a A2:0.25s A2:0.25s F3:0.25a A2:0.25s]x2 | [C3:0.25a G2:0.25s G2:0.25s C3:0.25a G2:0.25s G2:0.25s E3:0.25a G2:0.25s]x2 | [Bb2:0.25a F2:0.25s F2:0.25s Bb2:0.25a F2:0.25s F2:0.25s D3:0.25a F2:0.25s]x2 | [D3:0.25a A2:0.25s A2:0.25s D3:0.25a A2:0.25s A2:0.25s F3:0.25a A2:0.25s]x2 | [D3:0.25a A2:0.25s A2:0.25s D3:0.25a A2:0.25s A2:0.25s F3:0.25a A2:0.25s]x2 | [G2:0.25a D2:0.25s D2:0.25s G2:0.25a D2:0.25s D2:0.25s Bb2:0.25a D2:0.25s]x2 | [Bb2:0.25a F2:0.25s F2:0.25s Bb2:0.25a F2:0.25s F2:0.25s D3:0.25a F2:0.25s]x2 | [A2:0.25a E2:0.25s E2:0.25s A2:0.25a E2:0.25s E2:0.25s C#3:0.25a E2:0.25s]x2",
+    "f_sub": "mp D2:1.5a D2:1.5 D2:1 | C2:1.5a C2:1.5 C2:1 | Bb1:1.5a Bb1:1.5 Bb1:1 | D2:1.5a D2:1.5 D2:1 | D2:1.5a D2:1.5 D2:1 | G1:1.5a G1:1.5 G1:1 | Bb1:1.5a Bb1:1.5 Bb1:1 | A1:1.5a A1:1.5 A1:1",
+    "f_drum": "mf x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5",
+    "f_low": "mp D2+A2:0.75a r:2.75 D2+A2:0.5s | r:1.5 C2+G2:0.5a r:2 | Bb1+F2:0.75a r:2.75 Bb1+F2:0.5s | r:1.5 D2+A2:0.5a r:2 | D2+A2:0.75a r:2.75 D2+A2:0.5s | r:1.5 G2+D3:0.5a r:2 | Bb1+F2:0.75a r:2.75 Bb1+F2:0.5s | r:1.5 A1+E2:0.5a r:2"
+   }
+  },
+  "stairs": {
+   "bars": 6,
+   "notes": "Up in the dark: the line climbs a step at a time; low voices, and a great cold chord half a step over the key, as something turns over in its sleep.",
+   "parts": {
+    "clavier": "p r:1 G3:1 Bb3:1 D4:1 | > C4:2 A3:2 pp | p r:1 G3:1 Bb3:1 Eb4:1 | > D4:3 r:1 pp | p r:1 Bb3:1 D4:1 G4:1 | > F4:1 E4:1 C#4:2 pp",
+    "thread": "pp G1:4 | D2:4 | Eb2:4 | Bb1:4 | G1:4 | A1:4",
+    "sleeper": "pp < G2+D3+Bb3:4 | mp > D3+A3+F4:4 pp | pp < Eb3+Bb3+G4:4 | mp > Bb2+F3+D4:4 pp | pp < G2+D3+Bb3:4 | mp > A2+E3+C#4:4 pp",
+    "giant": "p G1:3.5 r:0.5 | D2:3.5 r:0.5 | Eb2:3.5 r:0.5 | Bb1:3.5 r:0.5 | G1:3.5 r:0.5 | A1:3.5 r:0.5",
+    "clock": "pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2",
+    "voices": "pp < G2+D3:4 | > F2+D3:4 | < G2+Eb3:4 mp | > F2+D3:4 | pp G2+D3:4 | > A2+E3:4 ppp",
+    "horns": "r:4 | r:4 | p < Bb3:2 G3:2 mp | > F3:4 pp | r:4 | r:4",
+    "f_run": "mp [G2:0.25a D2:0.25s D2:0.25s G2:0.25a D2:0.25s D2:0.25s Bb2:0.25a D2:0.25s]x2 | [D3:0.25a A2:0.25s A2:0.25s D3:0.25a A2:0.25s A2:0.25s F3:0.25a A2:0.25s]x2 | [Eb3:0.25a Bb2:0.25s Bb2:0.25s Eb3:0.25a Bb2:0.25s Bb2:0.25s G3:0.25a Bb2:0.25s]x2 | [Bb2:0.25a F2:0.25s F2:0.25s Bb2:0.25a F2:0.25s F2:0.25s D3:0.25a F2:0.25s]x2 | [G2:0.25a D2:0.25s D2:0.25s G2:0.25a D2:0.25s D2:0.25s Bb2:0.25a D2:0.25s]x2 | [A2:0.25a E2:0.25s E2:0.25s A2:0.25a E2:0.25s E2:0.25s C#3:0.25a E2:0.25s]x2",
+    "f_sub": "mp G1:1.5a G1:1.5 G1:1 | D2:1.5a D2:1.5 D2:1 | Eb2:1.5a Eb2:1.5 Eb2:1 | Bb1:1.5a Bb1:1.5 Bb1:1 | G1:1.5a G1:1.5 G1:1 | A1:1.5a A1:1.5 A1:1",
+    "f_drum": "mf x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5",
+    "f_low": "mp G2+D3:0.75a r:2.75 G2+D3:0.5s | r:1.5 D2+A2:0.5a r:2 | Eb2+Bb2:0.75a r:2.75 Eb2+Bb2:0.5s | r:1.5 Bb1+F2:0.5a r:2 | G2+D3:0.75a r:2.75 G2+D3:0.5s | r:1.5 A1+E2:0.5a r:2",
+    "f_horn": "r:4 | r:4 | mp < Eb3+Bb3:4 mf | > D3+Bb3:3 r:1 | r:4 | mp < E3+C#4:4 mf"
+   }
+  },
+  "dropped": {
+   "bars": 8,
+   "notes": "The hub's own tune whole, for once, where it was dropped from: a cello has it, slow, under the high ceiling, and the last word turns dark instead of going home.",
+   "parts": {
+    "clavier": "pp F3:1 C4:1 A4:2 | E3:1 C4:1 G4:2 | D3:1 A3:1 F4:2 | r:2 Bb3:1 D4:1 | F3:1 C4:1 F4:2 | r:2 G3:1 D4:1 | Bb3:1 D4:1 F4:2 | > A3:1 C#4:1 E4:2 ppp",
+    "thread": "pp F1:4 | C2:4 | D2:4 | Bb1:4 | A1:4 | G1:4 | Bb1:4 | A1:4",
+    "sleeper": "pp < F2+C3+A3:4 | mp > C3+G3+E4:4 pp | pp < D3+A3+F4:4 | mp > Bb2+F3+D4:4 pp | pp < A2+F3+C4:4 | mp > G2+D3+Bb3:4 pp | pp < Bb2+F3+D4:4 | mp > A2+E3+C#4:4 pp",
+    "giant": "p F1:3.5 r:0.5 | C2:3.5 r:0.5 | D2:3.5 r:0.5 | Bb1:3.5 r:0.5 | A1:3.5 r:0.5 | G1:3.5 r:0.5 | Bb1:3.5 r:0.5 | A1:3.5 r:0.5",
+    "clock": "pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2 | pp x:2 x:2",
+    "cello": "p < r:2 C3:1 A3:1 mp | > G3:3.5 r:0.5 p | p < r:1 D3:0.5 E3:0.5 F3:1 A3:1 mf | > D3:4 p | p < r:2 C3:1 F3:1 mp | < G3:1.5 A3:0.5 Bb3:2 mf | > A3:2 F3:2 mp | > G3:2 E3:2 pp",
+    "voices": "r:4 | r:4 | r:4 | r:4 | pp < F2+C3:4 | G2+D3:4 mp | > F2+D3:4 | E2+C#3:4 ppp",
+    "f_run": "mp [F2:0.25a C3:0.25s C3:0.25s F2:0.25a C3:0.25s C3:0.25s A2:0.25a C3:0.25s]x2 | [C3:0.25a G2:0.25s G2:0.25s C3:0.25a G2:0.25s G2:0.25s E3:0.25a G2:0.25s]x2 | [D3:0.25a A2:0.25s A2:0.25s D3:0.25a A2:0.25s A2:0.25s F3:0.25a A2:0.25s]x2 | [Bb2:0.25a F2:0.25s F2:0.25s Bb2:0.25a F2:0.25s F2:0.25s D3:0.25a F2:0.25s]x2 | [A2:0.25a F2:0.25s F2:0.25s A2:0.25a F2:0.25s F2:0.25s C3:0.25a F2:0.25s]x2 | [G2:0.25a D2:0.25s D2:0.25s G2:0.25a D2:0.25s D2:0.25s Bb2:0.25a D2:0.25s]x2 | [Bb2:0.25a F2:0.25s F2:0.25s Bb2:0.25a F2:0.25s F2:0.25s D3:0.25a F2:0.25s]x2 | [A2:0.25a E2:0.25s E2:0.25s A2:0.25a E2:0.25s E2:0.25s C#3:0.25a E2:0.25s]x2",
+    "f_sub": "mp F1:1.5a F1:1.5 F1:1 | C2:1.5a C2:1.5 C2:1 | D2:1.5a D2:1.5 D2:1 | Bb1:1.5a Bb1:1.5 Bb1:1 | A1:1.5a A1:1.5 A1:1 | G1:1.5a G1:1.5 G1:1 | Bb1:1.5a Bb1:1.5 Bb1:1 | A1:1.5a A1:1.5 A1:1",
+    "f_drum": "mf x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.75a x:0.25 x:0.5 x:0.5 | x:0.75a x:0.75 x:0.5 x:0.5a x:0.25 x:0.25 x:0.5a x:0.5",
+    "f_low": "mp F2+C3:0.75a r:2.75 F2+C3:0.5s | r:1.5 C2+G2:0.5a r:2 | D2+A2:0.75a r:2.75 D2+A2:0.5s | r:1.5 Bb1+F2:0.5a r:2 | A1+F2:0.75a r:2.75 A1+F2:0.5s | r:1.5 G2+D3:0.5a r:2 | Bb1+F2:0.75a r:2.75 Bb1+F2:0.5s | r:1.5 A1+E2:0.5a r:2",
+    "f_horn": "r:4 | r:4 | r:4 | r:4 | mp < C4:2 F3:2 | G3:1.5 A3:0.5 Bb3:2 mf | > A3:2 F3:2 | E3:4 mp"
+   }
+  }
+ },
+ "form": [
+  "floor",
+  "stairs",
+  "dropped"
+ ],
+ "layers": [
+  {
+   "id": "castle_rooms_dark",
+   "instruments": [
+    "clavier",
+    "thread"
+   ],
+   "notes": "All there is in a black hall: one plucked line close by, and a low string under it. It is heard in every hall, lit or not."
+  },
+  {
+   "id": "castle_rooms",
+   "instruments": [
+    "sleeper",
+    "giant",
+    "clock",
+    "cello",
+    "voices",
+    "horns"
+   ],
+   "notes": "The house over it: as much of it is heard as candles are lit (MusicTrack.by_light); all of it in a lit room."
+  },
+  {
+   "id": "castle_rooms_fight",
+   "instruments": [
+    "f_run",
+    "f_sub",
+    "f_drum",
+    "f_low",
+    "f_horn"
+   ],
+   "notes": "A fight under way: over whatever else is heard, in step with it."
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 3.4,
+  "mix": -7
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 32
+   },
+   {
+    "type": "peak",
+    "hz": 240,
+    "gain": -1.5,
+    "q": 0.8
+   }
+  ],
+  "glue": {
+   "threshold": 4,
+   "ratio": 1.5,
+   "attack": 0.03,
+   "release": 0.3
+  }
+ },
+ "notes": "The wizard's castle, three stacked layers: D minor in four at 72 beats a minute, 22 bars (73 s) round. A house four hundred years old, half asleep, and you are tiny on its floor. The low strings breathe in for a bar and out for a bar; a clock is a long way up. The tune is the hub's (hub_island), which you woke to when he had dropped you: first in pieces, then whole on a cello, and where it went home to F there it turns to the dark here. In a black hall only the plucked line and one low string are left."
+}

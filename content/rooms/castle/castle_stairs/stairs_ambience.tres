@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="Ambience" format=3]
+
+[ext_resource type="Script" path="res://core/base/ambience.gd" id="ambience"]
+[ext_resource type="Script" path="res://core/base/ambience_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/ambience_accent.gd" id="accent"]
+
+[sub_resource type="Resource" id="Hush"]
+script = ExtResource("layer")
+sound = &"amb_castle_hush"
+volume = -2.0
+
+[sub_resource type="Resource" id="Rain"]
+script = ExtResource("layer")
+sound = &"amb_roof_rain"
+volume = -13.0
+
+[sub_resource type="Resource" id="Gale"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_castle_gale"])
+volume = 0.0
+volume_spread = 2.0
+pitch_spread = 0.06
+gap_min = 14.0
+gap_max = 34.0
+wide = 220.0
+
+[sub_resource type="Resource" id="Thunder"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_roof_thunder"])
+volume = -9.0
+volume_spread = 3.0
+pitch_spread = 0.08
+gap_min = 22.0
+gap_max = 60.0
+wide = 280.0
+
+[sub_resource type="Resource" id="Settles"]
+script = ExtResource("accent")
+sounds = Array[StringName]([&"amb_castle_settles"])
+volume = -2.0
+volume_spread = 3.0
+pitch_spread = 0.08
+gap_min = 18.0
+gap_max = 45.0
+wide = 320.0
+
+[resource]
+script = ExtResource("ambience")
+layers = Array[ExtResource("layer")]([SubResource("Hush"), SubResource("Rain")])
+accents = Array[ExtResource("accent")]([SubResource("Gale"), SubResource("Thunder"), SubResource("Settles")])
+volume = -8.0
+fade = 2.0

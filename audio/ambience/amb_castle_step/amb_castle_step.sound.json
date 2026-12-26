@@ -1,0 +1,130 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 2.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 8801
+ },
+ "layers": [
+  {
+   "name": "heel",
+   "source": "push",
+   "from": 112,
+   "to": 54,
+   "fall": 0.12,
+   "ring": 0.7,
+   "rough": 0.35,
+   "gain": 2
+  },
+  {
+   "name": "board",
+   "source": "knocks",
+   "pitch": 96,
+   "snaps": [
+    [
+     0.0,
+     0.9
+    ],
+    [
+     0.13,
+     0.5
+    ]
+   ],
+   "ring": 0.22,
+   "edge": -8,
+   "gain": -1
+  },
+  {
+   "name": "sole",
+   "source": "dragged",
+   "pitch": 420,
+   "speed": {
+    "from": 0.7,
+    "to": 0.3
+   },
+   "catches": 26,
+   "stroke": 0.5,
+   "straw": 0.7,
+   "weight": 0.4,
+   "start": 0.42,
+   "length": 0.6,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.1,
+      0.7
+     ],
+     [
+      0.4,
+      0.4
+     ],
+     [
+      0.6,
+      0
+     ]
+    ]
+   },
+   "gain": -9
+  },
+  {
+   "name": "board_gives",
+   "source": "creaks",
+   "pitch": 260,
+   "rate": {
+    "from": 7,
+    "to": 4
+   },
+   "ring": 0.06,
+   "edge": -6,
+   "start": 0.2,
+   "length": 0.8,
+   "env": {
+    "points": [
+     [
+      0,
+      0
+     ],
+     [
+      0.2,
+      0.7
+     ],
+     [
+      0.8,
+      0
+     ]
+    ]
+   },
+   "gain": -13
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 2.4,
+  "mix": -9
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   },
+   {
+    "type": "low",
+    "hz": 1700,
+    "q": 0.6
+   }
+  ],
+  "limit": 7,
+  "drive": 6
+ },
+ "gain": 1,
+ "notes": "A step of his behind the arches: a slipper the size of a boat comes down, the boards take it, and the sole drags. Slow and soft, and very heavy."
+}

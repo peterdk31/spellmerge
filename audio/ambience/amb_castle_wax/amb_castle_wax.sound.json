@@ -1,0 +1,71 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 1.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.14,
+  "time": 0.05,
+  "seed": 8810
+ },
+ "layers": [
+  {
+   "name": "drop",
+   "source": "plop",
+   "pitch": 300,
+   "last": 0.05,
+   "gain": 0
+  },
+  {
+   "name": "lands",
+   "source": "sharp_tap",
+   "pitch": 210,
+   "ring": 0.05,
+   "gain": -6,
+   "start": 0.012
+  },
+  {
+   "name": "hiss",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     2600
+    ],
+    [
+     0.25,
+     1500
+    ]
+   ],
+   "wide": 0.7,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.25
+   },
+   "gain": -20,
+   "start": 0.03
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.6,
+  "mix": -11
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   },
+   {
+    "type": "low",
+    "hz": 2000,
+    "q": 0.6
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -5,
+ "notes": "A drop of hot wax, a bucketful of it, comes down on cold stone: thick and dull, nothing of water in it. Under its family's level, so its short knock keeps under the peak limit."
+}

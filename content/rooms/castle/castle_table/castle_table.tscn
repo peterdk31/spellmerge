@@ -254,12 +254,15 @@ z_index = -1
 
 [node name="HangingCloth1" parent="Decor" instance=ExtResource("hanging_cloth")]
 position = Vector2(512, 100)
+metadata/moves_with = NodePath(".")
 
 [node name="SitterFeet1" parent="Decor" instance=ExtResource("sitter_feet")]
 position = Vector2(700, 176)
+metadata/moves_with = NodePath(".")
 
 [node name="ReachingHand1" parent="Decor" instance=ExtResource("reaching_hand")]
 position = Vector2(400, 193)
+metadata/moves_with = NodePath(".")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(150, 200)

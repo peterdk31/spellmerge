@@ -78,6 +78,8 @@ var own_walls: Array[Rect2] = []
 ## Its sockets: where each is and the way it faces (`RoomSocket.Facing`), in its own pixels.
 var socket_at: PackedVector2Array = PackedVector2Array()
 var socket_facing: PackedInt32Array = PackedInt32Array()
+## The one walkway that leaves each (`RoomSocket.walkway`; empty: any).
+var socket_walkway: Array[StringName] = []
 ## Whether it is never laid mirrored up and down (`RoomBase.upright`).
 var upright: bool = false
 
@@ -181,6 +183,7 @@ static func of(layout: Node, template: StringName = &"", is_walkway: bool = fals
 	shape.size = _extent(layout, shape.walls, shape.holes)
 	shape.socket_at = places.socket_at.duplicate()
 	shape.socket_facing = places.socket_facing.duplicate()
+	shape.socket_walkway = places.socket_walkway.duplicate()
 	return shape
 
 
@@ -214,6 +217,7 @@ func mirrored(by: int) -> PieceShape:
 	out.seam = seam
 	out.isles = isles
 	out.upright = upright
+	out.socket_walkway = socket_walkway.duplicate()
 	out.mirror = mirror ^ by
 	out.size = size
 	for rect: Rect2 in walls:
@@ -254,6 +258,19 @@ func mirrorings() -> PackedInt32Array:
 ## The mirrorings it is never laid in, a bit each.
 func barred() -> int:
 	return (1 << MIRROR_Y) | (1 << (MIRROR_X | MIRROR_Y)) if upright else 0
+
+
+## True when socket `i` is a doorway anything may be joined to: not one with a walkway of its own (`way_on`).
+func is_open_to_any(i: int) -> bool:
+	return i >= socket_walkway.size() or socket_walkway[i] == &""
+
+
+## The socket that is the one way on from it, by a walkway of its own (`RoomSocket.walkway`); -1 for none.
+func way_on() -> int:
+	for i in socket_walkway.size():
+		if socket_walkway[i] != &"":
+			return i
+	return -1
 
 
 ## How many sockets it has.

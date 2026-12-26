@@ -116,31 +116,39 @@ texture = ExtResource("aisle")
 
 [node name="CaseShade1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(308, 264)
+position = Vector2(256, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("case_shade")
 modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, -216)
+metadata/moves_with = NodePath(".")
 
 [node name="CaseShade2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(502, 412)
+position = Vector2(450, 520)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("case_shade")
 modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, -216)
+metadata/moves_with = NodePath(".")
 
 [node name="CaseShade3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(708, 264)
+position = Vector2(656, 372)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("case_shade")
 modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, -216)
+metadata/moves_with = NodePath(".")
 
 [node name="CaseShade4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(902, 412)
+position = Vector2(850, 520)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("case_shade")
 modulate = Color(1, 1, 1, 0.42)
+offset = Vector2(104, -216)
+metadata/moves_with = NodePath(".")
 
 [node name="LoosePages1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -225,6 +233,7 @@ z_index = -1
 
 [node name="SleepingCat1" parent="Decor" instance=ExtResource("sleeping_cat")]
 position = Vector2(640, 107)
+metadata/moves_with = NodePath(".")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(230, 120)

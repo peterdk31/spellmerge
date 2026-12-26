@@ -166,6 +166,7 @@ z_index = -1
 
 [node name="CupboardLantern1" parent="Decor" instance=ExtResource("cupboard_lantern")]
 position = Vector2(256, 0)
+metadata/moves_with = NodePath(".")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(256, 150)

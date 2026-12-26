@@ -299,10 +299,10 @@ def pieces(lying: str, wall_at: str, props: str, art: str) -> dict[str, tuple]:
         f"{wall_at}/stairwell@2x.png": (wall, "a stairwell's wall of big dressed stones with a painted red line"),
         f"{wall_at}/stair_front@2x.png": (front, "a panelled oak stair's front"),
         f"{wall_at}/roof_door@2x.png": (door, "a stone doorway blown open on a stormy night over slate roofs"),
-        f"{wall_at}/clock@2x.png": (clock, "a long case clock with a sleepy face"),
+        f"{wall_at}/sleepy_clock@2x.png": (clock, "a long case clock with a sleepy face"),
         f"{wall_at}/clock_pupils@2x.png": (clock_pupils, "a clock face's two pupils"),
         f"{wall_at}/clock_lids@2x.png": (clock_lids, "a clock face's two brass eyelids, shut"),
-        f"{wall_at}/pendulum@2x.png": (pendulum, "a brass pendulum"),
+        f"{wall_at}/sleepy_pendulum@2x.png": (pendulum, "a brass pendulum"),
     }
     for seed in (1, 2, 3):
         out[f"{lying}/stair_books_{seed}@2x.png"] = (partial(books_up, seed), "three huge books laid as steps")

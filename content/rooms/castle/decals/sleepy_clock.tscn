@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/clock@2x.png" id="clock"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sleepy_clock@2x.png" id="clock"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/clock_pupils@2x.png" id="pupils"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/clock_lids@2x.png" id="lids"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/pendulum@2x.png" id="pendulum"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sleepy_pendulum@2x.png" id="pendulum"]
 
 [sub_resource type="Animation" id="swings"]
 resource_name = "swings"

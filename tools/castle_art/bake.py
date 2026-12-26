@@ -12,11 +12,11 @@ from typing import Callable
 
 from menu_art import png
 
-from . import cupboard, floors, library, lying, stairs, table, things, walker, walls
+from . import cupboard, doorstep, floors, front_hall, library, lying, stairs, table, things, walker, walls
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
-LYING, WALL, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "art/castle", "content/props"
+LYING, WALL, DOOR, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "content/rooms/castle/door", "art/castle", "content/props"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
@@ -77,6 +77,34 @@ def pieces() -> dict[str, Piece]:
         f"{PASSER}/flames@2x.png": (things.flames, "eight frames of a candle flame that loop"),
         f"{PASSER}/shadow@2x.png": (walker.shadow, "a wizard's long flat black shadow with a bent hat"),
     }
+    out |= {
+        f"{DOOR}/front@2x.png": (doorstep.front, "the foot of a castle's front: blue stone, ivy, and a purple plank door so big that its top is out of the picture, a cat flap's hole in it"),
+        f"{DOOR}/front_strip@2x.png": (doorstep.front_strip, "the middle of that door, the cat flap's hole in it"),
+        f"{DOOR}/flap@2x.png": (doorstep.flap, "a cat flap's door with a paw print on it"),
+        f"{DOOR}/inside@2x.png": (doorstep.inside, "what is seen through a cat flap: a lit hall"),
+        f"{DOOR}/crutch@2x.png": (doorstep.crutch, "a crutch, black against the light"),
+        f"{DOOR}/cane@2x.png": (doorstep.cane, "a walking cane, black against the light"),
+        f"{DOOR}/eyes_big@2x.png": (doorstep.eyes_big, "two big yellow cat's eyes"),
+        f"{DOOR}/eyes_small@2x.png": (doorstep.eyes_small, "two small eyes that glow"),
+        f"{DOOR}/light_fall@2x.png": (doorstep.light_fall, "the light an opening throws over a floor, white, in three steps"),
+        f"{DOOR}/shade_crutch@2x.png": (partial(doorstep.long_shade, "crutch"), "a crutch's long flat shadow"),
+        f"{DOOR}/shade_cane@2x.png": (partial(doorstep.long_shade, "cane"), "a walking cane's long flat shadow"),
+        f"{DOOR}/steps@2x.png": (doorstep.steps, "three worn stone steps"),
+        f"{DOOR}/mat@2x.png": (doorstep.mat, "a doormat that says GO AWAY"),
+        f"{DOOR}/lantern@2x.png": (doorstep.lantern, "a huge iron lantern on a wall, lit"),
+        f"{PROPS}/castle_boots/boots@2x.png": (doorstep.boots, "a pair of huge muddy boots, one of them slumped"),
+        f"{LYING}/runner_up@2x.png": (front_hall.runner_up, "the red carpet, lying from north to south"),
+        f"{WALL}/coat_robe@2x.png": (front_hall.coat_robe, "a purple robe with a fur hem on its peg, as wide as a hill"),
+        f"{WALL}/coat_red@2x.png": (front_hall.coat_red, "a red coat on its peg, as wide as a hill"),
+        f"{WALL}/coat_wool@2x.png": (front_hall.coat_wool, "a brown wool coat on its peg, as wide as a hill"),
+        f"{WALL}/coat_green@2x.png": (front_hall.coat_green, "a green coat on its peg, as wide as a hill"),
+        f"{WALL}/umbrellas@2x.png": (front_hall.umbrella_stand, "an umbrella stand as high as a tree, a blue and white jar with umbrellas and sticks in it"),
+        f"{WALL}/clock@2x.png": (front_hall.clock, "the lower half of a tall clock, its glass door dark"),
+        f"{WALL}/pendulum@2x.png": (front_hall.pendulum, "a clock's brass pendulum"),
+        f"{WALL}/clock_glass@2x.png": (front_hall.clock_glass, "the shine on a clock's glass"),
+    }
+    for name, draw in (("rook", front_hall.rook), ("bishop", front_hall.bishop), ("queen", front_hall.queen), ("knight", front_hall.knight)):
+        out[f"{PROPS}/castle_man_{name}/{name}@2x.png"] = (draw, f"a chess {name} as high as a pillar")
     for seed in (3, 8, 5):
         out[f"{WALL}/portrait_{seed}@2x.png"] = (partial(walls.portrait, seed), "a gold-framed portrait of a sleeping old wizard, the staff he held painted over")
     for name, (high, half, seed) in STICKS.items():

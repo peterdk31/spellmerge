@@ -102,12 +102,14 @@ float shade_row_at(int row, vec2 at, float height, int number) {
 			vec2 texel = two.xy + vec2(over, 1.0 - to_top) * two.zw;
 			bool as_drawn = four.z > 1.5;
 			vec2 most = two.xy + two.zw - 1.0;
-			if (upright) {
-				float a = as_drawn ? shade_drawn_soft(texel, two.xy, most) : textureLod(room_shade_pictures, texel / vec2(textureSize(room_shade_pictures, 0)), 0.0).a;
-				lies = smoothstep(0.2, 0.8, a);
+			if (as_drawn) {
+				// Drawn out to twice its size and more: between its texels, or its edge would be steps on the floor.
+				float a = shade_drawn_soft(texel, two.xy, most);
+				lies = upright ? smoothstep(0.2, 0.8, a) : smoothstep(0.3, 0.7, a);
+			} else if (upright) {
+				lies = smoothstep(0.2, 0.8, textureLod(room_shade_pictures, texel / vec2(textureSize(room_shade_pictures, 0)), 0.0).a);
 			} else {
-				ivec2 spot = ivec2(min(floor(texel), most));
-				lies = step(0.5, as_drawn ? shade_drawn(spot) : texelFetch(room_shade_pictures, spot, 0).a);
+				lies = step(0.5, texelFetch(room_shade_pictures, ivec2(min(floor(texel), most)), 0).a);
 			}
 		}
 	}

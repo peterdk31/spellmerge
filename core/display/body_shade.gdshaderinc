@@ -14,7 +14,7 @@
 // many there are (its first texel), then their numbers.
 
 // How much of the floor's dark what stands in it takes, so a fight reads.
-const float BODY_TAKES = 0.7;
+const float BODY_TAKES = 0.9;
 // What is as bright as this is light of its own and keeps its colour (`body_shaded_but_light`).
 const vec2 OWN_LIGHT = vec2(0.55, 0.85);
 

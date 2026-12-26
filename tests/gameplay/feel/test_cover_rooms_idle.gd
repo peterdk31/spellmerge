@@ -2,7 +2,8 @@ extends "res://tests/support/suite.gd"
 ## A switched-off ground cover view near the picture (gameplay/feel/cover_rooms.gd, the performance
 ## pass of 2026-12-14): one no body walks, past the reach of its motes (`CoverMotes.VIEW_MARGIN`), is
 ## stepped one frame in IDLE_EVERY, its turn by its number, and rests between; one within that reach,
-## which may give off motes into the picture, and one shown are stepped every frame.
+## which may give off motes into the picture, and one shown are stepped every frame. That holds while its
+## cells give off motes; one with nothing to give off sleeps (`test_cover_rooms_sleep.gd`).
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
@@ -35,6 +36,11 @@ func before_each() -> void:
 	var kind := fixture_grass.duplicate(true) as CoverKind
 	kind.biomes = [room.biome] as Array[StringName]
 	kind.fill_density = 0.08
+	var look := MoteSource.new()
+	look.kind = &"source_test"
+	look.rate = 1.0
+	look.colours = [&"fire"] as Array[StringName]
+	kind.states[0].motes = [look] as Array[MoteSource]
 	_rooms.first().use_kinds([kind])
 	_events.room_built.emit(START, EventsScript.FIRST_ROOM, _piece(START, Vector2.ZERO))
 	_events.room_built.emit(FIGHT, 1, _piece(FIGHT, Vector2(2048.0, 0.0)))

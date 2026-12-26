@@ -172,11 +172,11 @@ func test_a_main_join_is_sealed_until_its_biome_s_boss_falls() -> void:
 	for end in 2:
 		check(not _grid().is_shut_mouth(flow.biome.mouth_rect(join, end).get_center()), "its mouth %d is open" % end)
 	check(not _shown.back()[0].has(piece), "the view is told it is open")
-	check(flow.gates.portal_room == boss and not flow.gates.portal_open, "the start biome's boss opens no portal home: the last gate stays shut while the second biome's boss lives (OW12)")
+	check(flow.gates.portal_room == GatherDoors.NONE, "the start biome's boss opens no portal home: no last gate while the second biome's boss lives (OW12)")
 	tick.run(DT)
 	check(not bool(hearing.call(&"is_join_sealed", piece)), "Feel hears it open")
 	flow.call(&"_enter_biome_room", later_boss)
-	check(flow.gates.portal_room == boss and flow.gates.portal_open, "the last boss to fall opens the last gate, the start biome's portal home: the run's end (OW12)")
+	check(flow.gates.portal_room == later_boss, "the last boss to fall opens the last gate, in its own room: the run's end (OW12)")
 
 
 func test_a_join_to_a_biome_reached_stays_open() -> void:

@@ -2,7 +2,8 @@ class_name Graves
 extends RefCounted
 ## Where dead bosses are buried (`EnemyBase.burial`, `BossBurial`) and what their graves are still to
 ## leave (`BossBurial.leaves`: a prop, stood by Flow once it is due and nobody is in its way). Pure rules
-## and Flow's state (hashed, snapshotted); the prop, once it stands, is a prop as any other.
+## and Flow's state (hashed, snapshotted); the prop, once it stands, is a prop as any other. And where every
+## dead boss's drops lie, buried or not (`fell`): the portal home opens clear of them.
 
 ## The clear ground round a grave (px): what stands on it can be walked round, so it closes no way.
 const ROOM: float = 28.0
@@ -22,6 +23,8 @@ var styles: Array[StringName] = []
 var left: PackedFloat32Array = PackedFloat32Array()
 ## Whether each was told (`Events.boss_buried`).
 var told: PackedByteArray = PackedByteArray()
+## Where each boss that fell in the run dropped what it had (the world's pixels).
+var drops: PackedVector2Array = PackedVector2Array()
 
 
 func clear() -> void:
@@ -32,6 +35,12 @@ func clear() -> void:
 	styles.clear()
 	left.clear()
 	told.clear()
+	drops.clear()
+
+
+## A boss fell, its drops laid round `at`.
+func fell(at: Vector2) -> void:
+	drops.append(at)
 
 
 ## The boss that was `actor` is buried at `at` in `room`, as `burial` says; with `bare` it leaves nothing.

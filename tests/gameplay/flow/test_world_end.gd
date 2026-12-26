@@ -1,8 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The run's end and the boss's invitation in a world of two biomes (open-world OW12,
 ## docs/milestones/open-world.md, decisions 16 and 17), on the real autoloads:
-## - the last gate (the start biome's boss room's portal home) stands shut until every biome's boss is
-##   down: the party standing in it wins nothing; once open it counts its own biome's standing wizards
+## - the last gate (the portal home of the last boss's room to be cleared) stands nowhere until every
+##   biome's boss is down; once open it counts its own biome's standing wizards
 ##   and brings every other standing wizard from anywhere (another biome), its target laid first, and
 ##   its portal ends the run (a departure for the hub, won);
 ## - a biome's boss gate opens with the wizards of its biome at it and moves nobody else; every other
@@ -169,18 +169,21 @@ func test_the_last_gate_opens_only_with_every_boss_down() -> void:
 		return
 	var boss: int = walk.boss_room(0)
 	var later: int = walk.boss_room(1)
-	check(flow.gates.portal_room == boss and not flow.gates.portal_open, "the last gate stands shut in the start biome's boss room from the start")
+	check(flow.gates.portal_room == GatherDoors.NONE, "no last gate stands anywhere from the start")
 	flow.call(&"_enter_biome_room", boss)
 	check(flow.life.has(boss, RoomLife.CLEARED), "the start biome's boss is down")
-	check(not flow.gates.portal_open, "the last gate stays shut: the second biome's boss lives")
-	# Both wizards stand in its floor: nothing happens.
-	var middle: Vector2 = flow.gates.portal_area.get_center()
+	check(flow.gates.portal_room == GatherDoors.NONE, "still none: the second biome's boss lives")
+	# Both wizards stand where it would open: nothing happens.
+	var middle: Vector2 = flow.biome.room_rect(boss).get_center()
 	_put(0, middle)
 	_put(1, middle + Vector2(6.0, 0.0))
 	_ticks(30)
-	check(not flow.departure.is_under_way(), "a shut last gate ends nothing")
+	check(not flow.departure.is_under_way(), "the run goes on")
 	flow.call(&"_enter_biome_room", later)
-	check(flow.gates.portal_open and flow.gates.portal_room == boss, "the last boss down opens the last gate, in the start biome")
+	check(flow.gates.portal_room == later, "the last boss down opens the last gate where it fell, in the second biome")
+	middle = flow.gates.portal_area.get_center()
+	_put(0, middle)
+	_put(1, middle + Vector2(6.0, 0.0))
 	_ticks(2)
 	check(flow.departure.is_under_way() and flow.departure.won, "every wizard in it: the run is won, the party departs for the hub")
 
@@ -192,9 +195,9 @@ func test_the_last_gate_brings_every_standing_wizard_and_its_portal_ends_the_run
 		return
 	_put(1, _far(walk))
 	_ticks(30)
-	flow.call(&"_enter_biome_room", walk.boss_room(0))
 	flow.call(&"_enter_biome_room", walk.boss_room(1))
-	check(flow.gates.portal_open, "every boss down: the last gate opens")
+	flow.call(&"_enter_biome_room", walk.boss_room(0))
+	check(flow.gates.portal_room != GatherDoors.NONE, "every boss down: the last gate opens")
 	_put(0, flow.gates.portal_area.get_center())
 	# The moving seats' views darken first: MoveFade.
 	_ticks(MoveFade.STEPS)
@@ -243,9 +246,9 @@ func test_the_last_gate_brings_a_wizard_out_of_a_pocket() -> void:
 	# Its rooms cleared with the wizard in it: it stays open while anyone is in it.
 	for room in range(span.x, span.y):
 		flow.life.set_flag(room, RoomLife.CLEARED, true)
-	flow.call(&"_enter_biome_room", walk.boss_room(0))
 	flow.call(&"_enter_biome_room", walk.boss_room(1))
-	check(flow.gates.portal_open, "every boss down: the last gate opens")
+	flow.call(&"_enter_biome_room", walk.boss_room(0))
+	check(flow.gates.portal_room != GatherDoors.NONE, "every boss down: the last gate opens")
 	_put(0, flow.gates.portal_area.get_center())
 	for _tick in 90:
 		tick.run(DT)
@@ -263,8 +266,8 @@ func test_the_last_gate_never_pulls_a_wizard_out_of_a_sealed_fight() -> void:
 		return
 	_put(1, _far(walk))
 	_ticks(30)
-	flow.call(&"_enter_biome_room", walk.boss_room(0))
 	flow.call(&"_enter_biome_room", walk.boss_room(1))
+	flow.call(&"_enter_biome_room", walk.boss_room(0))
 	var far: int = walk.map.first_room(1)
 	flow.life.set_flag(far, RoomLife.SEALED, true)
 	_put(0, flow.gates.portal_area.get_center())

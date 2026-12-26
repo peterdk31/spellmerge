@@ -3,9 +3,8 @@ extends "res://tests/support/screenshot.gd"
 ## docs/milestones/open-world.md, decisions 16 and 17): a world of two crypt levels
 ## (tests/support/world_walk.gd, no fights) played as one map.
 ##
-## Shots: P1 in the start biome's boss room, its boss down and the second biome's not, the last gate
-## shut (a ring of stone, its lamps held red: last_gate_shut, crop last_gate_shut_crop); the second
-## biome's boss down, the last gate open (last_gate_open, crop); P1 at the start biome's boss gate
+## Shots: P1 in the start biome's boss room, its boss the last to fall, the last gate open there
+## (last_gate_open, crop; the world run's own four halls: shot_last_gate.gd); P1 at the start biome's boss gate
 ## while P2 stands in the second biome: the gate opens with P1 alone and P2's view shows the prompt
 ## "<glyph> to join the boss" with its bar (boss_join_prompt, crop boss_join_prompt_crop); and every
 ## boss down, P1 in the last gate and P2 brought in from the other biome, materializing (last_gate_brought,
@@ -46,6 +45,9 @@ func _last_gate() -> bool:
 	await settle()
 	var gates: GatherDoors = flow.get("gates") as GatherDoors
 	var boss: int = walk.boss_room(0)
+	flow.call("_enter_biome_room", walk.boss_room(1))
+	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, (flow.get("biome") as BiomeWorld).room_rect(boss).get_center())
+	await settle(5)
 	flow.call("_enter_biome_room", boss)
 	_seen_all(flow, walk.map)
 	var portal: Vector2 = gates.portal_area.get_center()
@@ -53,11 +55,6 @@ func _last_gate() -> bool:
 	Actor.set_place_of(wizard, portal + Vector2(0.0, 72.0))
 	await settle(60)
 	var image: Image = await grab()
-	save(image, "last_gate_shut")
-	save_crop(image, on_screen(portal), "last_gate_shut_crop", CROP)
-	flow.call("_enter_biome_room", walk.boss_room(1))
-	await settle(40)
-	image = await grab()
 	save(image, "last_gate_open")
 	save_crop(image, on_screen(portal), "last_gate_open_crop", CROP)
 	flow.call("stop_run")
@@ -114,8 +111,8 @@ func _run_end() -> void:
 	var gates: GatherDoors = flow.get("gates") as GatherDoors
 	Actor.set_place_of(flow.call("get_wizard", 1) as Actor, biome.room_rect(walk.map.first_room(1)).get_center())
 	await settle(30)
-	flow.call("_enter_biome_room", walk.boss_room(0))
 	flow.call("_enter_biome_room", walk.boss_room(1))
+	flow.call("_enter_biome_room", walk.boss_room(0))
 	Actor.set_place_of(flow.call("get_wizard", 0) as Actor, gates.portal_area.get_center())
 	var near := flow.call("get_wizard", 1) as Actor
 	if not await wait_for(func() -> bool: return gates.portal_area.has_point(near.local_place()), 120):

@@ -951,7 +951,7 @@ func travel(wizard: Actor, to: int = RoomGrid.NO_PLACE) -> Vector2:
 	if _hops[here] == 0:
 		var middle: Vector2 = biome.room_rect(here).get_center()
 		var reach: float = GOAL_REACH
-		if gates != null and gates.portal_open and gates.portal_room == here and not _fights_left(map, life):
+		if gates != null and gates.portal_room == here and not _fights_left(map, life):
 			# The last gate (open-world OW12), nothing left to fight: into its portal.
 			middle = gates.portal_area.get_center()
 			reach = PORTAL_REACH
@@ -991,7 +991,7 @@ func _to_chamber_door(wizard: Actor, biome: BiomeWorld, gates: GatherDoors, here
 		_route_map = biome.map
 		_route.reset()
 	var goal: Rect2 = Rect2()
-	if gates.portal_open and gates.portal_room == here:
+	if gates.portal_room == here:
 		goal = gates.portal_area
 	elif votes != null and votes.room == here and _may_go_on(here) and not votes.doors_here().is_empty():
 		goal = votes.zone_of(_door_wanted(votes))
@@ -1098,7 +1098,7 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			_hops[room] = 0
 			_hops_queue[tail] = room
 			tail += 1
-	if tail == 0 and not shopping and gates != null and gates.portal_open and gates.portal_room >= 0 and gates.portal_room < map.rooms():
+	if tail == 0 and not shopping and gates != null and gates.portal_room >= 0 and gates.portal_room < map.rooms():
 		# No fight left to go to and the portal home (a world's last gate, open-world OW12) open: it is
 		# the goal, the run's end.
 		_hops[gates.portal_room] = 0

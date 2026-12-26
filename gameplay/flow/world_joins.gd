@@ -14,8 +14,9 @@ extends RefCounted
 ##   never laid (`PieceLaying.hold`: its cells read as built walls, its rooms' sockets stay plain slab
 ##   lip, nothing walks onto it) and it is on no map. Once both bosses are down it opens and shows.
 ## - **A biome's boss is down** when its boss room (the first room of the biome whose kind's fill is
-##   the boss's) is cleared. A world whose every biome's boss is down opens the last gate, the start
-##   biome's boss room's portal home (`all_bosses_down`, `last_gate_room`; Flow's, OW12).
+##   the boss's) is cleared.
+## - **The last gate** (OW12) opens where the last boss fell (the owner, 2026-12-25): in that boss's room,
+##   whichever it is, as it is cleared (`last_gate_opens_in`, the one rule of it). It stands nowhere before.
 ## - **The view** is told which joins are sealed (with their mouths) and which are hidden as that
 ##   changes, and again after a restore (`world_joins_shown`). Never read back by the simulation.
 ##
@@ -118,8 +119,7 @@ func boss_down(biome: int, life: RoomLife) -> bool:
 	return boss_rooms[biome] == NONE or life.has(boss_rooms[biome], RoomLife.CLEARED)
 
 
-## True when every biome's boss is down: the run's end opens (the last boss's portal home). A world of
-## one biome: its boss down.
+## True when every biome's boss is down (a world of one biome: its boss).
 func all_bosses_down(life: RoomLife) -> bool:
 	for biome in boss_rooms.size():
 		if not boss_down(biome, life):
@@ -136,10 +136,10 @@ func bosses_down(life: RoomLife) -> int:
 	return count
 
 
-## The room of the last gate (open-world OW12): the start biome's boss room, whose portal home ends
-## the run once every biome's boss is down (NONE: none).
-func last_gate_room() -> int:
-	return boss_rooms[0] if not boss_rooms.is_empty() else NONE
+## True when the last gate opens in room `room`, just cleared: it is a biome's boss's, and no other's
+## boss is left. Never in a run of one biome, whose boss's portal home ends it.
+func last_gate_opens_in(room: int, life: RoomLife) -> bool:
+	return joins() > 0 and room != NONE and boss_rooms.has(room) and all_bosses_down(life)
 
 
 ## True when a room of biome `biome` was entered.

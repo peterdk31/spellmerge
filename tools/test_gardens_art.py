@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gardens_art as ga  # noqa: E402
 import pixel_grid  # noqa: E402
 import sprite_rules as sr  # noqa: E402
-from staff_art import OUTLINE, RAMPS  # noqa: E402
+from staff_art import RAMPS  # noqa: E402
 
 
 class GardensArtTest(unittest.TestCase):
@@ -25,32 +25,26 @@ class GardensArtTest(unittest.TestCase):
             self.assertFalse(colours & player, f"{path}: no player colour")
             self.assertFalse(colours & set(sr.PALETTE["Blight"]), f"{path}: no Blight (the enemies' spells)")
 
-    def test_a_hedges_top_is_dead_straight_and_it_fills_its_ground(self) -> None:
+    def test_a_hedge_is_cut_like_battlements_and_fills_its_ground(self) -> None:
         for name, (wide, deep) in ga.HEDGES.items():
             for high in (ga.TALL, ga.LOW):
                 rows = ga.hedge_rows(wide, deep, high, 1)
-                top = len(rows) - deep * 2 - high * 2
-                self.assertEqual(set(rows[top]), {OUTLINE}, f"{name}: its top edge is one straight line")
+                top, rise = len(rows) - deep * 2 - high * 2, ga.RISE[high]
                 self.assertTrue(all(c is not None for row in rows[top:] for c in row), f"{name}: solid from its top to its foot")
-                self.assertTrue(all(c is None for row in rows[:top] for c in row), f"{name}: nothing over it")
+                self.assertTrue(all(c is None for row in rows[: top - rise] for c in row), f"{name}: nothing over its blocks")
+                if wide >= deep:
+                    tops = {next(y for y, row in enumerate(rows) if row[x] is not None) for x in range(wide * 2)}
+                    self.assertEqual(tops, {top - rise, top}, f"{name}: its blocks one height, its gaps another")
 
-    def test_a_cut_hedge_is_told_from_a_tall_one_by_its_top(self) -> None:
+    def test_a_piece_ends_where_the_next_begins(self) -> None:
+        # A row is laid of pieces 32, 64 and 128 long: each must end with its battlements in step.
         for name, (wide, deep) in ga.HEDGES.items():
-            tall, low = (self._top_colours(name, high, cut) for high, cut in ((ga.TALL, False), (ga.LOW, True)))
-            self.assertEqual(max(tall, key=tall.get), ga.LEAF[1], f"{name}: a tall top is sunlit leaves")
-            self.assertEqual(max(low, key=low.get), ga.LEAF[0], f"{name}: a cut top is dark")
-            wood = sum(low.get(c, 0) for c in sr.PALETTE["Wood"])
-            self.assertGreater(wood * 20, wide * deep * 4, f"{name}: bare twigs show in it")
+            self.assertEqual(max(wide, deep) * 2 % (ga.BLOCK + ga.GAP), 0, f"{name}: whole blocks and gaps")
 
-    def _top_colours(self, name: str, high: int, cut: bool) -> dict[str, int]:
-        wide, deep = ga.HEDGES[name]
-        rows = ga.hedge_rows(wide, deep, high, 1, cut)
-        lip = len(rows) - high * 2
-        found: dict[str, int] = {}
-        for row in rows[lip - deep * 2 + 2:lip - 2]:
-            for c in row:
-                found[c] = found.get(c, 0) + 1
-        return found
+    def test_a_cut_hedge_is_told_from_a_tall_one_by_its_height(self) -> None:
+        for name, (wide, deep) in ga.HEDGES.items():
+            tall, low = (sum(c is not None for row in ga.hedge_rows(wide, deep, high, 1) for c in row) for high in (ga.TALL, ga.LOW))
+            self.assertGreater(tall - low, (ga.TALL - ga.LOW) * 2 * wide * 2 - 1, f"{name}: lower by all that was cut")
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 {
-	"about": "The thin kerb of cut turf and stone between the gardens' lawn and its gravel.",
-	"base": "#6b5648",
+	"about": "The thin kerb of slate between the gardens' lawn and its gravel.",
+	"base": "#2a3040",
 	"speckle": [
 		[
-			"#85705c",
+			"#495462",
 			0.05
 		],
 		[
-			"#4f3d38",
+			"#1c212e",
 			0.05
 		]
 	]

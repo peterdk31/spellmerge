@@ -9,8 +9,11 @@ extends "res://core/loading/load_task.gd"
 ## a step. Built once a session (`built`): the pages are kept, as the textures they copy are, since a
 ## run's world holds several places at once. View only: nothing of the game reads the pages.
 
-## The ground art, baked into the floors and never drawn among the bodies: left off.
-const SKIP_DIRS: PackedStringArray = ["res://art/grounds/"]
+## How the paths begin of what only a floor's bake draws (`FloorBake`), never anything among the bodies, so it is
+## left off: the ground art, and the gardens' wide flat pictures (windows' light, thickets, beds' soil, raked lines).
+const SKIP_DIRS: PackedStringArray = [
+	"res://art/grounds/", "res://content/rooms/gardens/night/", "res://content/rooms/gardens/lying/rake", "res://art/tilesets/gardens/bed_",
+]
 ## Textures read a unit (a frame of the loading screen).
 const READ_A_UNIT: int = 16
 

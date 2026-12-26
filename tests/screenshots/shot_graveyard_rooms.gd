@@ -16,7 +16,10 @@ extends "res://tests/support/screenshot.gd"
 
 ## Frames the room settles for its rest picture, and the fight runs for its own.
 const REST_FRAMES: int = 120
-const FIGHT_FRAMES: int = 240
+var _fight_frames: int = 240
+var _rest_only: bool = false
+## How much of what stands past the north rim a rest picture shows (`--over=`, px).
+var _over: float = 0.0
 const BUDGET: int = 18
 const FIGHT_SEED: int = 5
 const ELITE_CARDS: Array[StringName] = [&"faster", &"bigger", &"pierce", &"homing"]
@@ -47,6 +50,11 @@ func take() -> void:
 		only = word.trim_prefix("--room=").split(",") if word.begins_with("--room=") else only
 		if word.begins_with("--biome="):
 			_biome = StringName(word.trim_prefix("--biome="))
+		_rest_only = _rest_only or word == "--rest"
+		if word.begins_with("--over="):
+			_over = word.trim_prefix("--over=").to_float()
+		if word.begins_with("--frames="):
+			_fight_frames = word.trim_prefix("--frames=").to_int()
 		if word.begins_with("--ambient="):
 			_ambient = word.trim_prefix("--ambient=").to_float()
 			_named = "_%d" % roundi(_ambient * 100.0)
@@ -61,7 +69,7 @@ func take() -> void:
 		await _rest(room, kind.fill if special else RoomKind.FILL_NONE)
 		if special:
 			save(await grab(), "%s_open%s" % [room.id, _named])
-		elif kind.holds_fight():
+		elif kind.holds_fight() and not _rest_only:
 			await _fight(room, kind.fill)
 
 
@@ -83,8 +91,8 @@ func _rest(room: RoomBase, fill: StringName) -> void:
 	await settle(REST_FRAMES)
 	# Feel held for the picture: its party camera eases the zoom back every frame.
 	feel.set_process(false)
-	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / size.y) * float(PictureGrid.scale_in(root)))
-	camera.position = middle
+	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / (size.y + _over)) * float(PictureGrid.scale_in(root)))
+	camera.position = middle - Vector2(0.0, _over * 0.5)
 	_hud(false)
 	await settle(2)
 	save(await grab(), "%s_rest%s" % [room.id, _named])
@@ -99,7 +107,7 @@ func _fight(room: RoomBase, fill: StringName) -> void:
 		return
 	for seat in 4:
 		_input.call("send_virtual", seat, &"staff_1", 1.0)
-	for frame in FIGHT_FRAMES:
+	for frame in _fight_frames:
 		for seat in 4:
 			_input.call("send_virtual_aim", seat, _aim(seat))
 		await physics_frame

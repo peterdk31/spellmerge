@@ -1,0 +1,31 @@
+{
+	"about": "PROTOTYPE: light.",
+	"base": "#2a2828",
+	"patches": {
+		"colour": "#322f2d",
+		"scales": [
+			10,
+			4
+		],
+		"above": 0.6
+	},
+	"speckle": [
+		[
+			"#1f1e20",
+			0.02
+		],
+		[
+			"#3e3a35",
+			0.03
+		]
+	],
+	"fine": {
+		"grains": [
+			[
+				"#1f1e20",
+				"#3e3a35",
+				0.03
+			]
+		]
+	}
+}

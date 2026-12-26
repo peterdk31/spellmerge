@@ -1,0 +1,147 @@
+{
+	"about": "The Last Mourner's hall (docs/milestones/graveyard.md, GY8): low and wide, 672x352, for the camera. Eight tombstones for cover that runs out, and twelve broken staffs with roles (PropBase.role, EnemyAdds.prop_roles): six at the sides to be raised, 285 px and more from where the boss's heart is at its resting place (336, 214), three on open floor to hold it, three lying for its ring. No pit, and nothing that matters in a corner. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws boss_mourner_ground.tscn and its art from this.",
+	"size": [
+		672,
+		352
+	],
+	"seed": 21,
+	"edge": "look_bone",
+	"ground": "look_bone_turf",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 22,
+		"pins": [
+			[
+				0,
+				96,
+				40,
+				160
+			],
+			[
+				632,
+				96,
+				672,
+				160
+			],
+			[
+				320,
+				0,
+				384,
+				40
+			]
+		],
+		"bays": [
+			[
+				500,
+				320,
+				18
+			],
+			[
+				120,
+				320,
+				18
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"EnemySpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	},
+	"areas": [
+		{
+			"ground": "look_bone_earth",
+			"centre": [
+				336,
+				240
+			],
+			"radii": [
+				150,
+				62
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 6
+		},
+		{
+			"ground": "look_bone_earth",
+			"centre": [
+				112,
+				144
+			],
+			"radii": [
+				54,
+				26
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 3
+		},
+		{
+			"ground": "look_bone_earth",
+			"centre": [
+				560,
+				154
+			],
+			"radii": [
+				54,
+				26
+			],
+			"rough": [
+				[
+					60,
+					0.08
+				],
+				[
+					20,
+					0.05
+				],
+				[
+					7,
+					0.03
+				]
+			],
+			"seed": 4
+		}
+	]
+}

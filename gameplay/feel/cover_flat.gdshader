@@ -439,10 +439,10 @@ vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, float deep, float facin
 		w.light = vec4(clear_light.rgb, 0.7);
 	} else {
 		w.rim = vec4(mix(light.rgb, white_hot.rgb, 0.6), 1.0);
-		w.thin = vec4(mix(base.rgb, light.rgb, 0.6), 0.85);
-		w.shallow = vec4(mix(base.rgb, light.rgb, 0.22), 0.88);
-		w.deep = vec4(mix(base.rgb, shadow.rgb, 0.3), 0.92);
-		w.light = vec4(mix(base.rgb, light.rgb, 0.75), 0.95);
+		w.thin = vec4(mix(base.rgb, light.rgb, 0.72), 0.88);
+		w.shallow = vec4(mix(base.rgb, light.rgb, 0.45), 0.9);
+		w.deep = vec4(mix(base.rgb, light.rgb, 0.1), 0.92);
+		w.light = vec4(mix(light.rgb, white_hot.rgb, 0.12), 0.95);
 	}
 	float down = min(deep / float(d), BED) + OPEN_BED * smoothstep(0.45, 0.95, openness(px, d));
 	vec4 colour = still_liquid(p, down, w, t);

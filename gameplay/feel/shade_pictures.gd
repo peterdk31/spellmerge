@@ -61,3 +61,19 @@ func _put(art: Texture2D, region: Rect2i) -> Shape:
 	page.blit_rect(picture, used, shape.on_page.position)
 	upload.hand(page)
 	return shape
+
+
+## TRIAL: a shape of its own made as `picture`, `width` px wide, its left side `left` from its thing's foot.
+func put_own(picture: Image, width: float, left: float) -> Shape:
+	picture.convert(Image.FORMAT_LA8)
+	var spot: Vector3i = _packer.place(picture.get_size())
+	if spot.x != 0:
+		return null
+	var shape := Shape.new()
+	shape.on_page = Rect2i(Vector2i(spot.y, spot.z), picture.get_size())
+	shape.width = width
+	shape.left = left
+	page = RoomsScript.grown(page, Vector2i(PAGE_SIDE, _packer.height_of(0)), PAGE_LEAST, Image.FORMAT_LA8)
+	page.blit_rect(picture, Rect2i(Vector2i.ZERO, picture.get_size()), shape.on_page.position)
+	upload.hand(page)
+	return shape

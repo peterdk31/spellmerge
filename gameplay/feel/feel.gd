@@ -225,6 +225,7 @@ const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
+const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
@@ -675,6 +676,8 @@ var _cover_rooms: CoverRoomsScript = null
 ## (`lit_shades.gd`), and the castle gardens' (`cast_shades.gd`).
 var _lit_shades: LitShadesScript = null
 var _cast_shades: CastShadesScript = null
+## TRIAL: the shades as one function the floor and the bodies ask (shade_field.gd), in place of both.
+var shade_field: ShadeFieldScript = ShadeFieldScript.new()
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
 var _bed_aim: BedAimScript = null
 ## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
@@ -2044,6 +2047,10 @@ func step(real_delta: float) -> void:
 	_spectacle.step_stirs(_clock, picture)
 	_lit_shades.step(real_delta)
 	_cast_shades.step()
+	_lit_shades.visible = not ShadeFieldScript.on
+	if _spectacle.shadows != null:
+		_spectacle.shadows.contact_only = ShadeFieldScript.on and not _lit_shades.rooms.rooms.is_empty()
+	shade_field.step(real_delta, _lit_shades, _actor_view(), _near_bodies, _spectacle.view_boxes())
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())

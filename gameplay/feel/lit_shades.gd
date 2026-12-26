@@ -84,6 +84,8 @@ var _upload: TextureUpload = TextureUpload.new()
 ## By a room's number: its shades' item, made as its first one comes.
 var _quads: Dictionary[int, QuadsScript] = {}
 var _registry: RegistryScript = null
+## TRIAL: counted on whenever a row is written (shade_field.gd takes them then).
+var changes: int = 0
 
 
 func _init(z: int = 0) -> void:
@@ -125,6 +127,7 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> void:
 
 ## Another world: every shade and room forgotten.
 func clear() -> void:
+	changes += 1
 	rooms.clear()
 	_of.clear()
 	_by_row.clear()
@@ -151,6 +154,7 @@ func step(delta: float) -> void:
 	if not _fading.is_empty():
 		_fade(delta)
 	if not _unwritten.is_empty():
+		changes += 1
 		_write()
 
 
@@ -406,7 +410,8 @@ func _write() -> void:
 		_dress()
 
 
-func _write_row(shade: Shade) -> void:
+## The numbers of `shade` a shader works it out from: a row's first four texels, but for its list.
+func numbers_of(shade: Shade) -> PackedFloat32Array:
 	var light: ShadeLight = shade.room.light
 	var long: float = maxf(shade.height * light.long, 0.001)
 	var first := Color(0, 0, 0, 0)
@@ -430,15 +435,26 @@ func _write_row(shade: Shade) -> void:
 		third = Color(shade.light.x, shade.light.y, long, light.soft)
 	else:
 		dark = 0.0
+	return PackedFloat32Array([first.r, first.g, first.b, first.a, second.r, second.g, second.b, second.a, third.r, third.g, third.b, third.a, dark, light.fade, 1.0 if shade.shape != null else 0.0])
+
+
+## The shades there are.
+func shades() -> Array[Shade]:
+	return _by_row.filter(func(shade: Shade) -> bool: return shade != null)
+
+
+func _write_row(shade: Shade) -> void:
+	var light: ShadeLight = shade.room.light
+	var numbers: PackedFloat32Array = numbers_of(shade)
 	var list := PackedInt32Array([shade.row])
 	for i in mini(shade.met.size(), MOST_MET):
 		list.append(shade.met[i])
 	list.sort()
 	var at: int = shade.row
-	_rows.set_pixel(0, at, first)
-	_rows.set_pixel(1, at, second)
-	_rows.set_pixel(2, at, third)
-	_rows.set_pixel(3, at, Color(dark, light.fade, 1.0 if shade.shape != null else 0.0, list.size()))
+	_rows.set_pixel(0, at, Color(numbers[0], numbers[1], numbers[2], numbers[3]))
+	_rows.set_pixel(1, at, Color(numbers[4], numbers[5], numbers[6], numbers[7]))
+	_rows.set_pixel(2, at, Color(numbers[8], numbers[9], numbers[10], numbers[11]))
+	_rows.set_pixel(3, at, Color(numbers[12], numbers[13], numbers[14], list.size()))
 	_rows.set_pixel(4, at, light.colour)
 	_rows.set_pixel(5, at, Color(shade.room.box.position.x, shade.room.box.position.y, shade.room.floor_at.x, shade.room.floor_at.y))
 	_rows.set_pixel(6, at, Color(shade.room.floor_size.x, shade.room.floor_size.y, 0.0, 0.0))

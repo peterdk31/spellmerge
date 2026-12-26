@@ -12,11 +12,14 @@ extends RefCounted
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const StaffTasselScript := preload("res://gameplay/player/staff_tassel.gd")
 const SHADER: Shader = preload("res://gameplay/feel/lit_body.gdshader")
 
 ## The paints: a prop's, a creature's (softer).
 const PROP: int = 0
 const CREATURE: int = 1
+## TRIAL: what a body draws by lines (a staff's tassel): the room's shade alone.
+const DRAWN: int = 2
 const BODIES_A_FRAME: int = 6
 const LOOK_AGAIN: int = 2
 ## A prop no taller lies flat: nothing of it stands up to be lit.
@@ -42,10 +45,11 @@ static func warm() -> void:
 func _init() -> void:
 	_walked.resize(ActorsScript.ACTORS)
 	var rids: Array[RID] = []
-	for kind: int in [PROP, CREATURE]:
+	for kind: int in [PROP, CREATURE, DRAWN]:
 		var paint := ShaderMaterial.new()
 		paint.shader = SHADER
-		paint.set_shader_parameter(&"body", float(kind))
+		paint.set_shader_parameter(&"body", float(mini(kind, CREATURE)))
+		paint.set_shader_parameter(&"drawn", kind == DRAWN)
 		_paints.append(paint)
 		rids.append(paint.get_rid())
 	LitArt.lay_out(rids)
@@ -88,26 +92,33 @@ func _light(table: ActorsView, id: int) -> bool:
 		return false
 	if body.prop != null and body.prop.body_rect().size.y < FLAT:
 		return true
-	_walk(body, PROP if body.prop != null else CREATURE, 0)
+	_walk(body, PROP if body.prop != null else CREATURE, 0, id + 1 if body.prop == null else 0)
 	return true
 
 
 ## The sprites under `node`, drawn at z `z`, worn paint `paint`.
-func _walk(node: Node, paint: int, z: int) -> void:
+func _walk(node: Node, paint: int, z: int, number: int) -> void:
 	for child in node.get_children():
 		if child is Face:
 			continue
 		var item := child as Node2D
 		if item == null:
-			_walk(child, paint, z)
+			_walk(child, paint, z, number)
 			continue
 		var own: int = item.z_index + (z if item.z_as_relative else 0)
 		if own < 0 or own >= RoomBase.LIT_Z or item.is_in_group(LightSpot.DRAWN_SHADOW) or item.is_in_group(LightSpot.PAINTED):
 			continue
 		if (item is Sprite2D or item is AnimatedSprite2D) and not item.has_meta(LitArt.META) and not item.use_parent_material:
 			LitArt.wear(item, paint)
+			# TRIAL: whose ground its pixels ask from (room_shade.gdshaderinc).
+			if number > 0:
+				RenderingServer.canvas_item_set_instance_shader_parameter(item.get_canvas_item(), &"shade_body", number)
 			_worn.append(weakref(item))
-		_walk(item, paint, own)
+		if number > 0 and not item is Sprite2D and (item is StaffTasselScript or item.get_parent() is StaffTasselScript) and not item.has_meta(LitArt.META):
+			LitArt.wear(item, DRAWN)
+			RenderingServer.canvas_item_set_instance_shader_parameter(item.get_canvas_item(), &"shade_body", number)
+			_worn.append(weakref(item))
+		_walk(item, paint, own, number)
 
 
 ## No body lit any more ("Dynamic lighting" off, the world gone).

@@ -131,6 +131,7 @@ var _last: float = -1.0
 ## shape of a body with no drawn shadow (an enemy) shrinks away, while one with a drawn shadow keeps
 ## it, so the drawn one takes its place unchanged when this node leaves. Fading in, the reverse.
 var share: float = 1.0
+var contact_only: bool = false
 ## The spawn styles by id (Feel's lookup, the registry's `spawn_styles`; as `SpawnLook.style_of`), so a
 ## spawning body's shadow waits for its own style's mark (`SpawnStyle.mark_end`); unset or not found:
 ## the default style's. Looked up once an id and kept.
@@ -283,6 +284,9 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	var most: float = LENGTH * delta / EASE_SECONDS
 	# The layer's share (see `share`): the casts in the upper half, the contact shapes in the lower.
 	var cast_share: float = clampf(share * 2.0 - 1.0, 0.0, 1.0)
+	# TRIAL: where bodies throw long shades this one is only where the foot meets the floor.
+	if contact_only:
+		cast_share = 0.0
 	var size_share: float = clampf(share * 2.0, 0.0, 1.0)
 	for k in _light_count:
 		var span: float = _light_reach[k] + _light_at[k].distance_to(_light_from[k])

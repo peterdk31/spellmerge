@@ -11,11 +11,19 @@ render_mode unshaded;
 
 // A creature takes the light softer than a stone, and less of its colour.
 uniform float body = 0.0;
+// TRIAL: drawn by lines, with no picture to light: the room's shade alone.
+uniform bool drawn = false;
 
 void vertex() {
 	LIT_BODY_VERTEX
 }
 
 void fragment() {
-	LIT_BODY(body)
+	if (drawn) {
+		vec2 stands_at = shade_ground_of(shade_number, at_world);
+		vec4 shade = room_shade_at(vec2(at_world.x, stands_at.y), max(stands_at.y - at_world.y, 0.0));
+		COLOR.rgb *= mix(vec3(1.0), shade.rgb * 1.5, shade.a * BODY_TAKES);
+	} else {
+		LIT_BODY(body)
+	}
 }

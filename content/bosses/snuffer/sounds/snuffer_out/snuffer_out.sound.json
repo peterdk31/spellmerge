@@ -1,0 +1,184 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 5.0,
+ "layers": [
+  {
+   "name": "breath",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1800
+    ],
+    [
+     1.0,
+     240
+    ]
+   ],
+   "wide": 0.9,
+   "env": {
+    "attack": 0.02,
+    "decay": 1.1
+   },
+   "gain": 0
+  },
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 700,
+    "to": 4200
+   },
+   "last": 0.008,
+   "gain": -4
+  },
+  {
+   "name": "falls",
+   "source": "bounces",
+   "material": "metal",
+   "pitch": {
+    "from": 210,
+    "to": 280
+   },
+   "count": 6,
+   "gap": 0.26,
+   "keep": 0.78,
+   "lose": 4,
+   "hardness": 0.6,
+   "ring": 0.7,
+   "start": 0.35,
+   "gain": -4
+  },
+  {
+   "name": "post",
+   "source": "bounces",
+   "material": "iron",
+   "pitch": {
+    "from": 120,
+    "to": 160
+   },
+   "count": 3,
+   "gap": 0.3,
+   "keep": 0.6,
+   "lose": 5,
+   "hardness": 0.5,
+   "ring": 0.4,
+   "start": 0.5,
+   "gain": -5
+  },
+  {
+   "name": "hour_1",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 1.2,
+   "start": 0.5,
+   "gain": -9.0
+  },
+  {
+   "name": "hour_2",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 1.2,
+   "start": 0.66,
+   "gain": -8.65
+  },
+  {
+   "name": "hour_3",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 1.2,
+   "start": 0.82,
+   "gain": -8.3
+  },
+  {
+   "name": "hour_4",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 1.2,
+   "start": 0.98,
+   "gain": -7.95
+  },
+  {
+   "name": "hour_5",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 1.2,
+   "start": 1.14,
+   "gain": -7.6
+  },
+  {
+   "name": "hour_6",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 1.2,
+   "start": 1.3,
+   "gain": -7.25
+  },
+  {
+   "name": "hour_7",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 1.2,
+   "start": 1.46,
+   "gain": -6.9
+  },
+  {
+   "name": "hour_8",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 1.2,
+   "start": 1.62,
+   "gain": -6.550000000000001
+  },
+  {
+   "name": "hour_9",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 1.2,
+   "start": 1.78,
+   "gain": -6.2
+  },
+  {
+   "name": "hour_10",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 1.2,
+   "start": 1.94,
+   "gain": -5.85
+  },
+  {
+   "name": "hour_11",
+   "source": "chime",
+   "pitch": 659.25,
+   "ring": 1.2,
+   "start": 2.1,
+   "gain": -5.5
+  },
+  {
+   "name": "hour_12",
+   "source": "chime",
+   "pitch": 523.25,
+   "ring": 1.2,
+   "start": 2.26,
+   "gain": -5.15
+  }
+ ],
+ "room": {
+  "kind": "hall",
+  "seconds": 1.1,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 50
+   }
+  ],
+  "limit": 8
+ },
+ "gain": -4,
+ "notes": "It goes out: one long breath, the hood rolling away over the marble, and a stroke for each of the twelve candles that light again behind it."
+}

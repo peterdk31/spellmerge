@@ -9,6 +9,7 @@ biome = &"castle_round"
 display_name = "The Snuffer"
 rooms_min = 0
 rooms_max = 0
+start_kind = &"lair"
 
 [resource]
 script = ExtResource("1_run")

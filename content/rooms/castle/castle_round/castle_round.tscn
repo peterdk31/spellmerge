@@ -2,6 +2,8 @@
 
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_round/castle_round_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_1@2x.png" id="marble_1"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_2@2x.png" id="marble_2"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_3@2x.png" id="marble_3"]
@@ -253,72 +255,102 @@ z_index = -1
 position = Vector2(416, 252)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour1" type="Node2D" parent="Props"]
 position = Vector2(531, 272)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour2" type="Node2D" parent="Props"]
 position = Vector2(615, 327)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour3" type="Node2D" parent="Props"]
 position = Vector2(646, 402)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour4" type="Node2D" parent="Props"]
 position = Vector2(615, 477)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour5" type="Node2D" parent="Props"]
 position = Vector2(531, 532)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour6" type="Node2D" parent="Props"]
 position = Vector2(416, 552)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour7" type="Node2D" parent="Props"]
 position = Vector2(301, 532)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour8" type="Node2D" parent="Props"]
 position = Vector2(217, 477)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour9" type="Node2D" parent="Props"]
 position = Vector2(186, 402)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour10" type="Node2D" parent="Props"]
 position = Vector2(217, 327)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="Hour11" type="Node2D" parent="Props"]
 position = Vector2(301, 272)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
+starts = &"lit"
 
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(60, 380)
+position = Vector2(72, 380)
 
 [node name="Player2" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(60, 420)
+position = Vector2(72, 420)
 
 [node name="Player3" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(96, 360)
+position = Vector2(108, 360)
 
 [node name="Player4" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(96, 440)
+position = Vector2(108, 440)
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(416, 400)
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 384)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(800, 384)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

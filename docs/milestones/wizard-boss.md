@@ -96,7 +96,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 ## The fight
 
-He has 3,600 health alone. The Favourite has 1,920.
+He has 2,400 health alone before the run's own scaling, about 8,500 as deep as he stands (3.55 times). The Favourite has 1,920 before it.
 
 ### Phase 1, the hand: 100 to 70%
 
@@ -176,6 +176,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
+- **His health is 2,400, not 3,600.** Every boss's health grows with the run's depth, up to 3.55 times, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight will.
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes, and comes no nearer than 58 units: struck at from closer, you could not get out in time.
 - **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
@@ -244,7 +245,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 3,600 | plus 50%, as the Favourite |
+| His health | 2,400, times the run's depth | plus 50%, as the Favourite |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |

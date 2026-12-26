@@ -13,7 +13,7 @@ extends "res://core/loading/load_task.gd"
 ## left off: the ground art, what lies on the shore, and the gardens' wide flat pictures (windows' light, thickets, beds' soil, raked lines).
 const SKIP_DIRS: PackedStringArray = [
 	"res://art/grounds/", "res://content/rooms/gardens/night/", "res://content/rooms/gardens/lying/rake", "res://art/tilesets/gardens/bed_",
-	"res://content/rooms/shore/lying/",
+	"res://content/rooms/shore/lying/", "res://content/rooms/shore/wrecks/", "res://content/rooms/shore/places/",
 ]
 ## Textures read a unit (a frame of the loading screen).
 const READ_A_UNIT: int = 16

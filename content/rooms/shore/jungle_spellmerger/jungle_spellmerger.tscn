@@ -1,0 +1,198 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/shore/jungle_spellmerger/jungle_spellmerger_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/hull_a@2x.png" id="art_hull_a"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/hull_b@2x.png" id="art_hull_b"]
+[ext_resource type="PackedScene" path="res://content/rooms/shore/shafts/sun_shafts.tscn" id="sun_shafts"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss@2x.png" id="art_moss"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="art_moss_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/ship@2x.png" id="art_ship"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter_b@2x.png" id="art_litter_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/root_run@2x.png" id="art_root_run"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="art_tuft"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="art_tuft_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/shrooms@2x.png" id="art_shrooms"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
+[ext_resource type="Resource" path="res://content/props/fern/fern.tres" id="fern"]
+[ext_resource type="Resource" path="res://content/props/broad_leaves/broad_leaves.tres" id="broad_leaves"]
+
+[sub_resource type="Resource" id="motes_0"]
+script = ExtResource("motes")
+kind = &"dead_leaf"
+rate = 1.0
+from = 2
+size = Vector2(300, 240)
+way = Vector2(0.4, 1)
+spread = 50.0
+colours = Array[StringName]([&"leaf"])
+
+[node name="JungleSpellmerger" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="NorthWall" type="Node2D" parent="." groups=["north_side"]]
+z_index = -2
+
+[node name="HullA1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(92, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_hull_a")
+
+[node name="HullB1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(292, 0)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_hull_b")
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="SunShafts1" parent="Decor" instance=ExtResource("sun_shafts")]
+position = Vector2(192, 150)
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(192, 160)
+metadata/light_tint = Color(1, 0.94, 0.72, 1)
+metadata/light_reach = 150.0
+metadata/light_strength = 0.45
+metadata/light_flicker = 0.0
+
+[node name="Motes1" type="Node2D" parent="Decor" groups=["mote_source"]]
+position = Vector2(192, 160)
+metadata/mote_source = SubResource("motes_0")
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Moss1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 248)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_moss")
+
+[node name="MossB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(312, 70)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_moss_b")
+
+[node name="Ship1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(192, 160)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_ship")
+
+[node name="LitterB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(110, 230)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_litter_b")
+
+[node name="RootRun1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(256, 248)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_root_run")
+
+[node name="Tuft1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(52, 120)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_tuft")
+
+[node name="TuftB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(336, 222)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_tuft_b")
+
+[node name="TuftC1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(56, 88)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_tuft_c")
+
+[node name="TuftB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(226, 284)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_tuft_b")
+
+[node name="TuftC2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(150, 282)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_tuft_c")
+
+[node name="Shrooms1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(300, 258)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_shrooms")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Fern1" type="Node2D" parent="Props"]
+position = Vector2(62, 276)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("fern")
+
+[node name="BroadLeaves1" type="Node2D" parent="Props"]
+position = Vector2(330, 282)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("broad_leaves")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 128)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 128)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 192)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 192)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 44.0
+offset_top = 208.0
+offset_right = 68.0
+offset_bottom = 232.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 160)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(352, 160)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(192, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(192, 288)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

@@ -1,0 +1,121 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/shore/places/cave_wall_a@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "Blocks of wet rock heaped against the dark, the light of water on them. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/cave_wall_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "Blocks of wet rock heaped against the dark, the other way round. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/den_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A hideout's trodden floor: a woven mat of palm leaves with a pillow of moss, a small fire's ring of stones, a row of kept shells. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/dig@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A treasure dig: a cross raked in the sand and a wide hole dug through it, sand thrown up about it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/grotto@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A sea cave's floor, four pools of water lit from below with banks of sand between. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/root_hall@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "The hollow under a great tree from above: roots coming in from its edges over bare earth, clusters of lit mushrooms. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/root_wall_a@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A great tree's roots coming down like pillars, lit mushrooms on their steps. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/root_wall_b@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A great tree's roots coming down like pillars, the other way round. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/rooted_staff@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A cast-off wizard's staff that took root: roots at its foot, gold bands, its crook grown into boughs in leaf and blossom round its stone. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/sail@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A ship's great faded blue sail come down over the sand, a moon sewn on it, its edges torn, the yard along its head, sand over its foot. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/shell_ring@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "Shells laid one by one round a tide pool, a second ring begun, the sand between damp. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/shelter@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A lean-to of palm leaves over a pole on two sticks, strings of shells and a bell hung from it, a sleeping staff leant beside. One picture at 2x detail for a top-down pixel game, standing, seen from the front and a little above, with a dark outline."
+		},
+		{
+			"path": "content/rooms/shore/places/sun_blossom@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/shore_places_art.py from rules of its own; 2026-12-26)",
+			"prompt": "A round of sun on a jungle's floor with fallen pink blossoms in it. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
+		}
+	]
+}

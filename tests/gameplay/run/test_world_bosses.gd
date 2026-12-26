@@ -74,6 +74,16 @@ func test_the_last_place_opens_once_every_boss_outside_is_down() -> void:
 	check(bosses.last_opens(life), "open, its own three standing")
 
 
+func test_the_door_s_bosses_are_those_outside_in_their_places_order() -> void:
+	map.last_place = 0
+	bosses.begin(map, func(room: int) -> bool: return [FIRST, PAIR, ROOF, TOP, POCKET].has(room))
+	_down(ROOF)
+	_down(FIRST)
+	check_equal(bosses.outside_down(life), PackedByteArray([0, 1, 0]), "three outside, the second down, the last place's own left out")
+	bosses.last = WorldBosses.NONE
+	check(bosses.outside_down(life).is_empty(), "no last place: no door")
+
+
 func test_no_world_has_no_bosses() -> void:
 	bosses.begin(null, func(_room: int) -> bool: return true)
 	check(bosses.rooms.is_empty() and bosses.last == WorldBosses.NONE, "cleared")

@@ -50,6 +50,8 @@ const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
 const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const KindAirScript := preload("res://gameplay/feel/kind_air.gd")
+const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
+const SlowLightsScript := preload("res://gameplay/feel/slow_lights.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const BodyLiftScript := preload("res://gameplay/feel/body_lift.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
@@ -386,6 +388,13 @@ var kind_air: KindAirScript = KindAirScript.new(_ramp_table)
 ## hands it its room hearing, `room_lights.pieces`): in place of `ambient`, `shade` and `air`, the first
 ## room's, where they differ.
 var room_lights: RoomLightsScript = RoomLightsScript.new(_ramp_table)
+## What moves slowly over the rooms' dark (atmosphere G, `RoomBase.slow_light`), in the light's pass.
+var slow_lights: SlowLightsScript = SlowLightsScript.new()
+var _no_slows: Array[SlowLight] = []
+## The glow round the rooms' flames (atmosphere G), made and freed with the spell light. Null while off.
+var lamp_halos: LampHalosScript = null
+## The "Flashes" setting (Feel sets it, `Feel.flash_enabled`): off, the halos' light holds still.
+var flashes: bool = true
 ## Bodies drawn brighter than a dark room leaves them (`body_lift.gd`).
 var body_lift: BodyLiftScript = BodyLiftScript.new()
 ## What drifts in the void between a biome's slabs (the owner, 2026-11-19: the void is black "with
@@ -633,6 +642,7 @@ func step(now: float, table: ActorsScript = null) -> void:
 	if light != null:
 		light.step_cues(now)
 		carried_lights.step(table, now)
+		glow.lights.flashes = flashes
 		glow.dark_place = RoomLightsScript.glow_in(DARK_AMBIENT, 1.0) if dark else Vector2(-1.0, 0.0)
 		glow.step(now, delta, projectiles, table.view if table != null else null, near, seen)
 		light.light_carried(carried_lights.rows, glow.uncover(carried_lights))
@@ -640,6 +650,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 		if shadows != null and blockers.step(table, now, near):
 			light.set_blockers(blockers.boxes, blockers.bodies, blockers.count)
 		spot_stirs.step(light, stirs, now)
+		lamp_halos.step(light, spot_stirs.stirred, flashes, now)
+		slow_lights.step(light, now)
 	if shadows != null:
 		shadows.begin_lights()
 		shadows.add_lights(light.spot_rows(), light.spot_count(), SpellLightScript.SPOT_ROW_STRENGTH, _no_owners)
@@ -1578,12 +1590,10 @@ static func _floor_key(material: ShaderMaterial) -> StringName:
 	return StringName("floor_%d" % material.get_instance_id())
 
 
-## What the spells' light reads of the spells this frame (`seen`; null: none), and whether it may beat and flare
-## (the "Flashes" setting).
-func hand_spells(seen: SpellsView, flashes: bool) -> void:
+## What the spells' light reads of the spells this frame (`seen`; null: none).
+func hand_spells(seen: SpellsView) -> void:
 	if glow != null:
 		glow.spells = seen
-		glow.lights.flashes = flashes
 
 
 ## The floor's lights this frame (`cover_lights.gd`'s rows), for the light's next draw.
@@ -1609,6 +1619,9 @@ func _make_light(on: bool) -> void:
 		remove_child(light)
 		light.queue_free()
 		light = null
+		remove_child(lamp_halos)
+		lamp_halos.queue_free()
+		lamp_halos = null
 	# A light made anew starts with its spots at rest.
 	spot_stirs = SpotStirsScript.new()
 	if on and projectiles != null:
@@ -1619,6 +1632,9 @@ func _make_light(on: bool) -> void:
 		add_child(light)
 		glow = WorldGlowScript.new(light.grid)
 		glow.rooms = room_lights
+		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
+		lamp_halos = LampHalosScript.new(LIGHT_Z)
+		add_child(lamp_halos)
 		_quality_on_light()
 		light.use_views(_split_views, _split_downscale, _void_viewport if _void_blank.has_area() else null)
 		_bind_floor()
@@ -2091,6 +2107,9 @@ func _light_rooms() -> void:
 		return
 	light.set_ambient(ambient_now(), shade_now(), 0.0 if dark else soft_light)
 	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
+	# The hub's dark has no evening, and its lanterns are out.
+	light.set_spots_asleep(dark)
+	slow_lights.hand_to(light, _no_slows if dark else room_lights.slow_lights(), room_lights.slow_map, room_lights.map_rect)
 
 
 ## The light where nothing lights it now, and the colour of its dark: the first room's, or the hub's dark.
@@ -2119,6 +2138,7 @@ func use_room(room: RoomBase) -> void:
 	soft_light = room.light_fall() if room != null else 0.0
 	room_lights.one_room = room
 	room_lights.one_lift = room.body_lift if room != null else 1.0
+	room_lights.one_slow = room.slow_light if room != null else null
 	air.use(room.air if room != null else null)
 	_mist_data = room.mist if room != null else null
 	if mist != null:

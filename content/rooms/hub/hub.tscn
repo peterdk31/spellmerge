@@ -588,6 +588,14 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(6, -50)
 
+[node name="Flame" type="Marker2D" parent="Scenery/Lantern1" groups=["light_spot"]]
+position = Vector2(30, -62)
+metadata/light_reach = 92.0
+metadata/light_strength = 0.85
+metadata/light_flicker = 0.08
+metadata/light_sleeps = true
+metadata/light_tint = Color(1, 0.72, 0.38, 1)
+
 [node name="Lantern2" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
 texture_filter = 1
 position = Vector2(876, 456)
@@ -596,12 +604,28 @@ texture = ExtResource("30_lantern")
 offset = Vector2(-6, -50)
 flip_h = true
 
+[node name="Flame" type="Marker2D" parent="Scenery/Lantern2" groups=["light_spot"]]
+position = Vector2(-30, -62)
+metadata/light_reach = 92.0
+metadata/light_strength = 0.85
+metadata/light_flicker = 0.08
+metadata/light_sleeps = true
+metadata/light_tint = Color(1, 0.72, 0.38, 1)
+
 [node name="Lantern3" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
 texture_filter = 1
 position = Vector2(506, 680)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(6, -50)
+
+[node name="Flame" type="Marker2D" parent="Scenery/Lantern3" groups=["light_spot"]]
+position = Vector2(30, -62)
+metadata/light_reach = 92.0
+metadata/light_strength = 0.85
+metadata/light_flicker = 0.08
+metadata/light_sleeps = true
+metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
 [node name="Lantern4" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
 texture_filter = 1
@@ -610,6 +634,14 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("30_lantern")
 offset = Vector2(-6, -50)
 flip_h = true
+
+[node name="Flame" type="Marker2D" parent="Scenery/Lantern4" groups=["light_spot"]]
+position = Vector2(-30, -62)
+metadata/light_reach = 92.0
+metadata/light_strength = 0.85
+metadata/light_flicker = 0.08
+metadata/light_sleeps = true
+metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
 [node name="Arch" type="Sprite2D" parent="Scenery"]
 texture_filter = 1

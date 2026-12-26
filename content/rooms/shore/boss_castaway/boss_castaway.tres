@@ -8,6 +8,7 @@
 [ext_resource type="JSON" path="res://content/rooms/shore/boss_castaway/boss_castaway.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_sea.tres" id="sea"]
 [ext_resource type="Resource" path="res://content/rooms/shore/rim/beach_rim.tres" id="rim"]
+[ext_resource type="Resource" path="res://content/rooms/shore/beach_slow_light.tres" id="slow_light"]
 
 [sub_resource type="Resource" id="tide"]
 script = ExtResource("tide_script")
@@ -36,6 +37,7 @@ scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 tide = SubResource("tide")
 ambient = 1.0
+slow_light = ExtResource("slow_light")
 soft_light = 1.0
 body_lift = 1.1
 kind_tint = 0.0

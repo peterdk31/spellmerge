@@ -23,6 +23,7 @@ const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 const NearestRoomsScript := preload("res://gameplay/feel/nearest_rooms.gd")
 const RoomAirScript := preload("res://gameplay/feel/room_air.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
+const SlowLightsScript := preload("res://gameplay/feel/slow_lights.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 
 ## The spells' light by day (a share of the dusk's), the light under which a place is a dark hall, what lies in
@@ -38,6 +39,12 @@ var pieces: RoomHearingScript = null
 ## null: one light everywhere. Read only.
 var map: ImageTexture = null
 var map_rect: Rect2 = Rect2()
+## The slow light where the rooms are lit alike: the first room's (`RoomBase.slow_light`), as `one_lift`.
+var one_slow: SlowLight = null
+## The slow lights a world whose rooms differ names, at most SlowLights.MOST, and which of them each part of it
+## has (a channel each; null: `slows`' first everywhere), over `map_rect` too. Read only: `slow_lights()`.
+var slows: Array[SlowLight] = []
+var slow_map: ImageTexture = null
 ## How much brighter bodies are drawn (`RoomBase.body_lift`) where the rooms are lit alike: the first
 ## room's, as the spectacle's `ambient`.
 var one_lift: float = 1.0
@@ -75,12 +82,27 @@ func lay(grid: RoomGrid) -> bool:
 	map = null
 	map_rect = Rect2()
 	airs.clear()
+	slows.clear()
+	slow_map = null
 	_nearest = null
 	_lifts.clear()
 	_looks.clear()
 	if pieces != null:
-		_read(grid, places)
+		var rects: Array[Rect2] = []
+		for place in places:
+			rects.append(grid.place_rect(place))
+		read_places(rects)
 	return true
+
+
+## The slow lights there are: the world's, or the one of rooms lit alike.
+func slow_lights() -> Array[SlowLight]:
+	if _nearest != null:
+		return slows
+	var one: Array[SlowLight] = []
+	if one_slow != null:
+		one.append(one_slow)
+	return one
 
 
 ## Whether a body is drawn brighter anywhere in the world.
@@ -124,12 +146,13 @@ func give_off_in(now: float, pool: MotesScript, seen: ViewBoxesScript, bounds: R
 		air.give_off_in(now, pool, seen, bounds, share)
 
 
-## The world's rooms by the look each names; a map and airs only where they differ.
-func _read(grid: RoomGrid, places: int) -> void:
+## The world's rooms (`pieces`' of each place, over `places`' world rectangles) by the look each names; maps
+## and airs only where they differ.
+func read_places(places: Array[Rect2]) -> void:
 	var rects: Array[Rect2] = []
 	var number_of := PackedInt32Array()
 	var looks: Array[RoomBase] = []
-	for place in places:
+	for place in places.size():
 		var room: RoomBase = pieces.room_of(place)
 		if room == null or room.walkway:
 			continue
@@ -139,10 +162,11 @@ func _read(grid: RoomGrid, places: int) -> void:
 			number = 0
 		elif number == looks.size():
 			looks.append(room)
-		rects.append(grid.place_rect(place))
+		rects.append(places[place])
 		number_of.append(number)
 	if looks.size() < 2:
 		return
+	_name_slows(looks)
 	var nearest := NearestRoomsScript.new(rects, number_of)
 	_nearest = nearest
 	var sources: Array[MoteSource] = []
@@ -151,7 +175,9 @@ func _read(grid: RoomGrid, places: int) -> void:
 		if not sources.has(look.air):
 			sources.append(look.air)
 	_looks = looks
+	map_rect = nearest.covers()
 	_paint()
+	_paint_slows()
 	if sources.size() > 1:
 		for source: MoteSource in sources:
 			if source != null:
@@ -175,16 +201,38 @@ func _paint() -> void:
 		var ambient: float = DarkHallsSetting.ambient_of(look, dim)
 		darks.append(Color(look.shade.r * ambient, look.shade.g * ambient, look.shade.b * ambient, look.light_fall()))
 	map = null
-	map_rect = Rect2()
 	if darks.count(darks[0]) < darks.size():
 		map = ImageTexture.create_from_image(_nearest.softened(darks))
-		map_rect = _nearest.covers()
 
 
-## The first of `looks` with `room`'s light, its softness, its lift, its spells' light and air (how many there are: none).
+## The slow lights `looks` name, each once.
+func _name_slows(looks: Array[RoomBase]) -> void:
+	for look: RoomBase in looks:
+		if look.slow_light == null or slows.has(look.slow_light):
+			continue
+		if slows.size() == SlowLightsScript.MOST:
+			push_warning("Room lights: more than %d slow lights in one world; %s has none." % [slows.size(), look.id])
+			continue
+		slows.append(look.slow_light)
+
+
+## The map of which slow light each place has, where the looks differ in it.
+func _paint_slows() -> void:
+	var shares := PackedColorArray()
+	for look: RoomBase in _looks:
+		var share := Color(0.0, 0.0, 0.0, 0.0)
+		var which: int = slows.find(look.slow_light) if look.slow_light != null else -1
+		if which >= 0:
+			share[which] = 1.0
+		shares.append(share)
+	if shares.count(shares[0]) < shares.size():
+		slow_map = ImageTexture.create_from_image(_nearest.softened(shares))
+
+
+## The first of `looks` with `room`'s light, its softness, its slow light, its lift, its spells' light and air (how many there are: none).
 static func _number_in(looks: Array[RoomBase], room: RoomBase) -> int:
 	for i in looks.size():
-		if looks[i].ambient == room.ambient and looks[i].dark_hall == room.dark_hall and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].spell_glow == room.spell_glow and looks[i].air == room.air:
+		if looks[i].ambient == room.ambient and looks[i].dark_hall == room.dark_hall and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].spell_glow == room.spell_glow and looks[i].air == room.air and looks[i].slow_light == room.slow_light:
 			return i
 	return looks.size()
 

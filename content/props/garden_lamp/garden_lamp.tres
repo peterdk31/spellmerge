@@ -20,6 +20,7 @@ light_strength = 1.0
 light_at = Vector2(0, -46)
 light_tint = Color(1, 0.76, 0.46, 1)
 light_flicker = 0.05
+light_flame = true
 
 [resource]
 script = ExtResource("base")

@@ -23,7 +23,9 @@ extends RefCounted
 ## - **The last gate** (OW12) opens where the last boss fell (the owner, 2026-12-25): in that boss's room,
 ##   whichever it is, as it is cleared (`last_boss_fell_in`, the one rule of it). It stands nowhere before.
 ## - **The view** is told which joins are sealed (with their mouths) and which are hidden as that
-##   changes, and again after a restore (`world_joins_shown`). Never read back by the simulation.
+##   changes, and again after a restore (`world_joins_shown`); and which of the bosses the last place's
+##   door waits for are down (`last_door_shown`, with a cue at the door as one falls: LIGHT_CUE, and
+##   OPEN_CUE for the last). Never read back by the simulation.
 ##
 ## A world of one biome has no joins: nothing here changes a run of one biome.
 
@@ -31,8 +33,12 @@ const EventsScript := preload("res://core/events/events.gd")
 
 const NONE: int = -1
 
+## The cues at the last place's door as a boss it waits for falls, and as the last of them does and it opens.
+const LIGHT_CUE: StringName = &"skull_lights"
+const OPEN_CUE: StringName = &"skulls_blaze"
+
 ## Not state: the bus (set by Flow) and what the view was last told (only drawn).
-const DERIVED: Array[StringName] = [&"events", &"_told_sealed", &"_told_hidden"]
+const DERIVED: Array[StringName] = [&"events", &"_told_sealed", &"_told_hidden", &"_told_down"]
 
 var events: EventsScript = null
 ## Each join: its bridge in the world's map, hidden (1) or main (0), its two biomes (its near biome
@@ -50,6 +56,7 @@ var first_rooms: PackedInt32Array = PackedInt32Array()
 var rooms: int = 0
 var _told_sealed: PackedInt32Array = PackedInt32Array()
 var _told_hidden: PackedInt32Array = PackedInt32Array()
+var _told_down: PackedByteArray = PackedByteArray()
 
 
 ## A world's joins begin from `map` (every join shut, every hidden one hidden), its rooms' bosses found
@@ -93,6 +100,7 @@ func clear() -> void:
 	rooms = 0
 	_told_sealed.resize(0)
 	_told_hidden.resize(0)
+	_told_down.resize(0)
 
 
 ## How many joins there are.
@@ -220,6 +228,29 @@ func tell(world: BiomeWorld, again: bool = false) -> void:
 		for end in 2:
 			mouths.append(world.mouth_rect(piece - rooms, end) if world != null else Rect2())
 	events.world_joins_shown.emit(sealed, mouths, still_hidden, again)
+
+
+## The view told where the last place's door is and which of the bosses it waits for `life` says are down,
+## where that changed, or `again` (after a restore, a world begun): `last_door_shown`, and as one falls its
+## cue at the door.
+func tell_door(world: BiomeWorld, life: RoomLife, again: bool = false) -> void:
+	var down: PackedByteArray = bosses.outside_down(life)
+	if events == null or (not again and down == _told_down):
+		return
+	_told_down = down
+	for join in joins():
+		if not is_last_door(join):
+			continue
+		var bridge: int = bridges[join]
+		var end: int = 0 if world.map.biome_of(world.map.end_room(bridge, 0)) != bosses.last else 1
+		var room: int = world.map.end_room(bridge, end)
+		var mouth: Rect2 = world.mouth_rect(bridge, end)
+		events.last_door_shown.emit(room, mouth, world.socket_way(room, world.map.end_socket(bridge, end)), down, again)
+		if not again:
+			events.cue_shown.emit(EventsScript.NO_PLAYER, OPEN_CUE if not down.has(0) else LIGHT_CUE, mouth.get_center(), Vector2.ZERO, 0.0, Color.WHITE, 0)
+		return
+	if again:
+		events.last_door_shown.emit(NONE, Rect2(), Vector2.ZERO, PackedByteArray(), true)
 
 
 ## Each biome's depth in the world by its main joins (the start biome 0; also a biome's scaling,

@@ -1,11 +1,11 @@
 {
-	"about": "The graveyard's fountain: a sunken spring that wells up between four old graves, the earth round it worn bare, two open graves by it and one lantern. Often the last room before the boss's hall, so its middle is open from side to side. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_fountain_ground.tscn and its art from this.",
+	"about": "The graveyard's fountain: a sunken spring that wells up between four old graves, the earth round it worn bare, two open graves by it and one lantern. Often the last room before the boss's hall, so its middle is open from side to side. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_fountain_ground.tscn and its art from this.",
 	"size": [
 		448,
 		384
 	],
 	"seed": 79,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

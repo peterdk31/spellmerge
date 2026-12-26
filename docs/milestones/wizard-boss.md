@@ -301,7 +301,7 @@ All of it waits for the Favourite's fight and the first ending, which is not bui
 | --- | --- |
 | 1. Is this his look, with the hooked hat, the hanging sleeve and the Favourite with its eyes shut? | yes |
 | 2. Which death: A, they come out, or B, he falls into himself? | A |
-| 3. Two cards are unlocked by winning in a party: Penta ("Win a run with four players") and Portal ("each with a different starter build"). With him in the run, a party that has won before could only get them by beating him. Shall the Favourite's fall be enough for these two? | yes |
+| 3. Two cards are unlocked by winning in a party: Penta ("Win a run with four players") and Portal ("each with a different starter build"). With him in the run, a party that has won before could only get them by beating him. Shall the Favourite's fall be enough for these two, and for the pact Lean Purse? | yes |
 | 4. Shall his shadow stand in the hub, to practise what you have already met? | yes |
 | 5. Which reward: Trapdoor, There and Back, or Far Eye? | Trapdoor |
 | 6. Is 8 to 15 meetings until the first win over him right? That is with the shadow; without it 15 to 25, about an hour each | yes |

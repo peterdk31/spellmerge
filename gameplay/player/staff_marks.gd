@@ -37,6 +37,7 @@ const LIGHT_RISE: float = 20.0
 const LIGHT_SIZE: float = 6.0
 ## The dial of a rest round its feet (`dial`): its half width and height on the floor, its beads and how big one is.
 const DIAL: Vector2 = Vector2(15.0, 7.5)
+const DIAL_FADE: float = 0.15
 const DIAL_BEADS: int = 24
 const DIAL_BEAD: float = 2.0
 
@@ -53,6 +54,8 @@ var _light_leaves: bool = true
 ## The dial: how much of it is left, and how much it shows.
 var _dial_left: float = 0.0
 var _dial_shown: float = 0.0
+## What the dial was told since the last step; untold, it fades.
+var _dial_told: float = 0.0
 ## The grains, in the world: where each is and goes, its seconds left and in all, its size (px), kind, colour and floor.
 var _at: PackedVector2Array = PackedVector2Array()
 var _go: PackedVector2Array = PackedVector2Array()
@@ -128,10 +131,10 @@ func light_in(at: Vector2) -> void:
 
 
 ## A dial of beads on the floor round its feet with `left` of them still there (0 to 1), as much as `shown`: how long it
-## still rests. Told each step while it shows.
+## still rests. Told each step while it shows; it fades once no longer told.
 func dial(left: float, shown: float) -> void:
 	_dial_left = left
-	_dial_shown = shown
+	_dial_told = shown
 	playing = true
 
 
@@ -152,6 +155,7 @@ func clear() -> void:
 	_blow_left = 0.0
 	_light_left = 0.0
 	_dial_shown = 0.0
+	_dial_told = 0.0
 	playing = false
 	queue_redraw()
 
@@ -160,6 +164,8 @@ func step(delta: float, origin: Vector2) -> void:
 	_origin = origin
 	_blow_left = maxf(_blow_left - delta, 0.0)
 	_light_left = maxf(_light_left - delta, 0.0)
+	_dial_shown = maxf(_dial_told, move_toward(_dial_shown, 0.0, delta / DIAL_FADE))
+	_dial_told = 0.0
 	var plays: bool = _blow_left > 0.0 or _light_left > 0.0 or _dial_shown > 0.0
 	var slows: float = 1.0 - minf(DRAG * delta, 1.0)
 	for i in GRAINS:

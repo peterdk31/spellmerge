@@ -55,9 +55,11 @@ func step(delta: float, rest: float) -> void:
 	breathed = asleep and share >= 1.0 and int(_age / BREATH) != before
 
 
-## Another staff is on show, or its body lies: as far asleep as it is (`rest`), at once and unheard.
-func settle(rest: float) -> void:
+## Another staff is on show, or its body lies: as far asleep as it is (`rest` seconds left of `whole`), at once and
+## unheard.
+func settle(rest: float, whole: float = 0.0) -> void:
 	_take(rest)
+	_whole = maxf(_whole, whole)
 	_asleep = rest > UP
 	share = 1.0 if _asleep else 0.0
 	_age = 0.0

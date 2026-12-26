@@ -558,7 +558,7 @@ func _show_staff(at: int) -> void:
 		_face.wear_art(staff.face if staff != null else null)
 		_face.rides_at = staff.face_at if staff != null else 0.0
 		_face.asleep = false
-	_nap.settle(_rest_left())
+	_nap.settle(_rest_left(), _shown_base.cooldown if _shown_base != null else 0.0)
 	if _face != null and staff != null:
 		_face.style = staff.face_style as Face.Style
 		_face.resting_mood = staff.resting_mood as Face.Mood

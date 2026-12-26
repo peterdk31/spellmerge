@@ -45,6 +45,8 @@ func test_a_chain_counts_each_step_by_how_many_let_it_go() -> void:
 	check_equal(_cast("on_hit bolt bolt").chain, 1, "one shot's one bolt")
 	check_equal(_cast("on_hit plus_two bolt bolt").chain, 3, "three shots' one each")
 	check_equal(_cast("on_hit plus_two bolt on_hit plus_two bolt plus_two bolt").chain, 3 * 3 + 9 * 3, "nine, and each of them three")
+	check_equal(_cast("on_expire wisps bolt").chain, 8, "each wisp of a swarm fires for itself")
+	check_equal(_cast("on_cast plus_two nova bolt bolt").chain, 1, "on cast fires once a cast, however many shots")
 	var cheap: CompiledCast = _cast("on_hit plus_two bolt bolt")
 	check_equal(cheap.chain_mana, 0.0, "a short one costs its cards alone")
 

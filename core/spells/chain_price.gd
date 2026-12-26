@@ -55,7 +55,7 @@ static func count(group: CompiledGroup) -> int:
 	for spell: CompiledSpell in group.spells:
 		for trigger: CompiledSpell.Trigger in spell.triggers:
 			if trigger.relic == &"":
-				many = mini(many + spell.at_once() * _times(spell, trigger) * _let_go(trigger.payload), MOST)
+				many = mini(many + _times(spell, trigger) * _let_go(trigger.payload), MOST)
 	return mini(many * maxi(group.repeats, 1), MOST)
 
 
@@ -69,8 +69,12 @@ static func _let_go(group: CompiledGroup) -> int:
 	return mini(many * maxi(group.repeats, 1) + count(group), MOST)
 
 
-## How often `trigger` fires while one `spell` lasts.
+## How often `trigger` fires for one cast of `spell`: once for each of its shots (each wisp of a swarm fires for
+## itself), over and over for one that repeats. `on cast` fires once a cast, however many shots it is, and for each echo.
 static func _times(spell: CompiledSpell, trigger: CompiledSpell.Trigger) -> int:
+	if trigger.event == TriggerBase.Event.CAST:
+		return 1 + (spell.echoes if spell.echo_hit != null else 0)
+	var shots: int = maxi(spell.shots, 1) * spell.copies()
 	if not REPEATING.has(trigger.event) or trigger.interval <= 0.0:
-		return 1
-	return clampi(floori(spell.lifetime / trigger.interval), 1, REPEATS_MOST)
+		return shots
+	return shots * clampi(floori(spell.lifetime / trigger.interval), 1, REPEATS_MOST)

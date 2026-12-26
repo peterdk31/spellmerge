@@ -90,9 +90,10 @@ func lay(at: Vector2, turn: float, delta: float) -> void:
 	_was = at
 	# The eyes ride where the head is, level however it turns.
 	var middle: Vector2 = _face_at + _face_middle
-	var face: Vector2 = middle.rotated(turn) - _face_middle + (_trail if _face_middle != Vector2.ZERO else Vector2.ZERO)
+	var trail: Vector2 = _trail if _face_middle != Vector2.ZERO else Vector2.ZERO
+	var face: Vector2 = middle.rotated(turn) - _face_middle + trail
 	_eyes.position = face
-	_brows.position = face + _trail * 0.6
+	_brows.position = face + trail * 0.6
 	_eyes.frame_coords = Vector2i(BLINK if shut else (look.y + 1) * 3 + look.x + 1, _row)
 	_brows.frame_coords = Vector2i(int(mood), _brows.frame_coords.y)
 

@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals. Nothing is built.** The build waits for the Favourite's fight and the first ending. Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers and the order of his attacks are proposals. Of what is here only the reward, the Favourite as a staff, is built.** The build of his fight waits for the Favourite's fight and the first ending. Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 

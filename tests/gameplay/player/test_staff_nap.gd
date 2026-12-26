@@ -99,6 +99,23 @@ func test_it_sleeps_while_it_rests_and_wakes_to_cast_and_another_staff_goes_on()
 	_cast(&"staff_2")
 	check(look.shown_staff() == 1 and not face.asleep, "while it sleeps another staff is drawn, awake")
 	check(_world.projectiles.get_count() > shots, "and casts")
+	_run(1.0)
+	check(look._marks._dial_shown == 0.0, "and no ring of beads is left under it")
+
+
+func test_the_ring_of_beads_goes_when_it_wakes_and_goes_on_where_it_was() -> void:
+	var marks := own(StaffMarks.new()) as StaffMarks
+	marks.dial(0.5, 1.0)
+	marks.step(0.05, Vector2.ZERO)
+	check(marks.playing and marks._dial_shown == 1.0, "told, it shows")
+	marks.step(0.05, Vector2.ZERO)
+	check(marks._dial_shown > 0.0 and marks._dial_shown < 1.0, "untold, it fades")
+	for step in 6:
+		marks.step(0.05, Vector2.ZERO)
+	check(not marks.playing, "and plays no more")
+	var nap := StaffNap.new()
+	nap.settle(1.5, 3.0)
+	check_equal(nap.left(), 0.5, "back in the hand it is half way through its rest")
 
 
 ## Press `button` until its cast has left, and let it go.

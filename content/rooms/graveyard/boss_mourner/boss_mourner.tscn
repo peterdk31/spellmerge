@@ -225,7 +225,7 @@ region_rect = Rect2(670, 750, 32, 126)
 
 [node name="Piece13" type="Sprite2D" parent="Behind"]
 texture_filter = 1
-position = Vector2(-42, -166)
+position = Vector2(-54, -166)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("dusk_wood")
 region_enabled = true

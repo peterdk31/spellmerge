@@ -1,0 +1,20 @@
+{
+	"about": "The gravedigger's hut still stands behind the ground its floor was taken to.",
+	"sun": [260, -280],
+	"sky": [12, 308],
+	"far": [
+		["crook", 56],
+		["leaf", 248],
+		["moon", 270]
+	],
+	"great": [
+		["roof", 86],
+		["snapped", 236]
+	],
+	"lanes": [
+		["thin", 52],
+		["broad", 150],
+		["wide", 198],
+		["wide", 262]
+	]
+}

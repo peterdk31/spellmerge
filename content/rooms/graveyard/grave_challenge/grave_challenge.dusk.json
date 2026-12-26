@@ -1,0 +1,51 @@
+{
+	"about": "The wood is ranked as close as a cage, and the light lies over the ground in bars.",
+	"sun": [320, -420],
+	"sky": [20, 620],
+	"far": [
+
+	],
+	"mid": [
+		["moon_l", 90],
+		["star_r", 122],
+		["claw_l", 154],
+		["crook_r", 186],
+		["ring_l", 218],
+		["leaf_r", 250],
+		["moon_l", 390],
+		["star_r", 422],
+		["claw_l", 454],
+		["crook_r", 486],
+		["ring_l", 518],
+		["leaf_r", 550]
+	],
+	"great": [
+		["leaf", 106],
+		["claw", 138],
+		["leaf", 170],
+		["claw", 202],
+		["leaf", 234],
+		["claw", 266],
+		["claw", 374],
+		["leaf", 406],
+		["claw", 438],
+		["leaf", 470],
+		["claw", 502],
+		["leaf", 534]
+	],
+	"lanes": [
+		["thin", 90],
+		["thin", 122],
+		["thin", 154],
+		["thin", 186],
+		["thin", 218],
+		["thin", 250],
+		["long", 320],
+		["thin", 390],
+		["thin", 422],
+		["thin", 454],
+		["thin", 486],
+		["thin", 518],
+		["thin", 550]
+	]
+}

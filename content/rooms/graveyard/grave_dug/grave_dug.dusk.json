@@ -1,0 +1,39 @@
+{
+	"about": "The Spade has been here: where the wood stood there are stumps, and the light comes in over them as wide as the lawn.",
+	"sun": [416, -330],
+	"sky": [40, 792],
+	"far": [
+		["ring", 90],
+		["leaf", 116],
+		["moon", 142],
+		["star", 690],
+		["claw", 716],
+		["crook", 742]
+	],
+	"mid": [
+		["moon_l", 104],
+		["leaf_r", 728]
+	],
+	"great": [
+		["crook_l", 132],
+		["snapped", 204],
+		["snapped", 262],
+		["snapped", 342],
+		["snapped", 500],
+		["snapped", 570],
+		["snapped", 634],
+		["star_r", 702]
+	],
+	"lanes": [
+		["thin", 96],
+		["long", 176],
+		["broad", 236],
+		["broad", 304],
+		["broad", 384],
+		["broad", 448],
+		["long", 528],
+		["broad", 596],
+		["wide", 660],
+		["thin", 736]
+	]
+}

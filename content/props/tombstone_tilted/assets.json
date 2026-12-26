@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/props/tombstone_tilted/cracking@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-26)",
+			"prompt": "A tombstone cut on the slant, a frame carved round a small staff lying down, worn lines of writing, moss at its foot, earth and grass round it: 6 frames, a crack runs down it and a chip falls. 6 frames of 48x48 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside (a flame has none). Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/tombstone_tilted/falling@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-26)",
+			"prompt": "A tombstone cut on the slant, a frame carved round a small staff lying down, worn lines of writing, moss at its foot, earth and grass round it: 10 frames from the last of the splitting, it comes down block by block into a low heap of its own stones. 10 frames of 48x48 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside (a flame has none). Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/tombstone_tilted/intact@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-26)",
+			"prompt": "A tombstone cut on the slant, a frame carved round a small staff lying down, worn lines of writing, moss at its foot, earth and grass round it. 1 frame of 48x48 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside (a flame has none). Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/tombstone_tilted/splitting@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_art.py from shape and light rules of its own, on tools/sprite_rules.py; new at 2x detail, 2026-12-26)",
+			"prompt": "A tombstone cut on the slant, a frame carved round a small staff lying down, worn lines of writing, moss at its foot, earth and grass round it: 7 frames from the last of the cracking, its upper left corner breaks off and falls to its foot. 7 frames of 48x48 units at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part: lit from the top-left in three shades of its material, with its material's surface, a dark seam where a part lies over another and a one-pixel dark outline round the outside (a flame has none). Palette colours from docs/STYLE.md only; no player colours; no crosses or other religious signs; every pixel fully clear or fully opaque."
+		}
+	]
+}

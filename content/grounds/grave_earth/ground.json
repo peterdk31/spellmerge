@@ -1,7 +1,7 @@
 {
-	"about": "Trodden earth in the graveyard's last light (docs/milestones/graveyard.md, \"The last light\"): a breath greyer than the grass round it and as quiet.",
-	"base": "#3b2f45",
-	"patches": {"colour": "#43364d", "scales": [10, 4], "above": 0.6},
-	"speckle": [["#4d3f5e", 0.02], ["#2b2138", 0.03]],
-	"fine": {"grains": [["#4d3f5e", "#2b2138", 0.03]]}
+	"about": "Trodden earth in the graveyard's last light (docs/milestones/graveyard.md, \"The last light\"): worn a shade darker than the grass round it and as quiet.",
+	"base": "#33263c",
+	"patches": {"colour": "#3b2d44", "scales": [10, 4], "above": 0.6},
+	"speckle": [["#483954", 0.02], ["#261c30", 0.03]],
+	"fine": {"grains": [["#483954", "#261c30", 0.03]]}
 }

@@ -24,9 +24,11 @@
 [ext_resource type="Resource" path="res://content/props/giant_crook/giant_crook.tres" id="giant_crook"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_wide@2x.png" id="dusk_lane_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_broad@2x.png" id="dusk_lane_broad"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_leaf@2x.png" id="dusk_shade_leaf"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_claw@2x.png" id="dusk_shade_claw"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_giant_crook@2x.png" id="dusk_shade_giant_crook"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
 
 [sub_resource type="AtlasTexture" id="dusk_1"]
@@ -40,9 +42,9 @@ region = Rect2(0, 0, 66, 860)
 margin = Rect2(0, 474, 1460, 474)
 
 [sub_resource type="AtlasTexture" id="dusk_3"]
-atlas = ExtResource("dusk_lane_wide")
-region = Rect2(0, 0, 146, 1040)
-margin = Rect2(0, 284, 1000, 284)
+atlas = ExtResource("dusk_lane_long")
+region = Rect2(0, 0, 126, 1200)
+margin = Rect2(0, 444, 1000, 444)
 
 [sub_resource type="AtlasTexture" id="dusk_4"]
 atlas = ExtResource("dusk_lane_broad")
@@ -60,9 +62,9 @@ region = Rect2(0, 0, 146, 1040)
 margin = Rect2(658, 424, 658, 424)
 
 [sub_resource type="AtlasTexture" id="dusk_7"]
-atlas = ExtResource("dusk_lane_thin")
-region = Rect2(0, 0, 66, 860)
-margin = Rect2(864, 434, 864, 434)
+atlas = ExtResource("dusk_lane_long")
+region = Rect2(0, 0, 126, 1200)
+margin = Rect2(864, 774, 864, 774)
 
 [sub_resource type="AtlasTexture" id="dusk_8"]
 atlas = ExtResource("dusk_lane_broad")
@@ -88,6 +90,11 @@ margin = Rect2(0, 186, 1296, 186)
 atlas = ExtResource("dusk_shade_claw")
 region = Rect2(0, 0, 182, 594)
 margin = Rect2(1344, 1148, 1344, 1148)
+
+[sub_resource type="AtlasTexture" id="dusk_13"]
+atlas = ExtResource("dusk_shade_giant_crook")
+region = Rect2(0, 0, 306, 686)
+margin = Rect2(0, 0, 92, 22)
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -219,7 +226,7 @@ region_rect = Rect2(704, 750, 34, 126)
 
 [node name="Piece14" type="Sprite2D" parent="Behind"]
 texture_filter = 1
-position = Vector2(-174.5, -214)
+position = Vector2(-198.5, -214)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("dusk_wood")
 region_enabled = true
@@ -227,7 +234,7 @@ region_rect = Rect2(794, 750, 32, 126)
 
 [node name="Piece15" type="Sprite2D" parent="Behind"]
 texture_filter = 1
-position = Vector2(-139, -214)
+position = Vector2(-113, -214)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("dusk_wood")
 region_enabled = true
@@ -347,7 +354,7 @@ region_rect = Rect2(240, 750, 44, 166)
 
 [node name="Piece30" type="Sprite2D" parent="Behind"]
 texture_filter = 1
-position = Vector2(-135.5, -222)
+position = Vector2(-97.5, -222)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("dusk_wood")
 region_enabled = true
@@ -504,10 +511,17 @@ rotation = -0.9286
 scale = Vector2(0.5, 0.5)
 texture = SubResource("dusk_12")
 
+[node name="Dusk13" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(480, 224)
+rotation = -0.2749
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_13")
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Giant" type="Node2D" parent="Props"]
-position = Vector2(410, 42)
+position = Vector2(410, 62)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("giant_crook")
 

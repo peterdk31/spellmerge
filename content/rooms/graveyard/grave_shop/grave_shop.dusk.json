@@ -1,0 +1,25 @@
+{
+	"about": "Two crooks stand like gateposts, and the light lies between them as in a doorway.",
+	"sun": [224, -300],
+	"sky": [20, 428],
+	"far": [
+		["star", 84],
+		["claw", 104],
+		["crook", 296],
+		["ring", 360]
+	],
+	"mid": [
+		["claw_l", 92],
+		["claw_r", 356]
+	],
+	"great": [
+		["crook_l", 136],
+		["crook_r", 312]
+	],
+	"lanes": [
+		["thin", 88],
+		["broad", 196],
+		["broad", 252],
+		["thin", 360]
+	]
+}

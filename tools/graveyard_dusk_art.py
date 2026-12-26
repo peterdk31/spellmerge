@@ -346,23 +346,35 @@ def pool(rx: int, ry: int) -> Sheet:
 
 # The heads of the great staffs that stand in a room, in a bay of its edge (content/props/giant_<head>/).
 GIANTS = ("crook", "moon", "ring", "star")
-GIANT_WIDE = 64
+GIANT_WIDE = 104
+# Half as tall again as the great ones behind it and with more of its own colours: it stands nearer.
+GIANT = Rank(3.9, 84.0, (26, 18, 42), (104, 82, 118), (250, 242, 255))
+
+
+def giant_staff(head: str) -> list[list[str | None]]:
+    return staff(head, GIANT.scale, GIANT.shaft, 0.0)
 
 
 def giant(head: str) -> Sheet:
-    """A great staff in the heap of earth it was planted in, its foot the picture's bottom middle, 4 units up."""
-    rank = RANKS["great"]
-    own = staff(head, rank.scale, rank.shaft, 0.0)
+    """A giant staff in the heap of earth it was planted in, its foot the picture's bottom middle, 4 units up."""
+    own = giant_staff(head)
     rows: list[list[str | None]] = [[None] * (GIANT_WIDE * 2) for _ in range(len(own) + 8)]
     left = GIANT_WIDE - len(own[0]) // 2
     for y, line in enumerate(own):
         rows[y][left: left + len(line)] = line
     h = len(rows) // 2
-    heap = sr.draw(ga._earth(GIANT_WIDE / 2, h - 0.5, 15.0, 9.0, 90 + len(head)), GIANT_WIDE, h).pixels
+    heap = sr.draw(ga._earth(GIANT_WIDE / 2, h - 0.5, 24.0, 12.0, 90 + len(head)), GIANT_WIDE, h).pixels
     for y, line in enumerate(heap):
         for x, colour in enumerate(line):
             rows[y][x] = colour if colour is not None else rows[y][x]
-    return against_light(rows, rank, 0.12)
+    out = against_light(rows, GIANT, 0.16)
+    # The light behind it takes its sides too, two pixels wide.
+    for y, line in enumerate(rows):
+        for x, colour in enumerate(line):
+            if colour is not None and any(not 0 <= x + by < len(line) or line[x + by] is None for by in (-2, -1, 1, 2)):
+                r, g, b, _ = out.pixels[y * out.w + x]
+                out.put(x, y, tuple(round(c + (edge - c) * 0.55) for c, edge in zip((r, g, b), GIANT.rim)))  # type: ignore[arg-type]
+    return out
 
 
 # --- running it -------------------------------------------------------------------------------------
@@ -379,10 +391,13 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
     found[DUSK / "lane_thin@2x.png"] = lambda: lane(17.0, 430.0, 0.9, 0.6, 11)
     found[DUSK / "lane_wide@2x.png"] = lambda: lane(38.0, 520.0, 0.9, 0.62, 12)
     found[DUSK / "lane_broad@2x.png"] = lambda: lane(76.0, 560.0, 0.9, 0.6, 13)
+    # For the far end of a big room: narrower, and not spent before it is there.
+    found[DUSK / "lane_long@2x.png"] = lambda: lane(30.0, 600.0, 1.1, 0.5, 14, LIGHT, 0.6)
     found[DUSK / "ray_thin@2x.png"] = lambda: lane(9.0, 440.0, 4.4, 0.7, 21, GHOST, 1.2)
     found[DUSK / "ray_wide@2x.png"] = lambda: lane(15.0, 520.0, 5.4, 0.74, 22, GHOST, 1.25)
     found[DUSK / "ghost_pool@2x.png"] = lambda: pool(150, 84)
     for head in GIANTS:
+        found[DUSK / f"shade_giant_{head}@2x.png"] = lambda head=head: shade(giant_staff(head), 2.1, 0.55, 0.78)  # type: ignore[misc]
         found[ga.PROPS / f"giant_{head}/giant_{head}@2x.png"] = lambda head=head: giant(head)  # type: ignore[misc]
     return found
 

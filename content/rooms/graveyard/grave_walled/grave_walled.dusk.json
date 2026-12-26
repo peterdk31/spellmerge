@@ -1,0 +1,30 @@
+{
+	"about": "The wood is walled shut here. One slit is left, and it lies along the hidden grave.",
+	"sun": [160, -300],
+	"sky": [12, 308],
+	"far": [
+		["crook", 60],
+		["ring", 80],
+		["leaf", 100],
+		["moon", 226],
+		["star", 246],
+		["claw", 264]
+	],
+	"mid": [
+		["ring_r", 70],
+		["star_r", 104],
+		["leaf_l", 220],
+		["claw_l", 252]
+	],
+	"great": [
+		["moon_r", 46],
+		["leaf_r", 74],
+		["crook_r", 102],
+		["ring_l", 211],
+		["claw_l", 246],
+		["star_l", 276]
+	],
+	"lanes": [
+		["wide", 160]
+	]
+}

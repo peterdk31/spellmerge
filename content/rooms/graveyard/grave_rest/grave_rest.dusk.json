@@ -1,0 +1,28 @@
+{
+	"about": "One leaf asleep on its neighbour's shoulder, and a low quiet light between them.",
+	"sun": [150, -300],
+	"sky": [24, 424],
+	"far": [
+		["leaf", 86],
+		["moon", 108],
+		["star", 150],
+		["claw", 300],
+		["crook", 322],
+		["ring", 346]
+	],
+	"mid": [
+		["moon_r", 104],
+		["ring_l", 350]
+	],
+	"great": [
+		["leaf_r", 276],
+		["ring_l", 322]
+	],
+	"lanes": [
+		["wide", 96],
+		["broad", 160],
+		["broad", 224],
+		["thin", 298],
+		["wide", 372]
+	]
+}

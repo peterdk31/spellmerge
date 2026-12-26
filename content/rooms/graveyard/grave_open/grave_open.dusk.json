@@ -1,0 +1,32 @@
+{
+	"about": "Nearly all the wood is gone here. One giant moon is left, and its shade lies right over the open ground between the graves, like the hand of a clock.",
+	"sun": [790, -300],
+	"sky": [24, 712],
+	"far": [
+		["crook", 92],
+		["ring", 124],
+		["leaf", 154],
+		["moon", 250],
+		["star", 280],
+		["claw", 612],
+		["crook", 640]
+	],
+	"mid": [
+		["star_l", 108],
+		["crook_r", 632]
+	],
+	"great": [
+		["snapped", 196],
+		["snapped", 272],
+		["moon", 508]
+	],
+	"lanes": [
+		["wide", 96],
+		["broad", 160],
+		["broad", 330],
+		["broad", 404],
+		["long", 452],
+		["broad", 590],
+		["wide", 664]
+	]
+}

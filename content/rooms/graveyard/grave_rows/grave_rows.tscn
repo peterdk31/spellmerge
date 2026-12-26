@@ -21,6 +21,7 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_wide@2x.png" id="dusk_lane_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_broad@2x.png" id="dusk_lane_broad"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_ring@2x.png" id="dusk_shade_ring"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_moon@2x.png" id="dusk_shade_moon"]
@@ -41,9 +42,9 @@ region = Rect2(0, 0, 290, 1120)
 margin = Rect2(0, 1062, 1234, 1062)
 
 [sub_resource type="AtlasTexture" id="dusk_3"]
-atlas = ExtResource("dusk_lane_wide")
-region = Rect2(0, 0, 146, 1040)
-margin = Rect2(0, 656, 984, 656)
+atlas = ExtResource("dusk_lane_long")
+region = Rect2(0, 0, 126, 1200)
+margin = Rect2(0, 816, 984, 816)
 
 [sub_resource type="AtlasTexture" id="dusk_4"]
 atlas = ExtResource("dusk_lane_broad")
@@ -66,9 +67,9 @@ region = Rect2(0, 0, 290, 1120)
 margin = Rect2(946, 504, 946, 504)
 
 [sub_resource type="AtlasTexture" id="dusk_8"]
-atlas = ExtResource("dusk_lane_wide")
-region = Rect2(0, 0, 146, 1040)
-margin = Rect2(1276, 728, 1276, 728)
+atlas = ExtResource("dusk_lane_long")
+region = Rect2(0, 0, 126, 1200)
+margin = Rect2(1276, 888, 1276, 888)
 
 [sub_resource type="AtlasTexture" id="dusk_9"]
 atlas = ExtResource("dusk_lane_thin")

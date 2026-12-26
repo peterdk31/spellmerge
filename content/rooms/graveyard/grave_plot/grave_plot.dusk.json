@@ -1,0 +1,40 @@
+{
+	"about": "Two great staffs lean together over the family's plot, and one lane of light comes through between them, over the giant and into the fence.",
+	"sun": [384, -310],
+	"sky": [40, 728],
+	"far": [
+		["moon", 84],
+		["star", 112],
+		["claw", 140],
+		["crook", 210],
+		["ring", 240],
+		["leaf", 300],
+		["moon", 328],
+		["star", 440],
+		["claw", 468],
+		["crook", 530],
+		["ring", 560],
+		["leaf", 628],
+		["moon", 656],
+		["star", 684]
+	],
+	"mid": [
+		["star_l", 98],
+		["moon_l", 160],
+		["leaf_r", 614],
+		["ring_r", 672]
+	],
+	"great": [
+		["claw_l", 128],
+		["moon_r", 300],
+		["leaf_l", 468],
+		["crook_r", 640]
+	],
+	"lanes": [
+		["thin", 96],
+		["long", 212],
+		["broad", 384],
+		["long", 556],
+		["thin", 676]
+	]
+}

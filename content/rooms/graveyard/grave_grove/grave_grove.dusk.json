@@ -1,0 +1,59 @@
+{
+	"about": "Trees stand among the staffs, so close that the light comes through in slits.",
+	"sun": [330, -310],
+	"sky": [40, 728],
+	"far": [
+		["claw", 92],
+		["crook", 112],
+		["ring", 134],
+		["leaf", 156],
+		["moon", 206],
+		["star", 228],
+		["claw", 252],
+		["crook", 320],
+		["ring", 336],
+		["leaf", 438],
+		["moon", 460],
+		["star", 520],
+		["claw", 542],
+		["crook", 566],
+		["ring", 626],
+		["leaf", 648],
+		["moon", 672]
+	],
+	"mid": [
+		["ring_l", 102],
+		["leaf_r", 146],
+		["moon_l", 196],
+		["star_r", 276],
+		["claw_l", 330],
+		["crook_r", 452],
+		["ring_l", 500],
+		["leaf_r", 560],
+		["moon_l", 610],
+		["star_r", 668]
+	],
+	"great": [
+		["tree", 120],
+		["ring_l", 180],
+		["tree", 250],
+		["crook_r", 312],
+		["tree", 470],
+		["leaf_l", 540],
+		["tree", 606],
+		["star_r", 664]
+	],
+	"lanes": [
+		["thin", 88],
+		["thin", 152],
+		["long", 214],
+		["thin", 286],
+		["thin", 346],
+		["long", 400],
+		["thin", 438],
+		["thin", 506],
+		["thin", 572],
+		["thin", 640],
+		["thin", 692]
+	]
+}

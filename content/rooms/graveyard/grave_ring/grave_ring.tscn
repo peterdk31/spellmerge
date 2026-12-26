@@ -19,20 +19,24 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_ring/tombstone_ring.tres" id="tombstone_ring"]
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
 [ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
-[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
 [ext_resource type="Resource" path="res://content/props/giant_star/giant_star.tres" id="giant_star"]
+[ext_resource type="Resource" path="res://content/props/tombstone_leaning/tombstone_leaning.tres" id="tombstone_leaning"]
+[ext_resource type="Resource" path="res://content/props/tombstone_sunk/tombstone_sunk.tres" id="tombstone_sunk"]
+[ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_wide@2x.png" id="dusk_lane_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_broad@2x.png" id="dusk_lane_broad"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_leaf@2x.png" id="dusk_shade_leaf"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_crook@2x.png" id="dusk_shade_crook"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_claw@2x.png" id="dusk_shade_claw"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_ring@2x.png" id="dusk_shade_ring"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_giant_star@2x.png" id="dusk_shade_giant_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
 
 [sub_resource type="AtlasTexture" id="dusk_1"]
-atlas = ExtResource("dusk_lane_wide")
-region = Rect2(0, 0, 146, 1040)
-margin = Rect2(0, 398, 1190, 398)
+atlas = ExtResource("dusk_lane_long")
+region = Rect2(0, 0, 126, 1200)
+margin = Rect2(0, 558, 1190, 558)
 
 [sub_resource type="AtlasTexture" id="dusk_2"]
 atlas = ExtResource("dusk_lane_wide")
@@ -50,9 +54,9 @@ region = Rect2(0, 0, 290, 1120)
 margin = Rect2(346, 22, 346, 22)
 
 [sub_resource type="AtlasTexture" id="dusk_5"]
-atlas = ExtResource("dusk_lane_wide")
-region = Rect2(0, 0, 146, 1040)
-margin = Rect2(846, 140, 846, 140)
+atlas = ExtResource("dusk_lane_long")
+region = Rect2(0, 0, 126, 1200)
+margin = Rect2(846, 300, 846, 300)
 
 [sub_resource type="AtlasTexture" id="dusk_6"]
 atlas = ExtResource("dusk_lane_wide")
@@ -79,6 +83,11 @@ atlas = ExtResource("dusk_shade_ring")
 region = Rect2(0, 0, 182, 594)
 margin = Rect2(1006, 0, 1006, 52)
 
+[sub_resource type="AtlasTexture" id="dusk_11"]
+atlas = ExtResource("dusk_shade_giant_star")
+region = Rect2(0, 0, 306, 686)
+margin = Rect2(0, 0, 0, 226)
+
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
 kind = &"dead_leaf"
@@ -98,9 +107,6 @@ colours = Array[StringName]([&"wood"])
 [node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
 position = Vector2(352, 288)
 metadata/mote_source = SubResource("leaves")
-
-[node name="Beam" parent="Decor" instance=ExtResource("beam")]
-position = Vector2(352, 300)
 
 [node name="Behind" type="Sprite2D" parent="."]
 z_index = -60
@@ -387,22 +393,29 @@ rotation = -0.4192
 scale = Vector2(0.5, 0.5)
 texture = SubResource("dusk_10")
 
+[node name="Dusk11" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(352, 288)
+rotation = -0
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_11")
+
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Giant" type="Node2D" parent="Props"]
-position = Vector2(352, 42)
+position = Vector2(352, 62)
 script = ExtResource("prop_stand_in")
 prop = ExtResource("giant_star")
 
 [node name="TombstoneRound1" type="Node2D" parent="Props"]
 position = Vector2(431, 148)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_round")
+prop = ExtResource("tombstone_leaning")
 
 [node name="TombstoneSlab1" type="Node2D" parent="Props"]
 position = Vector2(524, 202)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_slab")
+prop = ExtResource("tombstone_tilted")
 
 [node name="TombstoneRing1" type="Node2D" parent="Props"]
 position = Vector2(524, 390)
@@ -412,12 +425,12 @@ prop = ExtResource("tombstone_ring")
 [node name="TombstoneRound2" type="Node2D" parent="Props"]
 position = Vector2(431, 444)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_round")
+prop = ExtResource("tombstone_sunk")
 
 [node name="TombstoneSlab2" type="Node2D" parent="Props"]
 position = Vector2(273, 444)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_slab")
+prop = ExtResource("tombstone_tilted")
 
 [node name="TombstoneRing2" type="Node2D" parent="Props"]
 position = Vector2(180, 390)

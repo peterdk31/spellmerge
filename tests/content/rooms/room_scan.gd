@@ -9,6 +9,9 @@ const PinnedRun := preload("res://bench/pinned_run.gd")
 ## of light need a dark round them). No least: how dark a room may be is the owner's.
 const CRYPT_AMBIENT_MOST: float = 0.6
 const CRYPT_SHADE: Color = Color(0.82, 0.88, 1.0, 1.0)
+## What stands past a graveyard room's north edge: its wood and its sky (tools/graveyard_dusk.py; the
+## owner's pick of 2026-12-26), checked by tests/content/rooms/test_graveyard_dusk.gd.
+const BEHIND: StringName = &"Behind"
 
 
 ## Every room template a run's map can pick (a room that hosts a kind, content/rooms/README.md), by
@@ -86,7 +89,8 @@ static func sprite_rect(sprite: Sprite2D) -> Rect2:
 ## The names of what `root` (a room's, a bridge's or a seam's layout) draws under its `Floor`: its
 ## own children at a lower z (a layout with no `Floor` is named too). A biome's piece draws none (the owner, 2026-11-23: no background of a
 ## room's own round its edge): what shows off its slab is the world's void, Feel's
-## (gameplay/feel/void_backdrop.gd), and a backdrop over the piece's rectangle would hide it.
+## (gameplay/feel/void_backdrop.gd), and a backdrop over the piece's rectangle would hide it. A
+## graveyard room's wood (`BEHIND`) is no backdrop: it stands past the north edge alone.
 static func drawn_under_floor(root: Node) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var ground: CanvasItem = root.get_node_or_null("Floor") as CanvasItem
@@ -95,7 +99,7 @@ static func drawn_under_floor(root: Node) -> PackedStringArray:
 		return found
 	for child: Node in root.get_children():
 		var item: CanvasItem = child as CanvasItem
-		if item != null and item != ground and item.visible and item.z_index < ground.z_index:
+		if item != null and item != ground and item.name != BEHIND and item.visible and item.z_index < ground.z_index:
 			found.append(String(item.name))
 	return found
 

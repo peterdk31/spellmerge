@@ -15,8 +15,7 @@
 [ext_resource type="Resource" path="res://content/props/staff_stump/staff_stump.tres" id="staff_stump"]
 [ext_resource type="Resource" path="res://content/props/tombstone_ring/tombstone_ring.tres" id="tombstone_ring"]
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
-[ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
-[ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
+[ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ghost_pool@2x.png" id="dusk_ghost_pool"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ray_wide@2x.png" id="dusk_ray_wide"]
@@ -86,9 +85,6 @@ colours = Array[StringName]([&"wood"])
 [node name="Leaves" type="Node2D" parent="Decor" groups=["mote_source"]]
 position = Vector2(224, 192)
 metadata/mote_source = SubResource("leaves")
-
-[node name="Beam" parent="Decor" instance=ExtResource("beam")]
-position = Vector2(224, 190)
 
 [node name="Behind" type="Sprite2D" parent="."]
 z_index = -60
@@ -193,7 +189,7 @@ prop = ExtResource("tombstone_round")
 [node name="TombstoneSlab1" type="Node2D" parent="Props"]
 position = Vector2(304, 128)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_slab")
+prop = ExtResource("tombstone_tilted")
 
 [node name="TombstoneRing1" type="Node2D" parent="Props"]
 position = Vector2(144, 268)

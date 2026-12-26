@@ -1,0 +1,24 @@
+{
+	"about": "One ring stands over the sunken plot, and its shade lies across the fence.",
+	"sun": [60, -290],
+	"sky": [20, 364],
+	"far": [
+		["claw", 84],
+		["crook", 108],
+		["ring", 262],
+		["leaf", 286],
+		["moon", 310]
+	],
+	"mid": [
+		["leaf_l", 276]
+	],
+	"great": [
+		["ring", 120]
+	],
+	"lanes": [
+		["wide", 78],
+		["broad", 172],
+		["broad", 226],
+		["wide", 298]
+	]
+}

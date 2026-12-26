@@ -1,0 +1,46 @@
+{
+	"about": "The light falls on the far yard alone. The near one lies in the shade of the wood, and one goes from the one to the other through the neck.",
+	"sun": [830, -310],
+	"sky": [548, 940],
+	"far": [
+		["leaf", 92],
+		["moon", 116],
+		["star", 140],
+		["claw", 172],
+		["crook", 286],
+		["ring", 310],
+		["leaf", 334],
+		["moon", 358],
+		["star", 600],
+		["claw", 632],
+		["crook", 764],
+		["ring", 796],
+		["leaf", 830],
+		["moon", 862]
+	],
+	"mid": [
+		["crook_r", 104],
+		["moon_r", 150],
+		["ring_r", 300],
+		["star_r", 346],
+		["leaf_l", 616],
+		["claw_l", 780],
+		["crook_l", 846]
+	],
+	"great": [
+		["claw_r", 128],
+		["star_r", 176],
+		["moon_r", 290],
+		["ring_r", 334],
+		["leaf_l", 604],
+		["ring_l", 812]
+	],
+	"lanes": [
+		["thin", 224],
+		["long", 590],
+		["broad", 656],
+		["broad", 740],
+		["broad", 790],
+		["long", 862]
+	]
+}

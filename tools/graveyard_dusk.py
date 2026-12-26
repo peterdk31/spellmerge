@@ -16,6 +16,7 @@ A room's file, in the room's own units:
 - `lanes`: the strips, `[<name>, x]`, `x` where it crosses the north edge.
 - `ghost`: `[x]`, the one staff that still holds a light, and `rays`, `[<name>, degrees]` (0 straight down, more to the
   right): what shines from it. Such a room has no sun.
+- A giant that stands in the room, in a bay of its edge (the node `Giant` in `Props`), throws its shade from where it stands.
 - `shades`: shades of staffs nobody sees, `[<head>, x]` (the wood goes on past the picture).
 
 **The light never turns with a mirrored room:** the sun stays in the north. A mirrored piece moves each thing by its
@@ -77,8 +78,9 @@ def vector(x: float, y: float) -> str:
 class Laid:
     """One room's light, as the text of its scene."""
 
-    def __init__(self, spec: dict, size: tuple[float, float]) -> None:
+    def __init__(self, spec: dict, size: tuple[float, float], giant: tuple[str, float, float] | None = None) -> None:
         self.spec = spec
+        self.giant = giant
         self.middle = (size[0] / 2, size[1] / 2)
         self.pictures: list[str] = []
         self.margins: list[str] = []
@@ -93,6 +95,9 @@ class Laid:
         for head, x, *_ in [*self.spec.get("shades", []), *self.spec.get("great", [])]:
             whole = (DUSK / f"shade_{head}@2x.png").exists()
             self._fall(f"shade_{head if whole else head.split('_')[0]}", x, SHADE_FROM)
+        if self.giant is not None:
+            head, x, y = self.giant
+            self._fall(f"shade_giant_{head}", x, y - 2.0, y - 2.0)
         self._sky()
         for rank in RANKS:
             for head, x, *foot in self.spec.get(rank, []):
@@ -101,12 +106,11 @@ class Laid:
                 self._stand([x0, y0, w, h], x + (w / 2 - at) / 2, y - h / 4)
         return self
 
-    def _fall(self, picture: str, x: float, y: float) -> None:
-        """`picture` laid from its top middle at (x, y), away from the sun."""
+    def _fall(self, picture: str, x: float, y: float, crosses: float = SHADE_FROM) -> None:
+        """`picture` laid away from the sun, its top at `y` on the line through (`x`, `crosses`): the lip, unless said."""
         sun_x, sun_y = self.spec["sun"]
-        # The room's crossing point is at the lip; the strip begins further up the same line.
-        way = math.atan2(-(x - sun_x), SHADE_FROM - sun_y)
-        x -= math.sin(way) * (y - SHADE_FROM) / math.cos(way)
+        way = math.atan2(-(x - sun_x), crosses - sun_y)
+        x -= math.sin(way) * (y - crosses) / math.cos(way)
         self._lay(picture, x, y, way)
 
     def _lay(self, picture: str, x: float, y: float, way: float, middle: bool = False) -> None:
@@ -194,12 +198,19 @@ def stripped(scene: str) -> str:
     return re.sub(r'^\[node name="(?:Behind" type="Sprite2D" parent="\."|Piece\d+" type="Sprite2D" parent="Behind"|Light" type="Marker2D" parent="Behind"|Dusk\d+" type="Sprite2D" parent="Lying")[^\n]*\n(?:.+\n)*\n', "", scene, flags=re.M)
 
 
+def giant_in(scene: str) -> tuple[str, float, float] | None:
+    """The head and the foot of the giant that stands in `scene`, if one does."""
+    found = re.search(r'^\[node name="Giant" [^\n]*\nposition = Vector2\(([-\d.]+), ([-\d.]+)\)\n(?:.+\n)*?prop = ExtResource\("giant_(\w+)"\)', scene, re.M)
+    return (found[3], float(found[1]), float(found[2])) if found else None
+
+
 def laid(room: str) -> tuple[Path, str]:
     folder = ROOMS / room
     spec = json.loads((folder / f"{room}.dusk.json").read_text(encoding="utf-8"))
     size = json.loads((folder / f"{room}.shape.json").read_text(encoding="utf-8"))["size"]
-    scene = folder / f"{room}.tscn"
-    return scene, Laid(spec, (size[0], size[1])).lay().into(scene.read_text(encoding="utf-8"))
+    path = folder / f"{room}.tscn"
+    scene = path.read_text(encoding="utf-8")
+    return path, Laid(spec, (size[0], size[1]), giant_in(scene)).lay().into(scene)
 
 
 def rooms() -> list[str]:

@@ -645,7 +645,19 @@ def mourner_stone() -> list[Part]:
     ]
 
 
-STONES: dict[str, Callable[[], list[Part]]] = {"round": round_stone, "slab": slab_stone, "ring": ring_stone, "mourner": mourner_stone}
+def _settled(stone: list[Part], turn: float, deep: float) -> list[Part]:
+    """`stone` as the years left it: leaning by `turn` (radians) and gone `deep` units into the ground."""
+    ground = remembered(lambda x, y: y < 45.4 and 0.6 < x < TOMB_W - 0.6)
+    return [clipped(part, ground) for part in about(stone, (24.0, 44.0), 0.0, deep, turn)]
+
+
+# The last three are the first ones, years later: the same cover, so a room's stones stand unevenly by their art alone.
+STONES: dict[str, Callable[[], list[Part]]] = {
+    "round": round_stone, "slab": slab_stone, "ring": ring_stone, "mourner": mourner_stone,
+    "leaning": lambda: _settled(round_stone(), -0.2, 2.0),
+    "tilted": lambda: _settled(slab_stone(), 0.17, 3.0),
+    "sunk": lambda: _settled(round_stone(), 0.1, 9.0),
+}
 
 # The cuts a stone breaks along (its frame's units), the same for every shape: `BREAK_HIGH` across
 # its shoulders, `BREAK_LOW` just over its foot, `BREAK_DOWN` between them; and its upper left corner.

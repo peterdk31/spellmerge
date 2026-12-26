@@ -1,0 +1,23 @@
+{
+	"about": "Two staffs cross, and their two shades fall on the floor as one.",
+	"sun": [330, -290],
+	"sky": [20, 364],
+	"far": [
+		["crook", 80],
+		["ring", 116],
+		["leaf", 142]
+	],
+	"mid": [
+		["star_l", 66]
+	],
+	"great": [
+		["ring_falling_r", 226],
+		["star_falling_l", 294]
+	],
+	"lanes": [
+		["wide", 74],
+		["broad", 150],
+		["wide", 258],
+		["thin", 336]
+	]
+}

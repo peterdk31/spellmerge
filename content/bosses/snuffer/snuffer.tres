@@ -149,7 +149,7 @@ pause = 0.8
 within = 150.0
 far_lean = -0.7
 weight = 3.0
-lights_least = 1
+lights_least = 3
 
 [sub_resource type="Resource" id="Smoke_1"]
 script = ExtResource("attack")
@@ -159,7 +159,7 @@ seconds = 1.7
 pause = 0.8
 far_lean = 0.6
 weight = 3.0
-lights_least = 1
+lights_least = 3
 
 [sub_resource type="Resource" id="Cap_1"]
 script = ExtResource("attack")

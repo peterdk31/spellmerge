@@ -187,6 +187,10 @@ func show_state(state_id: StringName, entered: bool) -> void:
 ## Show `look` (a state's or a passage's; `entered`: just entered, so its cue plays).
 func _show(look: PropStateLook, entered: bool) -> void:
 	if look != shown or look == null:
+		if not is_processing():
+			_felt.miss()
+			_drawn = 0.0
+			_rocks_for = 0.0
 		if not _talked:
 			_talk_ending = false
 		_build(look, entered)

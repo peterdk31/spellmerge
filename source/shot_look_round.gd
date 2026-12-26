@@ -24,7 +24,7 @@ func take() -> void:
 	await settle(150)
 	var me: Actor = _flow.call("get_wizard", 0)
 	me.health.invincible = true
-	me.set_place(Vector2(400.0, 250.0))
+	me.set_place({"kitchen": Vector2(392.0, 232.0), "post": Vector2(420.0, 246.0), "door": Vector2(384.0, 252.0)}.get(look, Vector2(400.0, 250.0)))
 	for word: String in OS.get_environment("SEES").split(",", false):
 		await _picture(me, look, word)
 
@@ -38,7 +38,13 @@ func _picture(me: Actor, look: String, lit: String) -> void:
 	var at: Array = [Vector2(206, 262), Vector2(486, 252), Vector2(318, 312), Vector2(520, 330), Vector2(646, 290), Vector2(410, 346)]
 	if look != "wax":
 		at = [Vector2(226, 300), Vector2(500, 262), Vector2(316, 344), Vector2(560, 356), Vector2(660, 330), Vector2(420, 360)]
-	for i in NAMES.size():
+	if look == "door":
+		at = [Vector2(250, 330), Vector2(520, 350)]
+	elif look == "kitchen":
+		at = [Vector2(206, 300), Vector2(500, 262), Vector2(300, 356), Vector2(520, 330), Vector2(664, 330), Vector2(410, 360)]
+	elif look == "post":
+		at = [Vector2(300, 320), Vector2(500, 262), Vector2(216, 312), Vector2(612, 372), Vector2(664, 320), Vector2(226, 380)]
+	for i in at.size():
 		var data: EnemyBase = load("res://content/enemies/%s/%s.tres" % [NAMES[i], NAMES[i]])
 		var foe: Actor = RoomContents.make_body(data) as Actor
 		me.get_parent().add_child(foe)
@@ -55,7 +61,7 @@ func _picture(me: Actor, look: String, lit: String) -> void:
 			save(await grab(), "%s_%s_%d" % [look, lit, i])
 
 func _light(lit: String, look: String) -> void:
-	var few: Array = [0, 6] if look == "wax" else [3]
+	var few: Array = {"wax": [0, 6], "floor": [3], "kitchen": [6], "post": [4, 5]}.get(look, [])
 	var n: int = 0
 	for body: Variant in _flow.get("contents").bodies:
 		if is_instance_valid(body) and body is Actor and (body as Actor).prop != null:

@@ -63,3 +63,18 @@ W=[(0,0,800,190),(0,420,800,480),(0,190,16,420),(784,190,800,420)]
 room('look_wax','a_floor.png',[('la_mound',570,232),('la_wheel',236,392),('la_pile1',140,262),('la_pile2',352,212),('la_pile1',706,392),('la_pile2',452,408),('la_row1',116,186),('la_row2',392,186),('la_row3',623,186)],[],0,W,(380,300),.012)
 warm=(1,.8,.54)
 room('look_floor','b_floor.png',[('lb_books',650,400),('lb_cup',318,262),('lb_slipper',590,300),('lb_stickA',150,330),('lb_stickC',520,404),('lb_stickB',300,408),('lb_stickA',724,250),('lb_stickC',250,212)],[(470,92,120,.95,warm),(462,205,90,.8,warm),(436,250,80,.65,warm)],0,W,(400,320),.012)
+
+for i,f in((1,(112,339)),(2,(112,444)),(3,(112,249))): thing(f'lk_stack{i}',f'lk_stack{i}',f,72,24)
+for i,(w,h) in((1,(210,120)),(2,(130,150)),(3,(250,86))): thing(f'lp_crate{i}',f'lp_crate{i}',((w+40)/2,h+130),w/2-4,24)
+thing('ld_boots','ld_boots',(110,246),84,20)
+room('look_kitchen','k_floor.png',[('lk_stack1',640,268),('lk_stack2',716,236),('lk_stack3',586,398),('lk_stack3',116,214),('lb_stickA',150,384),('lb_stickC',540,226),('lb_stickB',476,398)],[(280,150,330,1.0,(1,.72,.42)),(280,215,170,.55,(1,.72,.42)),(620,60,70,.5,(.6,.85,1))],0,W,(400,320),.012)
+room('look_post','p_floor.png',[('lp_crate1',610,296),('lp_crate2',330,256),('lp_crate3',652,410),('lp_crate2',700,256),('lb_stickC',384,218),('lb_stickA',548,366),('lb_stickB',196,374)],[],0,W,(400,320),.012)
+D_=[(0,0,800,216),(0,420,800,480),(0,216,16,420),(784,216,800,420)]
+room('look_door','d_floor.png',[('ld_boots',566,262)],[(366,186,120,.8,(1,.8,.5)),(372,262,110,.45,(1,.8,.5))],0,D_,(400,320),.85)
+
+from PIL import Image as I_
+g=I_.new('RGBA',(1600,960),(0,255,0,255)); g.save(A+'key_floor.png')
+N=('candelabra','duster','knocker','latchkey','globe')
+for n in N: thing('lf_'+n,'f_'+n,(66,141),20,12)
+room('look_foes','key_floor.png',[('lf_'+n,190+i*105,360) for i,n in enumerate(N)],[],0,[(0,0,800,16),(0,460,800,480),(0,16,16,460),(784,16,800,460)],(400,60),1.0)
+t=open(C+'look_foes/look_foes.tres').read().replace('dark_hall = true\n','').replace('ambient = 1.0\n',''); open(C+'look_foes/look_foes.tres','w').write(t)

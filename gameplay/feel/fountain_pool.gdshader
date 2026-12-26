@@ -5,7 +5,7 @@ render_mode blend_premul_alpha;
 // rings ripple out over it, a few pixels glint, motes rise off it and a soft glow lies round it. As it
 // is drunk dry (`fill` from 1 to 0) its surface sinks smoothly from the rim (the basin's north wall
 // shows more, its floor wet and dark), its light steps down a shade and the glow and motes fade, until
-// a dim puddle lies in the bottom.
+// a dim puddle lies in the bottom. A room may bring a basin of its own (`own_basin`): the liquid is the same.
 //
 // Two layers of one sprite each, stretched over the pool and its margin: the basin (`glow_layer`
 // off), drawn on the floor under the bodies and lit by the room, each art pixel (half a world unit,
@@ -25,6 +25,16 @@ uniform float come : hint_range(0.0, 1.0) = 1.0;
 uniform float clock = 0.0;
 // Which layer this sprite draws: the basin, or its light.
 uniform bool glow_layer = false;
+// A basin of the room's own in place of the cut stone (core/base/room_basin.gd): its picture and where the liquid stands in
+// it (`bed`: red how deep, green how much the liquid covers, blue how far from the pool), a frame's size (world units), which
+// frame, how deep red's 1 is and how far it sinks to dry.
+uniform bool own_basin = false;
+uniform sampler2D basin_art : filter_nearest, repeat_disable;
+uniform sampler2D basin_bed : filter_nearest, repeat_disable;
+uniform vec2 basin_size = vec2(124.0, 108.0);
+uniform float basin_turn = 0.0;
+uniform float basin_deep = 30.0;
+uniform float basin_sinks = 20.0;
 
 // Its shapes (world units): the corners cut off the area, the rim's width round it, how far the glow
 // reaches past the rim, and how far the motes rise.
@@ -33,6 +43,8 @@ const float RIM = 6.0;
 const float GLOW = 14.0;
 const float RISE = 22.0;
 const int MOTES = 12;
+// How far out `bed`'s blue tells (RoomBasin.REACH).
+const float REACH = 24.0;
 
 // The palette (docs/STYLE.md): Outline, Stone, Water, and Ice's light for the brightest glints.
 const vec3 OUTLINE = vec3(0.0784, 0.0706, 0.1216);
@@ -72,6 +84,52 @@ float blotches(vec2 q, float t) {
 	return 0.5 + 0.25 * sin(q.x * 0.21 + t * 0.7) + 0.25 * sin(q.y * 0.27 - q.x * 0.09 - t * 0.5);
 }
 
+// Where the place `q` lies in the basin's pictures (outside them: x under 0).
+vec2 basin_uv(vec2 q) {
+	vec2 at = q - pool_size * 0.5 + basin_size * 0.5;
+	if (at.x < 0.0 || at.y < 0.0 || at.x >= basin_size.x || at.y >= basin_size.y) {
+		return vec2(-1.0);
+	}
+	float wide = float(textureSize(basin_bed, 0).x) * 0.5;
+	return vec2((at.x + basin_turn * basin_size.x) / wide, at.y / basin_size.y);
+}
+
+// What `bed` says at `q`: how deep, how much it covers, how far from the pool (world units).
+vec3 basin_at(vec2 q) {
+	vec2 uv = basin_uv(q);
+	return uv.x < 0.0 ? vec3(0.0, 0.0, REACH) : textureLod(basin_bed, uv, 0.0).rgb * vec3(basin_deep, 1.0, REACH);
+}
+
+// The liquid at `q`, `depth` in from its edge (`north`: under its north rim), its middle and half size `s_centre` and
+// `s_half`: in shadow under the north rim, a light line along its south edge, its body bright with soft crests in broken
+// arcs, glints winking; a shade dimmer as it drains.
+vec3 liquid(vec2 q, float depth, bool north, vec2 s_centre, vec2 s_half, float crest, float blotch, float f) {
+	vec3 c = WATER_1;
+	if (depth < 1.0 && north) {
+		c = OUTLINE;
+	} else if (depth < 2.0 && north) {
+		c = WATER_0;
+	} else if (depth < 0.5) {
+		c = WATER_0;
+	} else if (depth < 1.0 && q.y > s_centre.y && f > 0.2) {
+		c = WATER_2;
+	} else if (crest > 1.0 - 0.3 * f && blotch > 0.45) {
+		c = WATER_2;
+	} else if (crest < -0.85 && blotch > 0.6 && f < 0.7) {
+		c = WATER_0;
+	}
+	float twinkle = hash2(floor(q * 2.0) + floor(clock * 3.0) * 7.0);
+	if (f > 0.25 && twinkle > 1.0 - 0.01 * f) {
+		c = SHINE;
+	}
+	if (f < 0.08 && depth > 1.0) {
+		// The dry puddle: dark, a dull sheen in a corner, a glint now and then.
+		bool sheen = q.x < s_centre.x - s_half.x * 0.2 && q.y < s_centre.y - s_half.y * 0.1 && depth < 3.0;
+		c = sheen ? WATER_1 : WATER_0;
+	}
+	return c;
+}
+
 void fragment() {
 	// The art pixel this is, by its middle, in the pool's own units (its area's top-left at 0).
 	vec2 local = (floor(UV * box_size * 2.0) + 0.5) * 0.5;
@@ -94,6 +152,19 @@ void fragment() {
 	float edge = octagon(q, s_centre, s_half, min(CUT, min(s_half.x, s_half.y)));
 	float round_edge = (length((q - s_centre) / s_half) - 1.0) * min(s_half.x, s_half.y);
 	float ds = mix(round_edge, edge, smoothstep(0.0, 0.6, f));
+	// A room's own basin says itself how deep it is, and so where the surface ends as it sinks.
+	float cover = 1.0;
+	float from_pool = d;
+	bool north = q.y < s_min.y + 2.5;
+	if (own_basin) {
+		vec3 bed = basin_at(q);
+		float sunk = empty * basin_sinks;
+		from_pool = bed.b;
+		d = bed.r > 0.0 ? -bed.r : max(bed.b, 0.01);
+		ds = sunk - bed.r;
+		cover = bed.g;
+		north = basin_at(q - vec2(0.0, 2.0)).r <= sunk;
+	}
 	float crest = crest_at(q, s_centre, clock);
 	float blotch = blotches(q, clock);
 	bool in_liquid = d <= 0.0 && ds <= 0.0;
@@ -103,14 +174,15 @@ void fragment() {
 		// Its light, added: soft round the rim, a wash over the liquid, the crests and glints shining.
 		float strength = f * f;
 		vec3 light = vec3(0.0);
-		if (d > 0.0) {
-			float g = clamp(1.0 - (d - RIM * 0.5) / (GLOW + RIM * 0.5), 0.0, 1.0);
-			light = WATER_2 * g * g * 0.22 * strength;
-		} else if (in_liquid) {
+		if (d > 0.0 || cover < 1.0) {
+			float g = clamp(1.0 - (from_pool - RIM * 0.5) / (GLOW + RIM * 0.5), 0.0, 1.0);
+			light = WATER_2 * g * g * 0.22 * strength * (d > 0.0 ? 1.0 : 1.0 - cover);
+		}
+		if (in_liquid) {
 			float inner = clamp(-ds / 10.0, 0.0, 1.0);
-			light = WATER_1 * (0.16 + 0.14 * inner) * strength;
+			light += WATER_1 * (0.16 + 0.14 * inner) * strength * cover;
 			if (crest > 0.55 && blotch > 0.45) {
-				light += WATER_2 * 0.16 * strength;
+				light += WATER_2 * 0.16 * strength * cover;
 			}
 		}
 		// Motes rising off it, fewer and fainter as it drains, gone when dry.
@@ -128,6 +200,18 @@ void fragment() {
 			}
 		}
 		colour = vec4(light, 0.0);
+	} else if (own_basin) {
+		// Its picture, wet and dark just over the surface; the liquid over it as much as it covers.
+		vec2 uv = basin_uv(q);
+		vec4 bare = uv.x < 0.0 ? vec4(0.0) : textureLod(basin_art, uv, 0.0);
+		if (d <= 0.0 && ds > 0.0) {
+			bare.rgb *= ds < 0.75 ? 0.5 : (ds < 2.5 + 2.0 * blotches(q * 1.7, 0.0) ? 0.78 : 1.0);
+		}
+		float over = in_liquid ? cover : 0.0;
+		vec3 wet = over > 0.0 ? liquid(q, -ds, north, s_centre, s_half, crest, blotch, f) : vec3(0.0);
+		float under = bare.a * (1.0 - over);
+		float whole = over + under;
+		colour = whole > 0.0 ? vec4((wet * over + bare.rgb * under) / whole, whole) : vec4(0.0);
 	} else if (d > RIM) {
 		colour = vec4(0.0);
 	} else if (d > 0.0) {
@@ -177,34 +261,7 @@ void fragment() {
 		}
 		colour = vec4(c, 1.0);
 	} else {
-		// The liquid: in shadow under the north rim, a light line along its south edge, its body bright
-		// with soft crests in broken arcs, glints winking; a shade dimmer as it drains.
-		float depth = -ds;
-		vec3 c = WATER_1;
-		bool north = q.y < s_min.y + 2.5;
-		if (depth < 1.0 && north) {
-			c = OUTLINE;
-		} else if (depth < 2.0 && north) {
-			c = WATER_0;
-		} else if (depth < 0.5) {
-			c = WATER_0;
-		} else if (depth < 1.0 && q.y > s_centre.y && f > 0.2) {
-			c = WATER_2;
-		} else if (crest > 1.0 - 0.3 * f && blotch > 0.45) {
-			c = WATER_2;
-		} else if (crest < -0.85 && blotch > 0.6 && f < 0.7) {
-			c = WATER_0;
-		}
-		float twinkle = hash2(floor(q * 2.0) + floor(clock * 3.0) * 7.0);
-		if (f > 0.25 && twinkle > 1.0 - 0.01 * f) {
-			c = SHINE;
-		}
-		if (f < 0.08 && depth > 1.0) {
-			// The dry puddle: dark, a dull sheen in a corner, a glint now and then.
-			bool sheen = q.x < s_centre.x - s_half.x * 0.2 && q.y < s_centre.y - s_half.y * 0.1 && depth < 3.0;
-			c = sheen ? WATER_1 : WATER_0;
-		}
-		colour = vec4(c, 1.0);
+		colour = vec4(liquid(q, -ds, north, s_centre, s_half, crest, blotch, f), 1.0);
 	}
 	float shown_share = clamp(come, 0.0, 1.0);
 	COLOR = vec4(colour.rgb * (glow_layer ? shown_share : colour.a * shown_share), colour.a * shown_share);

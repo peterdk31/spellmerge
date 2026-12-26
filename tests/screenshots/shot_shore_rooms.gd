@@ -68,10 +68,7 @@ func _stand(room: RoomBase) -> Vector2:
 
 
 func _enter(room: RoomBase) -> bool:
-	var map := BiomeMap.new()
-	map.add_room(room.id, Vector2.ZERO, int(_args.get("mirror", "0")))
-	map.work_out_depths()
-	if not _flow.call("start_biome", 0, map, [] as Array[RoomFight]) or not await wait_for(func() -> bool: return _flow.call("get_wizard", 0) != null, 600):
+	if not _flow.call("start_biome", 0, _laid(room), [] as Array[RoomFight]) or not await wait_for(func() -> bool: return _flow.call("get_wizard", 0) != null, 600):
 		fail("%s did not start" % room.id)
 		return false
 	_wizard = _flow.call("get_wizard", 0) as Actor
@@ -86,6 +83,14 @@ func _enter(room: RoomBase) -> bool:
 		run.wait = 1.0e9
 	await _pass(60)
 	return true
+
+
+## The map that is `room` alone, laid as `--mirror` says.
+func _laid(room: RoomBase) -> BiomeMap:
+	var map := BiomeMap.new()
+	map.add_room(room.id, Vector2.ZERO, int(_args.get("mirror", "0")))
+	map.work_out_depths()
+	return map
 
 
 func _hud(on: bool) -> void:

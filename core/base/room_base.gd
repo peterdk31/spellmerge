@@ -154,6 +154,8 @@ const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagst
 ## How its sea looks where its ground is water (`RoomSea`): the surf, its tide's waves and the clear water
 ## they leave. Null: no surf, and the water every place has.
 @export var sea: RoomSea = null
+## What its fountain's pool lies in (`RoomBasin`). Null (the default): the cut-stone basin. Drawn only.
+@export var basin: RoomBasin = null
 
 ## The layout metadata a biome's laid room carries the biome it stands in under (`room_built`'s layout;
 ## `BiomeMap.biome_id_of`): not its template's `biome` where the room is borrowed.
@@ -273,6 +275,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 		found.append_array(tide.problems(String(id)))
 	if sea != null:
 		found.append_array(sea.problems(String(id)))
+	if basin != null:
+		found.append_array(basin.problems(String(id)))
 	return found
 
 

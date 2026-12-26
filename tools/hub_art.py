@@ -20,13 +20,23 @@ Point = tuple[float, float]
 STONE = dict(material="Stone", raised=True)
 BOARD = dict(material="Wood", surface="board")
 GRAIN = dict(material="Wood", surface="grain")
-# The wizard's robe and hat: old gold-brown, as near the hat the intro first gave him as a thing on the
-# island may be (Blight is the enemies' spells').
-ROBE = "Oil"
+# The wizard's robe and hat: Night, the cloth he wears wherever he is drawn, its hems sewn with gold (`stitches`).
+ROBE = "Night"
 
 
 def flat(material: str, shade: int) -> dict:
     return dict(material=material, colour=PALETTE[material][shade], seam=False)
+
+
+def stitches(points: list[Point], gap: float = 2.2) -> list[Part]:
+    """Gold stitches along a hem, a short one every `gap` units."""
+    parts: list[Part] = []
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        long = math.hypot(x1 - x0, y1 - y0)
+        for k in range(int(long / gap)):
+            a, b = (k * gap + 0.4) / long, (k * gap + 1.4) / long
+            parts += p.line([(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a), (x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)], PALETTE["Spark"][1], 0.3)
+    return parts
 
 
 # --- the fire: a cracked cauldron ---------------------------------------------------------------
@@ -221,6 +231,7 @@ def effigy(lean: float = 0.0, hat: float = 0.0, beard: float = 0.0, eyes: str = 
         parts.append(poly([(sx + side * 3.0, 23.4), (sx + side * 14.8, 26.0), (sx + side * 16.4, 33.8), (sx + side * 12.0, 33.0), (sx + side * 5.0, 30.0)], bevel=0.9, **robe))
     parts.append(poly([(x - 8.0, 44.0), (x - 9.8, 48.6), (x - 5.0, 46.6), (x - 2.0, 49.4), (x + 2.6, 46.8), (x + 6.0, 49.0), (x + 9.4, 47.6), (x + 8.0, 43.8)], **straw, seed=15))
     parts.append(poly([(sx - 6.0, 23.0), (sx + 6.0, 23.0), (x + 8.8, 36.0), (x + 10.4, 46.4), (x + 5.0, 45.0), (x, 47.0), (x - 5.4, 45.2), (x - 10.4, 46.6), (x - 8.8, 36.0)], bevel=1.1, **robe))
+    parts += stitches([(x - 9.4, 44.8), (x - 5.2, 43.4), (x, 45.2), (x + 5.0, 43.2), (x + 9.4, 44.6)])
     # The target on his belly.
     ty = 38.6
     tx = x + lean * 0.4
@@ -459,7 +470,9 @@ def wardrobe(frame: int) -> list[Part]:
             hem = 60.0 + (i % 2) * 4.0
             if abs(x - 36.0) < 6.0 and frame >= 3:
                 x += -2.4 if x < 36.0 else 2.4
-            parts.append(poly([(x - 3.0, 26.0), (x + 3.0, 26.0), (x + 4.8, hem), (x, hem - 1.6), (x - 4.8, hem)], bevel=0.9, material=(ROBE, "Mana", ROBE, "Leaf")[i]))
+            parts.append(poly([(x - 3.0, 26.0), (x + 3.0, 26.0), (x + 4.8, hem), (x, hem - 1.6), (x - 4.8, hem)], bevel=0.9, material=ROBE))
+            parts += p.line([(x - 1.0, 28.0), (x - 1.8, hem - 5.0)], PALETTE[ROBE][2], 0.45)
+            parts += stitches([(x - 4.2, hem - 2.0), (x, hem - 3.6), (x + 4.2, hem - 2.0)])
         parts.append(poly([(24.0, 72.4), (25.0, 66.0), (31.0, 65.0), (32.0, 69.0), (37.0, 70.0), (37.0, 72.4)], bevel=0.7, material="Skin"))
     y = 44.0
     for x in (33.6, 38.6):
@@ -811,6 +824,7 @@ def heap() -> list[Part]:
     parts.append(rod((8.6, 39.0), (3.6, 39.4), 2.4, material="Wood"))
     parts.append(ball((42.0, 23.6), 8.0, 2.0, lean=0.5, material=ROBE))
     parts.append(poly([(37.0, 23.0), (40.0, 14.6), (46.4, 13.0), (44.0, 17.6), (47.0, 23.0)], bevel=0.8, material=ROBE))
+    parts += p.line([(37.4, 21.6), (46.6, 21.6)], PALETTE["Spark"][1], 0.7)
     parts.append(ball((26.0, 38.4), 5.4, 3.0, material="Stone", raised=True))
     parts.append(ball((58.0, 39.0), 3.6, 2.6, material="Water"))
     return parts
@@ -824,7 +838,7 @@ LOST = 4
 def lost(which: int) -> list[Part]:
     """0 a hat, 1 a boot, 2 a chair, 3 a rubber duck."""
     if which == 0:
-        return [ball((12.0, 17.0), 9.0, 2.6, lean=0.6, material=ROBE), poly([(7.0, 16.0), (10.0, 6.6), (17.4, 4.6), (14.6, 9.6), (17.0, 16.0)], bevel=0.9, material=ROBE)]
+        return [ball((12.0, 17.0), 9.0, 2.6, lean=0.6, material=ROBE), poly([(7.0, 16.0), (10.0, 6.6), (17.4, 4.6), (14.6, 9.6), (17.0, 16.0)], bevel=0.9, material=ROBE), *p.line([(7.6, 14.6), (16.6, 14.6)], PALETTE["Spark"][1], 0.7), *stitches([(4.0, 17.6), (12.0, 18.6), (20.0, 17.0)])]
     if which == 1:
         return [rod((9.0, 4.6), (9.4, 15.0), 3.2, material="Wood"), rod((9.6, 17.6), (17.4, 18.2), 3.0, material="Wood"), ball((9.0, 3.6), 3.4, 1.2, colour=OUTLINE)]
     if which == 2:
@@ -837,7 +851,7 @@ def garments(which: int) -> list[Part]:
     """The washing, a piece at a time, each hung from its top middle (24 x 36): 0 a robe, 1 long
     drawers, 2 a pair of socks, 3 a hat drying point down."""
     if which == 0:
-        return [poly([(3, 3), (21, 3), (23, 18), (18.6, 17), (20, 31), (4, 31), (5.4, 17), (1, 18)], bevel=1.0, material=ROBE)]
+        return [poly([(3, 3), (21, 3), (23, 18), (18.6, 17), (20, 31), (4, 31), (5.4, 17), (1, 18)], bevel=1.0, material=ROBE), *stitches([(4.6, 28.8), (19.4, 28.8)]), box(13.6, 20.0, 17.0, 23.4, bevel=0.4, material="Fire")]
     if which == 1:
         return [poly([(5, 3), (19, 3), (20.4, 29), (14, 29), (12, 15), (10, 29), (3.6, 29)], bevel=0.9, material="Bone"), *[ball((x, 7.0), 1.0, 1.0, **flat("Fire", 1)) for x in (9.0, 15.0)]]
     if which == 2:
@@ -845,7 +859,7 @@ def garments(which: int) -> list[Part]:
         for x in (6.0, 15.0):
             parts += [rod((x, 3.4), (x, 14.0), 1.9, material="Bone"), rod((x, 15.6), (x + 3.4, 17.0), 1.9, material="Fire"), box(x - 1.8, 6.0, x + 1.8, 7.4, **flat("Fire", 0))]
         return parts
-    return [poly([(4, 4), (20, 4), (15, 16), (15.6, 23), (12.0, 18)], bevel=0.9, material=ROBE), box(2.0, 2.4, 22.0, 5.2, material=ROBE)]
+    return [poly([(4, 4), (20, 4), (15, 16), (15.6, 23), (12.0, 18)], bevel=0.9, material=ROBE), box(2.0, 2.4, 22.0, 5.2, material=ROBE), *p.line([(5.0, 6.8), (19.2, 6.8)], PALETTE["Spark"][1], 0.7)]
 
 
 def line_posts() -> list[Part]:

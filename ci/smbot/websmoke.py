@@ -79,6 +79,8 @@ class Chrome:
     def poll(self, deadline: float) -> dict | None:
         if self.events:
             return self.events.pop(0)
+        if b"\0" in self._buf:  # Read already, with the one before it: the pipe has nothing to say of it.
+            return self._read()
         ready, _, _ = select.select([self._from_chrome], [], [], max(0.0, deadline - time.monotonic()))
         return self._read() if ready else None
 

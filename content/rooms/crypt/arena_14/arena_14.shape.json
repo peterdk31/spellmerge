@@ -1,12 +1,12 @@
 {
-	"about": "The crypt's Ossuary niches (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark its north side, a wall of stacked bones along the lip broken by two niches, each heaped with bones and skulls, candles lit before them. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, south) and behind the bone wall by pins. tools/ground_shape.py draws arena_14_ground.tscn and its art from this.",
+	"about": "The crypt's Ossuary niches (docs/milestones/connected-biomes.md, CB13): a fight room, a floating slab of the crypt's flagstones; its landmark its north side, a wall of stacked bones along the lip broken by two niches, each heaped with bones and skulls, candles lit before them. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall), held straight under its sockets (west, east, south) and behind the bone wall by pins. tools/ground_shape.py draws arena_14_ground.tscn and its art from this.",
 	"size": [
 		704,
 		576
 	],
 	"seed": 137,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"frame": {
@@ -71,12 +71,13 @@
 				"PlayerSpawns",
 				"EnemySpawns",
 				"Props",
-				"Decor"
+				"Decor",
+				"FloorKept"
 			]
 		}
 	},
 	"areas": [
-		{"ground": "flagstone_broad", "centre": [352, 270], "radii": [100, 90], "rough": [[44, 0.22], [14, 0.08]], "seed": 25}
+		{"ground": "tomb_flagstone_broad", "centre": [352, 270], "radii": [100, 90], "rough": [[44, 0.22], [14, 0.08]], "seed": 25}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[122, 140], [467, 214], [586, 290]]},

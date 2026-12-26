@@ -172,76 +172,130 @@
       "prompt": "One candle's flame, 6 frames side by side: an amber tongue with a gold heart, white at its root, rising and sinking. (8x10 units, 6 frames side by side). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, no outline, for it lies flat. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
     },
     {
-      "path": "art/tilesets/crypt/workbench@2x.png",
+      "path": "art/tilesets/crypt/bank_low@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "A wooden workbench where staffs were mended: one lies in its vice, a saw, shavings and a candle end on it, a drawer and spare parts under it. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/staff_rack@2x.png",
+      "path": "art/tilesets/crypt/bank_low_flames@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "A wooden rack of six worn-out wizard's staffs with a gap between them and a label under the gap. (64x32 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The flames of a piece of the bank of candles, 4 frames of 40 units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/rim_wall@2x.png",
+      "path": "art/tilesets/crypt/bank_low_b@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "What is left of a wall of dressed stone, high at its left and stepping down, a crack through it. (64x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/rim_low@2x.png",
+      "path": "art/tilesets/crypt/bank_low_b_flames@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "The two lowest courses of a broken wall. (64x28 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The flames of a piece of the bank of candles, 4 frames of 40 units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/rim_niche@2x.png",
+      "path": "art/tilesets/crypt/bank_mid@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "A broken wall with an arched niche in it, two old staffs with tags stood in the niche. (64x50 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/rim_shelf@2x.png",
+      "path": "art/tilesets/crypt/bank_mid_flames@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "A broken wall with shelves let into it: books, a pot, a skull, an old staff, one board hanging by its last nail. (64x48 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The flames of a piece of the bank of candles, 4 frames of 40 units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/rim_stairs@2x.png",
+      "path": "art/tilesets/crypt/bank_mid_b@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "Stone stairs going up along a broken wall to nothing. (56x50 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
     },
     {
-      "path": "art/tilesets/crypt/rim_steps_down@2x.png",
+      "path": "art/tilesets/crypt/bank_mid_b_flames@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
-      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's looks, docs/milestones/crypt-looks.md, 2026-12-23)",
-      "prompt": "Stone steps going down off an edge into the dark, the last one loose. (40x40 units). Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, part by part from rods, balls, bevelled polygons and rings: lit from the top-left in three shades of its material, the base the most, with its material's surface where it has one, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The flames of a piece of the bank of candles, 4 frames of 40 units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/tilesets/crypt/bank_high@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/tilesets/crypt/bank_high_flames@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The flames of a piece of the bank of candles, 4 frames of 40 units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/tilesets/crypt/bank_high_b@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "A piece of a great bank of many small candles on brass rails gone green. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/tilesets/crypt/bank_high_b_flames@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (painted by tools/crypt_wall_art.py from shape and light rules of its own; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "The flames of a piece of the bank of candles, 4 frames of 40 units. Drawn at 2x detail (two art pixels a world unit, drawn at half size in the game) for a top-down pixel game, bone-grey stone and small warm flames, light from the candles; no player colours."
+    },
+    {
+      "path": "art/tilesets/crypt/stub_bucket@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "An iron bucket of candle stubs. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
+    },
+    {
+      "path": "art/tilesets/crypt/tally@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "Claude (drawn by tools/crypt_art.py from shape and light rules of its own, on tools/sprite_rules.py; the crypt's new look, docs/milestones/crypt-looks.md, 2026-12-26)",
+      "prompt": "Tally marks scratched into the floor. Drawn at 2x detail for a top-down pixel game, part by part from rods, balls and bevelled polygons, lit from the top-left in three shades of its material. Palette colours only; no player colours; every pixel fully clear or fully opaque."
     }
   ]
 }

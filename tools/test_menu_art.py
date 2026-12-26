@@ -61,6 +61,20 @@ class DrawTest(unittest.TestCase):
 
 
 @unittest.skipUnless(HAS_NUMPY, "the PNG reader and writer need numpy")
+@unittest.skipUnless(HAS_NUMPY, "needs numpy")
+class ClothTest(unittest.TestCase):
+    def test_the_wizards_cloth_is_violet_in_the_holes_light(self) -> None:
+        """As menu_part.gdshader shows it: squared, then in the hole's warm light."""
+        import numpy as np
+        from menu_art import wizard
+
+        warm = np.array([1.12, 0.93, 0.66])
+        warm = warm / warm.dot([0.35, 0.45, 0.2]) * 0.75 + 0.25
+        red, green, blue = wizard.CLOTH[1] ** 2 * warm
+        self.assertGreater(blue, red * 1.2)
+        self.assertGreater(red, green * 1.2)
+
+
 class PngTest(unittest.TestCase):
     def test_a_picture_reads_back_as_written(self) -> None:
         import numpy as np

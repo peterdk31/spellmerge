@@ -73,13 +73,13 @@ def book() -> Sprite:
 
 
 def slipper() -> Sprite:
-    """A slipper, sea teal like the robe, its toe curled up."""
+    """One of the wizard's slippers, red wherever they are drawn, its toe curled up."""
     layer = Layer(-32, -26, 64, 48)
     x, y = layer.x, layer.y
     shoe = in_polygon(x, y, [
         (-25, 3), (-24, 11), (14, 12), (24, 6), (27, -3), (24, -12), (18, -13), (20, -6), (16, -1), (4, -3),
         (-6, -9), (-24, -8)])
-    layer.put(shoe, PALETTE["water"][1], facing(x / 40, (y - 2) / 11, 0.6), part=1)
+    layer.put(shoe, PALETTE["fire"][1], facing(x / 40, (y - 2) / 11, 0.6), part=1)
     layer.put(shoe & (y > 8), PALETTE["wood"][1], facing(x * 0, x * 0 + 0.6, x * 0 + 0.6), part=2)
     lining = ((x + 15) / 9) ** 2 + ((y + 7) / 3.6) ** 2 < 1
     layer.put(lining, PALETTE["bone"][1], facing(x * 0, x * 0 - 0.4, x * 0 + 0.8), part=3)

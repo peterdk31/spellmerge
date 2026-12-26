@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://core/base/staff_item.gd" id="staff_item"]
 [ext_resource type="Resource" path="res://content/wizard/staffs/star/star.tres" id="star"]
 [ext_resource type="Resource" path="res://content/props/hall_candle/hall_candle.tres" id="hall_candle"]
-[ext_resource type="Resource" path="res://content/props/crypt_pillar/crypt_pillar.tres" id="crypt_pillar"]
+[ext_resource type="Resource" path="res://content/props/castle_wax_pillar/castle_wax_pillar.tres" id="castle_wax_pillar"]
 [ext_resource type="Resource" path="res://content/enemies/training_dummy/training_dummy.tres" id="training_dummy"]
 [ext_resource type="Resource" path="res://content/enemies/ember_imp/ember_imp.tres" id="ember_imp"]
 [ext_resource type="Resource" path="res://content/enemies/rime_crook/rime_crook.tres" id="rime_crook"]
@@ -118,42 +118,42 @@ prop = ExtResource("hall_candle")
 [node name="Pillar1" type="Node2D" parent="Props"]
 position = Vector2(440, 264)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar2" type="Node2D" parent="Props"]
 position = Vector2(440, 464)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar3" type="Node2D" parent="Props"]
 position = Vector2(616, 264)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar4" type="Node2D" parent="Props"]
 position = Vector2(616, 464)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar5" type="Node2D" parent="Props"]
 position = Vector2(784, 264)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar6" type="Node2D" parent="Props"]
 position = Vector2(784, 464)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar7" type="Node2D" parent="Props"]
 position = Vector2(960, 216)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Pillar8" type="Node2D" parent="Props"]
 position = Vector2(960, 512)
 script = ExtResource("prop")
-prop = ExtResource("crypt_pillar")
+prop = ExtResource("castle_wax_pillar")
 
 [node name="Dummies" type="Node2D" parent="."]
 

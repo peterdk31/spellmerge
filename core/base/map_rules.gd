@@ -693,8 +693,8 @@ func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
 	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
 
 
-## True when a map by these rules may hold `room`: its own biome's, or borrowed for a kind (or a bridge,
-## or a seam) this biome has none of its own for.
+## True when a map by these rules may hold `room`: its own biome's, or borrowed for a kind they ask for (`_asks_for`), a bridge
+## or a seam this biome has none of its own for.
 func may_hold(content: RunContent, room: RoomBase) -> bool:
 	if room.biome == biome:
 		return true
@@ -704,7 +704,15 @@ func may_hold(content: RunContent, room: RoomBase) -> bool:
 		return true
 	if room.walkway:
 		return _walkways_from(content, room.seam).has(room.biome)
-	return room.kinds.any(func(kind_id: StringName) -> bool: return rooms_from(content, kind_id).has(room.biome))
+	return room.kinds.any(func(kind_id: StringName) -> bool: return _asks_for(content, kind_id) and rooms_from(content, kind_id).has(room.biome))
+
+
+## True when a map by these rules may ask for a room that hosts `kind_id`: a line's or the start's. Rules with no lines (a
+## chamber level's, whose table is `ChamberRules`') may ask for any.
+func _asks_for(content: RunContent, kind_id: StringName) -> bool:
+	if kinds.is_empty() or hosted_by(content, start_kind) == kind_id:
+		return true
+	return kinds.any(func(line: KindRule) -> bool: return line != null and hosted_by(content, line.kind) == kind_id)
 
 
 ## The biomes the pieces `is_such` (a room, true for one of the sort asked) come from: this one when it

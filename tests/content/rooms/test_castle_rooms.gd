@@ -33,7 +33,7 @@ func test_each_is_a_dark_hall_of_a_trial_run() -> void:
 		check(room != null and room.dark_hall, "%s: a dark hall" % id)
 		var run := _registry.get_resource(&"runs", HALLS[id]) as RunDefinition
 		check(run != null and run.trial, "%s: from the developer menu" % id)
-		check(run != null and run.biomes.size() == 1 and run.biomes[0].biome == room.biome, "%s: that run is this room" % id)
+		check(run != null and run.biomes.size() == 1 and run.biomes[0].start_room == id, "%s: that run is this room" % id)
 
 
 func test_they_begin_with_no_candle_lit_and_have_no_more_than_a_hall_may() -> void:

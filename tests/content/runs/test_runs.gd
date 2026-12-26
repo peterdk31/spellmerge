@@ -21,7 +21,7 @@ func test_every_run_can_be_made_from_the_content() -> void:
 
 func test_the_crypt_run_has_its_biome_s_rooms() -> void:
 	var crypt := _registry.get_resource(&"runs", &"crypt") as RunDefinition
-	check(crypt != null and crypt.biomes.size() == 4, "the crypt run, its four levels (open-world OW11)")
+	check(crypt != null and crypt.biomes.size() == 5, "the crypt run, its five levels")
 	if crypt == null or crypt.biomes.is_empty():
 		return
 	var rules: MapRules = crypt.biomes[0]
@@ -83,17 +83,19 @@ func test_the_chambers_weigh_the_castaway_by_the_players() -> void:
 
 
 ## The castle gardens are the last place of the chamber runs (docs/milestones/castle-gardens.md), with the
-## Rake halfway and the Shears in its hall, and of the world run, the Rake in its lair; every kind of room
-## of their own but what they borrow.
-func test_every_run_ends_in_the_castle_gardens() -> void:
+## Rake halfway and the Shears in its hall, and the fourth of the world run, the Rake in its lair, before the wizard's
+## castle; every kind of room of their own but what they borrow.
+func test_every_run_has_the_castle_gardens_fourth() -> void:
 	var content: RunContent = _registry.run_content()
 	for id: StringName in [&"crypt", &"chambers", &"chambers_long"]:
 		var played := _registry.get_resource(&"runs", id) as RunDefinition
-		check_equal(played.world_biomes(), 4, "%s: four levels" % id)
-		var rules: MapRules = played.level_rules()[-1]
-		check_equal([rules.biome, rules.display_name], [&"gardens", "The Castle Gardens"], "%s: the last the gardens" % id)
+		check_equal(played.world_biomes(), 4 if played.is_chambers() else 5, "%s: its levels" % id)
+		var rules: MapRules = played.level_rules()[3]
+		check_equal([rules.biome, rules.display_name], [&"gardens", "The Castle Gardens"], "%s: the fourth the gardens" % id)
 		if played.is_chambers():
 			check(played.chambers[-1].mini_boss_row > 0, "%s: a mini boss halfway" % id)
+		else:
+			check_equal([played.level_rules()[-1].biome, played.last_place()], [&"castle", 4], "%s: the last the wizard's castle" % id)
 		var shapes: Dictionary = _registry.run_shapes(played)
 		for pair: Array in [[&"boss", &"boss_shears"], [&"lair", &"rake_lawn"], [&"rest", &"gardens_rest"], [&"shop", &"gardens_shop"]]:
 			var stands: Array[RoomBase] = rules.biome_templates(content, shapes, pair[0], 1)

@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "art/grounds/jungle_den/jungle_den_ground_floor.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The floor of The Den, drawn per pixel by tools/ground_shape.py from content/rooms/shore/jungle_den/jungle_den.shape.json: moss and leaf litter, its edge a crumbled lip; clear wherever a body may not stand."
+		},
+		{
+			"path": "art/grounds/jungle_den/jungle_den_ground_floor@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The same floor of The Den at 2x detail, by tools/ground_shape.py from content/rooms/shore/jungle_den/jungle_den.shape.json."
+		},
+		{
+			"path": "art/grounds/jungle_den/jungle_den_ground_glow.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The green dark falling off round The Den, at half size, by tools/ground_shape.py from content/rooms/shore/jungle_den/jungle_den.shape.json."
+		},
+		{
+			"path": "art/grounds/jungle_den/jungle_den_ground_under@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-26)",
+			"prompt": "The bank of earth and roots under the south edge of The Den, at 2x detail, by tools/ground_shape.py from content/rooms/shore/jungle_den/jungle_den.shape.json."
+		}
+	]
+}

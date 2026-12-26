@@ -1,0 +1,57 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.3,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 2612
+	},
+	"layers": [
+		{
+			"name": "tick",
+			"source": "knocks",
+			"pitch": 1750,
+			"snaps": [
+				[
+					0,
+					0.9
+				]
+			],
+			"ring": 0.05,
+			"edge": 5,
+			"gain": -2
+		},
+		{
+			"name": "case",
+			"source": "knocks",
+			"pitch": 520,
+			"snaps": [
+				[
+					0.001,
+					0.7
+				]
+			],
+			"ring": 0.06,
+			"edge": -2,
+			"gain": -7
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.8,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 45
+			}
+		],
+		"limit": 8
+	},
+	"gain": -5,
+	"notes": "Stopped time runs out: one small tick of the same watch."
+}

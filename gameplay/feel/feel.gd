@@ -110,6 +110,7 @@ const StandInsScript := preload("res://gameplay/feel/stand_ins.gd")
 const PulseRingsScript := preload("res://gameplay/feel/pulse_rings.gd")
 const LobLooksScript := preload("res://gameplay/feel/lob_looks.gd")
 const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
+const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
 const ThunderboltLooksScript := preload("res://gameplay/feel/thunderbolt_looks.gd")
 const BellLooksScript := preload("res://gameplay/feel/bell_looks.gd")
 const SawLooksScript := preload("res://gameplay/feel/saw_looks.gd")
@@ -187,6 +188,9 @@ const UnseenRoomsScript := preload("res://gameplay/feel/unseen_rooms.gd")
 const RimRuinsScript := preload("res://gameplay/feel/rim_ruins.gd")
 const SurfScript := preload("res://gameplay/feel/surf.gd")
 const WindowWatchersScript := preload("res://gameplay/feel/window_watchers.gd")
+const PassersScript := preload("res://gameplay/feel/passers.gd")
+const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
+const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 const DecalPagesScript := preload("res://gameplay/feel/decal_pages.gd")
 const UnseenStandingScript := preload("res://gameplay/feel/unseen_standing.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
@@ -217,8 +221,11 @@ const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
 const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
+const GhostLookScript := preload("res://gameplay/feel/ghost_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
+const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
+const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
@@ -665,7 +672,9 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
-## The long shades of what stands in a low light and changes (`cast_shades.gd`).
+## The long shades of what stands in a low light and changes: those of the rooms that name their light
+## (`lit_shades.gd`), and the castle gardens' (`cast_shades.gd`).
+var _lit_shades: LitShadesScript = null
 var _cast_shades: CastShadesScript = null
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
 var _bed_aim: BedAimScript = null
@@ -724,8 +733,14 @@ var _entrance_look: EntranceLook = null
 var _burials: Burials = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
+## Bodies that got up again as ghosts (`ghost_look.gd`).
+var _ghost_look: GhostLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
 var _hover_end_look: HoverEndLookScript = null
+## Time standing still: the watch's face, the drained enemies, the dust (`stopped_time_look.gd`).
+var _stopped_time_look: StoppedTimeLookScript = null
+## The clock the status looks are drawn by: Feel's, but still while time stands still.
+var _status_clock: float = 0.0
 ## The party's camera: it holds this machine's wizards (`Frames.seats_here`), eased as it is drawn.
 var party_camera: PartyCameraScript = PartyCameraScript.new()
 ## The telegraph lanes of casts winding up (`lane` cue parts; docs/milestones/cast-timing.md, T6b).
@@ -820,6 +835,11 @@ var _rim_ruins: RimRuinsScript = RimRuinsScript.new()
 var _surf: SurfScript = SurfScript.new()
 ## The wizard's shadow in the castle gardens' windows (`window_watchers.gd`).
 var _window_watchers: WindowWatchersScript = WindowWatchersScript.new()
+## The wizard going by behind his castle's arches (`passers.gd`), and the eyes in its rooms' art (`watching_eyes.gd`).
+var _passers: PassersScript = PassersScript.new()
+var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
+## The door of the world's last place, where a room draws one (`last_door.gd`).
+var _last_door: LastDoorScript = LastDoorScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
 ## What stands there, hidden one by one (the owner, 2026-11-21, on #899): the bodies and the rooms'
 ## mists (`unseen_standing.gd`), and the looks that draw what lies on the floor, each told the dark's
@@ -1227,6 +1247,7 @@ func _ready() -> void:
 	ShaderWarmupScript.want(StormWeather.ROOF, ShaderWarmupScript.MESH)
 	ShaderWarmupScript.want(StormWeather.RAIN, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(OrbLooks.SHADER, ShaderWarmupScript.BATCH)
+	ShaderWarmupScript.want(LampHalosScript.SHADER, ShaderWarmupScript.BATCH)
 	for i in SHOWN_BEAM_SLOTS:
 		_shown_beam_paths.append(_job_beams._make_beam_path())
 	_shown_beam_shader.resize(SHOWN_BEAM_SLOTS)
@@ -1269,7 +1290,12 @@ func _ready() -> void:
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
 	# On the floor, under the water, the cover and the marks.
+	_lit_shades = LitShadesScript.new(MARK_Z)
+	_lit_shades.name = "LitShades"
+	_lit_shades.bind(events, registry)
+	add_child(_lit_shades)
 	_cast_shades = CastShadesScript.new(MARK_Z)
+	_cast_shades.lit = _lit_shades
 	_cast_shades.name = "CastShades"
 	add_child(_cast_shades)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
@@ -1336,10 +1362,19 @@ func _ready() -> void:
 	_fade_look.burrows.ground.z_index = MARK_Z
 	_fade_look.sinks.lift_of = _leap_look.height_of
 	add_child(_fade_look)
+	_ghost_look = GhostLookScript.new()
+	_ghost_look.name = "GhostLook"
+	add_child(_ghost_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
 	add_child(_hover_end_look)
+	_stopped_time_look = StoppedTimeLookScript.new()
+	_stopped_time_look.name = "StoppedTimeLook"
+	_stopped_time_look.z_index = MARK_Z
+	_stopped_time_look.air_z = MOTE_Z
+	_stopped_time_look.play_cue = _play_look_cue
+	add_child(_stopped_time_look)
 	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
 	_sweeps = SweepLookScript.new(MARK_Z)
 	_sweeps.play_cue = _play_look_cue
@@ -1532,6 +1567,11 @@ func _ready() -> void:
 	_surf.bind(events, registry)
 	_rim_ruins.bind(events, registry)
 	_window_watchers.bind(events)
+	_passers.dust = _drop_dust
+	_passers.bind(events)
+	_watching_eyes.bind(events)
+	_last_door.bind(events)
+	_gather_doors.lamps_by = _last_door.lamps_of
 	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)
@@ -1930,7 +1970,9 @@ func step(real_delta: float) -> void:
 	if _status_looks != null:
 		_status_looks.combat = combat
 		var table: ActorsView = _actor_view()
-		_status_looks.step(real_delta, _clock, _spectacle.view_boxes(), table.drawn if table != null else null)
+		# What lies on the bodies stands still with them (its picture; the clock is one for all of them).
+		_status_clock += real_delta * (1.0 - (_stopped_time_look.drain() if _stopped_time_look != null else 0.0))
+		_status_looks.step(real_delta, _status_clock, _spectacle.view_boxes(), table.drawn if table != null else null)
 	if _reel_lines != null:
 		_reel_lines.combat = combat
 		_reel_lines.step(real_delta)
@@ -1985,8 +2027,12 @@ func step(real_delta: float) -> void:
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)
+	if _ghost_look != null:
+		_ghost_look.step(_actor_table(), _near_bodies, real_delta)
 	if _hover_end_look != null:
 		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
+	if _stopped_time_look != null:
+		_stopped_time_look.step(_actor_table(), _near_bodies, real_delta)
 	if not _rise_motes.is_valid():
 		_rise_motes = _throw_rise_motes
 	if _departure_rise != null:
@@ -2001,8 +2047,12 @@ func step(real_delta: float) -> void:
 	var focus: Vector2 = _job_view._focus(picture)
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
+	_lit_shades.step(real_delta)
 	_cast_shades.step()
 	_window_watchers.step(real_delta, picture, _actor_view())
+	_passers.step(real_delta, picture)
+	_watching_eyes.step(real_delta, picture, _actor_view())
+	_last_door.step(real_delta, _actor_view())
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
 	_bed_aim.step(real_delta, _actor_view(), _cover_rooms.beds, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _near_bodies)
 	_cover_rooms.hand_aim(_bed_aim)
@@ -2033,6 +2083,7 @@ func step(real_delta: float) -> void:
 		_wind_gathers.spells = spells
 		_wind_gathers.flash_on = flash_enabled
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
+	_spectacle.flashes = flash_enabled
 	_spectacle.step(_clock, _actor_table())
 	_profile_mark(4)
 	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), seats_here, _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
@@ -2817,6 +2868,11 @@ func _place_now(body: Node2D) -> Vector2:
 func _place_seen(body: Node2D) -> Vector2:
 	var table: ActorsView = _actor_view()
 	return table.place_of(body) if table != null else body.global_position
+
+
+## A mote of dust shaken loose `high` px over the floor at `at` (`passers.gd`).
+func _drop_dust(at: Vector2, high: float) -> void:
+	_spectacle.drop_dust(at, high)
 
 
 ## A departing wizard's motes (`DepartureRise`): light off its beam, along its trail.

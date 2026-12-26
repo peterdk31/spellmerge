@@ -618,16 +618,19 @@ func step(delta: float) -> void:
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
-		if adds_calls.step(delta, _stand_add):
-			adds.changed = true
-		adds_circles.step(delta)
+		var foes_stand: bool = _foes_stand()
+		if not foes_stand:
+			if adds_calls.step(delta, _stand_add):
+				adds.changed = true
+			adds_circles.step(delta)
 		_tell_callers()
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
 		_step_entrances()
 		_step_graves(delta)
-		_step_regrowth(delta)
-		prop_calls.step(delta, contents.bodies, _room_at, events)
+		if not foes_stand:
+			_step_regrowth(delta)
+			prop_calls.step(delta, contents.bodies, _room_at, events)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -652,6 +655,11 @@ func step(delta: float) -> void:
 		# party is ready for a new run: nothing of the run comes back with it, its staffs neither
 		# (owner, 2026-11-10). The hub is the arsenal the next run's tools are picked from.
 		_depart_for_hub(false)
+
+
+## Whether the enemies' time stands still (`StoppedTime`): nobody they called comes and nothing of theirs rises.
+func _foes_stand() -> bool:
+	return actors != null and actors.stopped.stands(ActorsScript.TEAM_ENEMIES)
 
 
 ## The run is over (lost, or won through the portal home: `victory`): the party departs for the hub,
@@ -2877,6 +2885,7 @@ func _clear_run() -> void:
 	world_joins.clear()
 	if joined:
 		world_joins.tell(null, true)
+		world_joins.tell_door(null, life, true)
 	if pockets.pockets() > 0:
 		pockets.clear()
 		pockets.tell(null, null, true)
@@ -3000,9 +3009,12 @@ func _lay_biome(into: Node2D) -> bool:
 	party_map.begin(biome.map.rooms(), _biome_reveal, _shown_rooms(biome.map))
 	_begin_gates(biome.map)
 	_begin_locks(biome.map)
-	world_joins.begin(biome.map, _is_boss_room)
+	world_joins.begin(biome.map, _is_boss_room, biome.map.room_behind(biome.map.last_place, biome.shapes_of(biome.map)))
+	_mark_last_door()
+	_hold_boss_gates()
 	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)
 	world_joins.tell(biome, true)
+	world_joins.tell_door(biome, life, true)
 	pockets.begin(biome.map)
 	pockets.tell(biome.map, life, true)
 	world_scaling.begin(biome.map)
@@ -3100,8 +3112,7 @@ func _key_drops(map: BiomeMap, rules: PackedByteArray, game: Sim) -> PackedInt32
 			continue
 		var may := PackedInt32Array()
 		for room: int in open:
-			var kind: RoomKind = _kind_of(room)
-			if room >= first and room < last and not gates.opens_home(room) and (kind == null or kind.fill != RoomKind.FILL_BOSS):
+			if room >= first and room < last and not gates.opens_home(room) and not _is_boss_room(room):
 				may.append(room)
 		if may.is_empty():
 			continue
@@ -3507,6 +3518,18 @@ func _wake_bodies() -> void:
 				body.unrest()
 
 
+## The game closes in a run: the bodies at rest are out of the tree (`Actor.rest`), so nothing else
+## frees them. (A run's own end wakes them first, `_wake_bodies`, and they go with its world.)
+func _exit_tree() -> void:
+	if actors == null or not is_instance_valid(actors) or actors.dormant_count() == 0:
+		return
+	var count: int = actors.all_ids(_ids_scratch)
+	for n in count:
+		var body := actors.node_of(_ids_scratch[n]) as Actor
+		if body != null and body.close_at_rest():
+			body.free()
+
+
 ## The grid's layers that are areas' state told to it again (after a restore, and after pieces were
 ## laid or freed): the seals and the places' sleep, the gather doors, the key doors and rocks, the
 ## band gates and the puzzle rooms' stones. After pieces were laid or freed it is told with the grid's relay
@@ -3547,11 +3570,30 @@ func _retell_grid() -> void:
 ## open-world OW11b): an opened main join's mouths unshut, a shown hidden join no longer held unlaid
 ## (laid by the next count once in reach), and the view told.
 func _follow_joins() -> void:
+	_hold_boss_gates()
 	if world_joins.joins() == 0:
 		return
+	var last: int = world_joins.last_room_shut()
 	if world_joins.follow(life, biome, projectiles.grid() if projectiles != null else null):
+		if last != WorldJoins.NONE and world_joins.last_room_shut() == WorldJoins.NONE:
+			passed_gates.pass_room(last)
 		laying.hold(_held_pieces())
 		world_joins.tell(biome)
+	world_joins.tell_door(biome, life)
+
+
+## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before the room
+## behind it), as the biome begins.
+func _mark_last_door() -> void:
+	var last: int = world_joins.last_room_shut()
+	if last != WorldJoins.NONE:
+		passed_gates.add(last, GateRule.GATE_BOSSES)
+
+
+## Each boss's gate held while a boss before it in its place's order stands (`WorldBosses.waits`).
+func _hold_boss_gates() -> void:
+	for room: int in world_joins.bosses.rooms:
+		gates.hold(room, world_joins.bosses.waits(room, life))
 
 
 ## The world's biomes' areas told (open-world OW10a, `biome_areas_told`: the ground's cap a biome):
@@ -3814,11 +3856,14 @@ func _on_floor(actor: Actor) -> bool:
 	return projectiles == null or not projectiles.grid().is_void(actor.place())
 
 
-## True while room `room` is the gate (`GatherDoors.RULE_GATE`) and a sealed fight holds a wizard (the
+## True while room `room` is the gate (`GatherDoors.RULE_GATE`) and its boss waits for one before it
+## (`GatherDoors.is_waiting`), or a sealed fight holds a wizard (the
 ## gate's `held` rule, decision 25): it opens to nobody, from the void neither, until that fight ends.
 func _gate_held(room: int) -> bool:
 	if gates.rule_of(room) != GatherDoors.RULE_GATE:
 		return false
+	if gates.is_waiting(room):
+		return true
 	var of_biome: int = gates.biome_of_room(room)
 	for wizard: Node2D in _wizards:
 		var other := wizard as Actor if is_instance_valid(wizard) else null
@@ -3927,9 +3972,10 @@ func _take_portal_home() -> void:
 ## the first group spawns in, its mouths seal, `room_start` on the wizards in it); a room with no fight
 ## is cleared at once.
 func _enter_biome_room(room: int) -> void:
-	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands.
-	if biome.map != null:
-		world_scaling.fix(biome.map.biome_of(room), world_joins.bosses_down(life), biome.map)
+	# A biome first entered fixes its scale (open-world OW12, decision 16): before its fight stands. Not by the last
+	# place's doorstep, which is come to with bosses still standing: by what is behind its door.
+	if biome.map != null and not world_joins.is_doorstep(room):
+		world_scaling.fix(biome.map.biome_of(room), world_joins.bosses.places_done(life), biome.map)
 	life.set_flag(room, RoomLife.ENTERED, true)
 	if party_map.enter(room, biome.map):
 		_tell_seen(false)
@@ -4038,7 +4084,7 @@ func _step_entrances() -> void:
 ## (`_stand_queued`, against the wizards in that room). With no actor ids free they wait in the queue.
 func _call_room_spawning(room: int, delta: float) -> void:
 	var queue: RoomSpawning = life.fights[room].queue
-	if queue.is_done() or world == null or not _has_free_ids(TOGETHER_MOST):
+	if queue.is_done() or world == null or _foes_stand() or not _has_free_ids(TOGETHER_MOST):
 		return
 	var places: RoomPlaces = biome.room_places(room)
 	var id: StringName = queue.next(delta, _standing_cost(room))
@@ -4107,9 +4153,22 @@ func _clear_biome_room(room: int) -> void:
 		# A run of one biome ends at its boss's portal home, as always.
 		if gates.opens_home(room) and chamber_doors.may_end_in(room):
 			_open_portal_home(room)
-	elif world_joins.last_gate_opens_in(room, life):
-		# A world's run ends through the last gate (open-world OW12), here, where its last boss fell.
-		_open_portal_home(room)
+	elif world_joins.last_boss_fell_in(room, life):
+		_end_world(room)
+
+
+## The world's last boss fell in room `room`: the run ends here, by the last place's own ending where the
+## world names one (`WorldRules.last_ending`), else through the last gate (open-world OW12).
+func _end_world(room: int) -> void:
+	if biome.map.last_ending == WorldRules.ENDING_OWN and _own_ending(room):
+		return
+	_open_portal_home(room)
+
+
+## The last place's own ending begun in room `room`: true when it takes the run to its end. None is made
+## yet (the wizard's castle CS9), so the last gate stands in for it.
+func _own_ending(_room: int) -> bool:
+	return false
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
@@ -4281,10 +4340,10 @@ func _portal_middle(room: int) -> Vector2:
 
 # --- Pocket worlds (open-world OW13) -------------------------------------------------------------
 
-## The pieces held unlaid now: a world's hidden joins not shown (`WorldJoins`), its pockets not
+## The pieces held unlaid now: a world's hidden joins not shown and its last place while its door is shut (`WorldJoins`), its pockets not
 ## open (`PocketWorlds`), and a chamber run's rooms the party is not in (`ChamberDoors`).
 func _held_pieces() -> PackedByteArray:
-	var held: PackedByteArray = world_joins.held_pieces(laying.pieces())
+	var held: PackedByteArray = world_joins.held_pieces(biome.map, laying.pieces())
 	var shut: PackedByteArray = pockets.held_pieces(biome.map, laying.pieces())
 	var chambers: PackedByteArray = chamber_doors.held_pieces(biome.map, laying.pieces())
 	for piece in held.size():
@@ -4333,7 +4392,7 @@ func _open_pocket(pocket: int, entry: Vector2, host: int, from_biome: int) -> bo
 		ways_out.append(_pocket_spot(room))
 	if not pockets.open(biome.map, pocket, entry, host, ways_out):
 		return false
-	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_of(from_biome) + biome.map.pocket_lift(pocket))
+	world_scaling.lift(biome.map.pocket_biome(pocket), world_scaling.scale_now(from_biome, world_joins.bosses.places_done(life), biome.map) + biome.map.pocket_lift(pocket))
 	# Whoever stands in it as it opens (a shard's user, one beside a secret room's spot) steps out and
 	# in again to go: nobody is pulled in.
 	for seat in PocketWorlds.SEATS:
@@ -4641,6 +4700,7 @@ func _rebuild_biome() -> void:
 	passed_gates.tell_all(true)
 	runes.tell_all(biome.map, locks)
 	world_joins.tell(biome, true)
+	world_joins.tell_door(biome, life, true)
 	pockets.forget()
 	pockets.tell(biome.map, life, true)
 	chamber_doors.rebuild(biome, life)

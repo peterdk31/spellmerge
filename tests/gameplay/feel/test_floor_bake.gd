@@ -30,9 +30,11 @@ func _room() -> RoomBase:
 
 
 ## `room`'s layout as a laid piece near a view has it: its layers' art put on (ground_art.gd; their art
-## is named by path in the ground scene, loaded only near a view).
+## is named by path in the ground scene, loaded only near a view). ROOM without what lies in it: a test lays its own.
 func _built(room: RoomBase) -> Node:
 	var layout: Node = room.build()
+	if room.id == ROOM:
+		layout.get_node(NodePath(BakeScript.LYING)).free()
 	GroundArtScript.wear_now(layout, root.get_node("/root/Registry") as RegistryScript)
 	return layout
 

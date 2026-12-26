@@ -311,9 +311,10 @@ func cut() -> void:
 		_put_back()
 
 
-## Whether `body` spawns in in a style (a boss with an entrance is its own parts' to draw, `EntranceLook`).
+## Whether `body` spawns in in a style (a boss with an entrance is its own parts' to draw, `EntranceLook`;
+## a ghost getting up `GhostLook`'s).
 static func _draws(body: Actor) -> bool:
-	return body.seen.is_spawning() and body.seen.spawn_style != BossEntrance.STYLE
+	return body.seen.is_spawning() and body.seen.spawn_style != BossEntrance.STYLE and not body.seen.is_ghost
 
 
 ## Lay `body`'s mark at `share` of its spawn as `style` says, if it has one now: its strip's frame,

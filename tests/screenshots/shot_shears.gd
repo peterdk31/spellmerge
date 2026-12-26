@@ -53,6 +53,11 @@ func take() -> void:
 		fail("the boss did not come")
 		return
 	_player.health.protect(10000.0)
+	# It lies asleep until a wizard comes near (`BossEntrance`).
+	_player.set_place(_boss.place() + Vector2(0.0, 60.0))
+	if not await wait_for(func() -> bool: return not _boss.is_spawning(), 1200):
+		fail("the boss did not wake")
+		return
 	_told = ToldScript.new()
 	root.add_child(_told)
 	_boss.drive(_told)
@@ -69,7 +74,7 @@ func _found() -> bool:
 		var body := enemy as Actor
 		if body != null and body.data != null and body.data.id == BOSS:
 			_boss = body
-	return _player != null and _boss != null and not _boss.is_spawning()
+	return _player != null and _boss != null
 
 
 ## It stands south of a hedge with nothing in front of it, the wizard before that hedge.

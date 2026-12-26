@@ -17,7 +17,8 @@ extends RefCounted
 ## - **A gather door opens** when there is a standing wizard of its biome and every one is at it
 ##   (`count_doors`; open-world OW12, decision 17: a wizard counts in the biome Flow's `biome_of` says,
 ##   and one in another biome, or in none, is not waited for). **The gate** also stays shut (`held`)
-##   while a sealed fight of its biome holds a wizard, downed or standing (decision 25). As a room
+##   while a sealed fight of its biome holds a wizard, downed or standing (decision 25), and while the
+##   boss behind it waits for one before it (`hold`; the wizard's castle CS8b: `WorldBosses.waits`). As a room
 ##   opens (`open`), all its doors open: who comes in is Flow's (a gather door's standing wizards, the
 ##   gate's its biome's, downed too, onto its player spawns; the boss's gate invites the rest,
 ##   `BossJoins`).
@@ -25,7 +26,7 @@ extends RefCounted
 ##   cleared, opens a portal on its floor (`open_portal`); once every standing wizard stands in it,
 ##   the run is won and ends back in the hub (`count_portal`, Flow's). **The last gate** (open-world
 ##   OW12), a world of more biomes' portal home, opens where the last boss fell
-##   (`WorldJoins.last_gate_opens_in`); it counts its own biome's standing wizards (`count_portal`'s
+##   (`WorldJoins.last_boss_fell_in`); it counts its own biome's standing wizards (`count_portal`'s
 ##   `counts`), and Flow brings the rest.
 ## - **The view** is told each door as it changes (`gather_door_shown`: its rule, its area, who is
 ##   gathered of who stands, held, open), the portal after the doors; and door -1 when every door is
@@ -58,6 +59,8 @@ var events: EventsScript = null
 var rules: PackedByteArray = PackedByteArray()
 var opened: PackedByteArray = PackedByteArray()
 var homes: PackedByteArray = PackedByteArray()
+## 1 for a room whose gate waits for another room's boss (`hold`).
+var waiting: PackedByteArray = PackedByteArray()
 ## Each door: the room it leads into, and the bridge (and which end of it) whose mouth it is.
 var door_rooms: PackedInt32Array = PackedInt32Array()
 var door_bridges: PackedInt32Array = PackedInt32Array()
@@ -94,6 +97,8 @@ func begin(map: BiomeMap, room_rules: PackedByteArray, room_homes: PackedByteArr
 	homes.resize(count)
 	opened.resize(count)
 	opened.fill(0)
+	waiting.resize(count)
+	waiting.fill(0)
 	if map == null:
 		return
 	biomes = map.room_biomes.duplicate()
@@ -117,6 +122,7 @@ func clear() -> void:
 	rules.resize(0)
 	opened.resize(0)
 	homes.resize(0)
+	waiting.resize(0)
 	door_rooms.resize(0)
 	door_bridges.resize(0)
 	door_ends.resize(0)
@@ -142,6 +148,17 @@ func rule_of(room: int) -> int:
 ## True once room `room` opened (a room with no door: never shut, so yes).
 func is_open(room: int) -> bool:
 	return rule_of(room) == RULE_NONE or opened[room] != 0
+
+
+## Room `room`'s gate waits for another boss (`waits`), or no more.
+func hold(room: int, waits: bool) -> void:
+	if room >= 0 and room < waiting.size():
+		waiting[room] = 1 if waits else 0
+
+
+## True while room `room`'s gate waits for another room's boss.
+func is_waiting(room: int) -> bool:
+	return room >= 0 and room < waiting.size() and waiting[room] != 0
 
 
 ## True when room `room` opens the portal home once cleared.
@@ -215,7 +232,7 @@ func count_doors(party: Array[Node2D], life: RoomLife, biome_of: Callable = Call
 			var on: int = _wizard_room[w]
 			if on == at_door or (on == room and not is_open(room) and mouth_of(door).grow(LIP_REACH).has_point(_wizard_at[w])):
 				gathered += 1
-		var gate_held: bool = rules[room] == RULE_GATE and held
+		var gate_held: bool = rules[room] == RULE_GATE and (held or is_waiting(room))
 		if not is_open(room):
 			if found == NONE and standing > 0 and gathered == standing and not gate_held:
 				found = room

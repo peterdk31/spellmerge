@@ -625,6 +625,12 @@ func end_actor(actor: int) -> void:
 			_end(at, false)
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.put_off(_ck_on, _ck_actor, _ck_posed_at)
+	rows.park(_ck_on, _ck_actor, _ck_born)
+
+
 ## Runs every live throw on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _ck_next_born

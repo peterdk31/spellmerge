@@ -777,6 +777,23 @@ def thistledown() -> list[Part]:
     return parts
 
 
+def pocket_watch() -> list[Part]:
+    """A brass pocket watch, its crown and ring on top, its two hands just before twelve on a pale face."""
+    face = (8.0, 9.2)
+    parts: list[Part] = [
+        ring((8.0, 2.6), 1.8, 0.8, material="Spark", seam=False),
+        box(7.0, 3.4, 9.0, 4.6, bevel=0.5, material="Spark"),
+        ball(face, 5.6, 5.6, material="Spark", glint=True),
+        ball(face, 4.1, 4.1, material="Bone", colour=sr.PALETTE["Bone"][2]),
+    ]
+    for x, y in ((0.0, -3.2), (3.2, 0.0), (0.0, 3.2), (-3.2, 0.0)):
+        parts.append(ball((face[0] + x, face[1] + y), 0.5, 0.5, colour=sr.PALETTE["Stone"][1], seam=False))
+    parts.append(rod(face, (8.0, 6.5), 0.4, colour=sr.PALETTE["Stone"][0], seam=False))
+    parts.append(rod(face, (6.4, 7.7), 0.45, colour=sr.PALETTE["Stone"][0], seam=False))
+    parts.append(ball(face, 0.7, 0.7, colour=sr.PALETTE["Fire"][0], seam=False))
+    return parts
+
+
 def trailing_hem() -> list[Part]:
     """The torn hem of a mourner's veil on its bone rod, in tatters that end short of the ground: only its shadow lies there."""
     return [
@@ -1157,6 +1174,17 @@ def second_look() -> list[Part]:
     ]
 
 
+def second_chance() -> list[Part]:
+    """A pale ghost getting up out of the two broken halves of a staff."""
+    return [
+        poly([(5.0, 14.6), (4.2, 10.6), (4.0, 5.6), (5.4, 2.4), (8.0, 1.2), (10.6, 2.4), (12.0, 5.6), (11.6, 9.6), (9.6, 12.2), (7.4, 12.6)], bevel=1.0, material="Ice", glint=True),
+        ball((6.6, 5.6), 0.8, 1.2, colour=OUTLINE),
+        ball((9.6, 5.6), 0.8, 1.2, colour=OUTLINE),
+        rod((1.4, 11.2), (6.2, 14.4), 0.9, material="Wood"),
+        rod((14.6, 11.2), (9.8, 14.4), 0.9, material="Wood"),
+    ]
+
+
 def broadside() -> list[Part]:
     """Three shots abreast, each on a straight way of its own, as far apart at its end as at its start."""
     parts: list[Part] = []
@@ -1453,6 +1481,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "spiral": (SPELLS / "modifiers/spiral", spiral),
     "broadside": (SPELLS / "modifiers/broadside", broadside),
     "second_look": (SPELLS / "modifiers/second_look", second_look),
+    "second_chance": (SPELLS / "modifiers/second_chance", second_chance),
     "curl": (SPELLS / "modifiers/curl", curl),
     "plus_two": (SPELLS / "modifiers/plus_two", plus_two),
     "plus_three": (SPELLS / "modifiers/plus_three", plus_three),
@@ -1494,6 +1523,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "void_step": (RELICS / "void_step", void_step),
     "glimmer_cape": (RELICS / "glimmer_cape", glimmer_cape),
     "thistledown": (RELICS / "thistledown", thistledown),
+    "pocket_watch": (RELICS / "pocket_watch", pocket_watch),
     "trailing_hem": (RELICS / "trailing_hem", trailing_hem),
 }
 

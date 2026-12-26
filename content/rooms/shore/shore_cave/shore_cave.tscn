@@ -1,0 +1,155 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/shore/shore_cave/shore_cave_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/cave_wall_a@2x.png" id="art_cave_wall_a"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/cave_wall_b@2x.png" id="art_cave_wall_b"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/grotto@2x.png" id="art_grotto"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
+[ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
+
+[node name="ShoreCave" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="NorthWall" type="Node2D" parent="." groups=["north_side"]]
+z_index = -2
+
+[node name="CaveWallA1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(88, -8)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_cave_wall_a")
+
+[node name="CaveWallB1" type="Sprite2D" parent="NorthWall"]
+texture_filter = 1
+position = Vector2(296, -8)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_cave_wall_b")
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(92, 92)
+metadata/light_tint = Color(0.36, 0.92, 0.94, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.0
+
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(292, 92)
+metadata/light_tint = Color(0.36, 0.92, 0.94, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.0
+
+[node name="Light3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(92, 232)
+metadata/light_tint = Color(0.36, 0.92, 0.94, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.0
+
+[node name="Light4" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(292, 232)
+metadata/light_tint = Color(0.36, 0.92, 0.94, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.0
+
+[node name="Light5" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(192, 176)
+metadata/light_tint = Color(0.8, 0.95, 0.86, 1)
+metadata/light_reach = 120.0
+metadata/light_strength = 0.5
+metadata/light_flicker = 0.0
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Grotto1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(192, 160)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("art_grotto")
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Shells1" type="Node2D" parent="Props"]
+position = Vector2(152, 92)
+script = ExtResource("prop_stand_in")
+prop = ExtResource("shells")
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 128)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 128)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(160, 192)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(224, 192)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Rune1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 228.0
+offset_top = 108.0
+offset_right = 252.0
+offset_bottom = 132.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="Reward1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 168.0
+offset_top = 160.0
+offset_right = 216.0
+offset_bottom = 192.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"reward"
+
+[node name="Portal1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 168.0
+offset_top = 144.0
+offset_right = 216.0
+offset_bottom = 176.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"portal"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 160)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(352, 160)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketNorth" type="Node2D" parent="."]
+position = Vector2(192, 32)
+script = ExtResource("socket")
+facing = 0
+
+[node name="SocketSouth" type="Node2D" parent="."]
+position = Vector2(192, 288)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

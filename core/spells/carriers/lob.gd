@@ -380,6 +380,11 @@ func tip_of(at: int, born: int) -> Vector2:
 	return _ground(at) if at >= 0 and at < _lb_on.size() and _lb_on[at] != 0 and _lb_born[at] == born else Vector2.INF
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_lb_on, _lb_actor, _lb_born)
+
+
 ## Runs every lob in the air on by `delta` (one thrown meanwhile, by a payload, waits for the next).
 ## Its strikes are cast by what cast it (a pull on its hit moves that); a shot that cast it and has
 ## ended leaves a point.

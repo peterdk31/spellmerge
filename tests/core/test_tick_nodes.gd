@@ -36,6 +36,8 @@ const OFF_TREE: Dictionary[String, Array] = {
 	"res://gameplay/flow/hub_bag.gd": ["_inventory_among_children"],
 	# A totem, a lure or a soul built out of the tree (it enters play with `Actor.enter_play`).
 	"res://gameplay/ai/entities.gd": ["_make_body", "_make_lure"],
+	# A ghost built out of the tree from its foe's own scene, and its mind found there before it enters play.
+	"res://gameplay/ai/risen.gd": ["make", "mind_of"],
 	# A body entering play in the steps tells its controllers, its children, out of the tree.
 	"res://gameplay/actor/actor.gd": ["_tell_controllers_entering", "_join_out_of_tree"],
 	# A prop's body filled from its data as it is made (`PropBody.make`, its one caller), before it

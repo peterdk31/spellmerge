@@ -162,6 +162,9 @@ enum Behaviour {
 	## crosses it, friend or foe (owner, 2026-11-25 and 2026-12-24; docs/milestones/new-cards.md). All of
 	## it is `core/spells/spell_fences.gd`.
 	FENCE,
+	## A foe the carrier's own hit kills gets up again as a ghost on its caster's side for
+	## `behaviour_strength` seconds (more cards add; `Events.ghost_requested`, gameplay/ai/README.md, "Ghosts").
+	SECOND_CHANCE,
 }
 
 
@@ -263,6 +266,8 @@ const RULES: Dictionary = {
 	# Its posts are things in the world, and its arcs strike with their hits: a portal and a field have
 	# none. One shot alone is no waste: it is a post for the next cast's, or a friend's.
 	Behaviour.FENCE: {"needs": {"any": CarrierTraits.OBJECT, "not": CarrierTraits.GATE | CarrierTraits.GRANTS}},
+	# It takes a kill, so a hit: the carrier's own, or its blast's.
+	Behaviour.SECOND_CHANCE: {"needs": {"any": CarrierTraits.HIT, "or_cards": [Behaviour.BLAST]}},
 }
 
 ## The card's behaviour, by its name: a `Behaviour` key in lower case (`&"homing"`); empty for none.

@@ -2,7 +2,7 @@ class_name WorldScaling
 extends RefCounted
 ## Each biome's scale in a world (open-world OW12, docs/milestones/open-world.md, decision 16: "scaling
 ## from both"): a base from its depth in the world (main joins from the start biome) plus a step for
-## each biome's boss already down when a wizard first enters it, fixed then (`fix`) so it never shifts
+## each biome whose boss is down already (`WorldBosses.places_done`: every one of several) when a wizard first enters it, fixed then (`fix`) so it never shifts
 ## under the party. It multiplies every fight of the biome over its own scaling (Flow's `_scale_for`:
 ## `run_room_scaled`, `run_room_leveled`). The steps are the world's (`WorldRules.depth_step`,
 ## `boss_step`, on the map as `BiomeMap.world_steps`); the scale is `WorldRules.biome_scale`.
@@ -38,8 +38,16 @@ func clear() -> void:
 func fix(biome: int, bosses: int, map: BiomeMap) -> bool:
 	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0 or map == null:
 		return false
-	scales[biome] = WorldRules.biome_scale(depths[biome], bosses, map.depth_step(), map.boss_step())
+	scales[biome] = scale_now(biome, bosses, map)
 	return true
+
+
+## The scale of biome `biome` as it stands with `bosses` biomes' bosses down: the one fixed, or, not fixed yet (the last
+## place's doorstep), the one it would be fixed at now.
+func scale_now(biome: int, bosses: int, map: BiomeMap) -> float:
+	if biome < 0 or biome >= scales.size() or scales[biome] > 0.0 or map == null:
+		return scale_of(biome)
+	return WorldRules.biome_scale(depths[biome], bosses, map.depth_step(), map.boss_step())
 
 
 ## Pocket world biome `biome` (open-world OW13) opened at `scale` (its host's scale and its steps up):

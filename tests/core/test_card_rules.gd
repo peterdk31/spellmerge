@@ -328,6 +328,8 @@ const RING_CROWD: Dictionary = {"name": "a crowd, a ring of shots, cast again", 
 const FRIENDS_POST: Dictionary = {"name": "a teammate's post past a target", "with_cards": [&"linger"], "friend_post": true}
 const SHIELDED: Dictionary = {"name": "enemy shooter, shield", "shooter": true, "with": ModifierBase.Behaviour.SHIELD}
 const WEAK: Dictionary = {"name": "target dies", "line": true, "weak": true}
+## Off the line: a payload's Pulse kills it, not the shot that carries the payload.
+const WEAK_ASIDE: Dictionary = {"name": "target off the line dies", "side": true, "weak": true}
 ## The weak target's health: any hit takes it, an atom's speck too.
 const WEAK_HEALTH: float = 0.01
 const HURT: Dictionary = {"name": "wizard hurt", "hurt": true}
@@ -364,6 +366,8 @@ static func behaviour_scenes(behaviour: int) -> Array[Dictionary]:
 			return [SHOOTER]
 		ModifierBase.Behaviour.BLAST, ModifierBase.Behaviour.ECHO, ModifierBase.Behaviour.HEAVY, ModifierBase.Behaviour.SIPHON, ModifierBase.Behaviour.STICKY, ModifierBase.Behaviour.POSSESS, ModifierBase.Behaviour.PULL, ModifierBase.Behaviour.REEL, ModifierBase.Behaviour.PENTA, ModifierBase.Behaviour.SKYFALL, ModifierBase.Behaviour.BARRIER, ModifierBase.Behaviour.PLOW, ModifierBase.Behaviour.SPILL:
 			return [LINE]
+		ModifierBase.Behaviour.SECOND_CHANCE:
+			return [WEAK, WEAK_ASIDE]
 		ModifierBase.Behaviour.HOLD:
 			# A held carrier lives on, and a held Pulse strikes again: what stands on the line is struck.
 			return [OPEN, LINE]
@@ -1026,7 +1030,7 @@ func _run(cards: Array[StringName], carrier_card: CarrierCard, scene: Dictionary
 	if scene.get("second", false):
 		world.add_enemy(&"B", Vector2(r, SECOND))
 	if scene.get("side", false):
-		world.add_enemy(&"S", Vector2(r, SIDE))
+		world.add_enemy(&"S", Vector2(r, SIDE), WEAK_HEALTH if scene.get("weak", false) else World.HEALTH)
 	if scene.has("wall"):
 		var x: float = r * float(scene["wall"])
 		world.add_wall(Rect2(x, -80.0, 8.0, 160.0))

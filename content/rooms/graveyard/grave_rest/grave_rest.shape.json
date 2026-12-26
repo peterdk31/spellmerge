@@ -1,11 +1,11 @@
 {
-	"about": "The graveyard's rest room (docs/milestones/graveyard.md, GY8): the quiet plot the Vaults' bridge ends at, no fight in it. Its landmark a row of old graves with the names worn off, one lantern, a fountain in the middle, a pale shaft of light on it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_rest_ground.tscn and its art from this.",
+	"about": "The graveyard's rest room (docs/milestones/graveyard.md, GY8): the quiet plot the Vaults' bridge ends at, no fight in it. Its landmark a row of old graves with the names worn off, one lantern, a fountain in the middle, a pale shaft of light on it. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_rest_ground.tscn and its art from this.",
 	"size": [
 		448,
 		352
 	],
 	"seed": 11,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

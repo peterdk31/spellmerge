@@ -244,7 +244,7 @@ func _check_who_calls_him(detached: bool) -> void:
 	root.add_child(boss)
 	boss.ticking = false
 	fx.enemies.append(boss)
-	boss.ambush = Ambush.new()
+	boss.ambush = own(Ambush.new()) as Ambush
 	boss.ambush.actor = boss
 	boss.ambush.lie = LieInWait.new()
 	if detached:

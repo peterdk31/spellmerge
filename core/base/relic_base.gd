@@ -130,6 +130,8 @@ func foe_problems(casts: bool) -> PackedStringArray:
 		found.append("the relic '%s' changes a player's run numbers (stat_changes), and an enemy has none." % id)
 	if active_use != null and active_use.opens_pocket:
 		found.append("the relic '%s' opens a pocket (opens_pocket), which only a player may enter." % id)
+	if active_use != null and active_use.effect != null and active_use.effect.foe_problem() != "":
+		found.append("the relic '%s' %s, which no enemy may do." % [id, active_use.effect.foe_problem()])
 	return found
 
 

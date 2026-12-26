@@ -243,6 +243,40 @@ func test_a_templates_moves_are_replayed_alike() -> void:
 			second.free()
 
 
+## What stands in the north (`NORTH_SIDE`: a wall seen from the front, a bank of candles) is mirrored across and
+## never up and down, with all its holder holds; a thing beside it moves as any does.
+func test_what_stands_in_the_north_stays_there() -> void:
+	for mirror: int in PieceShape.MIRRORINGS:
+		var layout := (registry.call(&"get_resource", &"rooms", &"arena_02") as RoomBase).build() as Node2D
+		# Of no template: worked out here, not replayed.
+		layout.scene_file_path = ""
+		var size: Vector2 = PieceShape.of(layout).size
+		var wall := Node2D.new()
+		wall.name = "TestWall"
+		wall.add_to_group(MirroredArtScript.NORTH_SIDE)
+		var held := _picture(Vector2(100.0, -8.0))
+		wall.add_child(held)
+		var alone := _picture(Vector2(140.0, 60.0))
+		alone.add_to_group(MirroredArtScript.NORTH_SIDE)
+		var other := _picture(Vector2(180.0, 60.0))
+		for node: Node2D in [wall, alone, other]:
+			layout.add_child(node)
+		layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(mirror & 1, (mirror >> 1) & 1))
+		MirroredArtScript.place(layout)
+		var across: bool = mirror & PieceShape.MIRROR_X != 0
+		check_equal(held.position, Vector2(size.x - 100.0 if across else 100.0, -8.0), "mirrored %d: what the holder holds" % mirror)
+		check_equal(alone.position, Vector2(size.x - 140.0 if across else 140.0, 60.0), "mirrored %d: one alone" % mirror)
+		check_equal(other.position, Vector2(size.x - 180.0 if across else 180.0, size.y - 60.0 if mirror & PieceShape.MIRROR_Y != 0 else 60.0), "mirrored %d: any other" % mirror)
+		layout.free()
+
+
+func _picture(at: Vector2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	sprite.texture = PlaceholderTexture2D.new()
+	sprite.position = at
+	return sprite
+
+
 ## Only the art moves: the collision, places and zones its readers mirror stay the template's, and so
 ## does every node of an unmirrored room.
 func test_only_a_mirrored_rooms_art_moves() -> void:

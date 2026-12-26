@@ -1,0 +1,171 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Texture2D" path="res://content/props/castle_pot/fire@2x.png" id="fire"]
+[ext_resource type="Texture2D" path="res://content/props/castle_pot/pot@2x.png" id="pot"]
+[ext_resource type="Texture2D" path="res://content/props/castle_pot/soup@2x.png" id="soup"]
+[ext_resource type="Texture2D" path="res://content/props/castle_pot/lid@2x.png" id="lid"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/soup_pupils@2x.png" id="pupils"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/soup_lids@2x.png" id="lids"]
+
+[sub_resource type="Animation" id="burns"]
+resource_name = "burns"
+length = 0.88
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Fire:frame")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.11, 0.22, 0.33, 0.44, 0.55, 0.66, 0.77),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 1,
+"values": [0, 1, 2, 3, 4, 5, 6, 7]
+}
+
+[sub_resource type="AnimationLibrary" id="fire_library"]
+_data = {
+&"burns": SubResource("burns")
+}
+
+[sub_resource type="Animation" id="boils"]
+resource_name = "boils"
+length = 4.8
+loop_mode = 1
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("Soup:position")
+tracks/0/interp = 2
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 1.2, 2.4, 3.6),
+"transitions": PackedFloat32Array(1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(0, -113), Vector2(0, -115.5), Vector2(0, -113), Vector2(0, -116)]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("Lid:position")
+tracks/1/interp = 2
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 1.2, 2.4, 3.2, 3.35, 3.5, 3.65, 3.8, 4.1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector2(3, -144), Vector2(3, -146.5), Vector2(3, -144), Vector2(3, -147), Vector2(4, -151), Vector2(2, -147.5), Vector2(4, -150), Vector2(3, -147), Vector2(3, -145)]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("Lid:rotation")
+tracks/2/interp = 2
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 3.2, 3.35, 3.5, 3.65, 3.8),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [0.0, 0.0, 0.05, -0.04, 0.03, 0.0]
+}
+
+[sub_resource type="AnimationLibrary" id="pot_library"]
+_data = {
+&"boils": SubResource("boils")
+}
+
+[sub_resource type="Resource" id="steam"]
+script = ExtResource("motes")
+kind = &"smoke"
+rate = 5.0
+from = 2
+at = Vector2(0, 0)
+size = Vector2(104, 6)
+spread = 60.0
+height = 0.0
+colours = Array[StringName]([&"leaf", &"bone"])
+
+[sub_resource type="Resource" id="sparks"]
+script = ExtResource("motes")
+kind = &"ember"
+rate = 5.0
+from = 2
+at = Vector2(0, 0)
+size = Vector2(130, 8)
+colours = Array[StringName]([&"fire", &"spark"])
+
+[node name="SoupPot" type="Node2D"]
+
+[node name="Fire" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -42)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("fire")
+hframes = 8
+
+[node name="Pot" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -83)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("pot")
+
+[node name="Soup" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -113)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("soup")
+
+[node name="Eyes" type="Node2D" parent="Soup" groups=["watching_eyes"]]
+position = Vector2(0, 7)
+metadata/looks = 7.0
+
+[node name="Pupils" type="Sprite2D" parent="Soup/Eyes"]
+texture_filter = 1
+texture = ExtResource("pupils")
+
+[node name="Lids" type="Sprite2D" parent="Soup/Eyes"]
+visible = false
+texture_filter = 1
+texture = ExtResource("lids")
+
+[node name="Lid" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(3, -144)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lid")
+
+[node name="Steam" type="Node2D" parent="." groups=["mote_source"]]
+position = Vector2(0, -146)
+metadata/mote_source = SubResource("steam")
+
+[node name="Sparks" type="Node2D" parent="." groups=["mote_source"]]
+position = Vector2(0, -30)
+metadata/mote_source = SubResource("sparks")
+
+[node name="Light" type="Marker2D" parent="." groups=["light_spot"]]
+position = Vector2(0, -44)
+metadata/light_tint = Color(1, 0.68, 0.38, 1)
+metadata/light_reach = 320.0
+metadata/light_strength = 1.0
+metadata/light_flicker = 0.12
+
+[node name="FloorLight" type="Marker2D" parent="." groups=["light_spot"]]
+position = Vector2(0, 26)
+metadata/light_tint = Color(1, 0.62, 0.34, 1)
+metadata/light_reach = 190.0
+metadata/light_strength = 0.6
+metadata/light_flicker = 0.12
+
+[node name="Burns" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("fire_library")
+}
+autoplay = "burns"
+
+[node name="Boils" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("pot_library")
+}
+autoplay = "boils"

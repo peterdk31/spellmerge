@@ -99,6 +99,7 @@ func _hover() -> void:
 		# Straight at the middle of the first stone's ground.
 		var body: Actor = _body(hovers, Vector2(_middle.x - 72.0, (made[0] as Actor).footprint.rect_at((made[0] as Actor).place()).get_center().y))
 		var walker := Walker.new()
+		root.add_child(walker)
 		body.drive(walker)
 		await settle(50)
 		var from: float = body.place().y
@@ -124,6 +125,7 @@ func _fade() -> void:
 	_stones(_middle)
 	var body: Actor = _body(true, _middle + Vector2(-70.0, 0.0))
 	var walker := Walker.new()
+	root.add_child(walker)
 	body.drive(walker)
 	await settle(60)
 	var fade: FadeAway = body.fade

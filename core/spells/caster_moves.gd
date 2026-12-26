@@ -148,6 +148,9 @@ func step(delta: float) -> void:
 	while i < _mv_count:
 		var shot: int = _mv_slot[i]
 		var alive: bool = kit.projectiles.is_alive(shot) and kit.projectiles.get_seq_of(shot) == _mv_seq[i]
+		if kit.shot_stands(shot) if alive else kit.stands(SpellTag.caster_of(_mv_tag[i])):
+			i += 1
+			continue
 		if alive:
 			_mv_at[i] = kit.projectiles.get_position_of(shot)
 		_mv_left[i] -= delta

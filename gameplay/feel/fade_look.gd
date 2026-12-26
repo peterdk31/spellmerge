@@ -15,6 +15,8 @@ extends Node2D
 ## the earth heaves where it comes up (`burrow_look.gd`). One with no such parts (a wizard's staff) is sunk by
 ## `sink_look.gd`.
 ##
+## A ghost that leaves (`BodyView.ghost_shown`) goes by its own look, `ghost_look.gd`.
+##
 ## Feel steps it once a frame over the bodies near the views. View only.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -71,7 +73,8 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 			if body.seen.is_under():
 				burrows.follow(body, ProjectileManagerScript.ramp_light(table.ramp_of(ids[n])))
 				sinks.follow(body)
-			if not _is_fading(body):
+			# A ghost that leaves goes by its own look, but for one this has begun to take apart already.
+			if not _is_fading(body) or (body.seen.ghost_shown() < 1.0 and not _drawn.has(body.get_instance_id())):
 				continue
 			fading += 1
 			_step_body(table, body, delta)

@@ -64,7 +64,7 @@ The floor is seen **square**, straight down: floor tiles are square and never sq
 
 ## Palette
 
-64 colours: one outline colour and twenty-one materials of three shades each. Write hex values in lower case. No other colour is allowed in a final or placeholder asset.
+67 colours: one outline colour and twenty-two materials of three shades each. Write hex values in lower case. No other colour is allowed in a final or placeholder asset.
 
 | Material | Shadow | Base | Light | Use |
 | --- | --- | --- | --- | --- |
@@ -84,6 +84,7 @@ The floor is seen **square**, straight down: floor tiles are square and never sq
 | **Yew** | `#13242f` | `#1b3a41` | `#2f5d5c` | What the castle gardens clip: hedges, borders, bushes in pots, the thicket in their corners (the owner's pick, 2026-12-25, docs/milestones/castle-gardens.md). A blue-green near black, bluer and far darker than Player 3's green |
 | **Moonlight** | `#5b8f88` | `#9cc7c2` | `#c4e2ec` | The moon on the gardens' leaves and stone: thin edges and single leaves, and the moon itself, in the pond and over the castle; never any other surface |
 | **Slate** | `#2c3349` | `#4b556e` | `#8e9ab2` | The gardens' stone at night: kerbs, statues, lamps, the castle's own wall. Bluer and colder than Stone |
+| **Tomb** | `#322b2a` | `#5a5049` | `#988c7e` | The crypt's own stone (the owner's pick, 2026-12-26, docs/milestones/crypt-looks.md): a dusty grey-bone, warmer than Stone and paler than Oil; never a body's |
 | **Oil** | `#211a1e` | `#4a3729` | `#b88a3e` | Oil on the floor and the Oil card (docs/milestones/oil-spill.md): a dark umber slick with an amber sheen, the darkest base of the palette, browner than Stone and far darker than Wood's and Blight's |
 | **Blight** (ochre) | `#4d3f12` | `#a68a2a` | `#e3cf6b` | Enemies' spells: where a player's colour shows in a shot, an enemy's shows this (the owner, 2026-10-27). A dull ochre, darker than Spark's gold and far from the four player hues |
 | **Player 1** (blue) | `#1d3a6b` | `#3b73c9` | `#7fc0f0` | Player 1's robe, hat, panel and markers |
@@ -101,6 +102,7 @@ The player colours belong to the players: enemies, props and tiles don't use the
 - **The exception: spell shots glow.** The shot shaders (`core/projectiles/shot_*.gdshader`: core/README.md, "The shot shaders") add a soft light in the shot's colour round its core and tail. It is the shader's, never baked into an asset.
 - **The world may take light from spells:** blasts, flashes, cues and torches light what is round them (`gameplay/feel/spell_light.gd`), in the light's colour and `bands`; shots and beams do not (the owner, 2026-12-14: their own glow is their light). Drawn by the game over the art, never baked in; a room's `ambient` only darkens evenly, running softly into the next room's where the two differ. A dark room may let its light fall off with no `bands` (`RoomBase.soft_light`) and draw its bodies brighter than its floor (`RoomBase.body_lift`), so foes and players stand out of a night.
 - **The exception: the floor mist is soft.** A room's low mist (`RoomBase.mist`, `gameplay/feel/mist.gd`) alone may be soft and see-through, a world pixel at a time; drawn over the floor and under every body, never baked into art; thin over a fight's middle ("Readability").
+- **The exception: light from above and round a flame is soft** (the owner's picks of 2026-12-26). What moves slowly over a room and lets its light down (`RoomBase.slow_light`: branches' shade in the moon, clouds over a beach, an evening) has soft edges, is wider than any warning on the floor, never darker than `SlowLight.SHADE_LEAST` of the room's light, and moves slowly. A lamp, a candle, a torch or a brazier has a soft halo in its own colour (`gameplay/feel/lamp_halos.gd`) that breathes slowly and never flickers. Both are the game's, drawn over the art, never baked into it.
 - **The exception: a body of light** (proposed with the Last Mourner, the owner's pick of 2026-12-22). A ghost, a flame or another body made of light may be see-through and glow. It is drawn by a shader (`SpiritBody`, gameplay/actor/README.md), never baked into a sprite, on the art's own pixels: its shape, edge and shades stay hard, with its outline; only its glow is soft. Everything solid about it (a ghost's staff) is drawn as any sprite. It never takes a player's colour, and what must be read in a fight (a cast's lane, a beam, a hit) is drawn as clearly over it as over any body. Its body may lie over beams that start inside it (the Mourner's staff under its cloak, the owner, 2026-12-22): they shine through it in its colour, clearly seen, and are at full strength from its edge out.
 - **No baked drop shadow** under a sprite (it needs partial transparency). The game draws shadows.
 - Never mix shades of different materials on one surface to fake a fourth shade.

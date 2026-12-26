@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RewardTable" load_steps=17 format=3]
+[gd_resource type="Resource" script_class="RewardTable" load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
@@ -73,6 +73,13 @@ id = &"glimmer_cape"
 count = 1
 weight = 1.0
 
+[sub_resource type="Resource" id="Resource_pocket_watch"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"pocket_watch"
+count = 1
+weight = 1.0
+
 [sub_resource type="Resource" id="Resource_thistledown"]
 script = ExtResource("2_entry")
 kind = &"relic"
@@ -104,4 +111,4 @@ weight = 1.0
 [resource]
 script = ExtResource("1_table")
 id = &"isle_relic"
-entries = Array[ExtResource("2_entry")]([SubResource("Resource_ember_ward"), SubResource("Resource_rime_ward"), SubResource("Resource_spark_ward"), SubResource("Resource_hollow_mantle"), SubResource("Resource_kindred_braid"), SubResource("Resource_splitting_seed"), SubResource("Resource_echoing_bell"), SubResource("Resource_big_bang"), SubResource("Resource_void_step"), SubResource("Resource_glimmer_cape"), SubResource("Resource_thistledown"), SubResource("Resource_staff_rare"), SubResource("Resource_staff_very_rare"), SubResource("Resource_staff_fabled")])
+entries = Array[ExtResource("2_entry")]([SubResource("Resource_ember_ward"), SubResource("Resource_rime_ward"), SubResource("Resource_spark_ward"), SubResource("Resource_hollow_mantle"), SubResource("Resource_kindred_braid"), SubResource("Resource_splitting_seed"), SubResource("Resource_echoing_bell"), SubResource("Resource_big_bang"), SubResource("Resource_void_step"), SubResource("Resource_glimmer_cape"), SubResource("Resource_pocket_watch"), SubResource("Resource_thistledown"), SubResource("Resource_staff_rare"), SubResource("Resource_staff_very_rare"), SubResource("Resource_staff_fabled")])

@@ -10,6 +10,7 @@ render_mode blend_premul_alpha;
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_sprite.gdshaderinc"
+#include "res://core/display/time_drain.gdshaderinc"
 
 // The colour the warm pixels take (alpha above 0 turns it on; alpha 0 keeps the sprite's own colours:
 // a staff's body glowing with its animation, gameplay/player/staff_look.gd).
@@ -27,6 +28,8 @@ uniform vec4 dissolve_color = vec4(0.957, 0.945, 0.918, 1.0);
 // that has alpha above 0 (a staff's charge in its player's colour), else the tint's or the dissolve's.
 uniform float sprite_glow = 0.0;
 uniform vec4 glow_color = vec4(0.0);
+// 1 on a body whose time may stand still (gameplay/feel/stopped_time_look.gd): it is drained with the rest.
+uniform float stands = 0.0;
 
 varying flat vec4 body;
 varying flat vec3 core;
@@ -42,5 +45,8 @@ void fragment() {
 		COLOR = shot_sprite_glow(SHOT_SPRITE_NEAR(TEXTURE, UV, TEXTURE_PIXEL_SIZE), body, dissolve, dissolve_color.rgb, sprite_glow, glow_color, glow_strength);
 	} else {
 		COLOR = pixel;
+	}
+	if (stands > 0.5) {
+		COLOR.rgb = drained(COLOR.rgb);
 	}
 }

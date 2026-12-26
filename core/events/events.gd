@@ -687,6 +687,8 @@ signal prop_swallowed(caster: int, prop: Node, position: Vector2, health: float,
 signal possess_requested(caster: int, target: int, seconds: float, tag: int)
 ## Sender: core/spells (Reel). A carrier of the actor `caster` hit the body `target`, which is to be drawn in to it by cards of `strength` in all (the mass it draws all the way); `tint` and `look` are the spell's. One per hit. Heard by combat (`CombatReels`).
 signal reel_requested(caster: int, target: Node, strength: float, tint: Color, look: int)
+## Sender: core/spells (Second Chance). A hit of the actor `caster`'s spell killed `target` at `position` (its node still in play while this is sent): it is to get up again as a ghost on the caster's side for `seconds`. One per kill. Heard by ai (Entities, `Risen`), which says who rises.
+signal ghost_requested(caster: int, target: Node, position: Vector2, seconds: float)
 ## Sender: core/spells (the whip). The lash of the actor `caster` cracked at `at` and has struck `struck`, the first body on its line (null: none, or a wall). One per lash, after its hits. Heard by actor (the caster's `Hooks`).
 signal lash_struck(caster: int, struck: Node, at: Vector2)
 ## Sender: core/spells (Plow, boss plan OB11). The body `target`, which a carrier of the actor `caster`'s card `tag` carried, is no longer carried: `pinned` against a wall (it takes the pin its hit armed, and `carrier`, the actor id of the body that carried it, or -1 for a shot, ends its dash there), or let go with a shove along `way` (zero: none, it slipped off or was dropped). One per carry. Heard by combat (the pin and the shove) and actor (the carrier's Mover, for its own id).
@@ -835,6 +837,12 @@ signal biome_areas_told(areas: Array[Rect2])
 ## changes and `again` after a restore or a world begun (empty lists: no joins, the hub, a row run, a
 ## world of one biome). The map's and Flow's state, never read back. Heard by feel.
 signal world_joins_shown(sealed: PackedInt32Array, mouths: Array[Rect2], hidden: PackedInt32Array, again: bool)
+## Sender: flow (the wizard's castle, `WorldJoins`). The door of the world's last place and the bosses it
+## waits for: it leaves room `room` by its mouth `mouth` (world pixels), `way` out of the room; `down` one a
+## boss outside the last place, in the places' order: 1 once it has fallen (all of them: the door is open).
+## Told as a boss falls and `again` after a restore or a world begun (`down` empty: a world without a last
+## place, or none). Never read back. Heard by feel (a skull a boss, `boss_skulls.gd`).
+signal last_door_shown(room: int, mouth: Rect2, way: Vector2, down: PackedByteArray, again: bool)
 ## Sender: player (open-world OW13, a rift shard's use: the inventory's use or a d-pad arm, an item
 ## whose use `ItemUse.opens_pocket`). The actor `actor` used one `kind` `id` (taken from its bag) to
 ## open a pocket world's portal where it stands, `place` (world pixels). Heard by flow, which opens one

@@ -629,6 +629,11 @@ func tip_of(at: int, born: int) -> Vector2:
 	return _sd_at[at] if at >= 0 and at < _sd_on.size() and _sd_on[at] != 0 and _sd_born[at] == born else Vector2.INF
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_sd_on, _sd_actor, _sd_born)
+
+
 ## Runs every disc on by `delta` (one rolled meanwhile, by a payload, waits for the next). Its hits
 ## are cast by what cast it (a pull on its hit moves that); a shot that cast it and has ended leaves a
 ## point.

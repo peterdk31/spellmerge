@@ -265,6 +265,12 @@ func _grow(size: int) -> void:
 	_tb_struck.resize(size)
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.put_off(_tb_on, _tb_actor, _tb_struck)
+	rows.park(_tb_on, _tb_actor, _tb_born)
+
+
 ## Runs every bolt on by `delta` (one made meanwhile waits for the next step): a chain's waiting
 ## strike strikes, a struck bolt ages and ends when its look's time is out. Its strikes are cast by
 ## what cast it (a pull on its hit moves that); a shot that cast it and has ended leaves a point.

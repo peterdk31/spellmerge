@@ -21,7 +21,7 @@ func take() -> void:
 	input.call("add_virtual_device", 0)
 	_walk = WorldWalk.new(root)
 	var run: RunDefinition = WorldWalk.crypt_holding(root.get_node("Registry"), 2)
-	if not _begin(run):
+	if not await _begin(run):
 		return
 	_place(0, _room_middle(_join_room(0)))
 	await settle(60)
@@ -32,7 +32,7 @@ func take() -> void:
 	await _at(_room_middle(_graves_room(&"boss")), "run_hall")
 	input.call("add_virtual_device", 1)
 	_walk.flow.call(&"stop_run")
-	if not _begin(run):
+	if not await _begin(run):
 		return
 	_place(1, _room_middle(_far_room()))
 	await _at(_room_middle(0), "join_split")

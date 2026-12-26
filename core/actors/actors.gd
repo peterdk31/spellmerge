@@ -45,6 +45,9 @@ extends Node
 ##   (today) it is the table's own arrays; detached (`detach_view`, for the tick's thread) a copy the
 ##   tick's end fills (`hand_view`).
 ##
+## - `stopped` says whose time stands still (`StoppedTime`: the Pocket Watch): the one answer every area
+##   that steps asks.
+##
 ## Packed arrays sized ACTORS, nothing allocated after start. An id outside the table or not
 ## open is safe everywhere: the questions answer NONE (`budget_of` SHARED, `node_of` null) and
 ## the changes do nothing. The bodies open their own ids (wizards, enemies that cast, the actor
@@ -179,6 +182,8 @@ var touch_ids: PackedInt32Array = PackedInt32Array()
 ## `velocities` are the state (C6, C6e); the others follow the nodes.
 var places: PackedVector2Array = PackedVector2Array()
 var velocities: PackedVector2Array = PackedVector2Array()
+## Whose time stands still now (core/actors/stopped_time.gd).
+var stopped: StoppedTime = StoppedTime.new()
 ## Where each open body's node was last put (perf plan C6f, `Actor.show_places`): a node found
 ## elsewhere was moved past the table. The view's bookkeeping, not the game's state.
 var shown: PackedVector2Array = PackedVector2Array()
@@ -593,6 +598,7 @@ func begin_run() -> void:
 		return
 	_births = 0
 	_birth.fill(0)
+	stopped.clear()
 	hand_view()
 
 
@@ -788,6 +794,7 @@ func clear() -> void:
 	velocities.fill(Vector2.ZERO)
 	radii.fill(0.0)
 	body_flags.fill(0)
+	stopped.clear()
 	hand_view()
 
 

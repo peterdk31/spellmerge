@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://core/display/time_drain.gdshaderinc"
 // The Old Broom's bristles (docs/milestones/boss-old-broom-2.md, "How it looks"): three layers of
 // straw, each strand drawn, bound under its block by two rows of stitches, worn down to one side. They
 // bend against the way it goes, splay on the floor and burn strand by strand.
@@ -214,4 +215,5 @@ void fragment() {
 	}
 	c.a *= step(at_y, floor_y);
 	COLOR = c * tint;
+	COLOR.rgb = drained(COLOR.rgb);
 }

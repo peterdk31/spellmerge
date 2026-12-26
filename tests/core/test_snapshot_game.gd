@@ -23,6 +23,7 @@ const StandInGrass := preload("res://tests/support/stand_in_grass.gd")
 const BiomeMaps := preload("res://tests/support/biome_maps.gd")
 const LaidWalk := preload("res://tests/support/laid_walk.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
+const ARENA: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
 
 ## Ticks recorded, and the tick the snapshot is taken after (past the scripted player's rebuild and
 ## pause in the hub, so the frames after it hold neither).
@@ -110,6 +111,25 @@ func _check_rooms(part: int) -> void:
 			burnt.append(String(room.id))
 	print("part %d: %d rooms, burnt: %s" % [part, ceili((rooms.size() - part) / float(ROOM_PARTS)), burnt])
 	check(not burnt.is_empty(), "fire burnt in some room's cover (%s)" % ", ".join(burnt))
+	_run.room = null
+
+
+## A fight snapshot while the enemies' time stands still (`StoppedTime`; the Pocket Watch): the resumed game
+## stands as long, lets go on the same tick and plays on the same.
+func test_a_fight_restored_while_time_stands_plays_on_the_same() -> void:
+	_run.room = ARENA
+	_run.at_tick = func(tick: int, _bus: EventBus) -> void:
+		if tick == SNAPSHOT_AT - 20:
+			var actors: Node = root.get_node("Actors")
+			actors.stopped.stop_all_but(actors.TEAM_WIZARDS, 1.0)
+	var left: Array[float] = []
+	var note := func() -> void: left.append(root.get_node("Actors").stopped.left)
+	_run.at_snapshot = note
+	_run.at_restore = note
+	await _check_resumed(&"play_requested", 0, 1)
+	check_equal(left.size(), 2, "a snapshot and a restore")
+	check(left[0] > 0.0 and left[1] == left[0], "time stood in both: %s" % [left])
+	check(not root.get_node("Actors").stopped.is_on(), "and went on in the resumed game")
 	_run.room = null
 
 

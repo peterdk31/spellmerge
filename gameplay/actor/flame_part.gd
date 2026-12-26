@@ -13,8 +13,18 @@ extends StaffPart
 ## How much smaller it burns as a hit lands, and for as long as its body is soaked (shares of its size).
 @export_range(0.0, 1.0, 0.01) var ducks: float = 0.0
 @export_range(0.0, 1.0, 0.01) var drowns: float = 0.0
+## It is what its body throws: it goes out as a cast (of its staff `thrown_by`; -1: any) leaves, stays out for so many
+## seconds and burns up again over CATCHES (0: it burns on). Two flames with other seconds light one after the other.
+@export_range(0.0, 20.0, 0.05) var thrown_for: float = 0.0
+@export var thrown_by: int = -1
+## The light it throws (`BodyLamp`, beside it: under it, it would be hidden with it), as bright as it burns, and the share its smouldering wick keeps of it.
+@export var lamp: BodyLamp = null
+@export_range(0.0, 1.0, 0.01) var smoulders: float = 0.0
 @export_group("")
 
+## How fast it goes out as it is thrown, and how long it takes to burn up again (s).
+const GOES_OUT: float = 0.06
+const CATCHES: float = 0.35
 ## How much smaller it burns while its body is dazed (a share of its size).
 const SINKS: float = 0.35
 ## A lick is narrower as it is taller, by this share of it.
@@ -35,6 +45,9 @@ var _red_at: float = 0.0
 ## How much of it is gone now to hits and water (eased), and its motion's clock then.
 var _down: float = 0.0
 var _down_at: float = -1.0
+## Its body's casts when it last looked, and that body's clock as one of its own left.
+var _casts: int = 0
+var _thrown_at: float = -INF
 
 
 func moves_by_itself() -> bool:
@@ -43,6 +56,9 @@ func moves_by_itself() -> bool:
 
 func move_by(motion: StaffMotion) -> void:
 	super.move_by(motion)
+	var lit: float = _lit(motion) if thrown_for > 0.0 else 1.0
+	if lamp != null:
+		lamp.level = maxf(lit, smoulders) * motion.awake * (1.0 - SINKS * motion.daze)
 	if not visible:
 		return
 	# Two rates that never meet, so it does not beat like a clock.
@@ -51,12 +67,32 @@ func move_by(motion: StaffMotion) -> void:
 	var burns: float = (1.0 + swells * motion.charge) * (1.0 - SINKS * motion.daze) * (1.0 - _put_down(motion))
 	if grows:
 		burns *= grown(motion.charge)
+	burns *= lit
 	scale = Vector2(rest_scale.x * burns * (1.0 - THINS * up), rest_scale.y * burns * (1.0 + up))
 	if motion.charge != _red_at:
 		_red_at = motion.charge
 		var cool: float = 1.0 - snappedf(KEEPS_RED * _red_at, RED_STEP)
 		if self_modulate.g != cool:
 			self_modulate = Color(1.0, cool, cool)
+
+
+## How much of it burns, thrown with its body's casts (a little past 1 as it catches).
+func _lit(motion: StaffMotion) -> float:
+	if motion.casts != _casts:
+		_casts = motion.casts
+		if thrown_by < 0 or motion.staff == thrown_by:
+			_thrown_at = motion.time
+	var since: float = motion.time - _thrown_at
+	if since >= thrown_for + CATCHES:
+		return 1.0
+	motion.slow = false
+	var lit: float = 1.0 - since / GOES_OUT if since < GOES_OUT else sprung(clampf((since - thrown_for) / CATCHES, 0.0, 1.0))
+	var there: bool = lit > 0.01
+	if visible != there:
+		visible = there
+		if _springs != null:
+			_springs.rows[_at + StaffSprings.Part.HIDDEN] = 0.0 if there else 1.0
+	return lit
 
 
 ## How much of it hits and water take, eased.

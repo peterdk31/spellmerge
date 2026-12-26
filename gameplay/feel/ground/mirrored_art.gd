@@ -20,12 +20,24 @@ extends RefCounted
 ## - a node with children that is no sprite, shade or plain decal (`Walls`, `Decor`, `Shade`, a decal
 ##   that holds collision or places) is a holder: each child is its own thing.
 ##
+## **What belongs to another thing says so** in its metadata MOVES_WITH, the path to that thing from it: it is moved just
+## as far, with all it holds, so the two stay together as drawn (the eyes of a portrait, which are not in its middle; a
+## clock's pendulum). `.` is itself: a thing of many parts (the last door: its flap, who stands in it, their shades and the light)
+## moved as one by its place, so its parts stand to each other, and its animations play, as drawn.
+##
+## What stands in the north is mirrored across only, its height kept: a point light of the long shades
+## (`ShadeLight.GROUP`), and what a room puts in the group NORTH_SIDE, a holder with all it holds (a crypt room's
+## wall and its bank of candles, seen from the front).
+##
 ## Left where they are: the `Floor` (drawn again mirrored), the collision (the template's, which every
 ## reader mirrors itself), and the editor's placements, zones, sockets, previews and spawn and door
 ## markers (read mirrored by `RoomPlaces`, then stripped; a `light_spot` marker in the art moves). View
 ## only: it moves no node the simulation reads (`tests/gameplay/feel/test_mirrored_art.gd`).
 
 const FLOOR: StringName = &"Floor"
+const NORTH_SIDE: StringName = &"north_side"
+## On a thing that is moved with another: the path to that one from it (the class doc; `.`: itself, moved as one).
+const MOVES_WITH: StringName = &"moves_with"
 ## Set on a layout whose art was put (`place`): a layout is put once, however often it is heard.
 const PLACED_META: StringName = &"art_mirrored"
 ## How much of a thing's box a wall covers for it to lie on that wall (`_wall_under`).
@@ -55,7 +67,9 @@ static func place(layout_root: Node) -> bool:
 		return true
 	var paths: Array[NodePath] = []
 	var steps := PackedVector2Array()
-	_put(piece, piece, Transform2D.IDENTITY, PieceShape.of(piece), _own_walls(piece), mirror, paths, steps)
+	var shape: PieceShape = PieceShape.of(piece)
+	_put(piece, piece, Transform2D.IDENTITY, shape, _own_walls(piece), mirror, paths, steps)
+	_put_with(piece, shape, mirror, paths, steps)
 	if key != "":
 		var classes := PackedStringArray()
 		for path: NodePath in paths:
@@ -108,9 +122,10 @@ static func _own_walls(root: Node2D) -> Array[Rect2]:
 static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, walls: Array[Rect2], mirror: int, paths: Array[NodePath], steps: PackedVector2Array) -> void:
 	for child: Node in node.get_children():
 		var item := child as Node2D
-		if item == null or _left(item, node, node == root):
+		if item == null or _left(item, node, node == root) or item.has_meta(MOVES_WITH):
 			continue
 		var xf: Transform2D = above * item.transform
+		var turn: int = mirror & PieceShape.MIRROR_X if item.is_in_group(ShadeLight.GROUP) or item.is_in_group(NORTH_SIDE) else mirror
 		var box: Rect2
 		if item.scene_file_path != "" and not _holds_places(item):
 			box = _decal_box(item, xf)
@@ -119,13 +134,38 @@ static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, 
 		elif item is Polygon2D:
 			box = _points_box(item as Polygon2D, xf)
 		elif item.get_child_count() > 0:
-			_put(root, item, xf, shape, walls, mirror, paths, steps)
+			_put(root, item, xf, shape, walls, turn, paths, steps)
 			continue
 		else:
 			box = Rect2(xf.origin, Vector2.ZERO)
 		box = _wall_under(box, walls)
-		var moved: Rect2 = shape.flip_rect(box, mirror)
+		var moved: Rect2 = shape.flip_rect(box, turn)
 		var step: Vector2 = above.affine_inverse().basis_xform(moved.position - box.position)
+		item.position += step
+		paths.append(root.get_path_to(item))
+		steps.append(step)
+
+
+## Each thing of `root` that is moved with another (MOVES_WITH), once the rest is: as far as that one was, or, its own,
+## to its place's mirror image. The other is a thing `_put` moves itself (no holder, nothing inside a moved thing), and
+## no thing with MOVES_WITH stands inside a moved one; else it stays.
+static func _put_with(root: Node2D, shape: PieceShape, mirror: int, paths: Array[NodePath], steps: PackedVector2Array) -> void:
+	for node: Node in root.find_children("*", "Node2D", true, false):
+		if not node.has_meta(MOVES_WITH):
+			continue
+		var item := node as Node2D
+		var above: Transform2D = _below(root, item.get_parent())
+		var other: Node = item.get_node_or_null(node.get_meta(MOVES_WITH) as NodePath)
+		var step := Vector2.ZERO
+		if other == item:
+			var at: Vector2 = above * item.position
+			var turn: int = mirror & PieceShape.MIRROR_X if item.is_in_group(NORTH_SIDE) else mirror
+			step = shape.flip_rect(Rect2(at, Vector2.ZERO), turn).position - at
+		elif other != null:
+			var moved: int = paths.find(root.get_path_to(other))
+			if moved >= 0:
+				step = _below(root, other.get_parent()).basis_xform(steps[moved])
+		step = above.affine_inverse().basis_xform(step)
 		item.position += step
 		paths.append(root.get_path_to(item))
 		steps.append(step)

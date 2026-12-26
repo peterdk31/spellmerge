@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://core/display/time_drain.gdshaderinc"
 // A body's part coming up out of the ground (`BodyPart.buried`): only what is over the floor's line
 // is drawn. Worn while it comes up, taken off as it is up.
 
@@ -14,4 +15,5 @@ void vertex() {
 
 void fragment() {
 	COLOR.a *= step(at_y, floor_y);
+	COLOR.rgb = drained(COLOR.rgb);
 }

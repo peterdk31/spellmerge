@@ -10,7 +10,7 @@ extends Resource
 ## rooms built from pieces.
 
 ## The grounds (content/grounds/) laid in slabs (`floor_is_slabs`).
-const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"causeway", &"causeway_ns", &"landing_square"]
+const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagstone_broad", &"tomb_setts", &"tomb_causeway", &"tomb_causeway_ns", &"landing_square"]
 
 ## Unique name of the room, also its file name; the registry finds it by this.
 @export var id: StringName = &""
@@ -47,6 +47,12 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## stands against another room's wall, the short doorway breaking the cracked wall opens. Never a
 ## bridge across the void (`MapRules.biome_walkways` leaves it out; `biome_seams` lists it).
 @export var seam: bool = false
+## True for a walkway laid only from a doorway that names it (`RoomSocket.walkway`), however far it walks
+## (`MapRules.longest_bridge`): `MapRules.biome_walkways` leaves it out.
+@export var own_way: bool = false
+## True for a room laid as its scene has it or mirrored across, never up and down: one whose north is drawn as a wall
+## with things on it (a castle's hall). It stands twice in a biome at most, not four times (`PieceShape.mirrorings`).
+@export var upright: bool = false
 ## Seconds after which a downed wizard stands up by itself at full health (the hub: hits hurt there,
 ## but a fall costs nothing; owner, 2026-11-13). Below 0 (the default): never by itself, only by a
 ## teammate's revive or the restart. In such a room everyone down starts no restart.
@@ -92,6 +98,10 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## foes and players stand out of a night: 1 (the default) as dark as the floor. One over `ambient` is as
 ## much as it can be worth. Its own part of a world, as `ambient` is. Drawn only with spell light.
 @export_range(1.0, 3.0, 0.05) var body_lift: float = 1.0
+## What stands high over it and lets its light down in patches that move slowly (`SlowLight`; atmosphere.md,
+## G): branches in the moon, clouds, a low sun. Rooms of one biome share a file beside them. Its own part of a
+## world, as `ambient` is. Null (the default): none, its light is even. Drawn only, with spell light.
+@export var slow_light: SlowLight = null
 ## How much of its kind's tint (`RoomKind.light_tint`: a boss's red, a rest's yellow) the room's light
 ## takes: 1 (the default) all of it, 0 none, for a place whose own colour is its look. Drawn only with
 ## spell light.
@@ -128,6 +138,10 @@ const SLABS: Array[StringName] = [&"flagstone", &"flagstone_broad", &"setts", &"
 ## walls and niches of a floating room, laid along its lip by Feel's gameplay/feel/rim_ruins.gd. Rooms of
 ## one biome share a file beside them. Null (the default): a bare lip. Drawn only.
 @export var rim: RoomRim = null
+## The low light its standing things throw long shades away from, live (`ShadeLight`; content/rooms/README.md,
+## "Long shades"). Rooms of one biome share a file beside them. Null (the default): what casts a shade here
+## casts the castle gardens'. Drawn only.
+@export var shade_light: ShadeLight = null
 ## The storm over it (docs/milestones/boss-lightning-rod.md; `RoomWeather`): rain, wet slates, and clouds past its
 ## walls, by Feel's gameplay/feel/storm_weather.gd. Null (the default): none. Drawn only.
 @export var weather: RoomWeather = null
@@ -233,6 +247,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 			found.append("%s: kind '%s' twice." % [id, kinds[at]])
 		elif not known.has(kinds[at]):
 			found.append("%s: kind '%s' is no room kind." % [id, kinds[at]])
+	if upright and walkway:
+		found.append("%s is a walkway and upright: only a room is (RoomBase.upright); a walkway is laid as the doorways it joins stand." % id)
 	if depth_from > depth_to:
 		found.append("%s stands from %.2f to %.2f of the way (depth_from, depth_to): the first is the lesser." % [id, depth_from, depth_to])
 	if music != null:
@@ -242,8 +258,12 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 	found.append_array(air_problems())
 	if mist != null:
 		found.append_array(mist.problems(String(id)))
+	if slow_light != null:
+		found.append_array(slow_light.problems(String(id)))
 	if rim != null:
 		found.append_array(rim.problems(String(id)))
+	if shade_light != null:
+		found.append_array(shade_light.problems(String(id)))
 	if weather != null:
 		for line: String in weather.problems():
 			found.append("%s: %s" % [id, line])

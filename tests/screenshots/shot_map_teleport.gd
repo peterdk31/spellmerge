@@ -1,9 +1,9 @@
 extends "res://tests/support/screenshot.gd"
-## Screenshots of the teleport from the held Y map and of a join held to the run's end (the owner,
+## Screenshots of the teleport from the large map (Y tapped, M on the keyboard) and of a join held to the run's end (the owner,
 ## 2026-11-19), on the split test map (the nave the start room, the antechamber west, the ossuary
 ## court east; tests/support/biome_maps.gd), played by the keyboard.
 ##
-## Shots: P1 in the antechamber holding M (Y on a pad), the map open, the nave picked and outlined in
+## Shots: P1 in the antechamber with M tapped (Y on a pad), the large map open, the nave picked and outlined in
 ## its colour (map_teleport_pick); F (A on a pad) pressed: two frames on, as its view begins to darken
 ## (map_teleport_leave), and P1 in the nave, built out of light as it materializes (map_teleport_arrive), then standing
 ## (map_teleport_stood); the column of light a teleport leaves where it stood, staged beside P1 and
@@ -43,12 +43,13 @@ func take() -> void:
 	Actor.set_place_of(flow.call("get_wizard", 1) as Node2D, west - Vector2(110.0, 24.0))
 	await settle(30)
 	_key(input, KEY_M, true)
+	await settle(2)
+	_key(input, KEY_M, false)
 	await settle(20)
 	await shot("map_teleport_pick")
 	_key(input, KEY_F, true)
 	await settle(2)
 	_key(input, KEY_F, false)
-	_key(input, KEY_M, false)
 	save(await grab(), "map_teleport_leave")
 	# Its view darkens and the nave is laid before it goes (Flow, `_teleports_waiting`).
 	if not await wait_for(func() -> bool: return (flow.get("biome") as BiomeWorld).room_rect(0).has_point(wizard.global_position), 240):

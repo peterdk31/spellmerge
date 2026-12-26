@@ -29,9 +29,11 @@ const OPEN: StringName = &"open"
 ## Throw what brings the floor's flowers back at a bed that lost them (`tend.gd`). Only a staff whose data
 ## names it is thrown so.
 const TEND: StringName = &"tend"
+## Put out the nearest light its cast's element can (`put_out.gd`). Only a staff whose data names it goes for one.
+const PUT_OUT: StringName = &"put_out"
 
 ## Every use, in the order of their bits (`bit`).
-const ALL: Array[StringName] = [FIGHT, HOP, CLOSE_IN, RUN_UP, DODGE, EVADE, GUARD, HEAL_ALLY, OPEN, TEND]
+const ALL: Array[StringName] = [FIGHT, HOP, CLOSE_IN, RUN_UP, DODGE, EVADE, GUARD, HEAL_ALLY, OPEN, TEND, PUT_OUT]
 
 
 ## The bits of the two uses the brain asks by itself (their places in `ALL`; a test checks them).

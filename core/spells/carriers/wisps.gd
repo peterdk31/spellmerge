@@ -664,6 +664,11 @@ func tip_of(at: int, born: int) -> Vector2:
 	return _wp_at[at] if at >= 0 and at < _wp_on.size() and _wp_on[at] == LIVE and _wp_born[at] == born else Vector2.INF
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_wp_on, _wp_actor, _wp_born)
+
+
 ## Runs every wisp on by `delta` (one made meanwhile, by a payload, waits for the next), in two
 ## passes: every wisp moves (`_move_all`), then each in row order stings what it touches and is spent
 ## once its life is out, and a faded one's row is freed. Its hits are cast by what cast it (a pull on

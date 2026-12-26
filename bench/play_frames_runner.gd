@@ -24,6 +24,10 @@ extends "res://bench/biome_frames_runner.gd"
 ##    docs/milestones/castle-gardens.md); asked by name alone (`--only=`);
 ##  - **4p garden foes web**: four wizards in that room against forty of the gardens' own four foes, and **4p garden
 ##    imps web** against as many of the plain rows' one, for what the four cost beside it; by name alone;
+##  - **4p castle foes web**: the same against forty of the castle's own five, in its dark hall;
+##  - **4p ghosts web**: four wizards with their eight ghosts (the Second Chance card, gameplay/ai/README.md, "Ghosts")
+##    beside eight foes; **4p ghosts living web**, the same with eight living foes in the ghosts' stead, and
+##    **4p ghosts off web**, with neither; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
@@ -35,7 +39,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
 ##    docs/milestones/wizards-castle.md, CS1). `--hall=lit` lights every candle, `--hall=plain` plays the
-##    same room as one that is no dark hall, `--hall=lit,plain` both.
+##    same room as one that is no dark hall, `--hall=lit,plain` both;
+##  - **4p corridor web, 4p kitchen web**: the same party and crowd in the castle's Corridor and Kitchen (CS2),
+##    every candle lit: the most light those halls have; in the Corridor the wizard walks past.
 ##
 ## `--off=a,b` switches those parts of the picture off for every scenario: the developer's view's
 ## parts (`DevView`, core/display/dev_view.gd: Feel's `light`, `shadows`, `dark`, `motes`, `mist`,
@@ -50,6 +56,8 @@ const FOES_A_ROOM: int = 12
 ## The gardens' own foes, by turns, and how many stand at once in their row.
 const GARDEN_FOES: Array[StringName] = [&"dibber", &"hoe", &"watering_can", &"topiary"]
 const GARDEN_CROWD: int = 40
+## The castle's own, as many, in theirs.
+const CASTLE_FOES: Array[StringName] = [&"candelabra", &"feather_duster", &"door_knocker", &"latchkey", &"snow_globe"]
 ## The map of the web's four apart, whatever the crypt gains (the web budget's row, tools/web_budget.py): the
 ## wizards' rooms first, those seed 11 gave them as its budget was set, then their neighbours, for the rooms laid
 ## round a wizard cost a frame too (four rooms with none about them: 40 ms, in the crypt 58, 2026-12-24).
@@ -60,8 +68,20 @@ const FOUR_ROOMS: Array[StringName] = [
 ]
 ## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
 const GARDENS: StringName = &"gardens_kitchen"
+## The living foes of the "4p ghosts" rows, and how long a ghost is asked for: past the measuring.
+const GHOST_FOES: int = 8
+const GHOST_SECONDS: float = 600.0
 ## The dark hall's run (and its room), and the light `--hall=plain` gives that room.
 const HALL: StringName = &"castle_trial"
+## The runs whose start rooms are the castle's halls with a row of their own.
+const CORRIDOR: StringName = &"corridor_trial"
+const KITCHEN: StringName = &"kitchen_trial"
+## A row's word that every candle of its hall is lit.
+const LIT: String = "lit"
+## A row's word that the wizard walks past in its hall as it is measured, if he does there (gameplay/feel/passers.gd),
+## and how long he has been on his way as it begins (seconds): in the picture, his light and his shadow on the floor.
+const WALKS: String = "walks"
+const WALKS_FOR: float = 14.0
 ## How many times over a boss's health lasts in a row that measures one of its phases.
 const BOSS_LASTS: float = 1000.0
 const PLAIN_AMBIENT: float = 0.62
@@ -79,6 +99,8 @@ const QUALITY_MODES: Dictionary[String, int] = {"low": EffectsSetting.LOW, "medi
 var effects_drawn: Dictionary[String, String] = {}
 ## How many of a row's own kinds were made, and each kind's data with a crowd's health.
 var _foes_made: int = 0
+## The ghosts that stood when last told ("ghosts").
+var _ghosts_up: int = 0
 var _tough: Dictionary[StringName, EnemyBase] = {}
 ## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), wet
 ## again every LAKE_WATER seconds and struck by lightning every LAKE_STRIKE (live, spent, wet), so the
@@ -124,6 +146,11 @@ static func play_rows() -> Array[Dictionary]:
 	foes_row["room"] = "start"
 	foes_row["foes"] = GARDEN_FOES
 	out.append(foes_row)
+	var castle_row: Dictionary = foes_row.duplicate()
+	castle_row["label"] = "4p castle foes web"
+	castle_row["run"] = HALL
+	castle_row["foes"] = CASTLE_FOES
+	out.append(castle_row)
 	var imps: Dictionary = foes_row.duplicate()
 	imps["label"] = "4p garden imps web"
 	imps["foes"] = [] as Array[StringName]
@@ -147,6 +174,19 @@ static func play_rows() -> Array[Dictionary]:
 		hall["run"] = HALL
 		hall["room"] = "start"
 		out.append(hall)
+	var corridor: Dictionary = _row("4p corridor web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	corridor["run"] = CORRIDOR
+	corridor[WALKS] = true
+	var kitchen: Dictionary = _row("4p kitchen web", 4, FOES_A_ROOM * 2, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	kitchen["run"] = KITCHEN
+	for hall: Dictionary in [corridor, kitchen]:
+		hall["room"] = "start"
+		hall[LIT] = true
+		out.append(hall)
+	for on: Array in [["4p ghosts web", GHOST_FOES, true], ["4p ghosts living web", GHOST_FOES * 2, false], ["4p ghosts off web", GHOST_FOES, false]]:
+		var ghosts: Dictionary = _row(String(on[0]), 4, int(on[1]), false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+		ghosts["ghosts"] = bool(on[2])
+		out.append(ghosts)
 	var beach: Dictionary = _row("4p beach web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
@@ -427,23 +467,38 @@ func _plain_hall(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: the hall is no dark one" % scenario["label"])
 
 
-## `--hall=lit`: every candle of the hall lit.
+## `--hall=lit`, and a row that says LIT: every candle of the hall lit.
 func _light_hall(scenario: Dictionary) -> void:
-	if _run_of(scenario) != HALL or not hall_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("lit"):
+	var asked: bool = _run_of(scenario) == HALL and hall_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("lit")
+	if not asked and not scenario.get(LIT, false):
 		return
 	var lit: int = 0
 	for body: Node in (_flow.get(&"contents") as Object).get(&"bodies"):
 		var prop := body as Actor
-		if prop != null and prop.prop != null and prop.prop.id == &"hall_candle":
+		if prop != null and prop.prop != null and (prop.prop.id == &"hall_candle" or String(prop.prop.id).begins_with("castle_stick")):
 			prop.state_triggers.enter(&"lit")
 			lit += 1
 	print("BENCH: play frames %s: %d candles lit" % [scenario["label"], lit])
+	if scenario.get(WALKS, false):
+		_send_him_past()
+
+
+## The wizard behind the hall's arches is well on his way (WALKS).
+func _send_him_past() -> void:
+	var passers: Object = get_tree().root.get_node(^"Feel").get(&"_passers")
+	for him: Object in passers.call(&"standing"):
+		var passing: Object = him.get(&"passing")
+		passing.call(&"set_off", 1.0)
+		for i in roundi(WALKS_FOR * 10.0):
+			passing.call(&"step", 0.1)
 
 
 ## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on): a frame's work
 ## on the game (stress_runner.gd's `_frame_work`: with the steps parked in the threaded mode).
 func _frame_work(delta: float) -> void:
 	super(delta)
+	if _active and bool(rows[scenarios[_current]].get("ghosts", false)):
+		_raise_ghosts()
 	if not _lake or not _active:
 		return
 	_lake_water -= delta
@@ -464,3 +519,24 @@ func _frame_work(delta: float) -> void:
 		_lake_water = LAKE_WATER
 	if _lake_strike <= 0.0:
 		_lake_strike = LAKE_STRIKE
+
+
+## A row with "ghosts": each wizard's two kept up, got up from its scenario's own foes, which live on.
+func _raise_ghosts() -> void:
+	var entities: Node = get_tree().root.get_node_or_null(^"Entities")
+	var events: EventBus = EventBus.of(get_tree().root)
+	if entities == null or events == null or _enemies.is_empty():
+		return
+	var up: int = 0
+	for n in _wizards.size():
+		var wizard := _wizards[n] as Actor
+		var foe := _enemies[n % _enemies.size()] as Actor
+		if not is_instance_valid(wizard) or not is_instance_valid(foe):
+			continue
+		var standing: int = (entities.call(&"ghosts_of", wizard.id) as Array[Actor]).size()
+		up += standing
+		if standing < Risen.MOST:
+			events.emit_signal(&"ghost_requested", wizard.id, foe, foe.place(), GHOST_SECONDS)
+	if up != _ghosts_up:
+		_ghosts_up = up
+		print("BENCH: play frames %s: %d ghosts up" % [String(rows[scenarios[_current]]["label"]), up])

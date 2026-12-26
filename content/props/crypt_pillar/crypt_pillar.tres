@@ -40,6 +40,7 @@ texture = ExtResource("3")
 [sub_resource type="Resource" id="intact_look"]
 script = ExtResource("5")
 state_id = &"intact"
+casts = 61.0
 hit_cue = &"pillar_dust"
 layers = Array[ExtResource("4")]([SubResource("intact_layer"), SubResource("roots")])
 
@@ -64,6 +65,7 @@ motes = Array[ExtResource("7")]([SubResource("cracked_grit")])
 [sub_resource type="Resource" id="cracked_look"]
 script = ExtResource("5")
 state_id = &"cracked"
+casts = 61.0
 hit_cue = &"pillar_dust"
 cue = &"pillar_crack"
 layers = Array[ExtResource("4")]([SubResource("cracked_layer"), SubResource("roots")])
@@ -89,6 +91,7 @@ motes = Array[ExtResource("7")]([SubResource("split_grit")])
 [sub_resource type="Resource" id="split_look"]
 script = ExtResource("5")
 state_id = &"split"
+casts = 61.0
 hit_cue = &"pillar_dust"
 cue = &"pillar_crack"
 layers = Array[ExtResource("4")]([SubResource("split_layer"), SubResource("roots")])

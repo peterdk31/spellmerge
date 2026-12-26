@@ -177,7 +177,7 @@ func step(_delta: float) -> void:
 	# A bursting field catches nothing more (its slot may hold another shot already).
 	_fields_now.resize(_fd_slot.size())
 	for n in _fd_slot.size():
-		_fields_now[n] = _fd_slot[n] if _fd_bursting[n] == 0 else -1
+		_fields_now[n] = _fd_slot[n] if _fd_bursting[n] == 0 and not kit.shot_stands(_fd_slot[n]) else -1
 	var found: int = kit.projectiles.shots_into_fields(_fields_now, _fields_now.size())
 	for i in found:
 		_take(kit.projectiles.field_shot(i), kit.projectiles.field_of(i))
@@ -236,7 +236,7 @@ func _draw_in() -> void:
 	var manager := kit.projectiles
 	for h in _hd_slot.size():
 		var row: int = _fd_seq.find(_hd_field[h])
-		if row < 0 or _fd_bursting[row] != 0:
+		if row < 0 or _fd_bursting[row] != 0 or kit.shot_stands(_fd_slot[row]):
 			continue
 		var shot: int = _hd_slot[h]
 		if not manager.is_alive(shot) or manager.get_seq_of(shot) != _hd_seq[h]:

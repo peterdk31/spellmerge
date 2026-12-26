@@ -463,6 +463,11 @@ func in_hand(actor: int) -> bool:
 	return false
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_cl_on, _cl_actor, _cl_born)
+
+
 ## Runs every live cast on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _cl_next_born

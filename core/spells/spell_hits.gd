@@ -258,6 +258,10 @@ func _on_shot_deflected(actor: int, position: Vector2, tag: int, shot: int) -> v
 
 
 func _on_kill(actor: int, target: Node, position: Vector2, tag: int, shot: int) -> void:
+	var spell: CompiledSpell = _profiles.get(tag)
+	var ghost_seconds: float = spell.behaviour(ModifierBase.Behaviour.SECOND_CHANCE) if spell != null else 0.0
+	if ghost_seconds > 0.0 and rt.events != null and is_instance_valid(target):
+		rt.events.ghost_requested.emit(actor, target, position, ghost_seconds)
 	_job_fires._fire_event(TriggerBase.Event.KILL, actor, position, tag, target if is_instance_valid(target) else null, shot, false, Vector2.ZERO, _job_fires._hit_caster(_profiles.get(tag), actor))
 
 

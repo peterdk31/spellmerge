@@ -298,9 +298,13 @@ static func start_rolled(hosts: Array[RoomBase], shapes: Dictionary, dice: MapDi
 	if hosts.is_empty():
 		return []
 	var host: RoomBase = hosts[dice.below(Step.PLACE, hosts.size())]
-	var mirror: int = PieceShape.MIRRORINGS[dice.below(Step.PLACE, PieceShape.MIRRORINGS.size())]
-	var socket: int = dice.below(Step.PLACE, (shapes[host.id] as PieceShape).sockets()) if entrance else -1
-	return [host.id, mirror, socket]
+	var shape: PieceShape = shapes[host.id]
+	var mirrorings: PackedInt32Array = shape.mirrorings()
+	var mirror: int = mirrorings[dice.below(Step.PLACE, mirrorings.size())]
+	if not entrance:
+		return [host.id, mirror, -1]
+	var ways_in: Array = range(shape.sockets()).filter(shape.is_open_to_any)
+	return [host.id, mirror, ways_in[dice.below(Step.PLACE, ways_in.size())]]
 
 
 ## What breaks `rules` in `map` (made of `content`, with `shapes`), one line each; empty for a map
@@ -372,7 +376,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 				found.append("rooms %d and %d are less than %d px apart." % [a, b, int(rules.room_gap)])
 	for room in map.rooms():
 		var host: RoomBase = look.template(map.room_templates[room])
-		if host == null or not host.hosts(map.room_kinds[room]):
+		if host == null or not host.hosts(rules.hosted_by(content, map.room_kinds[room])):
 			found.append("room %d's template %s does not host its kind '%s'." % [room, map.room_templates[room], map.room_kinds[room]])
 		elif not look.templates(map.room_kinds[room], 0).has(host):
 			found.append("room %d's template %s is of '%s', whose rooms stand for no '%s' in %s (MapRules.rooms_from)." % [room, map.room_templates[room], host.biome, map.room_kinds[room], rules.biome])
@@ -413,6 +417,7 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 		if line != null and line.before_end and not joined[deepest].has(room):
 			found.append("room %d's kind '%s' stands just before the boss, but no bridge joins it to the boss's room %d." % [room, line.kind, deepest])
 	found.append_array(_off_way_problems(map, joined, by_kind, deepest))
+	found.append_array(_written_way_problems(map, joined, rules, content, deepest))
 	var fights: int = _fights_on_way(joined, map, content, deepest)
 	if fights < rules.fights_on_way:
 		found.append("a way to the boss passes %d fights; %d at least." % [fights, rules.fights_on_way])
@@ -426,6 +431,30 @@ static func rule_problems(map: BiomeMap, rules: MapRules, content: RunContent, s
 			var rule: KindRule = by_kind.get(map.room_kinds[b]) as KindRule
 			if rule != null and not rule.may_follow(map.room_kinds[a]):
 				found.append("the join from room %d to room %d leads from a '%s' to a '%s', which may not follow it." % [a, b, map.room_kinds[a], map.room_kinds[b]])
+	return found
+
+
+## What breaks the written way (`MapRules.way_kinds`) in `map`, whose way's end is room `goal`, one line
+## each: an end not as deep as the way is long (a shorter way was opened), and a boss's room on the way
+## that is not the one way on: another way round it, or a kind other than the way names at its depth.
+static func _written_way_problems(map: BiomeMap, joined: Array[PackedInt32Array], rules: MapRules, content: RunContent, goal: int) -> PackedStringArray:
+	var found := PackedStringArray()
+	if rules.way_kinds.is_empty():
+		return found
+	if map.depths[goal] != rules.way_kinds.size() + 1:
+		found.append("the boss's room %d stands %d bridges deep, the written way's end %d." % [goal, map.depths[goal], rules.way_kinds.size() + 1])
+	for room in range(1, map.rooms()):
+		var of_kind: RoomKind = content.kind(map.room_kinds[room])
+		if room == goal or of_kind == null or of_kind.fill != RoomKind.FILL_BOSS:
+			continue
+		var depth: int = map.depths[room]
+		if depth < 1 or depth > rules.way_kinds.size() or rules.way_kinds[depth - 1] != map.room_kinds[room]:
+			found.append("room %d, a boss's ('%s'), stands %d bridges deep, not where the written way has it." % [room, map.room_kinds[room], depth])
+		var past := PackedByteArray()
+		past.resize(map.rooms())
+		past[room] = 1
+		if GraphBuilder.reached_past(joined, past)[goal] != 0:
+			found.append("a way to the boss goes round room %d, the '%s' that falls before it." % [room, map.room_kinds[room]])
 	return found
 
 
@@ -702,13 +731,13 @@ static func room_fill(map: BiomeMap, room: int, definition: RunDefinition, rules
 	var fill: StringName = kind.fill
 	match fill:
 		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
-			enemies = RoomFill.spend(content.enemy_pool(rules.biome, depth), RunScaling.scaled_budget(rules.room_budget, scale), dice, Step.FILL)
+			enemies = RoomFill.spend(rules.foe_pool(content, kind, depth), RunScaling.scaled_budget(rules.room_budget, scale), dice, Step.FILL)
 			if fill == RoomKind.FILL_ELITES:
 				elites = enemies.size()
 			elif rules.elite_depth >= 0 and depth >= rules.elite_depth and dice.roll(Step.FILL) < rules.elite_chance:
 				elites = 1
 		RoomKind.FILL_BOSS, RoomKind.FILL_MINI_BOSS:
-			var bosses: Array[EnemyBase] = content.boss_pool(rules.biome, depth) if fill == RoomKind.FILL_BOSS else content.mini_boss_pool(rules.biome, depth, kind.home_first)
+			var bosses: Array[EnemyBase] = rules.foe_pool(content, kind, depth)
 			enemies = [bosses[dice.below(Step.FILL, bosses.size())].id] as Array[StringName]
 	var cards: Array[StringName] = []
 	if elites > 0 and not rules.elite_cards.is_empty():
@@ -767,7 +796,7 @@ class Growth:
 	extends RefCounted
 	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"look", &"tables", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"pocket_rects", &"pocket_from_rects", &"loop_clear", &"bridges_clear", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"pocket_spots", &"spots_indexed", &"spots_to_index", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"spots", &"wants", &"met", &"met_rooms", &"target_points", &"avoid_rooms", &"avoid_pieces", &"avoid_box", &"avoid_box_made", &"want_start"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
-	## has had them all repeats no more.
+	## has had them all repeats no more (those an upright one is never laid in count as had, `barred`).
 	const ALL_MIRRORINGS: int = 0b1111
 	## Why a growth stops that leaves no hidden join (`_meets_too_few`).
 	const NO_MEETING: String = "no room of it meets a neighbour's doorway."
@@ -946,11 +975,13 @@ class Growth:
 		# the way takes one room more for it.
 		var before_end: int = 1 if _before_end_of(pool) != null else 0
 		way = clampi(way, rules.fights_on_way + 1 + before_end, open_way + 1)
+		if not rules.way_kinds.is_empty():
+			way = rules.way_kinds.size() + 1
 		if way < 2 and not pool.is_empty():
 			way = mini(2, open_way + 1)
 		end_depth = way
 		var on_way: Array[KindRule] = []
-		var why: String = _pick_way(pool, way, end_line, on_way)
+		var why: String = _pick_way(pool, way, end_line, on_way) if rules.way_kinds.is_empty() else _written_way(pool, end_line, on_way)
 		if why != "":
 			return why
 		why = _place_start()
@@ -1067,7 +1098,7 @@ class Growth:
 		return counted
 
 	## The lines with no limit into `pool` by weight until `count` rooms (the boss's counted), each
-	## taking no more rooms than `per_template` for each template hosting it.
+	## taking no more rooms than `per_template` for each template hosting it, nor than its mirrorings.
 	func _add_fillers(lines: Array[KindRule], end_line: KindRule, pool: Array[KindRule], count: int, per_template: int) -> void:
 		if _counted(pool) + 1 >= count:
 			return
@@ -1075,7 +1106,9 @@ class Growth:
 		var weights := PackedFloat32Array()
 		var room_left := PackedInt32Array()
 		for rule: KindRule in lines:
-			var left: int = look.templates(rule.kind, 1).size() * per_template - pool.count(rule)
+			var left: int = -pool.count(rule)
+			for host: RoomBase in look.templates(rule.kind, 1):
+				left += mini(per_template, (shapes[host.id] as PieceShape).mirrorings().size())
 			if rule != end_line and rule.max_per_run == 0 and left > 0:
 				fillers.append(rule)
 				weights.append(rule.weight)
@@ -1149,6 +1182,23 @@ class Growth:
 			if BiomeGenerator._fights(content, rule.kind):
 				fights_left -= 1
 			before = rule.kind
+		if not end_line.may_follow(before) or not look.fills_at(end_line, way, way):
+			return "the boss may not stand %d bridges deep, after a '%s'." % [way, before]
+		return ""
+
+	## The rooms of a written way (`MapRules.way_kinds`), in its order, taken out of `pool` into `on_way`.
+	## "" when each is there and may stand at its depth, else why not.
+	func _written_way(pool: Array[KindRule], end_line: KindRule, on_way: Array[KindRule]) -> String:
+		var way: int = rules.way_kinds.size() + 1
+		var before: StringName = rules.start_kind
+		for depth in range(1, way):
+			var kind: StringName = rules.way_kinds[depth - 1]
+			var rule: KindRule = lines_by_kind.get(kind) as KindRule
+			if rule == null or not pool.has(rule) or not rule.may_follow(before) or not look.fills_at(rule, depth, way):
+				return "no '%s' may stand %d bridges deep on the written way to the boss, after a '%s'." % [kind, depth, before]
+			pool.erase(rule)
+			on_way.append(rule)
+			before = kind
 		if not end_line.may_follow(before) or not look.fills_at(end_line, way, way):
 			return "the boss may not stand %d bridges deep, after a '%s'." % [way, before]
 		return ""
@@ -1423,7 +1473,7 @@ class Growth:
 				if room_free[parent][socket] == 0:
 					continue
 				var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
-				for crossing: Crossing in crossings[parent_shape.socket_facing[socket]]:
+				for crossing: Crossing in tables.crossings_from(parent_shape, socket):
 					var bridge_place: Vector2 = at - crossing.from_at
 					if not _bridge_clear(Rect2(bridge_place, crossing.size), parent, -1):
 						continue
@@ -1435,12 +1485,12 @@ class Growth:
 						if room_templates[parent] == host.id or (fresh and had != 0):
 							continue
 						var host_shapes: Array[PieceShape] = tables.shapes_of(host.id)
-						for mirror: int in PieceShape.MIRRORINGS:
+						for mirror: int in host_shapes[0].mirrorings():
 							if (had & (1 << mirror)) != 0:
 								continue
 							var shape: PieceShape = host_shapes[mirror]
 							for its in shape.sockets():
-								if shape.socket_facing[its] != facing:
+								if shape.socket_facing[its] != facing or not shape.is_open_to_any(its):
 									continue
 								var place: Vector2 = far - shape.socket_at[its]
 								var worth: int = _worth(shape, place, its)
@@ -1501,7 +1551,9 @@ class Growth:
 			if room_free[parent][socket] == 0:
 				continue
 			var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
-			var socket_crossings: Array = by[parent_shape.socket_facing[socket]]
+			var socket_crossings: Array = tables.crossings_from(parent_shape, socket) if by == crossings else by[parent_shape.socket_facing[socket]]
+			if by != crossings and not parent_shape.is_open_to_any(socket):
+				continue
 			for k in socket_crossings.size():
 				var crossing: Crossing = socket_crossings[k]
 				var bridge_place: Vector2 = at - crossing.from_at
@@ -1515,12 +1567,12 @@ class Growth:
 						continue
 				var far: Vector2 = at + crossing.span
 				var facing: int = RoomSocket.opposite(crossing.far_facing)
-				for mirror: int in PieceShape.MIRRORINGS:
+				for mirror: int in host_shapes[0].mirrorings():
 					if (had & (1 << mirror)) != 0:
 						continue
 					var shape: PieceShape = host_shapes[mirror]
 					for its in shape.sockets():
-						if shape.socket_facing[its] != facing:
+						if shape.socket_facing[its] != facing or not shape.is_open_to_any(its):
 							continue
 						var place: Vector2 = far - shape.socket_at[its]
 						var rect := Rect2(place, shape.size)
@@ -1906,6 +1958,11 @@ class Growth:
 		var free := PackedByteArray()
 		free.resize(shape.sockets())
 		free.fill(1)
+		# A room with one way on is left by that alone: its other doorways are ways in, joined from without.
+		var way_on: int = shape.way_on()
+		if way_on >= 0:
+			free.fill(0)
+			free[way_on] = 1
 		# A dead end and the boss's room never take a loop's or an extra entrance's bridge (a secret
 		# room is a dead end: the validator, `MapRules.biome_problems`).
 		var loops: bool = rule == null or not (rule.dead_end or rule.stands_deepest())
@@ -1913,8 +1970,8 @@ class Growth:
 		room_bridges.append(0)
 		_changed()
 		if rule != null:
-			used[template] = int(used.get(template, 0)) | (1 << mirror)
-		if loops:
+			used[template] = int(used.get(template, 0)) | (1 << mirror) | shape.barred()
+		if loops and way_on < 0:
 			for socket in shape.sockets():
 				var key: Vector3i = _key(room, socket)
 				free_at[key] = Vector2i(room, socket)

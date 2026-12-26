@@ -1,0 +1,89 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "big",
+	"seconds": 1.3,
+	"vary": {
+		"pitch": 0.02,
+		"time": 0.03,
+		"seed": 2611
+	},
+	"layers": [
+		{
+			"name": "tick",
+			"source": "knocks",
+			"pitch": 1500,
+			"snaps": [
+				[
+					0,
+					0.95
+				]
+			],
+			"ring": 0.07,
+			"edge": 6,
+			"gain": -3
+		},
+		{
+			"name": "case",
+			"source": "knocks",
+			"pitch": 430,
+			"snaps": [
+				[
+					0.001,
+					0.9
+				]
+			],
+			"ring": 0.1,
+			"edge": -2,
+			"gain": -3
+		},
+		{
+			"name": "weight",
+			"source": "sharp_tap",
+			"pitch": 124,
+			"ring": 0.22,
+			"gain": -8
+		},
+		{
+			"name": "breath",
+			"source": "sharp_rush",
+			"path": [
+				[
+					0,
+					2400
+				],
+				[
+					0.25,
+					1100
+				],
+				[
+					0.8,
+					420
+				]
+			],
+			"wide": 0.5,
+			"env": {
+				"attack": 0.02,
+				"decay": 0.8
+			},
+			"start": 0.05,
+			"gain": -17
+		}
+	],
+	"room": {
+		"kind": "chamber",
+		"seconds": 0.8,
+		"mix": -15
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 45
+			}
+		],
+		"limit": 8
+	},
+	"gain": -7.5,
+	"notes": "The Pocket Watch stops time: one heavy tick of a big works, brass over a deep case, and the room draws its breath in and holds it."
+}

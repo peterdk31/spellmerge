@@ -233,7 +233,7 @@ func step(delta: float) -> void:
 	# One cast meanwhile (a ring's `on hit`) waits for the next step.
 	var last: int = _bl_slot.size()
 	while i < mini(last, _bl_slot.size()):
-		if _step_bell(i, delta):
+		if kit.shot_stands(_bl_slot[i]) or _step_bell(i, delta):
 			i += 1
 			continue
 		_drop(i)

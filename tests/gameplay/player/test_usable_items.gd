@@ -61,6 +61,7 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 			continue
 		# Whatever the last one began on the body is over.
 		wizard.placed()
+		wizard.actors.stopped.clear()
 		for slot in Inventory.QUICK_SLOTS:
 			wizard.inventory.bind_quick(slot, &"", &"")
 		check(wizard.inventory.add(ItemStack.of(item[0], id, 1)), "%s taken" % id)
@@ -84,7 +85,7 @@ func test_every_usable_item_binds_and_is_used_by_its_arm() -> void:
 			check_equal(wizard.inventory.count_of(bag, id), 1, "%s: kept" % id)
 			check(wizard.inventory.recharge_left(bag, id) > 0.0, "%s: and it recharges" % id)
 		if use.effect != null:
-			check(wizard.hovers() or wizard.fade.is_fading(), "%s: and its effect began" % id)
+			check(wizard.hovers() or wizard.fade.is_fading() or wizard.actors.stopped.is_on(), "%s: and its effect began" % id)
 		if use.gives_health():
 			check(wizard.health.health > before, "%s: and it did something" % id)
 		if use.opens_pocket:

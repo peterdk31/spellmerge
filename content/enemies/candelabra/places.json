@@ -1,0 +1,79 @@
+{
+	"shaft": {
+		"position": [
+			0.0,
+			10.5
+		],
+		"offset": [
+			0.0,
+			-26.0
+		],
+		"under": ""
+	},
+	"arm_left": {
+		"position": [
+			-3.0,
+			-19.0
+		],
+		"offset": [
+			-18.0,
+			-20.0
+		],
+		"under": ""
+	},
+	"arm_right": {
+		"position": [
+			3.0,
+			-19.0
+		],
+		"offset": [
+			18.0,
+			-20.0
+		],
+		"under": ""
+	},
+	"knob": {
+		"position": [
+			0.0,
+			-12.5
+		],
+		"offset": [
+			0.0,
+			-23.0
+		],
+		"under": ""
+	},
+	"flame": {
+		"position": [
+			0.0,
+			-53.0
+		],
+		"offset": [
+			0.0,
+			-12.0
+		],
+		"under": "knob"
+	},
+	"flame_left": {
+		"position": [
+			-26.0,
+			-43.0
+		],
+		"offset": [
+			0.0,
+			-12.0
+		],
+		"under": "arm_left"
+	},
+	"flame_right": {
+		"position": [
+			26.0,
+			-43.0
+		],
+		"offset": [
+			0.0,
+			-12.0
+		],
+		"under": "arm_right"
+	}
+}

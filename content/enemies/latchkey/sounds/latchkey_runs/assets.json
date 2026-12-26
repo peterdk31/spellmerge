@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_runs/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_runs/latchkey_runs.sound.json",
+			"recipe_hash": "sha256:cdf7afd4cba82ab875d09ddbbe0bba415cc73d2b7ff23b46fe6af751bcd2a8b9",
+			"audio_hash": "sha256:dde56303f26c74d5d23bbb6e08e4a53bd6833bb981dc8c934e0440dddac30c26",
+			"loudness": -31.0,
+			"peak": -14.5
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_runs/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_runs/latchkey_runs.sound.json",
+			"recipe_hash": "sha256:cdf7afd4cba82ab875d09ddbbe0bba415cc73d2b7ff23b46fe6af751bcd2a8b9",
+			"audio_hash": "sha256:b95ca2921c8712a2da13bdd205c3cb4e828953865c4819394de42b96936eb080",
+			"loudness": -31.0,
+			"peak": -13.4
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_runs/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_runs/latchkey_runs.sound.json",
+			"recipe_hash": "sha256:cdf7afd4cba82ab875d09ddbbe0bba415cc73d2b7ff23b46fe6af751bcd2a8b9",
+			"audio_hash": "sha256:57a8d535e142319e70a01345a3b31455c230ab664b119d5c380025ec6e278def",
+			"loudness": -31.0,
+			"peak": -14.2
+		},
+		{
+			"path": "content/enemies/latchkey/sounds/latchkey_runs/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/latchkey/sounds/latchkey_runs/latchkey_runs.sound.json",
+			"recipe_hash": "sha256:cdf7afd4cba82ab875d09ddbbe0bba415cc73d2b7ff23b46fe6af751bcd2a8b9",
+			"audio_hash": "sha256:2bb49fd8cfedc4387b006648dbd43f18d543ab7d3f7484fdbf4f147e12f7d114",
+			"loudness": -31.0,
+			"peak": -14.8
+		}
+	]
+}

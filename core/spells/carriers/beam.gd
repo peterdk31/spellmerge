@@ -311,7 +311,7 @@ func tip_of(at: int, born: int) -> Vector2:
 ## Every live beam with `magnet` pulls toward its line, each step it is on (rules R4f; `step`).
 func _pull_magnets() -> void:
 	for at in _bm_on.size():
-		if _bm_on[at] != 0 and _bm_spell[at].behaviour(ModifierBase.Behaviour.MAGNET) > 0.0:
+		if _bm_on[at] != 0 and _bm_born[at] < StandingRows.PARKED and _bm_spell[at].behaviour(ModifierBase.Behaviour.MAGNET) > 0.0:
 			_beam_pull(at)
 
 
@@ -329,7 +329,7 @@ func _step_zaps(delta: float) -> void:
 	_zap_steps += 1
 	var every: int = SpellLimits.zap_every()
 	for at in _bm_on.size():
-		if _bm_on[at] == 0 or (at + _zap_steps) % every != 0:
+		if _bm_on[at] == 0 or _bm_born[at] >= StandingRows.PARKED or (at + _zap_steps) % every != 0:
 			continue
 		var spell: CompiledSpell = _bm_spell[at]
 		if spell.zap_chance <= 0.0 or spell.zap_reach <= 0.0 or _bm_count[at] < 1:
@@ -1595,6 +1595,18 @@ func change_tag(from: int, to: int, spell: CompiledSpell) -> int:
 		_bm_zap_hit[at] = spell.echo_zap_hit if echoed else null
 		_take_portals(at, at)
 	return moved
+
+
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.put_off(_bm_on, _bm_actor, _bm_due_at, SpellRuntime.ZAP_DUE)
+	rows.put_off(_bm_on, _bm_actor, _bm_zapped_at, SpellRuntime.ZAP_MEMORY)
+	rows.put_off_32(_bm_on, _bm_actor, _bm_hit_at)
+	for at in _bm_on.size():
+		if _bm_on[at] != 0 and rows.holds(_bm_actor[at]):
+			_bm_ring[at].z += rows.delta
+			_bm_recent[at].put_off(rows.delta)
+	rows.park(_bm_on, _bm_actor, _bm_born)
 
 
 ## Runs every live beam on by `delta` (a beam started meanwhile, by a payload, waits for the next).

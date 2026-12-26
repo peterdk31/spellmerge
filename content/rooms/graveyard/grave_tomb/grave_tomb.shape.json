@@ -1,11 +1,11 @@
 {
-	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): a family's stones side by side at the far end, two of its graves dug open, its treasure on the earth before them. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_tomb_ground.tscn and its art from this.",
+	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): a family's stones side by side at the far end, two of its graves dug open, its treasure on the earth before them. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_tomb_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320
 	],
 	"seed": 101,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

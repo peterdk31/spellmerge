@@ -162,7 +162,7 @@ static func _template_problems(map: ChamberMap, rules: ChamberRules, level: int,
 			found.append("room %d is %s as a room that leads to it is, while another fits." % [room, template])
 		var bits: int = int(had.get(template, 0))
 		var bit: int = 1 << map.room_mirrors[room]
-		if (bits & bit) != 0 and Array(PieceShape.MIRRORINGS).any(func(mirror: int) -> bool: return (bits & (1 << mirror)) == 0):
+		if (bits & bit) != 0 and Array((shapes[template] as PieceShape).mirrorings()).any(func(mirror: int) -> bool: return (bits & (1 << mirror)) == 0):
 			found.append("room %d repeats %s in a mirroring it had, while one is left." % [room, template])
 		had[template] = bits | bit
 		var facings: Array = Array(map.room_shape(room, shapes).socket_facing)
@@ -220,7 +220,7 @@ static func _add_level(map: ChamberMap, rules: ChamberRules, level: int, before:
 				beside.append(map.room_templates[first + other])
 		var template: StringName = _rolled_template(rules.templates_at(content, shapes, kinds[at], sockets, row), used, beside, dice)
 		used[template] = int(used.get(template, 0)) + 1
-		var mirror: int = _rolled_mirror(int(had.get(template, 0)), dice)
+		var mirror: int = _rolled_mirror(shapes[template], int(had.get(template, 0)), dice)
 		had[template] = int(had.get(template, 0)) | (1 << mirror)
 		var shape: PieceShape = (shapes[template] as PieceShape).mirrored(mirror)
 		map.add_chamber(template, Vector2.ZERO, mirror, kinds[at], _entrance(shape) if enters > 0 else ChamberMap.NONE, level)
@@ -360,14 +360,14 @@ static func _rolled_template(hosts: Array[RoomBase], used: Dictionary, beside: A
 	return picked[dice.below(0, picked.size())].id
 
 
-## A mirroring by chance, one of those not in `had` (a bit each) while there is one.
-static func _rolled_mirror(had: int, dice: MapDice) -> int:
+## A mirroring of `shape` by chance, one of those not in `had` (a bit each) while there is one.
+static func _rolled_mirror(shape: PieceShape, had: int, dice: MapDice) -> int:
 	var free: Array[int] = []
-	for mirror: int in PieceShape.MIRRORINGS:
+	for mirror: int in shape.mirrorings():
 		if (had & (1 << mirror)) == 0:
 			free.append(mirror)
 	if free.is_empty():
-		free.assign(PieceShape.MIRRORINGS)
+		free.assign(shape.mirrorings())
 	return free[dice.below(0, free.size())]
 
 

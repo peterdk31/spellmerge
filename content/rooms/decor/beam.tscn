@@ -39,6 +39,7 @@ texture = ExtResource("1_beam")
 [node name="Light" type="Marker2D" parent="." groups=["light_spot"]]
 metadata/light_tint = Color(0.82, 0.86, 1, 1)
 metadata/light_reach = 72.0
+metadata/light_flame = false
 metadata/light_strength = 0.55
 
 [node name="Dust" type="Node2D" parent="." groups=["mote_source"]]

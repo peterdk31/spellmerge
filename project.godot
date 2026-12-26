@@ -416,6 +416,10 @@ prop_tops_rows={
 "type": "sampler2D",
 "value": ""
 }
+time_drain={
+"type": "float",
+"value": 0.0
+}
 
 [rendering]
 

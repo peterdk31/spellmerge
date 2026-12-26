@@ -103,6 +103,10 @@ var biome_ids: Array[StringName] = []
 ## A world's scaling steps (open-world OW12, decision 16; `WorldRules.depth_step` and `boss_step`, set
 ## by the run area as it plays the world; empty: none, every biome at 1).
 var world_steps: PackedFloat32Array = PackedFloat32Array()
+## A world's last place (`WorldRules.last_level`; its biome number, -1: none) and how the run ends there
+## (`WorldRules.ENDINGS`), set by the run area as `world_steps`.
+var last_place: int = -1
+var last_ending: StringName = &""
 ## A world's pocket worlds (open-world OW13; `WorldMap.combined`): the biome number of the first
 ## pocket (every biome from it on is a pocket; -1: none), and by pocket its source (a secret room's
 ## world-wide number, else a rift shard's: -1, -2, ...; `PocketMaker`) and the biome it opens from.
@@ -288,6 +292,20 @@ func first_room(of_biome: int) -> int:
 	return rooms()
 
 
+## The room behind the door of place `place` (-1: no such place): its first, or, where that one is a doorstep (its way
+## on is a walkway of its own, `RoomSocket.walkway`), the room past it. The templates' shapes are in `shapes`.
+func room_behind(place: int, shapes: Dictionary) -> int:
+	if place < 0 or first_room(place) >= rooms():
+		return -1
+	var first: int = first_room(place)
+	var way_on: int = room_shape(first, shapes).way_on()
+	for bridge in bridges():
+		for end in 2:
+			if way_on >= 0 and end_room(bridge, end) == first and end_socket(bridge, end) == way_on:
+				return end_room(bridge, 1 - end)
+	return first
+
+
 ## Bridge `bridge`'s mark (JOIN_*: JOIN_NONE for a biome's own bridge).
 func join_of(bridge: int) -> int:
 	return bridge_joins[bridge] if bridge >= 0 and bridge < bridge_joins.size() else JOIN_NONE
@@ -418,6 +436,8 @@ func copied_into(out: BiomeMap) -> BiomeMap:
 	out.bridge_joins = bridge_joins.duplicate()
 	out.biome_ids = biome_ids.duplicate()
 	out.world_steps = world_steps.duplicate()
+	out.last_place = last_place
+	out.last_ending = last_ending
 	out.pocket_first = pocket_first
 	out.pocket_sources = pocket_sources.duplicate()
 	out.pocket_hosts = pocket_hosts.duplicate()
@@ -480,6 +500,8 @@ func problems(shapes: Dictionary, templates: bool = true) -> PackedStringArray:
 			continue
 		if shape.walkway:
 			found.append("%s is a walkway: a room's template is a room." % what)
+		if not shape.mirrorings().has(room_mirrors[room]):
+			found.append("%s is upright and laid mirrored up and down (RoomBase.upright)." % what)
 		found.append_array(_place_problems(what, room_places[room]))
 		if templates:
 			found.append_array(_shape_problems(shape, shape_problems))

@@ -40,6 +40,11 @@ func takes() -> float:
 	return 0.0
 
 
+## What it does that no enemy may do (`RelicBase.foe_problems`), as "it ...", empty when any may use it.
+func foe_problem() -> String:
+	return ""
+
+
 ## What is wrong with its numbers, one line each (empty when it is fine).
 func problems() -> PackedStringArray:
 	return PackedStringArray()

@@ -57,6 +57,8 @@ var _seat_home: PackedInt32Array
 var places: PackedVector2Array
 var radii: PackedFloat32Array
 var body_flags: PackedByteArray
+## Whose time stands still (`Actors.stopped`): the table's own while attached. Read only.
+var stopped: StoppedTime
 ## Where each body is drawn between ticks (the Tick's `turn` at a close, `follow` at a frame).
 var drawn: DrawnPlaces = DrawnPlaces.new()
 ## The table's numbers (`Actors._high`, `_count`) as the last copy held them: read only detached.
@@ -76,6 +78,7 @@ func link() -> void:
 		return
 	for name in SIM:
 		set(name, _table.get(name))
+	stopped = _table.stopped
 
 
 ## Detached from now on: arrays of its own, sized once, holding the table as it is.
@@ -89,6 +92,7 @@ func detach() -> void:
 		var own: Variant = _table.get(name).duplicate()
 		own.resize(0)
 		set(name, own)
+	stopped = StoppedTime.new()
 	copy_from(_table)
 
 
@@ -127,6 +131,7 @@ func copy_from(table: Table) -> void:
 	radii.append_array(table.radii)
 	body_flags.clear()
 	body_flags.append_array(table.body_flags)
+	stopped.copy_from(table.stopped)
 	_high = table._high
 	_count = table._count
 

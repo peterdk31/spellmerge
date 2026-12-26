@@ -355,6 +355,28 @@ func _laid_rooms_with_bodies(map: BiomeMap) -> Array[int]:
 	return out
 
 
+func test_bodies_at_rest_go_with_the_game() -> void:
+	var map: BiomeMap = _start_crypt()
+	var rooms: Array[int] = _laid_rooms_with_bodies(map)
+	check(not rooms.is_empty(), "a laid room with bodies besides the wizards'")
+	if rooms.is_empty():
+		return
+	_set_laid(rooms[0], false)
+	var ids := PackedInt32Array()
+	var count: int = actors.all_ids(ids)
+	var resting: Array[Actor] = []
+	for n in count:
+		var body := actors.node_of(ids[n]) as Actor
+		if body != null and body.is_resting():
+			resting.append(body)
+	check(not resting.is_empty(), "bodies rest out of the tree")
+	# As the game closes in a run: Flow leaves the tree with no `stop_run` before it.
+	flow._exit_tree()
+	for body: Variant in resting:
+		check(not is_instance_valid(body), "a body at rest is freed as the game closes")
+	check_equal(actors.dormant_count(), 0, "their ids are closed")
+
+
 func test_bodies_back_from_resting_keep_their_draw_order() -> void:
 	var map: BiomeMap = _start_crypt()
 	var rooms: Array[int] = _laid_rooms_with_bodies(map)

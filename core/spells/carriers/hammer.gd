@@ -339,6 +339,11 @@ func end_actor(actor: int) -> void:
 		if _sl_on[at] != 0 and _sl_actor[at] == actor:
 			_end_slam(at, false)
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.park(_sl_on, _sl_actor, _sl_born)
+
+
 ## Runs every live slam on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _sl_next_born

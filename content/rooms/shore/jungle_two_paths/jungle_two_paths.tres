@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://content/rooms/shore/shore_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/shore/jungle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/shore/rim/jungle_rim.tres" id="rim"]
+[ext_resource type="Resource" path="res://content/rooms/shore/jungle_slow_light.tres" id="slow_light"]
 
 [resource]
 script = ExtResource("base")
@@ -18,6 +19,7 @@ scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 depth_from = 0.45
 ambient = 0.63
+slow_light = ExtResource("slow_light")
 body_lift = 1.5
 shade = Color(0.83, 1, 0.9, 1)
 soft_light = 1.0

@@ -226,7 +226,7 @@ var _combo_source: Node = null
 const _NO_CARDS: Array[StringName] = []
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_beds", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_relics", &"_combo_index", &"_combo_source"]
+const DERIVED: Array[StringName] = [&"view", &"_profile_edits", &"_posing", &"projectiles", &"events", &"registry", &"actors", &"_found_registry", &"_found_actors", &"sim", &"_zap_near", &"_strike_bodies", &"_hurt_firing", &"_outer", &"_outer_count", &"_looks", &"_look_drawers", &"_late_looks", &"_late_drawers", &"_launch_look", &"_skyfall", &"_orbit", &"_leaving", &"_leaving_from", &"_leaving_way", &"_beds", &"_job_views", &"_job_generations", &"_job_casts", &"_job_launches", &"_job_fires", &"_job_strikes", &"_job_lasting", &"_job_zaps", &"_job_hits", &"_job_standing", &"_relics", &"_combo_index", &"_combo_source"]
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_rec_due_body", &"_jq_target"]
 ## State as its size alone: the spare launch records, each set whole when `_delay` takes it
@@ -621,6 +621,7 @@ var _job_strikes: SpellStrikes = SpellStrikes.new()
 var _job_lasting: SpellLasting = SpellLasting.new()
 var _job_zaps: SpellZaps = SpellZaps.new()
 var _job_hits: SpellHits = SpellHits.new()
+var _job_standing: SpellStanding = SpellStanding.new()
 
 
 func _init() -> void:
@@ -1443,19 +1444,22 @@ func step(delta: float) -> void:
 	# The shots that entered a new floor cell in the manager's step (it steps first), before the
 	# carriers add theirs (the floor's first slice).
 	_job_strikes._trail_shots()
+	_clock += delta
+	_job_standing.begin(delta)
 	for c in _cooldown_rows:
-		_cooldown[c] = maxf(_cooldown[c] - delta, 0.0)
+		@warning_ignore("integer_division")
+		if _cooldown[c] > 0.0 and not stands(c / SpellLimits.STAFFS):
+			_cooldown[c] = maxf(_cooldown[c] - delta, 0.0)
 	_fires_used.fill(0)
 	# The zap cap's window opens before the carriers step: a live beam zaps in its `step`.
 	_zaps_used = 0
-	_clock += delta
 	if _winding > 0:
 		_job_casts._release_winds()
 	_job_fires._run_waiting_fires()
 	_job_launches._step_followers()
 	_moves.step(delta)
 	for carrier: Carrier in _carriers.values():
-		carrier.step(delta)
+		_job_standing.step_carrier(carrier, delta)
 	# After the carriers: a dash's pass that ended has let its carries go.
 	_plow.step(delta)
 	_job_lasting._step_live(delta)
@@ -1464,6 +1468,12 @@ func step(delta: float) -> void:
 	_fences.step(delta)
 	_job_fires._run_pending()
 	_job_strikes._send_passed()
+
+
+## True while the time of the actor `actor` stands still in this step (`StoppedTime`): nothing it cast
+## counts down.
+func stands(actor: int) -> bool:
+	return _job_standing.rows.holds(actor)
 
 
 ## `SpellLaunches._launch` (_job_launches), for the kit and the tests.
@@ -1893,6 +1903,7 @@ func _link_jobs() -> void:
 	_job_lasting.link(self)
 	_job_zaps.link(self)
 	_job_hits.link(self)
+	_job_standing.link(self)
 	# The views' own: an attached one takes the arrays again, a detached one a copy at once.
 	if view != null:
 		view.link()
@@ -1911,6 +1922,7 @@ func _notification(what: int) -> void:
 		_job_lasting.free()
 		_job_zaps.free()
 		_job_hits.free()
+		_job_standing.free()
 		_beds.free()
 
 

@@ -485,6 +485,12 @@ func in_hand(actor: int) -> bool:
 	return false
 
 
+## See `Carrier.stand`.
+func stand(rows: StandingRows) -> void:
+	rows.put_off(_fl_on, _fl_actor, _fl_posed_at)
+	rows.park(_fl_on, _fl_actor, _fl_born)
+
+
 ## Runs every live whirl on by `delta` (one started meanwhile, by a payload, waits for the next).
 func step(delta: float) -> void:
 	var first_new: int = _fl_next_born

@@ -149,7 +149,7 @@ func kinds_at(row: int) -> Array[StringName]:
 ## the level's biome's own or borrowed ones (`MapRules.biome_templates`) hosting the kind, or the kind it
 ## stands in the templates of (`RoomKind.hosted_as`).
 func templates(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int) -> Array[RoomBase]:
-	return rules.biome_templates(content, shapes, content.host_kind(kind_id), sockets)
+	return rules.biome_templates(content, shapes, kind_id, sockets)
 
 
 ## Those of them that may stand in the level's row `row` (`RoomBase.stands_at`).
@@ -291,14 +291,7 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 func _unfilled(content: RunContent, kind: RoomKind, depth: int) -> String:
 	if kind.fill == RoomKind.FILL_ELITES and rules.elite_cards.is_empty():
 		return "it holds elites, but elite_cards is empty: an elite gets one of them"
-	var pool: Array[EnemyBase] = []
-	match kind.fill:
-		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
-			pool = content.enemy_pool(rules.biome, depth)
-		RoomKind.FILL_BOSS:
-			pool = content.boss_pool(rules.biome, depth)
-		RoomKind.FILL_MINI_BOSS:
-			pool = content.mini_boss_pool(rules.biome, depth, kind.home_first)
-		_:
-			return ""
+	if not kind.holds_fight():
+		return ""
+	var pool: Array[EnemyBase] = rules.foe_pool(content, kind, depth)
 	return "nothing to fill it ('%s') fights in %s by depth %d" % [kind.fill, rules.biome, depth] if pool.is_empty() else ""

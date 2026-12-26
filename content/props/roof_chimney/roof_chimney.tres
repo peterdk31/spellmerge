@@ -28,6 +28,7 @@ light_reach = 72.0
 light_strength = 0.8
 light_at = Vector2(0, -56)
 light_flicker = 0.12
+light_flame = true
 light_tint = Color(1, 0.66, 0.36, 1)
 
 [resource]

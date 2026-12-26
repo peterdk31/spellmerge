@@ -713,6 +713,9 @@ func _steps_end() -> void:
 func _step_areas(delta: float) -> void:
 	var timed: bool = not step_profile.is_empty()
 	var since: int = 0
+	if not _stopped and actors != null:
+		# Whose time stands still in these steps (the Pocket Watch): one answer for all of them.
+		actors.stopped.step(delta)
 	for i in _order.size():
 		var step: SimArea.Step = _order[i]
 		if _stopped and not step.runs_through(sim.stops):
@@ -1238,10 +1241,15 @@ func _step_bodies(delta: float) -> void:
 	var n: int = actors.open_ids(_ids)
 	var still: PackedByteArray = actors.still
 	var asleep: PackedByteArray = actors.asleep
+	var stopped: StoppedTime = actors.stopped
+	var teams: PackedInt32Array = actors.teams()
 	for i in n:
 		if still[_ids[i]] != 0 or asleep[_ids[i]] != 0:
 			# No controller and no Mover: nothing it does changes from tick to tick (props W2); or
 			# its place sleeps (connected biomes CB3).
+			continue
+		if stopped.left > 0.0 and stopped.stands(teams[_ids[i]]):
+			# Its time stands still (`StoppedTime`): its controller, its moves and its phases with it.
 			continue
 		var body: Actor = actors.node_of(_ids[i]) as Actor
 		if body != null and body.ticking and body.is_inside_tree() and body.can_process():

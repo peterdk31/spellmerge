@@ -115,6 +115,7 @@ const STRENGTHS: Dictionary = {
 	ModifierBase.Behaviour.SECOND_LOOK: [DOWN, false, "stop", "s"],
 	ModifierBase.Behaviour.REEL: [UP, false, "weight drawn", ""],
 	ModifierBase.Behaviour.FENCE: [UP, true, "arcs", ""],
+	ModifierBase.Behaviour.SECOND_CHANCE: [UP, false, "ghost time", "s"],
 }
 ## A timer trigger's `wind_up` as `NUMBERS` has it: its tick, the wait between its fires.
 const TICK: Array = [DOWN, false, "wait", "s"]

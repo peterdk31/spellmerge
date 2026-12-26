@@ -8,8 +8,6 @@ place under the wizard's tower where worn-out staffs and forgotten things were p
   all burn with (`FLAMES`: where each wick is), skulls, bones and rubble in three drawings each,
   sarcophagi (a sleeper, one opened to put staffs in, one used as a shelf), the workbench and the staff rack that
   take a sarcophagus's place, the fallen column.
-- **What is left of its walls** (`RIM`), along a room's rim where nobody walks: broken walls, a niche of
-  old staffs, shelves, stairs to nowhere.
 - **What tells what the place was**: worn-out staffs in a heap and laid out with their tags, books,
   papers, broken pots; and flat things of the floor, quieter than anything that moves over it (a worn
   runner, a carved ring, a drain, a nest, claw marks, a carved medallion).
@@ -30,7 +28,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import random
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
@@ -43,7 +40,7 @@ import prop_art as pa  # noqa: E402
 import sprite_rules as sr  # noqa: E402
 from graveyard_art import about, dull, tarnished  # noqa: E402
 from prop_art import chunk, column, lerp, shifted, spine, tilted  # noqa: E402
-from sprite_rules import OUTLINE, PALETTE, Hit, Part, ball, box, poly, ring, rod  # noqa: E402
+from sprite_rules import GAME_RAMPS, OUTLINE, PALETTE, Hit, Part, ball, box, poly, ring, rod  # noqa: E402
 from staff_art import Canvas  # noqa: E402
 
 ROOT = sr.ROOT
@@ -55,14 +52,14 @@ PROPS = ROOT / "content/props"
 Point = tuple[float, float]
 Look = tuple[Callable[[int], list[Part]], int, int, int, bool]
 
-STONE = dict(material="Stone", surface="worn", raised=True)
+STONE = dict(material="Tomb", surface="worn", raised=True)
 WAX = dict(material="Bone")
 BONE = dict(material="Bone", surface="pores")
 WOOD = dict(material="Wood", surface="grain")
 BOARD = dict(material="Wood", surface="board")
 IRON = dict(material="Stone", surface="", raised=True)
 ROOT_BARK = dict(material="Oil", surface="grain")
-S0, S1, S2 = PALETTE["Stone"]
+S0, S1, S2 = PALETTE["Tomb"]
 B0, B1, B2 = PALETTE["Bone"]
 W0, W1, W2 = PALETTE["Wood"]
 G0, G1, G2 = PALETTE["Spark"]
@@ -359,7 +356,7 @@ def _laid(head: str, cx: float, cy: float, turn: float, length: float = 20.0, sc
 def faded(parts: list[Part]) -> list[Part]:
     """`parts` with their brightest colours a step down: their magic gone, so nothing in the walls
     shines like a shot."""
-    down = {ramp[2]: ramp[1] for ramp in PALETTE.values()} | {ramp[1]: ramp[0] for ramp in PALETTE.values()}
+    down = {ramp[2]: ramp[1] for ramp in GAME_RAMPS} | {ramp[1]: ramp[0] for ramp in GAME_RAMPS}
     return [replace(part, colour=down.get(part.colour, part.colour)) if part.colour is not None else tarnished(part) for part in parts]
 
 
@@ -939,7 +936,7 @@ def jar_shattering(pot: bool, frame: int) -> list[Part]:
     keep = ga.remembered(rest)
     foot = [ga.clipped(part, keep) for part in whole]
     parts: list[Part] = [
-        ball((12.0, 22.0), lerp(3.0, 11.0, t), 1.5, lean=0.3, material="Stone", surface="speckle"),
+        ball((12.0, 22.0), lerp(3.0, 11.0, t), 1.5, lean=0.3, material="Tomb", surface="speckle"),
         ball((12.0, 15.0), 6.6, 2.6, colour=OUTLINE, seam=False), *foot,
         strokes([[(4.8, 14.4), (7.0, 15.8), (9.6, 14.2), (12.0, 15.6), (14.6, 14.0), (17.0, 15.8), (19.2, 14.6)]], OUTLINE, 0.34),
     ]
@@ -1049,6 +1046,159 @@ def shards() -> list[Part]:
     def shard(cx: float, cy: float, s: float, turn: float, seed: int) -> Part:
         return shifted(poly([(-2.6 * s, 1.4 * s), (-1.8 * s, -1.4 * s), (0.6 * s, -1.9 * s), (2.6 * s, -0.4 * s), (1.0 * s, 1.7 * s)], bevel=0.7, seed=seed, **CLAY), cx, cy, turn)  # type: ignore[arg-type]
     return [shard(9.0, 17.0, 1.2, 0.2, 441), shard(16.4, 20.0, 1.4, -0.4, 442), shard(22.6, 16.4, 1.0, 0.9, 443), shard(13.0, 13.4, 0.7, 1.4, 444), shard(24.6, 21.4, 0.6, 0.0, 445)]
+
+
+def candle_box() -> list[Part]:
+    """New candles in their box, the lid off: somebody will be back to light them."""
+    return [
+        ball((16.0, 21.6), 12.4, 1.5, colour=S0, seam=False),
+        *[part for i, x in enumerate((8.0, 11.2, 14.6, 17.8, 21.4, 24.4)) for part in (
+            box(x - 1.1, 7.6 + (i * 5 % 3), x + 1.1, 15.0, bevel=0.7, seed=701 + i, **WAX), rod((x, 6.6 + (i * 5 % 3)), (x + 0.2, 7.6 + (i * 5 % 3)), 0.24, colour=OUTLINE, seam=False))],
+        box(4.6, 13.0, 27.6, 21.6, bevel=0.8, seed=711, **BOARD),  # type: ignore[arg-type]
+        strokes([[(5.6, 17.2), (26.8, 17.2)]], W0, 0.34),
+        box(1.4, 20.6, 13.0, 22.6, bevel=0.5, seed=712, **BOARD),  # type: ignore[arg-type]
+    ]
+
+
+def snuffer() -> list[Part]:
+    """A candle snuffer on its long pole, put down."""
+    return [
+        rod((4.0, 11.6), (39.0, 5.4), 0.95, seed=721, **WOOD),  # type: ignore[arg-type]
+        poly([(38.2, 2.6), (45.4, 3.4), (45.8, 7.6), (39.4, 7.8)], bevel=0.9, material="Water"),
+        rod((37.0, 5.8), (39.2, 5.4), 1.2, material="Water"),
+    ]
+
+
+def step_ladder() -> list[Part]:
+    """A step ladder, for the candles nobody can reach."""
+    def leg(a: Point, b: Point, seed: int) -> Part:
+        return rod(a, b, 1.1, seed=seed, **WOOD)  # type: ignore[arg-type]
+    return [
+        ball((16.0, 45.0), 13.0, 1.6, colour=S0, seam=False),
+        leg((14.0, 5.0), (25.6, 42.0), 731), leg((19.4, 5.0), (29.6, 41.0), 732),
+        *[rod((8.6 + k * 0.9 - 2.4 * (k / 4), y), (20.2 - k * 0.5, y), 1.25, seed=740 + k, **WOOD) for k, y in enumerate((36.6, 29.0, 21.4, 13.8))],  # type: ignore[arg-type]
+        leg((12.4, 4.6), (5.0, 45.0), 733), leg((20.0, 4.6), (19.2, 45.0), 734),
+        box(10.0, 2.6, 22.6, 5.6, bevel=0.6, seed=735, **BOARD),  # type: ignore[arg-type]
+        box(13.4, 0.2, 15.4, 2.8, bevel=0.6, seed=736, **WAX), box(16.4, 1.2, 18.6, 2.8, bevel=0.5, seed=737, **WAX),  # type: ignore[arg-type]
+    ]
+
+
+def old_wizard() -> list[Part]:
+    """A wizard's statue, taller than he was: his hat, his beard to his belt, both hands on his staff."""
+    robe = [(8.6, 22.0), (19.4, 22.0), (22.6, 40.0), (24.6, 54.0), (4.4, 54.0), (6.0, 40.0)]
+    return [
+        ball((15.4, 61.8), 14.6, 2.0, colour=S0, seam=False),
+        box(1.6, 57.0, 28.4, 62.0, bevel=1.0, corner=0.5, seed=801, **STONE), box(3.4, 53.0, 26.6, 57.4, bevel=0.9, seed=802, **STONE),  # type: ignore[arg-type]
+        poly(robe, bevel=2.6, seed=803, **STONE),  # type: ignore[arg-type]
+        strokes([[(9.6, 38.0), (8.0, 53.0)], [(13.4, 41.0), (12.8, 53.4)], [(17.4, 41.0), (18.6, 53.4)], [(20.4, 37.0), (22.0, 52.6)]], S0, 0.4),
+        ball((14.0, 17.6), 4.6, 4.8, seed=804, **STONE),  # type: ignore[arg-type]
+        poly([(9.8, 18.8), (18.2, 18.8), (17.4, 25.0), (14.2, 31.0), (10.8, 25.0)], bevel=1.4, seed=805, **STONE),  # type: ignore[arg-type]
+        strokes([[(12.2, 21.0), (13.2, 29.0)], [(15.8, 21.0), (14.8, 29.0)], [(11.4, 15.8), (13.0, 16.0)], [(15.2, 16.0), (16.8, 15.8)]], S0, 0.36),
+        poly([(9.2, 11.6), (11.6, 5.4), (15.6, 0.8), (19.8, 2.2), (17.0, 5.0), (18.8, 11.6)], bevel=1.8, seed=806, **STONE),  # type: ignore[arg-type]
+        ball((14.0, 11.8), 8.4, 1.8, seed=807, **STONE),  # type: ignore[arg-type]
+        rod((25.4, 10.0), (24.4, 54.0), 1.15, seed=808, **STONE), ring((25.6, 7.0), 4.0, 2.2, seed=809, **STONE),  # type: ignore[arg-type]
+        poly([(18.6, 23.0), (24.6, 27.4), (23.6, 34.6), (19.0, 32.0)], bevel=1.2, seed=810, **STONE), ball((24.6, 28.6), 1.8, 1.6, seed=812, **STONE),  # type: ignore[arg-type]
+        poly([(8.2, 23.6), (12.0, 27.6), (22.8, 33.2), (22.2, 38.6), (15.0, 41.0), (8.4, 34.0)], bevel=1.6, seed=811, **STONE), ball((24.4, 35.4), 1.9, 1.7, seed=813, **STONE),  # type: ignore[arg-type]
+        strokes([[(6.6, 44.0), (9.4, 47.6), (8.4, 51.0)], [(20.0, 57.6), (18.0, 61.4)]], OUTLINE, 0.34),
+    ]
+
+
+def stony(parts: list[Part]) -> list[Part]:
+    """`parts` in the room's own stone: put away for good, not a thing to break in a fight."""
+    to = {colour: PALETTE["Tomb"][i] for ramp in GAME_RAMPS for i, colour in enumerate(ramp)}
+    return [replace(part, colour=to.get(part.colour, part.colour)) if part.colour is not None else replace(part, material="Tomb") for part in parts]
+
+
+def urn_stack() -> list[Part]:
+    """Urns put away three high, one gone from the row."""
+    def at(x: float, y: float, turn: float = 0.0) -> list[Part]:
+        return about(stony(jar(False)), (12.0, 22.0), x - 12.0, y - 22.0, turn)
+    return [
+        ball((24.0, 55.6), 22.0, 2.2, colour=S0, seam=False),
+        *at(10.8, 54.0), *at(37.0, 54.4), *at(24.0, 55.0),
+        box(3.0, 34.0, 45.0, 36.2, bevel=0.6, seed=821, **BOARD),  # type: ignore[arg-type]
+        *at(16.0, 34.2), *at(31.6, 34.2, 0.05),
+        box(11.0, 14.0 + 0.2, 37.0, 16.0, bevel=0.5, seed=822, **BOARD),  # type: ignore[arg-type]
+        *[sr.moved(part, 14.4, 0.2, 0.68, 0.0) for part in stony(jar(True))],
+    ]
+
+
+def staffs_leaning() -> list[Part]:
+    """A narrow frame three tall staffs lean in, waiting for their tags."""
+    parts: list[Part] = [
+        ball((18.0, 59.4), 16.0, 1.9, colour=S0, seam=False),
+        box(4.0, 20.0, 32.0, 23.0, bevel=0.6, seed=831, **BOARD),  # type: ignore[arg-type]
+    ]
+    for head, x, lean in (("moon", 11.4, -0.10), ("ring", 26.0, 0.12), ("crook", 18.6, 0.02)):
+        parts += faded(faded(_laid(head, x, 37.0, lean, 44.0, 0.8)))
+    return parts + [
+        rod((4.6, 17.0), (2.8, 59.0), 1.5, seed=832, **WOOD), rod((31.4, 17.0), (33.2, 59.0), 1.5, seed=833, **WOOD),  # type: ignore[arg-type]
+        box(3.0, 37.4, 33.0, 40.4, bevel=0.6, seed=834, **BOARD), box(1.6, 53.4, 34.4, 57.6, bevel=0.8, seed=835, **BOARD),  # type: ignore[arg-type]
+        *[ball((x, y), 0.6, 0.6, **IRON) for x in (4.2, 32.0) for y in (38.9, 55.5)],  # type: ignore[arg-type]
+    ]
+
+
+def chain_frame() -> list[Part]:
+    """An iron frame with chains and a hook, for letting heavy lids down; nothing hangs from it now."""
+    def chain(x: float, y0: float, links: int, sway: float) -> list[Part]:
+        return [part for k in range(links) for part in (
+            [ring((x + sway * k * k / links, y0 + k * 3.3), 1.75, 0.8, **STONE)] if k % 2 == 0 else [rod((x + sway * k * k / links, y0 + k * 3.3 - 1.7), (x + sway * k * k / links, y0 + k * 3.3 + 1.7), 0.75, **STONE)])]  # type: ignore[arg-type]
+    return [
+        ball((22.0, 58.8), 20.0, 2.0, colour=S0, seam=False),
+        *[rod((x, 50.0), (x + d, 59.0), 1.2, **STONE) for x, d in ((5.0, 5.4), (39.0, -5.4))],  # type: ignore[arg-type]
+        rod((5.0, 5.0), (5.0, 59.0), 1.7, **STONE), rod((39.0, 5.0), (39.0, 59.0), 1.7, **STONE),  # type: ignore[arg-type]
+        rod((2.4, 5.0), (41.6, 5.0), 1.9, **STONE),  # type: ignore[arg-type]
+        rod((5.6, 14.0), (13.0, 6.0), 1.0, **STONE), rod((38.4, 14.0), (31.0, 6.0), 1.0, **STONE),  # type: ignore[arg-type]
+        *chain(14.6, 8.4, 8, 0.1), *chain(30.0, 8.4, 6, -0.12), *chain(22.4, 8.4, 10, 0.05),
+        spine([(22.8, 40.6), (22.9, 44.0), (25.6, 45.4), (26.0, 42.4)], 1.0, 0.6, **STONE),  # type: ignore[arg-type]
+    ]
+
+
+def coffin_lid() -> list[Part]:
+    """A stone lid stood on its end, a staff carved down it where a name would be."""
+    side = [(9.0, 2.4), (22.0, 2.4), (28.0, 14.0), (23.4, 58.0), (7.6, 58.0), (3.0, 14.0)]
+    inner = [(10.4, 5.4), (20.6, 5.4), (25.0, 14.4), (21.4, 54.6), (9.6, 54.6), (6.0, 14.4), (10.4, 5.4)]
+    return [
+        ball((16.0, 58.4), 14.0, 2.0, colour=S0, seam=False),
+        poly([(x + 2.4, y + 0.4) for x, y in side], bevel=0.8, colour=S0),
+        poly(side, bevel=1.5, seed=841, **STONE),  # type: ignore[arg-type]
+        strokes([inner], S0, 0.42), strokes([[(x + 0.6, y + 0.6) for x, y in inner[:3]]], S2, 0.24),
+        ring((15.5, 16.6), 5.0, 3.4, colour=S0, seam=False), rod((15.5, 21.4), (15.5, 49.0), 0.95, colour=S0, seam=False),
+        strokes([[(16.8, 22.0), (16.8, 49.0)]], S2, 0.24),
+        strokes([[(10.6, 30.0), (13.0, 30.0)], [(18.4, 30.0), (20.8, 30.0)], [(11.0, 34.0), (13.0, 34.0)], [(18.4, 34.0), (20.4, 34.0)]], S0, 0.36),
+        strokes([[(27.0, 17.0), (23.0, 21.0), (24.0, 25.4), (20.6, 28.0)], [(7.8, 52.0), (10.6, 50.0), (11.0, 46.6)]], OUTLINE, 0.36),
+    ]
+
+
+def crate_stack() -> list[Part]:
+    """Crates nobody has opened, two and one on them, askew."""
+    def at(x: float, y: float, turn: float = 0.0) -> list[Part]:
+        return about(crate(), (12.0, 22.0), x - 12.0, y - 22.0, turn)
+    return [ball((24.0, 47.0), 23.0, 2.2, colour=S0, seam=False), *at(12.8, 46.4), *at(33.6, 46.8), *at(22.0, 27.4, -0.07), *[sr.moved(part, 14.6, -0.6 + 1.0, 0.5, 0.05) for part in crate(True)]]
+
+
+def stub_bucket() -> list[Part]:
+    """A bucket of burnt stubs, kept to be melted down again."""
+    return [
+        ball((12.0, 21.4), 8.6, 1.4, colour=S0, seam=False),
+        poly([(4.6, 9.4), (19.4, 9.4), (17.6, 21.4), (6.4, 21.4)], bevel=1.2, seed=751, **IRON),  # type: ignore[arg-type]
+        ball((12.0, 9.4), 7.4, 2.1, colour=OUTLINE, seam=False),
+        *[box(x - 1.2, y, x + 1.2, y + 4.4, bevel=0.7, seed=752 + i, **WAX) for i, (x, y) in enumerate(((7.4, 6.4), (10.4, 4.8), (13.4, 6.0), (16.4, 6.8)))],  # type: ignore[arg-type]
+        strokes([[(5.0, 11.6), (19.0, 11.6)]], S2, 0.26), strokes([[(5.6, 18.4), (18.4, 18.4)]], OUTLINE, 0.3),
+    ]
+
+
+def tally() -> list[Part]:
+    """A tally in chalk on the floor, by fives, the last one not finished."""
+    lines: list[list[Point]] = []
+    for row in range(2):
+        for five in range(4 - row):
+            x, y = 3.0 + five * 9.6, 3.0 + row * 9.6
+            count = 2 if row == 1 and five == 2 else 4
+            lines += [[(x + k * 1.9, y + (k % 2) * 0.5), (x + k * 1.9 - 0.4, y + 6.0)] for k in range(count)]
+            if count == 4:
+                lines.append([(x - 1.2, y + 5.0), (x + 7.0, y + 1.2)])
+    return [strokes(lines, S2, 0.42)]
 
 
 def runner() -> list[Part]:
@@ -1201,132 +1351,10 @@ def staff_rack() -> list[Part]:
     return parts
 
 
-# --- what stands along the rim ------------------------------------------------------------------
-#
-# The crypt's walls, what is left of them: pieces that stand on a room's top lip with the dark behind
-# them, and one that goes down from its bottom lip (gameplay/feel/rim_ruins.gd puts them). Nobody walks
-# there. Drawn a shade down (`far`), so a body in front of one stands out.
-
-COURSE = 7.2
-
-
-def far(parts: list[Part]) -> list[Part]:
-    """`parts`, each a step darker: they stand back from the room's light."""
-    return [dull(part) for part in parts]
-
-
-def _wall(w: float, h: float, top: list[Point], seed: int, hole: Callable[[float, float], bool] | None = None) -> list[Part]:
-    """A wall `w` wide on a foot at `h`, in courses, its broken top along `top` stepping from stone to
-    stone, what `hole` covers left out and dark."""
-    dice = random.Random(seed)
-
-    def height(x: float) -> float:
-        for (x0, y0), (x1, y1) in zip(top, top[1:]):
-            if x0 <= x <= x1:
-                return lerp(y0, y1, (x - x0) / (x1 - x0))
-        return h
-
-    stones: list[tuple[float, float, float, float]] = []
-    row, y1 = 0, h - 1.0
-    while y1 > 2.0:
-        x = 1.0 - (row % 2) * 5.0
-        while x < w - 1.0:
-            wide = dice.uniform(8.6, 13.0)
-            x0, x1 = max(1.0, x), min(w - 1.0, x + wide)
-            if x1 - x0 > 3.0 and height((x0 + x1) / 2.0) < y1 - COURSE * 0.45:
-                stones.append((x0, y1 - COURSE, x1, y1))
-            x += wide
-        y1 -= COURSE
-        row += 1
-    parts: list[Part] = [box(x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2, bevel=0.0, colour=OUTLINE, seam=False) for x0, y0, x1, y1 in stones]
-    for k, (x0, y0, x1, y1) in enumerate(stones):
-        chip = dice.choice((0.3, 0.5, 1.6))
-        parts.append(poly([(x0 + 0.3, y0 + chip), (x0 + 0.3 + chip, y0 + 0.3), (x1 - 0.4, y0 + 0.3), (x1 - 0.3, y1 - 0.5), (x0 + 0.5, y1 - 0.3)], bevel=0.8, seam=False, seed=seed + k, **STONE))  # type: ignore[arg-type]
-    if hole is not None:
-        parts = [*parts, Part(lambda x, y: Hit((0.0, 0.0, 1.0), 0.0, 0.0) if hole(x, y) else None, colour=OUTLINE, seam=False)]
-    return parts
-
-
-def _fallen(w: float, h: float, places: list[tuple[float, float, float]], seed: int) -> list[Part]:
-    """Stones off the wall lying along its foot."""
-    return [_block(x, h - size * 0.42, size, size * 0.7, turn, seed + k) for k, (x, size, turn) in enumerate(places)]
-
-
-def rim_wall() -> list[Part]:
-    """High at its left, stepping down, a crack through it."""
-    return far([*_wall(64.0, 48.0, [(0.0, 9.0), (16.0, 3.0), (26.0, 14.0), (40.0, 18.0), (50.0, 32.0), (64.0, 38.0)], 401),
-                strokes([[(15.0, 6.0), (17.6, 13.0), (14.4, 20.0), (18.8, 28.0), (16.2, 36.0)]], OUTLINE, 0.45), *_fallen(64.0, 48.0, [(56.0, 7.0, 0.3), (45.0, 5.0, -0.4)], 410)])
-
-
-def rim_low() -> list[Part]:
-    """Two courses still standing, and a third in places."""
-    return far([*_wall(64.0, 28.0, [(0.0, 18.0), (10.0, 10.0), (22.0, 8.0), (30.0, 16.0), (46.0, 5.0), (56.0, 12.0), (64.0, 20.0)], 421), *_fallen(64.0, 28.0, [(28.0, 6.0, 0.2), (60.0, 4.6, -0.3)], 430)])
-
-
-def _arched(cx: float, half: float, top: float, foot: float) -> Callable[[float, float], bool]:
-    def test(x: float, y: float) -> bool:
-        if abs(x - cx) > half or y > foot:
-            return False
-        return y >= top + half or math.hypot(x - cx, y - top - half) <= half
-    return test
-
-
-def rim_niche() -> list[Part]:
-    """A niche with three old staffs stood in it, put away and not come back for."""
-    hole = _arched(32.0, 12.4, 12.0, 45.0)
-    held = [part for head, x, lean in (("moon", 26.4, 0.09), ("crook", 38.0, -0.08)) for part in faded(_laid(head, x, 33.8, lean, 28.0, 0.72))]
-    rim = [(32.0 + math.cos(a) * 14.0, 24.4 - math.sin(a) * 14.0) for a in [math.pi * k / 7.0 for k in range(8)]]
-    keystones: list[Part] = []
-    for k, ((x0, y0), (x1, y1)) in enumerate(zip(rim, rim[1:])):
-        keystones.append(_block((x0 + x1) / 2.0, (y0 + y1) / 2.0, 6.0, 4.0, math.atan2(y1 - y0, x1 - x0) + math.pi, 440 + k))
-    return far([*_wall(64.0, 50.0, [(0.0, 26.0), (9.0, 14.0), (18.0, 4.0), (44.0, 2.0), (52.0, 12.0), (64.0, 30.0)], 441, hole), *keystones,
-                *[ga.clipped(part, hole) for part in held], box(17.6, 44.0, 46.4, 47.6, bevel=0.8, corner=0.4, seed=449, **STONE)])  # type: ignore[arg-type]
-
-
-def rim_shelf() -> list[Part]:
-    """Shelves let into the wall: books, a pot, a skull, one board hanging by its last nail."""
-    hole = lambda x, y: 9.0 < x < 55.0 and 13.0 < y < 41.0
-    return far([
-        *_wall(64.0, 48.0, [(0.0, 12.0), (12.0, 5.0), (34.0, 7.0), (46.0, 3.0), (58.0, 10.0), (64.0, 22.0)], 461, hole),
-        box(8.4, 24.6, 40.0, 26.6, bevel=0.5, seed=470, **BOARD), about([box(-8.0, -1.0, 8.0, 1.0, bevel=0.5, seed=471, **BOARD)], (0.0, 0.0), 47.4, 28.6, 0.42)[0],  # type: ignore[arg-type]
-        *_book(11.0, 24.6, 9.0, 2.6, "Wood"), *_book(11.8, 22.0, 7.6, 2.4, "Oil"), ball((26.4, 20.8), 3.6, 3.8, seed=472, **CLAY), box(24.4, 16.2, 28.4, 17.6, bevel=0.4, corner=0.4, **CLAY),  # type: ignore[arg-type]
-        *skull_at(35.6, 21.2, 0.7, 473),
-        *_book(12.0, 41.0, 11.0, 3.0, "Oil"), *faded(_laid("ring", 38.0, 37.6, -1.5, 26.0, 0.62)), box(8.0, 40.6, 56.0, 43.0, bevel=0.6, seed=474, **STONE),  # type: ignore[arg-type]
-    ])
-
-
-def rim_stairs() -> list[Part]:
-    """Stairs up along the wall, to a door that is not there any more."""
-    parts = _wall(56.0, 50.0, [(0.0, 46.0), (6.0, 42.0), (44.0, 11.0), (46.0, 3.0), (52.0, 4.0), (56.0, 18.0)], 481)
-    for k in range(7):
-        x0, y0 = 1.6 + k * 6.2, 41.6 - k * 5.2
-        parts += [box(x0 + 1.0, y0 + 2.0, x0 + 7.4, y0 + 7.4, bevel=0.6, seam=False, seed=482 + k, **STONE), strokes([[(x0 + 1.0, y0 + 3.2), (x0 + 7.4, y0 + 3.2)]], OUTLINE, 0.4),  # type: ignore[arg-type]
-                  box(x0 - 0.4, y0, x0 + 8.0, y0 + 2.8, bevel=0.7, seed=490 + k, **STONE)]  # type: ignore[arg-type]
-    return far([*parts, *_fallen(56.0, 50.0, [(52.0, 5.6, 0.3)], 499)])
-
-
-def rim_steps_down() -> list[Part]:
-    """Steps down off the bottom lip, into nothing: each narrower and darker, the last one loose."""
-    parts: list[Part] = []
-    for k in range(6):
-        y0, half = 1.0 + k * 5.6, 17.0 - k * 1.2
-        lean = 0.0 if k < 5 else 0.18
-        step = [box(-half, 3.0, half, 6.4, bevel=0.0, colour=OUTLINE), box(-half, 0.0, half, 4.0, bevel=0.8, corner=0.3, seed=500 + k, **STONE)]  # type: ignore[arg-type]
-        step = [shifted(part, 20.0 + (0.0 if k < 5 else 2.6), y0 + (0.0 if k < 5 else 2.0), lean) for part in step]
-        parts += [part for part in (step if k < 2 else far(step))]
-    return parts
-
-
-RIM: list[tuple[str, Callable[[], list[Part]], int, int]] = [
-    ("rim_wall", rim_wall, 64, 48), ("rim_low", rim_low, 64, 28), ("rim_niche", rim_niche, 64, 50), ("rim_shelf", rim_shelf, 64, 48),
-    ("rim_stairs", rim_stairs, 56, 50), ("rim_steps_down", rim_steps_down, 40, 40),
-]
-
-
 # --- the files ----------------------------------------------------------------------------------
 
 # Flat things of the floor and flames: no outline round them.
-UNOUTLINED = {"flame", "runner", "floor_ring", "medallion", "drain", "claw_marks", "nest"}
+UNOUTLINED = {"tally", "flame", "runner", "floor_ring", "medallion", "drain", "claw_marks", "nest"}
 
 
 def looks() -> dict[Path, Look]:
@@ -1349,12 +1377,19 @@ def looks() -> dict[Path, Look]:
     room("bone_pile_long", bone_pile_long, 32, 16)
     room("sarcophagus_open", sarcophagus_open, 64, 32)
     room("sarcophagus_shelf", sarcophagus_shelf, 64, 32)
-    room("workbench", workbench, 64, 32)
-    room("staff_rack", staff_rack, 64, 32)
-    for name, draw, w, h in RIM:
-        room(name, draw, w, h)
+    room("workbench", workbench, 64, 32, folder=FLOORS)
+    room("staff_rack", staff_rack, 64, 32, folder=FLOORS)
     room("staff_heap", staff_heap, 56, 32)
     room("staff_put_away", staff_put_away, 48, 20)
+    room("candle_box", candle_box, 32, 24, folder=FLOORS)
+    room("snuffer", snuffer, 48, 16, folder=FLOORS)
+    room("step_ladder", step_ladder, 32, 48, folder=FLOORS)
+    # What stands by a bank in a room with no pillar, one of a kind each, to throw its long shade.
+    for name, draw, w, h in (("old_wizard", old_wizard, 32, 64), ("urn_stack", urn_stack, 48, 60), ("staffs_leaning", staffs_leaning, 36, 62),
+                             ("chain_frame", chain_frame, 44, 62), ("coffin_lid", coffin_lid, 32, 62), ("crate_stack", crate_stack, 48, 50)):
+        room(name, draw, w, h, folder=FLOORS)
+    room("stub_bucket", stub_bucket, 24, 24)
+    room("tally", tally, 40, 20)
     room("runner", runner, 128, 48, folder=FLOORS)
     room("floor_ring", floor_ring, 160, 160, folder=FLOORS)
     room("medallion", medallion, 64, 64, folder=FLOORS)

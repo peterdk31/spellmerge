@@ -43,6 +43,21 @@ An id not open, or open with no Actor (a plain Combat body), has an empty row: `
 
 Tests: `tests/core/test_actors.gd` (the table's side), `tests/gameplay/actor/test_body_table.gd` (a real Tick: moves, a body put somewhere from outside, a node moved past its row and put back, spawns, downs, falls, deaths, a new size, a snapshot restored from the rows) and `tests/core/test_body_table_game.gd` (a fight with bots checked after every bodies' step, and resumed from a snapshot, with no node put back), with `tests/support/body_rows.gd`.
 
+## Time standing still
+
+`Actors.stopped` (`StoppedTime`, `stopped_time.gd`; the Pocket Watch, the owner, 2026-12-26) is the one place that says whose time stands still: for a while only one team's goes on (`stop_all_but(team, seconds, where)`), and everything else in play stands. The Tick steps it as its steps begin, so everyone who asks in a tick gets one answer. **No card, enemy or boss asks: a new one stands still by itself.** Who asks, once for all it steps:
+
+| Who | What stands |
+| --- | --- |
+| the Tick (`_step_bodies`) | the bodies: their AI, wind-ups, moves, phases and recharges |
+| Combat (`step`, `_touch`) | what counts down on a body (statuses, stagger, barriers, its push) and the harm of its touch |
+| the projectile manager (`_stand`, `stands_still`) | the shots, by whose they are now: one struck back flies on |
+| the spell runtime (`SpellStanding`, `Carrier.stand`) | everything cast that is no shot, and what waits its turn |
+| Flow (`_foes_stand`) | the enemies still to come: a room's queue, the adds and props a boss called, their circles, a bed's regrowth |
+| Entities, the tides | souls, totems and the attack turns; the sea |
+
+A body that stands is still hit, hurt, killed and given statuses. **A push waits on it** (Combat keeps the last, as always) and throws it as its time goes on. It harms nobody and lets go of whom it carries. A player's well or field takes no shot that stands. A ghost (Second Chance) goes by its raiser's side: a player's fights on, its seconds at their own pace. **Fire on the ground burns on**: it is nobody's (gameplay/cover). Everything goes on exactly where it stopped: a time kept as a moment of the clock is put off by each step that passes over it (`StandingRows`). **A new carrier** that keeps moments or steps rows of its own overrides `Carrier.stand(rows)`; `tests/core/test_stopped_time.gd` plays every card through stops and names the one that does not. Views read it as `ActorsView.stopped`. It needs nothing of the native kernels: a standing shot is a frozen one to them.
+
 ## The views' copy
 
 A tick on a thread of its own writes the table while a frame is drawn (perf plan change 4), so the frame reads `Actors.view` instead. A view asks it as it asked the table:

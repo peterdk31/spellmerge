@@ -81,6 +81,7 @@ func _beside_the_mourner() -> bool:
 	boss.data = data
 	_stand(boss, middle + Vector2(20.0, 30.0))
 	var walker := Walker.new()
+	root.add_child(walker)
 	boss.drive(walker)
 	await settle(150)
 	var frames: Array[Image] = []

@@ -164,7 +164,7 @@ He comes when at least one player of the party has won before. A player who join
 
 | Who listens to the win today | What happens to it |
 | --- | --- |
-| **The last gate** (`flow.gd`, `gather_doors.gd`, `departure.gd`) | **changes.** Today the run is won as the party walks through it. The castle's plan already makes it the door to the Favourite, whose fall then wins the run. With him, the Favourite's fall does not win it, his does |
+| **The last gate** (`flow.gd`, `gather_doors.gd`, `departure.gd`) | **changes.** Today the run is won as the party walks through it. With the castle there is no last gate: the Favourite's fall wins the run, and he picks one of you up (the owner, 2026-12-26). With his fight, the Favourite's fall does not win it, his does |
 | **Runedust and blueprints on the floor** (`rewards.gd`: what lies there when the run ends is lost) | **changes:** what the Favourite dropped is given to the party before he turns round, so nobody has to run for it |
 | **The end panel** (`end_panel.gd`: VICTORY or DEFEAT) | **changes:** a line under the title, see below |
 | **The save** (`save_keeper.gd`, `save_file.gd`: runs, wins, best room) | **changes a little:** a win counts only when he falls. Two new counts: how often you met him, how often he fell |
@@ -179,7 +179,7 @@ He comes when at least one player of the party has won before. A player who join
 **So nobody loses a win by surprise,** the game says it three times before he turns round:
 
 1. **At the start,** at the circle in the hub: "The wizard is awake. This run is won when he falls."
-2. **At the last gate,** the door to the Favourite's fight, the same line.
+2. **At the door to the Favourite's fight,** the same line.
 3. **When the Favourite falls,** no VICTORY, no music of victory. The pen stops.
 
 **If you lose to him** the panel says DEFEAT, and under it: "The Favourite fell. The wizard did not." You keep what every lost run keeps: Runedust, blueprints, deeds, best room.

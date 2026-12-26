@@ -339,7 +339,7 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		# A body that has stood up (the most) rises no more: its style's mark is not looked up.
 		var spawned: float = row.spawn_share()
 		var rise: float = 1.0 if spawned >= 1.0 else rise_share(spawned, _mark_end_of(row.spawn_style))
-		var radius: float = (foot + RADIUS_PAD) * (1.0 - row.fall_share()) * rise * AirRules.shadow_share(row.air_height()) * row.fade_shown() * _left[id]
+		var radius: float = (foot + RADIUS_PAD) * (1.0 - row.fall_share()) * rise * AirRules.shadow_share(row.air_height()) * row.fade_shown() * _left[id] * (0.0 if row.is_ghost else 1.0)
 		if size_share < 1.0 and not has_drawn(body):
 			radius *= size_share
 		_last_feet[id] = feet.round()

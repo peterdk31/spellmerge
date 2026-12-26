@@ -443,6 +443,11 @@ func step(delta: float) -> void:
 		if spell == null:
 			_drop(i)
 			continue
+		if kit.shot_stands(slot):
+			# It bends and eats nothing meanwhile.
+			kit.projectiles.move_well(_bh_well[i], _bh_at[i], 0.0, 0.0, 0.0, 0.0)
+			i += 1
+			continue
 		if _bh_into[i] >= 0:
 			if not _spiral_in(i, slot, delta):
 				i += 1
@@ -765,7 +770,8 @@ func _read_rows() -> void:
 	_row_straight.resize(count)
 	for i in count:
 		var slot: int = _bh_slot[i]
-		var live: bool = _live(i)
+		# One whose time stands still draws no other in and falls into none.
+		var live: bool = _live(i) and not kit.shot_stands(slot)
 		_row_live[i] = 1 if live else 0
 		var spell: CompiledSpell = kit.spell_of(_bh_tag[i])
 		_row_spelled[i] = 1 if spell != null else 0

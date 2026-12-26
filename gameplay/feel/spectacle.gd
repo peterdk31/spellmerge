@@ -50,6 +50,8 @@ const PlacedMotesScript := preload("res://gameplay/feel/placed_motes.gd")
 const CarriedLightsScript := preload("res://gameplay/feel/carried_lights.gd")
 const AirMotesScript := preload("res://gameplay/feel/air_motes.gd")
 const KindAirScript := preload("res://gameplay/feel/kind_air.gd")
+const LampHalosScript := preload("res://gameplay/feel/lamp_halos.gd")
+const SlowLightsScript := preload("res://gameplay/feel/slow_lights.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const BodyLiftScript := preload("res://gameplay/feel/body_lift.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
@@ -113,6 +115,12 @@ const EXACT: int = ProjectileManagerScript.LOOK_ENEMY_RAMP << 1
 ## this, and how flat the oval round the character they leave from is.
 const STATUS_DRIFT: float = 6.0
 const STATUS_UP: float = 0.3
+## Dust shaken loose over a hall's floor (`drop_dust`): its kind, how fast it falls (px a second), how long it is seen
+## (seconds), and its colour.
+const FALLING_DUST: StringName = &"falling_dust"
+const DUST_FALLS: Vector2 = Vector2(-62.0, -34.0)
+const DUST_LIFE: Vector2 = Vector2(2.2, 3.4)
+const DUST_COLOUR: Color = Color("a8896e")
 const STATUS_FLAT: float = 0.8
 
 ## What a shot's spell sheds, from its cards (`card_kinds.gd`; spell-spectacle-2.md, S2).
@@ -383,6 +391,13 @@ var kind_air: KindAirScript = KindAirScript.new(_ramp_table)
 ## hands it its room hearing, `room_lights.pieces`): in place of `ambient`, `shade` and `air`, the first
 ## room's, where they differ.
 var room_lights: RoomLightsScript = RoomLightsScript.new(_ramp_table)
+## What moves slowly over the rooms' dark (atmosphere G, `RoomBase.slow_light`), in the light's pass.
+var slow_lights: SlowLightsScript = SlowLightsScript.new()
+var _no_slows: Array[SlowLight] = []
+## The glow round the rooms' flames (atmosphere G), made and freed with the spell light. Null while off.
+var lamp_halos: LampHalosScript = null
+## The "Flashes" setting (Feel sets it, `Feel.flash_enabled`): off, the halos' light holds still.
+var flashes: bool = true
 ## Bodies drawn brighter than a dark room leaves them (`body_lift.gd`).
 var body_lift: BodyLiftScript = BodyLiftScript.new()
 ## What drifts in the void between a biome's slabs (the owner, 2026-11-19: the void is black "with
@@ -635,6 +650,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 		if shadows != null and blockers.step(table, now, near):
 			light.set_blockers(blockers.boxes, blockers.bodies, blockers.count)
 		spot_stirs.step(light, stirs, now)
+		lamp_halos.step(light, spot_stirs.stirred, flashes, now)
+		slow_lights.step(light, now)
 	if shadows != null:
 		shadows.begin_lights()
 		shadows.add_lights(light.spot_rows(), light.spot_count(), SpellLightScript.SPOT_ROW_STRENGTH, _no_owners)
@@ -1023,6 +1040,13 @@ func status_motes(card: StringName, layer: int, at: Vector2, reach: float, core:
 		pool.throw_part(k, from, out, source, core, 1, STATUS_DRIFT, -1.0, STATUS_UP, false, true)
 	if not _hit_held:
 		pool.close_hit()
+
+
+## A mote of dust falls to the floor at `at` from `high` px over it.
+func drop_dust(at: Vector2, high: float) -> void:
+	var kind: int = pool.kind_index(FALLING_DUST) if motes_on() else -1
+	if kind >= 0:
+		pool.burst(kind, at - Vector2(0.0, high), Vector2.ZERO, 1, Vector2(1.0, 7.0), 360.0, DUST_FALLS, DUST_LIFE, MotesScript.spell_source(0, MotesScript.LOOK_EXACT), DUST_COLOUR, high)
 
 
 # --- Cue parts -------------------------------------------------------------------------------
@@ -1582,6 +1606,9 @@ func _make_light(on: bool) -> void:
 		remove_child(light)
 		light.queue_free()
 		light = null
+		remove_child(lamp_halos)
+		lamp_halos.queue_free()
+		lamp_halos = null
 	# A light made anew starts with its spots at rest.
 	spot_stirs = SpotStirsScript.new()
 	if on and projectiles != null:
@@ -1590,6 +1617,9 @@ func _make_light(on: bool) -> void:
 		light.jobs = jobs
 		_light_rooms()
 		add_child(light)
+		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
+		lamp_halos = LampHalosScript.new(LIGHT_Z)
+		add_child(lamp_halos)
 		_quality_on_light()
 		light.use_views(_split_views, _split_downscale, _void_viewport if _void_blank.has_area() else null)
 		_bind_floor()
@@ -2062,6 +2092,9 @@ func _light_rooms() -> void:
 		return
 	light.set_ambient(ambient_now(), shade_now(), 0.0 if dark else soft_light)
 	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
+	# The hub's dark has no evening, and its lanterns are out.
+	light.set_spots_asleep(dark)
+	slow_lights.hand_to(light, _no_slows if dark else room_lights.slow_lights(), room_lights.slow_map, room_lights.map_rect)
 
 
 ## The light where nothing lights it now, and the colour of its dark: the first room's, or the hub's dark.
@@ -2089,6 +2122,7 @@ func use_room(room: RoomBase) -> void:
 	shade = room.shade if room != null else Color.WHITE
 	soft_light = room.light_fall() if room != null else 0.0
 	room_lights.one_lift = room.body_lift if room != null else 1.0
+	room_lights.one_slow = room.slow_light if room != null else null
 	air.use(room.air if room != null else null)
 	_mist_data = room.mist if room != null else null
 	if mist != null:

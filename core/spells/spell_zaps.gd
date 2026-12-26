@@ -65,7 +65,7 @@ func _step_zaps(delta: float) -> void:
 			_zappers[i] = _zappers[rt._zapper_count]
 			continue
 		i += 1
-		if (slot + rt._zap_steps) % every != 0:
+		if (slot + rt._zap_steps) % every != 0 or projectiles.stands_still(slot):
 			continue
 		var tag: int = projectiles.get_tag_of(slot)
 		var spell: CompiledSpell = _profiles.get(tag)
@@ -249,6 +249,8 @@ func _step_magnets() -> void:
 	var pulls: int = mini(rt._magnet_count, SpellLimits.max_pulls_per_step())
 	for k in pulls:
 		var slot: int = _magnets[(rt._magnet_from + k) % rt._magnet_count]
+		if projectiles.stands_still(slot):
+			continue
 		var tag: int = projectiles.get_tag_of(slot)
 		var spell: CompiledSpell = _profiles.get(tag)
 		var at: Vector2 = projectiles.get_position_of(slot)

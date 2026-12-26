@@ -155,6 +155,14 @@ func need(names: Array[String]) -> bool:
 	return true
 
 
+## The pinned run of `room` (bench/pinned_run.gd) as a shot of any room of the game plays it: filled with
+## its biome's enemies, or with none where no enemy fights there (a boss's trial, the wizard's own room).
+func pin_filled(registry: Node, room: RoomBase) -> StringName:
+	var content: RunContent = registry.call("run_content")
+	var none: bool = content.enemy_pool(room.biome, 0).is_empty()
+	return PinnedRun.pin(registry, room, &"", RoomKind.FILL_NONE if none else RoomKind.FILL_ENEMIES)
+
+
 func settle(frames: int = -1) -> void:
 	for i in (settle_frames if frames < 0 else frames):
 		await process_frame

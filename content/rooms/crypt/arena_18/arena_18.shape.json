@@ -1,12 +1,12 @@
 {
-	"about": "The crypt's Chantry alcoves (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones, a long gallery with four deep alcoves opening off its south side, the piers between them fronted by a colonnade; urns in the first alcove, candles and the rune in the second, the way south out of the third and bones in the fourth: cover to duck into off the open gallery. Its edge a broken lip (crypt_edge) and an invisible wall (its void a wall). Its outline a polygon, the crypt frame's rough edge worked out once (the frame's noise, wander and corners, held straight under its sockets: west, east and north on the gallery, south at the third alcove's back). tools/ground_shape.py draws arena_18_ground.tscn and its art from this.",
+	"about": "The crypt's Chantry alcoves (docs/milestones/open-world.md, OW3): a fight room, a floating slab of the crypt's flagstones, a long gallery with four deep alcoves opening off its south side, the piers between them fronted by a colonnade; urns in the first alcove, candles and the rune in the second, the way south out of the third and bones in the fourth: cover to duck into off the open gallery. Its edge a broken lip (tomb_edge) and an invisible wall (its void a wall). Its outline a polygon, the crypt frame's rough edge worked out once (the frame's noise, wander and corners, held straight under its sockets: west, east and north on the gallery, south at the third alcove's back). tools/ground_shape.py draws arena_18_ground.tscn and its art from this.",
 	"size": [
 		928,
 		416
 	],
 	"seed": 181,
-	"edge": "crypt_edge",
-	"ground": "flagstone",
+	"edge": "tomb_edge",
+	"ground": "tomb_flagstone",
 	"void": "wall",
 	"keep_clear_round": 28,
 	"outlines": [
@@ -2993,8 +2993,8 @@
 		}
 	],
 	"areas": [
-		{"ground": "setts", "centre": [150, 150], "radii": [80, 44], "rough": [[44, 0.22], [14, 0.08]], "seed": 33},
-		{"ground": "dust", "centre": [740, 330], "radii": [70, 30], "rough": [[44, 0.22], [14, 0.08]], "seed": 34}
+		{"ground": "tomb_setts", "centre": [150, 150], "radii": [80, 44], "rough": [[44, 0.22], [14, 0.08]], "seed": 33},
+		{"ground": "tomb_dust", "centre": [740, 330], "radii": [70, 30], "rough": [[44, 0.22], [14, 0.08]], "seed": 34}
 	],
 	"marks": [
 		{"kind": "sunk", "at": [[837, 204], [157, 271], [670, 211], [376, 208]]},

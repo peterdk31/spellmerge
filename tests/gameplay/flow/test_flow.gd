@@ -736,8 +736,8 @@ func test_each_players_shot_stops_on_the_border() -> void:
 	# Shots are cast by actor id: each wizard's own (actors G3b).
 	var casters: Array[int] = [_wizard(0).id, _wizard(1).id]
 	for index in 2:
-		# Over open floor, under the top border: no enemy of the room's spawns in the way.
-		projectiles.call("spawn", casters[index], Vector2(300.0 + 20.0 * index, 100.0), Vector2(0.0, -300.0), 5.0, 2.0, 0)
+		# Over open floor, under the top border beside the bank's alcove: no enemy of the room's spawns in the way.
+		projectiles.call("spawn", casters[index], Vector2(140.0 + 20.0 * index, 100.0), Vector2(0.0, -300.0), 5.0, 2.0, 0)
 	check(projectiles.call("get_count_for", casters[0]) == 1 and projectiles.call("get_count_for", casters[1]) == 1, "each player has a shot in the air")
 	projectiles.call("step", 0.25)
 	# The wizards' own shots: an enemy that has landed may have cast in its first step.

@@ -7,6 +7,10 @@ const GlowScript := preload("res://gameplay/feel/spell_glow.gd")
 const FieldScript := preload("res://gameplay/feel/glow_field.gd")
 const FeelJobsScript := preload("res://gameplay/feel/feel_jobs.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const WorldGlowScript := preload("res://gameplay/feel/world_glow.gd")
+const LightGridScript := preload("res://gameplay/feel/light_grid.gd")
+const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
+const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 
 const FRAME: float = 1.0 / 60.0
 const COLUMNS: Array[StringName] = [&"source", &"id", &"index", &"held", &"at", &"end", &"way", &"strength", &"most", &"reach", &"pop", &"age", &"seconds", &"kind", &"colour", &"gain", &"gain_to", &"hall", &"hall_to", &"rows", &"taken"]
@@ -139,38 +143,91 @@ func test_a_worker_thread_makes_the_same_picture() -> void:
 	beside.begin(glow.rows, glow.count, 1.0, jobs)
 	beside.dark()
 	check(not beside.lit, "let go with a picture on its way")
+	beside.finish()
+	check(not beside.lit, "and dark still once it is done")
 
 
-## The web once stood still in a page (2026-12-26): with every worker at long work a frame waited for its light.
+## Every worker of the pool at long work until `gate` is opened (or, so that a frame that waits fails and does not
+## stand for ever, for two seconds); its tasks.
+static func _fill_pool(gate: Array[bool]) -> PackedInt64Array:
+	var work := func() -> void:
+		var until: int = Time.get_ticks_msec() + 2000
+		while not gate[0] and Time.get_ticks_msec() < until:
+			OS.delay_msec(1)
+	var tasks := PackedInt64Array()
+	for n in OS.get_processor_count() * 2 + 4:
+		tasks.append(WorkerThreadPool.add_task(work, true, "long work"))
+	return tasks
+
+
+static func _open(gate: Array[bool], tasks: PackedInt64Array) -> void:
+	gate[0] = true
+	for task in tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+
+
+## The web's few workers may all be at long work: a frame once stood until its light was made (2026-12-26).
 func test_no_frame_waits_for_a_full_pool() -> void:
-	var jobs := FeelJobsScript.new()
-	jobs.threaded = true
-	var field := FieldScript.new()
-	var glow := GlowScript.new()
-	_shoot(glow, Vector2(100.0, 100.0))
-	field.fit(TWO)
-	field.work(glow.rows, glow.count, 1.0)
+	var glow := WorldGlowScript.new(LightGridScript.new())
+	glow.jobs = FeelJobsScript.new()
+	glow.jobs.threaded = true
+	var seen := ViewBoxesScript.new()
+	seen.add(Rect2(0.0, 0.0, 640.0, 360.0))
+	var near := NearBodiesScript.new()
+	glow.flash(Vector2(100.0, 100.0), 80.0, 1.0, 5.0, Color(1.0, 0.5, 0.2), 0, 0)
+	for frame in 10:
+		glow.step(float(frame) * FRAME, FRAME, null, null, near, seen)
+		glow.field.finish()
+	check(glow.field.lit, "a hit lights the world")
 	# A hash: the kernel writes in place, into a copy that still shares the bytes too.
-	var before: int = hash(field.bytes)
-	for again in 40:
-		var gate := Semaphore.new()
-		var long: PackedInt64Array = PackedInt64Array()
-		var workers: int = OS.get_processor_count() * 2 + 4
-		for n in workers:
-			long.append(WorkerThreadPool.add_task(gate.wait, true, "long work"))
-		_shoot(glow, Vector2(100.0 + 5.0 * again, 120.0))
-		field.fit(TWO)
-		field.begin(glow.rows, glow.count, 2.0, jobs)
-		check(field.busy(), "no worker is free")
-		check(not field.hand_over(), "the frame goes on without it")
-		check(field.lit, "the last light stays")
-		for n in workers:
-			gate.post()
-		for task in long:
-			WorkerThreadPool.wait_for_task_completion(task)
-		field.finish()
-		check(not field.busy() and field.hand_over(), "handed over once done")
-	check(hash(field.bytes) != before, "a new picture")
+	var before: int = hash(glow.field.bytes)
+	var age: float = glow.lights.age[_burst(glow.lights)]
+	var gate: Array[bool] = [false]
+	var tasks: PackedInt64Array = _fill_pool(gate)
+	for frame in 40:
+		glow.step(1.0 + float(frame) * FRAME, FRAME, null, null, near, seen)
+		glow.hand_over()
+		check(glow.field.busy(), "no worker is free, and the frame goes on")
+	_open(gate, tasks)
+	while glow.field.busy():
+		OS.delay_msec(1)
+	glow.step(2.0, FRAME, null, null, near, seen)
+	check(glow.lights.age[_burst(glow.lights)] - age <= FRAME * 2.0 + WorldGlowScript.LATE_MOST + 0.001, "a hit's light does not run out unseen meanwhile")
+	# The step handed over the late one: the frame's one upload is spent, so the one just begun is the next frame's.
+	while glow.field.busy():
+		OS.delay_msec(1)
+	glow.hand_over()
+	check(glow.field.begun(), "one picture a frame")
+	glow.hand_over()
+	check(not glow.field.begun(), "and the next one after it")
+	check(hash(glow.field.bytes) != before, "a new picture once there is a worker")
+	glow.let_go()
+
+
+static func _burst(lights: GlowScript) -> int:
+	return lights.source.find(GlowScript.BURST)
+
+
+func test_a_new_world_shows_nothing_of_the_last_ones_light_and_waits_for_no_worker() -> void:
+	var glow := WorldGlowScript.new(LightGridScript.new())
+	glow.jobs = FeelJobsScript.new()
+	glow.jobs.threaded = true
+	var seen := ViewBoxesScript.new()
+	seen.add(Rect2(0.0, 0.0, 640.0, 360.0))
+	var near := NearBodiesScript.new()
+	glow.flash(Vector2(100.0, 100.0), 80.0, 1.0, 5.0, Color(1.0, 0.5, 0.2), 0, 0)
+	glow.step(0.0, FRAME, null, null, near, seen)
+	glow.field.finish()
+	var gate: Array[bool] = [false]
+	var tasks: PackedInt64Array = _fill_pool(gate)
+	glow.step(FRAME, FRAME, null, null, near, seen)
+	glow.new_world()
+	check(glow.field.busy(), "nothing is waited for")
+	check_equal(glow.field._keys[0], Vector4.ZERO, "dark at once")
+	_open(gate, tasks)
+	glow.field.finish()
+	check_equal(glow.field._keys[0], Vector4.ZERO, "and still, with the late picture done")
+	glow.let_go()
 
 
 func test_a_views_slot_lies_on_the_worlds_grid_and_holds_its_box() -> void:

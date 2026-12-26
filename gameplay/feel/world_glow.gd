@@ -45,6 +45,9 @@ const HALL_MOST: float = 0.5
 ## The colours remembered, by look.
 const COLOURS_MOST: int = 256
 
+## The longest the lights leap on after steps let by: a hit's light is shorter than a long wait and would go unseen.
+const LATE_MOST: float = 0.05
+
 ## The lights that stand still too (still_glow.gd): `still_on`; the spell light they are read from.
 var still_on: bool = StillGlowScript.ON
 var light: SpellLightScript = null
@@ -69,8 +72,10 @@ var _boxes: PackedVector4Array = PackedVector4Array()
 var _grounds: PackedVector2Array = PackedVector2Array()
 var _all: PackedByteArray = PackedByteArray()
 var _bolt_last: int = -1
-## The seconds of the steps let by while a worker was at the last one.
+## The seconds of the steps let by while a worker was at the last one (`LATE_MOST` at most), and whether this
+## frame's step handed over a picture the last draw had not waited for.
 var _late: float = 0.0
+var _behind: bool = false
 var _place_next: int = 0
 var _colours: Dictionary[int, Color] = {}
 var _row: PackedFloat32Array = PackedFloat32Array()
@@ -97,8 +102,10 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 	if not on:
 		return
 	# A worker still reads the last step's lights: they stand a frame more, and this one's time is the next step's.
+	_behind = field.begun()
 	if not field.hand_over():
-		_late += delta
+		_behind = false
+		_late = minf(_late + delta, LATE_MOST)
 		return
 	delta += _late
 	_late = 0.0
@@ -133,8 +140,12 @@ func step(now: float, delta: float, manager: ProjectileManagerScript, table: Act
 
 
 ## The light worked out handed over, if it is done: just before every draw (the spectacle connects it).
+## A frame has one picture: with the last one handed over by its step, this one is the next frame's (a texture takes
+## one upload a frame, so a second would be drawn in the first one's place with its own corner).
 func hand_over() -> void:
-	field.hand_over()
+	if not _behind:
+		field.hand_over()
+	_behind = false
 
 
 ## A hit's or a blast's light, as a cue's `light` part tells it (`SpellLight.flash`'s numbers).
@@ -318,6 +329,7 @@ func uncover(carried: CarriedLightsScript) -> int:
 ## Another world laid: nothing of the last one's lights shows in it.
 func new_world() -> void:
 	lights.clear()
+	field.dark()
 	_bolt_last = -1
 
 
@@ -326,4 +338,6 @@ func let_go() -> void:
 	lights.clear()
 	still.let_go(field)
 	field.dark()
+	# The field may be freed next: this once the worker is waited for.
+	field.finish()
 	bodies.let_go()

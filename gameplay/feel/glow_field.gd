@@ -182,6 +182,11 @@ func _make() -> void:
 		_work(_rows, _count)
 
 
+## Whether `begin` began what is not handed over yet.
+func begun() -> bool:
+	return _begun
+
+
 ## Whether a worker is still making what `begin` began.
 func busy() -> bool:
 	return _begun and not FeelJobsScript.is_done(_task)
@@ -268,9 +273,8 @@ func _tell() -> void:
 			RenderingServer.global_shader_parameter_set(VIEWS[k], key)
 
 
-## No light from now on (the light is let go).
+## No light until the next `begin`, whatever a worker is still at: nothing is waited for. Before this is freed: `finish`.
 func dark() -> void:
-	finish()
 	lit = false
 	_tell()
 

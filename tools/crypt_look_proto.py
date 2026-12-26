@@ -9,9 +9,9 @@ Writes copies of the two rooms (content/rooms/crypt/<room>_<look>/), their groun
 (content/grounds/crypt_<look>_*) and whole-room pictures: what lies on the floor (baked, `Lying`), what stands along the
 north lip and what the slab stands on. The finished look would cut these into pieces a room lays. Needs numpy and Pillow.
 
-- a, "somebody still lights them": one great bank of candles; every shade in the room runs away from it.
+- a, "somebody still lights them": pale dusty stone, one bank of small candles; every shade in the room runs away from it.
 - b, "put away": the wall is a rack of worn-out staffs lit from behind; their shades lie combed across the floor.
-- c, "the door upstairs": the stairs to the castle, its door left open; one wedge of light down a wine-red runner.
+- c, "the strongroom": its round door, seals torn, stands open; sick light down the rails staffs were wheeled in on.
 """
 
 from __future__ import annotations
@@ -31,16 +31,16 @@ CRYPT = ROOT / "content/rooms/crypt"
 OUT = "#14121f"
 # Stone from its joints to where the light is on it, by look.
 STONE = {
-    "a": ["#150d0c", "#281814", "#40271d", "#653c27", "#935a33", "#c98a49"],
-    "b": ["#170f0a", "#2d1d12", "#4b321e", "#71502f", "#9f7443", "#d0a566"],
-    "c": ["#140a12", "#25111d", "#3d1e2d", "#5b3041", "#835064", "#c79a94"],
+    "a": ["#141010", "#271f1c", "#433732", "#66564c", "#978474", "#d4c2ac"],
+    "b": ["#15100c", "#2a2019", "#463629", "#695441", "#957b60", "#c8ad8a"],
+    "c": ["#100f12", "#1f1d22", "#35313a", "#4f4a53", "#77707a", "#b5aea8"],
 }
 # The floor: its darkest joint, its slabs, its palest dust.
-FLOOR = {"a": ("#1f1412", "#5a4238", "#8c6a54"), "b": ("#33241a", "#856549", "#b8926a"), "c": ("#1d0f19", "#573446", "#8a6070")}
-SHADE = {"a": "Color(1, 0.84, 0.7, 1)", "b": "Color(1, 0.9, 0.78, 1)", "c": "Color(1, 0.86, 0.92, 1)"}
-MIST = {"a": ("Color(0.86, 0.55, 0.36, 1)", 0.12), "b": ("Color(0.93, 0.74, 0.52, 1)", 0.16), "c": ("Color(0.78, 0.5, 0.62, 1)", 0.16)}
+FLOOR = {"a": ("#2c2424", "#8a7a70", "#baa99a"), "b": ("#2e241c", "#7d6a55", "#ab967a"), "c": ("#1e1a24", "#59505f", "#887e8a")}
+SHADE = {"a": "Color(1, 0.93, 0.88, 1)", "b": "Color(1, 0.93, 0.84, 1)", "c": "Color(0.98, 0.94, 0.98, 1)"}
+MIST = {"a": ("Color(0.86, 0.8, 0.68, 1)", 0.16), "b": ("Color(0.84, 0.74, 0.6, 1)", 0.14), "c": ("Color(0.7, 0.66, 0.74, 1)", 0.16)}
 AMBIENT = {"a": 0.6, "b": 0.62, "c": 0.58}
-LIGHT = {"a": "Color(1, 0.62, 0.26, 1)", "b": "Color(1, 0.76, 0.44, 1)", "c": "Color(1, 0.9, 0.74, 1)"}
+LIGHT = {"a": "Color(1, 0.86, 0.74, 1)", "b": "Color(1, 0.88, 0.7, 1)", "c": "Color(0.86, 0.95, 0.5, 1)"}
 # Where the big thing of each room stands (x), its half width, and the wall's foot.
 ROOMS = {
     "arena_01": dict(size=(640, 384), foot=42, cx=336, half=124, socket=[160], south=[480], folder=CRYPT, reach=430,
@@ -215,7 +215,7 @@ def candle(s: Sheet, x: float, foot: float, tall: float, r: float, bright: float
     left, right, top = x - r, x + r, foot - tall
     body = (s.x > left) & (s.x < right) & (s.y > top) & (s.y < foot)
     u = (s.x - x) / r
-    ramp = ["#7a4a35", "#b27a4a", "#e0b070", "#f7dc9c", "#fff3cf"]
+    ramp = ["#6b5f4e", "#9a8c74", "#c9bb9c", "#ebdfc2", "#fff8e6"]
     glow = 0.95 - 0.5 * (s.y - top) / max(tall, 1) - 0.18 * np.abs(u + 0.3)
     outline(s, body, "#2a1712")
     paint(s, "a", np.clip(glow, 0, 0.99) * bright, body, ramp)
@@ -239,8 +239,8 @@ def bank(room: dict) -> tuple[Sheet, list]:
     # Three niches behind the bank, black with its soot, the middle one greatest.
     for dx, hw, spring in ((0, half * 0.34, -26), (-half * 0.72, half * 0.24, -12), (half * 0.72, half * 0.24, -12)):
         inside = arch(s, cx + dx, hw, spring, foot)
-        s.over("#1a0e0c", inside > 0)
-        s.over("#7a3516", (inside > 0) * stepped(np.clip(1 - np.hypot(s.x - cx - dx, s.y - foot + 14) / (hw * 2.1), 0, 1), 6, 4) * 0.9)
+        s.over("#17120e", inside > 0)
+        s.over("#6b5335", (inside > 0) * stepped(np.clip(1 - np.hypot(s.x - cx - dx, s.y - foot + 14) / (hw * 2.1), 0, 1), 6, 4) * 0.9)
         voussoirs(s, "a", cx + dx, hw, spring, foot, 7, np.clip(lit * 1.1, 0, 1.3))
         soot = np.clip(1 - np.hypot((s.x - cx - dx) / hw, (s.y - spring + hw + 10) / 34), 0, 1)
         s.over("#120a0a", where * stepped(soot, 5, 6) * 0.7)
@@ -252,21 +252,24 @@ def bank(room: dict) -> tuple[Sheet, list]:
         level = np.where(np.abs(s.y - y0 - 7) < 0.6, 0.98, level)
         paint(s, "a", level * (1.06 - 0.35 * np.abs(s.x - cx) / hw), tread)
         outline(s, tread)
+        # Its brass rail, gone green.
+        s.over("#2f7f6c", tread & (np.abs(s.y - y0 - 7.6) < 1.1))
+        s.over("#7fd0b8", tread & (np.abs(s.y - y0 - 6.9) < 0.4) & (noise(s.x.shape, 9, step) > 0.45))
         for _ in range(int(hw / 7)):
             wx, long, ww = cx + dice.uniform(-hw + 5, hw - 5), dice.uniform(6, 14), dice.uniform(1.2, 3.2)
             run = (np.abs(s.x - wx) < ww * (1 - 0.4 * (s.y - y0 - 4) / long)) & (s.y > y0 + 4) & (s.y < y0 + 5 + long)
-            s.over("#d9ab72", run)
-            s.over("#f3dba6", run & (s.x < wx - ww * 0.1))
+            s.over("#c4b494", run)
+            s.over("#efe4c8", run & (s.x < wx - ww * 0.1))
         x = cx - hw + 7
         while x < cx + hw - 6:
-            r = dice.choice([2.0, 2.4, 3.0, 3.8], p=[0.3, 0.35, 0.25, 0.1])
-            tall = dice.uniform(6, 15) + (2 - step) * 3 + 8 * max(0, 1 - abs(x - cx) / (hw * 0.6))
+            r = dice.choice([1.3, 1.7, 2.2, 2.8], p=[0.3, 0.35, 0.25, 0.1])
+            tall = dice.uniform(4, 12) + (2 - step) * 3 + 8 * max(0, 1 - abs(x - cx) / (hw * 0.6))
             fy = y0 + dice.uniform(3.5, 7)
             unlit = dice.random() < 0.14
             candle(s, x, fy, tall, r, 0.62 if unlit else 1.0)
             if not unlit:
                 flames.append((x, fy - tall + 0.5))
-            x += r * 2 + dice.uniform(1.0, 6.5)
+            x += r * 2 + dice.uniform(2.5, 9.0)
     return s, flames
 
 
@@ -293,13 +296,13 @@ def fan(room: dict) -> Sheet:
             shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / long, 0, 1) ** 0.7)
     light = stepped(np.clip(light, 0, 1), 12, 2)
     shade = stepped(shade, 10, 8, 0.5)
-    s.over("#0d0608", 0.62 * (1 - light) ** 1.5)
-    s.over("#f0904a", 0.36 * light * (1 - shade))
-    s.over("#ffd08c", 0.38 * np.clip(light - 0.55, 0, 1) * 2 * (1 - shade))
-    s.over("#120709", 0.60 * shade * np.clip(0.35 + light * 1.4, 0, 1))
+    s.over("#0c0a09", 0.62 * (1 - light) ** 1.5)
+    s.over("#f2d9c0", 0.36 * light * (1 - shade))
+    s.over("#fff0dc", 0.38 * np.clip(light - 0.55, 0, 1) * 2 * (1 - shade))
+    s.over("#100c0b", 0.60 * shade * np.clip(0.35 + light * 1.4, 0, 1))
     # Wax run out over the floor before it.
     pools = smooth(0.62, 0.68, noise(s.x.shape, 26, 71) + 0.42 * np.clip(1 - (s.y - room["foot"]) / 22, -3, 1) * (np.abs(s.x - cx) < half) - 0.12)
-    s.over("#c08a55", pools * (np.abs(s.x - cx) < half) * 0.5)
+    s.over("#d8cbb0", pools * (np.abs(s.x - cx) < half) * 0.5)
     return s
 
 
@@ -362,10 +365,10 @@ def rack(room: dict) -> tuple[Sheet, list]:
         spring = -62 + half
         inside = arch(s, cx, half, spring, foot - 2)
         voussoirs(s, "b", cx, half, spring, foot - 2, 6, 1.0)
-        s.over("#5a3510", inside > 0)
+        s.over("#47331f", inside > 0)
         glow = np.clip(1 - np.hypot((s.x - cx) / half * 0.8, (s.y - foot + 34) / 74), 0, 1)
-        s.over("#f0a63a", (inside > 0) * stepped(glow ** 0.7, 7, number) * 0.95)
-        s.over("#ffe9a8", (inside > 0) * stepped(np.clip(glow * 1.7 - 0.75, 0, 1), 6, number + 9) * 0.95)
+        s.over("#cfa468", (inside > 0) * stepped(glow ** 0.7, 7, number) * 0.95)
+        s.over("#f6e3bd", (inside > 0) * stepped(np.clip(glow * 1.7 - 0.75, 0, 1), 6, number + 9) * 0.95)
         for x, lean, kind, tall in staffs_of(cx, half, 100 + number + w):
             top = foot - 8 - 74 * tall
             top = max(top, spring - math.sqrt(max(half * half - (x - cx) ** 2, 0)) + 13)
@@ -379,7 +382,8 @@ def rack(room: dict) -> tuple[Sheet, list]:
                 ty = top + dice.uniform(18, 26)
                 tag = (np.abs(s.x - x - 3.2) < 2.4) & (np.abs(s.y - ty) < 3.6)
                 outline(s, tag, "#3a2714")
-                s.over("#ecd9a8", tag)
+                s.over("#ecdfc0", tag)
+                s.over("#8e2e34", np.hypot(s.x - x - 3.2, s.y - ty - 1.6) < 1.3)
         # The rails that hold them, brass gone green at their ends.
         for y, deep in ((foot - 42, 4), (foot - 10, 10)):
             rail = (inside > 0) & (s.y > y) & (s.y < y + deep)
@@ -422,109 +426,116 @@ def combed(room: dict) -> Sheet:
             wide = r * (1 + 0.2 * t) * np.where(t > 0.88, 1.25, np.where(t < 0.08, 1.15, 1.0)) if high > 50 else r * np.sqrt(np.clip(1 - t ** 2, 0, 1))
             shade = np.maximum(shade, (np.abs(s.x - px) < wide) * (t > 0) * (t < 1) * (1.35 - 0.45 * np.clip(t, 0, 1)))
     s.over("#120a06", 0.64 * (1 - total) ** 1.2)
-    s.over("#ffc478", 0.47 * stepped(total, 12, 4) * (1 - np.clip(shade, 0, 1)))
+    s.over("#f0d9ae", 0.47 * stepped(total, 12, 4) * (1 - np.clip(shade, 0, 1)))
     s.over("#180d08", 0.46 * shade)
     return s
 
 
-# --- c: the door upstairs ---------------------------------------------------------------------------
+# --- c: the strongroom ---------------------------------------------------------------------------------
 
 
 def stairs(room: dict) -> tuple[Sheet, list]:
-    """The stairs up to the castle's door, which somebody left open."""
+    """The strongroom's round door, its seals broken, swung open: something in there is awake."""
     w, foot, cx = room["size"][0], room["foot"], room["cx"]
-    big = 1.0 if w == 640 else 1.35
+    big = 1.0 if w == 640 else 1.3
     s = Sheet(w, UP + 80, 0, -UP)
-    half, rise, door = 50 * big, 62, 21 * big
-    far = np.hypot((s.x - cx) / 1.3, s.y + 26)
-    lit = 0.42 + 0.75 * np.clip(1 - far / (105 * big), 0, 1)
+    door = 32 * big
+    spring = foot - 36 * big
+    far = np.hypot((s.x - cx) / 1.3, s.y - spring)
+    lit = 0.5 + 0.7 * np.clip(1 - far / (110 * big), 0, 1)
     top = broken_top(s, -52, -14, 25)
-    top = np.where(np.abs(s.x - cx) < half + 26, -96, top)
+    top = np.where(np.abs(s.x - cx - 18 * big) < 88 * big, spring - door - 24, top)
     where = (s.y > top) & (s.y < foot) & (s.x > 46) & (s.x < w - 46)
     for at in room["socket"]:
         where &= np.abs(s.x - at) > 44
     paint(s, "c", masonry(s, 11, 24, 23) * lit, where)
     outline(s, where)
-    # Blind arches along the rest of the wall, a dead lamp's hook in each.
     x = 82.0
     while x < w - 70:
-        if abs(x - cx) > half + 48 and all(abs(x - at) > 72 for at in room["socket"]):
+        if not cx - door - 34 < x < cx + door * 3.2 + 22 and all(abs(x - at) > 72 for at in room["socket"]):
             inside = arch(s, x, 20, 8, foot)
-            s.over("#170b14", inside > 0)
-            s.over("#3d1e2d", (inside > 0) * stepped(np.clip((s.y - 4) / 60, 0, 1), 5, 2) * 0.7)
+            s.over("#131116", inside > 0)
             voussoirs(s, "c", x, 20, 8, foot, 5, 0.85)
         x += 54
-    # The door: light, and its leaf swung back.
-    head_y, sill = foot - rise - 22 * big, foot - rise
-    inside = arch(s, cx, door, head_y, sill)
-    voussoirs(s, "c", cx, door, head_y, sill, 8, 1.35)
-    s.over("#ffdf9e", inside > 0)
-    s.over("#fffbe6", (inside > 0) * stepped(np.clip(1 - np.hypot((s.x - cx) / door, (s.y - sill + 6) / (30 * big)), 0, 1) ** 0.6, 7, 6))
-    leaf = (inside > 0) & (s.x > cx + door * 0.45)
-    planks = np.where((s.x * 0.28) % 1 < 0.14, 0.15, 0.5) + (noise(s.x.shape, 7, 4) - 0.5) * 0.3
-    paint(s, "c", planks, leaf, ["#1c0d0c", "#3a1f15", "#5c3620", "#8a5a34", "#c08a50"])
-    s.over(OUT, (inside > 0) & (np.abs(s.x - cx - door * 0.45) < 0.8))
-    # The steps, each wider and nearer; the runner over their middle.
-    steps = 7
-    for i in range(steps):
-        y0, y1 = foot - rise + rise * i / steps, foot - rise + rise * (i + 1) / steps
-        hw = half * (0.62 + 0.38 * (i + 1) / steps)
-        tread = (np.abs(s.x - cx) < hw) & (s.y >= y0) & (s.y < y1 + (4 if i == steps - 1 else 0))
-        beam = np.clip(1 - np.abs(s.x - cx) / (hw * 0.95), 0, 1)
-        level = np.where(s.y < y0 + (y1 - y0) * 0.56, 0.62, 0.30) + 0.34 * stepped(beam, 6, i) + (noise(s.x.shape, 8, 30 + i) - 0.5) * 0.12
-        paint(s, "c", level, tread)
-        s.over(OUT, tread & (s.y > y1 - 0.8))
-        cloth = tread & (np.abs(s.x - cx) < 17 * big)
-        paint(s, "c", np.where(s.y < y0 + (y1 - y0) * 0.56, 0.8, 0.42) + (noise(s.x.shape, 6, 50) - 0.5) * 0.15, cloth, ["#3f0d1c", "#5e1626", "#862834", "#a8443e"])
-        s.over("#b98a42", cloth & (np.abs(np.abs(s.x - cx) - 14.5 * big) < 1.0))
-    for side in (-1, 1):
-        cheek = (np.abs(s.x - cx - side * (half + 7)) < 7) & (s.y > foot - rise * 0.75) & (s.y < foot + 4)
-        paint(s, "c", np.where(s.y < foot - rise * 0.75 + 5, 0.95, 0.5 - 0.12 * side * np.sign(s.x - cx - side * (half + 7))), cheek)
-        outline(s, cheek)
+    inside = arch(s, cx, door, spring, foot)
+    voussoirs(s, "c", cx, door, spring, foot, 9, 1.3)
+    s.over("#4c5a22", inside > 0)
+    glow = np.clip(1 - np.hypot((s.x - cx) / door, (s.y - foot + 14) / (62 * big)), 0, 1)
+    s.over("#a9bd3e", (inside > 0) * stepped(glow ** 0.6, 7, 6))
+    s.over("#f1f7b0", (inside > 0) * stepped(np.clip(glow * 1.9 - 0.7, 0, 1), 6, 7))
+    # Old staffs in the glow, two of them looking out.
+    for dx, high, kind, awake in ((-22, 44, "orb", 1), (-12, 33, "crook", 0), (13, 38, "moon", 1), (23, 50, "star", 0)):
+        sx, sy = cx + dx * big, foot - high * big
+        whole = ((np.abs(s.x - sx) < 1.8) & (s.y > sy) & (s.y < foot - 3)) | head(s, kind, sx, sy, 7 * big)
+        s.over("#1d2412", whole & (inside > 1))
+        if awake:
+            for side in (-1, 1):
+                s.over("#fdffe0", np.hypot(s.x - sx - side * 2.6, s.y - sy) < 1.9)
+                s.over("#14121f", np.hypot(s.x - sx - side * 2.6 - 0.5, s.y - sy - 0.4) < 0.8)
+    # The door itself, swung back flat on the wall: iron, a ring of green brass, bolts, wax seals torn through.
+    lx, ly, lr = cx + door * 2.18, spring + 3, door * 1.02
+    d = np.hypot(s.x - lx, s.y - ly)
+    leaf = d < lr
+    outline(s, leaf)
+    paint(s, "c", 0.42 - 0.18 * (s.x - lx + s.y - ly) / lr + (noise(s.x.shape, 6, 4) - 0.5) * 0.16, leaf)
+    brass = ["#0f3f38", "#1f6a5c", "#3b9a85", "#86d6bf"]
+    for r0, r1 in ((0.80, 0.93), (0.30, 0.38)):
+        paint(s, "c", 0.5 - 0.5 * (s.x - lx + s.y - ly) / lr, (d > lr * r0) & (d < lr * r1), brass)
+    way = np.arctan2(s.y - ly, s.x - lx)
+    spoke = (np.abs(((way / (math.tau / 3)) + 0.25) % 1 - 0.5) * d * math.tau / 3 < 1.9) & (d < lr * 0.8) & (d > lr * 0.38)
+    paint(s, "c", np.full_like(d, 0.6), spoke, brass)
+    for k in range(10):
+        bx, by = lx + lr * 0.68 * math.cos(k * math.tau / 10), ly + lr * 0.68 * math.sin(k * math.tau / 10)
+        s.over("#100f12", np.hypot(s.x - bx, s.y - by) < 2.1)
+        s.over("#b5aea8", np.hypot(s.x - bx + 0.5, s.y - by + 0.5) < 1.1)
+    for dx, dy in ((-0.55, 0.45), (0.5, -0.4)):
+        ex, ey = lx + lr * dx, ly + lr * dy
+        s.over("#ddd3bc", (np.abs(s.x - ex + (s.y - ey) * 0.2) < 2.6) & (s.y > ey) & (s.y < ey + 12))
+        s.over("#5c2230", np.hypot(s.x - ex, s.y - ey) < 4.4)
+        s.over("#93404a", np.hypot(s.x - ex + 0.8, s.y - ey + 0.8) < 2.6)
     return s, []
 
 
 def wedge(room: dict) -> Sheet:
-    """The runner down the room, and the open door's light lying along it."""
+    """The rails the old staffs were wheeled in on, and the sick light from the open strongroom along them."""
     w, h = room["size"]
     s = Sheet(w, h)
-    big = 1.0 if w == 640 else 1.35
+    big = 1.0 if w == 640 else 1.3
     cx, foot = room["cx"], room["foot"]
-    end = h - 58 if w == 640 else 262
-    # The runner: worn through down its middle, its end in threads.
-    fray = end + 7 * noise(s.x.shape, 4, 61)
-    cloth = (np.abs(s.x - cx) < 17 * big + 1.4 * (noise(s.x.shape, 5, 62) - 0.5)) & (s.y > foot - 6) & (s.y < fray)
-    worn = smooth(0.74, 0.86, noise(s.x.shape, 17, 63) + 0.16 * (np.abs(s.x - cx) < 9 * big))
-    weave = 0.52 + 0.1 * (((s.x * 2 + s.y * 2) // 3) % 2) + (noise(s.x.shape, 9, 64) - 0.5) * 0.4
-    before = s.a.copy()
-    paint(s, "c", weave, cloth, ["#3f0d1c", "#5e1626", "#76202c", "#8e2e34"])
-    s.over("#a87a3a", (noise(s.x.shape, 7, 66) > 0.3) & cloth & (np.abs(np.abs(s.x - cx) - 14 * big) < 1.1))
-    s.a = np.where(cloth, 0.96 * (1 - 0.55 * worn), before)
-    # The light: hard edged by the door, softer the farther it falls.
+    end = h - 58 if w == 640 else 300
+    down = (s.y > foot - 6) & (s.y < end)
+    sleeper = down & (np.abs(s.x - cx) < 19 * big) & ((s.y - foot) % 20 < 6) & (noise(s.x.shape, 22, 61) > 0.25)
+    s.over("#2c2420", sleeper * 0.62)
+    for side in (-1, 1):
+        off = s.x - cx - side * 12 * big
+        s.over("#141216", down * (np.abs(off) < 2.2) * 0.8)
+        kept = down & (noise(s.x.shape, 30, 62 + side) > 0.2)
+        s.over("#2a6256", kept & (np.abs(off) < 1.4))
+        s.over("#5fb09a", kept & (np.abs(off + 0.7) < 0.4) & (noise(s.x.shape, 7, 65) > 0.4))
     long = h - foot - 40.0
     t = (s.y - foot) / long
-    door = 21 * big
-    left, right = cx - door - 74 * big * t, cx + door * 0.45 + 46 * big * t
+    door = 32 * big
+    left, right = cx - door - 78 * big * t, cx + door + 60 * big * t
     soft = 2 + 9 * np.clip(t, 0, 1.2)
-    lit = smooth(0, soft, s.x - left) * smooth(0, soft, right - s.x) * (t > -0.1) * np.clip(1.06 - 0.5 * t, 0, 1)
+    lit = smooth(0, soft, s.x - left) * smooth(0, soft, right - s.x) * (t > -0.1) * np.clip(1.06 - 0.6 * t, 0, 1)
     spill = np.clip(1 - np.hypot((s.x - cx) / 1.25, s.y - foot) / (h * 0.95), 0, 1) ** 1.3
     shade = np.zeros_like(lit)
-    sx, sy = cx, foot - 90.0
+    sx, sy = cx, foot - 60.0
     for things, r, most in ((room["pillars"], 12.5, 1.5), (room["heaps"], 15.0, 0.0)):
         for px, py in things:
             py -= 4
             far = math.hypot(px - sx, py - sy)
-            long = most or 64 / far
+            reach = most or 64 / far
             ux, uy = (px - sx) / far, (py - sy) / far
             along = (s.x - sx) * ux + (s.y - sy) * uy
             across = np.abs(-(s.x - sx) * uy + (s.y - sy) * ux)
             past = along / far
             edge = 1 - smooth(-1 - 4 * np.maximum(past - 1, 0), 1 + 4 * np.maximum(past - 1, 0), across - r * past)
-            shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / long, 0, 1) ** 0.6)
-    s.over("#0b0410", 0.60 * (1 - np.maximum(lit, spill * 0.75)) ** 1.1)
-    s.over("#e08a78", 0.24 * stepped(spill, 8, 3) * (1 - shade))
-    s.over("#ffe7b4", np.where(cloth, 0.26, 0.52) * stepped(np.clip(lit, 0, 1), 12, 5) * (1 - shade))
-    s.over("#12060f", 0.55 * shade * np.clip(0.45 + lit + spill * 1.4, 0, 1))
+            shade = np.maximum(shade, edge * (along > far) * np.clip(1 - (past - 1) / reach, 0, 1) ** 0.6)
+    s.over("#0b0a0f", 0.60 * (1 - np.maximum(lit, spill * 0.75)) ** 1.1)
+    s.over("#b8b094", 0.16 * stepped(spill, 8, 3) * (1 - shade))
+    s.over("#dcea82", 0.42 * stepped(np.clip(lit, 0, 1), 12, 5) * (1 - shade))
+    s.over("#0d0c12", 0.55 * shade * np.clip(0.45 + lit + spill * 1.4, 0, 1))
     return s
 
 
@@ -608,7 +619,7 @@ def write_room(name: str, look: str) -> None:
     spots = {
         "a": [(cx - half * 0.6, foot - 10, 170, 0.8), (cx, foot - 14, 230, 0.9), (cx + half * 0.6, foot - 10, 170, 0.8)],
         "b": [(x, foot - 12, 120, 0.75) for x, _half in bays_of(room)],
-        "c": [(cx, foot - 60, 130, 0.9), (cx, foot + 40, 150, 0.6), (cx - 14, foot + 150, 130, 0.4)],
+        "c": [(cx, foot - 40, 84, 0.8), (cx, foot + 40, 80, 0.4)],
     }[look]
     for i, (x, y, reach, strong) in enumerate(spots):
         more.append(f'[node name="Glow{i}" type="Marker2D" parent="Rim0" groups=["light_spot"]]\nposition = Vector2({x:.0f}, {y:.0f})\nmetadata/light_tint = {LIGHT[look]}\n'

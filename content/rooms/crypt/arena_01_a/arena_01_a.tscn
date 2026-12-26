@@ -108,7 +108,7 @@ texture = ExtResource("look_wall")
 
 [node name="Flame0" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(253.7, -17.1)
+position = Vector2(253.7, -15.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -119,7 +119,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame1" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(261.0, -21.6)
+position = Vector2(261.4, -19.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -130,7 +130,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame2" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(272.1, -23.1)
+position = Vector2(273.1, -20.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -141,7 +141,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame3" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(279.1, -19.2)
+position = Vector2(280.5, -17.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -152,7 +152,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame4" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(285.7, -20.5)
+position = Vector2(287.4, -18.4)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -163,7 +163,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame5" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(296.0, -27.6)
+position = Vector2(298.2, -25.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -174,7 +174,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame6" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(303.1, -20.6)
+position = Vector2(305.7, -18.9)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -185,7 +185,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame7" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(323.1, -32.2)
+position = Vector2(327.4, -29.9)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -196,7 +196,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame8" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(332.7, -31.9)
+position = Vector2(336.7, -29.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -207,7 +207,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame9" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(344.9, -28.6)
+position = Vector2(349.0, -25.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -218,7 +218,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame10" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(350.9, -28.1)
+position = Vector2(355.1, -25.0)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -229,7 +229,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame11" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(372.3, -24.6)
+position = Vector2(378.3, -21.3)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -240,7 +240,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame12" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(381.2, -26.2)
+position = Vector2(387.4, -22.5)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -251,7 +251,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame13" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(404.0, -19.8)
+position = Vector2(411.3, -17.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -262,7 +262,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame14" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(411.0, -25.3)
+position = Vector2(418.3, -22.5)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -273,7 +273,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame15" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(418.1, -22.6)
+position = Vector2(255.3, -4.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -284,7 +284,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame16" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(245.9, -7.1)
+position = Vector2(262.5, 1.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -295,7 +295,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame17" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(253.2, -0.3)
+position = Vector2(268.8, 2.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -306,7 +306,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame18" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(259.2, 0.7)
+position = Vector2(279.1, 0.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -317,7 +317,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame19" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(268.7, -0.5)
+position = Vector2(289.5, -5.5)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -328,7 +328,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame20" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(278.2, -6.8)
+position = Vector2(305.8, -2.0)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -339,7 +339,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame21" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(294.3, -2.7)
+position = Vector2(313.7, -10.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -350,7 +350,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame22" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(301.8, -11.5)
+position = Vector2(326.3, -8.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -361,7 +361,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame23" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(313.6, -9.2)
+position = Vector2(332.1, -8.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -372,7 +372,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame24" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(319.2, -9.7)
+position = Vector2(341.1, -10.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -383,7 +383,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame25" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(328.0, -12.7)
+position = Vector2(348.2, -5.3)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -394,7 +394,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame26" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(335.1, -8.9)
+position = Vector2(365.1, -5.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -405,7 +405,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame27" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(351.3, -10.2)
+position = Vector2(372.6, -3.4)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -416,7 +416,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame28" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(358.3, -7.3)
+position = Vector2(381.5, -5.4)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -427,7 +427,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame29" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(366.7, -10.0)
+position = Vector2(394.5, -0.9)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -438,7 +438,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame30" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(379.5, -5.0)
+position = Vector2(406.6, 0.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -449,7 +449,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame31" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(391.5, -3.0)
+position = Vector2(416.4, -2.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -460,7 +460,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame32" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(400.5, -5.0)
+position = Vector2(425.9, 2.3)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -471,7 +471,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame33" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(409.2, 0.2)
+position = Vector2(433.0, -0.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -482,7 +482,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame34" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(416.0, -3.2)
+position = Vector2(438.9, -3.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -493,7 +493,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame35" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(421.7, -5.9)
+position = Vector2(216.5, 19.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -504,7 +504,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame36" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(432.2, -5.9)
+position = Vector2(222.4, 14.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -515,7 +515,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame37" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(216.5, 12.0)
+position = Vector2(231.9, 16.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -526,7 +526,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame38" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(225.2, 14.2)
+position = Vector2(241.1, 19.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -537,7 +537,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame39" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(233.7, 17.2)
+position = Vector2(248.1, 22.5)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -548,7 +548,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame40" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(240.4, 20.4)
+position = Vector2(254.7, 20.1)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -559,7 +559,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame41" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(246.7, 17.9)
+position = Vector2(275.4, 14.0)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -570,7 +570,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame42" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(266.6, 12.0)
+position = Vector2(286.3, 12.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -581,7 +581,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame43" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(276.6, 11.0)
+position = Vector2(295.1, 10.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -592,7 +592,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame44" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(285.3, 9.1)
+position = Vector2(304.1, 8.4)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -603,7 +603,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame45" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(293.6, 6.6)
+position = Vector2(310.6, 12.9)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -614,7 +614,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame46" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(299.9, 11.4)
+position = Vector2(323.9, 11.5)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -625,7 +625,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame47" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(312.9, 10.0)
+position = Vector2(333.5, 6.8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -636,7 +636,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame48" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(322.2, 5.1)
+position = Vector2(341.8, 6.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -647,7 +647,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame49" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(330.3, 3.9)
+position = Vector2(347.8, 10.9)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -658,7 +658,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame50" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(336.2, 7.2)
+position = Vector2(359.3, 15.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -669,7 +669,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame51" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(347.7, 12.4)
+position = Vector2(372.2, 14.4)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -680,7 +680,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame52" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(359.8, 10.6)
+position = Vector2(377.8, 15.3)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -691,7 +691,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame53" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(365.2, 11.8)
+position = Vector2(385.0, 13.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -702,7 +702,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame54" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(372.1, 9.5)
+position = Vector2(396.1, 16.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -713,7 +713,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame55" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(382.3, 12.2)
+position = Vector2(406.2, 16.3)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -724,7 +724,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame56" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(391.7, 12.2)
+position = Vector2(414.6, 15.7)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -735,7 +735,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame57" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(399.6, 11.7)
+position = Vector2(425.9, 16.0)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -746,7 +746,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame58" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(409.9, 12.9)
+position = Vector2(436.4, 19.9)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -757,7 +757,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame59" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(419.6, 17.5)
+position = Vector2(445.1, 16.6)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -768,7 +768,7 @@ offset = Vector2(-8, -18)
 
 [node name="Flame60" type="AnimatedSprite2D" parent="Rim0"]
 texture_filter = 1
-position = Vector2(427.7, 13.9)
+position = Vector2(453.2, 19.2)
 scale = Vector2(0.5, 0.5)
 sprite_frames = ExtResource("look_flame")
 autoplay = "default"
@@ -777,56 +777,23 @@ speed_scale = 1.1
 centered = false
 offset = Vector2(-8, -18)
 
-[node name="Flame61" type="AnimatedSprite2D" parent="Rim0"]
-texture_filter = 1
-position = Vector2(435.7, 16.9)
-scale = Vector2(0.5, 0.5)
-sprite_frames = ExtResource("look_flame")
-autoplay = "default"
-frame = 5
-speed_scale = 1.0
-centered = false
-offset = Vector2(-8, -18)
-
-[node name="Flame62" type="AnimatedSprite2D" parent="Rim0"]
-texture_filter = 1
-position = Vector2(442.7, 16.7)
-scale = Vector2(0.5, 0.5)
-sprite_frames = ExtResource("look_flame")
-autoplay = "default"
-frame = 4
-speed_scale = 0.9
-centered = false
-offset = Vector2(-8, -18)
-
-[node name="Flame63" type="AnimatedSprite2D" parent="Rim0"]
-texture_filter = 1
-position = Vector2(453.3, 18.7)
-scale = Vector2(0.5, 0.5)
-sprite_frames = ExtResource("look_flame")
-autoplay = "default"
-frame = 3
-speed_scale = 0.8
-centered = false
-offset = Vector2(-8, -18)
-
 [node name="Glow0" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(262, 32)
-metadata/light_tint = Color(1, 0.62, 0.26, 1)
+metadata/light_tint = Color(1, 0.86, 0.74, 1)
 metadata/light_reach = 170.0
 metadata/light_strength = 0.8
 metadata/light_flicker = 0.12
 
 [node name="Glow1" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(336, 28)
-metadata/light_tint = Color(1, 0.62, 0.26, 1)
+metadata/light_tint = Color(1, 0.86, 0.74, 1)
 metadata/light_reach = 230.0
 metadata/light_strength = 0.9
 metadata/light_flicker = 0.12
 
 [node name="Glow2" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(410, 32)
-metadata/light_tint = Color(1, 0.62, 0.26, 1)
+metadata/light_tint = Color(1, 0.86, 0.74, 1)
 metadata/light_reach = 170.0
 metadata/light_strength = 0.8
 metadata/light_flicker = 0.12

@@ -1,17 +1,17 @@
 {
 	"about": "Flagstones swept clean (docs/milestones/crypt-rework.md): the Old Broom's ring, the crypt's own flagstones with no dust on them, the faint broken arcs its bristles left going round and round the ring's middle, in a lighter shade. An area's material.",
-	"base": "#5c4339",
+	"base": "#8b7b71",
 	"slabs": {
 		"size": 30,
 		"jitter": 0.85,
 		"squash": 0.8,
-		"tone": "#684d40",
+		"tone": "#97877c",
 		"vary": 0.8,
-		"joint": "#241815",
+		"joint": "#332b2a",
 		"joint_width": 1.1,
-		"light": "#6a4f41",
+		"light": "#99897d",
 		"light_width": 1.0
 	},
-	"strokes": {"colour": "#6b4f41", "spacing": 9, "share": 0.45, "inner": 30},
-	"speckle": [["#241815", 0.003]]
+	"strokes": {"colour": "#9a8a7e", "spacing": 9, "share": 0.45, "inner": 30},
+	"speckle": [["#332b2a", 0.003]]
 }

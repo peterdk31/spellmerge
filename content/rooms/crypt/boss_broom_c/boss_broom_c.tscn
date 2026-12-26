@@ -46,23 +46,16 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("look_wall")
 
 [node name="Glow0" type="Marker2D" parent="Rim0" groups=["light_spot"]]
-position = Vector2(330, -22)
-metadata/light_tint = Color(1, 0.9, 0.74, 1)
-metadata/light_reach = 130.0
-metadata/light_strength = 0.9
+position = Vector2(330, -2)
+metadata/light_tint = Color(0.86, 0.95, 0.5, 1)
+metadata/light_reach = 84.0
+metadata/light_strength = 0.8
 metadata/light_flicker = 0.0
 
 [node name="Glow1" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(330, 78)
-metadata/light_tint = Color(1, 0.9, 0.74, 1)
-metadata/light_reach = 150.0
-metadata/light_strength = 0.6
-metadata/light_flicker = 0.0
-
-[node name="Glow2" type="Marker2D" parent="Rim0" groups=["light_spot"]]
-position = Vector2(316, 188)
-metadata/light_tint = Color(1, 0.9, 0.74, 1)
-metadata/light_reach = 130.0
+metadata/light_tint = Color(0.86, 0.95, 0.5, 1)
+metadata/light_reach = 80.0
 metadata/light_strength = 0.4
 metadata/light_flicker = 0.0
 

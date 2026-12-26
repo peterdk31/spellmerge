@@ -1,17 +1,17 @@
 {
 	"about": "The edge of a floating crypt room (docs/milestones/crypt-rework.md, the owner's second round): a slab of the crypt's floor hanging in the dark. No masonry and no wall art: a broken lip of flagstones with stones and grit fallen along it, the rock of the slab's underside hanging into the dark below its south edges, dust falling off it into the dark. The edge stays an invisible wall (a room's shape keeps its void a wall).",
 	"full_width": 12,
-	"deep": "#130c0b",
+	"deep": "#1a1616",
 	"lip": {
 		"width": 2,
-		"shades": ["#241815", "#5c4339"],
-		"pebbles": {"every": 9, "shades": ["#170f0d", "#5c4339", "#8b6953"]},
-		"rubble": {"every": 6, "sizes": [1, 3], "shades": ["#170f0d", "#5c4339", "#8b6953"]}
+		"shades": ["#332b2a", "#8b7b71"],
+		"pebbles": {"every": 9, "shades": ["#211b1b", "#8b7b71", "#b9a899"]},
+		"rubble": {"every": 6, "sizes": [1, 3], "shades": ["#211b1b", "#8b7b71", "#b9a899"]}
 	},
 	"rock": {
 		"depth": [16, 40],
-		"shades": ["#1a110f", "#241815"],
-		"strata": "#170f0d",
+		"shades": ["#251f1f", "#332b2a"],
+		"strata": "#211b1b",
 		"roots": "wood.shadow"
 	},
 	"rim": {

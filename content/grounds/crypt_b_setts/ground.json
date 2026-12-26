@@ -1,17 +1,17 @@
 {
 	"about": "Small worn setts, an older paving than the flagstones round it, where the crypt was mended or was built first: the flagstones' own cool Stone, closer jointed and a shade darker, so a patch of it breaks up an even floor without drawing the eye. An area's material.",
-	"base": "#775a41",
+	"base": "#6f5e4b",
 	"slabs": {
 		"size": 13,
 		"jitter": 0.6,
 		"squash": 0.75,
-		"tone": "#86664a",
+		"tone": "#7e6b56",
 		"vary": 0.9,
-		"joint": "#34251b",
+		"joint": "#2f251d",
 		"joint_width": 1.0,
-		"light": "#937252",
+		"light": "#8a765f",
 		"light_width": 1.0
 	},
-	"toward_edge": {"colour": "#957353", "reach": 26, "most": 0.55, "scales": [11, 4]},
-	"speckle": [["#39291e", 0.004]]
+	"toward_edge": {"colour": "#8b7861", "reach": 26, "most": 0.55, "scales": [11, 4]},
+	"speckle": [["#342920", 0.004]]
 }

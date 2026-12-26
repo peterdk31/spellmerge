@@ -47,42 +47,42 @@ texture = ExtResource("look_wall")
 
 [node name="Glow0" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(112, 26)
-metadata/light_tint = Color(1, 0.76, 0.44, 1)
+metadata/light_tint = Color(1, 0.88, 0.7, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.0
 
 [node name="Glow1" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(212, 26)
-metadata/light_tint = Color(1, 0.76, 0.44, 1)
+metadata/light_tint = Color(1, 0.88, 0.7, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.0
 
 [node name="Glow2" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(320, 26)
-metadata/light_tint = Color(1, 0.76, 0.44, 1)
+metadata/light_tint = Color(1, 0.88, 0.7, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.0
 
 [node name="Glow3" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(428, 26)
-metadata/light_tint = Color(1, 0.76, 0.44, 1)
+metadata/light_tint = Color(1, 0.88, 0.7, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.0
 
 [node name="Glow4" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(668, 26)
-metadata/light_tint = Color(1, 0.76, 0.44, 1)
+metadata/light_tint = Color(1, 0.88, 0.7, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.0
 
 [node name="Glow5" type="Marker2D" parent="Rim0" groups=["light_spot"]]
 position = Vector2(752, 26)
-metadata/light_tint = Color(1, 0.76, 0.44, 1)
+metadata/light_tint = Color(1, 0.88, 0.7, 1)
 metadata/light_reach = 120.0
 metadata/light_strength = 0.75
 metadata/light_flicker = 0.0

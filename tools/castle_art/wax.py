@@ -89,9 +89,9 @@ def heap() -> Sheet:
         socket = oval(xx, yy, at, EYES_AT, EYE[0] + 5, EYE[1] + 5)
         sheet.put(socket < 0, hx("#1a0f14"))
         white = oval(xx, yy, at, EYES_AT, *EYE)
-        sheet.put(white < 0, hx("#f2dca4"))
-        sheet.put((white < 0) & (white > -4), hx("#d9a94e"))
-        sheet.put((white < 0) & (yy < EYES_AT - EYE[1] * 0.62), hx("#c4954a"))
+        sheet.put(white < 0, hx("#b98d4c"))
+        sheet.put((white < 0) & (white > -4), hx("#8f6534"))
+        sheet.put((white < 0) & (yy < EYES_AT - EYE[1] * 0.62), hx("#7d5630"))
     for side in (-1, 1):
         at = x + side * EYES_APART / 2
         brow = [(at + side * 42, EYES_AT - 18, at, EYES_AT - 33, 10, 14), (at, EYES_AT - 33, x + side * 9, EYES_AT - 18, 14, 9), (at + side * 41, EYES_AT - 16, at + side * 47, EYES_AT + 36 + side * 9, 8, 5)]
@@ -113,7 +113,7 @@ def heap_pupils() -> Sheet:
     for side in (-1, 1):
         x = sheet.wide / 2 - 0.5 + side * EYES_APART / 2
         sheet.put(oval(sheet.xx, sheet.yy, x, 19.5, 7, 12) < 0, INK)
-        sheet.put(np.hypot(sheet.xx - x + 2.5, sheet.yy - 14) < 2.4, hx("#fff3d0"))
+        sheet.put(np.hypot(sheet.xx - x + 2.5, sheet.yy - 14) < 2.4, hx("#dcb878"))
     return sheet
 
 

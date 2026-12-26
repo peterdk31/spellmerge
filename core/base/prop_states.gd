@@ -16,6 +16,9 @@ extends Resource
 ## The state one of its kind is put into as the party comes into its room: the one nearest to who came in first, if it
 ## stands in its first state (a dark hall's candle by the door is lit; empty: none is).
 @export var on_entry: StringName = &""
+## The state every one of its kind in a room is put into as the room's fight is won, in a wave outward from where the last
+## foe fell (every candle of a dark hall lights; empty: none).
+@export var on_cleared: StringName = &""
 ## A hit flashes and squashes its picture, as any body's. False: it stands as it is (a long hedge no hit changes, that
 ## would light up from end to end). Drawn only.
 @export var hit_flashes: bool = true
@@ -81,8 +84,9 @@ func problems(owner: String, staffs: int, known: Dictionary = {}) -> PackedStrin
 		elif ids.has(String(state.state_id)):
 			found.append("%s: two states are named '%s'." % [owner, state.state_id])
 		ids.append(String(state.state_id))
-	if on_entry != &"" and not ids.has(String(on_entry)):
-		found.append("%s: on_entry names no state: '%s'." % [owner, on_entry])
+	for answer: StringName in [on_entry, on_cleared]:
+		if answer != &"" and not ids.has(String(answer)):
+			found.append("%s: on_entry or on_cleared names no state: '%s'." % [owner, answer])
 	for state in list:
 		if state == null:
 			continue

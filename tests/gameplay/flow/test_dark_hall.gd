@@ -105,6 +105,31 @@ func test_it_starts_with_the_candle_by_the_door_lit_and_no_other() -> void:
 	check(room.places().holes.is_empty(), "no pit in the dark")
 
 
+func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_plays_on_the_same() -> void:
+	await _enter()
+	(flow.get_wizard(0) as Actor).set_place(Vector2(520.0, 390.0))
+	for wave in 40:
+		if flow.life.has(0, RoomLife.CLEARED):
+			break
+		for foe: Node in (flow.get("_enemies") as Array).duplicate():
+			if is_instance_valid(foe):
+				(foe as Actor).health.empty(0)
+		for i in 30:
+			if not flow.life.has(0, RoomLife.CLEARED):
+				tick.run(DT)
+	check(flow.life.has(0, RoomLife.CLEARED), "the room is won")
+	var before: int = _lit()
+	for i in 20:
+		tick.run(DT)
+	check(_lit() > before and _lit() < _candles().size(), "one after the other: %d, then %d" % [before, _lit()])
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	check_equal(snapshot.problems, PackedStringArray(), "it is taken whole")
+	var first: Array[int] = _hashes(60)
+	check_equal(_lit(), _candles().size(), "every candle burns")
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "and written back whole")
+	check_equal(_hashes(60), first, "the same game, tick for tick")
+
+
 func test_every_foes_eyes_show_over_the_dark() -> void:
 	check(not _halls().any and _halls().lifted == 0, "the hub is no such hall: nothing is done there")
 	await _enter()

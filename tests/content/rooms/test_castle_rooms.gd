@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const PropStandIn := preload("res://tools/prop_stand_in.gd")
+const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
+const FlowScript := preload("res://gameplay/flow/flow.gd")
 const EyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 
@@ -84,6 +86,11 @@ func test_the_heap_of_wax_sleeps_until_its_candles_are_lit_and_is_no_body() -> v
 func test_the_post_room_has_new_staffs_looking_out_and_a_letter_that_comes() -> void:
 	var layout: Node = own(_room(&"castle_post").scene.instantiate())
 	check_equal(_in_group(layout, EyesScript.EYES), 3, "the new staffs in the wall")
+	var shapes: Array[StringName] = []
+	for node: Node in layout.get_node(^"Decor").get_children():
+		if node.is_in_group(OwnPlacesScript.PLACES):
+			shapes.append(node.get_meta(OwnPlacesScript.STAFF_META) as StringName)
+	check_equal(shapes, FlowScript.STARTER_HEADS, "the straw's places, one for each staff a player starts with")
 	var players: Array[Node] = layout.find_children("*", "AnimationPlayer", true, false)
 	check_equal(players.size(), 1, "the slide's letter")
 	check((players[0] as AnimationPlayer).autoplay != "", "it comes by itself")

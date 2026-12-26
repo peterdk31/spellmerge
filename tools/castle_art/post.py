@@ -354,6 +354,27 @@ def straw_box() -> Sheet:
     return sheet
 
 
+GLOW = (140, 220)
+GLOW_HEAD = (70.0, 58.0)
+
+
+def place_glow(kind: str) -> Sheet:
+    """The straw round one of the places, in white: the game tints it as its player steps onto it."""
+    sheet = Sheet(*GLOW)
+    hole = _place(sheet, *GLOW_HEAD, kind)
+    dice = np.random.default_rng(PLACES.index(kind))
+    sheet.put((hole >= 1.6) & (hole < 6), hx("#ffffff"))
+    for _ in range(420):
+        at, up = float(dice.uniform(16, GLOW[0] - 16)), float(dice.uniform(14, GLOW[1] - 14))
+        off = float(hole[int(up), int(at)])
+        if not 3 < off < 15:
+            continue
+        turn, long = float(dice.uniform(0, math.pi)), float(dice.uniform(5, 10))
+        blade = capsule(sheet.xx, sheet.yy, at - math.cos(turn) * long, up - math.sin(turn) * long, at + math.cos(turn) * long, up + math.sin(turn) * long, 1.1, 1.1)
+        sheet.put((blade < 0) & (hole >= 1.6), hx(("#ffffff", "#d6d6d6", "#a8a8a8")[min(int(off / 5), 2)]))
+    return sheet
+
+
 def straw(seed: int) -> Sheet:
     """Straw that fell out of the box."""
     sheet = Sheet(190, 100)
@@ -463,6 +484,8 @@ def pieces() -> dict[str, tuple[Callable[[], Sheet], str]]:
     }
     for seed in (1, 2, 5):
         out[f"{FOLDER}/parcels_{seed}@2x.png"] = (partial(parcels, seed), "a wall stacked with brown paper parcels, string and labels on them")
+    for kind in PLACES:
+        out[f"{FOLDER}/glow_{kind}@2x.png"] = (partial(place_glow, kind), f"loose straw round a place shaped like a {kind} staff, in white")
     for kind in WALL_STAFFS:
         out[f"{FOLDER}/box_{kind}@2x.png"] = (partial(wall_box, kind), "a tall open box with a polished new staff in tissue paper, its eyes half shut")
         out[f"{FOLDER}/lids_{kind}@2x.png"] = (partial(look_lids, kind), "two eyelids")

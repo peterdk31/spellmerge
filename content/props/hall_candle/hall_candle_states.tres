@@ -56,3 +56,4 @@ script = ExtResource("states")
 list = Array[ExtResource("state")]([SubResource("unlit"), SubResource("lit"), SubResource("snuffed")])
 rests = true
 on_entry = &"lit"
+on_cleared = &"lit"

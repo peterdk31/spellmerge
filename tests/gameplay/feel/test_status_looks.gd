@@ -219,7 +219,7 @@ func test_with_three_on_a_body_only_the_strongest_is_full() -> void:
 func test_a_prop_that_asks_for_it_burns_low() -> void:
 	var tower: Actor = _world.prop(Vector2(40, 0))
 	var other: Actor = _world.prop(Vector2(90, 0))
-	tower.prop = tower.prop.duplicate() as PropBase
+	tower.prop = PropBase.new()
 	tower.prop.statuses_small = true
 	for body: Actor in [tower, other]:
 		_world.combat.apply_status(0, body, CombatScript.BURN, 9.0, 6.0)

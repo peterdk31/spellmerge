@@ -615,16 +615,19 @@ func step(delta: float) -> void:
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
-		if adds_calls.step(delta, _stand_add):
-			adds.changed = true
-		adds_circles.step(delta)
+		var foes_stand: bool = _foes_stand()
+		if not foes_stand:
+			if adds_calls.step(delta, _stand_add):
+				adds.changed = true
+			adds_circles.step(delta)
 		_tell_callers()
 		# A burst's piece freed with no death told leaves its line (no payoff for it).
 		bursts.forget_gone()
 		_step_entrances()
 		_step_graves(delta)
-		_step_regrowth(delta)
-		prop_calls.step(delta, contents.bodies, _room_at, events)
+		if not foes_stand:
+			_step_regrowth(delta)
+			prop_calls.step(delta, contents.bodies, _room_at, events)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -649,6 +652,11 @@ func step(delta: float) -> void:
 		# party is ready for a new run: nothing of the run comes back with it, its staffs neither
 		# (owner, 2026-11-10). The hub is the arsenal the next run's tools are picked from.
 		_depart_for_hub(false)
+
+
+## Whether the enemies' time stands still (`StoppedTime`): nobody they called comes and nothing of theirs rises.
+func _foes_stand() -> bool:
+	return actors != null and actors.stopped.stands(ActorsScript.TEAM_ENEMIES)
 
 
 ## The run is over (lost, or won through the portal home: `victory`): the party departs for the hub,
@@ -4035,7 +4043,7 @@ func _step_entrances() -> void:
 ## (`_stand_queued`, against the wizards in that room). With no actor ids free they wait in the queue.
 func _call_room_spawning(room: int, delta: float) -> void:
 	var queue: RoomSpawning = life.fights[room].queue
-	if queue.is_done() or world == null or not _has_free_ids(TOGETHER_MOST):
+	if queue.is_done() or world == null or _foes_stand() or not _has_free_ids(TOGETHER_MOST):
 		return
 	var places: RoomPlaces = biome.room_places(room)
 	var id: StringName = queue.next(delta, _standing_cost(room))

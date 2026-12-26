@@ -85,6 +85,32 @@ func test_a_stop_cut_short_leaves_smoothly_too() -> void:
 	check(not _look.is_showing(), "gone")
 
 
+## A second watch, used as the first one's face is leaving, here or elsewhere: nothing jumps.
+func test_a_second_stop_while_the_first_leaves_is_smooth() -> void:
+	for second: Vector2 in [Vector2(50.0, 60.0), Vector2(150.0, 90.0)]:
+		var foe: Actor = fx.imp(Vector2(100.0, 40.0))
+		fx.actors.stopped.stop_all_but(fx.actors.TEAM_WIZARDS, 1.0, Vector2(50.0, 60.0))
+		var face := _look.get_node("Face") as Sprite2D
+		var paint := face.material as ShaderMaterial
+		var shown: float = 0.0
+		var hand: float = NAN
+		for i in 170:
+			if i == 72:
+				check_equal(_wearing(foe), 0, "no longer drained, it wears its own again")
+				fx.actors.stopped.stop_all_but(fx.actors.TEAM_WIZARDS, 1.0, second)
+			var at: Vector2 = face.position
+			_frame()
+			var now: float = paint.get_shader_parameter(&"shown") if face.visible else 0.0
+			check(absf(now - shown) <= 0.16, "frame %d: the face %s after %s" % [i, now, shown])
+			check(face.position == at or shown < 0.05, "frame %d: it moves unseen" % i)
+			var turned: float = paint.get_shader_parameter(&"hand")
+			check(is_nan(hand) or shown < 0.05 or absf(turned - hand) < 0.4, "frame %d: the hand %s after %s" % [i, turned, hand])
+			hand = turned
+			shown = now
+		check(not _look.is_showing(), "gone")
+		foe.free()
+
+
 func test_a_flash_taken_off_shows_the_drained_body_again() -> void:
 	var foe: Actor = fx.imp(Vector2(100.0, 40.0))
 	fx.actors.stopped.stop_all_but(fx.actors.TEAM_WIZARDS, 2.0)

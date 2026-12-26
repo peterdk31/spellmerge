@@ -165,6 +165,27 @@ func test_waves_stand_under_the_cap_of_those_alive() -> void:
 	check_equal(_imps().size(), 3, "the next wave fills the cap again")
 
 
+## A call whose adds come one after another waits with its caller while the enemies' time stands still.
+func test_nobody_comes_while_the_enemies_time_stands_still() -> void:
+	var gap: float = adds.gap
+	adds.gap = 0.2
+	_start(1)
+	_boss().phases.begin(0)
+	var actors: Node = root.get_node("Actors")
+	var before: int = _imps().size()
+	check(not flow.adds_calls.callers.is_empty(), "some are still to come")
+	actors.stopped.stop_all_but(actors.TEAM_WIZARDS, 2.0)
+	actors.stopped.step(0.0)
+	for i in 60:
+		flow.step(1.0 / 60.0)
+	check_equal(_imps().size(), before, "nobody came")
+	actors.stopped.clear()
+	for i in 60:
+		flow.step(1.0 / 60.0)
+	check(_imps().size() > before, "they come as time goes on")
+	adds.gap = gap
+
+
 func test_the_adds_crumble_when_the_boss_dies_and_the_room_is_cleared_after() -> void:
 	_start(2)
 	var boss: Actor = _boss()

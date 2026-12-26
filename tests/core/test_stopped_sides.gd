@@ -93,6 +93,56 @@ func test_a_stopped_foes_shot_harms_nobody_who_walks_into_it() -> void:
 	check_equal(_world.combat.health_of(wizard), World.HEALTH, "through it unhurt")
 
 
+## A player's black hole and field round a foe's hanging shot: neither draws it nor takes it.
+func test_a_well_and_a_field_leave_a_hanging_shot_where_it_is() -> void:
+	for what: String in ["well", "field"]:
+		var ids: Array[StringName] = [&"field" if what == "field" else &"bolt"]
+		var wizard: Actor = _world.add_wizard(ids)
+		var foe: Actor = _world.add_enemy(&"foe", Vector2(300.0, 200.0)) as Actor
+		_world.press()
+		_world.play(40)
+		var shots: Node = _world.projectiles
+		var hangs: Array[int] = []
+		for i in 6:
+			hangs.append(_shot(foe.id, wizard.aim_pivot() + Vector2(20.0 + 14.0 * i, 18.0), Vector2(0.0, 30.0), shots.LAYER_PLAYER))
+		if what == "well":
+			shots.open_well(wizard.aim_pivot() + Vector2(40.0, 60.0), 6.0, 90.0, 6.0, 0.5)
+		_stop(0.5)
+		var from: Array[Vector2] = []
+		var ways: Array[Vector2] = []
+		for slot in hangs:
+			from.append(shots.get_position_of(slot))
+			ways.append(shots.get_velocity_of(slot))
+		_world.play(25)
+		for i in hangs.size():
+			check_equal([shots.get_position_of(hangs[i]), shots.get_velocity_of(hangs[i])], [from[i], ways[i]], "%s: shot %d hangs" % [what, i])
+		_world.free_all()
+		before_each()
+
+
+## A shot of a foe struck back is the player's: its timer runs while its first caster stands, and one of a
+## player's that a foe struck back hangs, its timer with it.
+func test_a_struck_back_shots_timer_is_its_own() -> void:
+	_world.add_wizard([&"timer", &"bolt", &"bolt"])
+	var foe: Actor = _world.add_enemy(&"foe", Vector2(300.0, 200.0)) as Actor
+	_world.press()
+	_world.play(3)
+	var lasting: Array = []
+	for i in _world.spells._lc_count:
+		if _world.spells._lc_kind[i] == SpellRuntime.LC_SLOT:
+			lasting.append(i)
+	check(not lasting.is_empty(), "the bolt has its timer")
+	var row: int = lasting[0]
+	var slot: int = _world.spells._lc_ref[row]
+	_world.projectiles._team[slot] = ActorsScript.TEAM_ENEMIES
+	_stop(0.5)
+	_world.play(1)
+	var clock: float = _world.spells._lc_clock[row]
+	_world.play(10)
+	check(_world.projectiles.stands_still(slot), "it hangs, theirs now")
+	check_equal(_world.spells._lc_clock[row], clock, "and so does its timer")
+
+
 func test_a_status_on_a_stopped_foe_counts_nothing_down() -> void:
 	_world.add_wizard([])
 	var foe: Actor = _world.add_enemy(&"foe", Vector2(90.0, 0.0)) as Actor

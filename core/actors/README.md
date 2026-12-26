@@ -53,9 +53,10 @@ Tests: `tests/core/test_actors.gd` (the table's side), `tests/gameplay/actor/tes
 | Combat (`step`, `_touch`) | what counts down on a body (statuses, stagger, barriers, its push) and the harm of its touch |
 | the projectile manager (`_stand`, `stands_still`) | the shots, by whose they are now: one struck back flies on |
 | the spell runtime (`SpellStanding`, `Carrier.stand`) | everything cast that is no shot, and what waits its turn |
+| Flow (`_foes_stand`) | the enemies still to come: a room's queue, the adds and props a boss called, their circles, a bed's regrowth |
 | Entities, the tides | souls, totems and the attack turns; the sea |
 
-A body that stands is still hit, hurt, killed and given statuses. **A push waits on it** (Combat keeps the last, as always) and throws it as its time goes on. It harms nobody and lets go of whom it carries. Everything goes on exactly where it stopped: a time kept as a moment of the clock is put off by each step that passes over it (`StandingRows`). **A new carrier** that keeps moments or steps rows of its own overrides `Carrier.stand(rows)`; `tests/core/test_stopped_time.gd` plays every card through stops and names the one that does not. Views read it as `ActorsView.stopped`. It needs nothing of the native kernels: a standing shot is a frozen one to them.
+A body that stands is still hit, hurt, killed and given statuses. **A push waits on it** (Combat keeps the last, as always) and throws it as its time goes on. It harms nobody and lets go of whom it carries. A player's well or field takes no shot that stands. **Fire on the ground burns on**: it is nobody's (gameplay/cover). Everything goes on exactly where it stopped: a time kept as a moment of the clock is put off by each step that passes over it (`StandingRows`). **A new carrier** that keeps moments or steps rows of its own overrides `Carrier.stand(rows)`; `tests/core/test_stopped_time.gd` plays every card through stops and names the one that does not. Views read it as `ActorsView.stopped`. It needs nothing of the native kernels: a standing shot is a frozen one to them.
 
 ## The views' copy
 

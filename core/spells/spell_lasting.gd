@@ -196,14 +196,22 @@ func _lc_where(i: int) -> Vector2:
 	return _lc_at[i]
 
 
+## Whether the time of live carrier `i` stands still (`StoppedTime`): its shot's, by whose that is now, else its
+## caster's.
+func _stands(i: int) -> bool:
+	var ref: int = _lc_ref[i]
+	if _lc_kind[i] == Runtime.LC_SLOT and rt.projectiles.get_seq_of(ref) == _lc_seq[i]:
+		return rt.projectiles.stands_still(ref)
+	return rt.stands(SpellTag.caster_of(_lc_tag[i]))
+
+
 ## Runs the live carriers on by `delta`: each that ended leaves the list, each timer whose clock
 ## runs out fires its payload from where its carrier is. Payloads may list more carriers; they
 ## run from this step on.
 func _step_live(delta: float) -> void:
 	var i: int = 0
 	while i < rt._lc_count:
-		if rt.stands(SpellTag.caster_of(_lc_tag[i])):
-			# Its caster's time stands still (`StoppedTime`).
+		if _stands(i):
 			i += 1
 			continue
 		var spell: CompiledSpell = _profiles.get(_lc_tag[i])

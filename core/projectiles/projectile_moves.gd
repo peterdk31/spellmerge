@@ -368,6 +368,15 @@ func _stood(count: int) -> void:
 		_freeze[_stood_slots[n]] = _stood_freeze[n]
 
 
+## After the hit pass (which marks every shot done): the shots `_stand` held say again that they hold, so no
+## well or field draws them and nobody counts them as flying.
+func _hold_stood(count: int) -> void:
+	for n in count:
+		var slot: int = _stood_slots[n]
+		if _alive[slot] != 0 and _state[slot] == Manager.S_DONE and pm.stands_still(slot):
+			_state[slot] = Manager.S_FROZEN
+
+
 ## Pass 1: every live shot's life runs down; a straight shot flies on along its velocity (the
 ## behaviour passes change that for their shots). A shot whose life ran out stays where it is and
 ## is marked to expire.

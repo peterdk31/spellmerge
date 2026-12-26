@@ -44,6 +44,8 @@ const EDGE: float = 4.0
 const HAND_STANDS: float = -0.42
 const HAND_COMES: float = 2.2
 const HAND_STEP: float = 0.14
+## How fast it turns from one tick's place to the next, radians a second.
+const HAND_SPEED: float = 2.4
 ## The dust: how many specks, how far round, and how far they fall as time goes on.
 const SPECKS: int = 90
 const DUST_REACH: Vector2 = Vector2(300.0, 180.0)
@@ -73,6 +75,7 @@ var _drain_set: float = 0.0
 ## The face's: how far it has opened, and the seconds since time went on again (its leaving).
 var _open: float = 0.0
 var _gone_for: float = 0.0
+var _hand: float = HAND_STANDS
 var _tick_light: float = 0.0
 var _ticked: int = 0
 
@@ -133,7 +136,12 @@ func step(actor_table: ActorsScript, near: NearBodiesScript, delta: float) -> vo
 	if left <= 0.0 and not _shown:
 		return
 	var whole: float = table.stopped.whole if left > 0.0 else 0.0
-	if left > 0.0 and (not _shown or left > _was_left):
+	if left > 0.0 and _shown and table.stopped.at != _at:
+		# Stopped again somewhere else while the last face was leaving: it leaves first.
+		_gone_for += delta
+		if _gone_for >= LEAVES:
+			_begin(table.stopped.at)
+	elif left > 0.0 and (not _shown or left > _was_left):
 		_begin(table.stopped.at)
 	elif left <= 0.0 and _was_left > 0.0:
 		_play(GOES_CUE)
@@ -142,25 +150,29 @@ func step(actor_table: ActorsScript, near: NearBodiesScript, delta: float) -> vo
 	_drain = move_toward(_drain, drain_at(left, whole), delta * DRAIN_SPEED)
 	_set_drain(_drain)
 	if left > 0.0:
-		_gone_for = 0.0
-		_open = minf(_open + delta / OPENS, 1.0)
+		if table.stopped.at == _at:
+			_gone_for = maxf(_gone_for - delta, 0.0)
+			_open = minf(_open + delta / OPENS, 1.0)
 		_drain_bodies(table, near)
 	else:
 		_gone_for += delta
+		if _drain <= 0.0:
+			_undress()
 	if _gone_for >= LEAVES and _drain <= 0.0:
 		_end()
 		return
-	_draw_face()
+	_draw_face(delta)
 
 
 ## Time stopped at `at` (or stopped again, before the last stop had left the floor).
 func _begin(at: Vector2) -> void:
 	if not _shown or at != _at:
 		_open = 0.0
+		_gone_for = 0.0
+		_hand = HAND_STANDS
 	_shown = true
 	_at = at
 	_ticked = 0
-	_gone_for = 0.0
 	_face.position = at.round()
 	_face.visible = true
 	_dust.position = _face.position
@@ -173,6 +185,14 @@ func _end() -> void:
 	_tick_light = 0.0
 	_face.visible = false
 	_dust.visible = false
+	_undress()
+
+
+## The drained bodies wear their own again: at no drain, so nothing is seen of it, and a wind-up's glow may
+## come on at once.
+func _undress() -> void:
+	if _worn.is_empty() and _glowing.is_empty():
+		return
 	for id: int in _worn:
 		var sprite := instance_from_id(id) as Sprite2D
 		if sprite != null and sprite.material == _drained:
@@ -200,15 +220,15 @@ func _play(cue: StringName) -> void:
 
 
 ## The face and the dust as they are now.
-func _draw_face() -> void:
+func _draw_face(delta: float) -> void:
 	var opened: float = 1.0 - pow(1.0 - _open, 3.0)
 	var leaving: float = clampf(_gone_for / LEAVES, 0.0, 1.0)
 	var shown: float = smoothstep(0.0, 0.6, _open) * (1.0 - smoothstep(0.0, 1.0, leaving))
 	_paint.set_shader_parameter(&"radius", RADIUS * (lerpf(BEGINS, 1.0, opened) + (ENDS - 1.0) * leaving * leaving))
 	_paint.set_shader_parameter(&"shown", shown)
 	_paint.set_shader_parameter(&"tick", _tick_light)
-	var stepped: float = float(_ticked) - _tick_light * _tick_light
-	_paint.set_shader_parameter(&"hand", HAND_STANDS - HAND_COMES * (1.0 - opened) + HAND_STEP * stepped)
+	_hand = move_toward(_hand, HAND_STANDS + HAND_STEP * float(_ticked), delta * HAND_SPEED)
+	_paint.set_shader_parameter(&"hand", _hand - HAND_COMES * (1.0 - opened))
 	_dust.position = _face.position + Vector2(0.0, DUST_FALLS * leaving * leaving - 6.0 * (1.0 - opened))
 	_dust.modulate = Color(1.0, 1.0, 1.0, shown)
 

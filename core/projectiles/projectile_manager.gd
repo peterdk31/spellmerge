@@ -3402,6 +3402,8 @@ func step(delta: float) -> void:
 	for kind in range(AFTER_HITS, BEHAVIOURS):
 		if _member_count[kind] > 0:
 			_passes[kind].call(_members, kind * _cap, _member_count[kind], delta)
+	if stood > 0:
+		_job_moves._hold_stood(stood)
 	# The shots that touch the floor as they pass, once every move of the step is made (timed with
 	# the passes after the hits).
 	if _kernel != null:

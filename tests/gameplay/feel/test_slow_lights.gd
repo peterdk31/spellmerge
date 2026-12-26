@@ -11,6 +11,8 @@ const SpectacleScript := preload("res://gameplay/feel/spectacle.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
 const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 
+const FLAME_AT := Vector2(100.0, 50.0)
+
 var _light_was: bool = false
 
 
@@ -143,29 +145,43 @@ func test_the_light_is_handed_the_rooms_look() -> void:
 	check_equal(_look(&"slow_count"), 0, "a room without one has none")
 
 
+## (The shader itself is seen only in a drawn frame: what it does in which order is held here.)
+func test_a_lamp_never_darkens_a_slow_lit_floor() -> void:
+	var source: String = (load("res://gameplay/feel/light_apply.gdshaderinc") as ShaderInclude).code
+	var held: int = source.find("dark /= mix(1.0,")
+	check(held > source.find("dark *= slow_factor(") and held < source.find("unchanged = gain"), "only the dark is held at the art's light")
+	check(source.contains("return dark + hue * gain;"), "and the light is added on top")
+
+
 func test_the_shader_reads_as_many_looks_as_are_handed() -> void:
 	var source: String = (load("res://gameplay/feel/slow_lights.gdshaderinc") as ShaderInclude).code
 	check(source.contains("#define MOST_SLOW %d" % SlowLightsScript.MOST), "MOST_SLOW is SlowLights.MOST")
 
 
-## A light with a flame and a moonbeam's pool, written.
+## A light with a flame that sleeps in the hub's dark, a rune that flickers and the crypt's moonbeam, written.
 func _lit(halos: LampHalosScript) -> SpellLightScript:
 	var light: SpellLightScript = _spectacle().light
-	for flicker: float in [0.25, 0.0]:
-		var spot := own(Marker2D.new()) as Marker2D
-		LightSpot.mark(spot, 60.0, 0.8, flicker, Color(1.0, 0.7, 0.4))
-		spot.position = Vector2(100.0, 50.0)
+	var rune := own(Marker2D.new()) as Marker2D
+	LightSpot.mark(rune, 60.0, 0.8, 0.2, Color(0.4, 0.7, 1.0))
+	var flame := own(Marker2D.new()) as Marker2D
+	LightSpot.mark(flame, 60.0, 0.8, 0.25, Color(1.0, 0.7, 0.4), NodePath(), true)
+	flame.set_meta(LightSpot.SLEEPS, true)
+	flame.position = FLAME_AT
+	var beam := own((load("res://content/rooms/decor/beam.tscn") as PackedScene).instantiate()) as Node2D
+	for spot: Node2D in [rune, flame, beam]:
 		root.add_child(spot)
 	light.draw_spots()
 	halos.step(light, false, true, 0.0)
 	return light
 
 
-func test_a_halo_a_spot_and_nothing_handed_while_they_rest() -> void:
-	var halos := own(LampHalosScript.new(16)) as LampHalosScript
+func test_a_halo_a_flame_and_nothing_handed_while_they_rest() -> void:
+	var halos := own(LampHalosScript.new(15)) as LampHalosScript
 	var light: SpellLightScript = _lit(halos)
-	check(light.spot_count() >= 2, "both are spots")
-	check_equal(halos.multimesh.instance_count, light.spot_count(), "a row a spot (the shader draws none for a pool)")
+	check_equal(light.spot_count(), 3, "all give light")
+	check_equal(halos.multimesh.visible_instance_count, 1, "only the flame has a halo, not the rune, nor the moonbeam")
+	var rows: PackedFloat32Array = light.spot_rows()
+	check_equal(Vector2(rows[SpellLightScript.ROW_X], rows[SpellLightScript.ROW_Y]), FLAME_AT, "its row is the first")
 	var handed: int = halos.handed
 	for k in 10:
 		halos.step(light, false, true, 0.1 * k)
@@ -179,7 +195,7 @@ func test_a_halo_a_spot_and_nothing_handed_while_they_rest() -> void:
 
 
 func test_the_breath_eases_out_with_flashes_off() -> void:
-	var halos := own(LampHalosScript.new(16)) as LampHalosScript
+	var halos := own(LampHalosScript.new(15)) as LampHalosScript
 	var light: SpellLightScript = _lit(halos)
 	halos.step(light, false, false, 0.1)
 	check(halos.breath < 1.0 and halos.breath > 0.5, "no jump: %.2f" % halos.breath)
@@ -189,18 +205,20 @@ func test_the_breath_eases_out_with_flashes_off() -> void:
 
 
 func test_the_hubs_dark_puts_the_lanterns_out() -> void:
-	var halos := own(LampHalosScript.new(16)) as LampHalosScript
+	var halos := own(LampHalosScript.new(15)) as LampHalosScript
 	var light: SpellLightScript = _lit(halos)
-	light.set_spots_out(true)
+	light.set_spots_asleep(true)
 	light.draw_spots()
 	halos.step(light, false, true, 0.1)
-	check(light.spot_count() == 0 and halos.multimesh.instance_count == 0, "no light, no halo")
-	light.set_spots_out(false)
+	check_equal(light.spot_count(), 2, "what does not sleep still gives light (the guide's rune)")
+	check_equal(halos.multimesh.visible_instance_count, 0, "no halo")
+	light.set_spots_asleep(false)
 	light.draw_spots()
-	check(light.spot_count() >= 2, "lit again")
+	check_equal(light.spot_count(), 3, "lit again")
 	var hub: Node = own((load("res://content/rooms/hub/hub.tscn") as PackedScene).instantiate())
 	for k in range(1, 5):
-		check(hub.get_node("Scenery/Lantern%d/Flame" % k).is_in_group(LightSpot.GROUP), "lantern %d is lit" % k)
+		var flame: Node = hub.get_node("Scenery/Lantern%d/Flame" % k)
+		check(flame.is_in_group(LightSpot.GROUP) and LightSpot.is_flame(flame) and LightSpot.sleeps(flame), "lantern %d is lit, and sleeps" % k)
 
 
 func test_the_halos_come_and_go_with_the_light() -> void:

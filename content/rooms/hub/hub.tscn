@@ -593,6 +593,7 @@ position = Vector2(30, -62)
 metadata/light_reach = 92.0
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.08
+metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
 [node name="Lantern2" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
@@ -608,6 +609,7 @@ position = Vector2(-30, -62)
 metadata/light_reach = 92.0
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.08
+metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
 [node name="Lantern3" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
@@ -622,6 +624,7 @@ position = Vector2(30, -62)
 metadata/light_reach = 92.0
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.08
+metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
 [node name="Lantern4" type="Sprite2D" parent="Scenery" groups=["hub_lantern"]]
@@ -637,6 +640,7 @@ position = Vector2(-30, -62)
 metadata/light_reach = 92.0
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.08
+metadata/light_sleeps = true
 metadata/light_tint = Color(1, 0.72, 0.38, 1)
 
 [node name="Arch" type="Sprite2D" parent="Scenery"]

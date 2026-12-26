@@ -103,10 +103,11 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	vec3 dark = place.rgb * mix(vec3(1.0), tint.rgb, tint.a);
 	float slow;
 	dark *= slow_factor(world_at, slow);
+	// A slow light may take the dark past the art's own light: held by its brightest channel there, so its hue
+	// stays (cut a channel at a time, a blue moon's light would turn green). Before the lamps and blasts are added,
+	// which only ever brighten.
+	dark /= mix(1.0, max(max(dark.r, max(dark.g, dark.b)), 1.0), slow);
 	unchanged = gain < 0.004 && min(dark.r, min(dark.g, dark.b)) >= 1.0;
 	vec3 hue = gain > 0.0 && most > 0.0 ? mix(shine / most, tint.rgb, tint.a) : vec3(0.0);
-	vec3 factor = dark + hue * gain;
-	// A slow light may take it past the art's own light: held by its brightest channel there, so its hue stays
-	// (cut a channel at a time, a blue moon's light would turn green).
-	return factor / mix(1.0, max(max(factor.r, max(factor.g, factor.b)), 1.0), slow);
+	return dark + hue * gain;
 }

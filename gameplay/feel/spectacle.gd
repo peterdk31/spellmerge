@@ -1604,8 +1604,8 @@ func _make_light(on: bool) -> void:
 		light.jobs = jobs
 		_light_rooms()
 		add_child(light)
-		# Over the light's dark, under the motes, which come after it at their z.
-		lamp_halos = LampHalosScript.new(MOTE_Z)
+		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
+		lamp_halos = LampHalosScript.new(LIGHT_Z)
 		add_child(lamp_halos)
 		_quality_on_light()
 		light.use_views(_split_views, _split_downscale, _void_viewport if _void_blank.has_area() else null)
@@ -2079,8 +2079,8 @@ func _light_rooms() -> void:
 		return
 	light.set_ambient(ambient_now(), shade_now(), 0.0 if dark else soft_light)
 	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
-	# In the hub's dark only what is woken gives light: no evening, and its lanterns are out.
-	light.set_spots_out(dark)
+	# The hub's dark has no evening, and its lanterns are out.
+	light.set_spots_asleep(dark)
 	slow_lights.hand_to(light, _no_slows if dark else room_lights.slow_lights(), room_lights.slow_map, room_lights.map_rect)
 
 

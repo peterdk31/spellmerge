@@ -1,14 +1,13 @@
 extends MultiMeshInstance2D
 ## The glow in the air round every flame of the room's (docs/milestones/atmosphere.md, G): each light spot that
-## flickers (`LightSpot`: a lantern, a candle, a torch, a brazier) has a soft halo in its own colour, which
-## breathes and sways a little, each in its own time. A spot that does not flicker is no flame (a moonbeam's
-## pool) and has none.
+## is a flame (`LightSpot.FLAME`: a lantern, a candle, a torch, a fire) has a soft halo in its own colour, which
+## breathes and sways a little, each in its own time. A moonbeam's pool or a rune has none.
 ##
 ## - **Nearly free:** one batch, whose rows are the spell light's own spot rows (`SpellLight.spot_rows`, laid out
 ##   as a MultiMesh's). They are handed over when the spots change, and each frame only while a shot or a blast
 ##   stirs one (`SpotStirs`: the halo ducks and leans with its light); the breath and the sway are the shader's.
 ## - **Calm:** no flicker, and with the "Flashes" setting off no breath either, eased in and out.
-## - With the light: made and freed with the spell light, drawn over its dark (its z) and under the shots.
+## - With the light: made and freed with the spell light, drawn just over its dark and under the shots.
 ##
 ## View only: nothing in the game reads it.
 
@@ -53,8 +52,8 @@ func step(light: SpellLightScript, moved: bool, breathes: bool, now: float) -> v
 	if light.spots_written != _written or moved or _was_moved:
 		_written = light.spots_written
 		_was_moved = moved
-		_hand(light.spot_rows_shown(), light.spot_count())
-	if multimesh.instance_count == 0:
+		_hand(light.spot_rows_shown(), light.spot_count(), light.flame_count())
+	if multimesh.visible_instance_count == 0:
 		return
 	var shading := material as ShaderMaterial
 	shading.set_shader_parameter(&"halo_now", now)
@@ -64,11 +63,14 @@ func step(light: SpellLightScript, moved: bool, breathes: bool, now: float) -> v
 		shading.set_shader_parameter(&"halo_breath", breath)
 
 
-func _hand(rows: PackedFloat32Array, count: int) -> void:
+## The first `flames` of the `count` rows are drawn.
+func _hand(rows: PackedFloat32Array, count: int, flames: int) -> void:
 	if rows.size() != count * SpellLightScript.STRIDE:
 		count = 0
+		flames = 0
 	if multimesh.instance_count != count:
 		multimesh.instance_count = count
 	if count > 0:
 		RenderingServer.multimesh_set_buffer(multimesh.get_rid(), rows)
+	multimesh.visible_instance_count = flames
 	handed += 1

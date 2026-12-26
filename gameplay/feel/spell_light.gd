@@ -182,8 +182,9 @@ var _unseen_changes: int = -1
 ## The spots need writing again (one came or went), their rows as placed and how many, and the rows
 ## as moved this frame (`show_spots`; empty: as placed).
 var _spots_dirty: bool = true
-## Whether every spot is out (`set_spots_out`).
-var _spots_out: bool = false
+## Whether the spots that sleep are out (`set_spots_asleep`).
+var _spots_asleep: bool = false
+var _flame_count: int = 0
 ## `LightSpot.strengths_set` as the spots were last written.
 var _strengths_seen: int = 0
 var _spot_buffer: PackedFloat32Array = PackedFloat32Array()
@@ -999,11 +1000,16 @@ func hide_unseen(mask: UnseenMaskScript) -> void:
 	_spots_dirty = true
 
 
-## The room's spots out (the hub's dark) or lit again.
-func set_spots_out(out: bool) -> void:
-	if out != _spots_out:
-		_spots_out = out
+## The spots that sleep in the hub's dark (`LightSpot.SLEEPS`) out, or lit again.
+func set_spots_asleep(asleep: bool) -> void:
+	if asleep != _spots_asleep:
+		_spots_asleep = asleep
 		_spots_dirty = true
+
+
+## How many of the spots are flames (`LightSpot.FLAME`): the first rows.
+func flame_count() -> int:
+	return _flame_count
 
 
 ## Write the room's light spots (every node in `LightSpot.GROUP` in the tree, but where `unseen`
@@ -1011,14 +1017,23 @@ func set_spots_out(out: bool) -> void:
 func draw_spots() -> void:
 	_spots_dirty = false
 	_changed = true
-	var found: Array[Node] = []
-	if not _spots_out:
-		found = get_tree().get_nodes_in_group(LightSpot.GROUP)
-	var at: int = 0
+	var found: Array[Node] = get_tree().get_nodes_in_group(LightSpot.GROUP)
 	_spot_buffer.resize(found.size() * STRIDE)
+	# The flames first, so their halos are the first rows (lamp_halos.gd).
+	_flame_count = _write_spots(found, true, 0)
+	var at: int = _write_spots(found, false, _flame_count)
+	_spot_buffer.resize(at * STRIDE)
+	_spot_count = at
+	spots_written += 1
+
+
+## Write the spots of `found` that are flames (or, not `flames`, the others) from row `at`: the row after them.
+func _write_spots(found: Array[Node], flames: bool, at: int) -> int:
 	for node in found:
 		var spot := node as Node2D
 		if spot == null or not spot.is_inside_tree() or spot.is_queued_for_deletion():
+			continue
+		if LightSpot.is_flame(spot) != flames or (_spots_asleep and LightSpot.sleeps(spot)):
 			continue
 		var where: Vector2 = spot.global_position
 		if unseen != null and unseen.hides(where):
@@ -1029,9 +1044,7 @@ func draw_spots() -> void:
 		var seed: float = fposmod(where.x * 0.137 + where.y * 0.311, 1.0)
 		write_spot_row(_spot_buffer, at, where, reach, colour, LightSpot.strength_of(spot), LightSpot.flicker_of(spot), seed)
 		at += 1
-	_spot_buffer.resize(at * STRIDE)
-	_spot_count = at
-	spots_written += 1
+	return at
 
 
 ## Write row `at` of `buffer` (STRIDE floats a row) as a spot row (ROWS_SPOT): a light at `where`

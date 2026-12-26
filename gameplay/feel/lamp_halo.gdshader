@@ -6,7 +6,7 @@ render_mode world_vertex_coords, blend_add, unshaded;
 // A flame's halo (gameplay/feel/lamp_halos.gd; docs/milestones/atmosphere.md, G): the glow in the air round
 // a lamp's, a candle's or a torch's flame, soft (docs/STYLE.md, "Light and shading"), added over the dark.
 // A row is the spell light's own spot row (SpellLight.write_spot_row): MODEL_MATRIX its middle and reach,
-// COLOR its colour and strength (a), INSTANCE_CUSTOM.x its flicker (0: no flame, and no halo), .y its seed.
+// COLOR its colour and strength (a), INSTANCE_CUSTOM.x its flicker (its light's: a halo only breathes), .y its seed.
 // Breathing and swaying are worked out here from the clock, slow, each lamp in its own time.
 
 // Feel's clock.
@@ -26,7 +26,7 @@ void vertex() {
 	float turn = INSTANCE_CUSTOM.y * TAU;
 	float breath = halo_breath * (0.65 * sin(halo_now * 1.7 + turn) + 0.35 * sin(halo_now * 3.9 + turn * 3.0));
 	vec2 swung = vec2(sin(halo_now * 1.1 + turn), cos(halo_now * 1.9 + turn * 2.0)) * sway;
-	float shown = INSTANCE_CUSTOM.x > 0.0 ? reach * (1.0 + 0.07 * breath) : 0.0;
+	float shown = reach * (1.0 + 0.07 * breath);
 	VERTEX = middle + swung + (VERTEX - middle) * shown;
 	glow = COLOR.rgb * COLOR.a * strength * (1.0 + 0.2 * breath);
 }

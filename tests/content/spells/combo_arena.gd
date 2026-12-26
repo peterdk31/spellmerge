@@ -75,6 +75,8 @@ var peak_shots: int = 0
 var blocks: Array = []
 ## Every body a hit asked to draw in to its caster (`reel_requested`).
 var reeled: Array[Node] = []
+## How many of the killed were asked to get up as ghosts.
+var ghosts: int = 0
 ## Every enemy shot a deflect turned (`shot_deflected`), as the deflecting actor.
 var deflects: Array = []
 ## Every entity a cast asked for (totems), as [actor, kind].
@@ -120,6 +122,7 @@ func _init(root: Node) -> void:
 	bus.caster_move_requested.connect(func(player: int, mode: StringName, _to: Vector2, _seconds: float, _tag: int) -> void: caster_moves.append([player, mode]))
 	bus.shield_blocked.connect(func(actor: int, _at: Vector2, _tag: int) -> void: blocks.append(actor))
 	bus.shot_blocked.connect(func(actor: int, _at: Vector2, _tag: int, _shot: int) -> void: blocks.append(actor))
+	bus.ghost_requested.connect(func(_caster: int, _target: Node, _at: Vector2, _seconds: float) -> void: ghosts += 1)
 	bus.reel_requested.connect(func(_caster: int, target: Node, _strength: float, _tint: Color, _look: int) -> void: reeled.append(target))
 	bus.shot_deflected.connect(func(actor: int, _at: Vector2, _tag: int, _shot: int) -> void: deflects.append(actor))
 	bus.entity_spawn_requested.connect(func(actor: int, kind: StringName, _at: Vector2, _seconds: float, _tag: int) -> void: spawns.append([actor, kind]))

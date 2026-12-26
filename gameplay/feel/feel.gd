@@ -217,6 +217,7 @@ const StaggerBarsScript := preload("res://gameplay/feel/stagger_bars.gd")
 const StatusLooksScript := preload("res://gameplay/feel/status_looks.gd")
 const ReelLinesScript := preload("res://gameplay/feel/reel_lines.gd")
 const FadeLookScript := preload("res://gameplay/feel/fade_look.gd")
+const GhostLookScript := preload("res://gameplay/feel/ghost_look.gd")
 const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
@@ -728,6 +729,8 @@ var _entrance_look: EntranceLook = null
 var _burials: Burials = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
+## Bodies that got up again as ghosts (`ghost_look.gd`).
+var _ghost_look: GhostLookScript = null
 ## The sign that a hover for a while is about to end (`hover_end_look.gd`).
 var _hover_end_look: HoverEndLookScript = null
 ## Time standing still: the watch's face, the drained enemies, the dust (`stopped_time_look.gd`).
@@ -1349,6 +1352,9 @@ func _ready() -> void:
 	_fade_look.burrows.ground.z_index = MARK_Z
 	_fade_look.sinks.lift_of = _leap_look.height_of
 	add_child(_fade_look)
+	_ghost_look = GhostLookScript.new()
+	_ghost_look.name = "GhostLook"
+	add_child(_ghost_look)
 	_hover_end_look = HoverEndLookScript.new()
 	_hover_end_look.name = "HoverEndLook"
 	_hover_end_look.z_index = MARK_Z
@@ -2006,6 +2012,8 @@ func step(real_delta: float) -> void:
 	_leap_look.step(_actor_table(), _near_bodies, real_delta)
 	if _fade_look != null:
 		_fade_look.step(_actor_table(), _near_bodies, real_delta)
+	if _ghost_look != null:
+		_ghost_look.step(_actor_table(), _near_bodies, real_delta)
 	if _hover_end_look != null:
 		_hover_end_look.step(_actor_table(), _near_bodies, real_delta)
 	if _stopped_time_look != null:

@@ -687,6 +687,8 @@ signal prop_swallowed(caster: int, prop: Node, position: Vector2, health: float,
 signal possess_requested(caster: int, target: int, seconds: float, tag: int)
 ## Sender: core/spells (Reel). A carrier of the actor `caster` hit the body `target`, which is to be drawn in to it by cards of `strength` in all (the mass it draws all the way); `tint` and `look` are the spell's. One per hit. Heard by combat (`CombatReels`).
 signal reel_requested(caster: int, target: Node, strength: float, tint: Color, look: int)
+## Sender: core/spells (Second Chance). A hit of the actor `caster`'s spell killed `target` at `position` (its node still in play while this is sent): it is to get up again as a ghost on the caster's side for `seconds`. One per kill. Heard by ai (Entities, `Risen`), which says who rises.
+signal ghost_requested(caster: int, target: Node, position: Vector2, seconds: float)
 ## Sender: core/spells (the whip). The lash of the actor `caster` cracked at `at` and has struck `struck`, the first body on its line (null: none, or a wall). One per lash, after its hits. Heard by actor (the caster's `Hooks`).
 signal lash_struck(caster: int, struck: Node, at: Vector2)
 ## Sender: core/spells (Plow, boss plan OB11). The body `target`, which a carrier of the actor `caster`'s card `tag` carried, is no longer carried: `pinned` against a wall (it takes the pin its hit armed, and `carrier`, the actor id of the body that carried it, or -1 for a shot, ends its dash there), or let go with a shove along `way` (zero: none, it slipped off or was dropped). One per carry. Heard by combat (the pin and the shove) and actor (the carrier's Mover, for its own id).

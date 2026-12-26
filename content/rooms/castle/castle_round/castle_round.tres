@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_round/castle_round.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_round/castle_round.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_ambience.tres" id="ambience"]
 
 [resource]
 script = ExtResource("base")
@@ -12,6 +14,8 @@ display_name = "The Round"
 biome = &"castle"
 kinds = Array[StringName]([&"lair"])
 scene = ExtResource("scene")
+music = ExtResource("music")
+ambience = ExtResource("ambience")
 ground_shape = ExtResource("shape")
 dark_hall = true
 upright = true

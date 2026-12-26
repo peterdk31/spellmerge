@@ -33,6 +33,16 @@ extends RefCounted
 ##   result, touches no node, tree, texture or RenderingServer). Only where pieces run on threads by
 ##   default (`default_threaded`): elsewhere none is started and its caller does the work when it is
 ##   needed, as before.
+## - **Who may take a worker** (measured on Godot 4.7.2, 2026-12-26; `test_feel_jobs.gd` holds it). A task of
+##   high priority takes any worker, and with all of them at such tasks a frame's group waits for one: 200 ms
+##   a frame with six 200 ms tasks kept going on the web. Tasks of low priority run on a third of the workers
+##   (one of the web's four), the engine's own loading among them, so whoever waits for one waits for all
+##   before it. So the game starts two of high priority, one of each at a time: the next run's world
+##   (gameplay/run/world_ahead.gd) and `start`'s, which is short. With the low ones that is three workers of
+##   four, and the fourth is the groups'. Another long job is a `start_beside`. And no task waits for a group:
+##   four that do wait for ever.
+## - **Measuring on the web:** never `print` in a job. A worker's line waits for the main thread, and holds the
+##   worker until then.
 ## View only: nothing here touches the simulation.
 
 ## The fewest cores on which Feel's pieces run on the worker threads by default (`threads_by_default`).

@@ -62,3 +62,6 @@ libraries = {
 &"": SubResource("letter_library")
 }
 autoplay = "comes"
+metadata/room_sounds = {
+&"amb_castle_letter": PackedFloat64Array(6.0)
+}

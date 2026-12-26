@@ -2,6 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## Screenshots of the developer menu (hud/menus/dev/; the owner, 2026-12-09), in the hub, P1 alone:
 ## the combo's fill halfway through the hold (dev_hold); the Give tab on the Cards list at level 2,
 ## each card with its icon, pips and tier (dev_give, with the scroll cue beside the long list); the Give tab on the Relics list (dev_give_relics);
+## the Sounds tab on the new ones, one playing with half the candles lit (dev_sounds);
 ## the Spawn tab on the Bosses list (dev_spawn); then a boss spawned in front of the wizard, its
 ## intro moved past, fighting with its bar at the top (dev_boss).
 
@@ -50,6 +51,14 @@ func take() -> void:
 		return
 	await settle(20)
 	await shot("dev_give_relics")
+	menu.call("show_tab", Rows.SOUNDS)
+	if not await _enter(menu, &"new_sounds"):
+		return
+	menu.call("move", Vector2i(0, 1))
+	menu.call("accept")
+	menu.call("light_candles", 0.5)
+	await settle(20)
+	await shot("dev_sounds")
 	menu.call("show_tab", Rows.SPAWN)
 	if not await _enter(menu, &"bosses"):
 		return

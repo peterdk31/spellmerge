@@ -18,6 +18,9 @@ extends RefCounted
 ##   its tag ON or OFF as the `flags` say; and the trial runs (`TRIALS_SECTION`; BJ1), a row a run on
 ##   trial (`RunDefinition.trial`), its tag IN HUB: they start from the hub alone.
 ##
+## - **Sounds** (`SOUNDS`; the owner, 2026-12-26: to listen in the game itself): what Feel lists as the tab is first opened
+##   (`sounds_listed`), a section a way of playing after the new ones, its tag NEW, MENDED or PLAYING (`sound_rows`).
+##
 ## A row is a Dictionary: `kind`, `id`, `name`, `tier`, `icon` (Texture2D or null), `head` (a staff's
 ## head or null), `level`, `tag`. `give_of` and `spawn_of` say the command a row sends.
 
@@ -27,7 +30,12 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 const GIVE: int = 0
 const SPAWN: int = 1
 const TOOLS: int = 2
-const TABS: Array[String] = ["Give", "Spawn", "Tools"]
+const SOUNDS: int = 3
+const TABS: Array[String] = ["Give", "Spawn", "Tools", "Sounds"]
+## The kind of a sound's row, the Sounds tab's sections (Feel's, `sounds_listed`), and the tag of the one that goes on.
+const SOUND: StringName = &"sound"
+const SOUND_SECTIONS: Array[StringName] = [&"new_sounds", &"music", &"rooms", &"effects", &"held", &"menus"]
+const PLAYING_TAG: String = "PLAYING"
 ## The kind of a tool's row, its section, and the performance overlay's id (a `flags` key too).
 const TOOL: StringName = &"tool"
 const OVERLAYS_SECTION: StringName = &"overlays"
@@ -52,6 +60,7 @@ const SECTION_WORDS: Dictionary = {
 	&"staffs": "Staffs", &"rolled": "Rolled staffs", &"cards": "Cards", &"relics": "Relics",
 	&"potions": "Potions", &"sigils": "Sigils", &"currency": "Currency",
 	&"enemies": "Enemies", &"bosses": "Bosses", &"overlays": "Overlays", &"trials": "Trial runs",
+	&"new_sounds": "New", &"music": "Music", &"rooms": "Rooms", &"effects": "Effects", &"held": "Held", &"menus": "Menus",
 }
 const BOSS_TAG: String = "BOSS"
 const MINI_BOSS_TAG: String = "MINI BOSS"
@@ -61,6 +70,8 @@ const MINI_BOSS_STAGGER: StringName = &"mini_boss"
 ## The sections of tab `tab`, in order.
 static func sections(tab: int) -> Array[StringName]:
 	var out: Array[StringName] = []
+	if tab == SOUNDS:
+		return SOUND_SECTIONS.duplicate()
 	if tab == TOOLS:
 		out.append(OVERLAYS_SECTION)
 		out.append(TRIALS_SECTION)
@@ -103,6 +114,16 @@ static func rows(tab: int, section: StringName, registry: RegistryScript, spells
 			if kind == ItemKinds.STAFF:
 				_premade_rows(registry, spells, out)
 			_content_rows(kind, registry, spells, level, out)
+	return out
+
+
+## The rows of the Sounds tab's `section`, of the sounds `listed` by Feel; `trying` is the one that goes on.
+static func sound_rows(section: StringName, listed: Array[Dictionary], trying: StringName) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for sound in listed:
+		if StringName(sound["section"]) == section:
+			var id := StringName(sound["id"])
+			out.append(_row(SOUND, id, String(id), LootTier.COMMON, null, null, CardLevels.FIRST, PLAYING_TAG if id == trying else String(sound["tag"])))
 	return out
 
 

@@ -22,6 +22,9 @@ const OPENS: StringName = &"opens"
 const OPEN: StringName = &"open"
 const SHUTS: StringName = &"shuts"
 const PEEKS: StringName = &"peeks"
+## Its sounds: two knocks and the way open, and somebody looking out.
+const OPENS_SOUND: StringName = &"flap_opens"
+const PEEKS_SOUND: StringName = &"amb_castle_flap"
 ## How near somebody is before it opens for them (aside, up or down, px: all of it in their picture, which stands round
 ## them), and the seconds between two looks out (least, most).
 const SEEN_FROM: Vector2 = Vector2(220.0, 74.0)
@@ -35,6 +38,10 @@ const SHINES_STEP: float = 0.04
 const COMES_OUT: float = 400.0
 const ASIDE: float = 8.0
 const FOOT: Vector2 = Vector2(64.0, 0.0)
+
+## Plays the sound of its opening, and says the small one of a look out (`RoomNoises.say`): an id, and where.
+var sound: Callable = Callable()
+var say: Callable = Callable()
 
 ## The door in the room laid (null: none), whether Flow says it is open, and whether that was shown.
 var door: Node2D = null
@@ -117,11 +124,15 @@ func step(delta: float, bodies: ActorsView = null) -> void:
 		shown_open = true
 		_plays.play(OPENS)
 		_plays.queue(OPEN)
+		if sound.is_valid():
+			sound.call(OPENS_SOUND, door.global_position)
 	elif not is_open:
 		_peeks_in -= delta
 		if _peeks_in <= 0.0:
 			_peeks_in = _dice.randf_range(PEEKS_EVERY.x, PEEKS_EVERY.y)
 			_plays.play(PEEKS)
+			if say.is_valid():
+				say.call(PEEKS_SOUND, door.global_position)
 	_shine()
 
 

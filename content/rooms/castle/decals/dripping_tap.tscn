@@ -52,3 +52,6 @@ libraries = {
 &"": SubResource("library")
 }
 autoplay = "drips"
+metadata/room_sounds = {
+&"amb_castle_drop": PackedFloat64Array(2.03)
+}

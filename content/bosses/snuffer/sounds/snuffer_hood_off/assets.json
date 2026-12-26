@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_hood_off/snuffer_hood_off.sound.json",
-			"recipe_hash": "sha256:25b448b491b348d1b0a5ab381595d0bdee2e7c1c469cab452d7889fd3e368561",
-			"audio_hash": "sha256:19e3a1540eef06f7f80602036b9cac56f70d83ef24e5b0de9c0d92a2b990bdd5",
+			"recipe_hash": "sha256:02a734d3a9a94e0808c4458e87ae24afc5b452b7458060ffde05a7bf94df3a26",
+			"audio_hash": "sha256:e21ec30b8fce6385b873831df59077dd8b3ffc28f84518c7cd05902d94ea5dbe",
 			"loudness": -23.0,
-			"peak": -11.3
+			"peak": -10.2
 		},
 		{
 			"path": "content/bosses/snuffer/sounds/snuffer_hood_off/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_hood_off/snuffer_hood_off.sound.json",
-			"recipe_hash": "sha256:25b448b491b348d1b0a5ab381595d0bdee2e7c1c469cab452d7889fd3e368561",
-			"audio_hash": "sha256:3cbf3431168658b0ae50ce4fcbea99233605c37b8618a9a56abad649116aca0a",
+			"recipe_hash": "sha256:02a734d3a9a94e0808c4458e87ae24afc5b452b7458060ffde05a7bf94df3a26",
+			"audio_hash": "sha256:f229da08e4e34708897842c48b97aa32b5ae4e7e77f69db6928615fdd4efaa02",
 			"loudness": -23.0,
-			"peak": -8.0
+			"peak": -7.2
 		},
 		{
 			"path": "content/bosses/snuffer/sounds/snuffer_hood_off/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/bosses/snuffer/sounds/snuffer_hood_off/snuffer_hood_off.sound.json",
-			"recipe_hash": "sha256:25b448b491b348d1b0a5ab381595d0bdee2e7c1c469cab452d7889fd3e368561",
-			"audio_hash": "sha256:ed59175278ca45bc65ddf964d21f227397fd56bcd069941cd297768c32cb76ff",
+			"recipe_hash": "sha256:02a734d3a9a94e0808c4458e87ae24afc5b452b7458060ffde05a7bf94df3a26",
+			"audio_hash": "sha256:f640698a8ca8b56db99ab090e4e83535582e044ab47d828eb48ad5ccb416326b",
 			"loudness": -23.0,
-			"peak": -9.2
+			"peak": -8.4
 		}
 	]
 }

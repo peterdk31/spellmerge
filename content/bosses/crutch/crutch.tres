@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://core/base/boss_intro.gd" id="intro"]
 [ext_resource type="PackedScene" path="res://content/bosses/crutch/crutch.tscn" id="scene"]
 [ext_resource type="Script" path="res://core/base/enemy_base.gd" id="base"]
+[ext_resource type="Resource" path="res://content/bosses/crutch/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Staff_swat"]
 script = ExtResource("staff")
@@ -322,6 +323,7 @@ stagger = &"boss"
 hit_color = Color(0.698, 0.478, 0.29, 1)
 staffs = Array[ExtResource("cards")]([SubResource("Cards_swat"), SubResource("Cards_bar"), SubResource("Cards_slam"), SubResource("Cards_bolt")])
 profile = SubResource("Profile_first")
+music = ExtResource("music")
 phases = Array[ExtResource("phase")]([SubResource("Phase_last")])
 biomes = Array[StringName]([])
 cost = 1

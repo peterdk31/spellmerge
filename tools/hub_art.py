@@ -20,7 +20,7 @@ Point = tuple[float, float]
 STONE = dict(material="Stone", raised=True)
 BOARD = dict(material="Wood", surface="board")
 GRAIN = dict(material="Wood", surface="grain")
-# The wizard's robe and hat: old gold-brown, as near his own hat (art/story/wizard_hat) as a thing on the
+# The wizard's robe and hat: old gold-brown, as near the hat the intro first gave him as a thing on the
 # island may be (Blight is the enemies' spells').
 ROBE = "Oil"
 

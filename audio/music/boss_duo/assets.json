@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_duo/boss_duo.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_duo/boss_duo.score.json",
+			"recipe_hash": "sha256:0d280d82d75961b4935e574a282672d559452c4140debe4cd3000adf92444338",
+			"audio_hash": "sha256:f5595cca1d93ec0e8764c0b169c8607b91592860ff9d10c1bf00dcdbf244c78a",
+			"loudness": -25.9,
+			"peak": -8.5
+		},
+		{
+			"path": "audio/music/boss_duo/boss_duo_last.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_duo/boss_duo.score.json",
+			"recipe_hash": "sha256:0d280d82d75961b4935e574a282672d559452c4140debe4cd3000adf92444338",
+			"audio_hash": "sha256:d18eca07f85f60f0537451aade49f9783406994ed8d468a0c17802fd97392555",
+			"loudness": -26.2,
+			"peak": -7.9
+		}
+	]
+}

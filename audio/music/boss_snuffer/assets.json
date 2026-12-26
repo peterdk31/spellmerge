@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_snuffer/boss_snuffer.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_snuffer/boss_snuffer.score.json",
+			"recipe_hash": "sha256:8da7dbc4f88742564cc9f289c1616bafc4e1b0936e9b5c9573de1226179a360b",
+			"audio_hash": "sha256:6f05aa9fe9fee5e1a5ed5f421cbf343b8899c3d50551579d5e57583392d58976",
+			"loudness": -28.7,
+			"peak": -14.2
+		},
+		{
+			"path": "audio/music/boss_snuffer/boss_snuffer_late.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_snuffer/boss_snuffer.score.json",
+			"recipe_hash": "sha256:8da7dbc4f88742564cc9f289c1616bafc4e1b0936e9b5c9573de1226179a360b",
+			"audio_hash": "sha256:b5a52498965c2ff80b9e33706820920600a9b47ec764ac3df792332bb6843e6d",
+			"loudness": -27.0,
+			"peak": -9.0
+		},
+		{
+			"path": "audio/music/boss_snuffer/boss_snuffer_round.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_snuffer/boss_snuffer.score.json",
+			"recipe_hash": "sha256:8da7dbc4f88742564cc9f289c1616bafc4e1b0936e9b5c9573de1226179a360b",
+			"audio_hash": "sha256:98a49d20f2bafebd1e9b8d9902060dfaef38aed9ee501c8426e4556b4a7255c5",
+			"loudness": -27.7,
+			"peak": -8.2
+		}
+	]
+}

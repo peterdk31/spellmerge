@@ -194,6 +194,15 @@ func player(voice: int) -> Node:
 	return _placed[voice] if positional else _flat[voice]
 
 
+## Seconds since a voice last started that is not stopped (INF: none did).
+func since_start() -> float:
+	var newest: float = -INF
+	for i in count:
+		if _until[i] > -INF:
+			newest = maxf(newest, _from[i])
+	return _clock - newest
+
+
 ## `delta` real seconds on (its clock: when each voice is done).
 func step(delta: float) -> void:
 	_clock += delta

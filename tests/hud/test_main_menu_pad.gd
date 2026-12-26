@@ -55,7 +55,7 @@ func test_a_fresh_push_wraps_and_a_held_repeat_stops_at_the_ends() -> void:
 	check(not _step(Vector2i.UP, true), "a held repeat up from the first button stops")
 	check_equal(_focused_name(), "Play", "on Play")
 	check(_step(Vector2i.UP, false), "a fresh push up wraps")
-	check_equal(_focused_name(), "Host", "to the last row (Host, the first of its row)")
+	check_equal(_focused_name(), "Licences", "to the last row")
 	check(not _step(Vector2i.DOWN, true), "a held repeat down from the last row stops")
 	_step(Vector2i.DOWN, false)
 	check_equal(_focused_name(), "Play", "a fresh push down wraps to Play")
@@ -63,10 +63,11 @@ func test_a_fresh_push_wraps_and_a_held_repeat_stops_at_the_ends() -> void:
 
 func test_the_buttons_go_in_order_and_host_and_join_are_a_row() -> void:
 	var seen: Array[String] = []
-	for i in 5:
+	for i in 6:
 		_step(Vector2i.DOWN)
 		seen.append(_focused_name())
-	check_equal(seen, ["Unlocked", "Fullscreen", "Benchmark", "Host", "Play"] as Array[String], "down goes through the buttons")
+	check_equal(seen, ["Unlocked", "Fullscreen", "Benchmark", "Host", "Licences", "Play"] as Array[String], "down goes through the buttons")
+	_step(Vector2i.UP)
 	_step(Vector2i.UP)
 	_step(Vector2i.RIGHT)
 	check_equal(_focused_name(), "Join", "right from Host is Join")

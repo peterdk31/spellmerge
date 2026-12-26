@@ -15,7 +15,7 @@
    "stroke": 1.0,
    "round": 2.4,
    "ring": 0.1,
-   "edge": -4
+   "edge": 0
   },
   {
    "name": "brass",
@@ -28,8 +28,8 @@
    "stroke": 1.0,
    "round": 2.4,
    "ring": 0.1,
-   "edge": -6,
-   "gain": -8
+   "edge": 0,
+   "gain": -4
   }
  ],
  "room": {
@@ -41,7 +41,7 @@
   "eq": [
    {
     "type": "high",
-    "hz": 60
+    "hz": 135
    }
   ],
   "limit": 8

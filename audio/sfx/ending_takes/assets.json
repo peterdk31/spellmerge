@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_takes/ending_takes.sound.json",
-			"recipe_hash": "sha256:ba4282623b6ac041f1245e48357aad41f01471f1f10c19253df53e5eafc27e6b",
-			"audio_hash": "sha256:a0d879b7e9dbd31d63db7add62ac2e81a064c66eae0e0b351c79d46fc77339c7",
+			"recipe_hash": "sha256:d669e9c8b1136fae4e4faf1588ea9c5f639c12c5a1addc6a977ef895085865c2",
+			"audio_hash": "sha256:87884ced06a5dd255f3dadbab5fdcbcd46e8c627ea7d921c7db277454e51f306",
 			"loudness": -26.0,
-			"peak": -4.8
+			"peak": -4.6
 		},
 		{
 			"path": "audio/sfx/ending_takes/variants/2.ogg",
@@ -21,8 +21,8 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "audio/sfx/ending_takes/ending_takes.sound.json",
-			"recipe_hash": "sha256:ba4282623b6ac041f1245e48357aad41f01471f1f10c19253df53e5eafc27e6b",
-			"audio_hash": "sha256:d143ddfc6211f0e8d6bba07a80440eb53311f1ac95c16cb3b4400a07aed0f28d",
+			"recipe_hash": "sha256:d669e9c8b1136fae4e4faf1588ea9c5f639c12c5a1addc6a977ef895085865c2",
+			"audio_hash": "sha256:1eb249161675dc4e678f5fd4f4f453fd10ce405e589e5b37d1a7f75d47d005c6",
 			"loudness": -26.0,
 			"peak": -4.7
 		}

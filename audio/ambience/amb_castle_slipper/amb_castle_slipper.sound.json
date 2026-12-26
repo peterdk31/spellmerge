@@ -1,0 +1,80 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "ambience",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.03,
+  "time": 0.05,
+  "seed": 8814
+ },
+ "layers": [
+  {
+   "name": "toe",
+   "source": "push",
+   "from": 96,
+   "to": 52,
+   "fall": 0.05,
+   "ring": 0.22,
+   "rough": 0.3,
+   "gain": 0
+  },
+  {
+   "name": "sole",
+   "source": "knocks",
+   "pitch": 140,
+   "snaps": [
+    [
+     0.0,
+     0.9
+    ]
+   ],
+   "ring": 0.06,
+   "edge": -14,
+   "gain": -1
+  },
+  {
+   "name": "felt",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.15,
+     500
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.12
+   },
+   "gain": -14
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.4,
+  "mix": -14
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 48
+   },
+   {
+    "type": "low",
+    "hz": 1500,
+    "q": 0.6
+   }
+  ],
+  "limit": 7,
+  "drive": 4
+ },
+ "gain": -3,
+ "notes": "The one who sits at the table taps his foot: a felt slipper on a carpet, bored. Under its family's level, so its short knock keeps under the peak limit."
+}

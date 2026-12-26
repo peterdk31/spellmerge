@@ -25,17 +25,17 @@
    "path": [
     [
      0,
-     900
+     1700
     ],
     [
      0.32,
-     1700
+     2600
     ]
    ],
    "wide": 0.5,
    "env": {
-    "attack": 0.05,
-    "decay": 0.32
+    "attack": 0.008,
+    "decay": 0.36
    },
    "gain": 0
   },
@@ -54,6 +54,16 @@
    "ring": 0.03,
    "start": 0.02,
    "gain": -3
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 6500
+   },
+   "last": 0.007,
+   "gain": 1
   }
  ],
  "room": {
@@ -70,6 +80,6 @@
   ],
   "limit": 8
  },
- "gain": -9,
- "notes": "The iron ring at its foot dragged a step over marble. It is all you hear of it once the lights are out."
+ "gain": -3,
+ "notes": "The iron ring at its foot dragged a step over marble. It is all you hear of it once the lights are out. As loud as a blow of its size: in the dark nothing else says where it is."
 }

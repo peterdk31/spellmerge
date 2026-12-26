@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-26: in every world run, as its fifth place and always the last** (CS8c, below). What is left: its music and sounds (CS10), a playtest (CS11), and the wizard as the very last boss ([wizard-boss.md](wizard-boss.md)). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
+**Status, 2026-12-26: in every world run, as its fifth place and always the last** (CS8c, below). What is left: a playtest (CS11), and the wizard as the very last boss ([wizard-boss.md](wizard-boss.md)). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -339,6 +339,7 @@ People will need longer than computer players. A castle as big as the gardens wo
 - **The credits** name Claude, an AI; peterdk31 for vision and direction; everyone who plays, reports and suggests; Godot; and the licences.
 - **The wizard's own fight** (wizard-boss.md) starts in its place in `Flow._open_ending`, where a comment marks it.
 - **His hand, sleeve and face** are drawn by `tools/castle_art` (`hand.py`, `wizard.py`, `ending.py`), in his own colours, Night (docs/STYLE.md).
+- **The intro's wizard is the same man** (since 2026-12-26): `art/story/wizard@2x.png`, drawn by `tools/intro_wizard_art.py`.
 
 ## Light and sound
 
@@ -366,7 +367,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
 | 3 | **CS8c** | The castle in every world run. Counted over many worlds. **Built 2026-12-26** (below); the chamber runs are proposed, not built | `content/runs/crypt.tres`, `content/rooms/castle/` | 1 |
-| 4 | **CS10** | Music and sounds; [STORY.md](../STORY.md) | `audio/` | 1 |
+| 4 | **CS10** | Music and sounds (what they tell of: [STORY.md](../STORY.md)). **Built 2026-12-26** (below) | `audio/` | 1 |
 | 5 | **CS11** | A playtest with you, alone and with four; the benchmark | numbers only | 1 |
 
 **What waits for what**
@@ -422,6 +423,15 @@ So I would build it as **a last level without doors to choose:** the 13 rooms in
 
 - The eyes and the players' rings over the dark went on and off at once at the hall's edge. They fade with the dark (`dark_edges.gd`).
 - The landing warnings were raised over the dark in the whole world while a player of this machine stood in a dark hall, so with a split screen a lit room showed them over its bodies too. Each is now raised only where it lies in the hall.
+
+**CS10 as built, 2026-12-26** (nobody has listened yet but by measuring; all of it is in the developer menu's Sounds, under New):
+
+- **The castle's piece** (`audio/music/castle_rooms/`): D minor, slow, 73 s round. The low strings breathe in for a bar and out for a bar, and a clock ticks a long way up. Its tune is the hub's, which you woke to where he had dropped you: first in pieces on one plucked line, then whole on a cello; where it went home there, it turns dark here. A fight adds low strings that run, drums and brass.
+- **The black halls:** the plucked line and one low string are always heard; the rest comes in as far as the candles are lit (`MusicTrack.by_light`, `hall_candles.gd`), so a won room opens up with its wave of light.
+- **The Snuffer** (`boss_snuffer`): twelve ticks a bar, a candle each, and a round for a bassoon and a clarinet. The candles carry it too: in the dark hunt only breath and a low string are left. **The Crutch and the Cane** had none and have `boss_duo`; the Lightning Rod's and the Favourite's stay.
+- **Small sounds** (`amb_castle_*`): his steps overhead and behind the arches, a beam, a clock that strikes one, wax, the storm over the stairs; the pot's lid, the tap, the letter, the clock's tick, the bored slipper, the hand's pats and the spoon, the cat; the flap's two knocks as it opens, and the clap after something looked out. A candle that is lit or put out is heard (`candle_lights`, `candle_out`), so a won room is a wave of them.
+- **Mended by measuring** (`tools/sound.py measure --sharp`): the Candelabra's and the Feather Duster's warnings swelled up and were heard a third of a second late, now at once and 3 to 4 dB louder; the Snuffer's scrape, all there is of it in the dark, is 6 dB louder; the Latchkey's, the Door Knocker's, the bell's, the hood's, the Crutch's and the hand's dull ones got an edge, and "Oops." is 4 dB louder.
+- **Size:** the music adds 5.2 MB, the small sounds 1.5 MB.
 
 ## Questions the owner has answered
 

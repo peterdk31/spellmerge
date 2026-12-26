@@ -25,11 +25,11 @@
    "path": [
     [
      0,
-     1400
+     1900
     ],
     [
      0.16,
-     2600
+     3000
     ]
    ],
    "wide": 0.4,
@@ -37,7 +37,7 @@
     "attack": 0.02,
     "decay": 0.16
    },
-   "gain": -5
+   "gain": -2
   },
   {
    "name": "tick",
@@ -45,6 +45,16 @@
    "pitch": 620,
    "ring": 0.05,
    "gain": -5
+  },
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1500,
+    "to": 6500
+   },
+   "last": 0.006,
+   "gain": -2
   }
  ],
  "room": {

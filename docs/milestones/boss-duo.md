@@ -158,4 +158,4 @@ Nothing until they stand: no node, texture or step of theirs is in a run without
 
 ## Left out for now
 
-A hall, music of their own (they are silent but for their sounds), and a place in any run.
+A place in any run. (Their hall came with the wizard's castle, CS8a, and their music with its CS10: `audio/music/boss_duo/`, the wizard's dance with the bad leg still in it, a waltz one step short.)

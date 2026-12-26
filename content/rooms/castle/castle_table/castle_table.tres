@@ -5,6 +5,8 @@
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_table/castle_table.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_shade.tres" id="shade_light"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_ambience.tres" id="ambience"]
 
 [resource]
 script = ExtResource("base")
@@ -13,6 +15,8 @@ display_name = "Under the Table"
 biome = &"castle"
 kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
+music = ExtResource("music")
+ambience = ExtResource("ambience")
 ground_shape = ExtResource("shape")
 ambient = 0.44
 body_lift = 1.25

@@ -8,10 +8,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/door_knocker/sounds/knocker_hums/knocker_hums.sound.json",
-			"recipe_hash": "sha256:85122339e6dfa997fb67584b294572552b19247a036af0672e432239beaddebf",
-			"audio_hash": "sha256:83f01e6e1c80a39ba0b9d7231d01f8a6729cc7ffd868472a939fa42d81b76ca2",
-			"loudness": -38.0,
-			"peak": -23.8
+			"recipe_hash": "sha256:dbe27bc50358ba9f7f6fd584efde542a70a683d7111c644e296e2c3c0f6a5050",
+			"audio_hash": "sha256:4ac11c313165590e656b3ce7c21a987c8ec643aaceb81370d00e64c9eaa71438",
+			"loudness": -33.0,
+			"peak": -18.0
 		},
 		{
 			"path": "content/enemies/door_knocker/sounds/knocker_hums/variants/2.ogg",
@@ -21,10 +21,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/door_knocker/sounds/knocker_hums/knocker_hums.sound.json",
-			"recipe_hash": "sha256:85122339e6dfa997fb67584b294572552b19247a036af0672e432239beaddebf",
-			"audio_hash": "sha256:15870f7bc002775ffdbe8f2363d884b8b953bf1193288b27ab75d8cc778e223e",
-			"loudness": -38.0,
-			"peak": -26.8
+			"recipe_hash": "sha256:dbe27bc50358ba9f7f6fd584efde542a70a683d7111c644e296e2c3c0f6a5050",
+			"audio_hash": "sha256:b39db962e470563acaafdbdd87c9f8ad8459712491ee35e89ccb8203a7fbf240",
+			"loudness": -33.0,
+			"peak": -19.7
 		},
 		{
 			"path": "content/enemies/door_knocker/sounds/knocker_hums/variants/3.ogg",
@@ -34,10 +34,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/door_knocker/sounds/knocker_hums/knocker_hums.sound.json",
-			"recipe_hash": "sha256:85122339e6dfa997fb67584b294572552b19247a036af0672e432239beaddebf",
-			"audio_hash": "sha256:24092ac9c09b6f8b7aeed3b5575d3e96d53e7792c7e781acb77f004782349373",
-			"loudness": -38.0,
-			"peak": -23.7
+			"recipe_hash": "sha256:dbe27bc50358ba9f7f6fd584efde542a70a683d7111c644e296e2c3c0f6a5050",
+			"audio_hash": "sha256:d67748aa6080a19ba22861bbc7c951241fb60ae68ee0d94bd66d5199e8c9e978",
+			"loudness": -33.0,
+			"peak": -17.2
 		},
 		{
 			"path": "content/enemies/door_knocker/sounds/knocker_hums/variants/4.ogg",
@@ -47,10 +47,10 @@
 			"tier": "good",
 			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
 			"prompt": "content/enemies/door_knocker/sounds/knocker_hums/knocker_hums.sound.json",
-			"recipe_hash": "sha256:85122339e6dfa997fb67584b294572552b19247a036af0672e432239beaddebf",
-			"audio_hash": "sha256:8ef371c92ac4f7547f305267cd9cf10a2454ab07f2a2425f8c5bd5089f88a700",
-			"loudness": -38.0,
-			"peak": -20.9
+			"recipe_hash": "sha256:dbe27bc50358ba9f7f6fd584efde542a70a683d7111c644e296e2c3c0f6a5050",
+			"audio_hash": "sha256:84173d0cd317d01161419e2b4fc13b536b5a14fff06b9f3a5faa6d562eb87670",
+			"loudness": -33.0,
+			"peak": -15.7
 		}
 	]
 }

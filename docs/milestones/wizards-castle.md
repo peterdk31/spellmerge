@@ -40,9 +40,26 @@ The first plan's pictures, on `shots/claude/castle-plan`, are out of date.
 | **Lights in the test room** | 9 | 8, three of them the wizard's own candle |
 | **Layers** | one painted floor picture, the candles and things on it | the same |
 
-**I would take B, with A's heap of wax as one of its rooms.** B is funnier, it tells the story in every room, and its floor is calmer, so shots show better. A is warmer, but a whole place of wax would look the same in every room.
+**The owner picked "B, with A's wax room"** (2026-12-26). B is funnier, it tells the story in every room, and its floor is calmer, so shots show better. A is warmer, but a whole place of wax would look the same in every room.
 
 **What each costs: the same.** One player and no foes, drawn in the web's way by the processor alone: a frame took 20.1 to 22.1 ms in A and 20.6 to 22.3 ms in B, with 17 draw calls in each. These numbers only compare A with B. They are from another day than the candles' numbers further down, so do not compare the two. **Not measured:** a graphics card, a web build, four players.
+
+**What the build must add to the pictures:**
+
+- **The castle's own colours:** candle gold and deep red on near-black, warm against black. Cold windows are only small accents. The pictures of B are still too grey and blue, and the marble must get warmer.
+- **The floor leads you.** In the pictures it is a little even. A worn strip of red carpet, the swept path, footprints, spills and crumbs lead from one door to the next.
+- **Large, clear shadows,** from candles, from the wizard and from whatever moves. The owner likes the levels much better with them.
+- **Dust and footprints may not look like a pool or a warning.** They get no bright edge, no ring and no colour of a spell.
+- **One rule for the wizard's things: what stands up stops you, and what lies flat does not.** The cup, the slipper, books and candlesticks stand as high as you. They stop bodies and shots, and throw a shadow. Letters, the key, the glasses and the sock lie flat. You walk over them, shots fly over them, and they throw none.
+- **Somebody lives in a few of them,** at most one in a room and not in every room. The cup could hold somebody who only talks, the slipper a chest. One slipper in the whole castle could be an ambush, and its eyes would show over the dark like any foe's.
+
+**The wizard's walk.** It happens seldom, and slowly.
+
+1. You feel the steps first: dust falls, and the flames lean.
+2. The candle's light comes, with a long shadow that crosses the floor ahead of the wizard.
+3. The wizard passes behind the arches, and never notices you.
+
+It is only drawn, and no rule reads it. The walk's candle may not hide a shot or a warning.
 
 **Rules the pictures taught:**
 
@@ -50,11 +67,11 @@ The first plan's pictures, on `shots/claude/castle-plan`, are out of date.
 - **Few flames, and small ones.** In the first try there were too many, and the shots drowned in them.
 - **The light is nearly white,** a little warm. A first try with orange light drowned every other colour.
 - **Big things must not flash white when they are hit.** The heap of wax did, and it hid everything round it.
-- **How dark a room is stays one number** (`RoomBase.ambient`, 0.012 now), so it is easy to change after the owner has tried the dark test room.
+- **How dark a room is stays one number** (`RoomBase.ambient`, 0.012 now), so it is easy to change. The owner picked "Black, as in the pictures" (2026-12-26), for about half of the rooms.
 
 ## Your light
 
-Built in the dark test room (CS1). The owner has still to try it.
+Built in the dark test room (CS1).
 
 **The rule in one sentence: a hall starts black, and every candle you light is a piece of the room you win back.**
 
@@ -296,9 +313,9 @@ Nothing comes from other files or other games.
 
 | Step | What | Sessions | Needs |
 | --- | --- | --- | --- |
-| **CS2** | The first room as it will look, the Kitchen, to play alone. Measured on the web, with four players | 1 | your pick of a look |
+| **CS2** | The first two rooms as they will look, the Corridor with the wizard's walk and the Kitchen, to play alone: the warm colours, the shadows, the rule for things. Measured on the web, with four players | 2 | nothing |
 | **CS3** | The enemies: art, attacks, the two pieces of AI | 2 | your yes to picture 09 |
-| **CS4** | The other five fight rooms, the Broom Cupboard, the stairs; tests for open eyes and no pits; eyes, rings and landing warnings eased at a dark hall's edge (below) | 3 | CS2, CS3 |
+| **CS4** | The other four fight rooms, the Broom Cupboard, the stairs; tests for open eyes and no pits; eyes, rings and landing warnings eased at a dark hall's edge (below) | 2 | CS2, CS3 |
 | **CS5** | The Snuffer: body, room, fight | 1 | CS3 |
 | **CS8a** | The front door, the cat flap and the front hall | 1 | CS2 |
 | **CS8b** | The castle in the world: always last, on the gardens, its door shut until the four are down, three bosses in one place, a line of rooms in this order. Counted over many worlds | 2 | CS4, CS5, CS8a |
@@ -319,18 +336,18 @@ CS2 and CS3 can run side by side, and so can CS4, CS5 and CS8a.
 
 | | Question | I would |
 | --- | --- | --- |
-| A | Which look: wax everywhere, or the floor nobody looks at? | **The floor,** with the wax as one of its rooms |
+| A | Which look: wax everywhere, or the floor nobody looks at? | **Answered, 2026-12-26: "B, with A's wax room".** |
 | B | Is a small castle right: six fight rooms and three bosses, 8 to 11 minutes? | **Yes.** It is the end of a long run |
 | C | Is the last gate the hole in the wizard's floor, torn open as the Favourite falls? | **Yes** |
 | D | The five new enemies: all of them? | **Yes,** and the Snow Globe last |
 
-**The first plan's questions,** from 2026-12-24. Only 3 is still open, until you have tried the dark test room. 1 is settled by your pick of the King, 4 is built as written, and 6 is built: the whole wizard, seen from behind.
+**The first plan's questions,** from 2026-12-24. All are settled. 1 is settled by your pick of the King, 4 is built as written, and 6 is built: the whole wizard, seen from behind.
 
 | # | Question | I would |
 | --- | --- | --- |
 | 1 | You said the bosses are thrown-out staffs. The Favourite is the one that was **never dropped**. May it be the exception? | **Yes.** It is thrown out too, in the last second of the game, because you beat it. That makes it the end of your rule and not a break of it. |
 | 2 | An older plan ([M2](M2-living-staffs.md)) has the **wizard as the very last boss,** casting with the Favourite. Is the wizard now never fought? | **Answered, 2026-12-24: "After the first win".** Your first win ends as written here, and he notices nothing. In a run after that, he can be fought as the very last boss, after the Favourite. His fight is designed with the owner in [wizard-boss.md](wizard-boss.md) (2026-12-26; in a run with him, the run is won only when he falls); it comes after CS9, and the ending above is made so that it can go on into it |
-| 3 | How dark is a dark hall: **black,** with only eyes, shots and warnings, or **dim**? | **Black,** as in picture 01, with dim as a setting for those who want it |
+| 3 | How dark is a dark hall: **black,** with only eyes, shots and warnings, or **dim**? | **Answered, 2026-12-26: "Black, as in the pictures".** A setting makes it brighter for those who want it |
 | 4 | Warning lanes of small foes are **off** today unless a player turns them on. In a black hall, always show them? | **Yes, in the dark only.** Without them you would be hit by something you had no way to see |
 | 5 | In the ending the wizard picks up **whoever stands nearest the desk.** Is that right, or should it be the one who did the most? | **Answered, 2026-12-24: "Whoever did the most damage".** |
 | 6 | Do we see the **whole wizard** from behind, or only a hat over the desk? | **The whole wizard,** never turning until the end. A hand must hold out the new cards and pick you up |

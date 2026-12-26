@@ -74,6 +74,7 @@ const MistPartingGpuScript := preload("res://gameplay/feel/mist_parting_gpu.gd")
 const MistTargetsScript := preload("res://gameplay/feel/mist_targets.gd")
 const MistMaskScript := preload("res://gameplay/feel/mist_mask.gd")
 const EffectsQualityScript := preload("res://gameplay/feel/effects_quality.gd")
+const WorldGlowScript := preload("res://gameplay/feel/world_glow.gd")
 const RectBuckets := preload("res://core/base/rect_buckets.gd")
 const NearPlacesScript := preload("res://gameplay/feel/near_places.gd")
 
@@ -216,6 +217,8 @@ var _view_boxes: ViewBoxesScript = ViewBoxesScript.new()
 var floor_marks: bool = FloorMarks.default_on()
 ## Spell light (null with the setting off, or with no projectile manager), and the setting.
 var light: SpellLightScript = null
+## The spells' light on the world (`world_glow.gd`), while there is a `light` (null: none).
+var glow: WorldGlowScript = null
 ## The barriers' shells (`barriers.gd`: a Shield's bubble of motes round an actor), stepped with
 ## the motes and drawn with their material.
 var barriers: BarriersScript = null
@@ -645,7 +648,10 @@ func step(now: float, table: ActorsScript = null) -> void:
 	if light != null:
 		light.step_cues(now)
 		carried_lights.step(table, now)
-		light.light_carried(carried_lights.rows, carried_lights.count)
+		glow.lights.flashes = flashes
+		glow.dark_place = RoomLightsScript.glow_in(DARK_AMBIENT, 1.0) if dark else Vector2(-1.0, 0.0)
+		glow.step(now, delta, projectiles, table.view if table != null else null, near, seen)
+		light.light_carried(carried_lights.rows, glow.uncover(carried_lights))
 		# With "Shadows" off the light is handed no blockers (`set_shadows`) and none are read.
 		if shadows != null and blockers.step(table, now, near):
 			light.set_blockers(blockers.boxes, blockers.bodies, blockers.count)
@@ -1308,16 +1314,26 @@ func play_light_part(part: Dictionary, cue: CueContextScript) -> void:
 	var strength: float = float(part.get("strength", LIGHT_STRENGTH))
 	var seconds: float = float(part.get("seconds", LIGHT_SECONDS))
 	var at: Vector2 = cue.point_of(part)
+	var core: Color = cue.tint
+	var ramp: int = cue.ramp
+	var look: int = cue.look
 	if part.has("color"):
-		light.flash(at, reach, strength, seconds, part["color"] as Color, 0, EXACT, _clock)
+		core = part["color"] as Color
+		ramp = 0
+		look = EXACT
 	elif bool(part.get("plain", false)):
-		light.flash(at, reach, strength, seconds, Color.WHITE, 0, 0, _clock)
+		core = Color.WHITE
+		ramp = 0
+		look = 0
 	elif bool(part.get("bare", false)):
-		light.flash(at, reach, strength, seconds, Color.WHITE, cue.ramp, 0, _clock)
+		core = Color.WHITE
+		look = 0
 	elif cue.color.a > 0.0:
-		light.flash(at, reach, strength, seconds, cue.color, 0, EXACT, _clock)
-	else:
-		light.flash(at, reach, strength, seconds, cue.tint, cue.ramp, cue.look, _clock)
+		core = cue.color
+		ramp = 0
+		look = EXACT
+	light.flash(at, reach, strength, seconds, core, ramp, look, _clock)
+	glow.flash(at, reach, strength, seconds, core, ramp, look)
 
 
 # --- Settings ----------------------------------------------------------------------------------
@@ -1546,6 +1562,7 @@ func _show_billows() -> void:
 func _quality_on_light() -> void:
 	light.set_grid_cell(quality.light_cell)
 	light.set_grid_smooth(quality.light_smooth)
+	glow.light_floors(quality.glow_floor)
 
 
 ## The floor's looks (`cover_flat.gd`'s materials) read the light from now on, in place of the last
@@ -1586,6 +1603,12 @@ static func _floor_key(material: ShaderMaterial) -> StringName:
 	return StringName("floor_%d" % material.get_instance_id())
 
 
+## What the spells' light reads of the spells this frame (`seen`; null: none).
+func hand_spells(seen: SpellsView) -> void:
+	if glow != null:
+		glow.spells = seen
+
+
 ## The floor's lights this frame (`cover_lights.gd`'s rows), for the light's next draw.
 func light_floor(rows: PackedFloat32Array, count: int) -> void:
 	if light != null:
@@ -1602,6 +1625,10 @@ func set_spell_light(on: bool) -> bool:
 
 func _make_light(on: bool) -> void:
 	spell_light = on
+	if glow != null:
+		RenderingServer.frame_pre_draw.disconnect(glow.hand_over)
+		glow.let_go()
+		glow = null
 	if light != null:
 		remove_child(light)
 		light.queue_free()
@@ -1617,6 +1644,11 @@ func _make_light(on: bool) -> void:
 		light.jobs = jobs
 		_light_rooms()
 		add_child(light)
+		glow = WorldGlowScript.new(light.grid)
+		glow.rooms = room_lights
+		glow.light = light
+		glow.jobs = jobs
+		RenderingServer.frame_pre_draw.connect(glow.hand_over)
 		# At the light's own z, drawn after its rect (tree order): over its dark, under the hub's black veil.
 		lamp_halos = LampHalosScript.new(LIGHT_Z)
 		add_child(lamp_halos)
@@ -1755,6 +1787,9 @@ func _notification(what: int) -> void:
 		for ahead: MaskAhead in _later_masks:
 			if ahead != null:
 				ahead.take()
+		# The bodies wear its paints and a worker may be making its picture.
+		if glow != null:
+			glow.let_go()
 		# What the GPU's parting made is the renderer's until let go.
 		_let_parting_gpu_go(false)
 
@@ -2083,6 +2118,8 @@ func lift_bodies(table: ActorsScript, delta: float) -> void:
 func _lay_rooms(grid: RoomGrid) -> void:
 	if room_lights.lay(grid):
 		_light_rooms()
+		if glow != null:
+			glow.new_world()
 
 
 ## The light where nothing lights it, onto the spell light (while there is one): the hub's dark, or the
@@ -2121,6 +2158,7 @@ func use_room(room: RoomBase) -> void:
 	ambient = room.ambient if room != null else 1.0
 	shade = room.shade if room != null else Color.WHITE
 	soft_light = room.light_fall() if room != null else 0.0
+	room_lights.one_room = room
 	room_lights.one_lift = room.body_lift if room != null else 1.0
 	room_lights.one_slow = room.slow_light if room != null else null
 	air.use(room.air if room != null else null)

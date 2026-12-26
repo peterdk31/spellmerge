@@ -265,7 +265,7 @@ About 8 seconds. **The camera does not move or zoom,** the picture shakes no mor
 
 The numbers of the rolled staffs are the middle of 20,000 staffs rolled by the game's own rules for each.
 
-**What it is good for: spells nobody else can build.** Example: three fire bolts. Where one hits, a slow ring goes out. Each shot of the ring ends in frost bolts, each of those opens a hanging ring of void, and each shot of that ends in a big hammer. That is one single spell of 20 cards, and the game's compiler took all 20. On the best rolled staff it is cut off after 12. **Such a chain costs only 45 mana,** so it is what must be watched first in the build.
+**What it is good for: spells nobody else can build.** Example: three fire bolts. Where one hits, a slow ring goes out. Each shot of the ring ends in frost bolts, each of those opens a hanging ring of void, and each shot of that ends in a big hammer. That is one single spell of 20 cards, and the game's compiler took all 20. On the best rolled staff it is cut off after 12. **Such a chain costs only 45 mana today, far too little for what it does. The build must give it a fair price** before anybody can find the staff.
 
 **It is not simply stronger.** With three ordinary rows of cards that fill it, or nearly, a full round takes 7.5 to 11 seconds and costs 70 to 190 mana. Held down all the time it is empty after 35 seconds with the hungriest of them, and after nearly 5 minutes with the thriftiest. From then on a full round comes only every 12 to 32 seconds. A fabled staff with as many of the same cards as fit takes 2 to 3 seconds a round and never runs dry. So for steady damage the fabled staff wins.
 

@@ -30,6 +30,12 @@ extends Resource
 ##   and aim, `run_room_scaled`, `run_room_leveled`) over the scaling within the biome
 ##   (`RunScaling`, as before). The start biome, entered with no boss down, is 1: a run of one biome
 ##   is unchanged.
+## - **Its last place** (`last_level`, the wizard's castle CS8b; empty: none, every place alike): the last
+##   of the definition's levels, set beside the one listed before it in every style (the style shapes the
+##   others alone), joined to it by its main join and no hidden one. Its door (that join) opens only once
+##   every boss outside it is down (Flow's `WorldJoins`), and until then none of it is laid.
+## - **How the run ends there** (`last_ending`, one of ENDINGS): by the last gate where the last boss fell,
+##   as every world does, or by an ending of the place's own.
 ## - **Its unlock** (`bosses_unlock`, decision 18): the save flag a run earns once every biome's boss of
 ##   a world of more than one biome is down.
 
@@ -39,6 +45,11 @@ const STYLE_BRANCHING: StringName = &"branching"
 const STYLE_LOOP: StringName = &"loop"
 const STYLE_HUB: StringName = &"hub"
 const STYLES: Array[StringName] = [STYLE_LONG, STYLE_BRANCHING, STYLE_LOOP, STYLE_HUB]
+## How a run ends in its last place (`last_ending`): the last gate, or the place's own ending (Flow's
+## `_own_ending`; the gate stands in while it has none).
+const ENDING_GATE: StringName = &"gate"
+const ENDING_OWN: StringName = &"own"
+const ENDINGS: Array[StringName] = [ENDING_GATE, ENDING_OWN]
 ## The most biomes a world may hold, and hidden joins a pair may have.
 const MOST_BIOMES: int = 8
 const MOST_HIDDEN: int = 8
@@ -60,6 +71,11 @@ const MOST_HIDDEN: int = 8
 ## biome, and for each biome's boss down as it is first entered.
 @export_range(0.0, 4.0, 0.025) var depth_step: float = 0.0
 @export_range(0.0, 4.0, 0.025) var boss_step: float = 0.0
+## The level (`MapRules.level_id`) that is the world's last place: the last the definition lists. Empty:
+## none. A world that holds fewer biomes than are listed (`biomes_held`) has none either.
+@export var last_level: StringName = &""
+## How the run ends as the last place's last boss falls (one of ENDINGS). Read only with a last place.
+@export var last_ending: StringName = ENDING_GATE
 ## The save flag a run earns once every biome's boss of its world is down, win or not, in a world of
 ## more than one biome (OW12). The Run area says it (`unlock_gained`) and the view writes it to the save
 ## (hud/panels/save_keeper.gd). Empty: none, as in every run since the first world holds every place
@@ -70,6 +86,12 @@ const MOST_HIDDEN: int = 8
 ## How many biomes a world of `count` listed biomes holds.
 func held(count: int) -> int:
 	return count if biomes_held <= 0 else mini(biomes_held, count)
+
+
+## The index of the last place among `biomes` (a run's), -1 for a world without one.
+func last_place(biomes: Array[MapRules]) -> int:
+	var at: int = held(biomes.size()) - 1
+	return at if last_level != &"" and at > 0 and biomes[at] != null and biomes[at].level_id() == last_level else -1
 
 
 ## The scale a biome `depth` main joins from the start biome, first entered with `bosses` biomes'
@@ -88,7 +110,8 @@ static func style_at(index: int) -> StringName:
 ## from `content` and `shapes`, one line each (`name`: the run's): its numbers out of range; no style
 ## with a weight; more biomes held than MOST_BIOMES (fewer listed than `biomes_held`: all of them); no room kind `rest_kind`; a biome past the first whose
 ## start room is not of it, or with no template of it with two sockets (one kept for the main join,
-## one for the way on); a biome past the first that is the start room alone; a scaling step below 0.
+## one for the way on); a biome past the first that is the start room alone; a scaling step below 0; a
+## `last_level` that is not the last biome listed (or the only one), a `last_ending` unknown.
 func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictionary, name: String) -> PackedStringArray:
 	var found := PackedStringArray()
 	if style_weights.size() != STYLES.size():
@@ -110,6 +133,10 @@ func world_problems(biomes: Array[MapRules], content: RunContent, shapes: Dictio
 		found.append("%s: world bosses_unlock '%s' is not a save flag (letters, digits and _)." % [name, bosses_unlock])
 	if biomes_held < 0 or held(biomes.size()) > MOST_BIOMES:
 		found.append("%s: biomes_held %d; 0 (all) or more, %d at most held." % [name, biomes_held, MOST_BIOMES])
+	if last_level != &"" and (biomes.size() < 2 or biomes[-1] == null or biomes[-1].level_id() != last_level):
+		found.append("%s: the world's last place '%s' (last_level) is not the last of its biomes, with one before it." % [name, last_level])
+	if not ENDINGS.has(last_ending):
+		found.append("%s: last_ending '%s' is none of %s." % [name, last_ending, ENDINGS])
 	if not found.is_empty() or biomes.size() < 2:
 		return found
 	if content.kind(rest_kind) == null:

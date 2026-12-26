@@ -11,7 +11,7 @@ extends "res://tests/bots/wizard_fight.gd"
 ## FARS), `--players=` how many walk; `--limit=` the seconds after which it gives up.
 
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
-const POLICIES: int = 4
+const POLICIES: int = 7
 const PlannerScript := preload("res://tests/support/way_planner.gd")
 const LEG: int = 32
 const AHEAD: int = 104
@@ -29,6 +29,9 @@ const FARS: Array[Vector2] = [Vector2(100.0, 170.0), Vector2(60.0, 110.0), Vecto
 const BLOW: float = 26.0
 const ROUND_HIM: Array[StringName] = [&"katana", &"hammer", &"scythe"]
 const BLOW_LASTS: int = 12
+## How far past a blow's edge they walk (its own size with it), and how near him they walk round him.
+const CLEAR_BY: float = 16.0
+const KEEPS_OFF: float = 50.0
 
 
 ## A seat that walks a list of ways, one each `PlannerScript.STEP` ticks.
@@ -65,6 +68,8 @@ var _hits: Array[Array] = []
 var _blows: Array[Vector4] = []
 ## The hits since it last came further, in words, by the attack under way: what stops it.
 var _by: Dictionary[String, int] = {}
+## How far his widest blow without a hollow middle reaches.
+var _all_round: float = 0.0
 var _tick_node: Node = null
 
 
@@ -85,6 +90,10 @@ func play() -> void:
 	var grid: RoomGrid = _boss.projectiles.grid()
 	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
 	_tick_node.set_physics_process(false)
+	for hand in _boss.caster.staff_count:
+		var sense: CastSense = _boss.caster.next_cast_sense(hand)
+		if sense != null and sense.strikes_from == 0.0 and sense.close_reach > 30.0 and sense.close_reach < 120.0 and sense.reach > 0.0:
+			_all_round = maxf(_all_round, sense.close_reach)
 	var legs: int = ceili(_seconds * 60.0 / LEG)
 	var walk: Array[Leg] = []
 	var began: int = Time.get_ticks_msec()
@@ -168,7 +177,23 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	return leg
 
 
-## The way seat `seat` walks now by the policy: away from him, round him one way or the other, clear of what it sees.
+## The blow he winds up now: from how near and how far it strikes (ZERO: none).
+func _blow_now() -> Vector2:
+	var brain: AIBrain = (_boss.controller as AIController).brain
+	var plan: AttackPlan = AIAttackPlans.current(brain) if brain.state == AIBrain.State.ATTACK else null
+	if plan == null:
+		return Vector2.ZERO
+	for hand in _boss.caster.staff_count:
+		if not _boss.spells.is_winding(_boss.id, hand):
+			continue
+		var sense: CastSense = _boss.caster.next_cast_sense(hand)
+		if sense != null and sense.close_reach > 30.0 and sense.close_reach < 120.0:
+			return Vector2(sense.strikes_from, sense.close_reach)
+	return Vector2.ZERO
+
+
+## The way seat `seat` walks now by the policy: away from him, round him one way or the other, clear of what it sees; from
+## the fifth on out of a blow he winds up (or in under one that lands farther out), else clear of what it sees, or round him.
 func _way_by(seat: int) -> int:
 	var wizard: Actor = _wizards[seat]
 	var off: Vector2 = wizard.place() - _boss.place()
@@ -177,6 +202,15 @@ func _way_by(seat: int) -> int:
 		1: to = to.rotated(PI * 0.4)
 		2: to = to.rotated(-PI * 0.4)
 		3: to = _reader.way_out(wizard, _boss.place(), _planner.box.grow(-40.0)) - wizard.place()
+	if _policy >= 4:
+		var blow: Vector2 = _blow_now()
+		var far: float = off.length()
+		if blow != Vector2.ZERO and far < blow.y + CLEAR_BY and far > blow.x - CLEAR_BY:
+			to = -off.normalized() if blow.x > CLEAR_BY and far - blow.x < blow.y - far else off.normalized()
+		elif _policy == 4 or far < KEEPS_OFF:
+			to = _reader.way_out(wizard, _boss.place(), _planner.box.grow(-60.0)) - wizard.place()
+		else:
+			to = to.rotated(PI * (0.5 if _policy == 5 else -0.5))
 	if to.length() < 0.5:
 		return PlannerScript.WAYS
 	var way: int = posmod(roundi(to.angle() / TAU * PlannerScript.WAYS), PlannerScript.WAYS)
@@ -240,7 +274,7 @@ func _on_perfect_hit(_by_whom: int, target: Node, amount: float, _where: Vector2
 		var middle: Vector2 = wizard.place() + wizard.body_offset
 		if ROUND_HIM.has(card):
 			var him: Vector2 = _boss.place() + wizard.body_offset
-			_blows.append(Vector4(him.x, him.y, him.distance_to(middle) + 6.0, _at))
+			_blows.append(Vector4(him.x, him.y, maxf(him.distance_to(middle) + 6.0, _all_round), _at))
 		else:
 			_blows.append(Vector4(middle.x, middle.y, BLOW, _at))
 	var what: String = "attack %d %s %s" % [(_boss.controller as AIController).brain.attack_next, kind, card]

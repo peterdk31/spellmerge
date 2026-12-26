@@ -284,13 +284,18 @@ func _ready() -> void:
 ## Move time on: lifetimes, the totems and the souls.
 func step(delta: float) -> void:
 	_clock += delta
-	board.step(delta)
+	var table: ActorsScript = _actor_table()
+	var stopped: StoppedTime = table.stopped if table != null and table.stopped.left > 0.0 else null
+	if stopped == null:
+		# The teams' attacks take turns by its clock: it waits while either team's time stands.
+		board.step(delta)
 	if _live == 0:
 		if not TreeLater.held():
 			_write_views()
 		return
 	for row in POOL_SIZE:
-		if _kind[row] == &"":
+		if _kind[row] == &"" or (stopped != null and stopped.stands(table.team_of(_owner[row]))):
+			# None, or its owner's time stands still (`StoppedTime`), and its own with it.
 			continue
 		_left[row] -= delta
 		if _left[row] <= 0.0:

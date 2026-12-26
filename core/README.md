@@ -49,6 +49,7 @@ Its code is split by job, as the projectile manager's is; its state is not. `spe
 | fires | `spell_fires.gd` | waiting launches, a trigger's fires and their pacing, an event's payloads, the jump ring |
 | strikes | `spell_strikes.gd` | the ray hit path, strikes, blasts, `_shoot_ray` and its guard, floor and passed elements |
 | lasting | `spell_lasting.gd` | the carriers that last (`_lc_*`) and their timers, a totem's rhythm (`TOTEM_ROW`) |
+| standing | `spell_standing.gd` | what stands while time is stopped (core/actors/README.md, "Time standing still"): puts off the moments of whoever stands, and hands a carrier its `StandingRows` |
 | zaps | `spell_zaps.gd` | zaps, sparks and magnets |
 | hits | `spell_hits.gd` | the event handlers (`_on_hit`, `_on_expired`, ...), a hit's cards, infusion |
 

@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha;
+#include "res://core/display/time_drain.gdshaderinc"
 // The Last Mourner's shroud (docs/milestones/graveyard.md, "The body"; the owner's pick D of
 // 2026-12-22): a hooded robe of light, see-through and lit from inside, a sad face in the dark of
 // its hood, tears of light, a hem that comes apart into wisps, and a soft glow round all of it.
@@ -304,4 +305,5 @@ void fragment() {
 		COLOR.a *= 1.0 - (hollow > 0.0 ? 0.0 : lets_through * beam * (1.0 - core.a));
 	}
 	COLOR *= vec4(tint.rgb * tint.a, tint.a);
+	COLOR.rgb = drained(COLOR.rgb);
 }

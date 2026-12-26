@@ -15,6 +15,9 @@ const RegistryScript := preload("res://core/registry/registry.gd")
 ## the pot in its hearth, the tap over its sink, a clock and his coats.
 const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap", "Pendulum", "ClockGlass", "Coat"]
 
+## Further up than any wall rises (px).
+const UP_MOST: float = 1000.0
+
 var templates: Array[RoomBase] = []
 ## Each template's layout, one instance, by id.
 var layouts: Dictionary[StringName, Node] = {}
@@ -135,13 +138,16 @@ func test_decoration_has_no_collision() -> void:
 				check_equal(_collision_nodes_below(child), 0, "%s: collision objects under %s" % [room.id, child.name])
 
 
+## What a crypt room stands on its north lip (`RoomScan.ON_THE_LIP`) rises over it, where nobody walks, but goes no
+## further to its sides.
 func test_decoration_stays_inside_the_room() -> void:
 	for room in templates:
 		var layout: Node = _layout(room)
 		var bounds: Rect2 = RoomScan.wall_bounds(layout)
 		for child in layout.get_children():
 			if child.name != "Walls":
-				_check_sprites_inside(room, child, bounds)
+				var lip: bool = RoomScan.ON_THE_LIP.has(child.name)
+				_check_sprites_inside(room, child, Rect2(bounds.position.x, -UP_MOST, bounds.size.x, bounds.end.y + UP_MOST) if lip else bounds)
 
 
 ## A rubble or skull lies on the floor, never over a wall or a pillar's base, which draw under it;

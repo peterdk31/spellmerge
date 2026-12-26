@@ -7,8 +7,8 @@
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="5"]
 [ext_resource type="Texture2D" path="res://content/props/tombstone_tilted/cracking@2x.png" id="6"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="7"]
-[ext_resource type="Texture2D" path="res://content/props/tombstone_tilted/splitting@2x.png" id="8"]
-[ext_resource type="Texture2D" path="res://content/props/tombstone_tilted/falling@2x.png" id="9"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_slab/splitting@2x.png" id="8"]
+[ext_resource type="Texture2D" path="res://content/props/tombstone_slab/falling@2x.png" id="9"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="10"]
 [ext_resource type="Resource" path="res://content/props/crypt_pillar/stone_stats.tres" id="12"]
 

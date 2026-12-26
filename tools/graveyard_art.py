@@ -645,19 +645,10 @@ def mourner_stone() -> list[Part]:
     ]
 
 
-def _settled(stone: list[Part], turn: float, deep: float) -> list[Part]:
-    """`stone` as the years left it: leaning by `turn` (radians) and gone `deep` units into the ground."""
-    ground = remembered(lambda x, y: y < 45.4 and 0.6 < x < TOMB_W - 0.6)
-    return [clipped(part, ground) for part in about(stone, (24.0, 44.0), 0.0, deep, turn)]
-
-
-# The last three are the first ones, years later: the same cover, so a room's stones stand unevenly by their art alone.
-STONES: dict[str, Callable[[], list[Part]]] = {
-    "round": round_stone, "slab": slab_stone, "ring": ring_stone, "mourner": mourner_stone,
-    "leaning": lambda: _settled(round_stone(), -0.2, 2.0),
-    "tilted": lambda: _settled(slab_stone(), 0.17, 3.0),
-    "sunk": lambda: _settled(round_stone(), 0.1, 9.0),
-}
+STONES: dict[str, Callable[[], list[Part]]] = {"round": round_stone, "slab": slab_stone, "ring": ring_stone, "mourner": mourner_stone}
+# Two of them years later: which one it is, how far it leans (radians) and how deep it has sunk (units). Only their look
+# until the first crack is their own: the blow knocks one upright, and from there it is the stone it always was.
+SETTLED: dict[str, tuple[str, float, float]] = {"leaning": ("round", -0.2, 2.0), "tilted": ("slab", 0.17, 3.0)}
 
 # The cuts a stone breaks along (its frame's units), the same for every shape: `BREAK_HIGH` across
 # its shoulders, `BREAK_LOW` just over its foot, `BREAK_DOWN` between them; and its upper left corner.
@@ -759,6 +750,23 @@ def tomb_cracking(shape: str, frame: int) -> list[Part]:
     """A crack runs down it and a chip jumps off its shoulder to the grass."""
     chip = [None, (36.0, 11.0), (38.6, 12.4), (40.2, 20.6), (41.0, 33.4), (41.4, 45.0)][frame]
     return _broken(shape, crack_a=(0, 3, 4, 6, 7, 8)[frame], chips=[(chip[0], chip[1], 2.6)] if chip else None)
+
+
+# How much of its lean and its depth it still has, a frame each of its cracking.
+RIGHTING: tuple[float, ...] = (1.0, 1.0, 0.72, 0.34, 0.08, 0.0)
+
+
+def tomb_settled(shape: str, frame: int) -> list[Part]:
+    """The stone `shape` of SETTLED as it cracks: its cracks and its chip are the upright one's."""
+    of, turn, deep = SETTLED[shape]
+    left = RIGHTING[frame]
+    if left == 0.0:
+        return tomb_cracking(of, frame)
+    ground = remembered(lambda x, y: y < 45.4 and 0.6 < x < TOMB_W - 0.6)
+    upright = tomb_cracking(of, frame)
+    before, after = len(_tomb_ground()), len(_tomb_front()) + int(frame > 0)
+    stone = [clipped(part, ground) for part in about(upright[before:-after], (24.0, 44.0), 0.0, deep * left, turn * left)]
+    return upright[:before] + stone + upright[-after:]
 
 
 REST_CHIP = (41.4, 45.0, 2.6)
@@ -1136,6 +1144,10 @@ def looks() -> dict[Path, Look]:
         out[folder / "cracking@2x.png"] = (lambda f, s=shape: tomb_cracking(s, f), CRACKING, TOMB_W, TOMB_H)
         out[folder / "splitting@2x.png"] = (lambda f, s=shape: tomb_splitting(s, f), SPLITTING, TOMB_W, TOMB_H)
         out[folder / "falling@2x.png"] = (lambda f, s=shape: tomb_falling(s, f), FALLING, TOMB_W, TOMB_H)
+    for shape in SETTLED:
+        folder = PROPS / f"tombstone_{shape}"
+        still(folder / "intact@2x.png", lambda s=shape: tomb_settled(s, 0), TOMB_W, TOMB_H)
+        out[folder / "cracking@2x.png"] = (lambda f, s=shape: tomb_settled(s, f), CRACKING, TOMB_W, TOMB_H)
     out[PROPS / "tombstone_mourner/light@2x.png"] = (grave_light, LANTERN_FRAMES, TOMB_W, TOMB_H)
     still(PROPS / "staff_stump/still@2x.png", stump, 16, 24)
     still(PROPS / "open_grave/still@2x.png", open_grave, GRAVE_W, GRAVE_H)

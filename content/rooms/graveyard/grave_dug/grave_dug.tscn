@@ -17,7 +17,6 @@
 [ext_resource type="Resource" path="res://content/props/staff_stump/staff_stump.tres" id="staff_stump"]
 [ext_resource type="Resource" path="res://content/props/tombstone_ring/tombstone_ring.tres" id="tombstone_ring"]
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
-[ext_resource type="Resource" path="res://content/props/tombstone_sunk/tombstone_sunk.tres" id="tombstone_sunk"]
 [ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
@@ -457,7 +456,7 @@ prop = ExtResource("open_grave")
 [node name="TombstoneRound1" type="Node2D" parent="Props"]
 position = Vector2(416, 112)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_sunk")
+prop = ExtResource("tombstone_round")
 
 [node name="TombstoneRound2" type="Node2D" parent="Props"]
 position = Vector2(112, 440)

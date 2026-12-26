@@ -77,6 +77,18 @@ Picture 01 is a fight room, 02 and 03 the boss's arena.
 - **An open grave is flat decor.** It never drops a wizard: a hole in a bullet hell floor would be a second thing to watch.
 - **Any stuck staff might be a foe.** Most in a fight room are only decor. A Fallen Staff among a room's enemies rises from the ground (the `rise` spawn style) looking just like them, so the boss's trick is taught before the boss.
 
+### The last light
+
+The owner, 2026-12-26: "revisit the other biomes and see if you can increase their visual identity aswell", and of the pictures shown: "A in violet, C once", with "Graveyard: a bay". This is what the biome looks like now; where the table above says otherwise (its cold blue, the moonlit pools, `crypt_edge`), this holds.
+
+- **A, everywhere: the sun has just set behind a wood of giant dead staffs** along the north edge of every room. A thin dying red line lies on the ground behind them under a violet sky; pale violet light falls between them in long strips over the graves, and the great ones throw long shades. The staffs have bone-white edges, the lanterns' cold blue is the accent, and no gold or red lies on the floor (the castle's colours).
+- **C, once: it faces the light.** The sun is gone at the fountain (`grave_fountain`). One giant, its eyes shut, still holds a pale ghost light, and its rays run out over the room.
+- **A bay:** the clearing, the lanes, the neck and the family's plot have a rise at the north edge where one giant stands inside the room, half as tall again as the wood, its shade over the floor.
+- **Each room is an idea of its own**, said in its `<room>.dusk.json`. The hall's: every staff bows towards the gap in the middle, where the widest light falls on the floor; the wood mourns with its boss.
+- The ground is violet (`grave_turf`, `grave_earth`, `grave_edge`), the mist violet and thinner over the middle, the light as dark as it was. No room's cover, spawns, sockets or zones moved.
+
+How a room is dressed: content/rooms/README.md, "The graveyard".
+
 ### Rooms
 
 - **Eight fight rooms** to begin with: 704×416 to 960×576, two or three sockets on the 32 px grid. Each is one idea: a path between rows of stones; a fenced plot with a gap; three open graves in a ring; a tree in the middle; a long lane; a crowded corner and an empty one; two plots joined by a neck; a round clearing. With four mirrorings each that is 32 places, enough for a level's fights.

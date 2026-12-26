@@ -20,7 +20,6 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
 [ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
 [ext_resource type="Resource" path="res://content/props/tombstone_leaning/tombstone_leaning.tres" id="tombstone_leaning"]
-[ext_resource type="Resource" path="res://content/props/tombstone_sunk/tombstone_sunk.tres" id="tombstone_sunk"]
 [ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_broad@2x.png" id="dusk_lane_broad"]
@@ -510,7 +509,7 @@ prop = ExtResource("tombstone_tilted")
 [node name="TombstoneRound3" type="Node2D" parent="Props"]
 position = Vector2(192, 168)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_sunk")
+prop = ExtResource("tombstone_round")
 
 [node name="TombstoneSlab3" type="Node2D" parent="Props"]
 position = Vector2(256, 168)
@@ -550,7 +549,7 @@ prop = ExtResource("tombstone_tilted")
 [node name="TombstoneRound6" type="Node2D" parent="Props"]
 position = Vector2(192, 280)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_sunk")
+prop = ExtResource("tombstone_leaning")
 
 [node name="Lantern1" type="Node2D" parent="Props"]
 position = Vector2(344, 120)

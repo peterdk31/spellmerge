@@ -18,7 +18,6 @@
 [ext_resource type="Resource" path="res://content/props/open_grave/open_grave.tres" id="open_grave"]
 [ext_resource type="Resource" path="res://content/props/staff_stump/staff_stump.tres" id="staff_stump"]
 [ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
-[ext_resource type="Resource" path="res://content/props/tombstone_sunk/tombstone_sunk.tres" id="tombstone_sunk"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_tree@2x.png" id="dusk_shade_tree"]
@@ -27,6 +26,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_leaf@2x.png" id="dusk_shade_leaf"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_star@2x.png" id="dusk_shade_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
+[ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
 
 [sub_resource type="AtlasTexture" id="dusk_1"]
 atlas = ExtResource("dusk_lane_thin")
@@ -643,7 +643,7 @@ prop = ExtResource("bare_tree")
 [node name="TombstoneRound1" type="Node2D" parent="Props"]
 position = Vector2(316, 300)
 script = ExtResource("prop_stand_in")
-prop = ExtResource("tombstone_sunk")
+prop = ExtResource("tombstone_round")
 
 [node name="TombstoneSlab1" type="Node2D" parent="Props"]
 position = Vector2(452, 206)

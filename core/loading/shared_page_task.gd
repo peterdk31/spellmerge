@@ -11,10 +11,11 @@ extends "res://core/loading/load_task.gd"
 
 ## How the paths begin of what only a floor's bake draws (`FloorBake`), never anything among the bodies, so it is
 ## left off: the ground art, what lies on the shore, and the gardens' wide flat pictures (windows' light, thickets, beds' soil, raked lines). And the
-## graveyard's last light: its strips and shades are the bake's, and the wood behind its rooms is one sheet of its own.
+## graveyard's last light: its strips and shades are the bake's, and the wood behind its rooms is one sheet of its own; its
+## giants are as big as four foes and stand one in a few rooms, so each is its own draw call there and no place's page holds it.
 const SKIP_DIRS: PackedStringArray = [
 	"res://art/grounds/", "res://content/rooms/gardens/night/", "res://content/rooms/gardens/lying/rake", "res://art/tilesets/gardens/bed_",
-	"res://content/rooms/shore/lying/", "res://content/rooms/graveyard/dusk/",
+	"res://content/rooms/shore/lying/", "res://content/rooms/graveyard/dusk/", "res://content/props/giant_",
 ]
 ## Textures read a unit (a frame of the loading screen).
 const READ_A_UNIT: int = 16

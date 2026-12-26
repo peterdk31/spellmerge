@@ -600,8 +600,8 @@ def strongroom() -> Sheet:
             else:
                 glow = max(0.0, 1 - math.hypot((x - DOOR_AT) / half, (up - 12) / 60))
                 low, high = stepped(glow**0.6, 7, grain.at(i, j)), stepped(max(0.0, glow * 1.9 - 0.7), 6, grain.at(i + 5, j))
-                colour = tuple(a + (b - a) * min(1.0, low) for a, b in zip((62, 74, 28), (160, 180, 60)))
-                colour = tuple(round(a + (b - a) * max(0.0, min(1.0, high))) for a, b in zip(colour, (238, 245, 176)))
+                colour = tuple(a + (b - a) * min(1.0, low) for a, b in zip((40, 74, 24), (118, 184, 48)))
+                colour = tuple(round(a + (b - a) * max(0.0, min(1.0, high))) for a, b in zip(colour, (222, 250, 150)))
                 if _on_staff(staffs, x, up, 1.8, 7.0):
                     colour = (29, 36, 20)
                 bar = (x - DOOR_AT + 3.5) % 10.6
@@ -666,7 +666,7 @@ def strongroom_light() -> Sheet:
             if bar:
                 lit *= 0.3 + 0.7 * smooth(0.1, 0.75, t)
             if lit > 0:
-                sheet.over(i, j, rgb("#dcea82"), 0.42 * stepped(lit, 11, grain.at(i, j)))
+                sheet.over(i, j, rgb("#a8dc4e"), 0.5 * stepped(lit, 11, grain.at(i, j)))
     return sheet
 
 
@@ -717,9 +717,9 @@ def bank_light(half: float, reach: float, seed: int) -> Sheet:
                 continue
             # Its rays spread from behind it, not from one point: a hundred small lights.
             turn = math.atan2(y + half * 1.1, x)
-            light = (1 - far) ** 1.25 * (0.86 + 0.2 * rays.deep(turn * 7.0, seed, 2))
+            light = (1 - far) ** 1.1 * (0.86 + 0.2 * rays.deep(turn * 7.0, seed, 2))
             light = max(0.0, stepped(light, 14, grain.at(i, j)))
-            sheet.over(i, j, PALE, 0.52 * light)
+            sheet.over(i, j, PALE, 0.68 * light)
             sheet.over(i, j, white, 0.55 * max(0.0, light - 0.58))
     return sheet
 

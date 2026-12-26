@@ -127,8 +127,8 @@ texture = ExtResource("cn_wax_drops")
 [node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(620, 42)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
-metadata/light_reach = 210
-metadata/light_strength = 0.85
+metadata/light_reach = 230
+metadata/light_strength = 1
 metadata/light_flicker = 0.12
 
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]

@@ -99,11 +99,12 @@ metadata/light_flicker = 0.12
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(570, 20)
 
-[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side"]]
+[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
 texture_filter = 1
 position = Vector2(632, 48)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_step_ladder")
+metadata/casts = 42.0
 
 [node name="FloorKept" type="Node2D" parent="."]
 

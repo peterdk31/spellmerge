@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/crypt_puzzle_beam/crypt_puzzle_beam_ground.tscn" id="2_ground"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="cb_socket"]
@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_mid_b.tscn" id="cn_bank_mid_b"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/bank_light_small@2x.png" id="cn_bank_light_small"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
+[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/step_ladder@2x.png" id="cn_step_ladder"]
+[ext_resource type="Texture2D" path="res://art/tilesets/crypt/candles_stand@2x.png" id="cn_candles_stand"]
 
 [sub_resource type="CanvasItemMaterial" id="glow_add"]
 blend_mode = 1
@@ -76,6 +78,20 @@ metadata/light_flicker = 0.12
 
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(104, 31)
+
+[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
+texture_filter = 1
+position = Vector2(166, 52)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_step_ladder")
+metadata/casts = 42.0
+
+[node name="LaidCandlesStand1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
+texture_filter = 1
+position = Vector2(66, 64)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("cn_candles_stand")
+metadata/casts = 30.0
 
 [node name="FloorKept" type="Node2D" parent="."]
 

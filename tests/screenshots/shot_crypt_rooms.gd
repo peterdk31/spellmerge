@@ -2,7 +2,8 @@ extends "res://tests/support/screenshot.gd"
 ## The crypt's rooms as they are played (docs/milestones/crypt-looks.md, "The candle bank"): the whole room from
 ## further off as `crypt_<room>_whole`, and, where foes come, a fight in it as `crypt_<room>`: the wizard at the
 ## players' places, foes at the enemies', everyone's shots in the air. `SHOTS_PART=arena_01,crypt_lair`, say:
-## those rooms alone; `SHOTS_LOOK=whole` leaves the fights out;
+## those rooms alone; `SHOTS_LOOK=whole` leaves the fights out,
+## `SHOTS_LOOK=party` has four wizards of all colours fight with fire, the whole room in the picture (`crypt_<room>_party`);
 ## `SHOTS_MIRROR=2` lays them mirrored (`PieceShape.MIRROR_X` 1, `MIRROR_Y` 2), as `crypt_<room>_whole_mirror_2`.
 
 const PinnedRunScript := preload("res://bench/pinned_run.gd")
@@ -53,6 +54,8 @@ const ROOMS: Dictionary[String, RoomBase] = {
 ## How far before its place a shot starts (px).
 const REACH: float = 15.0
 
+var _party: bool = false
+
 
 func _init() -> void:
 	pin_room = false
@@ -62,7 +65,9 @@ func _init() -> void:
 func take() -> void:
 	if not need(["PlayerInput", "Flow", "Spells", "Feel", "Cover"]):
 		return
-	root.get_node("PlayerInput").call("add_virtual_device", 0)
+	_party = OS.get_environment("SHOTS_LOOK") == "party"
+	for seat in 4 if _party else 1:
+		root.get_node("PlayerInput").call("add_virtual_device", seat)
 	var asked: PackedStringArray = OS.get_environment("SHOTS_PART").split(",", false)
 	var fights: bool = OS.get_environment("SHOTS_LOOK") != "whole"
 	for shot_name: String in ROOMS:
@@ -84,6 +89,11 @@ func _room(shot_name: String, room: RoomBase, fights: bool) -> void:
 	var places: PackedVector2Array = _points(room, &"EnemySpawns")
 	if fights and mirror == 0 and not places.is_empty():
 		await _fight(shot_name, wizard, _middle(_points(room, &"PlayerSpawns")), places)
+		if _party:
+			await _party_fight(shot_name, room, places)
+			flow.call("stop_run")
+			await settle(10)
+			return
 	await _whole(shot_name + "_whole" + ("_mirror_%d" % mirror if mirror != 0 else ""), room)
 	flow.call("stop_run")
 	await settle(10)
@@ -127,6 +137,27 @@ func _fight(shot_name: String, wizard: Actor, at: Vector2, places: PackedVector2
 			_cast(foes[i], places[i] + way * REACH, way)
 		await settle(9)
 	await shot("crypt_" + shot_name)
+
+
+## Four wizards at the players' places, fire from all of them at what foes are left.
+func _party_fight(shot_name: String, room: RoomBase, places: PackedVector2Array) -> void:
+	var spots: PackedVector2Array = _points(room, &"PlayerSpawns")
+	var wizards: Array[Actor] = []
+	for seat in 4:
+		var wizard := root.get_node("Flow").call("get_wizard", seat) as Actor
+		if wizard != null:
+			_install(wizard, [&"plus_two", &"fire", &"bolt"])
+			wizards.append(wizard)
+	if wizards.size() < 4:
+		fail("%d of four wizards in %s" % [wizards.size(), room.id])
+	for volley in 4:
+		for i in wizards.size():
+			var at: Vector2 = spots[i % spots.size()]
+			wizards[i].set_place(at)
+			var way: Vector2 = at.direction_to(places[i % places.size()])
+			_cast(wizards[i], at + way * REACH, way)
+		await settle(9)
+	await _whole(shot_name + "_party", room)
 
 
 ## The whole room in one picture, what stands over its lips too. Feel is held for it: its party camera eases the zoom back every frame.

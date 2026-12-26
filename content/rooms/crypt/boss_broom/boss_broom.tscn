@@ -125,15 +125,15 @@ position = Vector2(456, 46)
 [node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(236, 42)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
-metadata/light_reach = 230
-metadata/light_strength = 0.8
+metadata/light_reach = 256
+metadata/light_strength = 1
 metadata/light_flicker = 0.12
 
 [node name="BankLight2" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(376, 42)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
-metadata/light_reach = 230
-metadata/light_strength = 0.8
+metadata/light_reach = 256
+metadata/light_strength = 1
 metadata/light_flicker = 0.12
 
 [node name="Lying" type="Node2D" parent="." groups=["north_side"]]

@@ -73,7 +73,7 @@ texture = ExtResource("cn_strongroom_light")
 
 [node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(440, 40)
-metadata/light_tint = Color(0.86, 0.95, 0.5, 1)
+metadata/light_tint = Color(0.6, 1, 0.36, 1)
 metadata/light_reach = 190
 metadata/light_strength = 0.85
 metadata/light_flicker = 0.03

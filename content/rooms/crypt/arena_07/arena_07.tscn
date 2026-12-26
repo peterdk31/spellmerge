@@ -112,18 +112,19 @@ texture = ExtResource("cn_wax_drops")
 [node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(216, 42)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
-metadata/light_reach = 210
-metadata/light_strength = 0.85
+metadata/light_reach = 230
+metadata/light_strength = 1
 metadata/light_flicker = 0.12
 
 [node name="ShadeLight" type="Marker2D" parent="." groups=["shade_light"]]
 position = Vector2(216, 31)
 
-[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side"]]
+[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
 texture_filter = 1
 position = Vector2(116, 46)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_step_ladder")
+metadata/casts = 42.0
 
 [node name="LaidStaffPutAway1" type="Sprite2D" parent="." groups=["north_side"]]
 texture_filter = 1

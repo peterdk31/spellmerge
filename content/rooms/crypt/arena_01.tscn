@@ -95,8 +95,8 @@ position = Vector2(400, 34)
 [node name="BankLight" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(320, 30)
 metadata/light_tint = Color(1, 0.86, 0.74, 1)
-metadata/light_reach = 240
-metadata/light_strength = 0.85
+metadata/light_reach = 256
+metadata/light_strength = 1
 metadata/light_flicker = 0.12
 
 [node name="Lying" type="Node2D" parent="." groups=["north_side"]]
@@ -129,11 +129,12 @@ position = Vector2(444, 56)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_candle_box")
 
-[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side"]]
+[node name="LaidStepLadder1" type="Sprite2D" parent="." groups=["north_side", "cast_shade"]]
 texture_filter = 1
 position = Vector2(196, 44)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("cn_step_ladder")
+metadata/casts = 42.0
 
 [node name="FloorKept" type="Node2D" parent="."]
 

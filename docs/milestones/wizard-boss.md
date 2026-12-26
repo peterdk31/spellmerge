@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: fourth round, 2026-12-26. A design to choose from; nothing is built.** Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-26. His look, his death, the one try and when a run is won are decided; the reward is still open. Nothing is built.** Every number is a guess to start from. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -9,7 +9,10 @@
 - **His look** (2026-12-26): "Going in the right direction. He should cast from a staff in his hand! He picks up the favorite"
 - **Tries:** "One. A run should not count as won, until he is defeated (if he is available for that run)"
 - **When you beat him:** "He dies"
-- **The reward:** "Something you can use"
+- **This look and death A** (2026-12-26): "Yes, both"
+- **A shadow of him to practise against:** "No, only in a real run"
+- **What unlocks Penta, Portal and the pact Lean Purse:** "Beating the Favourite"
+- **The reward:** "Something you can use". To the three suggestions below: "MorE IDEAS?"
 - No Toss: nothing of his may look like a staff you dropped. And he must be able to stand beside the Mourner, "a great designed boss".
 
 **In one sentence: he picks up the king you just broke, and plays your own cards with it better than anybody, always in the same order, until you know him like a piece of music.**
@@ -161,8 +164,8 @@ He comes when at least one player of the party has won before. A player who join
 | **Runedust and blueprints on the floor** (`rewards.gd`: what lies there when the run ends is lost) | **changes:** what the Favourite dropped is given to the party before he turns round, so nobody has to run for it |
 | **The end panel** (`end_panel.gd`: VICTORY or DEFEAT) | **changes:** a line under the title, see below |
 | **The save** (`save_keeper.gd`, `save_file.gd`: runs, wins, best room) | **changes a little:** a win counts only when he falls. Two new counts: how often you met him, how often he fell |
-| **Deeds** (`run_facts.gd`, `progression.gd`, `content/meta/deeds`) | **needs the owner's word,** question 3 |
-| **The pact Lean Purse** (needs "Win a run") | nothing, but for one case: online, if only a guest has won before, the host does not have it yet and must now beat him for it. Question 3 would solve this too |
+| **Deeds** (`run_facts.gd`, `progression.gd`, `content/meta/deeds`) | **changes:** the three deeds that ask for a won run (Penta's, Portal's, Lean Purse's) ask for the Favourite's fall instead, and their texts say so. Without him that is the same moment as the win. It counts also when the party then loses to him, and nobody loses a deed they have |
+| **The pact Lean Purse** (needs "Win a run") | follows its deed, see above |
 | **The run's numbers for each player** (`run.gd`, `run_tally.gd`) | nothing. They go on counting through his fight. There are no points in the game, only these numbers |
 | **The staffs' cheering** (`staff_look.gd`) | nothing. They cheer as the party leaves a won run, as today |
 | **Totems and ghosts cleared, codex, menus** (`entities.gd`, `codex_keeper.gd`, `panels.gd`, the menus) | nothing. They only tidy up |
@@ -185,16 +188,15 @@ He comes when at least one player of the party has won before. A player who join
 
 | | Before | Now |
 | --- | --- | --- |
-| Meetings until a good player beats him | 20 to 40 | **8 to 15** with his shadow in the hub (below), 15 to 25 without |
-| That is, if every other run gets as far as him | 40 to 80 runs | 16 to 30 runs, or 30 to 50 without the shadow |
+| Meetings until a good player beats him | 20 to 40 | **15 to 25** |
+| That is, if every other run gets as far as him | 40 to 80 runs | 30 to 50 runs, about an hour each |
 | The first meeting | over after 40 seconds | about 2 minutes, to the end of phase 1 |
 | One win, a normal build | about 4 minutes | about 4 minutes |
 
-20 to 40 is too much when each one costs an hour. That would be patience, not difficulty. **He stays just as hard to beat perfectly.** What gets cheaper is learning him:
+He can only be learned in a real run, so this stays a boss for people who play the game for a long time. **He stays just as hard to beat perfectly.** What gets cheaper is learning him:
 
 - **Phase 1 hits less hard,** so the first meeting shows you all of it, the Lesson too. Phases 2 and 3 keep their numbers.
 - **What you learn before him counts.** The Favourite already teaches the late blow and the ring around it. The Lesson teaches the arms that come back in the Breath and in Everyone.
-- **My suggestion: his shadow in the hub.** Whoever has met him finds his shadow at the training ring. It plays the phases you have already reached, on that ring. It can be left at any time, gives nothing and counts for nothing. So you pay with a whole run for the fight, not for the practice.
 
 **A strong build does not skip him:**
 
@@ -227,9 +229,9 @@ He may use sigils, as the Favourite does. **I would give him none.** I looked at
 
 ## He dies
 
-Big and dark, no blood and no joke. Two ideas:
+Big and dark, no blood and no joke. The owner chose A.
 
-**A. They come out (drawn, pictures 23 and 24; I would take this one).**
+**A. They come out** (pictures 23 and 24).
 
 1. The last blow. Every shot in the air stops and goes out. Silence, for a full second. He stands.
 2. Light breaks out of the opening in his robe. The staff slips from his hand. The first eyes come out.
@@ -239,24 +241,24 @@ Big and dark, no blood and no joke. Two ideas:
 
 About 8 seconds. **The camera does not move or zoom,** the picture shakes no more than the player's own setting allows, and there is no white flash over the whole screen: the light grows and fades.
 
-**B. He falls into himself.** His robe runs out over the floor like ink, and becomes a hole. The eyes look up out of it. He sinks into his own shaft, slowly, the hat last, and the hole closes over it. Nobody pushes him. Darker and quieter than A, and he goes where he sent everybody. But it is less of a feast for the eyes, and the hole in the carpet beside it would confuse.
+**Not taken: B, he falls into himself.** His robe runs out over the floor like ink and becomes a hole, and he sinks into his own shaft.
 
 **Afterwards** you stand in a quiet room, and jump down the hole by yourself: some of them are still down there. In the next run he sits at his desk again, as every boss comes back.
 
 ## What you get: something to use
 
-Three suggestions. I checked them against all cards, relics and sigils in the game.
+**Still open:** the owner asked for more ideas. These are the first three. I checked them against all cards, relics and sigils in the game.
 
 | | What it says | Why it is fun | Nearest to it today, and the difference |
 | --- | --- | --- | --- |
-| **1. Trapdoor,** a modifier (**I would take this one**) | "What the next spell hits falls out of the room. After 2 seconds it lands again and takes damage. Bosses and players don't fall." | he threw you down a hole, now you do it. You take the worst enemy out of a fight, and choose what waits where it lands: a pool, a rune, a hammer | Frost holds an enemy in place, where you can go on hitting it. Here it is gone, and you cannot |
+| **1. Trapdoor,** a modifier | "What the next spell hits falls out of the room. After 2 seconds it lands again and takes damage. Bosses and players don't fall." | he threw you down a hole, now you do it. You take the worst enemy out of a fight, and choose what waits where it lands: a pool, a rune, a hammer | Frost holds an enemy in place, where you can go on hitting it. Here it is gone, and you cannot |
 | **2. There and Back,** a sigil | "Put it on a staff. The staff casts its cards from first to last, then from last to first." | every staff is two staffs. You build a row of cards that makes sense both ways, a new puzzle with cards you know | Mirror casts one spell backwards in direction. Nothing in the game turns the order of the cards |
 | **3. Far Eye,** a carrier | "Opens an eye ahead of you for 4 seconds. Your other staffs cast from the eye." | blades and rings from across the room, while your body stands alone | Totem casts one spell by itself. Portals let shots through. Here it is still you who aims and casts |
 
 - **Not simply stronger:** Trapdoor gives you peace from one enemy and costs you two seconds of hitting it. What has just landed cannot fall again for 6 seconds, or you could keep an enemy falling for ever. There and Back wastes half your casts if you do not build for it. Far Eye leaves you unprotected.
 - **None of them makes him easy.** Trapdoor does nothing to him, and neither does any card that catches enemies. There and Back is not more damage. Far Eye is the only one that could help: a blade from far away is safer against him than one from close by. So his strikes would have to close the eye, and that is one reason why it is not my first choice.
 - **How it gets into the game:** as the three cards and the relic do that a deed unlocks today. A new deed, "Beat the wizard", unlocks it on that save. From then on it can be found in any run played on it, also by a friend who joins. The first time, it lies in the first chest of your next run, so you do not have to hope for it.
-- **Online** a guest who helps to beat him gets nothing on their own save. You decided that for all deeds ("an online guest's own save gains nothing"). For the hardest fight in the game I would make an exception, question 7.
+- **Online** a guest who helps to beat him gets nothing on their own save. You decided that for all deeds ("an online guest's own save gains nothing"). For the hardest fight in the game I would make an exception, question 2.
 
 The strip of his robe and the eyes at the Landing from the last round are left out.
 
@@ -271,9 +273,8 @@ A session is one task given to Claude, from start to finished pull request. Thes
 | When a run is won: the goal, the three warnings, the save, the panel, online | 1 |
 | The start, his death, the end of the run | 1 |
 | The reward | 1 |
-| His shadow in the hub, if you want it | 1 |
 | Sound, music on the same beat, tuning with one to four players, the web | 2 |
-| **Together** | **11,** or 10 without the shadow |
+| **Together** | **10** |
 
 All of it waits for the Favourite's fight and the first ending, which is not built yet. His strikes use what the other bosses' strikes use now, where the blow lands together with the body (`BodyGesture`, `gameplay/actor/README.md`), and `test_boss_blows.gd` checks them.
 
@@ -282,7 +283,7 @@ All of it waits for the Favourite's fight and the first ending, which is not bui
 | Risk | What I would do first |
 | --- | --- |
 | **Hard, but not fair.** The big patterns were tested alone, the strikes with shots between them were not proven fair. With one try a run this weighs more | Before any art: a grey body, the fixed order and a player who has never seen it |
-| **Losing an hour in the last four minutes makes people stop playing** | The three warnings, his shadow in the hub, and everything the run earned is kept |
+| **Losing an hour in the last four minutes makes people stop playing** | The three warnings, and everything the run earned is kept. Then watch how often people really meet him, and make phase 1 softer still if they give up |
 | **A new player in a party with a veteran** meets him before their own first win | It follows from "one of the players is enough". If it hurts, all must have won |
 | His head leaves the picture when you stand far below him in a big pattern | Look at it with real players. The camera is never moved or zoomed |
 | Too dark in phase 3 | Shots, warnings and players are drawn over the dark, never under it |
@@ -294,18 +295,14 @@ All of it waits for the Favourite's fight and the first ending, which is not bui
 - **He trips, hit it back, hide behind it** (second round). The owner: "no need to have any funny quirks".
 - **Toss.** The owner: "No! You can already drop a staff, this will only be confusing."
 - **Three tries a visit, and a small old man left over at the end** (third round). The owner: "One." and "He dies".
+- **A shadow of him in the hub** to practise against (fourth round). The owner: "No, only in a real run".
 
 ## Questions for the owner
 
 | Question | I would |
 | --- | --- |
-| 1. Is this his look, with the hooked hat, the hanging sleeve and the Favourite with its eyes shut? | yes |
-| 2. Which death: A, they come out, or B, he falls into himself? | A |
-| 3. Two cards are unlocked by winning in a party: Penta ("Win a run with four players") and Portal ("each with a different starter build"). With him in the run, a party that has won before could only get them by beating him. Shall the Favourite's fall be enough for these two, and for the pact Lean Purse? | yes |
-| 4. Shall his shadow stand in the hub, to practise what you have already met? | yes |
-| 5. Which reward: Trapdoor, There and Back, or Far Eye? | Trapdoor |
-| 6. Is 8 to 15 meetings until the first win over him right? That is with the shadow; without it 15 to 25, about an hour each | yes |
-| 7. Shall a guest who helps to beat him online get the reward on their own save too? | yes, for this one |
+| 1. Which reward? More ideas are on their way | open |
+| 2. Shall a guest who helps to beat him online get the reward on their own save too? | yes, for this one |
 
 ## What was checked, and what the pictures fake
 
@@ -315,5 +312,5 @@ All of it waits for the Favourite's fight and the first ending, which is not bui
 - **They are only the same each time if they begin at the same angle.** So the fight must set the angle itself.
 - **The strikes with shots in between** were tried with a dodging bot in earlier versions. It was hit 4 to 15 times in 16 seconds in phase 1, 18 to 20 times in phase 2 and 21 to 83 times in phase 3. The bot reads blades badly. But phase 3 was clearly too much, so here the pull, the scythe and the quick shots never come together. The strikes now reach farther than they did then, because the staff is so long. That was not tried again.
 - **Everything that listens to the win** was looked up in the code of 2026-12-25. Nothing of it was changed or tried.
-- **Not tried:** the fixed order as a whole, the limit on what one cast may cost, the answer against real builds, four players, the three rewards, his shadow.
+- **Not tried:** the fixed order as a whole, the limit on what one cast may cost, the answer against real builds, four players, the three rewards.
 - **The pictures are frames from the real game,** but he was put there. His pose and place are set by a script, the wizard at the desk is hidden, and his health bar stands at 100%. In 20 the Mourner was placed by hand. In 21 the trail of the staff is drawn in, and the small ring of sparks at his hands is a shot ring that still begins at his body, not at the staff's foot. The grey strip with an arrow in 22 is the game's own aiming mark, which rings do not need and which would be switched off. In 22 to 24 the dark is a simple dark sheet that leaves the shelves too bright, and the violet eyes over the candles in 22 are the hex that void shots leave on what they hit. In 23 and 24 no fight goes on: the light, the eyes and the pieces of the robe are a drawing in the room. The last picture of 24 is only enlarged for this page.

@@ -85,7 +85,7 @@ func test_one_a_unit_then_warmed_and_gone() -> void:
 		shown += 1 if (child as CanvasItem).visible else 0
 	check_equal(shown, 1, "one at a time")
 	var steps: int = 1
-	while not warmup.is_done() and steps < 100:
+	while not warmup.is_done() and steps <= warmup.units() + 1:
 		warmup.step()
 		steps += 1
 	check_equal(steps, warmup.units() + 1, "each shown for one frame, the last taken off after it")

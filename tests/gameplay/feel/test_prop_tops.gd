@@ -16,13 +16,13 @@ const HAND: float = 12.0
 const BESIDE: Dictionary[String, Array] = {
 	"a body, or a staff in a hand (it stands among the props, by its feet)": [
 		"shot_sprite", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
-		"staff_katana", "staff_ghost", "canopy", "ground_cut", "body_dissolve", "hit_flash", "bristles", "shroud", "flat",
+		"staff_katana", "staff_ghost", "canopy", "ground_cut", "body_dissolve", "hit_flash", "bristles", "shroud", "flat", "ghost", "ghost_eyes",
 	],
 	"on the floor, under the props": [
 		"telegraph", "telegraph_ring", "wet_sand", "surf", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
 		"fountain_pool", "floor_bake", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
-		"window_watcher",
+		"window_watcher", "lit_shades",
 	],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }

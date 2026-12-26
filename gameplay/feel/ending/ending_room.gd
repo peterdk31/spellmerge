@@ -128,7 +128,7 @@ func _turn_to(clock: EndingClock, table: ActorsScript) -> void:
 	_grip = clock.fell_at
 	if _body != null:
 		var sprite := _body.get_node_or_null(^"Sprite") as Sprite2D
-		_grip = sprite.global_position if sprite != null else _body.global_position
+		_grip = sprite.global_position if sprite != null else BodyView.drawn_of(_body)
 		double.copy(_body)
 		var column: int = sprite.frame_coords.x if sprite != null else DoubleScript.UP
 		# The short way round to upright.
@@ -314,7 +314,7 @@ func _step_party(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 		if body == null:
 			continue
 		var sprite := body.get_node_or_null(^"Sprite") as Node2D
-		var from: Vector2 = sprite.global_position if sprite != null else body.global_position
+		var from: Vector2 = sprite.global_position if sprite != null else BodyView.drawn_of(body)
 		var to: Vector2 = hand.wrist() + HandScript.PALM
 		if clock.beat() == EndingBeats.SHADOW:
 			to = from + Vector2(0.0, -100.0)

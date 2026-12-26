@@ -638,7 +638,7 @@ func step(delta: float) -> void:
 		bursts.forget_gone()
 		_step_entrances()
 		_step_graves(delta)
-		room_answers.step(delta, contents.bodies)
+		room_answers.step(delta, contents.bodies, prop_calls)
 		if not foes_stand:
 			_step_regrowth(delta)
 			prop_calls.step(delta, contents.bodies, _room_at, actors, events)

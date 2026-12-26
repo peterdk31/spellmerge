@@ -5,7 +5,7 @@ shader_type canvas_item;
 // its sill at the top: he stands on the sill, his hat's tip towards the arch.
 //
 // A shadow thrown this far has a soft edge, SOFT wide, so his slow moves glide over the art's pixels.
-// Compiles on both renderers: one varying, no return inside a loop, no texelFetch.
+// Compiles on both renderers: two varyings, no return inside a loop, no texelFetch.
 
 // The window picture's size (its own pixels).
 uniform vec2 picture = vec2(300.0, 500.0);
@@ -20,15 +20,18 @@ uniform float breath = 0.0;
 const vec2 GREAT = vec2(150.0, 250.0);
 // The grass in his shadow.
 const vec3 DARK = vec3(0.0706, 0.1490, 0.1804);
-const float DEPTH = 0.88;
+const float DEPTH = 0.66;
 const float SOFT = 1.6;
 // How much bigger his shadow is as he leans to the glass.
 const float LOOM = 0.15;
 
 varying vec2 at;
+// The node's own fade: in fragment(), COLOR holds the picture's alpha too.
+varying float fade;
 
 void vertex() {
 	at = VERTEX;
+	fade = COLOR.a;
 }
 
 // Each part of him as how far inside it `p` lies (below 0: outside), about in units.
@@ -66,5 +69,5 @@ void fragment() {
 	p -= vec2(aside + breath, 0.0);
 	float him = smoothstep(-SOFT, SOFT, figure(p));
 	float light = smoothstep(0.10, 0.32, texture(TEXTURE, UV).a);
-	COLOR = vec4(DARK, him * light * DEPTH * COLOR.a);
+	COLOR = vec4(DARK, him * light * DEPTH * fade);
 }

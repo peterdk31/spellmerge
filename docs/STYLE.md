@@ -82,7 +82,7 @@ The floor is seen **square**, straight down: floor tiles are square and never sq
 | **Arc** | `#3f6b10` | `#b4e82a` | `#eeffa6` | Lightning spells and the static charge: an acid lime, apart from Spark's gold, the players' greens and Ice's cyan |
 | **Leaf** | `#2f4022` | `#5b7233` | `#a0ad55` | Grass, moss and other growth on the floor (ground cover): a dull olive, darker and yellower than Player 3's green and far duller than Arc's lime |
 | **Yew** | `#13242f` | `#1b3a41` | `#2f5d5c` | What the castle gardens clip: hedges, borders, bushes in pots, the thicket in their corners (the owner's pick, 2026-12-25, docs/milestones/castle-gardens.md). A blue-green near black, bluer and far darker than Player 3's green |
-| **Moonlight** | `#5b8f88` | `#9cc7c2` | `#c4e2ec` | The moon on the gardens' leaves and stone: thin edges and single leaves only, never a surface |
+| **Moonlight** | `#5b8f88` | `#9cc7c2` | `#c4e2ec` | The moon on the gardens' leaves and stone: thin edges and single leaves, and the moon itself in the pond; never any other surface |
 | **Slate** | `#2c3349` | `#4b556e` | `#8e9ab2` | The gardens' stone at night: kerbs, statues, lamps, the castle's own wall. Bluer and colder than Stone |
 | **Oil** | `#211a1e` | `#4a3729` | `#b88a3e` | Oil on the floor and the Oil card (docs/milestones/oil-spill.md): a dark umber slick with an amber sheen, the darkest base of the palette, browner than Stone and far darker than Wood's and Blight's |
 | **Blight** (ochre) | `#4d3f12` | `#a68a2a` | `#e3cf6b` | Enemies' spells: where a player's colour shows in a shot, an enemy's shows this (the owner, 2026-10-27). A dull ochre, darker than Spark's gold and far from the four player hues |

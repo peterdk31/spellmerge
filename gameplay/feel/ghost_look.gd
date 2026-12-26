@@ -48,6 +48,7 @@ const FLICKER_DEPTH: float = 0.5
 class Drawn:
 	extends RefCounted
 	var material := ShaderMaterial.new()
+	var eyes_material := ShaderMaterial.new()
 	var trail: Vector2 = Vector2.ZERO
 	var kick: float = 0.0
 	var winding: bool = false
@@ -60,17 +61,16 @@ class Drawn:
 
 	func _init() -> void:
 		material.shader = SHADER
+		eyes_material.shader = EYES_SHADER
 
 
 var _drawn: Dictionary[int, Drawn] = {}
 var _ids: PackedInt32Array = PackedInt32Array()
 var _clock: float = 0.0
-var _eyes := ShaderMaterial.new()
 
 
 func _init() -> void:
 	_ids.resize(ActorsScript.ACTORS)
-	_eyes.shader = EYES_SHADER
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(EYES_SHADER, ShaderWarmupScript.RECT)
 
@@ -124,13 +124,20 @@ func _step_body(table: ActorsView, body: Actor, delta: float) -> void:
 	paint.set_shader_parameter(&"strength", _flicker(body, drawn, delta))
 	paint.set_shader_parameter(&"trail", drawn.trail)
 	paint.set_shader_parameter(&"clock", _clock)
-	# Written each frame: a hit's flash that ends puts an eye's own material back.
-	# One that vanishes comes apart by the fade's look (`fade_look.gd`), its eyes with it.
-	if body.seen.fade_shown() < body.seen.ghost_shown():
-		return
+	_mark_eyes(body, drawn)
+
+
+## `drawn`'s eyes marked for the shader, coming apart with a body that vanishes (`fade_look.gd`). Eyes lifted over
+## the dark (`Face.lift_eyes`) are drawn on their own, out of the group, so they are not marked. Written each
+## frame: a hit's flash that ends puts an eye's own material back.
+static func _mark_eyes(body: Actor, drawn: Drawn) -> void:
+	var leaves: float = body.seen.ghost_shown()
+	drawn.eyes_material.set_shader_parameter(&"shown", body.seen.fade_shown() / leaves if leaves > 0.0 else 0.0)
+	var face: Face = body.face()
+	var paint: RID = RID() if face != null and face.eyes_lifted() else drawn.eyes_material.get_rid()
 	for item in drawn.eyes:
 		if is_instance_valid(item) and (item.material == null or not item.material.has_meta(StaffForms.HIT_FLASH)):
-			RenderingServer.canvas_item_set_material(item.get_canvas_item(), _eyes.get_rid())
+			RenderingServer.canvas_item_set_material(item.get_canvas_item(), paint)
 
 
 ## `body` laid together and drawn through `drawn`'s own paint, in `light`.

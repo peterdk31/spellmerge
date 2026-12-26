@@ -115,3 +115,33 @@ func test_the_other_fade_leaves_it_alone() -> void:
 	check(ghost.seen.fade_shown() < 1.0, "it fades, as its bars and lights do")
 	fades.call("step", fx.actors)
 	check_equal(fades.call("drawn"), 0, "by its own look alone")
+
+
+func test_eyes_lifted_over_the_dark_are_not_marked() -> void:
+	look.step(fx.actors)
+	var drawn: GhostLookScript.Drawn = look._drawn[ghost.get_instance_id()]
+	check(not drawn.eyes.is_empty() and not ghost.face().eyes_lifted(), "marked eyes")
+	ghost.face().lift_eyes(RoomBase.LIT_Z, Color.WHITE)
+	look.step(fx.actors)
+	check(ghost.face().eyes_lifted(), "lifted, they are drawn past the group, as they are")
+
+
+func test_one_that_leaves_as_it_vanishes_stays_apart() -> void:
+	var fades := own(FadeLookScript.new()) as Node
+	root.add_child(fades)
+	var part: FadeAway = ghost.vanisher()
+	var move := FadeMove.new()
+	move.out_seconds = 0.6
+	for i in 20:
+		_frame()
+	check(part.start(move), "up, it vanishes")
+	for i in 4:
+		ghost.tick_step(Fixture.STEP)
+	fades.call("step", fx.actors)
+	check_equal(fades.call("drawn"), 1, "coming apart by the fade's look")
+	var shown: float = ghost.seen.fade_shown()
+	ghost.ghost.send_away()
+	ghost.ghost.step(Fixture.STEP)
+	fades.call("step", fx.actors)
+	check_equal(fades.call("drawn"), 1, "and it is not put together again as it leaves")
+	check(ghost.seen.fade_shown() <= shown, "only less of it shows")

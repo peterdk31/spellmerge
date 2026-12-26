@@ -588,7 +588,7 @@ func _on_ghost_requested(caster: int, target: Node, at: Vector2, seconds: float)
 	_tag[row] = NO_TAG
 	_left[row] = INF
 	_position[row] = fallen.place()
-	if projectiles != null and not fallen.hovers():
+	if projectiles != null and not fallen.hovers() and projectiles.is_hole(_position[row]):
 		# Killed in the air over a hole, it gets up at the edge.
 		_position[row] = projectiles.nearest_ground(_position[row], fallen.wall_radius())
 	_key[row] = 0
@@ -794,6 +794,13 @@ func _new_body(row: int, kind: StringName) -> Actor:
 	return _make_body(row, kind)
 
 
+## A body row `row` kept out of the tree from before a snapshot was restored, freed as `there` takes its place.
+func _let_go_of(row: int, there: Actor) -> void:
+	var kept: Actor = _bodies[row] if is_instance_valid(_bodies[row]) else null
+	if kept != null and kept != there and not kept.is_inside_tree():
+		_free_body(kept)
+
+
 ## Frees an ended totem, at once: one whose node is still in the tree, having left play in the tick's
 ## steps (`Actor.leave_play`), is gone for the simulation at once and freed after them
 ## (`TreeLater.free_at_once`).
@@ -964,9 +971,11 @@ func rebuild_derived() -> void:
 			# Made again from its scene, as any enemy (core/sim/snapshot.gd).
 			there = get_node_or_null(NodePath(_body_name(GHOST, row))) as Actor
 			if there != null:
+				_let_go_of(row, there)
 				_take_ghost(row, there)
 				continue
 		if there != null:
+			_let_go_of(row, there)
 			_bodies[row] = there
 			_minds[row] = there.get_node_or_null(^"Mind") as ActorController
 			_healths[row] = there.get_node_or_null(^"Health") as Health

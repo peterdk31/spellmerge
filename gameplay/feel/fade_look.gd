@@ -73,7 +73,8 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 			if body.seen.is_under():
 				burrows.follow(body, ProjectileManagerScript.ramp_light(table.ramp_of(ids[n])))
 				sinks.follow(body)
-			if not _is_fading(body):
+			# A ghost that leaves goes by its own look, but for one this has begun to take apart already.
+			if not _is_fading(body) or (body.seen.ghost_shown() < 1.0 and not _drawn.has(body.get_instance_id())):
 				continue
 			fading += 1
 			_step_body(table, body, delta)
@@ -91,7 +92,7 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 
 
 static func _is_fading(body: Actor) -> bool:
-	return body.id != ActorsScript.NONE and body.is_inside_tree() and body.seen.ghost_shown() >= 1.0 and not body.seen.is_dying() and not body.seen.is_under() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
+	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and not body.seen.is_under() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
 
 
 func _step_body(table: ActorsView, body: Actor, delta: float) -> void:

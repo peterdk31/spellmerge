@@ -236,8 +236,11 @@ func test_killed_over_a_hole_it_gets_up_at_the_edge() -> void:
 	world.projectiles.set_holes([hole] as Array[Rect2])
 	_kill(world.imp(Vector2(140.0, 0.0)))
 	check(not hole.has_point(_ghosts()[0].place()), "on the ground")
+	var beside := Vector2(90.0, 0.0)
+	_kill(world.imp(beside), wizard.id)
+	check_equal(_ghosts()[-1].place(), beside, "one that fell beside it, where it fell")
 	world.run_all(RISE + 4)
-	check_equal(_ghosts().size(), 1, "and there it stands")
+	check_equal(_ghosts().size(), 2, "and there they stand")
 
 
 func test_one_with_a_mend_and_a_bolt_spares_its_friends() -> void:
@@ -305,6 +308,7 @@ func test_it_goes_with_its_raiser_and_with_a_new_world() -> void:
 
 ## A fight rolled back from snapshots taken as a ghost rises, stands and leaves plays on as it did.
 func test_a_fight_with_a_ghost_rolled_back_plays_on_the_same() -> void:
+	var loose: int = roundi(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	for at: float in [Ghostly.RISE_SECONDS * 0.5, 1.5, 2.0 + Ghostly.RISE_SECONDS + Ghostly.LEAVE_SECONDS * 0.5]:
 		var fight := ContentFight.new(root, ContentFight.CARD, preload("res://content/spells/carriers/bolt/bolt.tres"))
 		var body: Actor = fight.fight.players[0]
@@ -331,6 +335,7 @@ func test_a_fight_with_a_ghost_rolled_back_plays_on_the_same() -> void:
 				later.capture(fight.areas())
 			check_equal(Desync.first_parting(first, later), -1, "%.1f s, rolled back (%d), plays on as it did: %s" % [at, again, Desync.compare(first, later)])
 		fight.free_all()
+	check_equal(roundi(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), loose, "no ghost of before a restore is left behind")
 
 
 func test_the_card_says_what_it_does() -> void:

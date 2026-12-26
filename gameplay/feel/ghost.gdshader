@@ -77,7 +77,11 @@ vec2 from_art(vec2 q, float grown) {
 }
 
 // The art at `at` from the feet; `here` is this pixel's own place, `uv` its place in the picture.
+// Nothing past the body and the margin cleared round it: the picture there is whatever was drawn before.
 vec4 art(vec2 uv, vec2 at, vec2 here, vec2 per_world) {
+	if (abs(at.x) > 50.0 || at.y > 40.0 || at.y < -tall - 40.0) {
+		return vec4(0.0);
+	}
 	return texture(body, uv + (at - here) * per_world);
 }
 

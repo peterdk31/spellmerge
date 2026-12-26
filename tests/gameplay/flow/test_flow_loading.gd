@@ -71,7 +71,8 @@ func _on_finished() -> void:
 
 
 ## Step the load by hand until it is done (or `frames` have passed).
-func _load(frames: int = 200) -> void:
+## Loads to the end: a frame a unit, so the most is far more than the units there are (about 200, 2026-12-26).
+func _load(frames: int = 1000) -> void:
 	for i in frames:
 		if not loading.is_loading():
 			return

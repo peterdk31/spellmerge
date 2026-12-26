@@ -125,7 +125,17 @@ func _start(room: RoomBase, fill: StringName) -> bool:
 	if fill == RoomKind.FILL_NONE and _kind_of(room).fill == RoomKind.FILL_NONE:
 		(registry.call("get_resource", &"room_kinds", run_id) as RoomKind).rewards = _kind_of(room).rewards
 	_flow.set("run_id_to_play", run_id)
-	if not _flow.call("start_run", 0):
+	# A pinned run's room is its first, where the biome's mini boss does not fight yet: its depth is put
+	# back once the map is made.
+	var depths: Dictionary[EnemyBase, int] = {}
+	if fill == RoomKind.FILL_MINI_BOSS:
+		for boss: EnemyBase in (registry.call("run_content") as RunContent).mini_boss_pool(room.biome, EnemyBase.MOST_MIN_DEPTH):
+			depths[boss] = boss.min_depth
+			boss.min_depth = 0
+	var started: bool = _flow.call("start_run", 0)
+	for boss in depths:
+		boss.min_depth = depths[boss]
+	if not started:
 		fail("the run of %s did not start" % room.id)
 		return false
 	await settle(30)

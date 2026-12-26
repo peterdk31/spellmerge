@@ -141,6 +141,23 @@ func test_the_last_hit_on_either_ends_both_and_pays_once() -> void:
 	check_equal(flow.enemies_left(), 0, "and its half with it")
 
 
+## In play the whole is freed at its tick's close and its half crumbles the tick after: the half may not ask
+## a body that is gone (the game crashed there, 2026-12-26).
+func test_the_half_goes_after_the_whole_is_freed() -> void:
+	_come_apart()
+	var whole: Actor = _whole()
+	var half: Actor = _half()
+	combat.call("hit", -1, half, 1000.0)
+	check(whole.is_dying() and half.partners.is_empty(), "the half fights beside nobody from its whole's death on")
+	for frame in 5:
+		if is_instance_valid(whole):
+			await process_frame
+	check(not is_instance_valid(whole), "the whole is freed")
+	flow.step(0.01)
+	check_equal(flow.enemies_left(), 0, "and its half goes with it")
+	check_equal(deaths, [[true, false], [false, false]], "two deaths, the boss's with its payoff")
+
+
 func test_a_snapshot_keeps_the_halves() -> void:
 	_come_apart()
 	var tick: Node = root.get_node("Tick")

@@ -81,7 +81,7 @@ func kind() -> StringName:
 
 ## Everything it can record (its source's), in its order.
 func entries(registry: Object) -> Array[CodexEntry]:
-	return source.entries(registry) if source != null else [] as Array[CodexEntry]
+	return source.entries(registry) if source != null else ([] as Array[CodexEntry])
 
 
 ## The id the save keeps for entry `entry` of kind `of_kind` once seen (`SaveMeta.CODEX_SEEN`).

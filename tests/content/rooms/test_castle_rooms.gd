@@ -7,6 +7,7 @@ const PropStandIn := preload("res://tools/prop_stand_in.gd")
 const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const EyesScript := preload("res://gameplay/feel/watching_eyes.gd")
+const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const PassersScript := preload("res://gameplay/feel/passers.gd")
 
 const HALLS: Dictionary[StringName, StringName] = {&"castle_corridor": &"corridor_trial", &"castle_kitchen": &"kitchen_trial", &"castle_wax": &"wax_trial", &"castle_post": &"post_trial"}
@@ -94,6 +95,20 @@ func test_the_post_room_has_new_staffs_looking_out_and_a_letter_that_comes() -> 
 	var players: Array[Node] = layout.find_children("*", "AnimationPlayer", true, false)
 	check_equal(players.size(), 1, "the slide's letter")
 	check((players[0] as AnimationPlayer).autoplay != "", "it comes by itself")
+
+
+## One picture that cannot be copied (a cut one, `region_enabled`) leaves the whole floor as it is drawn: what lies on it
+## then runs out past its edge, and each piece is a draw call of its own. The front hall is left out: its walls are cut
+## on purpose, and its floor ends under them.
+func test_every_room_of_the_castle_has_its_floor_baked() -> void:
+	var seen: int = 0
+	for item: Resource in _registry.get_all(&"rooms"):
+		var room := item as RoomBase
+		if room.biome != &"castle" or room.walkway or room.id == &"castle_hall":
+			continue
+		seen += 1
+		check(BakeScript.bakeable(own(room.scene.instantiate())), "%s: baked" % room.id)
+	check(seen >= 12, "the castle's rooms are found")
 
 
 func test_the_corridor_has_his_way_past_and_eyes_that_watch() -> void:

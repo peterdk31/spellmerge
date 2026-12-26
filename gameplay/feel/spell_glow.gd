@@ -40,6 +40,8 @@ const HALL_DARK: float = 0.1
 const HALL_REACH: float = 78.0
 
 var way: int = 0
+## The bench's: `floor` or `things` draws that part alone.
+var only: StringName = &""
 var bolts: ThunderboltView = null
 var step_usec: Dictionary[StringName, int] = {}
 ## How many lights and floor quads were drawn (for the bench).
@@ -125,7 +127,7 @@ func step(spectacle: Node, light: SpellLightScript, carried: CarriedLightsScript
 	if dark < HALL_DARK:
 		_uncover(light, carried, count)
 	began = _took(&"lights", began)
-	_draw_floors(view, count, dark, now)
+	_draw_floors(view, 0 if only == &"things" else count, dark, now)
 	began = _took(&"floor", began)
 	_thing.set_shader_parameter(&"lights", _texture)
 	_thing.set_shader_parameter(&"count", count)
@@ -133,7 +135,7 @@ func step(spectacle: Node, light: SpellLightScript, carried: CarriedLightsScript
 	_thing.set_shader_parameter(&"way", way)
 	_thing.set_shader_parameter(&"dark", maxf(dark, 0.3) if dark >= HALL_DARK else 0.6)
 	_thing.set_shader_parameter(&"strength", _daylight(dark) * [0.0, 11.0, 1.8, 7.5][way])
-	_step_twins(table.view, near, view, count)
+	_step_twins(table.view, near, view, 0 if only == &"floor" else count)
 	_took(&"things (twins)", began)
 
 

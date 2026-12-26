@@ -275,7 +275,8 @@ func _bench(show: Object, players: int) -> void:
 	RenderingServer.render_loop_enabled = _args.get("undrawn", "0") != "1"
 	for turn in int(_args["bench"]):
 		for k in sets.size():
-			_glow.set("way", int(sets[k]))
+			_glow.set("way", int(sets[k].get_slice("-", 0)))
+			_glow.set("only", StringName(sets[k].get_slice("-", 1)) if "-" in sets[k] else &"")
 			for frame in 8:
 				var used: Dictionary = _glow.get("step_usec")
 				used.clear()

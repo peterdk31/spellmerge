@@ -401,7 +401,7 @@ func _add_light(look: PropStateLook) -> void:
 	var art := NodePath()
 	if look.light_tint.a <= 0.0 and look.light_layer >= 0 and look.light_layer < _sprites.size() and _sprites[look.light_layer] != null:
 		art = _path_from_child(_sprites[look.light_layer])
-	LightSpot.mark(marker, look.light_reach, look.light_strength * _come(), look.light_flicker, look.light_tint, art)
+	LightSpot.mark(marker, look.light_reach, look.light_strength * _come(), look.light_flicker, look.light_tint, art, look.light_flame)
 	add_child(marker)
 	_parts.append(marker)
 

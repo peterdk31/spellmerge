@@ -20,6 +20,9 @@ extends Resource
 ## The way it aims as it starts, and at its end.
 @export var aim: Vector2 = Vector2.DOWN
 @export var aim_to: Vector2 = Vector2.ZERO
+## It puts out a light with its cap (`Snuffing`), whose flame is so far from its feet (px).
+@export var snuffs: LightSnuff = null
+@export var flame_at: Vector2 = Vector2.ZERO
 ## How many of its phases have begun (-1: the last `BodyMoments.looks` it had; 0 its first look); with `changes`, that
 ## phase begins in it.
 @export var phase: int = 0

@@ -71,6 +71,12 @@ var progress: float = 0.0
 var motion: StaffMotion = null
 ## How it lies in wait, falls and whips up (`Ambush`; null: it never has).
 var lying: LyingPose = null
+## Whose pose it is (an actor id), and how it puts a light out with its cap (`Snuffing`): the stage, how far through that
+## it is and where the flame is (the world).
+var actor_id: int = ActorsScript.NONE
+var snuff_stage: int = Snuffing.Stage.NONE
+var snuff_share: float = 0.0
+var snuff_at: Vector2 = Vector2.ZERO
 ## Struck a moment ago, whatever pose it shows (a steady body winds up through its hits).
 var hurting: bool = false
 ## How much of its health is left (0 to 1; 1 for a body with none).
@@ -284,6 +290,10 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 	copied_from = seen.copied_from() if not copied.is_empty() else Vector2.INF
 	drummed = seen.guard_stops()
 	drum_at = seen.guard_stop_at()
+	actor_id = actor.id
+	snuff_stage = seen.snuff_stage()
+	snuff_share = seen.snuff_share()
+	snuff_at = seen.snuff_at()
 	var ambush: int = seen.ambush_stage()
 	if ambush != Ambush.Stage.NONE and lying == null:
 		lying = LyingPose.new()

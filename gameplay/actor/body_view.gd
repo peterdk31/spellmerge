@@ -426,7 +426,7 @@ func ambush_near() -> bool:
 	return _ambush_near if _of != null and _of.detached else (_body.ambush != null and _body.ambush.is_neared())
 
 
-## How it puts a light out with its cap (`Snuffing`): its stage, how far through that it is, and where the light stands.
+## How it puts a light out with its cap (`Snuffing`): its stage, how far through that it is, and where the flame is.
 func snuff_stage() -> int:
 	return _snuff_stage if _of != null and _of.detached else (_body.snuffing.stage if _body.snuffing != null else Snuffing.Stage.NONE)
 
@@ -436,7 +436,7 @@ func snuff_share() -> float:
 
 
 func snuff_at() -> Vector2:
-	return _snuff_at if _of != null and _of.detached else (_body.snuffing.at if _body.snuffing != null else Vector2.ZERO)
+	return _snuff_at if _of != null and _of.detached else (_body.snuffing.flame if _body.snuffing != null else Vector2.ZERO)
 
 
 ## Whether it goes by way of the ground (`FadeAway.is_under`): it sinks and rises, and leaves no glimmers.
@@ -875,7 +875,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 	if body.snuffing != null:
 		_snuff_stage = body.snuffing.stage
 		_snuff_share = body.snuffing.share()
-		_snuff_at = body.snuffing.at
+		_snuff_at = body.snuffing.flame
 	if body.front_guard != null:
 		_guard_up = body.front_guard.up
 		_guard_shut = body.front_guard.shut()

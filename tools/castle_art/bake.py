@@ -12,17 +12,28 @@ from typing import Callable
 
 from menu_art import png
 
-from . import dial, floors, lying, things, walker, walls
+from . import dial, floors, lying, snuffer, things, walker, walls
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
 LYING, WALL, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "art/castle", "content/props"
+SNUFFER = "content/bosses/snuffer"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
 FLOUR = ramp("#5a4c4c", "#6b5c5a", "#7d6e6a")
 BOARD = ramp("#1f141b", "#36262c", "#523c40", "#75594f")
 PLATE = ramp("#1f1418", "#3a2526", "#573a34", "#7a5646")
+
+
+SNUFFER_PARTS = {
+    **{f"post_{k}": "a length of a bent iron lamp post with brass rings" for k in range(1, 7)},
+    "dark": "eight frames of a round black flame that licks downward, looping",
+    "crown": "eight frames of the same black flame standing up, bare of its hood, looping",
+    "cage": "a street lamp's two brass arms and its cup",
+    "hood": "a candle snuffer's hood of six beaten brass plates, soot over its rim and old wax run down it",
+    "hood_cracked": "the same hood, split, a pink light in the cracks",
+}
 
 
 def pieces() -> dict[str, Piece]:
@@ -93,9 +104,17 @@ def pieces() -> dict[str, Piece]:
         f"{pot}/lid@2x.png": (things.lid, "the pot's iron lid"),
         f"{pot}/fire@2x.png": (things.fire, "eight frames of a hearth fire that loop"),
         f"{PROPS}/castle_tap/tap@2x.png": (things.tap, "a brass tap with a rag tied round it"),
+        f"{SNUFFER}/eyes@2x.png": (snuffer.face_eyes, "a mini boss's two pink eyes in nine looks and a blink: tired, bold, dazed"),
+        f"{SNUFFER}/brows@2x.png": (snuffer.face_brows, "its brows in five moods, two licks of black flame"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
+    for name, what in SNUFFER_PARTS.items():
+        out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
     return out
+
+
+def _part(name: str) -> Sheet:
+    return snuffer.parts()[name].picture
 
 
 def _asset(path: str, what: str) -> dict[str, str]:
@@ -122,6 +141,8 @@ def files(named: str = "") -> dict[str, bytes]:
     """The bytes of every file whose path has `named` in it."""
     all_pieces = pieces()
     out = {path: png.encode(draw().rgba()) for path, (draw, _) in all_pieces.items() if named in path}
+    if named in SNUFFER:
+        out[f"{SNUFFER}/places.json"] = (json.dumps(snuffer.places(), indent="\t") + "\n").encode()
     out |= {path: text.encode() for path, text in _lists(all_pieces).items() if named in path or not named}
     return out
 

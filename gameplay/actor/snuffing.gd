@@ -9,7 +9,7 @@ extends ActorComponent
 ##     RAISES   the cap goes back.
 ##
 ## A daze, a phase, another driver, a shove that carries it off or the light gone out by itself has the cap go back from
-## where it is. Its brain asks `is_busy`. How it is drawn is its body's (`SnuffPose`, by `BodyView`).
+## where it is. Its brain asks `is_busy`. How it is drawn is its body's (`BodyPose.snuff_stage`, by `BodyView`).
 
 enum Stage { NONE, LOWERS, COVERS, RAISES }
 
@@ -24,9 +24,10 @@ var stage: Stage = Stage.NONE
 var snuff: LightSnuff = null
 ## Seconds into its stage.
 var age: float = 0.0
-## The light it is at (an actor id), and where that stands.
+## The light it is at (an actor id), where that stands and where its flame is.
 var light: int = ActorsScript.NONE
 var at: Vector2 = Vector2.ZERO
+var flame: Vector2 = Vector2.ZERO
 ## How many it has put out so far.
 var put_out: int = 0
 
@@ -42,6 +43,7 @@ func begin(asked: LightSnuff, target: Actor) -> void:
 	snuff = asked
 	light = target.id
 	at = target.place()
+	flame = at + target.prop.look_of(target.state_triggers.state_id()).light_at
 	_enter(Stage.LOWERS)
 	_tell(snuff.lower_cue, actor.place())
 
@@ -76,13 +78,13 @@ func step(delta: float) -> void:
 				put_out += 1
 				if actor.combat != null:
 					actor.combat.open_guard(actor.id, snuff.cover_seconds, snuff.takes)
-				_tell(snuff.cover_cue, at)
+				_tell(snuff.cover_cue, flame)
 		Stage.COVERS:
 			if age >= snuff.cover_seconds:
 				if _shines():
 					_put_out()
 				_enter(Stage.RAISES)
-				_tell(snuff.raise_cue, at)
+				_tell(snuff.raise_cue, flame)
 		Stage.RAISES:
 			if age >= snuff.raise_seconds:
 				_enter(Stage.NONE)

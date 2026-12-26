@@ -1,0 +1,268 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/actor/snuffing.gd" id="snuffing"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/body_gesture.gd" id="gesture"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://core/base/face_art.gd" id="face_art"]
+[ext_resource type="Script" path="res://gameplay/actor/bowed_body.gd" id="bowed_body"]
+[ext_resource type="Script" path="res://gameplay/actor/bowed_part.gd" id="bowed"]
+[ext_resource type="Script" path="res://gameplay/actor/cap_part.gd" id="cap"]
+[ext_resource type="Resource" path="res://content/bosses/snuffer/manner.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_1@2x.png" id="t_post_1"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_2@2x.png" id="t_post_2"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_3@2x.png" id="t_post_3"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_4@2x.png" id="t_post_4"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_5@2x.png" id="t_post_5"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/post_6@2x.png" id="t_post_6"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/dark@2x.png" id="t_dark"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/crown@2x.png" id="t_crown"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/cage@2x.png" id="t_cage"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/hood@2x.png" id="t_hood"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/eyes@2x.png" id="t_eyes"]
+[ext_resource type="Texture2D" path="res://content/bosses/snuffer/brows@2x.png" id="t_brows"]
+
+[sub_resource type="Resource" id="Face_art"]
+script = ExtResource("face_art")
+eyes = ExtResource("t_eyes")
+brows = ExtResource("t_brows")
+frame = Vector2i(80, 44)
+eyes_origin = Vector2(0, 0)
+brows_origin = Vector2(0, 0)
+dazed_row = 2
+
+[sub_resource type="Resource" id="Gesture_Inhales"]
+script = ExtResource("gesture")
+cue = &"snuffer_inhales"
+back = 7.0
+strike = 22.0
+bends = 52.0
+gathers = -0.05
+slams = 0.09
+quiver = 0.5
+draw = 5.0
+thrust = 8.0
+follows = 0.4
+jolt = 1.5
+
+[sub_resource type="Resource" id="Gesture_Smoulders"]
+script = ExtResource("gesture")
+cue = &"snuffer_smoulders"
+rock = 7.0
+rocks = 3.0
+bends = -26.0
+gathers = 0.07
+quiver = 0.9
+follows = 0.35
+slams = -0.05
+
+[sub_resource type="Resource" id="Gesture_Rears"]
+script = ExtResource("gesture")
+cue = &"snuffer_rears"
+back = 30.0
+lands = 0.2
+bends = 74.0
+quiver = 0.8
+holds = 0.3
+jolt = 3.0
+slams = 0.12
+follows = 0.65
+
+[sub_resource type="Resource" id="Gesture_Rings"]
+script = ExtResource("gesture")
+cue = &"snuffer_rings"
+rock = 16.0
+rocks = 3.0
+bends = 30.0
+lift = -3.0
+follows = 0.5
+
+[sub_resource type="Resource" id="Gesture_Wakes"]
+script = ExtResource("gesture")
+cue = &"snuffer_wakes"
+rock = 5.0
+rocks = 4.0
+bends = 70.0
+quiver = 1.6
+lift = 5.0
+follows = 0.4
+
+[node name="Snuffer" type="Node2D"]
+script = ExtResource("actor")
+body_offset = Vector2(0, -40)
+hand_offset = Vector2(0, -8)
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+size = Vector2(46, 104)
+offset = Vector2(0, -62)
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Footprint" type="Node" parent="."]
+script = ExtResource("footprint")
+radius = 12.0
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="Snuffing" type="Node" parent="."]
+script = ExtResource("snuffing")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+steady = true
+gestures = Array[ExtResource("gesture")]([SubResource("Gesture_Inhales"), SubResource("Gesture_Smoulders"), SubResource("Gesture_Rears"), SubResource("Gesture_Rings"), SubResource("Gesture_Wakes")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -10)
+
+[node name="Foot" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_post_1")
+offset = Vector2(3, -9)
+script = ExtResource("bowed_body")
+fling = 0.4
+gestures = true
+shudder = 1.2
+
+[node name="Post2" type="Sprite2D" parent="Sprite/Foot"]
+use_parent_material = true
+position = Vector2(12, -33)
+texture = ExtResource("t_post_2")
+offset = Vector2(4, -17)
+script = ExtResource("bowed")
+bends = 0.14
+stiffness = 300.0
+damping = 17
+fling = 0.8
+slump_turn = 0.0
+
+[node name="Post3" type="Sprite2D" parent="Sprite/Foot/Post2"]
+use_parent_material = true
+position = Vector2(6, -38)
+texture = ExtResource("t_post_3")
+offset = Vector2(0, -11)
+script = ExtResource("bowed")
+bends = 0.2
+stiffness = 280.0
+damping = 16
+fling = 0.95
+slump_turn = 0.0
+
+[node name="Post4" type="Sprite2D" parent="Sprite/Foot/Post2/Post3"]
+use_parent_material = true
+position = Vector2(-2, -22)
+texture = ExtResource("t_post_4")
+offset = Vector2(-1, -11)
+script = ExtResource("bowed")
+bends = 0.2
+stiffness = 250.0
+damping = 14.5
+fling = 1.1
+slump_turn = 0.0
+
+[node name="Post5" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4"]
+use_parent_material = true
+position = Vector2(-6, -22)
+texture = ExtResource("t_post_5")
+offset = Vector2(-5, -9)
+script = ExtResource("bowed")
+bends = 0.2
+stiffness = 220.0
+damping = 13
+fling = 1.25
+slump_turn = 0.0
+
+[node name="Post6" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5"]
+use_parent_material = true
+position = Vector2(-17, -19)
+texture = ExtResource("t_post_6")
+offset = Vector2(-13, -6)
+script = ExtResource("bowed")
+bends = 0.16
+stiffness = 190.0
+damping = 11.5
+fling = 1.4
+slump_turn = 0.0
+
+[node name="Dark" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6"]
+use_parent_material = true
+position = Vector2(-29, -14)
+texture = ExtResource("t_dark")
+offset = Vector2(-8, -25)
+hframes = 8
+script = ExtResource("bowed")
+bends = 0.1
+plumb = 0.55
+stiffness = 95.0
+damping = 6.5
+burns_rate = 9.0
+carries_face = true
+fling = 0.0
+
+[node name="Crown" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6/Dark"]
+use_parent_material = true
+position = Vector2(-15, -39)
+texture = ExtResource("t_crown")
+offset = Vector2(-10, -26)
+hframes = 8
+script = ExtResource("bowed")
+show_behind_parent = true
+burns_rate = 10.0
+phase = 0.3
+bares = true
+goes_along = true
+
+[node name="Cage" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6/Dark"]
+use_parent_material = true
+position = Vector2(0, 0)
+texture = ExtResource("t_cage")
+offset = Vector2(-19, -40)
+script = ExtResource("bowed")
+fling = 1.0
+
+[node name="Hood" type="Sprite2D" parent="Sprite/Foot/Post2/Post3/Post4/Post5/Post6/Dark"]
+use_parent_material = true
+position = Vector2(-22, -58)
+texture = ExtResource("t_hood")
+offset = Vector2(0, -34)
+script = ExtResource("cap")
+plumb = 0.0
+bends = 0.05
+stiffness = 120.0
+damping = 6.0
+tilt = -23.5
+home_cue = &"snuffer_hood_home"
+fling = 1.4
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 3
+resting_mood = 0
+anchor = Vector2(-45.5, -114.5)
+middle = Vector2(20, 11)
+glow = Color(1, 1, 1, 1)
+art = SubResource("Face_art")

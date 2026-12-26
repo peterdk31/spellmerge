@@ -9,8 +9,8 @@ blend_mode = 1
 [sub_resource type="RectangleShape2D" id="Box_32x192"]
 size = Vector2(32, 192)
 
-[sub_resource type="RectangleShape2D" id="Box_512x40"]
-size = Vector2(512, 40)
+[sub_resource type="RectangleShape2D" id="Box_512x64"]
+size = Vector2(512, 64)
 
 [sub_resource type="RectangleShape2D" id="Box_512x192"]
 size = Vector2(512, 192)
@@ -20,7 +20,7 @@ z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "d7139a3c354a5815"
+metadata/ground_inputs = "954b754137ebc8f7"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -62,5 +62,5 @@ position = Vector2(496, 288)
 shape = SubResource("Box_32x192")
 
 [node name="W4" type="CollisionShape2D" parent="Walls"]
-position = Vector2(256, 404)
-shape = SubResource("Box_512x40")
+position = Vector2(256, 416)
+shape = SubResource("Box_512x64")

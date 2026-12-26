@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_trial/castle_trial.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_trial/castle_trial.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_trial/castle_shades.tres" id="shades"]
 
 [resource]
 script = ExtResource("base")
@@ -17,3 +18,4 @@ ambient = 0.012
 soft_light = 1.0
 kind_tint = 0.0
 shade = Color(0.62, 0.66, 1, 1)
+shade_light = ExtResource("shades")

@@ -82,7 +82,7 @@ func test_a_room_has_no_mist_by_default_and_its_mist_is_checked() -> void:
 		check(" ".join(room.template_problems([] as Array[StringName])).contains("test_room's mist"), "a mist with %s %s is a problem of the room's" % bad)
 
 
-func test_the_crypt_has_a_cool_mist_the_boss_hall_a_thicker_one() -> void:
+func test_the_crypt_has_a_dusty_mist_the_boss_hall_a_thicker_one() -> void:
 	var shared: RoomMist = (registry.get_resource(&"rooms", &"arena_01") as RoomBase).mist
 	check(shared != null, "the crypt's rooms have a mist")
 	for id in CRYPT_ROOMS:
@@ -92,7 +92,7 @@ func test_the_crypt_has_a_cool_mist_the_boss_hall_a_thicker_one() -> void:
 			check(room.mist == shared, "%s shares the crypt's mist" % id)
 	var boss: RoomMist = (registry.get_resource(&"rooms", &"boss_broom") as RoomBase).mist
 	check(boss != shared and boss.thickness > shared.thickness, "the boss hall's mist is its own, thicker")
-	check(shared.colour.b > shared.colour.r, "the crypt's mist is cool")
+	check(shared.colour.r > shared.colour.b, "the crypt's mist is dust in candlelight, not violet")
 	check(shared.middle <= 0.25, "thin over the fight's middle (rule 6)")
 	check((registry.get_resource(&"rooms", &"hub") as RoomBase).mist == null, "the hub has none")
 

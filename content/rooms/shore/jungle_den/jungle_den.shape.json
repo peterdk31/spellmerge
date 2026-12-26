@@ -1,0 +1,55 @@
+{
+	"about": "A secret place in the jungle (content/rooms/README.md, \"The shore's special rooms\"): somebody lives behind the thicket, and is out. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws jungle_den_ground.tscn and its art from this.",
+	"size": [
+		320,
+		256
+	],
+	"seed": 371,
+	"edge": "crypt_edge",
+	"ground": "jungle_moss",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 40,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 372,
+		"pins": [
+			[
+				0,
+				96,
+				40,
+				160
+			],
+			[
+				280,
+				96,
+				320,
+				160
+			],
+			[
+				128,
+				216,
+				192,
+				256
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

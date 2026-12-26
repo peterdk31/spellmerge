@@ -10,5 +10,6 @@ id = &"training_dummy"
 coins = 0
 display_name = "Training dummy"
 max_health = 1000000000.0
+for_practice = true
 scene = ExtResource("2_scene")
 profile = ExtResource("9_profile")

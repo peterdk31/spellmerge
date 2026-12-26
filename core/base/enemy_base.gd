@@ -8,6 +8,8 @@ extends Resource
 ## Its name for people (the enemy arena's picker); empty: its id.
 @export var display_name: String = ""
 @export var max_health: float = 1.0
+## True for a body to practise on, which is not meant to fall (the training dummy): a room with one is won without it.
+@export var for_practice: bool = false
 ## The share of `max_health` each player in play after the first adds (boss plan OB13; 0: the same for
 ## any number). Counted from the wizards in play when the body stands; one joining or leaving later
 ## changes its most and its current health by the same share (`Actor.count_players`).

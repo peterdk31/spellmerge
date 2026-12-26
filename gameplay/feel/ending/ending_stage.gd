@@ -37,7 +37,7 @@ const HE_AT: Vector2 = Vector2(470.0, -6.0)
 const EYES_AT: Vector2 = Vector2(170.0, 276.0)
 const BROW_AT: Array[Vector2] = [Vector2(166.0, 254.0), Vector2(302.0, 254.0)]
 const MOUSTACHE_AT: Vector2 = Vector2(172.0, 404.0)
-const BELOW: float = -1760.0
+const BELOW: float = -838.0
 ## His hand up: its picture's corner, and the grip of the staff that stands on his thumb, behind his finger.
 const HAND_AT: Vector2 = Vector2(116.0, 216.0)
 const HAND_PINCH: Vector2 = Vector2(334.0, 114.0)
@@ -95,7 +95,6 @@ var _he: Node2D = Node2D.new()
 var _eyes: Sprite2D = null
 var _brows: Array[Sprite2D] = []
 var _moustache: Sprite2D = null
-var _hem: Sprite2D = null
 var _hand: Sprite2D = null
 var _glow: Sprite2D = null
 var _double: DoubleScript = DoubleScript.new()
@@ -159,13 +158,6 @@ func _make_near() -> void:
 		brow.frame = side
 		_brows.append(brow)
 	_moustache = _picture(MOUSTACHE, _he, MOUSTACHE_AT)
-	# His robe goes on down into the dark.
-	_hem = Sprite2D.new()
-	_hem.centered = false
-	_hem.texture = _fade_down()
-	_hem.scale = Vector2(700.0, 420.0) / _hem.texture.get_size()
-	_hem.position = Vector2(0.0, 1560.0 - 420.0)
-	_he.add_child(_hem)
 	_glow = _light(_near, Color(1.0, 0.52, 0.20), CANDLE_REACH)
 	_near.add_child(_double)
 	_double.scale = Vector2.ONE * NEAR / ART

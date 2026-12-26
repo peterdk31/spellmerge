@@ -76,7 +76,7 @@ def near() -> Sheet:
     body_half = 292 - 34 * np.exp(-(((yy - 1010) / 90) ** 2)) + 26 * down
     aside = (xx - cx - 24) / body_half
     column = np.where((np.abs(aside) < 1) & (yy > 780), np.sqrt(np.clip(1 - aside * aside, 0, 1)) * 150 - 60, -np.inf)
-    body = np.maximum(np.maximum(_egg(sheet, cx + 24, 830, -60, 330, 330, 150), _egg(sheet, cx + 24, 900, -60, 400, 300, 150) - np.clip((yy - 700) / 60, 0, 6) ** 2 * 6), column)
+    body = np.maximum(np.maximum(_egg(sheet, cx + 24, 830, -60, 312, 330, 150), _egg(sheet, cx + 24, 900, -60, 321, 300, 150) - np.clip((yy - 700) / 60, 0, 6) ** 2 * 6), column)
     # Folds fall from the shoulders to the cord at his waist, are gathered by it, and fall on.
     gathered = np.exp(-(((yy - 1010) / 70) ** 2))
     fan = (xx - cx - 24) / (21 - 8 * gathered) + np.sin(yy / 60) * 1.2 * (1 - down) + (yy - 600) / 90 * (1 - 0.6 * down)

@@ -1,6 +1,7 @@
 extends "res://tests/support/screenshot.gd"
 ## The run's ending from the real game (docs/milestones/wizards-castle.md, "The ending"): the trial run "The ending" with
-## four players, a picture of each of its moments. AT=<seconds,...> takes others.
+## four players, a picture of each of its moments. AT=<seconds,...> takes others, PLAYERS=<n>
+## fewer, APART=1 sets them so far from each other that the picture is split as it opens.
 
 const EndingShow := preload("res://gameplay/feel/ending/ending_show.gd")
 const AT: PackedFloat32Array = [2.0, 5.0, 7.6, 9.6, 11.3, 13.8, 16.6, 18.8, 20.2, 22.2, 24.6, 26.4, 29.6, 31.2, 36.0, 44.0, 54.9, 58.2]
@@ -31,6 +32,8 @@ func take() -> void:
 		var wizard: Actor = _flow.call("get_wizard", seat) as Actor
 		wizard.health.invincible = true
 	var places: Array[Vector2] = [Vector2(330, 320), Vector2(296, 250), Vector2(560, 400), Vector2(350, 380)]
+	if OS.has_environment("APART"):
+		places = [Vector2(70, 470), Vector2(800, 120), Vector2(90, 160), Vector2(790, 480)]
 	for seat in players:
 		(_flow.call("get_wizard", seat) as Actor).set_place(places[seat])
 	if not await wait_for(func() -> bool: return (_flow.get("ending") as EndingHold).opened, 2400):

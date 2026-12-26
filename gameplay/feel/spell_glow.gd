@@ -92,8 +92,8 @@ const BURST_LIKE: float = 1.6
 const BURST_OUT: float = 0.06
 const BURST_ENDS: float = 0.1
 ## From how many lights each gives less, and by how much a light more.
-const CROWD_FROM: float = 6.0
-const CROWD_SHARE: float = 0.03
+const CROWD_FROM: float = 4.0
+const CROWD_SHARE: float = 0.07
 
 ## The lights, by slot: the first MOVING those that move, then the bursts. Read only.
 var source: PackedByteArray = PackedByteArray()

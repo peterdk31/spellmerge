@@ -39,8 +39,9 @@ const PLACES_A_FRAME: int = 4
 const HALL_SHARE: float = 1.35
 const HALL_REACH: float = 78.0
 const HALL_BURST_REACH: float = 130.0
-const HALL_STRENGTH: float = 0.2
-const HALL_MOST: float = 0.4
+const HALL_STRENGTH: float = 0.3
+const HALL_WHITE: float = 0.8
+const HALL_MOST: float = 0.5
 ## The colours remembered, by look.
 const COLOURS_MOST: int = 256
 
@@ -300,7 +301,9 @@ func uncover(carried: CarriedLightsScript) -> int:
 			continue
 		var farthest: float = HALL_BURST_REACH if lights.rows[i + GlowScript.R_BURST] > 0.0 else HALL_REACH
 		var foot := Vector2(lights.rows[i], lights.rows[i + 1])
-		var tint := Color(lights.rows[i + GlowScript.R_COLOUR], lights.rows[i + GlowScript.R_COLOUR + 1], lights.rows[i + GlowScript.R_COLOUR + 2])
+		# Nearly white: it lifts the dark off the floor's own drawing, whose colour is the field's to give. In the
+		# spell's own colour the stones went, and a round flat glow was left.
+		var tint := Color(lights.rows[i + GlowScript.R_COLOUR], lights.rows[i + GlowScript.R_COLOUR + 1], lights.rows[i + GlowScript.R_COLOUR + 2]).lerp(Color.WHITE, HALL_WHITE)
 		SpellLightScript.write_spot_row(carried.rows, out, foot, minf(lights.rows[i + GlowScript.R_REACH] * HALL_SHARE, farthest), tint, minf(lights.rows[i + GlowScript.R_STRENGTH] * HALL_STRENGTH, HALL_MOST) * hall, 0.0, 0.0)
 		out += 1
 	return out

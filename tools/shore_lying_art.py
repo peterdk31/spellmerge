@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import graveyard_art as ga  # noqa: E402
 import sprite_rules as sr  # noqa: E402
-from shore_paint import CLEAR, RGB, ROOT, Looks, Noise, Point, Sheet, fill, frond, leaf, rgb, run, smooth, stroke  # noqa: E402
+from shore_paint import CLEAR, RGB, ROOT, Looks, Noise, Point, Sheet, fill, rgb, run, smooth, stroke  # noqa: E402
 
 HERE = ROOT / "content/rooms/shore/lying"
 # The sand's own shades (content/grounds/sand/ground.json), and two deeper.
@@ -36,9 +36,8 @@ WEED = ((46, 74, 44), (74, 106, 52), (112, 138, 66))
 BONE = ((176, 160, 134), (226, 214, 188), (255, 249, 232))
 # A tide pool, from its rim in.
 POOL = tuple(rgb(c) for c in ("#c4f5e6", "#7fe0d2", "#45c6c0", "#229fae", "#177f9c"))
-# The jungle floor's (content/grounds/jungle_moss/ground.json), dark to light, and its roots.
+# The jungle floor's (content/grounds/jungle_moss/ground.json), dark to light.
 MOSS = ((32, 52, 31), (47, 74, 48), (72, 110, 62), (106, 148, 78))
-ROOT_WOOD = ((58, 42, 32), (92, 68, 46), (128, 98, 66))
 
 # --- the sand's own form ------------------------------------------------------------------------
 
@@ -467,31 +466,6 @@ def tuft(seed: int, w: int) -> Sheet:
     return sheet
 
 
-def root(seed: int) -> Sheet:
-    """A root that found its way out onto the sand: it winds, forks once and goes under at both ends."""
-    dice, sheet = random.Random(seed), Sheet(64, 56)
-
-    def run(x: float, y: float, turn: float, long: float, wide: float) -> None:
-        sway = dice.uniform(0, math.tau)
-        for step in range(int(long)):
-            t = step / long
-            turn += 0.05 * math.sin(step * 0.11 + sway)
-            x, y = x + math.cos(turn), y + math.sin(turn)
-            half = wide * (1.0 - t) * min(1.0, step / 8 + 0.3) + 0.6
-            if t > 0.45 and math.sin(step * 0.13 + sway) > 0.94:
-                continue
-            for j in range(-math.ceil(half) - 2, math.ceil(half) + 3):
-                if abs(j) <= half:
-                    sheet.put(x, y + j, ROOT_WOOD[2 if j < -half * 0.3 else (0 if j > half * 0.4 else 1)], 245)
-                elif 0 < j <= half + 2:
-                    sheet.put(x, y + j, DARK, 110)
-            if step == int(long * 0.45) and wide > 2:
-                run(x, y, turn - 0.8, long * 0.45, wide * 0.55)
-
-    run(8, 14 + dice.uniform(0, 12), 0.55, 116, 4.4)
-    return sheet
-
-
 def looks() -> Looks:
     """Every file drawn here."""
     return {
@@ -519,8 +493,6 @@ def looks() -> Looks:
         HERE / "tuft@2x.png": lambda: tuft(1, 36),
         HERE / "tuft_b@2x.png": lambda: tuft(2, 28),
         HERE / "tuft_c@2x.png": lambda: tuft(3, 20),
-        HERE / "root@2x.png": lambda: root(1),
-        HERE / "root_b@2x.png": lambda: root(4),
     }
 
 

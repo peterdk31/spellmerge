@@ -172,34 +172,7 @@
 			"prompt": "A boat's ribs showing out of the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
 		},
 		{
-			"path": "content/rooms/shore/lying/root@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
-			"prompt": "A thin root running out into the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
-		},
-		{
-			"path": "content/rooms/shore/lying/root_b@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/shore_lying_art.py from rules of its own; 2026-12-25)",
-			"prompt": "A thin root running out into the sand. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
-		},
-		{
 			"path": "content/rooms/shore/lying/root_run@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
-			"prompt": "Mossy roots side by side, under and over one another. One picture at 2x detail for a top-down pixel game, part of the ground: flat, see-through where the ground shows, no dark outline."
-		},
-		{
-			"path": "content/rooms/shore/lying/root_run_b@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",

@@ -31,8 +31,10 @@ class ThicketArtTest(unittest.TestCase):
             self.assertLessEqual(self._tall(draw()), ta.TALL, path.name)
 
     def test_what_is_walked_over_lies_low(self) -> None:
-        for draw in (ta.cut, ta.shoots, ta.burnt):
-            self.assertLessEqual(self._tall(draw()), ta.LOW + 3, draw.__name__)
+        low = {path: draw for path, draw in ta.looks().items() if path.name.startswith(("cut", "shoots", "burnt"))}
+        self.assertEqual(len(low), 9)
+        for path, draw in low.items():
+            self.assertLessEqual(self._tall(draw()), ta.LOW + 3, path.name)
 
     def test_the_fire_and_the_bush_are_strips_of_one_frame(self) -> None:
         for path, draw in ta.looks().items():

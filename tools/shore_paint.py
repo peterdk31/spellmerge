@@ -64,11 +64,10 @@ class Sheet:
                 if (i + 0.5 - x) ** 2 + (j + 0.5 - y) ** 2 <= r * r:
                     self.over(i, j, colour, alpha)
 
-    def lay(self, held: set[tuple[int, int]], colour: RGB, alpha: float, rim: float | None = None) -> None:
-        """`colour` once over every pixel of `held`, `rim` (a share) at its outline."""
+    def lay(self, held: set[tuple[int, int]], colour: RGB, alpha: float) -> None:
+        """`colour` once over every pixel of `held`."""
         for x, y in held:
-            edge = rim is not None and not all((x + i, y + j) in held for i, j in ((-1, 0), (1, 0), (0, -1), (0, 1)))
-            self.over(x, y, colour, rim if edge and rim is not None else alpha)
+            self.over(x, y, colour, alpha)
 
     def paste(self, other: "Sheet", x: int, y: int) -> None:
         for j in range(other.h):
@@ -130,22 +129,6 @@ def fill(points: list[Point]) -> set[tuple[int, int]]:
         for left, right in zip(cuts[::2], cuts[1::2]):
             held.update((x, y) for x in range(math.ceil(left - 0.5), math.floor(right - 0.5) + 1))
     return held
-
-
-def curved(points: list[Point], steps: int = 6) -> list[Point]:
-    """The closed outline `points` with its corners drawn round (through every point)."""
-    out: list[Point] = []
-    n = len(points)
-    for i in range(n):
-        a, b, c, d = points[i - 1], points[i], points[(i + 1) % n], points[(i + 2) % n]
-        for k in range(steps):
-            t = k / steps
-            out.append((_through(a[0], b[0], c[0], d[0], t), _through(a[1], b[1], c[1], d[1], t)))
-    return out
-
-
-def _through(a: float, b: float, c: float, d: float, t: float) -> float:
-    return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t**3)
 
 
 def stroke(points: list[Point], width: Callable[[float], float]) -> set[tuple[int, int]]:

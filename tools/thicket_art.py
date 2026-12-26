@@ -126,7 +126,7 @@ def cut(seed: int = 0) -> Sheet:
     middle, foot = sheet.w / 2, sheet.h - 14.0
     sheet.lay(fill([(middle + 24 * math.cos(k * 0.5), foot + 7 * math.sin(k * 0.5)) for k in range(13)]), GREEN[0], 1.0)
     _stubs(sheet, GREEN, 3 + seed, (6, 10), GREEN[5])
-    big = (1.0, 0.84, 1.1)[seed % 3]
+    big = (1.0, 0.92, 0.84)[seed % 3]
     for i in range(17):
         a = math.tau * (i + dice.uniform(-0.3, 0.3)) / 17
         at = (middle + math.cos(a) * dice.uniform(0, 14), foot + math.sin(a) * dice.uniform(0, 4))

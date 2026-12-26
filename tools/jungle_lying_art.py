@@ -380,7 +380,6 @@ def looks() -> Looks:
         HERE / "roots@2x.png": lambda: roots(3, 288, 216, 9),
         HERE / "roots_b@2x.png": lambda: roots(8, 200, 144, 7),
         HERE / "root_run@2x.png": lambda: root_run(2),
-        HERE / "root_run_b@2x.png": lambda: root_run(9),
         HERE / "stump@2x.png": stump,
         HERE / "still@2x.png": lambda: still(2, 208, 88),
         HERE / "still_b@2x.png": lambda: still(7, 128, 60),

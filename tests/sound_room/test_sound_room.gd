@@ -5,7 +5,7 @@ extends "res://tests/support/suite.gd"
 ## The room makes its own Audio (silent in a headless run: its players' streams and buses are what is
 ## checked) on the fixtures in tests/sound_room/fixtures/.
 const SoundRoomScript := preload("res://tests/sound_room/sound_room.gd")
-const SoundNames := preload("res://tests/sound_room/sound_names.gd")
+const SoundNames := preload("res://gameplay/feel/sound_names.gd")
 const StandInGame := preload("res://tests/sound_room/stand_in_game.gd")
 const AudioScript := preload("res://core/audio/audio.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")

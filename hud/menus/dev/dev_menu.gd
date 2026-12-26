@@ -17,6 +17,14 @@ extends Control
 ##   readouts; A switches the performance overlay on or off (`perf_overlay.gd`, found by its group);
 ##   and the runs on trial: A sends `dev_run_requested` and closes the menu.
 ##
+## **Sounds** (the fourth tab; the owner, 2026-12-26): every sound of the game, listed and played by Feel, which is asked
+## as the tab is opened (`sounds_requested`, `sound_desk.gd`). A plays the row's sound, or stops the one that goes on; X
+## steps how many of a hall's candles are lit, for the music that follows them (the line over the list shows it). Leaving
+## the tab or the menu lets go: the game has its own music again.
+##
+## **The mouse** (the keyboard's seat alone): a click on a tab or a section opens it, one on a row of the list picks it and
+## does what A does, pointing at a row picks it, the wheel moves the pick, and a click or a drag on the candles' line sets it.
+##
 ## It remembers, per seat until the run ends (the owner, 2026-12-16): the tab, the section of each
 ## tab, and the row picked in each section.
 ##
@@ -56,6 +64,14 @@ const SWITCHED: String = "%s: %s"
 const NOT_HERE: String = "Not available here"
 const MEASURING: String = "Measuring: close this, stand still"
 const COPIED: String = "Copied: paste it (or press F7)"
+const PLAY_VERB: String = "Play"
+const STOP_VERB: String = "Stop"
+const CANDLES_VERB: String = "Candles %d%%"
+const CANDLES: String = "CANDLES LIT %d%%"
+## How much X lights, and the candles' line's size.
+const CANDLES_STEP: float = 0.25
+const CANDLES_LINE: Vector2 = Vector2(56.0, 4.0)
+const CANDLES_TROUGH: Color = Color(1.0, 1.0, 1.0, 0.2)
 const NOT_YET: String = "Still measuring: copy in a moment"
 
 const HAIRLINE: Color = Color(1.0, 1.0, 1.0, 0.11)
@@ -97,6 +113,14 @@ var _picks: Dictionary = {}
 var _section_of_tab: Dictionary = {}
 ## The level the cards are given at.
 var _level: int = CardLevels.FIRST
+## The sounds Feel listed, the one that goes on, and the share of the candles lit.
+var _sounds: Array[Dictionary] = []
+var _trying: StringName = &""
+var _candles: float = 1.0
+## The mouse drags the candles' line.
+var _drags: bool = false
+## The sounds were asked for, and are to be let go.
+var _asked: bool = false
 var _list_alpha: float = 1.0
 var _ring: Rect2 = Rect2()
 var _ring_to: Rect2 = Rect2()
@@ -191,6 +215,8 @@ func bind(events: EventsScript, ui_focus: UIFocusScript, spells: SpellsScript, i
 	if _events != null:
 		# A simulation event: a view hears it after the tick's steps (core/sim/view_later.gd).
 		ViewLater.hear(_events.run_ended, _on_run_ended)
+		ViewLater.hear(_events.sounds_listed, _on_sounds_listed)
+		ViewLater.hear(_events.sound_tried, _on_sound_tried)
 
 
 # --- Opening and closing ----------------------------------------------------------------
@@ -223,6 +249,7 @@ func open_menu() -> bool:
 	_refill()
 	_ring = _ring_to
 	set_process(true)
+	_ask_sounds()
 	return true
 
 
@@ -277,6 +304,11 @@ func window() -> ListWindow:
 
 func level() -> int:
 	return _level
+
+
+## The share of the candles lit, for the Sounds.
+func candles() -> float:
+	return _candles
 
 
 func note_text() -> String:
@@ -427,6 +459,10 @@ func send_picked() -> void:
 	if _tab == Rows.TOOLS:
 		_switch_tool(row)
 		return
+	if _tab == Rows.SOUNDS:
+		# (No sound of the menu's own over it.)
+		_events.sound_try_requested.emit(StringName(row["id"]))
+		return
 	if _tab == Rows.SPAWN:
 		_events.dev_spawn_requested.emit(index, Rows.spawn_of(row))
 	else:
@@ -491,6 +527,47 @@ func step_level() -> void:
 	_after_focus()
 
 
+## The sounds are asked for as their tab is seen, and let go as it is left.
+func _ask_sounds() -> void:
+	if _events == null:
+		return
+	if _open and _tab == Rows.SOUNDS:
+		_events.sounds_requested.emit()
+		_events.sound_light_requested.emit(_candles)
+	elif _asked:
+		_events.sound_try_requested.emit(&"")
+	_asked = _open and _tab == Rows.SOUNDS
+
+
+## X in Sounds: a quarter more of the candles lit (after all of them, none).
+func step_candles() -> void:
+	light_candles(0.0 if _candles >= 1.0 else _candles + CANDLES_STEP)
+
+
+func light_candles(share: float) -> void:
+	share = clampf(share, 0.0, 1.0)
+	if not _open or _tab != Rows.SOUNDS or share == _candles:
+		return
+	_candles = share
+	_events.sound_light_requested.emit(_candles)
+	_after_focus()
+
+
+func _on_sounds_listed(rows: Array[Dictionary]) -> void:
+	_sounds = rows
+	_sounds_changed()
+
+
+func _on_sound_tried(id: StringName) -> void:
+	_trying = id
+	_sounds_changed()
+
+
+func _sounds_changed() -> void:
+	if _open and _tab == Rows.SOUNDS:
+		_after_focus()
+
+
 ## Show tab `tab` (Rows.GIVE, Rows.SPAWN), the focus on its tab row.
 func show_tab(tab: int) -> void:
 	if not _open or tab == _tab or tab < 0 or tab >= Rows.TABS.size():
@@ -502,6 +579,7 @@ func show_tab(tab: int) -> void:
 	_in_list = false
 	UiSounds.send(_events, UiSounds.CHOOSE)
 	_refill()
+	_ask_sounds()
 
 
 func _say(words: String, refused: bool) -> void:
@@ -533,6 +611,8 @@ func _on_closed(player: int) -> void:
 	var key: String = _picked_key()
 	if key != "" and _rows_of != "":
 		_picks[_rows_of] = key
+	_drags = false
+	_ask_sounds()
 	_changed()
 
 
@@ -547,7 +627,9 @@ func _on_cancelled(player: int) -> void:
 
 
 func _on_alternate(player: int, _control: Control) -> void:
-	if player == index:
+	if player == index and _tab == Rows.SOUNDS:
+		step_candles()
+	elif player == index:
 		step_level()
 
 
@@ -589,6 +671,8 @@ func _rows_for(section: StringName) -> Array[Dictionary]:
 	if _tab == Rows.TOOLS:
 		# What a tool shows changes as it is switched (here or by its own key): made each time.
 		return Rows.rows(_tab, section, registry, _spells, _level, {Rows.PERF_TOOL: _perf_is_on()})
+	if _tab == Rows.SOUNDS:
+		return Rows.sound_rows(section, _sounds, _trying)
 	var key: String = "%d/%s/%d" % [_tab, section, _level]
 	if not _made.has(key):
 		_made[key] = Rows.rows(_tab, section, registry, _spells, _level)
@@ -727,12 +811,14 @@ func _make_texts() -> void:
 		_row_names[at] = _fit(String(row["name"]), _pane.size.x - _icon - 12.0 - right_room - pips, UiText.Role.BODY)
 		_row_pip_x[at] = _icon + 8.0 + _width_of(_row_names[at], UiText.Role.BODY) + 3.0
 		var tag: String = String(row["tag"])
-		_row_rights[at] = tag if tag != "" or _tab == Rows.SPAWN else LootTier.name_of(int(row["tier"])).to_upper()
+		_row_rights[at] = tag if tag != "" or _tab == Rows.SPAWN or _tab == Rows.SOUNDS else LootTier.name_of(int(row["tier"])).to_upper()
 	_show_actions()
 
 
 ## What A does with a row of the list.
 func _verb() -> String:
+	if _tab == Rows.SOUNDS:
+		return STOP_VERB if _trying != &"" and StringName(picked().get("id", &"")) == _trying else PLAY_VERB
 	if _tab == Rows.TOOLS:
 		return START_VERB if focused_section() == Rows.TRIALS_SECTION else TOGGLE_VERB
 	return SPAWN_VERB if _tab == Rows.SPAWN else GIVE_VERB
@@ -747,12 +833,19 @@ func _show_actions() -> void:
 		entries.append(ActionRowScript.entry(&"accept", _verb()))
 		if _tab == Rows.GIVE and focused_section() == ItemKinds.bag_of(ItemKinds.CARD):
 			entries.append(ActionRowScript.entry(&"alternate", LEVEL_VERB % (CardLevels.FIRST if _level >= CardLevels.TOP else _level + 1)))
+		if _tab == Rows.SOUNDS:
+			entries.append(_candles_entry())
 		entries.append(ActionRowScript.entry(&"back", BACK_VERB))
 	else:
 		if not _rows.is_empty():
 			entries.append(ActionRowScript.entry(&"accept", OPEN_VERB))
 		entries.append(ActionRowScript.entry(&"back", CLOSE_VERB))
 	_actions.show_entries(index, entries)
+
+
+## X's: what it lights next.
+func _candles_entry() -> Dictionary:
+	return ActionRowScript.entry(&"alternate", CANDLES_VERB % roundi((0.0 if _candles >= 1.0 else minf(_candles + CANDLES_STEP, 1.0)) * 100.0))
 
 
 func _fit(text: String, width: float, role: UiText.Role) -> String:
@@ -762,6 +855,89 @@ func _fit(text: String, width: float, role: UiText.Role) -> String:
 	while cut.length() > 1 and _width_of(cut + "…", role) > width:
 		cut = cut.left(cut.length() - 1)
 	return cut + "…"
+
+
+# --- The mouse ------------------------------------------------------------------------------
+
+func uses_mouse() -> bool:
+	return _input != null and _input.device_of(index) == InputManagerScript.KEYBOARD
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _open or not event is InputEventMouse or not uses_mouse():
+		return
+	var at: Vector2 = get_global_transform_with_canvas().affine_inverse() * (event as InputEventMouse).position
+	if event is InputEventMouseMotion:
+		point(at)
+	elif (event as InputEventMouseButton).pressed:
+		press_mouse((event as InputEventMouseButton).button_index, at)
+	elif (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_drags = false
+
+
+## The pointer is at `at` (this control's pixels): the row under it is picked, or the candles' line follows it.
+func point(at: Vector2) -> void:
+	if not _open:
+		return
+	if _drags:
+		light_candles(_candles_at(at))
+		return
+	var row: int = _row_at(at)
+	if row >= 0 and (not _in_list or row != _win.focus()):
+		_in_list = true
+		_win.focus_to(row)
+		_after_focus()
+
+
+func press_mouse(button: MouseButton, at: Vector2) -> void:
+	if not _open:
+		return
+	if button == MOUSE_BUTTON_WHEEL_UP or button == MOUSE_BUTTON_WHEEL_DOWN:
+		if _in_list and not _rows.is_empty():
+			var before: int = _win.focus()
+			_win.step_by(-1 if button == MOUSE_BUTTON_WHEEL_UP else 1)
+			_picked_moved(before)
+		return
+	if button != MOUSE_BUTTON_LEFT:
+		return
+	if _tab == Rows.SOUNDS and candles_rect().grow(4.0).has_point(at):
+		_drags = true
+		light_candles(_candles_at(at))
+		return
+	if _row_at(at) >= 0:
+		point(at)
+		accept()
+		return
+	for tab in Rows.TABS.size():
+		if _tabs.tab_rect(tab).has_point(at - _tabs.position):
+			show_tab(tab)
+			return
+	for section in _section_rows.size():
+		if _section_rows[section].has_point(at):
+			_in_list = false
+			_row = section + 1
+			_after_focus()
+			return
+
+
+## The list's row under `at` (-1: none).
+func _row_at(at: Vector2) -> int:
+	if not Rect2(_list_layer.position, _list_layer.size).has_point(at):
+		return -1
+	var span: Vector2i = _win.drawn_range()
+	for row in range(span.x, mini(span.y, _rows.size())):
+		if row_rect(row).has_point(at):
+			return row
+	return -1
+
+
+## The line that shows how many candles are lit, over the list's right end.
+func candles_rect() -> Rect2:
+	return Rect2(Vector2(_pane.end.x - CANDLES_LINE.x, _pane.position.y + floorf((_label_line - CANDLES_LINE.y) * 0.5)), CANDLES_LINE)
+
+
+func _candles_at(at: Vector2) -> float:
+	return snappedf(clampf((at.x - candles_rect().position.x) / CANDLES_LINE.x, 0.0, 1.0), 0.05)
 
 
 func _notification(what: int) -> void:
@@ -796,6 +972,10 @@ func _draw() -> void:
 		var baseline: float = rect.position.y + floorf((rect.size.y - body) * 0.5) + font.get_ascent(body_size)
 		draw_string(font, Vector2(rect.position.x + 5.0, baseline), _section_words[at], HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT if at == _row - 1 else HudArt.TEXT_MUTED)
 	draw_string(font, _pane.position + Vector2(0.0, font.get_ascent(label_size)), _pane_title, HORIZONTAL_ALIGNMENT_LEFT, -1, label_size, HudArt.TEXT_DIM)
+	if _tab == Rows.SOUNDS:
+		var line: Rect2 = candles_rect()
+		HudArt.meter(self, line, _candles, HudArt.GOLD, HudArt.GOLD.darkened(0.4), CANDLES_TROUGH)
+		draw_string(font, _pane.position + Vector2(0.0, font.get_ascent(label_size)), CANDLES % roundi(_candles * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, line.position.x - _pane.position.x - 4.0, label_size, HudArt.TEXT_DIM)
 	if _rows.is_empty() and focused_section() != &"":
 		draw_string(font, Vector2(_pane.position.x, _list_top + font.get_ascent(body_size) + 2.0), EMPTY, HORIZONTAL_ALIGNMENT_LEFT, -1, body_size, HudArt.TEXT_DIM * fade)
 	if note_text() != "":

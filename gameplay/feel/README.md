@@ -118,6 +118,8 @@ Eyes in a room's art (`watching_eyes.gd`): nodes of the group `watching_eyes` in
 
 Places shaped like the players' staffs (`own_places.gd`; the straw box in the castle's Post Room): nodes of the group `own_places` in `Decor`, each with `metadata/staff` (a staff's id) and a white picture `Glow`. A player who steps onto the one like the staff it holds sees it rustle and glow in its colour, once each time.
 
+The developer menu's Sounds (`sound_desk.gd`, with `sound_names.gd`, every sound the game names; docs/milestones/sound.md, section 7): made, and its script and lists loaded, the first time the menu asks (`Events.sounds_requested`). What is tried plays through the game's own Audio in place of the room's music and bed (`BodySounds.try_music`, `RoomAmbience.try_bed`, `HallCandles.tried`) until the menu lets go. **A new round of sounds** replaces its `NEW_SOUNDS` and `MENDED`, so the owner finds them first.
+
 The small sounds of a room (`room_noises.gd`; docs/milestones/wizards-castle.md, CS10): whoever makes one asks `say` (the wizard's steps, the cat, the hand, the flap), and what only loops names its own in its scene: an `AnimationPlayer` with the metadata `room_sounds` (a sound id: the seconds of its animation), in a thing of `Decor`. One starts 0.3 s after the last at the soonest, never within 0.25 s of a sound of the world's own, 8 dB lower in a fight, and on a silent one of the ambience's four accent voices, never the fight's twelve.
 
 A dark hall's music opens up with its candles (`hall_candles.gd`): four times a second, the share of the followed room's candles that are lit (props with `PropStates.on_cleared`, in that state) is told to `Audio.light_music`, for the layers in `MusicTrack.by_light`. Any room but a dark hall is all lit.

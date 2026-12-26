@@ -855,6 +855,8 @@ var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
 ## The small sounds they and a room's art make (`room_noises.gd`), and how much of a dark hall is lit (`hall_candles.gd`).
 var _room_noises: RoomNoisesScript = RoomNoisesScript.new()
 var _hall_candles: HallCandlesScript = HallCandlesScript.new()
+## The developer menu's Sounds (`sound_desk.gd`): made, and its script loaded, the first time it is opened.
+var _sound_desk: Node = null
 ## The door of the world's last place, where a room draws one (`last_door.gd`).
 var _last_door: LastDoorScript = LastDoorScript.new()
 var _decal_pages: DecalPagesScript = DecalPagesScript.new()
@@ -1820,6 +1822,7 @@ func _ready() -> void:
 	ViewLater.hear(events.effects_changed, _job_view.set_effects_mode)
 	ViewLater.hear(events.enemy_telegraphs_changed, set_enemy_telegraphs)
 	ViewLater.hear(events.boss_telegraphs_changed, set_boss_telegraphs)
+	ViewLater.hear(events.sounds_requested, _on_sounds_requested)
 	ViewLater.hear(events.dark_halls_dim_changed, _spectacle.set_dark_halls_dim)
 	ViewLater.hear_at(events.projectile_expired, _job_hits._on_projectile_expired, _job_hits._expired_moment)
 	ViewLater.hear_at(events.shot_deflected, _job_hits._on_shot_deflected, _job_hits._deflected_moment)
@@ -3047,6 +3050,23 @@ func held_sounds() -> HeldSoundsScript:
 ## The room's sound under the music (for tests).
 func ambience() -> RoomAmbienceScript:
 	return _ambience
+
+
+## The developer menu wants the sounds (`Events.sounds_requested`): the desk that plays them, made and loaded here alone.
+func _on_sounds_requested() -> void:
+	if _sound_desk == null:
+		_sound_desk = (load("res://gameplay/feel/sound_desk.gd") as GDScript).new() as Node
+		_sound_desk.name = "SoundDesk"
+		var names := load("res://gameplay/feel/sound_names.gd") as GDScript
+		var given: Dictionary[StringName, Variant] = {
+			&"audio": audio, &"registry": registry, &"events": events, &"body_sounds": _body_sounds, &"ambience": _ambience,
+			&"candles": _hall_candles, &"feel_names": names.call(&"feel_names", preset, CAST_SOUND),
+			&"focus": func() -> Vector2: return _job_view._focus(_job_view._picture()),
+		}
+		for member: StringName in given:
+			_sound_desk.set(member, given[member])
+		add_child(_sound_desk)
+	_sound_desk.call(&"list")
 
 
 ## The cast sounds (for tests).

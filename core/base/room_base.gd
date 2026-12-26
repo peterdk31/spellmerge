@@ -47,6 +47,9 @@ const SLABS: Array[StringName] = [&"flagstone", &"tomb_flagstone", &"tomb_flagst
 ## stands against another room's wall, the short doorway breaking the cracked wall opens. Never a
 ## bridge across the void (`MapRules.biome_walkways` leaves it out; `biome_seams` lists it).
 @export var seam: bool = false
+## True for a room laid as its scene has it or mirrored across, never up and down: one whose north is drawn as a wall
+## with things on it (a castle's hall). It stands twice in a biome at most, not four times (`PieceShape.mirrorings`).
+@export var upright: bool = false
 ## Seconds after which a downed wizard stands up by itself at full health (the hub: hits hurt there,
 ## but a fall costs nothing; owner, 2026-11-13). Below 0 (the default): never by itself, only by a
 ## teammate's revive or the restart. In such a room everyone down starts no restart.
@@ -245,6 +248,8 @@ func template_problems(known: Array[StringName]) -> PackedStringArray:
 			found.append("%s: kind '%s' twice." % [id, kinds[at]])
 		elif not known.has(kinds[at]):
 			found.append("%s: kind '%s' is no room kind." % [id, kinds[at]])
+	if upright and walkway:
+		found.append("%s is a walkway and upright: only a room is (RoomBase.upright); a walkway is laid as the doorways it joins stand." % id)
 	if depth_from > depth_to:
 		found.append("%s stands from %.2f to %.2f of the way (depth_from, depth_to): the first is the lesser." % [id, depth_from, depth_to])
 	if music != null:

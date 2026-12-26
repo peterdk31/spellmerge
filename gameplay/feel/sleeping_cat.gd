@@ -31,7 +31,8 @@ const OPENS_IN: float = 0.35
 const LOOKS_FOR: float = 1.8
 const LID: float = 0.3
 
-## Its sounds: it purrs with every so many breaths, and says what it thinks of a noise.
+## Its sounds: it purrs with every so many breaths, and says what it thinks of a noise: as its eye opens, or
+## as soon after as the noise lets it be heard, while it still looks.
 const PURR: StringName = &"amb_castle_purr"
 const PURRS_EVERY: int = 3
 const GRUMBLE: StringName = &"amb_castle_mrr"
@@ -55,6 +56,7 @@ var _swung: float = 0.0
 var _crossness: float = 0.0
 var _twitches_in: float = 0.0
 var _heard: bool = false
+var _grumbles: bool = false
 var _breaths: int = 0
 var _dice: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -97,10 +99,12 @@ func step(delta: float, loud: float) -> void:
 		_crossness = 1.0
 		if _woken > OPENS_IN + LOOKS_FOR + LID:
 			_woken = 0.0
-			_say(GRUMBLE, _body)
+			_grumbles = true
 	elif _twitches_in <= 0.0:
 		_twitch(_dice.randi_range(0, 1))
 	_heard = hears
+	if _grumbles and _woken >= OPENS_IN:
+		_grumbles = not _say(GRUMBLE, _body) and _woken < OPENS_IN + LOOKS_FOR
 	_crossness = move_toward(_crossness, 0.0, delta / 6.0)
 	_breathe()
 	for i in _ears.size():

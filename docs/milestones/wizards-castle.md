@@ -366,7 +366,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
 | 3 | **CS8c** | The castle in every run. Counted over many worlds | `content/runs/crypt.tres`, the chamber runs | 1 |
-| 4 | **CS10** | Music and sounds; [STORY.md](../STORY.md). **Built 2026-12-26** (below) | `audio/` | 1 |
+| 4 | **CS10** | Music and sounds (what they tell of: [STORY.md](../STORY.md)). **Built 2026-12-26** (below) | `audio/` | 1 |
 | 5 | **CS11** | A playtest with you, alone and with four; the benchmark | numbers only | 1 |
 
 **What waits for what**

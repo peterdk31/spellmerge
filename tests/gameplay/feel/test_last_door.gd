@@ -49,6 +49,10 @@ func test_it_has_every_animation() -> void:
 
 
 func test_shut_it_is_looked_out_of_now_and_then() -> void:
+	var heard: Array[StringName] = []
+	_door.say = func(id: StringName, _at: Vector2) -> bool:
+		heard.append(id)
+		return true
 	_door.near = true
 	_door.step(0.01)
 	check(not _door.shown_open and _plays.current_animation != LastDoorScript.OPENS, "it stays shut, whoever comes")
@@ -58,6 +62,7 @@ func test_shut_it_is_looked_out_of_now_and_then() -> void:
 		if _plays.current_animation == LastDoorScript.PEEKS:
 			break
 	check_equal(StringName(_plays.current_animation), LastDoorScript.PEEKS, "somebody looks out")
+	check_equal(heard, [LastDoorScript.PEEKS_SOUND] as Array[StringName], "and the flap claps to")
 
 
 func test_it_opens_once_somebody_comes_to_see_it() -> void:

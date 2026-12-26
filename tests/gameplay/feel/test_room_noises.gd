@@ -117,9 +117,45 @@ func test_the_cat_purrs_and_grumbles() -> void:
 		cat.step(FRAME, 0.0)
 	check_equal(_asked, [CatScript.PURR, CatScript.PURR] as Array[StringName], "with every third breath")
 	_asked.clear()
-	cat.step(FRAME, 1.0)
-	cat.step(FRAME, 1.0)
+	for i in 120:
+		cat.step(FRAME, 1.0)
 	check_equal(_asked, [CatScript.GRUMBLE] as Array[StringName], "a noise: it says so once")
+
+
+## Regression: it asked in the very frame of the blast, whose own sound had just begun, so it was never heard.
+func test_the_cat_grumbles_after_the_blast_it_heard() -> void:
+	audio.registry.know([CatScript.GRUMBLE])
+	var creatures := CreaturesScript.new()
+	creatures.say = noises.say
+	creatures.lay(_layout(CAT))
+	audio.play(&"a", Vector2.ZERO)
+	for i in 20:
+		creatures.movers()[0].step(FRAME, 1.0)
+		_wait(FRAME)
+	check_equal(noises.said, 0, "not over the blast")
+	for i in 30:
+		if i == 0:
+			audio.play(&"b", Vector2.ZERO)
+		creatures.movers()[0].step(FRAME, 0.0)
+		_wait(FRAME)
+	check_equal(noises.last, CatScript.GRUMBLE, "as soon as it is quiet enough")
+	check_equal(noises.said, 1, "once")
+
+
+## Regression: the accents' voices were taken in turn, so a clock's ticks cut the storm's thunder short.
+func test_none_cuts_an_accent_short() -> void:
+	audio.ambience.audible = true
+	var thunder: AudioStreamPlayer2D = audio.ambience.players()[audio.play_accent(&"a", Vector2.ZERO, 0.0, 1.0) + 2 * Ambience.LAYERS_MOST] as AudioStreamPlayer2D
+	check(thunder == audio.ambience.accent_voice() and thunder.playing, "it rolls")
+	for i in 3:
+		check(audio.ambience.has_free_voice(), "a voice is silent")
+		_wait(1.0)
+		check(noises.say(&"b", Vector2.ZERO), "heard beside it")
+		check(audio.ambience.accent_voice() != thunder, "on another voice")
+	_wait(1.0)
+	check(not noises.say(&"b", Vector2.ZERO), "none is silent: not heard")
+	audio.play_accent(&"b", Vector2.ZERO, 0.0, 1.0)
+	check(audio.ambience.accent_voice() == thunder, "only the bed's own takes one then, the first that began")
 
 
 func test_the_hand_pats_and_finds_the_spoon() -> void:

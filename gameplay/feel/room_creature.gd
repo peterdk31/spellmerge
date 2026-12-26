@@ -18,10 +18,9 @@ func take(_node: Node2D) -> bool:
 	return false
 
 
-## It makes the sound `id` at `node`.
-func _say(id: StringName, node: Node2D) -> void:
-	if say.is_valid():
-		say.call(id, node.global_position)
+## It makes the sound `id` at `node`; false when there was no room for it just now.
+func _say(id: StringName, node: Node2D) -> bool:
+	return not say.is_valid() or say.call(id, node.global_position)
 
 
 ## `delta` seconds on; `loud`: how loud it is where it is (0 to 1).

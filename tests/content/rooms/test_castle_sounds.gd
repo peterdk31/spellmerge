@@ -56,6 +56,16 @@ func test_its_bosses_have_music_of_their_own() -> void:
 	check_equal(tracks[&"snuffer"].by_light, PackedInt32Array([1, 2]), "with every candle out the Snuffer's is breath and a string")
 
 
+func test_a_candle_is_heard_as_it_lights_and_goes_out() -> void:
+	for id: StringName in [&"hall_candle", &"castle_stick_low", &"castle_stick_mid", &"castle_stick_tall"]:
+		var cues: Dictionary[StringName, StringName] = {}
+		for look: PropStateLook in (_registry.get_resource(&"props", id) as PropBase).looks:
+			cues[look.state_id] = look.cue
+		check_equal(cues.get(&"lit"), &"candle_lights", "%s lights" % id)
+		check_equal(cues.get(&"snuffed"), &"candle_out", "%s is put out" % id)
+		check_equal(cues.get(&"smothered"), &"candle_out", "%s is smothered" % id)
+
+
 func test_what_moves_in_a_room_names_sounds_there_are() -> void:
 	var found: int = 0
 	for id in HALLS:

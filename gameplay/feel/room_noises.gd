@@ -2,7 +2,7 @@ extends RefCounted
 ## The small sounds of what lives and moves in a room (docs/milestones/wizards-castle.md, CS10): a step behind the wall,
 ## a pot's lid, a cat. Whoever makes one asks here (`say`), and there are never many: one starts only GAP seconds after the last, and none within QUIET
 ## seconds of a sound of the world's own (a cast, a hit, a warning), which it would lie over. They play on the voices
-## of the room's accents (`Audio.play_accent`), so they never take one from the game, and the "Ambience volume" setting is theirs.
+## of the room's accents (`Audio.play_accent`), never one that still rings (the storm's thunder, a clock far off), so they cut nothing short, and the "Ambience volume" setting is theirs.
 ##
 ## **What only loops says so in its scene:** an `AnimationPlayer` in a thing of a layout's `Decor` with the metadata SOUNDS (a
 ## sound id: the seconds of its animation it is heard at) is heard as its animation passes each. It is found as its layout
@@ -81,7 +81,7 @@ func lay(layout: Node) -> int:
 
 ## Room sound `id` at the world's `at`, if there is room for it now; whether it was heard.
 func say(id: StringName, at: Vector2) -> bool:
-	if hushed or audio == null or _since < GAP or audio.voices.since_start() < QUIET:
+	if hushed or audio == null or _since < GAP or audio.voices.since_start() < QUIET or not audio.ambience.has_free_voice():
 		return false
 	if audio.play_accent(id, at, LEVEL + (FIGHT_LOWER if fighting else 0.0), 1.0 + _dice.randf_range(-STRAYS, STRAYS)) < 0:
 		return false

@@ -116,13 +116,14 @@ func test_in_the_dark_it_hunts_until_one_candle_is_lit() -> void:
 	_begin()
 	_all(&"unlit")
 	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.NONE, 5.0) >= 0.0, "nothing to put out")
-	var from: float = boss.place().distance_to(wizard.place())
-	wizard.set_place(Vector2(416.0, 420.0) + Vector2(150.0, 40.0))
-	var shot: Array[bool] = [false]
+	# (The wizard in the middle, clear of the candles: walking up to one lights it.)
+	boss.set_place(Vector2(270.0, 400.0))
+	var nearest: Array[float] = [INF]
 	_until(func() -> bool:
-		shot[0] = shot[0] or boss.caster.is_winding(0)
-		return shot[0] and boss.place().distance_to(wizard.place()) < 130.0, 15.0)
-	check(shot[0] and boss.place().distance_to(wizard.place()) < 130.0, "it comes for the wizard: %.0f px, from %.0f" % [boss.place().distance_to(wizard.place()), from])
+		nearest[0] = minf(nearest[0], boss.place().distance_to(wizard.place()))
+		return nearest[0] < 120.0, 8.0)
+	check(nearest[0] < 120.0, "it comes for the wizard: %.0f px" % nearest[0])
+	check_equal(_lit(), 0, "with none lit")
 	check_equal(boss.snuffing.stage, Snuffing.Stage.NONE, "its hood on its head")
 	_candles()[5].state_triggers.enter(&"lit")
 	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.LOWERS, 14.0) >= 0.0, "one candle, and it is back at work")

@@ -344,7 +344,7 @@ script = ExtResource("props")
 prop = &"castle_stick_mid"
 state = &"lit"
 wait = 0.5
-gap = 0.16
+gap = 0.14
 
 [resource]
 script = ExtResource("base")

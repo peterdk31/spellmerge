@@ -14,6 +14,7 @@ kinds = Array[StringName]([&"lair"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 dark_hall = true
+upright = true
 ambient = 0.012
 soft_light = 1.0
 body_lift = 1.25

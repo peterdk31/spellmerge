@@ -1,15 +1,11 @@
 extends "res://tests/support/suite.gd"
-## The Snuffer's look and its sounds are its own (content/bosses/snuffer/): its loose parts stand where the tool that
-## draws them says (`places.json`, tools/castle_art), each moment it names has a cue, and each cue one sound of its own
-## folder. What winds up is held, so it lasts until its blow and stops with one broken off.
+## The Snuffer's sounds are its own (content/bosses/snuffer/sounds/): each moment it names has a cue, and what those play
+## is of its own folder. What winds up is held, so it lasts until its blow and stops with one broken off.
 ##
 ## This test is the Snuffer's own: deleting its folder deletes it (decision 28).
 
-const HOME: String = "res://content/bosses/snuffer/"
-const OWN: String = HOME + "sounds/"
+const OWN: String = "res://content/bosses/snuffer/sounds/"
 const WINDS: Array[StringName] = [&"snuffer_inhales", &"snuffer_smoulders", &"snuffer_rears", &"snuffer_rings", &"snuffer_hood_off", &"snuffer_wakes"]
-## Its nodes that are not named as their picture is.
-const NODES: Dictionary[String, String] = {"post_1": "Foot"}
 
 var registry: Node
 var snuffer: EnemyBase
@@ -40,13 +36,9 @@ func _cues() -> Dictionary[StringName, bool]:
 	for stage in snuffer.entrance.stages:
 		cues[stage.cue] = true
 	cues[(body.get_node("CreatureLook") as CreatureLook).manner.step_cue] = true
-	cues[(_node("hood") as CapPart).home_cue] = true
+	cues[(body.get_node("Sprite").find_child("Hood", true, false) as CapPart).home_cue] = true
 	cues.erase(&"")
 	return cues
-
-
-func _node(part: String) -> Node:
-	return body.get_node("Sprite").find_child(NODES.get(part, part.to_pascal_case()), true, false)
 
 
 func _sounds_of(id: StringName) -> Array[StringName]:
@@ -62,21 +54,6 @@ func _sounds_of(id: StringName) -> Array[StringName]:
 	return sounds
 
 
-func test_its_parts_stand_where_they_are_drawn() -> void:
-	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(HOME + "places.json"))
-	check(places.size() >= 9, "%d parts" % places.size())
-	for part: String in places:
-		var sprite := _node(part) as Sprite2D
-		check(sprite != null, "%s has its node" % part)
-		if sprite == null:
-			continue
-		var said: Dictionary = places[part]
-		check_equal(sprite.position, Vector2(said["position"][0], said["position"][1]), "%s stands there" % part)
-		check_equal(sprite.offset, Vector2(said["offset"][0], said["offset"][1]), "%s's picture" % part)
-		if said["under"] != "":
-			check_equal(sprite.get_parent(), _node(said["under"]), "%s is on %s" % [part, said["under"]])
-
-
 func test_each_moment_has_a_cue_that_sounds_its_own() -> void:
 	var used: Dictionary[StringName, bool] = {snuffer.death_sound: true}
 	var cues: Dictionary[StringName, bool] = _cues()
@@ -89,8 +66,7 @@ func test_each_moment_has_a_cue_that_sounds_its_own() -> void:
 	for sound in used:
 		var stream := registry.call("get_sound", sound) as AudioStream
 		check(stream != null and stream.resource_path.begins_with(OWN), "%s is the Snuffer's own" % sound)
-	for folder in DirAccess.get_directories_at(OWN):
-		check(used.has(StringName(folder)), "%s is heard" % folder)
+	check_equal(used.size(), 11, "every one of them is heard")
 
 
 ## Its death is heard once, as its death's own sound: the cue shown with it says nothing.

@@ -14,6 +14,8 @@ render_mode blend_premul_alpha;
 // liquid, its crests' and glints' shine, the rising motes. Premultiplied, so the basin covers and the
 // light adds. Compiles on both renderers: no varyings of its own, no return inside a loop.
 
+#include "res://gameplay/feel/liquid.gdshaderinc"
+
 // The sprite's size, and where the pool's area lies in it (world units).
 uniform vec2 box_size = vec2(112.0, 106.0);
 uniform vec2 pool_at = vec2(16.0, 26.0);
@@ -112,30 +114,29 @@ bool foams(vec2 q, float foam, float f) {
 // `s_half`: in shadow under the north rim, a light line along its south edge, its body bright with soft crests in broken
 // arcs, glints winking; a shade dimmer as it drains.
 vec3 liquid(vec2 q, float depth, bool north, vec2 s_centre, vec2 s_half, float crest, float blotch, float f) {
-	vec3 c = WATER_1;
-	if (depth < 1.0 && north) {
-		c = OUTLINE;
-	} else if (depth < 2.0 && north) {
-		c = WATER_0;
-	} else if (depth < 0.5) {
-		c = WATER_0;
-	} else if (depth < 1.0 && q.y > s_centre.y && f > 0.2) {
-		c = WATER_2;
-	} else if (crest > 1.0 - 0.3 * f && blotch > 0.45) {
-		c = WATER_2;
-	} else if (crest < -0.85 && blotch > 0.6 && f < 0.7) {
-		c = WATER_0;
+	if (north && depth < 2.0) {
+		return depth < 1.0 ? OUTLINE : WATER_0;
 	}
-	float twinkle = hash2(floor(q * 2.0) + floor(clock * 3.0) * 7.0);
-	if (f > 0.25 && twinkle > 1.0 - 0.01 * f) {
-		c = SHINE;
-	}
-	if (f < 0.08 && depth > 1.0) {
-		// The dry puddle: dark, a dull sheen in a corner, a glint now and then.
-		bool sheen = q.x < s_centre.x - s_half.x * 0.2 && q.y < s_centre.y - s_half.y * 0.1 && depth < 3.0;
-		c = sheen ? WATER_1 : WATER_0;
-	}
-	return c;
+	float lit = smoothstep(0.0, 0.6, f);
+	Liquid w;
+	w.rim = vec4(mix(WATER_1, SHINE, 0.15 + 0.85 * lit), 1.0);
+	w.thin = vec4(mix(WATER_0, WATER_1, 0.1 + 0.55 * lit), 1.0);
+	w.shallow = vec4(mix(WATER_0, WATER_1, 0.06 + 0.94 * lit), 1.0);
+	w.deep = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.5), 0.03 + 0.97 * lit), 1.0);
+	w.light = vec4(0.0);
+	w.shelf = 4.0;
+	w.reach = 24.0;
+	w.line = 0.9;
+	w.thread = 0.0;
+	w.mesh = 0.06;
+	w.calm = 0.8;
+	w.facing = 0.0;
+	w.swell = 0.0;
+	w.bubbles = 0.5 * lit;
+	vec3 c = still_liquid(q, depth, w, clock).rgb;
+	// The rings run out over it in soft broken arcs, brightest in their middle.
+	float ring = max(crest - 1.0 + 0.55 * f, 0.0) * smoothstep(0.3, 0.6, blotch) * smoothstep(1.0, 4.0, depth);
+	return mix(c, WATER_2, (ring > 0.28 ? 0.75 : (ring > 0.12 ? 0.4 : 0.0)) * lit);
 }
 
 void fragment() {
@@ -193,11 +194,10 @@ void fragment() {
 			light = WATER_2 * g * g * 0.22 * strength * (d > 0.0 ? 1.0 : 1.0 - cover);
 		}
 		if (in_liquid) {
-			float inner = clamp(-ds / 10.0, 0.0, 1.0);
-			light += WATER_1 * (0.16 + 0.14 * inner) * strength * cover;
-			if (crest > 0.55 && blotch > 0.45) {
-				light += WATER_2 * 0.16 * strength * cover;
-			}
+			// It is lit from below: a slow light rises in its middle, spreads and sinks back.
+			float beat = 0.5 + 0.5 * sin(clock * 0.9);
+			float inner = 1.0 - smoothstep(0.05, 0.75 + 0.25 * beat, length((q - s_centre) / s_half));
+			light += mix(WATER_1, WATER_2, 0.35 * inner) * (0.08 + (own_basin ? 0.22 : 0.42) * (0.7 + 0.3 * beat) * inner) * strength * cover;
 		}
 		// Motes rising off it, fewer and fainter as it drains, gone when dry.
 		for (int i = 0; i < MOTES; i++) {

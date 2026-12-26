@@ -341,8 +341,8 @@ func _step_desk(clock: EndingClock, table: ActorsScript) -> void:
 
 static func _find_at_desk(table: ActorsScript) -> Sprite2D:
 	var ids := PackedInt32Array()
-	for at in table.open_ids(ids):
-		var body: Node = table.node_of(ids[at])
+	for at in table.view.open_ids(ids):
+		var body: Node = table.view.node_of(ids[at])
 		if body == null:
 			continue
 		for child in body.get_children():

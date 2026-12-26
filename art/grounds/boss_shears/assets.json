@@ -25,7 +25,7 @@
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/ground_shape.py, a procedural generator; 2026-12-25)",
-			"prompt": "The green of the lawns below, falling off into the dusk round The Great Lawn's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/boss_shears/boss_shears.shape.json."
+			"prompt": "The blue-green of the lawns below, falling off into the night round The Great Lawn's edge, at half size, by tools/ground_shape.py from content/rooms/gardens/boss_shears/boss_shears.shape.json."
 		},
 		{
 			"path": "art/grounds/boss_shears/boss_shears_ground_under@2x.png",

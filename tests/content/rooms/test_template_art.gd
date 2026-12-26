@@ -6,6 +6,7 @@ extends "res://tests/support/suite.gd"
 ## lays, its walkways and seams too, that it draws no backdrop of its own. Which tile, torch or decal
 ## goes where is free to change, and how dark a room is, its floor too (content/rooms/README.md).
 
+const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
@@ -201,13 +202,15 @@ func _own_walls(layout: Node) -> Array[Node]:
 
 
 ## Every sprite under `node` lies inside the room, where it is drawn: its parents' places added
-## (a decal's sprites), a centred one round its place.
+## (a decal's sprites), a centred one round its place. What the floor's bake cuts off at the floor's rim
+## (`FloorBake.ON_FLOOR`: the gardens' wild corners grow over the edge) has its middle inside.
 func _check_sprites_inside(room: RoomBase, node: Node, bounds: Rect2, offset: Vector2 = Vector2.ZERO) -> void:
 	var sprite: Sprite2D = node as Sprite2D
 	if sprite != null and not _is_light(sprite):
 		var at: Rect2 = RoomScan.sprite_rect(sprite)
 		at.position += offset - (at.size * 0.5 if sprite.centered else Vector2.ZERO)
-		check(bounds.encloses(at), "%s: %s at %s is inside the room" % [room.id, sprite.name, at])
+		var cut: bool = sprite.is_in_group(BakeScript.ON_FLOOR) and sprite.get_parent().name == "Lying"
+		check(bounds.has_point(at.get_center()) if cut else bounds.encloses(at), "%s: %s at %s is inside the room" % [room.id, sprite.name, at])
 	var here: Vector2 = offset + ((node as Node2D).position if node is Node2D else Vector2.ZERO)
 	for child in node.get_children():
 		_check_sprites_inside(room, child, bounds, here)

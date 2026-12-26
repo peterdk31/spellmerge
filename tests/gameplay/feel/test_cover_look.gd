@@ -232,7 +232,8 @@ func test_the_tufts_are_the_layouts_and_the_editors() -> void:
 
 
 ## A planted kind (`CoverKind.in_rows`, the gardens' beds) stands in rows: each tuft in the middle
-## of its cell, on its bottom edge, never mirrored, for Feel and the editor alike.
+## of its cell, on its bottom edge, but for a nudge so the rows look grown (`CoverTufts.NUDGE`), for Feel and the
+## editor alike.
 func test_a_planted_kind_stands_in_rows() -> void:
 	var cover: CoverScript = _cover()
 	var grass := _grass(&"test_meadow", 0.1)
@@ -244,12 +245,14 @@ func test_a_planted_kind_stands_in_rows() -> void:
 	cover.lay(laid)
 	var feet: PackedVector2Array = PackedVector2Array(_feet(cover, &"test_grass"))
 	check(feet.size() > 0, "it is laid")
+	var places: Dictionary[Vector2, bool] = {}
 	for foot in feet:
 		var cell: Rect2 = laid.cell_rect(laid.cell_of(foot - Vector2(0.0, 0.5)))
-		check_equal(foot, cell.position + Vector2(CoverLayout.CELL / 2.0, CoverLayout.CELL), "in the middle of its cell, on its bottom edge")
+		var off: Vector2 = foot - cell.position - Vector2(CoverLayout.CELL / 2.0, CoverLayout.CELL)
+		check(absf(off.x) <= CoverTufts.NUDGE and off.y <= 0.0 and off.y >= -CoverTufts.NUDGE, "about the middle of its cell, on its bottom edge: %s off" % off)
+		places[off] = true
+	check(places.size() > 4, "not printed: they stand off it by more than one way (%d)" % places.size())
 	var drawn: PackedFloat32Array = _rows(cover, &"test_grass")
-	for at in range(0, drawn.size(), CoverSketch.TUFT_STRIDE):
-		check_equal(drawn[at + 4], 1.0, "not mirrored")
 	check_equal(drawn, CoverSketch.tufts(laid), "and the editor's are the same")
 
 

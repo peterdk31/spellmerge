@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-25: He is watching: the castle gardens by night
+
+The owner found the gardens' look bland, and picked "He is watching" of three pictures. Every garden room is drawn anew: a moonlit blue-green lawn, slate gravel, hedges cut like battlements, the castle's wall along the north edge (not in the Shears's hall), and its tall lit windows lying across the ground (docs/milestones/castle-gardens.md, "He is watching"). In five rooms the wizard's own shadow stands in one of them, and now and then turns its head, leans closer or walks off. One corner in every room has gone wild and creeps out along the edges. Behind the Shears's cut hedges a huge moon now stands over the castle, in place of the sunset. The lamps, the beds and the windows now light a dim room. No room's shape, walls, doors, beds, hedges, foes or runes changed, and no rule of play.
+
+The palette has three new materials (Yew, Moonlight, Slate). Each room's ground carries a stamp of the palette it was drawn with, so every room's stamp is new; no other place's art changed.
+
 ## 2026-12-25: The picture stays with a possessed foe
 
 A possession has no leash. Once the wizard left standing and the foe it drives were farther apart than a picture shows (from 684 px one above the other, 1.2 screens side by side at the widest zoom), the camera kept to the middle of the two and showed neither. Now the picture holds both while there is room, then stays with the foe, the body the player drives. When the possession ends, or passes to another body, out of the picture, the view goes dark for a moment and lightens there, as after any far move; in the picture it eases as before. In a split screen a view follows the body its player drives, and a wizard left far behind no longer splits the screen. View only: nothing of the game, a replay or a snapshot changes, and online each machine does it for its own players.

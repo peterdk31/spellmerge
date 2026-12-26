@@ -64,11 +64,13 @@ func _core(torch: Node) -> AnimatedSprite2D:
 	return torch.get_node("Core") as AnimatedSprite2D
 
 
-## The pieces of `decor` besides `torches` that are or hold a light spot (a patch of sun, a flower bed's sign).
+## The pieces of `decor` besides `torches` that are a light spot or hold one (a window's light on the ground, a flower bed's sign).
 func _other_spots(decor: Node, torches: Array[Node]) -> int:
 	var lit: int = 0
 	for child in decor.get_children():
-		if not torches.has(child) and (child.is_in_group(LightSpot.GROUP) or child.get_children().any(func(part: Node) -> bool: return part.is_in_group(LightSpot.GROUP))):
+		if torches.has(child):
+			continue
+		if child.is_in_group(LightSpot.GROUP) or child.get_children().any(func(part: Node) -> bool: return part.is_in_group(LightSpot.GROUP)):
 			lit += 1
 	return lit
 

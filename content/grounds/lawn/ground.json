@@ -1,22 +1,31 @@
 {
-	"about": "The castle gardens' lawn at golden hour (docs/milestones/castle-gardens.md): short, even grass, its darker stripe; the mower's other stripe is lawn_light.",
-	"base": "#4c6a30",
+	"about": "The castle gardens' lawn under the moon (docs/milestones/castle-gardens.md, \"He is watching\"): short, even grass, blue-green, its darker stripe; the mower's other stripe is lawn_light.",
+	"base": "#254a48",
+	"patches": {
+		"colour": "#214240",
+		"scales": [
+			90,
+			40,
+			18
+		],
+		"above": 0.5
+	},
 	"speckle": [
 		[
-			"#7d9a48",
-			0.008
+			"#3b5f5f",
+			0.012
 		],
 		[
-			"#3b5426",
-			0.012
+			"#1b3436",
+			0.02
 		]
 	],
 	"fine": {
 		"grains": [
 			[
-				"#64843c",
-				"#3b5426",
-				0.03
+				"#456869",
+				"#1b3436",
+				0.035
 			]
 		]
 	}

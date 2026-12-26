@@ -30,10 +30,17 @@ count = 1
 weight = 1.0
 opens = true
 
+[sub_resource type="Resource" id="gift_3"]
+script = ExtResource("entry")
+kind = &"potion"
+id = &"max_health"
+count = 1
+weight = 60.0
+
 [sub_resource type="Resource" id="gift"]
 script = ExtResource("table")
 id = &"gift_stirrer"
-entries = Array[ExtResource("entry")]([SubResource("gift_1"), SubResource("gift_2")])
+entries = Array[ExtResource("entry")]([SubResource("gift_1"), SubResource("gift_2"), SubResource("gift_3")])
 choices = 2
 
 [resource]

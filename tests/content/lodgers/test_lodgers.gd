@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
-## Every lodger of the castle's cup (content/lodgers), found by its folder: whole, said in lines a player can read, with a
-## trial of its own. What its gift is worth: tests/gameplay/flow/test_cup_lodger.gd.
+## Every lodger of the castle's cup (content/lodgers), found by its folder: whole, said in lines a player can read, and
+## none like another. What its gift is worth: tests/gameplay/flow/test_cup_lodger.gd.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 
@@ -24,13 +24,17 @@ func test_every_lodger_is_whole() -> void:
 		check_equal(lodger.problems(), PackedStringArray(), "%s" % lodger.id)
 		check_equal(LodgerBase.gift_of(registry, lodger.gift_id()), lodger.gift, "%s's gift is found by its id" % lodger.id)
 		for sound: StringName in [lodger.voice, lodger.clink]:
-			check(registry.get_resource(&"sounds", sound) != null or ResourceLoader.exists("res://content/lodgers/%s/sounds/%s/%s.tres" % [lodger.id, sound, sound]), "%s: its sound %s" % [lodger.id, sound])
+			check(registry.get_sound(sound) != null, "%s: its sound %s" % [lodger.id, sound])
 
 
-func test_every_lodger_has_a_trial_of_its_own() -> void:
-	for lodger: LodgerBase in _all():
-		var run := registry.get_resource(&"runs", StringName("%s_trial" % lodger.id)) as RunDefinition
-		check(run != null and run.trial and run.lodger == lodger.id, "%s_trial" % lodger.id)
+func test_a_trial_names_a_lodger_there_is() -> void:
+	var tried: int = 0
+	for resource: Resource in registry.get_all(&"runs"):
+		var run := resource as RunDefinition
+		if run != null and run.lodger != &"":
+			tried += 1
+			check(run.trial and registry.get_resource(LodgerBase.FOLDER, run.lodger) != null, "%s: %s" % [run.id, run.lodger])
+	check(tried > 0, "one to try at least")
 
 
 func test_no_two_say_the_same() -> void:

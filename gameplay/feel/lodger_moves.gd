@@ -100,6 +100,7 @@ func _init(of: LodgerBase = null, its_talk: int = 0, seconds: float = 0.0) -> vo
 	if seconds >= CLIMBS_AT:
 		# Restored long after: it is at its rim already.
 		rise = PEEKS
+		_was_up = PEEKS
 		open = 1.0
 
 
@@ -130,6 +131,11 @@ func step(delta: float, to: Vector2, alarmed: bool, crowded: bool = false) -> vo
 	_talk(delta)
 
 
+## `delta` seconds nobody sees it: it is as long awake as ever once somebody does.
+func wait(delta: float) -> void:
+	time += delta
+
+
 ## Its line `at` (counted on from the run's own) of `lines`; `kind` tells the kinds apart, so they do not go in step.
 func picked(lines: Array[String], kind: int, at: int) -> String:
 	return lines[posmod(hash(Vector2i(talk, kind)) + at, lines.size())] if not lines.is_empty() else ""
@@ -156,8 +162,7 @@ func _climb(delta: float) -> void:
 		pull *= DUCKS_FASTER
 	_speed += ((wants - rise) * pull - _speed * HELD * sqrt(pull / PULL)) * delta
 	rise = clampf(rise + _speed * delta, DOWN, OUT + 0.12)
-	for edge: float in [0.2, 0.75]:
-		knocks = knocks or (_was_up < edge) != (rise < edge)
+	knocks = knocks or (_was_up < 0.2) != (rise < 0.2) or (_was_up < 0.75) != (rise < 0.75)
 	_was_up = rise
 	startle = move_toward(startle, 1.0 if _ducks > 0.0 else 0.0, delta * (9.0 if _ducks > 0.0 else 1.1))
 	var goes: float = _clock * 1.35 * lodger.sway_speed

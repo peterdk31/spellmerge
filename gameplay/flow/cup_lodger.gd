@@ -157,11 +157,16 @@ static func rooms_for(world: BiomeWorld, kind_of: Callable, talkers: PackedInt32
 		return found
 	for at in world.map.rooms():
 		var kind := kind_of.call(at) as RoomKind
-		if (kind != null and kind.fill == RoomKind.FILL_BOSS) or talkers.has(at) or not home_in(world.room_places(at)).is_finite():
-			continue
-		var beside: bool = false
-		for next: int in world.map.neighbours(at):
-			beside = beside or talkers.has(next)
-		if not beside:
+		if (kind == null or kind.fill != RoomKind.FILL_BOSS) and not by_a_talker(world.map, at, talkers) and home_in(world.room_places(at)).is_finite():
 			found.append(at)
 	return found
+
+
+## Whether room `room` of `map` is one of `talkers` or beside one.
+static func by_a_talker(map: BiomeMap, room: int, talkers: PackedInt32Array) -> bool:
+	if talkers.has(room):
+		return true
+	for next: int in map.neighbours(room):
+		if talkers.has(next):
+			return true
+	return false

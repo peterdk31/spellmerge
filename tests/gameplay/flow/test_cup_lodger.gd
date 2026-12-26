@@ -6,6 +6,9 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const RewardsScript := preload("res://gameplay/rewards/rewards.gd")
+const BiomeMaps := preload("res://tests/support/biome_maps.gd")
+const LodgerLooksScript := preload("res://gameplay/feel/lodger_looks.gd")
+const LodgerMovesScript := preload("res://gameplay/feel/lodger_moves.gd")
 const DT: float = 1.0 / 60.0
 
 var flow: FlowScript
@@ -115,7 +118,7 @@ func test_it_hides_until_the_fight_is_won_and_gives_each_player_once() -> void:
 	_win()
 	check(flow.lodger.is_awake(), "awake once it is won")
 	check_equal(shown.back(), [flow.lodger.room, &"stirrer"], "and told of")
-	check_equal(preload("res://gameplay/feel/lodger_moves.gd").NEAR, CupLodger.NEAR, "whoever it climbs out for is given to")
+	check_equal(LodgerMovesScript.NEAR, CupLodger.NEAR, "whoever it climbs out for is given to")
 	check_equal(due, [0], "the player beside it is given to; nobody waits for the other")
 	check_equal(_gifts(0), 1, "a gift lies there")
 	check_equal(_gifts(1), 0, "none for who is away")
@@ -179,6 +182,51 @@ func test_it_never_lives_with_a_boss_nor_beside_a_talker() -> void:
 	check_equal(CupLodger.rooms_for(flow.biome, func(_room: int) -> RoomKind: return fight, none), PackedInt32Array([0]), "the room with the cup")
 	check_equal(CupLodger.rooms_for(flow.biome, func(_room: int) -> RoomKind: return boss, none), none, "not a boss's")
 	check_equal(CupLodger.rooms_for(flow.biome, func(_room: int) -> RoomKind: return fight, PackedInt32Array([0])), none, "not where somebody else talks")
+	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"))
+	check(CupLodger.by_a_talker(map, 0, PackedInt32Array([2])), "nor beside them")
+	check(not CupLodger.by_a_talker(map, 1, PackedInt32Array([2])), "a room farther it may")
+
+
+## What Feel shows of it: as long awake as its room is won, wherever everybody was meanwhile; out for nobody it would
+## not give to; and the same one after a restore, where it was.
+func test_the_view_keeps_up_with_the_game() -> void:
+	var feel: Node = root.get_node("Feel")
+	await _enter(&"stirrer_trial")
+	var looks := feel.get("_lodgers") as LodgerLooksScript
+	for seat in 2:
+		_put(seat, Vector2(600.0, 60.0))
+	_frames(5)
+	check(looks.show_now() == null, "nothing of it in the fight")
+	_win()
+	# Out of every picture for longer than it takes to wake.
+	for i in 300:
+		looks.step(DT, Rect2(5000.0, 5000.0, 10.0, 10.0), feel.call(&"_actor_view"), null, 0.0)
+	check(looks.show_now() != null and looks.show_now().moves.time > LodgerMovesScript.CLIMBS_AT, "awake though nobody saw it")
+	_put(0, Vector2(-30.0, 40.0))
+	_wizard(0).health.invincible = true
+	_look(looks, 150)
+	check(looks.show_now().moves.is_out(), "out to who came")
+	var kept := Snapshot.take(tick.state_areas(), root)
+	var line: String = looks.show_now().moves.line
+	check_equal(kept.restore(tick.state_areas(), root), PackedStringArray(), "restored whole")
+	_look(looks, 1)
+	check(looks.show_now().moves.is_out() and looks.show_now().moves.line == line, "still out, at the same line")
+	events.lodger_shown.emit(CupLodger.NONE, &"", Vector2.ZERO, 0.0, 0)
+	_look(looks, 1)
+	check(looks.show_now() == null, "gone when told so")
+
+
+func _frames(count: int) -> void:
+	for i in count:
+		tick.run(DT)
+		root.get_node("Feel").call(&"step", DT)
+
+
+## `count` frames of the game with the whole world in the picture.
+func _look(looks: LodgerLooksScript, count: int) -> void:
+	for i in count:
+		tick.run(DT)
+		looks.step(DT, Rect2(-9000.0, -9000.0, 18000.0, 18000.0), root.get_node("Feel").call(&"_actor_view"), null, 0.0)
 
 
 func test_a_snapshot_keeps_who_it_gave_to_and_tells_the_view_again() -> void:

@@ -986,6 +986,7 @@ func rebuild_derived() -> void:
 		return
 	# None of a run this machine played before is left.
 	far_props.clear()
+	lodger.lay(null)
 	if world == null or not is_instance_valid(world) or _room == null:
 		return
 	if _layout_of != _room.id:

@@ -47,6 +47,7 @@ var _show: ShowScript = null
 var _crowded: bool = false
 ## What was told and stands nowhere yet: who, where, its seconds and its talk.
 var _told: LodgerBase = null
+var _room: int = -1
 var _at: Vector2 = Vector2.ZERO
 var _seconds: float = 0.0
 var _talk: int = 0
@@ -68,9 +69,13 @@ func show_now() -> ShowScript:
 	return _show if is_instance_valid(_show) else null
 
 
+## The same one told of again (a snapshot restored) goes on as it is.
 func _on_lodger_shown(room: int, lodger: StringName, at: Vector2, seconds: float, talk: int) -> void:
+	if _told != null and room == _room and lodger == _told.id and at == _at and talk == _talk and show_now() != null and not _show.is_queued_for_deletion():
+		return
 	_let_go()
 	_told = registry.get_resource(LodgerBase.FOLDER, lodger) as LodgerBase if room >= 0 and registry != null else null
+	_room = room
 	_at = at
 	_seconds = seconds
 	_talk = talk
@@ -86,6 +91,7 @@ func _on_gift_due(_room: int, _lodger: StringName, _player: int, _spot: Vector2)
 func step(delta: float, picture: Rect2, table: ActorsView, stirs: StirsScript, now: float) -> void:
 	if _told == null or table == null:
 		return
+	_seconds += delta
 	var world: Node = null
 	var rushed: bool = false
 	var nearest: Vector2 = Vector2.INF
@@ -96,7 +102,8 @@ func step(delta: float, picture: Rect2, table: ActorsView, stirs: StirsScript, n
 		var id: int = table.shown_of_seat(seat)
 		var body := table.node_of(id) as Actor if id != ActorsScript.NONE else null
 		var was: Vector2 = _bodies[seat]
-		_bodies[seat] = BodyView.drawn_of(body) if body != null and body.is_visible_in_tree() else Vector2.INF
+		# Only who stands counts, as for its gift (`CupLodger.step`): it climbs out for nobody who is down.
+		_bodies[seat] = BodyView.drawn_of(body) if body != null and body.is_visible_in_tree() and not body.seen.is_down() and not body.seen.is_gone() else Vector2.INF
 		if not _bodies[seat].is_finite():
 			continue
 		if world == null:
@@ -114,6 +121,7 @@ func step(delta: float, picture: Rect2, table: ActorsView, stirs: StirsScript, n
 		_stand_in(world)
 		head = _show.head()
 	if not picture.grow(PICTURE_NEAR).has_point(_at):
+		_show.moves.wait(delta)
 		return
 	var alarmed: bool = rushed or stirs != null and (stirs.loud_at(head, HEARS, now) > LOUD or stirs.shots_near(head, SHOT_REACH).z > SHOT_NEAR)
 	_show.step(minf(delta, LONGEST), nearest, alarmed, covered, crowded)

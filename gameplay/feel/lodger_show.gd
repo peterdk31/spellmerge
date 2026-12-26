@@ -41,6 +41,8 @@ const DEEP_OVER: float = 34.0
 const RIM_FROM: float = -0.63
 const RIM_TO: float = 1.95
 const RIM_STEPS: int = 28
+## The corners of an oval (an eye, the dark of the mouth).
+const OVAL: int = 28
 ## The pieces its body is bent in, how much of it is laid over the room's light, and its lamp.
 const PIECES: int = 14
 const OVER_LIGHT: float = 0.34
@@ -65,6 +67,13 @@ var over: float = 1.0
 ## The home's own picture (null: none is laid over it).
 var home: Texture2D = null
 
+## What a frame draws with, made once: a quad's corners, their places on its picture and their shades, and an oval's edge,
+## of radius 1 and as it is drawn.
+var _corners: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _places: PackedVector2Array = PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+var _shades: PackedColorArray = PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+var _round: PackedVector2Array = PackedVector2Array()
+var _edge: PackedVector2Array = PackedVector2Array()
 var _over_art: Node2D = Node2D.new()
 var _lamp: BodyLamp = BodyLamp.new()
 var _clock: float = 0.0
@@ -79,6 +88,9 @@ var _was_at: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
+	for corner in OVAL:
+		_round.append(Vector2.from_angle(TAU * corner / OVAL))
+	_edge = _round.duplicate()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_over_art.name = "OverTheLight"
 	_over_art.z_as_relative = false
@@ -171,7 +183,7 @@ func _draw() -> void:
 		return
 	draw_set_transform(MOUTH, 0.0, Vector2(ART, ART))
 	# The dark of its home: darker than the picture's, so it stands out from it.
-	draw_colored_polygon(_ring(INNER), Color(Palette.OUTLINE, 0.6 * smoothstep(0.0, 0.6, moves.time - MovesScript.EYES_AT + 0.6)))
+	draw_colored_polygon(_oval(Vector2.ZERO, INNER), Color(Palette.OUTLINE, 0.6 * smoothstep(0.0, 0.6, moves.time - MovesScript.EYES_AT + 0.6)))
 	_draw_smoke(self, 1.0)
 	_draw_body(self, 1.0)
 	_draw_rim()
@@ -210,8 +222,16 @@ func _draw_body(canvas: CanvasItem, alpha: float) -> void:
 		above.a *= alpha
 		below.a *= alpha
 		if above.a > 0.0 or below.a > 0.0:
-			canvas.draw_polygon(PackedVector2Array([left, right, next_right, next_left]), PackedColorArray([above, above, below, below]),
-				PackedVector2Array([Vector2(0.0, from / picture.y), Vector2(1.0, from / picture.y), Vector2(1.0, to / picture.y), Vector2(0.0, to / picture.y)]), lodger.body)
+			_quad(left, right, next_right, next_left)
+			_places[0] = Vector2(0.0, from / picture.y)
+			_places[1] = Vector2(1.0, from / picture.y)
+			_places[2] = Vector2(1.0, to / picture.y)
+			_places[3] = Vector2(0.0, to / picture.y)
+			_shades[0] = above
+			_shades[1] = above
+			_shades[2] = below
+			_shades[3] = below
+			canvas.draw_polygon(_corners, _shades, _places, lodger.body)
 		left = next_left
 		right = next_right
 	for part: LodgerPart in lodger.parts:
@@ -231,15 +251,14 @@ func _draw_rim() -> void:
 	var out: float = smoothstep(MovesScript.PEEKS, 0.66, moves.rise)
 	var ends: float = lerpf(RIM_FROM + TAU, RIM_TO, out)
 	var picture: Vector2 = home.get_size()
-	var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	_shades.fill(Color.WHITE)
 	for at in RIM_STEPS:
 		var a: Vector2 = Vector2.from_angle(lerpf(RIM_FROM, ends, float(at) / RIM_STEPS))
 		var b: Vector2 = Vector2.from_angle(lerpf(RIM_FROM, ends, float(at + 1) / RIM_STEPS))
-		var corners := PackedVector2Array([a * INNER, b * INNER, b * COVER, a * COVER])
-		var uvs := PackedVector2Array()
-		for corner: Vector2 in corners:
-			uvs.append((corner + MOUTH_IN_ART) / picture)
-		draw_polygon(corners, white, uvs, home)
+		_quad(a * INNER, b * INNER, b * COVER, a * COVER)
+		for corner in 4:
+			_places[corner] = (_corners[corner] + MOUTH_IN_ART) / picture
+		draw_polygon(_corners, _shades, _places, home)
 
 
 func _draw_eyes(canvas: CanvasItem, alpha: float) -> void:
@@ -249,7 +268,8 @@ func _draw_eyes(canvas: CanvasItem, alpha: float) -> void:
 	var ink := Color(Palette.OUTLINE, alpha)
 	# Down in the dark only their white is seen.
 	var line: float = 1.4 * smoothstep(0.12, 0.42, moves.rise)
-	for side: float in [-1.0, 1.0]:
+	for eye in 2:
+		var side: float = eye * 2.0 - 1.0
 		var at: Vector2 = along(lodger.face + Vector2(side * lodger.eyes_apart, 0.0))
 		var high: float = size.y * moves.open
 		if high < 0.7:
@@ -291,12 +311,15 @@ func _draw_smoke(canvas: CanvasItem, alpha: float) -> void:
 		canvas.draw_circle(at, lerpf(1.7, 0.9, share), Color(lodger.smoke, lodger.smoke.a * seen * (1.0 - share) * minf(up / 3.0, 1.0)))
 
 
-static func _ring(radii: Vector2) -> PackedVector2Array:
-	return _oval(Vector2.ZERO, radii, 40)
+func _quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
+	_corners[0] = a
+	_corners[1] = b
+	_corners[2] = c
+	_corners[3] = d
 
 
-static func _oval(at: Vector2, radii: Vector2, corners: int = 20) -> PackedVector2Array:
-	var found := PackedVector2Array()
-	for corner in corners:
-		found.append(at + Vector2.from_angle(TAU * corner / corners) * radii)
-	return found
+## An oval round `at`, in the one array kept for it: draw it before asking for the next.
+func _oval(at: Vector2, radii: Vector2) -> PackedVector2Array:
+	for corner in OVAL:
+		_edge[corner] = at + _round[corner] * radii
+	return _edge

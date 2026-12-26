@@ -429,7 +429,7 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
     found[DUSK / "lift@2x.png"] = lambda: lift(150, 85, 0.36)
     for head in GIANTS:
         found[ga.PROPS / f"giant_{head}/giant_{head}@2x.png"] = lambda head=head: giant(head)  # type: ignore[misc]
-        found[ga.PROPS / f"giant_{head}/stump@2x.png"] = lambda head=head: stump(head)  # type: ignore[misc]
+        found[ga.PROPS / f"giant_{head}/giant_{head}_stump@2x.png"] = lambda head=head: stump(head)  # type: ignore[misc]
     return found
 
 

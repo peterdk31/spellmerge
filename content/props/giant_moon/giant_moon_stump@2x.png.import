@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cdha1u2345xph"
-path="res://.godot/imported/stump@2x.png-842938711a9b0e055611090eeb1f8956.ctex"
+uid="uid://cbgif1hy6yeqk"
+path="res://.godot/imported/giant_moon_stump@2x.png-92ca7a0f5304e3e98aad4b9b06b9543b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/giant_crook/stump@2x.png"
-dest_files=["res://.godot/imported/stump@2x.png-842938711a9b0e055611090eeb1f8956.ctex"]
+source_file="res://content/props/giant_moon/giant_moon_stump@2x.png"
+dest_files=["res://.godot/imported/giant_moon_stump@2x.png-92ca7a0f5304e3e98aad4b9b06b9543b.ctex"]
 
 [params]
 

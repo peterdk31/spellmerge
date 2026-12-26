@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cvjwgha45as6k"
-path="res://.godot/imported/stump@2x.png-223bf589d59c3a1a388286a236c9bcba.ctex"
+uid="uid://cno67nkwc8r71"
+path="res://.godot/imported/giant_ring_stump@2x.png-934684a04c39038f1cd0321e44471ca6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/giant_star/stump@2x.png"
-dest_files=["res://.godot/imported/stump@2x.png-223bf589d59c3a1a388286a236c9bcba.ctex"]
+source_file="res://content/props/giant_ring/giant_ring_stump@2x.png"
+dest_files=["res://.godot/imported/giant_ring_stump@2x.png-934684a04c39038f1cd0321e44471ca6.ctex"]
 
 [params]
 

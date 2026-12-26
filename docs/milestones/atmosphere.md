@@ -118,7 +118,7 @@ Each is one PR with its tests, `tools/check.sh` and the suite passing, and a rev
 
 ## Phase G: as built
 
-- **Slow light:** swaying branches' shade in the gardens and the jungle, clouds' shadows over the beach, a low evening sun in the hub with its four lanterns lit. Data of the room (`SlowLight`, core/base/slow_light.gd), one file a biome; none by default. Held by `SlowLight.problems`: soft edges, patches wider than a warning, never darker than 0.55 of the room's light, slow. The caves, the crypt and the castle have none. The graveyard's is the faintest and widest (`content/rooms/graveyard/graveyard_slow_light.tres`), so it does not break up its strips of light and long shades.
+- **Slow light:** swaying branches' shade in the gardens and the jungle, clouds' shadows over the beach, a low evening sun in the hub with its four lanterns lit. Data of the room (`SlowLight`, core/base/slow_light.gd), one file a biome; none by default. Held by `SlowLight.problems`: soft edges, patches wider than a warning, never darker than 0.55 of the room's light, slow. The caves, the crypt and the castle have none. The graveyard's (`content/rooms/graveyard/graveyard_slow_light.tres`) is wider and fainter than the gardens', so it does not break up its strips of light and long shades.
 - **In the light's own pass:** two reads of one picture for each look in reach, at half the picture's resolution; no pass, draw or node of its own, and a frame sets one uniform.
 - **Lamps:** a halo at every flame, one batch whose rows are the spots' own. No shadows thrown by lamps (left out by the orchestrator: later, in shader or native code).
 - **Not built:** the warm wave after a fight (not picked by the owner). Spells' own lights wait for the owner.

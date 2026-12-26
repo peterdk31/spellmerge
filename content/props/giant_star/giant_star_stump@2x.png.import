@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://oj3asxb4clbe"
-path="res://.godot/imported/stump@2x.png-44fd7be4e412a155b8b7b04626ef30f6.ctex"
+uid="uid://drjd5rg1f7o3m"
+path="res://.godot/imported/giant_star_stump@2x.png-b28bc9d9d02dafcf2505783e33cfc981.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/giant_moon/stump@2x.png"
-dest_files=["res://.godot/imported/stump@2x.png-44fd7be4e412a155b8b7b04626ef30f6.ctex"]
+source_file="res://content/props/giant_star/giant_star_stump@2x.png"
+dest_files=["res://.godot/imported/giant_star_stump@2x.png-b28bc9d9d02dafcf2505783e33cfc981.ctex"]
 
 [params]
 

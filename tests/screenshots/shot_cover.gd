@@ -43,7 +43,7 @@ func take() -> void:
 		fail("no room template was found")
 		return
 	for room: RoomBase in templates:
-		flow.set("run_id_to_play", PinnedRun.pin(registry, room))
+		flow.set("run_id_to_play", pin_filled(registry, room))
 		if not flow.call("start_run", 0):
 			fail("the run of %s did not start" % room.id)
 			return

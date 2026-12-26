@@ -1613,6 +1613,12 @@ func _fitting_slots() -> Dictionary:
 	return out
 
 
+## The sigils on the staff in hand slot `hand`: none with no staff there.
+func sigils_on(hand: int) -> Array[StringName]:
+	var number: int = _mirror.on_hand(hand)
+	return _mirror.sigils_of(number) if number != NONE else ([] as Array[StringName])
+
+
 func _draw_tile(hand: int, fits: Dictionary) -> void:
 	var box: Rect2 = rect_of("hand%d" % hand)
 	if box.size.x <= 0.0:
@@ -1622,7 +1628,7 @@ func _draw_tile(hand: int, fits: Dictionary) -> void:
 	if fits.has("hand%d" % hand):
 		HudArt.dashed_tile(self, box, HudArt.GOLD, Color(HudArt.GOLD, 0.12))
 	var number: int = _mirror.on_hand(hand)
-	var sigils: Array[StringName] = _mirror.sigils_of(number) if number != NONE else [] as Array[StringName]
+	var sigils: Array[StringName] = sigils_on(hand)
 	var socket: int = 0
 	while rect_of("socket%d_%d" % [hand, socket]).size.x > 0.0:
 		var at: Rect2 = rect_of("socket%d_%d" % [hand, socket])

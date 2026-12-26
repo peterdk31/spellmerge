@@ -46,11 +46,14 @@ func take() -> void:
 	# 300 px to its west, stands on its ground and not over the void.
 	Actor.set_place_of(wizard, wizard.global_position + EAST_STEP)
 	await settle(10)
+	# Regular foes' lines are off unless the player asks for them (`TelegraphLanes`).
+	EventBus.of(root).enemy_telegraphs_changed.emit(true)
 	await _lane(wizard, ROD, 0, 90.0, "shot")
 	await _lane(wizard, SPITTER, 0, 50.0, "cone")
 	await _lane(wizard, SPLINTER, 0, 70.0, "dash")
 	await _ring(wizard, 1, 300.0, "hop")
 	await _ring(wizard, 0, 110.0, "leap")
+	EventBus.of(root).enemy_telegraphs_changed.emit(false)
 
 
 ## The stray `data`, `from` pixels left of the wizard, winds up its staff `staff`: its lane's start

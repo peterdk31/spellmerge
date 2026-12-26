@@ -1,0 +1,59 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.9,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7213
+ },
+ "layers": [
+  {
+   "name": "body",
+   "source": "body",
+   "material": "wood",
+   "pitch": 300,
+   "hardness": 0.4,
+   "ring": 0.2,
+   "gain": -4
+  },
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1500
+    ],
+    [
+     0.8,
+     3600
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.7,
+    "decay": 0.12
+   },
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -8,
+ "notes": "It begins to shake itself: snow hissing round in the glass."
+}

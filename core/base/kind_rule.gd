@@ -69,6 +69,10 @@ const MOST_PER_RUN: int = 64
 ## place, so a biome keeps its fights, and their drops, as before). Its `least` and its chance rooms
 ## are all placed, past `rooms_max`.
 @export var on_top: bool = false
+## Who fills its rooms, where they are a boss's or a mini boss's (`EnemyBase` ids; `MapRules.foe_pool`):
+## one of these by chance, whatever their biomes and least depth, so a place may say which boss stands
+## where. Empty: the biome's own pool.
+@export var foes: Array[StringName] = []
 ## How many joins (bridges and runes) a room of an `off_way` line stands from the way at least
 ## (1: any room off it).
 @export_range(1, 32) var off_way_least: int = 1
@@ -88,6 +92,7 @@ static func make(of_kind: StringName, first: int = 0, last: int = -1, of_weight:
 func copied() -> KindRule:
 	var made: KindRule = duplicate(false)
 	made.not_after = not_after.duplicate()
+	made.foes = foes.duplicate()
 	return made
 
 

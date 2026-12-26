@@ -146,7 +146,8 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 ## for a world that keeps them: as many biomes as the world holds, each its level's; every biome's map
 ## by its own rules (`BiomeGenerator.rule_problems`); the world sound (`WorldMap.problems`); the main
 ## joins a tree from the start biome (`GraphBuilder`, as a biome's rooms are read), every biome reached
-## by them, shaped as the style says; each main join's far end the start room of the deeper biome, a
+## by them, shaped as the style says, the last place (`WorldRules.last_level`) aside, which hangs on the
+## biome before it by its main join alone; each main join's far end the start room of the deeper biome, a
 ## rest room (`WorldRules.rest_kind`), and its near end the near biome's boss room (`boss_room`); each
 ## hidden join between neighbours (or the loop's way home); every join an ordinary bridge of its biome
 ## (`MapRules.biome_walkways`), every other end of a join a border room; and every room of a biome
@@ -175,12 +176,22 @@ static func rule_problems(world: WorldMap, definition: RunDefinition, content: R
 		found.append("biome %d cannot be reached from the start biome by main joins." % biome)
 	if not GraphBuilder.is_tree(joined):
 		found.append("the main joins make no tree from the start biome: one main join into each later biome.")
-	for biome in count:
+	# The last place hangs on the biome before it whatever the style, by its main join alone; the style
+	# shapes the others, read without it.
+	var last: int = definition.last_place()
+	var shaped: int = last if last >= 0 else count
+	if last >= 0:
+		if joined[last].size() != 1 or joined[last][0] != last - 1:
+			found.append("the last place, biome %d, is joined to %s: to biome %d alone." % [last, joined[last], last - 1])
+	for biome in shaped:
+		var with: PackedInt32Array = joined[biome].duplicate()
+		if last >= 0 and with.has(last):
+			with.remove_at(with.find(last))
 		if world.style == WorldRules.STYLE_LONG or world.style == WorldRules.STYLE_LOOP:
-			if joined[biome].size() > 2:
-				found.append("biome %d has %d main joins in a %s world: one in, one on." % [biome, joined[biome].size(), world.style])
-		elif world.style == WorldRules.STYLE_HUB and biome > 0 and (joined[biome].size() != 1 or joined[biome][0] != 0):
-			found.append("biome %d is joined to %s in a hub world: to the start biome alone." % [biome, joined[biome]])
+			if with.size() > 2:
+				found.append("biome %d has %d main joins in a %s world: one in, one on." % [biome, with.size(), world.style])
+		elif world.style == WorldRules.STYLE_HUB and biome > 0 and (with.size() != 1 or with[0] != 0):
+			found.append("biome %d is joined to %s in a hub world: to the start biome alone." % [biome, with])
 	var rules_of: WorldRules = definition.world
 	var pairs: Dictionary = {}
 	for join in world.joins():
@@ -205,8 +216,10 @@ static func rule_problems(world: WorldMap, definition: RunDefinition, content: R
 			if not border_room(world.biome_maps[biome], room, definition.biomes[biome], content) or open_rooms(world.biome_maps[biome])[room] == 0:
 				found.append("join %d meets room %d of biome %d, a '%s', which is no border room (a dead end, the boss's, a secret room or behind a gate)." % [join, room, biome, world.biome_maps[biome].room_kinds[room]])
 		if world.is_hidden(join):
-			var loop_home: bool = world.style == WorldRules.STYLE_LOOP and pair == Vector2i(0, count - 1)
-			if not joined[a].has(b) and not loop_home:
+			var loop_home: bool = world.style == WorldRules.STYLE_LOOP and pair == Vector2i(0, shaped - 1)
+			if b == last or a == last:
+				found.append("hidden join %d leads to the last place, biome %d: only its one door does." % [join, last])
+			elif not joined[a].has(b) and not loop_home:
 				found.append("hidden join %d joins biomes %d and %d, which are not neighbours." % [join, a, b])
 			continue
 		if pairs.has(pair):
@@ -391,8 +404,15 @@ class Layout:
 		var count: int = maps.size()
 		var style: StringName = WorldRules.style_at(dice.pick(Step.STYLE, rules.style_weights))
 		world.style = style
+		# The last place (`WorldRules.last_level`) hangs on the biome before it whatever the style, by its
+		# main join alone, and rolls nothing here: the style shapes the others.
+		var last: int = definition.last_place()
+		var shaped: int = last if last >= 0 else count
 		var parents := PackedInt32Array([-1])
 		for biome in range(1, count):
+			if biome == last:
+				parents.append(biome - 1)
+				continue
 			match style:
 				WorldRules.STYLE_HUB:
 					parents.append(0)
@@ -405,7 +425,7 @@ class Layout:
 		for biome in range(1, count):
 			# The loop's last biome is joined home to the start biome too, by hidden joins alone, where
 			# their edges allow.
-			var home: int = 0 if style == WorldRules.STYLE_LOOP and biome == count - 1 and parents[biome] != 0 else -1
+			var home: int = 0 if style == WorldRules.STYLE_LOOP and biome == shaped - 1 and parents[biome] != 0 else -1
 			var why: String = _place(biome, parents[biome], home, rules)
 			if why != "":
 				failed = biome
@@ -416,7 +436,7 @@ class Layout:
 	## Biome `biome` set beside biome `parent` (step 3), its main join and its hidden joins to it, and
 	## with `home` (0 or more) its hidden joins to that biome too. "" when placed, else why not.
 	func _place(biome: int, parent: int, home: int, rules: WorldRules) -> String:
-		var wanted: int = rules.hidden_least + dice.below(Step.HIDDEN, rules.hidden_most - rules.hidden_least + 1)
+		var wanted: int = 0 if biome == definition.last_place() else rules.hidden_least + dice.below(Step.HIDDEN, rules.hidden_most - rules.hidden_least + 1)
 		var alone: BiomeMap = BiomeGenerator.start_alone(definition, biome, content, shapes, sim, remade[biome], tables)
 		if not alone.is_made():
 			return "; ".join(alone.not_made)
@@ -425,7 +445,7 @@ class Layout:
 		# attempt rolls another.
 		var none: bool = _placements(biome, parent).is_empty()
 		var place: Placement = null
-		if rules.hidden_least > 0:
+		if rules.hidden_least > 0 and wanted > 0:
 			# Grown toward its neighbours from its rest room, wherever that fits.
 			place = _grown_place(biome, parent, home, wanted, true)
 		if place == null and not none:

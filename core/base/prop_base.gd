@@ -73,6 +73,12 @@ extends Resource
 ## drawn over it, lit as the floor in front of its base (gameplay/feel/light_blockers.gd). False:
 ## light passes it (most props, low enough to see over). View only.
 @export var blocks_light: bool = false
+## How much of a light it holds back while it does (1: all of it, the crypt's pillars; less: its shadow is half
+## dark, and its front still shows by a light behind it). View only.
+@export_range(0.05, 1.0, 0.05) var light_held: float = 1.0
+## Whether a status on it is drawn small, as the weaker ones on a crowded body (gameplay/feel/status_looks.gd): for a
+## thing so big that its flames would hide what stands behind it. View only.
+@export var statuses_small: bool = false
 ## Whether pale light may be drawn out of the ground at it (a grave, a tombstone, a broken staff): a
 ## boss that comes in by gathering light takes it from these (`BossEntrance.lent_in`). View only.
 @export var lends_light: bool = false
@@ -118,6 +124,22 @@ const ROLE_GUIDE: StringName = &"guide"
 ## Its name for people: `display_name`, else its id in words.
 func shown_name() -> String:
 	return display_name if display_name != "" else String(id).replace("_", " ").capitalize()
+
+
+## Whether it gives light in its state `now`, and a hit of one of `elements` takes it into one that gives none: what an AI
+## asks to put a light out.
+func put_out_by(now: PropState, elements: Array[StringName]) -> bool:
+	if now == null or not now.hittable or not _shines(now.state_id):
+		return false
+	for row in now.triggers:
+		if row != null and row.when == PropTrigger.When.ELEMENT_HIT and row.then != &"" and elements.has(row.element) and not _shines(row.then):
+			return true
+	return false
+
+
+func _shines(state_id: StringName) -> bool:
+	var look: PropStateLook = look_of(state_id)
+	return look != null and look.light_reach > 0.0
 
 
 ## The look of the state `state_id`: its own, else the one for every state, else null.

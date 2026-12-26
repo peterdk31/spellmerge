@@ -116,6 +116,8 @@ var _floor_row: PackedInt32Array = PackedInt32Array()
 ## How far it is in its smallest form (0 to 1), and whether it goes there.
 var _small: PackedFloat32Array = PackedFloat32Array()
 var _lesser: PackedByteArray = PackedByteArray()
+## 1: its body is a prop that has them all drawn small (`PropBase.statuses_small`).
+var _low: PackedByteArray = PackedByteArray()
 ## How many are on each row of Combat's, and the strongest one's weight (`_rank`'s scratch).
 var _on_it: PackedInt32Array = PackedInt32Array()
 var _most: PackedFloat64Array = PackedFloat64Array()
@@ -149,6 +151,7 @@ func _init() -> void:
 		each.resize(MOST)
 	_body.resize(MOST)
 	_lesser.resize(MOST)
+	_low.resize(MOST)
 	_on_it.resize(ActorsScript.ACTORS)
 	_most.resize(ActorsScript.ACTORS)
 	_eyes.resize(MOST)
@@ -390,7 +393,7 @@ func _rank() -> void:
 			_most[row] = maxf(_most[row], _weight(i))
 	for i in count:
 		if _at[i] >= 0:
-			_lesser[i] = 1 if _on_it[_row_at(i)] >= CROWDED and _weight(i) < _most[_row_at(i)] else 0
+			_lesser[i] = 1 if _low[i] == 1 or _on_it[_row_at(i)] >= CROWDED and _weight(i) < _most[_row_at(i)] else 0
 
 
 ## The row of Combat's that entry `i` is on.
@@ -425,6 +428,7 @@ func _begin(at: int, st: int, node: Node2D) -> int:
 	_seen[i] = 0.0
 	_small[i] = 0.0
 	_lesser[i] = 0
+	_low[i] = 1 if node is Actor and (node as Actor).prop != null and (node as Actor).prop.statuses_small else 0
 	_front_row[i] = -1
 	_floor_row[i] = -1
 	return i
@@ -528,6 +532,7 @@ func _drop(i: int) -> void:
 	_eyes[i] = _eyes[count]
 	_small[i] = _small[count]
 	_lesser[i] = _lesser[count]
+	_low[i] = _low[count]
 	_front_row[i] = _front_row[count]
 	_floor_row[i] = _floor_row[count]
 	if _at[i] >= 0:

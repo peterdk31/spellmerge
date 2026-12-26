@@ -33,6 +33,8 @@ A flash is one shaped glow that a cue's `flash` part shows: a shot's end, a cast
 | `rays_out` | shape | twelve rays thrown out from the middle (F4; no cue names it yet) |
 | `rays_in` | shape | eight rays drawn in, brightening as they arrive (F4; no cue names it yet) |
 | `dot_ring` | shape | a ring of sixteen dots flying out (F4; no cue names it yet) |
+| `front` | shape | a front running out over the floor: a hard ring with a deep glow behind it, ten times its step wide at its end (two or three one behind another for a heavy blow: the Door Knocker's) |
+| `fan_out` | shape | a four-armed fan sweeping out as it turns (the Feather Duster's whirl) |
 | `spiral` | shape | a two-armed spiral winding in as it turns (F4; no cue names it yet) |
 
 ## Allowed files

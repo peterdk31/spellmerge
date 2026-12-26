@@ -1,0 +1,61 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7211
+ },
+ "layers": [
+  {
+   "name": "creak",
+   "source": "knocks",
+   "pitch": 430,
+   "snaps": [
+    [
+     0,
+     0.7
+    ],
+    [
+     0.2,
+     0.5
+    ],
+    [
+     0.36,
+     0.7
+    ]
+   ],
+   "ring": 0.06,
+   "edge": 2,
+   "gain": -3
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "metal",
+   "pitch": 520,
+   "hardness": 0.3,
+   "ring": 0.5,
+   "gain": -10
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -7,
+ "notes": "It hauls itself up off the floor, its ring creaking in its nose."
+}

@@ -1084,7 +1084,7 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			# the others stood still once it was entered).
 			goal = not life.has(room, RoomLife.CLEARED) and life.fights[room].has_enemies()
 			if direct and goal and not life.has(room, RoomLife.STARTED):
-				goal = shop.fill_of(map, room, _registry_node()) == RoomKind.FILL_BOSS
+				goal = _is_boss(room)
 			# An open pocket world's every room not cleared yet (open-world OW13): its chest room too, so
 			# the bots clear it all and it closes behind them.
 			if not goal and not direct and map.pocket_of(room) >= 0:
@@ -1197,6 +1197,12 @@ func _spread_hops(map: BiomeMap, gates: GatherDoors, locks: LockDoors, wizard: A
 	return bridge >= 0 and bridge < map.bridges() and (_hops[map.end_room(bridge, 0)] >= 0 or _hops[map.end_room(bridge, 1)] >= 0)
 
 
+## True when room `room` is a boss's, as the world's own bosses say (`WorldBosses`).
+func _is_boss(room: int) -> bool:
+	var joins: WorldJoins = _flow.get(&"world_joins") as WorldJoins
+	return joins != null and joins.bosses.is_boss(room)
+
+
 ## True while a fight the bot would go to is left (`_fill_hops`' goals without shopping; the direct
 ## way's: a boss standing): the open last gate waits until none is.
 func _fights_left(map: BiomeMap, life: RoomLife) -> bool:
@@ -1204,7 +1210,7 @@ func _fights_left(map: BiomeMap, life: RoomLife) -> bool:
 	for room in map.rooms():
 		if life.has(room, RoomLife.CLEARED) or not life.fights[room].has_enemies() or _pocket_shut(map, pockets, room):
 			continue
-		if not direct or life.has(room, RoomLife.STARTED) or shop.fill_of(map, room, _registry_node()) == RoomKind.FILL_BOSS:
+		if not direct or life.has(room, RoomLife.STARTED) or _is_boss(room):
 			return true
 	return false
 

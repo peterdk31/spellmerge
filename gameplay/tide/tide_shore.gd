@@ -67,6 +67,13 @@ func with(other: RoomTide) -> TideShore:
 	return at(other, area, mirror)
 
 
+## How much further in than the tide's `reach` lane `lane` runs, by its coast (`RoomTide.coast`), turned over with the room.
+func coast_of(lane: int) -> float:
+	var share: float = (float(lane) + 0.5) / float(maxi(lanes, 1))
+	var turns: int = PieceShape.MIRROR_Y if absf(inland.x) > 0.5 else PieceShape.MIRROR_X
+	return tide.coast_at(1.0 - share if mirror & turns != 0 else share)
+
+
 ## How far in from the sea's edge `point` is (below 0: in the sea).
 func far_of(point: Vector2) -> float:
 	return (point - corner).dot(inland)

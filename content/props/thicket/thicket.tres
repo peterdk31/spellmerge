@@ -7,13 +7,27 @@
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/thick@2x.png" id="thick"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/thick_b@2x.png" id="thick_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/thick_c@2x.png" id="thick_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/closing@2x.png" id="closing"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/closing_b@2x.png" id="closing_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/closing_c@2x.png" id="closing_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/shoots@2x.png" id="shoots"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/shoots_b@2x.png" id="shoots_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/shoots_c@2x.png" id="shoots_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/charred@2x.png" id="charred"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/charred_b@2x.png" id="charred_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/charred_c@2x.png" id="charred_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/burnt@2x.png" id="burnt"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/burnt_b@2x.png" id="burnt_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/burnt_c@2x.png" id="burnt_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/cut@2x.png" id="cut"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/cut_b@2x.png" id="cut_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/cut_c@2x.png" id="cut_c"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/flames@2x.png" id="flames"]
 [ext_resource type="Texture2D" path="res://content/props/thicket/rustle@2x.png" id="rustle"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/rustle_b@2x.png" id="rustle_b"]
+[ext_resource type="Texture2D" path="res://content/props/thicket/rustle_c@2x.png" id="rustle_c"]
 
 [sub_resource type="Resource" id="embers"]
 script = ExtResource("motes")
@@ -37,6 +51,7 @@ stop = 3.0
 [sub_resource type="Resource" id="thick_body"]
 script = ExtResource("layer")
 texture = ExtResource("thick")
+others = Array[Texture2D]([ExtResource("thick_b"), ExtResource("thick_c")])
 frames = 5
 fps = 10.0
 loop_from = 4
@@ -45,6 +60,7 @@ blend = 0.6
 [sub_resource type="Resource" id="still_body"]
 script = ExtResource("layer")
 texture = ExtResource("thick")
+others = Array[Texture2D]([ExtResource("thick_b"), ExtResource("thick_c")])
 frames = 5
 fps = 10.0
 loop_from = 4
@@ -63,6 +79,7 @@ motion_seconds = 0.7
 [sub_resource type="Resource" id="char_body"]
 script = ExtResource("layer")
 texture = ExtResource("charred")
+others = Array[Texture2D]([ExtResource("charred_b"), ExtResource("charred_c")])
 
 [sub_resource type="Resource" id="flames_high"]
 script = ExtResource("layer")
@@ -76,19 +93,23 @@ motes = Array[ExtResource("motes")]([SubResource("embers")])
 [sub_resource type="Resource" id="burnt_body"]
 script = ExtResource("layer")
 texture = ExtResource("burnt")
+others = Array[Texture2D]([ExtResource("burnt_b"), ExtResource("burnt_c")])
 motes = Array[ExtResource("motes")]([SubResource("ash")])
 
 [sub_resource type="Resource" id="cut_body"]
 script = ExtResource("layer")
 texture = ExtResource("cut")
+others = Array[Texture2D]([ExtResource("cut_b"), ExtResource("cut_c")])
 
 [sub_resource type="Resource" id="shoots_body"]
 script = ExtResource("layer")
 texture = ExtResource("shoots")
+others = Array[Texture2D]([ExtResource("shoots_b"), ExtResource("shoots_c")])
 
 [sub_resource type="Resource" id="closing_body"]
 script = ExtResource("layer")
 texture = ExtResource("closing")
+others = Array[Texture2D]([ExtResource("closing_b"), ExtResource("closing_c")])
 frames = 4
 fps = 8.0
 loop_from = 3
@@ -97,6 +118,7 @@ blend = 0.6
 [sub_resource type="Resource" id="rustle_flare"]
 script = ExtResource("layer")
 texture = ExtResource("rustle")
+others = Array[Texture2D]([ExtResource("rustle_b"), ExtResource("rustle_c")])
 frames = 5
 fps = 24.0
 loop_from = 4

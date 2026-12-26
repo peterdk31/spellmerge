@@ -56,13 +56,21 @@ Daylight at last, after two dark places: the reward for getting out of the groun
 
 **Bright sand** (the owner, 2026-12-24: "Bright, sunny sand"). The sand is pale and warm under a noon sun, darker and gleaming where the wave went back. Most shots are bright too, and light added to pale sand is not seen, so there shape and colour carry a shot instead of light: a bolt is a solid comet in its element's colours with a thin, hard, dark rim, sparks are small solid pixels (rimmed while they glow), a burst goes from white-hot to a coloured edge, a beam has a dark rim, and a warning lane is filled in its colour between dashed edges. The game works out where by itself, from each room's shape and its grounds' colours (`gameplay/feel/ground/ground_glare.gd`): nothing changes on dark ground, and a room of sand and moss is bright on its sand alone. Checked by `tests/screenshots/shot_ground_contrast.gd` (every element's bolt, beam and slam, measured) and `shot_sand.gd` (a full fight, the boss).
 
+**White noon, green cave** (the owner, 2026-12-25: they found the place as bland as the gardens, "The beach aswell", and of three directions filmed in the game picked this one). A beach so bright that the shade is a relief, and a jungle so dark that one hole in it is the sun. It keeps the bright, sunny sand of the day before.
+
+- **One landmark a room,** a big simple shape on the floor that no other room has: one great washed-up staff in the wrack, half sunk (a crook on the long shore, a ring on the slope), a wide pool (the spit; the trial room has it too), a boat's keel (the breakwater), a fish's bones (the snags), a raked spiral (the rest), and tally marks round the Castaway's towel. Under the trees it is one shape of sun: a round on a great stump cut level with the ground (the ring), a star (the crossroads), a slash where a giant fell (the trunks), one of the two paths. The giant shadows of a staff, a hat and a leaf that were tried on the sand first are gone (the owner, 2026-12-25: "Remove them").
+- **The sea is worked out, not painted:** the surf, the damp sand and the wave's colours come from each room's own shape (`RoomSea`; gameplay/feel/README.md), so any coast has them, mirrored or not. The foam carries a dark line before it, so it is plain on pale sand.
+- **What is flat looks flat:** pools, the stump, roots and still water are sunk, in the light from the upper left. What stands has a dark outline.
+- **From beach to jungle step by step:** `ambient` goes 1, 0.92 (the slope), 0.68, 0.63, 0.58, 0.53 (the ring), and what fights there is lifted as much more (`body_lift`).
+- **Two shapes changed** (the owner said yes to both): the long shore's straight water line is a cove, and its tide comes in as one (`RoomTide.coast`); the ring's even hedge is wild clumps with a wider gap to the south and narrow ones round it.
+
 ### Rooms
 
 Eight fight rooms to begin with, each one idea:
 
-- **Beach:** a long shore with the sea along one side; a spit with sea on both; driftwood that breaks the wave, dry sand behind it.
+- **Beach:** a long shore round a cove; a spit with sea on both; driftwood that breaks the wave, dry sand behind it.
 - **Between:** a slope, sea below and thickets above, where the wave feeds the jungle.
-- **Jungle:** a crossroads whose four ways grow narrow; a ring of thicket with one gap and the foes inside; two paths with a thin green wall between; great trunks to dodge round.
+- **Jungle:** a crossroads whose four ways grow narrow; a ring of wild thicket with one wide gap and the foes inside; two paths with a thin green wall between; great trunks to dodge round.
 
 ### Enemies
 

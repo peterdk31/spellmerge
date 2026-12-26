@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/shore/shafts/shafts@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/jungle_lying_art.py from rules of its own; 2026-12-25)",
+			"prompt": "Slanted soft bands of sunlight, to be drawn added. One picture at 2x detail for a top-down pixel game, seen from the front."
+		}
+	]
+}

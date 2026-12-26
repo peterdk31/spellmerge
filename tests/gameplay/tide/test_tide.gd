@@ -532,3 +532,43 @@ func test_a_boss_that_stands_up_is_told_where_the_sea_lies() -> void:
 	var shore: TideShore = _tide.shore_of(0)
 	marks.take_tide(shore.tide, shore.corner, shore.inland, shore.along, _told[0][1], _told[0][2])
 	check(marks.is_wet(Vector2(10.0, 80.0)) and not marks.is_wet(Vector2(200.0, 80.0)), "the sea is water, the sand is not")
+
+
+## A cove's line (`RoomTide.coast`): straight between its places, turned over with the room, and never past `longest`.
+func test_a_coast_bends_the_lanes_and_turns_with_the_room() -> void:
+	var tide := RoomTide.new()
+	check_equal(tide.coast_at(0.3), 0.0, "a straight shore")
+	tide.side = RoomTide.Shore.BOTTOM
+	tide.coast = PackedFloat32Array([-40.0, 0.0, 60.0])
+	check_equal([tide.coast_at(0.0), tide.coast_at(0.25), tide.coast_at(1.0)], [-40.0, -20.0, 60.0], "by its places")
+	check_equal(tide.longest(), tide.reach + 60.0, "its farthest lane")
+	var plain := TideShore.at(tide, Rect2(0.0, 0.0, 640.0, 400.0), 0)
+	var turned := TideShore.at(tide, Rect2(0.0, 0.0, 640.0, 400.0), PieceShape.MIRROR_X)
+	var upside := TideShore.at(tide, Rect2(0.0, 0.0, 640.0, 400.0), PieceShape.MIRROR_Y)
+	for lane in plain.lanes:
+		check(absf(turned.coast_of(lane) - plain.coast_of(plain.lanes - 1 - lane)) < 0.01, "lane %d, turned across" % lane)
+		check(absf(upside.coast_of(lane) - plain.coast_of(lane)) < 0.01, "lane %d, turned down: the shore runs the same way" % lane)
+
+
+## A wave runs as far as its coast says, lane by lane, and so whoever looks out is told, at rest and as it comes.
+func test_a_wave_comes_in_as_its_cove() -> void:
+	_data.wobble = 0.0
+	_data.coast = PackedFloat32Array([-64.0, 64.0, -64.0])
+	for mirror: int in [0, PieceShape.MIRROR_X, PieceShape.MIRROR_Y]:
+		_tide.lay_shore(0, TideShore.at(_data, ROOM, mirror))
+		var shore: TideShore = _tide.shore_of(0)
+		var middle: int = shore.lanes / 2
+		var only_there: float = _data.reach + 24.0
+		check(_look_out(shore.point_at(middle, only_there)).until < INF, "mirror %d: the cove's bottom waits for it" % mirror)
+		check_equal(_look_out(shore.point_at(0, only_there)).until, INF, "mirror %d: its arm does not" % mirror)
+		_until(false)
+		for lane in shore.lanes:
+			check(absf(_run().reaches[lane] - _data.reach - shore.coast_of(lane)) < 1.0, "mirror %d: lane %d runs %.1f" % [mirror, lane, _run().reaches[lane]])
+		check(_run().reaches[middle] > _run().reaches[0] + 80.0, "mirror %d: farthest in the middle" % mirror)
+		_through()
+
+
+func test_a_coast_that_ends_in_the_sea_is_wrong() -> void:
+	var tide := RoomTide.new()
+	tide.coast = PackedFloat32Array([0.0, -tide.reach])
+	check(not tide.problems("x").is_empty(), "no lane ends in the sea")

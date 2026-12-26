@@ -174,6 +174,10 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	ViewReadersScript.set_uniform(made, &"open_water", _open_texture)
 	ViewReadersScript.set_uniform(made, &"art_detail", DETAIL)
 	ViewReadersScript.set_uniform(made, &"room_origin", laid.origin)
+	if laid.sea != null:
+		# Clear water, the sand seen through it: the room's own look (off everywhere else).
+		ViewReadersScript.set_uniform(made, &"clear_water", laid.sea.shallow)
+		ViewReadersScript.set_uniform(made, &"clear_light", laid.sea.thin)
 	material = made
 	_fit_region()
 	# Its place and material laid anew: the light's copies of it a view follow (`ViewReaders`; a flat

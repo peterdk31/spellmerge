@@ -1044,7 +1044,7 @@ func _lay_kind(index: int) -> MultiMeshInstance2D:
 		slot_row[at_slot] = row
 		var foot: Vector2 = feet[at_slot]
 		var at: int = row * STRIDE
-		rows[at] = -1.0 if CoverTufts.mirrored(rolls[at_slot], kind.in_rows) else 1.0
+		rows[at] = -1.0 if CoverTufts.mirrored(rolls[at_slot]) else 1.0
 		rows[at + 1] = 0.0
 		rows[at + 2] = 0.0
 		rows[at + 3] = foot.x

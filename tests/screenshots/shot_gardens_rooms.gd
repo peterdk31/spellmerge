@@ -35,6 +35,8 @@ const QUIET: Dictionary[String, RoomBase] = {
 	"terrace": preload("res://content/rooms/gardens/gardens_terrace/gardens_terrace.tres"),
 	"nook": preload("res://content/rooms/gardens/gardens_nook/gardens_nook.tres"),
 	"hollow": preload("res://content/rooms/gardens/gardens_hollow/gardens_hollow.tres"),
+	"rake_lawn": preload("res://content/rooms/gardens/rake_lawn/rake_lawn.tres"),
+	"shears_hall": preload("res://content/rooms/gardens/boss_shears/boss_shears.tres"),
 }
 
 

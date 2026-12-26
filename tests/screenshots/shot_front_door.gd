@@ -4,6 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ## - `door_shut`: the doorstep as the party comes to it, the flap down; `door_players_4`: four of them on it; `flap_strip`: it goes up;
 ## - `hall_empty`: the front hall with nobody in it but one; `door_whole`, `hall_whole`: the rooms whole; `hall_fight`: the pair's fight, four players in it.
 ##
+## - `flap_mirrored`, `hall_mirrored`: both laid mirrored across, as a world may lay them; `flap_both`: the open flap in both layings.
+##
 ## DOOR=<part of a name> takes only those.
 
 const OUT: StringName = &"front_door_trial"
@@ -35,6 +37,23 @@ func take() -> void:
 		save(await grab(), "door_whole")
 	if _wants("flap") and await _enter(OUT, "castle_doorstep", 1):
 		await _flap()
+		_open_flap(3.4)
+		var as_drawn: Image = await grab()
+		if await _lay_mirrored("castle_doorstep"):
+			_wizard(0).set_place(Vector2(480, 274))
+			await _pass(90)
+			_open_flap(3.4)
+			await settle(3)
+			var across: Image = await grab()
+			save(across, "flap_mirrored")
+			_side_by_side(as_drawn, across, "flap_both")
+	if _wants("hall_mirrored") and await _enter(IN, "castle_hall", 1) and await _lay_mirrored("castle_hall"):
+		(root.get_node("Hud") as CanvasLayer).visible = false
+		_wizard(0).set_place(Vector2(512, 330))
+		await _pass(60)
+		_whole(Vector2(1024, 640))
+		await settle(5)
+		save(await grab(), "hall_mirrored")
 	if _wants("hall_empty") and await _enter(IN, "castle_hall", 1):
 		# Nobody in it: the pair not there yet, no title and no bars over it.
 		for foe: Node in _flow.get("_enemies") as Array:
@@ -89,6 +108,38 @@ func _flap() -> void:
 		if is_equal_approx(FLAPS[i], 3.4):
 			save(await grab(), "flap_open")
 	save(strip, "flap_strip")
+
+
+func _open_flap(at: float) -> void:
+	var plays := get_first_node_in_group(&"last_door").get_node(^"Plays") as AnimationPlayer
+	plays.play(&"opens")
+	plays.seek(at, true)
+	plays.pause()
+
+
+## Room `id` alone, laid mirrored across at the world's origin.
+func _lay_mirrored(id: String) -> bool:
+	var map := BiomeMap.new()
+	map.biome = &"castle"
+	map.add_room(StringName(id), Vector2.ZERO, PieceShape.MIRROR_X, &"start")
+	map.work_out_depths()
+	if not _flow.call("start_biome", 0, map, [RoomFight.new()] as Array[RoomFight]):
+		fail("%s mirrored did not start" % id)
+		return false
+	await _pass(60)
+	_wizard(0).health.invincible = true
+	return true
+
+
+## The middles of two pictures beside each other.
+func _side_by_side(left: Image, right: Image, named: String) -> void:
+	var both := Image.create_empty(1280, 720, false, Image.FORMAT_RGB8)
+	var at: int = 0
+	for image: Image in [left, right]:
+		image.convert(Image.FORMAT_RGB8)
+		both.blit_rect(image, Rect2i(320, 0, 640, 720), Vector2i(at, 0))
+		at += 640
+	save(both, named)
 
 
 ## `frames` go by undrawn (llvmpipe draws slowly; it needs `--fixed-fps`), the last few drawn.

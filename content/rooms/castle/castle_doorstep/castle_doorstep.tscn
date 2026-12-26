@@ -586,6 +586,7 @@ metadata/light_flicker = 0.06
 
 [node name="FlapWay" type="Node2D" parent="." groups=["last_door"]]
 position = Vector2(480, 224)
+metadata/moves_with = NodePath(".")
 
 [node name="Inside" type="Sprite2D" parent="FlapWay"]
 texture_filter = 1
@@ -657,7 +658,7 @@ material = SubResource("adds")
 
 [node name="ShadeCrutch" type="Sprite2D" parent="FlapWay"]
 texture_filter = 1
-position = Vector2(-12, 0)
+position = Vector2(-15, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("shade_crutch")
 z_index = -1
@@ -667,7 +668,7 @@ modulate = Color(1, 1, 1, 0)
 
 [node name="ShadeCane" type="Sprite2D" parent="FlapWay"]
 texture_filter = 1
-position = Vector2(22, 0)
+position = Vector2(12, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("shade_cane")
 z_index = -1

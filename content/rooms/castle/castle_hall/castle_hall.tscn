@@ -405,12 +405,14 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("pendulum")
 centered = false
 offset = Vector2(-37, 0)
+metadata/moves_with = NodePath("../../Lying/Clock1")
 
 [node name="ClockGlass" type="Sprite2D" parent="Decor"]
 texture_filter = 1
 position = Vector2(150, 96)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("clock_glass")
+metadata/moves_with = NodePath("../../Lying/Clock1")
 
 [node name="CoatWool" type="Node2D" parent="Decor"]
 position = Vector2(548, 0)
@@ -463,6 +465,7 @@ texture_filter = 1
 position = Vector2(440, 71)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("eyes_portrait")
+metadata/moves_with = NodePath("../../Lying/Portrait1")
 metadata/looks = 1.6
 
 [node name="Pupils" type="Sprite2D" parent="Decor/PortraitEyes1"]

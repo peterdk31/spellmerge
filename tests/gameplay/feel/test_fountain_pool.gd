@@ -8,6 +8,7 @@ const EventsScript := preload("res://core/events/events.gd")
 const LooksScript := preload("res://gameplay/feel/special_room_looks.gd")
 const PoolScript := preload("res://gameplay/feel/fountain_pool.gd")
 const WarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const UnseenScript := preload("res://gameplay/feel/unseen_mask.gd")
 
 const ROOM: int = 4
@@ -141,3 +142,48 @@ func _any_between(levels: PackedFloat32Array, low: float, high: float) -> bool:
 		if level > low and level < high:
 			return true
 	return false
+
+
+## A room's own basin (`RoomBase.basin`) is its pool's, turned as the room is laid; every other pool lies in cut stone.
+func test_a_room_brings_its_own_basin() -> void:
+	var registry := own(RegistryScript.new()) as RegistryScript
+	registry.scan()
+	var bus := own(EventsScript.new()) as EventsScript
+	var looks := own(LooksScript.new()) as LooksScript
+	root.add_child(looks)
+	looks.bind(bus, registry)
+	var basin: RoomBasin = (registry.get_resource(&"rooms", &"shore_fountain") as RoomBase).basin
+	check(basin != null, "the shore's fountain has a basin of its own")
+	for mirror in PieceShape.MIRRORINGS:
+		var layout := own(Node2D.new()) as Node2D
+		layout.set_meta(PieceShape.GROUND_MIRROR_META, Vector2i(mirror & 1, mirror >> 1))
+		bus.room_built.emit(&"shore_fountain", ROOM + mirror, layout)
+		bus.fountain_changed.emit(ROOM + mirror, AREA, 30.0, 30.0)
+		for paint in _paints(looks.pool_of(ROOM + mirror)):
+			check_equal(paint.get_shader_parameter(&"own_basin"), true, "mirrored %d: its own basin" % mirror)
+			check_equal(paint.get_shader_parameter(&"basin_art"), basin.art, "mirrored %d: the room's picture" % mirror)
+			check_equal(paint.get_shader_parameter(&"basin_turn"), float(mirror), "mirrored %d: the frame drawn for it" % mirror)
+	var plain := own(Node2D.new()) as Node2D
+	# The next world's room of the same number has none: its pool goes back to cut stone.
+	bus.room_built.emit(&"crypt_fountain", ROOM, plain)
+	for paint in _paints(looks.pool_of(ROOM)):
+		check_equal(paint.get_shader_parameter(&"own_basin"), false, "a room that brings none: cut stone")
+
+
+func _paints(pool: PoolScript) -> Array[ShaderMaterial]:
+	return [pool.material as ShaderMaterial, pool.light.material as ShaderMaterial]
+
+
+func test_a_basin_says_what_is_wrong_with_it() -> void:
+	var basin := RoomBasin.new()
+	check_equal(basin.problems("a").size(), 1, "no picture")
+	basin.art = ImageTexture.create_from_image(Image.create(6, 4, false, Image.FORMAT_RGBA8))
+	basin.bed = ImageTexture.create_from_image(Image.create(6, 6, false, Image.FORMAT_RGBA8))
+	check_equal(basin.problems("a").size(), 1, "a bed of another size")
+	basin.bed = basin.art
+	check_equal(basin.problems("a").size(), 0, "one frame for every mirroring is fine")
+	basin.turns = true
+	check_equal(basin.problems("a").size(), 1, "a width that is not four frames")
+	basin.turns = false
+	basin.sinks = basin.deep
+	check_equal(basin.problems("a").size(), 1, "no puddle left")

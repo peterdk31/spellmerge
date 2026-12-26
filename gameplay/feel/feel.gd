@@ -1648,7 +1648,7 @@ func _ready() -> void:
 	add_child(_special_rooms)
 	_special_rooms.icon_of = _card_icon
 	_special_rooms.view_boxes = _spectacle.view_boxes()
-	_special_rooms.bind(events)
+	_special_rooms.bind(events, registry)
 	_armory = ArmoryLooksScript.new()
 	_armory.name = "ArmoryLooks"
 	_armory.registry = registry

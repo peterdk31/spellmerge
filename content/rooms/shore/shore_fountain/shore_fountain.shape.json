@@ -1,5 +1,5 @@
 {
-	"about": "The beach's fountain (content/rooms/README.md, \"The shore's special rooms\"): an old basin the tide fills, somebody's shells laid round it, one for each tide, its water running off to the sea. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_fountain_ground.tscn and its art from this.",
+	"about": "The beach's fountain (content/rooms/README.md, \"The shore's special rooms\"): a pool in the living rock the tide fills, somebody's shells laid round it, one for each tide, its water running off to the sea. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_fountain_ground.tscn and its art from this.",
 	"size": [
 		448,
 		384

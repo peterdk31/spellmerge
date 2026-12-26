@@ -5,13 +5,13 @@ render_mode blend_premul_alpha;
 // rings ripple out over it, a few pixels glint, motes rise off it and a soft glow lies round it. As it
 // is drunk dry (`fill` from 1 to 0) its surface sinks smoothly from the rim (the basin's north wall
 // shows more, its floor wet and dark), its light steps down a shade and the glow and motes fade, until
-// a dim puddle lies in the bottom.
+// a dim puddle lies in the bottom. A room may bring a basin of its own (`own_basin`): the liquid is the same.
 //
 // Two layers of one sprite each, stretched over the pool and its margin: the basin (`glow_layer`
 // off), drawn on the floor under the bodies and lit by the room, each art pixel (half a world unit,
 // 2x detail) one flat colour of the palette (docs/STYLE.md: crisp art); and its light (`glow_layer`
 // on), added over the room's light (an effect: soft, partly clear): the glow round it and over the
-// liquid, its crests' and glints' shine, the rising motes. Premultiplied, so the basin covers and the
+// liquid, the rising motes. Premultiplied, so the basin covers and the
 // light adds. Compiles on both renderers: no varyings of its own, no return inside a loop.
 
 // The sprite's size, and where the pool's area lies in it (world units).
@@ -25,6 +25,16 @@ uniform float come : hint_range(0.0, 1.0) = 1.0;
 uniform float clock = 0.0;
 // Which layer this sprite draws: the basin, or its light.
 uniform bool glow_layer = false;
+// A basin of the room's own in place of the cut stone (core/base/room_basin.gd): its picture and where the liquid stands in
+// it (`bed`: red how deep, green how much the liquid covers, blue how far from the pool, alpha where it foams), a frame's size (world units), which
+// frame, how deep red's 1 is and how far it sinks to dry.
+uniform bool own_basin = false;
+uniform sampler2D basin_art : filter_nearest, repeat_disable;
+uniform sampler2D basin_bed : filter_nearest, repeat_disable;
+uniform vec2 basin_size = vec2(124.0, 108.0);
+uniform float basin_turn = 0.0;
+uniform float basin_deep = 30.0;
+uniform float basin_sinks = 20.0;
 
 // Its shapes (world units): the corners cut off the area, the rim's width round it, how far the glow
 // reaches past the rim, and how far the motes rise.
@@ -33,6 +43,8 @@ const float RIM = 6.0;
 const float GLOW = 14.0;
 const float RISE = 22.0;
 const int MOTES = 12;
+// How far out `bed`'s blue tells (RoomBasin.REACH).
+const float REACH = 24.0;
 
 // The palette (docs/STYLE.md): Outline, Stone, Water, and Ice's light for the brightest glints.
 const vec3 OUTLINE = vec3(0.0784, 0.0706, 0.1216);
@@ -44,7 +56,7 @@ const vec3 WATER_1 = vec3(0.1176, 0.6118, 0.5490);
 const vec3 WATER_2 = vec3(0.4353, 0.8627, 0.7529);
 const vec3 SHINE = vec3(0.7686, 0.9647, 0.9490);
 
-#include "res://gameplay/feel/water.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 // How far `q` lies outside the octagon of `half_size` round `centre` with corners cut by `cut`
 // (negative inside): the box's distance and the cut corner's.
@@ -61,17 +73,60 @@ float hash2(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-// The rings' height at `q` round `centre` (about -1 to 1): two sources, slow, one drifting.
-float crest_at(vec2 q, vec2 centre, float t) {
-	float ring = sin(length((q - centre) * vec2(1.0, 1.35)) * 0.55 - t * 1.6);
-	vec2 off = q - centre - vec2(sin(t * 0.31) * 14.0, cos(t * 0.23) * 8.0);
-	float ring2 = sin(length(off * vec2(1.0, 1.35)) * 0.8 - t * 2.3);
-	return ring * 0.6 + ring2 * 0.4;
-}
-
-// A slow patchiness (0 to 1), so the crests show as broken arcs, not whole rings.
+// A slow patchiness (0 to 1).
 float blotches(vec2 q, float t) {
 	return 0.5 + 0.25 * sin(q.x * 0.21 + t * 0.7) + 0.25 * sin(q.y * 0.27 - q.x * 0.09 - t * 0.5);
+}
+
+// Where the place `q` lies in the basin's pictures (outside them: x under 0).
+vec2 basin_uv(vec2 q) {
+	vec2 at = q - pool_size * 0.5 + basin_size * 0.5;
+	if (at.x < 0.0 || at.y < 0.0 || at.x >= basin_size.x || at.y >= basin_size.y) {
+		return vec2(-1.0);
+	}
+	float wide = float(textureSize(basin_bed, 0).x) * 0.5;
+	return vec2((at.x + basin_turn * basin_size.x) / wide, at.y / basin_size.y);
+}
+
+// What `bed` says at `q`: how deep, how much it covers, how far from the pool (world units), and in alpha where it foams (1: nowhere).
+vec4 basin_at(vec2 q) {
+	vec2 uv = basin_uv(q);
+	return uv.x < 0.0 ? vec4(0.0, 0.0, REACH, 1.0) : textureLod(basin_bed, uv, 0.0) * vec4(basin_deep, 1.0, REACH, 1.0);
+}
+
+// Whether the water spilling out of a basin foams at `q`, as much as `bed` says (`foam`, 0 to 1): it comes and goes along
+// the line, and thins to nothing as the pool sinks under its lip.
+bool foams(vec2 q, float foam, float f) {
+	float runs = smoothstep(0.78, 0.98, f);
+	float lap = 0.5 + 0.25 * sin(q.x * 0.9 + clock * 3.1) + 0.25 * sin(q.y * 1.1 - clock * 2.3);
+	return foam > 0.0 && foam * runs > 0.28 + 0.34 * lap;
+}
+
+// The liquid at `q`, `depth` in from its edge (`north`: under its north rim), its middle and half size `s_centre` and
+// `s_half`: the healing liquid (liquid.gdshaderinc), lit from within: dark at its bank, brightest where it is deepest, a
+// net of light in it, bubbles rising, a ring welling up from its middle now and then. As it drains it dims, all of it by
+// one eased share.
+vec3 liquid(vec2 q, float depth, bool north, vec2 s_centre, vec2 s_half, float f) {
+	if (north && depth < 2.0) {
+		return depth < 1.0 ? OUTLINE : WATER_0;
+	}
+	float lit = smoothstep(0.0, 0.6, f);
+	Liquid w;
+	w.rim = vec4(mix(WATER_1, SHINE, 0.15 + 0.85 * lit), 1.0);
+	w.thin = vec4(mix(WATER_0, WATER_1, 0.1 + 0.7 * lit), 1.0);
+	w.shallow = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.25), 0.06 + 0.94 * lit), 1.0);
+	w.deep = vec4(mix(WATER_0, mix(WATER_2, SHINE, 0.25), 0.03 + 0.97 * lit), 1.0);
+	w.light = vec4(mix(SHINE, vec3(1.0), 0.4), 0.7 * lit);
+	w.shelf = 4.0;
+	w.reach = 24.0;
+	w.line = 0.9;
+	w.thread = 0.4;
+	w.mesh = 0.06;
+	w.calm = 0.8;
+	w.bubbles = 0.75 * lit;
+	vec3 c = still_liquid(q, depth, w, clock).rgb;
+	float well = water_ring(q - s_centre, fract(clock * 0.22) * 1.1, min(s_half.x, s_half.y) * 0.95);
+	return mix(c, SHINE, 0.6 * well * lit);
 }
 
 void fragment() {
@@ -96,21 +151,36 @@ void fragment() {
 	float edge = octagon(q, s_centre, s_half, min(CUT, min(s_half.x, s_half.y)));
 	float round_edge = (length((q - s_centre) / s_half) - 1.0) * min(s_half.x, s_half.y);
 	float ds = mix(round_edge, edge, smoothstep(0.0, 0.6, f));
-	float crest = crest_at(q, s_centre, clock);
-	float blotch = blotches(q, clock);
+	// A room's own basin says itself how deep it is, and so where the surface ends as it sinks.
+	float cover = 1.0;
+	float from_pool = d;
+	bool north = q.y < s_min.y + 2.5;
+	float foam = 0.0;
+	if (own_basin) {
+		vec4 bed = basin_at(q);
+		float sunk = empty * basin_sinks;
+		from_pool = bed.b;
+		d = bed.r > 0.0 ? -bed.r : max(bed.b, 0.01);
+		ds = sunk - bed.r;
+		cover = bed.g;
+		foam = (1.0 - bed.a) * 1.275;
+		north = basin_at(q - vec2(0.0, 2.0)).r <= sunk;
+	}
 	bool in_liquid = d <= 0.0 && ds <= 0.0;
 
 	vec4 colour = vec4(0.0);
 	if (glow_layer) {
-		// Its light, added: soft round the rim, a wash over the liquid, the crests and glints shining.
+		// Its light, added: soft round the rim, brightest over its middle.
 		float strength = f * f;
 		vec3 light = vec3(0.0);
-		if (d > 0.0) {
-			float g = clamp(1.0 - (d - RIM * 0.5) / (GLOW + RIM * 0.5), 0.0, 1.0);
-			light = WATER_2 * g * g * 0.22 * strength;
-		} else if (in_liquid) {
+		if (d > 0.0 || cover < 1.0) {
+			float g = clamp(1.0 - (from_pool - RIM * 0.5) / (GLOW + RIM * 0.5), 0.0, 1.0);
+			light = WATER_2 * g * g * 0.22 * strength * (d > 0.0 ? 1.0 : 1.0 - cover);
+		}
+		if (in_liquid) {
 			float inner = clamp(-ds / 10.0, 0.0, 1.0);
-			light = WATER_1 * (0.16 + 0.14 * inner) * strength;
+			// It breathes, slowly.
+			light += WATER_1 * (0.08 + (0.26 + 0.06 * sin(clock * 1.1)) * inner) * strength * cover;
 		}
 		// Motes rising off it, fewer and fainter as it drains, gone when dry.
 		for (int i = 0; i < MOTES; i++) {
@@ -127,6 +197,21 @@ void fragment() {
 			}
 		}
 		colour = vec4(light, 0.0);
+	} else if (own_basin) {
+		// Its picture, wet and dark just over the surface; the liquid over it as much as it covers.
+		vec2 uv = basin_uv(q);
+		vec4 bare = uv.x < 0.0 ? vec4(0.0) : textureLod(basin_art, uv, 0.0);
+		if (d <= 0.0 && ds > 0.0) {
+			bare.rgb *= ds < 0.75 ? 0.5 : (ds < 2.5 + 2.0 * blotches(q * 1.7, 0.0) ? 0.78 : 1.0);
+		}
+		float over = in_liquid ? cover : 0.0;
+		vec3 wet = over > 0.0 ? liquid(q, -ds, north, s_centre, s_half, f) : vec3(0.0);
+		float under = bare.a * (1.0 - over);
+		float whole = over + under;
+		colour = whole > 0.0 ? vec4((wet * over + bare.rgb * under) / whole, whole) : vec4(0.0);
+		if (in_liquid && foams(q, foam, f)) {
+			colour = vec4(SHINE, 1.0);
+		}
 	} else if (d > RIM) {
 		colour = vec4(0.0);
 	} else if (d > 0.0) {
@@ -176,30 +261,7 @@ void fragment() {
 		}
 		colour = vec4(c, 1.0);
 	} else {
-		// The liquid: the game's one water (water.gdshaderinc) in the healing's own light: mint at its bank, bright
-		// all through, its net of light near white. As it drains it dims, all of it by one eased share.
-		float depth = -ds;
-		float lit = smoothstep(0.0, 0.55, f);
-		StillWater w;
-		w.rim = vec4(mix(WATER_1, SHINE, 0.25 + 0.75 * lit), 1.0);
-		w.thin = vec4(mix(WATER_0, mix(WATER_2, SHINE, 0.25), 0.2 + 0.8 * lit), 1.0);
-		w.shallow = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.5), 0.12 + 0.88 * lit), 1.0);
-		w.deep = vec4(mix(WATER_0, mix(WATER_1, WATER_2, 0.1), 0.06 + 0.94 * lit), 1.0);
-		w.light = vec4(SHINE, 0.75 * lit);
-		w.shelf = 4.0;
-		w.reach = 26.0;
-		w.line = 1.0;
-		w.thread = 0.5;
-		w.mesh = 0.075;
-		w.calm = 1.2;
-		vec3 c = still_water(q, depth, w, clock).rgb;
-		// A ring of light wells up in its middle now and then: it is no plain water.
-		float well = water_ring(q - s_centre, fract(clock * 0.32) * 1.1, min(s_half.x, s_half.y) * 0.95);
-		c = mix(c, SHINE, 0.7 * well * lit);
-		if (q.y < s_min.y + 2.5 && depth < 2.0) {
-			c = depth < 1.0 ? OUTLINE : WATER_0;
-		}
-		colour = vec4(c, 1.0);
+		colour = vec4(liquid(q, -ds, north, s_centre, s_half, f), 1.0);
 	}
 	float shown_share = clamp(come, 0.0, 1.0);
 	COLOR = vec4(colour.rgb * (glow_layer ? shown_share : colour.a * shown_share), colour.a * shown_share);

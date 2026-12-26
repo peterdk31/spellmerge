@@ -3,7 +3,7 @@ extends "res://tests/support/screenshot.gd"
 ## on a new one, the two lie side by side frame for frame (nothing in the game reads a look).
 ##
 ## `-- --part=crypt|graveyard|gardens|beach` (a fight on wet ground), `close` (one puddle through all its states),
-## `pond`, `fountain`, `spout`; `--every=2` how many frames apart; `--stills` a few pictures instead.
+## `pond`, `fountain` (`rock`: the shore's), `spout`; `--every=2` how many frames apart; `--stills` a few pictures instead.
 
 const PinnedRunScript := preload("res://bench/pinned_run.gd")
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -51,8 +51,8 @@ func take() -> void:
 	for part: String in _args.get("part", "").split(",", false):
 		_part = part
 		_taken = 0
-		if part == "fountain":
-			await _fountain()
+		if part == "fountain" or part == "rock":
+			await _fountain(part == "rock")
 			_flow.call("stop_run")
 			await settle(10)
 			continue
@@ -187,16 +187,23 @@ func _state(cover: Node, at: Vector2) -> StringName:
 
 
 ## The pool full, drunk to half and to nothing.
-func _fountain() -> void:
+func _fountain(on_the_shore: bool) -> void:
 	var templates: Array[StringName] = [BiomeMaps.FIRST, BiomeMaps.MIDDLE, &"crypt_fountain"]
 	var map: BiomeMap = BiomeMaps.split(root.get_node("Registry"), [0, 0, 0] as Array[int], templates, [&"fight", &"start", &"fountain"] as Array[StringName])
-	if not _flow.call("start_biome", 0, map, [RoomFight.new(), RoomFight.new(), RoomFight.new()] as Array[RoomFight]):
+	var fights: Array[RoomFight] = [RoomFight.new(), RoomFight.new(), RoomFight.new()]
+	if on_the_shore:
+		map = BiomeMap.new()
+		map.add_room(&"shore_fountain", Vector2.ZERO, 0, &"fountain")
+		map.work_out_depths()
+		fights.resize(1)
+	if not _flow.call("start_biome", 0, map, fights):
 		fail("the biome did not start")
 		return
 	await settle(30)
 	_wizard = _flow.call("get_wizard", 0) as Actor
 	root.get_node("Hud").set("visible", false)
-	Actor.set_place_of(_wizard, (_flow.get(&"biome").call(&"room_rect", 2) as Rect2).position + Vector2(224.0, 250.0))
+	if not on_the_shore:
+		Actor.set_place_of(_wizard, (_flow.get(&"biome").call(&"room_rect", 2) as Rect2).position + Vector2(224.0, 250.0))
 	await settle(60)
 	var pool: Node = _find_pool(root)
 	if pool == null:

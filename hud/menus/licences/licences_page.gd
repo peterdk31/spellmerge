@@ -1,7 +1,7 @@
 extends Control
 ## The licences page, over the main menu's picture: every licence the game is under and is made with (`licence_texts.gd`),
-## one long text on a dark sheet. Up and down (stick, d-pad, arrow keys) roll it for as long as they are held, left and
-## right go to the section before or after, and so do the mouse's wheel and the bar; B, Esc or Back closes it.
+## one long text on a dark sheet. Up and down (stick, d-pad, arrow keys) roll it for as long as they are held, and so do
+## the mouse's wheel and the bar; left and right go to the section before or after; B, Esc or Back closes it.
 ##
 ##     page.open()      # fades in, from the top
 ##     page.closed      # the menu has its buttons back
@@ -28,6 +28,8 @@ const BACK_SIZE: int = 10
 const ROLLS: float = 340.0
 const EASES: float = 12.0
 const JUMPS: float = 14.0
+## How far a push to the side goes before it is one.
+const SIDEWAYS: float = 0.5
 ## A section counts as reached from this near (layout pixels).
 const NEAR: float = 2.0
 ## Seconds to fade in and out, and the most one frame counts for.
@@ -52,6 +54,8 @@ var _open: bool = false
 var _at: float = 0.0
 var _speed: float = 0.0
 var _to: float = -1.0
+## The side pushed now (-1, 0 or 1): each push jumps once.
+var _side: int = 0
 
 
 func _init() -> void:
@@ -124,6 +128,8 @@ func open() -> void:
 	_at = 0.0
 	_speed = 0.0
 	_to = -1.0
+	# The press that opened it may still be held: that is no jump.
+	_side = signi(roundi(Input.get_axis(&"ui_left", &"ui_right")))
 	_scroll.scroll_vertical = 0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = true
@@ -192,19 +198,26 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	var passed: float = minf(delta, MAX_FRAME)
-	if not _to_come.is_empty():
-		_lay_out_next()
 	modulate.a = move_toward(modulate.a, 1.0 if _open else 0.0, passed / FADES)
 	if not _open:
 		if modulate.a <= 0.0:
 			visible = false
 			set_process(false)
 		return
-	if Input.is_action_just_pressed(&"ui_right"):
-		jump(1)
-	elif Input.is_action_just_pressed(&"ui_left"):
-		jump(-1)
-	roll(Input.get_axis(&"ui_up", &"ui_down"), passed)
+	push(Vector2(Input.get_axis(&"ui_left", &"ui_right"), Input.get_axis(&"ui_up", &"ui_down")), passed)
+	# After the jump, which needs every section there to be in its place.
+	if not _to_come.is_empty():
+		_lay_out_next()
+
+
+## `delta` seconds of the stick (or keys) at `way`: only the way it is pushed most counts, as a stick is never quite straight.
+func push(way: Vector2, delta: float) -> void:
+	var sideways: bool = absf(way.x) > absf(way.y)
+	var side: int = signi(roundi(way.x)) if sideways and absf(way.x) >= SIDEWAYS else 0
+	if side != 0 and side != _side:
+		jump(side)
+	_side = side
+	roll(0.0 if sideways else way.y, delta)
 
 
 ## Goes to the section after (1) or before (-1) the one at the top.

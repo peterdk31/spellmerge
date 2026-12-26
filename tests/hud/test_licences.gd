@@ -20,6 +20,7 @@ func _page() -> PageScript:
 			break
 		await process_frame
 	await process_frame
+	check(page.is_laid_out(), "every section is there")
 	page.set_process(false)
 	return page
 
@@ -33,7 +34,11 @@ func test_it_says_all_the_engine_asks() -> void:
 		for part: Dictionary in library["parts"]:
 			for owner: String in part["copyright"]:
 				check(named.contains(owner), "and its owner %s" % owner)
-	check_equal(sections.size(), 3 + Engine.get_license_info().size(), "every licence's text")
+	var texts: Dictionary = Engine.get_license_info()
+	check_equal(sections.size(), 4 + texts.size(), "every licence has a section")
+	for i in texts.size():
+		var text: String = String(texts.values()[i]).strip_edges()
+		check_equal(sections[4 + i][1].right(200), text.right(200), "%s, to its end" % sections[4 + i][0])
 
 
 func test_no_letter_is_missing() -> void:
@@ -75,6 +80,36 @@ func test_a_push_rolls_it_and_a_jump_goes_to_the_next_section() -> void:
 	page._scroll.scroll_vertical = 100
 	page.roll(0.0, DT)
 	check_equal(page._scroll.scroll_vertical, 100, "the wheel's place is kept")
+
+
+func test_a_crooked_stick_still_jumps_once() -> void:
+	var page: PageScript = await _page()
+	for i in 60:
+		page.push(Vector2(0.9, 0.35), DT)
+	for i in 60:
+		page.push(Vector2(0.0, 0.0), DT)
+	check_equal(page._scroll.scroll_vertical, roundi(page._titles[1].position.y), "one section on, however long it is held")
+	page.push(Vector2(0.4, 0.9), DT)
+	for i in 30:
+		page.push(Vector2(0.6, 0.9), DT)
+	check(page._to < 0.0 and page._scroll.scroll_vertical > roundi(page._titles[1].position.y), "down with a lean only rolls")
+
+
+## The real way in: actions through the input and the viewport, with the page's own frames.
+func test_it_hears_the_keys() -> void:
+	var page: PageScript = await _page()
+	page.set_process(true)
+	Input.action_press(&"ui_down")
+	for i in 30:
+		await process_frame
+	Input.action_release(&"ui_down")
+	check(page._scroll.scroll_vertical > 0, "down rolls it")
+	check(page.has_focus(), "and the focus stays")
+	var back: InputEventAction = InputEventAction.new()
+	back.action = &"ui_cancel"
+	back.pressed = true
+	root.push_input(back)
+	check(not page.is_open(), "B closes it")
 
 
 func test_the_menu_opens_it_and_has_its_buttons_back() -> void:

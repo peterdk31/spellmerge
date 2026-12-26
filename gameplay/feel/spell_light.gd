@@ -216,6 +216,8 @@ var _view_boxes: PackedVector4Array = PackedVector4Array()
 ## or anything it goes by was handed over since.
 var _lit_boxes: PackedVector4Array = PackedVector4Array()
 var _lit_views: int = -1
+## The film round's (a prototype): the rows handed over stay for a second drawing of the same moment.
+var keep_rows: bool = false
 var _changed: bool = true
 ## The room tints held (`set_room_tints`, every room's of the world), those handed to the apply pass
 ## (the ones reaching a view, MAX_TINTS long, made once), how many were handed (-1: hand them again)
@@ -467,16 +469,17 @@ func _light_grid(count: int) -> void:
 		jobs.run(_fill_view, grid.view_count)
 	else:
 		_fill_views(0, LightGridScript.VIEWS_MOST)
-	# The rows handed over let go, once every view has read them.
-	for kind in FLASH_REACHES.size():
-		_flash_rows[kind] = _no_rows
-		_flash_count[kind] = 0
-	_spot_shown = _no_rows
-	_spots_lit = _no_rows
-	_carried_rows = _no_rows
-	_carried_count = 0
-	_floor_rows = _no_rows
-	_floor_count = 0
+	if not keep_rows:
+		# The rows handed over let go, once every view has read them (kept for the film round's second drawing of a moment).
+		for kind in FLASH_REACHES.size():
+			_flash_rows[kind] = _no_rows
+			_flash_count[kind] = 0
+		_spot_shown = _no_rows
+		_spots_lit = _no_rows
+		_carried_rows = _no_rows
+		_carried_count = 0
+		_floor_rows = _no_rows
+		_floor_count = 0
 	grid.bake()
 	grids_baked += 1
 	_changed = false

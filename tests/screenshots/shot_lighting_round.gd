@@ -15,6 +15,7 @@ var _frame: int = 0
 var _flow: Node = null
 var _input: Node = null
 var _places: Array[Vector2] = []
+var _glow: Object = null
 
 
 func _init() -> void:
@@ -23,7 +24,20 @@ func _init() -> void:
 
 func take() -> void:
 	for word: String in OS.get_cmdline_user_args():
-		_args[word.get_slice("=", 0).trim_prefix("--")] = word.get_slice("=", 1)
+		_args[word.get_slice("=", 0).trim_prefix("--")] = word.substr(word.find("=") + 1)
+	if _args.has("scenes"):
+		# `--scenes=room=x,...`: a scene a line of words split by `+`, scenes by `|`, over the words of all.
+		var all: Dictionary[String, String] = _args.duplicate()
+		for scene: String in _args["scenes"].split("|"):
+			_args = all.duplicate()
+			_places.clear()
+			_frame = 0
+			for word: String in scene.split("+"):
+				_args[word.get_slice("=", 0)] = word.get_slice("=", 1)
+			await _take_room()
+			_flow.call("stop_run")
+			await settle(4)
+		return
 	var shot_name: String = _args.get("name", "round")
 	var rooms: PackedStringArray = _args.get("room", "gardens_avenue").split(",")
 	for id: String in rooms:
@@ -51,6 +65,9 @@ func _take_room() -> void:
 		show.call("listen", EventBus.of(root))
 		for part: String in _args.get("on", "").split(",", false):
 			show.call("turn_on", StringName(part))
+	_glow = (feel.call("spectacle") as Object).get("glow") as Object
+	_glow.call("restart")
+	_glow.set("way", int(_args.get("way", "0")))
 	if not await _start(players):
 		return
 	var fight: bool = _args.get("fight", "0") == "1"
@@ -62,10 +79,15 @@ func _take_room() -> void:
 	if _args.has("cards"):
 		var spells: Node = root.get_node("Spells")
 		var cards: Array[StringName] = []
-		for card: String in _args["cards"].split(","):
-			cards.append(StringName(card))
+		# `--cards=bolt,fire/bolt,frost`: a spell a seat, by turns.
+		var kits: PackedStringArray = _args["cards"].split("/")
 		for seat in players:
+			cards.clear()
+			for card: String in kits[seat % kits.size()].split(","):
+				cards.append(StringName(card))
 			spells.call("install_staff", (_flow.call("get_wizard", seat) as Actor).id, 1, spells.call("compile_staff", cards, STAFF))
+	if _args.get("crowd", "0") == "1":
+		_crowd()
 	if _args.get("hud", "0") == "0":
 		root.get_node("Hud").set("visible", false)
 	# The game steps and nothing is drawn while it waits; it needs --fixed-fps, and must go if the game gets GPU
@@ -78,6 +100,9 @@ func _take_room() -> void:
 	var frames: int = int(_args.get("film", "0"))
 	if _args.has("bench"):
 		await _bench(show, players)
+		return
+	if _args.has("ways"):
+		await _film_ways(shot_name, players, fight)
 		return
 	if _args.has("sets"):
 		# A draft: the same place with one set of parts after another.
@@ -100,6 +125,33 @@ func _take_room() -> void:
 		if _args.has("clear") and at * 2 >= int(_args["clear"]) and at % 5 == 0:
 			_clear()
 		(await grab()).save_jpg("%s/%s/%04d.jpg" % [SHOTS_DIR, shot_name, at], 0.95)
+
+
+## Each way of `--ways=0,1,2,3` at the very same moments of one fight: every `--step=`th frame of `--film=`, saved as
+## `<name>_<way>/0000.jpg` (the moment drawn once a way, the game standing still between them).
+func _film_ways(shot_name: String, players: int, fight: bool) -> void:
+	var light: Object = (root.get_node("Feel").call("spectacle") as Object).get("light") as Object
+	light.set("keep_rows", true)
+	var ways: PackedStringArray = _args["ways"].split(",")
+	var step: int = int(_args.get("step", "2"))
+	var first: int = int(ways[ways.size() - 1])
+	for each: String in ways:
+		DirAccess.make_dir_recursive_absolute("%s/%s_%s" % [SHOTS_DIR, shot_name, each])
+	_glow.set("way", first)
+	for at in int(_args.get("film", "60")) / step:
+		RenderingServer.render_loop_enabled = false
+		await _play(step, players, fight, at * step)
+		for each: String in ways:
+			# Past the first drawing the tree is paused, so the light's grid stays as it was lit.
+			_glow.call("again", int(each))
+			paused = each != ways[0]
+			_set_drawing(true)
+			RenderingServer.force_draw(false)
+			_set_drawing(false)
+			root.get_texture().get_image().save_jpg("%s/%s_%s/%04d.jpg" % [SHOTS_DIR, shot_name, each, at], 0.95)
+		paused = false
+		_glow.set("way", first)
+	RenderingServer.render_loop_enabled = true
 
 
 ## `frames` frames of the game, the wizards casting while `fight`, and the first walking `--walk=x,y` on in a film.
@@ -184,6 +236,10 @@ func _aim(seat: int) -> Vector2:
 	var wizard := _flow.call("get_wizard", seat) as Actor
 	if _args.has("aim"):
 		return Vector2(float(_args["aim"].get_slice(",", 0)), float(_args["aim"].get_slice(",", 1)))
+	if _args.has("aims"):
+		var aims: PackedStringArray = _args["aims"].split(";")
+		var one: String = aims[seat % aims.size()]
+		return Vector2(float(one.get_slice(",", 0)), float(one.get_slice(",", 1))).normalized()
 	var way := Vector2.UP
 	var nearest: float = INF
 	for foe: Variant in _flow.get("_enemies"):

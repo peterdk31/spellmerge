@@ -51,8 +51,6 @@ const LIMP_FROM: float = 0.84
 const SECOND: float = 0.45
 const STIFFER: float = 5.0
 const SPARKS_FOR: float = 0.14
-## The share of the wind-up a straight strike begins at (`PartLean.strikes_in`).
-const STRIKES_FROM: float = 0.96
 ## Limp, it sways so far (degrees), so often (a second).
 const WOOZY: Vector2 = Vector2(4.0, 0.7)
 
@@ -72,6 +70,8 @@ var _dazed_for: float = 0.0
 ## Where a straight strike began, and how long ago (s; below 0: none).
 var _struck_from: float = 0.0
 var _struck_for: float = -1.0
+## How far from its rest its strike along the aim lies (degrees, its body upright).
+var _along: float = 0.0
 var _sparks: Node2D = null
 
 
@@ -120,12 +120,17 @@ func show_pose(body: BodyPose) -> void:
 	wound = 0.0
 	var one: PartLean = lean_for(body)
 	# A straight strike begins just before the cast leaves, so it lands as it does.
-	var strikes: bool = one != null and (body.struck > 0.0 or (one.strikes_in > 0.0 and body.acted >= STRIKES_FROM))
+	var strikes: bool = one != null and (body.struck > 0.0 or (one.strikes_in > 0.0 and body.acted >= one.strikes_from))
 	casts = one != null and one.own
 	if one != null:
 		var ends: Vector2 = one.strike if strikes else one.wind
 		var share: float = 1.0 if strikes else smoothstep(0.0, 0.6, body.acted)
-		turn += (ends.x if _side > 0.0 else ends.y) * share
+		if strikes and one.along_aim:
+			if _struck_for < 0.0:
+				_along = _way_along(body.aim)
+			turn += _along - body.tipped
+		else:
+			turn += (ends.x if _side > 0.0 else ends.y) * share
 		out += one.reach.y if strikes else one.reach.x * share
 		var shake: float = one.shaken * body.struck * body.struck if strikes else one.shakes * smoothstep(0.3, 1.0, body.acted)
 		turn += shake * sin(body.time * SHAKE_RATE_TURN + phase * TAU)
@@ -168,6 +173,14 @@ func _dazed_turn() -> float:
 	if t < LIMP_FROM:
 		return clash
 	return droops + WOOZY.x * sin((t * WOOZY.y + phase) * TAU)
+
+
+## How far it turns from its rest to lie along `aim`, straight down by the side it leans to.
+func _way_along(aim: Vector2) -> float:
+	var way: float = rad_to_deg(Vector2.UP.angle_to(aim))
+	if way * _side < 0.0 and absf(way) > 90.0:
+		way += 360.0 * _side
+	return way - rad_to_deg(rest_rotation)
 
 
 func _sparks_at(met: float) -> bool:

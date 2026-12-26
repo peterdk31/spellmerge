@@ -19,11 +19,14 @@
 [sub_resource type="Resource" id="Gesture_cast"]
 script = ExtResource("gesture")
 cue = &"bound_heave"
-back = 20.0
+back = 26.0
 strike = 62.0
 lift = 9.0
 quiver = 1.0
 follows = 0.5
+blow = 0.12
+jolt = 2.5
+lands = 0.14
 
 [sub_resource type="Resource" id="Motes_cairn"]
 script = ExtResource("motes")

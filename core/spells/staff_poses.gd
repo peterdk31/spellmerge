@@ -433,6 +433,11 @@ func staff_pose(actor: int) -> Vector3:
 	return Vector3(deg_to_rad(_pose_out[0]) * _pose_side[actor] + _pose_turned[actor], _pose_out[1], _pose_out[2])
 
 
+## The way `actor`'s animation turns its staff: 1 as its keys say (clockwise), -1 the other way.
+func staff_side(actor: int) -> int:
+	return _pose_side[actor] if actor >= 0 and actor < SpellRuntime.ACTORS else 1
+
+
 ## The carrier `actor` holds turns its staff `radians` round the hand, on top of its animation, from
 ## now until the next animation starts (a flail's whirl, a chakram's catch). Only while an animation plays (`staff_pose`).
 func turn_staff(actor: int, radians: float) -> void:

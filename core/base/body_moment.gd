@@ -12,6 +12,8 @@ extends Resource
 ## The wind-up cue of the gesture it winds up, and for how long before the cast leaves (s).
 @export var cue: StringName = &""
 @export var wind_up: float = 0.0
+## The carrier whose staff animation its body goes round with (`BodyGesture.swings`; null: none).
+@export var carrier: CarrierCard = null
 ## How far its own move carries it once the cast has left (px), and over how long (s).
 @export var moves: Vector2 = Vector2.ZERO
 @export var move_seconds: float = 0.0
@@ -31,3 +33,8 @@ extends Resource
 @export var dazed: bool = false
 @export var enters: bool = false
 @export var dies: bool = false
+
+
+## How long its carrier's blow lasts (s; 0: none).
+func swings_for() -> float:
+	return carrier.lifetime if carrier != null else 0.0

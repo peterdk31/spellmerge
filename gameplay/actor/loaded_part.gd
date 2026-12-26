@@ -6,6 +6,7 @@ extends StaffPart
 ## - **bends**: `bends` degrees under a whole load on its line (a rod's tip, a length on a length), the other way
 ##   as it is drawn back to cast;
 ## - **spins** with the line paid out and wound in (a reel, its crank), `spins` times as fast as the reel;
+## - **lashes** (`lashes` degrees) over, the way its body faces, as a cast is thrown;
 ## - **heaves** (`heaves` degrees) back against what will not come, the whole of what hangs from it with it;
 ## - **widens**: goes `lifts` px up as its body is startled, and down as it dozes (an eye's lid, a brow);
 ## - **looks** up to `looks` px the way its body looks (pupils), upright however far it has spun;
@@ -27,6 +28,7 @@ extends StaffPart
 @export var bends: float = 0.0
 @export var spins: float = 0.0
 @export var heaves: float = 0.0
+@export var lashes: float = 0.0
 @export var lifts: float = 0.0
 @export var looks: float = 0.0
 @export_range(-1, 1) var stuns: int = 0
@@ -45,6 +47,8 @@ var reeled: float = 0.0
 var startled: float = 0.0
 var gaze: Vector2 = Vector2.ZERO
 var hauled: float = 0.0
+## How far over its cast has it thrown (0 to 1).
+var lashed: float = 0.0
 var sunk: float = 0.0
 var faces: float = 1.0
 ## The side the sea is on (-1 left, 1 right), and the part its line comes from, with where in its art.
@@ -56,7 +60,7 @@ var line_look: LineLook = null
 
 
 func swings() -> bool:
-	return bends != 0.0 or spins != 0.0 or heaves != 0.0 or super.swings()
+	return bends != 0.0 or spins != 0.0 or heaves != 0.0 or lashes != 0.0 or super.swings()
 
 
 func swing_in(springs: StaffSprings) -> void:
@@ -71,7 +75,7 @@ func moves_by_itself() -> bool:
 func move_by(motion: StaffMotion) -> void:
 	super.move_by(motion)
 	if _springs != null and swings():
-		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled + heaves * hauled
+		_springs.rows[_at + StaffSprings.Part.EXTRA] = bends * pulled + spins * reeled + heaves * hauled + lashes * lashed
 	if stuns != 0:
 		var there: float = maxf(startled, 0.0) if stuns > 0 else 1.0 - maxf(startled, 0.0)
 		if self_modulate.a != there:

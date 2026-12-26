@@ -44,6 +44,8 @@ gathers = 0.04
 slams = -0.05
 strikes_at = 150.0
 follows = 0.5
+blow = 0.1
+jolt = 3.0
 
 [sub_resource type="Resource" id="L_shears_snip_wind_blade_right"]
 script = ExtResource("lean")
@@ -102,6 +104,8 @@ follows = 0.9
 tugs = 2
 free_cue = &"shears_pulls_free"
 strikes_at = 60.0
+blow = 0.1
+jolt = 2.0
 
 [sub_resource type="Resource" id="L_shears_run_wind_blade_right"]
 script = ExtResource("lean")
@@ -258,6 +262,8 @@ quiver = 0.8
 gathers = 0.04
 slams = -0.05
 follows = 0.4
+blow = 0.12
+jolt = 2.5
 
 [sub_resource type="Resource" id="L_shears_nip_wind_blade_right"]
 script = ExtResource("lean")
@@ -315,6 +321,8 @@ works = 3
 follows = 0.9
 tugs = 2
 free_cue = &"shears_pulls_free"
+blow = 0.12
+jolt = 2.5
 
 [sub_resource type="Resource" id="L_shears_shut_wind_blade_right"]
 script = ExtResource("lean")
@@ -366,6 +374,9 @@ gathers = 0.1
 quiver = 1.2
 strikes_at = 70.0
 follows = 0.5
+swings = true
+points_round = Vector2(11, -62)
+blow = 0.1
 
 [sub_resource type="Resource" id="L_shears_mow_wind_blade_right"]
 script = ExtResource("lean")

@@ -56,6 +56,11 @@ func take() -> void:
 			_flow.call("stop_run")
 			await settle(10)
 			continue
+		if part == "pond_mirrored":
+			await _mirrored_pond()
+			_flow.call("stop_run")
+			await settle(10)
+			continue
 		if not await _enter(ResourceLoader.load(PLACES[part]) as RoomBase):
 			return
 		match part:
@@ -219,6 +224,22 @@ func _fountain(on_the_shore: bool) -> void:
 			pool.set("wanted", move_toward(from, left, float(at) / 70.0))
 		await _roll(170, say)
 		held = left
+
+
+## The pond's room laid mirrored both ways: what lies in the water is still right.
+func _mirrored_pond() -> void:
+	var map := BiomeMap.new()
+	map.add_room(&"gardens_pond", Vector2.ZERO, 3, &"fight")
+	map.work_out_depths()
+	var fights: Array[RoomFight] = [RoomFight.new()]
+	if not _flow.call("start_biome", 0, map, fights):
+		fail("the biome did not start")
+		return
+	await settle(30)
+	_wizard = _flow.call("get_wizard", 0) as Actor
+	root.get_node("Hud").set("visible", false)
+	var whole: Rect2 = _flow.get(&"biome").call(&"room_rect", 0) as Rect2
+	await _look_at(whole.position + whole.size - Vector2(416.0, 250.0), 3.0)
 
 
 func _find_pool(under: Node) -> Node:

@@ -315,3 +315,19 @@ func test_the_sprite_is_cut_to_the_cells_it_draws() -> void:
 	laid.kinds = [kind] as Array[CoverKind]
 	var everywhere := _flat(laid)
 	check_equal(everywhere.drawn_region(), Rect2i(0, 0, laid.columns, laid.rows), "a rest state drawn: the whole grid")
+
+
+## A walker leaves one ring a step, at most two of them alive at once, however fast it goes.
+func test_a_walker_keeps_two_rings_alive_at_most() -> void:
+	for speed: float in [0.0, 40.0, 90.0, 150.0]:
+		var flat := _flat(_layout())
+		var most: int = 0
+		for frame in 300:
+			var now: float = 10.0 + float(frame) / 60.0
+			flat.step_ring(Vector2(speed * float(frame) / 60.0, 0.0), now)
+			var alive: int = 0
+			for ring: Vector4 in flat._rings:
+				if now - ring.z <= CoverFlatScript.RING_SECONDS:
+					alive += 1
+			most = maxi(most, alive)
+		check(most >= 1 and most <= 2, "at %d px a second: %d rings at once" % [int(speed), most])

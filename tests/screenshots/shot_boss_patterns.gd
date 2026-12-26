@@ -14,7 +14,8 @@ extends "res://tests/support/screenshot.gd"
 ## (neither: as the patterns before left it).
 ## `--phase=N`: in place of the lists, every attack of that phase of the boss's data (0 its first) as the
 ## boss itself makes it by its plans, each once, its adds standing and kept whole (a circle's attacks:
-## `AttackPlan.by_circle`; those it makes alone are left out). `--stand=X,Y`: where the wizard stands from the boss.
+## `AttackPlan.by_circle`; those it makes alone are left out). With neither (the daily build), phase 0, played for its errors alone (no picture is saved).
+## `--stand=X,Y`: where the wizard stands from the boss.
 ## `--clip=N`: every N-th frame as `clip_<name>_<n>` (needs a display). Each pattern's shots and beams a
 ## tick go to `user://patterns/<name>.shots`.
 
@@ -67,7 +68,7 @@ func _init() -> void:
 func take() -> void:
 	_flow = root.get_node("Flow")
 	var registry: Node = root.get_node("Registry")
-	var lists: String = "user://patterns.json"
+	var lists: String = ""
 	var only: PackedStringArray = []
 	var boss: StringName = &"last_mourner"
 	var room_id: StringName = &"boss_mourner"
@@ -84,6 +85,11 @@ func take() -> void:
 			"--cover": _cover = value
 			"--phase": _phase = value.to_int()
 			"--stand": _stand = Vector2(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float())
+	if lists == "" and _phase < 0:
+		_phase = 0
+	elif lists != "" and not FileAccess.file_exists(lists):
+		fail("there is no list of patterns at %s" % lists)
+		return
 	SessionRules.machine().boss_intros = 0
 	DirAccess.make_dir_recursive_absolute("user://patterns")
 	EventBus.of(root).hit_landed.connect(_on_hit)

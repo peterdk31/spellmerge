@@ -143,6 +143,15 @@ var _touched: PackedInt32Array = PackedInt32Array()
 var _leaving: Array[Node] = []
 
 
+## The layouts kept off the tree go with it (the game closed in a run): nobody else frees them.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		# No call of its own functions here: it is going.
+		for layout: Variant in _leaving + [_ahead_node, _told_node]:
+			if is_instance_valid(layout):
+				(layout as Node).free()
+
+
 ## Lay `new_map` into `into` (the world), replacing any biome laid before: the map is kept as the
 ## state, its pieces and the grid laid from it. Returns the map's problems (`BiomeMap.problems`); a
 ## map with problems is not laid (nothing is, and `map` is null).

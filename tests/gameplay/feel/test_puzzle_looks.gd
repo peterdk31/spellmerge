@@ -71,7 +71,7 @@ func test_a_board_draws_from_one_page() -> void:
 		pages[drawn.atlas] = true
 		check(TexturePage.source_of(drawn) == art and drawn.get_size() == art.get_size(), "%s: a copy of itself" % art.resource_path)
 	check_equal(pages.size(), 1, "one page for them all")
-	for line: String in (LooksScript as GDScript).source_code.split("\n"):
+	for line: String in FileAccess.get_file_as_string("res://gameplay/feel/puzzle_looks.gd").split("\n"):
 		if line.contains("_art.draw_texture"):
 			check(line.contains("(_paged["), "drawn from the page: %s" % line.strip_edges())
 

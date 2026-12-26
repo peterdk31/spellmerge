@@ -23,6 +23,7 @@ A kind of room is what a room of a run's map is for the game (docs/milestones/ru
 | --- | --- | --- |
 | `fight` | `enemies` | a fight, cleared when its enemies are down; no chest, only its foes' drops |
 | `boss` | `boss` | the boss's room: its gate (`door = gate`) and, cleared, the portal home; each player's chest from `boss` |
+| `boss_first`, `boss_second` | `boss` | the first and the second boss of a place that has three in a fixed order (`MapRules.way_kinds`; the wizard's castle CS8b): as `boss`, in its templates (`hosted_as`), with a way on and no portal home; the line in the run's kind table names who it is (`KindRule.foes`) |
 | `start` | `none` | a biome's start room (`MapRules.start_kind`), cleared as it is entered |
 | `rest` | `none` | the rest room (open-world OW11): the far border room of each main join between two biomes, a later biome's start room (`WorldRules.rest_kind`); no foes; it `holds` a campfire (a fountain's pool, its heal), laid at its template's `fountain` zone (the owner, 2026-12-11: no shop, the Spellmerger stays inside the biome). The crypt's start template hosts it |
 | `shop` | `shop` | the shop: its shelf from `shelf` |

@@ -3,7 +3,8 @@ extends SceneTree
 ## each seed, on the crypt's run of `--biomes=N` biomes (WorldRules.biomes_held), and each world's
 ## hash (tests/support/world_hashes.gd, every row of it): what tests/gameplay/run/test_world_pinned.gd
 ## pins. `--hashes` prints the hashes as a GDScript list to pin; `--repeat=N` makes each world N times
-## and keeps its fastest (steadier on a busy machine). Run it under the shared lock:
+## and keeps its fastest (steadier on a busy machine). `--run=ID` makes that run's worlds as the game has
+## it (every place, today's rooms and foes) in place of the pinned crypt's, `--players=N` for N. Run it under the shared lock:
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/world_make.gd -- --biomes=2 --seeds=0-9
@@ -18,12 +19,16 @@ func _initialize() -> void:
 func _go() -> void:
 	var span: PackedStringArray = _arg("seeds", "0-9").split("-")
 	var registry: Node = root.get_node("Registry")
-	var crypt: RunDefinition = WorldHashes.pinned_run(registry.get_resource(&"runs", &"crypt") as RunDefinition)
-	crypt.world.biomes_held = int(_arg("biomes", "2"))
-	var content: RunContent = WorldHashes.pinned_content(registry.run_content())
-	var shapes: Dictionary = WorldHashes.pinned_shapes(registry.run_shapes(crypt))
+	var as_played: StringName = StringName(_arg("run", ""))
+	var players: int = int(_arg("players", "1"))
+	var crypt: RunDefinition = (registry.get_resource(&"runs", as_played) as RunDefinition).copied() if as_played != &"" else WorldHashes.pinned_run(registry.get_resource(&"runs", &"crypt") as RunDefinition)
+	crypt.world.biomes_held = int(_arg("biomes", str(crypt.biomes.size()) if as_played != &"" else "2"))
+	var content: RunContent = registry.run_content() if as_played != &"" else WorldHashes.pinned_content(registry.run_content())
+	var shapes: Dictionary = registry.run_shapes(crypt)
+	if as_played == &"":
+		shapes = WorldHashes.pinned_shapes(shapes)
 	# One world first, so the first seed's time holds no loading.
-	WorldGenerator.generate(crypt, content, shapes, Sim.seeded(1000), 1)
+	WorldGenerator.generate(crypt, content, shapes, Sim.seeded(1000), players)
 	var times: Array[float] = []
 	var hashes := PackedStringArray()
 	var repeat: int = maxi(int(_arg("repeat", "1")), 1)
@@ -36,7 +41,7 @@ func _go() -> void:
 		var fastest: float = INF
 		for k in repeat:
 			var at: int = Time.get_ticks_usec()
-			world = WorldGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), 1)
+			world = WorldGenerator.generate(crypt, content, shapes, Sim.seeded(seed_value), players)
 			fastest = minf(fastest, float(Time.get_ticks_usec() - at) / 1000.0)
 		times.append(fastest)
 		hashes.append(WorldHashes.world_hash(world))

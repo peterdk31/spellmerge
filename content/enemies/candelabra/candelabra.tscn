@@ -1,0 +1,226 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_stance.gd" id="stance"]
+[ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_part.gd" id="staff_part"]
+[ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment_part"]
+[ext_resource type="Script" path="res://gameplay/actor/flame_part.gd" id="flame_part"]
+[ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="lamp"]
+[ext_resource type="Resource" path="res://content/enemies/manners/bearer.tres" id="manner"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/shaft@2x.png" id="art_shaft"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/arm_left@2x.png" id="art_arm_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/flame_left@2x.png" id="art_flame_left"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/arm_right@2x.png" id="art_arm_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/flame_right@2x.png" id="art_flame_right"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/knob@2x.png" id="art_knob"]
+[ext_resource type="Texture2D" path="res://content/enemies/candelabra/flame@2x.png" id="art_flame"]
+
+[sub_resource type="Resource" id="stance_winds"]
+script = ExtResource("stance")
+lean = -9.0
+sinks = -0.07
+comes = 0.2
+goes = 0.07
+
+[sub_resource type="Resource" id="stance_open"]
+script = ExtResource("stance")
+when = 2
+cue = &"candelabra_dark"
+sinks = 0.24
+lean = 6.0
+shakes = 1.6
+rate = 5.0
+mood = 4
+comes = 0.3
+goes = 0.3
+squash = -1.6
+end_cue = &"candelabra_whole"
+
+[node name="Candelabra" type="Node2D"]
+script = ExtResource("actor")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("health")
+
+[node name="Hurtbox" type="Node" parent="."]
+script = ExtResource("hurtbox")
+radius = 18.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("contact")
+
+[node name="Mover" type="Node" parent="."]
+script = ExtResource("mover")
+
+[node name="Caster" type="Node" parent="."]
+script = ExtResource("caster")
+
+[node name="AIController" type="Node" parent="."]
+script = ExtResource("ai")
+
+[node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
+script = ExtResource("look")
+sprite = NodePath("../Sprite")
+manner = ExtResource("manner")
+glows = 0.5
+winds_at = Vector2(0, -46)
+stances = Array[ExtResource("stance")]([SubResource("stance_winds"), SubResource("stance_open")])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+texture_filter = 1
+position = Vector2(0, -14)
+
+[node name="Shaft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, 10.5)
+texture = ExtResource("art_shaft")
+offset = Vector2(0, -26)
+script = ExtResource("staff_part")
+fling = 0.8
+
+[node name="ArmLeft" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(-3, -19)
+texture = ExtResource("art_arm_left")
+offset = Vector2(-18, -20)
+script = ExtResource("moment_part")
+whip = 3.0
+opens = 9.0
+snap = -160.0
+flinch = 170.0
+stiffness = 130.0
+damping = 7.0
+flutter = 0.8
+flutter_rate = 0.3
+fling = 1.2
+of_staff = 0
+cast_in = 0.35
+cast_for = 1.75
+cast_out = 0.7
+cast_turn = -40.0
+
+[node name="FlameLeft" type="Sprite2D" parent="Sprite/ArmLeft"]
+use_parent_material = true
+position = Vector2(-26, -43)
+texture = ExtResource("art_flame_left")
+offset = Vector2(0, -12)
+script = ExtResource("flame_part")
+phase = 0.3
+thrown_for = 1.7
+hang = 0.5
+whip = 9.0
+flinch = 300.0
+stiffness = 70.0
+damping = 4.5
+flutter = 3.0
+flutter_rate = 0.7
+lick = 0.16
+lick_rate = 2.4
+swells = 0.45
+ducks = 0.35
+drowns = 0.4
+fling = 0.6
+
+[node name="ArmRight" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(3, -19)
+texture = ExtResource("art_arm_right")
+offset = Vector2(18, -20)
+script = ExtResource("moment_part")
+whip = 3.0
+opens = -9.0
+snap = 160.0
+flinch = 170.0
+stiffness = 130.0
+damping = 7.0
+flutter = 0.8
+flutter_rate = 0.3
+phase = 0.4
+fling = 1.2
+of_staff = 0
+cast_in = 0.35
+cast_for = 2.05
+cast_out = 0.7
+cast_turn = 40.0
+
+[node name="FlameRight" type="Sprite2D" parent="Sprite/ArmRight"]
+use_parent_material = true
+position = Vector2(26, -43)
+texture = ExtResource("art_flame_right")
+offset = Vector2(0, -12)
+script = ExtResource("flame_part")
+phase = 0.65
+thrown_for = 2.05
+hang = 0.5
+whip = 9.0
+flinch = 300.0
+stiffness = 70.0
+damping = 4.5
+flutter = 3.0
+flutter_rate = 0.7
+lick = 0.16
+lick_rate = 2.4
+swells = 0.45
+ducks = 0.35
+drowns = 0.4
+fling = 0.6
+
+[node name="Knob" type="Sprite2D" parent="Sprite"]
+use_parent_material = true
+position = Vector2(0, -12.5)
+texture = ExtResource("art_knob")
+offset = Vector2(0, -23)
+script = ExtResource("staff_part")
+hang = -0.1
+whip = 2.0
+flinch = 110.0
+stiffness = 170.0
+damping = 10.0
+carries_face = true
+
+[node name="Flame" type="Sprite2D" parent="Sprite/Knob" node_paths=PackedStringArray("lamp")]
+use_parent_material = true
+position = Vector2(0, -53)
+texture = ExtResource("art_flame")
+offset = Vector2(0, -12)
+script = ExtResource("flame_part")
+thrown_for = 2.45
+lamp = NodePath("../Lamp")
+smoulders = 0.3
+hang = 0.5
+whip = 9.0
+flinch = 300.0
+stiffness = 70.0
+damping = 4.5
+flutter = 3.0
+flutter_rate = 0.7
+lick = 0.16
+lick_rate = 2.4
+swells = 0.45
+ducks = 0.35
+drowns = 0.4
+fling = 0.6
+
+[node name="Lamp" type="Node2D" parent="Sprite/Knob"]
+position = Vector2(0, -63)
+script = ExtResource("lamp")
+reach = 132.0
+strength = 0.72
+tint = Color(1, 0.72, 0.4, 1)
+flicker = 0.08
+ground = Vector2(0, 53)
+
+[node name="Face" type="Node2D" parent="."]
+script = ExtResource("face")
+style = 4
+resting_mood = 2
+anchor = Vector2(0, -35.5)
+glow = Color(1, 0.914, 0.627, 1)

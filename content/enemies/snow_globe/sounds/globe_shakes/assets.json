@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_shakes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_shakes/globe_shakes.sound.json",
+			"recipe_hash": "sha256:6c0d78d8723cf75eb65c0f980ceefaf402420b5a1bbd97027dd6d88316a12274",
+			"audio_hash": "sha256:9715c7e01516eed01e6cbc476882af07147bf217bfecb7837aaa811c74f067d1",
+			"loudness": -34.0,
+			"peak": -23.0
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_shakes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_shakes/globe_shakes.sound.json",
+			"recipe_hash": "sha256:6c0d78d8723cf75eb65c0f980ceefaf402420b5a1bbd97027dd6d88316a12274",
+			"audio_hash": "sha256:008a08b7400455839a91d094d8995bb1d7c1fcfe2ee27f452bf4ff3def5159cb",
+			"loudness": -34.0,
+			"peak": -22.9
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_shakes/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_shakes/globe_shakes.sound.json",
+			"recipe_hash": "sha256:6c0d78d8723cf75eb65c0f980ceefaf402420b5a1bbd97027dd6d88316a12274",
+			"audio_hash": "sha256:4390a420fd1a561380ea35fe71332a1eb63a7d9f1e57ae87ab9e0b40fb51b9a8",
+			"loudness": -34.0,
+			"peak": -23.4
+		},
+		{
+			"path": "content/enemies/snow_globe/sounds/globe_shakes/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/enemies/snow_globe/sounds/globe_shakes/globe_shakes.sound.json",
+			"recipe_hash": "sha256:6c0d78d8723cf75eb65c0f980ceefaf402420b5a1bbd97027dd6d88316a12274",
+			"audio_hash": "sha256:aac690ed25983b4eef8bccc77a8dfebacb530b2cca2ef114c34a576f422a5aa1",
+			"loudness": -34.0,
+			"peak": -23.4
+		}
+	]
+}

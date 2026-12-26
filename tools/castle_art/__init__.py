@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 peterdk31 and Spellmerge contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Draws the wizard's castle (docs/milestones/wizards-castle.md, CS2): its floors, its walls and what is in them, what
+stands and what lies in its halls, and the wizard going by. `python3 tools/castle_art` writes every file and the
+`assets.json` of each folder it writes to; `--check` writes nothing and fails when a file differs.
+
+`kit.py` is the brush, `floors.py`, `walls.py`, `things.py`, `lying.py` and `walker.py` the pieces, `bake.py` which file
+is which. Needs numpy and scipy (the other tools need neither: the game never runs this, and CI skips its check)."""

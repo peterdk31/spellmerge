@@ -42,6 +42,10 @@ const GROUND_MIRROR_META: StringName = &"ground_mirror"
 ## art of the walls it draws (none: its edge is an invisible wall over the dark).
 const GROUND_NODE: NodePath = ^"Floor"
 const GROUND_WALL_ART: NodePath = ^"Walls/WallArt"
+## What lies on a layout's ground, and the group it is in when it draws the walls round its floor too (a castle
+## hall's papered wall and south board, content/rooms/castle/): what is past its floor is then its art, not the void.
+const LYING_NODE: NodePath = ^"Lying"
+const DRAWS_WALLS: StringName = &"draws_walls"
 ## A bridge's layout's meta, for the view (the owner, 2026-11-20: a secret room's bridge is hidden
 ## until found): the rooms its sockets 0 and 1 meet and those rooms' sockets' facings
 ## (`PackedInt32Array([room_a, facing_a, room_b, facing_b])`), and where they meet in the biome's
@@ -100,15 +104,21 @@ static func laid_ground_walls(layout_root: Node) -> Array[Rect2]:
 
 
 ## The edge walls of a layout's ground (as `laid_ground_walls`), in the template's own pixels, unmirrored:
-## the walls of its `Floor` where it draws none. None for a ground that draws its walls, or no ground.
+## the walls of its `Floor` where it draws none. None for a ground that draws its walls, for a layout whose
+## own art draws them (`DRAWS_WALLS`), or no ground.
 static func ground_wall_rects(layout: Node) -> Array[Rect2]:
 	var ground := layout.get_node_or_null(GROUND_NODE) as Node2D if layout != null else null
-	if ground == null or ground.get_node_or_null(GROUND_WALL_ART) != null:
+	if ground == null or ground.get_node_or_null(GROUND_WALL_ART) != null or _lies_with_walls(layout):
 		return [] as Array[Rect2]
 	var rects: Array[Rect2] = RoomPlaces.wall_rects(ground)
 	for i in rects.size():
 		rects[i] = Rect2(rects[i].position + ground.position, rects[i].size)
 	return rects
+
+
+static func _lies_with_walls(layout: Node) -> bool:
+	var lying: Node = layout.get_node_or_null(LYING_NODE)
+	return lying != null and lying.is_in_group(DRAWS_WALLS)
 
 
 ## Its holes (`RoomPlaces.hole_rects`) where the world has them, as `laid_walls`.

@@ -1,0 +1,57 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.45,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7210
+ },
+ "layers": [
+  {
+   "name": "rush",
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     1500
+    ],
+    [
+     0.2,
+     400
+    ]
+   ],
+   "wide": 1.0,
+   "env": {
+    "attack": 0.01,
+    "decay": 0.25
+   },
+   "gain": 0
+  },
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 150,
+   "ring": 0.08,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -5,
+ "notes": "A soft thump of dust, like a cushion beaten."
+}

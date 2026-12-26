@@ -1,0 +1,39 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.9,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7299
+ },
+ "layers": [
+  {
+   "name": "body",
+   "source": "body",
+   "material": "metal",
+   "pitch": 420,
+   "hardness": 0.2,
+   "ring": 0.9,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -12,
+ "notes": "Its ring still hums as it listens."
+}

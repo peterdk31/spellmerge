@@ -16,6 +16,7 @@ ground_shape = ExtResource("shape")
 dark_hall = true
 ambient = 0.012
 soft_light = 1.0
+body_lift = 1.25
 kind_tint = 0.0
 shade = Color(1, 0.84, 0.78, 1)
 air = ExtResource("air")

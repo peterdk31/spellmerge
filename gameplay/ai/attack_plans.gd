@@ -153,9 +153,9 @@ static func _lights_serve(brain: AIBrain, plan: AttackPlan) -> bool:
 	return lit >= plan.lights_least and (plan.lights_most < 0 or lit <= plan.lights_most)
 
 
-## The light `plan` puts out next (`AttackPlan.snuffs`): the nearest; null with none left.
+## The light `plan` puts out next (`AttackPlan.snuffs`): the one it is nearest to standing at; null with none left.
 static func light_of(brain: AIBrain, plan: AttackPlan) -> Actor:
-	return RoomLights.nearest(brain.actor, [plan.snuffs.element] as Array[StringName])
+	return Snuffing.next(brain.actor, plan.snuffs)
 
 
 ## Where it stands to put that out (Vector2.INF: nowhere).

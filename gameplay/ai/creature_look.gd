@@ -396,6 +396,9 @@ func cast_rise() -> Vector2:
 			caster = head
 	if caster != null:
 		return caster.to_global(caster.middle()) - actor.global_position - actor.hand_offset
+	if _face_part is BowedPart:
+		# (It bends far and turns round: where its head hangs now.)
+		return _face_part.to_global(_face_part.offset) - actor.global_position - actor.hand_offset
 	return (_stands * _head) * seen.size - actor.hand_offset if _head.is_finite() else Vector2.ZERO
 
 

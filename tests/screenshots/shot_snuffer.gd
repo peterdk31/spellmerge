@@ -7,16 +7,37 @@ extends "res://tests/screenshots/shot_rake.gd"
 ## - `snuffer_dark`: every candle out; `snuffer_hunts`: it hunts; `snuffer_relit`: one candle, and it goes back to work;
 ## - `snuffer_dies`, `snuffer_hours`: it goes out, and the hours light again.
 ##
-## `SHOTS_PART=snuff`, `cast`, `cap`, `half`, `dark` or `dies`: those alone.
+## `SHOTS_PART=snuff`, `puff`, `smoke`, `cap` (or `left`, `right`, `down`, `up`), `half`, `dark` or `dies`: those alone.
 
 const SNUFFER: EnemyBase = preload("res://content/bosses/snuffer/snuffer.tres")
 const WINDS: Array[StringName] = [&"snuffer_inhales", &"snuffer_smoulders", &"snuffer_rears", &"snuffer_rings"]
-const MIDDLE: Vector2 = Vector2(416.0, 410.0)
+const DIAL: Vector2 = Vector2(416.0, 410.0)
 ## A strip's picture and its middle from the body's feet.
-const BIG: Vector2i = Vector2i(300, 236)
+const BIG: Vector2i = Vector2i(140, 112)
 const ABOVE: Vector2 = Vector2(0.0, -58.0)
 
+## Of a slam: wider, and part of the way to where it lands.
+const SLAM: Vector2i = Vector2i(170, 124)
+
 var _boss: Actor = null
+var _crop: Vector2i = BIG
+var _crop_off: Vector2 = ABOVE
+
+
+## Frames nobody looks at are not drawn, but for the last (it needs `--fixed-fps`, and no GPU particles: the game has none).
+func settle(frames: int = -1) -> void:
+	var many: int = settle_frames if frames < 0 else frames
+	RenderingServer.render_loop_enabled = false
+	await super.settle(maxi(many - 1, 0))
+	RenderingServer.render_loop_enabled = true
+	await super.settle(mini(many, 1))
+
+
+func wait_for(condition: Callable, frames: int = 120) -> bool:
+	RenderingServer.render_loop_enabled = false
+	var met: bool = await super.wait_for(condition, frames)
+	RenderingServer.render_loop_enabled = true
+	return met
 
 
 func take() -> void:
@@ -27,17 +48,21 @@ func take() -> void:
 	if not await _start(preload("res://content/rooms/castle/castle_round/castle_round.tres")):
 		return
 	_wizard.health.invincible = true
-	_boss = _foe(SNUFFER, MIDDLE)
+	for layer: Node in root.find_children("*", "CanvasLayer", true, false):
+		if String(layer.name).to_lower().contains("hud"):
+			(layer as CanvasLayer).visible = false
+	_boss = _foe(SNUFFER, DIAL)
 	var part: String = OS.get_environment("SHOTS_PART")
 	await _light(&"lit")
 	await settle(40)
 	if part in ["", "snuff"]:
 		await _snuffs()
-	if part in ["", "cast"]:
+	if part in ["", "puff"]:
 		await _casts("snuffer_puffs", 0, Vector2(-110.0, 20.0), 5, 10)
+	if part in ["", "smoke"]:
 		await _casts("snuffer_smokes", 1, Vector2(140.0, 20.0), 5, 11)
-	if part in ["", "cap"]:
-		for one: Array in [["left", Vector2(-96.0, 6.0)], ["right", Vector2(96.0, 6.0)], ["down", Vector2(16.0, 96.0)], ["up", Vector2(-14.0, -96.0)]]:
+	for one: Array in [["left", Vector2(-96.0, 6.0)], ["right", Vector2(96.0, 6.0)], ["down", Vector2(16.0, 96.0)], ["up", Vector2(-14.0, -96.0)]]:
+		if part in ["", "cap", one[0]]:
 			await _casts("snuffer_cap_%s" % one[0], 2, one[1], 5, 12)
 	if part in ["", "half"]:
 		await _wakes()
@@ -69,20 +94,21 @@ func _wait_cast(staff: int, off: Vector2) -> void:
 	var brain: AIBrain = (_boss.home_controller as AIController).brain
 	await wait_for(func() -> bool:
 		if _boss.snuffing.stage == Snuffing.Stage.NONE:
-			_boss.set_place(MIDDLE)
+			_boss.set_place(DIAL)
 		_wizard.set_place(_boss.place() + off)
-		if brain.attack_left <= 0.0:
+		if brain.state != AIBrain.State.ATTACK:
 			for at in brain.profile.attack_plans.size():
 				var plan: AttackPlan = brain.profile.attack_plans[at]
-				if plan.staffs.has(staff) and (plan.lights_most == 0) == (RoomLights.count(_boss, 1) == 0):
-					brain.attack_from[at] = 0.0
-					AIAttackPlans.take(brain, at)
+				var asked: bool = plan.staffs.has(staff) and (plan.lights_most == 0) == (RoomLights.count(_boss, 1) == 0)
+				brain.attack_from[at] = 0.0 if asked else brain.clock + 2.0
+				if asked:
+					brain.attack_next = at
 		return _boss.caster.is_winding(0) and _boss.seen.staff != null and _boss.seen.staff.wind_cue == WINDS[staff], 6000)
 
 
 func _snuffs() -> void:
 	await shot("snuffer_room")
-	_wizard.set_place(MIDDLE + Vector2(0.0, 80.0))
+	_wizard.set_place(DIAL + Vector2(0.0, 60.0))
 	await wait_for(func() -> bool: return _boss.snuffing.stage == Snuffing.Stage.LOWERS, 3000)
 	var found: Array[Image] = await _bigs(7, 8)
 	await wait_for(func() -> bool: return _boss.snuffing.stage == Snuffing.Stage.COVERS, 120)
@@ -100,39 +126,46 @@ func _snuffs() -> void:
 
 ## The cast of its staff `staff` at a wizard `off` from it: `before` pictures of the wind-up, the rest from the blow on.
 func _casts(name: String, staff: int, off: Vector2, before: int, every: int) -> void:
+	_crop = SLAM if staff == 2 else BIG
+	_crop_off = Vector2(0.0, -46.0) + off * 0.35 if staff == 2 else ABOVE
+	var dark: bool = RoomLights.count(_boss, 1) == 0
 	await _wait_cast(staff, off)
+	if not dark:
+		# (What it cast before this one has put some out.)
+		await _light(&"lit")
 	var found: Array[Image] = await _bigs(before, every)
 	await wait_for(func() -> bool: return not _boss.caster.is_winding(0), 120)
 	found.append_array(await _bigs(5, 3))
 	await shot(name + "_seen")
 	found.append_array(await _bigs(6, 7))
 	save(_grid(found), name)
+	_crop = BIG
+	_crop_off = ABOVE
 	await settle(30)
 
 
 func _bigs(count: int, every: int) -> Array[Image]:
 	var found: Array[Image] = []
 	for n in count:
-		found.append(crop_round(await grab(), on_screen(_boss.global_position + ABOVE), BIG))
+		found.append(crop_round(await grab(), on_screen(_boss.global_position + _crop_off), _crop))
 		await settle(every - 1)
 	return found
 
 
-## The pictures four in a row, a world px a screen px.
+## The pictures four in a row, at the game's own size.
 func _grid(cells: Array[Image]) -> Image:
-	var cell: Vector2i = BIG + Vector2i(2, 2)
+	var cell: Vector2i = cells[0].get_size() + Vector2i(2, 2)
 	var sheet := Image.create_empty(cell.x * 4, cell.y * ceili(cells.size() / 4.0), false, Image.FORMAT_RGB8)
 	for n in cells.size():
 		cells[n].convert(Image.FORMAT_RGB8)
-		cells[n].resize(BIG.x, BIG.y, Image.INTERPOLATE_BILINEAR)
-		sheet.blit_rect(cells[n], Rect2i(Vector2i.ZERO, BIG), Vector2i(n % 4, n / 4) * cell)
+		sheet.blit_rect(cells[n], Rect2i(Vector2i.ZERO, cells[n].get_size()), Vector2i(n % 4, n / 4) * cell)
 	return sheet
 
 
 ## Half its health is gone, and the bell it then has.
 func _wakes() -> void:
 	_boss.health.health = _boss.health.max_health * 0.45
-	await wait_for(func() -> bool: return _boss.phases.is_transitioning(), 900)
+	await wait_for(func() -> bool: return _boss.seen.is_transitioning(), 900)
 	save(_grid(await _bigs(12, 7)), "snuffer_wakes")
 	await _wait_cast(3, Vector2(110.0, 30.0))
 	var found: Array[Image] = await _bigs(4, 14)
@@ -147,8 +180,8 @@ func _wakes() -> void:
 ## Every candle out: it hunts, and one candle calls it back.
 func _dark() -> void:
 	await _light(&"unlit")
-	_boss.set_place(MIDDLE)
-	_wizard.set_place(MIDDLE + Vector2(-150.0, 30.0))
+	_boss.set_place(DIAL)
+	_wizard.set_place(DIAL + Vector2(-150.0, 30.0))
 	await settle(70)
 	await shot("snuffer_dark")
 	await _casts("snuffer_hunts", 2, Vector2(100.0, 10.0), 5, 12)
@@ -161,8 +194,8 @@ func _dark() -> void:
 ## It goes out in the dark, and the hours come back one by one.
 func _dies() -> void:
 	await _light(&"unlit")
-	_boss.set_place(MIDDLE)
-	_wizard.set_place(MIDDLE + Vector2(120.0, 40.0))
+	_boss.set_place(DIAL)
+	_wizard.set_place(DIAL + Vector2(120.0, 40.0))
 	await settle(70)
 	var fell: Vector2 = _boss.global_position + ABOVE
 	_boss.combat.hit(_wizard.id, _boss, 100000.0)

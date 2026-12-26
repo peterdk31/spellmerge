@@ -16,7 +16,6 @@ _DARK = ramp("#170f16", "#1e141b", "#281a22", "#33232a")
 _PALE = ramp("#3f2a2c", "#4b3332", "#573d39", "#644843")
 _RED = ramp("#33141a", "#41191e", "#4e2023", "#5b2828")
 _INLAY = ramp("#3d2817", "#5c3f20", "#7a572a", "#94703a")
-_QUIET = ramp("#38251f", "#432d23")
 _WIDE = {"I": 0.034, "V": 0.082, "X": 0.082}
 
 
@@ -83,7 +82,7 @@ def dial() -> Sheet:
         near = np.abs(off) < step / 2
         letters = _hour(np.where(near, off * 0.75, 9.0), radius, name)
         # Trodden nearly out: eleven foes' warnings are read over them (the owner, 2026-12-26).
-        sheet.put(letters & (worn > 0.34), _QUIET[np.clip((metal * 2.4 - 0.1).astype(int), 0, 1)])
+        sheet.times(letters & (worn > 0.34), 0.84)
     # Where its hands were pinned.
     hole = np.hypot(sheet.xx - wide / 2, sheet.yy - high / 2)
     sheet.put(hole < 13, _INLAY[1])

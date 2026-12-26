@@ -17,8 +17,10 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 ## Farther from its place beside the light than this (px) it has been carried off.
 const STRAYS: float = 56.0
 
-## Scratch: the element as a list.
-const DERIVED: Array[StringName] = [&"_elements"]
+## Scratch: the element as a list, and the ids of a room.
+const DERIVED: Array[StringName] = [&"_elements", &"_ids"]
+
+static var _ids: PackedInt32Array = PackedInt32Array()
 
 var stage: Stage = Stage.NONE
 var snuff: LightSnuff = null
@@ -100,6 +102,29 @@ func share() -> float:
 		Stage.RAISES:
 			return clampf(age / snuff.raise_seconds, 0.0, 1.0)
 	return 0.0
+
+
+## The light `asked` has `body` put out next (null: none it could stand at): the one whose place beside it is nearest,
+## which stays the nearest as it walks there (by the lights themselves two would take it from each other half way).
+static func next(body: Actor, asked: LightSnuff) -> Actor:
+	var found: Actor = null
+	if body.actors == null:
+		return found
+	var elements: Array[StringName] = [asked.element]
+	var best: float = INF
+	for n in body.actors.open_ids(_ids):
+		if not RoomLights.shines(body, _ids[n], elements):
+			continue
+		var light := body.actors.node_of(_ids[n]) as Actor
+		var off: Vector2 = light.place() - body.place()
+		# (The nearer side's place at the best: no need to ask the floor about one farther off.)
+		if Vector2(absf(off.x) - asked.beside.x, off.y + asked.beside.y).length_squared() >= best:
+			continue
+		var there: float = spot(body, asked, light).distance_squared_to(body.place())
+		if there < best:
+			best = there
+			found = light
+	return found
 
 
 ## Where `asked` has `actor` stand to put out the light `target`: on the side of it that is nearer, or the other one if

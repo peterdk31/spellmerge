@@ -251,12 +251,6 @@ z_index = -1
 
 [node name="Props" type="Node2D" parent="."]
 
-[node name="Hour12" type="Node2D" parent="Props"]
-position = Vector2(416, 252)
-script = ExtResource("prop")
-prop = ExtResource("castle_stick_mid")
-starts = &"lit"
-
 [node name="Hour1" type="Node2D" parent="Props"]
 position = Vector2(531, 272)
 script = ExtResource("prop")
@@ -319,6 +313,12 @@ starts = &"lit"
 
 [node name="Hour11" type="Node2D" parent="Props"]
 position = Vector2(301, 272)
+script = ExtResource("prop")
+prop = ExtResource("castle_stick_mid")
+starts = &"lit"
+
+[node name="Hour12" type="Node2D" parent="Props"]
+position = Vector2(416, 252)
 script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
 starts = &"lit"

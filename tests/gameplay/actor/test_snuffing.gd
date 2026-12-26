@@ -72,6 +72,14 @@ func _snuffer(every: float = 0.0) -> Actor:
 	return body
 
 
+## Between two lights it goes to one of them, never back and forth.
+func test_it_goes_straight_to_one_of_two_lights() -> void:
+	_candle(START + Vector2(-60.0, -110.0))
+	_candle(START + Vector2(60.0, -106.0))
+	_snuffer()
+	check(_run(6.0, func() -> bool: return body.snuffing.stage == Snuffing.Stage.COVERS), "it has put one out")
+
+
 func _run(seconds: float, until: Callable = Callable()) -> bool:
 	for i in roundi(seconds / STEP):
 		for one: Actor in fx.enemies + fx.players + candles:

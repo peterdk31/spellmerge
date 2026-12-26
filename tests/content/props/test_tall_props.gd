@@ -6,7 +6,7 @@ const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
 
 ## The props whose top is passed behind. A prop that joins or leaves this list was changed on purpose.
 const TALL: Array[StringName] = [
-	&"bare_tree", &"bush_balls", &"bush_cone", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"garden_lamp", &"garden_lamp_dead", &"garden_spout", &"garden_statue", &"great_trunk",
+	&"bare_tree", &"bush_balls", &"bush_cone", &"castle_books", &"castle_cup", &"castle_plates", &"castle_slipper", &"castle_stick_low", &"castle_stick_mid", &"castle_stick_tall", &"copper_rod", &"cracked_pillar", &"crypt_pillar", &"folk_cage", &"garden_lamp", &"garden_lamp_dead", &"garden_spout", &"garden_statue", &"great_trunk",
 	&"hall_candle", &"iron_fence", &"iron_fence_bent", &"iron_lantern", &"palm", &"roof_chimney", &"runekeeper", &"tombstone_mourner", &"tombstone_ring", &"tombstone_round", &"tombstone_slab",
 	&"wizards_old_staffs", &"wizards_shelf", &"wizards_stand", &"wizards_window",
 ]

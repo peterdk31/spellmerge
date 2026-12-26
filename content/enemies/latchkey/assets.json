@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/enemies/latchkey/tag@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/latchkey.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Latchkey, a big old iron key, rusty in its corners, its face in the middle of its bow, drawn in loose parts: the paper tag on its string. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/latchkey/bit@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/latchkey.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Latchkey, a big old iron key, rusty in its corners, its face in the middle of its bow, drawn in loose parts: its toothed bit. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/latchkey/stem@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/latchkey.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Latchkey, a big old iron key, rusty in its corners, its face in the middle of its bow, drawn in loose parts: its iron stem. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/enemies/latchkey/bow@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/enemy_art.py from tools/enemy_parts/latchkey.py, on tools/sprite_rules.py; docs/milestones/wizards-castle.md, 2026-12-26)",
+			"prompt": "At 2x detail (two art pixels a world pixel, drawn at half size in the game) for a top-down 32x32-unit pixel game: the Latchkey, a big old iron key, rusty in its corners, its face in the middle of its bow, drawn in loose parts: its bow of three pierced lobes. Drawn part by part, each a rod, a ball, a box or a bevelled polygon: lit from the top-left in three shades of its material, the base the most, a dark seam where a part lies over another and a one-pixel dark outline round the outside. Palette colours from docs/STYLE.md only; no player colours; every pixel fully clear or fully opaque."
+		}
+	]
+}

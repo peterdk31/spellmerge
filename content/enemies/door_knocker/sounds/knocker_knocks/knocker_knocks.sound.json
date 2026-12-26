@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.7,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 7212
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 5500
+   },
+   "last": 0.007,
+   "gain": 1
+  },
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 165,
+   "ring": 0.18,
+   "gain": 1
+  },
+  {
+   "name": "body",
+   "source": "body",
+   "material": "metal",
+   "pitch": 330,
+   "hardness": 0.7,
+   "ring": 0.8,
+   "gain": -6
+  },
+  {
+   "name": "door",
+   "source": "body",
+   "material": "wood",
+   "pitch": 240,
+   "hardness": 0.5,
+   "ring": 0.3,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 11
+ },
+ "gain": -1,
+ "notes": "One knock on the castle floor, heavy brass on wood."
+}

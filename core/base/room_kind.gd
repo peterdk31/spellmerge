@@ -103,8 +103,8 @@ const LAYOUT_META: StringName = &"room_kind"
 @export var portal_home: bool = false
 ## The kind whose room templates a room of the kind stands in (docs/milestones/chamber-runs.md,
 ## "Rewards"): a chamber run's `chamber_*` kinds are fights told apart by their reward, so they stand in
-## the `fight` templates with no template naming them. Read only by a chamber run's making
-## (`RunContent.host_kind`). Empty: the templates that list the kind itself (`RoomBase.kinds`).
+## the `fight` templates with no template naming them; a place's earlier bosses (`boss_first`,
+## `boss_second`) stand in the `boss` halls (`RunContent.host_kind`). Empty: the templates that list the kind itself (`RoomBase.kinds`).
 @export var hosted_as: StringName = &""
 ## The chest table (`RewardTable` id, content/rewards) a room of the kind rolls each player's chest
 ## from as it is cleared (connected biomes CB11; decision 16, rule 3; docs/milestones/run-loop.md,

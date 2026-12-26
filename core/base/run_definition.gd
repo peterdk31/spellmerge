@@ -70,6 +70,11 @@ func world_biomes() -> int:
 	return world.held(biomes.size()) if world != null else 1
 
 
+## The index of its world's last place (`WorldRules.last_level`), -1 for none.
+func last_place() -> int:
+	return world.last_place(biomes) if world != null and not is_chambers() else -1
+
+
 ## Every biome whose rooms its maps may be made of, each once, in order: its biomes' and their pockets'
 ## (`MapRules.biome`), and those they borrow from (`MapRules.borrows`). What `Registry.run_shapes`
 ## makes the shapes of.

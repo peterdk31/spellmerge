@@ -232,6 +232,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		# The world's scaling steps (open-world OW12, decision 16), for Flow to fix each biome's scale
 		# as it is first entered. A chamber run grows by its rows alone, so it has none.
 		made.world_steps = PackedFloat32Array([played.world.depth_step, played.world.boss_step])
+		# Its last place and how the run ends there (the wizard's castle CS8b): Flow's joins keep its door.
+		made.last_place = played.last_place()
+		made.last_ending = played.world.last_ending if made.last_place >= 0 else &""
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
@@ -370,13 +373,11 @@ func _watch_unlock(played: RunDefinition, content: RunContent, unlocks: RunUnloc
 	unlock_bosses.clear()
 	if played.world == null or played.world.bosses_unlock == &"" or map.world_biomes() < 2 or unlocks.has(played.world.bosses_unlock):
 		return
-	for room in map.rooms():
-		if map.biome_of(room) >= map.world_biomes():
-			# A pocket world's room (open-world OW13): no biome's boss.
-			continue
+	var bosses := WorldBosses.new()
+	bosses.begin(map, func(room: int) -> bool:
 		var kind: RoomKind = content.kind(map.room_kinds[room])
-		if kind != null and kind.fill == RoomKind.FILL_BOSS:
-			unlock_bosses.append(room)
+		return kind != null and kind.fill == RoomKind.FILL_BOSS)
+	unlock_bosses = bosses.rooms.duplicate()
 	if not unlock_bosses.is_empty():
 		unlock_flag = played.world.bosses_unlock
 

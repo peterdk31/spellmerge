@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://cjpuseqm3igqu"
+path="res://.godot/imported/castle_corridor_ground_floor@2x.png-986c4887ed4ec8ff248bb4eafc16219d.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_corridor/castle_corridor_ground_floor@2x.png"
+dest_files=["res://.godot/imported/castle_corridor_ground_floor@2x.png-986c4887ed4ec8ff248bb4eafc16219d.image"]
+
+[params]
+

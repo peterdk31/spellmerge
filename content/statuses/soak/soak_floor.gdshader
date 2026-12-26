@@ -2,8 +2,8 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 
-// Soak's floor: the puddle under it, the floor's own water (liquid.gdshaderinc): a bright line round its bank, a net of
-// light, the rings its drops make, and drips left behind it as it goes.
+// Soak's floor: the puddle under it, the floor's own water (liquid.gdshaderinc): a bright line along its bank, slow
+// swells, the rings its drops make, and drips left behind it as it goes.
 
 #include "res://gameplay/feel/status_look.gdshaderinc"
 #include "res://content/statuses/soak/wet.gdshaderinc"
@@ -41,7 +41,9 @@ void fragment() {
 		w.shelf = 2.0;
 		w.reach = 12.0;
 		w.line = 1.2;
-		w.thread = 0.45;
+		w.thread = 0.0;
+		w.facing = clamp(dot(b.p, vec2(-0.6, -1.2)) / max(big, 1.0), -1.0, 1.0);
+		w.swell = 0.8;
 		w.mesh = 0.09;
 		w.calm = 1.0;
 		w.bubbles = 0.0;

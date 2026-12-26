@@ -64,6 +64,10 @@ func _lights_of(rooms: Array[RoomBase]) -> RoomLightsScript:
 	return lights
 
 
+## The rooms outside of a place that is otherwise under a roof: the castle's front step.
+const OUTSIDE: Array[StringName] = [&"castle_doorstep"]
+
+
 func test_every_rooms_slow_light_is_sound() -> void:
 	var named: int = 0
 	for resource: Resource in root.get_node("Registry").call(&"get_all", &"rooms"):
@@ -72,7 +76,7 @@ func test_every_rooms_slow_light_is_sound() -> void:
 			continue
 		named += 1
 		check(not room.dark_hall, "%s: a dark hall has no light from above" % room.id)
-		check(room.biome != &"crypt" and room.biome != &"castle", "%s is under a roof" % room.id)
+		check(room.id in OUTSIDE or (room.biome != &"crypt" and room.biome != &"castle"), "%s is under a roof" % room.id)
 		for line: String in room.slow_light.problems(String(room.id)):
 			check(false, line)
 	check(named > 0, "some room has one")

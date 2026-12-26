@@ -20,14 +20,15 @@ shade = Color(0.039, 0.078, 0.125, 0.6)
 shelf = 4.0
 reach = 46.0
 line = 0.9
-thread = 0.45
+thread = 0.0
+swell = 0.55
 mesh = 0.05
 calm = 0.6
 moon = Vector4(-6, -8, 13, 0)
 moon_light = Color(0.839, 0.933, 0.957, 1)
-window_a = Vector4(-32, -54, 46, 4)
-window_b = Vector4(34, -52, 46, 4)
-window_light = Color(0.949, 0.690, 0.251, 0.85)
+window_a = Vector4(-32, -56, 62, 4.5)
+window_b = Vector4(34, -54, 62, 4.5)
+window_light = Color(1, 0.792, 0.361, 1)
 
 [sub_resource type="Resource" id="body"]
 script = ExtResource("layer")

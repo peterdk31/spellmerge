@@ -19,6 +19,15 @@
 			"prompt": "The dark passage behind an arch. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/cat_nook@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A red cushion on a shelf between leaning books. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/clock@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -35,6 +44,69 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "The shine on a clock's glass. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/clock_lids@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A clock face's two brass eyelids, shut. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/clock_pupils@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A clock face's two pupils. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cloth@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A length of linen tablecloth hanging in folds with a red and gold border, firelight under its hem. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cloth_foot@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The foot of a hanging linen tablecloth with a red and gold border. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cloth_lip_east@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A hanging cloth's folds and fringe seen from above, running across. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cloth_lip_west@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A hanging cloth's folds and fringe seen from above, running across. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cloth_side@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A hanging cloth's folds seen from above, running down. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wall/coat_green@2x.png",
@@ -73,6 +145,24 @@
 			"prompt": "A brown wool coat on its peg, as wide as a hill. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/cupboard_boards@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A cupboard's wall of rough boards with a rail for hooks. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/cupboard_lantern@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A lit stable lantern on a cord. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/eyes_portrait@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -100,6 +190,87 @@
 			"prompt": "A big brick hearth in a stone frame. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/hook_empty@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "An empty iron hook, a broom's clean pale outline on the wall under it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/hung_apron@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A stained linen apron hanging from an iron hook. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/hung_coat@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A patched violet robe hanging from an iron hook. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/hung_duster@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A feather duster hanging from an iron hook. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/hung_mop@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A mop hanging from an iron hook. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/hung_pan@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A red dustpan hanging from an iron hook. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/library_ladder@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A library's tall oak ladder. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/library_window@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A tall leaded window with a crescent moon, papers and a dead plant on its sill. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/lip_cupboard@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A cupboard floor's south edge, up to its doorway, with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/lip_hall@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -118,6 +289,15 @@
 			"prompt": "A kitchen floor's south edge with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/lip_stairs@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A stairwell floor's south edge, up to its doorway, with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/papered@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -134,6 +314,60 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "A clock's brass pendulum. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/plate_apron@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A small brass plate that says APRON. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/plate_coat@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A small brass plate that says COAT. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/plate_duster@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A small brass plate that says DUSTER. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/plate_mop@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A small brass plate that says MOP. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/plate_old_broom@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A small brass plate that says OLD BROOM. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/plate_pan@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A small brass plate that says PAN. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wall/portrait_3@2x.png",
@@ -172,6 +406,24 @@
 			"prompt": "Two small pupils. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/wall/roof_door@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A stone doorway blown open on a stormy night over slate roofs. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/shelves@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A wall of huge old books on oak shelves, dark toward its top. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/wall/sink@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -179,6 +431,42 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "A stone sink full of dirty plates. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/sitter@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A seated wizard's robe and chair where the tablecloth is pushed aside, his hearth behind him. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/sitter_slipper@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A red slipper seen from before, its toe curled up to a bell. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/sleepy_clock@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A long case clock with a sleepy face. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/sleepy_pendulum@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A brass pendulum. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wall/slit@2x.png",
@@ -206,6 +494,24 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "Two tall pupils with a glint. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/stair_front@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A panelled oak stair's front. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wall/stairwell@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A stairwell's wall of big dressed stones with a painted red line. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wall/umbrellas@2x.png",

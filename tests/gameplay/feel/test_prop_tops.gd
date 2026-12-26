@@ -16,15 +16,16 @@ const HAND: float = 12.0
 const BESIDE: Dictionary[String, Array] = {
 	"a body, or a staff in a hand (it stands among the props, by its feet)": [
 		"shot_sprite", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
-		"staff_katana", "staff_ghost", "canopy", "ground_cut", "body_dissolve", "hit_flash", "body_drained", "bristles", "shroud", "flat", "ghost", "ghost_eyes",
+		"staff_katana", "staff_ghost", "canopy", "ground_cut", "body_dissolve", "lit_body", "hit_flash", "body_drained", "bristles", "shroud", "flat", "ghost", "ghost_eyes",
 	],
 	"on the floor, under the props": [
 		"telegraph", "telegraph_ring", "wet_sand", "surf", "basin_water", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
-		"fountain_pool", "floor_bake", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
+		"fountain_pool", "floor_bake", "lit_floor", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 		"window_watcher", "lit_shades", "watch_face",
 		"passer",
 	],
+	"the wizard's hand and the dark round the ending, over a room that stands still: nothing flies in it": ["hand_shadow", "iris"],
 	"the glow in the air round a flame, which lies over the lamp it is on and what stands by it": ["lamp_halo"],
 	"of the whole picture, or drawn into a buffer": ["light_apply", "light_factor", "split_cell", "mist", "mist_density", "warp_lens", "storm_rain"],
 }
@@ -181,6 +182,10 @@ func test_every_tall_props_pictures_have_room() -> void:
 			sprite.free()
 	check(_tops._places.size() > 20, "all their pictures (%d)" % _tops._places.size())
 	check_equal(_tops.not_packed, 0, "none is left out")
+	var least: int = 0
+	for at: Vector2i in _tops._places.values():
+		least = maxi(least, at.y)
+	check(least < PropTops.ART_MOST * 7 / 8, "with room for more: the lowest starts at row %d of %d" % [least, PropTops.ART_MOST])
 
 
 func test_no_room_has_more_tall_props_in_a_cell_than_it_holds() -> void:

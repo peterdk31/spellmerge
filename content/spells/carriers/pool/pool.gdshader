@@ -25,8 +25,8 @@ render_mode blend_premul_alpha;
 // from the quad's corners, so two pools agree pixel for pixel.
 //
 // Its liquid is one of the game's (liquid.gdshaderinc), worked out in world space so it runs on across merged pools,
-// each infusion told by how it lies and moves as well as by its colour: water with its bright line and its net of
-// light, oil thick and shining, fire on black oil, what mends lit from within with bubbles rising; its other
+// each infusion told by how it lies and moves as well as by its colour: water with its bright line and slow
+// swells, oil thick and shining, fire on black oil, what mends lit from within with bubbles rising; its other
 // infusions run in its light lines. It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
@@ -305,14 +305,15 @@ vec4 liquid(vec2 q, float depth) {
 	vec3 shade = palette_turn(pal, 0, 0, lo);
 	int kind = int(pal.x);
 	float t = sim_time;
+	float facing = clamp(dot(q - me.xy, vec2(-0.8, -1.6)) / max(me.z, 1.0), -1.0, 1.0);
 	if (mends > 0.5) {
 		light = mix(MENDING, vec3(1.0), 0.6);
 		base = MENDING;
 		shade = MENDING * vec3(0.3, 0.52, 0.42);
 	} else if (kind == OIL_POOL) {
-		return thick_liquid(q, depth, dot(q - me.xy, vec2(0.6, 1.3)) > 0.0, shade, base, light, 0.0, light, t);
+		return thick_liquid(q, depth, facing, shade, base, light, 0.0, light, t);
 	} else if (kind == FIRE_POOL) {
-		return burning_liquid(q, depth, shade * 0.35, mix(shade, base, 0.25), base, light, t);
+		return burning_liquid(q, depth, shade * 0.35, base, mix(base, light, 0.6), light, t);
 	}
 	// Its light lines run in its other infusions in turn.
 	float others = max(palette_count(pal) - 1.0, 1.0);
@@ -329,6 +330,8 @@ vec4 liquid(vec2 q, float depth) {
 	w.thread = 0.45;
 	w.mesh = 0.085;
 	w.calm = 1.0;
+	w.facing = facing;
+	w.swell = 0.0;
 	w.bubbles = 0.0;
 	if (mends > 0.5) {
 		// Lit from within: dark at its bank, brightest in its middle, bubbles rising.
@@ -351,6 +354,10 @@ vec4 liquid(vec2 q, float depth) {
 	} else if (has_layer(L_SPARKS)) {
 		// Charged: its web runs fast.
 		w.calm = 3.0;
+	} else {
+		// Water and what runs like it.
+		w.thread = palette_count(pal) > 1.5 ? w.thread : 0.0;
+		w.swell = 0.9;
 	}
 	vec4 colour = still_liquid(q, depth, w, t);
 	return cover(colour.rgb, colour.a);

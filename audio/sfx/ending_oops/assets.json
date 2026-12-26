@@ -1,0 +1,30 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/ending_oops/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_oops/ending_oops.sound.json",
+			"recipe_hash": "sha256:d1f957fc67e0cdf12574521f6513a8ef89359138c65eeb70d4b2a52baf1d0c8b",
+			"audio_hash": "sha256:afaf3f0fc57924f35aabeacf4d30eaca463e58b2bc981bc42f2c5b97da243a56",
+			"loudness": -29.0,
+			"peak": -17.1
+		},
+		{
+			"path": "audio/sfx/ending_oops/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/ending_oops/ending_oops.sound.json",
+			"recipe_hash": "sha256:d1f957fc67e0cdf12574521f6513a8ef89359138c65eeb70d4b2a52baf1d0c8b",
+			"audio_hash": "sha256:7c7186beeebb70d14c6b73d20296fcd7e8644625133558c745fe6400032bfc60",
+			"loudness": -29.0,
+			"peak": -15.8
+		}
+	]
+}

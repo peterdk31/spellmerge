@@ -65,6 +65,9 @@ const RINGS: int = 6
 const RING_SECONDS: float = 1.1
 const RING_REACH: float = 15.0
 const RING_APART: float = 24.0
+## A walker's rings: none within this far (px) and this long (s) of another, so at most two of a body's live at once.
+const STRIDE_REACH: float = 90.0
+const STRIDE_SECONDS: float = 0.56
 ## How soon one standing still makes another (s).
 const RING_AGAIN: float = 2.4
 var _rings: PackedVector4Array = PackedVector4Array()
@@ -419,6 +422,14 @@ func _flood(start: int, mark: int, most: float) -> float:
 				_stack[top] = next
 				top += 1
 	return found
+
+
+## A body steps in the water at `at`: a ring, unless one of its last steps is still young.
+func step_ring(at: Vector2, now: float) -> void:
+	for old in _rings:
+		if now - old.z < STRIDE_SECONDS and Vector2(old.x, old.y).distance_squared_to(at) < STRIDE_REACH * STRIDE_REACH:
+			return
+	ring(at, now, RING_REACH, RING_AGAIN)
 
 
 ## Something touched the water at the world point `at`: a ring runs out from there to `reach` px, unless one

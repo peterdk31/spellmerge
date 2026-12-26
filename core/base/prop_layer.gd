@@ -187,7 +187,7 @@ func dress(sprite: Sprite2D, place: StringName = TexturePage.ANYWHERE) -> void:
 	# From the shared pages when it is on them (the same pixels; bodies of any kind batch), unless the
 	# sprite draws with a material of its own or its parent's (a shader may read its UVs).
 	if water != null:
-		sprite.material = water.material()
+		water.dress(sprite)
 	var plain: bool = sprite.material == null and not sprite.use_parent_material
 	sprite.texture = TexturePage.shared_of(texture, place) if plain else texture
 	sprite.hframes = maxi(frames, 1)

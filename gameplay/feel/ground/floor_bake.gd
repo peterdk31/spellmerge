@@ -42,6 +42,8 @@ extends RefCounted
 ## changes no node the simulation reads (the walls, holes and places stay the layout's).
 
 const SHADER: Shader = preload("res://gameplay/feel/ground/floor_bake.gdshader")
+## How the bake is shown: the same, with the spells' light on it (gameplay/feel/spell_glow.gd).
+const LIT_SHADER: Shader = preload("res://gameplay/feel/ground/lit_floor.gdshader")
 const ON_FLOOR_SHADER: Shader = preload("res://gameplay/feel/ground/on_floor.gdshader")
 const FloorTilesScript := preload("res://gameplay/feel/ground/floor_tiles.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
@@ -105,6 +107,7 @@ static var _glow_material: ShaderMaterial = null
 
 func _init() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.RECT)
+	ShaderWarmupScript.want(LIT_SHADER, ShaderWarmupScript.RECT)
 	ShaderWarmupScript.want(ON_FLOOR_SHADER, ShaderWarmupScript.RECT)
 
 
@@ -449,8 +452,13 @@ static func _on_floor_material(ground: Texture2D, size: Vector2) -> ShaderMateri
 static func shown_material() -> ShaderMaterial:
 	if _shown_material == null:
 		_shown_material = ShaderMaterial.new()
-		_shown_material.shader = SHADER
+		_shown_material.shader = LIT_SHADER
 	return _shown_material
+
+
+## Whether the spells' light lies on the baked floors (`SpellGlow`; off costs a floor nothing).
+static func light_floors(on: bool) -> void:
+	shown_material().set_shader_parameter(&"floor_lit", on)
 
 
 static func glow_material() -> ShaderMaterial:

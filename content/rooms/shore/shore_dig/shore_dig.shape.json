@@ -1,0 +1,61 @@
+{
+	"about": "A treasure room on the beach (content/rooms/README.md, \"The shore's special rooms\"): somebody dug where their map said to, and left when they had found it. A floating piece, its edge a broken lip (crypt_edge) and an invisible wall, held straight under its sockets. tools/ground_shape.py draws shore_dig_ground.tscn and its art from this.",
+	"size": [
+		384,
+		320
+	],
+	"seed": 341,
+	"edge": "crypt_edge",
+	"ground": "sand",
+	"void": "wall",
+	"keep_clear_round": 28,
+	"areas": [],
+	"frame": {
+		"inset": 32,
+		"corner": 44,
+		"wander": [
+			10,
+			14
+		],
+		"rough": [
+			52,
+			19,
+			6
+		],
+		"seed": 342,
+		"pins": [
+			[
+				0,
+				128,
+				40,
+				192
+			],
+			[
+				344,
+				128,
+				384,
+				192
+			],
+			[
+				160,
+				0,
+				224,
+				40
+			],
+			[
+				160,
+				280,
+				224,
+				320
+			]
+		],
+		"clear": {
+			"round": 28,
+			"of": [
+				"PlayerSpawns",
+				"Props",
+				"Decor"
+			]
+		}
+	}
+}

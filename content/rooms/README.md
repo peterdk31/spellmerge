@@ -14,6 +14,8 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
   - **Candle gold and deep red on near-black** are the castle's alone; cold light only at a window slit and the tap. A trail (footprints, the runner, crumbs) leads through each room. Dust stays dull and flat, and what is spilt says what it is by what lies in it (peas and carrots in the soup): never the look of a pool or a warning.
   - **He walks past** behind pictures of the group `wizards_way` (`arch_way`, with `arch_frame` laid over it): `gameplay/feel/passers.gd`. One such wall in the castle is enough.
   - **Eyes that watch:** a node of the group `watching_eyes` in `Decor` with a `Pupils` child, and `Lids` to blink with (`gameplay/feel/watching_eyes.gd`). Sparingly: in these two rooms the portraits and the soup. `Decor` lies under the props, so eyes in a prop would be hidden by it.
+  - **Drawn in parts:** a mirrored room moves each picture to its own mirror image's place, unflipped, which takes a thing's parts from each other. So a part names the thing it is moved with, `metadata/moves_with = NodePath("../../Lying/Portrait1")` (a portrait's eyes, a clock's pendulum), and a thing of many parts with an animation is moved as one: `NodePath(".")` (the flap with who stands in it, their shades and the light). `gameplay/feel/ground/mirrored_art.gd`; test `tests/content/rooms/test_castle_mirrored.gd`.
+  - **The way in** (CS8a): `castle/castle_doorstep`, outdoors in the gardens' look and light (its `shade_light` is their sun), is the first room of the place; its north doorway names `castle/castle_flap_way`, the way through the cat flap, as long as the front is drawn high, and comes out in `castle/castle_hall`, the Crutch and the Cane's: fully lit, one `shade_light` between its candles, four chess men for the pillars their charge breaks on (`castle_man_*`, nothing breaks them). The front (`castle/door/`, `tools/castle_art/doorstep.py`) is baked but for its middle strip, which lies over who steps in at the flap. Both rooms are `upright`.
   - Alive but no part of the game: `castle/decals/soup_pot.tscn`, `castle/decals/dripping_tap.tscn` (its drop is drawn only and puts no candle out).
 - Rooms are discovered by folder through `core/registry`: no list to edit.
 - **The scene is the one place a position is written.** The game builds the layout (`RoomBase.build()`) and reads it (`RoomPlaces.read`), at any depth, in tree order:
@@ -86,6 +88,28 @@ A design choice of each room, never a test's: its ground's colours, `ambient`, `
 - **One small untidy thing in each room** (decided 2026-12-25: nobody has kept the garden since the Shears was thrown out): `fallen_pot`, `left_rake`, `weeds`, `weeds_b`, or a `hedge_ladder` in place of a `hedge_wide`.
 - **A hedge's shade is live** (`PropStateLook.casts`, `gameplay/feel/cast_shades.gd`), so it shortens as the Shears cuts it. Place the hedge and nothing else; hedges in a row, at a corner or of any length share one shade with no darker seam. Keep it clear of the baked ones (`test_gardens_rooms.gd` checks, in all four mirrorings: a hedge's ground is mirrored with it, `PropBase.mirrors_ground`, so a corner stays closed).
 - **A flower bed**: its soil, a `<element>_bed_rim` field over the whole of it and a `<element>_bed` one 16 units inside. No sign: the flowers say their element.
+
+## The shore's special rooms
+
+`content/rooms/shore/`, the Lost Shore's own (the owner, 2026-12-26), each with the size, doorways and zones of the graveyard's room of its kind, so it stands wherever that one does. The Magician's and the puzzle rooms, and the bridges, are still the crypt's (`MapRules.borrows`). Each tells one thing of the shore the wizards' cast-off staffs wash up on, by one big picture no other room has:
+
+| Room | Kind | What it tells |
+|---|---|---|
+| `shore_shop` | shop | a rowing boat dragged up the sand, the goods on cloths over its benches |
+| `shore_fountain` | fountain | an old basin the tide fills, shells laid round it one for each tide, its water running to the sea |
+| `shore_challenge` | challenge | a ship's great blue sail down over the sand, a moon sewn on it |
+| `shore_dig` | treasure | a pit dug where somebody's map said to, two steps down to a great old staff's head |
+| `shore_cave` | treasure | a cave lit from under its water |
+| `jungle_rooted` | treasure | a cast-off staff that took root in the one hole in the roof, and blossoms |
+| `jungle_spellmerger` | Spellmerger | a ship far inland, the sun through its boards, the stone where its mast stood |
+| `jungle_den` | secret | somebody lives here, and is out |
+| `jungle_roots` | secret | the hollow under a great tree, lit by mushrooms |
+
+- **The pictures** are `wrecks/` (`tools/shore_wreck_art.py`) and `places/` (`tools/shore_places_art.py`). Most lie (`Lying`, baked into the floor); what stands is on the north lip (`NorthWall`, in `north_side`). They are kept off the shared pages (`SharedPageTask.SKIP_DIRS`).
+- **A mirrored room moves pieces and never turns them over,** so the big picture lies in the room's middle, the goods' cloths lie the same to both sides of it, and nothing that lies has to join another piece. What has a light of its own (the den's fire) is a piece of its own, so it moves with its light. Water that runs out of the room is ground (`areas`), which is mirrored whole.
+- **`jungle_spellmerger` and `jungle_rooted` are `upright`:** laid up and down, their ferns would stand before the ship's side and the staff. The others are laid all four ways.
+- **Nothing stands before what a room is for.** Palms and other tall props stay out; `tests/content/rooms/test_shore_special_rooms.gd` checks the goods, the pool, the chests, the portal and the rune in every mirroring.
+- **Light:** the beach's has short hard shades (`noon_shades.tres`), the rooted staff's a soft one (`jungle_shades.tres`). The cave and the hollow have no slow light: no cloud and no branch is over them. The jungle's rooms and the cave have `rim/vines_rim.tres`, a rim with no leaves, which would stand before what is on their north lip.
 
 ## The crypt
 

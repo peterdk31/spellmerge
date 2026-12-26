@@ -66,7 +66,8 @@ func _check_place(map: BiomeMap, name_of: String) -> void:
 		if a == PLACE or b == PLACE:
 			joined += 1
 			check(map.join_of(bridge) == BiomeMap.JOIN_MAIN and mini(a, b) == PLACE - 1, "%s: its door is the main join from the place before" % name_of)
-	check_equal(joined, 1, "%s: one door" % name_of)
+	check_equal(joined, 1, "%s: one way in" % name_of)
+	_check_flap(map, name_of)
 	var fights: int = 0
 	for room in range(first, end):
 		fights += 1 if map.room_kinds[room] == &"fight" else 0
@@ -80,6 +81,19 @@ func _check_place(map: BiomeMap, name_of: String) -> void:
 	check_equal(here.size(), 3, "%s: three bosses" % name_of)
 	for at in mini(here.size(), 3):
 		check(map.enemies_of(here[at]).has(FOES[at]), "%s: boss %d is %s, not %s" % [name_of, at + 1, FOES[at], map.enemies_of(here[at])])
+
+
+## The place is entered by the castle's doorstep, whose one way on is the flap, into the hall (CS8a); neither is ever laid
+## upside down, and the flap's way is laid nowhere else.
+func _check_flap(map: BiomeMap, name_of: String) -> void:
+	var step: int = map.first_room(PLACE)
+	var hall: int = map.room_behind(PLACE, _shapes)
+	check_equal([map.room_templates[step], map.room_templates[hall]], [&"castle_doorstep", &"castle_hall"], "%s: the doorstep, then the hall" % name_of)
+	check_equal(map.joins_of(step), 2, "%s: the way in and the flap" % name_of)
+	check_equal(map.bridge_templates.count(&"castle_flap_way"), 1, "%s: one flap" % name_of)
+	for room in map.rooms():
+		if (_shapes[map.room_templates[room]] as PieceShape).upright:
+			check(map.room_mirrors[room] & PieceShape.MIRROR_Y == 0, "%s: room %d stands upright" % [name_of, room])
 
 
 func _is_boss(room: int, map: BiomeMap) -> bool:

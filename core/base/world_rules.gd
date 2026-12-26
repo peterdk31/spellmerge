@@ -32,8 +32,9 @@ extends Resource
 ##   is unchanged.
 ## - **Its last place** (`last_level`, the wizard's castle CS8b; empty: none, every place alike): the last
 ##   of the definition's levels, set beside the one listed before it in every style (the style shapes the
-##   others alone), joined to it by its main join and no hidden one. Its door (that join) opens only once
-##   every boss outside it is down (Flow's `WorldJoins`), and until then none of it is laid.
+##   others alone), joined to it by its main join and no hidden one. Its door opens only once
+##   every boss outside it is down (Flow's `WorldJoins`), and until then nothing behind it is laid: the door is
+##   that join, or, where the place starts on a doorstep, that room's one way on (`RoomSocket.walkway`).
 ## - **How the run ends there** (`last_ending`, one of ENDINGS): by the last gate where the last boss fell,
 ##   as every world does, or by an ending of the place's own.
 ## - **Its unlock** (`bosses_unlock`, decision 18): the save flag a run earns once every biome's boss of

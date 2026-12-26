@@ -1,7 +1,8 @@
 extends RefCounted
 ## The lights that stand still (lamps, candles, windows, flower beds: the spell light's spots) as the field's rows,
 ## so they light the sides of things and the floor's drawing as the spells do (the owner, 2026-12-26: "Can the new
-## lighting system be used for every light in the game?"). Off (`ON`) until the owner has seen it.
+## lighting system be used for every light in the game?"). On (`ON`) by their answer
+## of the same day, "Yes, if it costs little": in the browser its cost could not be told from noise.
 ##
 ## A light of any source is one row of `spell_glow.gd`'s (ROW floats), and `R_KIND` in it is the one place that says
 ## how it lights: calm (PLAIN, a lamp's), or its element's way. These are written when the spots change, and
@@ -13,7 +14,7 @@ const FieldScript := preload("res://gameplay/feel/glow_field.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 
-const ON: bool = false
+const ON: bool = true
 ## How strongly and how far a spot lights here, by its own strength and reach: its light already lifts the dark round it.
 const STRENGTH: float = 0.55
 const REACH: float = 0.9

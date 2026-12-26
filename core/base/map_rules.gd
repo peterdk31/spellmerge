@@ -346,10 +346,10 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	return found
 
 
-## What keeps the written way (`way_kinds`; none: nothing) from being laid of the biome's lines `lines`,
+## What keeps the written way (`way_kinds`) from being laid of the biome's lines `lines`,
 ## one line each: a kind of it that is no line, a dead end, off the way or the way's end, or stands there
 ## more often than the line's `least` makes sure of; fewer fights on it than `fights_on_way`; a boss's kind that
-## stands before the way's end but not once on it (each boss has its turn).
+## stands before the way's end but not once on it (each boss has its turn; so none may without a written way).
 func way_problems(content: RunContent, lines: Array[KindRule]) -> PackedStringArray:
 	var found := PackedStringArray()
 	var fights: int = 0

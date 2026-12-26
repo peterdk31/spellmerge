@@ -15,8 +15,9 @@ extends RefCounted
 ##   lip, nothing walks onto it) and it is on no map. Once both bosses are down it opens and shows.
 ## - **The last place's door** (the wizard's castle CS8b; `BiomeMap.last_place`) is the main join into it:
 ##   sealed until every boss outside it is down, reached or not. Until then none of the place is laid
-##   (`held_pieces`), so nobody comes in across the dark either; its bridge stands, sealed, and the Y map
-##   is told what it waits for (Flow's `Gates`, `GateRule.GATE_BOSSES`).
+##   (`held_pieces`), so nobody comes in across the dark either; the
+##   bridge to it neither (a bridge laid lays both its rooms), the hall's edge closed where it will leave, and the
+##   views are told what it waits for (Flow's `Gates`, `GateRule.GATE_BOSSES`).
 ## - **A biome's boss is down** when every boss of it is (`bosses`, `WorldBosses`: the one place that
 ##   knows them).
 ## - **The last gate** (OW12) opens where the last boss fell (the owner, 2026-12-25): in that boss's room,
@@ -178,7 +179,7 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 
 
 ## By piece (`pieces` of them), 1 for each hidden join not shown yet and, while its door is shut, for
-## every room and bridge of the last place in `map`: the pieces the laying never lays (`PieceLaying.hold`).
+## every room and bridge of the last place in `map`, the bridge to it with them: the pieces the laying never lays (`PieceLaying.hold`).
 func held_pieces(map: BiomeMap, pieces: int) -> PackedByteArray:
 	var held := PackedByteArray()
 	held.resize(pieces)
@@ -186,7 +187,8 @@ func held_pieces(map: BiomeMap, pieces: int) -> PackedByteArray:
 		for room in range(first_rooms[bosses.last], first_rooms[bosses.last + 1]):
 			held[room] = 1
 		for bridge in map.bridges():
-			if map.join_of(bridge) == BiomeMap.JOIN_NONE and map.biome_of(map.end_room(bridge, 0)) == bosses.last:
+			# Its door's bridge too: a bridge laid lays both its rooms (`PieceLaying`).
+			if map.biome_of(map.end_room(bridge, 0)) == bosses.last or map.biome_of(map.end_room(bridge, 1)) == bosses.last:
 				held[rooms + bridge] = 1
 	for join in joins():
 		var piece: int = rooms + bridges[join]

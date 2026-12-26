@@ -3560,9 +3560,9 @@ func _retell_grid() -> void:
 ## open-world OW11b): an opened main join's mouths unshut, a shown hidden join no longer held unlaid
 ## (laid by the next count once in reach), and the view told.
 func _follow_joins() -> void:
+	_hold_boss_gates()
 	if world_joins.joins() == 0:
 		return
-	_hold_boss_gates()
 	var last: int = world_joins.last_room_shut()
 	if world_joins.follow(life, biome, projectiles.grid() if projectiles != null else null):
 		if last != WorldJoins.NONE and world_joins.last_room_shut() == WorldJoins.NONE:
@@ -3571,7 +3571,7 @@ func _follow_joins() -> void:
 		world_joins.tell(biome)
 
 
-## The last place's door told to the Y map while it is shut (`GateRule.GATE_BOSSES`, before its first
+## The last place's door told to the views and the bots while it is shut (`GateRule.GATE_BOSSES`, before its first
 ## room), as the biome begins.
 func _mark_last_door() -> void:
 	var last: int = world_joins.last_room_shut()

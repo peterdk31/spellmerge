@@ -2,7 +2,7 @@ extends "res://tests/support/suite.gd"
 ## The world's last place in play (the wizard's castle CS8b; `WorldBosses`, `WorldJoins`, `GatherDoors.hold`),
 ## on the real autoloads, in the trial run that has one:
 ##
-## - its door is shut, none of it is laid and the Y map is told what it waits for, until every boss
+## - its door is shut, none of it is laid and the views are told what it waits for, until every boss
 ##   outside it is down, and one still standing keeps it shut;
 ## - each boss's gate in it waits for the one before;
 ## - the run ends as its last boss falls, not before: by the last gate, the place's own ending not made yet;
@@ -85,6 +85,46 @@ func test_the_door_opens_once_every_boss_outside_is_down() -> void:
 	check_equal(flow.world_joins.last_room_shut(), WorldJoins.NONE, "open")
 	check(flow.passed_gates.is_passed(first), "the mark passed")
 	check(not _held(first), "and the place may be laid")
+
+
+## A party at the door has nothing behind it: neither the bridge nor the room it leads to is laid, so nobody
+## crosses to it, and the hall's edge is closed there.
+func test_nothing_is_laid_behind_the_shut_door() -> void:
+	var map: BiomeMap = flow.biome.map
+	var first: int = map.first_room(PLACE)
+	var door: int = -1
+	for join in flow.world_joins.joins():
+		if flow.world_joins.is_last_door(join):
+			door = flow.world_joins.bridges[join]
+	var near: int = map.end_room(door, 0) if map.end_room(door, 0) != first else map.end_room(door, 1)
+	# The boss of that hall is down already, the others stand; the wizard is at the door.
+	flow.life.set_flag(near, RoomLife.ENTERED, true)
+	_down(near)
+	var mouth: Vector2 = flow.biome.mouth_rect(door, 0 if map.end_room(door, 0) == near else 1).get_center()
+	var place: Vector2 = flow.biome.room_rect(near).get_center().lerp(mouth, 0.7)
+	for at in 120:
+		(flow.get_wizard(0) as Actor).set_local_place(place)
+		tick.run(DT)
+	check(flow.biome.laid_set()[near] != 0, "the hall is laid")
+	check(flow.biome.laid_set()[map.rooms() + door] == 0 and flow.biome.laid_set()[first] == 0, "nothing behind the door")
+	check((flow.projectiles.grid() as RoomGrid).circle_blocked(mouth, 6.0), "the hall's edge closed there")
+	check(not (flow.projectiles.grid() as RoomGrid).is_mouth(mouth), "no mouth in it yet")
+	for boss: int in _bosses(false):
+		if boss != near:
+			_down(boss)
+	_stand_until_laid(place, first)
+	check(flow.biome.laid_set()[first] != 0 and flow.biome.laid_set()[map.rooms() + door] != 0, "both once the door is open")
+	var grid: RoomGrid = flow.projectiles.grid()
+	check(grid.is_mouth(mouth) and not grid.is_shut_mouth(mouth), "and a mouth to walk through")
+
+
+## The wizard held at `place` until piece `piece` is laid (pieces come in stages), at most ten seconds.
+func _stand_until_laid(place: Vector2, piece: int) -> void:
+	for at in 600:
+		(flow.get_wizard(0) as Actor).set_local_place(place)
+		tick.run(DT)
+		if flow.biome.laid_set()[piece] != 0:
+			return
 
 
 func test_entering_the_place_does_not_open_its_door() -> void:

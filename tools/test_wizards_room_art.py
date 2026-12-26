@@ -24,9 +24,6 @@ class WizardsRoomArtTest(unittest.TestCase):
         palette = set(pixel_grid.palette())
         for path, draw in art.files().items():
             colours = {c for row in draw().pixels for c in row} - {None}
-            # The wizard alone wears colours of his own (the owner's pick, docs/milestones/wizard-boss.md, "The look").
-            if path.name == "wizard@2x.png":
-                colours -= set(art.ROBE.values())
             self.assertTrue(colours <= palette, f"{path.name}: palette colours only ({colours - palette})")
 
 

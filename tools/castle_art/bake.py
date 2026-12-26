@@ -12,11 +12,12 @@ from typing import Callable
 
 from menu_art import png
 
-from . import floors, lying, things, walker, walls
+from . import floors, hand, lying, things, walker, walls, wizard
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
 LYING, WALL, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "art/castle", "content/props"
+ENDING = "art/ending"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
@@ -74,6 +75,13 @@ def pieces() -> dict[str, Piece]:
         f"{PASSER}/walker@2x.png": (walker.sheet, "an old wizard seen from the hat's brim down, a candle held out before him, and one of his curled slippers"),
         f"{PASSER}/flames@2x.png": (things.flames, "eight frames of a candle flame that loop"),
         f"{PASSER}/shadow@2x.png": (walker.shadow, "a wizard's long flat black shadow with a bent hat"),
+        f"{ENDING}/hand@2x.png": (hand.sheet, f"{hand.FRAMES} frames of an old wizard's huge bony hand from above, ink on two fingers: it feels its way over a carpet (a loop of {hand.FEELING}), lays itself flat, and closes finger and thumb"),
+        f"{ENDING}/sleeve@2x.png": (hand.sleeve, "a night-violet sleeve with a gold thread half pulled out of its hem and a grey patch, hanging down out of the dark"),
+        f"{ENDING}/hand_up@2x.png": (hand.held_up, "the same old hand held up in its night-violet sleeve, something small to go between finger and thumb"),
+        f"{ENDING}/wizard@2x.png": (wizard.near, "a very old wizard from his hat to his knees, near, lit by one candle from below: a night-violet robe, a gold cord, a white beard to his belt, no eyes drawn"),
+        f"{ENDING}/eyes@2x.png": (wizard.looks, f"{len(wizard.LOOKS)} frames of his tired blue eyes: they look at what he holds, narrow, shut, go wide and look away"),
+        f"{ENDING}/brows@2x.png": (wizard.brows, "his two bushy white eyebrows"),
+        f"{ENDING}/moustache@2x.png": (wizard.moustache, "his long white moustache"),
     }
     for seed in (3, 8, 5):
         out[f"{WALL}/portrait_{seed}@2x.png"] = (partial(walls.portrait, seed), "a gold-framed portrait of a sleeping old wizard, the staff he held painted over")

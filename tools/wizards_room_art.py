@@ -36,9 +36,6 @@ CAT_SIZE = (46, 32)
 INK = "#14121f"
 # How much taller than the desk's picture the wizard's is: his hat needs it.
 HAT_ROOM = 24
-# His robe by night, dark to light, for Water's three shades (docs/milestones/wizard-boss.md, "The look"): one man with the
-# one who walks past behind the arches (tools/castle_art/walker.py).
-ROBE = {"#0f4a44": "#1b162e", "#1e9c8c": "#2d2549", "#6fdcc0": "#514574"}
 # The books' materials, in the order they stand.
 BOOKS = ("Fire", "Water", "Void", "Bone", "Leaf", "Fire", "Mana", "Wood", "Water", "Spark", "Void", "Leaf")
 
@@ -256,33 +253,26 @@ def desk() -> list[Part]:
 
 def wizard() -> list[Part]:
     """The wizard on his stool, seen from behind: robe, white hair, his long hat hooked over. He is writing; he does not
-    turn round. His robe and hat are drawn as Water and take his own colours after (`ROBE`)."""
+    turn round. One man with the one who walks past behind the arches (tools/castle_art/walker.py)."""
     x = 52.0
     parts: list[Part] = [rod((x - 9.0, 58.0), (x - 11.0, 70.0), 1.6, material="Wood"), rod((x + 9.0, 58.0), (x + 11.0, 70.0), 1.6, material="Wood")]
     robe = [(x - 9.0, 27.0), (x + 9.0, 27.0), (x + 13.0, 36.0), (x + 14.0, 52.0), (x + 18.0, 68.5), (x + 9.0, 70.5), (x, 69.4), (x - 9.0, 70.5), (x - 18.0, 68.5), (x - 14.0, 52.0), (x - 13.0, 36.0)]
-    parts.append(poly(robe, bevel=2.4, material="Water"))
+    parts.append(poly(robe, bevel=2.4, material="Night"))
     for fold, sway in ((-9.0, -4.0), (-3.0, -1.0), (4.0, 1.5), (10.0, 4.0)):
-        parts.append(rod((x + fold * 0.7, 46.0), (x + fold + sway, 68.0), 0.7, 1.5, material="Water", seam=False))
+        parts.append(rod((x + fold * 0.7, 46.0), (x + fold + sway, 68.0), 0.7, 1.5, material="Night", seam=False))
     # Arms on the desk, elbows out; the right hand writes.
     for side in (-1.0, 1.0):
-        parts += [rod((x + side * 9.0, 32.0), (x + side * 19.0, 40.0), 4.4, 4.8, material="Water"), rod((x + side * 19.0, 40.0), (x + side * 15.0, 32.0), 4.4, 3.4, material="Water"), ball((x + side * 14.5, 30.5), 2.4, 2.2, material="Skin")]
+        parts += [rod((x + side * 9.0, 32.0), (x + side * 19.0, 40.0), 4.4, 4.8, material="Night"), rod((x + side * 19.0, 40.0), (x + side * 15.0, 32.0), 4.4, 3.4, material="Night"), ball((x + side * 14.5, 30.5), 2.4, 2.2, material="Skin")]
     # Hair down his back, in strands.
     parts.append(poly([(x - 8.0, 17.0), (x + 8.0, 17.0), (x + 9.0, 32.0), (x + 5.0, 42.0), (x, 46.0), (x - 5.0, 42.0), (x - 9.0, 32.0)], bevel=1.8, material="Bone"))
     for lock in (-5.0, -1.8, 1.8, 5.0):
         parts.append(rod((x + lock, 20.0), (x + lock * 0.7, 41.0 - abs(lock) * 0.5), 0.9, 0.5, material="Bone", seam=False))
     # The hat: a brim seen from behind and above, its crown as long as an arm, up and over in a hook.
-    parts.append(ball((x, 17.0), 17.5, 5.2, material="Water"))
-    parts.append(poly([(x - 9.4, 16.4), (x - 7.4, 4.0), (x - 4.6, -8.0), (x - 0.4, -17.0), (x + 5.4, -21.4), (x + 12.0, -20.6), (x + 16.6, -15.0), (x + 18.2, -6.0), (x + 17.0, 1.6), (x + 14.4, -5.0), (x + 11.4, -10.6), (x + 8.0, -11.0), (x + 6.8, -5.0), (x + 7.8, 5.0), (x + 9.4, 16.4), (x, 18.8)], bevel=2.2, material="Water"))
-    parts.append(poly([(x - 9.2, 12.6), (x + 8.8, 12.6), (x + 9.4, 16.2), (x, 18.8), (x - 9.6, 16.2)], bevel=0.8, colour=ROBE["#0f4a44"]))
-    parts += [rod((x - 5.0, 3.0), (x + 4.0, 0.6), 0.55, colour=ROBE["#0f4a44"], seam=False), rod((x - 2.6, -8.4), (x + 6.0, -9.6), 0.55, colour=ROBE["#0f4a44"], seam=False)]
+    parts.append(ball((x, 17.0), 17.5, 5.2, material="Night"))
+    parts.append(poly([(x - 9.4, 16.4), (x - 7.4, 4.0), (x - 4.6, -8.0), (x - 0.4, -17.0), (x + 5.4, -21.4), (x + 12.0, -20.6), (x + 16.6, -15.0), (x + 18.2, -6.0), (x + 17.0, 1.6), (x + 14.4, -5.0), (x + 11.4, -10.6), (x + 8.0, -11.0), (x + 6.8, -5.0), (x + 7.8, 5.0), (x + 9.4, 16.4), (x, 18.8)], bevel=2.2, material="Night"))
+    parts.append(poly([(x - 9.2, 12.6), (x + 8.8, 12.6), (x + 9.4, 16.2), (x, 18.8), (x - 9.6, 16.2)], bevel=0.8, colour=sr.PALETTE["Night"][0]))
+    parts += [rod((x - 5.0, 3.0), (x + 4.0, 0.6), 0.55, colour=sr.PALETTE["Night"][0], seam=False), rod((x - 2.6, -8.4), (x + 6.0, -9.6), 0.55, colour=sr.PALETTE["Night"][0], seam=False)]
     return [sr.moved(part, 0.0, 1.5 + HAT_ROOM) for part in parts]
-
-
-def _robed(parts: Callable[[], list[Part]], wide: int, high: int) -> Canvas:
-    """`parts` drawn, what is Water in them in the wizard's own colours."""
-    canvas = sr.draw(parts(), wide, high)
-    canvas.pixels = [[ROBE.get(pixel, pixel) for pixel in row] for row in canvas.pixels]
-    return canvas
 
 
 @functools.cache
@@ -305,7 +295,7 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "wizards_cat/rim": (rim, CAT_SIZE),
     }
     files = {PROPS / f"{name}@2x.png": functools.cache(lambda parts=parts, size=size: sr.draw(parts(), *size)) for name, (parts, size) in drawn.items()}
-    files[PROPS / "wizards_desk/wizard@2x.png"] = functools.cache(lambda: _robed(wizard, DESK_SIZE[0], DESK_SIZE[1] + HAT_ROOM))
+    files[PROPS / "wizards_desk/wizard@2x.png"] = functools.cache(lambda: sr.draw(wizard(), DESK_SIZE[0], DESK_SIZE[1] + HAT_ROOM))
     return files
 
 

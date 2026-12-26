@@ -341,5 +341,5 @@ func test_a_fight_with_a_ghost_rolled_back_plays_on_the_same() -> void:
 func test_the_card_says_what_it_does() -> void:
 	check_equal(CARD.behaviour, ModifierBase.Behaviour.SECOND_CHANCE, "its behaviour")
 	check(CARD.description.length() <= 90, "short")
-	check(CARD.blueprint == null, "anyone can find it in a run")
+	check(CARD.blueprint != null and CARD.blueprint.deed == &"", "found as most cards are, by a blueprint that drops")
 	check_equal(CARD.foes_copy, 2, "not for foes")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RoomBasin" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_basin.gd" id="script"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/rock_pool@2x.png" id="art"]
+[ext_resource type="Texture2D" path="res://content/rooms/shore/places/rock_pool_bed@2x.png" id="bed"]
+
+[resource]
+script = ExtResource("script")
+art = ExtResource("art")
+bed = ExtResource("bed")
+turns = true

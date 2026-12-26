@@ -18,7 +18,8 @@ extends Node
 ##   buffer's), so of each reader (the apply rect, the motes, the mist) the first two views draw the
 ##   reader itself (its shader tells them apart) and the third and fourth each its own copy, whose
 ##   material's uniform names its buffer; the void view is one view more, after them (no buffer: no
-##   light in the void).
+##   light in the void). And the batches that say which views see them (`BatchViews`): its own, or, for the
+##   void view and the view a twin shows past its own cell, every view's.
 ## - **The root stops drawing the world** while there is a view: its canvas cull mask drops the
 ##   world's visibility layer (WORLD_LAYER, every canvas item's default) and the views' own layers, and keeps SCREEN_LAYER,
 ##   which every canvas item on one of the root's canvas layers gets (the HUD's panels, the markers,
@@ -57,6 +58,7 @@ const SplitBudgetScript := preload("res://gameplay/feel/split_budget.gd")
 const VoidBackdropScript := preload("res://gameplay/feel/void_backdrop.gd")
 const PictureGridScript := preload("res://core/display/picture_grid.gd")
 const ViewReadersScript := preload("res://gameplay/feel/view_readers.gd")
+const BatchViewsScript := preload("res://gameplay/feel/batch_views.gd")
 const CELL_SHADER: Shader = preload("res://gameplay/feel/split_cell.gdshader")
 
 ## The visibility layer of the world's canvas items (the default), and the one the root keeps
@@ -259,7 +261,7 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 		var slot: int = camera.slot_of(view)
 		used |= 1 << slot
 		_boxes[slot] = kept_box(_boxes[slot], view_box(laid, view, screen, view == twin_of), screen)
-		_show(slot, view, laid, screen, _boxes[slot])
+		_show(slot, view, laid, screen, _boxes[slot], view == twin_of)
 	for slot in ScreenViewsScript.VIEWS_MOST:
 		if used & (1 << slot) == 0 and _views[slot] != null:
 			_views[slot].render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -278,15 +280,15 @@ func step(delta: float, table: ActorsScript, seats: int, world_camera: Camera2D)
 
 
 ## Draw view `view` (in slot `slot`) of `laid` over `box` of the screen (`view_box`): its world
-## transform, and its cell's place, anchors and dividers.
-func _show(slot: int, view: int, laid: ScreenViewsScript, screen: Vector2, box: Rect2i) -> void:
+## transform, and its cell's place, anchors and dividers. `twinned`: a twin shows it past its own cell too.
+func _show(slot: int, view: int, laid: ScreenViewsScript, screen: Vector2, box: Rect2i, twinned: bool) -> void:
 	var shown: SubViewport = _view(slot)
 	if shown.size != box.size:
 		shown.size = box.size
 	shown.canvas_transform = laid.to_screen[view].translated(-Vector2(box.position))
 	# The world and this view's own readers of the light (its light grid is the view's place in
-	# `views()`, as the light is handed them).
-	var mask: int = ViewReadersScript.view_mask(view)
+	# `views()`, as the light is handed them), and the batches seen in it.
+	var mask: int = ViewReadersScript.view_mask(view) | (BatchViewsScript.ALL if twinned else BatchViewsScript.layer_of(view))
 	if shown.canvas_cull_mask != mask:
 		shown.canvas_cull_mask = mask
 	shown.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -412,7 +414,7 @@ func _show_void(quarter: int, screen: Vector2) -> void:
 	_void_view.canvas_transform = Transform2D(0.0, Vector2(zoom, zoom), 0.0, -origin)
 	# One view more than those drawn (its readers' copies after theirs: the light reads none there;
 	# Feel's spectacle tells the light it is drawn, `use_views`).
-	var mask: int = ViewReadersScript.view_mask(mini(camera.views.count, ViewReadersScript.VIEWS_MOST - 1))
+	var mask: int = ViewReadersScript.view_mask(mini(camera.views.count, ViewReadersScript.VIEWS_MOST - 1)) | BatchViewsScript.ALL
 	if _void_view.canvas_cull_mask != mask:
 		_void_view.canvas_cull_mask = mask
 	_void_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -447,7 +449,7 @@ func _new_view(named: String) -> SubViewport:
 	view.snap_2d_transforms_to_pixel = _root.snap_2d_transforms_to_pixel
 	view.snap_2d_vertices_to_pixel = _root.snap_2d_vertices_to_pixel
 	view.canvas_item_default_texture_filter = _root.canvas_item_default_texture_filter
-	view.canvas_cull_mask = ViewReadersScript.view_mask(0)
+	view.canvas_cull_mask = ViewReadersScript.view_mask(0) | BatchViewsScript.ALL
 	view.size = Vector2i(_root.get_visible_rect().size)
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(view)
@@ -477,7 +479,7 @@ func _start() -> void:
 	_keep_on_screen(_root)
 	if not get_tree().node_added.is_connected(_on_node_added):
 		get_tree().node_added.connect(_on_node_added)
-	_root.canvas_cull_mask = (_mask_before & ~(WORLD_LAYER | ViewReadersScript.ALL_VIEW_LAYERS)) | SCREEN_LAYER
+	_root.canvas_cull_mask = (_mask_before & ~(WORLD_LAYER | ViewReadersScript.ALL_VIEW_LAYERS | BatchViewsScript.ALL)) | SCREEN_LAYER
 
 
 ## One picture again: the root draws the world, no view draws, nothing published.

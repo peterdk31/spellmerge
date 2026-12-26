@@ -13,15 +13,17 @@ extends Node2D
 ##   body's ice bursts as it dies).
 ## - **Where:** along the body as it is drawn (`StatusBodies`), a boss's or a flying one's alike.
 ## - **Cost:** a batch a shader (`Batches.multimesh()`), a row a body; a body out of every view writes
-##   none. In a crowd the shaders draw less (`detail`, from FULL_ROWS rows down to nothing extra at
-##   CROWD_ROWS), and below ROUGH of it a body is measured and its rows written every TURNS frames, and
-##   the rows only moved along with it in between (one that comes or goes is written every frame).
+##   none, and a view that sees no row of a batch leaves it out (`BatchViews`). In a crowd the shaders
+##   draw less (`detail`, from FULL_ROWS rows down to nothing extra at CROWD_ROWS), and below ROUGH of it
+##   a body is measured and its rows written every TURNS frames, and the rows only moved along with it in
+##   between (one that comes or goes is written every frame).
 ##   Nothing is allocated a frame, but a batch that must grow.
 ##
 ## A child of Feel, top level (world space). View only.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
+const BatchViewsScript := preload("res://gameplay/feel/batch_views.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 const StatusBodiesScript := preload("res://gameplay/feel/status_bodies.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
@@ -312,7 +314,7 @@ func step(delta: float, clock: float, views: ViewBoxesScript, drawn: DrawnPlaces
 			_front_row[i] = -1
 			_floor_row[i] = -1
 		i += 1
-	_hand_over(delta)
+	_hand_over(delta, views)
 
 
 ## What is on now: a new entry for a status new on its body, its numbers for one drawn, and one no
@@ -606,7 +608,8 @@ func _put(batch: int, i: int, look: StatusLook, middle: Vector2, size: Vector2, 
 	_rows[batch] = rows
 
 
-func _hand_over(delta: float) -> void:
+## The rows written this frame, each batch's to the views of `views` that see one of them.
+func _hand_over(delta: float, views: ViewBoxesScript) -> void:
 	var drawn: int = 0
 	for used in _used:
 		drawn += used
@@ -618,6 +621,7 @@ func _hand_over(delta: float) -> void:
 			continue
 		node.multimesh.buffer = _rows[batch]
 		node.multimesh.visible_instance_count = _used[batch]
+		node.visibility_layer = BatchViewsScript.layers_of(_rows[batch], _used[batch], STRIDE, views, MARGIN)
 		_materials[batch].set_shader_parameter(&"sim_time", fmod(_clock, 512.0))
 		_materials[batch].set_shader_parameter(&"detail", _detail)
 

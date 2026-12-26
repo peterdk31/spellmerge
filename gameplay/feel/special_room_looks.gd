@@ -7,7 +7,7 @@ extends Node2D
 ##   a red cross for health) bobbing a pixel, and its price under it in small gold digits.
 ## - **A fountain:** a sunken stone basin with a carved rim round its pool, a glowing healing liquid
 ##   in it that sinks and dims with the healing left, to a dim puddle once dry (`fountain_pool.gd`, a
-##   child node a pool, drawn by its shader).
+##   child node a pool, drawn by its shader); a room's own basin in place of the stone one (`RoomBase.basin`).
 ## - **A key:** a small brass key lying on the floor, bobbing a pixel.
 ## - **A Spellmerger's stone** (`merger_shown`; docs/milestones/run-loop.md, RL6b): an anvil-like
 ##   stone, a wide slab with a horn on a narrow waist and a broad foot, a mana rune on its face
@@ -27,12 +27,14 @@ extends Node2D
 ## real time.
 
 const EventsScript := preload("res://core/events/events.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const UnseenMaskScript := preload("res://gameplay/feel/unseen_mask.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 const PlaceItemsScript := preload("res://gameplay/feel/place_items.gd")
 const FountainPoolScript := preload("res://gameplay/feel/fountain_pool.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
 
+const ROOM_FOLDER: StringName = &"rooms"
 ## Over the floor and its coins, under the bodies' looks.
 const Z: int = 0
 ## The stages things come in by (the share of their height drawn), and frames each is held at 60 fps.
@@ -114,6 +116,10 @@ var _merge_pass := PlaceItemsScript.new(&"Merges", _on_draw_merge)
 var _items: Dictionary = {}
 ## Fountains by room: each its pool's own node (`fountain_pool.gd`).
 var _pools: Dictionary = {}
+## The basin each laid room with one of its own brings (`RoomBase.basin`), and how that room is laid, by room.
+var _basins: Dictionary[int, RoomBasin] = {}
+var _mirrors: Dictionary[int, int] = {}
+var _registry: RegistryScript = null
 ## Keys by number: [at, frames come in, going, forgotten].
 var _keys: Dictionary = {}
 ## Spellmergers' stones by room: [at, frames come in, forgotten].
@@ -139,9 +145,13 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
-func bind(events: EventsScript) -> void:
+## Hear `events`; the rooms are `from`'s (null: every pool lies in cut stone).
+func bind(events: EventsScript, from: RegistryScript = null) -> void:
+	_registry = from
 	if events == null:
 		return
+	ViewLater.hear(events.room_built, _on_room_built)
+	ViewLater.hear(events.piece_laid, _on_room_built)
 	ViewLater.hear(events.shelf_changed, _on_shelf_changed)
 	ViewLater.hear(events.fountain_changed, _on_fountain_changed)
 	ViewLater.hear(events.key_shown, _on_key_shown)
@@ -236,6 +246,24 @@ func _on_shelf_changed(item: int, at: Vector2, choice: Dictionary, price: int, l
 	_redraw()
 
 
+## Room `number` was laid from the template `room_id`: its basin is kept for its pool.
+func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
+	var room: RoomBase = _registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if _registry != null else null
+	if room != null and room.basin != null:
+		_basins[number] = room.basin
+		_mirrors[number] = PieceShape.mirror_of(layout_root)
+	else:
+		_basins.erase(number)
+		_mirrors.erase(number)
+	if _pools.has(number):
+		_lay_basin(number)
+
+
+## Room `room`'s pool put in the basin its room brings.
+func _lay_basin(room: int) -> void:
+	(_pools[room] as FountainPoolScript).lie_in(_basins.get(room), _mirrors.get(room, 0))
+
+
 func _on_fountain_changed(room: int, area: Rect2, left: float, most: float) -> void:
 	if room < 0:
 		# Forgotten (the world went, or a restore says each again): those not said again by the
@@ -250,6 +278,7 @@ func _on_fountain_changed(room: int, area: Rect2, left: float, most: float) -> v
 		pool.name = "Pool%d" % room
 		add_child(pool)
 		_pools[room] = pool
+		_lay_basin(room)
 	pool.say(area, left, most, first)
 	_show_pool(pool)
 

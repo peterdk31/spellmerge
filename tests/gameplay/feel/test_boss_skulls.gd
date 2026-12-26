@@ -110,6 +110,26 @@ func test_the_row_stands_past_the_door_along_it() -> void:
 	check(skulls.middle_of(3).y > skulls.middle_of(0).y and skulls.middle_of(3).x == 100.0 - SkullsScript.PAST, "a side wall's: up and down it")
 
 
+func test_at_a_place_of_their_own_they_stand_left_to_right() -> void:
+	_tell([0, 0, 0], true, Vector2.LEFT, Rect2(100.0, 200.0, 8.0, 80.0))
+	skulls.spot = Vector2(500.0, 40.0)
+	check_equal(skulls.middle_of(1), Vector2(500.0, 40.0), "the row's middle there")
+	check_equal(skulls.middle_of(2) - skulls.middle_of(0), Vector2(SkullsScript.SPOT_PITCH * 2.0, 0.0), "side by side, whatever way the door faces")
+
+
+func test_on_a_map_they_rise_in_and_sink_by_rows() -> void:
+	_tell([0, 1], true)
+	check(not skulls.is_map_moving(false), "the room before the door not drawn: none")
+	for row in SkullsScript.MAP_SIDE:
+		check(skulls.is_map_moving(true), "drawn now")
+		skulls.step_map(DT, true)
+		check_equal(skulls.map_rows, row + 1, "a row a step")
+	check(not skulls.is_map_moving(true), "whole")
+	_tell([], true)
+	skulls.settle_map(true)
+	check_equal(skulls.map_rows, 0, "no door: none")
+
+
 func test_the_picture_is_whole() -> void:
 	check_equal(SkullsScript.HALF.size(), int(SkullsScript.SIDE) * ArtDetail.DETAIL, "its height at the art's detail")
 	for line: String in SkullsScript.HALF:
@@ -122,6 +142,23 @@ func test_the_map_s_picture_is_a_square_of_its_side() -> void:
 	check_equal(SkullsScript.MAP_PICTURE.size(), SkullsScript.MAP_SIDE, "its rows")
 	for line: String in SkullsScript.MAP_PICTURE:
 		check_equal(line.length(), SkullsScript.MAP_SIDE, "its columns")
+
+
+## The place a room keeps for them is found as they are drawn, and let go with the room.
+func test_the_world_s_row_goes_to_the_room_s_own_place() -> void:
+	var looks := own(MouthLooksScript.new()) as MouthLooksScript
+	root.add_child(looks)
+	looks.bind(bus)
+	_tell([0, 1], true)
+	var marker := own(Marker2D.new()) as Marker2D
+	marker.position = Vector2(320.0, 64.0)
+	marker.add_to_group(SkullsScript.SPOT_GROUP)
+	root.add_child(marker)
+	looks.call(&"_place_skulls")
+	check_equal(looks.skulls().spot, marker.position, "at the marker")
+	marker.remove_from_group(SkullsScript.SPOT_GROUP)
+	looks.call(&"_place_skulls")
+	check(not looks.skulls().spot.is_finite(), "gone: past the mouth")
 
 
 ## The world's own, on the mouths' look: told and stepped by it, without any mouth on a grid.

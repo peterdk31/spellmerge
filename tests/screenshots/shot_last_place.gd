@@ -5,7 +5,7 @@ extends "res://tests/support/screenshot.gd"
 ## Shots: P1 before its door, a dark skull a boss outside it (last_place_shut), and the Y map then, nothing
 ## behind the door (last_place_map_shut); half of them down, the newest flaring (last_place_flare), then
 ## at rest (last_place_half, last_place_map_half); the last one down, all blazing (last_place_blaze), and the
-## door open (last_place_open) with the place on the map (last_place_map_open).
+## door open (last_place_open), the row at a place of its own (last_place_own_spot), with the place on the map (last_place_map_open).
 
 const SEED: int = 0xca57
 const TRIAL: StringName = &"last_place_trial"
@@ -52,6 +52,8 @@ func take() -> void:
 	await settle(120)
 	await shot("last_place_shut")
 	await _map_shot("last_place_map_shut", near)
+	# That boss told down as it is, so the next one's skull flares alone.
+	bus.last_door_shown.emit(near, mouth, biome.socket_way(near, biome.map.end_socket(door, near_end)), joins.bosses.outside_down(life), true)
 	var outside: Array[int] = []
 	for at in joins.bosses.rooms.size():
 		if joins.bosses.places[at] != joins.bosses.last:
@@ -76,6 +78,14 @@ func take() -> void:
 			await shot("last_place_half")
 			await _map_shot("last_place_map_half", near)
 	await shot("last_place_open")
+	# At a place of their own, as a room before the door may keep one (`BossSkulls.SPOT_GROUP`).
+	var spot := Marker2D.new()
+	spot.position = mouth.get_center() + Vector2(0.0, -40.0)
+	spot.add_to_group(&"last_door_skulls")
+	root.add_child(spot)
+	await settle(30)
+	await shot("last_place_own_spot")
+	spot.queue_free()
 	for room in biome.map.rooms():
 		if biome.map.biome_of(room) == joins.bosses.last:
 			(flow.get("party_map") as PartyMap).seen[room] = PartyMap.ENTERED

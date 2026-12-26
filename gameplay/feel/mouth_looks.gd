@@ -31,8 +31,8 @@ extends Node2D
 ## open as it falls; a hidden join's mouths are drawn not at all while it is hidden (its rooms' lip
 ## whole), and shimmer in once it shows.
 ##
-## **The last place's door** (the wizard's castle): its bosses' skulls in a row over it (`boss_skulls.gd`), on a
-## layer of their own above the dark and the bodies, as the gates' marks are (SKULLS_Z).
+## **The last place's door** (the wizard's castle): its bosses' skulls in a row over it, or at the place
+## the room before it keeps for them (`BossSkulls.SPOT_GROUP`), on a layer of their own above the dark and the bodies, as the gates' marks are (SKULLS_Z).
 ##
 ## **Far mouths** (the owner, 2026-12-13: "Yes, throttle them"): with Feel's near places
 ## (`near_places.gd`), a mouth on a place near a view is read every frame, one on a far place only in
@@ -171,6 +171,7 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear_at(events.projectile_impact, _on_impact, _wall_moment)
 		_skulls.bind(events)
 		ViewLater.hear(events.last_door_shown, _on_last_door_shown)
+		ViewLater.hear(events.piece_laid, _on_piece_laid)
 
 
 ## How many mouths are drawn (for tests).
@@ -270,7 +271,20 @@ func _on_last_door_shown(_room: int, _mouth: Rect2, _way: Vector2, _down: Packed
 	_skull_layer.queue_redraw()
 
 
+## The room before the door may bring the skulls' own place with it.
+func _on_piece_laid(_room_id: StringName, room: int, _layout_root: Node) -> void:
+	if room == _skulls.room:
+		_skull_layer.queue_redraw()
+
+
+## Where the skulls stand now: the place the room laid keeps for them, or past the mouth.
+func _place_skulls() -> void:
+	var spot := get_tree().get_first_node_in_group(BossSkullsScript.SPOT_GROUP) as Node2D
+	_skulls.spot = spot.global_position if spot != null else Vector2.INF
+
+
 func _draw_skulls() -> void:
+	_place_skulls()
 	if _skulls.count() > 0 and (unseen == null or not unseen.hides_void(_skulls.mouth.get_center())):
 		_skulls.draw_in_world(_skull_layer)
 

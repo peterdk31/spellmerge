@@ -824,7 +824,7 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 			# is gathered and the run's line told, and a run may go on past a boss.
 			if not _bench and _measures == null:
 				_ended = 1
-		elif joins.all_bosses_down(life):
+		elif joins.bosses.all_down(life):
 			# A world's run ends through the last gate (open-world OW12): the bots walk into it and
 			# the run's end (`run_ended`) ends the playtest.
 			_boss_cleared = true

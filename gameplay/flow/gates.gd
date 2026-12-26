@@ -38,6 +38,17 @@ func begin(map: BiomeMap) -> void:
 	tell_all(false)
 
 
+## Gate `gate` stood before room `room` besides the map's own (the last place's door,
+## `GateRule.GATE_BOSSES`), and the view told.
+func add(room: int, gate: StringName) -> void:
+	if room < 0 or room >= gates.size():
+		return
+	gates[room] = gate
+	needs[room] = &""
+	passed[room] = 0
+	tell_all(false)
+
+
 ## No biome: no gate (the view told, when there were some).
 func clear() -> void:
 	var had: bool = not gates.is_empty()

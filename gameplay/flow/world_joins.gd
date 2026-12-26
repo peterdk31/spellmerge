@@ -13,10 +13,14 @@ extends RefCounted
 ## - **A hidden join** is hidden while either biome it joins still has its boss alive: its bridge is
 ##   never laid (`PieceLaying.hold`: its cells read as built walls, its rooms' sockets stay plain slab
 ##   lip, nothing walks onto it) and it is on no map. Once both bosses are down it opens and shows.
-## - **A biome's boss is down** when its boss room (the first room of the biome whose kind's fill is
-##   the boss's) is cleared.
+## - **The last place's door** (the wizard's castle CS8b; `BiomeMap.last_place`) is the main join into it:
+##   sealed until every boss outside it is down, reached or not. Until then none of the place is laid
+##   (`held_pieces`), so nobody comes in across the dark either; its bridge stands, sealed, and the Y map
+##   is told what it waits for (Flow's `Gates`, `GateRule.GATE_BOSSES`).
+## - **A biome's boss is down** when every boss of it is (`bosses`, `WorldBosses`: the one place that
+##   knows them).
 ## - **The last gate** (OW12) opens where the last boss fell (the owner, 2026-12-25): in that boss's room,
-##   whichever it is, as it is cleared (`last_gate_opens_in`, the one rule of it). It stands nowhere before.
+##   whichever it is, as it is cleared (`last_boss_fell_in`, the one rule of it). It stands nowhere before.
 ## - **The view** is told which joins are sealed (with their mouths) and which are hidden as that
 ##   changes, and again after a restore (`world_joins_shown`). Never read back by the simulation.
 ##
@@ -37,8 +41,9 @@ var hidden: PackedByteArray = PackedByteArray()
 var biome_a: PackedInt32Array = PackedInt32Array()
 var biome_b: PackedInt32Array = PackedInt32Array()
 var open: PackedByteArray = PackedByteArray()
-## Each biome's boss room (NONE: none) and its rooms (`first_rooms[b]` up to `first_rooms[b + 1]`).
-var boss_rooms: PackedInt32Array = PackedInt32Array()
+## The world's bosses, and the order they fall in.
+var bosses: WorldBosses = WorldBosses.new()
+## Each biome's rooms (`first_rooms[b]` up to `first_rooms[b + 1]`).
 var first_rooms: PackedInt32Array = PackedInt32Array()
 ## How many rooms the world's map has: a join's piece is this plus its bridge.
 var rooms: int = 0
@@ -56,13 +61,7 @@ func begin(map: BiomeMap, is_boss: Callable) -> void:
 	var count: int = map.biome_count()
 	for biome in count + 1:
 		first_rooms.append(map.first_room(biome))
-	for biome in count:
-		var boss: int = NONE
-		for room in range(first_rooms[biome], first_rooms[biome + 1]):
-			if is_boss.call(room):
-				boss = room
-				break
-		boss_rooms.append(boss)
+	bosses.begin(map, is_boss)
 	var depths: PackedInt32Array = biome_depths(map, count)
 	for bridge in map.bridges():
 		var mark: int = map.join_of(bridge)
@@ -88,7 +87,7 @@ func clear() -> void:
 	biome_a.resize(0)
 	biome_b.resize(0)
 	open.resize(0)
-	boss_rooms.resize(0)
+	bosses.clear()
 	first_rooms.resize(0)
 	rooms = 0
 	_told_sealed.resize(0)
@@ -112,34 +111,23 @@ func passable(bridge: int) -> bool:
 	return join < 0 or open[join] != 0
 
 
-## True when biome `biome`'s boss is down (its boss room cleared; a biome with no boss: true).
-func boss_down(biome: int, life: RoomLife) -> bool:
-	if biome < 0 or biome >= boss_rooms.size():
-		return true
-	return boss_rooms[biome] == NONE or life.has(boss_rooms[biome], RoomLife.CLEARED)
+## True when room `room`, just cleared, was the world's last boss's: the run ends there. Never in a run
+## of one biome, whose boss's portal home ends it.
+func last_boss_fell_in(room: int, life: RoomLife) -> bool:
+	return joins() > 0 and bosses.is_boss(room) and bosses.all_down(life)
 
 
-## True when every biome's boss is down (a world of one biome: its boss).
-func all_bosses_down(life: RoomLife) -> bool:
-	for biome in boss_rooms.size():
-		if not boss_down(biome, life):
-			return false
-	return true
+## True when join `join` is the last place's door.
+func is_last_door(join: int) -> bool:
+	return bosses.last != NONE and hidden[join] == 0 and biome_b[join] == bosses.last
 
 
-## How many biomes' bosses are down (open-world OW12: a biome's scaling as it is first entered).
-func bosses_down(life: RoomLife) -> int:
-	var count: int = 0
-	for biome in boss_rooms.size():
-		if boss_rooms[biome] != NONE and life.has(boss_rooms[biome], RoomLife.CLEARED):
-			count += 1
-	return count
-
-
-## True when the last gate opens in room `room`, just cleared: it is a biome's boss's, and no other's
-## boss is left. Never in a run of one biome, whose boss's portal home ends it.
-func last_gate_opens_in(room: int, life: RoomLife) -> bool:
-	return joins() > 0 and room != NONE and boss_rooms.has(room) and all_bosses_down(life)
+## The first room of the last place while its door is shut (NONE: no last place, or its door open).
+func last_room_shut() -> int:
+	for join in joins():
+		if open[join] == 0 and is_last_door(join):
+			return first_rooms[bosses.last]
+	return NONE
 
 
 ## True when a room of biome `biome` was entered.
@@ -161,9 +149,11 @@ func follow(life: RoomLife, world: BiomeWorld, grid: RoomGrid) -> bool:
 			continue
 		var opens: bool
 		if hidden[join] != 0:
-			opens = boss_down(biome_a[join], life) and boss_down(biome_b[join], life)
+			opens = bosses.place_done(biome_a[join], life) and bosses.place_done(biome_b[join], life)
+		elif is_last_door(join):
+			opens = bosses.last_opens(life)
 		else:
-			opens = boss_down(biome_a[join], life) or reached(biome_b[join], life)
+			opens = bosses.place_done(biome_a[join], life) or reached(biome_b[join], life)
 		if opens:
 			open[join] = 1
 			changed = true
@@ -187,11 +177,17 @@ func lay(world: BiomeWorld, grid: RoomGrid) -> void:
 					grid.shut_mouth(mouth, true)
 
 
-## By piece (`pieces` of them), 1 for each hidden join not shown yet: the pieces the laying never lays
-## (`PieceLaying.hold`).
-func held_pieces(pieces: int) -> PackedByteArray:
+## By piece (`pieces` of them), 1 for each hidden join not shown yet and, while its door is shut, for
+## every room and bridge of the last place in `map`: the pieces the laying never lays (`PieceLaying.hold`).
+func held_pieces(map: BiomeMap, pieces: int) -> PackedByteArray:
 	var held := PackedByteArray()
 	held.resize(pieces)
+	if map != null and pieces > 0 and last_room_shut() != NONE:
+		for room in range(first_rooms[bosses.last], first_rooms[bosses.last + 1]):
+			held[room] = 1
+		for bridge in map.bridges():
+			if map.join_of(bridge) == BiomeMap.JOIN_NONE and map.biome_of(map.end_room(bridge, 0)) == bosses.last:
+				held[rooms + bridge] = 1
 	for join in joins():
 		var piece: int = rooms + bridges[join]
 		if hidden[join] != 0 and open[join] == 0 and piece < pieces:

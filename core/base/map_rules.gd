@@ -24,6 +24,13 @@ extends Resource
 ## ever on the way to the boss; a kind entering by a secret (`RoomKind.DOOR_SECRET`) stands behind a
 ## sure rock (its hidden way opens with it).
 ##
+## **A written way** (`way_kinds`, the wizard's castle CS8b): a place whose rooms come in one fixed order
+## lists the kinds on its way, the first room past the start room first, the way's end (the boss standing
+## deepest) left out. The way is then those rooms and the end, whatever the style's `way_share`, and
+## nothing goes round a boss of it: a boss's room on the way is the one way on past it, so its bosses
+## fall in that order (`BiomeGenerator.rule_problems`). A second boss is a kind of its own (`RoomKind` with a boss's
+## fill), its line naming who it is (`KindRule.foes`).
+##
 ## **Borrowed rooms** (docs/milestones/graveyard.md, GY6): a biome with few rooms of its own `borrows`
 ## other biomes' (`rooms_from`). A kind it has a room of its own for uses only its own; a kind it lacks
 ## is filled from every biome it borrows from, together. Its bridges (the walkways) are one such kind
@@ -79,6 +86,9 @@ const SECRET_WAYS: int = 3
 ## How many fights (rooms of a kind filled with enemies) lie on every way from the start room to the
 ## boss, at least (decision 4).
 @export_range(0, 32) var fights_on_way: int = 4
+## The kinds of the rooms on the way to the boss, in order from the start room, the boss's own left out
+## (the class doc, "A written way"). Empty: rolled (`fights_on_way`, the style's `way_share`).
+@export var way_kinds: Array[StringName] = []
 ## The depth (bridges from the start room) at which the run's scaling per depth reaches its end
 ## (`RunDefinition.biome_room_scale`); a deeper room keeps the end.
 @export_range(1, 64) var scale_depth: int = 8
@@ -159,6 +169,7 @@ func copied() -> MapRules:
 		kinds_made.append(rule.copied() if rule != null else null)
 	made.kinds = kinds_made
 	made.borrows = borrows.duplicate()
+	made.way_kinds = way_kinds.duplicate()
 	made.spawning = spawning.duplicate(false) as SpawnRules if spawning != null else null
 	var styles_made: Array[MapStyle] = []
 	for style: MapStyle in styles:
@@ -273,6 +284,11 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 			fixed_fights += rule.least
 			for room: RoomBase in biome_templates(content, shapes, rule.kind, 2):
 				spine_templates[room.id] = room
+		if way_kinds.has(rule.kind) and biome_templates(content, shapes, rule.kind, 2).is_empty():
+			found.append("%s: kind '%s' is on the way (way_kinds), but no room hosting it has two sockets, one in and one on." % [biome, rule.kind])
+		for foe: StringName in rule.foes:
+			if content.foes_named([foe] as Array[StringName], of_kind.fill).is_empty():
+				found.append("%s: kind '%s' names '%s' (foes), nobody who fills such a room ('%s')." % [biome, rule.kind, foe, of_kind.fill])
 		if hosts.size() * MOST_REPEATS < rule.least:
 			found.append("%s: kind '%s' has %d rooms in every biome, but %d %s rooms with a socket host it (a template stands once in each of its %d mirrorings a biome)." % [biome, rule.kind, rule.least, hosts.size(), _whose(content, rule.kind), MOST_REPEATS])
 	for rule: KindRule in kinds:
@@ -319,6 +335,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	var starts: Array[RoomBase] = biome_templates(content, shapes, start_kind, 1)
 	if not starts.is_empty() and RoomBase.standing_at(starts, 0, 1).is_empty():
 		found.append("%s: no room hosting '%s' stands at the way's start (RoomBase.depth_from 0)." % [biome, start_kind])
+	found.append_array(way_problems(content, lines))
 	if biome_walkways(content, shapes).is_empty():
 		found.append("%s: no %s walkway (RoomBase.walkway) with two sockets%s: nothing bridges its rooms." % [biome, _whose_of(_walkways_from(content, false)), (" walking %d px at most (longest_bridge)" % int(longest_bridge)) if longest_bridge > 0.0 else ""])
 	if has_elites and elite_cards.is_empty():
@@ -326,6 +343,41 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	if used.size() * MOST_REPEATS < rooms_min or (rooms_min > 1 and used.size() < 2):
 		found.append("%s: %d %s rooms with a socket host its kinds, too few for rooms_min %d (a template stands once in each of its %d mirrorings a biome, and never two neighbours alike)." % [biome, used.size(), biome, rooms_min, MOST_REPEATS])
 	found.append_array(_gate_problems(content, shapes, lines))
+	return found
+
+
+## What keeps the written way (`way_kinds`; none: nothing) from being laid of the biome's lines `lines`,
+## one line each: a kind of it that is no line, a dead end, off the way or the way's end, or stands there
+## more often than the line's `least` makes sure of; fewer fights on it than `fights_on_way`; a boss's kind that
+## stands before the way's end but not once on it (each boss has its turn).
+func way_problems(content: RunContent, lines: Array[KindRule]) -> PackedStringArray:
+	var found := PackedStringArray()
+	var fights: int = 0
+	var asked: Array[StringName] = []
+	for kind_id: StringName in way_kinds:
+		var of_kind: RoomKind = content.kind(kind_id)
+		if of_kind != null and of_kind.fill == RoomKind.FILL_ENEMIES:
+			fights += 1
+		if asked.has(kind_id):
+			continue
+		asked.append(kind_id)
+		var line: KindRule = null
+		for rule: KindRule in lines:
+			if rule.kind == kind_id:
+				line = rule
+		if line == null:
+			found.append("%s: way_kinds names '%s', no line of its table the content fills." % [biome, kind_id])
+		elif line.dead_end or line.off_way or line.stands_deepest() or line.replaces != &"":
+			found.append("%s: way_kinds names '%s', whose line is a dead end, off the way, in another's place or the way's end." % [biome, kind_id])
+		elif line.least < way_kinds.count(kind_id):
+			found.append("%s: way_kinds has '%s' %d times, its line's least is %d: the way takes rooms every map holds." % [biome, kind_id, way_kinds.count(kind_id), line.least])
+	if not way_kinds.is_empty() and fights < fights_on_way:
+		found.append("%s: way_kinds has %d fights, fewer than fights_on_way %d." % [biome, fights, fights_on_way])
+	for rule: KindRule in lines:
+		if content.kind(rule.kind).fill != RoomKind.FILL_BOSS or rule.stands_deepest():
+			continue
+		if way_kinds.count(rule.kind) != 1 or rule.max_per_run != 1:
+			found.append("%s: kind '%s' is a boss's before the way's end: it stands once, max_per_run 1 and once in way_kinds." % [biome, rule.kind])
 	return found
 
 
@@ -453,9 +505,9 @@ func _start_only_problems(content: RunContent, shapes: Dictionary) -> PackedStri
 		found.append("%s: no %s room hosts the start room's kind '%s'%s." % [biome, _whose(content, start_kind), start_kind, _borrow_hint(content, start_kind)])
 	elif start.fills_with_enemies() and content.enemy_pool(biome, 0).is_empty():
 		found.append("%s: no enemy fights in %s to fill the start room." % [biome, biome])
-	elif start.fill == RoomKind.FILL_BOSS and content.boss_pool(biome, 0).is_empty():
+	elif start.fill == RoomKind.FILL_BOSS and foe_pool(content, start, 0).is_empty():
 		found.append("%s: no boss fights in %s to fill the start room." % [biome, biome])
-	elif start.fill == RoomKind.FILL_MINI_BOSS and content.mini_boss_pool(biome, 0).is_empty():
+	elif start.fill == RoomKind.FILL_MINI_BOSS and foe_pool(content, start, 0).is_empty():
 		found.append("%s: no mini boss fights in %s by depth 0 to fill the start room." % [biome, biome])
 	return found
 
@@ -557,13 +609,30 @@ func _biome_cannot_fill(content: RunContent, shapes: Dictionary, rule: KindRule)
 				return "no enemy fights in %s by depth %d" % [biome, from]
 		RoomKind.FILL_BOSS:
 			# The boss stands deepest, at the way's end: a way is fights_on_way + 1 rooms at least.
-			if content.boss_pool(biome, fights_on_way + 1).is_empty():
+			if foe_pool(content, of_kind, fights_on_way + 1).is_empty():
 				return "no boss fights in %s by depth %d (the shallowest the way's end may be)" % [biome, fights_on_way + 1]
 		RoomKind.FILL_MINI_BOSS:
 			# Any depth will do: a lair that cannot stand where it is rolled is its replaced line's room.
-			if content.mini_boss_pool(biome, EnemyBase.MOST_MIN_DEPTH).is_empty():
+			if foe_pool(content, of_kind, EnemyBase.MOST_MIN_DEPTH).is_empty():
 				return "no mini boss fights in %s" % biome
 	return ""
+
+
+## Who may fill a room of `of_kind` standing `depth` bridges deep, in id order: a boss's or a mini boss's
+## those its line names (`KindRule.foes`), else the biome's pool for its fill; empty for a kind no foe
+## fills. The one place a room's foes are asked for.
+func foe_pool(content: RunContent, of_kind: RoomKind, depth: int) -> Array[EnemyBase]:
+	match of_kind.fill:
+		RoomKind.FILL_ENEMIES, RoomKind.FILL_ELITES:
+			return content.enemy_pool(biome, depth)
+		RoomKind.FILL_BOSS, RoomKind.FILL_MINI_BOSS:
+			var line: KindRule = line_of(of_kind.id)
+			if line != null and not line.foes.is_empty():
+				return content.foes_named(line.foes, of_kind.fill)
+			if of_kind.fill == RoomKind.FILL_BOSS:
+				return content.boss_pool(biome, depth)
+			return content.mini_boss_pool(biome, depth, of_kind.home_first)
+	return [] as Array[EnemyBase]
 
 
 ## The table's line of kind `kind_id` (null: none).
@@ -576,8 +645,10 @@ func line_of(kind_id: StringName) -> KindRule:
 
 ## The biomes whose rooms host kind `kind_id` in this one: itself alone when a room of its own hosts
 ## the kind (whatever its sockets: a room of its own that does not fit is a problem to mend, never
-## filled over by a borrowed one), else those it `borrows` from.
+## filled over by a borrowed one), else those it `borrows` from. A kind that stands in another's rooms
+## (`RoomKind.hosted_as`) is asked for by that one.
 func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
+	kind_id = content.host_kind(kind_id)
 	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
 
 
@@ -622,6 +693,7 @@ func _whose_of(from: Array[StringName]) -> String:
 func _borrow_hint(content: RunContent, kind_id: StringName) -> String:
 	if not borrows.is_empty():
 		return ""
+	kind_id = content.host_kind(kind_id)
 	for room: RoomBase in content.rooms:
 		if room.biome == biome and not room.walkway and room.hosts(kind_id):
 			return ""
@@ -630,8 +702,9 @@ func _borrow_hint(content: RunContent, kind_id: StringName) -> String:
 
 ## The room templates (not walkways) that host `kind_id` in the biome (its own, or borrowed ones:
 ## `rooms_from`) and have `sockets` sockets at least, by their shapes in `shapes`, in id order; none with an island where
-## the rules say so (`with_isles`).
+## the rules say so (`with_isles`). A kind that stands in another's rooms (`RoomKind.hosted_as`) has that one's.
 func biome_templates(content: RunContent, shapes: Dictionary, kind_id: StringName, sockets: int) -> Array[RoomBase]:
+	kind_id = content.host_kind(kind_id)
 	var found: Array[RoomBase] = []
 	var from: Array[StringName] = rooms_from(content, kind_id)
 	for room: RoomBase in content.rooms:

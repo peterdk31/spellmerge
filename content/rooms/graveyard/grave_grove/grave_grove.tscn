@@ -40,20 +40,6 @@ colours = Array[StringName]([&"wood"])
 position = Vector2(384, 240)
 metadata/mote_source = SubResource("leaves")
 
-[node name="Moon1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(610, 250)
-metadata/light_tint = Color(0.72, 0.84, 1, 1)
-metadata/light_reach = 140.0
-metadata/light_strength = 0.32
-metadata/light_flicker = 0.0
-
-[node name="Moon2" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(330, 400)
-metadata/light_tint = Color(0.72, 0.84, 1, 1)
-metadata/light_reach = 120.0
-metadata/light_strength = 0.28
-metadata/light_flicker = 0.0
-
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Tree1" type="Node2D" parent="Props"]

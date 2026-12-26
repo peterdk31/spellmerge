@@ -1,7 +1,7 @@
 {
-	"about": "The graveyard's grass (docs/milestones/graveyard.md, GY8): grass by night, a cold greyed slate blue dark enough that bodies and shots stand out on it, in soft patches.",
-	"base": "#29333b",
-	"patches": {"colour": "#303b43", "scales": [90, 40, 18], "above": 0.5},
-	"speckle": [["#333f38", 0.02], ["#1e262e", 0.02]],
-	"fine": {"grains": [["#3c4953", "#202a31", 0.025]]}
+	"about": "The graveyard's grass in the last light (docs/milestones/graveyard.md, \"The last light\"): dead grass gone violet, dark enough that the strips of light on it, bodies and shots stand out, in soft patches.",
+	"base": "#3d2c49",
+	"patches": {"colour": "#453150", "scales": [90, 40, 18], "above": 0.5},
+	"speckle": [["#503a5a", 0.02], ["#2d2039", 0.03]],
+	"fine": {"grains": [["#503a5a", "#2d2039", 0.03]]}
 }

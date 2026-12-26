@@ -1,11 +1,11 @@
 {
-	"about": "The Spade's room, the graveyard's lair (docs/milestones/mini-bosses.md): a wide clear lawn with one grave dug and waiting, its stones and lanterns kept to the edges, so there is ground to dig. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_dug_ground.tscn and its art from this.",
+	"about": "The Spade's room, the graveyard's lair (docs/milestones/mini-bosses.md): a wide clear lawn with one grave dug and waiting, its stones and lanterns kept to the edges, so there is ground to dig. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_dug_ground.tscn and its art from this.",
 	"size": [
 		832,
 		544
 	],
 	"seed": 61,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

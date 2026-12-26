@@ -1,11 +1,11 @@
 {
-	"about": "The graveyard's shop: ten altars among old grave slabs, in four pairs and a pair in the middle, the trodden earth between them. The slabs stand beside the altars and never in front of one, however the room is mirrored. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_shop_ground.tscn and its art from this.",
+	"about": "The graveyard's shop: ten altars among old grave slabs, in four pairs and a pair in the middle, the trodden earth between them. The slabs stand beside the altars and never in front of one, however the room is mirrored. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_shop_ground.tscn and its art from this.",
 	"size": [
 		448,
 		320
 	],
 	"seed": 71,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

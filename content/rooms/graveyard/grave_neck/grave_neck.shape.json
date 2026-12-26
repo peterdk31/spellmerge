@@ -1,11 +1,11 @@
 {
-	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): two plots joined by a neck of ground, a lantern at each end of it. The west yard has the stones, the east one an old tree and open grass; who holds the neck holds both. Its outline a polygon, roughened once and held straight under its sockets. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws grave_neck_ground.tscn and its art from this.",
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): two plots joined by a neck of ground, a lantern at each end of it. The west yard has the stones, the east one an old tree and open grass; who holds the neck holds both. Its outline a polygon, roughened once and held straight under its sockets. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. An island in its corner across a moat of 56 px (docs/milestones/across-the-void.md), the last of its `pits`. tools/ground_shape.py draws grave_neck_ground.tscn and its art from this.",
 	"size": [
 		960,
 		512
 	],
 	"seed": 83,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"pit_edge": "crypt_pit",
 	"ground": "grave_turf",
 	"void": "wall",
@@ -3038,6 +3038,27 @@
 					76.0
 				]
 			]
+		},
+		{
+			"centre": [
+				700,
+				34
+			],
+			"radii": [
+				38,
+				25
+			],
+			"rough": [
+				[
+					26,
+					0.09
+				],
+				[
+					9,
+					0.05
+				]
+			],
+			"seed": 31
 		}
 	],
 	"areas": [
@@ -3122,7 +3143,21 @@
 	],
 	"pits": [
 		{
-			"centre": [748, 460], "shaft": [{"kind": "roots", "at": 36}, {"kind": "pillar", "at": 68}], "points": [
+			"centre": [
+				748,
+				460
+			],
+			"shaft": [
+				{
+					"kind": "roots",
+					"at": 36
+				},
+				{
+					"kind": "pillar",
+					"at": 68
+				}
+			],
+			"points": [
 				[
 					718,
 					488

@@ -1,11 +1,11 @@
 {
-	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): a plot behind an iron fence in the middle, a gap in its north and one in its south. The fence stops feet and no shot, so who holds the plot is hard to reach and easy to hit. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_plot_ground.tscn and its art from this.",
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): a plot behind an iron fence in the middle, a gap in its north and one in its south. The fence stops feet and no shot, so who holds the plot is hard to reach and easy to hit. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_plot_ground.tscn and its art from this.",
 	"size": [
 		768,
 		512
 	],
 	"seed": 37,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,
@@ -52,6 +52,11 @@
 				736,
 				130,
 				18
+			],
+			[
+				384,
+				34,
+				32
 			]
 		],
 		"clear": {

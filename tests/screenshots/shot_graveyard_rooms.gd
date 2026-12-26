@@ -13,10 +13,15 @@ extends "res://tests/support/screenshot.gd"
 ## (bodies lifted out of it as much more) and names the
 ## pictures `<id>_rest_<percent>`, for a choice between looks. A fight is played from one seed, so two
 ## runs of a room show the same moment.
+## `--rest` leaves the fights out, `--frames=<n>` takes them n steps in, `--over=<px>` shows that much past the north
+## edge (what stands behind a room), and `--mirror=1` (across), `2` (down) or `3` (both) lays the rest pictures so
+## (`<id>_rest_m<n>`; empty rooms, and no fights).
 
 ## Frames the room settles for its rest picture, and the fight runs for its own.
 const REST_FRAMES: int = 120
 const FIGHT_FRAMES: int = 240
+## Frames drawn before a picture (`_pass`).
+const DRAWN: int = 24
 const BUDGET: int = 18
 const FIGHT_SEED: int = 5
 const ELITE_CARDS: Array[StringName] = [&"faster", &"bigger", &"pierce", &"homing"]
@@ -25,6 +30,11 @@ const ELITE_CARDS: Array[StringName] = [&"faster", &"bigger", &"pierce", &"homin
 var _ambient: float = -1.0
 var _biome: StringName = &"graveyard"
 var _named: String = ""
+## What the other arguments named (the class doc).
+var _fight_frames: int = FIGHT_FRAMES
+var _rest_only: bool = false
+var _over: float = 0.0
+var _mirror: int = 0
 
 var _flow: Node = null
 var _input: Node = null
@@ -47,6 +57,15 @@ func take() -> void:
 		only = word.trim_prefix("--room=").split(",") if word.begins_with("--room=") else only
 		if word.begins_with("--biome="):
 			_biome = StringName(word.trim_prefix("--biome="))
+		_rest_only = _rest_only or word == "--rest"
+		if word.begins_with("--over="):
+			_over = word.trim_prefix("--over=").to_float()
+		if word.begins_with("--frames="):
+			_fight_frames = word.trim_prefix("--frames=").to_int()
+		if word.begins_with("--mirror="):
+			_mirror = word.trim_prefix("--mirror=").to_int()
+			_named = "_m%d" % _mirror
+			_rest_only = true
 		if word.begins_with("--ambient="):
 			_ambient = word.trim_prefix("--ambient=").to_float()
 			_named = "_%d" % roundi(_ambient * 100.0)
@@ -59,9 +78,9 @@ func take() -> void:
 		var kind: RoomKind = _kind_of(room)
 		var special: bool = RoomKind.SPECIAL_FILLS.has(kind.fill)
 		await _rest(room, kind.fill if special else RoomKind.FILL_NONE)
-		if special:
+		if special and _mirror == 0:
 			save(await grab(), "%s_open%s" % [room.id, _named])
-		elif kind.holds_fight():
+		elif kind.holds_fight() and not _rest_only:
 			await _fight(room, kind.fill)
 
 
@@ -78,20 +97,21 @@ func _rest(room: RoomBase, fill: StringName) -> void:
 	var feel: Node = root.get_node("Feel")
 	var size: Vector2 = room.places().size
 	var wizard := _flow.call("get_wizard", 0) as Actor
-	var middle: Vector2 = wizard.global_position - room.places().player_spawns[0] + size * 0.5
+	var spawn: Vector2 = room.places().placed_in(Vector2.ZERO, _mirror, size).player_spawns[0]
+	var middle: Vector2 = wizard.global_position - spawn + size * 0.5
 	_wizards(false)
-	await settle(REST_FRAMES)
+	await _pass(REST_FRAMES)
 	# Feel held for the picture: its party camera eases the zoom back every frame.
 	feel.set_process(false)
-	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / size.y) * float(PictureGrid.scale_in(root)))
-	camera.position = middle
+	camera.zoom = Vector2.ONE * (minf(640.0 / size.x, 360.0 / (size.y + _over)) * float(PictureGrid.scale_in(root)))
+	camera.position = middle - Vector2(0.0, _over * 0.5)
 	_hud(false)
 	await settle(2)
 	save(await grab(), "%s_rest%s" % [room.id, _named])
 	_hud(true)
 	_wizards(true)
 	feel.set_process(true)
-	await settle(REST_FRAMES)
+	await _pass(REST_FRAMES)
 
 
 func _fight(room: RoomBase, fill: StringName) -> void:
@@ -99,18 +119,32 @@ func _fight(room: RoomBase, fill: StringName) -> void:
 		return
 	for seat in 4:
 		_input.call("send_virtual", seat, &"staff_1", 1.0)
-	for frame in FIGHT_FRAMES:
+	for frame in _fight_frames:
 		for seat in 4:
 			_input.call("send_virtual_aim", seat, _aim(seat))
+		RenderingServer.render_loop_enabled = _fight_frames - frame <= DRAWN
 		await physics_frame
 	save(await grab(), "%s_fight%s" % [room.id, _named])
 	for seat in 4:
 		_input.call("send_virtual", seat, &"staff_1", 0.0)
 
 
+## `room` alone, laid as `--mirror` says, nobody in it.
+func _start_mirrored(room: RoomBase) -> bool:
+	var map := BiomeMap.new()
+	map.add_room(room.id, Vector2.ZERO, _mirror)
+	map.work_out_depths()
+	if not _flow.call("start_biome", 0, map, [] as Array[RoomFight]) or not await wait_for(func() -> bool: return _flow.call("get_wizard", 0) != null, 600):
+		fail("%s did not start" % room.id)
+		return false
+	return true
+
+
 ## A run of `room` alone, filled by `fill`.
 func _start(room: RoomBase, fill: StringName) -> bool:
 	_flow.call("stop_run")
+	if _mirror > 0:
+		return await _start_mirrored(room)
 	var copy := room.duplicate() as RoomBase
 	copy.id = StringName("%s_%s" % [room.id, fill])
 	if _ambient >= 0.0:
@@ -155,6 +189,15 @@ func _aim(seat: int) -> Vector2:
 			nearest = to.length()
 			way = to.normalized()
 	return way
+
+
+## `frames` steps of the game, drawn only at the end: `DRAWN` of them, for a floor is baked a tile a drawn frame. It
+## needs `--fixed-fps` (as every shot is run), so a step is a step drawn or not; take it out if the game gets GPU particles.
+func _pass(frames: int) -> void:
+	RenderingServer.render_loop_enabled = false
+	await settle(maxi(frames - DRAWN, 1))
+	RenderingServer.render_loop_enabled = true
+	await settle(DRAWN)
 
 
 func _wizards(shown: bool) -> void:

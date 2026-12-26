@@ -1,11 +1,11 @@
 {
-	"about": "The graveyard's Spellmerger: a round clearing of trodden earth, old graves in a ring round the merging stone in its middle (Flow stands it there), one dead tree leaning over them and a pale shaft of light on the stone. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_spellmerger_ground.tscn and its art from this.",
+	"about": "The graveyard's Spellmerger: a round clearing of trodden earth, old graves in a ring round the merging stone in its middle (Flow stands it there), one dead tree leaning over them and a pale shaft of light on the stone. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_spellmerger_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320
 	],
 	"seed": 73,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

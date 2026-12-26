@@ -1,0 +1,30 @@
+{
+	"about": "The edge of a floating plot of the graveyard (docs/milestones/graveyard.md, \"The last light\"): the crypt's broken lip and hanging rock (content/edges/crypt_edge), in dark violet earth. The edge stays an invisible wall (a room's shape keeps its void a wall).",
+	"full_width": 12,
+	"deep": "#0c0712",
+	"lip": {
+		"width": 2,
+		"shades": ["#2a1c33", "#6d4256"],
+		"pebbles": {
+			"every": 9,
+			"shades": ["#2a1c33", "#3a2540", "#6d4256"]
+		},
+		"rubble": {
+			"every": 6,
+			"sizes": [1, 3],
+			"shades": ["#2a1c33", "#3a2540", "#6d4256"]
+		}
+	},
+	"rock": {
+		"depth": [16, 40],
+		"shades": ["#2a1c33", "#3a2540"],
+		"strata": "#0c0712",
+		"roots": "wood.shadow"
+	},
+	"rim": {
+		"kind": "pit_dust",
+		"per_100px": 3,
+		"every": 6,
+		"colours": ["stone", "bone"]
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"about": "The sun is gone here, and one giant still holds a light. Its eyes are shut; everything in the room has turned to face it.",
+	"ghost": [
+		112
+	],
+	"rays": [
+		["wide", -30],
+		["thin", -13],
+		["wide", 4],
+		["thin", 19],
+		["wide", 33],
+		["wide", 48],
+		["thin", 59],
+		["wide", 69]
+	]
+}

@@ -1,11 +1,11 @@
 {
-	"about": "A secret room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): the floor of a gravedigger's hut nobody remembers, its walls long gone, the crates and the spade left as they were; a rift may stand behind it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_hut_ground.tscn and its art from this.",
+	"about": "A secret room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): the floor of a gravedigger's hut nobody remembers, its walls long gone, the crates and the spade left as they were; a rift may stand behind it. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_hut_ground.tscn and its art from this.",
 	"size": [
 		320,
 		320
 	],
 	"seed": 151,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

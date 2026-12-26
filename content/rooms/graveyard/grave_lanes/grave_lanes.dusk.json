@@ -1,0 +1,54 @@
+{
+	"about": "A procession along the edge, small staffs in one long file, all leaning the way they walk, behind the giant crook that waits for them by its open grave.",
+	"sun": [300, -330],
+	"sky": [40, 920],
+	"far": [
+		["ring", 96],
+		["leaf", 128],
+		["moon", 160],
+		["star", 196],
+		["claw", 232],
+		["crook", 268],
+		["ring", 304],
+		["leaf", 340],
+		["moon", 470],
+		["star", 504],
+		["claw", 540],
+		["crook", 578],
+		["ring", 700],
+		["leaf", 736],
+		["moon", 772],
+		["star", 806],
+		["claw", 840],
+		["crook", 872]
+	],
+	"mid": [
+		["crook_r", 112],
+		["leaf_r", 168],
+		["star_r", 224],
+		["moon_r", 280],
+		["claw_r", 336],
+		["ring_r", 486],
+		["leaf_r", 542],
+		["crook_r", 706],
+		["moon_r", 762],
+		["star_r", 818],
+		["claw_r", 866]
+	],
+	"great": [
+		["leaf_r", 196],
+		["claw_r", 792]
+	],
+	"lanes": [
+		["wide", 104],
+		["thin", 160],
+		["wide", 252],
+		["broad", 334],
+		["broad", 470],
+		["wide", 552],
+		["thin", 606],
+		["broad", 672],
+		["thin", 748],
+		["wide", 850]
+	]
+}

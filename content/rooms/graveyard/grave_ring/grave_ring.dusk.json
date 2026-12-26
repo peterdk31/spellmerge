@@ -1,0 +1,41 @@
+{
+	"about": "The wood stands round the clearing as the stones do, and bows out of the way of the giant in the bay: its star's shade falls right over the open grave.",
+	"sun": [352, -330],
+	"sky": [96, 608],
+	"far": [
+		["star", 150, 102],
+		["claw", 176, 86],
+		["crook", 204, 73],
+		["ring", 230, 63],
+		["leaf", 256, 55],
+		["moon", 282, 49],
+		["star", 424, 50],
+		["claw", 450, 56],
+		["crook", 476, 63],
+		["ring", 504, 74],
+		["leaf", 530, 87],
+		["moon", 556, 103]
+	],
+	"mid": [
+		["crook_l", 164, 94],
+		["ring_r", 216, 69],
+		["leaf_l", 268, 53],
+		["moon_r", 438, 54],
+		["star_l", 490, 69],
+		["claw_r", 542, 95]
+	],
+	"great": [
+		["leaf_l", 188, 83],
+		["crook_l", 246, 61],
+		["claw_r", 458, 61],
+		["ring_r", 516, 83]
+	],
+	"lanes": [
+		["wide", 150],
+		["wide", 218],
+		["broad", 300],
+		["broad", 404],
+		["wide", 486],
+		["wide", 552]
+	]
+}

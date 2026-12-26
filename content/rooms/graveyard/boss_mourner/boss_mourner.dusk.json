@@ -1,0 +1,50 @@
+{
+	"about": "Every staff bows towards the gap in the middle, where the widest light falls on the hall's floor: the wood mourns with it.",
+	"sun": [336, -310],
+	"sky": [30, 642],
+	"far": [
+		["claw", 78],
+		["crook", 106],
+		["ring", 136],
+		["leaf", 166],
+		["moon", 198],
+		["star", 230],
+		["claw", 262],
+		["crook", 290],
+		["ring", 400],
+		["leaf", 430],
+		["moon", 462],
+		["star", 494],
+		["claw", 526],
+		["crook", 556],
+		["ring", 588]
+	],
+	"mid": [
+		["moon_r", 92],
+		["leaf_r", 150],
+		["claw_r", 208],
+		["ring_r", 258],
+		["star_l", 416],
+		["crook_l", 470],
+		["moon_l", 524],
+		["leaf_l", 582]
+	],
+	"great": [
+		["crook_r", 118],
+		["ring_r", 182],
+		["star_r", 242],
+		["claw_l", 434],
+		["moon_l", 494],
+		["crook_l", 556]
+	],
+	"lanes": [
+		["thin", 86],
+		["wide", 150],
+		["wide", 212],
+		["broad", 314],
+		["broad", 364],
+		["wide", 464],
+		["wide", 526],
+		["thin", 590]
+	]
+}

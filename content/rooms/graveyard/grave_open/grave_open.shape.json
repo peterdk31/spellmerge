@@ -1,11 +1,11 @@
 {
-	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): open ground, three graves dug and waiting in a ring round a lantern, a stone at the head of each and no other cover. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_open_ground.tscn and its art from this.",
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): open ground, three graves dug and waiting in a ring round a lantern, a stone at the head of each and no other cover. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_open_ground.tscn and its art from this.",
 	"size": [
 		736,
 		448
 	],
 	"seed": 41,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

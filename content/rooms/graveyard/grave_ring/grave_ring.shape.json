@@ -1,11 +1,11 @@
 {
-	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): a round clearing, bare earth with a pale shaft of light on it, a ring of stones round it that all look inward. Cover on the rim, none in the middle. Its outline an oval, roughened once and held straight under its sockets. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_ring_ground.tscn and its art from this.",
+	"about": "A fight room of the graveyard (docs/milestones/graveyard.md, GY8): a round clearing, bare earth with a pale shaft of light on it, a ring of stones round it that all look inward. Cover on the rim, none in the middle. Its outline an oval, roughened once and held straight under its sockets. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_ring_ground.tscn and its art from this.",
 	"size": [
 		704,
 		576
 	],
 	"seed": 103,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,
@@ -1917,6 +1917,27 @@
 					284.1
 				]
 			]
+		},
+		{
+			"centre": [
+				352,
+				38
+			],
+			"radii": [
+				40,
+				27
+			],
+			"rough": [
+				[
+					26,
+					0.09
+				],
+				[
+					9,
+					0.05
+				]
+			],
+			"seed": 31
 		}
 	],
 	"areas": [

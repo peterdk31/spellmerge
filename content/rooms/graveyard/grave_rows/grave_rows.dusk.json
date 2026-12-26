@@ -1,0 +1,56 @@
+{
+	"about": "The wood in ranks as even as the graves: a great staff over each gap between the stones, the light in even strips down the rows.",
+	"sun": [490, -310],
+	"sky": [40, 792],
+	"far": [
+		["crook", 90],
+		["ring", 122],
+		["leaf", 150],
+		["moon", 186],
+		["star", 214],
+		["claw", 252],
+		["crook", 280],
+		["ring", 318],
+		["leaf", 352],
+		["moon", 474],
+		["star", 506],
+		["claw", 540],
+		["crook", 578],
+		["ring", 610],
+		["leaf", 646],
+		["moon", 680],
+		["star", 712],
+		["claw", 748]
+	],
+	"mid": [
+		["claw_l", 104],
+		["crook_r", 166],
+		["ring_l", 234],
+		["leaf_r", 300],
+		["moon_l", 368],
+		["star_r", 464],
+		["claw_l", 530],
+		["crook_r", 598],
+		["ring_l", 664],
+		["leaf_r", 730]
+	],
+	"great": [
+		["ring", 128],
+		["moon_l", 206],
+		["star", 284],
+		["claw", 560],
+		["crook_r", 640],
+		["leaf", 716]
+	],
+	"lanes": [
+		["wide", 92],
+		["broad", 168],
+		["wide", 246],
+		["broad", 346],
+		["wide", 424],
+		["wide", 484],
+		["broad", 604],
+		["wide", 678],
+		["thin", 756]
+	]
+}

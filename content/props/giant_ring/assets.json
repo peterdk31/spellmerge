@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/props/giant_ring/giant_ring@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/graveyard_dusk_art.py from the graveyard's own staff heads, on tools/sprite_rules.py; new at 2x detail, 2026-12-26)",
+			"prompt": "A giant dead staff standing in a heap of earth, seen against the last light: a ring broken open round a dead stone, two eyes shut in the burl under it, a keepsake on its shaft. Nearly one dark violet, a bone-white line along what faces up. 64x114 units at 2x detail for a top-down pixel game, every pixel fully clear or fully opaque; no crosses or other religious signs."
+		}
+	]
+}

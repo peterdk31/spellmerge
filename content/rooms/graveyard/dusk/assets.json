@@ -1,0 +1,166 @@
+{
+	"assets": [
+		{
+			"path": "content/rooms/graveyard/dusk/ghost_pool@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "Pale ghost light on the ground round a staff's foot, soft at its edge. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/lane_broad@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "A strip of pale violet evening light over the ground, in long streaks, wider and fainter the farther it falls. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/lane_thin@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "A strip of pale violet evening light over the ground, in long streaks, wider and fainter the farther it falls. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/lane_wide@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "A strip of pale violet evening light over the ground, in long streaks, wider and fainter the farther it falls. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/ray_thin@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "A ray of pale ghost light over the ground, wider and fainter the farther it falls. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/ray_wide@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "A ray of pale ghost light over the ground, wider and fainter the farther it falls. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_claw@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a claw for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_crook@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a crook for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_leaf@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a leaf for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_moon@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a moon for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_ring@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a ring for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_ring_falling_r@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a ring for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_roof@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a hut's roof throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_snapped@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant staff snapped in half throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_star@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a star for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_star_falling_l@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead staff with a star for a head throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/shade_tree@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The long shade a giant dead tree throws over the ground, away from its foot, a flat dark violet thinning out towards its end. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
+		},
+		{
+			"path": "content/rooms/graveyard/dusk/wood@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/graveyard_dusk_art.py from rules of its own; new at 2x detail, 2026-12-26)",
+			"prompt": "The wood of giant dead staffs behind a graveyard and the last light of a sunken sun, on one sheet: six heads (a claw, a crook, a leaf, a moon, a ring, a star) in three ranks, the farther the smaller and paler, dark violet against the light with a bone-white line along what faces up; a dead tree, a hut's roof, a snapped shaft, two falling staffs; three pieces of a violet sky with a thin red line at its foot; and one giant staff, its eyes shut, a pale ghost light still in its broken ring. One picture at 2x detail for a top-down pixel game; no crosses or other religious signs."
+		}
+	]
+}

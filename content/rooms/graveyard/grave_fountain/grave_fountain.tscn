@@ -17,6 +17,55 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
 [ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
 [ext_resource type="PackedScene" path="res://content/rooms/decor/beam.tscn" id="beam"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/wood@2x.png" id="dusk_wood"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ghost_pool@2x.png" id="dusk_ghost_pool"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ray_wide@2x.png" id="dusk_ray_wide"]
+[ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ray_thin@2x.png" id="dusk_ray_thin"]
+
+[sub_resource type="AtlasTexture" id="dusk_1"]
+atlas = ExtResource("dusk_ghost_pool")
+region = Rect2(0, 0, 600, 336)
+margin = Rect2(0, 0, 410, 536)
+
+[sub_resource type="AtlasTexture" id="dusk_2"]
+atlas = ExtResource("dusk_ray_wide")
+region = Rect2(0, 0, 192, 1040)
+margin = Rect2(0, 580, 740, 580)
+
+[sub_resource type="AtlasTexture" id="dusk_3"]
+atlas = ExtResource("dusk_ray_thin")
+region = Rect2(0, 0, 98, 880)
+margin = Rect2(0, 224, 572, 224)
+
+[sub_resource type="AtlasTexture" id="dusk_4"]
+atlas = ExtResource("dusk_ray_wide")
+region = Rect2(0, 0, 192, 1040)
+margin = Rect2(0, 246, 356, 246)
+
+[sub_resource type="AtlasTexture" id="dusk_5"]
+atlas = ExtResource("dusk_ray_thin")
+region = Rect2(0, 0, 98, 880)
+margin = Rect2(0, 20, 138, 20)
+
+[sub_resource type="AtlasTexture" id="dusk_6"]
+atlas = ExtResource("dusk_ray_wide")
+region = Rect2(0, 0, 192, 1040)
+margin = Rect2(74, 172, 74, 172)
+
+[sub_resource type="AtlasTexture" id="dusk_7"]
+atlas = ExtResource("dusk_ray_wide")
+region = Rect2(0, 0, 192, 1040)
+margin = Rect2(296, 222, 296, 222)
+
+[sub_resource type="AtlasTexture" id="dusk_8"]
+atlas = ExtResource("dusk_ray_thin")
+region = Rect2(0, 0, 98, 880)
+margin = Rect2(446, 132, 446, 132)
+
+[sub_resource type="AtlasTexture" id="dusk_9"]
+atlas = ExtResource("dusk_ray_wide")
+region = Rect2(0, 0, 192, 1040)
+margin = Rect2(570, 382, 570, 382)
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -38,15 +87,101 @@ colours = Array[StringName]([&"wood"])
 position = Vector2(224, 192)
 metadata/mote_source = SubResource("leaves")
 
-[node name="Moon1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(110, 250)
-metadata/light_tint = Color(0.72, 0.84, 1, 1)
-metadata/light_reach = 110.0
-metadata/light_strength = 0.28
-metadata/light_flicker = 0.0
-
 [node name="Beam" parent="Decor" instance=ExtResource("beam")]
 position = Vector2(224, 190)
+
+[node name="Behind" type="Sprite2D" parent="."]
+z_index = -60
+position = Vector2(223.5, 191.5)
+
+[node name="Piece1" type="Sprite2D" parent="Behind"]
+texture_filter = 1
+position = Vector2(-102, -238.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dusk_wood")
+region_enabled = true
+region_rect = Rect2(0, 286, 188, 240)
+
+[node name="Piece2" type="Sprite2D" parent="Behind"]
+texture_filter = 1
+position = Vector2(-102.5, -216.5)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dusk_wood")
+region_enabled = true
+region_rect = Rect2(0, 0, 120, 284)
+
+[node name="Light" type="Marker2D" parent="Behind" groups=["light_spot"]]
+position = Vector2(-102.1, -238.5)
+metadata/light_tint = Color(0.95, 1, 0.8, 1)
+metadata/light_reach = 250.0
+metadata/light_strength = 0.85
+metadata/light_flicker = 0.0
+
+[node name="Lying" type="Node2D" parent="."]
+z_index = -2
+
+[node name="Dusk1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = 0
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_1")
+
+[node name="Dusk2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = 0.5236
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_2")
+
+[node name="Dusk3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = 0.2269
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_3")
+
+[node name="Dusk4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = -0.0698
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_4")
+
+[node name="Dusk5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = -0.3316
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_5")
+
+[node name="Dusk6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = -0.576
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_6")
+
+[node name="Dusk7" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = -0.8378
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_7")
+
+[node name="Dusk8" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = -1.0297
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_8")
+
+[node name="Dusk9" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(224, 192)
+rotation = -1.2043
+scale = Vector2(0.5, 0.5)
+texture = SubResource("dusk_9")
 
 [node name="Props" type="Node2D" parent="."]
 

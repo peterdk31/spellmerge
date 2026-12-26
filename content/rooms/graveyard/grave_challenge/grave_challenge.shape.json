@@ -1,11 +1,11 @@
 {
-	"about": "The graveyard's challenge room: a plot between two old iron fences, each running from lip to lip across its north and its south with one gap before the doorway there, old graves lining its sides. Its sides are the drop, so with its one bridge it has one way in. The fences stop feet and no shot; inside, four graves for cover and open ground between them for a fight of elites. The lip is held straight where the fences meet it. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_challenge_ground.tscn and its art from this.",
+	"about": "The graveyard's challenge room: a plot between two old iron fences, each running from lip to lip across its north and its south with one gap before the doorway there, old graves lining its sides. Its sides are the drop, so with its one bridge it has one way in. The fences stop feet and no shot; inside, four graves for cover and open ground between them for a fight of elites. The lip is held straight where the fences meet it. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_challenge_ground.tscn and its art from this.",
 	"size": [
 		640,
 		448
 	],
 	"seed": 83,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

@@ -10,13 +10,13 @@
 			"prompt": "A grey stone statue of a bearded wizard without his hat, tipping it over a round bowl at his feet; moss. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/props/garden_spout/stream@2x.png",
+			"path": "content/props/garden_spout/water@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_things_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "A thin stream of water falling from the hat into the bowl, four pictures side by side. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "The bowl's water as a map: how far in from its bank each pixel lies and where shade falls on it. Never shown; gameplay/feel/basin_water.gdshader draws the water from it."
 		}
 	]
 }

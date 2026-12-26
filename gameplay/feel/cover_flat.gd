@@ -59,6 +59,17 @@ var _rows: int = 0
 ## how soon after a cell must begin to dry to go as the sea's water does (the cover steps in between).
 var _drained_at: PackedFloat32Array = PackedFloat32Array()
 const NEVER: float = -1.0e6
+## The rings on its water (the shader's `rings`): how many at once, how long one lasts (s), how far one runs (px) and how
+## near an old one a new one may start.
+const RINGS: int = 6
+const RING_SECONDS: float = 1.1
+const RING_REACH: float = 15.0
+const RING_APART: float = 11.0
+## How soon one standing still makes another (s).
+const RING_AGAIN: float = 2.4
+var _rings: PackedVector4Array = PackedVector4Array()
+var _rings_shown: int = 0
+var _ring_next: int = 0
 const DRAIN_SECONDS: float = 0.25
 ## The puddles' distances (`depths`), their picture and whether a change of what is drawn wants them
 ## worked out again at the next `hand`; the work's lists, made once a lay.
@@ -410,6 +421,31 @@ func _flood(start: int, mark: int, most: float) -> float:
 	return found
 
 
+## Something touched the water at the world point `at`: a ring runs out from there to `reach` px, unless one
+## did within `again` seconds.
+func ring(at: Vector2, now: float, reach: float, again: float) -> void:
+	if _rings.is_empty():
+		_rings.resize(RINGS)
+		_rings.fill(Vector4(0.0, 0.0, NEVER, 0.0))
+	for old in _rings:
+		if now - old.z < again and Vector2(old.x, old.y).distance_squared_to(at) < RING_APART * RING_APART:
+			return
+	_rings[_ring_next] = Vector4(at.x, at.y, now, reach)
+	_ring_next = (_ring_next + 1) % RINGS
+	_rings_shown = RINGS
+	ViewReadersScript.set_uniform(material as ShaderMaterial, &"rings", _rings)
+	ViewReadersScript.set_uniform(material as ShaderMaterial, &"ring_count", RINGS)
+
+
+## The rings have run out by `now`: no pixel asks for them again until the next.
+func _end_rings(now: float) -> void:
+	for old in _rings:
+		if now - old.z <= RING_SECONDS:
+			return
+	_rings_shown = 0
+	ViewReadersScript.set_uniform(material as ShaderMaterial, &"ring_count", 0)
+
+
 ## The sea draws back from cell `cell` at `now`: the water it left there, if it goes now, goes with the sea's.
 func drain(cell: int, now: float) -> void:
 	if cell >= 0 and cell < _drained_at.size():
@@ -551,7 +587,7 @@ func _drop_glowing(at: int) -> void:
 
 ## Whether `hand` would hand nothing over but the clock: nothing changed since, no water still easing.
 func is_settled() -> bool:
-	return not (_shape_dirty or _box_moved or _dirty or _open.is_easing())
+	return not (_rings_shown > 0 or _shape_dirty or _box_moved or _dirty or _open.is_easing())
 
 
 ## Settled until Feel's clock `now`, its frames not handed: water that changes next eases from then.
@@ -563,6 +599,8 @@ func still_until(now: float) -> void:
 ## when a cell changed.
 func hand(now: float) -> void:
 	CoverClockScript.hand(now)
+	if _rings_shown > 0:
+		_end_rings(now)
 	if _shape_dirty:
 		_shape_dirty = false
 		_work_depths()

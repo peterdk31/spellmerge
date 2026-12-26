@@ -3,10 +3,31 @@
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
 [ext_resource type="Resource" path="res://content/props/garden_wall/garden_wall_states.tres" id="states"]
 [ext_resource type="Texture2D" path="res://content/props/garden_pond/still@2x.png" id="still"]
-[ext_resource type="Texture2D" path="res://content/props/garden_pond/ripples@2x.png" id="ripples"]
+[ext_resource type="Texture2D" path="res://content/props/garden_pond/water@2x.png" id="map"]
+[ext_resource type="Script" path="res://core/base/basin_water.gd" id="basin"]
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+
+[sub_resource type="Resource" id="basin_water"]
+script = ExtResource("basin")
+rim = Color(0.435, 0.624, 0.627, 1)
+thin = Color(0.141, 0.314, 0.353, 1)
+shallow = Color(0.090, 0.227, 0.282, 1)
+deep = Color(0.043, 0.106, 0.165, 1)
+light = Color(0.357, 0.561, 0.533, 0.42)
+shade = Color(0.039, 0.078, 0.125, 0.6)
+shelf = 4.0
+reach = 46.0
+line = 0.9
+thread = 0.45
+mesh = 0.05
+calm = 0.6
+moon = Vector4(-6, -8, 13, 0)
+moon_light = Color(0.839, 0.933, 0.957, 1)
+window_a = Vector4(-32, -54, 46, 4)
+window_b = Vector4(34, -52, 46, 4)
+window_light = Color(0.949, 0.690, 0.251, 0.85)
 
 [sub_resource type="Resource" id="body"]
 script = ExtResource("layer")
@@ -16,12 +37,10 @@ drawn = 2
 
 [sub_resource type="Resource" id="glints"]
 script = ExtResource("layer")
-texture = ExtResource("ripples")
+texture = ExtResource("map")
+water = SubResource("basin_water")
 offset = Vector2(0, 2)
 drawn = 2
-pulse = 0.8
-motion_seconds = 4.5
-bob = 0.5
 
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("look")

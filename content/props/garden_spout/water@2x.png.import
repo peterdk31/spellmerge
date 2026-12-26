@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b17q5sqyvsu3c"
-path="res://.godot/imported/stream@2x.png-ff4b346b286858327f407398724f35b6.ctex"
+uid="uid://bou1mtv1mlku1"
+path="res://.godot/imported/water@2x.png-b40eafcbe4f624be04b1dcbf3084ed5a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/garden_spout/stream@2x.png"
-dest_files=["res://.godot/imported/stream@2x.png-ff4b346b286858327f407398724f35b6.ctex"]
+source_file="res://content/props/garden_spout/water@2x.png"
+dest_files=["res://.godot/imported/water@2x.png-b40eafcbe4f624be04b1dcbf3084ed5a.ctex"]
 
 [params]
 

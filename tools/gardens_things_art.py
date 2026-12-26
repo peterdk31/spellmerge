@@ -37,6 +37,8 @@ GREY, WOOD, WATER = PALETTE["Slate"], PALETTE["Wood"], PALETTE["Water"]
 
 # How far from its middle the pond's stones reach, and how wide they are (world units).
 POND, RIM = 72, 8
+# Its lily pads: where from its middle, how big and which way each is slit.
+PADS = [(-34, -20, 9, 0.1), (-22, -32, 7, 0.6), (-40, -4, 6, 0.8), (30, 26, 9, 0.35), (42, 12, 6, 0.9), (16, 38, 6, 0.55)]
 ROOM = 2
 
 
@@ -54,7 +56,7 @@ def _round(draw: Callable[[float, float, float, float], str | None]) -> Canvas:
 def pond() -> Canvas:
     """A round basin set in the ground: a ring of dressed stones, dark still water, lily pads and a few leaves on it."""
     dice = _dice(4, 11)
-    pads = [(-34, -20, 9, 0.1), (-22, -32, 7, 0.6), (-40, -4, 6, 0.8), (30, 26, 9, 0.35), (42, 12, 6, 0.9), (16, 38, 6, 0.55)]
+    pads = PADS
     drift = [(dice.uniform(-50, 50), dice.uniform(-50, 50)) for _ in range(14)]
 
     def at(dx: float, dy: float, far: float, way: float) -> str | None:
@@ -75,43 +77,48 @@ def pond() -> Canvas:
             near = math.hypot(ox, oy)
             turn = (math.atan2(oy, ox) / math.tau - slit) % 1.0
             if near < size and 0.05 < turn < 0.95:
-                return YEW[0] if near > size - 0.8 else MOONLIGHT[0] if near > size - 1.8 and ox + oy < 0 else YEW[2]
-            if math.hypot(ox - 1.5, oy - 2.0) < size:
-                return OUTLINE
+                return YEW[0] if near > size - 0.6 else MOONLIGHT[1] if near > size - 1.5 and ox + oy < -2 else PALETTE["Leaf"][0] if (turn * 9) % 1.0 < 0.12 else MOONLIGHT[0]
         for lx, ly in drift:
             if abs(dx - lx) < 1.1 and abs(dy - ly) < 0.6:
                 return WOOD[2] if dx < lx else WOOD[1]
-        # The rim's shade lies on the water along the west and north; the night lies in the rest, and in it the moon,
-        # drawn out by the ripples.
-        if math.hypot(dx - 6.0, dy - 3.0) > inner:
-            return OUTLINE
-        sway = 2.6 * math.sin(dy * 0.8) + 1.6 * math.sin(dy * 0.31 + 1.0)
-        moon = math.hypot(dx + 4.0 + sway * (0.3 + max(0.0, dy + 10) * 0.05), (dy + 12.0) * 0.96)
-        if moon < 15.0 and (math.floor(dy * 2) % 7 < 5 or moon < 8.0):
-            return MOONLIGHT[2 if moon < 12.0 else 1]
-        if dy > 4.0 and abs(dx + 4.0 + sway * 2.0) < 13.0 - (dy - 4.0) * 0.18 and math.floor(dy * 2) % 9 < 3:
-            return MOONLIGHT[1 if dy < 24 else 0]
-        band = dy + 4.0 * math.sin(dx * 0.09 + dy * 0.05)
-        if band % 13 < 0.55 and (dx * 0.7 + dy * 3.1) % 23 < 12:
-            return YEW[2]
-        return YEW[0] if far > inner - 14 else YEW[1] if band % 26 < 9 else YEW[0]
+        return None  # the water: worked out as it is drawn (gameplay/feel/basin_water.gdshader), from `pond_map`
 
     return _round(at)
 
 
-def ripples() -> Canvas:
-    """The light the water throws back: short glints, brightest in the moon's quarter."""
-    dice = _dice(9, 3)
-    glints = [(dice.uniform(-54, 54), dice.uniform(-54, 54), dice.uniform(3, 9)) for _ in range(46)]
-    rows = _round(lambda *_: None)
-    side = rows.width
-    for gx, gy, long in glints:
-        if math.hypot(gx, gy) > POND - RIM - 12:
-            continue
-        tone = MOONLIGHT[1 if gx + gy > 10 else 0]
-        for i in range(round(long * 2)):
-            rows.pixels[round(gy * 2 + side / 2)][round(gx * 2 + side / 2 - long) + i] = tone
-    return rows
+def water_map(picture: Canvas, inside: Callable[[float, float], bool], shades: Callable[[float, float], bool]) -> Canvas:
+    """Where `picture` (at 2x) leaves water inside its basin (`BasinWater`): red how far in from the bank (4 a world
+    unit, at most 63), green whether shade lies on it. No picture of its own, so its colours are no palette's."""
+    high, wide = len(picture.pixels), len(picture.pixels[0])
+    wet = [[inside(x / 2, y / 2) and picture.pixels[y][x] is None for x in range(wide)] for y in range(high)]
+    dry = [(x, y) for y in range(high) for x in range(wide) if not wet[y][x] and any(
+        0 <= y + b < high and 0 <= x + a < wide and wet[y + b][x + a] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))]
+    found = Canvas(wide, high)
+    for y in range(high):
+        for x in range(wide):
+            if wet[y][x]:
+                far = min(math.hypot(x - a, y - b) for a, b in dry) / 2 - 0.5
+                found.pixels[y][x] = f"#{round(min(max(far, 0.0), 63.0) * 2) * 2:02x}{255 if shades(x / 2, y / 2) else 0:02x}00"
+    return found
+
+
+def pond_map() -> Canvas:
+    """The pond's water: deeper from its stones in and lighter round a pad, the rim's shade along its west and north and
+    a pad's under each. What floats on it has no bright line round it: that is the bank's."""
+    picture, middle, inner = pond(), POND + ROOM, POND - RIM
+    found = Canvas(len(picture.pixels[0]), len(picture.pixels))
+    for y, row in enumerate(picture.pixels):
+        for x, drawn in enumerate(row):
+            dx, dy = (x + 0.5) / 2 - middle, (y + 0.5) / 2 - middle
+            if drawn is not None or math.hypot(dx, dy) > inner:
+                continue
+            far = max(inner - math.hypot(dx, dy), 0.0)
+            shaded = math.hypot(dx - 5.0, dy - 3.0) > inner
+            for px, py, size, _slit in PADS:
+                far = min(far, 4.0 + 3.0 * max(math.hypot(dx - px, (dy - py) * 1.35) - size, 0.0))
+                shaded = shaded or math.hypot(dx - px - 1.8, (dy - py) * 1.35 - 2.6) < size
+            found.pixels[y][x] = f"#{round(min(far, 63.0) * 2) * 2:02x}{255 if shaded else 0:02x}00"
+    return found
 
 
 # --- the low wall -----------------------------------------------------------------------------------
@@ -221,7 +228,7 @@ def spout() -> list[Part]:
     """The wizard in stone, bare headed for once, tipping water from his hat into the bowl at his feet."""
     dark, light = GREY[0], GREY[2]
     return [
-        box(6.0, 82.0, 58.0, 94.0, 1.6, **STONE), ball((32.0, 82.0), 25.0, 5.6, **STONE), ball((32.0, 81.4), 21.6, 3.8, colour=WATER[0], material="Water"),
+        box(6.0, 82.0, 58.0, 94.0, 1.6, **STONE), ball((32.0, 82.0), 25.0, 5.6, **STONE),
         poly([(12.0, 44.0), (27.0, 44.0), (31.0, 62.0), (33.0, 80.0), (7.0, 80.0), (9.0, 62.0)], 1.8, **STONE),
         strokes([[(15.0, 58.0), (13.0, 79.0)], [(20.0, 60.0), (20.0, 79.0)], [(25.0, 58.0), (28.0, 79.0)]], dark, 0.55),
         ball((20.0, 34.0), 7.6, 8.2, **STONE), ball((20.0, 27.4), 6.6, 3.2, **STONE),
@@ -236,41 +243,25 @@ def spout() -> list[Part]:
     ]
 
 
-def _stream(frame: int) -> Canvas:
-    """The water from the hat's brim into the bowl, one of FRAMES pictures that run on into each other."""
-    canvas = Canvas(SPOUT_W * 2, SPOUT_H * 2)
-    top, foot, run = 82, 162, 16
-    for y in range(top, foot):
-        t = (y - top) / (foot - top)
-        middle, half = 90 + 3 * t, 5.0 - 1.6 * t
-        for x in range(round(middle - half - 1), round(middle + half + 2)):
-            off = abs(x - middle)
-            if off > half:
-                colour = OUTLINE if t < 0.96 else WATER[1]
-            else:
-                flow = (y - frame * run / FRAMES + sr._hash(x, 5, 1) % run) % run
-                colour = WATER[2] if flow < 5 else WATER[1]
-            canvas.pixels[y][x] = colour
-    for ring in (0, 1):
-        wide = 7 + ((frame / FRAMES + ring * 0.5) % 1.0) * 20
-        for i in range(48):
-            a = i / 48 * math.tau
-            x, y = round(93 + math.cos(a) * wide), round(163 + math.sin(a) * wide * 0.2)
-            if (i // 3) % 2 == 0 and abs(x - 64) < 40:
-                canvas.pixels[y][x] = WATER[2 if wide < 16 else 1]
+def spout_still() -> Canvas:
+    """The wizard and his bowl, the water left out of it."""
+    canvas = sr.draw(spout(), SPOUT_W, SPOUT_H)
+    robe = sr.draw([part for part in spout()[2:]], SPOUT_W, SPOUT_H)
+    for y, row in enumerate(canvas.pixels):
+        for x in range(len(row)):
+            if in_bowl(x / 2, y / 2) and robe.pixels[y][x] is None:
+                row[x] = None
     return canvas
 
 
-FRAMES = 4
+def in_bowl(x: float, y: float) -> bool:
+    """Inside the bowl's mouth."""
+    return ((x - 32.0) / 21.6) ** 2 + ((y - 81.4) / 3.8) ** 2 < 1.0
 
 
-def stream() -> Canvas:
-    """The stream's pictures side by side."""
-    strip = Canvas(SPOUT_W * 2 * FRAMES, SPOUT_H * 2)
-    for frame in range(FRAMES):
-        for y, row in enumerate(_stream(frame).pixels):
-            strip.pixels[y][frame * SPOUT_W * 2:(frame + 1) * SPOUT_W * 2] = row
-    return strip
+def spout_map() -> Canvas:
+    """The bowl's water, in shade under its north lip."""
+    return water_map(spout_still(), in_bowl, lambda x, y: y < 79.0 and in_bowl(x, y))
 
 
 # --- the gardener's bench ---------------------------------------------------------------------------
@@ -356,12 +347,12 @@ def looks() -> dict[Path, Callable[[], Canvas]]:
     """Every file drawn here."""
     return {
         PROPS / "garden_pond/still@2x.png": pond,
-        PROPS / "garden_pond/ripples@2x.png": ripples,
+        PROPS / "garden_pond/water@2x.png": pond_map,
         PROPS / "garden_wall/still@2x.png": wall,
         PROPS / "hedge_ladder/tall@2x.png": half_clipped,
         PROPS / "hedge_ladder/low@2x.png": half_cut,
-        PROPS / "garden_spout/still@2x.png": lambda: sr.draw(spout(), SPOUT_W, SPOUT_H),
-        PROPS / "garden_spout/stream@2x.png": stream,
+        PROPS / "garden_spout/still@2x.png": spout_still,
+        PROPS / "garden_spout/water@2x.png": spout_map,
         PROPS / "garden_bench/still@2x.png": lambda: sr.draw(bench(), BENCH_W, BENCH_H),
         LYING / "fallen_pot@2x.png": fallen_pot,
         LYING / "left_rake@2x.png": left_rake,

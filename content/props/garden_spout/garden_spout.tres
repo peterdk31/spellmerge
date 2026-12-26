@@ -3,10 +3,28 @@
 [ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
 [ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="states"]
 [ext_resource type="Texture2D" path="res://content/props/garden_spout/still@2x.png" id="still"]
-[ext_resource type="Texture2D" path="res://content/props/garden_spout/stream@2x.png" id="stream"]
+[ext_resource type="Texture2D" path="res://content/props/garden_spout/water@2x.png" id="map"]
+[ext_resource type="Script" path="res://core/base/basin_water.gd" id="basin"]
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+
+[sub_resource type="Resource" id="basin_water"]
+script = ExtResource("basin")
+rim = Color(0.847, 0.957, 0.933, 1)
+thin = Color(0.247, 0.604, 0.580, 1)
+shallow = Color(0.110, 0.416, 0.424, 1)
+deep = Color(0.067, 0.275, 0.314, 1)
+light = Color(0.498, 0.816, 0.769, 0.8)
+shade = Color(0.039, 0.110, 0.149, 0.6)
+shelf = 1.0
+reach = 5.0
+line = 0.6
+thread = 0.4
+mesh = 0.1
+calm = 1.2
+fall = Vector4(13, -7, 14.5, 33.5)
+fall_wide = 2.3
 
 [sub_resource type="Resource" id="body"]
 script = ExtResource("layer")
@@ -15,10 +33,9 @@ offset = Vector2(0, 2)
 
 [sub_resource type="Resource" id="water"]
 script = ExtResource("layer")
-texture = ExtResource("stream")
+texture = ExtResource("map")
+water = SubResource("basin_water")
 offset = Vector2(0, 2)
-frames = 4
-fps = 8.0
 
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("look")

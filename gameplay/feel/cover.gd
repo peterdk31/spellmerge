@@ -236,6 +236,8 @@ func _init(z: int) -> void:
 func _ready() -> void:
 	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.BATCH)
 	ShaderWarmupScript.want(CoverFlatScript.SHADER, ShaderWarmupScript.RECT)
+	# The other still water, a basin's (`BasinWater`).
+	ShaderWarmupScript.want(preload("res://gameplay/feel/basin_water.gdshader"), ShaderWarmupScript.RECT)
 	if not visibility_changed.is_connected(_on_visibility_changed):
 		visibility_changed.connect(_on_visibility_changed)
 	if events != null and not ViewLater.hears(events.room_built, _on_room_built):
@@ -244,6 +246,8 @@ func _ready() -> void:
 		ViewLater.hear(events.cover_changed, _on_cover_changed)
 	if events != null and not ViewLater.hears(events.floor_drained, _on_floor_drained):
 		ViewLater.hear(events.floor_drained, _on_floor_drained)
+	if events != null and not ViewLater.hears(events.floor_touched, _on_floor_touched):
+		ViewLater.hear(events.floor_touched, _on_floor_touched)
 
 
 ## Lay the cover with `kinds` instead of the registry's from the next room on (tests and
@@ -302,6 +306,20 @@ func _on_cover_changed(room: int, cells: PackedInt32Array, states: PackedInt32Ar
 func _on_floor_drained(room: int, _element: StringName, at: PackedVector2Array) -> void:
 	if room == EventsScript.FIRST_ROOM:
 		drain(at)
+
+
+## A shot's end or a blast met the floor at `at` (`floor_touched`): a ring where that is water.
+func _on_floor_touched(_caster: int, _element: StringName, at: Vector2, radius: float, _tag: int) -> void:
+	_ring(at, clampf(radius * 1.2, CoverFlatScript.RING_REACH, 26.0), CoverFlatScript.RING_SECONDS * 0.2)
+
+
+## A ring on the water at `at`, if water lies there.
+func _ring(at: Vector2, reach: float, again: float) -> void:
+	if not is_visible_in_tree() or not water_at(at):
+		return
+	var flat: CoverFlatScript = _flats[layout.cells[layout.cell_of(at)] - 1]
+	if flat != null:
+		flat.ring(at, _now, reach, again)
 
 
 ## The sea draws back from the cells under `at` (a `floor_drained`'s): their flat look goes with it.
@@ -697,6 +715,8 @@ func _draw_frame(now: float, pool: MotesScript, view: Rect2, stirs_version: int,
 	if not is_visible_in_tree():
 		_held = true
 		return
+	for at in _near_count:
+		_ring(_near_at[at], CoverFlatScript.RING_REACH, CoverFlatScript.RING_AGAIN)
 	_hand_batches()
 
 

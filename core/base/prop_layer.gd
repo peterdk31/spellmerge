@@ -54,6 +54,9 @@ extends Resource
 @export_range(0.1, 10.0, 0.05) var motion_seconds: float = 2.0
 @export_range(0.0, 1.0, 0.05) var motion_phase: float = 0.0
 
+## Water standing where `texture` says (its map, `BasinWater`), drawn by its shader; null: the picture as it is.
+@export var water: BasinWater = null
+
 ## True: it is part of the body's own picture (the first layer's; a pillar's roots), so it flashes and
 ## squashes with it as it is hit. It has no motion of its own and lies among the bodies.
 @export var on_body: bool = false
@@ -183,6 +186,8 @@ func drawn_at() -> Vector2:
 func dress(sprite: Sprite2D, place: StringName = TexturePage.ANYWHERE) -> void:
 	# From the shared pages when it is on them (the same pixels; bodies of any kind batch), unless the
 	# sprite draws with a material of its own or its parent's (a shader may read its UVs).
+	if water != null:
+		sprite.material = water.material()
 	var plain: bool = sprite.material == null and not sprite.use_parent_material
 	sprite.texture = TexturePage.shared_of(texture, place) if plain else texture
 	sprite.hframes = maxi(frames, 1)

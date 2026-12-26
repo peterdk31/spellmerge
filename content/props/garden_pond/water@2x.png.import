@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dotm430u8x06v"
-path="res://.godot/imported/ripples@2x.png-24d687fdc6718df5a5924a8b8af37ae6.ctex"
+uid="uid://1tqxr46581jh"
+path="res://.godot/imported/water@2x.png-68aa1c906cde53aa3e3f3d722e0efc49.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/props/garden_pond/ripples@2x.png"
-dest_files=["res://.godot/imported/ripples@2x.png-24d687fdc6718df5a5924a8b8af37ae6.ctex"]
+source_file="res://content/props/garden_pond/water@2x.png"
+dest_files=["res://.godot/imported/water@2x.png-68aa1c906cde53aa3e3f3d722e0efc49.ctex"]
 
 [params]
 

@@ -10,13 +10,13 @@
 			"prompt": "A round stone basin seen from above, dark still water, lily pads and a few brown leaves on it. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
 		},
 		{
-			"path": "content/props/garden_pond/ripples@2x.png",
+			"path": "content/props/garden_pond/water@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_things_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "Short glints of light on the pond's water, on their own. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+			"prompt": "The pond's water as a map: how far in from its bank each pixel lies and where shade falls on it. Never shown; gameplay/feel/basin_water.gdshader draws the water from it."
 		}
 	]
 }

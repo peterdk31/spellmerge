@@ -28,9 +28,9 @@ shader_type canvas_item;
 // While a state grows or shrinks, `unders` (alpha above 0) is drawn joined where it is not: ice over
 // the water it freezes.
 //
-// **Surface** (`surfaces` .x; CoverState.FlatSurface): PLAIN, its base and glints; WATER, a deep band
-// of its shadow under its upper left bank, a rim of its light inside its lower right one and ripples
-// that shimmer; ICE, a raised sheet lit along its upper left edge, cracks of its shadow, a shine of its
+// **Surface** (`surfaces` .x; CoverState.FlatSurface): PLAIN, its base and glints; WATER, the
+// game's one water (water.gdshaderinc) as a thin sheet with the floor seen through it: a bright line along its
+// bank, a bed that deepens in steps, a net of light drifting on it and rings where something touched it (`rings`); ICE, a raised sheet lit along its upper left edge, cracks of its shadow, a shine of its
 // light that widens where the spell light is on it (`view_light`, the light grid) and twinkles; STEAM,
 // wisps of `sparks` rising, thinning over the state's frames; OIL, a slick lying in the floor as
 // water does, its sheen (thin streaks of its light) drifting a pixel every other shimmer frame; FIRE,
@@ -47,6 +47,7 @@ shader_type canvas_item;
 // (dried water's damp, steam's scorch) shows a sparse speckle of it, thinning away in 4 steps.
 
 #include "res://gameplay/feel/light_views.gdshaderinc"
+#include "res://gameplay/feel/water.gdshaderinc"
 
 const float CELL = 16.0;
 const int STATES = 20;
@@ -70,8 +71,12 @@ const int WOBBLE_RUN = 4;
 // widens and turns white-hot (the apply rect's lit and bright steps, SpellLight.lit_steps .y, .w).
 const float SHIMMER_FPS = 6.0;
 const float WISP_FPS = 12.0;
-// How far apart the bands of sky in a puddle lie (world px, across them).
-const float SKY_APART = 24.0;
+// How far in from its bank a puddle still deepens (world px; at most a cell, all a pixel's neighbours can tell),
+// and how much deeper open water is.
+const float BED = 14.0;
+const float OPEN_BED = 18.0;
+// How much body a puddle has (0: thin, the floor plain through it; 1: full, the floor a hint).
+const float BODY = 0.35;
 const float FIRE_FPS = 12.0;
 const int SURFACE_WATER = 1;
 const int SURFACE_OIL = 4;
@@ -102,6 +107,10 @@ uniform sampler2D cells : filter_nearest;
 uniform sampler2D depths : filter_nearest;
 // How open the water is round each place (open_water.gd).
 uniform sampler2D open_water : filter_linear, repeat_disable;
+// Where something touched the water: its place (world px), when (Feel's clock) and how far its ring runs.
+const int RINGS = 6;
+uniform int ring_count = 0;
+uniform vec4 rings[RINGS];
 uniform vec4 fills[STATES];
 uniform vec4 edges[STATES];
 uniform vec4 glints[STATES];
@@ -386,27 +395,6 @@ bool twinkle(ivec2 px, int t, int d) {
 	return lit;
 }
 
-// Water's ripples: dashes of its light an art pixel tall, a block of 7 x 4 world px each, each growing
-// and shrinking by an art pixel each side a frame of a 6-frame cycle from its own phase, with a second,
-// shorter dash under its middle at its widest (a ripple's two crests).
-bool ripple(ivec2 px, int t, int d) {
-	ivec2 size = ivec2(7, 4) * d;
-	ivec2 block = px / size;
-	ivec2 l = px - block * size;
-	uint h = pixel_hash(block, 5);
-	if (h % 3u != 0u) {
-		return false;
-	}
-	int y0 = int((h >> 4u) % uint(size.y - 1));
-	int phase = (t + int((h >> 8u) % 6u)) % 6;
-	int reach = phase < 3 ? phase + 1 : 6 - phase;
-	int mid = size.x / 2;
-	if (l.y == y0) {
-		return abs(l.x - mid) < reach + 1;
-	}
-	return l.y == y0 + 1 && reach >= 3 && abs(l.x - mid) < 2;
-}
-
 // Live water's arcs: a zig-zag of the spark's light an art pixel thick (it steps a pixel up or down
 // each pixel along), across a block of 12 world px, a new one each frame.
 bool arc(ivec2 px, int frame, int d) {
@@ -440,91 +428,66 @@ bool wisp(ivec2 px, int rise, int share, int d) {
 	return px.x - bx * w == x && ly >= y0 && ly < y0 + len;
 }
 
-// The swells on open water at art pixel `px` (-1 to 1): two long waves, each bent by the other, drifting
-// a few world pixels a second.
-float swells(ivec2 px, int d) {
-	vec2 p = vec2(px) / float(d);
-	float time = shimmer ? cover_view_time : 0.0;
-	float bent = p.y * 0.034 + 1.5 * sin(p.x * 0.021 + time * 0.16);
-	return sin(p.x * 0.017 + 1.3 * sin(bent - time * 0.11)) * 0.6 + sin(bent + 0.9 * sin(p.x * 0.031 - time * 0.2)) * 0.4;
-}
-
-// How much of the sky lies in the water at art pixel `px`: 0 none, 1 its broad band, 2 the bright one in
-// that. The bands lie aslant across a puddle, one every SKY_APART world px, swaying a little.
-int sky_in(ivec2 px, int d) {
-	vec2 p = vec2(px) / float(d);
-	float time = shimmer ? cover_view_time : 0.0;
-	float at = fract((p.x * 0.55 + p.y * 1.2 + 1.5 * sin(time * 1.3 + p.x * 0.2)) / SKY_APART);
-	return at < 0.36 ? (at > 0.09 && at < 0.22 ? 2 : 1) : 0;
-}
-
 // How open the water is round art pixel `px`, 0 to 1: one read (open_water.gd).
 float openness(ivec2 px, int d) {
 	vec2 at = (vec2(px) + 0.5) / (CELL * float(d) * OPEN_PITCH) + 0.5;
 	return textureLod(open_water, at / vec2(textureSize(open_water, 0)), 0.0).r;
 }
 
-float value_hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float value_noise(vec2 p) {
-	vec2 cell = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(value_hash(cell), value_hash(cell + vec2(1.0, 0.0)), f.x), mix(value_hash(cell + vec2(0.0, 1.0)), value_hash(cell + vec2(1.0, 1.0)), f.x), f.y);
-}
-
-// Clear water at interior pixel `px`, `dist` in from its edge.
-vec4 clear_sheet(ivec2 px, int dist, int d) {
-	if (dist <= 2 * d) {
-		return vec4(clear_light.rgb, 0.9);
+// How far in from its puddle's bank a pixel lies (art px, to a cell's side): `dist` from its cell's own closed sides,
+// or from the bend a corner of three drawn cells turns round (`nb`, the same arc `edge_dist` follows). `c` its
+// middle in its cell.
+float bank(int dist, vec2 c, int side, int nb, int d) {
+	float best = min(float(dist), float(side));
+	float r = float(CORNER * d);
+	float s = float(side);
+	if ((nb & (NB_L | NB_U | NB_UL)) == (NB_L | NB_U)) {
+		best = min(best, length(c + vec2(r)) - r);
 	}
-	vec2 p = vec2(px) / float(d);
-	float time = shimmer ? cover_view_time : 0.0;
-	vec2 q = p + 7.0 * vec2(value_noise(p * 0.05 + time * 0.12), value_noise(p * 0.05 + 40.0 - time * 0.10));
-	float net = min(abs(value_noise(q * vec2(0.045, 0.085)) - 0.5), abs(value_noise(q * vec2(0.060, 0.11) + 90.0) - 0.5));
-	return net < 0.02 ? vec4(clear_light.rgb, 0.42) : vec4(clear_water.rgb, dist <= 9 * d ? 0.62 : 0.5);
+	if ((nb & (NB_R | NB_U | NB_UR)) == (NB_R | NB_U)) {
+		best = min(best, length(c - vec2(s + r, -r)) - r);
+	}
+	if ((nb & (NB_L | NB_D | NB_DL)) == (NB_L | NB_D)) {
+		best = min(best, length(c - vec2(-r, s + r)) - r);
+	}
+	if ((nb & (NB_R | NB_D | NB_DR)) == (NB_R | NB_D)) {
+		best = min(best, length(c - vec2(s + r)) - r);
+	}
+	return best;
 }
 
-// Water's detail on interior pixel `px` (`dist` in from its edge, `low` its facing) in `base`, `shadow`
-// and `light`: a puddle lies below the floor, so its upper left bank shades it and its lower right one
-// catches the light; ripples shimmer on it, and the sky lies in it (`sky_in`), a small one lighter than a sea. Away from its banks slow swells of light and shade pass over
-// it, as wide as several cells, so a sea is no flat sheet: each narrows
-// toward a shore and ends in a point of its own before it (`openness`).
-vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, int dist, bool low, int t, int d) {
+// Water at interior pixel `px`, `deep` art px in from its bank, its material's `base`, `shadow` and `light`: thin
+// over the floor, or a room's own clear water.
+vec4 water(vec4 base, vec4 shadow, vec4 light, ivec2 px, float deep, int d) {
+	vec2 p = (vec2(px) + 0.5) / float(d);
+	float t = shimmer ? cover_view_time : 0.0;
+	StillWater w;
+	w.shelf = 3.0;
+	w.reach = 20.0;
+	w.line = 1.5;
+	w.thread = 0.45;
+	w.mesh = 0.07;
+	w.calm = 1.0;
 	if (clear_water.a > 0.0) {
-		return clear_sheet(px, dist, d);
+		w.rim = vec4(clear_light.rgb, 0.95);
+		w.thin = vec4(clear_light.rgb, 0.42);
+		w.shallow = vec4(clear_water.rgb, 0.5);
+		w.deep = vec4(clear_water.rgb, 0.68);
+		w.light = vec4(clear_light.rgb, 0.6);
+	} else {
+		w.rim = vec4(mix(light.rgb, white_hot.rgb, 0.3), 1.0);
+		w.thin = vec4(mix(base.rgb, light.rgb, 0.6), 0.62 + 0.2 * BODY);
+		w.shallow = vec4(mix(base.rgb, light.rgb, 0.18), 0.7 + 0.2 * BODY);
+		w.deep = vec4(mix(base.rgb, shadow.rgb, 0.3 + 0.1 * BODY), 0.78 + 0.18 * BODY);
+		w.light = vec4(mix(light.rgb, white_hot.rgb, 0.35), 0.85);
 	}
-	if (dist <= d) {
-		return low ? light : shadow;
+	float down = min(deep / float(d), BED) + OPEN_BED * smoothstep(0.45, 0.95, openness(px, d));
+	vec4 colour = still_water(p, down, w, t);
+	float ring = 0.0;
+	for (int k = 0; k < ring_count; k++) {
+		ring = max(ring, water_ring(room_origin + p - rings[k].xy, cover_view_time - rings[k].z, rings[k].w));
 	}
-	// A puddle is light, with the sky in it (as the one under a soaked body); a sea is deep.
-	float open = openness(px, d);
-	float puddle = 1.0 - smoothstep(0.45, 0.85, open);
-	int sky = puddle > 0.0 ? sky_in(px, d) : 0;
-	base = mix(base, sky > 0 ? light : mix(base, light, 0.35), puddle * (sky > 0 ? 0.75 : 1.0));
-	if (sky == 2) {
-		base = mix(base, white_hot, 0.7 * puddle);
-	}
-	if (ripple(px, t, d)) {
-		return light;
-	}
-	if (dist <= 3 * d) {
-		return base;
-	}
-	float swell = swells(px, d);
-	if (abs(swell) < 0.7) {
-		return base;
-	}
-	// Where the sheet breaks up (`front`) too, so they leave before the water does.
-	float shut = 0.4 * max(1.0 - smoothstep(0.6, 1.0, open), 1.0 - clamp(float(dist - 3 * d) / float(9 * d), 0.0, 1.0));
-	if (swell > 0.75 + shut) {
-		return mix(base, light, swell > 0.92 + shut ? 0.3 : 0.16);
-	}
-	return swell < -0.7 - shut ? mix(base, shadow, 0.3) : base;
+	return ring > 0.0 ? vec4(mix(colour.rgb, w.rim.rgb, 0.8 * ring), max(colour.a, 0.85 * ring)) : colour;
 }
 
 // Oil's sheen: thin streaks of its light, an art pixel tall, stepping up a pixel every 3 world px
@@ -603,7 +566,7 @@ vec4 scorch(vec4 base, vec4 shadow, vec4 ember, ivec2 px, int frame, int d) {
 }
 
 // The look under a state that grows or shrinks (`surfaces` .z: WATER, OIL or SCORCH).
-vec4 under_look(int s, ivec2 px, int dist, bool low, int t, int d) {
+vec4 under_look(int s, ivec2 px, int dist, float deep, bool low, int t, int d) {
 	int kind = int(surfaces[s].z + 0.5);
 	if (kind == SURFACE_OIL) {
 		return oil(unders[s], under_edges[s], under_lights[s], px, dist, low, t, d);
@@ -611,12 +574,12 @@ vec4 under_look(int s, ivec2 px, int dist, bool low, int t, int d) {
 	if (kind == SURFACE_SCORCH) {
 		return scorch(unders[s], under_edges[s], sparks[s], px, 0, d);
 	}
-	return water(unders[s], under_edges[s], under_lights[s], px, dist, low, t, d);
+	return water(unders[s], under_edges[s], under_lights[s], px, deep, d);
 }
 
-// The colour of interior pixel `px` (`dist` in from its edge, `low` its facing) of state `s`, `frame`
+// The colour of interior pixel `px` (`dist` in from its edge, `deep` from its bank, `low` its facing) of state `s`, `frame`
 // of its motion, `t` the shimmer's frame.
-vec4 surface(int s, ivec2 px, int dist, bool low, int frame, int t, int d, vec2 world) {
+vec4 surface(int s, ivec2 px, int dist, float deep, bool low, int frame, int t, int d, vec2 world) {
 	int kind = int(surfaces[s].x + 0.5);
 	int motion = int(motions[s].x + 0.5);
 	vec4 colour = fills[s];
@@ -630,7 +593,7 @@ vec4 surface(int s, ivec2 px, int dist, bool low, int frame, int t, int d, vec2 
 	} else if (kind == SURFACE_SCORCH) {
 		colour = scorch(fills[s], edges[s], sparks[s], px, frame, d);
 	} else if (kind == 1 || kind == 3) {
-		colour = water(fills[s], edges[s], glints[s], px, dist, low, t, d);
+		colour = water(fills[s], edges[s], glints[s], px, deep, d);
 	} else if (kind == 2) {
 		// Ice: a raised sheet, lit along its upper left edge.
 		float lit = 0.0;
@@ -694,7 +657,7 @@ void fragment() {
 					bend = true;
 					s = sb;
 					here = b;
-					COLOR = from_far < float(r) + 1.0 ? edges[s] : surface(s, px, int(from_far) - r, sy < 0, frame_of(s, cover_view_time - b.g), t, d, world);
+					COLOR = from_far < float(r) + 1.0 ? edges[s] : surface(s, px, int(from_far) - r, from_far - float(r), sy < 0, frame_of(s, cover_view_time - b.g), t, d, world);
 				}
 			}
 		}
@@ -737,7 +700,7 @@ void fragment() {
 			int under = unders[s].a > 0.0 ? edge_dist(f, side, joined, px, cell, 0, nb, d, under_low) : -1;
 			if (under >= 0) {
 				// The water under ice keeps its look while the ice grows over it or shrinks off it.
-				COLOR = under == 0 ? under_edges[s] : under_look(s, px, under, under_low, t, d);
+				COLOR = under == 0 ? under_edges[s] : under_look(s, px, under, bank(under, vec2(f) + 0.5, side, nb, d), under_low, t, d);
 			} else if (kind == 3) {
 				// Steam rises off where the water was.
 				int full = edge_dist(f, side, joined, px, cell, 0, nb, d, under_low);
@@ -752,7 +715,7 @@ void fragment() {
 		} else if (dist == 0) {
 			COLOR = edges[s];
 		} else {
-			COLOR = surface(s, px, dist, low, frame, t, d, world);
+			COLOR = surface(s, px, dist, bank(dist, vec2(f) + 0.5, side, nb, d), low, frame, t, d, world);
 			if (kind == 3 && wisp(px, shimmer ? int(floor(cover_view_time * WISP_FPS)) : 0, max(3 - abs(frame - 1), 0), d)) {
 				COLOR = sparks[s];
 			}

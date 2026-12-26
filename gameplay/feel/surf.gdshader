@@ -27,20 +27,9 @@ const float OUT = 3.0;
 const int BREAKERS = 2;
 const float RISE = 74.0;
 
+#include "res://gameplay/feel/water.gdshaderinc"
+
 varying vec2 at;
-
-float hash(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * 0.1031);
-	q += dot(q, q.yzx + 33.33);
-	return fract((q.x + q.y) * q.z);
-}
-
-float noise(vec2 p) {
-	vec2 cell = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(cell), hash(cell + vec2(1.0, 0.0)), f.x), mix(hash(cell + vec2(0.0, 1.0)), hash(cell + vec2(1.0, 1.0)), f.x), f.y);
-}
 
 void vertex() {
 	at = UV * size;
@@ -49,29 +38,29 @@ void vertex() {
 void fragment() {
 	vec2 pixel = floor(at * DETAIL);
 	vec2 p = (pixel + 0.5) / DETAIL;
-	float grain = hash(pixel);
+	float grain = water_hash(pixel);
 	// How far out to sea, the coast's own small lobes laid on the shape's line.
-	float lobes = noise(p * 0.021) * 0.65 + noise(p * 0.067 + 9.0) * 0.35;
+	float lobes = water_noise(p * 0.021) * 0.65 + water_noise(p * 0.067 + 9.0) * 0.35;
 	float d = (textureLod(TEXTURE, p / size, 0.0).r - 0.5) * 2.0 * range + OUT + 15.0 * (lobes - 0.5) + 7.0;
-	float lace = noise(p * 0.2 + vec2(clock * 0.16, -clock * 0.13)) * 0.6 + noise(p * 0.47) * 0.4;
+	float lace = water_noise(p * 0.2 + vec2(clock * 0.16, -clock * 0.13)) * 0.6 + water_noise(p * 0.47) * 0.4;
 	// The swash: the line runs up and back slowly, another stretch of the shore at another time.
-	float turn = clock * 0.55 + 7.0 * noise(p * 0.006 + 3.0);
+	float turn = clock * 0.55 + 7.0 * water_noise(p * 0.006 + 3.0);
 	float line = -8.0 - 6.0 * sin(turn);
 	float in_water = d - line;
 	vec4 colour = vec4(0.0);
 	if (in_water < 0.0) {
 		// The sand it left: darker toward the water, the shade's step dealt by the grain.
-		float far = clamp(-in_water / damp_reach + 0.22 * (noise(p * 0.03 + 5.0) - 0.5), 0.0, 1.0);
+		float far = clamp(-in_water / damp_reach + 0.22 * (water_noise(p * 0.03 + 5.0) - 0.5), 0.0, 1.0);
 		float wet = floor((1.0 - far) * 5.0 + 0.35 * grain) / 5.0;
 		colour = vec4(damp.rgb, 0.78 * wet * wet);
 		// The sky in the last of it, in long sheets that lie along the shore.
-		float sheet = noise(p * 0.014 + vec2(d * 0.055, -d * 0.045));
+		float sheet = water_noise(p * 0.014 + vec2(d * 0.055, -d * 0.045));
 		float near = smoothstep(-46.0, -6.0, in_water);
 		if (sheet > 0.86 - 0.42 * near) {
 			colour = vec4(mix(damp.rgb, sky.rgb, 0.8), 0.34 + 0.34 * near);
 		}
 		// The lines two older swashes left.
-		float old = min(abs(d + 25.0 + 9.0 * (noise(p * 0.031 + 20.0) - 0.5)), abs(d + 43.0 + 14.0 * (noise(p * 0.024 + 40.0) - 0.5)));
+		float old = min(abs(d + 25.0 + 9.0 * (water_noise(p * 0.031 + 20.0) - 0.5)), abs(d + 43.0 + 14.0 * (water_noise(p * 0.024 + 40.0) - 0.5)));
 		if (old < 0.6 && lace > 0.38) {
 			colour = vec4(sky.rgb, 0.62);
 		}
@@ -81,18 +70,17 @@ void fragment() {
 		}
 	} else {
 		// Clear water in steps, each one's edge its own slow line.
-		float down = d + 16.0 * (noise(p * 0.028 + vec2(clock * 0.05, 0.0)) - 0.5);
-		vec3 water = mix(thin.rgb, shallow.rgb, clamp(floor(down / 7.0 + 0.4 * grain) / 4.0, 0.25, 1.0));
-		water = mix(water, deep.rgb, clamp(floor((down - 34.0) / 11.0 + 0.4 * grain) / 5.0, 0.0, 1.0));
+		float down = d + 16.0 * (water_noise(p * 0.028 + vec2(clock * 0.05, 0.0)) - 0.5);
+		vec3 water = mix(thin.rgb, shallow.rgb, max(water_shelf(down, 7.0, 4.0, grain), 0.25));
+		water = mix(water, deep.rgb, water_shelf(down - 34.0, 11.0, 5.0, grain));
 		// A net of light on its bed, drifting.
-		vec2 q = p + 8.0 * vec2(noise(p * 0.05 + clock * 0.10), noise(p * 0.05 + 40.0 - clock * 0.08));
-		float net = min(abs(noise(q * 0.062) - 0.5), abs(noise(q * 0.083 + 90.0) - 0.5));
+		float net = water_threads(p, clock, 8.0, vec2(0.062), vec2(0.083));
 		water = mix(water, thin.rgb, net < 0.022 ? 0.55 : 0.0);
 		colour = vec4(water, smoothstep(0.0, 9.0, in_water) * 0.18 + 0.82);
 		for (int k = 0; k < BREAKERS; k++) {
-			float run = clock * 0.06 + float(k) / float(BREAKERS) + 0.16 * noise(p * 0.008 + float(k) * 7.0);
+			float run = clock * 0.06 + float(k) / float(BREAKERS) + 0.16 * water_noise(p * 0.008 + float(k) * 7.0);
 			float phase = fract(run);
-			float crest = mix(RISE, 4.0, phase) + 14.0 * (noise(p * 0.026 + 19.0 * float(k)) - 0.5);
+			float crest = mix(RISE, 4.0, phase) + 14.0 * (water_noise(p * 0.026 + 19.0 * float(k)) - 0.5);
 			float tall = smoothstep(0.0, 0.3, phase) * (1.0 - smoothstep(0.86, 1.0, phase));
 			float back = d - crest;
 			if (back < 0.0 && back > -7.0) {

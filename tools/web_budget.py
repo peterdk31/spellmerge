@@ -281,7 +281,7 @@ def _listen(chrome: websmoke.Chrome, session: str, deadline: float) -> tuple[flo
     tick_ms: float | None = None
     bots_us: list[int] | None = None
     last = "nothing"
-    while time.monotonic() < deadline and (event := chrome.poll(deadline)) is not None:
+    while time.monotonic() < deadline and (event := web_profile.next_event(chrome, deadline)) is not None:
         params = event.get("params", {})
         if event.get("method") == "Runtime.exceptionThrown":
             raise NotMeasured(f"uncaught exception: {params.get('exceptionDetails', {})}")

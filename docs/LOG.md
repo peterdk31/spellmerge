@@ -2,6 +2,14 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-26: The web's four workers are never all taken
+
+The question was whether the web game stalls because everything shares one pool of four worker threads. It can, but the game does not do it. With six 200 ms tasks of high priority kept going, a frame's group (`FeelJobs.run`) waited 200 ms in the web build; the game itself has at most two such tasks at once (the next run's world, and the spells' light, which is short), and its low ones (the ground drawn ahead, the mists' masks, the engine's loading) share one worker. So one of the four is always free. In fast walks through new rooms (three, web build, drawing left out) the main thread waited for a long job at most once a walk, for 63 ms at the most, in the start's frames behind the loading screen. It is not the owner's 30 fps standing still.
+
+A test now holds who may use the pool, and `feel_jobs.gd` says why. A line of its own for all long work was built and measured too: the same frames in play, so it was dropped. A second-long stall seen at first was the measuring's own: a worker's `print` on the web waits for the main thread and holds its worker.
+
+No deadlock was found. The one shape that never ends (four tasks that each wait for a group) is nowhere in the game. The benchmark page that "never ended" had ended: `tools/web_budget.py` did not hear its last line, since `Chrome.poll` (`ci/smbot/websmoke.py`) does not look at messages it has read already. The tools now ask the browser again after a quiet second.
+
 ## 2026-12-26: The castle's Corridor and Kitchen
 
 The first two rooms of the wizard's castle, each to try from the developer menu (docs/milestones/wizards-castle.md, CS2). The Corridor has a red runner, marble, arches, portraits whose staffs watch you, and his things: a cup, a slipper, books, a key. He walks past behind the arches, seldom and slowly: dust falls and flames lean, then his candle's light and his long shadow cross the floor. He never notices. The Kitchen starts lit by its hearth alone; something looks out of the pot, and the tap drips. Both start black and are lit candle by candle.

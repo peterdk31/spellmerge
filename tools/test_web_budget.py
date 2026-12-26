@@ -4,7 +4,9 @@
 
 import io
 import json
+import os
 import sys
+import time
 import unittest
 from contextlib import redirect_stdout
 from dataclasses import replace
@@ -13,7 +15,10 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import web_budget  # noqa: E402
+import web_profile  # noqa: E402
 from web_budget import Cost, Played  # noqa: E402
+
+websmoke = web_budget.websmoke
 
 BUDGET: Cost = Cost(12.0, 20.0, 5.0, 50.0, 30.0)
 REPO: Path = Path(__file__).resolve().parent.parent
@@ -49,6 +54,37 @@ class FakeChrome:
 
     def close(self) -> None:
         pass
+
+
+class LumpedChrome(websmoke.Chrome):
+    """The real client on a pipe whose browser writes its messages at once, then only answers what it is asked."""
+
+    def __init__(self, messages: list[dict]) -> None:
+        self._from_chrome, self._browser = os.pipe()
+        self._buf = b""
+        self._next_id = 0
+        self.events = []
+        self.say(messages)
+
+    def say(self, messages: list[dict]) -> None:
+        os.write(self._browser, b"".join(json.dumps(each).encode() + b"\0" for each in messages))
+
+    def send(self, method: str, params: dict | None = None, session: str | None = None) -> dict:
+        self._to_chrome = os.open(os.devnull, os.O_WRONLY)
+        self.say([{"id": self._next_id + 1, "result": {}}])
+        try:
+            return super().send(method, params, session)
+        finally:
+            os.close(self._to_chrome)
+
+
+class NextEventTest(unittest.TestCase):
+    def test_lines_read_together_are_all_heard(self) -> None:
+        chrome = LumpedChrome([{"method": name} for name in ("table", "done", "after")])
+        with mock.patch.object(web_profile, "QUIET_SECONDS", 0.05):
+            heard = [web_profile.next_event(chrome, time.monotonic() + 5.0) for _ in range(3)]
+            self.assertEqual([each["method"] for each in heard if each], ["table", "done", "after"])
+            self.assertIsNone(web_profile.next_event(chrome, time.monotonic() + 0.1), "and it ends at the deadline")
 
 
 class WebBudgetTest(unittest.TestCase):
@@ -105,7 +141,7 @@ class WebBudgetTest(unittest.TestCase):
         with mock.patch.object(web_budget.websmoke, "Chrome", fake), mock.patch.object(web_budget.websmoke, "serve", return_value=(mock.Mock(), "")), \
                 mock.patch.object(web_budget, "SETTLE_SECONDS", 0.0), mock.patch.object(web_budget.web_profile, "press"), \
                 mock.patch.object(web_budget.websmoke, "find_chrome", return_value="chrome"), mock.patch.dict(web_budget.BUDGETS, {"row": BUDGET}), redirect_stdout(out):
-            return web_budget.main(["build", "--only", "row", "--runs", "2"]), out.getvalue()
+            return web_budget.main(["build", "--only", "row", "--runs", "2", "--timeout", "1"]), out.getvalue()
 
     def test_a_row_played_within_its_budget_passes(self) -> None:
         status, out = self._main(PLAYED)

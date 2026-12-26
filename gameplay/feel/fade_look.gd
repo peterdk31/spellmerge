@@ -15,6 +15,8 @@ extends Node2D
 ## the earth heaves where it comes up (`burrow_look.gd`). One with no such parts (a wizard's staff) is sunk by
 ## `sink_look.gd`.
 ##
+## A ghost (`BodyView.is_ghost`) fades by its own look, `ghost_look.gd`.
+##
 ## Feel steps it once a frame over the bodies near the views. View only.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -89,7 +91,7 @@ func step(actor_table: ActorsScript, near: NearBodiesScript = null, delta: float
 
 
 static func _is_fading(body: Actor) -> bool:
-	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_dying() and not body.seen.is_under() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
+	return body.id != ActorsScript.NONE and body.is_inside_tree() and not body.seen.is_ghost and not body.seen.is_dying() and not body.seen.is_under() and (body.seen.is_gone() or body.seen.fade_shown() < 1.0)
 
 
 func _step_body(table: ActorsView, body: Actor, delta: float) -> void:

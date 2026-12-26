@@ -327,6 +327,9 @@ var rod_fences: RodFences = null
 var hooks: Hooks = null
 ## Its stats (boss plan OB7): its own copy of its data's, read where they count (Combat, its Caster).
 var stats: Stats = null
+## What makes it a ghost, a foe that got up again on its killer's side (null: it is none). Set by `Risen`
+## before it enters play.
+var ghost: Ghostly = null
 ## A prop's states and their triggers (props W6), null for a body that has none.
 var state_triggers: PropStateTriggers = null
 ## Its damage numbers (a look its scene holds, else one it added; see the class doc).
@@ -2538,6 +2541,8 @@ func _find_components() -> void:
 			digs = _first(digs, child) as Digs
 		elif child is Ambush:
 			ambush = _first(ambush, child) as Ambush
+		elif child is Ghostly:
+			ghost = _first(ghost, child) as Ghostly
 		elif child is ActorComponent:
 			# A kind the kit does not name (the wizard's Downed): stepped by nobody, attached too.
 			_components.append(child as ActorComponent)
@@ -2574,7 +2579,7 @@ func _find_components() -> void:
 	# spell scale), health, the caster after the hurtbox (it names it), a prop's state triggers last
 	# (they shape the hurt shape and footprint, and cast).
 	# The inventory after the caster: it takes the staffs the caster was made with (items I3).
-	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush]
+	var ordered: Array[ActorComponent] = [stats, health, hurtbox, contact, mover, footprint, caster, front_guard, hooks, sky_call, rod_fences, inventory, state_triggers, fade, digs, ambush, ghost]
 	var at: int = 0
 	for component in ordered:
 		if component != null:
@@ -2651,9 +2656,10 @@ func _apply_data() -> void:
 	caster.hold_staffs(held, elite_card if data.has_staffs() else &"")
 
 
-## Its data's most health for the players in play, or that of the adds entry that called it.
+## Its data's most health for the players in play, or that of the adds entry that called it; a ghost's share of it.
 func _full_health() -> float:
-	return called_as.health_for(data, players, stat_scale) if called_as != null else data.health_for(players, stat_scale)
+	var alive: float = called_as.health_for(data, players, stat_scale) if called_as != null else data.health_for(players, stat_scale)
+	return alive * Ghostly.HEALTH_SHARE if ghost != null else alive
 
 
 ## The staffs it came with: its data's, or those of the adds entry that called it (`EnemyAdds.staffs`).

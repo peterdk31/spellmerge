@@ -159,6 +159,8 @@ var has_health: bool = false
 var has_footprint: bool = false
 var has_phases: bool = false
 var has_fade: bool = false
+## Whether it is a ghost (`Actor.ghost`), for as long as it is in play.
+var is_ghost: bool = false
 ## How tall its look draws it at rest, in pixels over the feet at its size 1 (0: not told, only its hurt
 ## shape says), told once by the look as it is set up and never by a step (`Actor.take_drawn`; `CreatureLook`: a living staff
 ## stands far over its hurt circle).
@@ -229,6 +231,7 @@ func made() -> void:
 	has_footprint = _body.footprint != null
 	has_phases = _body.phases != null
 	has_fade = _body.fade != null
+	is_ghost = _body.ghost != null
 	is_made = true
 
 
@@ -333,7 +336,13 @@ static func _left_of(body: Actor) -> float:
 ## How much of the body shows, 0 to 1, how far the glow where it will appear has come, and whether it
 ## is gone (`FadeAway.shown`, `glow`, `is_gone`: 1, 0 and false for a body that never fades).
 func fade_shown() -> float:
-	return _fade_shown if _of != null and _of.detached else (_body.fade.shown() if _body.fade != null else 1.0)
+	return _fade_shown if _of != null and _of.detached else _shown_of(_body)
+
+
+## A ghost that vanishes fades from as much of it as it shows.
+static func _shown_of(body: Actor) -> float:
+	var here: float = body.fade.shown() if body.fade != null else 1.0
+	return here * body.ghost.shown() if body.ghost != null else here
 
 
 func fade_glow() -> float:
@@ -824,6 +833,8 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_tunnels = fade.is_tunnelling()
 		_stirs = fade.stirs()
 		_burrow_earth = fade.earth()
+	if body.ghost != null:
+		_fade_shown = _shown_of(body)
 	if body.hooks != null:
 		_take_hooks(body.hooks)
 	if body.ambush != null:

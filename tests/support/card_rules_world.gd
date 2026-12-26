@@ -433,6 +433,8 @@ func _listen() -> void:
 		_put("pull %s %s at %s to %s r%d %d" % [_who(caster), _node(tag), _at(at), _at(to), roundi(radius), roundi(strength)]))
 	bus.reel_requested.connect(func(caster: int, target: Node, strength: float, _tint: Color, _look: int) -> void:
 		_put("reel %s %s %.2f" % [_who(caster), _name_of(target), strength]))
+	bus.ghost_requested.connect(func(caster: int, target: Node, at: Vector2, seconds: float) -> void:
+		_put("ghost %s of %s at %s for %d ms" % [_who(caster), _name_of(target), _at(at), roundi(seconds * 1000.0)]))
 	bus.possess_requested.connect(func(caster: int, target: int, seconds: float, tag: int) -> void:
 		_put("possess %s %s %s for %d ms" % [_who(caster), _who(target), _node(tag), roundi(seconds * 1000.0)]))
 	bus.discharge_arc.connect(func(caster: int, from: Vector2, to: Vector2) -> void:

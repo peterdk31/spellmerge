@@ -4,7 +4,7 @@
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
-**Built already,** each alone in the developer menu: the dark test room (`castle_trial`), the pair ([boss-duo.md](boss-duo.md)), the Lightning Rod and its roof ([boss-lightning-rod.md](boss-lightning-rod.md)), and the Favourite in the wizard's room ([boss-favourite.md](boss-favourite.md)). **Not built:** the halls, the enemies, the Snuffer, the ending, and the castle's place in the world.
+**Built already,** each alone in the developer menu: the dark test room (`castle_trial`), the pair ([boss-duo.md](boss-duo.md)), the Lightning Rod and its roof ([boss-lightning-rod.md](boss-lightning-rod.md)), and the Favourite in the wizard's room ([boss-favourite.md](boss-favourite.md)). **Not built:** the halls, the enemies, the Snuffer, and the castle's place in the world.
 
 The pictures are on the branch `shots/claude/castle-design` (not for merging). What they fake is in the last section.
 
@@ -294,6 +294,25 @@ People will need longer than computer players. A castle as big as the gardens wo
 - **No vote, and nobody waits.** With a tie, the lowest seat. The others stand round the desk as the picture closes.
 - **If all are down** when the Favourite falls (in a run without the wizard's own fight), the run is still won, and the wizard still picks up whoever did the most damage.
 
+**CS9 as built, 2026-12-26** (a minute, `EndingBeats`; the owner approved the storyboard, with the "Oops."). To try: the developer menu's trial "The ending" (`ending_trial`).
+
+1. **It falls** (3 s). The Favourite lies on the carpet; the game still goes. The run is won from this moment. Then the game stands, its panels fade, and split views merge into one picture.
+2. **The shadow** of a hand comes over the carpet before there is a hand.
+3. **The hand** feels over the carpet, larger than anything there. The sleeve goes up out of the picture. There is one of him: the shadow has taken him off his stool, and his quill still rocks in the ink.
+4. **Not that one.** He pats the Favourite three times. It looks up, hopeful. Nothing is heard until he takes the one he came for.
+5. **This one.** Finger and thumb close on the one that dealt the most.
+6. **Up** with the one he holds, past his cord and his beard, to his face.
+7. **"Huh. Still works."** He has you by the stem, fingertip before it and thumb behind, and turns you a little to see both sides. He narrows his eyes; you blink; his brows go up.
+8. **Down the hole.** He holds the Favourite over it, and lets go.
+9. **The credits,** as it falls past the bricks and the eyes in them, to the hub's own tune.
+10. **The bottom:** the crypt, the Runekeeper asleep. A thump. "Oops." He has dropped all of you too, the one he picked last.
+
+- **Whom he takes, when it opens and when it is over** are the game's (`EndingHold`, gameplay/flow/README.md); all that is seen and heard is Feel's (`gameplay/feel/ending/`) and the HUD's (`hud/panels/ending/`).
+- **Skipping:** the whole ending is watched once a save. After that `accept` of any one player skips it for all.
+- **The credits** name Claude, an AI; peterdk31 for vision and direction; everyone who plays, reports and suggests; Godot; and the licences.
+- **The wizard's own fight** (wizard-boss.md) starts in its place in `Flow._open_ending`, where a comment marks it.
+- **His hand, sleeve and face** are drawn by `tools/castle_art` (`hand.py`, `wizard.py`, `ending.py`), in his own colours, Night (docs/STYLE.md).
+
 ## Light and sound
 
 - **Light.** Warm candles against blue night. When the last candle of a hall is lit, it is the prettiest room in the run. That is the reward.
@@ -332,7 +351,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 
 **The hard one is CS8b.** Today a place has one boss: the joins take the first boss's room they find (`WorldJoins.begin`), and only one line of a place's table may stand at the end of the way.
 
-**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` is the switch CS9 fills (`Flow._own_ending`); until then the last gate opens. The last door carries a skull a boss outside it, dark until that boss falls (the owner, 2026-12-26; gameplay/feel/README.md, "The last place's door").
+**CS8b as built, 2026-12-26** (`WorldRules.last_level`, `MapRules.way_kinds`, `KindRule.foes`, `WorldBosses`; gameplay/run/README.md): the run's file says which place is last, the order of its rooms and who each boss is, and no code names the castle. Tried in the developer menu's `last_place_trial`: the four places of today and a last one of 13 rooms in the crypt's halls. For CS8c the castle is such a list in `crypt.tres`. `last_ending = &"own"` ends a run in the wizard's ending in place of the last gate (`Flow._open_ending`, CS9). The last door carries a skull a boss outside it, dark until that boss falls (the owner, 2026-12-26; gameplay/feel/README.md, "The last place's door").
 
 **CS8a as built, 2026-12-26.** The castle's first room is the doorstep, outside. You come to it as to any place, once the boss before it is down, and find the door shut: what waits for the last boss is its cat flap (`RoomSocket.walkway`, `BiomeMap.room_behind`, `WorldJoins.door_room`; gameplay/run/README.md). While it is shut the wizard's cat looks out under it now and then. It opens the first time somebody is there to see it: two knocks from inside, it flies up, light falls down the steps, and the Crutch and the Cane hop into it and look out. Through it is the front hall and their fight. The place's rooms are laid upright, for a door cannot stand on its head.
 

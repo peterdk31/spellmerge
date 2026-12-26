@@ -25,6 +25,7 @@ from staff_art import Canvas  # noqa: E402
 
 PROPS = sr.ROOT / "content/props"
 DESK_SIZE = (104, 72)
+QUILL_SIZE = (16, 14)
 BED_SIZE = (52, 84)
 SHELF_SIZE = (68, 80)
 STAND_SIZE = (60, 64)
@@ -34,6 +35,8 @@ OLD_STAFFS_SIZE = (92, 52)
 PAPERS_SIZE = (56, 38)
 CAT_SIZE = (46, 32)
 INK = "#14121f"
+# How much taller than the desk's picture the wizard's is: his hat needs it.
+HAT_ROOM = 24
 # The books' materials, in the order they stand.
 BOOKS = ("Fire", "Water", "Void", "Bone", "Leaf", "Fire", "Mana", "Wood", "Water", "Spark", "Void", "Leaf")
 
@@ -238,38 +241,57 @@ def desk() -> list[Part]:
     for x in (6.0, 88.0):
         parts.append(box(x, 34.0, x + 10.0, 62.0, bevel=1.4, material="Wood"))
     parts += [box(3.0, 24.0, 101.0, 44.0, bevel=1.4, corner=1.0, material="Wood"), box(3.0, 38.0, 101.0, 46.0, bevel=1.4, material="Wood")]
-    # Papers, an ink pot with a quill, books in a heap, and a candle.
+    # Papers, an ink pot (`quill` stands in it), books in a heap, and a candle.
     for x, y, lean in ((12.0, 27.0, 2.0), (17.0, 30.0, -1.5), (66.0, 28.0, 1.0)):
         parts.append(poly([(x, y), (x + 13.0, y + lean * 0.4), (x + 12.0 + lean, y + 8.0), (x - 1.0 + lean, y + 7.6)], bevel=0.4, material="Bone"))
         for line in range(3):
             parts.append(rod((x + 2.0 + lean * 0.4, y + 2.0 + line * 1.8), (x + 9.0 + lean * 0.4, y + 2.2 + line * 1.8), 0.28, material="Stone", seam=False))
     parts += [box(82.0, 24.0, 97.0, 28.0, bevel=0.8, material="Fire"), box(83.0, 20.5, 96.0, 24.0, bevel=0.8, material="Water"), box(84.5, 17.0, 97.0, 20.5, bevel=0.8, material="Void")]
-    parts += [ball((34.0, 28.5), 3.0, 2.8, material="Mana"), rod((34.5, 26.0), (39.0, 15.0), 0.5, 1.3, material="Bone")]
+    parts += [ball((34.0, 28.5), 3.0, 2.8, material="Mana")]
     parts += [ball((7.5, 25.0), 4.0, 1.7, material="Spark"), rod((7.5, 24.0), (7.5, 15.0), 2.0, material="Bone"), ball((7.5, 11.0), 1.6, 3.4, material="Fire", glint=True)]
     return parts
 
 
+def quill() -> list[Part]:
+    """The quill in the ink pot, by itself: it rocks on its nib, the picture's bottom middle."""
+    return [rod((QUILL_SIZE[0] * 0.5, 13.0), (QUILL_SIZE[0] * 0.5 + 4.5, 2.0), 0.5, 1.3, material="Bone")]
+
+
+def stool() -> list[Part]:
+    """What he sits on, for when he does not: three legs, a round seat, a cushion of his robe's cloth, sat flat."""
+    x = 52.0
+    return [
+        rod((x, 56.0), (x, 66.0), 1.5, material="Wood"),
+        rod((x - 9.0, 56.0), (x - 11.0, 70.0), 1.6, material="Wood"),
+        rod((x + 9.0, 56.0), (x + 11.0, 70.0), 1.6, material="Wood"),
+        ball((x, 55.0), 13.0, 4.6, material="Wood"),
+        ball((x, 53.2), 11.6, 3.6, material="Night"),
+        ball((x - 0.5, 52.6), 5.0, 1.2, colour=sr.PALETTE["Night"][0], seam=False),
+    ]
+
+
 def wizard() -> list[Part]:
-    """The wizard on his stool, seen from behind: robe, white hair, hat. He is writing; he does not turn round."""
+    """The wizard on his stool, seen from behind: robe, white hair, his long hat hooked over. He is writing; he does not
+    turn round. One man with the one who walks past behind the arches (tools/castle_art/walker.py)."""
     x = 52.0
     parts: list[Part] = [rod((x - 9.0, 58.0), (x - 11.0, 70.0), 1.6, material="Wood"), rod((x + 9.0, 58.0), (x + 11.0, 70.0), 1.6, material="Wood")]
     robe = [(x - 9.0, 27.0), (x + 9.0, 27.0), (x + 13.0, 36.0), (x + 14.0, 52.0), (x + 18.0, 68.5), (x + 9.0, 70.5), (x, 69.4), (x - 9.0, 70.5), (x - 18.0, 68.5), (x - 14.0, 52.0), (x - 13.0, 36.0)]
-    parts.append(poly(robe, bevel=2.4, material="Water"))
+    parts.append(poly(robe, bevel=2.4, material="Night"))
     for fold, sway in ((-9.0, -4.0), (-3.0, -1.0), (4.0, 1.5), (10.0, 4.0)):
-        parts.append(rod((x + fold * 0.7, 46.0), (x + fold + sway, 68.0), 0.7, 1.5, material="Water", seam=False))
+        parts.append(rod((x + fold * 0.7, 46.0), (x + fold + sway, 68.0), 0.7, 1.5, material="Night", seam=False))
     # Arms on the desk, elbows out; the right hand writes.
     for side in (-1.0, 1.0):
-        parts += [rod((x + side * 9.0, 32.0), (x + side * 19.0, 40.0), 4.4, 4.8, material="Water"), rod((x + side * 19.0, 40.0), (x + side * 15.0, 32.0), 4.4, 3.4, material="Water"), ball((x + side * 14.5, 30.5), 2.4, 2.2, material="Skin")]
-    parts += [box(x - 14.0, 52.0, x + 14.0, 55.6, bevel=1.0, corner=1.0, material="Spark")]
+        parts += [rod((x + side * 9.0, 32.0), (x + side * 19.0, 40.0), 4.4, 4.8, material="Night"), rod((x + side * 19.0, 40.0), (x + side * 15.0, 32.0), 4.4, 3.4, material="Night"), ball((x + side * 14.5, 30.5), 2.4, 2.2, material="Skin")]
     # Hair down his back, in strands.
     parts.append(poly([(x - 8.0, 17.0), (x + 8.0, 17.0), (x + 9.0, 32.0), (x + 5.0, 42.0), (x, 46.0), (x - 5.0, 42.0), (x - 9.0, 32.0)], bevel=1.8, material="Bone"))
     for lock in (-5.0, -1.8, 1.8, 5.0):
         parts.append(rod((x + lock, 20.0), (x + lock * 0.7, 41.0 - abs(lock) * 0.5), 0.9, 0.5, material="Bone", seam=False))
-    # The hat: a brim seen from behind and above, a tall crown that has given up standing straight.
-    parts += [ball((x, 17.0), 17.0, 5.4, material="Spark"), poly([(x - 9.0, 16.0), (x - 6.5, 7.0), (x - 1.0, 0.6), (x + 6.0, -1.5), (x + 11.0, 2.0), (x + 7.0, 3.4), (x + 7.5, 9.0), (x + 9.0, 16.0), (x, 18.6)], bevel=1.8, material="Spark")]
-    parts.append(poly([(x - 9.2, 13.0), (x + 8.6, 13.0), (x + 9.4, 16.4), (x, 19.0), (x - 9.6, 16.4)], bevel=0.8, material="Fire"))
-    parts.append(rod((x - 4.0, 8.0), (x + 3.0, 6.8), 0.7, material="Oil", seam=False))
-    return [sr.moved(part, 0.0, 1.5) for part in parts]
+    # The hat: a brim seen from behind and above, its crown as long as an arm, up and over in a hook.
+    parts.append(ball((x, 17.0), 17.5, 5.2, material="Night"))
+    parts.append(poly([(x - 9.4, 16.4), (x - 7.4, 4.0), (x - 4.6, -8.0), (x - 0.4, -17.0), (x + 5.4, -21.4), (x + 12.0, -20.6), (x + 16.6, -15.0), (x + 18.2, -6.0), (x + 17.0, 1.6), (x + 14.4, -5.0), (x + 11.4, -10.6), (x + 8.0, -11.0), (x + 6.8, -5.0), (x + 7.8, 5.0), (x + 9.4, 16.4), (x, 18.8)], bevel=2.2, material="Night"))
+    parts.append(poly([(x - 9.2, 12.6), (x + 8.8, 12.6), (x + 9.4, 16.2), (x, 18.8), (x - 9.6, 16.2)], bevel=0.8, colour=sr.PALETTE["Night"][0]))
+    parts += [rod((x - 5.0, 3.0), (x + 4.0, 0.6), 0.55, colour=sr.PALETTE["Night"][0], seam=False), rod((x - 2.6, -8.4), (x + 6.0, -9.6), 0.55, colour=sr.PALETTE["Night"][0], seam=False)]
+    return [sr.moved(part, 0.0, 1.5 + HAT_ROOM) for part in parts]
 
 
 @functools.cache
@@ -277,7 +299,8 @@ def files() -> dict[Path, Callable[[], Canvas]]:
     """Each file and what draws it, once however often it is asked."""
     drawn = {
         "wizards_desk/desk": (desk, DESK_SIZE),
-        "wizards_desk/wizard": (wizard, DESK_SIZE),
+        "wizards_desk/quill": (quill, QUILL_SIZE),
+        "wizards_desk/stool": (stool, DESK_SIZE),
         "wizards_bed/bed": (bed, BED_SIZE),
         "wizards_shelf/shelf": (shelf, SHELF_SIZE),
         "wizards_shelf/shelf_b": (functools.partial(shelf, 12), SHELF_SIZE),
@@ -292,7 +315,9 @@ def files() -> dict[Path, Callable[[], Canvas]]:
         "wizards_cat/cat": (cat, CAT_SIZE),
         "wizards_cat/rim": (rim, CAT_SIZE),
     }
-    return {PROPS / f"{name}@2x.png": functools.cache(lambda parts=parts, size=size: sr.draw(parts(), *size)) for name, (parts, size) in drawn.items()}
+    files = {PROPS / f"{name}@2x.png": functools.cache(lambda parts=parts, size=size: sr.draw(parts(), *size)) for name, (parts, size) in drawn.items()}
+    files[PROPS / "wizards_desk/wizard@2x.png"] = functools.cache(lambda: sr.draw(wizard(), DESK_SIZE[0], DESK_SIZE[1] + HAT_ROOM))
+    return files
 
 
 def main(argv: list[str] | None = None) -> int:

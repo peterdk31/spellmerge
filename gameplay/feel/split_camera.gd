@@ -145,6 +145,8 @@ var equal: bool = false
 var followed: FollowedBodiesScript = FollowedBodiesScript.new()
 ## The seats whose view is drawn fully dark this frame (a bit a seat; Feel's, before `step`).
 var hidden_seats: int = 0
+## One picture for everyone, wherever they are (the run's ending, `PartyCamera.staged`): the views merge, eased.
+var one: bool = false
 ## By seat: the quarter and side of the screen its HUD sits in (`EqualPanes.corner`'s spots): its
 ## pane's while the equal split is laid, its own corner's otherwise. Read only.
 var corners: PackedInt32Array = PackedInt32Array()
@@ -409,7 +411,7 @@ func _find(table: ActorsScript, seats: int) -> void:
 ## Whether the box round every present seat no longer fits at SPLIT_FIT (or, while split, does not
 ## fit with MERGE_ROOM to spare).
 func _wants_split(screen: Vector2) -> bool:
-	if _present & (_present - 1) == 0:
+	if one or _present & (_present - 1) == 0:
 		return false
 	var party := Rect2()
 	var first: bool = true

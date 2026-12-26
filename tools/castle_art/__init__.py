@@ -5,4 +5,6 @@ stands and what lies in its halls, and the wizard going by. `python3 tools/castl
 `assets.json` of each folder it writes to; `--check` writes nothing and fails when a file differs.
 
 `kit.py` is the brush, `floors.py`, `walls.py`, `things.py`, `lying.py` and `walker.py` the pieces, `doorstep.py` the
-front door's outside, `front_hall.py` the hall behind it, `bake.py` which file is which. Needs numpy and scipy (the other tools need neither: the game never runs this, and CI skips its check)."""
+front door's outside, `front_hall.py` the hall behind it, `hand.py`, `wizard.py` and `ending.py` those of the run's
+ending (his hand and sleeve, himself from near, the shaft and his shelves), `bake.py` which file is which. Needs numpy
+and scipy (the other tools need neither: the game never runs this, and CI skips its check)."""

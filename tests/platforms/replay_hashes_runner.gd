@@ -94,14 +94,23 @@ func _run() -> void:
 		get_tree().quit(0 if problems.is_empty() else 1)
 
 
+## A run as the arguments ask for it, its ticks stepped as this game steps them: on the tick's own
+## thread where the setting has it on (every build with threads, by default). The run is then hashed
+## between ticks; not told so, it would read the state while the thread writes it.
+static func made_run(tree: SceneTree, ticks: int, native: bool) -> ReplayRun:
+	var run := ReplayRun.new(tree)
+	run.ticks = ticks
+	run.native = native
+	run.cap = CAP
+	run.run_seed = RUN_SEED
+	run.threaded = SimThreadSetting.at_start()
+	return run
+
+
 ## One scene recorded and played back; its lines printed. Returns its problems.
 func _run_scene(scene: String) -> PackedStringArray:
 	var info: Dictionary = SCENES[scene]
-	var run := ReplayRun.new(get_tree())
-	run.ticks = _ticks
-	run.native = _native
-	run.cap = CAP
-	run.run_seed = RUN_SEED
+	var run: ReplayRun = made_run(get_tree(), _ticks, _native)
 	print("REPLAY START\t%s\t%s\tticks=%d\tnative=%s\tcap=%d" % [scene, OS.get_name(), _ticks, "on" if _native and _native_loaded() else "off", CAP])
 	var recorded := Desync.new()
 	var replay: Replay = await run.record(info["start"], info["bots"], info["scripted"], recorded)

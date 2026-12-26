@@ -2,9 +2,9 @@ extends "res://tests/support/screenshot.gd"
 ## The slow light and the flames' halos (docs/milestones/atmosphere.md, G): one room as it is played, with them or,
 ## with `--off=1`, as it is without. The same seed either way, so both show the same moment.
 ##
-## `-- --room=<id>[,<id>] --off=1 --players=1 --fight=1 --skip=90 --film=240 --walk=x,y --dark=1 --name=<name>`: with
-## `--film` every second frame of so many as `<name>/0000.jpg`, else one picture `<name>`; `--dark` is the hub's
-## dark; `--calm` the "Flashes" setting off.
+## `-- --room=<id>[,<id>] --off=1 --players=1 --fight=1 --skip=90 --film=240 --walk=x,y --name=<name>`: with
+## `--film` every second frame of so many as `<name>/0000.jpg`, else one picture `<name>`;
+## `--calm` the "Flashes" setting off.
 
 const FIGHT_SEED: int = 5
 const STAFF := preload("res://content/wizard/staffs/curl/curl.tres")
@@ -51,8 +51,6 @@ func _take_room(shot_name: String) -> void:
 	if not _args.has("hud"):
 		root.get_node("Hud").set("visible", false)
 	var spectacle: Object = feel.call("spectacle") as Object
-	if _args.has("dark"):
-		spectacle.call("set_dark", true)
 	if _args.has("off"):
 		(spectacle.get("lamp_halos") as Node2D).visible = false
 	# The game steps and nothing is drawn while it waits; it needs --fixed-fps, and must go if the game gets GPU

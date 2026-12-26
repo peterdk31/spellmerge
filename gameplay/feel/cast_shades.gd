@@ -1,6 +1,6 @@
 extends Node2D
 ## The long shades of what stands in a low light and changes (`CastShade`; the castle gardens' hedges, which
-## the Shears cuts low): all of them one shape, drawn in one call under the cover, the floor's marks and
+## the Shears cuts low), in every room that names no light of its own (`RoomBase.shade_light`: lit_shades.gd's): all of them one shape, drawn in one call under the cover, the floor's marks and
 ## every body. It is worked out again only when a shade came, went, moved or changed its height
 ## (`CastShade.changes`), so a frame in which nothing changes costs one comparison.
 ##
@@ -16,6 +16,7 @@ extends Node2D
 ## The sun and the shade's colour are those of the shades baked into the gardens' floors
 ## (`tools/gardens_lying_art.py`, held equal by its test). Pure view.
 
+const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const VoidEdgesScript := preload("res://gameplay/feel/void_edges.gd")
 ## How far a shade reaches for each pixel its thing is high, east and south.
 const SUN: Vector2 = Vector2(1.5, 0.5)
@@ -27,6 +28,8 @@ const SAME: float = 0.001
 var drawn: PackedVector2Array = PackedVector2Array()
 ## Where the floors end (null: they never do).
 var edges: VoidEdgesScript = null
+## The shades of the rooms with a light of their own, stepped before these (null: no room has one).
+var lit: LitShadesScript = null
 var _seen: int = -1
 var _laid: int = -1
 ## Where the floor ends for each ground asked of since a piece was last laid (`VoidEdges.floor_end`).
@@ -40,9 +43,10 @@ func _init(z: int = 0) -> void:
 ## Once a frame: the shape worked out again if a shade or a floor changed.
 func step() -> void:
 	var laid: int = edges.laid if edges != null else 0
-	if (CastShade.changes == _seen and laid == _laid) or not is_inside_tree():
+	var changes: int = lit.plain_changes if lit != null else CastShade.changes
+	if (changes == _seen and laid == _laid) or not is_inside_tree():
 		return
-	_seen = CastShade.changes
+	_seen = changes
 	if laid != _laid:
 		_laid = laid
 		_ends.clear()
@@ -51,7 +55,7 @@ func step() -> void:
 	var ends := PackedVector2Array()
 	for node: Node in get_tree().get_nodes_in_group(CastShade.GROUP):
 		var shade := node as CastShade
-		if shade != null and shade.height > 0.0 and shade.is_visible_in_tree():
+		if shade != null and shade.height > 0.0 and shade.is_visible_in_tree() and (lit == null or lit.rooms.room_at(shade.global_position) == null):
 			var ground: Rect2 = shade.world_ground()
 			if edges != null and not _ends.has(ground):
 				_ends[ground] = edges.floor_end(ground)

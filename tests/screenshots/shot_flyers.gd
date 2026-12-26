@@ -64,6 +64,7 @@ func _strips(data: EnemyBase) -> void:
 	var from: Vector2 = _wizard.global_position + Vector2(-110.0, 20.0)
 	var body: Actor = _foe(data, from)
 	var pilot := Pilot.new()
+	root.add_child(pilot)
 	body.drive(pilot)
 	pilot.way = Vector2.RIGHT
 	await settle(40)

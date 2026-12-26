@@ -20,6 +20,8 @@ extends RefCounted
 ## - a node with children that is no sprite, shade or plain decal (`Walls`, `Decor`, `Shade`, a decal
 ##   that holds collision or places) is a holder: each child is its own thing.
 ##
+## A point light of the long shades (`ShadeLight.GROUP`) is mirrored across only, its height kept.
+##
 ## Left where they are: the `Floor` (drawn again mirrored), the collision (the template's, which every
 ## reader mirrors itself), and the editor's placements, zones, sockets, previews and spawn and door
 ## markers (read mirrored by `RoomPlaces`, then stripped; a `light_spot` marker in the art moves). View
@@ -125,6 +127,9 @@ static func _put(root: Node, node: Node, above: Transform2D, shape: PieceShape, 
 			box = Rect2(xf.origin, Vector2.ZERO)
 		box = _wall_under(box, walls)
 		var moved: Rect2 = shape.flip_rect(box, mirror)
+		if item.is_in_group(ShadeLight.GROUP):
+			# A low light stays in the north, and its shades run south (`ShadeLight`).
+			moved.position.y = box.position.y
 		var step: Vector2 = above.affine_inverse().basis_xform(moved.position - box.position)
 		item.position += step
 		paths.append(root.get_path_to(item))

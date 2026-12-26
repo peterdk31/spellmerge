@@ -1,11 +1,11 @@
 {
-	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): an old bare tree over a hollow of bare earth, its treasure among the roots. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_hollow_ground.tscn and its art from this.",
+	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): an old bare tree over a hollow of bare earth, its treasure among the roots. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_hollow_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320
 	],
 	"seed": 127,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

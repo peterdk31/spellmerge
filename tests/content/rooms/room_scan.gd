@@ -12,6 +12,9 @@ const CRYPT_SHADE: Color = Color(1.0, 0.93, 0.88, 1.0)
 const NORTH_WALL: StringName = &"NorthWall"
 ## The nodes of a crypt room that stand on its north lip and rise over it.
 const ON_THE_LIP: Array[StringName] = [NORTH_WALL, &"Bank"]
+## What stands past a graveyard room's north edge: its wood and its sky (tools/graveyard_dusk.py; the
+## owner's pick of 2026-12-26), checked by tests/content/rooms/test_graveyard_dusk.gd.
+const BEHIND: StringName = &"Behind"
 
 
 ## Every room template a run's map can pick (a room that hosts a kind, content/rooms/README.md), by
@@ -90,7 +93,8 @@ static func sprite_rect(sprite: Sprite2D) -> Rect2:
 ## own children at a lower z (a layout with no `Floor` is named too). A biome's piece draws none (the owner, 2026-11-23: no background of a
 ## room's own round its edge): what shows off its slab is the world's void, Feel's
 ## (gameplay/feel/void_backdrop.gd), and a backdrop over the piece's rectangle would hide it. A crypt room's
-## NORTH_WALL is none: it stands over the lip.
+## NORTH_WALL is none: it stands over the lip. Nor are a graveyard room's wood and its giant (`BEHIND`): they
+## stand past the north edge alone.
 static func drawn_under_floor(root: Node) -> PackedStringArray:
 	var found: PackedStringArray = PackedStringArray()
 	var ground: CanvasItem = root.get_node_or_null("Floor") as CanvasItem
@@ -99,7 +103,7 @@ static func drawn_under_floor(root: Node) -> PackedStringArray:
 		return found
 	for child: Node in root.get_children():
 		var item: CanvasItem = child as CanvasItem
-		if item != null and item != ground and item.name != NORTH_WALL and item.visible and item.z_index < ground.z_index:
+		if item != null and item != ground and item.name != NORTH_WALL and not String(item.name).begins_with(BEHIND) and item.visible and item.z_index < ground.z_index:
 			found.append(String(item.name))
 	return found
 

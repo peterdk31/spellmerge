@@ -5,6 +5,7 @@ extends Sprite2D
 ## rings rippling over it, motes rising off it and a soft glow round it (`fountain_pool.gdshader`).
 ## Two sprites of one shader: this one the basin, on the floor under the bodies and lit by the room;
 ## its child `light` its light, added over the room's light at GLOW_Z (so it glows in a dark room).
+## A room may bring a basin of its own in place of the cut stone (`lie_in`, `RoomBasin`): the liquid is the same.
 ## Made and stepped by `special_room_looks.gd`, from what `fountain_changed` says; view only, on real
 ## time, nothing in the game reads it.
 ##
@@ -86,6 +87,19 @@ static func _white_texture() -> ImageTexture:
 		image.fill(Color.WHITE)
 		_white = ImageTexture.create_from_image(image)
 	return _white
+
+
+## It lies in `basin` as its room is laid (`mirror`, `PieceShape`'s); null: in the cut-stone basin.
+func lie_in(basin: RoomBasin, mirror: int) -> void:
+	_both(&"own_basin", basin != null)
+	if basin == null:
+		return
+	_both(&"basin_art", basin.art)
+	_both(&"basin_bed", basin.bed)
+	_both(&"basin_size", basin.size())
+	_both(&"basin_turn", float(mirror) if basin.turns else 0.0)
+	_both(&"basin_deep", basin.deep)
+	_both(&"basin_sinks", basin.sinks)
 
 
 ## Say where it lies and what it holds (`left` of `most`); a new pool shows its level at once.

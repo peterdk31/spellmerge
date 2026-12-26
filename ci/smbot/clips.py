@@ -50,7 +50,7 @@ from . import dailylog, gh, screenshots
 
 KINDS = ("form", "element", "modifier", "trigger", "multicast", "combo", "reaction")
 KIND_TITLES = {"form": "Forms", "element": "Elements", "modifier": "Modifiers", "trigger": "Triggers",
-               "combo": "Combos", "reaction": "Reactions"}
+               "multicast": "Multicasts", "combo": "Combos", "reaction": "Reactions"}
 ID = re.compile(r"^[a-z0-9_]{1,60}$")
 FRAME = re.compile(r"^frame_(\d{4})\.png$")
 SOURCE = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}$")

@@ -118,6 +118,10 @@ Eyes in a room's art (`watching_eyes.gd`): nodes of the group `watching_eyes` in
 
 Places shaped like the players' staffs (`own_places.gd`; the straw box in the castle's Post Room): nodes of the group `own_places` in `Decor`, each with `metadata/staff` (a staff's id) and a white picture `Glow`. A player who steps onto the one like the staff it holds sees it rustle and glow in its colour, once each time.
 
+The small sounds of a room (`room_noises.gd`; docs/milestones/wizards-castle.md, CS10): whoever makes one asks `say` (the wizard's steps, the cat, the hand, the flap), and what only loops names its own in its scene: an `AnimationPlayer` with the metadata `room_sounds` (a sound id: the seconds of its animation), in a thing of `Decor`. One starts 0.3 s after the last at the soonest, never within 0.25 s of a sound of the world's own, 8 dB lower in a fight, and on the ambience's four accent voices, never the fight's twelve.
+
+A dark hall's music opens up with its candles (`hall_candles.gd`): four times a second, the share of the followed room's candles that are lit (props with `PropStates.on_cleared`, in that state) is told to `Audio.light_music`, for the layers in `MusicTrack.by_light`. Any room but a dark hall is all lit.
+
 What lives in a room's art (`room_creatures.gd`; docs/milestones/wizards-castle.md, CS4b): a node of a creature's group in `Decor` gets the script that moves it (`room_creature.gd`: `take`, `step`), stepped while it is in the picture. `sleeping_cat.gd` breathes, swings its tail and flicks an ear by itself or when a blast is near (`Stirs.loud_at`, heard from 520 px), and then opens one eye for a moment. `hanging_cloth.gd` swings the cloth's foot when something heavy lands. `reaching_hand.gd` comes out from under the cloth after 7 to 16 s and then every 28 to 60 s, pats about, pushes its spoon and goes. Their dice are their own, and nothing in the game reads them. A new one is a script and a line in `RoomCreatures._kind_of`; what only loops is an `AnimationPlayer` of its own scene.
 
 ### The places near the views

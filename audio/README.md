@@ -87,11 +87,11 @@ A sound made by `tools/sound.py` (tools/README.md) has a folder of its own (`sfx
 ## Example to copy
 
 - A one-shot: `sfx/enemy_death/` for a blow (its recipe; the bake made the rest), `content/spells/elements/frost/sounds/frost_hint/` for an element's voice, `frost_hum/` beside it for a loop, `content/spells/carriers/bolt/sounds/` for a cast and a hit from one source each.
-- Ambience: `ambience/amb_crypt_air/` (a held loop) and `amb_crypt_drip/` (an accent), named by `content/rooms/crypt/crypt_ambience.tres`; the graveyard's are `amb_graveyard_*`, the beach's `amb_shore_*` and the jungle's `amb_jungle_*`.
+- Ambience: `ambience/amb_crypt_air/` (a held loop) and `amb_crypt_drip/` (an accent), named by `content/rooms/crypt/crypt_ambience.tres`; the graveyard's are `amb_graveyard_*`, the beach's `amb_shore_*`, the jungle's `amb_jungle_*` and the wizard's castle's `amb_castle_*`. What moves in a room's art has its small sounds on the same voices, few at a time and never over a sound of the fight (`gameplay/feel/room_noises.gd`).
 - Menus: `sfx/ui_choose/`, `sfx/ui_back/`, `sfx/ui_deny/`. Pickups: `sfx/pickup_*/`.
 - A card's own sounds: in its folder's `sounds/` (`content/spells/carriers/<id>/sounds/<id>_cast/`, named by its `cast_sound`; docs/milestones/sound.md, "Carrier sounds").
 - **Patches:** `low_brass`, `horns`, `piano_felt`, `harp_low`, `timpani`, `cymbal_swell`; each one's `notes` say its range and how it is played. The `cello`, `strings`, `choir`, `crowd` and `hide` need none: a score names them as a `source`.
-- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/graveyard_rooms/`, `music/shore_rooms/` and `music/gardens_rooms/` (two: a quiet room, and what a fight adds) and `music/staff_graveyard/` (four, picked by the fight's stage: `MusicTrack.mixes`). Music made before its place is listed in `WAITING_MUSIC` (tests/sound_room/sound_names.gd). Copy a score's folder, rename it and its layers, and bake.
+- Music: `music/boss_broom/boss_broom.score.json` (two stacked layers), `music/graveyard_rooms/`, `music/shore_rooms/` and `music/gardens_rooms/` (two: a quiet room, and what a fight adds) and `music/staff_graveyard/` (four, picked by the fight's stage: `MusicTrack.mixes`). `music/castle_rooms/` and `music/boss_snuffer/` have layers heard only as far as the room's candles are lit (`MusicTrack.by_light`). Music made before its place is listed in `WAITING_MUSIC` (tests/sound_room/sound_names.gd). Copy a score's folder, rename it and its layers, and bake.
 
 ## Validate
 

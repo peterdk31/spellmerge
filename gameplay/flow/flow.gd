@@ -640,6 +640,7 @@ func step(delta: float) -> void:
 			prop_calls.step(delta, contents.bodies, _room_at, events)
 	if mode == MODE_RUN and biome != null and biome.map != null and biome.map.bosses_fall:
 		if fallen_boss.step(TickScript.rate):
+			ending.fell_at = fallen_boss.at
 			_end_world(0)
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten

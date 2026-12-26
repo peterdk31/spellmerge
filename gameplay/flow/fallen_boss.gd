@@ -15,6 +15,8 @@ const REFS: Array[StringName] = [&"boss"]
 var stands: bool = false
 var boss: Node = null
 var ticks: int = 0
+## Where it stood last (the world's pixels).
+var at: Vector2 = Vector2.ZERO
 
 
 ## These bosses stand now (`BossEntrances.step`): the first of them is the one.
@@ -31,8 +33,10 @@ func step(rate: int) -> bool:
 		return false
 	var body := boss as Actor if is_instance_valid(boss) else null
 	if body == null or body.is_dying():
-		clear()
+		stands = false
+		boss = null
 		return true
+	at = body.place()
 	ticks += 1
 	if ticks == roundi(STANDS * float(rate)) and not body.data.phases.is_empty():
 		var last: EnemyPhase = body.data.phases.back()
@@ -43,6 +47,7 @@ func step(rate: int) -> bool:
 
 
 func clear() -> void:
+	at = Vector2.ZERO
 	stands = false
 	boss = null
 	ticks = 0

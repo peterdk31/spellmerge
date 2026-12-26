@@ -51,6 +51,11 @@ static func kind_of(table: StringName) -> int:
 	return Kind.PARCEL if LodgerBase.is_gift(table) else KIND_OF.get(table, Kind.WOOD)
 
 
+## Whether a chest of `kind` wears its tier's fittings: a parcel is a small tin with nothing to put them on.
+static func wears_fittings(kind: int) -> bool:
+	return kind != Kind.PARCEL
+
+
 ## The column of a lid `share` open (0 shut, 1 at rest open, past 1 swung over): the nearest drawn.
 static func column_of(share: float) -> int:
 	var angle: float = share * ANGLES[OPEN]

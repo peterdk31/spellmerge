@@ -8,7 +8,7 @@ Somebody small lives in the big teacup of one of the castle's halls: a thing the
 - **What all of them do alike is written once.** Where one lives, when it wakes and whom it gives to: `CupLodger` (gameplay/flow). The gift: `LodgerGifts` (gameplay/rewards). How it peeks, ducks, climbs out, looks and talks: `lodger_moves.gd`, drawn by `lodger_show.gd` (gameplay/feel). A lodger only sets numbers: `sways`, `sway_speed`, `quick`, `temper`, `brows`, `smoke`.
 - **Its picture** is upright, its foot at the bottom middle, at 2x detail, with no eyes: the game draws them at `face` (art pixels on the picture), so they can look, blink and be startled.
 - **Its lines:** at most 60 characters, dry (docs/STORY.md). At least 5 `greeting`, 8 `talk`, 3 `giving`, 3 `parting` and 3 `hint`. The hint, a word about who waits upstairs, is said in one castle of three.
-- **Its gift** is a `RewardTable` in its own file, its id `gift_<id>`, a pick of two. Each player gets their own, once. Its best choice is worth about 11 coins at a shop's prices (a chest of cards: 17), all of them within 3 coins of each other (`test_cup_lodger.gd` rolls and prices them).
+- **Its gift** is a `RewardTable` in its own file, its id `gift_<id>`, a pick of two. Each player gets their own, once, in a small tin with a ribbon. Its best choice is worth about 11 coins at a shop's prices (a chest of cards: 17), all of them within 3 coins of each other (`test_cup_lodger.gd` rolls and prices them).
 
 | Lodger | What it was | Manner | Gives |
 | --- | --- | --- | --- |

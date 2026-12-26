@@ -106,10 +106,10 @@ func setup(who: LodgerBase, at: Vector2, picture: Texture2D, seconds: float, tal
 
 
 ## A frame `delta` long; `to`: the way to whoever is nearest; `alarmed`: something passes too near; `covered`: a body stands
-## before it.
-func step(delta: float, to: Vector2, alarmed: bool, covered: bool) -> void:
+## before it; `crowded`: one stands where it would lean out.
+func step(delta: float, to: Vector2, alarmed: bool, covered: bool, crowded: bool) -> void:
 	_clock += delta
-	moves.step(delta, to, alarmed)
+	moves.step(delta, to, alarmed, crowded)
 	over = move_toward(over, 0.0 if covered else 1.0, delta * 5.0)
 	_place()
 	# What hangs on it swings after it.

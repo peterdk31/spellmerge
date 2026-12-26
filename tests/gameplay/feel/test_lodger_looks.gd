@@ -56,6 +56,22 @@ func test_it_ducks_and_comes_back() -> void:
 	check(moves.rise > 0.9, "and up again")
 
 
+func test_somebody_where_it_leans_out_has_it_talk_from_its_rim() -> void:
+	_run(9.0, NEAR)
+	for i in 240:
+		moves.step(DT, NEAR, false, true)
+		if moves.speaks:
+			heard.append(moves.line)
+			moves.speaks = false
+	check(absf(moves.rise - MovesScript.PEEKS) < 0.05, "back at its rim (%.2f)" % moves.rise)
+	var said: int = heard.size()
+	for i in 600:
+		moves.step(DT, NEAR, false, true)
+		said += int(moves.speaks)
+		moves.speaks = false
+	check(said > heard.size(), "and it talks on")
+
+
 func test_it_talks_a_while_with_a_hint_now_and_then_and_says_goodbye() -> void:
 	_run(40.0, NEAR)
 	check(heard.filter(func(line: String) -> bool: return lodger.talk.has(line)).size() >= 3, "it talks")

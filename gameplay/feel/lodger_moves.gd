@@ -72,6 +72,8 @@ var knocks: bool = false
 
 var _speed: float = 0.0
 var _clock: float = 0.0
+## Somebody stands where it would lean out: it stays at its rim and talks from there, so neither hides the other.
+var _crowded: bool = false
 var _near: bool = false
 var _ducks: float = 0.0
 var _greeted: bool = false
@@ -112,8 +114,10 @@ func give() -> void:
 	_parted = false
 
 
-## A frame `delta` long; `to`: the way from it to whoever is nearest (INF: nobody is); `alarmed`: something passes too near.
-func step(delta: float, to: Vector2, alarmed: bool) -> void:
+## A frame `delta` long; `to`: the way from it to whoever is nearest (INF: nobody is); `alarmed`: something passes too near;
+## `crowded`: somebody stands where it would lean out.
+func step(delta: float, to: Vector2, alarmed: bool, crowded: bool = false) -> void:
+	_crowded = crowded
 	time += delta
 	_clock += delta
 	var far: float = to.length() if to.is_finite() else INF
@@ -145,7 +149,7 @@ func _climb(delta: float) -> void:
 	var wants: float = DOWN
 	if time > PEEKS_AT:
 		# It stays out while it still has something to say.
-		wants = OUT if time > CLIMBS_AT and (_near or line != "") else PEEKS
+		wants = OUT if time > CLIMBS_AT and not _crowded and (_near or line != "") else PEEKS
 	var pull: float = PULL * lodger.quick
 	if _ducks > 0.0:
 		wants = DUCKED
@@ -196,7 +200,7 @@ func _talk(delta: float) -> void:
 			_rests = LINE_REST if _told < TALKS_FIRST or not _queue.is_empty() else TALKS_LATER
 		return
 	_rests -= delta
-	if _ducks > 0.0 or time < CLIMBS_AT or rise < 0.8 and _near:
+	if _ducks > 0.0 or time < CLIMBS_AT or _near and rise < (PEEKS - 0.05 if _crowded else 0.8):
 		return
 	if _near and not _greeted:
 		_greet()

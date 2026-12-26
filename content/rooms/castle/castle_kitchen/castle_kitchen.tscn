@@ -26,6 +26,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sink@2x.png" id="sink"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/dripping_tap.tscn" id="dripping_tap"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/soup_pot.tscn" id="soup_pot"]
+[ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Resource" path="res://content/props/castle_cup/castle_cup.tres" id="castle_cup"]
 [ext_resource type="Resource" path="res://content/props/castle_plates/castle_plates.tres" id="castle_plates"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_low/castle_stick_low.tres" id="castle_stick_low"]
@@ -50,6 +51,17 @@ id = &"castle_frost"
 display_name = "Frost bolt"
 staff = ExtResource("star")
 cards = Array[StringName]([&"frost", &"bolt"])
+
+[sub_resource type="Resource" id="soup_steam"]
+script = ExtResource("motes")
+kind = &"smoke"
+rate = 2.5
+from = 2
+at = Vector2(0, 0)
+size = Vector2(70, 20)
+spread = 40.0
+height = 0.0
+colours = Array[StringName]([&"leaf", &"bone"])
 
 [node name="CastleKitchen" type="Node2D"]
 
@@ -294,6 +306,10 @@ position = Vector2(250, 191)
 
 [node name="DrippingTap1" parent="Decor" instance=ExtResource("dripping_tap")]
 position = Vector2(692, 122)
+
+[node name="Steam1" type="Node2D" parent="Decor" groups=["mote_source"]]
+position = Vector2(284, 264)
+metadata/mote_source = SubResource("soup_steam")
 
 [node name="Props" type="Node2D" parent="."]
 

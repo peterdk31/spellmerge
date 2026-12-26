@@ -32,6 +32,7 @@ footprint_size = Vector2(62, 20)
 footprint_offset = Vector2(0, -10)
 blocks_light = true
 light_held = 0.65
+statuses_small = true
 shaft_size = Vector2(66, 116)
 shaft_offset = Vector2(0, -58)
 states = ExtResource("states")

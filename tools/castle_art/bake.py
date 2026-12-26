@@ -56,7 +56,7 @@ def pieces() -> dict[str, Piece]:
         f"{LYING}/pea@2x.png": (lying.pea, "a pea as big as a head"),
         f"{LYING}/egg@2x.png": (lying.egg, "a fried egg on the floor"),
         f"{LYING}/broken_plate@2x.png": (lying.broken_plate, "a plate broken in two"),
-        f"{LYING}/spill@2x.png": (lying.spill, "green soup that boiled over and set hard on a floor"),
+        f"{LYING}/spill@2x.png": (lying.spill, "thick pale pea soup that boiled over on a floor, bubbles, peas and carrots in it"),
         f"{LYING}/rug@2x.png": (lying.rug, "a braided rag rug"),
         f"{WALL}/papered@2x.png": (walls.papered, "a length of wall in peeling red damask over a tall wooden skirting"),
         f"{WALL}/arch_way@2x.png": (walls.arch_way, "the dark passage behind an arch"),

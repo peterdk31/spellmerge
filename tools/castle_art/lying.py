@@ -5,9 +5,11 @@ touches the floor. Quieter than what stands."""
 from __future__ import annotations
 
 import numpy as np
+from scipy import ndimage as nd
 
 from .floors import DUST
-from .kit import BRASS, CHINA, GREEN, INK, PAPER, RED, ROBE, SILVER, Sheet, block, capsule, hx, noise, oval, ramp, solid, turned, union, wax
+from .kit import (BRASS, CARROT, CHINA, GREEN, INK, PAPER, RED, ROBE, SILVER, SOUP, Sheet, block, capsule, hx, lit, moved, noise, oval, ramp, rounded, shades,
+    solid, turned, union, wax)
 
 # Where a flat thing's edge touches the floor.
 LINE = (1, 2)
@@ -157,20 +159,39 @@ def broken_plate() -> Sheet:
 
 
 def spill() -> Sheet:
-    """What boiled over: from the hearth's foot out over the tiles and on under the plates. Set hard, dull: no pool."""
+    """Soup that boiled over: down from the hearth in a run, spread thick on the tiles, its lumps and bubbles in it. Thick,
+    pale and full of vegetables, so it is no pool of anybody's spell."""
     wide, high = 440, 300
     sheet = Sheet(wide, high)
     xx, yy = sheet.xx, sheet.yy
-    uneven = (noise(high, wide, 30, 6, 3) - 0.5) * 22
-    parts = [capsule(xx, yy, 96, -10, 60, 70, 46, 38), capsule(xx, yy, 60, 70, 160, 160, 36, 42), capsule(xx, yy, 160, 160, 310, 180, 40, 50), capsule(xx, yy, 310, 180, 398, 258, 34, 18), capsule(xx, yy, 160, 160, 106, 262, 26, 15)]
-    flow = union(parts, 12) + uneven
-    dull = GREEN * np.array([0.66, 0.48, 0.5])
-    wax(sheet, flow, dull, 6, height=4, steps=(0, 0.4, 0.88, 0.96))
-    wax(sheet, flow + 14 + uneven * 0.6, dull * 1.16, 5, height=3, steps=(0, 0.42, 0.9, 0.97))
-    # A slipper went through it once.
-    u, v = (xx - 214) * 0.94 + (yy - 172) * 0.34, -(xx - 214) * 0.34 + (yy - 172) * 0.94
-    sole = union([np.hypot((u - 10) / 1.75, v + 2) - 13, np.hypot((u + 30) / 1.2, v) - 10, capsule(u, v, 18, -2, 44, 8, 9, 2.5)], 3)
-    sheet.times(sole < 0, 0.72)
+    uneven = (noise(high, wide, 46, 6, 2) - 0.5) * 16
+    parts = [capsule(xx, yy, 96, -14, 98, 60, 24, 17), capsule(xx, yy, 98, 60, 112, 104, 17, 26), oval(xx, yy, 132, 132, 92, 46), oval(xx, yy, 206, 158, 78, 36), capsule(xx, yy, 252, 168, 302, 190, 15, 11), capsule(xx, yy, 84, 160, 74, 204, 14, 10)]
+    flow = union(parts, 9) + uneven
+    # What dripped off beside it.
+    drops = [(344, 206, 11), (372, 220, 6), (66, 232, 8), (150, 206, 7), (44, 60, 7), (236, 108, 6)]
+    flow = np.minimum(flow, np.minimum.reduce([oval(xx, yy, x, y, r * 1.25, r * 0.85) for x, y, r in drops]))
+    inside = flow < 0
+    sheet.times(moved(inside, 2, 5) & ~inside, 0.55)
+    sheet.put(nd.binary_dilation(inside, iterations=2) & ~inside, SOUP[0])
+    # A thick rim that catches the light, and a skin that lies flat inside it.
+    light = lit(rounded(flow, 9, 9), 1.2)
+    sheet.put(inside, shades(light, SOUP, (0.12, 0.42, 0.8, 0.965)))
+    skin = flow < -9
+    sheet.put(skin, SOUP[3])
+    sheet.put(skin & (noise(high, wide, 26, 9, 2) > 0.58), SOUP[2] * 0.6 + SOUP[3] * 0.4)
+    # Its shine, in short strokes along the rim that faces the fire.
+    wet = (flow < -7) & (flow > -10.5) & (nd.sobel(flow, axis=0) < -2.5) & (noise(high, wide, 22, 12) > 0.42)
+    sheet.put(wet, SOUP[4])
+    for x, y, r in [(118, 118, 9), (142, 134, 6), (196, 150, 8), (172, 166, 5), (96, 142, 5), (228, 160, 5), (104, 60, 4)]:
+        bubble = np.hypot(xx - x, (yy - y) * 1.15) - r
+        sheet.put(bubble < 0, SOUP[3])
+        sheet.put(np.abs(bubble) < 1.1, SOUP[1])
+        sheet.put(np.hypot(xx - x + r * 0.35, yy - y + r * 0.4) < max(r * 0.28, 1.2), SOUP[4])
+    for x, y, turn in [(160, 112, 0.5), (84, 124, -0.4), (216, 176, 0.2), (126, 152, 1.1)]:
+        shape, along, _ = block(sheet, x, y, 19, 12, turn, 4)
+        solid(sheet, shape, CARROT, 4, shadow=(1, 2))
+    for x, y in [(176, 134), (70, 138), (240, 172), (146, 158), (108, 84), (344, 205)]:
+        solid(sheet, np.hypot(xx - x, yy - y) - 5.5, GREEN, 4)
     return sheet
 
 

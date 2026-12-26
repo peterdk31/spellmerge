@@ -72,6 +72,7 @@ light_reach = 205.0
 light_strength = 1.0
 light_at = Vector2(0, -44)
 light_flicker = 0.12
+light_flame = true
 light_tint = Color(1, 0.76, 0.46, 1)
 
 [sub_resource type="Resource" id="snuffed_look"]

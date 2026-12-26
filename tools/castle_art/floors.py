@@ -47,7 +47,7 @@ def marble_row(seed: int) -> Sheet:
 
 
 def tiles() -> Sheet:
-    """The kitchen's floor: dark red tiles laid in a bond, some greasy, some cracked."""
+    """The kitchen's floor: dark red tiles laid in a bond, some greasy, a few cracked; kept calm, so who stands on it is seen."""
     tile, wide = 72, 432
     sheet = Sheet(wide, wide)
     xx, yy = sheet.xx, sheet.yy
@@ -55,13 +55,13 @@ def tiles() -> Sheet:
     shifted = np.mod(xx + np.mod(row, 2) * tile / 2, wide)
     column = np.floor(shifted / tile)
     along, down = np.mod(shifted, tile), np.mod(yy, tile)
-    red = ramp("#2c161a", "#3a1c1f", "#482425", "#58302c")
+    red = ramp("#35191c", "#3b1c1f", "#432122", "#4b2726")
     tone = chance(column, row) * 2.1 + noise(wide, wide, 60, 1, 3, wraps=True) * 2.0 - 0.3
     sheet.put(np.ones_like(row, bool), red[np.clip(tone.astype(int), 0, 3)])
-    sheet.times((down >= 3) & (down < 4.4) | (along >= 3) & (along < 4.2), 1.25)
+    sheet.times((down >= 3) & (down < 4.4) | (along >= 3) & (along < 4.2), 1.1)
     crack = np.abs(along - 36 - np.abs(np.mod(down, 26) - 13) * 0.9 + (down - 36) * 0.4) < 1
-    sheet.put(crack & (chance(column + 3, row) > 0.86), hx("#160b0f"))
-    sheet.put((along < 3) | (down < 3), hx("#160b0f"))
+    sheet.put(crack & (chance(column + 3, row) > 0.93), hx("#26120f"))
+    sheet.put((along < 3) | (down < 3), hx("#221013"))
     return sheet
 
 

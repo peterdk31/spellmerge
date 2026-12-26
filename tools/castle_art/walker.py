@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 from scipy import ndimage as nd
 
-from .kit import BRASS, INK, IVORY, RED, ROBE, Sheet, capsule, hx, moved, noise, oval, polygon, ramp, shades, solid, union, wax
+from .kit import BRASS, INK, IVORY, RED, ROBE_BY_CANDLE as ROBE, Sheet, capsule, hx, moved, noise, oval, polygon, ramp, shades, solid, union, wax
 from .walls import HIGH
 
 # His sheet: his body's cell, then his slipper's; where his feet's middle is in the first.

@@ -28,13 +28,13 @@ func take() -> void:
 	var registry: Node = root.get_node("Registry")
 	input.call("add_virtual_device", 0)
 	_walk = WorldWalk.new(root)
-	if not _begin(WorldWalk.crypt_holding(registry, 2)):
+	if not await _begin(WorldWalk.crypt_holding(registry, 2)):
 		return
 	await _at(_room_middle(0), "crypt_start")
 	await _at(_join_at(1), "crypt_join")
 	await _at(_room_middle(_far_room()), "crypt_far")
 	var moor: RunDefinition = BorrowingBiome.add_to(registry)
-	if not _begin(moor):
+	if not await _begin(moor):
 		return
 	await _at(_room_middle(0), "moor_start")
 	await _at(_room_middle(_far_room()), "moor_far")
@@ -44,15 +44,18 @@ func take() -> void:
 	await _at(_join_at(1), "moor_join")
 	await _at(_room_middle(_borrowed()), "moor_borrowed")
 	input.call("add_virtual_device", 1)
-	if not _begin(moor):
+	if not await _begin(moor):
 		return
 	_place(1, _room_middle(_own_room()))
 	await _at(_room_middle(0), "moor_split")
 	BorrowingBiome.remove_from(registry)
 
 
-## The world of `run` started, no fights; false (and failed) when it is not.
+## The world of `run` started, no fights; false (and failed) when it is not. The world before it is
+## ended first, as the game ends one run before the next, and its freed nodes let go.
 func _begin(run: RunDefinition) -> bool:
+	_walk.flow.call(&"stop_run")
+	await settle(2)
 	if _walk.begin(SEED, 2, run):
 		return true
 	fail("no world of %s for seed %d" % [run.id, SEED])

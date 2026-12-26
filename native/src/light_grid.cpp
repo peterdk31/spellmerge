@@ -552,6 +552,7 @@ void LightKernel::free_names() {
 		memdelete(grid_names);
 		grid_names = nullptr;
 	}
+	_free_glow_names();
 }
 
 void LightKernel::_bind_methods() {
@@ -563,4 +564,5 @@ void LightKernel::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_threads", "threads"), &LightKernel::set_threads);
 	ClassDB::bind_method(D_METHOD("get_threads"), &LightKernel::get_threads);
 	ADD_PROPERTY(PropertyInfo(Variant::INT, "threads"), "set_threads", "get_threads");
+	_bind_glow();
 }

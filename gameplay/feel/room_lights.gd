@@ -26,6 +26,13 @@ const MotesScript := preload("res://gameplay/feel/mote.gd")
 const SlowLightsScript := preload("res://gameplay/feel/slow_lights.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
 
+## The spells' light by day (a share of the dusk's), the light under which a place is a dark hall, what lies in
+## the dark a spell uncovers there, and the least dark it is made up for (`glow_in`).
+const GLOW_BY_DAY: float = 0.4
+const GLOW_HALL: float = 0.1
+const GLOW_HALL_DARK: float = 0.6
+const GLOW_LEAST_DARK: float = 0.3
+
 ## The pieces (Feel's room hearing: each place's template).
 var pieces: RoomHearingScript = null
 ## Each part of the world's dark (its room's `ambient` times its `shade`; alpha: its `light_fall`), over `map_rect` of the world;
@@ -41,6 +48,8 @@ var slow_map: ImageTexture = null
 ## How much brighter bodies are drawn (`RoomBase.body_lift`) where the rooms are lit alike: the first
 ## room's, as the spectacle's `ambient`.
 var one_lift: float = 1.0
+## The room lit alike everywhere, for `glow_at` (the first one's; null: none, plain daylight).
+var one_room: RoomBase = null
 ## Each air of the world, where its rooms name more than one (none: one air everywhere). Read only.
 var airs: Array[RoomAirScript] = []
 
@@ -109,6 +118,26 @@ func lifts() -> bool:
 ## How much brighter a body at world point `at` is drawn than its room's dark leaves it.
 func lift_at(at: Vector2) -> float:
 	return _lifts[_nearest.at(at)] if _nearest != null else one_lift
+
+
+## How the spells' light shows at world point `at` (gameplay/feel/spell_glow.gd): by how much it is made up for
+## the dark it is drawn under, times its room's `spell_glow` (x), and how far it uncovers a dark hall (y, 0 to 1).
+func glow_at(at: Vector2) -> Vector2:
+	return glow_of(_looks[_nearest.at(at)] if _nearest != null else one_room, dim)
+
+
+## `glow_at` in `room` (null: plain daylight), its dark hall drawn `share` of the way to dim.
+static func glow_of(room: RoomBase, share: float) -> Vector2:
+	if room == null:
+		return Vector2(GLOW_BY_DAY, 0.0)
+	return glow_in(DarkHallsSetting.ambient_of(room, share) * room.shade.get_luminance(), room.spell_glow)
+
+
+## ... where the dark leaves `dark` of the art, in a place that shows it `asked` strong.
+static func glow_in(dark: float, asked: float) -> Vector2:
+	if dark < GLOW_HALL:
+		return Vector2(asked / GLOW_HALL_DARK, minf(asked, 1.0))
+	return Vector2(asked * lerpf(1.0, GLOW_BY_DAY, smoothstep(0.65, 1.0, dark)) / maxf(dark, GLOW_LEAST_DARK), 0.0)
 
 
 ## Gives off every air's motes owed since the last call, each where it drifts (`AirMotes.give_off_in`).
@@ -200,10 +229,10 @@ func _paint_slows() -> void:
 		slow_map = ImageTexture.create_from_image(_nearest.softened(shares))
 
 
-## The first of `looks` with `room`'s light, its softness, its slow light, its lift and air (how many there are: none).
+## The first of `looks` with `room`'s light, its softness, its slow light, its lift, its spells' light and air (how many there are: none).
 static func _number_in(looks: Array[RoomBase], room: RoomBase) -> int:
 	for i in looks.size():
-		if looks[i].ambient == room.ambient and looks[i].dark_hall == room.dark_hall and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].air == room.air and looks[i].slow_light == room.slow_light:
+		if looks[i].ambient == room.ambient and looks[i].dark_hall == room.dark_hall and looks[i].shade == room.shade and looks[i].soft_light == room.soft_light and looks[i].body_lift == room.body_lift and looks[i].spell_glow == room.spell_glow and looks[i].air == room.air and looks[i].slow_light == room.slow_light:
 			return i
 	return looks.size()
 

@@ -110,6 +110,17 @@ class LoadTest(unittest.TestCase):
 
 
 class AtlasTest(unittest.TestCase):
+    def test_every_kind_has_a_heading_on_the_page(self) -> None:
+        self.assertEqual(set(clips.KIND_TITLES), set(clips.KINDS))
+        rows = [{"id": f"a_{kind}", "name": kind, "kind": kind} for kind in clips.KINDS]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "atlas.json").write_text(json.dumps({"entries": rows}))
+            clips.atlas_page(root, root / "site", "v0", "o/r")
+            page = (root / "site" / "index.html").read_text()
+        for kind in clips.KINDS:
+            self.assertIn(f'<section id="{kind}"><h2>{clips.KIND_TITLES[kind]} (1)</h2>', page)
+
     def test_atlas_json_is_checked_and_escaped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

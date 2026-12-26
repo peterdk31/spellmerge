@@ -71,8 +71,9 @@ const WIZARD_FEET: Vector2 = Vector2(20.0, 42.0)
 ## Where he stands, from the world's top, and where he comes from, wholly out of the picture.
 const GROUND: float = 41.0
 const COMES_FROM: float = -26.0
-## The seconds his hand stays open after each staff but the last, and those of one step.
-const LETS_GO: float = 0.3
+## The seconds his hand stays open after each staff but the last (less than the shortest of
+## DROP_GAPS: it closes on every one), and those of one step.
+const LETS_GO: float = 0.12
 const STEP: float = 0.26
 ## Where the hand holding the old staff is, from the point between his feet at the world's top, and the Favourite's hand.
 const STAFF_HAND: Vector2 = Vector2(17.0, 25.0)
@@ -447,7 +448,7 @@ func _pose_staff(index: int, hand: Vector2, next_held: int) -> void:
 	var visible_now: bool = true
 	if time < drop:
 		at = hand
-		visible_now = index == next_held
+		visible_now = index == next_held and (index == 0 or not _hand_is_open())
 	elif time < hit:
 		var k: float = (time - drop) / (hit - drop)
 		var fall: float = (k / 0.2) * (k / 0.2) * 0.1 if k < 0.2 else 0.1 + (k - 0.2) / 0.8 * 0.9
@@ -551,10 +552,10 @@ func _draw_world() -> void:
 		y += 8.0
 	g.draw_rect(Rect2(0, FLOOR, WORLD_W, WORLD_H - FLOOR), STONE[1])
 	g.draw_rect(Rect2(0, FLOOR, WORLD_W, 1), STONE[2])
-	# A whistled note over the wizard.
+	# A whistled note, over the staff he holds, clear of his hat.
 	if time >= 2.6 and time < FIRST_DROP:
-		var nx: float = STAND_X + 4.0
-		var ny: float = 6.0 + roundf(sin(time * 6.0))
+		var nx: float = STAND_X + 17.0
+		var ny: float = 2.0 + roundf(sin(time * 6.0))
 		g.draw_rect(Rect2(nx, ny, 1, 4), BONE[2])
 		g.draw_rect(Rect2(nx + 1, ny, 2, 1), BONE[2])
 		g.draw_rect(Rect2(nx - 2, ny + 3, 2, 2), BONE[2])

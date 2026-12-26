@@ -312,6 +312,7 @@ People will need longer than computer players. A castle as big as the gardens wo
 - **The credits** name Claude, an AI; peterdk31 for vision and direction; everyone who plays, reports and suggests; Godot; and the licences.
 - **The wizard's own fight** (wizard-boss.md) starts in its place in `Flow._open_ending`, where a comment marks it.
 - **His hand, sleeve and face** are drawn by `tools/castle_art` (`hand.py`, `wizard.py`, `ending.py`), in his own colours, Night (docs/STYLE.md).
+- **The intro's wizard is the same man** (since 2026-12-26): `art/story/wizard@2x.png`, drawn by `tools/intro_wizard_art.py`.
 
 ## Light and sound
 

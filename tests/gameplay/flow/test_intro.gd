@@ -277,17 +277,47 @@ func test_every_caption_passes_the_story_validator() -> void:
 func test_the_wizard_holds_each_staff_and_lets_go() -> void:
 	var shown := IntroScript.new()
 	own(shown)
-	shown.setup([0, 1] as Array[int], null)
+	shown.setup([0, 1, 2, 3] as Array[int], null)
 	check(shown._wizard.position.x + 44.0 <= 0.0, "he is not in the picture at the start")
-	while shown.time < shown.drop_time(0) - STEP:
-		shown.step(STEP)
-	var fist: Vector2 = shown._fingers.position + IntroScript.WIZARD_FEET + IntroScript.STAFF_HAND - Vector2(0.0, IntroScript.GROUND)
-	check_equal(shown.staff_position(0), fist, "the staff is in his fist")
-	check(fist.x > IntroScript.SHAFT_LEFT, "over the hole")
-	check_equal(shown._wizard.frame, IntroScript.Pose.WHISTLE, "whistling")
-	shown.step(STEP * 2.0)
-	check_equal(shown._wizard.frame, IntroScript.Pose.LET_GO, "his hand opens")
-	check_equal(shown._fingers.frame, shown._wizard.frame, "his fingers with him")
-	while shown.time < shown.drop_time(1) - STEP:
-		shown.step(STEP)
-	check_equal(shown._wizard.frame, IntroScript.Pose.WHISTLE, "and closes on the next")
+	for staff: Sprite2D in shown._staffs:
+		check(shown._fingers.get_index() > staff.get_index(), "his fingers lie over what he holds")
+	for i in 4:
+		while shown.time < shown.drop_time(i) - STEP:
+			shown.step(STEP)
+		check(shown._staffs[i].visible, "staff %d is in his hand" % i)
+		check(shown.staff_position(i).x > IntroScript.SHAFT_LEFT, "over the hole")
+		check(_fingers_over(shown, shown.staff_position(i)), "his fist round it")
+		check_equal(shown._wizard.frame, IntroScript.Pose.WHISTLE, "whistling")
+		var hand: Vector2 = shown.staff_position(i)
+		shown.step(STEP * 2.0)
+		check_equal(shown._wizard.frame, IntroScript.Pose.LET_GO, "his hand opens")
+		check(not _fingers_over(shown, hand), "and no fist is left")
+		if i < 3:
+			check(not shown._staffs[i + 1].visible, "the next is not there before he has taken it")
+	check(shown._camera > 0.0, "the camera is on its way down")
+
+
+## The whole time he is in the picture he is drawn: the camera leaves him, he never goes at once.
+func test_the_camera_leaves_the_wizard() -> void:
+	for count in range(1, 5):
+		var shown := IntroScript.new()
+		own(shown)
+		shown.setup(range(count) as Array[int], null)
+		var left_at: float = -1.0
+		while shown.time < IntroScript.HIT_TIME:
+			shown.step(STEP)
+			check(shown._wizard.visible, "he stays where he is")
+			if left_at < 0.0 and shown._camera > IntroScript.GROUND + 3.0:
+				left_at = shown.time
+			elif left_at >= 0.0 and shown._camera <= IntroScript.GROUND + 3.0:
+				check(false, "%d players: he comes into the picture again" % count)
+				return
+		check(left_at > 0.0 and left_at < 5.2, "%d players: he is out of it soon after the drop" % count)
+
+
+## Whether his fingers' picture covers the world point `at`.
+func _fingers_over(shown: IntroScript, at: Vector2) -> bool:
+	var picture: Image = shown._fingers.texture.get_image()
+	var wide: int = picture.get_width() / shown._fingers.hframes
+	var pixel := Vector2i((at - shown._fingers.position) * 2.0) + Vector2i(shown._fingers.frame * wide, 0)
+	return picture.get_pixelv(pixel).a > 0.5

@@ -13,6 +13,7 @@ biome = &"castle_kitchen"
 kinds = Array[StringName]([&"start"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
+upright = true
 dark_hall = true
 ambient = 0.012
 soft_light = 1.0

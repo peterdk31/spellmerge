@@ -412,10 +412,10 @@ def fallen(seed: int, count: int) -> Sheet:
 BOX_TOP = 30
 
 
-def parcel(wide: int, high: int, seed: int, looks_out: str = "") -> Sheet:
+def parcel(wide: int, high: int, seed: int, looks_out: str = "", over: int = 0) -> Sheet:
     """A parcel as high as a player or more, seen from before and a little from above. `looks_out`: it is open, and a new
-    staff of that head stands in it."""
-    room = 118 if looks_out else 8
+    staff of that head stands in it. `over`: rows left empty over it, for one as big as its taller fellow."""
+    room = 118 if looks_out else 8 + over
     sheet = Sheet(wide + 24, high + BOX_TOP + room + 14)
     x, foot = sheet.wide / 2, sheet.high - 14.0
     top = foot - high
@@ -478,7 +478,7 @@ def pieces() -> dict[str, tuple[Callable[[], Sheet], str]]:
         f"{FOLDER}/straw_a@2x.png": (partial(straw, 4), "a little loose straw"),
         f"{FOLDER}/straw_b@2x.png": (partial(straw, 17), "a little loose straw, strewn otherwise"),
         f"{PROPS}/castle_parcel_wide/wide@2x.png": (partial(parcel, 210, 104, 2), "a big parcel in brown paper tied with string"),
-        f"{PROPS}/castle_parcel_wide/wide_2@2x.png": (partial(parcel, 210, 92, 5), "a big parcel in brown paper, tied and labelled otherwise"),
+        f"{PROPS}/castle_parcel_wide/wide_2@2x.png": (partial(parcel, 210, 92, 5, over=12), "a big parcel in brown paper, tied and labelled otherwise"),
         f"{PROPS}/castle_parcel_open/open@2x.png": (partial(parcel, 136, 118, 4, "orb"), "an open box with tissue paper and a polished new staff in it, its eyes half shut"),
         f"{PROPS}/castle_bundles/bundles@2x.png": (bundles, "a leaning stack of letters tied in bundles with red ribbon"),
     }

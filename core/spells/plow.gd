@@ -241,8 +241,9 @@ func _step_carry(i: int, delta: float) -> void:
 		_end(i, _way[i], false)
 		return
 	if kit.stands(_by_body[i]) if _by_body[i] >= 0 else kit.shot_stands(_by_shot[i]):
-		# Its carrier's time stands still (`StoppedTime`): it holds nobody.
-		_end(i, Vector2.ZERO, false)
+		# Its carrier's time stands still (`StoppedTime`): it holds nobody whose own goes on.
+		if not kit.stands(_body[i]):
+			_end(i, Vector2.ZERO, false)
 		return
 	var moved: Vector2 = at - _last[i]
 	_last[i] = at

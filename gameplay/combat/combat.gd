@@ -2408,6 +2408,7 @@ func step(delta: float) -> void:
 		if stopped != null and stopped.stands(_teams[row] if row < _teams.size() else ActorsScript.NONE):
 			# Its time stands still (`StoppedTime`): nothing on it counts down, a push waits on it, and it
 			# touches nobody.
+			_pulled_at[row] += 1
 			continue
 		if row < asleep.size() and asleep[row] != 0:
 			# Its place sleeps (connected biomes CB3): nothing of it counts down until it wakes.

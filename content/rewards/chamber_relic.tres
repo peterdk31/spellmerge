@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="RewardTable" load_steps=23 format=3]
+[gd_resource type="Resource" script_class="RewardTable" load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://core/base/reward_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://core/base/reward_entry.gd" id="2_entry"]
@@ -71,6 +71,14 @@ opens = true
 script = ExtResource("2_entry")
 kind = &"relic"
 id = &"glimmer_cape"
+count = 1
+weight = 0.1
+opens = true
+
+[sub_resource type="Resource" id="relic_pocket_watch"]
+script = ExtResource("2_entry")
+kind = &"relic"
+id = &"pocket_watch"
 count = 1
 weight = 0.1
 opens = true
@@ -164,4 +172,4 @@ weight = 0.0925
 [resource]
 script = ExtResource("1_table")
 id = &"chamber_relic"
-entries = Array[ExtResource("2_entry")]([SubResource("relic_ember_ward"), SubResource("relic_rime_ward"), SubResource("relic_spark_ward"), SubResource("relic_hollow_mantle"), SubResource("relic_kindred_braid"), SubResource("relic_thistledown"), SubResource("relic_splitting_seed"), SubResource("relic_echoing_bell"), SubResource("relic_glimmer_cape"), SubResource("relic_big_bang"), SubResource("relic_void_step"), SubResource("sigil_cast_when_hurt"), SubResource("sigil_cast_when_close"), SubResource("sigil_cast_on_kill"), SubResource("sigil_cast_when_still"), SubResource("sigil_cast_after_move"), SubResource("sigil_cast_when_full"), SubResource("sigil_cast_when_drained"), SubResource("sigil_cast_every_beat"), SubResource("sigil_staff_souls"), SubResource("sigil_copycat")])
+entries = Array[ExtResource("2_entry")]([SubResource("relic_ember_ward"), SubResource("relic_rime_ward"), SubResource("relic_spark_ward"), SubResource("relic_hollow_mantle"), SubResource("relic_kindred_braid"), SubResource("relic_thistledown"), SubResource("relic_splitting_seed"), SubResource("relic_echoing_bell"), SubResource("relic_glimmer_cape"), SubResource("relic_pocket_watch"), SubResource("relic_big_bang"), SubResource("relic_void_step"), SubResource("sigil_cast_when_hurt"), SubResource("sigil_cast_when_close"), SubResource("sigil_cast_on_kill"), SubResource("sigil_cast_when_still"), SubResource("sigil_cast_after_move"), SubResource("sigil_cast_when_full"), SubResource("sigil_cast_when_drained"), SubResource("sigil_cast_every_beat"), SubResource("sigil_staff_souls"), SubResource("sigil_copycat")])

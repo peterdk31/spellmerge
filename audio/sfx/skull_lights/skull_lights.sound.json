@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.1,
+ "vary": {
+  "pitch": 0.02,
+  "time": 0.0,
+  "seed": 2631
+ },
+ "layers": [
+  {
+   "name": "edge",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6500
+   },
+   "last": 0.008,
+   "gain": -1
+  },
+  {
+   "name": "bone0",
+   "source": "sharp_tap",
+   "pitch": 240,
+   "ring": 0.12,
+   "gain": 0,
+   "start": 0
+  },
+  {
+   "name": "flame2",
+   "source": "sharp_rush",
+   "gain": -4,
+   "start": 0.02,
+   "path": [
+    [
+     0,
+     1400
+    ],
+    [
+     0.054,
+     3200
+    ],
+    [
+     0.18,
+     900
+    ]
+   ],
+   "wide": 1.2
+  },
+  {
+   "name": "note6_392",
+   "source": "chime",
+   "pitch": 392,
+   "ring": 0.6,
+   "gain": -6,
+   "start": 0.06
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 0.8,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 60
+   }
+  ],
+  "limit": 10
+ },
+ "gain": -6,
+ "notes": "A skull on the last door takes light: a bone knock, a small flame catching, one low note left ringing."
+}

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/skull_lights/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/skull_lights/skull_lights.sound.json",
+			"recipe_hash": "sha256:032e847ad1bbb37b884d0b81347ad39b4e65f04c4fec0708bd7108dcec7fc750",
+			"audio_hash": "sha256:ddd20fb5569cd21791d3d0fb5c5883a5d533af70c57031df61a3e8d8f4c07424",
+			"loudness": -23.0,
+			"peak": -9.3
+		},
+		{
+			"path": "audio/sfx/skull_lights/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/skull_lights/skull_lights.sound.json",
+			"recipe_hash": "sha256:032e847ad1bbb37b884d0b81347ad39b4e65f04c4fec0708bd7108dcec7fc750",
+			"audio_hash": "sha256:37628ef35619d3ed17988431943b563ce013dc8e3393ecd8972498a9757eda9e",
+			"loudness": -23.0,
+			"peak": -9.5
+		},
+		{
+			"path": "audio/sfx/skull_lights/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/skull_lights/skull_lights.sound.json",
+			"recipe_hash": "sha256:032e847ad1bbb37b884d0b81347ad39b4e65f04c4fec0708bd7108dcec7fc750",
+			"audio_hash": "sha256:c6d31235073ddeedcb11534f5ada5ac515959a9738ea871dc8074900a9734383",
+			"loudness": -23.0,
+			"peak": -9.3
+		}
+	]
+}

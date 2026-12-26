@@ -4,10 +4,10 @@
 
 [resource]
 script = ExtResource("slow")
-shade = Color(0.84, 0.84, 0.9, 1)
-light = Color(1.08, 1.09, 1.16, 1)
-size = 620.0
-second = 0.4
+shade = Color(0.9, 0.89, 0.94, 1)
+light = Color(1.12, 1.1, 1.18, 1)
+size = 1150.0
+second = 0.2
 slant = -0.15
 sway = 12.0
 sway_seconds = 9.0

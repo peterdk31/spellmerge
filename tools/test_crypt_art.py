@@ -61,6 +61,16 @@ class CryptArtTest(unittest.TestCase):
     def test_the_files_are_what_the_rules_draw(self) -> None:
         self.assertEqual(ca.main(["--check"]), 0, "run tools/crypt_art.py and commit its files")
 
+    def test_another_tool_s_ramps_change_no_colour(self) -> None:
+        def colours() -> list[str | None]:
+            return [part.colour for part in ca.urn_stack() + ca.staffs_leaning()]
+        alone = colours()
+        ca.PALETTE["Of another tool"] = (ca.PALETTE["Oil"][0], ca.PALETTE["Wood"][0], ca.PALETTE["Bone"][0])
+        try:
+            self.assertEqual(colours(), alone)
+        finally:
+            del ca.PALETTE["Of another tool"]
+
     def test_palette_only_no_player_colour_nor_blight_and_closed(self) -> None:
         palette = set(pixel_grid.palette())
         for path, (_draw, _w, _h, _count, outlined) in ca.looks().items():

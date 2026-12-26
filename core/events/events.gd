@@ -856,6 +856,12 @@ signal biome_areas_told(areas: Array[Rect2])
 ## changes and `again` after a restore or a world begun (empty lists: no joins, the hub, a row run, a
 ## world of one biome). The map's and Flow's state, never read back. Heard by feel.
 signal world_joins_shown(sealed: PackedInt32Array, mouths: Array[Rect2], hidden: PackedInt32Array, again: bool)
+## Sender: flow (the wizard's castle, `WorldJoins`). The door of the world's last place and the bosses it
+## waits for: it leaves room `room` by its mouth `mouth` (world pixels), `way` out of the room; `down` one a
+## boss outside the last place, in the places' order: 1 once it has fallen (all of them: the door is open).
+## Told as a boss falls and `again` after a restore or a world begun (`down` empty: a world without a last
+## place, or none). Never read back. Heard by feel (a skull a boss, `boss_skulls.gd`).
+signal last_door_shown(room: int, mouth: Rect2, way: Vector2, down: PackedByteArray, again: bool)
 ## Sender: player (open-world OW13, a rift shard's use: the inventory's use or a d-pad arm, an item
 ## whose use `ItemUse.opens_pocket`). The actor `actor` used one `kind` `id` (taken from its bag) to
 ## open a pocket world's portal where it stands, `place` (world pixels). Heard by flow, which opens one

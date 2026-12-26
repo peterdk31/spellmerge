@@ -1267,6 +1267,40 @@ func test_the_mouths_read_on_change_miss_nothing() -> void:
 	check(skipped > 40, "still frames read nothing (%d of 120)" % skipped)
 
 
+## The last place's door's skulls on the map: lit with the map shut they are lit as it opens; lit with it open
+## they flare, and the map moves until they are still.
+func test_the_last_door_s_skulls_flare_on_an_open_map_only() -> void:
+	_start(1)
+	var party: PartyMapViewScript = feel.call(&"party_map") as PartyMapViewScript
+	var door := Rect2(_grid().place_rect(WEST).get_center(), Vector2(8.0, 8.0))
+	var tell := func(down: Array[int], again: bool) -> void:
+		events.last_door_shown.emit(WEST, door, Vector2.UP, PackedByteArray(down), again)
+		ViewLater.run()
+	tell.call([0, 0] as Array[int], true)
+	_steps(party, 4)
+	tell.call([1, 0] as Array[int], false)
+	_steps(party, 4)
+	events.map_full_shown.emit(0, true)
+	ViewLater.run()
+	_steps(party, 6)
+	check(not party.marks.skulls.is_moving() and party.marks.skulls.light_of(0) == 1.0, "lit while shut: it stands lit as the map opens")
+	_steps(party, 60)
+	check(not party.is_moving(), "still")
+	tell.call([1, 1] as Array[int], false)
+	check(party.is_moving(), "the last one lights on an open map")
+	_steps(party, 20)
+	check(party.marks.skulls.blaze() > 0.0, "all blaze")
+	_steps(party, 120)
+	check(not party.is_moving() and party.marks.skulls.light_of(1) == 1.0, "then still, lit")
+	events.map_full_shown.emit(0, false)
+	ViewLater.run()
+
+
+func _steps(party: PartyMapViewScript, frames: int) -> void:
+	for frame in frames:
+		party.step(DT, actors, 1, _grid(), _two_views())
+
+
 ## The shut map's frames that place and tell no seat (the performance pass of 2026-12-14,
 ## `PartyMapView._shut_and_told`) miss nothing: after every such frame, placing and telling every
 ## seat as every frame did (`_place_and_tell`) changes nothing of what it keeps or told, while a seat

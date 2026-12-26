@@ -302,6 +302,35 @@ func test_a_biome_of_few_templates_repeats_them_mirrored_never_side_by_side() ->
 	check(maps_with_repeats > FEW_SEEDS / 2, "most maps of few templates repeat one: %d of %d (%d repeats)" % [maps_with_repeats, FEW_SEEDS, repeats])
 
 
+## Upright rooms (`RoomBase.upright`) are laid as drawn or mirrored across alone, so they stand twice in a biome at most;
+## a biome whose rooms all are is made all the same, and the validator counts them so.
+func test_upright_rooms_are_never_laid_upside_down() -> void:
+	var few: MadeUpBiome = _few_templates()
+	var rules: MapRules = MadeUpBiome.rules()
+	var definition: RunDefinition = MadeUpBiome.run(rules)
+	var across: int = 0
+	for id: StringName in few.shapes:
+		(few.shapes[id] as PieceShape).upright = not (few.shapes[id] as PieceShape).walkway
+	check_equal(definition.biome_problems(few.content, few.shapes), PackedStringArray(), "enough of them")
+	for seed_value in FEW_SEEDS:
+		var map: BiomeMap = BiomeGenerator.generate(definition, few.content, few.shapes, _sim(seed_value))
+		check(map.is_made(), "seed %d: no map: %s" % [seed_value, "\n".join(map.not_made)])
+		check_equal(map.problems(few.shapes) + BiomeGenerator.rule_problems(map, rules, few.content, few.shapes), PackedStringArray(), "seed %d: sound" % seed_value)
+		for room in map.rooms():
+			check(map.room_mirrors[room] & PieceShape.MIRROR_Y == 0, "seed %d: room %d stands upright" % [seed_value, room])
+			across += map.room_mirrors[room]
+		if seed_value == 0:
+			map.room_mirrors[1] = PieceShape.MIRROR_Y
+			check("\n".join(map.problems(few.shapes)).contains("upright and laid mirrored up and down"), "one laid upside down is named")
+	check(across > 0, "some mirrored across")
+	var hosts: Array[RoomBase] = rules.biome_templates(few.content, few.shapes, &"fight", 1)
+	check_equal(MapRules.most_laid(hosts, few.shapes), hosts.size() * 2, "each stands twice at most")
+	rules.rooms_min = few.content.rooms.filter(func(room: RoomBase) -> bool: return not room.walkway).size() * 2 + 1
+	rules.rooms_max = rules.rooms_min
+	var found: String = "\n".join(definition.biome_problems(few.content, few.shapes))
+	check(found.contains("too few for rooms_min"), "too few to fill a biome of more: %s" % found)
+
+
 ## The rule check names each break of decision 11: a repeat while a template was free, a repeat in a
 ## mirroring had, and two neighbours alike.
 func test_the_rule_check_names_a_repeat_out_of_turn() -> void:

@@ -1,0 +1,48 @@
+{
+	"about": "The graves crowd into the dark behind a thick wood; past its end the light lies broad and empty.",
+	"sun": [640, -310],
+	"sky": [40, 728],
+	"far": [
+		["star", 84],
+		["claw", 104],
+		["crook", 124],
+		["ring", 146],
+		["leaf", 168],
+		["moon", 190],
+		["star", 212],
+		["claw", 234],
+		["crook", 256],
+		["ring", 278],
+		["leaf", 520],
+		["moon", 560],
+		["star", 650],
+		["claw", 684]
+	],
+	"mid": [
+		["crook_r", 94],
+		["ring_l", 132],
+		["leaf_r", 172],
+		["moon_l", 212],
+		["star_r", 250],
+		["claw_l", 286],
+		["crook_r", 540],
+		["ring_l", 668]
+	],
+	"great": [
+		["leaf_l", 112],
+		["ring", 160],
+		["crook_r", 204],
+		["claw_l", 246],
+		["star_r", 274],
+		["moon_r", 690]
+	],
+	"lanes": [
+		["thin", 182],
+		["thin", 270],
+		["broad", 364],
+		["broad", 430],
+		["long", 500],
+		["broad", 570],
+		["broad", 640]
+	]
+}

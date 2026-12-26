@@ -1,11 +1,11 @@
 {
-	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): a plot sunk into bare earth behind an iron fence, a way in on every side, its treasure in the middle. A floating plot of dark grass, its edge a broken lip (crypt_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_sunken_ground.tscn and its art from this.",
+	"about": "A treasure room of the graveyard (docs/milestones/graveyard.md, \"Rooms\"): a plot sunk into bare earth behind an iron fence, a way in on every side, its treasure in the middle. A floating plot of dark grass, its edge a broken lip (grave_edge) and an invisible wall (its void a wall), held straight under its sockets. tools/ground_shape.py draws grave_sunken_ground.tscn and its art from this.",
 	"size": [
 		384,
 		320
 	],
 	"seed": 113,
-	"edge": "crypt_edge",
+	"edge": "grave_edge",
 	"ground": "grave_turf",
 	"void": "wall",
 	"keep_clear_round": 28,

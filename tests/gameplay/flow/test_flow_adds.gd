@@ -186,6 +186,44 @@ func test_nobody_comes_while_the_enemies_time_stands_still() -> void:
 	adds.gap = gap
 
 
+## A boss brought under its next phase's health while time stands: the phase waits, and begins as time goes on.
+func test_a_phase_reached_while_time_stands_begins_after() -> void:
+	_start(1)
+	var boss: Actor = _boss()
+	var stopped: StoppedTime = root.get_node("Actors").stopped
+	stopped.stop_all_but(root.get_node("Actors").TEAM_WIZARDS, 0.5)
+	await _ticks(3)
+	check(stopped.is_on(), "time stands")
+	combat.call("hit", -1, boss, boss.health.max_health * 0.6)
+	await _ticks(15)
+	check(stopped.is_on(), "it still stands")
+	check_equal([boss.phases.current, _imps().size()], [-1, 0], "nothing begins")
+	await _ticks(30)
+	check(not stopped.is_on(), "time goes on")
+	check_equal(boss.phases.current, 0, "its phase begins")
+	check(_imps().size() > 0, "and calls")
+
+
+## A boss killed while time stands dies there, and its room is cleared once.
+func test_a_boss_killed_while_time_stands_clears_its_room_once() -> void:
+	_start(1)
+	var boss: Actor = _boss()
+	boss.phases.begin(0)
+	Spawning.land(flow)
+	var stopped: StoppedTime = root.get_node("Actors").stopped
+	stopped.stop_all_but(root.get_node("Actors").TEAM_WIZARDS, 0.5)
+	await _ticks(3)
+	combat.call("hit", -1, boss, 10000.0)
+	await _ticks(60)
+	check(not stopped.is_on(), "time went on")
+	check_equal([flow.enemies_left(), cleared], [0, 1], "nobody is left, and the room is cleared once")
+
+
+func _ticks(count: int) -> void:
+	for i in count:
+		await root.get_tree().physics_frame
+
+
 func test_the_adds_crumble_when_the_boss_dies_and_the_room_is_cleared_after() -> void:
 	_start(2)
 	var boss: Actor = _boss()

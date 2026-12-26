@@ -199,6 +199,43 @@ func test_a_snapshot_and_a_views_copy_hold_the_stop() -> void:
 	check(copy.stands(ActorsScript.TEAM_ENEMIES) and copy.left == left, "a view's copy says the same")
 
 
+## A player's Bell stands its time out while everything of the enemies stands; one of a side that is stopped
+## waits with it.
+func test_a_players_bell_goes_on() -> void:
+	for side: int in [ActorsScript.TEAM_WIZARDS, ActorsScript.TEAM_ENEMIES]:
+		_world.add_wizard([&"bell"])
+		_world.press()
+		_world.play(70)
+		var bells: CarrierBell = CarrierBell.of(_world.spells)
+		check(bells.bell_count() == 1 and bells.bell_stands(0), "it stands")
+		_world.table.stopped.stop_all_but(side, 6.0)
+		_world.play(240)
+		check(_world.table.stopped.is_on(), "still stopped")
+		check_equal(bells.bell_count(), 0 if side == ActorsScript.TEAM_WIZARDS else 1, "side %d goes on" % side)
+		_world.free_all()
+		before_each()
+
+
+## A foe a player possesses is the player's while it lasts: its time goes on, and it stands again with the
+## others once it is let go.
+func test_a_possessed_foe_goes_on() -> void:
+	var wizard: Actor = _world.add_wizard([])
+	var taken: Actor = _world.add_enemy(&"taken", Vector2(90.0, 0.0)) as Actor
+	var other: Actor = _world.add_enemy(&"other", Vector2(90.0, 80.0)) as Actor
+	var possession: Possession = Possession.begin(wizard, taken, 0.5)
+	check(possession != null, "it is possessed")
+	if possession == null:
+		return
+	_stop(2.0)
+	_world.play(5)
+	var table: ActorsScript = _world.table
+	check(not table.stopped.stands(taken.team()) and not table.stopped.stands(table.team_of(taken.id)), "its time goes on")
+	check(table.stopped.stands(other.team()), "the others' does not")
+	_world.play(40)
+	check(possession.ended, "its time ran out though time stands")
+	check(table.stopped.stands(taken.team()), "and it stands with the others")
+
+
 func test_the_longer_of_two_stops_stands_and_a_new_run_has_none() -> void:
 	var stopped := StoppedTime.new()
 	stopped.stop_all_but(ActorsScript.TEAM_WIZARDS, 1.0)

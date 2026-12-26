@@ -24,6 +24,7 @@ uniform float line = 1.0;
 uniform float thread = 0.02;
 uniform float mesh = 0.062;
 uniform float calm = 0.6;
+uniform float swell = 0.0;
 // The round light in it: its middle (world px from the picture's), its radius (.z; 0: none), and its colour.
 uniform vec4 moon = vec4(0.0);
 uniform vec4 moon_light : source_color = vec4(1.0);
@@ -41,15 +42,16 @@ void vertex() {
 	tint = COLOR;
 }
 
-// How much of a tall light `w` lies at `p` (0 to 1), dashed by the ripples and thinning down its length.
+// How much of a tall light `w` lies at `p` (0 to 1): whole where it begins, then broken streaks, wider and rarer the
+// farther they come toward whoever looks.
 float window_in(vec2 p, vec4 w, float t) {
 	float down = (p.y - w.y) / max(w.z, 1.0);
 	if (w.z <= 0.0 || down < 0.0 || down > 1.0) {
 		return 0.0;
 	}
-	float off = abs(p.x - w.x + water_mirror(p, t, 5.0 + 9.0 * down)) / (w.w * (1.0 + 0.5 * down));
-	float gaps = water_noise(vec2(p.x * 0.07, p.y * 0.55 - t * 0.35));
-	return off < 1.0 && gaps > 0.18 + 0.55 * down ? 1.0 - 0.5 * down : 0.0;
+	float off = abs(p.x - w.x + water_mirror(p, t, 3.0 + 8.0 * down)) / (w.w * (1.0 + 0.9 * down));
+	float gaps = water_noise(vec2(p.x * 0.05 + w.x, p.y * 0.6 - t * 0.3));
+	return off < 1.0 && gaps > 0.12 + 0.5 * down ? (off < 0.55 - 0.3 * down ? 1.0 : 0.8) * (1.0 - 0.45 * down) : 0.0;
 }
 
 void fragment() {
@@ -71,6 +73,8 @@ void fragment() {
 		w.thread = thread;
 		w.mesh = mesh;
 		w.calm = calm;
+		w.facing = 0.0;
+		w.swell = swell;
 		w.bubbles = 0.0;
 		float down = map.r * 63.75;
 		colour = still_liquid(p, down, w, t);

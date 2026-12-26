@@ -18,6 +18,8 @@ extends Resource
 @export var thread: float = 0.02
 @export var mesh: float = 0.062
 @export var calm: float = 0.6
+## How much of its skin the slow swells lift into the light.
+@export var swell: float = 0.0
 ## What stands over it (the shader's `moon`, `window_a`, `window_b`), from the picture's middle (px).
 @export var moon: Vector4 = Vector4.ZERO
 @export var moon_light: Color = Color.WHITE
@@ -36,6 +38,6 @@ func material() -> ShaderMaterial:
 	if _made == null:
 		_made = ShaderMaterial.new()
 		_made.shader = load("res://gameplay/feel/basin_water.gdshader")
-		for named: StringName in [&"rim", &"thin", &"shallow", &"deep", &"light", &"shade", &"shelf", &"reach", &"line", &"thread", &"mesh", &"calm", &"moon", &"moon_light", &"window_a", &"window_b", &"window_light", &"fall", &"fall_wide"]:
+		for named: StringName in [&"rim", &"thin", &"shallow", &"deep", &"light", &"shade", &"shelf", &"reach", &"line", &"thread", &"mesh", &"calm", &"swell", &"moon", &"moon_light", &"window_a", &"window_b", &"window_light", &"fall", &"fall_wide"]:
 			_made.set_shader_parameter(named, get(named))
 	return _made

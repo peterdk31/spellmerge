@@ -315,11 +315,23 @@ func _on_floor_touched(_caster: int, _element: StringName, at: Vector2, radius: 
 
 ## A ring on the water at `at`, if water lies there.
 func _ring(at: Vector2, reach: float, again: float) -> void:
-	if not is_visible_in_tree() or not water_at(at):
-		return
-	var flat: CoverFlatScript = _flats[layout.cells[layout.cell_of(at)] - 1]
+	var flat: CoverFlatScript = _water_under(at)
 	if flat != null:
 		flat.ring(at, _now, reach, again)
+
+
+## A body stands or walks at `at`: a ring if it is in water.
+func _step(at: Vector2) -> void:
+	var flat: CoverFlatScript = _water_under(at)
+	if flat != null:
+		flat.step_ring(at, _now)
+
+
+## The look whose water is seen under `at` (null: none).
+func _water_under(at: Vector2) -> CoverFlatScript:
+	if not is_visible_in_tree() or not water_at(at):
+		return null
+	return _flats[layout.cells[layout.cell_of(at)] - 1]
 
 
 ## The sea draws back from the cells under `at` (a `floor_drained`'s): their flat look goes with it.
@@ -716,7 +728,7 @@ func _draw_frame(now: float, pool: MotesScript, view: Rect2, stirs_version: int,
 		_held = true
 		return
 	for at in _near_count:
-		_ring(_near_at[at], CoverFlatScript.RING_REACH, CoverFlatScript.RING_AGAIN)
+		_step(_near_at[at])
 	_hand_batches()
 
 

@@ -180,6 +180,14 @@ func stopped(actor: Actor) -> void:
 	_actor = null
 
 
+## Its body is up and about from now on: one that would lie in wait does not (a ghost, `Entities`).
+func wake() -> void:
+	brain.woken()
+	brain.reset()
+	if _actor != null:
+		_tell_lying(_actor)
+
+
 ## It hears when the body it drives is hurt and when its staffs are built.
 func bind(actor: Actor) -> void:
 	super(actor)

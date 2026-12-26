@@ -9,7 +9,7 @@
 script = ExtResource("base")
 id = &"castle_round"
 display_name = "The Round"
-biome = &"castle_round"
+biome = &"castle"
 kinds = Array[StringName]([&"lair"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")

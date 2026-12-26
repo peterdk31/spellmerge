@@ -1,8 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/wizards_room/wizards_room_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
-[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
 [ext_resource type="Resource" path="res://content/props/wizards_desk/wizards_desk.tres" id="wizards_desk"]
 [ext_resource type="Resource" path="res://content/props/wizards_bed/wizards_bed.tres" id="wizards_bed"]
 [ext_resource type="Resource" path="res://content/props/wizards_shelf/wizards_shelf.tres" id="wizards_shelf"]
@@ -15,7 +16,6 @@
 [ext_resource type="Resource" path="res://content/props/broken_claw_lying/broken_claw_lying.tres" id="broken_claw_lying"]
 [ext_resource type="Resource" path="res://content/props/broken_crook_lying/broken_crook_lying.tres" id="broken_crook_lying"]
 [ext_resource type="Resource" path="res://content/props/hall_candle/hall_candle.tres" id="hall_candle"]
-[ext_resource type="Resource" path="res://content/bosses/favourite/favourite.tres" id="favourite"]
 
 [node name="WizardsRoom" type="Node2D"]
 
@@ -156,13 +156,6 @@ script = ExtResource("prop")
 prop = ExtResource("hall_candle")
 starts = &"lit"
 
-[node name="Foes" type="Node2D" parent="."]
-
-[node name="Boss" type="Node2D" parent="Foes"]
-position = Vector2(556, 304)
-script = ExtResource("enemy")
-enemy = ExtResource("favourite")
-
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
@@ -176,3 +169,16 @@ position = Vector2(166, 272)
 
 [node name="Player4" type="Marker2D" parent="PlayerSpawns"]
 position = Vector2(166, 316)
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Boss" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(556, 304)
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(64, 288)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

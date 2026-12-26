@@ -82,13 +82,22 @@
 			"prompt": "Two tall pupils with a glint. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
-			"path": "content/rooms/castle/wax/lip_wax@2x.png",
+			"path": "content/rooms/castle/wax/lip_wax_east@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
-			"prompt": "A wooden floor's south edge with old wax run over it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+			"prompt": "A wooden floor's south edge, on from its doorway, with old wax run over it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wax/lip_wax_west@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A wooden floor's south edge, up to its doorway, with old wax run over it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wax/parquet@2x.png",

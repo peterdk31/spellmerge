@@ -118,13 +118,22 @@
 			"prompt": "Two eyelids. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
-			"path": "content/rooms/castle/post/lip_post@2x.png",
+			"path": "content/rooms/castle/post/lip_post_east@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
-			"prompt": "A board floor's south edge with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+			"prompt": "A board floor's south edge, on from its doorway, with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/post/lip_post_west@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A board floor's south edge, up to its doorway, with cobwebs hanging off it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/post/look_pupils@2x.png",

@@ -1,9 +1,6 @@
 {
 	"about": "The castle's Kitchen (docs/milestones/wizards-castle.md, CS2): the hearth lights the room by itself, and what boils on it looks out of its pot. Straight: what is seen of its walls and its floor is laid by the room scene. tools/ground_shape.py draws castle_kitchen_ground.tscn and its art from this.",
-	"size": [
-		832,
-		528
-	],
+	"size": [832, 544],
 	"seed": 212,
 	"edge": "castle_dark",
 	"ground": "castle_tiles",
@@ -12,22 +9,10 @@
 	"outlines": [
 		{
 			"points": [
-				[
-					16,
-					192
-				],
-				[
-					816,
-					192
-				],
-				[
-					816,
-					488
-				],
-				[
-					16,
-					488
-				]
+				[32, 192],
+				[800, 192],
+				[800, 480],
+				[32, 480]
 			]
 		}
 	]

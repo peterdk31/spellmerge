@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1155a2fx3e31"
-path="res://.godot/imported/lip_wax@2x.png-0f46c1ff67e735fad392d59c6ab73def.ctex"
+uid="uid://cqf370ises22h"
+path="res://.godot/imported/castle_way_96_ground_under@2x.png-eede4429d0c1e7e0eefe1027bf97b884.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/castle/wax/lip_wax@2x.png"
-dest_files=["res://.godot/imported/lip_wax@2x.png-0f46c1ff67e735fad392d59c6ab73def.ctex"]
+source_file="res://art/grounds/castle_way_96/castle_way_96_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_way_96_ground_under@2x.png-eede4429d0c1e7e0eefe1027bf97b884.ctex"]
 
 [params]
 

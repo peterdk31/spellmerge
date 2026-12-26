@@ -13,7 +13,7 @@ from scipy import ndimage as nd
 
 from .floors import SQUARE
 from .kit import BRASS, INK, PAPER, RED, WOOD, Sheet, Window, block, capsule, chance, hx, lit, moved, noise, oval, ramp, rounded, shades, solid, union
-from .walls import HIGH, lip as board
+from .walls import HIGH, lip as board, near_side
 
 FOLDER, PROPS = "content/rooms/castle/post", "content/props"
 
@@ -467,7 +467,8 @@ def pieces() -> dict[str, tuple[Callable[[], Sheet], str]]:
     """Its files, as `bake.pieces` lists them."""
     out: dict[str, tuple[Callable[[], Sheet], str]] = {
         f"{FOLDER}/planks@2x.png": (planks, "a dark floor of broad worn boards that goes on into itself"),
-        f"{FOLDER}/lip_post@2x.png": (partial(board, WOOD * 0.8), "a board floor's south edge with cobwebs hanging off it"),
+        f"{FOLDER}/lip_post_west@2x.png": (partial(near_side, partial(board, WOOD * 0.8), 1152), "a board floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{FOLDER}/lip_post_east@2x.png": (partial(near_side, partial(board, WOOD * 0.8), 832), "a board floor's south edge, on from its doorway, with cobwebs hanging off it"),
         f"{FOLDER}/slide@2x.png": (slide, "a landslide of hundreds of unopened letters from a brass letter slot high on a wall"),
         f"{FOLDER}/letter_loose@2x.png": (loose, "a sealed letter"),
         f"{FOLDER}/straw_box@2x.png": (straw_box, "a flat open crate of straw with four empty places pressed into it, shaped like a curled, a star, a moon and a crystal staff"),

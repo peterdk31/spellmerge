@@ -10,8 +10,8 @@
 script = ExtResource("base")
 id = &"castle_table"
 display_name = "Under the Table"
-biome = &"castle_table"
-kinds = Array[StringName]([&"start"])
+biome = &"castle"
+kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 ambient = 0.44

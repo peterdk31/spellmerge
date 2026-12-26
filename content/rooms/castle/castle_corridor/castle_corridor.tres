@@ -9,8 +9,8 @@
 script = ExtResource("base")
 id = &"castle_corridor"
 display_name = "The Corridor"
-biome = &"castle_corridor"
-kinds = Array[StringName]([&"start"])
+biome = &"castle"
+kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 upright = true

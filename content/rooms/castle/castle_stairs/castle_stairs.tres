@@ -10,8 +10,8 @@
 script = ExtResource("base")
 id = &"castle_stairs"
 display_name = "The Stairs"
-biome = &"castle_stairs"
-kinds = Array[StringName]([&"start"])
+biome = &"castle"
+kinds = Array[StringName]([&"stairs"])
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 ambient = 0.5

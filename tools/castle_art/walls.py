@@ -4,6 +4,8 @@
 itself; what is in it (an arch, a portrait, the hearth, the sink) is a piece laid over it, its foot in its last row."""
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 from scipy import ndimage as nd
 
@@ -166,6 +168,17 @@ def lip(colours: np.ndarray) -> Sheet:
         thread = np.abs(sheet.xx - x - np.sin(yy / 9) * 2) < 1.1
         sheet.put(thread & (yy >= 34) & (yy < 40 + long), hx("#3a2b30"))
     return sheet
+
+
+def near_side(draw: Callable[[], Sheet], wide: int) -> Sheet:
+    """A near side's edge `wide` art pixels long, up to a doorway or on from it: `draw`'s length laid again and again.
+    One whole picture: a room with a cut one in its `Lying` cannot be baked (gameplay/feel/ground/floor_bake.gd)."""
+    length = draw()
+    sheet = Sheet(wide, length.high)
+    for x in range(0, wide, length.wide):
+        sheet.paste(length, x, 0)
+    return sheet
+
 
 
 def glazed() -> Sheet:

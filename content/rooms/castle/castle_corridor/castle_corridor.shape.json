@@ -1,9 +1,6 @@
 {
 	"about": "The castle's Corridor (docs/milestones/wizards-castle.md, CS2): a long hall he goes by behind, a red carpet down its middle, his things dropped along it. Straight: what is seen of its walls and its floor is laid by the room scene. tools/ground_shape.py draws castle_corridor_ground.tscn and its art from this.",
-	"size": [
-		1248,
-		480
-	],
+	"size": [1248, 480],
 	"seed": 211,
 	"edge": "castle_dark",
 	"ground": "castle_marble",
@@ -12,22 +9,10 @@
 	"outlines": [
 		{
 			"points": [
-				[
-					16,
-					192
-				],
-				[
-					1232,
-					192
-				],
-				[
-					1232,
-					424
-				],
-				[
-					16,
-					424
-				]
+				[32, 192],
+				[1216, 192],
+				[1216, 416],
+				[32, 416]
 			]
 		}
 	]

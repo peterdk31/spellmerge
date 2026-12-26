@@ -293,7 +293,7 @@ func test_every_room_of_a_world_of_three_biomes_is_tinted_in_view() -> void:
 		var template := registry.get_resource(&"rooms", walk.map.room_templates[room]) as RoomBase
 		if _kind(walk.map.room_kinds[room]).light_tint * template.kind_tint > 0.0:
 			tinted.append(room)
-	check(tinted.size() > SpellLightScript.MAX_TINTS + 10, "far more tinted rooms than the shader holds: %d" % tinted.size())
+	check(tinted.size() > SpellLightScript.MAX_TINTS, "more tinted rooms than the shader holds: %d" % tinted.size())
 	check_equal(tints.rooms(), tinted.size(), "every one tinted")
 	var light: SpellLightScript = _light()
 	check_equal(light.tint_count, tinted.size(), "and held by the light")

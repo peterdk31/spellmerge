@@ -66,6 +66,7 @@ THIN: dict[str, tuple[str, list[tuple]]] = {
     "w": ("wn + 2", [("O", 0, "W", 0, "x", "lrb"), ("V", "C", 1, "mx")]),
 }
 ## Letters only this face has: those in the names of the people whose work is in the engine (the licences page).
+# A new one goes last, so that no cell of the others moves.
 NAMES: dict[str, tuple[str, list[tuple]]] = {
     "á": (font_art.G["a"][0], font_art.G["a"][1] + [("P", "C", "x + 2"), ("P", "C + 1", "x + 3")]),
     "é": (font_art.G["e"][0], font_art.G["e"][1] + [("P", "C", "x + 2"), ("P", "C + 1", "x + 3")]),

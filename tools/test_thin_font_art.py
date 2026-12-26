@@ -36,17 +36,20 @@ class ThinFontArtTest(unittest.TestCase):
         for module, letters, faces in ((font_art, None, [font_art.Face(size) for size in font_art.FACES]), (thin_font_art, thin_font_art.GLYPHS, [thin_font_art.ThinFace(cap) for cap in thin_font_art.CAPS])):
             rows, meta = module.build()
             pad = meta["pad"]
-            for face, cells in zip(faces, meta["faces"]):
-                for ch, (x, y, cell, wide) in zip(meta["chars"], cells["glyphs"]):
-                    drawn = {(px, face.asc - 1 - py) for px, py in font_art.draw(face, ch, letters).on}
-                    held = {(px - pad, py - pad) for py in range(cells["cell_height"]) for px in range(cell) if rows[cells["top"] + y + py][x + px]}
-                    self.assertEqual(held, drawn, f"{ch!r} at {cells['size']}")
+            for face, cells in zip(faces, meta["faces"], strict=True):
+                for ch, (x, y, cell, wide) in zip(meta["chars"], cells["glyphs"], strict=True):
+                    on = font_art.draw(face, ch, letters).on
+                    for row, look in enumerate((on, font_art._grow(on, False), font_art._grow(on, True))):
+                        top = cells["top"] + y + row * cells["cell_height"]
+                        drawn = {(px, face.asc - 1 - py) for px, py in look}
+                        held = {(px - pad, py - pad) for py in range(cells["cell_height"]) for px in range(cell) if rows[top + py][x + px]}
+                        self.assertEqual(held, drawn, f"{ch!r} at {cells['size']}, row {row}")
 
     def test_a_letter_more_moves_no_other(self) -> None:
         faces = [thin_font_art.ThinFace(cap) for cap in thin_font_art.CAPS]
         plain = font_art.sheet(faces, thin_font_art.SHEET_WIDTH, thin_font_art.DETAIL, thin_font_art.GLYPHS)
         more = thin_font_art.build()
-        for before, after in zip(plain[1]["faces"], more[1]["faces"]):
+        for before, after in zip(plain[1]["faces"], more[1]["faces"], strict=True):
             self.assertEqual((before["top"], before["height"], before["glyphs"]), (after["top"], after["height"], after["glyphs"][:len(before["glyphs"])]))
         self.assertEqual(plain[0], [row[:thin_font_art.SHEET_WIDTH] for row in more[0]])
 

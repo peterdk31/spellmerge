@@ -117,11 +117,14 @@ func test_each_sheet_is_the_one_its_cells_are_for() -> void:
 
 
 func test_the_cells_hold_the_letters_they_say() -> void:
+	var words: int = 0
 	for face: Dictionary in ThinFont.METRICS.data["faces"]:
 		var size: int = int(face["size"])
 		if READS.has(size):
+			words += 1
 			var read: PackedStringArray = FontCells.rows(FontCells.line(ThinFont.SHEET, ThinFont.METRICS.data, face, WORDS[size], 1))
 			check_equal("\n" + "\n".join(read), READS[size], "%s at %d" % [WORDS[size], size])
+	check_equal(words, READS.size(), "every word was read")
 
 
 # --- The HUD's thin face (core/display/thin_font.gd, HUD redesign H1) ---------------------------

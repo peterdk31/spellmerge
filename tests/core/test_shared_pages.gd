@@ -90,7 +90,7 @@ func test_no_place_s_page_is_filling_up() -> void:
 
 ## The places with no foes of their own: the hub, and the castle's rooms to try alone, each a place of its own
 ## until the castle is one (docs/milestones/wizards-castle.md): its roof has the Lightning Rod alone, a boss, and the wizard's room the Favourite.
-const NO_FOES: Array[StringName] = [&"hub", &"castle_corridor", &"castle_cupboard", &"castle_kitchen", &"castle_library", &"castle_roof", &"castle_stairs", &"castle_table", &"wizards_room"]
+const NO_FOES: Array[StringName] = [&"hub", &"castle_corridor", &"castle_cupboard", &"castle_kitchen", &"castle_library", &"castle_post", &"castle_roof", &"castle_stairs", &"castle_table", &"castle_wax", &"wizards_room"]
 
 
 ## Every foe, prop and room that may be met in a place has all its small art on that place's page.

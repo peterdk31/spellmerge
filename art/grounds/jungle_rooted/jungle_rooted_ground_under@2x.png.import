@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://di32c0daimbsq"
+path="res://.godot/imported/jungle_rooted_ground_under@2x.png-fa2cd9ec081214185756daf6fcc5f424.image"
+
+[deps]
+
+source_file="res://art/grounds/jungle_rooted/jungle_rooted_ground_under@2x.png"
+dest_files=["res://.godot/imported/jungle_rooted_ground_under@2x.png-fa2cd9ec081214185756daf6fcc5f424.image"]
+
+[params]
+

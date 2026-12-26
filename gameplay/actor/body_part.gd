@@ -562,6 +562,7 @@ func _cut_at_floor(on: bool, floor_line: float) -> void:
 		if _cut != null:
 			material = _own_material
 			use_parent_material = _own_shared
+			LitArt.again(self)
 			_cut = null
 		return
 	if _cut == null:

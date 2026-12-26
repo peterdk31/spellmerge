@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="PropBase" format=3]
+
+[ext_resource type="PackedScene" path="res://content/props/base/prop.tscn" id="scene"]
+[ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
+[ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
+[ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
+[ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="states"]
+[ext_resource type="Texture2D" path="res://content/props/castle_wax_pillar/pillar@2x.png" id="pillar_art"]
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("layer")
+texture = ExtResource("pillar_art")
+offset = Vector2(0, 7)
+
+[sub_resource type="Resource" id="its_look"]
+script = ExtResource("look")
+layers = Array[ExtResource("layer")]([SubResource("body")])
+
+[resource]
+script = ExtResource("base")
+id = &"castle_wax_pillar"
+display_name = "A pillar of wax"
+scene = ExtResource("scene")
+max_health = 100.0
+invincible = true
+size = Vector2(52, 122)
+offset = Vector2(0, -61)
+footprint_size = Vector2(54, 22)
+footprint_offset = Vector2(0, -11)
+blocks_light = true
+light_held = 0.65
+statuses_small = true
+shaft_size = Vector2(56, 124)
+shaft_offset = Vector2(0, -62)
+states = ExtResource("states")
+looks = Array[ExtResource("look")]([SubResource("its_look")])

@@ -16,7 +16,8 @@ extends "res://core/loading/load_task.gd"
 ## castle's walls with what hangs on them and its front door: as wide as a room, each met once.
 const SKIP_DIRS: PackedStringArray = [
 	"res://art/grounds/", "res://content/rooms/gardens/night/", "res://content/rooms/gardens/lying/rake", "res://art/tilesets/gardens/bed_",
-	"res://content/rooms/shore/lying/", "res://content/rooms/graveyard/dusk/", "res://content/props/giant_",
+	"res://content/rooms/shore/lying/", "res://content/rooms/shore/wrecks/", "res://content/rooms/shore/places/",
+	"res://content/rooms/graveyard/dusk/", "res://content/props/giant_",
 	"res://content/rooms/castle/lying/", "res://content/rooms/castle/wall/", "res://content/rooms/castle/door/",
 ]
 ## Textures read a unit (a frame of the loading screen).

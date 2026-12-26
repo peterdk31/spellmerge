@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The castle's dark hall to try (CS1, docs/milestones/wizards-castle.md; content/rooms/castle/castle_trial),
-## on the real autoloads: the developer menu's trial run stands with its candles, all of them out until
-## somebody walks up to one; its candles are state (a snapshot plays on the same); and what Feel draws over the dark
+## on the real autoloads: the developer menu's trial run stands with its candles, all of them out but the one by
+## the door, until somebody walks up to one; its candles are state (a snapshot plays on the same); and what Feel draws over the dark
 ## (gameplay/feel/dark_halls.gd): every foe's eyes, and every foe's lane though "Enemy attack warnings" is off.
 ## How dark it is is checked by eye (tests/screenshots/shot_castle.gd): no test says how bright a room is.
 
@@ -10,8 +10,19 @@ const TickScript := preload("res://core/sim/tick.gd")
 const DarkHallsScript := preload("res://gameplay/feel/dark_halls.gd")
 const LanesScript := preload("res://gameplay/feel/lanes.gd")
 const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
+const ThreadErrors := preload("res://tests/support/thread_errors.gd")
+const Spawning := preload("res://tests/support/spawning.gd")
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"castle_trial"
+
+
+## Room 0 is entered in Flow's step.
+class EnteredInAStep extends RoomAnswers:
+	var wizards: Array[Node2D] = []
+
+	func step(_delta: float, bodies: Array[Node]) -> void:
+		RoomAnswers.came_in(0, bodies, wizards)
+
 
 var flow: FlowScript
 var tick: TickScript
@@ -46,14 +57,14 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _enter() -> void:
-	events.apply_command(&"dev_run_requested", [0, TRIAL])
+func _enter(run: StringName = TRIAL, room: StringName = TRIAL) -> void:
+	events.apply_command(&"dev_run_requested", [0, run])
 	for i in 900:
 		if flow.mode == FlowScript.MODE_RUN and flow.state == FlowScript.State.RUNNING:
 			break
 		flow.step(DT)
 		await physics_frame
-	check(flow.biome.map != null and flow.biome.map.room_templates[0] == TRIAL, "in the hall")
+	check(flow.biome.map != null and flow.biome.map.room_templates[0] == room, "in the hall")
 	(flow.get_wizard(0) as Actor).health.invincible = true
 
 
@@ -64,7 +75,7 @@ func _halls() -> DarkHallsScript:
 func _candles() -> Array[Actor]:
 	var found: Array[Actor] = []
 	for body: Node in flow.contents.bodies:
-		if body is Actor and (body as Actor).prop != null and (body as Actor).prop.id == &"hall_candle":
+		if body is Actor and (body as Actor).prop != null and (body as Actor).prop.states != null and (body as Actor).prop.states.on_cleared == &"lit":
 			found.append(body as Actor)
 	return found
 
@@ -81,17 +92,20 @@ func _foes() -> Array[Actor]:
 	return found
 
 
-func test_it_starts_with_no_candle_lit_and_the_first_beside_the_party() -> void:
+func test_it_starts_with_the_candle_by_the_door_lit_and_no_other() -> void:
 	await _enter()
 	for i in 30:
 		tick.run(DT)
 	check_equal(_candles().size(), 12, "its candles")
-	check_equal(_lit(), 0, "all of them out")
+	check_equal(_lit(), 1, "one of them lit")
 	var wizard := flow.get_wizard(0) as Actor
-	wizard.set_place(Actor.place_of(wizard) + Vector2(24.0, 0.0))
+	var by_how_near: Array[Actor] = _candles()
+	by_how_near.sort_custom(func(one: Actor, other: Actor) -> bool: return Actor.place_of(one).distance_to(Actor.place_of(wizard)) < Actor.place_of(other).distance_to(Actor.place_of(wizard)))
+	check_equal(by_how_near[0].state_triggers.state_id(), &"lit", "the nearest to where the party came in")
+	wizard.set_place(Actor.place_of(by_how_near[1]) + Vector2(20.0, 4.0))
 	for i in 10:
 		tick.run(DT)
-	check_equal(_lit(), 1, "a step from the door lights the first")
+	check_equal(by_how_near[1].state_triggers.state_id(), &"lit", "walking up to the next lights it")
 	var room := root.get_node("Registry").call("get_resource", &"rooms", TRIAL) as RoomBase
 	var thrown: Array[StringName] = []
 	for item: Resource in room.places().placed_of(StaffItem):
@@ -100,6 +114,68 @@ func test_it_starts_with_no_candle_lit_and_the_first_beside_the_party() -> void:
 	for element: StringName in [&"fire", &"frost", &"water", &"void"] as Array[StringName]:
 		check(thrown.has(element), "a staff of %s lies there" % element)
 	check(room.places().holes.is_empty(), "no pit in the dark")
+
+
+func test_every_candle_lights_as_the_room_is_won_and_a_snapshot_in_the_middle_plays_on_the_same() -> void:
+	await _enter(&"wax_trial", &"castle_wax")
+	check(_foes().size() > 1, "foes stand in it")
+	for foe: Actor in _foes():
+		check(not flow.room_answers.since.has(0.0), "not won while one stands")
+		Spawning.land_bodies([foe])
+		root.get_node("Combat").call("hit", 0, foe, 100000.0)
+	check(flow.room_answers.since.has(0.0), "won with the last of them")
+	var before: int = _lit()
+	for i in 20:
+		tick.run(DT)
+	check(_lit() > before and _lit() < _candles().size(), "one after the other: %d, then %d" % [before, _lit()])
+	var snapshot := Snapshot.take(tick.state_areas(), root)
+	check_equal(snapshot.problems, PackedStringArray(), "it is taken whole")
+	var first: Array[int] = _hashes(60)
+	check_equal(_lit(), _candles().size(), "every candle burns")
+	check_equal(snapshot.restore(tick.state_areas(), root), PackedStringArray(), "and written back whole")
+	check_equal(_hashes(60), first, "the same game, tick for tick")
+
+
+## The training dummy of the first hall never falls, and keeps nobody from winning it.
+func test_a_hall_with_a_body_to_practise_on_is_won_without_it() -> void:
+	await _enter()
+	check(flow.contents.bodies.any(func(body: Variant) -> bool: return body is Actor and (body as Actor).data is EnemyBase and ((body as Actor).data as EnemyBase).for_practice), "one stands in it")
+	for foe: Actor in _foes():
+		check(not flow.room_answers.since.has(0.0), "not won while a foe stands")
+		Spawning.land_bodies([foe])
+		root.get_node("Combat").call("hit", 0, foe, 100000.0)
+	check(flow.room_answers.since.has(0.0), "won with the last of them")
+
+
+## The game steps on the tick's own thread, where the engine refuses to put a node of the tree into a container typed
+## by a script: nothing would light, and only an error would say so.
+func test_the_candles_light_on_the_ticks_own_thread() -> void:
+	if not TickThread.available():
+		return
+	await _enter(&"wax_trial", &"castle_wax")
+	var errors := ThreadErrors.new()
+	tick.waited = true
+	tick.waited_checked = true
+	OS.add_logger(errors)
+	tick.run(DT)
+	check(tick.thread != null and tick.thread.checked, "stepped there, the engine's checks on")
+	for candle: Actor in _candles():
+		candle.state_triggers.enter(candle.state_triggers.states.list[0].state_id)
+	check_equal(_lit(), 0, "all of them out")
+	var entered := EnteredInAStep.new()
+	entered.wizards = [flow.get_wizard(0)]
+	flow.room_answers = entered
+	tick.run(DT)
+	flow.room_answers = RoomAnswers.new()
+	check_equal(_lit(), 1, "the one by the door, for a room entered in a step")
+	flow.room_answers.won(0, Vector2.ZERO)
+	for i in 70:
+		tick.run(DT)
+	OS.remove_logger(errors)
+	tick.waited = false
+	tick.waited_checked = false
+	check_equal(_lit(), _candles().size(), "and every one as it is won")
+	check_equal(errors.refused, {} as Dictionary[String, int], "nothing refused")
 
 
 func test_every_foes_eyes_show_over_the_dark() -> void:
@@ -113,6 +189,10 @@ func test_every_foes_eyes_show_over_the_dark() -> void:
 		check(foe.face() != null and foe.face().eyes_lifted(), "%s has eyes, over the dark" % foe.data.id)
 	check((flow.get_wizard(0) as Actor).face().eyes_lifted(), "a wizard's too")
 	var first: Actor = _foes()[0]
+	first.face().lay_eyes_over(DarkHallsScript.EYES_Z, 0.4)
+	check(not first.face().eyes_lifted() and is_equal_approx(first.face().eyes_over(), 0.4), "at an edge on its body, and over the dark as far as it is dark")
+	first.face().lift_eyes(DarkHallsScript.EYES_Z, Color.WHITE)
+	check(first.face().eyes_over() == 0.0, "one pair in the hall")
 	var pillar := Vector4(-1000.0, 290.0, 5000.0, 310.0)
 	check(DarkHallsScript._is_behind(Vector2(100.0, 280.0), 285.0, _blocker(pillar)), "eyes behind something that stands in front of the body are hidden")
 	check(not DarkHallsScript._is_behind(Vector2(100.0, 280.0), 330.0, _blocker(pillar)), "a body before it hides nothing")
@@ -132,9 +212,8 @@ func _blocker(box: Vector4) -> LightBlockersScript:
 	return blockers
 
 
-func test_the_players_ring_and_the_floors_warnings_come_over_the_dark_and_go_again() -> void:
+func test_the_players_ring_comes_over_the_dark_and_goes_again() -> void:
 	var halls: DarkHallsScript = _halls()
-	var was: Array = halls.warnings.map(func(look: CanvasItem) -> int: return look.z_index)
 	await _enter()
 	await process_frame
 	await process_frame
@@ -142,14 +221,15 @@ func test_the_players_ring_and_the_floors_warnings_come_over_the_dark_and_go_aga
 	check(halls._ring_at[0].distance_to(BodyView.drawn_of(flow.get_wizard(0) as Actor)) < 2.0, "a ring at the feet of seat 0's wizard")
 	check_equal(Color(halls._ring_colour[0], 1.0), Color(DarkHallsScript.ProjectileManagerScript.ramp_light(table.ramp_of(table.home_of_seat(0))), 1.0), "in its colour")
 	check(not halls._ring_at[1].is_finite(), "none for an empty seat")
-	check(halls.warnings.all(func(look: CanvasItem) -> bool: return look.z_index == DarkHallsScript.WARNING_Z), "the warnings are over the dark")
+	for look: StringName in [&"_lob_looks", &"_hover_end_look"] as Array[StringName]:
+		check(feel.get(look).get("dark_halls") == halls, "%s asks it where its warnings lie" % look)
 	flow.stop_run()
 	events.hub_requested.emit(0)
 	for i in 10:
 		flow.step(DT)
 		await physics_frame
 	check(not halls.any and halls.lifted == 0, "back in the hub nothing is lifted")
-	check_equal(halls.warnings.map(func(look: CanvasItem) -> int: return look.z_index), was, "and the warnings lie where they were")
+	check(not halls._ring_at[0].is_finite(), "nor any ring laid")
 
 
 func test_the_dim_setting_lightens_the_hall_step_by_step() -> void:

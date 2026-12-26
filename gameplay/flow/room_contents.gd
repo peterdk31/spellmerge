@@ -196,6 +196,19 @@ func of_kind(kind: Script) -> Array[Node]:
 	return found
 
 
+## Whether a foe the layout of room `room` placed still stands in it: none to practise on (`EnemyBase.for_practice`), and
+## none a player drives.
+func has_foe_in(room: int) -> bool:
+	for body: Node in bodies:
+		var actor := body as Actor if is_instance_valid(body) else null
+		if actor == null or actor.room != room or actor.is_dying() or (actor.controller != null and actor.controller.seat >= 0):
+			continue
+		var foe := actor.data as EnemyBase
+		if foe != null and not foe.for_practice:
+			return true
+	return false
+
+
 ## The props standing whose `PropBase.role` is `role`, in order: each an `Actor` (the caller casts).
 ## An array of the engine's type: a step fills it, and a body in the tree is not put into an array
 ## typed by a script from the tick's thread (the typed check asks the node its script, which the

@@ -197,6 +197,7 @@ func _undress() -> void:
 		var sprite := instance_from_id(id) as Sprite2D
 		if sprite != null and sprite.material == _drained:
 			sprite.material = null
+			LitArt.again(sprite)
 	_worn.clear()
 	for glow in _glowing:
 		glow.set_shader_parameter(STANDS, 0.0)

@@ -107,9 +107,6 @@ var world_steps: PackedFloat32Array = PackedFloat32Array()
 ## (`WorldRules.ENDINGS`), set by the run area as `world_steps`.
 var last_place: int = -1
 var last_ending: StringName = &""
-## The room behind the last place's door (-1: none; `room_behind`): the place's first, or, where that one is a doorstep
-## (its way on is a walkway of its own, `RoomSocket.walkway`), the room past it. Set as `last_place`.
-var last_door: int = -1
 ## A world's pocket worlds (open-world OW13; `WorldMap.combined`): the biome number of the first
 ## pocket (every biome from it on is a pocket; -1: none), and by pocket its source (a secret room's
 ## world-wide number, else a rift shard's: -1, -2, ...; `PocketMaker`) and the biome it opens from.
@@ -295,7 +292,8 @@ func first_room(of_biome: int) -> int:
 	return rooms()
 
 
-## The room behind the door of place `place`, its templates' shapes in `shapes` (see `last_door`; -1: no such place).
+## The room behind the door of place `place` (-1: no such place): its first, or, where that one is a doorstep (its way
+## on is a walkway of its own, `RoomSocket.walkway`), the room past it. The templates' shapes are in `shapes`.
 func room_behind(place: int, shapes: Dictionary) -> int:
 	if place < 0 or first_room(place) >= rooms():
 		return -1
@@ -440,7 +438,6 @@ func copied_into(out: BiomeMap) -> BiomeMap:
 	out.world_steps = world_steps.duplicate()
 	out.last_place = last_place
 	out.last_ending = last_ending
-	out.last_door = last_door
 	out.pocket_first = pocket_first
 	out.pocket_sources = pocket_sources.duplicate()
 	out.pocket_hosts = pocket_hosts.duplicate()

@@ -135,6 +135,9 @@ def _door(sheet: Sheet, middle: float) -> None:
     for x in (-220, -110, 110, 220):
         sheet.put(np.hypot(across - x, yy - HIGH + 64) < 4, BRASS[3])
     _flap_frame(sheet, middle)
+    # Up there it is lost in the dark: its top is out of every picture from the step, and in the hall's behind it.
+    lost = np.floor((yy + (noise(HIGH, WIDE, 40, 41, 3) - 0.5) * 34) / 14) / 9
+    sheet.pixels[..., :3] *= np.clip(lost, 0, 1)[..., None]
 
 
 def _flap_frame(sheet: Sheet, middle: float) -> None:

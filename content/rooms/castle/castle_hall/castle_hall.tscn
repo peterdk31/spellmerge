@@ -147,33 +147,43 @@ texture = ExtResource("marble_2")
 
 [node name="Marble6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(104, 504)
+position = Vector2(104, 496)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_1")
+region_enabled = true
+region_rect = Rect2(0, 0, 416, 384)
 
 [node name="Marble7" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(312, 504)
+position = Vector2(312, 496)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_3")
+region_enabled = true
+region_rect = Rect2(0, 0, 416, 384)
 
 [node name="Marble8" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(520, 504)
+position = Vector2(520, 496)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_2")
+region_enabled = true
+region_rect = Rect2(0, 0, 416, 384)
 
 [node name="Marble9" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(728, 504)
+position = Vector2(728, 496)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_1")
+region_enabled = true
+region_rect = Rect2(0, 0, 416, 384)
 
 [node name="Marble10" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(936, 504)
+position = Vector2(936, 496)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_3")
+region_enabled = true
+region_rect = Rect2(0, 0, 416, 384)
 
 [node name="DustNorth1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -273,9 +283,11 @@ texture = ExtResource("runner_end")
 
 [node name="RunnerUp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(512, 534)
+position = Vector2(512, 511)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("runner_up")
+region_enabled = true
+region_rect = Rect2(0, 0, 184, 324)
 
 [node name="Letter1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -327,9 +339,11 @@ texture = ExtResource("papered")
 
 [node name="Wall5" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(936, 96)
+position = Vector2(928, 96)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("papered")
+region_enabled = true
+region_rect = Rect2(0, 0, 384, 384)
 
 [node name="Lip1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -357,9 +371,11 @@ texture = ExtResource("lip_hall")
 
 [node name="Lip5" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(936, 598)
+position = Vector2(928, 598)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lip_hall")
+region_enabled = true
+region_rect = Rect2(0, 0, 384, 88)
 
 [node name="Portrait1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -396,37 +412,45 @@ position = Vector2(150, 96)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("clock_glass")
 
-[node name="CoatWool" type="Sprite2D" parent="Decor"]
-texture_filter = 1
+[node name="CoatWool" type="Node2D" parent="Decor"]
 position = Vector2(548, 0)
+
+[node name="Cloth" type="Sprite2D" parent="Decor/CoatWool"]
+texture_filter = 1
+position = Vector2(-82.5, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("coat_wool")
 centered = false
-offset = Vector2(-165, 0)
 
-[node name="CoatRobe" type="Sprite2D" parent="Decor"]
-texture_filter = 1
+[node name="CoatRobe" type="Node2D" parent="Decor"]
 position = Vector2(676, 0)
+
+[node name="Cloth" type="Sprite2D" parent="Decor/CoatRobe"]
+texture_filter = 1
+position = Vector2(-82.5, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("coat_robe")
 centered = false
-offset = Vector2(-165, 0)
 
-[node name="CoatGreen" type="Sprite2D" parent="Decor"]
-texture_filter = 1
+[node name="CoatGreen" type="Node2D" parent="Decor"]
 position = Vector2(806, 0)
+
+[node name="Cloth" type="Sprite2D" parent="Decor/CoatGreen"]
+texture_filter = 1
+position = Vector2(-82.5, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("coat_green")
 centered = false
-offset = Vector2(-165, 0)
 
-[node name="CoatRed" type="Sprite2D" parent="Decor"]
-texture_filter = 1
+[node name="CoatRed" type="Node2D" parent="Decor"]
 position = Vector2(930, 0)
+
+[node name="Cloth" type="Sprite2D" parent="Decor/CoatRed"]
+texture_filter = 1
+position = Vector2(-82.5, 0)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("coat_red")
 centered = false
-offset = Vector2(-165, 0)
 
 [node name="Hangs" type="AnimationPlayer" parent="Decor"]
 libraries = {
@@ -446,24 +470,24 @@ texture_filter = 1
 position = Vector2(0, 0)
 texture = ExtResource("pupils_small")
 
-[node name="SleeveEyes1" type="Sprite2D" parent="Decor/CoatRobe" groups=["watching_eyes"]]
+[node name="SleeveEyes1" type="Sprite2D" parent="Decor/CoatRobe/Cloth" groups=["watching_eyes"]]
 texture_filter = 1
-position = Vector2(84, 266)
+position = Vector2(249, 266)
 texture = ExtResource("eyes_portrait")
 metadata/looks = 1.6
 
-[node name="Pupils" type="Sprite2D" parent="Decor/CoatRobe/SleeveEyes1"]
+[node name="Pupils" type="Sprite2D" parent="Decor/CoatRobe/Cloth/SleeveEyes1"]
 texture_filter = 1
 position = Vector2(0, 0)
 texture = ExtResource("pupils_small")
 
-[node name="SleeveEyes2" type="Sprite2D" parent="Decor/CoatRed" groups=["watching_eyes"]]
+[node name="SleeveEyes2" type="Sprite2D" parent="Decor/CoatRed/Cloth" groups=["watching_eyes"]]
 texture_filter = 1
-position = Vector2(-84, 262)
+position = Vector2(81, 262)
 texture = ExtResource("eyes_portrait")
 metadata/looks = 1.6
 
-[node name="Pupils" type="Sprite2D" parent="Decor/CoatRed/SleeveEyes2"]
+[node name="Pupils" type="Sprite2D" parent="Decor/CoatRed/Cloth/SleeveEyes2"]
 texture_filter = 1
 position = Vector2(0, 0)
 texture = ExtResource("pupils_small")

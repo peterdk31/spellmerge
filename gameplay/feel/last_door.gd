@@ -29,6 +29,12 @@ const PEEKS_EVERY: Vector2 = Vector2(7.0, 16.0)
 const SHINES: float = 1.0
 const SHINES_STEP: float = 0.04
 
+## How far behind it the way through it may come out, how far aside (px), and the ground at its foot that its lamps
+## stand by.
+const COMES_OUT: float = 400.0
+const ASIDE: float = 8.0
+const FOOT: Vector2 = Vector2(64.0, 0.0)
+
 ## The door in the room laid (null: none), whether Flow says it is open, and whether that was shown.
 var door: Node2D = null
 var is_open: bool = false
@@ -82,6 +88,18 @@ func lay(layout: Node) -> bool:
 				_settle()
 			return true
 	return false
+
+
+## Where the lamps that count who is at the gather door with its mouth at `mouth` stand (`gather_door_looks.gd`): at this
+## door's foot, when that is where the way through it comes out, for nobody before it sees that mouth; else by the mouth.
+func lamps_of(mouth: Rect2) -> Rect2:
+	if not is_instance_valid(door) or not door.is_inside_tree():
+		return mouth
+	var foot: Vector2 = door.global_position
+	var way: Vector2 = foot - mouth.get_center()
+	if absf(way.x) > ASIDE or way.y <= mouth.size.y or way.y > COMES_OUT:
+		return mouth
+	return Rect2(foot - FOOT * 0.5, FOOT)
 
 
 ## A frame `delta` long; `bodies`: where the players' bodies are found (null: nobody is).

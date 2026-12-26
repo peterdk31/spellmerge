@@ -3008,7 +3008,7 @@ func _lay_biome(into: Node2D) -> bool:
 	party_map.begin(biome.map.rooms(), _biome_reveal, _shown_rooms(biome.map))
 	_begin_gates(biome.map)
 	_begin_locks(biome.map)
-	world_joins.begin(biome.map, _is_boss_room)
+	world_joins.begin(biome.map, _is_boss_room, biome.map.room_behind(biome.map.last_place, biome.shapes_of(biome.map)))
 	_mark_last_door()
 	_hold_boss_gates()
 	world_joins.lay(biome, projectiles.grid() if projectiles != null else null)

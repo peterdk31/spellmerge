@@ -18,7 +18,7 @@ extends RefCounted
 ##   (`held_pieces`), so nobody comes in across the dark either; the
 ##   bridge to it neither (a bridge laid lays both its rooms), the hall's edge closed where it will leave, and the
 ##   views are told what it waits for (Flow's `Gates`, `GateRule.GATE_BOSSES`).
-## - **Its doorstep** (CS8a): where the place's first room is one (`BiomeMap.last_door` is a room past it), the
+## - **Its doorstep** (CS8a): where the place's first room is one (`BiomeMap.room_behind` is a room past it), the
 ##   door is that room's way on instead: the join into the place opens as any main join, the doorstep is there to be
 ##   seen, and what is held until the bosses are down is everything past it, with the bridge that leads there.
 ## - **A biome's boss is down** when every boss of it is (`bosses`, `WorldBosses`: the one place that
@@ -51,7 +51,7 @@ var bosses: WorldBosses = WorldBosses.new()
 var first_rooms: PackedInt32Array = PackedInt32Array()
 ## How many rooms the world's map has: a join's piece is this plus its bridge.
 var rooms: int = 0
-## The room behind the last place's door (`BiomeMap.last_door`; NONE: no last place), and 1 once the door opened.
+## The room behind the last place's door (`BiomeMap.room_behind`; NONE: no last place), and 1 once the door opened.
 var door_room: int = NONE
 var door_open: int = 0
 var _told_sealed: PackedInt32Array = PackedInt32Array()
@@ -59,8 +59,9 @@ var _told_hidden: PackedInt32Array = PackedInt32Array()
 
 
 ## A world's joins begin from `map` (every join shut, every hidden one hidden), its rooms' bosses found
-## by `is_boss` (a callable of a room number: true for a boss's room).
-func begin(map: BiomeMap, is_boss: Callable) -> void:
+## by `is_boss` (a callable of a room number: true for a boss's room); `behind_door`: the room behind the last
+## place's door (`BiomeMap.room_behind`; NONE: there is no last place).
+func begin(map: BiomeMap, is_boss: Callable, behind_door: int = NONE) -> void:
 	clear()
 	if map == null:
 		return
@@ -69,8 +70,7 @@ func begin(map: BiomeMap, is_boss: Callable) -> void:
 	for biome in count + 1:
 		first_rooms.append(map.first_room(biome))
 	bosses.begin(map, is_boss)
-	if bosses.last != NONE:
-		door_room = map.last_door if map.last_door != NONE else map.first_room(bosses.last)
+	door_room = behind_door if bosses.last != NONE else NONE
 	var depths: PackedInt32Array = biome_depths(map, count)
 	for bridge in map.bridges():
 		var mark: int = map.join_of(bridge)

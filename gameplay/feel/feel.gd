@@ -1571,6 +1571,7 @@ func _ready() -> void:
 	_passers.bind(events)
 	_watching_eyes.bind(events)
 	_last_door.bind(events)
+	_gather_doors.lamps_by = _last_door.lamps_of
 	_storms.bind(events, registry)
 	_decal_pages.bind(events)
 	_spectacle.flames.bind(events)

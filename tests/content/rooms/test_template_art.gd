@@ -12,8 +12,8 @@ const RoomScan := preload("res://tests/content/rooms/room_scan.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## What hangs on a room's wall or is in it, by how its node's name begins: a torch; in the castle a portrait's eyes,
-## the pot in its hearth, the tap over its sink.
-const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap"]
+## the pot in its hearth, the tap over its sink, a clock and his coats.
+const IN_THE_WALL: Array[String] = ["Torch", "Portrait", "SoupPot", "DrippingTap", "Pendulum", "ClockGlass", "Coat"]
 
 var templates: Array[RoomBase] = []
 ## Each template's layout, one instance, by id.

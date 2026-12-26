@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/time_goes_on/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_goes_on/time_goes_on.sound.json",
+			"recipe_hash": "sha256:311f6a1b82c813cbaf21c4c25f46da5e49b3a6ed7aba33f9d9fe96cbf88e0ef7",
+			"audio_hash": "sha256:11a8ed738b258744760c989cbfdc898dc0382c681ac7db3f2c2431026a2c6cc3",
+			"loudness": -24.0,
+			"peak": -6.8
+		},
+		{
+			"path": "audio/sfx/time_goes_on/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_goes_on/time_goes_on.sound.json",
+			"recipe_hash": "sha256:311f6a1b82c813cbaf21c4c25f46da5e49b3a6ed7aba33f9d9fe96cbf88e0ef7",
+			"audio_hash": "sha256:a94aa3fe09b8f8edfa6c00d69ca1909b824dd9936cf8086c57055c387cb2ba5f",
+			"loudness": -24.0,
+			"peak": -7.5
+		},
+		{
+			"path": "audio/sfx/time_goes_on/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/time_goes_on/time_goes_on.sound.json",
+			"recipe_hash": "sha256:311f6a1b82c813cbaf21c4c25f46da5e49b3a6ed7aba33f9d9fe96cbf88e0ef7",
+			"audio_hash": "sha256:63d8f3dc2da3333f5c5c4e8f0dcb576d5ee78d466e305028aea59e3a7bcffa87",
+			"loudness": -24.0,
+			"peak": -7.4
+		}
+	]
+}

@@ -38,6 +38,12 @@ func spares(key: int) -> bool:
 	return at >= 0 and _until[at] - now > SLACK
 
 
+## Each it spares is spared `seconds` longer: the clock ran on while its own time stood still.
+func put_off(seconds: float) -> void:
+	for at in _until.size():
+		_until[at] += seconds
+
+
 ## Takes a hit on the body of `key` now: false while it is spared, else it is, for `wait`.
 func take(key: int) -> bool:
 	if spares(key):

@@ -168,7 +168,14 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-**What was measured:** @@MEASURED@@
+**What was measured** (in his trial, with the health of a real run):
+
+- **There is a way through every part of the fight, on foot, alone.** A search played the real game and found a walk with no hit in it, without a dash, a shield or healing, and the same walk played again gave 0 hits: 34 s of phase 1, 15 s of the Lesson, 26 s of phase 2, 17 s of the Breath, 34 s of phase 3 and 21 s of Everyone. That holds for both blades too, so no dodge is needed for either.
+- **For four players:** @@FOUR@@
+- **Whoever steps out of each blow 0.2 s after it is shown** is never struck by one. A test plays 24 s of phase 1 that way. At 0.45 s it is too late.
+- **How long he takes:** two bots with a normal build at the end of a run needed 236 and 246 s, not dying when they fell. A build that only strikes with a sword needed 376 s, so nobody is unable to hurt him. A build of about 1,000 damage a second needed 48 s, and still met all three big patterns.
+- **How hard he is:** bots that read the shots and step out of the blows, and die as a player does, never beat him in 10 runs. Alone (5 runs, three builds) they fell after 39 to 111 s. Two (2 runs) fell after 51 and 58 s, still in phase 1. Four (3 runs) lasted 118 to 152 s and twice reached the Breath or phase 3.
+- **The answer** never sent back more than 20 at one player.
 
 **What changed from the page, and why:**
 
@@ -246,7 +253,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 1,700, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 11,800 for two and 19,600 for four |
+| His health | 1,700, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |

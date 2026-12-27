@@ -347,6 +347,7 @@ func _light_floor(body: BodyPose, delta: float) -> void:
 		for shade: ShaderMaterial in [_floor_shade, _rim_shade]:
 			shade.set_shader_parameter(&"way", body.aim.angle())
 			shade.set_shader_parameter(&"half_arc", deg_to_rad(one.hurts_arc) * 0.5)
+			shade.set_shader_parameter(&"lane", one.hurts_wide)
 			shade.set_shader_parameter(&"lands", one.hurts - Vector2.ONE * body.lands_short)
 	else:
 		_floor_shown.x = move_toward(_floor_shown.x, 0.0, FLOOR_GOES * delta)

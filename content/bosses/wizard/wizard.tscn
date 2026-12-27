@@ -20,6 +20,7 @@
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/hat@2x.png" id="hat"]
 [ext_resource type="Script" path="res://gameplay/actor/soul_storm.gd" id="storm"]
 [ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
+[ext_resource type="Script" path="res://gameplay/actor/stand_beams.gd" id="beams"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/light_mark.gdshader" id="light_mark"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/strike_scar.gdshader" id="strike_scar"]
 
@@ -98,13 +99,15 @@ script = ExtResource("gesture")
 cue = &"wizard_needle"
 how = 1
 reach = 100
+hurts = Vector2(0, 97.6)
+hurts_wide = 12.0
 wound_hand = Vector2(-26, -6)
 wound_turn = -92
 blow = 0.14
 follows = 0.45
 leans_back = 22
 leans_in = 34
-jolt = 2.0
+jolt = 3.0
 gathers = 0.03
 slams = 0.03
 strike_cue = &"wizard_pierces"
@@ -179,6 +182,9 @@ ground = Vector2(0, 30)
 [node name="Marks" type="Node2D" parent="."]
 script = ExtResource("marks")
 shader = ExtResource("light_mark")
+
+[node name="Beams" type="Node2D" parent="."]
+script = ExtResource("beams")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

@@ -16,6 +16,8 @@ const WAY_OFF: float = 30.0
 const BLOWS_REACH: float = 120.0
 ## A shot this near a player's middle passed it (px); so many in the room are a pattern.
 const PASSES: float = 60.0
+## A player this far from the middle of the room both ways, as shares of it from its edge, is in a corner of it.
+const CORNER := Vector2(0.27, 0.35)
 const PATTERN: int = 12
 ## Builds far past what a run gives, on a staff that never runs dry: for what his answer turns back.
 const STRONG: Dictionary[StringName, Array] = {
@@ -95,6 +97,7 @@ var _downs: int = 0
 ## most shots in the room at once, everybody's.
 var _passed := PackedFloat32Array()
 var _sounds := PackedFloat32Array()
+var _cornered := PackedFloat32Array()
 var _near_now: Array[Dictionary] = []
 var _most_shots: int = 0
 
@@ -130,6 +133,7 @@ func play() -> void:
 	_in.resize(_boss.data.phases.size() + 1)
 	_took.resize(_in.size())
 	_passed.resize(_in.size())
+	_cornered.resize(_in.size())
 	_sounds.resize(_in.size())
 	_back.resize(_players)
 	_back_from.resize(_players)
@@ -174,8 +178,8 @@ func play() -> void:
 	print("WIZARD %d players %s seed %d: %s after %.0f s, his health %.0f of %.0f, %d downs; by phase (seconds/taken) %s" % [_players, _strong if _strong != &"" else "step %d" % _step, _seed, "HE FELL" if fell else "he stands", ticks / 60.0, 0.0 if fell else _boss.health.health, most, _downs, ", ".join(phases)])
 	var passes := PackedStringArray()
 	for at in _in.size():
-		passes.append("%.1f/%.0f%%" % [_passed[at] / maxf(_in[at] * _players, 1.0), 100.0 * _sounds[at] / maxf(_in[at], 1.0)])
-	print("  by phase (shots within %.0f px of a player a second/time with a pattern in the air) %s; %d shots at most" % [PASSES, ", ".join(passes), _most_shots])
+		passes.append("%.1f/%.0f%%/%.0f%%" % [_passed[at] / maxf(_in[at] * _players, 1.0), 100.0 * _sounds[at] / maxf(_in[at], 1.0), 100.0 * _cornered[at] / maxf(_in[at] * _players, 1.0)])
+	print("  by phase (shots within %.0f px of a player a second/time with a pattern in the air/time a player is in a corner) %s; %d shots at most" % [PASSES, ", ".join(passes), _most_shots])
 	print("  by %s; the most turned back at one in an answer %.1f" % [_by, _most_back])
 
 
@@ -186,6 +190,11 @@ func _count_passes(shots: Dictionary[int, Vector3]) -> void:
 		_sounds[phase] += 1.0 / 60.0
 	for seat in _players:
 		var middle: Vector2 = _wizards[seat].place() + _wizards[seat].body_offset
+		var grid: RoomGrid = _boss.projectiles.grid()
+		var room: Rect2 = grid.place_rect(grid.place_at(_boss.place()))
+		var part: Vector2 = (_wizards[seat].place() - room.position) / room.size
+		if minf(part.x, 1.0 - part.x) < CORNER.x and minf(part.y, 1.0 - part.y) < CORNER.y:
+			_cornered[phase] += 1.0 / 60.0
 		var near: Dictionary = {}
 		for slot: int in shots:
 			if Vector2(shots[slot].x, shots[slot].y).distance_squared_to(middle) < PASSES * PASSES:

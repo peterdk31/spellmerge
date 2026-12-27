@@ -9,6 +9,8 @@ uniform vec2 size = vec2(320.0);
 uniform float way = 0.0;
 uniform float half_arc = 3.2;
 uniform vec2 lands = vec2(0.0);
+// Half how wide a lane it is (px, 0: none): a thrust's, and no arc.
+uniform float lane = 0.0;
 // x how clear it is, y how full (0 to 1).
 uniform vec2 shown = vec2(0.0);
 // Over the light: its edge, and a little of the rest; none of it over him, who stands in its middle.
@@ -26,6 +28,12 @@ void fragment() {
 		float away = length(p - vec2(cos(way), sin(way)) * (lands.x + wide));
 		inside = wide - away;
 		filled = wide * shown.y - away;
+	}
+	if (lane > 0.0) {
+		float along = dot(p, vec2(cos(way), sin(way)));
+		float across = abs(dot(p, vec2(-sin(way), cos(way))));
+		inside = min(min(along - lands.x, lands.y - along), lane - across);
+		filled = mix(lands.x, lands.y, shown.y) - along;
 	}
 	float a = 0.0;
 	if (inside > 0.0 && lands.y > 0.0) {

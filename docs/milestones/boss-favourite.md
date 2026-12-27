@@ -49,7 +49,11 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **Health is 1920,** and 50% more for each extra player. Dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
 - **What it costs, by phase** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
 
-@@TABLE@@
+  | Players | Before, phases 1 / 2 / 3 | Now | The fight |
+  | --- | --- | --- | --- |
+  | 1 | 27 / 35 / 18 | 27 / 42 / 119 | 144 s (141 before) |
+  | 2 | 42 / 39 / 13 | 42 / 85 / 132 | 127 s (124) |
+  | 4 | 33 / 30 / 20 | 33 / 62 / 75 | 99 s (96) |
 
   A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. Nothing leaves it while it is open for an attack (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.

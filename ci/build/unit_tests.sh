@@ -57,10 +57,7 @@ TIMES=build/unit-test-times.txt
 SLICE_TIMES=ci/build/unit-test-times.txt
 UNTIMED=30
 case "$TIER" in all | fast | heavy) ;; *) echo "TEST_TIER is all, fast or heavy, not '$TIER'" >&2; exit 2 ;; esac
-if [[ -n "$SLICE" ]] && { [[ ! "$SLICE" =~ ^[0-9]+/[1-9][0-9]*$ ]] || ((${SLICE%/*} >= ${SLICE#*/})); }; then
-  echo "TEST_SLICE is K/N with K below N, not '$SLICE'" >&2
-  exit 2
-fi
+ci/build/deal.sh "$SLICE" </dev/null || exit 2 # a wrong TEST_SLICE
 HOST=tests/support/run.gd
 RESULTS="$LOGS/unit-results.txt"
 mkdir -p "$LOGS" "$DATA" build
@@ -107,8 +104,7 @@ runs() {
   done
 }
 
-# The runs of this machine's slice (every run without TEST_SLICE): the runs dealt longest first, each
-# to the share that weighs least so far, by the committed times; the same on every machine.
+# The runs of this machine's slice (every run without TEST_SLICE), dealt by the committed times.
 sliced() {
   if [[ -z "$SLICE" ]]; then
     cat
@@ -123,12 +119,7 @@ sliced() {
         if ($1 != "batch") break
       }
       print weight, $0 }' "$SLICE_TIMES" - \
-    | LC_ALL=C sort -s -k1,1gr \
-    | awk -v mine="${SLICE%/*}" -v of="${SLICE#*/}" '
-      { least = 0
-        for (k = 1; k < of; k++) if (sum[k] + 0 < sum[least] + 0) least = k
-        sum[least] += $1
-        if (least == mine) { sub(/^[^ ]+ /, ""); print } }'
+    | ci/build/deal.sh "$SLICE"
 }
 
 # The runs, longest first by the last times (a batch: its files' sum).

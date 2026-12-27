@@ -20,6 +20,7 @@ Behind the loading screen a run's start froze the web's picture for 4 to 6 s: th
 - **The walls are sorted by place**: 8 ms where it took 450 (desktop), the same walls.
 
 The web build with its drawing left out, loads in turn, before and after. On a quiet machine (two each) the longest frame of hub to run was 6.1 and 3.7 s, now 3.3 and 3.1 s, and the whole load 10.7 and 9.1 s, now 7.4 and 7.2 s. On a slower one (three each, the medians) the frame was 10.3 s, now 5.9 s, and the load 19.4 s, now 14.3 s. The hub's worst frame in the five seconds while a world is made: 17 to 42 ms before, 17 to 29 ms after. A party that departs sooner than the world is made still waits for the rest. What is left of the frame is the world laid, put in the tree and its first room entered.
+
 ## 2026-12-27: The fonts take 151 MB less
 
 The game's two pixel fonts held 227 MB of textures from the menu on, about a quarter of all the textures in a run on the web. A font keeps a texture for every size and outline (270 of them), and each had all three rows of its face, glyphs, outlines and shadows, though it draws only one. Now each has its own row: 76 MB, every glyph the same pixels. `tests/core/test_pixel_font.gd` compares every glyph with the sheet and holds the total to 85 MB.

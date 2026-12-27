@@ -13,7 +13,7 @@ The pacts (meta progression MP13, docs/milestones/meta-progression.md, "Pacts"; 
 | Pact | Changes | Dust bonus | Unlocked by |
 | --- | --- | --- | --- |
 | `thin_veil` | the depth scaling's start and end × 1.25 (foes' health, the room budget) | +25% | 25 Runedust |
-| `lean_purse` | `coin_drop_scale` × 0.7 | +20% | the deed `run_won` |
+| `lean_purse` | `coin_drop_scale` × 0.7 | +20% | the deed `run_won` (beat the Favourite) |
 | `brittle_staff` | every wizard's most health × 0.75 | +30% | the deed `old_broom_flawless` (the Old Broom downed, no wizard hit in its fight) |
 
 ## Adding one

@@ -209,7 +209,7 @@ func _is_drawn(tick: int) -> bool:
 
 ## The Favourite.
 func _first() -> Actor:
-	for body: Node in _flow.get(&"contents").get(&"bodies"):
+	for body: Node in _flow.get(&"_enemies") as Array:
 		if is_instance_valid(body) and body is Actor and (body as Actor).data != null and (body as Actor).data.boss:
 			return body as Actor
 	return null

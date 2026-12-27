@@ -9,6 +9,10 @@ The owner asked what makes the daily build so slow. One machine did everything o
 - **Side by side** (the owner: "Yes, split it up"): `build.yml` plans the release once, then builds, runs the unit tests (four machines, `TEST_SLICE`) and takes the screenshots (four, `SHOTS_SLICE`) of that same commit; `gallery` joins the pictures. Every check stays, and any failure still holds the release back.
 - **By hand** nothing changes: `build.sh` alone still does all of it; `--unchecked` leaves the two long parts out.
 
+## 2026-12-27: Flames and ice on a body are drawn alike in every run
+
+Which of sixteen patterns a burning or frozen body shows went by its object's id, which moves with every object made before it, so any change to the game drew the screenshots' flames anew. It goes by the body's place in the actor table now.
+
 ## 2026-12-27: Making a world takes a third less time
 
 A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).

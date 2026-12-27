@@ -13,7 +13,8 @@ render_mode unshaded;
 uniform float body = 0.0;
 
 void vertex() {
-	LIT_BODY_VERTEX
+	// (A creature's sprite looks for the body it is a part of; a prop stands where it is drawn.)
+	LIT_BODY_VERTEX(body > 0.5 ? 0 : -1)
 }
 
 void fragment() {

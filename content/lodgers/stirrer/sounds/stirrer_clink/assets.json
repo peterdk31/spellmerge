@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_clink/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_clink/stirrer_clink.sound.json",
+			"recipe_hash": "sha256:d0f474dce2d819e2989d13e140cdd457e122dbff197cb0a633da5f839a67492b",
+			"audio_hash": "sha256:afc1284f95cb1cec1b8e0f17d9ad9780560f72cce6a4768a24cbb35e020ca219",
+			"loudness": -34.0,
+			"peak": -15.8
+		},
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_clink/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_clink/stirrer_clink.sound.json",
+			"recipe_hash": "sha256:d0f474dce2d819e2989d13e140cdd457e122dbff197cb0a633da5f839a67492b",
+			"audio_hash": "sha256:efec0222ff8408c06a2de398b5c7bc885427f5a8af0fed7c5552d6008a7fc705",
+			"loudness": -34.0,
+			"peak": -15.8
+		},
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_clink/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_clink/stirrer_clink.sound.json",
+			"recipe_hash": "sha256:d0f474dce2d819e2989d13e140cdd457e122dbff197cb0a633da5f839a67492b",
+			"audio_hash": "sha256:f0d756bd2ec7da34f86b6ce519820bd0cbf277b5ac3adb09842e67d141e031a8",
+			"loudness": -34.0,
+			"peak": -14.7
+		},
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_clink/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_clink/stirrer_clink.sound.json",
+			"recipe_hash": "sha256:d0f474dce2d819e2989d13e140cdd457e122dbff197cb0a633da5f839a67492b",
+			"audio_hash": "sha256:a35ea62d301a3f06d870c25cb85fb16e5839bc0369fb3b0d34ee15a051ec2077",
+			"loudness": -34.0,
+			"peak": -16.0
+		}
+	]
+}

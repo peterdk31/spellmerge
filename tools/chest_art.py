@@ -267,6 +267,15 @@ def shards() -> list[Part]:
     ]
 
 
+def bow() -> list[Part]:
+    """The knot its ribbon is tied in: two loops and two ends, in its player's colour."""
+    return [
+        rod((0.0, -1.6), (-4.6, 0.8), 1.1, 0.8, material="Player"), rod((0.0, -1.6), (4.6, 0.8), 1.1, 0.8, material="Player"),
+        ring((-3.9, -4.0), 3.5, 1.5, material="Player"), ring((3.9, -4.0), 3.5, 1.5, material="Player"),
+        ball((0.0, -2.4), 1.8, 1.7, material="Player", glint=True),
+    ]
+
+
 # --- The kinds ----------------------------------------------------------------------------------------
 
 
@@ -286,6 +295,8 @@ class Kind:
     planks: int = 3
     iron: str = "Stone"
     worn: bool = False
+    plain: bool = False  # a tin: no irons and no feet, so it promises less than a chest
+    size: float = 1.0  # of a chest's, about its foot
 
 
 def _horn(side: float, tip: Point, thick: float, material: str) -> Callable[[float], list[Part]]:
@@ -345,6 +356,8 @@ KINDS: dict[str, Kind] = {
     "trophy": Kind("Oil", "board", "Bone", BARREL, skull, ends=horns((1.4, 7.4), 1.6, "Bone")),
     "stone": Kind("Stone", "worn", "Stone", GABLE, rune, marks=moss, planks=2, lining="Stone"),
     "void": Kind("Stone", "", "Stone", HIPPED, shards, ends=knobs(5.0, 3.6, "Stone"), planks=1),
+    # Somebody small's gift (content/lodgers): a biscuit tin, a ribbon round it.
+    "parcel": Kind("Stone", "", "Bone", FLAT, bow, planks=1, plain=True, size=0.7),
 }
 
 
@@ -362,16 +375,17 @@ def body(kind: Kind) -> list[Part]:
         # The mouth: its sides, and its dark.
         box(LEFT, HINGE, RIGHT, TOP + 1.0, bevel=0.6, material=kind.trim, **raised),
         box(LEFT + 1.4, HINGE + 0.8, RIGHT - 1.4, TOP + 1.0, bevel=0.0, colour=OUTLINE),
-        # The feet, then the front.
-        box(LEFT - 0.6, BASE - 2.4, LEFT + 3.4, FOOT[1], bevel=0.6, corner=0.6, material=kind.iron, **raised),
-        box(RIGHT - 3.4, BASE - 2.4, RIGHT + 0.6, FOOT[1], bevel=0.6, corner=0.6, material=kind.iron, **raised),
     ]
+    # The feet, then the front.
+    if not kind.plain:
+        for x in (LEFT - 0.6, RIGHT - 3.4):
+            parts.append(box(x, BASE - 2.4, x + 4.0, FOOT[1], bevel=0.6, corner=0.6, material=kind.iron, **raised))
     tall = (BASE - TOP) / kind.planks
     for plank in range(kind.planks):
         parts.append(box(LEFT, TOP + tall * plank, RIGHT, TOP + tall * (plank + 1), bevel=0.55, material=kind.material, surface=kind.surface, seed=plank, cracks=WEAR[plank] if kind.worn else [], **raised))
     if kind.marks is not None:
         parts += kind.marks()
-    for side in (-1.0, 1.0):
+    for side in () if kind.plain else (-1.0, 1.0):
         # Its corners' irons, short, so what the box is made of shows between them.
         x = FOOT[0] + side * 13.4
         for y0, y1 in ((TOP, TOP + 3.6), (BASE - 4.6, BASE)):
@@ -396,7 +410,7 @@ def lid(kind: Kind, angle: float) -> list[Part]:
     for at, face in enumerate(seen):
         parts.append(strip_of(face, LEFT - 0.6, RIGHT + 0.6, True, material=kind.material, surface=kind.surface, seed=at + 5, seam=at == 0, raised=True))
     for face in seen:
-        for x0, x1 in ((LEFT - 0.6, LEFT + 1.2), (RIGHT - 1.2, RIGHT + 0.6)):
+        for x0, x1 in () if kind.plain else ((LEFT - 0.6, LEFT + 1.2), (RIGHT - 1.2, RIGHT + 0.6)):
             slope = (face.in0 + face.in1) / 2.0
             at = slope if x0 < 16.0 else -slope
             parts.append(strip_of(face, x0 + at, x1 + at, False, material=kind.iron, seam=True, raised=True))
@@ -412,7 +426,8 @@ def lid(kind: Kind, angle: float) -> list[Part]:
 
 def chest(name: str, column: int) -> list[Part]:
     kind = KINDS[name]
-    return body(kind) + lid(kind, math.radians(ANGLES[column]))
+    parts = body(kind) + lid(kind, math.radians(ANGLES[column]))
+    return parts if kind.size == 1.0 else [moved(part, FOOT[0] * (1.0 - kind.size), FOOT[1] * (1.0 - kind.size), scale=kind.size) for part in parts]
 
 
 # --- What lies over it --------------------------------------------------------------------------------

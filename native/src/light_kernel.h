@@ -54,12 +54,19 @@ public:
 	int64_t glow_rows(Object *glow, double now, double delta, const Vector4 &wakes, double share, bool beats);
 	void glow_still(Object *field, int64_t view, const PackedFloat32Array &rows, int64_t count);
 	void glow_field(Object *field, const PackedFloat32Array &rows, int64_t count);
+	// The rooms' long shades (shade_rows.cpp): one line for each member or number of `rows` (a ShadeRows,
+	// gameplay/feel/shade_rows.gd) that is not the kernel's; its `_gather` and `_work`, on its arrays in place.
+	PackedStringArray check_shade_rows(Object *rows) const;
+	int64_t shade_gather(Object *rows, bool due_only);
+	void shade_work(Object *rows, double delta);
 	// At the module's end (register_types.cpp).
 	static void free_names();
 
 private:
 	static void _bind_glow();
 	static void _free_glow_names();
+	static void _bind_shades();
+	static void _free_shade_names();
 	int _width = 1;
 };
 

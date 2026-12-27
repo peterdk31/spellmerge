@@ -708,9 +708,13 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	lying.name = BakeScript.LYING
 	layout.add_child(lying)
 	var thing := Sprite2D.new()
-	thing.texture = PlaceholderTexture2D.new()
+	var art := PlaceholderTexture2D.new()
+	art.size = Vector2(64.0, 64.0)
+	thing.texture = art
 	thing.position = Vector2(120.0, 90.0)
 	thing.scale = Vector2(0.5, 0.5)
+	thing.region_enabled = true
+	thing.region_rect = Rect2(4, 8, 40, 24)
 	lying.add_child(thing)
 	var bake: BakeScript = _bake(2)
 	var tiles: TilesScript = bake.bake(layout)
@@ -722,6 +726,7 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	for tile: Node in tiles.viewport.get_children():
 		var copy := tile.get_child(4) as Sprite2D
 		check(copy != null and copy.texture == thing.texture, "after the floor, its 2x art, rock face and glow, before the shades")
+		check(copy != null and copy.region_enabled and copy.region_rect == thing.region_rect, "cut out of its picture as it is")
 		check_equal(tile.get_child_count(), 5 + BakeScript.shades(layout).size(), "once a tile")
 	bake.step(11)
 	check(not lying.visible, "hidden once the bake shows")
@@ -729,6 +734,10 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	check(lying.visible, "shown again as it is let go")
 	thing.flip_h = true
 	check(not BakeScript.bakeable(layout), "one the bake would draw otherwise: not baked")
+	thing.flip_h = false
+	check(BakeScript.bakeable(layout), "as it was: baked")
+	thing.region_rect.size.x = 100.0
+	check(not BakeScript.bakeable(layout), "cut wider than its picture, which would repeat: not baked")
 	root.remove_child(layout)
 
 

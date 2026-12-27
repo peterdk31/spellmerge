@@ -392,7 +392,7 @@ func step(delta: float) -> void:
 		_step_souls(delta)
 	if _copy_bits != 0 or pool_holder != null:
 		_step_copies(delta)
-	if actor.place() != _placed_feet or actor.aim != _placed_aim or current != _placed_current:
+	if actor.place() != _placed_feet or actor.aim != _placed_aim or current != _placed_current or _placed_pivot != _placed_feet + actor.hand_offset:
 		# Only when the body moved, turned or showed another staff: the systems still hold what
 		# was sent (performance pass, 2026-10-28).
 		_push_place()

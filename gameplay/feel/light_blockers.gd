@@ -36,6 +36,8 @@ const MAX: int = 32
 const FADE_SECONDS: float = 0.6
 ## How near two walls are to count as joined (px).
 const JOIN: float = 0.5
+## The side of the squares the walls are sorted into to find those that touch (px, `standing`).
+const SQUARE: float = 512.0
 ## Below this strength a box is gone.
 const OUT: float = 0.002
 
@@ -161,16 +163,44 @@ static func standing(rects: Array[Rect2]) -> Array[Rect2]:
 		if rect.position.x <= room.position.x + JOIN or rect.position.y <= room.position.y + JOIN or rect.end.x >= room.end.x - JOIN or rect.end.y >= room.end.y - JOIN:
 			edge[i] = 1
 			reach.append(i)
+	# The walls not joined yet, by the squares they meet: a joined one asks its own squares only, and those it
+	# joins leave them, so a world of four places takes milliseconds, not a second (the web, 2026-12-26).
+	var columns: int = floori(room.size.x / SQUARE) + 1
+	var rows: int = floori(room.size.y / SQUARE) + 1
+	var squares: Array[PackedInt32Array] = []
+	squares.resize(columns * rows)
+	for i in rects.size():
+		if edge[i] == 0:
+			var met: Rect2i = _squares_of(rects[i], room.position, columns, rows)
+			for y in range(met.position.y, met.end.y):
+				for x in range(met.position.x, met.end.x):
+					squares[y * columns + x].append(i)
 	while not reach.is_empty():
 		var near: Rect2 = rects[reach.pop_back()].grow(JOIN)
-		for j in rects.size():
-			if edge[j] == 0 and near.intersects(rects[j]):
-				edge[j] = 1
-				reach.append(j)
+		var met: Rect2i = _squares_of(near, room.position, columns, rows)
+		for y in range(met.position.y, met.end.y):
+			for x in range(met.position.x, met.end.x):
+				var left := PackedInt32Array()
+				for j: int in squares[y * columns + x]:
+					if edge[j] != 0:
+						continue
+					if near.intersects(rects[j]):
+						edge[j] = 1
+						reach.append(j)
+					else:
+						left.append(j)
+				squares[y * columns + x] = left
 	for i in rects.size():
 		if edge[i] == 0:
 			found.append(rects[i])
 	return found
+
+
+## The squares (SQUARE a side from `origin`, `columns` by `rows`) that `rect` meets (end exclusive).
+static func _squares_of(rect: Rect2, origin: Vector2, columns: int, rows: int) -> Rect2i:
+	var first := Vector2i(clampi(floori((rect.position.x - origin.x) / SQUARE), 0, columns - 1), clampi(floori((rect.position.y - origin.y) / SQUARE), 0, rows - 1))
+	var last := Vector2i(clampi(floori((rect.end.x - origin.x) / SQUARE), 0, columns - 1), clampi(floori((rect.end.y - origin.y) / SQUARE), 0, rows - 1))
+	return Rect2i(first, last - first + Vector2i.ONE)
 
 
 ## Once a frame at Feel's clock `now` (real seconds): the props that block light read from `table`

@@ -1,0 +1,40 @@
+{
+	"assets": [
+		{
+			"path": "content/wizard/staffs/favourite_staff/brows@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/favourite_staff_art.py from the boss's shapes and palette, tools/boss_designs/favourite.py, on tools/sprite_rules.py)",
+			"prompt": "the small dark brows of the Favourite carried as a staff, a frame for each of five moods, one art pixel thick. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		},
+		{
+			"path": "content/wizard/staffs/favourite_staff/eyes@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/favourite_staff_art.py from the boss's shapes and palette, tools/boss_designs/favourite.py, on tools/sprite_rules.py)",
+			"prompt": "the white eyes of the Favourite carried as a staff, level whichever way it points: nine looks, then shut. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		},
+		{
+			"path": "content/wizard/staffs/favourite_staff/head@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/favourite_staff_art.py from the boss's shapes and palette, tools/boss_designs/favourite.py, on tools/sprite_rules.py)",
+			"prompt": "a sheet of 96x96 frames of the Favourite, a royal wizard's staff, small enough to carry: a sprung gold curl set with pearls and ended in an ice blue gem, a round powdered head without a face in it, an ermine collar, a torn cloak in the player's colour, a white shaft wound with gold and a gold foot. The grip at (48, 54) of every frame. 16 columns, pointing clockwise from right in 22.5 degree steps, each drawn, never rotated; 4 rows, the cloak in each player colour. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		},
+		{
+			"path": "content/wizard/staffs/favourite_staff/still@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn by tools/favourite_staff_art.py from the boss's shapes and palette, tools/boss_designs/favourite.py, on tools/sprite_rules.py)",
+			"prompt": "the same sheet with its two eyes on its head, looking ahead, for pictures of it. Drawn at 2x detail (two art pixels a world pixel) for a top-down pixel game: lit from the top left, a one-pixel dark outline, every pixel fully clear or fully opaque; palette colours of docs/STYLE.md."
+		}
+	]
+}

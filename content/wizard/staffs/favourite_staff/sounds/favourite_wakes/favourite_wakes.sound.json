@@ -1,0 +1,18 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.8,
+ "variants": 3,
+ "vary": {"pitch": 0.05, "time": 0.05, "seed": 6121},
+ "layers": [
+  {"name": "crack", "source": "sharp_crack", "pitch": {"from": 2200, "to": 9000}, "last": 0.002, "gain": -6},
+  {"name": "tap", "source": "sharp_tap", "pitch": 700, "ring": 0.05, "gain": -5},
+  {"name": "root", "source": "chime", "pitch": 1319, "ring": 0.25, "gain": -2},
+  {"name": "top", "source": "chime", "pitch": 2637, "ring": 0.45, "start": 0.07, "gain": 0}
+ ],
+ "room": {"kind": "close", "seconds": 0.16, "mix": -17},
+ "master": {"eq": [{"type": "high", "hz": 120}], "limit": 13},
+ "gain": 0,
+ "notes": "He starts awake, as if he had never slept: a snap upright and his bell, an octave up."
+}

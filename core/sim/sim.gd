@@ -131,6 +131,11 @@ func pool_of(content: Object) -> ContentPool:
 	return content_pool
 
 
+## Whether what is being made of this sim is wanted no more. Never the game's (`SimApart.give_up`).
+func is_given_up() -> bool:
+	return false
+
+
 ## After a restore: the pool and the ruling follow the restored meta.
 func rebuild_derived() -> void:
 	rule_meta()

@@ -371,3 +371,21 @@ func test_the_next_bar_comes_in_whole() -> void:
 	bus.boss_shown.emit(8, "The Next", "A line.", MARKS, false)
 	bar.step(0.01)
 	check_equal(bar.clearness(), 0.0, "one that died behind it leaves nothing to the next")
+
+
+## A boss's health that waits at a mark (`EnemyPhase.health_waits`): the bar cools down and warms again, never in one jump.
+func test_a_health_that_waits_is_shown_eased() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bar.step(1.0)
+	check_equal(bar.shown_wait(), 0.0, "it goes on: its own colours")
+	for waits: bool in [true, false]:
+		bus.boss_health_waits.emit(7, waits)
+		for i in 60:
+			var seen: float = bar.shown_wait()
+			bar.step(1.0 / 60.0)
+			check(absf(bar.shown_wait() - seen) < 0.1, "eased")
+		check_equal(bar.shown_wait(), 1.0 if waits else 0.0, "waits: %s" % waits)
+	bus.boss_health_waits.emit(8, true)
+	bar.step(1.0)
+	check_equal(bar.shown_wait(), 0.0, "another body's wait is not this one's")

@@ -21,6 +21,9 @@ const SEEN: Vector2 = Vector2(45.0, 95.0)
 ## How far a body may be from the blow it goes round with (degrees), and the share of its way round it goes at the least.
 const BESIDE: float = 45.0
 const GOES_ROUND: float = 0.75
+## A boss whose fight came before its body: a picture with no part that could strike, so nothing to measure. It leaves
+## this list with its body (`test_a_plain_body_is_measured_once_it_has_parts`).
+const PLAIN: Array[StringName] = [&"wizard"]
 
 var fx: Fixture
 ## Where the next body stands: nothing one of them leaves reaches another.
@@ -99,8 +102,15 @@ func test_a_body_that_is_the_weapon_goes_round_with_its_blow() -> void:
 	check(measured >= 3, "bodies that swing were found (%d)" % measured)
 
 
+func test_a_plain_body_is_measured_once_it_has_parts() -> void:
+	for data: EnemyBase in fx.registry.call("get_all", &"bosses"):
+		if data.id in PLAIN:
+			_next += Vector2(0.0, -3000.0)
+			check(_ends(fx.enemy(data.scene, data, _next)).is_empty(), "%s has parts that strike now: take it out of PLAIN" % data.id)
+
+
 func _bosses() -> Array:
-	return fx.registry.call("get_all", &"bosses")
+	return fx.registry.call("get_all", &"bosses").filter(func(data: EnemyBase) -> bool: return data.id not in PLAIN)
 
 
 func _melee_of(data: EnemyBase) -> Array[StaffCards]:

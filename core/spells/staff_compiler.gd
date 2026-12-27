@@ -226,6 +226,9 @@ func _read_cast(start: int, staff: StaffBase) -> CompiledCast:
 	_reached_end = false
 	_in_payload = false
 	_cast.group = _read_group(staff.draw if staff != null else 1, false)
+	_cast.chain = ChainPrice.count(_cast.group)
+	_cast.chain_mana = ChainPrice.mana_for(_cast.chain)
+	_cast.mana += _cast.chain_mana
 	_cast.ends_cycle = _reached_end or not _has_card_from(_pos)
 	# A carrier's wind-down may be below 0 (`ModifierBase.wind_down_add`); the floor is the cast's
 	# (docs/milestones/staff-language.md, L1).

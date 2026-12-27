@@ -194,6 +194,7 @@ const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
 const RoomCreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
+const LodgerLooksScript := preload("res://gameplay/feel/lodger_looks.gd")
 const RoomNoisesScript := preload("res://gameplay/feel/room_noises.gd")
 const HallCandlesScript := preload("res://gameplay/feel/hall_candles.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
@@ -232,6 +233,7 @@ const HoverEndLookScript := preload("res://gameplay/feel/hover_end_look.gd")
 const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd")
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
+const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
@@ -501,6 +503,8 @@ var registry: RegistryScript = null:
 			_chamber_doors.registry = value
 		if _tricks != null:
 			_tricks.registry = value
+		if _lodgers != null:
+			_lodgers.registry = value
 		if _spawn_look != null:
 			_spawn_look.forget_styles()
 ## The projectile manager (typed, so its `impact_*` facts are read as members: every hit and every
@@ -684,6 +688,8 @@ var _cover_rooms: CoverRoomsScript = null
 ## (`lit_shades.gd`), and the castle gardens' (`cast_shades.gd`).
 var _lit_shades: LitShadesScript = null
 var _cast_shades: CastShadesScript = null
+## What those rooms' lights do not reach, as the floor and the bodies ask it (shade_field.gd).
+var shade_field: ShadeFieldScript = ShadeFieldScript.new()
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
 var _bed_aim: BedAimScript = null
 ## The waves running in over a shore (BJ1; `tides.gd`), over the cover, under the marks.
@@ -852,6 +858,8 @@ var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
 ## The places in a room's art shaped like the players' staffs (`own_places.gd`).
 var _own_places: OwnPlacesScript = OwnPlacesScript.new()
 var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
+## Who lives in the castle's big teacup (`lodger_looks.gd`).
+var _lodgers: LodgerLooksScript = null
 ## The small sounds they and a room's art make (`room_noises.gd`), and how much of a dark hall is lit (`hall_candles.gd`).
 var _room_noises: RoomNoisesScript = RoomNoisesScript.new()
 var _hall_candles: HallCandlesScript = HallCandlesScript.new()
@@ -1221,6 +1229,9 @@ func _notification(what: int) -> void:
 ## Leaving the tree (a test's Feel freed, the game quitting): what it started on Audio stops, so
 ## nothing it held outlives it on a shared Audio.
 func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(shade_field.finish):
+		RenderingServer.frame_pre_draw.disconnect(shade_field.finish)
+	shade_field.let_go()
 	# Nobody reads the view's hit table any more: no row is handed to it.
 	if projectiles != null and is_instance_valid(projectiles):
 		projectiles.hit_view.hold(false)
@@ -1310,11 +1321,12 @@ func _ready() -> void:
 	_ground_layout.registry = registry
 	_ground_layout.later = _laid_looks
 	add_child(_ground_layout)
-	# On the floor, under the water, the cover and the marks.
-	_lit_shades = LitShadesScript.new(MARK_Z)
+	RenderingServer.frame_pre_draw.connect(shade_field.finish)
+	_lit_shades = LitShadesScript.new()
 	_lit_shades.name = "LitShades"
 	_lit_shades.bind(events, registry)
 	add_child(_lit_shades)
+	# On the floor, under the water, the cover and the marks.
 	_cast_shades = CastShadesScript.new(MARK_Z)
 	_cast_shades.lit = _lit_shades
 	_cast_shades.name = "CastShades"
@@ -1573,6 +1585,12 @@ func _ready() -> void:
 	_tricks.density = func() -> float: return _spectacle.mote_density
 	add_child(_tricks)
 	_tricks.bind(events)
+	_lodgers = LodgerLooksScript.new()
+	_lodgers.name = "LodgerLooks"
+	_lodgers.registry = registry
+	_lodgers.sound = _play
+	add_child(_lodgers)
+	_lodgers.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -2087,6 +2105,7 @@ func step(real_delta: float) -> void:
 	var focus: Vector2 = _job_view._focus(picture)
 	# The world's stirs first (atmosphere E): the cover, the lights and the motes read them.
 	_spectacle.step_stirs(_clock, picture)
+	shade_field.finish()
 	_lit_shades.step(real_delta)
 	_cast_shades.step()
 	_window_watchers.step(real_delta, picture, _actor_view())
@@ -2094,6 +2113,7 @@ func step(real_delta: float) -> void:
 	_watching_eyes.step(real_delta, picture, _actor_view())
 	_own_places.step(real_delta, _actor_view())
 	_room_creatures.step(real_delta, picture, _spectacle.stirs, _clock)
+	_lodgers.step(real_delta, picture, _actor_view(), _spectacle.stirs, _clock)
 	_last_door.step(real_delta, _actor_view())
 	_room_noises.step(real_delta, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)
@@ -2128,7 +2148,10 @@ func step(real_delta: float) -> void:
 		_wind_gathers.step(_clock, _spectacle.pool if _spectacle.motes_on() else null, _spectacle.quality.wind_motes)
 	_spectacle.hand_spells(seen)
 	_spectacle.flashes = flash_enabled
+	if _spectacle.shadows != null:
+		_spectacle.shadows.long_shades = shade_field.rows if shade_field.shown else null
 	_spectacle.step(_clock, _actor_table())
+	shade_field.step(real_delta, _lit_shades, _actor_view(), _near_bodies, _spectacle.view_boxes(), _spectacle.glow.bodies if _spectacle.glow != null else null, _spectacle.shadows, _spectacle.quality.shade_bodies, _spectacle.jobs)
 	_profile_mark(4)
 	_dark_halls.step(real_delta, projectiles.grid() if projectiles != null and is_instance_valid(projectiles) else null, _actor_view(), _spectacle.light != null, _spectacle.blockers if _spectacle.shadows != null else null)
 	if _lanes != null:

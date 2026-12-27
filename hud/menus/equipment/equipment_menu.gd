@@ -1644,7 +1644,7 @@ func _draw_tile(hand: int, fits: Dictionary) -> void:
 	draw_rect(head, CELL_FILL)
 	var base: StaffBase = _mirror.base_of(number) if number != NONE else null
 	if base != null:
-		StaffHeadScript.draw(self, base.head, head, index)
+		StaffHeadScript.draw(self, base.still_head(), head, index)
 
 
 func _draw_socket(rect: Rect2, filled: bool) -> void:
@@ -1754,7 +1754,7 @@ func _draw_bag() -> void:
 			if int(item["number"]) != NONE:
 				var base: StaffBase = _mirror.base_of(int(item["number"]))
 				if base != null:
-					StaffHeadScript.draw(canvas, base.head, cell, index)
+					StaffHeadScript.draw(canvas, base.still_head(), cell, index)
 			else:
 				var icon: Texture2D = _icon_of(StringName(item["bag"]), StringName(item["id"]))
 				if icon != null:
@@ -1779,7 +1779,7 @@ func _draw_over() -> void:
 		if int(_carry["number"]) != NONE:
 			var base: StaffBase = _mirror.base_of(int(_carry["number"]))
 			if base != null:
-				StaffHeadScript.draw(_over, base.head, rect, index)
+				StaffHeadScript.draw(_over, base.still_head(), rect, index)
 		else:
 			var icon: Texture2D = _icon_of(StringName(_carry["bag"]), StringName(_carry["id"]))
 			if icon != null:

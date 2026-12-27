@@ -283,6 +283,10 @@ func phase_started(_actor: Actor, phase: EnemyPhase) -> void:
 	brain.transition(phase.transition, phase.profile)
 
 
+func is_yet_to_attack() -> bool:
+	return not brain.attack_began and not brain.profile.attack_plans.is_empty()
+
+
 ## Seconds the grudge still lasts (0 for none).
 func grudge_left() -> float:
 	return brain.grudge_left()

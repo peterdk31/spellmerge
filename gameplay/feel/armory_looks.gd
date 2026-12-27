@@ -108,7 +108,7 @@ func _on_armory_shown(places: PackedVector2Array, builds: Array[StringName]) -> 
 		var heads: Array = []
 		if build != null:
 			for item: StaffItem in build.staffs:
-				heads.append(item.staff.head if item != null and item.staff != null else null)
+				heads.append(item.staff.still_head() if item != null and item.staff != null else null)
 		_heads.append(heads)
 		_words.append(build.play_word if build != null else "")
 		emblems.append(build.emblem if build != null else null)

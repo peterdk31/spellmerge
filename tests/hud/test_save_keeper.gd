@@ -215,6 +215,20 @@ func test_a_blueprint_kept_is_written_after_the_steps() -> void:
 	check_equal(_slots.open(0).meta().rank_of(&"frost"), 0, "found, not built: built only at the table")
 
 
+## A staff behind a deed that lay in a chest (`find_kept`, Progression's) is the slot's finds after the steps, and what
+## a run is started by has it: its first was sure, the next is not.
+func test_a_find_kept_is_written_after_the_steps() -> void:
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	ViewLater.holding = true
+	_bus.find_kept.emit(&"favourite_staff")
+	check(not _slots.open(0).meta().has(SaveMeta.FINDS, &"favourite_staff"), "told inside the steps, nothing is written yet")
+	ViewLater.run()
+	_bus.find_kept.emit(&"favourite_staff")
+	check_equal(_slots.open(0).meta().ids(SaveMeta.FINDS), [&"favourite_staff"] as Array[StringName], "after the steps it is the save's, once")
+	check(RunMeta.SETS.has(SaveMeta.FINDS), "and a run carries it")
+
+
 ## A pact turned on or off (meta progression MP13b, `pact_turned`, Progression's; the owner's "Stay
 ## on") is kept in the slot's `[meta]` pacts on after the steps, a change each: on added once, off taken
 ## out, the rest left; a save read again has them, and a landing's meta (as `Run.meta_now` copies the

@@ -392,9 +392,10 @@ func _draw_chest(on: Node2D, chest: Chest) -> void:
 			on.draw_texture_rect_region(ChestArt.SHEET, Rect2(box.position + LootLooksScript.OUTLINE_WAYS[way] * width, box.size), shape, line)
 	on.draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.chest(chest.kind, _ramps[chest.player], column), alpha)
 	# A reroll's other fittings come over the ones before.
-	if chest.tier_from > LootLooksScript.COMMON and chest.tier_turn < 1.0:
+	var fitted: bool = ChestArt.wears_fittings(chest.kind)
+	if fitted and chest.tier_from > LootLooksScript.COMMON and chest.tier_turn < 1.0:
 		on.draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.fittings(chest.tier_from), Color(1.0, 1.0, 1.0, alpha.a * (1.0 - chest.tier_turn)))
-	if chest.tier_drawn > LootLooksScript.COMMON:
+	if fitted and chest.tier_drawn > LootLooksScript.COMMON:
 		on.draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.fittings(chest.tier_drawn), Color(1.0, 1.0, 1.0, alpha.a * chest.tier_turn))
 	on.draw_texture_rect_region(ChestArt.SHEET, box, ChestArt.pips(chest.player), alpha)
 	on.draw_set_transform(Vector2.ZERO)

@@ -263,15 +263,18 @@ vec3 burning_oil(float down, float faces, vec3 shade, vec3 base) {
 	return down < 2.0 + 1.2 * max(faces, 0.0) ? shade : (down < 4.5 ? mix(black, shade, 0.4) : black);
 }
 
-// The flames standing on a burning liquid: small fires, each a tongue with two lesser ones joined to its foot, one at most
-// in a block of LIQUID_FLAME px. The blocks of a column hang at a height of their own, so the fires stand in no rows, and
-// none reaches out of its block, so a place is asked for one only. `liquid_flame_foot` is where the fire a place may lie in
-// stands (.xy) and which one it is (.zw: its block); `liquid_flame` how the place lies in it: 0 outside it, else 1 its
-// tips to 4 its foot.
-const vec2 LIQUID_FLAME = vec2(11.6, 17.0);
-// The highest one stands over its foot (px), and how far under it one is round.
-const float LIQUID_FLAME_MOST = 14.6;
+// The flames standing on a burning liquid: fires of joined tongues, never in rows: the floor is dealt in blocks of
+// LIQUID_FLAME px, those of a column at a height of their own, and each holds one big fire or a middling one with two
+// little ones beside it, each somewhere in its part. None reaches out of its part, so a place is asked for one only.
+// `liquid_flame_foot` is where the fire a place may lie in stands (.xy), its size (.z) and a number of its own (.w);
+// `liquid_flame` how the place lies in it: 0 outside it, else 1 its tips to 4 its foot.
+const vec2 LIQUID_FLAME = vec2(22.0, 25.0);
+// The room a fire of size 1 needs, how high it stands over its foot at most, and how far under it it is round (px).
+const vec2 LIQUID_FLAME_ROOM = vec2(11.6, 17.0);
+const float LIQUID_FLAME_HIGH = 14.6;
 const float LIQUID_FLAME_ROUND = 2.2;
+// The highest any stands (px): a big one's.
+const float LIQUID_FLAME_MOST = 21.5;
 
 // A smooth wave, 0 to 1 and back in one turn of `x`: a sine's look for a few steps (a flame is asked for at every pixel of a
 // fire).
@@ -284,25 +287,49 @@ vec4 liquid_flame_foot(vec2 p) {
 	float column = floor(p.x / LIQUID_FLAME.x);
 	float off = LIQUID_FLAME.y * fract(column * 0.382 + 0.3 * water_hash(vec2(column, 5.0)));
 	float row = floor((p.y + off) / LIQUID_FLAME.y);
-	return vec4((column + 0.5) * LIQUID_FLAME.x, (row + 1.0) * LIQUID_FLAME.y - off - LIQUID_FLAME_ROUND, column, row);
+	vec2 block = vec2(column, row) * LIQUID_FLAME - vec2(0.0, off);
+	vec2 at = p - block;
+	float own = water_hash(vec2(column, row) + 29.0);
+	vec2 from = vec2(0.0);
+	vec2 part = LIQUID_FLAME;
+	if (own > 0.42) {
+		// A middling one, and on one side of it two little ones, one over the other.
+		float little = 0.4 * LIQUID_FLAME.x;
+		bool on_left = fract(own * 13.0) < 0.5;
+		bool in_little = on_left ? at.x < little : at.x >= LIQUID_FLAME.x - little;
+		part.x = in_little ? little : LIQUID_FLAME.x - little;
+		from.x = in_little == on_left ? 0.0 : LIQUID_FLAME.x - part.x;
+		own = fract(own * 41.0 + (in_little ? 0.37 : 0.0));
+		if (in_little) {
+			part.y = 0.5 * LIQUID_FLAME.y;
+			from.y = at.y >= part.y ? part.y : 0.0;
+			own = fract(own + (from.y > 0.0 ? 0.53 : 0.0));
+		}
+	}
+	vec2 fits = part / LIQUID_FLAME_ROOM;
+	float grade = min(fits.x, fits.y);
+	vec2 spare = part - grade * LIQUID_FLAME_ROOM;
+	vec2 foot = vec2(0.5 * part.x + spare.x * (fract(own * 17.0) - 0.5), part.y - grade * LIQUID_FLAME_ROUND - spare.y * fract(own * 29.0));
+	return vec4(block + from + foot, grade, own);
 }
 
 // `foot`: `liquid_flame_foot`'s of `p`; `tall`: how much of its height the fire has there (0 to 1).
 float liquid_flame(vec2 p, vec4 foot, float tall, float t) {
-	float rise = foot.y - p.y;
-	float own = water_hash(foot.zw + 29.0);
+	vec2 at = (p - foot.xy) / foot.z;
+	float rise = -at.y;
+	float own = foot.w;
 	vec3 owns = fract(own * vec3(7.3, 23.7, 61.1));
-	// They burn in clumps that wander over the liquid; each tongue dies down and comes up again in its own time and
-	// flickers; and one slow draught bends them all, more the higher.
-	vec3 slow = liquid_waves(vec3(foot.z * 0.18 + foot.w * 0.11 + t * 0.045, foot.w * 0.31 - foot.z * 0.1 + t * 0.03, t * 0.11 + foot.z * 0.03));
+	// They burn in clumps that wander over the liquid, a few no more than a low lick; each tongue dies down and comes up
+	// again in its own time and flickers; and one slow draught bends them all, more the higher.
+	vec3 slow = liquid_waves(vec3(foot.x * 0.0155 + foot.y * 0.0065 + t * 0.045, foot.y * 0.018 - foot.x * 0.0086 + t * 0.03, t * 0.11 + foot.x * 0.0026));
 	vec3 life = liquid_waves(t * (0.13 + 0.12 * owns) + owns.yzx * 9.0);
 	vec3 beat = liquid_waves(t * (0.9 + 0.7 * owns) + owns.zxy * 5.0);
-	float grown = clamp(0.55 * (slow.x + slow.y) + 0.9 * own, 0.3, 1.0);
-	vec3 high = LIQUID_FLAME_MOST * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.2 + 0.5 * owns.y, 0.2 + 0.5 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
+	float grown = clamp(0.5 * (slow.x + slow.y) + 0.95 * own, 0.22, 1.0);
+	vec3 high = LIQUID_FLAME_HIGH * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.2 + 0.5 * owns.y, 0.2 + 0.5 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
 	float over = max(rise, 0.0);
-	float bend = (4.4 * slow.z - 1.6) * over * over / (LIQUID_FLAME_MOST * LIQUID_FLAME_MOST);
-	float x = p.x - foot.x - (own - 0.5) - bend;
-	vec3 off = abs(x - vec3(0.0, -2.5 - 0.8 * owns.z, 2.5 + 0.8 * owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_MOST);
+	float bend = (4.4 * slow.z - 1.6) * over * over / (LIQUID_FLAME_HIGH * LIQUID_FLAME_HIGH);
+	float x = at.x - (owns.y - 0.5) - bend;
+	vec3 off = abs(x - vec3(0.0, -2.5 - 0.8 * owns.z, 2.5 + 0.8 * owns.x) * (0.3 + 0.7 * grown * tall) - 0.7 * (beat.yzx - 0.5) * over / LIQUID_FLAME_HIGH);
 	// A round foot, hollow flanks and a long tip.
 	vec3 left = clamp(1.0 - over / max(high, 0.01), 0.0, 1.0);
 	float round_foot = sqrt(clamp(1.0 + min(rise, 0.0) / LIQUID_FLAME_ROUND, 0.0, 1.0));

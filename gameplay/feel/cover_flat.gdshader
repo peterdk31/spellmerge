@@ -56,6 +56,10 @@ const int LEND = 1024;
 const float LEVEL = 0.44;
 const float WANDER = 0.05;
 const float BARE = 0.24;
+// Two cells that touch only at a corner lie apart, since nothing runs from one to the other there (a cell spreads to the
+// four beside it, gameplay/cover/cover.gd): how much is taken off at that corner, and how far round it (cells).
+const float PARTED = 0.2;
+const float PARTED_REACH = 0.3;
 // The clocks of what plays in frames (frames a second), and the light's brightest channel from which ice's shine
 // widens and turns white-hot (the apply rect's lit and bright steps, SpellLight.lit_steps .y, .w).
 const float SHIMMER_FPS = 6.0;
@@ -290,6 +294,28 @@ vec3 spread(int bits, float own, vec3 wx, vec3 wy, vec3 dx, vec3 dy) {
 	return vec3(dot(rows, wy), dot(vec3(dot(up, dx), dot(mid, dx), dot(low, dx)), wy), dot(rows, dy));
 }
 
+// What is taken off `spread` at `c` (-0.5 to 0.5 round its cell's middle) where two cells touch only at the nearest
+// corner, and its slope: `own`, the cell itself, `beside` and `over` the ones sharing a side at that corner, `across` the
+// fourth (0 to 1 drawn, so it comes and goes as they do).
+vec3 parted(vec2 c, float own, float beside, float over, float across) {
+	vec2 from = c - 0.5 * sign(c);
+	float left = 1.0 - dot(from, from) / (PARTED_REACH * PARTED_REACH);
+	float much = max(min(own, across) - max(beside, over), min(beside, over) - max(own, across));
+	if (left <= 0.0 || much <= 0.0) {
+		return vec3(0.0);
+	}
+	return PARTED * much * vec3(left * left, -4.0 * left * from / (PARTED_REACH * PARTED_REACH));
+}
+
+// `parted` for a cell `own` whose neighbours are the bits `bits` (NB_*).
+vec3 parted_bits(vec2 c, int bits, float own) {
+	int beside = c.x < 0.0 ? 0 : 1;
+	int over = c.y < 0.0 ? 2 : 3;
+	int across = 4 + beside + 2 * (over - 2);
+	ivec3 round_it = (ivec3(bits) >> ivec3(beside, over, across)) & ivec3(1);
+	return parted(c, own, float(round_it.x), float(round_it.y), float(round_it.z));
+}
+
 // How far in (world px) from where `lies` (`spread`'s) is `level` a place is: exact along a straight edge, and never
 // more than about a cell.
 float bank(vec3 lies, float level) {
@@ -448,7 +474,8 @@ vec4 flames(vec2 p, ivec2 size) {
 		return vec4(0.0);
 	}
 	vec2 c = foot.xy / CELL - vec2(cell) - 0.5;
-	float lies = spread(int(texel.a + 0.5) & 255, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x;
+	int bits = int(texel.a + 0.5) & 255;
+	float lies = spread(bits, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x - parted_bits(c, bits, 1.0).x;
 	// Its foot is on the liquid; the tallest stand near the bank.
 	float tall = smoothstep(LEVEL + 0.03, LEVEL + 0.2, lies) * mix(1.0, 0.72, smoothstep(0.7, 0.97, lies)) * smoothstep(0.1, 0.9, amount_of(cell, texel, s).x);
 	float heat = liquid_flame(p, foot, tall, shimmer ? cover_view_time : 0.0);
@@ -525,7 +552,7 @@ void fragment() {
 		float sea = 99.0;
 		float own = drawn ? 1.0 : 0.0;
 		if ((packed & MIXED) == 0) {
-			lies = spread(packed & 255, own, wx, wy, dx, dy);
+			lies = spread(packed & 255, own, wx, wy, dx, dy) - parted_bits(c, packed & 255, own);
 			if (!drawn) {
 				shown.r = float(packed / LEND);
 				look = int(floor(states[int(shown.r + 0.5)].x + 0.5));
@@ -543,6 +570,9 @@ void fragment() {
 			float moving = 0.0;
 			float beyond = 0.0;
 			ivec2 fronts = ivec2(0);
+			// How much lies on the three cells round the nearest corner.
+			vec3 corner = vec3(0.0);
+			ivec2 turn = ivec2(c.x < 0.0 ? 0 : 2, c.y < 0.0 ? 0 : 2);
 			for (int k = 0; k < 9; k++) {
 				ivec2 step_to = ivec2(k % 3, k / 3);
 				ivec2 at = cell + step_to - ivec2(1);
@@ -570,9 +600,11 @@ void fragment() {
 						fronts = ivec2(over, under);
 					}
 				}
-				lies += weight * (under >= 0 ? 1.0 : amount);
+				float covers = under >= 0 ? 1.0 : amount;
+				lies += weight * covers;
+				corner += covers * vec3(equal(ivec3(k), ivec3(turn.x + 3, 1 + 3 * turn.y, turn.x + 3 * turn.y)));
 				if (k == 4) {
-					own = under >= 0 ? 1.0 : amount;
+					own = covers;
 				}
 				if (int(look_shade[over].a + 0.5) == LIQUID_STEAM) {
 					steaming += weight.x;
@@ -587,6 +619,7 @@ void fragment() {
 					sea = min(sea, sea_left(px, at, side, size, states[other].w, d));
 				}
 			}
+			lies -= parted(c, own, corner.x, corner.y, corner.z);
 			if (moving > 0.0) {
 				// As if the puddle went on there, or the front would run along the cells' sides.
 				of[fronts.x] += open * beyond;

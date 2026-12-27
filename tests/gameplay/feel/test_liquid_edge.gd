@@ -92,6 +92,47 @@ func test_a_middle_is_drawn_as_its_cell_is() -> void:
 	check(needed < 32, "few bare cells would be drawn over without it (%d)" % needed)
 
 
+## The outline says where lightning and fire run, from a cell to the four beside it (gameplay/cover/cover.gd): two cells
+## side by side are always joined, two that touch only at a corner never, whatever lies round them.
+func test_only_cells_side_by_side_are_joined() -> void:
+	var level: float = _constant("LEVEL")
+	var wander: float = _constant("WANDER")
+	var parted: float = _constant("PARTED")
+	var reach: float = _constant("PARTED_REACH")
+	var corner: int = 0
+	var side: int = 0
+	for pattern in 512:
+		var own: bool = pattern & 256 != 0
+		var beside: bool = pattern & 2 != 0
+		var over: bool = pattern & 8 != 0
+		var across: bool = pattern & 128 != 0
+		if own == across and beside == over and own != beside:
+			# At the corner, and a little way to each side of it, toward the two bare cells.
+			for step in 7:
+				var by: float = (float(step) - 3.0) / 3.0 * 0.1
+				var at: Vector2 = Vector2(0.5 + by, 0.5 - by) if own else Vector2(0.5 + by, 0.5 + by)
+				var left: float = 1.0 - 2.0 * by * by / (reach * reach)
+				var cell: Vector2 = Vector2(minf(at.x, 0.5), minf(at.y, 0.5))
+				if cell == at and _lies(pattern, at) - parted * left * left + wander > level:
+					corner += 1
+		if own and beside and _lies(pattern, Vector2(0.5, 0.0)) - wander <= level:
+			side += 1
+	check_equal(corner, 0, "patterns joined at a corner")
+	check_equal(side, 0, "patterns with a gap between two cells side by side")
+
+
+## What the pattern's cells spread to `at` in its cell (`spread`): its neighbours' bits, 256 the cell itself.
+func _lies(pattern: int, at: Vector2) -> float:
+	var wx: Vector3 = _weights(at.x)
+	var wy: Vector3 = _weights(at.y)
+	var lies: float = wx.y * wy.y if pattern & 256 != 0 else 0.0
+	for bit in 8:
+		if pattern & (1 << bit):
+			var near: Vector2i = CoverFlatScript.NEIGHBOURS[bit]
+			lies += wx[near.x + 1] * wy[near.y + 1]
+	return lies
+
+
 func test_the_shader_and_its_script_agree() -> void:
 	check_equal(int(_constant("STATES")), CoverFlatScript.STATES, "states")
 	check_equal(int(_constant("LOOKS")), CoverFlatScript.LOOKS, "looks")

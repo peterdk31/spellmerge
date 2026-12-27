@@ -9,7 +9,10 @@ const ShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
 const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
 const SoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
+const ArtScript := preload("res://gameplay/feel/ending/ending_art.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const DT: float = 1.0 / 30.0
+const PICTURE := Rect2(0.0, 0.0, 640.0, 360.0)
 
 var bus: EventsScript
 var show: ShowScript
@@ -18,6 +21,7 @@ var show: ShowScript
 func before_each() -> void:
 	bus = own(EventsScript.new()) as EventsScript
 	show = own(ShowScript.new()) as ShowScript
+	show.art.registry = root.get_node("Registry") as RegistryScript
 	root.add_child(show)
 	show.bind(bus)
 
@@ -129,3 +133,54 @@ func test_there_is_one_of_him() -> void:
 		check_equal(him.modulate.a, 0.0, "beat %d: nobody sits there while the hand is in the room" % beat)
 	show.room.clear(null)
 	check_equal(him.modulate, Color.WHITE, "put back as it is over")
+
+
+func _his_room_at(at: Vector2) -> Node2D:
+	var layout := own(Node2D.new()) as Node2D
+	layout.position = at
+	root.add_child(layout)
+	return layout
+
+
+## 72 MB of pictures no run holds that never gets there (2026-12-27).
+func test_its_pictures_load_as_his_room_comes_near_one_a_frame() -> void:
+	check((root.get_node("Registry") as RegistryScript).call("get_resource", &"rooms", ShowScript.HIS_ROOM) is RoomBase, "his room is a room")
+	bus.room_built.emit(&"crypt_start", EventsScript.FIRST_ROOM, null)
+	bus.room_built.emit(ShowScript.HIS_ROOM, 7, _his_room_at(Vector2(20000.0, 0.0)))
+	for i in 5:
+		show.step(DT, null, PICTURE)
+	check(not show.art.is_wanted() and show.art._held.is_empty(), "far off: none")
+	var frames: int = 0
+	while not show.art.is_ready() and frames < 600:
+		var had: int = show.art._held.size()
+		show.step(DT, null, Rect2(18500.0, 0.0, 640.0, 360.0))
+		check(show.art._held.size() <= had + 1, "one a frame at most")
+		frames += 1
+		await process_frame
+	check(show.art.is_ready(), "near: all of them, in %d frames" % frames)
+	bus.piece_laid.emit(&"crypt_start", EventsScript.FIRST_ROOM, null)
+	check(show.art.is_ready(), "the first room laid again is no new world")
+	bus.room_built.emit(&"hub", EventsScript.FIRST_ROOM, null)
+	check(show.art._held.is_empty() and not show.art.is_wanted(), "a new world: let go")
+
+
+func test_its_pictures_are_on_from_the_shadow_and_gone_after() -> void:
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
+	show.step(DT, null, PICTURE)
+	check(not show._worn, "while it falls there is time to load them")
+	_open_at(EndingBeats.SHADOW, 0.0)
+	check(show._worn and show.room.hand._hand.texture != null, "the hand's shadow has its hand")
+	for sprite: Sprite2D in show.stage._dressed:
+		check(sprite.texture != null, "%s is on" % show.stage._dressed[sprite])
+	bus.ending_closed.emit()
+	for i in 120:
+		show.step(DT, null, PICTURE)
+	check(not show._worn and show.art._held.is_empty(), "put away, they are let go")
+	for sprite: Sprite2D in show.stage._dressed:
+		check(sprite.texture == null, "%s is off" % show.stage._dressed[sprite])
+
+
+## No script or scene holds one of them from the start.
+func test_nothing_else_holds_its_pictures() -> void:
+	for path: String in ArtScript.ALL:
+		check(not ResourceLoader.has_cached(path), "%s is not loaded with the game" % path)

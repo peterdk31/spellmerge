@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The ending's pictures wait until it is near
+
+The ending's twelve pictures (his hand, his face, the shaft) took 72 MB of video memory from the menu on, in every run. They now load as his room comes near, one a frame, and are let go when the ending is over or a new world begins (`gameplay/feel/ending/ending_art.gd`). It is drawn as before. What a run holds from its start comes to 410 MB, from 482, and `tests/core/test_held_art.gd` holds it to 450.
+
 ## 2026-12-27: Making a world takes a third less time
 
 A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).

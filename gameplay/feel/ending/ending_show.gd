@@ -13,6 +13,8 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const RemnantsScript := preload("res://gameplay/feel/remnants.gd")
 const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
 const StageScript := preload("res://gameplay/feel/ending/ending_stage.gd")
+const ArtScript := preload("res://gameplay/feel/ending/ending_art.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const SoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
@@ -22,11 +24,14 @@ const VIEW_ONLY: bool = true
 const SEATS: int = 4
 ## The node of a room's ground whose shapes are the holes in it (content/rooms/castle/wizards_room).
 const HOLES: NodePath = ^"Floor/Holes"
+## The room it plays in: its pictures load once this is as near the picture as a room's looks are readied from.
+const HIS_ROOM: StringName = &"wizards_room"
 
 var clock: EndingClock = EndingClock.new()
 var room: RoomScript = null
 var stage: StageScript = null
 var sounds: SoundsScript = SoundsScript.new()
+var art: ArtScript = ArtScript.new()
 ## Feel's remnants, where the Favourite lies.
 var remnants: RemnantsScript = null
 
@@ -42,6 +47,9 @@ var _cast_seat: int = -1
 var _table: ActorsScript = null
 ## The holes of the rooms laid (`HOLES`).
 var _holes: Array[Node2D] = []
+## His room as it is laid now (null: it is not), and whether the pictures are on.
+var _his_room: Node2D = null
+var _worn: bool = false
 
 
 func _init() -> void:
@@ -55,7 +63,7 @@ func bind(events: EventsScript) -> void:
 	clock.bind(events)
 	if events != null:
 		ViewLater.hear(events.room_built, _on_room_built)
-		ViewLater.hear(events.piece_laid, _on_room_built)
+		ViewLater.hear(events.piece_laid, _on_piece_laid)
 		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 
@@ -93,12 +101,14 @@ func covers() -> bool:
 ## A drawn frame, `delta` seconds on: the bodies are in `table`, `picture` is the part of the world on the screen.
 func step(delta: float, table: ActorsScript, picture: Rect2) -> void:
 	_table = table
+	_step_art(picture)
 	if clock.open and _drawn != clock.openings:
 		_drawn = clock.openings
 		_open()
 	if _on and not clock.open:
 		_close()
 	if _on:
+		_wear_art()
 		if clock.seat != _cast_seat:
 			_cast()
 		clock.step(delta)
@@ -114,6 +124,33 @@ func step(delta: float, table: ActorsScript, picture: Rect2) -> void:
 	stage.step(clock, _on_screen(room.hand.pinch() if room != null else Vector2.ZERO, picture), _on_screen(room.hole if room != null else Vector2.ZERO, picture), delta)
 
 
+## The ending's pictures: asked for as his room comes near, put on once they are here (at the latest as the hand's shadow
+## comes, loaded then if need be), and let go when nothing of it is drawn any more.
+func _step_art(picture: Rect2) -> void:
+	if not art.is_wanted() and is_instance_valid(_his_room) and _his_room.is_inside_tree() and picture.grow(LaidLooksScript.AHEAD_REACH).has_point(_his_room.global_position):
+		art.want()
+	if clock.open:
+		art.want()
+	art.step()
+	if _worn and not clock.open and not is_showing() and room == null:
+		_put_art_away()
+		_his_room = null
+
+
+func _wear_art() -> void:
+	if _worn or not (art.is_ready() or clock.beat() > EndingBeats.FALLS):
+		return
+	_worn = true
+	stage.wear(art)
+	room.hand.wear(art)
+
+
+func _put_art_away() -> void:
+	_worn = false
+	stage.wear(null)
+	art.let_go()
+
+
 func _open() -> void:
 	_leave_room()
 	room = RoomScript.new()
@@ -121,6 +158,8 @@ func _open() -> void:
 	room.hole = _hole()
 	room.looks_at = clock.fell_at
 	add_child(room)
+	if _worn:
+		room.hand.wear(art)
 	_on = true
 	_laid = false
 	sounds.open(clock.seconds)
@@ -183,7 +222,17 @@ func _lay_fallen() -> void:
 		_laid = true
 
 
-func _on_room_built(_room_id: StringName, _number: int, layout: Node) -> void:
+func _on_room_built(room_id: StringName, number: int, layout: Node) -> void:
+	if number == EventsScript.FIRST_ROOM and not _on and not _worn:
+		# A new world.
+		art.let_go()
+		_his_room = null
+	_on_piece_laid(room_id, number, layout)
+
+
+func _on_piece_laid(room_id: StringName, _number: int, layout: Node) -> void:
+	if room_id == HIS_ROOM:
+		_his_room = layout as Node2D
 	var holes: Node2D = layout.get_node_or_null(HOLES) as Node2D if layout != null else null
 	if holes != null and not _holes.has(holes):
 		_holes = _holes.filter(func(one: Variant) -> bool: return is_instance_valid(one))

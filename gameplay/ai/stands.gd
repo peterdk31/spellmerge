@@ -10,13 +10,14 @@ extends RefCounted
 static func plant(brain: AIBrain, plan: AttackPlan) -> void:
 	if brain.actor.spells == null:
 		return
-	for at: int in plan.staffs:
-		var hand: int = AIAttackPlans.hand_of(brain, at)
+	var room: Rect2 = brain.actor.projectiles.grid().place_rect(brain.actor.projectiles.grid().place_at(brain.actor.place()))
+	for number in plan.staffs.size():
+		var hand: int = AIAttackPlans.hand_of(brain, plan.staffs[number])
 		if hand < 0:
 			continue
 		brain.stand_left[hand] = INF
-		brain.stand_at[hand] = brain.actor.place() + plan.plants.foot * brain.actor.size
-		brain.stand_angle[hand] = deg_to_rad(plan.plants.degrees)
+		brain.stand_at[hand] = plan.plants.place_of(number, brain.actor.place(), brain.actor.size, room)
+		brain.stand_angle[hand] = plan.plants.angle_of(number)
 		brain.stand_turns[hand] = deg_to_rad(plan.plants.turns)
 		_tell(brain, hand)
 

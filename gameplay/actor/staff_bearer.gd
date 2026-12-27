@@ -49,6 +49,13 @@ const OPENS: float = 1.1
 const BEHIND: float = -0.45
 ## Pictures of the staff where it was in a blow, so many seconds apart, and how clear the first is.
 const TRAILS: int = 4
+## Scars at once, how far it leans back as it heaves (px at its top), and how much its staff shakes then (radians).
+const SCARS: int = 3
+const HEAVES_BACK: float = 16.0
+const HEAVE_SHAKES: float = 0.035
+## From its foot to the first of its head: only that sinks into the floor (`BearerGesture.sinks`), and not where it struck
+## up the picture, where its shaft lies before it.
+const SINKS_FROM: float = -0.35
 const TRAIL_EVERY: float = 0.018
 const TRAIL_CLEAR: float = 0.34
 const TRAIL_TURN: float = 5.0
@@ -94,6 +101,8 @@ enum Eyes { SHUT, DOWN, OPEN }
 @export var floor_at: Vector2 = FEET
 ## From its hand to the staff's foot (px).
 @export var foot_far: float = 68.0
+## What a heavy blow leaves in the floor (`StrikeScar`; null: nothing).
+@export var scar_shader: Shader = null
 ## How far the robe stands open and the eyes with it, by the phase now (0: before the first).
 @export var opens: PackedFloat32Array = PackedFloat32Array([0.0])
 @export var eyes_from_phase: int = 2
@@ -156,6 +165,16 @@ var _behind_staff: PackedVector3Array = _behind.duplicate()
 var _hidden: int = 0
 var _under_staff: int = 0
 var _clock_was: float = -1.0
+## The smear of a fast swing; the scars of the last blows, taken by turns; how deep the staff's head is in the floor now
+## (px) and at what height the floor is there (global); the seconds left to heave it up, of how many.
+var _smear: StaffSmear = null
+var _scars: Array[StrikeScar] = []
+var _next_scar: int = 0
+var _sunk: float = 0.0
+var _sunk_at: float = 0.0
+var _heave: float = 0.0
+var _heaves: float = 0.0
+var _last: BearerGesture = null
 
 
 func take_phase(look: PhaseLook, at_once: bool = false) -> void:
@@ -259,6 +278,9 @@ func _face(one: Eyes) -> void:
 
 ## The staff, its trails and the hands over it, once.
 func _make_staff() -> void:
+	_smear = StaffSmear.new()
+	_smear.name = "Smear"
+	add_child(_smear)
 	for i in TRAILS:
 		var trail: Sprite2D = _staff_sprite("Trail%d" % i)
 		trail.visible = false
@@ -389,22 +411,56 @@ func hold(body: BodyPose, delta: float) -> void:
 		_draw_back(one, body)
 	elif striking:
 		_blow(one, body, 1.0)
+		if not _strikes:
+			_scar(one, body)
+		_last = one
 	else:
+		if _strikes and _last != null:
+			_heaves = _last.heaves
+			_heave = _heaves
 		_go_home(body, delta)
 	_winds = winding
 	_strikes = striking
+	_sunk = one.sinks if striking and body.strikes_way.y > SINKS_FROM else move_toward(_sunk, 0.0, 30.0 * delta)
+
+
+## The blow has struck the floor: what it leaves there.
+func _scar(one: BearerGesture, body: BodyPose) -> void:
+	var struck_by := owner as Actor
+	if one.scars <= 0.0 or scar_shader == null or struck_by == null or struck_by.projectiles == null:
+		return
+	if _scars.is_empty():
+		for n in SCARS:
+			var scar := StrikeScar.new(scar_shader)
+			scar.name = "Scar%d" % n
+			add_child(scar)
+			_scars.append(scar)
+	var way: Vector2 = body.strikes_way if not body.strikes_way.is_zero_approx() else body.aim
+	var at: Vector2 = to_global((floor_at + way * (one.strikes_at - body.lands_short)) * _detail())
+	_scars[_next_scar].strike(at, one.scars, one.shocks, struck_by.projectiles.grid())
+	_next_scar = (_next_scar + 1) % SCARS
+	_sunk_at = at.y
 
 
 ## As it stands: beside it, a little behind the way it goes.
 func _go_home(body: BodyPose, delta: float) -> void:
-	var share: float = 1.0 - exp(-delta * HOME)
+	var home: float = HOME
+	var back: float = 0.0
+	if _heave > 0.0:
+		# Slowly out of the floor first, with all of its weight against it.
+		_heave = maxf(_heave - delta, 0.0)
+		var stuck: float = _heave / _heaves
+		home *= (1.0 - stuck) * (1.0 - stuck)
+		back = -HEAVES_BACK * signf(cos(turn - PI * 0.5)) * stuck
+		turn += sin(body.time * 46.0) * HEAVE_SHAKES * stuck * (1.0 - stuck) * 4.0
+	var share: float = 1.0 - exp(-delta * home)
 	hand = hand.lerp(REST_HAND + Vector2(-3.0 * body.drive.x, -2.0 * body.going * absf(sin(body.time * 5.0))), share)
 	turn = lerp_angle(turn, REST_TURN - 0.10 * body.drive.x, share)
 	long = lerpf(long, 1.0, share)
 	slid = lerpf(slid, 0.0, share)
 	other = other.lerp(FREE_HAND, share)
 	grip = lerpf(grip, 0.0, share)
-	leaning = lerpf(leaning, 7.0 * body.drive.x, share)
+	leaning = lerpf(leaning, 7.0 * body.drive.x + back, 1.0 - exp(-delta * HOME))
 	drape = lerpf(drape, 1.0, share)
 
 
@@ -549,7 +605,13 @@ func _show(_body: BodyPose, delta: float) -> void:
 			trail.show_behind_parent = behind
 	if _staff_shade != null:
 		_staff_shade.set_shader_parameter(&"light", Vector2(light, light_at))
+		_staff_shade.set_shader_parameter(&"sunk", Vector2(_sunk, _sunk_at))
+	for scar in _scars:
+		scar.step(delta)
 	_trail_shown = move_toward(_trail_shown, clampf(turned / TRAIL_TURN - 0.4, 0.0, 1.0), 9.0 * delta)
+	_smear.far = HEAD_FAR * _detail() * long
+	_smear.step(place.origin, turn, _trail_shown, delta)
+	_smear.show_behind_parent = behind
 	_trail_since += delta
 	while _trail_since >= TRAIL_EVERY:
 		_trail_since -= TRAIL_EVERY

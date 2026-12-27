@@ -34,3 +34,11 @@ enum How {
 @export var leans_in: float = 22.0
 ## Whether both hands are on the staff.
 @export var both: bool = true
+## What it leaves in the floor where it strikes (`StrikeScar`): how far its cracks reach (px; 0: nothing), and how far the
+## ring of its shock runs.
+@export var scars: float = 0.0
+@export var shocks: float = 0.0
+## How deep the staff's head is in the floor while it lies where it struck (px; 0: on it).
+@export var sinks: float = 0.0
+## Seconds it takes to heave the staff up again after its follow-through (0: it goes home at once).
+@export var heaves: float = 0.0

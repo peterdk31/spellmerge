@@ -16,7 +16,7 @@ const Manager := preload("res://core/projectiles/projectile_manager.gd")
 ## Not state (core/sim/README.md): the manager and its view of the shots, the job this one calls
 ## and the arrays it works on, each an alias (shared, never a copy) linked by `link`: the view's
 ## for a name in `ShotView.SIM` and for `_solids`, else the manager's own.
-const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
+const DERIVED: Array[StringName] = [&"pm", &"view", &"_job_batches", &"_orbit_centre", &"_pos", &"_prev", &"_vel", &"_facing", &"_life", &"_radius", &"_ramp", &"_tag", &"_motion", &"_body", &"_seq", &"_drawn_seq", &"_drawn_radius", &"_drawn_look", &"_drawn_batch", &"_drawn_color", &"_drawn_size", &"_drawn_particles", &"_flags", &"_alive", &"_solids", &"_room_grid", &"_core", &"_look", &"_born", &"_nodes", &"_rooms", &"_buffers", &"_mirrors", &"_still_views", &"_draw_regions", &"_no_rows", &"_batch_counts", &"_body_meshes", &"_body_exact", &"_draw_out", &"spark_births", &"_tail_from", &"_tail_carry", &"_tail_n", &"_end_births", &"_group", &"_group_count", &"_groups", &"_group_at", &"_by_group", &"_group_start", &"_group_end", &"_group_tail", &"_group_ask", &"_group_spacing", &"_group_wide", &"_group_share", &"_group_want", &"_group_frame", &"_group_seen", &"_group_sort", &"_sparks", &"_sparks_refused", &"_spark_arrays"]
 ## Of DERIVED, the members this job keeps itself (`link` takes the rest from the manager): the
 ## manager's native kernel that took the sparks' numbers (`_spark_kernel`), one that refused them,
 ## and the arrays the sparks are rolled from (SPARK_ARRAYS).
@@ -84,6 +84,8 @@ var _group_end: PackedInt32Array
 var _group_tail: PackedFloat32Array
 var _group_ask: PackedFloat32Array
 var _group_spacing: PackedFloat32Array
+## Each group's spacing with room for its whole tail (`_spacing_of`).
+var _group_wide: PackedFloat32Array
 var _group_share: PackedFloat32Array
 var _group_want: PackedFloat32Array
 var _group_frame: PackedInt32Array
@@ -539,12 +541,13 @@ func _plan_groups() -> void:
 	for i in live:
 		var group: int = _groups[i]
 		var count: int = _group_count[group]
+		_group_wide[group] = _spacing_of(group)
 		_group_start[group] = at
 		_group_end[group] = at
 		at += count
 		var want: float = 0.0
 		if _group_frame[group] == pm._draw_frame - 1 and _group_seen[group] > 0:
-			want = _group_tail[group] * float(count) / float(_group_seen[group])
+			want = _group_tail[group] * float(count) / float(_group_seen[group]) * Manager.TAIL_SPACING / _group_wide[group]
 		_group_want[group] = want
 		_group_sort[i] = want
 		_group_frame[group] = pm._draw_frame
@@ -557,11 +560,20 @@ func _plan_groups() -> void:
 	pm.tail_spacing = Manager.TAIL_SPACING
 	for i in live:
 		var group: int = _groups[i]
-		_group_spacing[group] = Manager.TAIL_SPACING * maxf(1.0, _group_want[group] / level)
+		_group_spacing[group] = _group_wide[group] * maxf(1.0, _group_want[group] / level)
 		pm.tail_spacing = maxf(pm.tail_spacing, _group_spacing[group])
 		if _group_spacing[group] > Manager.TAIL_SPACING:
 			thin += level
 	pm.tail_thin_most = ceili(thin)
+
+
+## How far apart a group's tail is laid with room for all of it: wider for orbs (`LOOK_ORB`), whose body is what is to be
+## seen. Read from a shot it had last frame.
+func _spacing_of(group: int) -> float:
+	if _group_frame[group] != pm._draw_frame - 1 or _group_seen[group] <= 0:
+		return Manager.TAIL_SPACING
+	var slot: int = _by_group[_group_start[group]]
+	return Manager.ORB_TAIL_SPACING if _drawn_look[slot] & Manager.LOOK_ORB == Manager.LOOK_ORB else Manager.TAIL_SPACING
 
 
 ## After the drawing: each group's share of the particles it asked for (`_group_share`, for

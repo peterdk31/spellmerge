@@ -21,6 +21,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/soul_storm.gd" id="storm"]
 [ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/light_mark.gdshader" id="light_mark"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/strike_scar.gdshader" id="strike_scar"]
 
 [sub_resource type="ShaderMaterial" id="Night"]
 shader = ExtResource("night")
@@ -69,7 +70,7 @@ strikes_up = 10.0
 script = ExtResource("gesture")
 cue = &"wizard_hammer"
 how = 0
-reach = 82
+reach = 110
 stops_at_walls = 81.92
 hurts = Vector2(41, 123)
 hurts_arc = 0.0
@@ -78,10 +79,15 @@ wound_turn = -38
 blow = 0.16
 follows = 0.75
 leans_back = 26
-leans_in = 38
+leans_in = 48
 jolt = 4.0
 gathers = -0.05
-slams = 0.09
+slams = 0.13
+scars = 96.0
+shocks = 84.0
+sinks = 12.0
+heaves = 0.7
+gusts = 260.0
 strike_cue = &"wizard_lands"
 strikes_at = 82.0
 strikes_size = 40.0
@@ -185,6 +191,7 @@ script = ExtResource("bearer")
 staff_art = ExtResource("staff")
 staff_shader = ExtResource("staff_light")
 floor_shader = ExtResource("strike_floor")
+scar_shader = ExtResource("strike_scar")
 opens = PackedFloat32Array(0.08, 0.2, 0.35, 0.5, 0.65, 0.78, 0.9, 1)
 eyes_from_phase = 2
 echoes = 0

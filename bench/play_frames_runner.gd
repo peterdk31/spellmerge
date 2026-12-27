@@ -244,8 +244,8 @@ static func play_rows() -> Array[Dictionary]:
 	# The Favourite's last phase, in the wizard's room.
 	out.append(_boss_row("4p king web", &"king_trial", 1))
 	# The wizard himself, in the king's place at once: his night, and Everyone at the end of it.
-	out.append(_wizard_row("4p wizard night web", 3))
-	out.append(_wizard_row("4p wizard everyone web", 4))
+	out.append(_wizard_row("4p wizard night web", "the wizard: the night"))
+	out.append(_wizard_row("4p wizard everyone web", "the wizard: Everyone"))
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -261,8 +261,11 @@ static func _boss_row(label: String, run: StringName, phase: int) -> Dictionary:
 	return out
 
 
-## Four at the wizard himself, held in phase `phase` of his data.
-static func _wizard_row(label: String, phase: int) -> Dictionary:
+## Four at the wizard himself, held in the phase of his data whose profile is named `named` (its number moves as he gets
+## another; one that is not there ends at -1, which tests/benchmark/test_wizard_rows.gd tells).
+static func _wizard_row(label: String, named: String) -> Dictionary:
+	var him := load("res://content/bosses/wizard/wizard.tres") as EnemyBase
+	var phase: int = him.phases.find_custom(func(one: EnemyPhase) -> bool: return one.profile.name == named)
 	var out: Dictionary = _boss_row(label, &"wizard_trial", phase)
 	out["first_foe"] = &"wizard"
 	return out

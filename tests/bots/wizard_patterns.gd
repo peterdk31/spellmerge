@@ -4,7 +4,7 @@ extends "res://tests/bots/wizard_fight.gd"
 ##
 ##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/wizard_patterns.gd -- --lists=<file> --out=<folder>
 ##
-## The file is a list of `{name, seconds, stays, turns, degrees, staffs: [{cards, wind_up, cooldown, ring_turn, pours, spread}]}`;
+## The file is a list of `{name, seconds, stays, turns, degrees, marks, staffs: [{cards, wind_up, cooldown, ring_turn, pours, spread}]}`;
 ## `--part=1/4`: the first quarter of it. `<folder>/<name>.shots` holds, every LOOK ticks, six numbers (how many shots
 ## and beams, his place, the player's) and then a row each (place, radius, slot; from, to, width).
 
@@ -50,12 +50,15 @@ func _phase_of(pattern: Dictionary, like: EnemyPhase) -> EnemyPhase:
 	phase.profile = like.profile.duplicate() as AIProfile
 	var plan := like.profile.attack_plans[0].duplicate() as AttackPlan
 	plan.plants = plan.plants.duplicate() as StaffPlant
-	plan.seconds = pattern["seconds"]
+	plan.seconds = maxf(pattern["seconds"], plan.staffs.size() * float(pattern.get("gap", 0.0)) + 0.1)
 	plan.stays = pattern.get("stays", 0.0)
 	plan.plants.turns = pattern.get("turns", 0.0)
 	plan.plants.degrees = pattern.get("degrees", plan.plants.degrees)
+	plan.plants.marks = PackedVector3Array()
+	for mark: Array in pattern.get("marks", []):
+		plan.plants.marks.append(Vector3(mark[0], mark[1], mark[2]))
 	plan.pause = 60.0
-	plan.gap = 0.0
+	plan.gap = pattern.get("gap", 0.0)
 	plan.staffs = PackedInt32Array(range((pattern["staffs"] as Array).size()))
 	phase.profile.attack_plans = [plan] as Array[AttackPlan]
 	for told: Dictionary in pattern["staffs"]:
@@ -71,6 +74,7 @@ func _phase_of(pattern: Dictionary, like: EnemyPhase) -> EnemyPhase:
 		staff.pours = told.get("pours", true)
 		staff.spread = told.get("spread", 0.0)
 		staff.wind_cue = &"wizard_plants"
+		staff.throws_orbs = true
 		row.staff = staff
 		row.cards.assign(told["cards"])
 		phase.staffs.append(row)

@@ -70,7 +70,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 | --- | --- |
 | **He does two or three things at once.** Each is easy alone | **Every attack is shown first,** at least 0.5 seconds before, in the same way each time |
 | **Each phase adds more to watch** than it takes away, and keeps his beat | **Always the same order.** No dice. What killed you comes at the same moment next time |
-| **He strikes on a beat, and sometimes waits half a beat** | **Nothing kills from full health.** A hit costs 8 to 12 of 100 in phase 1, 12 to 16 in phase 2 and 15 to 20 in phase 3, the hammer 25 to 35. **One cast never costs one player more than 35,** however many of its shots hit. The Favourite's copies have such a limit already |
+| **He strikes on a beat, and sometimes waits half a beat** | **Nothing kills from full health.** A shot costs 6 to 21 of 100, a blow 13 to 30; whoever stays in the light where the hammer lands takes its ring of shots too, up to the most. **What strikes one player within a second of one cast never costs more than 30 in phase 1 and 45 after it,** however many of its shots hit. The Favourite's copies have such a limit already |
 | **Little time to breathe:** one rest of 3 seconds after each big pattern | **No chain of blows.** The game gives no protection after a hit, so the fight must: for 1 second after the hammer or the scythe, no other blow lands |
 | **His big patterns fill the room** | **A big pattern is not aimed at you, and there is always a way through it at walking speed.** No dodge card is needed |
 
@@ -146,37 +146,33 @@ Each phase has three patterns that go on under his blows, always in the same ord
 
 Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/wizard_trial.tres`): the Favourite falls by itself after about 10 seconds, everybody gets up, and he stands where it fell.
 
-**He is data** (`content/bosses/wizard/`): six phases, three for the hands and three for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
+**He is data** (`content/bosses/wizard/`): eight phases, four for the hands and four for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
 
 | New | What it does | Where |
 | --- | --- | --- |
 | A fixed order | attacks come as a list says, never drawn; he turns to the next player after each set of three | `AIProfile.attack_order`, `AttackPlan.turns_on` |
-| Health that waits | it stands at 70, 35 and 10% until the big pattern has gone on for its time; the bar cools to grey | `EnemyPhase.health_waits` |
-| A planted staff | a pattern begins at the staff's foot, along the same line every time | `AttackPlan.plants` |
-| The most a cast may cost | 25 (phase 1) or 35 for what strikes within a second of one cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
-| His own spells spare him | he walked onto his own seals and lost 70 health a time | `ActorStats.spares_itself` |
+| Health that waits | it stands at 76, 50, 25 and 8% until the big pattern has gone on for its time; the bar cools to grey | `EnemyPhase.health_waits` |
+| A planted staff | a pattern begins at the staff's foot, along the same line every time, and may turn | `AttackPlan.plants`, `StaffPlant.turns` |
+| A pattern that goes on without him | it sounds on from a mark on the floor while he walks off and strikes | `AttackPlan.stays`, `AIStands`, `StandMarks` |
+| Planted feet | he stands through his blows | `AttackPlan.rooted` |
+| The most a cast may cost | 30 (phase 1) or 45 for what strikes within a second of one cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
+| His own spells spare him | he walked onto his own seals and lost 70 health a time; his shots fly on through him, so nobody hides behind him | `ActorStats.spares_itself` |
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-**What was measured** (in his trial, with the health of a real run):
-
-- **There is a way through every part of the fight, on foot, alone.** A search played the real game and found a walk with no hit in it, without a dash, a shield or healing, and the same walk played again gave 0 hits: 34 s of phase 1, 15 s of the Lesson, 26 s of phase 2, 17 s of the Breath, 34 s of phase 3 and 21 s of Everyone. That holds for both blades too, so no dodge is needed for either.
-- **For four players at once too,** in all six parts: 20 s of phase 1, the whole Lesson, 18 s of phase 2, the whole Breath, 20 s of phase 3 and all of Everyone, 0 hits on any of the four.
-- **Whoever steps out of each blow 0.2 s after it is shown** is never struck by one. A test plays 24 s of phase 1 that way. At 0.45 s it is too late.
-- **How long he takes:** two bots with a normal build at the end of a run needed 236 and 246 s, not dying when they fell. A build that only strikes with a sword needed 376 s, so nobody is unable to hurt him. A build of about 1,000 damage a second needed 48 s, and still met all three big patterns.
-- **How hard he is:** bots that read the shots and step out of the blows, and die as a player does, never beat him in 10 runs. Alone (5 runs, three builds) they fell after 39 to 111 s. Two (2 runs) fell after 51 and 58 s, still in phase 1. Four (3 runs) lasted 118 to 152 s and twice reached the Breath or phase 3.
-- **The answer** never sent back more than 20 at one player.
+@@MEASURED@@
 
 **What changed from the page, and why:**
 
 - **The three quick shots are single shots, not fans of three.** He aims until a quarter of a second before each leaves, and from then until it is with you, you walk 30 to 40 units. Against a single shot (13 units either side) that is enough. The side shots of a fan fly 15 degrees off: 70 to 95 units from him no step aside gets out, and farther off only one that stops in a gap a few units wide.
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
-- **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
+- **The hammer lands on a spot 82 units from him,** and its shock goes 41 round that. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
-- **His health is 2,000, not 3,600.** Every boss's health grows with the run's depth, 3 times in the wizard's room, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight does (`test_wizard_in_the_run.gd` holds them equal). It was measured as 1,700 at 3.55 times, before the castle was in the run: the same 6,000. With 8,500, two bots with a normal build at the end of a run needed 299 and 347 seconds; 6,000 is meant for about 4 minutes. (In the chamber runs a last boss has 4.15 times its health: about 8,300 for him there. Both are for the playtest to judge.)
+- **His health is 2,600** (2,000 until 2026-12-27), times the run's depth: 3 times in the wizard's room, 7,800 alone. His trial run has the same scaling, so it plays as the real fight does. 3,400 was tried: a bot alone needed 437 s.
+- **He stands still while he strikes** (`AttackPlan.rooted`). He used to walk on down past a player as he wound up, and then a blade could not be walked out of.
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
-- **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes, and comes no nearer than 58 units: struck at from closer, you could not get out in time.
-- **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
+- **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He comes no nearer than 64 units: struck at from closer, you could not get out in time.
+- **A cast costs at most 30 in phase 1,** 45 after it.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
 - **Nothing stops him** (the owner, 2026-12-27: "No, nothing stops him"): cards that daze, freeze, break a cast or take over a body still do their damage, but give no pause, so his order never breaks. `test_nothing_stops_him` holds it.
 
@@ -261,8 +257,8 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 **A strong build does not skip him:**
 
-- **Each phase ends with its big pattern.** His health stops at 70, 35 and 10%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 9 seconds, so you can win during it. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
-- **More damage makes the fight shorter, not empty.** The strongest build still meets all three big patterns, about 35 seconds in which he cannot be beaten.
+- **Each phase ends with its big pattern.** His health stops at 76, 50, 25 and 8%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 20 seconds, so you can win during it. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
+- **More damage makes the fight shorter, not empty.** The strongest build still meets all four big patterns, about a minute in which he cannot be beaten.
 - **The answer** punishes a build that shoots without looking. It does nothing to blades and beams, which have to come close or stand still.
 - **Shields, dodges and healing work on him** as on everybody else. A shield takes some of a big pattern, not all of it: there are more shots than it can hold. Not tried yet, and the first thing to measure with real builds.
 
@@ -270,7 +266,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 2,000, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
+| His health | 2,600, times the run's depth (7,800) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: 12,870 for two and 25,350 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |
@@ -365,7 +361,7 @@ A session is one task given to Claude, from start to finished pull request. Thes
 | Work | Sessions |
 | --- | --- |
 | His look and movement: the shader, the staff in his hand, the strikes, the desk drawn again | 3 |
-| The fight: three phases, the fixed order, the health that waits for the big pattern | 2 |
+| The fight: four phases, the fixed order, the health that waits for the big pattern | 2 |
 | When a run is won: the goal, the three warnings, the save, the panel, online | 1 |
 | The start, his death, the end of the run | 1 |
 | The Favourite as a staff: 16 directions in four colours, its face, its nap, the deed, the chest | 2 |

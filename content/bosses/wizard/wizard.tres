@@ -27,6 +27,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_blade"
+throws_orbs = true
 damage_mult = 6.5
 
 
@@ -48,6 +49,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_blade"
+throws_orbs = true
 damage_mult = 6.5
 
 
@@ -69,6 +71,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_hammer"
+throws_orbs = true
 damage_mult = 5.0
 
 
@@ -90,6 +93,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_blade"
+throws_orbs = true
 damage_mult = 7.5
 
 
@@ -111,6 +115,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_blade"
+throws_orbs = true
 damage_mult = 8.0
 
 
@@ -132,6 +137,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_needle"
+throws_orbs = true
 damage_mult = 6.0
 
 
@@ -153,6 +159,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_hammer"
+throws_orbs = true
 damage_mult = 6.0
 
 
@@ -174,6 +181,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+throws_orbs = true
 damage_mult = 5.0
 
 
@@ -195,6 +203,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_scythe"
+throws_orbs = true
 pours = true
 damage_mult = 5.0
 
@@ -217,6 +226,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_scythe"
+throws_orbs = true
 damage_mult = 7.0
 
 
@@ -238,6 +248,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_scythe"
+throws_orbs = true
 damage_mult = 7.0
 
 
@@ -259,6 +270,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_points"
+throws_orbs = true
 damage_mult = 4.0
 
 
@@ -280,6 +292,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_points"
+throws_orbs = true
 damage_mult = 4.0
 
 
@@ -301,6 +314,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_points"
+throws_orbs = true
 damage_mult = 4.0
 
 
@@ -322,6 +336,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_points"
+throws_orbs = true
 damage_mult = 1.75
 
 
@@ -335,15 +350,16 @@ cards = Array[StringName]([&"black_hole"])
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Rings"
-slots = 5
+slots = 6
 draw = 1
 wind_up = 0.8
-cooldown = 1.5
+cooldown = 0.7
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.13
+throws_orbs = true
 pours = true
 damage_mult = 2.7
 
@@ -351,59 +367,38 @@ damage_mult = 2.7
 [sub_resource type="Resource" id="Cards_rings"]
 script = ExtResource("cards")
 staff = SubResource("Staff_rings")
-cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"reach", &"reach", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_rings_b"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Rings"
+slots = 7
+draw = 1
+wind_up = 0.8
+cooldown = 0.7
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+ring_turn = -0.13
+throws_orbs = true
+pours = true
+damage_mult = 2.7
+
+
+[sub_resource type="Resource" id="Cards_rings_b"]
+script = ExtResource("cards")
+staff = SubResource("Staff_rings_b")
+cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_wheel"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Wheel"
-slots = 7
-draw = 1
-wind_up = 0.8
-cooldown = 0.0
-spread = 0.0
-max_mana = 5000.0
-mana_regen = 5000.0
-wind_cue = &"wizard_plants"
-ring_turn = 0.05
-pours = true
-damage_mult = 2.4
-
-
-[sub_resource type="Resource" id="Cards_wheel"]
-script = ExtResource("cards")
-staff = SubResource("Staff_wheel")
-cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"void", &"bolt"])
-
-
-[sub_resource type="Resource" id="Staff_rows"]
-script = ExtResource("staff")
-id = &"wizard"
-display_name = "The Rows"
-slots = 8
-draw = 1
-wind_up = 0.8
-cooldown = 0.6
-spread = 0.0
-max_mana = 5000.0
-mana_regen = 5000.0
-wind_cue = &"wizard_plants"
-pours = true
-damage_mult = 2.7
-
-
-[sub_resource type="Resource" id="Cards_rows"]
-script = ExtResource("cards")
-staff = SubResource("Staff_rows")
-cards = Array[StringName]([&"mirror", &"broadside", &"plus_three", &"plus_three", &"slow", &"reach", &"void", &"bolt"])
-
-
-[sub_resource type="Resource" id="Staff_lesson_a"]
-script = ExtResource("staff")
-id = &"wizard"
-display_name = "The Lesson"
-slots = 7
+slots = 9
 draw = 1
 wind_up = 0.8
 cooldown = 0.0
@@ -412,21 +407,68 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.045
+throws_orbs = true
 pours = true
 damage_mult = 2.4
 
 
-[sub_resource type="Resource" id="Cards_lesson_a"]
+[sub_resource type="Resource" id="Cards_wheel"]
 script = ExtResource("cards")
-staff = SubResource("Staff_lesson_a")
-cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"void", &"bolt"])
+staff = SubResource("Staff_wheel")
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"plus_two", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
-[sub_resource type="Resource" id="Staff_lesson_b"]
+[sub_resource type="Resource" id="Staff_rows"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Rows"
+slots = 9
+draw = 1
+wind_up = 0.8
+cooldown = 0.9
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+throws_orbs = true
+pours = true
+damage_mult = 2.7
+
+
+[sub_resource type="Resource" id="Cards_rows"]
+script = ExtResource("cards")
+staff = SubResource("Staff_rows")
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_rows_b"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Rows"
+slots = 10
+draw = 1
+wind_up = 0.8
+cooldown = 0.9
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+throws_orbs = true
+pours = true
+damage_mult = 2.7
+
+
+[sub_resource type="Resource" id="Cards_rows_b"]
+script = ExtResource("cards")
+staff = SubResource("Staff_rows_b")
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"void", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_lesson_a"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Lesson"
-slots = 6
+slots = 9
 draw = 1
 wind_up = 0.8
 cooldown = 0.0
@@ -434,15 +476,40 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = -0.08
+ring_turn = 0.045
+throws_orbs = true
 pours = true
 damage_mult = 2.4
+
+
+[sub_resource type="Resource" id="Cards_lesson_a"]
+script = ExtResource("cards")
+staff = SubResource("Staff_lesson_a")
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"plus_two", &"slow", &"reach", &"reach", &"void", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_lesson_b"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Lesson"
+slots = 7
+draw = 1
+wind_up = 0.8
+cooldown = 0.25
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+ring_turn = -0.06
+throws_orbs = true
+pours = true
+damage_mult = 2.0
 
 
 [sub_resource type="Resource" id="Cards_lesson_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_lesson_b")
-cards = Array[StringName]([&"faster_casting", &"nova", &"slow", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"slow", &"bigger", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_lesson_c"]
@@ -458,6 +525,7 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.13
+throws_orbs = true
 pours = true
 damage_mult = 2.7
 
@@ -472,15 +540,16 @@ cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"reach", &"bolt"])
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Ring That Waits"
-slots = 4
+slots = 6
 draw = 1
 wind_up = 0.8
-cooldown = 1.0
+cooldown = 0.7
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.25
+throws_orbs = true
 pours = true
 damage_mult = 3.6
 
@@ -488,22 +557,23 @@ damage_mult = 3.6
 [sub_resource type="Resource" id="Cards_hang"]
 script = ExtResource("cards")
 staff = SubResource("Staff_hang")
-cards = Array[StringName]([&"nova", &"plus_three", &"linger", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_three", &"linger", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_hang_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Ring That Waits"
-slots = 6
+slots = 7
 draw = 1
 wind_up = 0.8
-cooldown = 1.5
+cooldown = 0.9
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = -0.25
+throws_orbs = true
 pours = true
 damage_mult = 3.6
 
@@ -511,14 +581,14 @@ damage_mult = 3.6
 [sub_resource type="Resource" id="Cards_hang_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_hang_b")
-cards = Array[StringName]([&"nova", &"plus_two", &"linger", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_two", &"linger", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_octa"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Panes"
-slots = 6
+slots = 8
 draw = 1
 wind_up = 0.8
 cooldown = 1.1
@@ -527,6 +597,7 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.5
+throws_orbs = true
 pours = true
 damage_mult = 3.4
 
@@ -534,22 +605,23 @@ damage_mult = 3.4
 [sub_resource type="Resource" id="Cards_octa"]
 script = ExtResource("cards")
 staff = SubResource("Staff_octa")
-cards = Array[StringName]([&"nova", &"broadside", &"plus_three", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"broadside", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_octa_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Panes"
-slots = 6
+slots = 8
 draw = 1
 wind_up = 0.8
-cooldown = 0.3
+cooldown = 0.2
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.06
+throws_orbs = true
 pours = true
 damage_mult = 3.4
 
@@ -557,22 +629,22 @@ damage_mult = 3.4
 [sub_resource type="Resource" id="Cards_octa_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_octa_b")
-cards = Array[StringName]([&"faster_casting", &"nova", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_tide"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Tide"
-slots = 6
+slots = 9
 draw = 1
 wind_up = 0.8
-cooldown = 1.0
+cooldown = 0.75
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = 0.2
+throws_orbs = true
 pours = true
 damage_mult = 3.4
 
@@ -580,22 +652,22 @@ damage_mult = 3.4
 [sub_resource type="Resource" id="Cards_tide"]
 script = ExtResource("cards")
 staff = SubResource("Staff_tide")
-cards = Array[StringName]([&"nova", &"plus_three", &"return", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_tide_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Tide"
-slots = 5
+slots = 10
 draw = 1
 wind_up = 0.8
-cooldown = 0.9
+cooldown = 0.75
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = 0.3
+throws_orbs = true
 pours = true
 damage_mult = 3.4
 
@@ -603,14 +675,14 @@ damage_mult = 3.4
 [sub_resource type="Resource" id="Cards_tide_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_tide_b")
-cards = Array[StringName]([&"mirror", &"plus_three", &"faster", &"void", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_breath_a"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Breath"
-slots = 7
+slots = 9
 draw = 1
 wind_up = 0.8
 cooldown = 0.0
@@ -618,7 +690,8 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = -0.05
+ring_turn = -0.045
+throws_orbs = true
 pours = true
 damage_mult = 3.2
 
@@ -626,7 +699,7 @@ damage_mult = 3.2
 [sub_resource type="Resource" id="Cards_breath_a"]
 script = ExtResource("cards")
 staff = SubResource("Staff_breath_a")
-cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"plus_two", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_breath_b"]
@@ -642,6 +715,7 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.2
+throws_orbs = true
 pours = true
 damage_mult = 3.4
 
@@ -656,7 +730,7 @@ cards = Array[StringName]([&"nova", &"plus_three", &"return", &"slow", &"reach",
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Breath"
-slots = 4
+slots = 6
 draw = 1
 wind_up = 0.8
 cooldown = 2.2
@@ -665,6 +739,7 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.13
+throws_orbs = true
 pours = true
 damage_mult = 3.6
 
@@ -672,7 +747,7 @@ damage_mult = 3.6
 [sub_resource type="Resource" id="Cards_breath_c"]
 script = ExtResource("cards")
 staff = SubResource("Staff_breath_c")
-cards = Array[StringName]([&"nova", &"plus_three", &"linger", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_three", &"linger", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_lights"]
@@ -687,6 +762,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -701,15 +777,16 @@ cards = Array[StringName]([&"mirror", &"hold", &"reach", &"reach", &"beam"])
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Two Lights"
-slots = 5
+slots = 7
 draw = 1
 wind_up = 0.8
-cooldown = 1.5
+cooldown = 1.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.13
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -717,22 +794,47 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_lights_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_lights_b")
-cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_lights_c"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Two Lights"
+slots = 8
+draw = 1
+wind_up = 0.8
+cooldown = 1.6
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+ring_turn = -0.13
+throws_orbs = true
+pours = true
+damage_mult = 4.0
+
+
+[sub_resource type="Resource" id="Cards_lights_c"]
+script = ExtResource("cards")
+staff = SubResource("Staff_lights_c")
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_stars"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Stars"
-slots = 5
+slots = 7
 draw = 1
 wind_up = 0.8
-cooldown = 1.8
+cooldown = 1.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.2
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -740,14 +842,14 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_stars"]
 script = ExtResource("cards")
 staff = SubResource("Staff_stars")
-cards = Array[StringName]([&"nova", &"plus_two", &"second_look", &"void", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_two", &"second_look", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_stars_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Stars"
-slots = 5
+slots = 7
 draw = 1
 wind_up = 0.8
 cooldown = 0.0
@@ -756,6 +858,7 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.07
+throws_orbs = true
 pours = true
 damage_mult = 3.8
 
@@ -763,30 +866,31 @@ damage_mult = 3.8
 [sub_resource type="Resource" id="Cards_stars_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_stars_b")
-cards = Array[StringName]([&"faster_casting", &"nova", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"slow", &"reach", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_hand"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Clock"
-slots = 7
+slots = 8
 draw = 1
 wind_up = 0.8
-cooldown = 2.4
+cooldown = 1.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.2
+throws_orbs = true
 pours = true
-damage_mult = 4.0
+damage_mult = 3.1
 
 
 [sub_resource type="Resource" id="Cards_hand"]
 script = ExtResource("cards")
 staff = SubResource("Staff_hand")
-cards = Array[StringName]([&"nova", &"plus_three", &"slow", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_three", &"slow", &"bigger", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_hand_b"]
@@ -801,6 +905,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -823,6 +928,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -837,30 +943,55 @@ cards = Array[StringName]([&"nova", &"hold", &"reach", &"reach", &"beam"])
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Lighthouse"
-slots = 7
+slots = 8
 draw = 1
 wind_up = 0.8
-cooldown = 1.9
+cooldown = 1.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.2
+throws_orbs = true
 pours = true
-damage_mult = 4.0
+damage_mult = 3.1
 
 
 [sub_resource type="Resource" id="Cards_house_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_house_b")
-cards = Array[StringName]([&"nova", &"plus_two", &"slow", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_two", &"slow", &"bigger", &"reach", &"void", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_house_c"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Lighthouse"
+slots = 8
+draw = 1
+wind_up = 0.8
+cooldown = 1.6
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+ring_turn = -0.2
+throws_orbs = true
+pours = true
+damage_mult = 3.1
+
+
+[sub_resource type="Resource" id="Cards_house_c"]
+script = ExtResource("cards")
+staff = SubResource("Staff_house_c")
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_two", &"slow", &"bigger", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_three_a"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Mill"
-slots = 7
+slots = 8
 draw = 1
 wind_up = 0.8
 cooldown = 0.0
@@ -868,7 +999,8 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = 0.04
+ring_turn = 0.045
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -876,14 +1008,14 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_three_a"]
 script = ExtResource("cards")
 staff = SubResource("Staff_three_a")
-cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_three_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Mill"
-slots = 6
+slots = 7
 draw = 1
 wind_up = 0.8
 cooldown = 0.0
@@ -891,7 +1023,8 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = -0.08
+ring_turn = -0.045
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -899,7 +1032,7 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_three_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_three_b")
-cards = Array[StringName]([&"faster_casting", &"nova", &"slow", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_snow"]
@@ -915,6 +1048,7 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.3
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -925,18 +1059,43 @@ staff = SubResource("Staff_snow")
 cards = Array[StringName]([&"nova", &"plus_two", &"on_expire", &"bolt", &"nova", &"slow", &"bolt"])
 
 
-[sub_resource type="Resource" id="Staff_walls"]
+[sub_resource type="Resource" id="Staff_snow_b"]
 script = ExtResource("staff")
 id = &"wizard"
-display_name = "The Curtains"
+display_name = "The Seeds"
 slots = 9
 draw = 1
 wind_up = 0.8
-cooldown = 1.1
+cooldown = 2.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+ring_turn = -0.3
+throws_orbs = true
+pours = true
+damage_mult = 4.0
+
+
+[sub_resource type="Resource" id="Cards_snow_b"]
+script = ExtResource("cards")
+staff = SubResource("Staff_snow_b")
+cards = Array[StringName]([&"nova", &"plus_two", &"on_expire", &"void", &"bolt", &"nova", &"slow", &"void", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_walls"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Curtains"
+slots = 10
+draw = 1
+wind_up = 0.8
+cooldown = 0.5
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -944,21 +1103,22 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_walls"]
 script = ExtResource("cards")
 staff = SubResource("Staff_walls")
-cards = Array[StringName]([&"mirror", &"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"void", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_walls_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Curtains"
-slots = 6
+slots = 9
 draw = 1
 wind_up = 0.8
-cooldown = 0.0
+cooldown = 0.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+throws_orbs = true
 pours = true
 damage_mult = 4.0
 
@@ -966,10 +1126,34 @@ damage_mult = 4.0
 [sub_resource type="Resource" id="Cards_walls_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_walls_b")
-cards = Array[StringName]([&"faster_casting", &"mirror", &"spiral", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_all_a"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "Everyone"
+slots = 8
+draw = 1
+wind_up = 0.8
+cooldown = 0.0
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+ring_turn = 0.045
+throws_orbs = true
+pours = true
+damage_mult = 4.0
+
+
+[sub_resource type="Resource" id="Cards_all_a"]
+script = ExtResource("cards")
+staff = SubResource("Staff_all_a")
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"reach", &"void", &"bolt"])
+
+
+[sub_resource type="Resource" id="Staff_all_b"]
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "Everyone"
@@ -981,38 +1165,16 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
-ring_turn = 0.04
+ring_turn = -0.045
+throws_orbs = true
 pours = true
 damage_mult = 4.0
-
-
-[sub_resource type="Resource" id="Cards_all_a"]
-script = ExtResource("cards")
-staff = SubResource("Staff_all_a")
-cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"void", &"bolt"])
-
-
-[sub_resource type="Resource" id="Staff_all_b"]
-script = ExtResource("staff")
-id = &"wizard"
-display_name = "Everyone"
-slots = 4
-draw = 1
-wind_up = 0.8
-cooldown = 1.8
-spread = 0.0
-max_mana = 5000.0
-mana_regen = 5000.0
-wind_cue = &"wizard_plants"
-ring_turn = 0.17
-pours = true
-damage_mult = 4.4
 
 
 [sub_resource type="Resource" id="Cards_all_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_all_b")
-cards = Array[StringName]([&"nova", &"plus_three", &"linger", &"bolt"])
+cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow", &"reach", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_all_c"]
@@ -1027,6 +1189,7 @@ spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
+throws_orbs = true
 pours = true
 damage_mult = 4.4
 
@@ -1050,14 +1213,15 @@ max_mana = 5000.0
 mana_regen = 5000.0
 wind_cue = &"wizard_plants"
 ring_turn = 0.13
+throws_orbs = true
 pours = true
-damage_mult = 4.0
+damage_mult = 4.4
 
 
 [sub_resource type="Resource" id="Cards_all_d"]
 script = ExtResource("cards")
 staff = SubResource("Staff_all_d")
-cards = Array[StringName]([&"nova", &"plus_three", &"return", &"slow", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"plus_three", &"plus_two", &"linger", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Foot"]
@@ -1066,18 +1230,50 @@ foot = Vector2(66, -6)
 degrees = 163.3
 
 
+[sub_resource type="Resource" id="Foot_pair"]
+script = ExtResource("plant")
+foot = Vector2(66, -6)
+degrees = 0.0
+marks = PackedVector3Array(0.11, 0.34, 10, 0.89, 0.87, 190)
+
+
+[sub_resource type="Resource" id="Foot_pair_b"]
+script = ExtResource("plant")
+foot = Vector2(66, -6)
+degrees = 0.0
+marks = PackedVector3Array(0.11, 0.87, 10, 0.89, 0.34, 190)
+
+
 [sub_resource type="Resource" id="Foot_rows"]
 script = ExtResource("plant")
 foot = Vector2(66, -6)
-degrees = 163.3
-turns = 14.0
+degrees = -9.0
+turns = 1.6
+marks = PackedVector3Array(0.1, 0.44, 0, 0.9, 0.76, 180)
+
+
+[sub_resource type="Resource" id="Foot_tide"]
+script = ExtResource("plant")
+foot = Vector2(66, -6)
+degrees = -12.0
+turns = 2.0
+marks = PackedVector3Array(0.1, 0.36, 0, 0.9, 0.6, 180, 0.1, 0.84, 0)
+
+
+[sub_resource type="Resource" id="Foot_curt"]
+script = ExtResource("plant")
+foot = Vector2(66, -6)
+degrees = 12.0
+turns = -2.0
+marks = PackedVector3Array(0.3, 0.31, 90, 0.72, 0.31, 90, 0.1, 0.6, 0)
 
 
 [sub_resource type="Resource" id="Foot_lights"]
 script = ExtResource("plant")
 foot = Vector2(66, -6)
 degrees = 163.3
-turns = 18.0
+turns = 16.0
+marks = PackedVector3Array(0.505, 0.6, 0, 0.11, 0.87, 0, 0.89, 0.34, 0)
 
 
 [sub_resource type="Resource" id="Foot_house"]
@@ -1085,6 +1281,14 @@ script = ExtResource("plant")
 foot = Vector2(66, -6)
 degrees = 163.3
 turns = 11.0
+marks = PackedVector3Array(0.505, 0.6, 0, 0.12, 0.6, 0, 0.88, 0.6, 0)
+
+
+[sub_resource type="Resource" id="Foot_mills"]
+script = ExtResource("plant")
+foot = Vector2(66, -6)
+degrees = 0.0
+marks = PackedVector3Array(0.27, 0.62, 0, 0.74, 0.62, 22)
 
 
 [sub_resource type="Resource" id="Foot_clock"]
@@ -1104,8 +1308,9 @@ turns = -10.0
 [sub_resource type="Resource" id="Foot_all"]
 script = ExtResource("plant")
 foot = Vector2(66, -6)
-degrees = 163.3
+degrees = 0.0
 turns = 9.0
+marks = PackedVector3Array(0.27, 0.62, 0, 0.74, 0.62, 22, 0.505, 0.6, 163, 0.505, 0.6, 0)
 
 
 [sub_resource type="Resource" id="Blade_slow"]
@@ -1133,11 +1338,12 @@ rooted = true
 
 [sub_resource type="Resource" id="Rings_1"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(2)
-seconds = 1.0
+staffs = PackedInt32Array(2, 3)
+gap = 0.8
+seconds = 1.2
 pause = 0.5
 at_rest = true
-plants = SubResource("Foot")
+plants = SubResource("Foot_pair")
 stays = 11.0
 
 
@@ -1154,7 +1360,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Blade_1b"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(3)
+staffs = PackedInt32Array(4)
 seconds = 0.8
 pause = 0.7
 within = 70.0
@@ -1176,7 +1382,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Wheel_1"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(4)
+staffs = PackedInt32Array(5)
 seconds = 1.0
 pause = 0.5
 at_rest = true
@@ -1186,8 +1392,9 @@ stays = 11.0
 
 [sub_resource type="Resource" id="Rows_1"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(5)
-seconds = 1.0
+staffs = PackedInt32Array(6, 7)
+gap = 0.6
+seconds = 1.2
 pause = 0.5
 at_rest = true
 plants = SubResource("Foot_rows")
@@ -1206,12 +1413,12 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Blade_slow"), SubResource("Hammer_slow"), SubResource("Rings_1"), SubResource("Blade_1"), SubResource("Blade_1b"), SubResource("Hammer_1"), SubResource("Wheel_1"), SubResource("Rows_1")])
-attack_order = PackedInt32Array(0, 0, 1, 2, 3, 4, 5, 3, 6, 3, 5, 3, 4, 7, 3, 4, 5, 5)
-attack_order_again = 3
-attack_first = 1.5
+attack_order = PackedInt32Array(0, 2, 0, 1, 3, 7, 3, 4, 5, 6, 3, 5, 3, 4)
+attack_order_again = 1
+attack_first = 1.2
 
 
 [sub_resource type="Resource" id="Lesson"]
@@ -1236,7 +1443,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Lesson")])
 attack_order = PackedInt32Array(0)
@@ -1250,7 +1457,7 @@ gap = 0.4
 seconds = 1.2
 pause = 0.5
 at_rest = true
-plants = SubResource("Foot")
+plants = SubResource("Foot_pair_b")
 stays = 11.0
 
 
@@ -1318,20 +1525,43 @@ once = true
 rooted = true
 
 
+[sub_resource type="Resource" id="Staff_tide_c"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Tide"
+slots = 9
+draw = 1
+wind_up = 0.8
+cooldown = 0.75
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+throws_orbs = true
+pours = true
+damage_mult = 3.4
+
+
+[sub_resource type="Resource" id="Cards_tide_c"]
+script = ExtResource("cards")
+staff = SubResource("Staff_tide_c")
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"bolt"])
+
+
 [sub_resource type="Resource" id="Tide_2"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(9, 10)
-gap = 0.4
+staffs = PackedInt32Array(9, 10, 11)
+gap = 0.35
 seconds = 1.2
 pause = 0.5
 at_rest = true
-plants = SubResource("Foot")
+plants = SubResource("Foot_tide")
 stays = 11.0
 
 
 [sub_resource type="Resource" id="Answer_2"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(11)
+staffs = PackedInt32Array(12)
 seconds = 2.0
 pause = 1.3
 follows = true
@@ -1349,7 +1579,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Hang_2"), SubResource("Blade_2"), SubResource("Blade_2b"), SubResource("Needle_2"), SubResource("Hammer_2"), SubResource("Octa_2"), SubResource("Seals_2"), SubResource("Tide_2"), SubResource("Answer_2")])
 attack_order = PackedInt32Array(0, 1, 2, 3, 4, 5, 3, 6, 2, 4, 7, 1, 8, 4)
@@ -1379,7 +1609,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Breath")])
 attack_order = PackedInt32Array(0)
@@ -1388,7 +1618,7 @@ attack_order_again = 0
 
 [sub_resource type="Resource" id="Lights_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(0, 1)
+staffs = PackedInt32Array(0, 1, 2)
 gap = 0.4
 seconds = 1.2
 pause = 0.5
@@ -1399,7 +1629,7 @@ stays = 12.0
 
 [sub_resource type="Resource" id="Scythe_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(2)
+staffs = PackedInt32Array(3)
 seconds = 1.05
 pause = 1.1
 within = 70.0
@@ -1410,7 +1640,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Quick_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(3, 4, 5)
+staffs = PackedInt32Array(4, 5, 6)
 gap = 0.35
 seconds = 1.45
 pause = 0.6
@@ -1422,7 +1652,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Needle_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(6)
+staffs = PackedInt32Array(7)
 seconds = 0.9
 pause = 0.4
 once = true
@@ -1432,7 +1662,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Hammer_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(7)
+staffs = PackedInt32Array(8)
 seconds = 1.1
 pause = 1.2
 turns_on = true
@@ -1443,7 +1673,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Stars_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(8, 9)
+staffs = PackedInt32Array(9, 10)
 gap = 0.4
 seconds = 1.2
 pause = 0.5
@@ -1454,7 +1684,7 @@ stays = 12.0
 
 [sub_resource type="Resource" id="Pull_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(10)
+staffs = PackedInt32Array(11)
 seconds = 1.2
 pause = 1.5
 once = true
@@ -1464,7 +1694,7 @@ rooted = true
 
 [sub_resource type="Resource" id="Clock_3"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(11, 12)
+staffs = PackedInt32Array(12, 13)
 gap = 0.4
 seconds = 1.2
 pause = 0.5
@@ -1485,7 +1715,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Lights_3"), SubResource("Scythe_3"), SubResource("Quick_3"), SubResource("Needle_3"), SubResource("Hammer_3"), SubResource("Stars_3"), SubResource("Pull_3"), SubResource("Clock_3")])
 attack_order = PackedInt32Array(0, 1, 3, 3, 4, 5, 2, 1, 3, 7, 6, 3, 4, 1)
@@ -1495,8 +1725,8 @@ attack_first = 3.0
 
 [sub_resource type="Resource" id="Lighthouse"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(0, 1)
-gap = 3.0
+staffs = PackedInt32Array(0, 1, 2)
+gap = 2.4
 seconds = 17.0
 pause = 3.0
 at_rest = true
@@ -1515,7 +1745,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Lighthouse")])
 attack_order = PackedInt32Array(0)
@@ -1529,7 +1759,7 @@ gap = 0.4
 seconds = 1.2
 pause = 0.4
 at_rest = true
-plants = SubResource("Foot")
+plants = SubResource("Foot_mills")
 stays = 13.0
 
 
@@ -1589,22 +1819,46 @@ rooted = true
 
 [sub_resource type="Resource" id="Seeds_4"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(7)
-seconds = 1.0
+staffs = PackedInt32Array(7, 8)
+gap = 0.8
+seconds = 1.2
 pause = 0.4
 at_rest = true
-plants = SubResource("Foot")
+plants = SubResource("Foot_mills")
 stays = 13.0
+
+
+[sub_resource type="Resource" id="Staff_walls_c"]
+script = ExtResource("staff")
+id = &"wizard"
+display_name = "The Curtains"
+slots = 10
+draw = 1
+wind_up = 0.8
+cooldown = 0.5
+spread = 0.0
+max_mana = 5000.0
+mana_regen = 5000.0
+wind_cue = &"wizard_plants"
+throws_orbs = true
+pours = true
+damage_mult = 4.0
+
+
+[sub_resource type="Resource" id="Cards_walls_c"]
+script = ExtResource("cards")
+staff = SubResource("Staff_walls_c")
+cards = Array[StringName]([&"broadside", &"plus_three", &"plus_three", &"plus_three", &"slow", &"reach", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Curtains_4"]
 script = ExtResource("plan")
-staffs = PackedInt32Array(8, 9)
+staffs = PackedInt32Array(9, 10, 11)
 gap = 0.4
 seconds = 1.2
 pause = 0.4
 at_rest = true
-plants = SubResource("Foot_walls")
+plants = SubResource("Foot_curt")
 stays = 13.0
 
 
@@ -1620,7 +1874,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Mill_4"), SubResource("Blade_4"), SubResource("Blade_4b"), SubResource("Scythe_4"), SubResource("Needle_4"), SubResource("Hammer_4"), SubResource("Seeds_4"), SubResource("Curtains_4")])
 attack_order = PackedInt32Array(0, 1, 2, 3, 4, 5, 6, 4, 4, 2, 5, 7, 5, 1, 2, 3)
@@ -1650,7 +1904,7 @@ randomness = 0.0
 teamwork = 0.0
 most_below = -24.0
 stays_in = Rect2(0.122, 0.18, 0.756, 0.63)
-rest_at = Vector2(0.567, 0.559)
+rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 attack_plans = Array[ExtResource("plan")]([SubResource("Everyone")])
 attack_order = PackedInt32Array(0)
@@ -1710,7 +1964,7 @@ script = ExtResource("phase")
 health_below = 0.76
 health_waits = 0.0
 profile = SubResource("Profile_room")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_hang"), SubResource("Cards_hang_b"), SubResource("Cards_blade2"), SubResource("Cards_blade2b"), SubResource("Cards_needle"), SubResource("Cards_hammer2"), SubResource("Cards_octa"), SubResource("Cards_octa_b"), SubResource("Cards_seals"), SubResource("Cards_tide"), SubResource("Cards_tide_b"), SubResource("Cards_answer")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_hang"), SubResource("Cards_hang_b"), SubResource("Cards_blade2"), SubResource("Cards_blade2b"), SubResource("Cards_needle"), SubResource("Cards_hammer2"), SubResource("Cards_octa"), SubResource("Cards_octa_b"), SubResource("Cards_seals"), SubResource("Cards_tide"), SubResource("Cards_tide_b"), SubResource("Cards_tide_c"), SubResource("Cards_answer")])
 intensity = 2
 transition = 0.0
 stats = SubResource("Stats_later")
@@ -1734,7 +1988,7 @@ script = ExtResource("phase")
 health_below = 0.5
 health_waits = 0.0
 profile = SubResource("Profile_night")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_lights"), SubResource("Cards_lights_b"), SubResource("Cards_scythe3"), SubResource("Cards_quick"), SubResource("Cards_quick_b"), SubResource("Cards_quick_c"), SubResource("Cards_needle"), SubResource("Cards_hammer2"), SubResource("Cards_stars"), SubResource("Cards_stars_b"), SubResource("Cards_pull"), SubResource("Cards_hand"), SubResource("Cards_hand_b")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_lights"), SubResource("Cards_lights_b"), SubResource("Cards_lights_c"), SubResource("Cards_scythe3"), SubResource("Cards_quick"), SubResource("Cards_quick_b"), SubResource("Cards_quick_c"), SubResource("Cards_needle"), SubResource("Cards_hammer2"), SubResource("Cards_stars"), SubResource("Cards_stars_b"), SubResource("Cards_pull"), SubResource("Cards_hand"), SubResource("Cards_hand_b")])
 intensity = 3
 transition = 0.0
 look = SubResource("Night")
@@ -1745,7 +1999,7 @@ script = ExtResource("phase")
 health_below = 0.25
 health_waits = 14.0
 profile = SubResource("Profile_house")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_house_a"), SubResource("Cards_house_b")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_house_a"), SubResource("Cards_house_b"), SubResource("Cards_house_c")])
 intensity = 3
 transition = 0.0
 clears_air = true
@@ -1757,7 +2011,7 @@ script = ExtResource("phase")
 health_below = 0.25
 health_waits = 0.0
 profile = SubResource("Profile_fall")
-staffs = Array[ExtResource("cards")]([SubResource("Cards_three_a"), SubResource("Cards_three_b"), SubResource("Cards_blade2"), SubResource("Cards_blade2b"), SubResource("Cards_scythe3"), SubResource("Cards_needle"), SubResource("Cards_hammer2"), SubResource("Cards_snow"), SubResource("Cards_walls"), SubResource("Cards_walls_b")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_three_a"), SubResource("Cards_three_b"), SubResource("Cards_blade2"), SubResource("Cards_blade2b"), SubResource("Cards_scythe3"), SubResource("Cards_needle"), SubResource("Cards_hammer2"), SubResource("Cards_snow"), SubResource("Cards_snow_b"), SubResource("Cards_walls"), SubResource("Cards_walls_c"), SubResource("Cards_walls_b")])
 intensity = 4
 transition = 0.0
 look = SubResource("Night")
@@ -1877,7 +2131,7 @@ script = ExtResource("base")
 id = &"wizard"
 display_name = "The Wizard"
 lore = "It will do."
-max_health = 3400.0
+max_health = 2600.0
 health_per_player = 0.5
 move_speed = 95.0
 contact_damage = 0
@@ -1891,7 +2145,7 @@ burial = SubResource("Burial")
 stats = SubResource("Stats")
 stagger = &""
 hit_color = Color(0.45, 0.37, 0.62, 1)
-staffs = Array[ExtResource("cards")]([SubResource("Cards_blade"), SubResource("Cards_hammer"), SubResource("Cards_rings"), SubResource("Cards_blade_b"), SubResource("Cards_wheel"), SubResource("Cards_rows")])
+staffs = Array[ExtResource("cards")]([SubResource("Cards_blade"), SubResource("Cards_hammer"), SubResource("Cards_rings"), SubResource("Cards_rings_b"), SubResource("Cards_blade_b"), SubResource("Cards_wheel"), SubResource("Cards_rows"), SubResource("Cards_rows_b")])
 profile = SubResource("Profile_hand")
 phases = Array[ExtResource("phase")]([SubResource("Phase_lesson"), SubResource("Phase_room"), SubResource("Phase_breath"), SubResource("Phase_night"), SubResource("Phase_house"), SubResource("Phase_fall"), SubResource("Phase_everyone")])
 biomes = Array[StringName]([])

@@ -4,7 +4,7 @@ extends Marker2D
 ## plain node, as a `LightSpot` is. A prop's look puts one in the tree at its feet (`PropStateLook.casts`) and
 ## lowers it as its top comes off; a room's scene has a plain sprite cast one by the group GROUP and the
 ## metadata CASTS (Feel puts the node in for it, in a room that names its light only). In a room that names its light (`RoomBase.shade_light`) Feel
-## draws it by that light (gameplay/feel/lit_shades.gd), elsewhere by the castle gardens' sun
+## has it thrown from that light (gameplay/feel/lit_shades.gd), elsewhere by the castle gardens' sun
 ## (gameplay/feel/cast_shades.gd). A thing that never changes may have its shade baked into the floor instead
 ## (content/rooms/README.md, "Lying"), which costs a frame nothing.
 ##

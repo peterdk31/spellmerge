@@ -16,7 +16,8 @@ extends RefCounted
 ##    socket for its entrance and each door; one
 ##    not used in the level yet before any repeat, then the least used, in a mirroring it has not had,
 ##    and never the template of a room it is joined to while another fits. The entrance is the west
-##    doorway and the doors the others (east first), so a party always comes in from the left.
+##    doorway and the doors the others (east first), so a party always comes in from the left. A room with
+##    a way on of its own (`PieceShape.way_on`: the wizard's front door, his stairs up) has its first door there.
 ## 4. **The places**: every room ROOM_GAP clear of every other (below).
 ## 5. **The fill**: as a biome's room of its depth is filled (`BiomeGenerator.room_fill`), its depth its
 ##    row counted from the run's start; a level may weigh its boss by the players (`ChamberRules.row_scale`).
@@ -59,7 +60,7 @@ static func generate(definition: RunDefinition, content: RunContent, shapes: Dic
 	var before: int = ChamberMap.NONE
 	for level in definition.chambers.size():
 		map.biome_ids.append(definition.chambers[level].rules.biome)
-		before = _add_level(map, definition.chambers[level], level, before, content, shapes, sim)
+		before = _add_level(map, definition.chambers[level], level, before, level < definition.chambers.size() - 1, content, shapes, sim)
 	map.work_out_depths()
 	map.clear_gates()
 	_place(map, shapes)
@@ -182,8 +183,8 @@ static func _key(level: int, row: int, at: int = 0) -> int:
 
 
 ## Level `level` of `rules` added to `map` (steps 1 to 3), the door of room `before` (NONE: none) leading
-## to its first room: its boss's room.
-static func _add_level(map: ChamberMap, rules: ChamberRules, level: int, before: int, content: RunContent, shapes: Dictionary, sim: Sim) -> int:
+## to its first room: its boss's room. `leads_on`: a level follows it.
+static func _add_level(map: ChamberMap, rules: ChamberRules, level: int, before: int, leads_on: bool, content: RunContent, shapes: Dictionary, sim: Sim) -> int:
 	var rows: Array = _rolled_rows(rules, level, content, shapes, sim)
 	var first: int = map.rooms()
 	# By room of the level: the rooms its doors lead to, worked out for the whole level before any
@@ -212,8 +213,8 @@ static func _add_level(map: ChamberMap, rules: ChamberRules, level: int, before:
 		var in_row: int = at - (row_ends[row - 1] if row > 0 else 0)
 		var dice := MapDice.new(sim, ROOMS_PURPOSE, _key(level, row, in_row), 1)
 		var enters: int = 1 if at > 0 or level > 0 else 0
-		# The boss's room keeps a socket for its door on: one template serves whether a level follows.
-		var sockets: int = enters + maxi(leads[at].size(), 1)
+		# The boss's room keeps a socket for its door to the level that follows.
+		var sockets: int = enters + (int(leads_on) if at == boss else leads[at].size())
 		var beside: Array[StringName] = []
 		for other in at:
 			if leads[other].has(first + at):
@@ -376,8 +377,9 @@ static func _entrance(shape: PieceShape) -> int:
 	return maxi(shape.socket_facing.find(RoomSocket.Facing.WEST), 0)
 
 
-## Doors from room `room` of `map` to each of `to` (sorted): at its free sockets, the east one first, then
-## north, south and west, set in order from the top of the room so its doors never look crossed.
+## Doors from room `room` of `map` to each of `to` (sorted): at its free sockets, its way on first
+## (`PieceShape.way_on`), then the east one, north, south and west, set in order from the top of the room so its
+## doors never look crossed.
 static func _add_doors(map: ChamberMap, room: int, to: PackedInt32Array, shapes: Dictionary) -> void:
 	var shape: PieceShape = map.room_shape(room, shapes)
 	var free: Array[int] = []
@@ -385,6 +387,9 @@ static func _add_doors(map: ChamberMap, room: int, to: PackedInt32Array, shapes:
 		for socket in shape.sockets():
 			if shape.socket_facing[socket] == facing and socket != map.entrance_of(room):
 				free.append(socket)
+	if free.has(shape.way_on()):
+		free.erase(shape.way_on())
+		free.push_front(shape.way_on())
 	free.resize(to.size())
 	free.sort_custom(func(a: int, b: int) -> bool: return shape.socket_at[a].y < shape.socket_at[b].y or (shape.socket_at[a].y == shape.socket_at[b].y and a < b))
 	for at in to.size():

@@ -38,7 +38,8 @@ extends RefCounted
 ##   a frame with six 200 ms tasks kept going on the web. Tasks of low priority run on a third of the workers
 ##   (one of the web's four), the engine's own loading among them, so whoever waits for one waits for all
 ##   before it. So the game starts two of high priority, one of each at a time: the next run's world
-##   (gameplay/run/world_ahead.gd) and `start`'s, which is short. With the low ones that is three workers of
+##   (gameplay/run/world_ahead.gd) and `start`'s, which is short: one task does all that is started, one after another,
+##   and who waits for one not begun yet does it itself, so none waits behind another's. With the low ones that is three workers of
 ##   four, and the fourth is the groups'. Another long job is a `start_beside`. And no task waits for a group:
 ##   four that do wait for ever.
 ## - **Measuring on the web:** never `print` in a job. A worker's line waits for the main thread, and holds the
@@ -58,6 +59,54 @@ var pieces: int = 0
 ## The job of the group running now, and the Callable the pool runs (made once: no allocation a frame).
 var _job: Callable = Callable()
 var _offset_job: Callable = Callable()
+
+## The jobs begun and not taken up yet, first come first, whether a worker is at them, and its task (-1: none).
+var _line: Array[InFrame] = []
+var _at_line: bool = false
+var _line_task: int = -1
+var _lock: Mutex = Mutex.new()
+
+
+## One piece of work done beside the frame's other, frame after frame: made once by who has it, begun with `start`.
+class InFrame:
+	extends RefCounted
+	var _work: Callable
+	## Where it is begun (null: it is not).
+	var _jobs: RefCounted = null
+	var _begun: bool = false
+	var _over: bool = false
+	var _done: Semaphore = Semaphore.new()
+
+	func _init(work: Callable) -> void:
+		_work = work
+
+	## Whether nothing of it is still to be done.
+	func is_done() -> bool:
+		return _jobs == null or _over
+
+	## Done as this returns: one no worker has taken up yet is done here, on the calling thread.
+	func wait() -> void:
+		_end(true)
+
+	## Begun no more, as who has it goes: under way it is waited for, else it is not done.
+	func let_go() -> void:
+		_end(false)
+
+	func _end(work: bool) -> void:
+		if _jobs == null:
+			return
+		var lock: Mutex = _jobs.get("_lock")
+		lock.lock()
+		var here: bool = not _begun
+		if here:
+			(_jobs.get("_line") as Array).erase(self)
+		lock.unlock()
+		if not here:
+			_done.wait()
+		elif work:
+			_work.call()
+		_over = false
+		_jobs = null
 
 
 func _init() -> void:
@@ -86,11 +135,49 @@ static func start_beside(job: Callable) -> int:
 	return WorkerThreadPool.add_task(job, false, "Feel beside the frames")
 
 
-## `job` started on a worker thread while the calling thread goes on with the frame's other work (the spells' light on
-## its grid, glow_field.gd); its task, or -1 with `threaded` off: the caller does the work itself. Its caller asks
-## `is_done` and never waits in a frame. The class doc's rules hold for it, and it goes before the jobs beside the frames.
-func start(job: Callable) -> int:
-	return WorkerThreadPool.add_task(job, true, "Feel in the frame") if threaded else -1
+## `job` begun on a worker thread while the calling thread goes on with the frame's other work (the spells' light on its
+## grid, glow_field.gd; the long shades, shade_field.gd), after those begun before it, or `next` of all (this frame waits
+## for it, not for the others'); whether it was: with `threaded` off the caller does the work itself. The class doc's rules hold for it, and it goes before the jobs beside the frames.
+func start(job: InFrame, next: bool = false) -> bool:
+	if not threaded:
+		return false
+	job.wait()
+	job._jobs = self
+	job._begun = false
+	_lock.lock()
+	if next:
+		_line.push_front(job)
+	else:
+		_line.append(job)
+	var idle: bool = not _at_line
+	_at_line = true
+	_lock.unlock()
+	if idle:
+		wait(_line_task)
+		_line_task = WorkerThreadPool.add_task(_do_line, true, "Feel in the frame")
+	return true
+
+
+## The jobs of the line, one after another, till there is none (on a worker).
+func _do_line() -> void:
+	while true:
+		_lock.lock()
+		var job: InFrame = _line.pop_front() if not _line.is_empty() else null
+		if job != null:
+			job._begun = true
+		else:
+			_at_line = false
+		_lock.unlock()
+		if job == null:
+			return
+		job._work.call()
+		job._over = true
+		job._done.post()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		wait(_line_task)
 
 
 ## True when the job beside the frames `task` is done (a task of -1 never started: done).

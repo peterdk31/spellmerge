@@ -5,10 +5,12 @@
 
 [sub_resource type="Resource" id="room"]
 script = ExtResource("2_rules")
-biome = &"castle_table"
+biome = &"castle"
 display_name = "Under the Table"
 rooms_min = 0
 rooms_max = 0
+start_kind = &"fight"
+start_room = &"castle_table"
 
 [resource]
 script = ExtResource("1_run")

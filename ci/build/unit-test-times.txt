@@ -1,4 +1,8 @@
+327 tests/content/test_starter_balance.gd -
+317 tests/core/test_views_detached_game.gd -
 306 tests/core/test_snapshot_game.gd 0/3
+288 tests/core/test_tick_thread_guard.gd -
+283 tests/core/test_tick_thread_scenes.gd -
 153 tests/net/test_net_play.gd -
 152 tests/core/test_content_determinism.gd 2/14
 151 tests/core/test_content_determinism.gd 3/14

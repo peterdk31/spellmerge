@@ -113,7 +113,7 @@ func _wizard(seat: int) -> Actor:
 
 
 func _boss() -> Actor:
-	for body: Variant in _flow.get("contents").bodies:
+	for body: Variant in _flow.get("_enemies"):
 		if is_instance_valid(body) and body is Actor and (body as Actor).sky_call != null:
 			return body as Actor
 	return null

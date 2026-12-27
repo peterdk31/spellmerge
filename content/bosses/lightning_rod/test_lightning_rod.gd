@@ -291,8 +291,8 @@ func _until(holds: Callable, seconds: float) -> bool:
 
 
 func _boss() -> Actor:
-	for body: Node in flow.contents.bodies:
-		if body is Actor and (body as Actor).sky_call != null:
+	for body: Node in flow.get(&"_enemies") as Array:
+		if is_instance_valid(body) and body is Actor and (body as Actor).sky_call != null:
 			return body as Actor
 	return null
 

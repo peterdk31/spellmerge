@@ -9,8 +9,9 @@
 script = ExtResource("base")
 id = &"wizards_room"
 display_name = "The wizard's room"
-biome = &"wizards_room"
-kinds = Array[StringName]([&"start"])
+biome = &"castle"
+kinds = Array[StringName]([&"boss"])
+upright = true
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 ambience = ExtResource("ambience")

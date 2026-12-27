@@ -68,14 +68,13 @@ var _moved: int = 0
 ## Whether the picture handed over holds any light. Read only.
 var lit: bool = false
 var _other: PackedByteArray = PackedByteArray()
-## What `begin` began: its lights, whether a picture is being made of them, and the task that makes it (-1: none).
+## What `begin` began: its lights, whether a picture is being made of them, and the work that makes it.
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
 var _now: float = 0.0
 var _begun: bool = false
 var _made: bool = false
-var _task: int = -1
-var _job: Callable = _make
+var _job: FeelJobsScript.InFrame = FeelJobsScript.InFrame.new(_make)
 var _kernel: Object = null
 var _image: Image = null
 var _upload: TextureUpload = TextureUpload.new()
@@ -170,8 +169,7 @@ func begin(rows: PackedFloat32Array, count: int, now: float, jobs: FeelJobsScrip
 	_rows = rows
 	_count = count
 	_now = now
-	_task = jobs.start(_job) if jobs != null else -1
-	if _task < 0:
+	if jobs == null or not jobs.start(_job):
 		_make()
 
 
@@ -189,7 +187,7 @@ func begun() -> bool:
 
 ## Whether a worker is still making what `begin` began.
 func busy() -> bool:
-	return _begun and not FeelJobsScript.is_done(_task)
+	return _begun and not _job.is_done()
 
 
 ## What `begin` began given to the shaders if it is done; whether it is (or nothing was begun). Never waits.
@@ -205,9 +203,7 @@ func finish() -> void:
 	if not _begun:
 		return
 	_begun = false
-	if _task >= 0:
-		FeelJobsScript.wait(_task)
-		_task = -1
+	_job.wait()
 	if _made:
 		_image.set_data(views * SLOT_WIDTH, SLOT_HEIGHT * 2, false, Image.FORMAT_RGBA8, bytes)
 		var texture: Texture2D = _upload.hand(_image)
@@ -219,8 +215,8 @@ func finish() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and _task >= 0:
-		FeelJobsScript.wait(_task)
+	if what == NOTIFICATION_PREDELETE:
+		_job.let_go()
 
 
 ## The first `count` of `rows` light still from now on (0: none), until told anew.

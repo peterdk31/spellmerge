@@ -1,8 +1,8 @@
-extends Node2D
-## The long shades of the rooms that name a low light (`RoomBase.shade_light`, `ShadeLight`): what stands there
-## and casts one (`CastShade`) throws it away from the light, its ground's box or its own shape. A room's are
-## one canvas item (shade_quads.gd, left out of a view that does not see the room), a quad each, one draw call,
-## all in one material, under the cover, the marks and every body (lit_shades.gdshader: never darker where two meet, ending where the floor does). A room that names none is the
+extends Node
+## The long shades of the things in the rooms that name a low light (`RoomBase.shade_light`, `ShadeLight`): what
+## stands there and casts one (`CastShade`) throws it away from the light, its ground's box or its own shape. This
+## keeps them: a row of numbers a shade (shade_rows.gd, "A row"), its corners at its highest and the box round them.
+## Nothing is drawn here: whoever is drawn asks what lies on it (shade_field.gd). A room that names no light is the
 ## castle gardens' (cast_shades.gd).
 ##
 ## **Live:** a shade follows its node: its height as the node's look eases it; one that comes, goes with its body
@@ -10,34 +10,23 @@ extends Node2D
 ## shape takes another's place (a stone cracked) the ground under both never brightens.
 ##
 ## **What a frame costs:** nothing changed and nothing fading, two comparisons. Else only the shades that changed
-## (`CastShade.take_changed`) are worked out: a few numbers in a row of a small texture; a shade that came, went,
-## moved or grew also finds its neighbours again, among its room's. At most NEW_A_FRAME come in one frame, so a
-## room laid ahead is spread over a few. One that moves every frame, or whose own light does (`CastShade.light`),
-## is worked out alone too: the still ones are not. The drawing is the GPU's alone, with no pass of its own.
-##
-## **A row** (WIDE texels): a box's corners, sides, light, length and blur, or a shape's foot, way, picture, left
-## side, width, length and light's distance (0 to 2); how dark, how much gone at its end, 1 for a shape, how many
-## in its list (3); its colour (4); its room's place and its floor's on the floors' page (5), that floor's size
-## (6); then the list: the rows it may meet and its own, in order.
+## (`CastShade.take_changed`) are worked out. At most NEW_A_FRAME come in one frame, so a room laid ahead is spread
+## over a few. One that moves every frame, or whose own light does (`CastShade.light`), is worked out alone too.
 ##
 ## Pure view.
 
 const EventsScript := preload("res://core/events/events.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
-const QuadsScript := preload("res://gameplay/feel/shade_quads.gd")
 const RoomsScript := preload("res://gameplay/feel/shade_rooms.gd")
 const PicturesScript := preload("res://gameplay/feel/shade_pictures.gd")
-const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
-const SHADER: Shader = preload("res://gameplay/feel/lit_shades.gdshader")
+const RowsScript := preload("res://gameplay/feel/shade_rows.gd")
 
 ## How long a shade takes to come or go (s).
 const FADE: float = 0.4
 const NEW_A_FRAME: int = 4
-const WIDE: int = 16
-const LIST: int = 7
-## The most shades a list names, its own aside: past them (never seen in a room) two may darken twice.
-const MOST_MET: int = (WIDE - LIST) * 4 - 1
-const ROWS_LEAST: int = 64
+## How far round its thing's ground (px: left, over, right, under) what stands is the thing's own: never in its shade.
+## Under it farther than any thing's picture ends below its ground: on the line itself each row would fall as it rounds.
+const OWN := Vector4(8.0, 6.0, 8.0, 10.0)
 
 
 ## One shade: of one thing, from one light.
@@ -51,17 +40,14 @@ class Shade:
 	var foot: Vector2 = Vector2.ZERO
 	var ground: Rect2 = Rect2()
 	var height: float = 0.0
-	## The highest it stood: its quad and its neighbours are for that.
+	## The highest it stood: its quad is for that.
 	var full: float = 0.0
 	var shape: PicturesScript.Shape = null
-	## Its corners at its highest, and the box round them.
+	## Its corners at its highest.
 	var quad: PackedVector2Array = PackedVector2Array()
-	var box: Rect2 = Rect2()
 	## How far it has come (0 to 1), and whether it goes.
 	var come: float = 0.0
 	var goes: bool = false
-	## The rows of the shades it may meet.
-	var met: PackedInt32Array = PackedInt32Array()
 
 
 var rooms: RoomsScript = RoomsScript.new()
@@ -71,6 +57,10 @@ var plain_changes: int = 0
 ## How many rows were written and how many quads were put anew, all told (for tests).
 var written: int = 0
 var placed: int = 0
+## By row: its numbers (ShadeRows.WIDE), its quad's corners (four), and its room's index (-1: a free row).
+var rows: PackedFloat32Array = PackedFloat32Array()
+var quads: PackedVector2Array = PackedVector2Array()
+var room_of: PackedInt32Array = PackedInt32Array()
 ## By node (instance id): its shades, one a light.
 var _of: Dictionary[int, Array] = {}
 ## By row (null: free), and the rows to write.
@@ -79,19 +69,7 @@ var _free: PackedInt32Array = PackedInt32Array()
 var _unwritten: Dictionary[int, bool] = {}
 ## The shades that come or go now.
 var _fading: Array[Shade] = []
-var _rows: Image = null
-var _upload: TextureUpload = TextureUpload.new()
-## By a room's number: its shades' item, made as its first one comes.
-var _quads: Dictionary[int, QuadsScript] = {}
 var _registry: RegistryScript = null
-
-
-func _init(z: int = 0) -> void:
-	z_index = z
-	var look := ShaderMaterial.new()
-	look.shader = SHADER
-	material = look
-	ShaderWarmupScript.want(SHADER, ShaderWarmupScript.MESH)
 
 
 ## Hear the rooms laid on `events`, found in `registry`.
@@ -120,7 +98,6 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> void:
 		if is_inside_tree():
 			for node: Node in get_tree().get_nodes_in_group(CastShade.GROUP):
 				CastShade.mark(node.get_instance_id())
-		_dress()
 
 
 ## Another world: every shade and room forgotten.
@@ -131,9 +108,9 @@ func clear() -> void:
 	_free.clear()
 	_unwritten.clear()
 	_fading.clear()
-	for number: int in _quads:
-		_quads[number].free()
-	_quads.clear()
+	rows.clear()
+	quads.clear()
+	room_of.clear()
 	if is_inside_tree():
 		for node: Node in get_tree().get_nodes_in_group(CastShade.GROUP):
 			CastShade.mark(node.get_instance_id())
@@ -190,8 +167,6 @@ func _begin(node: CastShade, room: RoomsScript.LitRoom) -> void:
 		shades.append(shade)
 		_fading.append(shade)
 	_of[node.get_instance_id()] = shades
-	if shape != null:
-		_dress()
 	_follow(node, room)
 
 
@@ -219,9 +194,7 @@ func _follow(node: CastShade, room: RoomsScript.LitRoom) -> void:
 			if not _fading.has(shade):
 				_fading.append(shade)
 		if moved or node.height > shade.full:
-			if shade.room != room:
-				_leave_room(shade)
-				shade.room = room
+			shade.room = room
 			shade.light = light
 			shade.share = 1.0 / maxf(foot.distance_squared_to(shade.light), 1.0) / near
 			shade.foot = foot
@@ -253,64 +226,28 @@ func _fade(delta: float) -> void:
 			_fading.remove_at(at)
 
 
-## `shade`'s quad at its highest and the shades it may meet, in a row of its own.
+## `shade`'s quad at its highest, in a row of its own.
 func _place(shade: Shade) -> void:
 	if shade.row < 0:
 		if _free.is_empty():
 			shade.row = _by_row.size()
 			_by_row.append(shade)
+			rows.resize(_by_row.size() * RowsScript.WIDE)
+			quads.resize(_by_row.size() * 4)
+			room_of.resize(_by_row.size())
 		else:
 			shade.row = _free[_free.size() - 1]
 			_free.remove_at(_free.size() - 1)
 			_by_row[shade.row] = shade
 	shade.quad = quad_of(shade)
-	shade.box = Rect2(shade.quad[0], Vector2.ZERO)
 	for i in 4:
-		shade.box = shade.box.expand(shade.quad[i])
-	_quads_of(shade.room).put(shade.row, shade.quad)
+		quads[shade.row * 4 + i] = shade.quad[i]
+	room_of[shade.row] = shade.room.index
 	placed += 1
-	_part(shade)
-	if not shade.room.rows.has(shade.row):
-		shade.room.rows.append(shade.row)
-	for row in shade.room.rows:
-		var other: Shade = _by_row[row]
-		if other != shade and other.box.intersects(shade.box) and _meet(shade.quad, other.quad):
-			shade.met.append(other.row)
-			other.met.append(shade.row)
-			_unwritten[other.row] = true
-
-
-## The item that draws the shades of `room`.
-func _quads_of(room: RoomsScript.LitRoom) -> QuadsScript:
-	var quads: QuadsScript = _quads.get(room.number)
-	if quads == null:
-		quads = QuadsScript.new()
-		# Its floor's picture ends its shades, in whole cells: within one past the box. With none, nothing does.
-		if room.floor_size != Vector2i.ZERO:
-			quads.hold_to(room.box.grow(RoomsScript.CELL))
-		_quads[room.number] = quads
-		add_child(quads)
-	return quads
-
-
-## `shade` meets none any more.
-func _part(shade: Shade) -> void:
-	for row in shade.met:
-		_by_row[row].met.erase(shade.row)
-		_unwritten[row] = true
-	shade.met.clear()
-
-
-## `shade` is none of its room's any more.
-func _leave_room(shade: Shade) -> void:
-	if shade.room != null and shade.row >= 0:
-		_part(shade)
-		shade.room.rows.erase(shade.row)
-		_quads_of(shade.room).take(shade.row)
 
 
 func _drop(shade: Shade) -> void:
-	_leave_room(shade)
+	room_of[shade.row] = -1
 	_by_row[shade.row] = null
 	_free.append(shade.row)
 	_unwritten.erase(shade.row)
@@ -320,29 +257,6 @@ func _drop(shade: Shade) -> void:
 			if _of[id].is_empty():
 				_of.erase(id)
 			break
-
-
-## Whether two convex quads meet: no side of either has them apart.
-static func _meet(one: PackedVector2Array, two: PackedVector2Array) -> bool:
-	for quads: Array in [[one, two], [two, one]]:
-		var from: PackedVector2Array = quads[0]
-		var to: PackedVector2Array = quads[1]
-		for i in 4:
-			var way: Vector2 = (from[(i + 1) % 4] - from[i]).orthogonal()
-			var own_least: float = INF
-			var own_most: float = -INF
-			var least: float = INF
-			var most: float = -INF
-			for k in 4:
-				var own: float = way.dot(from[k])
-				var its: float = way.dot(to[k])
-				own_least = minf(own_least, own)
-				own_most = maxf(own_most, own)
-				least = minf(least, its)
-				most = maxf(most, its)
-			if own_most <= least or most <= own_least:
-				return false
-	return true
 
 
 ## The two corners of `ground` past which `light` just shines, left and right as it sees them.
@@ -392,65 +306,49 @@ static func side_of(way: Vector2) -> Vector2:
 	return Vector2(way.y, -way.x) if way.y > 0.0 else Vector2(-way.y, way.x)
 
 
-## The rows that changed written, and handed to the GPU together.
 func _write() -> void:
-	var before: Image = _rows
-	_rows = RoomsScript.grown(_rows, Vector2i(WIDE, _by_row.size()), ROWS_LEAST, Image.FORMAT_RGBAF)
 	for row: int in _unwritten:
 		if _by_row[row] != null:
 			_write_row(_by_row[row])
 			written += 1
 	_unwritten.clear()
-	_upload.hand(_rows)
-	if _rows != before:
-		_dress()
 
 
+## The numbers of `shade` in its row (shade_rows.gd, "A row").
 func _write_row(shade: Shade) -> void:
 	var light: ShadeLight = shade.room.light
 	var long: float = maxf(shade.height * light.long, 0.001)
-	var first := Color(0, 0, 0, 0)
-	var second := Color(0, 0, 0, 0)
-	var third := Color(0, 0, 0, 0)
+	var first := Vector4.ZERO
+	var second := Vector4.ZERO
+	var third := Vector4.ZERO
 	var dark: float = smoothstep(0.0, 0.5, shade.come) * shade.share
 	if shade.shape != null:
 		var way: Vector2 = shade.light.direction_to(shade.foot)
 		var on_page: Rect2i = shade.shape.on_page
-		first = Color(shade.foot.x, shade.foot.y, way.x, way.y)
-		second = Color(on_page.position.x, on_page.position.y, on_page.size.x, on_page.size.y)
-		third = Color(shade.shape.left, shade.shape.width, long, maxf(shade.light.distance_to(shade.foot), 1.0))
+		first = Vector4(shade.foot.x, shade.foot.y, way.x, way.y)
+		second = Vector4(on_page.position.x, on_page.position.y, on_page.size.x, on_page.size.y)
+		third = Vector4(shade.shape.left, shade.shape.width, long, maxf(shade.light.distance_to(shade.foot), 1.0))
 	elif not shade.ground.has_point(shade.light):
 		var sides: PackedVector2Array = sides_of(shade.ground, shade.light)
 		var ways: Array[Vector2] = []
 		for i in 2:
 			var across: Vector2 = shade.light.direction_to(sides[i]).orthogonal()
 			ways.append(across if across.dot(sides[1 - i] - sides[i]) > 0.0 else -across)
-		first = Color(sides[0].x, sides[0].y, sides[1].x, sides[1].y)
-		second = Color(ways[0].x, ways[0].y, ways[1].x, ways[1].y)
-		third = Color(shade.light.x, shade.light.y, long, light.soft)
+		first = Vector4(sides[0].x, sides[0].y, sides[1].x, sides[1].y)
+		second = Vector4(ways[0].x, ways[0].y, ways[1].x, ways[1].y)
+		third = Vector4(shade.light.x, shade.light.y, long, light.soft)
 	else:
 		dark = 0.0
-	var list := PackedInt32Array([shade.row])
-	for i in mini(shade.met.size(), MOST_MET):
-		list.append(shade.met[i])
-	list.sort()
-	var at: int = shade.row
-	_rows.set_pixel(0, at, first)
-	_rows.set_pixel(1, at, second)
-	_rows.set_pixel(2, at, third)
-	_rows.set_pixel(3, at, Color(dark, light.fade, 1.0 if shade.shape != null else 0.0, list.size()))
-	_rows.set_pixel(4, at, light.colour)
-	_rows.set_pixel(5, at, Color(shade.room.box.position.x, shade.room.box.position.y, shade.room.floor_at.x, shade.room.floor_at.y))
-	_rows.set_pixel(6, at, Color(shade.room.floor_size.x, shade.room.floor_size.y, 0.0, 0.0))
-	while list.size() % 4 != 0:
-		list.append(shade.row)
-	for i in range(0, list.size(), 4):
-		_rows.set_pixel(LIST + i / 4, at, Color(list[i], list[i + 1], list[i + 2], list[i + 3]))
-
-
-## The textures the shader reads: made anew as they grow.
-func _dress() -> void:
-	var look := material as ShaderMaterial
-	look.set_shader_parameter(&"rows", _upload.texture)
-	look.set_shader_parameter(&"pictures", pictures.upload.texture)
-	look.set_shader_parameter(&"floors", rooms.upload.texture)
+	var own: Rect2 = shade.ground.grow_individual(OWN.x, OWN.y, OWN.z, OWN.w)
+	var at: int = shade.row * RowsScript.WIDE
+	for texel: Vector4 in [
+		first, second, third,
+		Vector4(dark, light.fade, RowsScript.KIND_BOX if shade.shape == null else RowsScript.KIND_SHAPE, maxf(shade.height, 0.01)),
+		Vector4(own.position.x, own.position.y, own.end.x, own.end.y),
+		Vector4(light.colour.r, light.colour.g, light.colour.b, light.colour.a),
+		Vector4(shade.room.box.position.x, shade.room.box.position.y, shade.room.floor_at.x, shade.room.floor_at.y),
+		Vector4(shade.room.floor_size.x, shade.room.floor_size.y, 0.0, 0.0),
+	]:
+		for k in 4:
+			rows[at + k] = texel[k]
+		at += 4

@@ -265,3 +265,30 @@ func test_the_perks_set_are_kept_in_the_save_and_a_reload_has_them() -> void:
 			for id: StringName in reloaded.ids(kind):
 				landing.add(kind, id)
 	check_equal(landing.ids(RunMeta.PERKS_ON), [&"pocket_key", &"spare_rune"] as Array[StringName], "a landing's meta has them set")
+
+
+## A frames service of a machine that plays seats 1 and 2.
+class SeatedFrames extends FramesScript:
+	func screen_seats() -> int:
+		return 0b0110
+
+
+func test_a_guests_save_that_woke_the_last_foe_is_told_for_its_seats() -> void:
+	var told: Array[int] = []
+	_bus.waking_told_requested.connect(func(seat: int) -> void: told.append(seat))
+	_keeper.frames = own(SeatedFrames.new()) as FramesScript
+	_slots.create(0)
+	_bus.save_slot_chosen.emit(0)
+	_bus.hub_meta_told.emit(RunMeta.new())
+	check_equal(told, [] as Array[int], "its save has not")
+	_slots.open(0).add_meta_id(SaveMeta.DEEDS, &"favourite_downed")
+	_bus.seat_joined.emit(1)
+	check_equal(told, [1, 2] as Array[int], "it has: each seat it plays, also one that came after the hub's meta")
+	told.clear()
+	var woken := RunMeta.new()
+	woken.waking = 0b0001
+	_bus.hub_meta_told.emit(woken)
+	var host := RunMeta.new()
+	host.add(RunMeta.DEEDS, &"favourite_downed")
+	_bus.hub_meta_told.emit(host)
+	check_equal(told, [] as Array[int], "awake already: nothing to say")

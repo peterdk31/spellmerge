@@ -1,13 +1,13 @@
 extends "res://tests/support/screenshot.gd"
 ## Screenshots of a world's last place (the wizard's castle CS8b; gameplay/flow/README.md, "The last
-## place"), in the trial run that has one (`last_place_trial`).
+## place"), in the crypt's run.
 ##
 ## Shots: P1 before its door, the cat flap on its doorstep, shut, a dark skull over it for each boss outside that stands (last_place_shut), and the Y map
 ## then, nothing behind the door (last_place_map_shut); every boss
 ## outside down, the all skulls blazing (last_place_blaze) and the flap open (last_place_open) and the place on the map (last_place_map_open).
 
 const SEED: int = 0xca57
-const TRIAL: StringName = &"last_place_trial"
+const RUN: StringName = &"crypt"
 
 
 func take() -> void:
@@ -18,7 +18,7 @@ func take() -> void:
 	input.call("join", int(input.get("KEYBOARD")))
 	input.call("add_virtual_device", 1)
 	var flow: Node = root.get_node("Flow")
-	flow.set("run_id_to_play", TRIAL)
+	flow.set("run_id_to_play", RUN)
 	seed(SEED)
 	if not flow.call("start_run", 0):
 		fail("the trial did not start")

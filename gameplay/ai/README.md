@@ -208,7 +208,7 @@ The gardens' beds (docs/milestones/castle-gardens.md; gameplay/cover/README.md) 
 
 ## Lying in wait
 
-A profile with `wakes_within` pixels above 0 begins in `State.LIE`: it neither walks, aims nor casts, and no behaviour is asked. A foe within that of it, a hit, or no teammate of its own left up (asked after 3 s; those lying report nothing, so a room of them alone gets up) wakes it: it stands up for 0.6 s (`TRANSITION`), and never lies down again. `AIController.is_lying()` is for its look. While it lies nothing aims at it (`Actors.set_passed_over`, told by its controller): homing, chains, zaps, wisps, a foes-only pull, a discharge, staff conditions ("a foe is close") and an AI on the other side pass it over as they do a prop; a spell that comes its way hits it as ever, and wakes it.
+A profile with `wakes_within` pixels above 0 begins in `State.LIE`: it neither walks, aims nor casts, and no behaviour is asked. A foe within that of it, a hit, or no teammate of its own left up (asked after 3 s; those lying report nothing, so a room of them alone gets up; what belongs to somebody, a soul or a totem, is no teammate here, or an elite would lie among its own souls for ever) wakes it: it stands up for 0.6 s (`TRANSITION`), and never lies down again. `AIController.is_lying()` is for its look. While it lies nothing aims at it (`Actors.set_passed_over`, told by its controller): homing, chains, zaps, wisps, a foes-only pull, a discharge, staff conditions ("a foe is close") and an AI on the other side pass it over as they do a prop; a spell that comes its way hits it as ever, and wakes it.
 
 ## Allowed files
 

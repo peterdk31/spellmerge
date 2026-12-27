@@ -1,6 +1,6 @@
 extends "res://tests/support/suite.gd"
 ## The world's last place in play (the wizard's castle CS8b; `WorldBosses`, `WorldJoins`, `GatherDoors.hold`),
-## on the real autoloads, in the trial run that has one:
+## on the real autoloads, in the crypt's run:
 ##
 ## - it is come to by its doorstep, whose way on is its door (the wizard's castle CS8a);
 ## - its door is shut, nothing behind it is laid and the views are told what it waits for, until every boss
@@ -15,7 +15,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const DT: float = 1.0 / 60.0
-const TRIAL: StringName = &"last_place_trial"
+const RUN: StringName = &"crypt"
 const PLACE: int = 4
 const SEED: int = 0xca57
 
@@ -32,7 +32,7 @@ func before_each() -> void:
 	root.add_child(flow.world_parent)
 	flow.mode = FlowScript.MODE_RUN
 	SessionRules.machine().boss_intros = 0
-	flow.run_id_to_play = TRIAL
+	flow.run_id_to_play = RUN
 	input.add_virtual_device(0)
 	seed(SEED)
 	check(flow.start_run(0), "the run starts")

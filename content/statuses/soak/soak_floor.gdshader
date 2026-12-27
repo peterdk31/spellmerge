@@ -2,11 +2,11 @@
 shader_type canvas_item;
 render_mode unshaded, blend_premul_alpha, world_vertex_coords;
 
-// Soak's floor: the puddle under it, lying flat: a light body, dark under its far edge, the sky's bright
-// band across it, the rings its drops make, and drips left behind it as it goes.
+// Soak's floor: the puddle under it, the floor's own water (liquid.gdshaderinc) in the floor's own teal, the rings its
+// drops make, and drips left behind it as it goes.
 
 #include "res://gameplay/feel/status_look.gdshaderinc"
-#include "res://content/statuses/soak/wet.gdshaderinc"
+#include "res://gameplay/feel/liquid.gdshaderinc"
 
 void vertex() {
 	STATUS_ROW
@@ -31,12 +31,12 @@ void fragment() {
 	float inside = in_puddle(b, b.p, big, shown);
 	vec4 drawn = vec4(0.0);
 	if (inside > 0.0) {
-		drawn = solid(WATER, 0.62);
-		// The sky in it: a broad band, a bright one in that, swaying a little.
-		float across = (b.p.x * 0.55 + b.p.y * 1.2) / max(big, 1.0) + 0.06 * sin(sim_time * 1.3 + b.p.x * 0.2 + b.seed * 9.0);
-		if (across > 0.05 && across < 0.75) {
-			drawn = solid(across > 0.22 && across < 0.45 ? WHITE_HOT : WATER_LIGHT, across > 0.22 && across < 0.45 ? 0.85 : 0.72);
-		}
+		Liquid w = liquid_set(LIQUID_WATER, shades[0], shades[1], shades[2], WHITE_HOT);
+		// A thinner line and no swells: it often lies in a puddle of the floor's own, and is no island there.
+		w.line = 1.2;
+		w.swell = 0.0;
+		vec4 lying = clear_liquid(b.p + b.seed * 40.0, inside, dot(b.p, LIQUID_LIGHT) / max(length(b.p), 4.0), w, sim_time);
+		drawn = solid(lying.rgb, lying.a);
 		for (int i = 0; i < 2; i++) {
 			float beat = sim_time * 0.7 + float(i) * 0.5 + b.seed;
 			float life = fract(beat);
@@ -44,11 +44,6 @@ void fragment() {
 			if (abs(length((b.p - at) * vec2(1.0, 1.6)) - life * big * 0.7) < 0.45 && life < 0.8) {
 				drawn = lay(drawn, solid(WHITE_HOT, 0.7 * (1.0 - life / 0.8)));
 			}
-		}
-		if (in_puddle(b, b.p - vec2(0.0, 1.0), big, shown) <= 0.0) {
-			drawn = solid(WATER_DEEP, 0.9);
-		} else if (inside < 0.6) {
-			drawn = solid(WATER_LIGHT, 0.9);
 		}
 	}
 	COLOR = drawn;

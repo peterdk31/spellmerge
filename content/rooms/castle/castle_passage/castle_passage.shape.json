@@ -1,0 +1,21 @@
+{
+	"about": "One of the castle's own ways from doorway to doorway (docs/milestones/wizards-castle.md, CS8c): the passage behind the wall, from a south doorway down and round to a west or an east one, so the place may turn. tools/ground_shape.py draws castle_passage_ground.tscn and its art from this.",
+	"size": [160, 512],
+	"seed": 321,
+	"edge": "castle_dark",
+	"ground": "castle_marble",
+	"void": "wall",
+	"keep_clear_round": 16,
+	"outlines": [
+		{
+			"points": [
+				[32, 0],
+				[96, 0],
+				[96, 416],
+				[160, 416],
+				[160, 480],
+				[32, 480]
+			]
+		}
+	]
+}

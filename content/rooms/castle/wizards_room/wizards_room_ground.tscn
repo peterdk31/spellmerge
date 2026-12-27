@@ -16,11 +16,11 @@ colours = Array[StringName]([&"stone", &"bone"])
 [sub_resource type="RectangleShape2D" id="Box_16x8"]
 size = Vector2(16, 8)
 
-[sub_resource type="RectangleShape2D" id="Box_56x432"]
-size = Vector2(56, 432)
-
 [sub_resource type="RectangleShape2D" id="Box_64x8"]
 size = Vector2(64, 8)
+
+[sub_resource type="RectangleShape2D" id="Box_64x416"]
+size = Vector2(64, 416)
 
 [sub_resource type="RectangleShape2D" id="Box_80x8"]
 size = Vector2(80, 8)
@@ -37,15 +37,15 @@ size = Vector2(104, 8)
 [sub_resource type="RectangleShape2D" id="Box_112x8"]
 size = Vector2(112, 8)
 
-[sub_resource type="RectangleShape2D" id="Box_864x56"]
-size = Vector2(864, 56)
+[sub_resource type="RectangleShape2D" id="Box_864x64"]
+size = Vector2(864, 64)
 
 [node name="Floor" type="Sprite2D"]
 z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "1263fdca466f4e8b"
+metadata/ground_inputs = "9840d833cb69c9f0"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -83,20 +83,20 @@ centered = false
 metadata/ground_art = "res://art/grounds/wizards_room/wizards_room_ground_under@2x.png"
 
 [node name="W1" type="CollisionShape2D" parent="Walls"]
-position = Vector2(432, 28)
-shape = SubResource("Box_864x56")
+position = Vector2(432, 32)
+shape = SubResource("Box_864x64")
 
 [node name="W2" type="CollisionShape2D" parent="Walls"]
-position = Vector2(28, 272)
-shape = SubResource("Box_56x432")
+position = Vector2(32, 272)
+shape = SubResource("Box_64x416")
 
 [node name="W3" type="CollisionShape2D" parent="Walls"]
-position = Vector2(836, 272)
-shape = SubResource("Box_56x432")
+position = Vector2(832, 272)
+shape = SubResource("Box_64x416")
 
 [node name="W4" type="CollisionShape2D" parent="Walls"]
-position = Vector2(432, 516)
-shape = SubResource("Box_864x56")
+position = Vector2(432, 512)
+shape = SubResource("Box_864x64")
 
 [node name="Holes" type="StaticBody2D" parent="."]
 collision_layer = 2

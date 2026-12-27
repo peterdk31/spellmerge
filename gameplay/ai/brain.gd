@@ -660,9 +660,22 @@ func _lie() -> void:
 	if _decide_left > 0.0 and hurt_left <= 0.0:
 		return
 	_decide_left = _reaction()
-	if hurt_left > 0.0 or foe_within(actor.place(), profile.wakes_within) or (clock > LIE_ALONE and (board == null or not board.has_other(actor.team(), actor.id))):
+	if hurt_left > 0.0 or foe_within(actor.place(), profile.wakes_within) or (clock > LIE_ALONE and _is_last_up()):
 		_woken = true
 		transition(RISE_TIME, null)
+
+
+## Whether no teammate of its own is up. What belongs to somebody (a soul, a totem) is none: it stands no longer
+## than its owner, and an elite's own souls would let it lie for ever.
+func _is_last_up() -> bool:
+	if board == null or actor.actors == null:
+		return true
+	for slot in TeamBoard.PLACES:
+		var who: int = board.mate(actor.team(), slot)
+		var mate: Actor = actor.actors.node_of(who) as Actor if who != actor.id else null
+		if mate != null and mate.belongs_to == ActorsScript.NONE:
+			return false
+	return true
 
 
 ## Use a relic its profile plans for (`AIProfile.relic_plans`, `RelicPlan`), the first the body it drives

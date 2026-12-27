@@ -1263,6 +1263,10 @@ func _step_ending(_delta: float) -> void:
 	var stood: bool = game.stopped_for(EndingHold.STOP)
 	var over: bool = ending.step(game, TickScript.rate, _wizard_bits())
 	if not stood and game.stopped_for(EndingHold.STOP):
+		for seat in PLAYER_SLOTS:
+			var wizard := get_wizard(seat) as Actor
+			if wizard != null:
+				wizard.stand_off_holes()
 		# From here nobody can reach what lies there: the outcome is decided.
 		events.run_outcome_decided.emit(true)
 	if over:
@@ -4313,8 +4317,11 @@ func _tell_fight_begun(room: int) -> void:
 
 ## `bosses` stand and their fight starts (a room's as it is entered, one with an entrance once it has
 ## come in, the developer menu's; docs/milestones/boss-intro.md): the first with an intro opens it and
-## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open.
+## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open. A trial's that falls by
+## itself is told of it too (`FallenBoss`).
 func _open_boss_intro(bosses: Array[Node]) -> void:
+	if _bosses_fall():
+		fallen_boss.take(bosses)
 	if bosses.is_empty() or state != State.RUNNING or boss_intro.opened:
 		return
 	var game: Sim = Sim.found(self)
@@ -4332,8 +4339,6 @@ func _bosses_fall() -> bool:
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
 		var stood: Array[Node] = entrances.step(_driven_bodies())
-		if _bosses_fall():
-			fallen_boss.take(stood)
 		_open_boss_intro(stood)
 
 

@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_books_2@2x.png" id="stair_books_2"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/stair_books_3@2x.png" id="stair_books_3"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/stairwell@2x.png" id="stairwell"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/roof_door_over@2x.png" id="roof_door_over"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/roof_door@2x.png" id="roof_door"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_b@2x.png" id="letter_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/sock@2x.png" id="sock"]
@@ -323,6 +324,13 @@ region_rect = Rect2(864, 0, 32, 64)
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
 
+[node name="OverRoofDoor" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(256, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("roof_door_over")
+z_index = 2
+
 [node name="SleepyClock1" parent="Decor" instance=ExtResource("sleepy_clock")]
 position = Vector2(400, 190)
 metadata/moves_with = NodePath(".")
@@ -389,12 +397,6 @@ script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
 starts = &"lit"
 
-[node name="Dummies" type="Node2D" parent="."]
-
-[node name="Foes" type="Node2D" parent="."]
-
-[node name="Items" type="Node2D" parent="."]
-
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
@@ -435,6 +437,7 @@ facing = 1
 [node name="SocketNorth" type="Node2D" parent="."]
 position = Vector2(256, 192)
 script = ExtResource("socket")
+walkway = &"castle_roof_way"
 facing = 0
 
 [node name="SocketSouth" type="Node2D" parent="."]

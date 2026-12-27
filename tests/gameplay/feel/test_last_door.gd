@@ -88,6 +88,18 @@ func test_another_gate_does_not_open_it() -> void:
 	check(not _door.is_open, "still shut")
 
 
+func test_with_its_place_alone_it_is_open_and_with_its_room_alone_shut() -> void:
+	var rooms: Array[StringName] = [&"", &"", &""]
+	_door._on_gates_shown(rooms, rooms, PackedByteArray([0, 0, 0]), false)
+	check(_door.is_open and _door.shown_open, "nobody outside to wait for: the way in is open")
+	var alone: Array[StringName] = [&""]
+	_door._on_gates_shown(alone, alone, PackedByteArray([0]), false)
+	check(not _door.is_open and not _door.shown_open, "the doorstep to look at: shut")
+	var none: Array[StringName] = []
+	_door._on_gates_shown(none, none, PackedByteArray(), false)
+	check(not _door.is_open, "nothing laid: shut")
+
+
 func test_told_again_it_stands_as_it_is() -> void:
 	_told(true)
 	_door.step(0.1)

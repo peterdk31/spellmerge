@@ -23,6 +23,23 @@ On the web four of the castle's rooms drew more calls a frame than their limits.
 
 Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
 
+## 2026-12-27: The wizard's castle is in every run
+
+The castle is the world run's fifth place and always the last (docs/milestones/wizards-castle.md, "CS8c as built"): the doorstep, then thirteen rooms in a fixed order, six of them fights in the dark. Its rooms got real doorways, its own ways between them and a shop of its own, the Lost Property. 200 worlds counted: every one made, with the whole castle, no room twice. Computer players won whole runs the straight way in 28 minutes (four), 41 (two) and 72 (one), 7 of them in the castle, and in 80 exploring (two), 11 of them in the castle; the ending is a minute more. Making a world takes 1.7 s for 1.5, while the hub stands: a place measures only the rooms it may hold.
+
+Where the castle fits nowhere beside the fourth place, only that place is made again, not the world. A trial's boss that falls by itself is the run's first alone. A room picture cut with `region_enabled` keeps its room's floor from being baked; a test watches the castle's rooms for it, the front hall excepted.
+
+## 2026-12-27: The daily build runs on nine machines at once
+
+The owner asked what makes the daily build so slow. One machine did everything one after another: of the 168 minutes of the build that released 2026-12-26, the unit tests took 69 and the screenshot scripts 77 (95 a day later: 244 scripts on 20 December, 342 now); building, exporting and checking the game took about 20. Each script starts the game and compiles its shaders first: about 31 s of the 94 s one takes beside three others (a sample of 12).
+
+- **Side by side** (the owner: "Yes, split it up"): `build.yml` plans the release once, then builds, runs the unit tests (four machines, `TEST_SLICE`) and takes the screenshots (four, `SHOTS_SLICE`) of that same commit; `gallery` joins the pictures. Every check stays, and any failure still holds the release back.
+- **By hand** nothing changes: `build.sh` alone still does all of it; `--unchecked` leaves the two long parts out.
+
+## 2026-12-27: Flames and ice on a body are drawn alike in every run
+
+Which of sixteen patterns a burning or frozen body shows went by its object's id, which moves with every object made before it, so any change to the game drew the screenshots' flames anew. It goes by the body's place in the actor table now.
+
 ## 2026-12-27: Making a world takes a third less time
 
 A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).

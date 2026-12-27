@@ -10,6 +10,7 @@ display_name = "The front door"
 rooms_min = 0
 rooms_max = 0
 start_kind = &"rest"
+start_room = &"castle_doorstep"
 
 [resource]
 script = ExtResource("1_run")

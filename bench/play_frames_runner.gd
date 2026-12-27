@@ -29,7 +29,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##    beside eight foes; **4p ghosts living web**, the same with eight living foes in the ghosts' stead, and
 ##    **4p ghosts off web**, with neither; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
-##  - **4p oil fire web**: four wizards fighting in a crypt room, most of its floor a slick of oil that burns all through;
+##  - **4p oil fire web**: four wizards fighting in a crypt room round wide slicks of oil that burn all through (floor_work.gd);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p chains web**: the same four in the same room, each hand the wizard's staff (the Favourite, a player's) with the
 ##    largest chain a full one pays for (`CHAIN`, 3,456 spells), its mana back in 3 seconds and not in 65, so that chains
@@ -117,13 +117,13 @@ var _foes_made: int = 0
 ## The ghosts that stood when last told ("ghosts").
 var _ghosts_up: int = 0
 var _tough: Dictionary[StringName, EnemyBase] = {}
-## A row's word that a slick of oil burns in its room all through (floor_work.gd).
+## A row's word that slicks of oil burn in its room all through (floor_work.gd).
 const OIL_FIRE: String = "oil_fire"
 
 ## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), cycling wet, live and spent.
 var _lake: bool = false
 var _floor: FloorWorkScript = null
-## Where the slick lies (INF: not laid yet).
+## The middle of the slicks (INF: not laid yet).
 var _slick_at: Vector2 = Vector2.INF
 
 
@@ -203,7 +203,7 @@ static func play_rows() -> Array[Dictionary]:
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
 	out.append(beach)
-	# The floor's dearest look, in the crypt's fight room: most of its floor oil that burns.
+	# The floor's dearest look, in the crypt's fight room: oil that burns all through.
 	var oil: Dictionary = _row("4p oil fire web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	oil[OIL_FIRE] = true
 	out.append(oil)
@@ -525,7 +525,7 @@ func _send_him_past() -> void:
 			passing.call(&"step", 0.1)
 
 
-## The ghosts kept up, the lakes and the burning slick kept so (`delta` seconds on): a frame's work
+## The ghosts kept up, the lakes and the burning slicks kept so (`delta` seconds on): a frame's work
 ## on the game (stress_runner.gd's `_frame_work`: with the steps parked in the threaded mode).
 func _frame_work(delta: float) -> void:
 	super(delta)

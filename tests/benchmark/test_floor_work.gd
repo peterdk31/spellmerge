@@ -1,12 +1,12 @@
 extends "res://tests/support/suite.gd"
-## What the benchmark's rows do to the floor (bench/floor_work.gd): the oil is poured and lit again before a cell of it
-## has burnt out, so the row measures a fire all through, and the row that burns is at the web's settings.
+## What the benchmark's rows do to the floor (bench/floor_work.gd): the oil burns all through, so the row measures a
+## fire in every second of it, and the row that burns is at the web's settings.
 
 const FloorWorkScript := preload("res://bench/floor_work.gd")
+const CoverKit := preload("res://tests/gameplay/cover/cover_kit.gd")
+const FLOOR: CoverKind = preload("res://content/cover/floor/floor.tres")
 const RunnerScript := preload("res://bench/play_frames_runner.gd")
 const DT: float = 1.0 / 60.0
-## A cell burns this long (content/cover/floor: `burning_after`).
-const BURNS: float = 6.0
 
 var _touched: Array[Array] = []
 
@@ -19,16 +19,28 @@ func _of(element: StringName) -> int:
 	return _touched.filter(func(one: Array) -> bool: return one[0] == element).size()
 
 
-func test_the_slick_is_poured_and_lit_again_before_it_has_burnt_out() -> void:
-	_touched.clear()
-	var events := EventBus.new()
-	events.floor_touched.connect(_on_touched)
+## The real floor under the touches: from its first seconds on a good share of the oil burns in every second, though a
+## cell burns out in 6.
+func test_the_oil_burns_all_through() -> void:
+	var kit := CoverKit.new(tree.root, FLOOR)
 	var floor_work := FloorWorkScript.new()
-	floor_work.oil_fire(events, Vector2(10.0, 20.0), DT)
-	check_equal(_touched, [[&"oil", Vector2(10.0, 20.0), FloorWorkScript.SLICK_RADIUS]] as Array[Array], "poured first")
-	for i in roundi(BURNS / DT):
-		floor_work.oil_fire(events, Vector2(10.0, 20.0), DT)
-	check(_of(&"oil") >= 4 and _of(&"fire") >= 3 * FloorWorkScript.LIT_AT.size(), "poured %d times, lit at %d places while a cell burns" % [_of(&"oil"), _of(&"fire")])
+	var laid: CoverLayout = kit.cover.layout
+	var middle: Vector2 = CoverKit.FIELD.get_center()
+	var slick_cells: int = 0
+	for cell in laid.cells.size():
+		var at: Vector2 = laid.cell_rect(cell).get_center()
+		if laid.cells[cell] != 0 and FloorWorkScript.SLICKS.any(func(off: Vector2) -> bool: return at.distance_to(middle + off) < FloorWorkScript.SLICK_RADIUS):
+			slick_cells += 1
+	for second in 14:
+		for i in 60:
+			floor_work.oil_fire(kit.world.bus, middle, DT)
+			kit.cover.step(DT)
+		var burning: int = 0
+		for cell in laid.cells.size():
+			burning += 1 if kit.cover.cover_state_at(cell) != null and kit.cover.cover_state_at(cell).state_id == &"burning" else 0
+		if second >= 2:
+			check(burning >= slick_cells / 4, "second %d: %d of %d cells burn" % [second + 1, burning, slick_cells])
+	kit.free_all()
 
 
 func test_the_lake_is_wetted_and_struck_beside_each_wizard() -> void:

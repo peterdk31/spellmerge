@@ -255,8 +255,12 @@ func _release_winds() -> void:
 		if compiled == null or compiled.is_empty():
 			continue
 		var cast: CompiledCast = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)]
-		var origin: Vector2 = _aim_origin[actor] if _aim_seen[actor] != 0 and _aim_origin[actor].is_finite() else _wind_origin[index]
-		var aim: Vector2 = _aim_dir[actor] if _aim_seen[actor] != 0 and _aim_dir[actor].is_finite() else _wind_dir[index]
+		var origin: Vector2 = rt.cast_origin_of(actor, staff)
+		var aim: Vector2 = rt.cast_way_of(actor, staff)
+		if not origin.is_finite():
+			origin = _wind_origin[index]
+		if not aim.is_finite():
+			aim = _wind_dir[index]
 		_walk_turn[actor] = _wind_walk[index]
 		if _leave(index, compiled, cast, origin, aim) and rt.events != null and cast.mana > 0.0:
 			rt.events.mana_spend_requested.emit(actor, staff, cast.mana)
@@ -700,6 +704,8 @@ func _reset_caster(caster: int) -> void:
 	_aim_dir[caster] = Vector2.INF
 	_aim_seen[caster] = 0
 	_aim_pivot[caster] = Vector2.INF
+	for staff in SpellLimits.STAFFS:
+		rt.lift_stand(caster, staff)
 	rt._strike_place[caster] = Vector2.INF
 	rt._ray_most[caster] = INF
 	rt._poses.reset_actor(caster)

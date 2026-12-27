@@ -585,8 +585,9 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_bm_count[at] = 0
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0:
-		if kit.aim_dir(holder).is_finite():
-			_bm_turn[at] = DMath.angle_to(kit.aim_dir(holder), heading)
+		var points: Vector2 = kit.held_dir(holder, _bm_tag[at])
+		if points.is_finite():
+			_bm_turn[at] = DMath.angle_to(points, heading)
 	else:
 		# A still caster (a rune, a wall) keeps it: the beam starts where it is and walks out of it.
 		var shot: int = kit.live_caster_shot(caster, caster_seq)
@@ -871,10 +872,11 @@ func _held_way(at: int) -> Vector2:
 	var holder: int = SpellRuntime.body_of(caster, _bm_actor[at])
 	_held = false
 	if holder >= 0:
-		if kit.aim_origin(holder).is_finite():
+		var tip: Vector2 = kit.held_origin(holder, _bm_tag[at])
+		if tip.is_finite():
 			_held = true
-			_bm_origin[at] = kit.aim_origin(holder)
-			return kit.aim_dir(holder)
+			_bm_origin[at] = tip
+			return kit.held_dir(holder, _bm_tag[at])
 		if kit.aim_seen(holder):
 			_end_beam(at, false)
 	elif caster >= 0:

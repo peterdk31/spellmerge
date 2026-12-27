@@ -193,6 +193,8 @@ func begin(index: int) -> void:
 	if actor.events != null:
 		if not phase.tides.is_empty():
 			actor.events.tides_called.emit(actor.id, phase.tides)
+		if phase.breaks != null:
+			actor.events.floor_break_requested.emit(actor.id, phase.breaks)
 		for k in phase.props.size():
 			if phase.props[k] != null:
 				actor.events.props_set_requested.emit(actor.id, phase.props[k], index)

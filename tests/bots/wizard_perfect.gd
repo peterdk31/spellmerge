@@ -40,6 +40,8 @@ const BLOW_LASTS: int = 12
 ## How far past a blow's edge they walk (its own size with it), and how near him they walk round him.
 const CLEAR_BY: float = 16.0
 const KEEPS_OFF: float = 50.0
+## A beam is marked on the plan as points so far apart.
+const BEAM_STEP: float = 6.0
 
 
 ## A seat that walks a list of ways, one each `PlannerScript.STEP` ticks.
@@ -86,6 +88,9 @@ var _by: Dictionary[String, int] = {}
 var _all_round: float = 0.0
 var _tick_node: Node = null
 var _casts: bool = false
+## How many holes the floor of the plan has of those that gave way, and how far off their edge it walks (px).
+var _gone: int = -1
+const EDGE: float = 2.0
 
 
 func read_arg(name: String, value: String) -> void:
@@ -108,8 +113,7 @@ func play() -> void:
 			if not GrownScript.grow(_wizards[seat], FAN, 0):
 				fail("P%d has no build" % (seat + 1))
 	EventBus.of(root).hit_landed.connect(_on_perfect_hit)
-	var grid: RoomGrid = _boss.projectiles.grid()
-	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
+	_lay_floor()
 	_tick_node.set_physics_process(false)
 	for hand in _boss.caster.staff_count:
 		var sense: CastSense = _boss.caster.next_cast_sense(hand)
@@ -174,6 +178,7 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	var longest: int = LEG + FAIR
 	for plan in PLANS + POLICIES:
 		_restore(here)
+		_lay_floor()
 		var heart: Vector2 = _boss.place()
 		var feet := PackedVector2Array()
 		for wizard in _wizards:
@@ -205,6 +210,25 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	leg.before = here
 	leg.ways = best
 	return leg
+
+
+## The floor as it can be walked on, without what is about to give way (`FloorBreaks`): read anew as that changes.
+func _lay_floor() -> void:
+	var breaks: FloorBreaks = (root.get_node("Flow") as Object).get("floor_breaks")
+	var goes: Array[Rect2] = []
+	var biome: BiomeWorld = (root.get_node("Flow") as Object).get("biome")
+	for row in breaks.rooms.size():
+		var how: FloorBreak = breaks.breaks[row]
+		for n in how.holes.size():
+			if how.falls_at[how.pieces[n]] - breaks.clocks[row] < FAR_AHEAD / 60.0:
+				goes.append(Rect2(how.holes[n].position + biome.room_rect(breaks.rooms[row]).position, how.holes[n].size))
+	if goes.size() == _gone and _planner.wide > 0:
+		return
+	_gone = goes.size()
+	var grid: RoomGrid = _boss.projectiles.grid()
+	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
+	for hole: Rect2 in goes:
+		_planner.shut(hole.grow(EDGE))
 
 
 ## The blow he winds up now: from how near and how far it strikes (ZERO: none).
@@ -281,6 +305,13 @@ func _run_ways(ways: Array[PackedInt32Array], ticks: int, looks: bool) -> void:
 			for mark: Vector4 in _reader.marks:
 				if mark.w <= 4.0:
 					shots.append_array([mark.x, mark.y, mark.z])
+			for beam: PackedFloat32Array in _reader.beams.values():
+				var from := Vector2(beam[0], beam[1])
+				var to := Vector2(beam[2], beam[3])
+				var points: int = ceili(from.distance_to(to) / BEAM_STEP)
+				for point in points + 1:
+					var on: Vector2 = from.lerp(to, float(point) / maxi(points, 1))
+					shots.append_array([on.x, on.y, beam[4]])
 			_planner.saw(shots)
 
 

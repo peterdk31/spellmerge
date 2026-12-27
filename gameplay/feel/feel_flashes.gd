@@ -457,11 +457,11 @@ func _place_on_tip(slot: int) -> void:
 	if seen == null:
 		return
 	var actor: int = _flash_tip[slot]
-	var tip: Vector2 = seen.call("aim_origin_of", actor)
-	var way: Vector2 = seen.call("aim_of", actor)
+	var tip: Vector2 = SpellsView.cast_from(seen, actor, _flash_wind[slot])
+	var way: Vector2 = SpellsView.cast_along(seen, actor, _flash_wind[slot])
 	if not tip.is_finite() or not way.is_finite() or way.is_zero_approx():
 		return
-	tip = feel._job_casts.drawn_tip(actor, tip)
+	tip = feel._job_casts.drawn_tip(actor, tip, _flash_wind[slot])
 	_flash_at[slot] = (tip + feel._flash_offset[slot].rotated(way.angle())).round()
 	var turns: int = _flash_tip_way[slot]
 	if turns == TIP_ALONG:

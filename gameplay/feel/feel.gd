@@ -747,6 +747,8 @@ var _entrance_look: EntranceLook = null
 var _burials: Burials = null
 ## The night a boss brings (`PhaseLook.night`).
 var _boss_night: BossNight = BossNight.new()
+## The players' rings under a boss that can cover them.
+var _party_rings: PartyRings = null
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
 ## Bodies that got up again as ghosts (`ghost_look.gd`).
@@ -839,6 +841,7 @@ var _locks: LockLooksScript = null
 var _gate_bands: GateBandLooksScript = null
 ## The islands across a gap: wards, plates, bridges, keepers (`isle_looks.gd`, docs/milestones/across-the-void.md).
 var _isles: IsleLooksScript = null
+var _floor_break_look: FloorBreakLook = null
 ## The puzzle rooms' boards (`puzzle_looks.gd`, open-world OW6).
 var _puzzles: PuzzleLooksScript = null
 ## The Magician's rooms (`trick_looks.gd`, docs/milestones/magician.md).
@@ -1406,6 +1409,8 @@ func _ready() -> void:
 	_stopped_time_look.air_z = MOTE_Z
 	_stopped_time_look.play_cue = _play_look_cue
 	add_child(_stopped_time_look)
+	_party_rings = PartyRings.new()
+	add_child(_party_rings)
 	# Before the lanes, so a move's lane on the same floor lies over what an earlier one swept.
 	_sweeps = SweepLookScript.new(MARK_Z)
 	_sweeps.play_cue = _play_look_cue
@@ -1573,6 +1578,12 @@ func _ready() -> void:
 	_isles.view_boxes = _spectacle.view_boxes()
 	add_child(_isles)
 	_isles.bind(events)
+	_floor_break_look = FloorBreakLook.new()
+	_floor_break_look.play_cue = _play_look_cue
+	add_child(_floor_break_look)
+	# Under the marks of the fight that lie on it.
+	move_child(_floor_break_look, 0)
+	_floor_break_look.bind(events)
 	_puzzles = PuzzleLooksScript.new()
 	_puzzles.name = "PuzzleLooks"
 	_puzzles.view_boxes = _spectacle.view_boxes()
@@ -2108,6 +2119,8 @@ func step(real_delta: float) -> void:
 		_last_foe.step(_actor_table())
 		_boss_night.step(_actor_view(), _burials, real_delta)
 		_spectacle.set_night(_boss_night.night)
+		_floor_break_look.step(real_delta, _boss_night.night)
+		_party_rings.step(_actor_view(), _boss_night.night, real_delta)
 		_entrance_look.step(_actor_table(), real_delta, _burials)
 		if _boss_night.night > 0.0:
 			# After it: a burial lets the lamps burn low nearer by, and the night is still out there.

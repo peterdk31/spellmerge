@@ -12,7 +12,8 @@ extends ActorComponent
 ##   (its slam and the burn its hit puts on too; not its contact damage nor its heals).
 ## - `cast_at_most`, `returned_at_most`: the most one cast of it, and the shots it turned back, take from one body
 ##   (Combat's `HarmCaps`).
-## - `spares_itself`: its own spells do it no harm (Combat's `_spares`).
+## - `spares_itself`: its own spells do it no harm (Combat's `_spares`), and its shots fly on through it: nobody hides
+##   from its patterns behind it (`ProjectileManager.set_pass_actor`).
 ## - `mass`: a shove on it (Combat's knockback, a pull) is divided by it.
 ## - `spell_scale`: × the radius of its spells, built into its staffs (`Caster`), so a change
 ##   asks its caster to build them again (`apply` says so).
@@ -57,6 +58,25 @@ func setup(owner_actor: Actor) -> void:
 		taken = true
 
 
+func attach() -> void:
+	_pass_itself(spares_itself)
+
+
+func detach() -> void:
+	if spares_itself:
+		_pass_itself(false)
+
+
+## Its spells pass through its own body from now on, or (its id is another's soon) through nobody.
+func _pass_itself(on: bool) -> void:
+	if actor.projectiles == null or not is_instance_valid(actor.projectiles) or actor.id < 0:
+		return
+	if on:
+		actor.projectiles.set_pass_actor(actor.id, actor.id)
+	elif actor.projectiles.spared_by(actor.id) == actor.id:
+		actor.projectiles.set_pass_actor(actor.id, -1)
+
+
 ## The stats the body enters play with: its enemy's, else its prop's, else `base` (null: defaults).
 func source() -> ActorStats:
 	if actor != null and actor.data != null and actor.data.stats != null:
@@ -90,6 +110,8 @@ func apply(from: ActorStats) -> bool:
 		for st in CombatScript.STATUS_COUNT:
 			resist[st] = from.resist_of(CombatScript.STATUSES[st]) if st != CombatScript.ST_FREEZE else 0.0
 		resist[POSSESS] = from.resist_of(&"possess")
+	if actor != null:
+		_pass_itself(spares_itself)
 	return spell_scale != scale_was
 
 

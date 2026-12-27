@@ -1424,7 +1424,7 @@ func _start_hub(player: int, party: PartyLoadout = null) -> void:
 ## there (`run_foreseen`): as the hub stands, as the switch chooses another run and as a seat comes or
 ## goes. Not under a test script (`loading_enabled`), which starts its runs as it likes.
 func _foresee_from_hub() -> void:
-	if loading_enabled and mode == MODE_HUB and state == State.RUNNING and not departure.is_under_way():
+	if loading_enabled and mode == MODE_HUB and state == State.RUNNING and not departure.is_under_way() and not _joined_players().is_empty():
 		_foresee_run()
 
 

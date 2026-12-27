@@ -269,9 +269,10 @@ func _on_run_foreseen(run_id: StringName, players: int) -> void:
 	_make_ahead()
 
 
-## The hub's meta changed (a purchase, a pact, a perk): the next run's world may be another.
+## The hub's meta changed (a purchase, a pact, a perk): the next run's world may be another. Told in a run too
+## (a snapshot of one restored in the hub): none is made there.
 func _on_hub_meta_told(_meta: RunMeta) -> void:
-	if _foreseen_run != &"":
+	if _foreseen_run != &"" and map == null:
 		_make_ahead()
 
 

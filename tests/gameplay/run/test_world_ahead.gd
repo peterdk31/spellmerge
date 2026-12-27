@@ -144,30 +144,47 @@ func test_each_change_told_makes_the_world_anew() -> void:
 	check(not ahead.is_kept(), "nothing foreseen in a run: a meta told makes none")
 
 
-## However often it is told, one worker makes the worlds, and the last told is the one made.
+## However often it is told while the worker is at work, no second one is asked for, and the last told is the
+## one made. The worker is stood in for: at work already, by its own word (`_working`).
 func test_one_worker_at_the_most() -> void:
 	if not WorldAhead.can():
 		return
 	var ahead: WorldAhead = run.get(&"_ahead")
-	events.run_foreseen.emit(&"crypt", 1)
-	var task: int = ahead.get(&"_task")
+	ahead.forget()
+	ahead.set(&"_working", true)
 	for k in 6:
 		events.run_foreseen.emit(&"crypt", 1 + k % 4)
-		var now: int = ahead.get(&"_task")
-		check(now == task or WorkerThreadPool.is_task_completed(now) or ahead.get(&"_working"), "told %d times" % (k + 2))
-		if now != task:
-			task = now
+		check_equal(ahead.get(&"_task"), -1, "told %d times: no task of its own" % (k + 1))
+		check((ahead.get(&"_next") as WorldAhead.Job).players == 1 + k % 4, "the worker's next is the last told")
+	ahead.set(&"_working", false)
+	events.run_foreseen.emit(&"crypt", 3)
+	check(int(ahead.get(&"_task")) >= 0, "none at work: one is asked for")
+	events.run_foreseen.emit(&"crypt", 2)
 	var made: WorldMap = ahead.take(&"crypt", _next_sim(), 2)
 	check(made != null and made.is_made(), "the last told is made whole")
+
+
+## A run's own meta told again (a snapshot of a run restored by a machine that stood in the hub).
+func test_a_meta_told_in_a_run_makes_none() -> void:
+	if not WorldAhead.can():
+		return
+	var ahead: WorldAhead = run.get(&"_ahead")
+	_map_begun()
+	run.set(&"_foreseen_run", &"crypt")
+	events.hub_meta_told.emit(RunMeta.new())
+	check(not ahead.is_kept(), "none in a run")
+	run.set(&"_foreseen_run", &"")
 
 
 func test_a_world_given_up_stops_soon_and_is_no_world() -> void:
 	var registry: Node = root.get_node("Registry")
 	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
 	var sim: SimApart = SimApart.of_seed(3)
+	var content := registry.call(&"run_content") as RunContent
+	var shapes := registry.call(&"run_shapes", crypt) as Dictionary
 	sim.give_up()
 	var from: int = Time.get_ticks_msec()
-	var made: WorldMap = WorldGenerator.generate(crypt, registry.call(&"run_content"), registry.call(&"run_shapes", crypt), sim, 2)
+	var made: WorldMap = WorldGenerator.generate(crypt, content, shapes, sim, 2)
 	check(not made.is_made(), "not made")
 	check(Time.get_ticks_msec() - from < 500, "and soon: %d ms" % (Time.get_ticks_msec() - from))
 

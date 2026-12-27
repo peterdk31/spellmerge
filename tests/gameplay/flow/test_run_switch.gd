@@ -214,6 +214,8 @@ func test_the_hub_says_which_run_comes_and_each_change_of_it() -> void:
 	flow.loading_enabled = false
 	flow.loading = null
 	busy.free()
+	# The seed dealt ahead goes: a later test may seed its own.
+	root.get_node("Frames").call("next_run_seed")
 
 
 func test_three_runs_step_in_the_order_of_their_ids() -> void:

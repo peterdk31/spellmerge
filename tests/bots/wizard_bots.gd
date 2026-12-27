@@ -187,15 +187,15 @@ func _on_dealt(caster: int, target: Node, amount: float, _at: Vector2) -> void:
 		_wizards[seat].health.heal(1000.0)
 
 
-func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
+func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, shot: int, card: StringName) -> void:
 	var seat: int = _wizards.find(target)
 	if seat < 0 or by != _boss.id or amount <= 0.0:
 		return
-	var brain: AIBrain = (_boss.controller as AIController).brain
-	var plan: AttackPlan = AIAttackPlans.current(brain) if brain.state == AIBrain.State.ATTACK else null
 	var what: String = "%s %s" % [kind, card]
 	_by[what] = snappedf(_by.get(what, 0.0) + amount, 0.1)
-	if plan != null and kind == &"shot" and _boss.phases.current == 1 and brain.attack_next == 5:
+	var tag: int = _boss.projectiles.get_tag_of(shot)
+	if SpellTag.is_spell_tag(tag) and SpellTag.caster_of(tag) != by:
+		# It keeps the tag of who cast it first.
 		if _tick - _back_from[seat] > 240:
 			_back_from[seat] = _tick
 			_back[seat] = 0.0

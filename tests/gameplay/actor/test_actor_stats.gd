@@ -137,6 +137,8 @@ func test_a_most_for_a_cast_and_for_what_it_turned_back_holds_in_combat() -> voi
 	check(is_equal_approx(_hit_by(body.id, _tag(body), other), plain), "the first hit of a cast whole")
 	check(is_equal_approx(_hit_by(body.id, _tag(body), other), plain * 0.5), "the second up to the most")
 	check_equal(_hit_by(body.id, _tag(body), other), 0.0, "then no more")
+	_world.combat.step(2.0)
+	check(is_equal_approx(_hit_by(body.id, _tag(body), other), plain), "and whole again once that cast is over")
 	# A shot it turned back hits in its name and keeps its first caster's tag (`deflect_shot`).
 	var first: Actor = _caster([&"bolt"], null, Vector2(0.0, 200.0))
 	body.stats.returned_at_most = plain * 0.25

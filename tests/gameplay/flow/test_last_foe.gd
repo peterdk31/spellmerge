@@ -109,6 +109,18 @@ func test_he_comes_where_the_last_one_fell_and_everybody_gets_up() -> void:
 	check(is_equal_approx(foe.health.max_health, foe.data.max_health * (1.0 + foe.data.health_per_player) * deep), "his health is for two, as deep in a run: %s" % foe.health.max_health)
 
 
+## Everybody down while he is on his way: they get up for him, however long after the fall it was.
+func test_nobody_loses_the_run_before_he_stands() -> void:
+	_play(1)
+	_down(0)
+	_run_until(_stands, 900)
+	check_equal(flow.last_foe.stage, LastFoe.Stage.FIGHTS, "he stands")
+	check_equal(decided, [] as Array[bool], "nothing was lost")
+	check(not _wizard(0).is_down(), "on their feet")
+	_run_until(func() -> bool: return not decided.is_empty(), 240)
+	check_equal(decided, [] as Array[bool], "nor is it lost afterwards")
+
+
 func test_the_run_is_lost_to_him() -> void:
 	_play(1)
 	_run_until(_stands, 600)

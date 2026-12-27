@@ -11,6 +11,9 @@ extends "res://tests/support/screenshot.gd"
 
 const BotScript := preload("res://bench/bots/bot.gd")
 
+## The frames drawn before a picture.
+const DRAWN: int = 20
+
 var _flow: Node = null
 var _boss: Actor = null
 var _wizard: Actor = null
@@ -100,9 +103,11 @@ func play() -> void:
 	var brain: AIBrain = (_boss.controller as AIController).brain
 	var was: AIBrain.State = brain.state
 	for i in roundi(_seconds * 60.0):
+		# Only the frames just before a picture are drawn (it needs --fixed-fps, and no GPU particles).
+		RenderingServer.render_loop_enabled = _is_drawn(_tick + 1)
 		await physics_frame
 		_tick += 1
-		if _shoot.has(_tick / 60.0):
+		if _is_drawn(_tick) and not _is_drawn(_tick + 1):
 			await shot("wizard_fight_%d_%d" % [_phase, _tick])
 		_wizard.health.heal(1000.0)
 		var way: Vector2 = (_wizard.place() - _boss.place()).normalized()
@@ -110,6 +115,13 @@ func play() -> void:
 		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
 			say("attack %d (step %d) at %s, player %.0f off" % [brain.attack_next, brain.attack_step, _boss.place().round(), _boss.place().distance_to(_wizard.place())])
 		was = brain.state
+
+
+func _is_drawn(tick: int) -> bool:
+	for at: float in _shoot:
+		if tick <= roundi(at * 60.0) and tick > roundi(at * 60.0) - DRAWN:
+			return true
+	return false
 
 
 ## The Favourite.

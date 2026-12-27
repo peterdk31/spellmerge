@@ -2,9 +2,10 @@ class_name HarmCaps
 extends RefCounted
 ## The most one body takes from one cast of another, and from the shots that other turned back at it
 ## (`ActorStats.cast_at_most`, `returned_at_most`; docs/milestones/wizard-boss.md: "One cast never costs one player more
-## than 35"): of what strikes within CAST_SECONDS, so a second step onto what it left lying counts anew. Combat asks it of every hit (`left_of`). A hit goes on a row of its attacker, its victim and what it came
-## by: a staff of the attacker's, or what it did not cast itself. The row's time runs from its first hit; once it is
-## over the next hit starts it anew. State (hashed, in snapshots); a body with no cap costs one look and no row.
+## than 35"): of what strikes within CAST_SECONDS, so a second step onto what it left lying counts anew. Combat asks it
+## of every hit (`left_of`). A hit goes on a row of its attacker, its victim and what it came by: a staff of the
+## attacker's, or what it did not cast itself. The row's time runs from its first hit; once it is over the next hit
+## starts it anew. State (hashed, in snapshots); a body with no cap costs one look and no row.
 
 const ActorsScript := preload("res://core/actors/actors.gd")
 

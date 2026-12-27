@@ -63,6 +63,11 @@ func is_beaten() -> bool:
 	return stage == Stage.FELL
 
 
+## Whether nobody can lose the run now: it is on its way, and everybody gets up for it, or it has fallen.
+func is_safe() -> bool:
+	return stage == Stage.COMES or stage == Stage.FELL
+
+
 func clear() -> void:
 	stage = Stage.NONE
 	ticks = 0

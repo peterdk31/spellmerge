@@ -246,11 +246,11 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 1,700, times the run's depth | plus 50%, as the Favourite |
+| His health | 1,700, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 11,800 for two and 19,600 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |
-| A fallen player | the run is lost | can be helped up as always, but not during a big pattern |
+| A fallen player | the run is lost | can be helped up as always, but not while his health waits in a big pattern |
 
 ## His sigils
 

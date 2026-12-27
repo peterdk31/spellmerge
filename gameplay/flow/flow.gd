@@ -1937,9 +1937,9 @@ func _answer_fall(room: int, at: Vector2) -> void:
 
 
 ## True while everyone down ends the run: in a run under way (never in the hub, where a fall costs
-## nothing, nor once the run's ending has begun: it is won).
+## nothing, nor once the run's ending has begun: it is won; nor while the boss after the last is on its way).
 func _can_be_lost() -> bool:
-	return state == State.RUNNING and mode == MODE_RUN and not ending.opened and not last_foe.is_beaten()
+	return state == State.RUNNING and mode == MODE_RUN and not ending.opened and not last_foe.is_safe()
 
 
 func _on_player_downed(player: int) -> void:

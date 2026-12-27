@@ -451,6 +451,9 @@ class Layout:
 		var before: int = last - 1
 		var home: int = _home_of(before, last, parents[before], style)
 		for again in LAST_TRIES:
+			if sim.is_given_up():
+				# Nobody waits for it (`WorldAhead`).
+				break
 			mark.put_back(self)
 			remade[before] += 1
 			if _place(before, parents[before], home, rules) != "":

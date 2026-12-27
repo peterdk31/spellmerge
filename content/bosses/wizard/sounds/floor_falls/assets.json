@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/floor_falls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/floor_falls/floor_falls.sound.json",
+			"recipe_hash": "sha256:b73626e8b41bb94d6a74b08c321f8f478c4f699eb844b7c3d762344c10952ebd",
+			"audio_hash": "sha256:c9d145ee2105b54481c3ac792e14a5fd978fc9f3e80c1c34e619dccde6a6c383",
+			"loudness": -16.0,
+			"peak": -2.3
+		},
+		{
+			"path": "content/bosses/wizard/sounds/floor_falls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/floor_falls/floor_falls.sound.json",
+			"recipe_hash": "sha256:b73626e8b41bb94d6a74b08c321f8f478c4f699eb844b7c3d762344c10952ebd",
+			"audio_hash": "sha256:dd4c8c29ab95ca55af38f3323e7990fd7f021c77ec3950a8e04f4052d6eb036c",
+			"loudness": -16.0,
+			"peak": -3.2
+		},
+		{
+			"path": "content/bosses/wizard/sounds/floor_falls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/floor_falls/floor_falls.sound.json",
+			"recipe_hash": "sha256:b73626e8b41bb94d6a74b08c321f8f478c4f699eb844b7c3d762344c10952ebd",
+			"audio_hash": "sha256:09866dd67ae138fa4053516733cc7517124eeedf23e6e8073c5c7a423b2b9190",
+			"loudness": -16.0,
+			"peak": -2.5
+		}
+	]
+}

@@ -75,6 +75,9 @@ var _by: Dictionary[String, int] = {}
 ## How far his widest blow without a hollow middle reaches.
 var _all_round: float = 0.0
 var _tick_node: Node = null
+## How many holes the floor of the plan has of those that gave way, and how far off their edge it walks (px).
+var _gone: int = -1
+const EDGE: float = 2.0
 
 
 func read_arg(name: String, value: String) -> void:
@@ -91,8 +94,7 @@ func play() -> void:
 		_walks.append(Walk.new())
 		root.get_node("Frames").call("set_source", seat, _walks[seat])
 	EventBus.of(root).hit_landed.connect(_on_perfect_hit)
-	var grid: RoomGrid = _boss.projectiles.grid()
-	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
+	_lay_floor()
 	_tick_node.set_physics_process(false)
 	for hand in _boss.caster.staff_count:
 		var sense: CastSense = _boss.caster.next_cast_sense(hand)
@@ -152,6 +154,7 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	var longest: int = LEG + FAIR
 	for plan in PLANS + POLICIES:
 		_restore(here)
+		_lay_floor()
 		var heart: Vector2 = _boss.place()
 		var feet := PackedVector2Array()
 		for wizard in _wizards:
@@ -183,6 +186,25 @@ func _find_leg(here: Snapshot, ahead: int) -> Leg:
 	leg.before = here
 	leg.ways = best
 	return leg
+
+
+## The floor as it can be walked on, without what is about to give way (`FloorBreaks`): read anew as that changes.
+func _lay_floor() -> void:
+	var breaks: FloorBreaks = (root.get_node("Flow") as Object).get("floor_breaks")
+	var goes: Array[Rect2] = []
+	var biome: BiomeWorld = (root.get_node("Flow") as Object).get("biome")
+	for row in breaks.rooms.size():
+		var how: FloorBreak = breaks.breaks[row]
+		for n in how.holes.size():
+			if how.falls_at[how.pieces[n]] - breaks.clocks[row] < FAR_AHEAD / 60.0:
+				goes.append(Rect2(how.holes[n].position + biome.room_rect(breaks.rooms[row]).position, how.holes[n].size))
+	if goes.size() == _gone and _planner.wide > 0:
+		return
+	_gone = goes.size()
+	var grid: RoomGrid = _boss.projectiles.grid()
+	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
+	for hole: Rect2 in goes:
+		_planner.shut(hole.grow(EDGE))
 
 
 ## The blow he winds up now: from how near and how far it strikes (ZERO: none).

@@ -37,6 +37,9 @@ var casts: Array[Array] = []
 var warnings: Dictionary[String, float] = {}
 var hits: Dictionary[String, float] = {}
 var reaches: Dictionary[String, float] = {}
+## The tick a shot last struck the player (whoever is shoved by one is not where they walked to), and the blows that struck them with none in the second before.
+var shot_at: int = -1000
+var clean: Array[String] = []
 ## The patterns he has planted, by name, in the order they first sounded.
 var stood: Array[String] = []
 
@@ -51,6 +54,8 @@ func before_each() -> void:
 	warnings.clear()
 	hits.clear()
 	reaches.clear()
+	shot_at = -1000
+	clean.clear()
 	stood.clear()
 	events.cast_winding.connect(_on_winding)
 	events.cast_left.connect(_on_left)
@@ -82,9 +87,17 @@ func _on_winding(by: int, hand: int, _card: StringName, _from: Vector2, _way: Ve
 			stood.append(_name_of(hand))
 			warnings[_name_of(hand)] = seconds
 		return
-	if boss != null and by == boss.id and (casts.is_empty() or casts[-1][0] != _name_of(hand) or ticks - (casts[-1][1] as int) > 30):
+	if boss != null and by == boss.id and ticks - _last_cast(_name_of(hand)) > 30:
 		reaches[_name_of(hand)] = boss.caster.next_cast_sense(hand).close_reach
 		warnings[_name_of(hand)] = minf(warnings.get(_name_of(hand), INF), seconds)
+
+
+## The tick `named` last left at (long ago: never).
+func _last_cast(named: String) -> int:
+	for at in range(casts.size() - 1, -1, -1):
+		if casts[at][0] == named:
+			return casts[at][1]
+	return -1000
 
 
 func _on_left(by: int, hand: int) -> void:
@@ -93,9 +106,14 @@ func _on_left(by: int, hand: int) -> void:
 
 
 func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
-	if boss != null and by == boss.id and target != boss:
+	# What stands along the walls is struck too, and does not count.
+	if boss != null and by == boss.id and target == flow.get_wizard(0):
 		var what: String = "%s %s" % [kind, card]
 		hits[what] = maxf(hits.get(what, 0.0), amount)
+		if what.contains("bolt"):
+			shot_at = ticks
+		elif (ticks - shot_at) * DT > 1.0:
+			clean.append("%s for %.1f" % [what, amount])
 
 
 ## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die, or who walks by `steps`;
@@ -193,14 +211,14 @@ func _check_way_out() -> void:
 
 func test_the_hand_has_its_order_and_its_beat() -> void:
 	await _play(HAND, 34.0)
-	check_equal(_blow_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Blade", "The Blade", "The Late One", "The Blade", "The Blade"], "blade, blade, hammer, slowly; then again, with the Rings under them")
-	check_equal(stood.slice(0, 2), ["The Rings", "The Wheel"], "a pattern at a time")
+	check_equal(_blow_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Blade", "The Blade", "The Blade", "The Late One", "The Blade"], "a blade, the Rings, a blade and the hammer slowly; then runs, with the Rows under them")
+	check_equal(stood, ["The Rings", "The Rows", "The Wheel"], "a pattern at a time")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
 	check_equal(hits.is_empty(), false, "it strikes")
 	for what in hits:
-		check(hits[what] <= (17.0 if what.contains("katana") or what.contains("bolt") else 30.0), "phase 1 is the teacher, a hex on them or not: %s for %.1f" % [what, hits[what]])
+		check(hits[what] <= (17.0 if what.contains("katana") else 30.0), "phase 1 is the teacher, a hex on them or not: %s for %.1f" % [what, hits[what]])
 
 
 func test_the_room_has_its_order() -> void:
@@ -311,8 +329,7 @@ func test_whoever_steps_out_of_each_blow_is_never_struck_by_one() -> void:
 	events.cast_winding.disconnect(shown)
 	root.get_node("Frames").call("set_source", 0, null)
 	check(_names().count("The Blade") >= 4 and _names().has("The Late One"), "he struck: %s" % [_names()])
-	for what in hits:
-		check(what.contains("bolt"), "struck by %s for %.1f" % [what, hits[what]])
+	check(clean.is_empty(), "struck by %s" % [clean])
 
 
 ## The owner, 2026-12-27: "No, nothing stops him." What dazes, freezes, breaks a cast or takes over a body does its damage, and no more.

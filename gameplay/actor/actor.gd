@@ -1694,7 +1694,8 @@ func _land() -> void:
 			die(fell_by)
 		return
 	var at: Vector2 = ground
-	if not has_ground:
+	if not has_ground or (projectiles != null and projectiles.grid().is_hole(ground)):
+		# None yet, or its ground has given way since (`FloorBreak`).
 		at = projectiles.grid().nearest_ground(place(), wall_radius(), hovers()) if projectiles != null else place()
 	set_place(at)
 	stand_clear()

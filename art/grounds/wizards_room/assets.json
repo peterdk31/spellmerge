@@ -1,6 +1,24 @@
 {
 	"assets": [
 		{
+			"path": "art/grounds/wizards_room/wizards_room_break@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/floor_break.py, over tools/ground_shape.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.break.json)",
+			"prompt": "What a fight tears out of the wizard's floor: the hole in the carpet grown wide, and four more round it, broken stone lips, shafts going down in courses into a cold blue storey, at 2x detail."
+		},
+		{
+			"path": "art/grounds/wizards_room/wizards_room_break_map.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (tools/floor_break.py, a procedural generator, from content/rooms/castle/wizards_room/wizards_room.break.json)",
+			"prompt": "Which piece of the breaking floor each pixel falls with: data, never drawn."
+		},
+		{
 			"path": "art/grounds/wizards_room/wizards_room_ground_floor.png",
 			"origin": "ai",
 			"author": "Claude",

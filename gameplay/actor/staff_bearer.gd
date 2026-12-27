@@ -64,6 +64,8 @@ const FLOOR_FAR: float = 160.0
 const FLOOR_GOES: float = 7.0
 ## Its edge is drawn over the spells' light and what that leaves dark, and under every flash (Feel's `MOTE_Z`).
 const RIM_Z: int = 16
+## The group they are in while in the tree (Feel's `PartyRings`).
+const GROUP: StringName = &"staff_bearers"
 ## Whoever stands behind it is seen through its robe, and whoever is under the staff through that: how near one has to be to its middle (px), how quickly that comes (a second).
 const HIDES: Vector2 = Vector2(130.0, 196.0)
 const LETS_SEE: float = 5.0
@@ -175,6 +177,10 @@ var _sunk_at: float = 0.0
 var _heave: float = 0.0
 var _heaves: float = 0.0
 var _last: BearerGesture = null
+
+
+func _enter_tree() -> void:
+	add_to_group(GROUP)
 
 
 func take_phase(look: PhaseLook, at_once: bool = false) -> void:

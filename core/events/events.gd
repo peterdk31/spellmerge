@@ -601,6 +601,14 @@ signal props_set_requested(actor: int, props: PhaseProps, phase: int)
 ## `actor`'s room run by `tides`, one after another in turn, the first `RoomTide.LEAVE` seconds after the sea is still, until it dies or others are called. Heard
 ## by the tide area (nothing in a room that has no tide of its own).
 signal tides_called(actor: int, tides: Array[RoomTide])
+## Sender: actor (a body's `Phases` as a phase starts, `EnemyPhase.breaks`). The floor of the body `actor`'s room begins
+## to give way as `how` says. Heard by flow.
+signal floor_break_requested(actor: int, how: FloorBreak)
+## Sender: flow (`FloorBreaks`). The floor of room `room`, whose corner is `at` (world pixels), gives way as `how` says and
+## has done so for `seconds`: sent as it begins, as a piece cracks or falls, and
+## after a restore. Room -1 (the rest empty): every one forgotten.
+## For the view only. Heard by feel.
+signal floor_breaks_shown(room: int, how: FloorBreak, at: Vector2, seconds: float)
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
 ## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
 ## still to come do not. Heard by flow.

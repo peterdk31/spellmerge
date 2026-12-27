@@ -9,13 +9,15 @@ extends Node2D
 const VIEW_ONLY: bool = true
 
 ## So many places are kept, so many of them a frame (a swing turns far in one).
-const KEPT: int = 32
-const A_FRAME: int = 4
+const KEPT: int = 96
+const A_FRAME: int = 8
 ## Seconds a place shows, and the part of the staff that smears (px from the hand).
-const SHOWS: float = 0.13
+const SHOWS: float = 0.2
+## How fast a swing begins to smear and smears whole (radians a second).
+const FAST: Vector2 = Vector2(6.0, 14.0)
 const EDGE: Color = Color(1.0, 0.97, 0.80)
 const BODY: Color = Color(1.0, 0.76, 0.28)
-const CLEAR: float = 0.62
+const CLEAR: float = 0.82
 
 ## From the staff's hand: how near and how far it smears (art px).
 var near: float = 70.0
@@ -45,6 +47,9 @@ func _init() -> void:
 
 ## The staff's hand is at `at`, turned by `turned`, `delta` seconds on; `strong` how fast it goes (0 to 1).
 func step(at: Vector2, turned: float, strong: float, delta: float) -> void:
+	# A swing under way that is this fast smears whole, whatever its trail has come to.
+	if strong > 0.0 and delta > 0.0:
+		strong = maxf(strong, smoothstep(FAST.x, FAST.y, absf(angle_difference(_was_turned, turned)) / delta))
 	_shows = strong > 0.0
 	for i in KEPT:
 		_age[i] += delta

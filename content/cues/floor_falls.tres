@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"floor_falls"
+sound = &"floor_falls"
+shake = 0.6
+kick = 4.0
+kick_way = &"down"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "count": 54, "colours": &"surface", "radius": 58.0, "spread": 360.0, "up": 0.8}, {"part": &"motes", "kind": &"surface", "count": 40, "radius": 52.0, "spread": 360.0, "up": 2.2}, {"part": &"motes", "kind": &"chip", "count": 30, "radius": 54.0, "spread": 360.0, "up": 2.4, "color": Color(0.36, 0.24, 0.2, 1)}])

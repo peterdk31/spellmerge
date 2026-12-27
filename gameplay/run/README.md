@@ -53,6 +53,8 @@ The other kind of run, tried beside the world run: rooms in rows, joined by door
 | Crypt, 2 biomes, measured with the first | 526 MB | 0.84 M cells | 54 Mpx² |
 | Crypt, 2 biomes, measured with the second | 522 MB | 0.90 M cells | |
 
+  With the wizard's castle as a fifth level (2026-12-27, seeds 0 and 1, before and after by turns): 94 rooms become 108, 692 MB 737 MB, 2.61 M cells 3.18 M, the longest start tick 2.6 s 2.8 s, a snapshot's bytes 8.6 MB 8.8 MB.
+
   The rest over the world run is not the grid's: the cells are nearly as few. The mist's and the floor marks' masks are a room's each, so they do not grow with the world.
 - **The folk's cage** (CH4): in a boss's room, the Wright's in the first level's, every other folk's in the last's that cages at all (`FolkCages.chamber_for`; the kinds are the level's own `ChamberRules.cage_kinds`, not the folk's).
 - **The mini boss halfway** (the owner, 2026-12-24): a level's middle row is one room, a mini boss's (`ChamberRules.mini_boss_row`, `mini_boss_kind`), so every door of the row before leads to it; the mini boss is the level's biome's own, or one that stands in (`RoomKind.home_first`, `RunContent.mini_boss_pool`).

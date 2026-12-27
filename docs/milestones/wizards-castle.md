@@ -469,6 +469,16 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 - **Nobody hangs over the hole** as the ending begins, in either kind of run: a wizard falling into it, dashing or hovering over it, or down over it as the game stands is stood beside it, and pays nothing (`Actor.stand_off_holes`).
 - **No folk is caged in it:** the cage stood in the last level's boss room, and the ending begins there as the boss falls. It stays with the Shears, where it was (`ChamberRules.cage_kinds` empty in the castle).
 
+**Whole chamber runs, played by computer players** (`tests/bots/playtest.gd --run=chambers --grown --sturdy=1000`, kept alive with 1,000 health, so this says how long a run takes and not how hard it is). Game time, 2026-12-27; no downs and no errors in any:
+
+| Players | Seed | The Shears fell, where the run ended before | Whole run | The castle and its ending | Of it the pair, the Rod, the Favourite |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 9 | 22:16 | 33:12, won | 10:48 | 1:23, 1:25, 3:18 |
+| 2 | 6 | 20:26 | 30:49, won | 10:19 | 2:03, 1:19, 2:52 |
+| 4 | 7 | 19:25 | 29:20, won | 9:46 | 2:03, 1:23, 2:44 |
+
+So it adds about ten minutes, a minute of it the ending. The bosses have the fourth step's build before them ("grown" knows four). A lone computer player on seed 4 stopped in the gardens, before and after this step alike: the last foe left was a Topiary asleep, which no spell seeks and which a person wakes by walking past.
+
 **For CS4a, from CS1's test room (both built 2026-12-26).** CS1 was one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 
 - The eyes and the players' rings over the dark went on and off at once at the hall's edge. They fade with the dark (`dark_edges.gd`).

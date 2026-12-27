@@ -1009,7 +1009,8 @@ signal body_washed(target: Node, way: Vector2, speed: float)
 ## Sender: core/loading. Work before playing has begun behind the loading screen (`Loading.run`;
 ## Flow runs `play_tasks` on Play). Heard by hud, which shows the screen until `loading_finished`.
 signal loading_started()
-## Sender: core/loading. `done` of the load's `total` units are done (the screen's bar). Heard by hud.
+## Sender: core/loading; flow, as a departure's world is made. `done` of the load's `total` units are done (the
+## screen's bar). Heard by hud.
 signal loading_progressed(done: int, total: int)
 ## Sender: core/loading. The load is over (done, or cancelled). Heard by hud.
 signal loading_finished()

@@ -192,6 +192,25 @@ func test_a_new_worlds_first_looks_hold_it_down() -> void:
 	check(not _screen.visible, "and it goes up")
 
 
+## A departure's world is made over many frames (2026-12-27): the bar fills as Flow tells how much is, from
+## its first piece (Feel's view settles from then), and never back.
+func test_the_bar_fills_as_a_departures_world_is_made() -> void:
+	_bus.run_departure_changed.emit(true)
+	_screen._on_black(true)
+	_tops(ScreenScript.COVER_FRAMES)
+	check(not (_screen.get(&"_bar") as Control).visible, "nothing to count before the world is begun")
+	_bus.view_settling_changed.emit(true)
+	check((_screen.get(&"_bar") as Control).visible, "its first piece laid, the bar comes in")
+	check_equal(_screen.progress(), 0.0, "empty")
+	_bus.loading_progressed.emit(300, 1000)
+	check_equal(_screen.progress(), 0.3 * ScreenScript.LOAD_SHARE, "as far as the world is made")
+	_bus.world_waiting_changed.emit(true)
+	_bus.loading_progressed.emit(900, 1000)
+	_bus.run_departure_changed.emit(false)
+	check_equal(_screen.progress(), ScreenScript.LOAD_SHARE, "the world stands: the load's part full")
+	check(_screen.is_up(), "still down for its looks")
+
+
 func test_a_worlds_first_looks_never_bring_it_down_alone() -> void:
 	_bus.view_settling_changed.emit(true)
 	check(not _screen.is_up() and not _screen.visible, "a world built with no screen up shows none")

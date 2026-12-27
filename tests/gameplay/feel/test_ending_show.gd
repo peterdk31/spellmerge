@@ -130,3 +130,25 @@ func test_there_is_one_of_him() -> void:
 		check_equal(him.modulate.a, 0.0, "beat %d: nobody sits there while the hand is in the room" % beat)
 	show.room.clear(null)
 	check_equal(him.modulate, Color.WHITE, "put back as it is over")
+
+
+## The one after the last boss (`last_foe_show.gd`): his desk empties as he rises, and he takes up the very staff that fell.
+func test_he_leaves_his_desk_and_takes_up_the_staff_that_fell() -> void:
+	const FoeScript := preload("res://gameplay/feel/ending/last_foe_show.gd")
+	var world := preload("res://tests/gameplay/actor/actor_fixture.gd").new(root)
+	var foe := own(FoeScript.new()) as FoeScript
+	root.add_child(foe)
+	var data: EnemyBase = load("res://content/bosses/wizard/wizard.tres") as EnemyBase
+	var body := data.scene.instantiate() as Actor
+	body.data = data
+	world.add(body, Vector2(300.0, 300.0))
+	foe.step(world.table)
+	check(foe._bearer != null, "his own bearer is found")
+	var him := own(Sprite2D.new()) as Sprite2D
+	foe._desk = him
+	foe.step(world.table)
+	check_equal(him.modulate.a, 0.0, "nobody sits there while he stands")
+	check_equal(foe._bearer.staff_there, 1.0, "with nothing on the floor he has his own")
+	foe.clear()
+	check(foe._bearer == null and foe._desk == null, "another world has none of it")
+	world.free_all()

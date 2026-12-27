@@ -15,6 +15,7 @@ var input: Node
 var events: EventBus
 var decided: Array[bool] = []
 var ended: Array[bool] = []
+var called: Array[StringName] = []
 
 
 func before_each() -> void:
@@ -26,6 +27,8 @@ func before_each() -> void:
 	root.add_child(flow.world_parent)
 	decided.clear()
 	ended.clear()
+	called.clear()
+	events.last_foe_called.connect(_on_called)
 	events.run_outcome_decided.connect(_on_decided)
 	events.run_ended.connect(_on_ended)
 
@@ -33,6 +36,7 @@ func before_each() -> void:
 func after_each() -> void:
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
+	events.last_foe_called.disconnect(_on_called)
 	# A run won asks for the hub: it stands before it is stopped, as the run is.
 	await commands_applied()
 	flow.stop_run()
@@ -47,6 +51,10 @@ func after_each() -> void:
 
 func _on_decided(victory: bool) -> void:
 	decided.append(victory)
+
+
+func _on_called(who: StringName) -> void:
+	called.append(who)
 
 
 func _on_ended(victory: bool) -> void:
@@ -99,6 +107,8 @@ func test_he_comes_where_the_last_one_fell_and_everybody_gets_up() -> void:
 		left += int(flow.projectiles.is_alive(slot))
 	check_equal(left, 0, "what the other had in the air is gone with it")
 	check_equal(decided, [] as Array[bool], "and nothing won")
+	check_equal(called, [FOE] as Array[StringName], "he is called in, once, and the run's rows say so")
+	check_equal((root.get_node("Run").get(&"tally") as RunTally).last_foe, FOE, "in its tally")
 	_run_until(_stands, 600)
 	var foe := flow.last_foe.body as Actor
 	check(foe != null and foe.data.id == FOE, "he stands")

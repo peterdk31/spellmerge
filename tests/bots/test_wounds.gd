@@ -48,3 +48,17 @@ func test_hits_and_quiet_burns() -> void:
 		burnt += loss[0]
 	check(burnt > 0.0, "the burn's ticks are told")
 	check(absf(burnt - (before - wizard.health.health)) < 0.01, "all of them: %s" % burnt)
+
+
+func test_a_wizard_gone_is_watched_no_more() -> void:
+	var wounds := WoundsScript.new()
+	var body := Actor.new()
+	body.health = Health.new()
+	var bodies: Array[Actor] = [body]
+	wounds.step(bodies)
+	check_equal(wounds._watched.size(), 1, "watched")
+	body.health.free()
+	body.free()
+	var none: Array[Actor] = []
+	wounds.step(none)
+	check(wounds._watched.is_empty(), "freed as a run ends: let go of, with no error")

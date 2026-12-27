@@ -16,8 +16,8 @@ const CRUMB: float = 0.001
 signal lost(wizard: Actor, amount: float, by: Actor, burnt: bool)
 
 var _actors: ActorsScript = null
-## By wizard watched: its Watch.
-var _watched: Dictionary[Actor, Watch] = {}
+## By the instance id of a wizard watched (a freed one can be no key): its Watch.
+var _watched: Dictionary[int, Watch] = {}
 
 
 ## One wizard's health as last seen, what of its losses no hit has told of yet, and who set it alight last.
@@ -48,24 +48,25 @@ func hear(events: EventBus, actors: ActorsScript) -> void:
 
 ## After a tick: what is left of its losses is the burns'. Then `wizards` are watched (a new run's are new).
 func step(wizards: Array[Actor]) -> void:
-	for wizard: Variant in _watched.keys():
-		if not is_instance_valid(wizard):
-			_watched.erase(wizard)
+	for id: int in _watched.keys():
+		var wizard := instance_from_id(id) as Actor
+		if wizard == null:
+			_watched.erase(id)
 			continue
-		var watch: Watch = _watched[wizard]
+		var watch: Watch = _watched[id]
 		if watch.untold > CRUMB:
-			lost.emit(wizard as Actor, watch.untold, watch.lit_by as Actor if is_instance_valid(watch.lit_by) else null, true)
+			lost.emit(wizard, watch.untold, watch.lit_by as Actor if is_instance_valid(watch.lit_by) else null, true)
 		watch.untold = 0.0
 	for wizard in wizards:
-		if wizard != null and wizard.health != null and not _watched.has(wizard):
-			_watched[wizard] = Watch.new(wizard.health)
+		if wizard != null and wizard.health != null and not _watched.has(wizard.get_instance_id()):
+			_watched[wizard.get_instance_id()] = Watch.new(wizard.health)
 
 
 func _on_hit_landed(caster: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, _card: StringName) -> void:
 	var wizard := target as Actor
-	if wizard == null or kind == &"heal" or not _watched.has(wizard):
+	if wizard == null or kind == &"heal" or not _watched.has(wizard.get_instance_id()):
 		return
-	var watch: Watch = _watched[wizard]
+	var watch: Watch = _watched[wizard.get_instance_id()]
 	var taken: float = minf(amount, watch.untold)
 	if taken <= CRUMB:
 		return
@@ -75,5 +76,5 @@ func _on_hit_landed(caster: int, target: Node, amount: float, _at: Vector2, kind
 
 func _on_status_applied(caster: int, target: Node, status_id: StringName) -> void:
 	var wizard := target as Actor
-	if status_id == &"burn" and wizard != null and _watched.has(wizard):
-		_watched[wizard].lit_by = _actors.node_of(caster) as Actor if caster >= 0 else null
+	if status_id == &"burn" and wizard != null and _watched.has(wizard.get_instance_id()):
+		_watched[wizard.get_instance_id()].lit_by = _actors.node_of(caster) as Actor if caster >= 0 else null

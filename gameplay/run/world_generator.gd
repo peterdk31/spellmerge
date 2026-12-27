@@ -111,6 +111,9 @@ static func _biomes_joined(definition: RunDefinition, content: RunContent, shape
 	tries_left.fill(GROWN_TRIES)
 	var as_made: Dictionary = {}
 	for attempt in ATTEMPTS:
+		if sim.is_given_up():
+			# Nobody waits for it (`WorldAhead`).
+			break
 		# Each attempt from the start biome alone (a biome set in place in a failed attempt is not
 		# carried into the next).
 		var layout := Layout.new(definition, content, shapes, start, MapDice.new(sim, PURPOSE, attempt, Step.size()))

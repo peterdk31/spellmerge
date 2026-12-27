@@ -16,6 +16,8 @@ const BodyOutlinesScript := preload("res://gameplay/feel/body_outlines.gd")
 const STEP: float = 0.05
 ## The bodies with no eyes: posts of straw.
 const NO_EYES: Array[StringName] = [&"training_dummy", &"shooting_dummy"]
+## A boss whose fight came before its body: a plain picture with no eyes yet. It leaves this list with its body.
+const PLAIN: Array[StringName] = [&"wizard"]
 
 var _world: ActorFixture
 var _looks: StatusLooksScript
@@ -354,7 +356,8 @@ func test_every_body_is_measured() -> void:
 			check(bodies.kind[at] > 0, "%s: measured from its art, no plain staff" % data.id)
 			check(bodies.tail[at].y > bodies.head[at].y and bodies.widest[at] >= bodies.radius[at] * 0.99, "%s: foot under head, and as wide as it is" % data.id)
 			var eyes: Rect2 = bodies.eyes[at]
-			check(eyes.has_area() or data.id in NO_EYES, "%s: its eyes are found" % data.id)
+			check(eyes.has_area() or data.id in NO_EYES or data.id in PLAIN, "%s: its eyes are found" % data.id)
+			check(not eyes.has_area() or data.id not in PLAIN, "%s: it has eyes now: take it out of PLAIN" % data.id)
 			# (As `status_look.gdshaderinc` makes it of the half width it is handed.)
 			var kept: float = clampf(ceilf(eyes.size.x * 0.25), 0.0, 15.0) * 2.0
 			check(not eyes.has_area() or absf(eyes.get_center().x - (bodies.tail[at].x + bodies.head[at].x) * 0.5) < 63.0, "%s: its eyes near enough its line to be told" % data.id)

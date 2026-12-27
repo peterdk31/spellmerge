@@ -296,9 +296,14 @@ func test_each_air_drifts_in_its_own_rooms() -> void:
 		for i in 2:
 			var is_here: bool = (lights.airs[i].look.kind == &"air_glimmer") == (room == own_room)
 			check_equal(lights.airs[i].given > before[i], is_here, "room %d: %s gives off %d" % [room, lights.airs[i].look.kind, lights.airs[i].given - before[i]])
-	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
-	for frame in 100:
-		lights.lay(flow.projectiles.grid())
-		lights.give_off_in(clock, pool, seen, Rect2(), 0.125)
-		clock += DT
-	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "100 frames make no object")
+	# The engine's count is the whole process's, so work on another thread can add one meanwhile: what
+	# the frames themselves make is in every round, so the round with the fewest tells.
+	var made: float = INF
+	for round_nr in 3:
+		var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+		for frame in 100:
+			lights.lay(flow.projectiles.grid())
+			lights.give_off_in(clock, pool, seen, Rect2(), 0.125)
+			clock += DT
+		made = minf(made, Performance.get_monitor(Performance.OBJECT_COUNT) - objects)
+	check_equal(made, 0.0, "100 frames make no object")

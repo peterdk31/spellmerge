@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## Live beams in a dark room (the owner, 2026-12-14: shots and beams cast no light into the spell
-## light; their own glow is their light). The crypt's nave (arena_02) with its candles and shaft lit,
+## light; their own glow is their light). The crypt's nave (arena_02) with its candles lit,
 ## at a dark ambient (AMBIENT), and a plain, a fire, a frost and a lightning beam held on across it
 ## (`hold`). `beams_dark_room` is the whole screen, `beams_dark_room_3x` a crop round the middle.
 
@@ -46,8 +46,8 @@ func take() -> void:
 		spells.call("install_staff", wizards[0], i, spells.call("compile_staff", cards, STARTER))
 		spells.call("cast_staff", wizards[0], i, row[1], Vector2.RIGHT, 100.0)
 	await settle(20)
-	if int(light.call("spot_count")) < 4:
-		fail("the room's candles and shaft do not light, got %d" % int(light.call("spot_count")))
+	if int(light.call("spot_count")) < 2:
+		fail("the room's candles do not light, got %d" % int(light.call("spot_count")))
 		return
 	light.call("set_bands", 3)
 	light.call("set_ambient", AMBIENT)

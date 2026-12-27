@@ -7,8 +7,8 @@ extends RefCounted
 ## their colours), what is drawn over the room's dark or under the bodies (warnings, bars, floor pieces), a drawn
 ## shadow or painted light, and a sprite with a material of its own.
 ##
-## Two paints (`LitArt`), a prop's and a creature's. On the web a third, PAGED, for what is drawn from a shared page, faces
-## too: the picture's region tells the shader how it is lit (`TexturePage.lit_as`), so bodies, their faces and the props
+## Two paints (`LitArt`), a prop's and a creature's. On the web a third, PAGED, for what is drawn from a shared page, the foes'
+## faces too (a wizard's face has a page of its own and is left out): the picture's region tells the shader how it is lit (`TexturePage.lit_as`), so bodies, their faces and the props
 ## beside them share a draw call as they did with no paint (2026-12-27: 20 to 30 fewer a frame in the castle's rooms).
 ## View only.
 
@@ -125,8 +125,8 @@ func _walk(node: Node, paint: int, z: int) -> void:
 
 ## The eyes and brows of `face`, while they are drawn from a shared page: the shader leaves them their colours.
 func _walk_face(face: Face) -> void:
-	for child in face.get_children():
-		var layer := child as Sprite2D
+	for at in face.get_child_count():
+		var layer := face.get_child(at) as Sprite2D
 		if layer == null:
 			continue
 		if reads_pages and TexturePage.lit_as(layer.texture) == TexturePage.Lit.OWN_COLOURS:
@@ -155,8 +155,8 @@ static func _all_told(item: Node2D, lit: TexturePage.Lit) -> bool:
 	var sprite := item as Sprite2D
 	if sprite == null or (sprite.texture != null and TexturePage.lit_as(sprite.texture) != lit):
 		return false
-	for child in item.get_children():
-		var part := child as Node2D
+	for at in item.get_child_count():
+		var part := item.get_child(at) as Node2D
 		if part != null and part.use_parent_material and not _all_told(part, lit):
 			return false
 	return true

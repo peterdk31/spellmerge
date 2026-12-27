@@ -62,6 +62,9 @@ const BEAM_SIZE: float = 6.5536
 const BEAM_REST_WIDTH: float = 16.0
 const BEAM_WIDTH_SLACK: float = 0.06
 const BEAM_STEP_SLACK: int = 2
+## The shared pages' marks (`_check_page_marks`).
+const PAGE_PROBE: Shader = preload("res://tests/smoke/page_lit_probe.gdshader")
+const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 ## The cracks (`_check_cracks`): the crack tree alone (crack_probe.gdshader, an art pixel a pixel), at
 ## the reaches (world px) a Hammer's quake and the crack mark it leaves have (3.2 its size, in whole
 ## zoom steps of 8) at a plain hammer's size (6), two Bigger's (14) and four Bigger's (36), with the
@@ -70,8 +73,6 @@ const BEAM_STEP_SLACK: int = 2
 ## few joins (at most CRACK_JOINS of them), and the lines crossing a ring at 70% of the reach grow with
 ## each size. Drawn as the mark draws it and as the quake does (`by_place`, at CRACK_PLACE turned
 ## CRACK_TURN), the two are the same pixels: the glow cools into its mark.
-const PAGE_PROBE: Shader = preload("res://tests/smoke/page_lit_probe.gdshader")
-const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 const CrackTreeScript := preload("res://core/projectiles/crack_tree.gd")
 const CRACK_SHADER: Shader = preload("res://tests/smoke/crack_probe.gdshader")
 const CRACK_MARK: MarkKind = preload("res://content/marks/crack.tres")
@@ -263,9 +264,6 @@ func _check_cracks(failed: Array[String], method: String) -> void:
 			failed.append("the crack has no more lines at %.0f px round than at %.0f (%s) with %s" % [CRACK_SIZES[n], CRACK_SIZES[n - 1], crossings, method])
 
 
-## The crack tree `reach` art pixels round, with the crack mark's main cracks and roughness, drawn
-## alone at CRACK_PLACE turned CRACK_TURN: its lines red, its lip green, an art pixel a pixel. Seeded
-## by `crack_seed` and lit as the mark is, or (`by_place`) by its place and lit as the quake is.
 ## How a picture on a shared page is lit is read off where its region begins (`TexturePage.Lit`), wherever on the page, with
 ## the renderer it is asked of (`LitBodies.can_read_pages`); the other rounds a region and has a paint for each kind.
 func _check_page_marks(failed: Array[String], method: String) -> void:
@@ -307,6 +305,9 @@ func _check_page_marks(failed: Array[String], method: String) -> void:
 	view.queue_free()
 
 
+## The crack tree `reach` art pixels round, with the crack mark's main cracks and roughness, drawn
+## alone at CRACK_PLACE turned CRACK_TURN: its lines red, its lip green, an art pixel a pixel. Seeded
+## by `crack_seed` and lit as the mark is, or (`by_place`) by its place and lit as the quake is.
 func _draw_crack(reach: float, crack_seed: float, by_place: bool) -> Image:
 	var side: int = int(ceilf(reach)) * 2 + 16
 	var view := SubViewport.new()

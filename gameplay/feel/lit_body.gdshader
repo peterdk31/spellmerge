@@ -4,8 +4,8 @@ render_mode unshaded;
 // A body's or a prop's own sprite, drawn as with no material, with the spells' light on it (gameplay/feel/
 // lit_bodies.gd puts it on; the owner, 2026-12-26: "Glowing edges"). A spell before it (nearer the picture's foot)
 // lights its face, the side toward it most; one behind it only its edge. What the sprite draws bright (eyes, runes,
-// lamps) is left its own colour. One material for every prop and one for every creature, so they share draw calls as
-// they did with none: where a sprite stands is read off its own quad (its lowest corner).
+// lamps) is left its own colour. A few materials for all of them (a prop's, a creature's, and on the web one
+// for all that is on a shared page), so they share draw calls: where a sprite stands is read off its own quad (its lowest corner).
 
 #include "res://gameplay/feel/lit_body.gdshaderinc"
 

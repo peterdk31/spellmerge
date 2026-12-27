@@ -61,6 +61,10 @@ func test_a_long_chain_pays_the_same_on_every_staff() -> void:
 	check_equal([one.chain, one.chain_mana], [other.chain, other.chain_mana], "whatever the staff")
 
 
+func test_what_a_cast_sets_off_for_its_cards_price_fits_in_one_step() -> void:
+	check(SpellLimits.FIRE_SHOTS_PER_STEP >= ChainPrice.FREE, "only a chain that pays may have to wait")
+
+
 func test_no_starter_pays_for_a_chain() -> void:
 	for build: StarterBuild in StarterBuild.all_of(_registry):
 		for item: StaffItem in build.staffs:

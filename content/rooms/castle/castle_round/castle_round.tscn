@@ -4,10 +4,6 @@
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_1@2x.png" id="marble_1"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_2@2x.png" id="marble_2"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_3@2x.png" id="marble_3"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/dial@2x.png" id="dial"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/dust_north@2x.png" id="dust_north"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/dust_south@2x.png" id="dust_south"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/dust_heap@2x.png" id="dust_heap"]
@@ -16,12 +12,37 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_brass@2x.png" id="button_brass"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/glasses@2x.png" id="glasses"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/spoon@2x.png" id="spoon"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/papered@2x.png" id="papered"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_3@2x.png" id="portrait_3"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_8@2x.png" id="portrait_8"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/slit@2x.png" id="slit"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_hall@2x.png" id="lip_hall"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_mid/castle_stick_mid.tres" id="castle_stick_mid"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_marble_1"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_1@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_marble_2"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_2@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_marble_3"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_3@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_dial"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/dial@2x.png"
+region = Rect2(0, 0, 1072, 712)
+
+[sub_resource type="AtlasTexture" id="near_papered"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/papered@2x.png"
+region = Rect2(0, 0, 416, 384)
 
 [node name="CastleRound" type="Node2D"]
 
@@ -34,55 +55,55 @@ z_index = -2
 texture_filter = 1
 position = Vector2(104, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_1")
+texture = SubResource("near_marble_1")
 
 [node name="Marble2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(312, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_2")
+texture = SubResource("near_marble_2")
 
 [node name="Marble3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(520, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_3")
+texture = SubResource("near_marble_3")
 
 [node name="Marble4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(728, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_1")
+texture = SubResource("near_marble_1")
 
 [node name="Marble5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(104, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_3")
+texture = SubResource("near_marble_3")
 
 [node name="Marble6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(312, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_1")
+texture = SubResource("near_marble_1")
 
 [node name="Marble7" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(520, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_2")
+texture = SubResource("near_marble_2")
 
 [node name="Marble8" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(728, 504)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_3")
+texture = SubResource("near_marble_3")
 
 [node name="Dial1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(416, 396)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("dial")
+texture = SubResource("near_dial")
 
 [node name="DustNorth1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -178,25 +199,25 @@ texture = ExtResource("spoon")
 texture_filter = 1
 position = Vector2(104, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(312, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(520, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(728, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Portrait1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

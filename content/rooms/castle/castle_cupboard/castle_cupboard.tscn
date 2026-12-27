@@ -1,10 +1,8 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/bricks@2x.png" id="bricks"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/saucer@2x.png" id="saucer"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/matchbox@2x.png" id="matchbox"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_red@2x.png" id="button_red"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cupboard_boards@2x.png" id="cupboard_boards"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/hung_mop@2x.png" id="hung_mop"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/hung_apron@2x.png" id="hung_apron"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/hung_pan@2x.png" id="hung_pan"]
@@ -27,6 +25,17 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_cupboard/castle_cupboard_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_bricks"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/bricks@2x.png"
+region = Rect2(0, 0, 512, 512)
+
+[sub_resource type="AtlasTexture" id="near_cupboard_boards"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/cupboard_boards@2x.png"
+region = Rect2(0, 0, 512, 384)
 
 [node name="CastleCupboard" type="Node2D"]
 
@@ -39,13 +48,13 @@ z_index = -2
 texture_filter = 1
 position = Vector2(128, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("bricks")
+texture = SubResource("near_bricks")
 
 [node name="Bricks2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(384, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("bricks")
+texture = SubResource("near_bricks")
 
 [node name="Saucer1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -69,13 +78,13 @@ texture = ExtResource("button_red")
 texture_filter = 1
 position = Vector2(128, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cupboard_boards")
+texture = SubResource("near_cupboard_boards")
 
 [node name="CupboardBoards2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(384, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cupboard_boards")
+texture = SubResource("near_cupboard_boards")
 
 [node name="HungMop1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

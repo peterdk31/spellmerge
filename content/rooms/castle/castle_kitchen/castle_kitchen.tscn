@@ -17,13 +17,8 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/print_left@2x.png" id="print_left"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/print_right@2x.png" id="print_right"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/rug@2x.png" id="rug"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/spill@2x.png" id="spill"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/spoon@2x.png" id="spoon"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/tiles@2x.png" id="tiles"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/glazed@2x.png" id="glazed"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/hearth@2x.png" id="hearth"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_kitchen@2x.png" id="lip_kitchen"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sink@2x.png" id="sink"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/dripping_tap.tscn" id="dripping_tap"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/soup_pot.tscn" id="soup_pot"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
@@ -37,6 +32,32 @@
 [ext_resource type="Resource" path="res://content/enemies/spitter/spitter.tres" id="spitter"]
 [ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
 [ext_resource type="Resource" path="res://content/enemies/tomb_cudgel/tomb_cudgel.tres" id="tomb_cudgel"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_spill"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/spill@2x.png"
+region = Rect2(0, 0, 440, 300)
+
+[sub_resource type="AtlasTexture" id="near_tiles"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/tiles@2x.png"
+region = Rect2(0, 0, 432, 432)
+
+[sub_resource type="AtlasTexture" id="near_glazed"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/glazed@2x.png"
+region = Rect2(0, 0, 416, 384)
+
+[sub_resource type="AtlasTexture" id="near_hearth"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/hearth@2x.png"
+region = Rect2(0, 0, 500, 384)
+
+[sub_resource type="AtlasTexture" id="near_sink"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/sink@2x.png"
+region = Rect2(0, 0, 560, 260)
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("staff_item")
@@ -74,49 +95,49 @@ z_index = -2
 texture_filter = 1
 position = Vector2(108, 300)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(324, 300)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(540, 300)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(756, 300)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(108, 516)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(324, 516)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles7" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(540, 516)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Tiles8" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(756, 516)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("tiles")
+texture = SubResource("near_tiles")
 
 [node name="Flour1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -128,7 +149,7 @@ texture = ExtResource("flour")
 texture_filter = 1
 position = Vector2(312, 267)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("spill")
+texture = SubResource("near_spill")
 
 [node name="Rug1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -242,37 +263,37 @@ texture = ExtResource("dust_heap")
 texture_filter = 1
 position = Vector2(104, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("glazed")
+texture = SubResource("near_glazed")
 
 [node name="Wall2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(312, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("glazed")
+texture = SubResource("near_glazed")
 
 [node name="Wall3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(520, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("glazed")
+texture = SubResource("near_glazed")
 
 [node name="Wall4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(728, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("glazed")
+texture = SubResource("near_glazed")
 
 [node name="Hearth1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(250, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("hearth")
+texture = SubResource("near_hearth")
 
 [node name="Sink1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(600, 127)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("sink")
+texture = SubResource("near_sink")
 
 [node name="Lip1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

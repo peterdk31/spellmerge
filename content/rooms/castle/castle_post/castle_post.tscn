@@ -27,7 +27,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/box_moon@2x.png" id="box_moon"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/box_orb@2x.png" id="box_orb"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lip_post@2x.png" id="lip_post"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/post/slide@2x.png" id="slide"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/look_pupils@2x.png" id="look_pupils"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_star@2x.png" id="lids_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/lids_moon@2x.png" id="lids_moon"]
@@ -49,6 +48,12 @@
 [ext_resource type="Resource" path="res://content/enemies/tomb_cudgel/tomb_cudgel.tres" id="tomb_cudgel"]
 [ext_resource type="Resource" path="res://content/enemies/bone_scepter/bone_scepter.tres" id="bone_scepter"]
 [ext_resource type="Resource" path="res://content/wizard/staffs/star/star.tres" id="star"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_slide"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/post/slide@2x.png"
+region = Rect2(0, 0, 760, 560)
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("staff_item")
@@ -330,7 +335,7 @@ z_index = -1
 texture_filter = 1
 position = Vector2(780, 148)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("slide")
+texture = SubResource("near_slide")
 
 [node name="LetterComes1" parent="Decor" instance=ExtResource("letter_comes")]
 position = Vector2(780, 36)

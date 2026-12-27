@@ -17,9 +17,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short@2x.png" id="lying_rake_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_square@2x.png" id="lying_rake_square"]
-[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="lying_bed_tall"]
-[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="lying_bed_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="lying_petals_fire"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="lying_petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="lying_petals_frost"]
@@ -36,14 +33,46 @@
 [ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
 [ext_resource type="Resource" path="res://content/props/bush_balls/bush_balls.tres" id="bush_balls"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_great_short@2x.png" id="lying_window_great_short"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_rose@2x.png" id="lying_window_rose"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up@2x.png" id="lying_thicket_up"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_ivy@2x.png" id="lying_thicket_ivy"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep@2x.png" id="lying_thicket_deep"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_rake_square"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/lying/rake_square@2x.png"
+region = Rect2(0, 0, 320, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_bed_tall"]
+script = ExtResource("near_picture")
+path = "res://art/tilesets/gardens/bed_tall@2x.png"
+region = Rect2(0, 0, 212, 340)
+
+[sub_resource type="AtlasTexture" id="near_lying_bed_wide"]
+script = ExtResource("near_picture")
+path = "res://art/tilesets/gardens/bed_wide@2x.png"
+region = Rect2(0, 0, 340, 212)
+
+[sub_resource type="AtlasTexture" id="near_lying_dew"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_dew_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew_b@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_window_great_short"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/window_great_short@2x.png"
+region = Rect2(0, 0, 224, 352)
+
+[sub_resource type="AtlasTexture" id="near_lying_window_rose"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/window_rose@2x.png"
+region = Rect2(0, 0, 300, 248)
 
 [sub_resource type="Resource" id="bolt"]
 script = ExtResource("staff_item")
@@ -401,61 +430,61 @@ texture = ExtResource("lying_rake_short_down")
 texture_filter = 1
 position = Vector2(480, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_rake_square")
+texture = SubResource("near_lying_rake_square")
 
 [node name="Dew1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(160, 330)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew")
+texture = SubResource("near_lying_dew")
 
 [node name="DewB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(820, 330)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew_b")
+texture = SubResource("near_lying_dew_b")
 
 [node name="WindowGreatShort1" type="Sprite2D" parent="Lying" groups=["on_floor", "wizards_window"]]
 texture_filter = 1
 position = Vector2(232, 422)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_window_great_short")
+texture = SubResource("near_lying_window_great_short")
 
 [node name="WindowRose1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(444, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_window_rose")
+texture = SubResource("near_lying_window_rose")
 
 [node name="BedTall1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(368, 144)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_tall")
+texture = SubResource("near_lying_bed_tall")
 
 [node name="BedTall2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(368, 416)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_tall")
+texture = SubResource("near_lying_bed_tall")
 
 [node name="BedTall3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(608, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_tall")
+texture = SubResource("near_lying_bed_tall")
 
 [node name="BedWide1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(800, 448)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_wide")
+texture = SubResource("near_lying_bed_wide")
 
 [node name="BedWide2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(800, 112)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_bed_wide")
+texture = SubResource("near_lying_bed_wide")
 
 [node name="PetalsFire1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

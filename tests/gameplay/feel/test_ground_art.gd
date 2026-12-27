@@ -206,7 +206,7 @@ func test_a_far_piece_lets_its_art_go_and_the_walls_sample_loads_only_the_walls(
 	var paths: Dictionary = ArtScript.paths_of(layout)
 	var key: String = ArtScript.key_of(paths)
 	art.put_on(layout, key, paths, BakeScript.LET_GO_META)
-	ArtScript.let_go(layout, BakeScript.LET_GO_META)
+	art.let_go(layout, BakeScript.LET_GO_META)
 	for at: NodePath in paths:
 		check((layout.get_node(at) as Sprite2D).texture == null, "%s let go" % at)
 	check(art.is_kept(key), "kept here by template for its return")

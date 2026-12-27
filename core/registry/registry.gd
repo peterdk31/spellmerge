@@ -680,9 +680,14 @@ static func art_on_threads_for(threads: bool, display: String) -> bool:
 	return threads and display != "headless"
 
 
-## Whether `path` is art this may load: a PNG under `res://art/`, one plain path.
+## Whether `path` is art this may load: a PNG under `res://art/` or `res://content/`, one plain path.
 static func is_art_path(path: String) -> bool:
-	return path.begins_with("res://art/") and path.ends_with(".png") and not path.contains("..")
+	return (path.begins_with("res://art/") or path.begins_with("res://content/")) and path.ends_with(".png") and not path.contains("..")
+
+
+## The art at `path` for a scene open in the editor, which has no registry (`NearPicture`).
+static func art_in_editor(path: String) -> Texture2D:
+	return ResourceLoader.load(path) as Texture2D if Engine.is_editor_hint() and is_art_path(path) else null
 
 
 ## Starts loading the art at `path` on the loader's threads (where art loads on none, `art_threads`,

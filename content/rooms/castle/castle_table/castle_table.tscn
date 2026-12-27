@@ -1,18 +1,12 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet@2x.png" id="parquet"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet_row@2x.png" id="parquet_row"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/table_rug@2x.png" id="table_rug"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/napkin@2x.png" id="napkin"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/fork@2x.png" id="fork"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/crumbs_b@2x.png" id="crumbs_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/crumbs_a@2x.png" id="crumbs_a"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/pea@2x.png" id="pea"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_brass@2x.png" id="button_brass"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth@2x.png" id="cloth"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth_side@2x.png" id="cloth_side"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth_lip_west@2x.png" id="cloth_lip_west"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth_lip_east@2x.png" id="cloth_lip_east"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/hanging_cloth.tscn" id="hanging_cloth"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/sitter_feet.tscn" id="sitter_feet"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/reaching_hand.tscn" id="reaching_hand"]
@@ -35,6 +29,37 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_table/castle_table_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_parquet"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/parquet@2x.png"
+region = Rect2(0, 0, 512, 512)
+
+[sub_resource type="AtlasTexture" id="near_parquet_row"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/parquet_row@2x.png"
+region = Rect2(0, 0, 512, 256)
+
+[sub_resource type="AtlasTexture" id="near_table_rug"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/table_rug@2x.png"
+region = Rect2(0, 0, 1360, 416)
+
+[sub_resource type="AtlasTexture" id="near_cloth"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/cloth@2x.png"
+region = Rect2(0, 0, 512, 384)
+
+[sub_resource type="AtlasTexture" id="near_cloth_lip_west"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/cloth_lip_west@2x.png"
+region = Rect2(0, 0, 1152, 88)
+
+[sub_resource type="AtlasTexture" id="near_cloth_lip_east"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/cloth_lip_east@2x.png"
+region = Rect2(0, 0, 768, 88)
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("staff_item")
@@ -61,55 +86,55 @@ z_index = -2
 texture_filter = 1
 position = Vector2(128, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(384, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(640, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(896, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="ParquetRow1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(128, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="ParquetRow2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(384, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="ParquetRow3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(640, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="ParquetRow4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(896, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="TableRug1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(512, 344)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("table_rug")
+texture = SubResource("near_table_rug")
 
 [node name="Napkin1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -193,25 +218,25 @@ texture = ExtResource("button_brass")
 texture_filter = 1
 position = Vector2(128, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 
 [node name="Cloth2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(384, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 
 [node name="Cloth3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(640, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 
 [node name="Cloth4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(896, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 
 [node name="ClothSide1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -241,13 +266,13 @@ texture = ExtResource("cloth_side")
 texture_filter = 1
 position = Vector2(288, 534)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth_lip_west")
+texture = SubResource("near_cloth_lip_west")
 
 [node name="ClothLipEast1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(832, 534)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth_lip_east")
+texture = SubResource("near_cloth_lip_east")
 
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1

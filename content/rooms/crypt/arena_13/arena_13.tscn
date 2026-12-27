@@ -25,12 +25,21 @@
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_mid_b.tscn" id="cn_bank_mid_b"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_high.tscn" id="cn_bank_high"]
 [ext_resource type="PackedScene" path="res://content/rooms/crypt/decals/bank_high_b.tscn" id="cn_bank_high_b"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/bank_light@2x.png" id="cn_bank_light"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_glow@2x.png" id="cn_wall_glow"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/step_ladder@2x.png" id="cn_step_ladder"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_runs_long@2x.png" id="cn_wax_runs_long"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_runs@2x.png" id="cn_wax_runs"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wax_drops@2x.png" id="cn_wax_drops"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_cn_bank_light"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/bank_light@2x.png"
+region = Rect2(0, 0, 1536, 656)
+
+[sub_resource type="AtlasTexture" id="near_cn_wall_glow"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/wall_glow@2x.png"
+region = Rect2(0, 0, 480, 224)
 
 [sub_resource type="CanvasItemMaterial" id="glow_add"]
 blend_mode = 1
@@ -71,7 +80,7 @@ material = SubResource("glow_add")
 texture_filter = 1
 position = Vector2(250, -10)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_wall_glow")
+texture = SubResource("near_cn_wall_glow")
 
 [node name="Bank" type="Node2D" parent="." groups=["north_side"]]
 z_index = -2
@@ -101,7 +110,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(250, 203)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_bank_light")
+texture = SubResource("near_cn_bank_light")
 
 [node name="WaxRunsLong1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

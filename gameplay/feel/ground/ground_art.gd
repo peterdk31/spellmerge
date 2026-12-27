@@ -57,11 +57,15 @@ var _waiting: Dictionary = {}
 var _loading: Dictionary = {}
 ## The keys `step` found loaded this frame (made once, cleared, never freed: no frame allocates).
 var _done_keys: Array[String] = []
+## The near pictures each piece wears, by its layout's instance id, and `let_go_of_gone`'s own.
+var _near_worn: Dictionary[int, Array] = {}
+var _gone: PackedInt64Array = PackedInt64Array()
+const _NONE: Array = []
 
 
-## The paths a laid layout's layers name (`ART_META`), by the layer's path from `root` (empty: none,
-## its art is its own).
-static func paths_of(root: Node) -> Dictionary:
+## The paths a laid layout's layers name (`ART_META`, or the file of a `NearPicture` they show), by the layer's path from
+## `root` (empty: none, its art is its own). `near_only`: only the near pictures' (a mirrored piece draws its own ground).
+static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
 	var found: Dictionary = {}
 	if root == null:
 		return found
@@ -70,7 +74,9 @@ static func paths_of(root: Node) -> Dictionary:
 		var node: Node = stack.pop_back()
 		for child: Node in node.get_children():
 			stack.append(child)
-		if node is Sprite2D and node.has_meta(ART_META):
+		if node is Sprite2D and (node as Sprite2D).texture is NearPicture:
+			found[root.get_path_to(node)] = ((node as Sprite2D).texture as NearPicture).path
+		elif not near_only and node is Sprite2D and node.has_meta(ART_META):
 			found[root.get_path_to(node)] = String(node.get_meta(ART_META))
 	return found
 
@@ -98,10 +104,11 @@ static func wear_walls_now(root: Node, registry: RegistryScript) -> void:
 
 ## `root`'s layers whose art was put on for a bake (`let_go_meta`) let it go (the piece far from every
 ## view): `GroundArt` keeps it by template a while, and it is put on again as the piece comes back.
-static func let_go(root: Node, let_go_meta: StringName) -> void:
+func let_go(root: Node, let_go_meta: StringName) -> void:
+	_take_off(root.get_instance_id())
 	for at: NodePath in paths_of(root):
 		var layer := root.get_node_or_null(at) as Sprite2D
-		if layer != null and layer.has_meta(let_go_meta):
+		if layer != null and layer.has_meta(let_go_meta) and not layer.texture is NearPicture:
 			layer.texture = null
 
 
@@ -170,9 +177,10 @@ func put_on(root: Node, key: String, paths: Dictionary, let_go_meta: StringName)
 func put_on_bare(root: Node, key: String, paths: Dictionary, let_go_meta: StringName) -> Dictionary:
 	var art: Dictionary = take(key, paths)
 	var pictures: Dictionary = {}
+	put_on_near(root, art, paths)
 	for at: NodePath in paths:
 		var layer := root.get_node_or_null(at) as Sprite2D
-		if layer == null:
+		if layer == null or layer.texture is NearPicture:
 			continue
 		var picture := art.get(paths[at], null) as Image
 		if picture != null:
@@ -180,6 +188,38 @@ func put_on_bare(root: Node, key: String, paths: Dictionary, let_go_meta: String
 		layer.texture = art.get(paths[at], null) as Texture2D
 		layer.set_meta(let_go_meta, true)
 	return pictures
+
+
+## Puts `art` ({path: Texture2D}) on the near pictures `root`'s layers show (`paths`), each once, until `root` lets them
+## go or is gone.
+func put_on_near(root: Node, art: Dictionary, paths: Dictionary) -> void:
+	var worn: Array[NearPicture] = []
+	for at: NodePath in paths:
+		var layer := root.get_node_or_null(at) as Sprite2D
+		var near: NearPicture = layer.texture as NearPicture if layer != null else null
+		if near != null and not worn.has(near):
+			near.wear(art.get(near.path, null) as Texture2D)
+			worn.append(near)
+	# (Put on again: the last are taken off after, so nothing is bare between.)
+	_take_off(root.get_instance_id())
+	if not worn.is_empty():
+		_near_worn[root.get_instance_id()] = worn
+
+
+func _take_off(root_id: int) -> void:
+	for near: NearPicture in _near_worn.get(root_id, _NONE):
+		near.take_off()
+	_near_worn.erase(root_id)
+
+
+## Once a drawn frame: the near pictures of pieces that are gone are taken off.
+func let_go_of_gone() -> void:
+	_gone.clear()
+	for root_id: int in _near_worn:
+		if not is_instance_id_valid(root_id):
+			_gone.append(root_id)
+	for root_id: int in _gone:
+		_take_off(root_id)
 
 
 ## Once a drawn frame: the loads done are kept (a failed one too, as null art: its layers draw

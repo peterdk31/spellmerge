@@ -1,8 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/table_spoon@2x.png" id="spoon"]
-[ext_resource type="Texture2D" path="res://art/castle/hand@2x.png" id="hand"]
 [ext_resource type="Texture2D" path="res://art/castle/hand_shade@2x.png" id="shade"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_hand"]
+script = ExtResource("near_picture")
+path = "res://art/castle/hand@2x.png"
+region = Rect2(0, 0, 1740, 888)
 
 [node name="ReachingHand" type="Node2D" groups=["reaching_hand"]]
 
@@ -35,7 +40,7 @@ offset = Vector2(-146, -190)
 texture_filter = 1
 position = Vector2(0, 0)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("hand")
+texture = SubResource("near_hand")
 modulate = Color(0.76, 0.8, 1.2, 1)
 centered = false
 offset = Vector2(-146, -190)

@@ -15,23 +15,16 @@
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/key@2x.png" id="key"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_a@2x.png" id="letter_a"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_b@2x.png" id="letter_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_1@2x.png" id="marble_1"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_2@2x.png" id="marble_2"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_3@2x.png" id="marble_3"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_row_1@2x.png" id="marble_row_1"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_row_2@2x.png" id="marble_row_2"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_row_3@2x.png" id="marble_row_3"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/print_left@2x.png" id="print_left"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/print_right@2x.png" id="print_right"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/runner@2x.png" id="runner"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/runner_end@2x.png" id="runner_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/sock@2x.png" id="sock"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/spoon@2x.png" id="spoon"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/watch@2x.png" id="watch"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/arch_frame@2x.png" id="arch_frame"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/arch_way@2x.png" id="arch_way"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_hall@2x.png" id="lip_hall"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/papered@2x.png" id="papered"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_3@2x.png" id="portrait_3"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_5@2x.png" id="portrait_5"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/portrait_8@2x.png" id="portrait_8"]
@@ -50,6 +43,42 @@
 [ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
 [ext_resource type="Resource" path="res://content/enemies/storm_fork/storm_fork.tres" id="storm_fork"]
 [ext_resource type="Resource" path="res://content/enemies/tomb_cudgel/tomb_cudgel.tres" id="tomb_cudgel"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_marble_1"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_1@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_marble_2"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_2@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_marble_3"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_3@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_runner"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/runner@2x.png"
+region = Rect2(0, 0, 416, 184)
+
+[sub_resource type="AtlasTexture" id="near_arch_frame"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/arch_frame@2x.png"
+region = Rect2(0, 0, 356, 384)
+
+[sub_resource type="AtlasTexture" id="near_arch_way"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/arch_way@2x.png"
+region = Rect2(0, 0, 304, 384)
+
+[sub_resource type="AtlasTexture" id="near_papered"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/papered@2x.png"
+region = Rect2(0, 0, 416, 384)
 
 [sub_resource type="Resource" id="fire"]
 script = ExtResource("staff_item")
@@ -76,37 +105,37 @@ z_index = -2
 texture_filter = 1
 position = Vector2(104, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_1")
+texture = SubResource("near_marble_1")
 
 [node name="Marble2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(312, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_3")
+texture = SubResource("near_marble_3")
 
 [node name="Marble3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(520, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_2")
+texture = SubResource("near_marble_2")
 
 [node name="Marble4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(728, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_1")
+texture = SubResource("near_marble_1")
 
 [node name="Marble5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(936, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_3")
+texture = SubResource("near_marble_3")
 
 [node name="Marble6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(1144, 296)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("marble_2")
+texture = SubResource("near_marble_2")
 
 [node name="Marble7" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -220,25 +249,25 @@ texture = ExtResource("dust_south")
 texture_filter = 1
 position = Vector2(312, 312)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("runner")
+texture = SubResource("near_runner")
 
 [node name="Runner2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(520, 312)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("runner")
+texture = SubResource("near_runner")
 
 [node name="Runner3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(728, 312)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("runner")
+texture = SubResource("near_runner")
 
 [node name="Runner4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(936, 312)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("runner")
+texture = SubResource("near_runner")
 
 [node name="RunnerEnd1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -394,85 +423,85 @@ texture = ExtResource("letter_a")
 texture_filter = 1
 position = Vector2(104, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(312, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(520, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(728, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall5" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(936, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Wall6" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(1144, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("papered")
+texture = SubResource("near_papered")
 
 [node name="Way1" type="Sprite2D" parent="Lying" groups=["wizards_way"]]
 texture_filter = 1
 position = Vector2(196, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_way")
+texture = SubResource("near_arch_way")
 
 [node name="Way2" type="Sprite2D" parent="Lying" groups=["wizards_way"]]
 texture_filter = 1
 position = Vector2(482, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_way")
+texture = SubResource("near_arch_way")
 
 [node name="Way3" type="Sprite2D" parent="Lying" groups=["wizards_way"]]
 texture_filter = 1
 position = Vector2(768, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_way")
+texture = SubResource("near_arch_way")
 
 [node name="Way4" type="Sprite2D" parent="Lying" groups=["wizards_way"]]
 texture_filter = 1
 position = Vector2(1054, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_way")
+texture = SubResource("near_arch_way")
 
 [node name="Arch1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(196, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_frame")
+texture = SubResource("near_arch_frame")
 
 [node name="Arch2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(482, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_frame")
+texture = SubResource("near_arch_frame")
 
 [node name="Arch3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(768, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_frame")
+texture = SubResource("near_arch_frame")
 
 [node name="Arch4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(1054, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("arch_frame")
+texture = SubResource("near_arch_frame")
 
 [node name="Portrait1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

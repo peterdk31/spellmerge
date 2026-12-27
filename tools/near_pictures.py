@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""The rooms' large pictures loaded only near a view (core/base/near_picture.gd): a room's scene that names one as a
+texture of its own holds it in video memory for the whole run, so here each is named by its path in a NearPicture.
+
+    python3 tools/near_pictures.py            rewrite the rooms' scenes
+    python3 tools/near_pictures.py --check    only say which scenes hold one (exit 1)
+
+Left as they are: a small picture (LEAST), one that is on its place's shared page (its pixels are read as that is
+built, core/loading/shared_page_task.gd), one a sprite repeats, and the hub's (its looks read their pixels).
+"""
+import re
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ROOMS = "content/rooms"
+SKIP = ("content/rooms/hub/",)
+LEAST = 250_000
+# TexturePage.SHARED_WIDEST and SHARED_MOST: a bigger picture is on no page.
+WIDEST, MOST = 1024, 512
+SCRIPT = '[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]'
+TEXTURE = re.compile(r'^\[ext_resource type="Texture2D"[^\n]*?path="res://([^"]+\.png)" id="([^"]+)"\]\n', re.M)
+
+
+def size_of(path: Path) -> tuple[int, int]:
+    """A PNG's width and height."""
+    return struct.unpack(">II", path.read_bytes()[16:24])
+
+
+def off_the_pages(root: Path) -> tuple[str, ...]:
+    """The folders whose art no shared page holds (SharedPageTask.SKIP_DIRS)."""
+    text = (root / "core/loading/shared_page_task.gd").read_text()
+    return tuple(re.findall(r'"res://([^"]+)"', text.split("SKIP_DIRS", 1)[1].split("]", 1)[0]))
+
+
+def held(text: str, root: Path, off: tuple[str, ...]) -> list[tuple[str, str, int, int]]:
+    """The large pictures `text`, a room's scene, holds: (id, path, width, height)."""
+    found = []
+    for path, at in TEXTURE.findall(text):
+        wide, tall = size_of(root / path)
+        if wide * tall * 4 < LEAST or not (path.startswith(off) or wide > WIDEST or tall > MOST):
+            continue
+        uses = re.findall(r'^(.*?) = .*ExtResource\("%s"\)' % re.escape(at), text, re.M)
+        if not uses or set(uses) != {"texture"} or path.endswith("_floor.png"):
+            continue
+        if not any(repeats(node, at, wide, tall) for node in re.split(r"\n(?=\[)", text)):
+            found.append((at, path, wide, tall))
+    return found
+
+
+def repeats(node: str, at: str, wide: int, tall: int) -> bool:
+    """Whether `node` draws the picture `at` past its edges."""
+    if f'texture = ExtResource("{at}")' not in node:
+        return False
+    region = re.search(r"^region_rect = Rect2\(([^)]*)\)", node, re.M)
+    if region is None:
+        return False
+    x, y, w, h = (float(v) for v in region[1].split(","))
+    return x < 0 or y < 0 or x + w > wide or y + h > tall
+
+
+def rewritten(text: str, root: Path, off: tuple[str, ...]) -> str:
+    """`text` with each large picture it holds named by its path."""
+    large = held(text, root, off)
+    if not large:
+        return text
+    made = []
+    for at, path, wide, tall in large:
+        text = re.sub(r'\[ext_resource type="Texture2D"[^\n]* id="%s"\]\n' % re.escape(at), "", text)
+        text = text.replace(f'ExtResource("{at}")', f'SubResource("near_{at}")')
+        made.append(
+            f'[sub_resource type="AtlasTexture" id="near_{at}"]\nscript = ExtResource("near_picture")\n'
+            f'path = "res://{path}"\nregion = Rect2(0, 0, {wide}, {tall})\n')
+    head = re.split(r"\n(?=\[(?:sub_resource|node))", text, maxsplit=1)
+    if SCRIPT not in head[0]:
+        head[0] = head[0].rstrip("\n") + "\n" + SCRIPT + "\n"
+    return head[0].rstrip("\n") + "\n\n" + "\n".join(made) + "\n" + head[1]
+
+
+def scenes(root: Path) -> list[Path]:
+    """The rooms' scenes but the hub's."""
+    return [p for p in sorted((root / ROOMS).rglob("*.tscn")) if not str(p.relative_to(root)).startswith(SKIP)]
+
+
+def main(args: list[str]) -> int:
+    off = off_the_pages(ROOT)
+    bad = 0
+    for scene in scenes(ROOT):
+        text = scene.read_text()
+        if "--check" in args:
+            for _, path, wide, tall in held(text, ROOT, off):
+                bad += 1
+                print(f"{scene.relative_to(ROOT)}: holds {path} ({wide * tall * 4 / 1e6:.1f} MB) in every run: python3 tools/near_pictures.py")
+        else:
+            new = rewritten(text, ROOT, off)
+            if new != text:
+                scene.write_text(new)
+                print(scene.relative_to(ROOT))
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

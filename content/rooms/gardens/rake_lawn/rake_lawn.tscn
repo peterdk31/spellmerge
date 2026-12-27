@@ -11,25 +11,54 @@
 [ext_resource type="Resource" path="res://content/props/garden_statue/garden_statue.tres" id="garden_statue"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp/garden_lamp.tres" id="garden_lamp"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="weeds"]
-[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_tall@2x.png" id="bed_tall"]
-[ext_resource type="Texture2D" path="res://art/tilesets/gardens/bed_wide@2x.png" id="bed_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_fire@2x.png" id="petals_fire"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_frost@2x.png" id="petals_frost"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/petals_lightning@2x.png" id="petals_lightning"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="leaves"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew_b@2x.png" id="lying_dew_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_great@2x.png" id="lying_window_great"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_pair@2x.png" id="lying_window_pair"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_up_b@2x.png" id="lying_thicket_up_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_strays@2x.png" id="lying_thicket_strays"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep@2x.png" id="lying_thicket_deep"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_along_b@2x.png" id="lying_thicket_along_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_bed_tall"]
+script = ExtResource("near_picture")
+path = "res://art/tilesets/gardens/bed_tall@2x.png"
+region = Rect2(0, 0, 212, 340)
+
+[sub_resource type="AtlasTexture" id="near_bed_wide"]
+script = ExtResource("near_picture")
+path = "res://art/tilesets/gardens/bed_wide@2x.png"
+region = Rect2(0, 0, 340, 212)
+
+[sub_resource type="AtlasTexture" id="near_lying_dew_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew_b@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_dew"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_window_great"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/window_great@2x.png"
+region = Rect2(0, 0, 300, 500)
+
+[sub_resource type="AtlasTexture" id="near_lying_window_pair"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/window_pair@2x.png"
+region = Rect2(0, 0, 236, 460)
+
+[sub_resource type="AtlasTexture" id="near_lying_thicket_along_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/thicket_along_b@2x.png"
+region = Rect2(0, 0, 380, 168)
 
 [node name="RakeLawn" type="Node2D"]
 
@@ -79,25 +108,25 @@ z_index = -2
 texture_filter = 1
 position = Vector2(330, 400)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew_b")
+texture = SubResource("near_lying_dew_b")
 
 [node name="Dew1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(620, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew")
+texture = SubResource("near_lying_dew")
 
 [node name="WindowGreat1" type="Sprite2D" parent="Lying" groups=["on_floor", "wizards_window", "wizard_comes"]]
 texture_filter = 1
 position = Vector2(322, 191)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_window_great")
+texture = SubResource("near_lying_window_great")
 
 [node name="WindowPair1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(578, 181)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_window_pair")
+texture = SubResource("near_lying_window_pair")
 
 [node name="LampLight1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -133,19 +162,19 @@ texture = ExtResource("lying_shade_lamp")
 texture_filter = 1
 position = Vector2(208, 240)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("bed_tall")
+texture = SubResource("near_bed_tall")
 
 [node name="Bed2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(688, 336)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("bed_tall")
+texture = SubResource("near_bed_tall")
 
 [node name="Bed3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(448, 400)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("bed_wide")
+texture = SubResource("near_bed_wide")
 
 [node name="Petals1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -205,7 +234,7 @@ texture = ExtResource("lying_thicket_deep")
 texture_filter = 1
 position = Vector2(748, 548)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_along_b")
+texture = SubResource("near_lying_thicket_along_b")
 
 [node name="Cover" type="Node2D" parent="."]
 

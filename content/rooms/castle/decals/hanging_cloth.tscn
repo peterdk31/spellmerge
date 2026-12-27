@@ -1,6 +1,10 @@
 [gd_scene format=3]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cloth_foot@2x.png" id="cloth"]
+[sub_resource type="AtlasTexture" id="near_cloth"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/cloth_foot@2x.png"
+region = Rect2(0, 0, 512, 184)
 
 [node name="HangingCloth" type="Node2D" groups=["hanging_cloth"]]
 
@@ -8,26 +12,26 @@
 texture_filter = 1
 position = Vector2(-512, 0)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 centered = false
 
 [node name="Length2" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(-256, 0)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 centered = false
 
 [node name="Length3" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, 0)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 centered = false
 
 [node name="Length4" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(256, 0)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cloth")
+texture = SubResource("near_cloth")
 centered = false

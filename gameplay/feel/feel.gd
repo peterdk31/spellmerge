@@ -2785,7 +2785,9 @@ func set_floor_marks(on: bool) -> void:
 
 ## Whether the per-frame effects' independent pieces run on the worker threads (`feel_jobs.gd`: on by
 ## default where the engine has threads (the web's too, perf plan F5) and 4 or more cores, never on fewer, whatever is asked). This
-## machine's, never a run's: what is drawn is the same either way. Returns the setting.
+## machine's, never a run's: what is drawn is the same either way, but for the spells' light, which no frame waits for: from
+## a worker that is late it is drawn a frame or more behind (glow_field.gd; so the screenshot scripts and the clips turn this
+## off). Returns the setting.
 func set_effect_threads(on: bool) -> bool:
 	_spectacle.jobs.threaded = on and FeelJobsScript.default_threaded()
 	return _spectacle.jobs.threaded

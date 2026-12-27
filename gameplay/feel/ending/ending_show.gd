@@ -50,6 +50,7 @@ var _holes: Array[Node2D] = []
 ## His room as it is laid now (null: it is not), and whether the pictures are on.
 var _his_room: Node2D = null
 var _worn: bool = false
+var _played_in: Node2D = null
 
 
 func _init() -> void:
@@ -134,18 +135,22 @@ func _step_art(picture: Rect2) -> void:
 	art.step()
 	if _worn and not clock.open and not is_showing() and room == null:
 		_put_art_away()
-		_his_room = null
 
 
 func _wear_art() -> void:
 	if _worn or not (art.is_ready() or clock.beat() > EndingBeats.FALLS):
 		return
 	_worn = true
+	_played_in = _his_room
 	stage.wear(art)
 	room.hand.wear(art)
 
 
+## (His room stays known only where it is another world's by now: the one it played in would ask for them again.)
 func _put_art_away() -> void:
+	if _his_room == _played_in:
+		_his_room = null
+	_played_in = null
 	_worn = false
 	stage.wear(null)
 	art.let_go()
@@ -212,6 +217,8 @@ func _on_main_menu_requested(_player: int) -> void:
 	_cast_seat = -1
 	_leave_room()
 	stage.drop()
+	_put_art_away()
+	_his_room = null
 
 
 ## The Favourite is taken up once it lies still (at the latest as the hand's shadow comes).

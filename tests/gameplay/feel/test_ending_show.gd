@@ -180,6 +180,60 @@ func test_its_pictures_are_on_from_the_shadow_and_gone_after() -> void:
 		check(sprite.texture == null, "%s is off" % show.stage._dressed[sprite])
 
 
+func test_the_main_menu_lets_its_pictures_go() -> void:
+	bus.room_built.emit(ShowScript.HIS_ROOM, EventsScript.FIRST_ROOM, _his_room_at(Vector2.ZERO))
+	for i in 5:
+		show.step(DT, null, PICTURE)
+	check(show.art.is_wanted(), "his room is near")
+	bus.main_menu_requested.emit(0)
+	for i in 5:
+		show.step(DT, null, PICTURE)
+	check(not show.art.is_wanted() and show.art._held.is_empty(), "left before it opened: let go, and not asked for again")
+	_open_at(EndingBeats.FEELS, 1.0)
+	bus.main_menu_requested.emit(0)
+	check(not show._worn and show.art._held.is_empty(), "left in the middle of it: let go too")
+
+
+func test_a_new_world_begun_in_the_ending_keeps_its_own_room() -> void:
+	bus.room_built.emit(ShowScript.HIS_ROOM, EventsScript.FIRST_ROOM, _his_room_at(Vector2.ZERO))
+	_open_at(EndingBeats.FEELS, 1.0)
+	var next: Node2D = _his_room_at(Vector2.ZERO)
+	bus.room_built.emit(ShowScript.HIS_ROOM, EventsScript.FIRST_ROOM, next)
+	bus.ending_closed.emit()
+	for i in 120:
+		show.step(DT, null, PICTURE)
+	check(not show._worn and show._his_room == next, "the lid open, the new world's room is known")
+	check(show.art.is_wanted(), "and near, its pictures load")
+
+
+## On the loader's threads (a headless game's art loads on none): let go with one under way and wanted again.
+func test_its_pictures_load_on_threads() -> void:
+	var registry := root.get_node("Registry") as RegistryScript
+	var was: bool = registry.art_threads
+	registry.art_threads = true
+	var art := ArtScript.new()
+	art.registry = registry
+	art.want()
+	art.step()
+	art.let_go()
+	art.want()
+	var frames: int = 0
+	while not art.is_ready() and frames < 600:
+		art.step()
+		frames += 1
+		await process_frame
+	check(art.is_ready(), "all of them, in %d frames" % frames)
+	art.let_go()
+	art.want()
+	art.step()
+	art.let_go()
+	for i in 60:
+		art.step()
+		await process_frame
+	check(art._held.is_empty() and art._asked == "", "one under way as they are let go is taken and dropped")
+	registry.art_threads = was
+
+
 ## No script or scene holds one of them from the start.
 func test_nothing_else_holds_its_pictures() -> void:
 	for path: String in ArtScript.ALL:

@@ -5,7 +5,7 @@
 # one machine, one after another, it took almost three hours):
 #   build    the native module, the web, Windows and Linux zips and their smoke tests
 #   tests    every unit test, dealt to machines of their own (TEST_SLICE)
-#   shots    every screenshot script, dealt the same way (SHOTS_SLICE); gallery puts them together
+#   shots    every screenshot script, dealt the same way (SHOTS_SLICE, five machines); gallery puts them together
 # A failure in any of them fails the workflow, so its caller releases nothing. To use more
 # machines, add numbers to a matrix: the slices are counted from it.
 # Its artifacts belong to the calling run:
@@ -162,7 +162,7 @@ jobs:
     strategy:
       fail-fast: false # one failure must not hide the others
       matrix:
-        machine: [1, 2, 3, 4]
+        machine: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

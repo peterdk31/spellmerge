@@ -1,11 +1,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The rooms' scenes hold no large picture (tools/near_pictures.py)."""
 import re
+import struct
 import unittest
+import zlib
 
-from near_pictures import COLOURS, NEAR, REGION, ROOT, coloured, held, off_the_pages, rewritten, lacks_colours, resized, scenes
+from near_pictures import COLOURS, NEAR, REGION, ROOT, as_written, coloured, held, off_the_pages, rewritten, lacks_colours, resized, scenes
 
 NODE = '[gd_scene format=3]\n\n[ext_resource type="Texture2D" path="res://%s" id="big"]\n\n[node name="A" type="Sprite2D"]\ntexture = ExtResource("big")\n%s'
+GROUND = "art/grounds/castle_corridor/castle_corridor_ground_floor.png"
 BIG = "content/rooms/castle/lying/dial@2x.png"
 
 
@@ -59,7 +62,7 @@ class NearPictures(unittest.TestCase):
 
     def test_a_floor_says_its_colours_and_says_them_again(self) -> None:
         off = off_the_pages(ROOT)
-        floor = (NODE % (BIG, "centered = false\n")).replace('name="A"', 'name="Floor"')
+        floor = (NODE % (GROUND, "centered = false\n")).replace('name="A"', 'name="Floor"')
         near = rewritten(floor, ROOT, off)
         self.assertTrue(lacks_colours(near))
         new = coloured(near, ROOT)
@@ -68,6 +71,14 @@ class NearPictures(unittest.TestCase):
         stale = re.sub(COLOURS + r" = [^\n]*", COLOURS + " = [1]", new)
         self.assertEqual(coloured(stale, ROOT), new)
         self.assertEqual(coloured(near.replace('name="Floor"', 'name="A"'), ROOT).count(COLOURS), 0)
+
+    def test_a_picture_the_tool_cannot_read_is_told(self) -> None:
+        def png(kind: int, rows: bytes) -> bytes:
+            chunks = [(b"IHDR", struct.pack(">IIBBBBB", 1, 2, 8, kind, 0, 0, 0)), (b"IDAT", zlib.compress(rows))]
+            return b"\x89PNG\r\n\x1a\n" + b"".join(struct.pack(">I", len(b)) + n + b + b"\0" * 4 for n, b in chunks)
+        self.assertTrue(as_written(png(6, b"\0abcd" * 2)))
+        self.assertFalse(as_written(png(6, b"\0abcd\1abcd")), "a filtered row")
+        self.assertFalse(as_written(png(2, b"\0abc" * 2)), "no alpha")
 
 
 if __name__ == "__main__":

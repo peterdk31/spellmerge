@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-27: A room's floor picture is here only while it is near
 
-The 1x picture of every room's floor was held in video memory in every run. Each is now loaded with its room's other large pictures (the entry below). The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.
+The 1x pictures of the rooms' floors were held in video memory in every run. Each of 0.25 MB or more is now loaded with its room's other large pictures (the entry below); the hub's, the islets' and the small ones of the walkways are held as before. The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.
 
 ## 2026-12-27: A room's large pictures are here only while it is near
 

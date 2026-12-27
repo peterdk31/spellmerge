@@ -15,6 +15,7 @@ a room is entered (RoomBase.floor_shades), with its picture maybe not here, so t
 import re
 import struct
 import sys
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -118,9 +119,24 @@ def rewritten(text: str, root: Path, off: tuple[str, ...]) -> str:
     return counted(head[0].rstrip("\n") + "\n\n" + "\n".join(made) + "\n" + head[1])
 
 
+def as_written(png: bytes) -> bool:
+    """Whether `png` is one ground_shape.read_png reads: 8 bits, indexed or RGBA, no row filtered."""
+    wide, tall, bits, kind = struct.unpack(">IIBB", png[16:26])
+    at, packed = 8, b""
+    while at < len(png):
+        many = struct.unpack(">I", png[at:at + 4])[0]
+        packed += png[at + 8:at + 8 + many] if png[at + 4:at + 8] == b"IDAT" else b""
+        at += 12 + many
+    row = wide * (1 if kind == 3 else 4) + 1
+    rows = zlib.decompress(packed)
+    return bits == 8 and kind in (3, 6) and len(rows) == row * tall and not any(rows[::row])
+
+
 def colours_of(path: Path) -> list[int]:
     """The commonest colours of the pixels that show of the picture `path`, as RoomBase.sample_floor counts them."""
     from ground_shape import read_png
+    if not as_written(path.read_bytes()):
+        raise ValueError(f"{path}: saved by another program than tools/ground_shape.py, which cannot read it: draw it again there")
     counts: dict[int, int] = {}
     for (r, g, b, a), many in Counter(struct.iter_unpack("4B", read_png(path.read_bytes())[2])).items():
         if a >= 128:

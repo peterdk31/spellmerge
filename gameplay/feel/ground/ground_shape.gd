@@ -192,7 +192,7 @@ static func pictures(root: Node, ground: Sprite2D, art: Dictionary) -> Dictionar
 ## its floor, glow, rock face and wall art become the drawn ones, and its rims' and drips' mote lines
 ## are made again from the drawing, in the styles of `ground_spec`. Before it is in the tree (Feel
 ## hears `room_built` first), so the motes read the new lines as the room is shown. The floor keeps its
-## 1x texture (what a room's readers measure and sample) under its `Detail` child, the 2x art drawn
+## 1x texture (what a room's readers measure) under its `Detail` child, the 2x art drawn
 ## over it at its size (ArtDetail); the rock face and the wall art are the 2x art.
 ## A picture of `art` may be bytes (as drawn) or an Image made of them ahead (`imaged`). `bare` is
 ## `apply_floor`'s.

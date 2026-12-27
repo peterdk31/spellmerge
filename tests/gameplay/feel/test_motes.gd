@@ -458,9 +458,10 @@ func test_a_room_sheds_the_colours_of_its_wall_art() -> void:
 		return
 	check(colours[0].get_luminance() >= colours[1].get_luminance() and colours[1].get_luminance() >= colours[2].get_luminance(), "lightest first")
 	var layout: Node = room.scene.instantiate()
-	var floor_texture: Texture2D = (layout.get_node("Floor") as Sprite2D).texture
+	var floor_shades: PackedInt64Array = RoomBase.floor_shades(layout.get_node("Floor") as Sprite2D)
 	layout.free()
-	var floor_main := Color.hex(ArtPixels.most_common(ArtPixels.count_colours(floor_texture, {})))
+	check(not floor_shades.is_empty(), "its floor has colours")
+	var floor_main := Color.hex(floor_shades[0])
 	# Chips stand out on the floor they land on: none a shade of the floor's own (a luminance gap,
 	# not only a different colour: a named colour one step off the floor's would pass inequality).
 	for colour in colours:

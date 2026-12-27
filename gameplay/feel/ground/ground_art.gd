@@ -2,7 +2,8 @@ extends RefCounted
 ## A room's ground art loaded only for the pieces near a view (the near-only ground art, 2026-12-14:
 ## the rooms' scenes held every template's 2x floor, glow, rock face and walls' art, all of it loaded
 ## in a run). A ground scene names those layers' art by path (`ART_META`, tools/ground_shape.py;
-## its 1x floor is a `NearPicture`: the room's readers measure it by its region and read its colours beside it, `RoomBase.floor_shades`), and an unmirrored
+## its 1x floor, but for a small one's or the hub's, is a `NearPicture`: the room's readers measure it by its region and
+## read its colours beside it, `RoomBase.floor_shades`), and an unmirrored
 ## piece (a mirrored one draws its own, `GroundShape`) asks for it here as the look-ahead reaches it
 ## (`prepare`, from `LaidLooks.ahead`) and bakes its floor of it once it is loaded (`is_ready`, a job's
 ## readiness; `take`; `ground_layout.gd`). It stays here, kept by template, up to KEEP_BYTES (the least

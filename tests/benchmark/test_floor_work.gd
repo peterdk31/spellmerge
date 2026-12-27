@@ -69,3 +69,18 @@ func test_the_floor_keeps_the_fixed_clocks_time_however_slow_the_frame() -> void
 	check_equal(runner.floor_seconds(0.4), 1.0 / 60.0, "a frame's game time on the fixed clock")
 	runner.fixed_frames = false
 	check_equal(runner.floor_seconds(0.4), 0.4, "the real time without it")
+
+
+func test_the_runner_burns_the_oil_of_its_row_alone() -> void:
+	var events := EventBus.new()
+	events.floor_touched.connect(_on_touched)
+	for burns: bool in [true, false]:
+		_touched.clear()
+		var runner: RunnerScript = own(RunnerScript.new()) as RunnerScript
+		runner.fixed_frames = true
+		runner.rows = [{RunnerScript.OIL_FIRE: burns}] as Array[Dictionary]
+		runner.scenarios = [0] as Array[int]
+		runner._current = 0
+		runner._floor = FloorWorkScript.new()
+		runner.work_floor(events, 0.4)
+		check_equal(_of(&"oil"), 1 if burns else 0, "poured in its first frame" if burns else "no oil in another row")

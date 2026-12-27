@@ -423,14 +423,18 @@ func _pin_lair(scenario: Dictionary) -> void:
 	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", fill)
 
 
-## A row with a "first_foe": that boss stands in its run's one room from the start, whoever would by the run's own
-## rules (for this process: the run is no other row's).
+## A row with a "first_foe": that boss stands in its run's one room from the start (`put_first`).
 func _put_first(scenario: Dictionary) -> void:
-	if not scenario.has("first_foe"):
-		return
-	var run := get_tree().root.get_node("Registry").call("get_resource", &"runs", scenario["run"]) as RunDefinition
-	run.biomes[0].kinds[0].foes = [scenario["first_foe"]] as Array[StringName]
+	if scenario.has("first_foe"):
+		put_first(get_tree().root.get_node("Registry").call("get_resource", &"runs", scenario["run"]) as RunDefinition, scenario["first_foe"])
+
+
+## `foe` in the one room of `run` whoever would stand there, to stay: nobody after it, and it does not fall by itself, as
+## a trial's bosses may (`RunDefinition.bosses_fall`). It stays so for this process: every row of that run wants it.
+static func put_first(run: RunDefinition, foe: StringName) -> void:
+	run.biomes[0].kinds[0].foes = [foe] as Array[StringName]
 	run.last_foe = &""
+	run.bosses_fall = false
 
 
 ## A row with a room "alone": its run is that room (`PinnedRun`), with the row's own foes in it.
@@ -549,8 +553,12 @@ func _frame_work(delta: float) -> void:
 	if _active and bool(rows[scenarios[_current]].get("ghosts", false)):
 		_raise_ghosts()
 	var events: EventBus = EventBus.of(get_tree().root)
-	if not _active or events == null:
-		return
+	if _active and events != null:
+		work_floor(events, delta)
+
+
+## What the row does to the floor in a frame `delta` real seconds long: the lakes asked for, and the oil of a row that burns.
+func work_floor(events: EventBus, delta: float) -> void:
 	if _lake:
 		_floor.lake(events, _wizards, floor_seconds(delta))
 	if bool(rows[scenarios[_current]].get(OIL_FIRE, false)):

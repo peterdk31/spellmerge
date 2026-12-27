@@ -56,10 +56,8 @@ const TOP_MOST: float = 240.0
 const TEXELS_A_FRAME: int = 40000
 const TURNS: int = 3
 
-## A body's shade beside a thing's: how dark, how long at most (px), how much gone at its end at least.
-const BODY_DARK: float = 0.85
+## How long a body's shade is at most (px).
 const BODY_LONG: float = 100.0
-const BODY_FADE: float = 0.4
 ## Of several lights, one that gives less than the first share of a body's throws no shade of it (eased to the second).
 const FAINT_FROM: float = 0.12
 const FAINT_TO: float = 0.3
@@ -77,7 +75,7 @@ const VIEW_MARGIN: float = 16.0
 ## The other scripts' numbers the native twin holds too (`check_shade_rows`).
 const OTHERS: PackedFloat64Array = [
 	ActorsScript.ACTORS, ShadeLight.MOST, ShadeLight.ENDLESS, RoomsScript.ROW, RoomsScript.R_LONG, RoomsScript.R_FADE, RoomsScript.R_COLOUR,
-	RoomsScript.R_FLOOR_AT, RoomsScript.R_LIGHTS, RoomsScript.R_POINTS, RoomsScript.R_BACK, RoomsScript.R_SHOWN,
+	RoomsScript.R_FLOOR_AT, RoomsScript.R_LIGHTS, RoomsScript.R_POINTS, RoomsScript.R_BACK, RoomsScript.R_SHOWN, RoomsScript.R_BODY_DARK, RoomsScript.R_BODY_FADE,
 ]
 
 ## What is handed over: this frame's rows and cells, and the last frame's (read by `work`).
@@ -556,7 +554,7 @@ func _step_body(s: int, delta: float) -> void:
 		var u: int = s * ShadeLight.MOST + k
 		var gone: float = clampf(_darkest_was(x, y + 1.0, high * ASKED_AT, id + 1, way_x, way_y) / maxf(share, 0.01), 0.0, 1.0)
 		slot_under[u] = move_toward(slot_under[u], gone, delta / UNDER_SECONDS)
-		var dark: float = share * shown * BODY_DARK * (1.0 - slot_under[u])
+		var dark: float = share * shown * rooms[r + RoomsScript.R_BODY_DARK] * (1.0 - slot_under[u])
 		if dark <= 0.01:
 			continue
 		if used >= ROWS - 1:
@@ -580,7 +578,7 @@ func _step_body(s: int, delta: float) -> void:
 		rows[i + 10] = long
 		rows[i + 11] = far
 		rows[i + 12] = dark
-		rows[i + 13] = maxf(rooms[r + RoomsScript.R_FADE], BODY_FADE)
+		rows[i + 13] = rooms[r + RoomsScript.R_BODY_FADE]
 		rows[i + 14] = KIND_BODY
 		rows[i + 15] = high
 		rows[i + 16] = id + 1

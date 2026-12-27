@@ -46,8 +46,8 @@ func free_all() -> void:
 
 
 ## Room `number`, 400 by 300 at `at`, a light burning at each of `points` (none: an endless sky's, from straight north).
-## (`way`: the way that sky's shades fall.)
-func lay(number: int, at: Vector2, points: Array[Vector2], long: float = 2.0, way: Vector2 = Vector2.DOWN) -> void:
+## (`way`: the way that sky's shades fall; `alike`: `ShadeLight.bodies_alike`.)
+func lay(number: int, at: Vector2, points: Array[Vector2], long: float = 2.0, way: Vector2 = Vector2.DOWN, alike: bool = false) -> void:
 	var layout := Node2D.new()
 	layouts.append(layout)
 	layout.position = at
@@ -72,6 +72,7 @@ func lay(number: int, at: Vector2, points: Array[Vector2], long: float = 2.0, wa
 	var light := ShadeLight.new()
 	light.long = long
 	light.way = way
+	light.bodies_alike = alike
 	var room := RoomBase.new()
 	room.shade_light = light
 	lit.lay(number, room, layout)

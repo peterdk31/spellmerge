@@ -36,6 +36,9 @@ const ENDLESS: float = 100000.0
 ## Whether a sky's light stays where it is however a room is mirrored: one sky over rooms whose baked light and
 ## pictures are never flipped.
 @export var stays: bool = false
+## Whether a wizard's or foe's shade is as dark as a thing's, all along it (a clear moon); else a little paler, and
+## paler toward its end.
+@export var bodies_alike: bool = false
 
 
 ## Where a sky's light stands for a thing at `foot` in the room `box`, mirrored `across` or not.

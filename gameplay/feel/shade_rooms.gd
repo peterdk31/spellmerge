@@ -13,7 +13,8 @@ const PAGE_WIDE: int = 1024
 const PAGE_LEAST: int = 128
 ## A room's row of numbers (`rows`), as the shades are worked out from it (shade_rows.gd): its box's corners, the
 ## light's length, fade and colour, its floor's place and size on the page, how many point lights and where, the way
-## back to an endless sky's light, and how much of its shades its floor shows (0 to 1).
+## back to an endless sky's light, how much of its shades its floor shows (0 to 1), and how dark a body's shade is and
+## how much of it is gone at its end.
 const ROW: int = 32
 const R_LONG: int = 4
 const R_FADE: int = 5
@@ -23,6 +24,11 @@ const R_LIGHTS: int = 14
 const R_POINTS: int = 15
 const R_BACK: int = 23
 const R_SHOWN: int = 25
+const R_BODY_DARK: int = 26
+const R_BODY_FADE: int = 27
+## A body's shade beside a thing's: how dark, and how much gone at its end at least (`ShadeLight.bodies_alike`: as a thing's).
+const BODY_DARK: float = 0.85
+const BODY_FADE: float = 0.4
 
 
 ## A room's light as laid.
@@ -123,6 +129,7 @@ func _write(lit: LitRoom) -> void:
 		row.append_array([light.x, light.y])
 	var back: Vector2 = lit.box.get_center().direction_to(lit.light.sky_at(lit.box.get_center(), lit.box, lit.across))
 	row.append_array([back.x, back.y, 0.0])
+	row.append_array([1.0, lit.light.fade] if lit.light.bodies_alike else [BODY_DARK, maxf(lit.light.fade, BODY_FADE)])
 	row.resize(ROW)
 	rows.append_array(row)
 

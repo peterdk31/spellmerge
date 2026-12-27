@@ -61,7 +61,7 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 	check(_rows.use_native(true), "the kernel knows the script")
 	var plain_bodies := BodyShadesScript.new(plain)
 	_w.lay(0, Vector2.ZERO, [Vector2(60, 20), Vector2(330, 40)] as Array[Vector2], 2.3)
-	_w.lay(1, Vector2(400, 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5))
+	_w.lay(1, Vector2(400, 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5), true)
 	for n in 14:
 		_w.thing(Vector2(30 + 53 * n, 60 + 37 * (n % 6)), 20.0 + 3.0 * n, ShadeWorld.STONE if n % 2 == 0 else null, 0.3 if n % 4 == 0 else 0.0)
 	var dice := RandomNumberGenerator.new()
@@ -138,6 +138,17 @@ func test_a_body_throws_what_it_is_drawn_as() -> void:
 	_step(3)
 	check_equal(_rows.rows[_rows_of(foe.id)[0] * RowsScript.WIDE + 8], left + 14.0, "it leans over: its shade does too")
 	foe.free()
+
+
+## Under a clear moon a foe's shade is as dark as a statue's, to its end; under any other light a little paler.
+func test_a_body_is_as_dark_as_a_thing_where_its_light_says_so() -> void:
+	for alike: bool in [false, true]:
+		_w.lay(int(alike), Vector2(400 * int(alike), 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5), alike)
+		var foe: Actor = _w.body(Vector2(100 + 400 * int(alike), 100))
+		_step(60)
+		var row: int = _rows_of(foe.id)[0] * RowsScript.WIDE
+		var due: Vector2 = Vector2(1.0, 0.0) if alike else Vector2(0.85, 0.4)
+		check(Vector2(_rows.rows[row + 12], _rows.rows[row + 13]).is_equal_approx(due), "%s: how dark, and how much gone at its end" % alike)
 
 
 func test_a_shade_is_thrown_whole_however_many_there_are() -> void:

@@ -384,6 +384,22 @@ func test_the_hub_s_meta_is_told_to_the_view_at_the_start_after_a_change_and_a_r
 	check_equal(told, [40, 30, 30], "and after a restore")
 
 
+## A staff behind a deed that lay in a chest is kept at once (`find_kept`); never in a dev run nor out of a run of rooms.
+func test_a_find_laid_is_kept_at_once_never_in_a_dev_run() -> void:
+	var kept: Array[StringName] = []
+	_bus.find_kept.connect(func(id: StringName) -> void: kept.append(id))
+	_bus.find_laid.emit(&"favourite_staff")
+	check(kept.is_empty(), "nothing out of a run of rooms (the hub)")
+	_bus.run_begun.emit(&"crypt", 2)
+	_bus.find_laid.emit(&"favourite_staff")
+	check_equal(kept, [&"favourite_staff"] as Array[StringName], "kept at once")
+	_progression.begin_run()
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.dev_give_requested.emit(0, &"card", &"fire", 1)
+	_bus.find_laid.emit(&"favourite_staff")
+	check_equal(kept.size(), 1, "a dev run keeps none")
+
+
 ## MP9: a blueprint taken in a run is kept at once (`blueprint_kept`), in the run's line (its finds),
 ## run won, lost or quit; never in a dev run nor out of a run of rooms.
 func test_a_blueprint_taken_is_kept_at_once_never_in_a_dev_run() -> void:

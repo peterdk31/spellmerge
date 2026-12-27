@@ -254,7 +254,7 @@ func view_of(row: GroundItem) -> Dictionary:
 		var numbers: StaffNumbers = stack.numbers()
 		if row.title == "":
 			view["name"] = stack.shown_name()
-		view["head"] = stack.staff.head
+		view["head"] = stack.staff.still_head()
 		view["slots"] = numbers.slots
 		view["cooldown"] = numbers.cooldown
 		view["max_mana"] = numbers.max_mana

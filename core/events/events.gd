@@ -1472,6 +1472,13 @@ signal blueprint_taken(player: int, item_id: StringName)
 ## end. In the tick's steps. Heard by the HUD's save keeper, which adds it to the slot's `[meta]`
 ## blueprints after the steps (never while a replay plays), so the blueprint table lists it.
 signal blueprint_kept(player: int, item_id: StringName)
+## Sender: rewards (docs/milestones/wizard-boss.md). The staff `staff_id`, behind a deed (`StaffBase.deed`), lies in a
+## chest of this run. In the tick's steps. Heard by progression, which keeps it (`find_kept`).
+signal find_laid(staff_id: StringName)
+## Sender: progression. The find of a `find_laid` heard in a run of rooms that is no dev run: it lay once on this save,
+## so its next is as rare as any fabled staff. In the tick's steps. Heard by the HUD's save keeper, which adds it to the
+## slot's `[meta]` finds after the steps (never while a replay plays).
+signal find_kept(staff_id: StringName)
 ## Sender: rewards (meta progression MP5c, the Rune Hollow). The rune shrine of the cleared room `room`
 ## stands at `at` (`shown`), `waiting` a bit for each seat whose own pick still lies at it (0: every
 ## pick there taken, a spent shrine), or is gone (`shown` false: its world went). Said again as a pick

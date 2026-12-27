@@ -92,7 +92,7 @@ static func shots_of(group: CompiledGroup) -> int:
 		return 0
 	var many: int = 0
 	for spell: CompiledSpell in group.spells:
-		var own: int = maxi(spell.shots, 1) * spell.nova_ways() * (2 if spell.mirrors() else 1) * (1 + (spell.echoes if spell.echo_hit != null else 0)) * maxi(roundi(spell.behaviour(ModifierBase.Behaviour.PENTA)), 1)
+		var own: int = maxi(spell.shots, 1) * spell.copies()
 		many += own
 		for trigger: CompiledSpell.Trigger in spell.triggers:
 			many += own * shots_of(trigger.payload)

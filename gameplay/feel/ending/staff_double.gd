@@ -30,6 +30,8 @@ var _eyes: Sprite2D = Sprite2D.new()
 var _brows: Sprite2D = Sprite2D.new()
 var _row: int = 0
 var _face_at: Vector2 = FACE_AT
+## Its face's middle from the corner its sheets are drawn from.
+var _face_middle: Vector2 = Face.SHARED_MIDDLE
 var _trail: Vector2 = Vector2.ZERO
 var _was: Vector2 = Vector2.INF
 
@@ -57,6 +59,7 @@ func wear(ramp: int) -> void:
 	_brows.offset = -Face.BROWS_ORIGIN
 	_row = 0
 	_face_at = FACE_AT
+	_face_middle = Face.SHARED_MIDDLE
 
 
 ## `body`'s own staff, as its look shows it: its head's sheet and its face's.
@@ -72,6 +75,8 @@ func copy(body: Actor) -> void:
 			continue
 		_row = clampi(int(face.style), 0, _eyes.vframes - 1)
 		_face_at = face.anchor - body.hand_offset
+		if face.rides_at > 0.0 and face.art != null:
+			_wear_own(face)
 
 
 ## Its grip at `at` (its parent's pixels), turned by `turn`, a drawn frame `delta` after the last.
@@ -84,12 +89,24 @@ func lay(at: Vector2, turn: float, delta: float) -> void:
 		_trail = ((_trail + moved) * exp(-delta / LAG)).limit_length(LAG_MOST)
 	_was = at
 	# The eyes ride where the head is, level however it turns.
-	var middle: Vector2 = _face_at + Face.SHARED_MIDDLE
-	var face: Vector2 = middle.rotated(turn) - Face.SHARED_MIDDLE + _trail
+	var middle: Vector2 = _face_at + _face_middle
+	var trail: Vector2 = _trail if _face_middle != Vector2.ZERO else Vector2.ZERO
+	var face: Vector2 = middle.rotated(turn) - _face_middle + trail
 	_eyes.position = face
-	_brows.position = face + _trail * 0.6
+	_brows.position = face + trail * 0.6
 	_eyes.frame_coords = Vector2i(BLINK if shut else (look.y + 1) * 3 + look.x + 1, _row)
 	_brows.frame_coords = Vector2i(int(mood), _brows.frame_coords.y)
+
+
+## The sheets of `face`, which rides its staff's own head, and the place of that head on the staff as it stands.
+func _wear_own(face: Face) -> void:
+	_sheet(_eyes, face.art.eyes, face.art.frame)
+	_sheet(_brows, face.art.brows, face.art.frame)
+	_eyes.offset = -face.art.eyes_origin
+	_brows.offset = -face.art.brows_origin
+	_row = 0
+	_face_at = StaffLook.tip_of(UP, face.rides_at)
+	_face_middle = Vector2.ZERO
 
 
 func _sheet(part: Sprite2D, art: Texture2D, cell: Vector2i) -> void:

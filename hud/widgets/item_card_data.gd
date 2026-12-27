@@ -123,7 +123,7 @@ func subject_of_staff(seat: int, number: int) -> Dictionary:
 	var base: StaffBase = plan.get("staff") as StaffBase
 	if plan.is_empty() or base == null:
 		return {}
-	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": base.id, "name": _plan_name(plan), "tier": LootTier.COMMON, "icon": null, "head": base.head, "description": "", "count": 1, "level": CardLevels.FIRST}
+	var subject: Dictionary = {"kind": ItemKinds.STAFF, "id": base.id, "name": _plan_name(plan), "tier": LootTier.COMMON, "icon": null, "head": base.still_head(), "description": "", "count": 1, "level": CardLevels.FIRST}
 	_fill_plan(subject, plan, plan.get("sigils", []))
 	return subject
 
@@ -205,7 +205,7 @@ func _fill_staff(seat: int, subject: Dictionary, view: Dictionary) -> void:
 			numbers.set(field, view[String(field)])
 	var preview: StaffBase = numbers.applied_to(base)
 	if subject["head"] == null:
-		subject["head"] = preview.head
+		subject["head"] = preview.still_head()
 	if String(subject["name"]) == "":
 		subject["name"] = preview.shown_name()
 	var cards: Array[StringName] = []

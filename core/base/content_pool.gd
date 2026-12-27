@@ -53,6 +53,9 @@ var _perks: Array[PerkBase] = []
 ## (`tier_of`, by id: a blueprint is drawn in it, MP9).
 var _unfound: Array[StringName] = []
 var _unfound_tiers: Dictionary[StringName, int] = {}
+## The staffs behind a deed its meta has done, in id order (`StaffBase.deed`), and which of them never lay on its save.
+var _finds: Array[StaffBase] = []
+var _new_finds: Array[StringName] = []
 ## The foes' drops by the enemy id they name, and the elites' drops (by a biome), in id order.
 var _drops: Dictionary[StringName, MetaDrops] = {}
 var _elite_drops: Array[MetaDrops] = []
@@ -94,6 +97,7 @@ static func of(content: Object, meta: RunMeta) -> ContentPool:
 					made._relics.append(item as RelicBase)
 				else:
 					made._sigils.append(item as SigilBase)
+	made._gather_finds(content, meta)
 	made._cards = RewardCards.gather(cards)
 	made._unfound.sort_custom(func(a: StringName, b: StringName) -> bool: return String(a) < String(b))
 	made._index_meta(content.call(&"get_all", ENTRY_FOLDER))
@@ -199,6 +203,28 @@ func allows(kind: StringName, id: StringName) -> bool:
 ## True when the meta leaves nothing locked.
 func is_whole() -> bool:
 	return _locked_count == 0
+
+
+## The staffs that lie in this run's chests by themselves (`StaffFinds`), in id order.
+func staff_finds() -> Array[StaffBase]:
+	return _finds
+
+
+## True while the find `id` never lay in a chest on the save the run plays by: its first is sure.
+func is_new_find(id: StringName) -> bool:
+	return _new_finds.has(id)
+
+
+func _gather_finds(content: Object, meta: RunMeta) -> void:
+	for folder: StringName in ItemKinds.content_of(ItemKinds.STAFF):
+		for item: Resource in content.call(&"get_all", folder):
+			var staff := item as StaffBase
+			if staff == null or staff.deed == &"" or not meta.has(RunMeta.DEEDS, staff.deed):
+				continue
+			_finds.append(staff)
+			if not meta.has(RunMeta.FINDS, staff.id):
+				_new_finds.append(staff.id)
+	_finds.sort_custom(func(a: StaffBase, b: StaffBase) -> bool: return String(a.id) < String(b.id))
 
 
 ## The ids of `ids` (of the item kind `kind`) that may enter, in order: `ids` itself when none is

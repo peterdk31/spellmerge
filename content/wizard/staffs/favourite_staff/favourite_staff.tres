@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="StaffBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/staff_base.gd" id="1_base"]
+[ext_resource type="Script" path="res://core/base/face_art.gd" id="2_face"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/favourite_staff/head@2x.png" id="3_head"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/favourite_staff/still@2x.png" id="4_still"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/favourite_staff/eyes@2x.png" id="5_eyes"]
+[ext_resource type="Texture2D" path="res://content/wizard/staffs/favourite_staff/brows@2x.png" id="6_brows"]
+
+[sub_resource type="Resource" id="Resource_face"]
+script = ExtResource("2_face")
+eyes = ExtResource("5_eyes")
+brows = ExtResource("6_brows")
+frame = Vector2i(20, 20)
+eyes_origin = Vector2(10, 10)
+brows_origin = Vector2(10, 10)
+lid_middle = 0.0
+
+[resource]
+script = ExtResource("1_base")
+id = &"favourite_staff"
+display_name = "The Favourite"
+slots = 20
+draw = 1
+wind_up = 0.2
+nods_off = true
+nod_cue = &"favourite_nods"
+wake_cue = &"favourite_wakes"
+cooldown = 3.0
+spread = 0.0
+max_mana = 400.0
+mana_regen = 6.0
+damage_mult = 2.0
+head = ExtResource("3_head")
+tip = 20.0
+butt = 13.0
+face_style = 3
+resting_mood = 0
+face = SubResource("Resource_face")
+face_at = 12.2
+still = ExtResource("4_still")
+deed = &"wizard_downed"

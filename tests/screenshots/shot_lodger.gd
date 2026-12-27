@@ -37,10 +37,13 @@ func _film() -> void:
 	_stand(lives.home(), false)
 	await _wait(20)
 	await _shoot("0_fight")
-	for foe: Actor in _foes():
-		foe.queue_free()
 	_light(PackedInt32Array([]))
-	if not await wait_for(func() -> bool: return lives.is_awake(), 120):
+	# The fight comes in groups: each falls as it stands.
+	var won := func() -> bool:
+		for foe: Actor in _foes():
+			foe.queue_free()
+		return lives.is_awake()
+	if not await wait_for(won, 1200):
 		fail("the room was not won")
 		return
 	await _wait(125)

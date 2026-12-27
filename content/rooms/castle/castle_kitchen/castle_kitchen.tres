@@ -11,8 +11,8 @@
 script = ExtResource("base")
 id = &"castle_kitchen"
 display_name = "The Kitchen"
-biome = &"castle_kitchen"
-kinds = Array[StringName]([&"start"])
+biome = &"castle"
+kinds = Array[StringName]([&"fight"])
 scene = ExtResource("scene")
 music = ExtResource("music")
 ambience = ExtResource("ambience")

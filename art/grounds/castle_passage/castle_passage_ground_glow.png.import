@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6le86nkruaqu"
-path="res://.godot/imported/lip_post@2x.png-b0290039c08fe48e429320e95161e4f1.ctex"
+uid="uid://cdwfblfnki42r"
+path="res://.godot/imported/castle_passage_ground_glow.png-6a67e106243e57233c9dbc04571562bb.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/castle/post/lip_post@2x.png"
-dest_files=["res://.godot/imported/lip_post@2x.png-b0290039c08fe48e429320e95161e4f1.ctex"]
+source_file="res://art/grounds/castle_passage/castle_passage_ground_glow.png"
+dest_files=["res://.godot/imported/castle_passage_ground_glow.png-6a67e106243e57233c9dbc04571562bb.ctex"]
 
 [params]
 

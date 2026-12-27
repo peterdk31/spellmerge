@@ -18,20 +18,23 @@ const DERIVED: Array[StringName] = [&"events"]
 
 var events: EventsScript = null
 
-## Whether a boss stands, which, and the ticks it has.
+## Whether a boss stands, which, and the ticks it has; whether it has fallen: one a run, and whoever comes after it fights.
 var stands: bool = false
+var fell: bool = false
 var boss: Node = null
 var ticks: int = 0
 ## Where it stood last (the world's pixels).
 var at: Vector2 = Vector2.ZERO
 
 
-## These bosses stand now (`BossEntrances.step`): the first of them is the one.
+## These bosses stand now (Flow, `_open_boss_intro`): the run's first is the one, and none after it has fallen.
 func take(stood: Array[Node]) -> void:
-	if not stands and not stood.is_empty():
+	if not stands and not fell and not stood.is_empty():
 		stands = true
 		boss = stood[0]
 		ticks = 0
+		if boss is Actor:
+			at = (boss as Actor).place()
 
 
 ## A tick of it, `rate` a second. True on the tick it has fallen.
@@ -41,6 +44,7 @@ func step(rate: int) -> bool:
 	var body := boss as Actor if is_instance_valid(boss) else null
 	if body == null or body.is_dying():
 		stands = false
+		fell = true
 		boss = null
 		return true
 	at = body.place()
@@ -57,5 +61,6 @@ func step(rate: int) -> bool:
 func clear() -> void:
 	at = Vector2.ZERO
 	stands = false
+	fell = false
 	boss = null
 	ticks = 0

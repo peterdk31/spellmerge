@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_passage/castle_passage_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/marble_1@2x.png" id="marble_1"]
+
+[node name="CastlePassage" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Lying" type="Node2D" parent="."]
+
+[node name="Marble1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 104)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("marble_1")
+
+[node name="Marble2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 312)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("marble_1")
+
+[node name="Marble3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 520)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("marble_1")
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(64, 70)
+metadata/light_tint = Color(1, 0.76, 0.46, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.75
+metadata/light_flicker = 0.1
+
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(64, 250)
+metadata/light_tint = Color(1, 0.76, 0.46, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.75
+metadata/light_flicker = 0.1
+
+[node name="Light3" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(80, 440)
+metadata/light_tint = Color(1, 0.76, 0.46, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.75
+metadata/light_flicker = 0.1
+
+[node name="Sockets" type="Node2D" parent="."]
+
+[node name="North" type="Node2D" parent="Sockets"]
+position = Vector2(64, 0)
+script = ExtResource("socket")
+facing = 0
+
+[node name="East" type="Node2D" parent="Sockets"]
+position = Vector2(160, 448)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

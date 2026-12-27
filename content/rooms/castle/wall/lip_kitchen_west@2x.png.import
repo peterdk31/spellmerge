@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://1155a2fx3e31"
-path="res://.godot/imported/lip_wax@2x.png-0f46c1ff67e735fad392d59c6ab73def.ctex"
+uid="uid://duqcanv1jmum6"
+path="res://.godot/imported/lip_kitchen_west@2x.png-8fef507ae5845e3a1b1c9675cf4c473f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/castle/wax/lip_wax@2x.png"
-dest_files=["res://.godot/imported/lip_wax@2x.png-0f46c1ff67e735fad392d59c6ab73def.ctex"]
+source_file="res://content/rooms/castle/wall/lip_kitchen_west@2x.png"
+dest_files=["res://.godot/imported/lip_kitchen_west@2x.png-8fef507ae5845e3a1b1c9675cf4c473f.ctex"]
 
 [params]
 

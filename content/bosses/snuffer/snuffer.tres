@@ -349,6 +349,6 @@ profile = SubResource("Profile_1")
 music = ExtResource("music")
 phases = Array[ExtResource("phase")]([SubResource("Half")])
 death_props = Array[ExtResource("props")]([SubResource("Relight")])
-biomes = Array[StringName]([&"castle_round"])
+biomes = Array[StringName]([&"castle"])
 min_depth = 0
 cost = 1

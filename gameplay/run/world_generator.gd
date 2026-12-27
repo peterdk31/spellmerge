@@ -31,7 +31,8 @@ extends RefCounted
 ##    one is taken. Where none does, or it has no tries left (GROWN_TRIES), the biome is
 ##    made without a thought for its neighbours and set where it fits, by chance, each placement weighed
 ##    by the hidden joins it happens to leave; and where it fits nowhere so, grown to fit alone. The
-##    start biome is never grown: its maps stay as they are.
+##    start biome is never grown: its maps stay as they are. Where the last place fits nowhere beside the
+##    biome before it, that biome alone is made and set again (LAST_TRIES), the others kept.
 ## 5. **Hidden joins** (the owner, 2026-12-09: many ways between two biomes, hidden): `hidden_least`
 ##    to `hidden_most` (rolled) more walkways between free sockets of border rooms of the two biomes
 ##    that a walkway spans clear of every other piece, by chance among those that fit.
@@ -66,6 +67,10 @@ const GROWN_PLACE_TRIES: int = 12
 const GROWN_TRIES: int = 96
 ## How many placements a biome that fits nowhere as made is grown at, at most, before its attempt fails.
 const GROWN_SPOTS: int = 4
+## How many times the biome before the last place (`WorldRules.last_level`) is made and set again, with
+## everything before it kept, where the last place fits nowhere beside it, before the attempt fails: the
+## whole world laid afresh for that costs its longest part once more.
+const LAST_TRIES: int = 8
 
 ## The steps, each rolling under a key of its own.
 enum Step { STYLE, PARENTS, PLACE, HIDDEN }
@@ -425,16 +430,43 @@ class Layout:
 					parents.append(biome - 1)
 		world.add_biome(definition.biomes[0].level_id(), maps[0], Vector2.ZERO)
 		_stand(0, Vector2.ZERO)
+		var mark: Mark = null
 		for biome in range(1, count):
-			# The loop's last biome is joined home to the start biome too, by hidden joins alone, where
-			# their edges allow.
-			var home: int = 0 if style == WorldRules.STYLE_LOOP and biome == shaped - 1 and parents[biome] != 0 else -1
+			if last > 1 and biome == last - 1:
+				mark = Mark.new(self)
+			var home: int = _home_of(biome, shaped, parents[biome], style)
 			var why: String = _place(biome, parents[biome], home, rules)
+			if why != "" and mark != null and biome == last:
+				why = _place_last(last, parents, mark, rules, style, why)
 			if why != "":
 				failed = biome
 				failed_parent = parents[biome]
 				return "biome %d (%s): %s" % [biome, definition.biomes[biome].level_id(), why]
 		return ""
+
+	## The last place `last`, which fits nowhere beside the biome before it (`why`): that biome made afresh and
+	## set again as the layout stood at `mark`, up to LAST_TRIES times, until the last place fits beside it. ""
+	## when both are placed, else why not.
+	func _place_last(last: int, parents: PackedInt32Array, mark: Mark, rules: WorldRules, style: StringName, why: String) -> String:
+		var before: int = last - 1
+		var home: int = _home_of(before, last, parents[before], style)
+		for again in LAST_TRIES:
+			if sim.is_given_up():
+				# Nobody waits for it (`WorldAhead`).
+				break
+			mark.put_back(self)
+			remade[before] += 1
+			if _place(before, parents[before], home, rules) != "":
+				continue
+			why = _place(last, before, -1, rules)
+			if why == "":
+				return ""
+		return why
+
+	## The biome whose hidden joins biome `biome` takes too: the loop's last (of `shaped` biomes the style shapes)
+	## is joined home to the start biome, where their edges allow; -1 for any other.
+	func _home_of(biome: int, shaped: int, parent: int, style: StringName) -> int:
+		return 0 if style == WorldRules.STYLE_LOOP and biome == shaped - 1 and parent != 0 else -1
 
 	## Biome `biome` set beside biome `parent` (step 3), its main join and its hidden joins to it, and
 	## with `home` (0 or more) its hidden joins to that biome too. "" when placed, else why not.
@@ -756,6 +788,31 @@ class Layout:
 		placed_bridges.append(Rect2(place, crossing.size))
 		taken[from] = true
 		taken[to] = true
+
+
+## What stood in a layout at one moment, to lay on from there again (`Layout._place_last`): a generator's
+## scratch, never state. A biome not yet standing then needs no undoing of its own: it is read afresh as it is set.
+class Mark:
+	extends RefCounted
+	const DERIVED: Array[StringName] = [&"world", &"rooms", &"bridges", &"taken"]
+
+	var world: WorldMap = null
+	var rooms: int = 0
+	var bridges: int = 0
+	var taken: Dictionary = {}
+
+	func _init(layout: Layout) -> void:
+		world = layout.world.copy()
+		rooms = layout.placed_rooms.size()
+		bridges = layout.placed_bridges.size()
+		taken = layout.taken.duplicate()
+
+	func put_back(layout: Layout) -> void:
+		layout.world = world.copy()
+		layout.placed_rooms.resize(rooms)
+		layout.placed_owners.resize(rooms)
+		layout.placed_bridges.resize(bridges)
+		layout.taken = taken.duplicate()
 
 
 ## A place for a biome beside its parent: its offset, and its main join, a walkway of the parent's

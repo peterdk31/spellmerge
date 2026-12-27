@@ -105,6 +105,8 @@ extends CanvasLayer
 ##   the stone stands, "Pacts: Thin Veil, Lean Purse" in a glass plate under the stone's top edge
 ##   (`pact_line.gd`, node Root/PactLine, made here), fading in and out: stepping in is consent. Under
 ##   it the perks set (MP14, `perks_changed`): "Perks: Dowsing Rod", a line of their own.
+## - The line at the door to the run's last boss while the wizard is awake (`last_fight_door_shown`): what the run is won
+##   by, as a wizard comes near (`last_door_line.gd`, node Root/LastDoorLine, made here).
 ## - The boss's invitation (open-world OW12, decision 17): a seat offered to join a boss fight its
 ##   gate opened without it (`boss_join_offered`) is shown "<glyph> to join the boss" in its own view,
 ##   a bar draining to the seal under it (`boss_join_prompts.gd`, node Root/BossJoinPrompts, made
@@ -198,6 +200,7 @@ const PadLineScript := preload("res://hud/widgets/pad_line.gd")
 const ItemHintsScript := preload("res://hud/panels/item_hints.gd")
 const StonePromptsScript := preload("res://hud/panels/stone_prompts.gd")
 const PactLineScript := preload("res://hud/panels/pact_line.gd")
+const LastDoorLineScript := preload("res://hud/panels/last_door_line.gd")
 const RunSwitchSignScript := preload("res://hud/panels/run_switch_sign.gd")
 const BossJoinPromptsScript := preload("res://hud/panels/boss_join_prompts.gd")
 ## How far under a seat's corner panel its boss's invitation prompt stands (Root's pixels).
@@ -369,6 +372,8 @@ var _map_covers: MapCoversScript = MapCoversScript.new()
 var _stone_prompts: StonePromptsScript = null
 ## The circle's line: the pacts on, at the hub's stone (MP13).
 var _pact_line: PactLineScript = null
+## The line at the door to the run's last boss (`last_fight_door_shown`).
+var _last_door_line: LastDoorLineScript = null
 ## The run switch's sign in the hub (chamber runs CH1c, for the trial).
 var _run_switch_sign: RunSwitchSignScript = null
 ## The boss's invitation prompts (open-world OW12, `boss_join_prompts.gd`, node Root/BossJoinPrompts).
@@ -644,6 +649,11 @@ func _ready() -> void:
 	root_control.add_child(_pact_line)
 	root_control.move_child(_pact_line, _stone_prompts.get_index())
 	_pact_line.bind(events)
+	_last_door_line = LastDoorLineScript.new()
+	_last_door_line.name = "LastDoorLine"
+	root_control.add_child(_last_door_line)
+	root_control.move_child(_last_door_line, _pact_line.get_index())
+	_last_door_line.bind(events)
 	_run_switch_sign = RunSwitchSignScript.new()
 	_run_switch_sign.name = "RunSwitchSign"
 	root_control.add_child(_run_switch_sign)
@@ -812,6 +822,7 @@ func step_hints(delta: float) -> void:
 	# While the screen is split (connected biomes CB6) each hint follows its player's own view.
 	_item_hints.step(delta, hidden, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_stone_prompts.step(delta, menus, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
+	_last_door_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_pact_line.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	_run_switch_sign.step(delta, transform.affine_inverse() * to_screen, ScreenViews.on(viewport), transform.affine_inverse())
 	for player in PLAYER_COUNT:

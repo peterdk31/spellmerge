@@ -18,13 +18,13 @@ extends Node
 ## (gameplay/run/world_ahead.gd). Started by the main menu on `--load-frames` (the Web Test export in a
 ## browser: tools/web_profile.py build/web-test -- --load-frames), or by tests/benchmark/load_frames.gd.
 
+const LoadWatchScript := preload("res://bench/load_watch.gd")
+
 const SECONDS: float = 5.0
-## Frames a load may take to put its screen up and down at most (it gives up past this).
-const MOST: int = 1800
 
 var _flow: Node = null
 var _feel: Node = null
-var _veil: Node = null
+var _watch: LoadWatchScript = null
 var _each: bool = false
 ## When the view last began settling and how long it took (`view_settling_changed`; -1: none).
 var _settle_began: int = -1
@@ -40,7 +40,7 @@ func _go() -> void:
 	_each = (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--each")
 	_flow = root.get_node("Flow")
 	_feel = root.get_node("Feel")
-	_veil = root.get_node("Hud").find_child("Loading", true, false)
+	_watch = LoadWatchScript.new(get_tree())
 	# The game's loads, as a player's: a script as the main loop turns them off.
 	_flow.set(&"loading_enabled", true)
 	# And the world waits for its screen, as a player's does (the rule is off for automation).
@@ -58,13 +58,7 @@ func _go() -> void:
 		(root.get_node("Registry").call(&"get_resource", &"runs", &"crypt") as RunDefinition).world.biomes_held = biomes
 	for seed_value: int in seeds:
 		await _measure("hub to run" + (" (seed %d)" % seed_value if seed_value >= 0 else ""), func() -> void:
-			_flow.call(&"_settle_tick")
-			if seed_value >= 0:
-				root.get_node("Frames").set(&"_seed_ahead", seed_value)
-			(_flow.get(&"departure") as Departure).begin(0, Departure.To.RUN)
-			if _arg("ahead", "1") == "1":
-				_flow.call(&"_foresee_run")
-			_flow.call(&"_tell_departure"))
+			LoadWatchScript.depart_for_run(_flow, root.get_node("Frames"), seed_value, _arg("ahead", "1") == "1"))
 		await _measure("run to hub", func() -> void:
 			_flow.call(&"_settle_tick")
 			_flow.call(&"_depart_for_hub", false))
@@ -77,53 +71,18 @@ func _go() -> void:
 func _measure(label: String, start: Callable) -> void:
 	_settle_began = -1
 	_settle_s = -1.0
-	var asked: int = Time.get_ticks_usec()
-	start.call()
-	var looks: Object = _feel.call(&"laid_looks")
-	var frames: int = 0
-	# The longest frame from the ask until the screen starts up: how long the picture stood still behind it.
-	var stood: int = 0
-	var was: int = asked
-	while not bool(_veil.call(&"is_up")) and frames < MOST:
-		await get_tree().process_frame
-		stood = maxi(stood, Time.get_ticks_usec() - was)
-		was = Time.get_ticks_usec()
-		frames += 1
-	while bool(_veil.call(&"is_up")) and frames < MOST:
-		await get_tree().process_frame
-		stood = maxi(stood, Time.get_ticks_usec() - was)
-		was = Time.get_ticks_usec()
-		frames += 1
-	if frames >= MOST:
+	var load: Dictionary = await _watch.cover(start)
+	if load.is_empty():
 		print("BENCH: load frames %s: the loading screen never came and went" % label)
 		return
-	print("BENCH: load stood %s: %.0f ms, the longest frame of the load; %.1f MB held" % [label, float(stood) / 1000.0, float(OS.get_static_memory_usage()) / 1048576.0])
-	var covered_s: float = float(Time.get_ticks_usec() - asked) / 1000000.0
+	var looks: Object = _feel.call(&"laid_looks")
+	print("BENCH: load stood %s: %.0f ms, the longest frame of the load; %.1f MB held" % [label, float(load["longest_ms"]), float(OS.get_static_memory_usage()) / 1048576.0])
 	var waiting_up: int = looks.call(&"waiting")
-	var waiting_gone: int = -1
-	var ms := PackedFloat32Array()
-	var notes := PackedStringArray()
+	# What each frame leaves for the next (a lambda has its own copy of a number).
+	var told: Dictionary = {"waiting_gone": -1, "feel": (_feel.get(&"step_profile") as PackedInt64Array).duplicate(), "done": int(looks.get(&"done"))}
+	var notes: Array[String] = []
 	var names: PackedStringArray = _feel.get(&"PROFILE_PARTS")
-	var feel_was: PackedInt64Array = (_feel.get(&"step_profile") as PackedInt64Array).duplicate()
-	var done_was: int = looks.get(&"done")
-	var began: int = Time.get_ticks_usec()
-	var last: int = began
-	while float(last - began) / 1000000.0 < SECONDS:
-		await get_tree().process_frame
-		var now: int = Time.get_ticks_usec()
-		ms.append(float(now - last) / 1000.0)
-		last = now
-		if waiting_gone < 0 and not (_veil as CanvasItem).visible:
-			waiting_gone = looks.call(&"waiting")
-		var parts := PackedStringArray()
-		var feel_now: PackedInt64Array = _feel.get(&"step_profile")
-		for part in mini(feel_now.size(), feel_was.size()):
-			if float(feel_now[part] - feel_was[part]) >= 1000.0:
-				parts.append("%s %.1f" % [names[part], float(feel_now[part] - feel_was[part]) / 1000.0])
-		feel_was = feel_now.duplicate()
-		var done_now: int = looks.get(&"done")
-		notes.append("looks done %d, waiting %d; %s" % [done_now - done_was, int(looks.call(&"waiting")), ", ".join(parts)])
-		done_was = done_now
+	var ms: PackedFloat32Array = await _watch.follow(SECONDS, func() -> void: notes.append(_note(told, looks, names)))
 	var sorted: PackedFloat32Array = ms.duplicate()
 	sorted.sort()
 	var median: float = sorted[sorted.size() / 2]
@@ -133,7 +92,24 @@ func _measure(label: String, start: Callable) -> void:
 			over += 1
 			if _each:
 				print("  %s frame %d: %.1f ms (%s)" % [label, at, ms[at], notes[at]])
-	print("BENCH: load frames %s: %d frames, median %.2f ms, worst %.2f ms, %d over twice the median; laid looks waiting %d as the screen went up, %d once gone; the screen up %.2f s from the ask, %.2f s of it for the new world's looks" % [label, ms.size(), median, sorted[sorted.size() - 1], over, waiting_up, waiting_gone, covered_s, maxf(_settle_s, 0.0)])
+	print("BENCH: load frames %s: %d frames, median %.2f ms, worst %.2f ms, %d over twice the median; laid looks waiting %d as the screen went up, %d once gone; the screen up %.2f s from the ask, %.2f s of it for the new world's looks" % [label, ms.size(), median, sorted[sorted.size() - 1], over, waiting_up, int(told["waiting_gone"]), float(load["covered_s"]), maxf(_settle_s, 0.0)])
+
+
+## What ran in the frame just drawn, `told` kept for the next.
+func _note(told: Dictionary, looks: Object, names: PackedStringArray) -> String:
+	if int(told["waiting_gone"]) < 0 and not _watch.is_shown():
+		told["waiting_gone"] = int(looks.call(&"waiting"))
+	var parts := PackedStringArray()
+	var feel_was: PackedInt64Array = told["feel"]
+	var feel_now: PackedInt64Array = _feel.get(&"step_profile")
+	for part in mini(feel_now.size(), feel_was.size()):
+		if float(feel_now[part] - feel_was[part]) >= 1000.0:
+			parts.append("%s %.1f" % [names[part], float(feel_now[part] - feel_was[part]) / 1000.0])
+	told["feel"] = feel_now.duplicate()
+	var done_now: int = looks.get(&"done")
+	var done: int = done_now - int(told["done"])
+	told["done"] = done_now
+	return "looks done %d, waiting %d; %s" % [done, int(looks.call(&"waiting")), ", ".join(parts)]
 
 
 func _on_settling(settling: bool) -> void:

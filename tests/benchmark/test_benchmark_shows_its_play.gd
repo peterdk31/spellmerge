@@ -54,6 +54,33 @@ func _make_benchmark() -> Node:
 	return bench
 
 
+## Its last part, the load from the hub into a run, comes to an end with its line, and leaves the game as it found it: no
+## seat held, the machine's rule back, no run standing; also after a scenario that failed with its bot seated.
+func test_the_load_into_a_run_gives_its_line_and_puts_the_game_back() -> void:
+	var flow := root.get_node("Flow") as FlowScript
+	var input: Node = root.get_node("PlayerInput")
+	var bench := BenchmarkScript.new()
+	_bench = bench
+	bench.scenarios = BenchmarkScript.scenarios_named(bench.scenarios, PackedStringArray(["1p near"]), bench.rows)
+	flow.loading_enabled = true
+	root.add_child(bench)
+	await process_frame
+	# Its first scenario begun, given up with the bot in its seat (as `_finish` finds it).
+	bench._active = false
+	bench._awaiting = {}
+	if bench._fixed != null:
+		bench._fixed.free()
+		bench._fixed = null
+	var waits: int = 0
+	SessionRules.machine().screen_waits = waits
+	var line: String = await bench._hub_to_run()
+	check(line.begins_with("Hub to run: longest frame "), "its line: %s" % line)
+	check_equal(int(input.call(&"device_of", 0)), BenchmarkScript.InputScript.NO_DEVICE, "the seat is free")
+	check_equal(SessionRules.machine().screen_waits, waits, "the machine's rule as it was")
+	check(input.is_processing_input(), "devices heard")
+	check(flow.get_wizard(0) == null, "no run stands")
+
+
 func test_the_benchmark_from_the_menu_starts_its_scenario_with_the_loading_screen_gone() -> void:
 	var flow := root.get_node("Flow") as FlowScript
 	var tick := root.get_node("Tick") as TickScript

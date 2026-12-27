@@ -398,6 +398,8 @@ var ending: EndingHold = EndingHold.new()
 var fallen_boss: FallenBoss = FallenBoss.new()
 ## The boss that meets the party where the last one fell (`BiomeMap.last_foe`).
 var last_foe: LastFoe = LastFoe.new()
+## The door to that last boss's fight, told to the HUD (no state).
+var last_fight_door: LastFightDoor = LastFightDoor.new()
 ## The bosses still asleep or on their way in (`BossEntrances`).
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
@@ -560,6 +562,7 @@ func _ready() -> void:
 	screen_wait.events = events
 	ending.events = events
 	fallen_boss.events = events
+	last_fight_door.events = events
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
@@ -660,8 +663,8 @@ func step(delta: float) -> void:
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
-	if mode == MODE_RUN and state == State.RUNNING and _step_last_foe():
-		return
+	if mode == MODE_RUN and state == State.RUNNING:
+		_step_last_foe()
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -1267,8 +1270,9 @@ func _step_ending(_delta: float) -> void:
 			var wizard := get_wizard(seat) as Actor
 			if wizard != null:
 				wizard.stand_off_holes()
-		# From here nobody can reach what lies there: the outcome is decided.
-		events.run_outcome_decided.emit(true)
+		if not ending.farewell:
+			# From here nobody can reach what lies there: the outcome is decided. (The wizard's own fall decided it already.)
+			events.run_outcome_decided.emit(true)
 	if over:
 		_end_ending()
 
@@ -3085,6 +3089,7 @@ func _clear_run() -> void:
 	_rested_for = -1
 	_tell_biome_areas()
 	_tell_last_foe()
+	last_fight_door.forget()
 	life.clear()
 	gates.clear()
 	locks.clear()
@@ -4025,6 +4030,7 @@ func _step_biome(delta: float) -> bool:
 		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
 		teleports.tell(get_wizard, _driven_bodies(), biome, life)
+	last_fight_door.step(biome, world_joins, gates, chamber_doors, life, _wizards)
 	if _count_portal():
 		_take_portal_home()
 		return true
@@ -4469,18 +4475,19 @@ func _open_ending(room: int) -> void:
 	ending.open_with(_wizard_bits())
 
 
-## The boss that meets the party where the last one fell, a tick on. True when the run ended with its fall.
-func _step_last_foe() -> bool:
+## The boss that meets the party where the last one fell, a tick on.
+func _step_last_foe() -> void:
 	match last_foe.step(TickScript.rate):
 		LastFoe.Stage.COMES:
 			_stand_last_foe()
 		LastFoe.Stage.FELL:
-			_depart_for_hub(true)
-			return true
+			if not departure.is_under_way() and not ending.opened:
+				# He is dead: the party goes down the hole by itself, and home (`EndingHold`, the farewell).
+				events.run_best_asked.emit()
+				ending.open_with(_wizard_bits(), true, TickScript.rate)
 	if last_foe.stage == LastFoe.Stage.FIGHTS and _restart_left < 0.0 and _can_be_lost() and _all_down():
 		# Whoever was last went down as he came in, when nobody could lose.
 		_restart_left = restart_delay()
-	return false
 
 
 ## It stands where the one before it fell, and everybody is on their feet at full health.
@@ -5036,6 +5043,7 @@ func _rebuild_biome() -> void:
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_tell_last_foe()
+	last_fight_door.forget()
 	_retell_grid()
 	gates.tell_all(_wizards, life, _wizard_biome, _last_gate_counts if world_joins.joins() > 0 else Callable())
 	boss_joins.forget()

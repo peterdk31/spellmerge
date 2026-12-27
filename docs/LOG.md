@@ -2,6 +2,18 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The benchmark measures the way into a run too
+
+At its end the shipped benchmark now goes from the hub into a run once, as a player does, and says under the table how long the picture stood still behind the loading screen, how long the loading took and the worst frame after it (`bench/load_watch.gd`). On the web, its drawing left out, three runs each: the longest frame 5.2 to 5.4 s before today's work on the run's start (#1805), 0.30 to 0.31 s now.
+
+And the web budget has a row on burning oil, the floor's dearest look (`4p oil fire web`, `bench/floor_work.gd`): two slicks half a fire apart, since one lit at once also burns out at once. It showed a hot loop in the floor's look, mended today. The wizard's own fight has two rows, his night and Everyone: 17 to 19 ms a frame and 114 draw calls, where the Favourite took 17 and 126 beside him.
+
+## 2026-12-27: The daily build waits longer for its web test on a slow machine
+
+The evening's build failed in the web 4-bot run: no result within its 600 s. The machine was slow, not the game: every measure of that run stands 25 to 40 % above the afternoon's, the state hash and the native hit pass among them, and in the afternoon the run had needed 512 s. The wait is now 1,000 s, and the stress run's 1,300 s (it had needed 640 of 900). These are how long the build waits before it calls a page stuck; no budget and no measured limit is changed.
+
+The same run had one unit test red: `test_room_lights.gd` counts the engine's objects over 100 frames and found one more. That count is the whole process's, and the later rooms' mist masks are worked out on worker threads, an image each, so one can fall into it. The test now waits for them first.
+
 ## 2026-12-27: The moon in the gardens is one light for all
 
 The second step of the one shared light (the owner, 2026-12-26: "Wouldn't shadows just come naturally and work dynamically?", "Always full shadows"; of the first, 2026-12-27: "Feels right, go on"). In the castle's gardens the moon now throws every shade live: the hedges', statues', lamps' and bushes' fall on wizards and foes that walk through them, by height, and every wizard and foe throws one of its own. They lie on the lawn where they lay. The 126 shades that were painted into the gardens' floors are gone from them, and so is `cast_shades.gd`, which drew the hedges' beside them. A light may now be endlessly far for boxes too, and a sky that stays where it is in a mirrored room. Under the moon a wizard's or foe's shade is as dark as a statue's (`ShadeLight.bodies_alike`); the crypt's and the graveyard's keep step 1's. At the doorstep, under the same moon, the lamps and bushes throw shades for the first time.

@@ -27,6 +27,9 @@ var decided: Array[bool] = []
 var ended: Array[bool] = []
 var told: Array[StringName] = []
 var chests: Array[int] = []
+## The door to the last fight as last told: whether its line is asked for, and where.
+var door_stands: bool = false
+var door_at: Vector2 = Vector2.ZERO
 
 
 func before_each() -> void:
@@ -42,6 +45,8 @@ func before_each() -> void:
 	ended.clear()
 	told.clear()
 	chests.clear()
+	door_stands = false
+	events.last_fight_door_shown.connect(_on_door)
 	events.room_rewards_due.connect(_on_rewards_due)
 	events.last_foe_told.connect(_on_told)
 	events.run_outcome_decided.connect(_on_decided)
@@ -49,6 +54,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	events.last_fight_door_shown.disconnect(_on_door)
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
 	events.last_foe_told.disconnect(_on_told)
@@ -71,6 +77,11 @@ func _on_decided(victory: bool) -> void:
 
 func _on_told(who: StringName) -> void:
 	told.append(who)
+
+
+func _on_door(standing: bool, at: Vector2) -> void:
+	door_stands = standing
+	door_at = at
 
 
 func _on_rewards_due(room: int, _table: StringName, _spots: PackedVector2Array) -> void:
@@ -202,9 +213,80 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	_until(func() -> bool: return flow.last_foe.is_beaten(), 600)
 	check_equal(decided, [true] as Array[bool], "won as he falls")
 	check_equal(_downs(FOE), 1, "and counted")
+	_until(func() -> bool: return flow.ending.opened, 1500)
+	check(flow.ending.farewell, "the farewell, not the ending that picks one of them up")
+	events.apply_command(&"ending_skip_requested", [0])
 	_until(func() -> bool: return not ended.is_empty(), 1500)
 	check_equal(ended, [true] as Array[bool], "the party goes home, won")
-	check(not flow.ending.opened, "without the other ending")
+
+
+## The run begun for a party of two with this meta. The doorway to the Favourite's gate, shut: the room before's.
+func _his_gate(meta: RunMeta) -> Rect2:
+	(root.get_node("Frames") as FramesScript).hold_meta(meta)
+	flow.run_id_to_play = RUN
+	for seat in 2:
+		input.call(&"add_virtual_device", seat)
+	seed(SEED)
+	check(flow.start_run(0), "the run starts")
+	tick.run(DT)
+	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
+	var door: int = flow.gates.door_rooms.find(last)
+	check(door >= 0 and not flow.gates.is_open(last), "his gate is shut")
+	return flow.biome.mouth_rect(flow.gates.door_bridges[door], 1 - flow.gates.door_ends[door])
+
+
+func test_no_line_for_a_party_that_did_not_wake_him() -> void:
+	var mouth: Vector2 = _his_gate(RunMeta.everything()).get_center()
+	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
+	for room: int in flow.world_joins.bosses.rooms:
+		if room != last:
+			flow.life.set_flag(room, RoomLife.CLEARED, true)
+	_hold_at(mouth)
+	check(not door_stands, "the run is won as the Favourite falls: nothing to say at its gate")
+
+
+func test_the_line_stands_at_the_favourites_gate_alone() -> void:
+	var area: Rect2 = _his_gate(_woken())
+	var gates: GatherDoors = flow.gates
+	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
+	var mouth: Vector2 = area.get_center()
+	var others: Array[int] = []
+	for room: int in flow.world_joins.bosses.rooms:
+		if room != last:
+			others.append(room)
+	for room: int in others.slice(1):
+		flow.life.set_flag(room, RoomLife.CLEARED, true)
+	_hold_at(mouth)
+	check(not door_stands, "not while another boss stands")
+	flow.life.set_flag(others[0], RoomLife.CLEARED, true)
+	_hold_at(mouth)
+	check(door_stands and door_at.is_equal_approx(Vector2(mouth.x, area.end.y)), "it stands under the doorway to him: %s, %s" % [door_at, area])
+	_hold_at(mouth + Vector2(0, LastFightDoor.NEAR + LastFightDoor.LEAVES + 20.0))
+	check(not door_stands, "not once they are away from it")
+	_hold_at(mouth)
+	check(door_stands, "again as they come back")
+	# The whole party, still in the room before: it is read while the gate is shut.
+	var inside: Vector2 = mouth - flow.biome.socket_way(_room_before(last), flow.biome.map.end_socket(gates.door_bridges[gates.door_rooms.find(last)], 1 - gates.door_ends[gates.door_rooms.find(last)])) * 60.0
+	for at in 60:
+		for seat in 2:
+			_wizard(seat).set_local_place(inside)
+		tick.run(DT)
+	check(_wizard(0).room == _room_before(last) and door_stands and not gates.is_open(last), "there for all of them before the gate opens")
+	gates.open(last, null)
+	_hold_at(mouth)
+	check(not door_stands, "and gone as the gate opens")
+
+
+## The room at the other end of the bridge to room `room`'s gate.
+func _room_before(room: int) -> int:
+	var door: int = flow.gates.door_rooms.find(room)
+	return flow.biome.map.end_room(flow.gates.door_bridges[door], 1 - flow.gates.door_ends[door])
+
+
+## One of the two at `at` for a tick (the gate waits for both).
+func _hold_at(at: Vector2) -> void:
+	_wizard(0).set_local_place(at)
+	tick.run(DT)
 
 
 func test_all_down_as_the_favourite_falls_meets_him_and_may_lose_to_him() -> void:

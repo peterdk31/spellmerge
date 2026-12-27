@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 1.1,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.05,
+  "seed": 9121
+ },
+ "layers": [
+  {
+   "source": "sharp_tap",
+   "pitch": 420,
+   "ring": 0.06,
+   "gain": 0,
+   "name": "l0"
+  },
+  {
+   "source": "sharp_rush",
+   "path": [
+    [
+     0,
+     900
+    ],
+    [
+     0.25,
+     1900
+    ],
+    [
+     0.6,
+     1100
+    ],
+    [
+     1.0,
+     420
+    ]
+   ],
+   "wide": 0.8,
+   "env": {
+    "attack": 0.05,
+    "decay": 0.7
+   },
+   "gain": -5,
+   "name": "l1"
+  }
+ ],
+ "room": {
+  "kind": "crypt",
+  "seconds": 1.6,
+  "mix": -10
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -2,
+ "notes": "A staff kicks off the boards and is gone down the hole."
+}

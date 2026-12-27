@@ -651,10 +651,11 @@ signal boss_intro_paged(page: int)
 ## overlay goes, the boss bar comes) and feel.
 signal boss_intro_closed(actor: int)
 ## Sender: flow (`EndingHold`, the wizard's castle CS9). The run's own ending is open: the wizard comes for seat
-## `seat`'s wizard; the run's last boss fell at `fell_at` (the world's pixels). `ticks` in already (0 as it opens),
-## `fresh` true only then: sent again, not fresh, when he comes for another (the first left) and after a snapshot
+## `seat`'s wizard; the run's last boss fell at `fell_at` (the world's pixels). `ticks` in already (0 as it opens,
+## or where the farewell starts, `EndingBeats.FAREWELL`: `farewell` true, after the wizard himself fell, when nobody is taken),
+## `fresh` true only as it opens: sent again, not fresh, when he comes for another (the first left) and after a snapshot
 ## restored it. Heard by feel, which plays it, the HUD, and rewards (what the boss dropped is the party's).
-signal ending_opened(seat: int, fell_at: Vector2, ticks: int, fresh: bool)
+signal ending_opened(seat: int, fell_at: Vector2, ticks: int, fresh: bool, farewell: bool)
 ## Sender: flow (`EndingHold`). The ending came to beat `beat` (`EndingBeats`). View only; heard by feel and the HUD.
 signal ending_beat_told(beat: int)
 ## Sender: flow (`EndingHold`). The ending is over, played out or skipped, or its run is gone (and after a snapshot
@@ -881,6 +882,11 @@ signal biome_areas_told(areas: Array[Rect2])
 ## `EnemyBase.id`; empty: nobody, and the run's own ending may come), as a world is laid or left and after a restore. The
 ## map's, not state. Heard by feel: no ending follows him, so its pictures are not loaded.
 signal last_foe_told(who: StringName)
+## Sender: flow (`LastFightDoor`; docs/milestones/wizard-boss.md). Whether a wizard is near the door that leads to the run's
+## last boss's fight while somebody follows that boss (`last_foe_told`), and the middle of its mouth's lower edge in world pixels. Sent
+## as it changes, and (false, zero) as the map goes and after a restore. For the view only. Heard by hud (the line at that door,
+## `hud/panels/last_door_line.gd`).
+signal last_fight_door_shown(standing: bool, at: Vector2)
 ## Sender: flow (open-world OW11b, `WorldJoins`). The joins between a world's biomes as they stand:
 ## `sealed` the pieces (the world map's numbers, rooms then bridges) of the main joins still sealed
 ## (their near biome's boss alive), `mouths` their mouths in the world (two a sealed piece, in its

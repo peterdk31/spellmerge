@@ -8,6 +8,14 @@ The second step of the one shared light (the owner, 2026-12-26: "Wouldn't shadow
 
 The Kitchen, the Wax Room and the roof name a light as well: the hearth, the candles by the ways in, the moon through the storm. On the roof the storm draws its own wet slates over the floor, so those ask for the shades too.
 
+## 2026-12-27: The web's picture no longer stands still as a run starts
+
+What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 488 ticks (four seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).
+
+- **The rest of that frame:** the wall readers (the floor marks, the bridges' mouths, the map's floors) read the grid eight cells at once or a few places a frame, and the looks near the picture, drawn all at once though the loading screen hid them, keep to the frame's budget there.
+- **Measured** on the web build with its drawing left out: three runs each on a quiet machine, the longest frame from hub to run 5.4, 4.6 and 4.5 s before, 0.25, 0.28 and 0.27 s after; the whole load 12.4, 11.2 and 11.0 s before, 9.0, 9.4 and 9.9 s after.
+- On one thread (the setting off, or a browser that gives no worker) the start is still one long frame.
+
 ## 2026-12-27: The castle's rooms are inside their draw calls again
 
 On the web four of the castle's rooms drew more calls a frame than their limits. Two things had been added since the limits were set. The spells' light (#1779) gave props, creatures and faces a material each, or none, and wherever two of them overlapped the batch broke: 20 to 30 calls a frame. And who lives in the cup (#1788) was drawn a piece at a time, 73 to 86 calls while it was out. No limit was raised.

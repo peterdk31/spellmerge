@@ -595,7 +595,8 @@ func _play_a_room_of(named: Array) -> void:
 	var enemies: Array[StringName] = []
 	enemies.assign(named)
 	var answer := func(_run_id: StringName, _players: int) -> void:
-		events.emit_signal("run_room_filled", 0, enemies, 1.0, 0, 0, 0.0, [] as Array[StringName], [], 1.0)
+		# A slice after the run area's own (`run.gd`, `_fill_biome`): the last word on the room.
+		TreeLater.add_slice(func() -> void: events.emit_signal("run_room_filled", 0, enemies, 1.0, 0, 0, 0.0, [] as Array[StringName], [], 1.0))
 	_listen("run_begun", answer)
 	_playing(1)
 

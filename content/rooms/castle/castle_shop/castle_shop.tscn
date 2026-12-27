@@ -37,37 +37,37 @@ z_index = -2
 
 [node name="Marble1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(104, 296)
+position = Vector2(104, 168)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_1")
 
 [node name="Marble2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(312, 296)
+position = Vector2(312, 168)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_2")
 
 [node name="Marble3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(520, 296)
+position = Vector2(520, 168)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_3")
 
 [node name="Marble4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(104, 504)
+position = Vector2(104, 376)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_2")
 
 [node name="Marble5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(312, 504)
+position = Vector2(312, 376)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_3")
 
 [node name="Marble6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(520, 504)
+position = Vector2(520, 376)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("marble_1")
 

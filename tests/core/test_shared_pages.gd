@@ -125,14 +125,20 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 				check(TexturePage.is_shared(texture), "%s's %s is on a page" % [item.resource_path, texture.resource_path])
 
 
-## A place that borrows holds of the other only the rooms its table asks for: the castle has the crypt's shop, and none of
-## its treasure, puzzles or halls, whose pillars would fill its page.
+## A place that borrows holds of the other only the rooms its table asks for; the castle, which has a shop of its own,
+## borrows none (another's pillars would fill its page).
 func test_a_place_holds_only_the_rooms_its_table_borrows() -> void:
+	check_equal(_borrowed_by(&"castle"), [] as Array[StringName], "what the castle borrows")
+	var gardens: Array[StringName] = _borrowed_by(&"gardens")
+	check(gardens.has(&"crypt_magician") and not gardens.has(&"crypt_shop"), "the gardens borrow what they have none of alone: %s" % [gardens])
+
+
+func _borrowed_by(place: StringName) -> Array[StringName]:
 	var borrowed: Array[StringName] = []
-	for item: Resource in _content().of_place[&"castle"]:
-		if item is RoomBase and (item as RoomBase).biome != &"castle" and not (item as RoomBase).walkway:
+	for item: Resource in _content().of_place[place]:
+		if item is RoomBase and (item as RoomBase).biome != place and not (item as RoomBase).walkway:
 			borrowed.append((item as RoomBase).id)
-	check_equal(borrowed, [&"crypt_shop"] as Array[StringName], "what the castle borrows")
+	return borrowed
 
 
 ## The textures the pages take of `item` alone.

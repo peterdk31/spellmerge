@@ -1,0 +1,91 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.6,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6107
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 9000
+   },
+   "last": 0.014,
+   "gain": 8,
+   "start": 0.0
+  },
+  {
+   "name": "gives",
+   "source": "impact",
+   "weight": 1,
+   "sharp": 0.5,
+   "dry": 0.8,
+   "size": 0.8,
+   "gain": 1
+  },
+  {
+   "name": "wood",
+   "source": "debris",
+   "material": "wood",
+   "pitch": {
+    "from": 240,
+    "to": 900
+   },
+   "count": 90,
+   "over": 2.2,
+   "bunch": 1.2,
+   "hardness": 0.7,
+   "ring": 0.12,
+   "gain": -1
+  },
+  {
+   "name": "glass",
+   "source": "debris",
+   "material": "glass",
+   "pitch": {
+    "from": 800,
+    "to": 2600
+   },
+   "count": 60,
+   "over": 2.3,
+   "bunch": 0.9,
+   "hardness": 0.6,
+   "ring": 0.25,
+   "gain": -3
+  },
+  {
+   "name": "air",
+   "source": "flaps",
+   "pitch": 600,
+   "rate": {
+    "from": 18,
+    "to": 6
+   },
+   "over": 2.1,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -3.5,
+ "notes": "The robe bursts, and every staff he ever threw away comes out of it at once. A little under its family: its crack stays a crack."
+}

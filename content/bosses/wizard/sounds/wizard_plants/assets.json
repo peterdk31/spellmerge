@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_plants/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_plants/wizard_plants.sound.json",
+			"recipe_hash": "sha256:78cfa9c105f1dd4b0b3f1eee1f3706995ed5ceb392d513aba012d5c2771a2744",
+			"audio_hash": "sha256:3a79bc533378af1930522ac20de8b663745d98d8b767af90c3b57e5fde20b79a",
+			"loudness": -24.0,
+			"peak": -6.0
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_plants/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_plants/wizard_plants.sound.json",
+			"recipe_hash": "sha256:78cfa9c105f1dd4b0b3f1eee1f3706995ed5ceb392d513aba012d5c2771a2744",
+			"audio_hash": "sha256:25ba20846c33591456b20a7fd86a9df198f3e38b6d2b2c107e89ec848e446285",
+			"loudness": -24.0,
+			"peak": -7.2
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_plants/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_plants/wizard_plants.sound.json",
+			"recipe_hash": "sha256:78cfa9c105f1dd4b0b3f1eee1f3706995ed5ceb392d513aba012d5c2771a2744",
+			"audio_hash": "sha256:60663d5cb0dd50553acfe4fff86f9b113f8fd09f5419ef01f2b68ba5d9608b29",
+			"loudness": -24.0,
+			"peak": -6.4
+		}
+	]
+}

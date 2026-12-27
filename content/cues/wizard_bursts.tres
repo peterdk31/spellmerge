@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"wizard_bursts"
+sound = &"wizard_bursts"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"dust", "count": 40, "radius": 60.0, "spread": 360.0, "up": 1.4, "color": Color(0.42, 0.37, 0.56, 1)}])

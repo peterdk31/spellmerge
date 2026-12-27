@@ -149,9 +149,8 @@ func play() -> void:
 	var most: float = _boss.health.max_health
 	var ticks: int = 0
 	while is_instance_valid(_boss) and not _boss.is_dying() and ticks < _seconds * 60.0 and _somebody():
-		await physics_frame
+		await _next_tick()
 		ticks += 1
-		_tick = ticks
 		if is_instance_valid(_boss) and not _boss.is_dying():
 			reader.look(_boss.projectiles, _boss.spells, _boss)
 			_in[_boss.phases.current + 1] += 1.0 / 60.0

@@ -133,6 +133,8 @@ var dug: float = 0.0
 var acting: BodyGesture = null
 var acted: float = 0.0
 var struck: float = 0.0
+## How far short of its full reach what it does lands, for a wall in its way (px; `land`).
+var lands_short: float = 0.0
 ## How fast a gesture is taken up and let go of (its spring: how hard it pulls, how much it is damped).
 const GESTURE: Vector2 = Vector2(210.0, 15.0)
 ## The same for where it throws the body: a stab is quicker than a turn.
@@ -672,6 +674,12 @@ func wall_share() -> float:
 ## How far through the wall hit it is (0 as it hits, 1 when it is over; 1 with none).
 func wall_through() -> float:
 	return 1.0 - wall_share()
+
+
+## Its blow lands `from_hand` off its hand, as the simulation says (`StaffPoses.staff_land_point`; INF: nowhere).
+func land(from_hand: Vector2) -> void:
+	var stops: bool = acting != null and acting.stops_at_walls > 0.0 and from_hand.is_finite()
+	lands_short = maxf(acting.stops_at_walls - from_hand.length(), 0.0) if stops else 0.0
 
 
 ## A wall met since the last step: its own move went less than WALL_SHARE of the way it would have,

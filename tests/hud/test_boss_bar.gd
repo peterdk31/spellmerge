@@ -218,6 +218,31 @@ func test_the_banner_shows_its_name_and_lore_and_fades() -> void:
 	check_equal(banner.mouse_filter, Control.MOUSE_FILTER_IGNORE, "it takes no input")
 
 
+## Its words never lie over its boss's first blow: they go as it winds up.
+func test_the_banner_gives_way_to_its_boss_s_first_attack() -> void:
+	var banner: BossBannerScript = hud.get_boss_banner()
+	var winds: Callable = func(caster: int) -> void:
+		bus.cast_winding.emit(caster, 0, &"bolt", Vector2.ZERO, Vector2.RIGHT, 0.5, Color.WHITE, 0, 0, &"", [] as Array[StringName], PackedFloat32Array())
+	bus.boss_shown.emit(7, "The Test Boss", "It was made for this test.", MARKS, false)
+	banner.step(1.0)
+	winds.call(8)
+	banner.step(0.1)
+	check_equal(banner.modulate.a, 1.0, "another's cast is not its business")
+	winds.call(7)
+	banner.step(BossBannerScript.GIVES_WAY * 0.5)
+	check(banner.modulate.a > 0.3 and banner.modulate.a < 0.7, "it fades, no jump: %f" % banner.modulate.a)
+	banner.step(BossBannerScript.GIVES_WAY)
+	check(not banner.is_showing(), "gone before the blow")
+	bus.boss_shown.emit(7, "The Test Boss", "", MARKS, false)
+	banner.step(1.0)
+	check_equal(banner.modulate.a, 1.0, "the next one shows whole")
+	bus.boss_shown.emit(9, "Its Twin", "", MARKS, false)
+	banner.step(1.0)
+	winds.call(7)
+	banner.step(BossBannerScript.GIVES_WAY)
+	check(not banner.is_showing(), "nor over the blow of one told of just before")
+
+
 func test_the_banner_spans_the_view_in_its_upper_middle() -> void:
 	var banner: BossBannerScript = hud.get_boss_banner()
 	bus.boss_shown.emit(7, "The Test Boss", "It was made for this test.", MARKS, false)

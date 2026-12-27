@@ -9,8 +9,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const DoubleScript := preload("res://gameplay/feel/ending/staff_double.gd")
 const FallenScript := preload("res://gameplay/feel/ending/fallen_favourite.gd")
-## Himself at his desk: a layer of the desk's look (content/props/wizards_desk/).
-const AT_DESK: Texture2D = preload("res://content/props/wizards_desk/wizard@2x.png")
+const DeskScript := preload("res://gameplay/feel/ending/desk_wizard.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -332,25 +331,11 @@ func _step_party(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 func _step_desk(clock: EndingClock, table: ActorsScript) -> void:
 	if not _sought_desk and table != null:
 		_sought_desk = true
-		_at_desk = _find_at_desk(table)
+		_at_desk = DeskScript.find(table)
 	if not is_instance_valid(_at_desk):
 		return
 	_at_desk.modulate = Color.WHITE.lerp(DUSK, clock.eased(EndingBeats.SHADOW, 0.0, 0.7))
 	_at_desk.modulate.a = 1.0 - clock.eased(EndingBeats.SHADOW, 0.4, 1.3)
-
-
-static func _find_at_desk(table: ActorsScript) -> Sprite2D:
-	var ids := PackedInt32Array()
-	for at in table.view.open_ids(ids):
-		var body: Node = table.view.node_of(ids[at])
-		if body == null:
-			continue
-		for child in body.get_children():
-			var look := child as PropLook
-			var found: Sprite2D = look.sprite_of(AT_DESK) if look != null else null
-			if found != null:
-				return found
-	return null
 
 
 ## The looks of seat `seat`'s `body`, listed once a body.

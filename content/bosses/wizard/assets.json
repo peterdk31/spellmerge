@@ -1,13 +1,31 @@
 {
 	"assets": [
 		{
-			"path": "content/bosses/wizard/plain@2x.png",
+			"path": "content/bosses/wizard/hat@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
-			"tier": "placeholder",
-			"tool": "Claude (drawn by a short script of plain polygons)",
-			"prompt": "a plain stand-in for the wizard as the last boss: a tall robe, a pointed hat and a white beard in flat violet shapes with a dark outline, at 2x detail, until his own look is built (docs/milestones/wizard-boss.md)."
+			"tier": "good",
+			"tool": "Claude (drawn from code)",
+			"prompt": "the wizard's hat where it fell, standing on its brim on the carpet, its tall tip bent over in its hook, night violet with a pale edge from the top left, at 2x detail (docs/milestones/wizard-boss.md, \"His death\")."
+		},
+		{
+			"path": "content/bosses/wizard/night@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn from code)",
+			"prompt": "the wizard standing still, as his own shader draws him: a very tall night-violet robe open on a starry dark, a crooked pointed hat, a long white beard and two closed level eyes, at 2x detail. The game draws him live; this is his picture where a still is needed."
+		},
+		{
+			"path": "content/bosses/wizard/staff@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn from code)",
+			"prompt": "the Favourite held as a staff, made from its own parts (content/bosses/favourite): the golden curl round its face, pearls, a torn blue cloak and a golden foot; three frames: eyes shut, looking down, looking at you."
 		}
 	]
 }

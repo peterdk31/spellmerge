@@ -151,6 +151,7 @@ const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const EndingShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
+const LastFoeShowScript := preload("res://gameplay/feel/ending/last_foe_show.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
 const DrawnBossesScript := preload("res://gameplay/feel/drawn_bosses.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
@@ -744,6 +745,8 @@ var _spawn_look: SpawnLook = null
 var _entrance_look: EntranceLook = null
 ## Dead bosses on their way into the ground (`Burials`, `BossBurial`).
 var _burials: Burials = null
+## The night a boss brings (`PhaseLook.night`).
+var _boss_night: BossNight = BossNight.new()
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
 ## Bodies that got up again as ghosts (`ghost_look.gd`).
@@ -762,6 +765,8 @@ var _lanes: LanesScript = null
 var _remnants: RemnantsScript = null
 ## The run's ending, drawn (`ending/ending_show.gd`).
 var _ending: EndingShowScript = null
+## How the one after the run's last boss comes (`ending/last_foe_show.gd`).
+var _last_foe: LastFoeShowScript = null
 ## Props a black hole swallowed, falling into it (H8, `swallowed_props.gd`).
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
@@ -1433,6 +1438,10 @@ func _ready() -> void:
 	_ending.sounds.audio = audio
 	_ending.art.registry = registry
 	add_child(_ending)
+	_last_foe = LastFoeShowScript.new()
+	_last_foe.name = "LastFoe"
+	_last_foe.remnants = _remnants
+	add_child(_last_foe)
 	_swallowed = SwallowedPropsScript.new()
 	_swallowed.name = "SwallowedProps"
 	add_child(_swallowed)
@@ -2095,7 +2104,13 @@ func step(real_delta: float) -> void:
 		_spawn_look.step(_actor_table(), real_delta)
 	if _entrance_look != null:
 		_burials.step(real_delta)
+		_last_foe.step(_actor_table())
+		_boss_night.step(_actor_view(), _burials, real_delta)
+		_spectacle.set_night(_boss_night.night)
 		_entrance_look.step(_actor_table(), real_delta, _burials)
+		if _boss_night.night > 0.0:
+			# After it: a burial lets the lamps burn low nearer by, and the night is still out there.
+			_spectacle.hush(_boss_night.at, _boss_night.reach(), BossNight.LAMPS)
 	_profile_mark(2)
 	var picture: Rect2 = _job_view._picture()
 	var focus: Vector2 = _job_view._focus(picture)
@@ -2311,6 +2326,7 @@ func cue_of(id: StringName) -> CueBase:
 ## Warms the shaders the enemies' and the bosses' own bodies are drawn with (`SpiritBody`), whichever
 ## of the registry's have one, so no fight's first frame compiles one.
 func _warm_bodies() -> void:
+	SoulStorm.warm(ShaderWarmupScript.want, ShaderWarmupScript.BATCH, ShaderWarmupScript.RECT)
 	if registry == null:
 		return
 	for folder: StringName in EnemyBase.FOLDERS:

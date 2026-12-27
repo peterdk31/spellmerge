@@ -515,8 +515,12 @@ func kept_bytes() -> int:
 
 ## A sprite drawn as a plain texture: no frames, region, flip or skew (its material is `bakeable`'s
 ## to judge; its children are drawn on their own).
+## `may_be_cut`: it may show a part of its picture, no more than there is of it (past it the picture would repeat).
 static func _plain(sprite: Sprite2D, may_be_cut: bool = false) -> bool:
-	return (may_be_cut or not sprite.region_enabled) and sprite.hframes == 1 and sprite.vframes == 1 \
+	var whole: bool = not sprite.region_enabled
+	if not whole and may_be_cut and sprite.texture != null:
+		whole = Rect2(Vector2.ZERO, sprite.texture.get_size()).encloses(sprite.region_rect)
+	return whole and sprite.hframes == 1 and sprite.vframes == 1 \
 		and not sprite.flip_h and not sprite.flip_v and sprite.skew == 0.0
 
 

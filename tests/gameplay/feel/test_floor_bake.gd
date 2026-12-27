@@ -708,7 +708,9 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	lying.name = BakeScript.LYING
 	layout.add_child(lying)
 	var thing := Sprite2D.new()
-	thing.texture = PlaceholderTexture2D.new()
+	var art := PlaceholderTexture2D.new()
+	art.size = Vector2(64.0, 64.0)
+	thing.texture = art
 	thing.position = Vector2(120.0, 90.0)
 	thing.scale = Vector2(0.5, 0.5)
 	thing.region_enabled = true
@@ -732,6 +734,10 @@ func test_what_lies_on_the_floor_is_baked_over_its_layers_and_hidden_with_them()
 	check(lying.visible, "shown again as it is let go")
 	thing.flip_h = true
 	check(not BakeScript.bakeable(layout), "one the bake would draw otherwise: not baked")
+	thing.flip_h = false
+	check(BakeScript.bakeable(layout), "as it was: baked")
+	thing.region_rect.size.x = 100.0
+	check(not BakeScript.bakeable(layout), "cut wider than its picture, which would repeat: not baked")
 	root.remove_child(layout)
 
 

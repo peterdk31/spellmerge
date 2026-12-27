@@ -163,6 +163,8 @@ func _ready() -> void:
 		ViewLater.hear(events.cover_changed, _on_cover_changed)
 	if events != null and not ViewLater.hears(events.floor_drained, _on_floor_drained):
 		ViewLater.hear(events.floor_drained, _on_floor_drained)
+	if events != null and not ViewLater.hears(events.floor_touched, _on_floor_touched):
+		ViewLater.hear(events.floor_touched, _on_floor_touched)
 
 
 ## The first room's view (a row run's room, a biome's start room).
@@ -247,14 +249,27 @@ func _lay_waiting(number: int) -> void:
 
 ## Whether the floor at the world point `at` shows as water, in the room it is in.
 func water_at(at: Vector2) -> bool:
+	var view: CoverScript = _view_over(at)
+	return view != null and view.water_at(at)
+
+
+## The view of the room the world point `at` is in (null for none).
+func _view_over(at: Vector2) -> CoverScript:
 	# The next mark falls near the last: its room is asked first (settling motes ask hundreds a frame).
 	if is_instance_valid(_asked) and _asked.lies_at(at):
-		return _asked.water_at(at)
+		return _asked
 	for view in _views:
 		if view != null and view.lies_at(at):
 			_asked = view
-			return view.water_at(at)
-	return false
+			return view
+	return null
+
+
+## A shot's end or a blast met the floor (`floor_touched`), in whichever room: a ring where that is water.
+func _on_floor_touched(_caster: int, _element: StringName, at: Vector2, radius: float, _tag: int) -> void:
+	var view: CoverScript = _view_over(at)
+	if view != null:
+		view.ring_at(at, radius)
 
 
 ## The cover area's changes (`cover_changed`): its room's cells show their new states.

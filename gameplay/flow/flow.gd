@@ -934,6 +934,7 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	_announce_room(room)
 	_count_stone()
 	_count_switch()
+	_foresee_from_hub()
 	return true
 
 
@@ -1429,7 +1430,16 @@ func _start_hub(player: int, party: PartyLoadout = null) -> void:
 		mode = MODE_RUN
 
 
-## The run the party departs for is told, so its world is made while it rises (`run_foreseen`).
+## In the hub: the run its circle would start now is told, so its world is made while the party is about
+## there (`run_foreseen`): as the hub stands, as the switch chooses another run and as a seat comes or
+## goes. Not under a test script (`loading_enabled`), which starts its runs as it likes.
+func _foresee_from_hub() -> void:
+	if loading_enabled and mode == MODE_HUB and state == State.RUNNING and not departure.is_under_way() and not _joined_players().is_empty():
+		_foresee_run()
+
+
+## The run that comes next is told, so its world is made ahead (`run_foreseen`); the party departs for it, or
+## is in the hub still.
 func _foresee_run() -> void:
 	if events != null and not _biome_given:
 		events.run_foreseen.emit(run_id_to_play, _joined_players().size())
@@ -1795,6 +1805,7 @@ func _on_player_joined(player: int) -> void:
 		return
 	var joiners: PackedVector2Array = _places.joiner_spawns
 	_seat_joiner(player, joiners[player] if player < joiners.size() else _joiner_spawn(_room, player))
+	_foresee_from_hub()
 
 
 ## Every seat held from joining a chamber run (`JoinGate`) comes in now, each at its seat's place of
@@ -1883,6 +1894,7 @@ func _on_player_left(player: int) -> void:
 	TreeLater.free_node(wizard)
 	_count_players()
 	_count_stone()
+	_foresee_from_hub()
 	# Nobody is left to press A, and Flow does not step while the intro stops the game.
 	if _wizards.is_empty() and boss_intro.close(Sim.found(self)):
 		_drop_stood_presses()
@@ -2729,6 +2741,7 @@ func _on_prop_state_changed(actor: int, to: StringName) -> void:
 	if mode == MODE_HUB and run_switch.heard(prop, to):
 		if not departure.is_under_way():
 			run_id_to_play = RunSwitch.after(run_id_to_play, registry)
+			_foresee_from_hub()
 		return
 	var room: int = _room_at(prop.place())
 	var rule: PropRegrowth = _regrowth_of(room)

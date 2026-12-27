@@ -81,6 +81,114 @@ func test_another_run_never_takes_it() -> void:
 	check(ahead.take(&"crypt", tick.sim, 2) == null, "once")
 
 
+## A sim of the seed, unlocks and meta the next run would start with.
+func _next_sim() -> SimApart:
+	var sim: SimApart = SimApart.of_seed(frames.seed_ahead())
+	sim.unlocks = frames.next_run_unlocks()
+	sim.meta = frames.next_run_meta()
+	return sim
+
+
+## The world of the run begun after `change`, told the run ahead before it (and not after): taken or not,
+## it is the world that run makes with nothing made ahead.
+func _begun_after(change: Callable, run_id: StringName = &"crypt", players: int = 2) -> void:
+	events.run_foreseen.emit(&"crypt", 2)
+	change.call()
+	tick.begin_run()
+	events.run_begun.emit(run_id, players)
+	var got: String = var_to_str(WorldHashes._rows(run.get(&"map") as BiomeMap)).md5_text()
+	check(not (run.get(&"_ahead") as WorldAhead).is_kept(), "nothing kept past a run's start")
+	events.run_begun.emit(run_id, players)
+	check_equal(got, var_to_str(WorldHashes._rows(run.get(&"map") as BiomeMap)).md5_text(), "the world of its own start")
+
+
+func test_a_change_with_no_word_of_it_never_plays_the_old_world() -> void:
+	if not WorldAhead.can():
+		return
+	_begun_after(func() -> void: pass, &"crypt", 1)
+	_begun_after(func() -> void: pass, &"shore_trial")
+	var bare := RunMeta.new()
+	_begun_after(func() -> void: frames.hold_meta(bare))
+	frames.hold_meta(null)
+	_begun_after(func() -> void: frames.set_unlocks_source(func() -> RunUnlocks: return RunUnlocks.of([&"some_flag"])))
+	frames.set_unlocks_source(run.get(&"unlocks_now") as Callable)
+	# An online game's start: a recording begins, or a live one is played, with a seed of its own.
+	_begun_after(func() -> void: frames.set(&"_seed_ahead", 4242))
+
+
+## Told again with something changed, the world made is of the change, and the old one is given up.
+func test_each_change_told_makes_the_world_anew() -> void:
+	if not WorldAhead.can():
+		return
+	var ahead: WorldAhead = run.get(&"_ahead")
+	events.run_foreseen.emit(&"crypt", 2)
+	var first: WorldAhead.Job = ahead.get(&"_job")
+	events.run_foreseen.emit(&"crypt", 2)
+	check(ahead.get(&"_job") == first, "told the same again (the departure): the one being made goes on")
+	events.run_foreseen.emit(&"crypt", 3)
+	check(first.sim.is_given_up() and ahead.holds(&"crypt", _next_sim(), 3), "another party")
+	events.run_foreseen.emit(&"shore_trial", 3)
+	check(ahead.holds(&"shore_trial", _next_sim(), 3), "a trial")
+	events.run_foreseen.emit(&"crypt", 2)
+	var bare := RunMeta.new()
+	frames.hold_meta(bare)
+	events.hub_meta_told.emit(bare)
+	check(ahead.holds(&"crypt", _next_sim(), 2) and (ahead.get(&"_job") as WorldAhead.Job).sim.meta.equals(bare), "a purchase in the hub")
+	frames.hold_meta(null)
+	events.run_foreseen.emit(&"chambers", 2)
+	check(not ahead.is_kept(), "a run with no world: none")
+	ahead.forget()
+	events.hub_meta_told.emit(bare)
+	events.run_begun.emit(&"crypt", 2)
+	events.hub_meta_told.emit(bare)
+	check(not ahead.is_kept(), "nothing foreseen in a run: a meta told makes none")
+
+
+## However often it is told while the worker is at work, no second one is asked for, and the last told is the
+## one made. The worker is stood in for: at work already, by its own word (`_working`).
+func test_one_worker_at_the_most() -> void:
+	if not WorldAhead.can():
+		return
+	var ahead: WorldAhead = run.get(&"_ahead")
+	ahead.forget()
+	ahead.set(&"_working", true)
+	for k in 6:
+		events.run_foreseen.emit(&"crypt", 1 + k % 4)
+		check_equal(ahead.get(&"_task"), -1, "told %d times: no task of its own" % (k + 1))
+		check((ahead.get(&"_next") as WorldAhead.Job).players == 1 + k % 4, "the worker's next is the last told")
+	ahead.set(&"_working", false)
+	events.run_foreseen.emit(&"crypt", 3)
+	check(int(ahead.get(&"_task")) >= 0, "none at work: one is asked for")
+	events.run_foreseen.emit(&"crypt", 2)
+	var made: WorldMap = ahead.take(&"crypt", _next_sim(), 2)
+	check(made != null and made.is_made(), "the last told is made whole")
+
+
+## A run's own meta told again (a snapshot of a run restored by a machine that stood in the hub).
+func test_a_meta_told_in_a_run_makes_none() -> void:
+	if not WorldAhead.can():
+		return
+	var ahead: WorldAhead = run.get(&"_ahead")
+	_map_begun()
+	run.set(&"_foreseen_run", &"crypt")
+	events.hub_meta_told.emit(RunMeta.new())
+	check(not ahead.is_kept(), "none in a run")
+	run.set(&"_foreseen_run", &"")
+
+
+func test_a_world_given_up_stops_soon_and_is_no_world() -> void:
+	var registry: Node = root.get_node("Registry")
+	var crypt := registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition
+	var sim: SimApart = SimApart.of_seed(3)
+	var content := registry.call(&"run_content") as RunContent
+	var shapes := registry.call(&"run_shapes", crypt) as Dictionary
+	sim.give_up()
+	var from: int = Time.get_ticks_msec()
+	var made: WorldMap = WorldGenerator.generate(crypt, content, shapes, sim, 2)
+	check(not made.is_made(), "not made")
+	check(Time.get_ticks_msec() - from < 500, "and soon: %d ms" % (Time.get_ticks_msec() - from))
+
+
 func test_the_seed_asked_ahead_is_the_one_dealt() -> void:
 	for k in 3:
 		var asked: int = frames.seed_ahead()

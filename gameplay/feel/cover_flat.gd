@@ -49,6 +49,9 @@ const LOOK_UNIFORMS: Array[StringName] = [&"look_shade", &"look_base", &"look_li
 const DETAIL: int = ArtDetail.DETAIL
 ## The chamfer distance's corner step.
 const SQRT2: float = 1.41421356
+## A cell's mark (`_seen`) while its motion is worked out, and after.
+const IN_MOTION: int = 1
+const MEASURED: int = 2
 ## A neighbour's offset by its bit in a cell's mask (the shader's NB_*): left, right, up, down, then
 ## up-left, up-right, down-left, down-right.
 const NEIGHBOURS: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]
@@ -107,12 +110,16 @@ var _box_moved: bool = false
 var _rest_trace: bool = false
 var _depth: PackedFloat32Array = PackedFloat32Array()
 var _seen: PackedByteArray = PackedByteArray()
-## The cells of the motion being worked out (`_gather`).
+## The cells of the motion being worked out (`_motion_count` of them), and the first and last of them in the grid's order.
 var _motion: PackedInt32Array = PackedInt32Array()
-## The cells whose state changed since the depths were last worked out (each once: `_fresh`), and which states grow or
-## shrink.
+var _motion_count: int = 0
+var _motion_first: int = 0
+var _motion_last: int = 0
+## The cells whose state changed since the depths were last worked out (each once: `_fresh`;
+## `_fresh_count` of them), and which states grow or shrink.
 var _fresh: PackedByteArray = PackedByteArray()
 var _fresh_cells: PackedInt32Array = PackedInt32Array()
+var _fresh_count: int = 0
 var _moving: PackedByteArray = PackedByteArray()
 var _shrinking: PackedByteArray = PackedByteArray()
 ## Each state's glow (0: none) and its colour, from its kind's data.
@@ -167,7 +174,9 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_seen.fill(0)
 	_fresh.resize(cells)
 	_fresh.fill(0)
-	_fresh_cells.resize(0)
+	_fresh_cells.resize(cells)
+	_fresh_count = 0
+	_motion.resize(cells)
 	_depths = Image.create_empty(_columns, rows, false, Image.FORMAT_RGF)
 	_glowing.resize(0)
 	_glowing_at.resize(cells)
@@ -314,7 +323,8 @@ func show_cell(cell: int, columns: int, state: int, now: float) -> void:
 	_since[cell] = now
 	if _fresh[cell] == 0:
 		_fresh[cell] = 1
-		_fresh_cells.append(cell)
+		_fresh_cells[_fresh_count] = cell
+		_fresh_count += 1
 	if _is_open(state) != _is_open(was):
 		_open.change(cell, _is_open(state))
 	if _is_moving(state):
@@ -417,30 +427,32 @@ func _refresh() -> void:
 ## are worked out: on a burning floor a few cells begin one every frame, and the whole room's grid was
 ## swept for them. A cell's values are written once, as its motion begins, and held until it ends,
 ## so a change nearby never moves a front already playing. Runs only on a frame when a motion began;
-## allocates nothing once its lists have grown.
+## allocates nothing (its lists are made at `lay`).
 func _work_depths() -> void:
-	# By index: `_gather` adds to the list, and what it adds is marked already.
+	# The count grows as `_gather` adds to the list; what it adds is marked already.
 	var index: int = 0
-	while index < _fresh_cells.size():
+	while index < _fresh_count:
 		var start: int = _fresh_cells[index]
 		index += 1
 		if _seen[start] == 0 and _is_moving(_state[start]):
 			_gather(start)
 			_measure()
-	for cell in _fresh_cells:
-		_fresh[cell] = 0
-		_seen[cell] = 0
-	_fresh_cells.resize(0)
+	for at in _fresh_count:
+		_fresh[_fresh_cells[at]] = 0
+		_seen[_fresh_cells[at]] = 0
+	_fresh_count = 0
 
 
-## The motion of cell `start` (cells joined by a side, of its state and start) into `_motion`, in the grid's order, each
-## marked in `_seen`.
+## The motion of cell `start` (cells joined by a side, of its state and start) into `_motion`, each marked IN_MOTION in
+## `_seen`.
 func _gather(start: int) -> void:
-	_motion.resize(0)
-	_motion.append(start)
-	_seen[start] = 1
+	_motion_first = start
+	_motion_last = start
+	_motion[0] = start
+	_motion_count = 1
+	_seen[start] = IN_MOTION
 	var next: int = 0
-	while next < _motion.size():
+	while next < _motion_count:
 		var at: int = _motion[next]
 		next += 1
 		var x: int = at % _columns
@@ -452,37 +464,46 @@ func _gather(start: int) -> void:
 			_reach(at, at + _columns)
 		if at >= _columns:
 			_reach(at, at - _columns)
-	_motion.sort()
 
 
 ## Cell `next` beside cell `at` taken into `_motion` if it plays the same motion and is not in it.
 func _reach(at: int, next: int) -> void:
 	if _seen[next] != 0 or not _same_motion(at, next):
 		return
-	_seen[next] = 1
+	_seen[next] = IN_MOTION
+	_motion_first = mini(_motion_first, next)
+	_motion_last = maxi(_motion_last, next)
 	if _fresh[next] == 0:
 		# Begun before this frame's: listed too, so its mark is taken off with the rest.
 		_fresh[next] = 1
-		_fresh_cells.append(next)
-	_motion.append(next)
+		_fresh_cells[_fresh_count] = next
+		_fresh_count += 1
+	_motion[_motion_count] = next
+	_motion_count += 1
 
 
-## The distances of `_motion`'s cells and their most, into `depths`.
+## The distances of `_motion`'s cells, worked out in the grid's order and back, and their most, into `depths`; its marks
+## become MEASURED.
 func _measure() -> void:
-	for at in _motion:
+	for at in range(_motion_first, _motion_last + 1):
+		if _seen[at] != IN_MOTION:
+			continue
 		var x: int = at % _columns
 		var y: int = at / _columns
 		var d: float = minf(_chamfer(at, x - 1, y, 1.0), _chamfer(at, x, y - 1, 1.0))
 		_depth[at] = minf(d, minf(_chamfer(at, x - 1, y - 1, SQRT2), _chamfer(at, x + 1, y - 1, SQRT2)))
 	var most: float = 0.0
-	for index in range(_motion.size() - 1, -1, -1):
-		var at: int = _motion[index]
+	for at in range(_motion_last, _motion_first - 1, -1):
+		if _seen[at] != IN_MOTION:
+			continue
 		var x: int = at % _columns
 		var y: int = at / _columns
 		var d: float = minf(_depth[at], minf(_chamfer(at, x + 1, y, 1.0), _chamfer(at, x, y + 1, 1.0)))
 		_depth[at] = minf(d, minf(_chamfer(at, x + 1, y + 1, SQRT2), _chamfer(at, x - 1, y + 1, SQRT2)))
 		most = maxf(most, _depth[at] - 0.5)
-	for at in _motion:
+	for index in _motion_count:
+		var at: int = _motion[index]
+		_seen[at] = MEASURED
 		_depths.set_pixel(at % _columns, at / _columns, Color(_since[at], -1.0, 0.0, 1.0) if _goes_with_the_sea(at) else Color(_depth[at] - 0.5, most, 0.0, 1.0))
 
 

@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals.** **Step 1 is built: the fight, with a plain body, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed).** Left: his look, the staff in his hand, his death, and the run's end (step 2). The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals.** **Step 1 is built: the fight, with a plain body, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed).** **Step 2 is built: his look, the staff in his hand, his way in, his death, his sounds and music, and when he comes** ("Step 2 as built"). Left: the run's own place for him (the castle as the last place), the jump down the hole with the credits, and the reward. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -191,6 +191,27 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **Nothing can daze him,** or the order would break. A question for the owner.
 
 **The tools** (`tests/bots/`): `wizard_perfect.gd` looks for a walk with no hit in it, `wizard_bots.gd` plays the whole fight with bots, `wizard_fight.gd` prints each attack, cast and hit with its time.
+
+## Step 2 as built
+
+**He is drawn live** (`content/bosses/wizard/wizard.tscn`): the robe, the hat, the beard and the shaft in it are one shader (`night.gdshader`), the staff is the Favourite's own art, and each kind of blow is a `BearerGesture` that says how the staff is drawn back and where it strikes.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The one with the staff | rests, draws back, strikes where the blow lands, plants, loses it | `StaffBearer`, `BearerGesture` (gameplay/actor) |
+| What comes out of him | eyes, ribbons, rags, two rings of light, the fallen robe | `SoulStorm` (gameplay/actor) |
+| The night of phase 3 | the room's light goes down, candles go out from him outwards; the players' own light grows | `PhaseLook.night`, `BossNight` (gameplay/feel) |
+| His way in, 5.4 s | the desk empties, he rises out of the floor, bends, and takes the very Favourite that lies there; its eyes shut | `BossEntrance`, `LastFoeShow` |
+| His end, 8 s | as the storyboard; the robe, the hat and the Favourite stay lying, and it looks where he stood, then at you | `BossBurial.stays` |
+| Sounds and music | 11 sounds, and one piece in three states: the hub's tune as he wrote it | `content/bosses/wizard/sounds`, `audio/music/boss_wizard` |
+
+**When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on a guest's own: its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **No real run names him yet:** none ends in the castle. The run that does sets `last_foe = &"wizard"` and `last_foe_waits = true`, two lines. The trial needs no deed.
+
+**What changed from the page, and why:**
+
+- **The three quick shots leave from the curl held close to him,** not from an outstretched arm. The shots start 50 units from him, as they were measured. From the end of an arm they would start behind a player who stands near.
+- **In the night the players carry more light** than elsewhere, or nobody would see themselves.
+- **He is told twice, not three times:** at the circle in the hub, and by VICTORY not coming. The line at the door to the Favourite belongs to the castle's door, once a run has one.
 
 ## One try, and the run is won only when he falls
 

@@ -192,7 +192,9 @@ On a real GPU with compute the rooms' mist parting (`mist_parting.gd`, where bod
 
 `entrance_look.gd` (`EntranceLook`) draws the ground a boss with an entrance (`BossEntrance`) comes out of: broken earth with a light in it, cracks, light lent by the props round it, wisps drawn in, closing once it stands; it shakes the screen (`FeelView._rumble`) and burns the room's lights low (`Spectacle.hush`, `spot_stirs.gd`); it plays each stage's cue once. The body is its own parts' (gameplay/actor/README.md). `test_entrance_look.gd`.
 
-`burials.gd` (`Burials`) draws a dead boss with a burial (`EnemyBase.burial`) on its way into the ground: the body's own `Sprite` and lamps, taken as it dies (`FeelHits._break_dead`) in place of a remnant, settled over its grave (`boss_buried`, Flow's) and stepped by its stages (`BodyPose.settle`); `EntranceLook` draws the ground round it, backwards. A body killed as it came apart, or bursting, goes as any other. `test_burials.gd`.
+`burials.gd` (`Burials`) draws a dead boss with a burial (`EnemyBase.burial`) on its way into the ground: the body's own `Sprite` and lamps, taken as it dies (`FeelHits._break_dead`) in place of a remnant, settled over its grave (`boss_buried`, Flow's) and stepped by its stages (`BodyPose.settle`); `EntranceLook` draws the ground round it, backwards. A body killed as it came apart, or bursting, goes as any other. `test_burials.gd`. One that `stays` is left lying (`lying`) until another world stands.
+
+`boss_night.gd` (`BossNight`) is the night a boss brings (`PhaseLook.night`): the room's light goes down slowly (`Spectacle.set_night`), its lamps go out from the boss outwards, and the players' own light grows (`carried_lights.gd`, `night`); it lifts once the boss is gone. `ending/last_foe_show.gd` (`LastFoeShow`) draws the one after the last boss coming: his desk empties, and the staff that fell is the one he takes up.
 
 ### The ground, drawn as a room is laid out
 

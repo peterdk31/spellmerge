@@ -52,6 +52,8 @@ const BROWS_SHEET: Texture2D = preload("res://art/faces/brows@2x.svg")
 ## its eyes and its brows batch into one draw call (a change of modulate is a new call).
 const PAGE_TINTED: Array[StringName] = [&"EYES_SHEET"]
 const PAGE_TINT: StringName = &"glow"
+## No spell's light changes the eyes' and brows' colours (`TexturePage.Lit`).
+const PAGE_OWN_COLOURS: Array[StringName] = [&"EYES_SHEET", &"BROWS_SHEET"]
 ## Every frame of both sheets, in their own art pixels (drawn at 2x detail since ART1: 16x8 world
 ## units; tools/face_art.py).
 const FRAME: Vector2i = Vector2i(32, 16)
@@ -453,6 +455,9 @@ func go_under(cut: Material) -> void:
 	if _eyes != null and _eyes.material != cut:
 		_eyes.material = cut
 		_brows.material = cut
+		if cut == null:
+			LitArt.again(_eyes)
+			LitArt.again(_brows)
 
 
 ## True while the eyes are shut (a blink, down, or asleep in the ground).

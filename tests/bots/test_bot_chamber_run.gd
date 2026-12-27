@@ -1,7 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## A party of bots plays the whole chamber run (docs/milestones/chamber-runs.md, CH4), as Flow makes it
-## from content/runs/chambers.tres: the Vaults, the Graveyard and the Lost Shore, each ending at its boss, and
-## home by the portal, the run told by its id in the summary. With a save that is not full, the Wright's
+## from content/runs/chambers.tres: the Vaults, the Graveyard, the Lost Shore, the gardens and the wizard's castle, each
+## ending at its boss, and home by the run's own ending, the run told by its id in the summary. With a save that is not full, the Wright's
 ## cage stands in the first boss's room; nothing is left to unlock.
 ##
 ## The bots walk, vote, shop and fight, and cannot be hurt; the test leaves each foe a last point of
@@ -17,8 +17,8 @@ const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60
 const SEED: int = 11
-## The most ticks the run may take: eighteen minutes of play.
-const MOST: int = 18 * 60 * SECOND
+## The most ticks the run may take: twenty-two minutes of play.
+const MOST: int = 22 * 60 * SECOND
 ## How often the foes standing in the party's fight are weakened.
 const WEAKEN_EVERY: int = SECOND / 2
 
@@ -32,6 +32,7 @@ var _ended: Array[bool] = []
 var _summary: Array[Dictionary] = []
 var _flags: Array[StringName] = []
 var _freed: Array[StringName] = []
+var _endings: int = 0
 
 
 func before_each() -> void:
@@ -46,6 +47,7 @@ func before_each() -> void:
 	events.run_summary_told.connect(_on_summary)
 	events.unlock_gained.connect(_on_unlock)
 	events.folk_freed.connect(_on_freed)
+	events.ending_opened.connect(_on_ending)
 
 
 func after_each() -> void:
@@ -53,6 +55,7 @@ func after_each() -> void:
 	events.run_summary_told.disconnect(_on_summary)
 	events.unlock_gained.disconnect(_on_unlock)
 	events.folk_freed.disconnect(_on_freed)
+	events.ending_opened.disconnect(_on_ending)
 	for bot in bots:
 		bot.leave()
 	bots.clear()
@@ -76,6 +79,10 @@ func _on_unlock(flag: StringName) -> void:
 	_flags.append(flag)
 
 
+func _on_ending(_seat: int, _fell_at: Vector2, _ticks: int, fresh: bool) -> void:
+	_endings += int(fresh)
+
+
 func _on_freed(_seat: int, folk: StringName, _at: Vector2) -> void:
 	_freed.append(folk)
 
@@ -95,7 +102,7 @@ func test_every_level_from_the_start_room_to_the_summary() -> void:
 	if map == null:
 		check(false, "a chamber map")
 		return
-	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.first_room(3) - 1, map.rooms() - 1])
+	var bosses := PackedInt32Array([map.first_room(1) - 1, map.first_room(2) - 1, map.first_room(3) - 1, map.first_room(4) - 1, map.rooms() - 1])
 	check_equal(run.get(&"cage_room"), bosses[0], "the Wright waits in the first boss's room")
 	var rooms := PackedInt32Array()
 	var caged: bool = false
@@ -114,13 +121,14 @@ func test_every_level_from_the_start_room_to_the_summary() -> void:
 			_weaken(here)
 		if not caged and here == bosses[0]:
 			caged = _break_the_cage()
+	check(_endings == 1, "by the run's own ending, no portal home")
 	check_equal(_ended, [true] as Array[bool], "the run is won (rooms: %s)" % [rooms])
 	var rows := PackedInt32Array()
 	for room: int in rooms:
 		rows.append(map.depths[room])
 	check_equal(rows, PackedInt32Array(range(map.depths[bosses[-1]] + 1)), "a room of every row of every level, in order")
 	check(Array(bosses).all(func(boss: int) -> bool: return rooms.has(boss)), "every boss's among them")
-	check_equal([map.room_kinds[map.first_room(1)], map.room_kinds[map.first_room(2)], map.room_kinds[map.first_room(3)]], [&"rest", &"rest", &"rest"], "a rest room after each boss but the last")
+	check_equal([map.room_kinds[map.first_room(1)], map.room_kinds[map.first_room(2)], map.room_kinds[map.first_room(3)], map.room_kinds[map.first_room(4)]], [&"rest", &"rest", &"rest", &"rest"], "a rest room after each boss but the last")
 	check(caged, "the cage stood in the first boss's room")
 	check_equal(_freed, [&"wright"] as Array[StringName], "and the Wright is freed")
 	check_equal(_flags, [] as Array[StringName], "every place is in the first run: nothing to unlock")

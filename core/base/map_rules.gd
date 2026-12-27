@@ -40,7 +40,7 @@ extends Resource
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
 ## The deepest `scale_depth`: a chamber run counts its rows through every level, a biome's map its bridges.
-const MOST_SCALE_DEPTH: int = 64
+const MOST_SCALE_DEPTH: int = 80
 ## The most rooms past its first a pocket world's map may hold (open-world OW13: 2 to 4 in all).
 const POCKET_MOST_ROOMS: int = 3
 ## The most a side fight's loot may be scaled (`off_way_loot`).
@@ -104,7 +104,7 @@ const SECRET_WAYS: int = 3
 @export var way_kinds: Array[StringName] = []
 ## The depth (bridges from the start room) at which the run's scaling per depth reaches its end
 ## (`RunDefinition.biome_room_scale`); a deeper room keeps the end.
-@export_range(1, 64) var scale_depth: int = 8
+@export_range(1, 80) var scale_depth: int = 8
 ## The shapes a biome's map may take, each rolled by its weight (decision 5).
 @export var styles: Array[MapStyle] = []
 ## How each secret room is reached (the owner, 2026-11-20: three ways, all good, mixed in a biome),
@@ -134,7 +134,7 @@ const SECRET_WAYS: int = 3
 ## and an outline. From this depth on (bridges from the start room; -1: never) a fight room is an
 ## elite room by `elite_chance`, and then the first of its enemies is an elite; a challenge room's
 ## (`RoomKind.FILL_ELITES`) are all elites.
-@export_range(-1, 64) var elite_depth: int = -1
+@export_range(-1, 80) var elite_depth: int = -1
 ## The chance of a fight room at `elite_depth` or deeper being an elite room (decision 24: about 1 in 4).
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.25
 ## The biome's list of elite cards (spell card ids): each elite gets one of them by chance, put into

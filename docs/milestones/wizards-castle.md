@@ -376,7 +376,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | 2 | **CS5** | The Snuffer: body, room, fight (built 2026-12-26) | `content/bosses/snuffer/`, its room | 1 |
 | 2 | **CS8a** | The front door, the cat flap and the front hall. **Built 2026-12-26** (below) | `content/rooms/castle/castle_doorstep`, `castle_flap_way`, `castle_hall`, `gameplay/feel/last_door.gd` | 1 |
 | 2 | **CS9** | The ending: the wizard throws the Favourite out and picks one up; the credits | `gameplay/flow/`, the wizard's room | 1 |
-| 3 | **CS8c** | The castle in every world run. Counted over many worlds. **Built 2026-12-26** (below); the chamber runs are proposed, not built | `content/runs/crypt.tres`, `content/rooms/castle/` | 1 |
+| 3 | **CS8c** | The castle in every world run. Counted over many worlds. **Built 2026-12-26** (below), and in the chamber runs 2026-12-27 ("In the chamber runs") | `content/runs/crypt.tres`, `content/rooms/castle/` | 1 |
 | 4 | **CS10** | Music and sounds (what they tell of: [STORY.md](../STORY.md)). **Built 2026-12-26** (below) | `audio/` | 1 |
 | 5 | **CS11** | A playtest with you, alone and with four; the benchmark | numbers only | 1 |
 
@@ -403,7 +403,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 - **The ways between** are the castle's own: short tiled ones (`castle_way_*`), a passage round a corner (`castle_passage`) and the way out onto the roof (`castle_roof_way`). Each has a small warm light, so a black room shows where its ways out are.
 - **Foes:** the castle's five, with the strays that suit it (`ember_imp`, `rime_crook`, `grave_lantern`). A fight's budget is 16. Levels step by 0.125 a place, as before.
 - **The end:** `last_ending = &"own"`. No gate opens in a run with the castle; the torn hole stays for runs without one.
-- **Nobody hangs over the hole** as the ending begins: a wizard falling into it, dashing or hovering over it, or down over it as the game stands is stood beside it, and pays nothing (`Actor.stand_off_holes`).
+- **Nobody hangs over the hole** as the ending begins, in a chamber run too: a wizard falling into it, dashing or hovering over it, or down over it as the game stands is stood beside it, and pays nothing (`Actor.stand_off_holes`).
 - **A last place that fits nowhere** beside the fourth place has that one place made again, not the whole world (gameplay/run/README.md, "Where it finds no room"). Without it one world in 200 was not made, and the slowest took three times as long.
 
 **Counted over 200 worlds** (`tests/benchmark/last_place_worlds.gd`, seeds 0 to 49, 1000 to 1049, 2000 to 2049 and 3000 to 3049):
@@ -445,14 +445,39 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 
 **On the web** (`tools/web_budget.py`, 2026-12-27: main without the castle in its run and this, by turns, alone, two rounds of each): every time holds within its budget in all eight castle rows and in four outside the castle, and no row is steadily slower. Draw calls are over their budget in the Kitchen (214 of 206), the Wax Room (199 of 188), the Post Room (210 of 193) and Under the Table (201 of 196), and as much or nearly so without this step (238, 202, 211 and 198): something merged after those budgets were set costs them, and it is looked into by itself.
 
-**The chamber runs: proposed, not built.** A chamber run's levels are lists of rows, and the castle would be the fifth level of `chambers` after the gardens. It is more than a list, for four reasons:
+### In the chamber runs
 
-1. **Three bosses in one level.** A level has one mini boss's row and its boss at the end. The castle needs fixed rows for the pair, the Snuffer and the Lightning Rod as well.
-2. **Its order is the story:** the hall, the stairs, the roof, the cupboard, the wizard's room, one room each and no choice of doors between them.
-3. **Six fight rooms** are few for rows of two or three doors: about 14 doors would show the same six rooms twice or more.
-4. **The ending** is the world map's. A chamber run ends at a portal home.
+**Built 2026-12-27**, at the owner's word the same day ("Yes": the castle as the chamber runs' last level). It is the fifth level of `chambers` and `chambers_long`, with the same rooms, foes and bosses, by the chamber runs' own rules: doors, the vote, a chest a fight.
 
-So I would build it as **a last level without doors to choose:** the 13 rooms in their order, one door each, with the Snuffer behind a second door that may be left out. That needs a fixed row that names one kind (`ChamberRules`), the own ending for chamber maps, and a scaling that ends at the Favourite. It makes a chamber run about 8 minutes longer. About one session.
+| Row | Room | |
+| --- | --- | --- |
+| 0 | the doorstep | a rest; its way on is the flap, which stands open |
+| 1 | the hall | the Crutch and the Cane |
+| 2 to 4 | two fight rooms a row | the only choice of doors: the six fight rooms, each once |
+| 5 | the wizard's shop | |
+| 6 | the round room | the Snuffer, the mini boss halfway |
+| 7 | the stairs | |
+| 8 | the roof | the Lightning Rod |
+| 9 | the broom cupboard | a rest |
+| 10 | the wizard's room | the Favourite, then the ending, or the wizard for a party that has beaten the Favourite before |
+
+- **Eleven rows, not twelve,** in both runs: with six fight rooms, a row more would show a room twice.
+- **Two doors a row, not three,** for the same reason.
+- **Its difficulty goes on from the gardens' by the same line.** The first four levels are exactly as hard as they were (3.55 times at the Shears), and the Favourite stands at 4.15 times in `chambers` and 4.0 in `chambers_long`.
+- **The run ends with the Favourite** and the ending (`RunDefinition.ending`), as the world run does, through the same data; the torn hole home is no longer that run's way out.
+- **What the two kinds of run share is written once:** each boss room's line and the place's whole table for the world are files of `content/runs/castle/`, which `crypt`, `wizards_castle_trial`, `chambers` and `chambers_long` name.
+- **What the chamber rules learned** knows no castle (gameplay/run/README.md, "A chamber run"): a line of a kind with a row of its own says only who stands there; a room with its own way on is left by it; the last level's boss room needs no doorway but the one in.
+- **No folk is caged in it:** the cage stood in the last level's boss room, and the ending begins there as the boss falls. It stays with the Shears, where it was (`ChamberRules.cage_kinds` empty in the castle).
+
+**Whole chamber runs, played by computer players** (`tests/bots/playtest.gd --run=chambers --grown --sturdy=1000`, kept alive with 1,000 health, so this says how long a run takes and not how hard it is). Game time, 2026-12-27; no downs and no errors in any:
+
+| Players | Seed | The Shears fell, where the run ended before | Whole run | The castle and its ending | Of it the pair, the Rod, the Favourite |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 9 | 22:16 | 33:12, won | 10:48 | 1:23, 1:25, 3:18 |
+| 2 | 6 | 20:26 | 30:49, won | 10:19 | 2:03, 1:19, 2:52 |
+| 4 | 7 | 19:25 | 29:20, won | 9:46 | 2:03, 1:23, 2:44 |
+
+So it adds about ten minutes, a minute of it the ending. The bosses have the fourth step's build before them ("grown" knows four). A lone computer player on seed 4 stopped in the gardens, before and after this step alike: the last foe left was a Topiary asleep, which no spell seeks and which a person wakes by walking past.
 
 **For CS4a, from CS1's test room (both built 2026-12-26).** CS1 was one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):
 

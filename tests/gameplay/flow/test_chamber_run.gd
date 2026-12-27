@@ -7,6 +7,8 @@ const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const ChamberMaps := preload("res://tests/support/chamber_maps.gd")
 const DT: float = 1.0 / 60.0
+## The castle alone, as a chamber run's one level.
+const CASTLE: StringName = &"test_castle_level"
 
 var flow: FlowScript
 var events: EventBus
@@ -181,11 +183,79 @@ func test_the_hand_made_map_is_laid_and_played() -> void:
 	check(not flow.life.has(2, RoomLife.SEALED), "the other room's does not")
 
 
+## The wizard's castle, the last level, walked from its step (docs/milestones/wizards-castle.md, "In the chamber runs"),
+## every foe felled as it stands: a door on from every room, its Favourite's fall begins the run's own ending in place of
+## the portal home, and a snapshot taken on the way plays on the same.
+func test_the_castle_is_walked_to_the_run_s_own_ending() -> void:
+	var castle: RunDefinition = (registry.call(&"get_resource", &"runs", ChamberMaps.RUN) as RunDefinition).copied()
+	castle.id = CASTLE
+	castle.chambers = castle.chambers.slice(-1)
+	registry.call(&"add", &"runs", castle)
+	var intros: int = SessionRules.machine().boss_intros
+	SessionRules.machine().boss_intros = 0
+	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
+	flow.run_id_to_play = CASTLE
+	check(flow.start_run(0), "the castle starts")
+	tick.run(DT)
+	var walked: Array[StringName] = []
+	while true:
+		var here: int = flow.chamber_doors.room
+		walked.append(_map().room_kinds[here])
+		if not _felled(here):
+			check(false, "%s is won" % _map().room_templates[here])
+			break
+		if _map().is_end(here) or walked.size() == 11:
+			break
+		if walked.size() == 4:
+			_plays_on_after_a_snapshot()
+		check(not flow.chamber_doors.doors_here().is_empty() and flow.gates.portal_room == GatherDoors.NONE, "%s leads on, and nobody home" % _map().room_templates[here])
+		_go(_map().leads_to(here)[0])
+	SessionRules.machine().boss_intros = intros
+	registry.call(&"remove", &"runs", CASTLE)
+	check_equal(walked.size(), 11, "its eleven rows")
+	if walked.size() < 11:
+		return
+	check_equal([walked[1], walked[6], walked[8], walked[-1]], [&"boss_first", &"chamber_mini_boss", &"boss_second", &"boss"], "its bosses on the way")
+	check(flow.ending.opened, "the ending opens")
+	check_equal(flow.gates.portal_room, GatherDoors.NONE, "and no portal home")
+
+
+## Room `room` cleared, each foe felled as it stands (and gone at once: a death lasts as long as its picture, which no
+## tick draws).
+func _felled(room: int) -> bool:
+	(flow.get_wizard(0) as Actor).health.invincible = true
+	for _at in 600:
+		if flow.life.has(room, RoomLife.CLEARED):
+			return true
+		flow.stand_all_now()
+		for foe: Node in (flow.get(&"_enemies") as Array).duplicate():
+			if is_instance_valid(foe):
+				(foe as Actor).die(-1)
+		tick.run(DT)
+	return false
+
+
+func _plays_on_after_a_snapshot() -> void:
+	var areas: Dictionary = tick.state_areas()
+	var snapshot := Snapshot.take(areas, root)
+	check_equal(snapshot.problems, PackedStringArray(), "a snapshot in the castle")
+	var hashes: Array[int] = []
+	for _at in 60:
+		tick.run(DT)
+		hashes.append(_hash())
+	check_equal(snapshot.restore(areas, root), PackedStringArray(), "restored")
+	var again: Array[int] = []
+	for _at in 60:
+		tick.run(DT)
+		again.append(_hash())
+	check(hashes == again, "and it plays on the same")
+
+
 func test_every_boss_down_earns_nothing() -> void:
 	if not _start():
 		return
 	var map := run.get(&"map") as ChamberMap
-	check_equal(map.world_biomes(), 4, "the Vaults, the Graveyard, the Lost Shore and the gardens")
+	check_equal(map.world_biomes(), 5, "the Vaults, the Graveyard, the Lost Shore, the gardens and the castle")
 	check_equal(run.get(&"unlock_flag"), &"", "every place is in the first run: nothing is watched")
 	for boss: int in [map.first_room(1) - 1, map.first_room(2) - 1, map.first_room(3) - 1, map.rooms() - 1]:
 		check_equal(map.room_kinds[boss], &"boss", "room %d ends its level" % boss)

@@ -386,7 +386,7 @@ const EVENTS: Dictionary = {
 	# The run's own ending (the wizard's castle CS9).
 	&"run_best_asked": [],
 	&"run_best_told": [["seats", TYPE_PACKED_INT32_ARRAY]],
-	&"ending_opened": [["seat", TYPE_INT], ["fell_at", TYPE_VECTOR2], ["ticks", TYPE_INT], ["fresh", TYPE_BOOL]],
+	&"ending_opened": [["seat", TYPE_INT], ["fell_at", TYPE_VECTOR2], ["ticks", TYPE_INT], ["fresh", TYPE_BOOL], ["farewell", TYPE_BOOL]],
 	&"ending_beat_told": [["beat", TYPE_INT]],
 	&"ending_closed": [],
 	&"ending_skip_requested": [["player", TYPE_INT]],

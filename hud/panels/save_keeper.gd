@@ -35,7 +35,7 @@ extends Node
 ##   balance, and `runedust_told(balance)` says it again whenever a change was written or another slot
 ##   chosen, so the HUD shows the save's own number and never builds a save path.
 ##
-## - **The run's ending seen** (`ENDING_SEEN`): asked for and set by the ending's words (`ending/ending_words.gd`).
+## - **The run's ending seen** (`ENDING_SEEN`, `FAREWELL_SEEN`): asked for and set by the ending's words (`ending/ending_words.gd`).
 ##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
@@ -54,6 +54,8 @@ const RUNEDUST: StringName = &"runedust"
 
 ## The flag of the run's ending seen: it can be skipped from then on.
 const ENDING_SEEN: StringName = &"ending_seen"
+## The farewell's, after the wizard's own fall (docs/milestones/wizard-boss.md).
+const FAREWELL_SEEN: StringName = &"farewell_seen"
 
 ## The slot in play's Runedust balance, said after a change of it was written or a slot was chosen
 ## (`runedust()`'s number then).
@@ -321,13 +323,13 @@ func runedust() -> int:
 	return slots.open(slot).meta().runedust
 
 
-## Whether the slot in play has seen the run's ending, and that it has now (`ending/ending_words.gd`).
-func was_ending_seen() -> bool:
-	return has_slot() and slots.open(slot).has_flag(ENDING_SEEN)
+## Whether the slot in play has seen the run's ending (or its `farewell`), and that it has now (`ending/ending_words.gd`).
+func was_ending_seen(farewell: bool) -> bool:
+	return has_slot() and slots.open(slot).has_flag(FAREWELL_SEEN if farewell else ENDING_SEEN)
 
 
-func keep_ending_seen() -> void:
-	_on_unlock_gained(ENDING_SEEN)
+func keep_ending_seen(farewell: bool) -> void:
+	_on_unlock_gained(FAREWELL_SEEN if farewell else ENDING_SEEN)
 
 
 ## Whether a used slot is in play (the hub's counter shows only then).

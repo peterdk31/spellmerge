@@ -7,8 +7,8 @@ extends Control
 ##   and is back once the ending has closed (`_veil`: drawn only, each panel's own look is not written).
 ## - **The credits** (`PAGES`) say only what is true: who made it, and under which licences.
 ## - **Skipping**: `accept` of a seat played on this machine (`press`, called by the panels) sends
-##   `ending_skip_requested`, once the ending was seen (`seen`: the slot in play's flag, asked and set through `was_seen`
-##   and `tell_seen`; or in this sitting), never with the pause menu open, and not in its first moment, so an A mashed at
+##   `ending_skip_requested`, once the ending was seen (the slot in play's flag, asked and set through `was_seen`
+##   and `tell_seen`, each told whether it is the farewell, which has a flag of its own; or in this sitting), never with the pause menu open, and not in its first moment, so an A mashed at
 ##   the Favourite skips nothing. The hint shows only then.
 ##
 ##     words.bind(events)
@@ -28,6 +28,7 @@ const DEAF: float = 0.8
 const STAYS_AWAY: float = 1.4
 ## What he says: the words, their beat, seconds into it they show and go, and where their middle is (layout px).
 const LINES: Array[String] = ["\"Huh. Still works.\"", "\"Oops.\""]
+## (Neither is said in the farewell: he is dead.)
 const LINE_BEATS: Array[int] = [EndingBeats.FACE, EndingBeats.BOTTOM]
 const LINE_FROM: Array[float] = [EndingBeats.HE_SAYS, EndingBeats.OOPS]
 const LINE_STANDS: Array[float] = [2.1, 1.7]
@@ -65,8 +66,8 @@ var clock: EndingClock = EndingClock.new()
 
 var _events: EventsScript = null
 var _drawn: int = 0
-## Seen in this sitting, and whether it was before this one opened (the hint, the press).
-var _seen: bool = false
+## Seen in this sitting (the ending, the farewell), and whether it was before this one opened (the hint, the press).
+var _seen: Array[bool] = [false, false]
 var _may_skip: bool = false
 var _asked: bool = false
 ## How far the HUD is gone (0 to 1), and whether anything of it is veiled still.
@@ -120,17 +121,17 @@ func bind(events: EventsScript) -> void:
 func step(delta: float) -> void:
 	if clock.open and _drawn != clock.openings:
 		_drawn = clock.openings
-		_may_skip = _seen or (was_seen.is_valid() and bool(was_seen.call()))
+		_may_skip = _seen[int(clock.farewell)] or (was_seen.is_valid() and bool(was_seen.call(clock.farewell)))
 		_asked = false
 		if input == null and is_inside_tree():
 			input = get_node_or_null(^"/root/PlayerInput") as InputManagerScript
 			_glyph.bind(input)
 		_glyph.show_action(_first_seat_here(), ACCEPT)
 	clock.step(delta)
-	if clock.open and not _seen and clock.beat() >= EndingBeats.BOTTOM:
-		_seen = true
+	if clock.open and not _seen[int(clock.farewell)] and clock.beat() >= EndingBeats.BOTTOM:
+		_seen[int(clock.farewell)] = true
 		if tell_seen.is_valid():
-			tell_seen.call()
+			tell_seen.call(clock.farewell)
 	_away_for = STAYS_AWAY if is_showing() else maxf(_away_for - delta, 0.0)
 	_gone = move_toward(_gone, 1.0 if _away_for > 0.0 else 0.0, delta / VEILS)
 	visible = is_showing()
@@ -146,7 +147,7 @@ func is_showing() -> bool:
 
 ## Seat `seat` pressed accept (the panels). True when it sent the skip.
 func press(seat: int) -> bool:
-	if _events == null or not is_showing() or not _may_skip or _asked or clock.since(EndingBeats.SHADOW) < DEAF:
+	if _events == null or not is_showing() or not _may_skip or _asked or clock.since_stood() < DEAF:
 		return false
 	if menu_open.is_valid() and bool(menu_open.call()):
 		return false
@@ -169,6 +170,8 @@ func page_shown(at: int) -> float:
 
 
 func line_shown(at: int) -> float:
+	if clock.farewell:
+		return 0.0
 	return _between(clock.since(LINE_BEATS[at]), LINE_FROM[at], LINE_FROM[at] + LINE_STANDS[at])
 
 
@@ -187,7 +190,7 @@ func _show_words() -> void:
 		for k in labels.size():
 			var from: float = PAGE_FROM[i] + EACH * float((labels[k] as Label).get_meta(&"entry", k))
 			(labels[k] as Label).modulate.a = smoothstep(from, from + FADES, on) * out
-	var hint: float = clock.eased(EndingBeats.SHADOW, DEAF, DEAF + 0.5) if _may_skip else 0.0
+	var hint: float = smoothstep(DEAF, DEAF + 0.5, clock.since_stood()) if _may_skip else 0.0
 	_hint.modulate.a = hint * (1.0 - smoothstep(3.0, 3.6, clock.since(EndingBeats.BOTTOM)))
 
 

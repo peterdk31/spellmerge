@@ -651,10 +651,11 @@ signal boss_intro_paged(page: int)
 ## overlay goes, the boss bar comes) and feel.
 signal boss_intro_closed(actor: int)
 ## Sender: flow (`EndingHold`, the wizard's castle CS9). The run's own ending is open: the wizard comes for seat
-## `seat`'s wizard; the run's last boss fell at `fell_at` (the world's pixels). `ticks` in already (0 as it opens),
-## `fresh` true only then: sent again, not fresh, when he comes for another (the first left) and after a snapshot
+## `seat`'s wizard; the run's last boss fell at `fell_at` (the world's pixels). `ticks` in already (0 as it opens,
+## or where the farewell starts, `EndingBeats.FAREWELL`: `farewell` true, after the wizard himself fell, when nobody is taken),
+## `fresh` true only as it opens: sent again, not fresh, when he comes for another (the first left) and after a snapshot
 ## restored it. Heard by feel, which plays it, the HUD, and rewards (what the boss dropped is the party's).
-signal ending_opened(seat: int, fell_at: Vector2, ticks: int, fresh: bool)
+signal ending_opened(seat: int, fell_at: Vector2, ticks: int, fresh: bool, farewell: bool)
 ## Sender: flow (`EndingHold`). The ending came to beat `beat` (`EndingBeats`). View only; heard by feel and the HUD.
 signal ending_beat_told(beat: int)
 ## Sender: flow (`EndingHold`). The ending is over, played out or skipped, or its run is gone (and after a snapshot

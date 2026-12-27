@@ -1435,6 +1435,7 @@ func _ready() -> void:
 	_ending = EndingShowScript.new()
 	_ending.name = "Ending"
 	_ending.remnants = _remnants
+	_spectacle.drawn_away = _ending.away
 	_ending.sounds.audio = audio
 	_ending.art.registry = registry
 	add_child(_ending)

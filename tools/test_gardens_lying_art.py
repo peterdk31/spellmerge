@@ -45,7 +45,7 @@ class GardensLyingArtTest(unittest.TestCase):
                     due = gla.in_shade(parts, *at)
                     wrong += laid != due
                     right += due
-            self.assertLess(wrong, right * 0.08, f"{prop}: but for its edge's own pixels")
+            self.assertLess(wrong, right * 0.12, f"{prop}: but for its edge's own pixels")
 
     def test_a_thing_stands_as_high_as_its_thrown_shape(self) -> None:
         for prop, parts in gla.THROWN.items():

@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The moon in the gardens is one light for all
+
+The second step of the one shared light (the owner, 2026-12-26: "Wouldn't shadows just come naturally and work dynamically?", "Always full shadows"; of the first, 2026-12-27: "Feels right, go on"). In the castle's gardens the moon now throws every shade live: the hedges', statues', lamps' and bushes' fall on wizards and foes that walk through them, by height, and every wizard and foe throws one of its own. They lie on the lawn where they lay. The 126 shades that were painted into the gardens' floors are gone from them, and so is `cast_shades.gd`, which drew the hedges' beside them. A light may now be endlessly far for boxes too, and a sky that stays where it is in a mirrored room.
+
+The Kitchen, the Wax Room and the roof name a light as well: the hearth, the candles by the ways in, the moon through the storm. On the roof the storm draws its own wet slates over the floor, so those ask for the shades too.
+
 ## 2026-12-27: The castle's rooms are inside their draw calls again
 
 On the web four of the castle's rooms drew more calls a frame than their limits. Two things had been added since the limits were set. The spells' light (#1779) gave props, creatures and faces a material each, or none, and wherever two of them overlapped the batch broke: 20 to 30 calls a frame. And who lives in the cup (#1788) was drawn a piece at a time, 73 to 86 calls while it was out. No limit was raised.

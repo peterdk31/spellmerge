@@ -220,7 +220,7 @@ func test_no_shader_that_asks_the_shades_has_a_name_of_theirs() -> void:
 	check(theirs.size() > 20, "the locals are read (%d)" % theirs.size())
 	var asked: int = 0
 	var asks: Dictionary[String, bool] = {}
-	for name: String in ["lit_floor", "lit_body", "lit_body_numbered", "body_drained", "body_dissolve", "shot_sprite", "bristles", "canopy", "ground_cut",
+	for name: String in ["lit_floor", "storm_roof", "lit_body", "lit_body_numbered", "body_drained", "body_dissolve", "shot_sprite", "bristles", "canopy", "ground_cut",
 			"staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe", "staff_katana"]:
 		asks[name] = true
 	for path: String in _shaders("res://core") + _shaders("res://gameplay") + _shaders("res://content"):

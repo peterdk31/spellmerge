@@ -19,7 +19,7 @@ extends Resource
 ## The group of the markers where a room's point lights burn.
 const GROUP: StringName = &"shade_light"
 ## The most point lights a room has.
-const MOST: int = 8
+const MOST: int = 16
 ## How far off a sky's light stands when it is endlessly far (px).
 const ENDLESS: float = 100000.0
 

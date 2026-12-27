@@ -16,7 +16,7 @@ const PAGE_LEAST: int = 128
 ## endless sky's light, how much of its shades its floor shows (0 to 1), how dark a body's shade is and how much of it
 ## is gone at its end; then POINT numbers a point light: where it stands, how strong it is (0 to 1) and how far it
 ## reaches (px; 0: everywhere).
-const ROW: int = 52
+const ROW: int = 84
 const R_LONG: int = 4
 const R_FADE: int = 5
 const R_COLOUR: int = 6

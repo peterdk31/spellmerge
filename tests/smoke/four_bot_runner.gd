@@ -120,6 +120,7 @@ const ErrorLogScript := preload("res://bench/error_log.gd")
 const ProbeScript := preload("res://bench/probe.gd")
 const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const TickScript := preload("res://core/sim/tick.gd")
+const LoadingScript := preload("res://core/loading/loading.gd")
 
 const PLAYERS: int = 4
 ## The exported web test draws one frame in this many (`draw_every`).
@@ -203,12 +204,13 @@ var _one_tick: bool = false
 var _gate_shut: bool = false
 ## The Tick's `opened` as this drawn frame began: a physics step after one that opened a tick runs none.
 var _opened_at_frame: int = 0
-## One frame in this many is drawn; the others step the game and every look without a picture, so the run is the same.
-## The exported web test's is DRAW_EVERY_WEB: headless Chrome draws in software, and nine tenths of its time went there
-## (measured 2026-12-27: 388 s for the run, 168 s with one frame in four).
+## One frame in this many is drawn, and each of a load; the others step the game and every look without a picture, so the run is the same.
+## The exported web test's is DRAW_EVERY_WEB: headless Chrome draws in software, which was most of the run's
+## time (measured 2026-12-27: 388 s with every frame drawn, 195 s so).
 var draw_every: int = 1
 ## The frames begun while not every one is drawn.
 var _frames_begun: int = 0
+var _loading: LoadingScript = null
 
 
 func _ready() -> void:
@@ -227,6 +229,7 @@ func _ready() -> void:
 	_frames = root.get_node_or_null("Frames")
 	_hud = root.get_node_or_null("Hud")
 	_tick = root.get_node_or_null("Tick") as TickScript
+	_loading = root.get_node_or_null("Loading") as LoadingScript
 	if _events == null or _flow == null or _input == null or _frames == null or _hud == null or _tick == null:
 		_finish(["the Events, PlayerInput, Frames, Flow, Hud and Tick autoloads must exist"])
 		return
@@ -356,11 +359,17 @@ func _on_physics_step_begins() -> void:
 ## switches the Tick's step in its own, a test's shaken frames, has the last word).
 func _on_frame_begins() -> void:
 	if draw_every > 1:
-		RenderingServer.render_loop_enabled = _frames_begun % draw_every == 0
+		RenderingServer.render_loop_enabled = _loads() or _frames_begun % draw_every == 0
 		_frames_begun += 1
 	_open_gate()
 	if is_instance_valid(_tick):
 		_opened_at_frame = _tick.opened
+
+
+## Whether a load is on: its warm-up shows each shader for one frame, in which the browser compiles it (ShaderWarmup),
+## so each of its frames is drawn, or a shader the browser refuses would pass this run.
+func _loads() -> bool:
+	return is_instance_valid(_loading) and _loading.is_loading()
 
 
 ## The Tick's physics step on again, if the node switched it off.

@@ -876,3 +876,28 @@ func test_a_passage_leaves_the_shade_as_it_was() -> void:
 		_look(body)._process(0.05)
 	check_equal(_look(body).shown, cut, "then the cut look")
 	check_equal(shade.height, cut.casts, "and its short shade")
+
+
+## The gardens' statue pours; at Low effects its water stands still where it was, as the floor's calm liquids do, and
+## runs on from there.
+func test_quiet_water_holds_its_frame_while_the_waters_stand() -> void:
+	var body: Actor = _barrel(load("res://content/props/garden_spout/garden_spout.tres") as PropBase)
+	var look: PropLook = _look(body)
+	var strips: Array[int] = [1, 2]
+	var frames: Callable = func() -> Array:
+		return strips.map(func(at: int) -> int: return (look.get_node("Layer%d" % at) as Sprite2D).frame)
+	for i in 20:
+		look._process(1.0 / 60.0)
+	var ran: Array = frames.call()
+	check(ran[0] > 0 and ran[1] > 0, "the bowl's rings and the stream run (%s)" % [ran])
+	PropLayer.waters_move = false
+	# Long enough that a clock which drifted would step a frame.
+	var stood: bool = true
+	for i in 20000:
+		look._process(1.0 / 60.0)
+		stood = stood and frames.call() == ran
+	check(stood, "held on the frames they were on")
+	PropLayer.waters_move = true
+	look._process(1.0 / 60.0)
+	var on: Array = frames.call()
+	check(on[0] - ran[0] in [0, 1] and on[1] - ran[1] in [0, 1], "and on from there, no jump (%s)" % [on])

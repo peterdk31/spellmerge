@@ -398,6 +398,8 @@ var ending: EndingHold = EndingHold.new()
 var fallen_boss: FallenBoss = FallenBoss.new()
 ## The boss that meets the party where the last one fell (`BiomeMap.last_foe`).
 var last_foe: LastFoe = LastFoe.new()
+## The door to that last boss's fight, told to the HUD (no state).
+var last_fight_door: LastFightDoor = LastFightDoor.new()
 ## The bosses still asleep or on their way in (`BossEntrances`).
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
@@ -560,6 +562,7 @@ func _ready() -> void:
 	screen_wait.events = events
 	ending.events = events
 	fallen_boss.events = events
+	last_fight_door.events = events
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
@@ -3085,6 +3088,7 @@ func _clear_run() -> void:
 	_rested_for = -1
 	_tell_biome_areas()
 	_tell_last_foe()
+	last_fight_door.forget()
 	life.clear()
 	gates.clear()
 	locks.clear()
@@ -4025,6 +4029,7 @@ func _step_biome(delta: float) -> bool:
 		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
 		teleports.tell(get_wizard, _driven_bodies(), biome, life)
+	last_fight_door.step(biome.map, world_joins, gates, chamber_doors, life, _wizards)
 	if _count_portal():
 		_take_portal_home()
 		return true
@@ -5036,6 +5041,7 @@ func _rebuild_biome() -> void:
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
 	_tell_last_foe()
+	last_fight_door.forget()
 	_retell_grid()
 	gates.tell_all(_wizards, life, _wizard_biome, _last_gate_counts if world_joins.joins() > 0 else Callable())
 	boss_joins.forget()

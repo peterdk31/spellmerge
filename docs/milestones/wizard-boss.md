@@ -217,7 +217,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **Whoever stands behind him is seen through his robe, and whoever is under the staff through that,** with the floor and the shots round them. He is as tall as half the screen, so without it you would be lost there.
 - **The three quick shots leave from the curl held close to him,** not from an outstretched arm. The shots start 50 units from him, as they were measured. From the end of an arm they would start behind a player who stands near.
 - **In the night the players carry more light** than elsewhere, or nobody would see themselves.
-- **He is told twice, not three times:** at the circle in the hub, and by VICTORY not coming. The line at the door to the Favourite belongs to the castle's door, once a run has one.
+- **He is told three times,** as written below. The line at the door to the Favourite stands under it as somebody comes near: in the world at its shut gate once every other boss is down, in a chamber run at the lit door that leads to the last room.
 
 ## One try, and the run is won only when he falls
 

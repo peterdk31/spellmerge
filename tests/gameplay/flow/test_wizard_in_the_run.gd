@@ -27,6 +27,9 @@ var decided: Array[bool] = []
 var ended: Array[bool] = []
 var told: Array[StringName] = []
 var chests: Array[int] = []
+## The door to the last fight as last told: whether its line is asked for, and where.
+var door_stands: bool = false
+var door_at: Vector2 = Vector2.ZERO
 
 
 func before_each() -> void:
@@ -42,6 +45,8 @@ func before_each() -> void:
 	ended.clear()
 	told.clear()
 	chests.clear()
+	door_stands = false
+	events.last_fight_door_shown.connect(_on_door)
 	events.room_rewards_due.connect(_on_rewards_due)
 	events.last_foe_told.connect(_on_told)
 	events.run_outcome_decided.connect(_on_decided)
@@ -49,6 +54,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	events.last_fight_door_shown.disconnect(_on_door)
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
 	events.last_foe_told.disconnect(_on_told)
@@ -71,6 +77,11 @@ func _on_decided(victory: bool) -> void:
 
 func _on_told(who: StringName) -> void:
 	told.append(who)
+
+
+func _on_door(standing: bool, at: Vector2) -> void:
+	door_stands = standing
+	door_at = at
 
 
 func _on_rewards_due(room: int, _table: StringName, _spots: PackedVector2Array) -> void:
@@ -205,6 +216,46 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	_until(func() -> bool: return not ended.is_empty(), 1500)
 	check_equal(ended, [true] as Array[bool], "the party goes home, won")
 	check(not flow.ending.opened, "without the other ending")
+
+
+func test_the_line_stands_at_the_favourites_gate_alone() -> void:
+	(root.get_node("Frames") as FramesScript).hold_meta(_woken())
+	flow.run_id_to_play = RUN
+	for seat in 2:
+		input.call(&"add_virtual_device", seat)
+	seed(SEED)
+	check(flow.start_run(0), "the run starts")
+	tick.run(DT)
+	var gates: GatherDoors = flow.gates
+	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
+	var door: int = gates.door_rooms.find(last)
+	check(door >= 0 and not gates.is_open(last), "his gate is shut")
+	var area: Rect2 = gates.mouth_of(door)
+	var mouth: Vector2 = area.get_center()
+	var others: Array[int] = []
+	for room: int in flow.world_joins.bosses.rooms:
+		if room != last:
+			others.append(room)
+	for room: int in others.slice(1):
+		flow.life.set_flag(room, RoomLife.CLEARED, true)
+	_hold_at(mouth)
+	check(not door_stands, "not while another boss stands")
+	flow.life.set_flag(others[0], RoomLife.CLEARED, true)
+	_hold_at(mouth)
+	check(door_stands and door_at.is_equal_approx(Vector2(mouth.x, area.end.y)), "it stands under his gate: %s, %s" % [door_at, area])
+	_hold_at(mouth + Vector2(0, LastFightDoor.NEAR + LastFightDoor.LEAVES + 20.0))
+	check(not door_stands, "not once they are away from it")
+	_hold_at(mouth)
+	check(door_stands, "again as they come back")
+	gates.open(last, null)
+	_hold_at(mouth)
+	check(not door_stands, "and gone as the gate opens")
+
+
+## One of the two at `at` for a tick (the gate waits for both).
+func _hold_at(at: Vector2) -> void:
+	_wizard(0).set_local_place(at)
+	tick.run(DT)
 
 
 func test_all_down_as_the_favourite_falls_meets_him_and_may_lose_to_him() -> void:

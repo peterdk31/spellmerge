@@ -881,6 +881,11 @@ signal biome_areas_told(areas: Array[Rect2])
 ## `EnemyBase.id`; empty: nobody, and the run's own ending may come), as a world is laid or left and after a restore. The
 ## map's, not state. Heard by feel: no ending follows him, so its pictures are not loaded.
 signal last_foe_told(who: StringName)
+## Sender: flow (`LastFightDoor`; docs/milestones/wizard-boss.md). Whether a wizard is near the door into the run's last
+## boss's fight while somebody follows that boss (`last_foe_told`), and the middle of its mouth's lower edge in world pixels. Sent
+## as it changes, and (false, zero) as the map goes and after a restore. For the view only. Heard by hud (the line at that door,
+## `hud/panels/last_door_line.gd`).
+signal last_fight_door_shown(standing: bool, at: Vector2)
 ## Sender: flow (open-world OW11b, `WorldJoins`). The joins between a world's biomes as they stand:
 ## `sealed` the pieces (the world map's numbers, rooms then bridges) of the main joins still sealed
 ## (their near biome's boss alive), `mouths` their mouths in the world (two a sealed piece, in its

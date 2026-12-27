@@ -21,7 +21,7 @@ extends RefCounted
 ## - **Its bytes** (`encode_into`, `decode_at`) name every id by its place in the content's index
 ##   (`index_of`: every id the registry holds, sorted, each once), so a new content folder never
 ##   changes the format; the replay's header carries the content's hash, so both ends hold the same
-##   index. A byte of flags (`FLAG_ALL_UNLOCKED`), a byte of the host's seats, the Runedust (a
+##   index. A byte of flags (`FLAG_ALL_UNLOCKED`, and `waking` in its high half), a byte of the host's seats, the Runedust (a
 ##   varint), then the things built (two bytes of count, then each its index, a varint, and its rank,
 ##   a byte), then each set of `SETS` in order (two bytes of count, then each index). Each list is
 ##   sorted by index and names each once; a varint takes its fewest bytes. Read as strictly as a
@@ -44,7 +44,9 @@ const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, PERKS, PACTS, 
 
 ## The flags byte: every card, relic and sigil unlocked (`everything`).
 const FLAG_ALL_UNLOCKED: int = 1
-const FLAGS_KNOWN: int = FLAG_ALL_UNLOCKED
+## Its high half: `waking`.
+const WAKING_SHIFT: int = 4
+const FLAGS_KNOWN: int = FLAG_ALL_UNLOCKED | 0x0f << WAKING_SHIFT
 ## The most ids an index may hold, and the most in one list: two-byte counts.
 const MAX_IDS: int = 65535
 ## The highest rank, a byte.
@@ -63,6 +65,9 @@ var all_unlocked: bool = false
 var runedust: int = 0
 ## The seats the recording machine played (a bit each), as the header was written.
 var host_seats: int = 0
+## The seats (a bit each) whose player's own save has done a deed that wakes a run's last foe (`DeedRule.wakes`): an online
+## guest's, told by its machine in the hub (`waking_told_requested`).
+var waking: int = 0
 ## The things built (sorted by `String` order, each once) and their ranks (1 to MAX_RANK), by place.
 var _built: Array[StringName] = []
 var _ranks: PackedInt32Array = PackedInt32Array()
@@ -192,7 +197,7 @@ func set_runedust(amount: int) -> void:
 
 ## True for a meta of nothing: nothing unlocked by it, built, done, found or chosen, no Runedust.
 func is_empty() -> bool:
-	if all_unlocked or runedust != 0 or host_seats != 0 or not _built.is_empty():
+	if all_unlocked or runedust != 0 or host_seats != 0 or waking != 0 or not _built.is_empty():
 		return false
 	for list: Array in _sets:
 		if not list.is_empty():
@@ -205,6 +210,7 @@ func copy() -> RunMeta:
 	made.all_unlocked = all_unlocked
 	made.runedust = runedust
 	made.host_seats = host_seats
+	made.waking = waking
 	made._built = _built.duplicate()
 	made._ranks = _ranks.duplicate()
 	for at in SETS.size():
@@ -213,7 +219,7 @@ func copy() -> RunMeta:
 
 
 func equals(other: RunMeta) -> bool:
-	if other == null or other.all_unlocked != all_unlocked or other.runedust != runedust or other.host_seats != host_seats:
+	if other == null or other.all_unlocked != all_unlocked or other.runedust != runedust or other.host_seats != host_seats or other.waking != waking:
 		return false
 	if other._built != _built or other._ranks != _ranks:
 		return false
@@ -243,7 +249,7 @@ func known_in(index: PackedStringArray) -> RunMeta:
 ## it was.
 func encode_into(out: PackedByteArray, index: PackedStringArray) -> String:
 	var bytes := PackedByteArray()
-	bytes.append((FLAG_ALL_UNLOCKED if all_unlocked else 0))
+	bytes.append((FLAG_ALL_UNLOCKED if all_unlocked else 0) | (waking & 0x0f) << WAKING_SHIFT)
 	bytes.append(host_seats & 0x0f)
 	_put_varint(bytes, clampi(runedust, 0, MAX_RUNEDUST))
 	var problem: String = _put_list(bytes, _built, index, _ranks)
@@ -276,6 +282,7 @@ func decode_at(bytes: PackedByteArray, at: int, index: PackedStringArray) -> Str
 	all_unlocked = read.all_unlocked
 	runedust = read.runedust
 	host_seats = read.host_seats
+	waking = read.waking
 	_built = read._built
 	_ranks = read._ranks
 	_sets = read._sets
@@ -302,6 +309,7 @@ func _read(bytes: PackedByteArray, at: int, index: PackedStringArray, named: boo
 	if flags & ~FLAGS_KNOWN != 0:
 		return "the meta's flags %d" % flags
 	all_unlocked = flags & FLAG_ALL_UNLOCKED != 0
+	waking = flags >> WAKING_SHIFT
 	if bytes[at + 1] > 0x0f:
 		return "the meta's host seats %d" % bytes[at + 1]
 	host_seats = bytes[at + 1]

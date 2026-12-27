@@ -126,6 +126,7 @@ func _ready() -> void:
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.run_outcome_reached.connect(_on_run_outcome_reached)
 	events.run_best_asked.connect(_on_run_best_asked)
+	events.last_foe_called.connect(_on_last_foe_called)
 	events.enemy_died.connect(_on_enemy_died)
 	events.damage_dealt.connect(_on_damage_dealt)
 	events.item_picked_up.connect(_on_item_picked_up)
@@ -201,6 +202,11 @@ func meta_now() -> RunMeta:
 	return made.known_in(RunMeta.index_of(registry))
 
 
+## The run's last boss fell and wins nothing yet (`last_foe_called`): the tally's rows say so.
+func _on_last_foe_called(who: StringName) -> void:
+	tally.last_foe = who
+
+
 ## A run of the definition `run_id` begins (Flow, after the run's start) for `players` players: its
 ## biome map is made from the run's seed for them, and Flow is told each room's fight
 ## (`run_room_filled`, room by room) and then the map (`run_biome_chosen`, a copy).
@@ -239,7 +245,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
-	made.last_foe = played.last_foe
+	made.last_foe = played.last_foe_for(sim.meta, registry.get_all(RegistryScript.META_FOLDER))
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)

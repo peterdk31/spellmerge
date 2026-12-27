@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "wood",
+   "source": "creaks",
+   "pitch": 262,
+   "rate": {
+    "from": 7,
+    "to": 7
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.09,
+   "edge": 1.4,
+   "gain": 0
+  },
+  {
+   "name": "gold",
+   "source": "creaks",
+   "pitch": 1175,
+   "rate": {
+    "from": 7,
+    "to": 7
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": -11
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "A king of gold and wood is heaved off the floor in one hand: the shaft creaks and the curl rings a little."
+}

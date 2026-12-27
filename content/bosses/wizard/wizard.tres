@@ -13,7 +13,7 @@
 [ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="stage"]
 [ext_resource type="Script" path="res://core/base/phase_look.gd" id="phaselook"]
 [ext_resource type="PackedScene" path="res://content/bosses/wizard/wizard.tscn" id="scene"]
-[ext_resource type="Resource" path="res://content/bosses/favourite/music.tres" id="music"]
+[ext_resource type="Resource" path="res://content/bosses/wizard/music.tres" id="music"]
 
 [sub_resource type="Resource" id="Staff_blade"]
 script = ExtResource("staff")
@@ -874,18 +874,21 @@ id = &"rises"
 from = 0.5
 to = 3.0
 shake = 0.12
+cue = &"wizard_rises"
 
 [sub_resource type="Resource" id="Comes_bends"]
 script = ExtResource("stage")
 id = &"bends"
 from = 3.0
 to = 3.8
+cue = &"wizard_bends"
 
 [sub_resource type="Resource" id="Comes_takes"]
 script = ExtResource("stage")
 id = &"takes"
 from = 3.9
 to = 4.8
+cue = &"wizard_takes"
 
 [sub_resource type="Resource" id="Entrance"]
 script = ExtResource("entrance")
@@ -907,6 +910,7 @@ id = &"leaks"
 from = 1.0
 to = 2.4
 shake = 0.15
+cue = &"wizard_leaks"
 
 [sub_resource type="Resource" id="Dies_slips"]
 script = ExtResource("stage")
@@ -914,24 +918,34 @@ id = &"slips"
 from = 1.5
 to = 2.5
 
+[sub_resource type="Resource" id="Dies_lands"]
+script = ExtResource("stage")
+id = &"lands"
+from = 2.22
+to = 2.3
+cue = &"wizard_slips"
+
 [sub_resource type="Resource" id="Dies_bursts"]
 script = ExtResource("stage")
 id = &"bursts"
 from = 2.3
 to = 4.7
 shake = 0.45
+cue = &"wizard_bursts"
 
 [sub_resource type="Resource" id="Dies_falls"]
 script = ExtResource("stage")
 id = &"falls"
 from = 4.5
 to = 5.7
+cue = &"wizard_falls"
 
 [sub_resource type="Resource" id="Dies_wakes"]
 script = ExtResource("stage")
 id = &"wakes"
 from = 6.1
 to = 6.2
+cue = &"wizard_wakes"
 
 [sub_resource type="Resource" id="Dies_sees"]
 script = ExtResource("stage")
@@ -942,7 +956,7 @@ to = 7.2
 [sub_resource type="Resource" id="Burial"]
 script = ExtResource("burial")
 seconds = 8.0
-stages = Array[ExtResource("stage")]([SubResource("Dies_dark"), SubResource("Dies_leaks"), SubResource("Dies_slips"), SubResource("Dies_bursts"), SubResource("Dies_falls"), SubResource("Dies_wakes"), SubResource("Dies_sees")])
+stages = Array[ExtResource("stage")]([SubResource("Dies_dark"), SubResource("Dies_leaks"), SubResource("Dies_slips"), SubResource("Dies_lands"), SubResource("Dies_bursts"), SubResource("Dies_falls"), SubResource("Dies_wakes"), SubResource("Dies_sees")])
 accent = &"void"
 ground = 0.0
 dims_in = &"dark"

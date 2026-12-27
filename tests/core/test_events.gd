@@ -383,6 +383,8 @@ const EVENTS: Dictionary = {
 	&"ending_beat_told": [["beat", TYPE_INT]],
 	&"ending_closed": [],
 	&"ending_skip_requested": [["player", TYPE_INT]],
+	&"last_foe_called": [["who", TYPE_STRING_NAME]],
+	&"waking_told_requested": [["player", TYPE_INT]],
 	&"coins_spent": [["player", TYPE_INT], ["coins", TYPE_INT]],
 	# The guide's speech and the awakening (hub awakening HA-N).
 	&"guide_placed": [["actor", TYPE_INT], ["at", TYPE_VECTOR2], ["lines", TYPE_OBJECT]],

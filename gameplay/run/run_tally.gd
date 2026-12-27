@@ -38,6 +38,8 @@ var began_at: int = 0
 ## How it ended (OUTCOME_*), and the tick it did.
 var outcome: int = OUTCOME_NONE
 var ended_at: int = 0
+## Who met the party after its last boss (`last_foe_called`; empty: nobody): the run is won only when that one falls.
+var last_foe: StringName = &""
 
 
 static func _zeros() -> PackedFloat64Array:
@@ -58,6 +60,7 @@ func begin(the_seed: int, id: StringName, style: StringName, tick: int) -> void:
 	began_at = tick
 	outcome = OUTCOME_NONE
 	ended_at = 0
+	last_foe = &""
 
 
 ## True while it counts: a run begun and not ended.
@@ -118,7 +121,7 @@ func ticks(tick: int = -1) -> int:
 
 
 ## The summary, plain values only: a row for each seat that took part, in seat order. Each holds
-## `seat`, the run's `victory`, `ticks`, `seed`, `run`, `biome` and `players` (the seats in the
+## `seat`, the run's `victory`, `ticks`, `seed`, `run`, `biome`, `last_foe` and `players` (the seats in the
 ## summary), its `stats` (KEYS to whole numbers, damage rounded), and the party's best of each
 ## (`best`: KEYS to the best value, `best_seat`: KEYS to the first seat holding it; `leads`: the keys
 ## this seat holds the best of, ties included, none while alone).
@@ -155,6 +158,7 @@ func rows() -> Array[Dictionary]:
 			"seed": run_seed,
 			"run": run_id,
 			"biome": biome,
+			"last_foe": last_foe,
 			"players": seats.size(),
 			"stats": stats,
 			"best": best.duplicate(),

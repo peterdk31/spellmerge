@@ -4280,7 +4280,9 @@ func _open_ending() -> void:
 		# The party is on its way home, lost: a boss that falls after that wins nothing.
 		return
 	_restart_left = -1.0
-	if last_foe.call_in(biome.map.last_foe, ending.fell_at) or last_foe.stage != LastFoe.Stage.NONE:
+	if last_foe.call_in(biome.map.last_foe, ending.fell_at):
+		events.last_foe_called.emit(last_foe.id)
+	if last_foe.stage != LastFoe.Stage.NONE:
 		return
 	events.run_best_asked.emit()
 	ending.open_with(_wizard_bits())

@@ -54,8 +54,10 @@ extends RefCounted
 ## row, meta progression MP3a, docs/milestones/meta-progression.md; 24:
 ## `staff_equip_moving_requested` added, Equipment's "Equip + move cards", the owner's of 2026-12-21; 25:
 ## `dev_run_requested` added, the developer menu's trial runs, BJ1, docs/milestones/third-place.md; 26:
-## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md).
-const VERSION: int = 26
+## `card_give_requested` added, a card given to the Magician, docs/milestones/magician.md; 27:
+## `ending_skip_requested`, and `waking_told_requested`, a guest whose own save has woken the last foe,
+## docs/milestones/wizard-boss.md).
+const VERSION: int = 27
 const SEATS: int = 4
 const STAFFS: int = 4
 ## A move axis of 1.0 is this byte.
@@ -116,6 +118,7 @@ const COMMAND_NAMES: Array[StringName] = [
 	&"dev_run_requested",
 	&"card_give_requested",
 	&"ending_skip_requested",
+	&"waking_told_requested",
 ]
 const COMMAND_SHAPES: PackedStringArray = [
 	"", "",

@@ -34,11 +34,11 @@ func _map(seed_value: int, players: int = 1) -> ChamberMap:
 	return ChamberGenerator.generate(_run, _content, _shapes, Sim.seeded(seed_value), players)
 
 
-func test_the_run_is_four_levels() -> void:
+func test_the_run_is_five_levels() -> void:
 	check_equal(_run.biome_problems(_content, _shapes), PackedStringArray(), "the chamber run can be made")
 	check(_run.is_chambers() and _run.biomes.is_empty(), "it is a chamber run, with no biome maps")
-	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard", &"shore", &"gardens"], "the Vaults, the Graveyard, the Lost Shore, then the gardens")
-	check_equal(_run.world_biomes(), 4, "all held")
+	check_equal(_run.level_rules().map(func(rules: MapRules) -> StringName: return rules.biome), [&"crypt", &"graveyard", &"shore", &"gardens", &"castle"], "the Vaults, the Graveyard, the Lost Shore, the gardens, then the castle")
+	check_equal(_run.world_biomes(), 5, "all held")
 	var last: int = _rows() - 1
 	for rules: MapRules in _run.level_rules():
 		check_equal(rules.scale_depth, last, "%s: the scaling goes on to the run's last row" % rules.level_id())
@@ -79,7 +79,8 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 		var run := _registry.get_resource(&"runs", id) as RunDefinition
 		var shapes: Dictionary = _registry.run_shapes(run)
 		for level: ChamberRules in run.chambers:
-			check_equal(level.mini_boss_row, (level.rows - 1) / 2, "%s: its middle row" % id)
+			# The castle's comes a row later: the pair and three rows of fights before its shop.
+			check_equal(level.mini_boss_row, 6 if level.rules.level_id() == &"castle" else (level.rows - 1) / 2, "%s, %s: its middle row" % [id, level.rules.level_id()])
 			check(level.breather_at(level.mini_boss_row - 1) != null, "%s: a breather just before it" % id)
 		for seed_value in SEEDS:
 			var map: ChamberMap = ChamberGenerator.generate(run, _content, shapes, Sim.seeded(seed_value), 1 + seed_value % 4)
@@ -97,14 +98,80 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 			check_equal(map.room_kinds.count(&"chamber_mini_boss"), run.chambers.size(), "%s, seed %d: one a level" % [id, seed_value])
 
 
+## The wizard's castle, the last level (docs/milestones/wizards-castle.md, "In the chamber runs"): its story in a row
+## each, and between them all six of its fight rooms, two doors a row, so a party has a choice and sees no room twice.
+func test_the_castle_is_walked_in_its_order_and_no_room_comes_twice() -> void:
+	for id: StringName in [&"chambers", &"chambers_long"]:
+		var run := _registry.get_resource(&"runs", id) as RunDefinition
+		var shapes: Dictionary = _registry.run_shapes(run)
+		var castle: int = run.chambers.size() - 1
+		for seed_value in SEEDS:
+			var map: ChamberMap = ChamberGenerator.generate(run, _content, shapes, Sim.seeded(seed_value))
+			var named: String = "%s, seed %d" % [id, seed_value]
+			var story: Dictionary[int, Array] = {0: [&"castle_doorstep"], 1: [&"castle_hall", &"crutch"], 5: [&"castle_shop"], 6: [&"castle_round", &"snuffer"], 7: [&"castle_stairs"], 8: [&"castle_roof", &"lightning_rod"], 9: [&"castle_cupboard"], 10: [&"wizards_room", &"favourite"]}
+			var fights := PackedStringArray()
+			for row in run.chambers[castle].rows:
+				var rooms: PackedInt32Array = ChamberGenerator.rooms_in(map, castle, row)
+				if story.has(row):
+					check_equal(rooms.size(), 1, "%s: row %d is one room" % [named, row])
+					check_equal([map.room_templates[rooms[0]]] + Array(map.enemies_of(rooms[0])), story[row], "%s: row %d" % [named, row])
+					continue
+				check_equal(rooms.size(), 2, "%s: two doors to row %d" % [named, row])
+				for room: int in rooms:
+					fights.append(map.room_templates[room])
+			fights.sort()
+			check_equal(fights, PackedStringArray(["castle_corridor", "castle_kitchen", "castle_library", "castle_post", "castle_table", "castle_wax"]), "%s: every fight room of it, once" % named)
+			for room in range(map.first_room(castle), map.rooms()):
+				var shape: PieceShape = map.room_shape(room, shapes)
+				if shape.way_on() >= 0:
+					check_equal(Array(map.doors_from(room)).map(map.door_socket), [shape.way_on()], "%s: %s is left by its own way on" % [named, map.room_templates[room]])
+
+
+## The levels before the castle are as hard as they were in the run of four.
+func test_the_scaling_goes_on_in_the_castle_as_it_went() -> void:
+	for pair: Array in [[&"chambers", 47], [&"chambers_long", 63]]:
+		var run := _registry.get_resource(&"runs", pair[0]) as RunDefinition
+		var rules: MapRules = run.chambers[0].rules
+		check(absf(run.biome_room_scale(rules, pair[1], 1) - 3.55) < 0.0001, "%s: the Shears's room as before" % pair[0])
+		check(run.biome_room_scale(rules, int(pair[1]) + 1, 1) > 3.55, "%s: the castle harder" % pair[0])
+		check(run.biome_room_scale(rules, rules.scale_depth, 1) > run.biome_room_scale(rules, rules.scale_depth - 1, 1), "%s: to the last boss" % pair[0])
+
+
+## A kind with a row of its own is never rolled in another, whatever its line says of rows: it says only who stands there.
+func test_a_kind_with_a_row_of_its_own_is_no_line_of_the_table() -> void:
+	var castle: ChamberRules = _run.chambers[-1]
+	var line: KindRule = castle.rules.line_of(&"boss_first")
+	check(line.least > 0 and line.takes_row(2, castle.rows), "its line is the world's place's as it is")
+	check_equal(castle.problems(_content, _shapes), PackedStringArray(), "which is no problem")
+	for row in castle.rows:
+		check(not castle.lines_at(row).has(line), "row %d does not roll it" % row)
+	var thin: ChamberRules = castle.copied()
+	thin.leave_out_thin(_content, ContentPool.empty())
+	check(thin.rules.line_of(&"boss_first") != null and thin.rules.line_of(&"chamber_mini_boss") != null, "and stays however little a save has: it says who stands there")
+	var own: Array[KindRule] = castle.rules.kinds.duplicate()
+	own.append(KindRule.make(&"stairs", 1, -2))
+	own[-1].least = 1
+	castle.rules.kinds = own
+	castle.breather_rows = castle.breather_rows.filter(func(row: BreatherRow) -> bool: return not row.kinds.has(&"stairs"))
+	check("\n".join(castle.problems(_content, _shapes)).contains("kind 'stairs' sets least"), "with no row of its own it is a line of the table, and named")
+
+
+## Only the run's last level may end in a room with no way on.
+func test_a_boss_s_room_with_one_doorway_ends_a_run_and_no_level_before() -> void:
+	var castle: ChamberRules = _run.chambers[-1]
+	check_equal((_shapes[&"wizards_room"] as PieceShape).sockets(), 1, "the wizard's room has one doorway")
+	check_equal(castle.problems(_content, _shapes, 0, false), PackedStringArray(), "the last level's")
+	check("\n".join(castle.problems(_content, _shapes, 0, true)).contains("2 sockets"), "a level before another needs one more")
+
+
 ## A level's own mini boss stands in it, and another's only while it has none.
 func test_a_level_takes_its_own_mini_boss() -> void:
 	var own_boss: EnemyBase = StandInMiniBoss.make(_registry, &"graveyard")
 	_only_the_stand_in()
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod", &"rake"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod", &"rake", &"snuffer"] as Array[StringName], "the Bound Three stands in while the Graveyard has none")
 	StandInMiniBoss.added(_content, own_boss)
 	for seed_value in 10:
-		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID, &"fishing_rod", &"rake"] as Array[StringName], "seed %d: the Graveyard's own, and the others keep theirs" % seed_value)
+		check_equal(_minis(_map(seed_value)), [&"bound_three", StandInMiniBoss.ID, &"fishing_rod", &"rake", &"snuffer"] as Array[StringName], "seed %d: the Graveyard's own, and the others keep theirs" % seed_value)
 	check_equal(_content.mini_boss_pool(&"graveyard", EnemyBase.MOST_MIN_DEPTH).size(), 2, "the world run's lair still takes any that fights there")
 
 
@@ -113,13 +180,13 @@ func test_a_level_takes_its_own_mini_boss() -> void:
 func test_a_level_with_no_mini_boss_to_fight_there_is_named() -> void:
 	_only_the_stand_in()
 	StandInMiniBoss.added(_content, StandInMiniBoss.make(_registry, &"graveyard", EnemyBase.MOST_MIN_DEPTH))
-	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod", &"rake"] as Array[StringName], "too deep for the row: the Bound Three stands in")
+	check_equal(_minis(_map(0)), [&"bound_three", &"bound_three", &"fishing_rod", &"rake", &"snuffer"] as Array[StringName], "too deep for the row: the Bound Three stands in")
 	_content.enemies = _content.enemies.filter(func(foe: EnemyBase) -> bool: return not foe.is_mini_boss())
 	_named("nothing to fill it ('mini_boss')", func(_level: ChamberRules) -> void: pass)
 
 
 ## No mini boss is left but the Bound Three, who fights in the Graveyard too: a guest there, for a level that
-## has none of its own; and the beach's and the gardens', the only ones there.
+## has none of its own; and the beach's, the gardens' and the castle's, the only ones there.
 func _only_the_stand_in() -> void:
 	var left: Array[EnemyBase] = []
 	for foe: EnemyBase in _content.enemies:
@@ -127,7 +194,7 @@ func _only_the_stand_in() -> void:
 			var guest := foe.duplicate() as EnemyBase
 			guest.biomes = [foe.biomes[0], &"graveyard"] as Array[StringName]
 			left.append(guest)
-		elif not foe.is_mini_boss() or foe.id in [&"fishing_rod", &"rake"]:
+		elif not foe.is_mini_boss() or foe.id in [&"fishing_rod", &"rake", &"snuffer"]:
 			left.append(foe)
 	_content.enemies = left
 

@@ -206,7 +206,7 @@ Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_lo
 
 - **Its rows** are every level's: the Gardener's Bench (rest), three fights, a breather, the Rake, a fight, a breather, two fights, a rest room, the Shears.
 - **One gets there** as to every level: the boss before it down, its door leads on.
-- **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run is at its hardest here. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
+- **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run was at its hardest here until the castle came after it. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
 - **No prices of its own;** what the gardens have no room for (a Rune Hollow among them) is borrowed from the crypt.
 - **Its two bosses** have the health a wizard of the fourth level needs: the Rake 400 and 55% more for each extra player, the Shears 1,200 and 35% more.
 - **Bots play it to the end** (`tests/bots/playtest.gd --run=chambers --measure --grown`, 2026-12-25; staffs grown as a person's might be, healed as they go). With 1,000 health each, nobody fell:
@@ -328,7 +328,7 @@ A session each.
 | **CG2** (built) | The glow on your aim line (the rule for beams, swings, spray, dash, lobs and things placed came with CG1) | CG1 |
 | **CG3** (built: "The gardens' trial" dressed, and a first fight room, `gardens_crossing`) | The art: lawn, gravel, hedges, beds, statues, lamps, bushes; the light at dusk: the sun still up, the lamps already lit (picked from two pictures, 2026-12-24; night since 2026-12-25, "He is watching"). How a room is dressed: content/rooms/README.md, "The castle gardens" | CG1 |
 | **CG4** | Dibber, Hoe, Watering Can and Topiary, with the three pieces of AI. Built first (2026-12-25): what stops feet and what stops shots are one question for every prop, by its state (`PropState.blocks`, `hittable`), so a foe shoots across the pond, a low wall, a cut hedge and a bed and takes none for cover | CG1 |
-| **CG5** (built; since 2026-12-25 the fourth and last level of the chamber runs, "In the chamber runs" below; and the fourth place of the world run, "In the world run") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run | CG3, CG4, and the beach in every run (BJ4) |
+| **CG5** (built; since 2026-12-25 the fourth level of the chamber runs, the last until the wizard's castle came after it on 2026-12-27, "In the chamber runs" below; and the fourth place of the world run, "In the world run") | Eight fight rooms, a rest room, a fountain, the boss's hall; the test that every room can be walked through; the place in every run | CG3, CG4, and the beach in every run (BJ4) |
 | **CG6** | The Shears's body and look, for you to review alone | nothing |
 | **CG7** | The two new pieces for the boss | PR #1604 and the duo's shared pieces |
 | **CG8** | The fight, its entrance, intro and end | CG5, CG6, CG7 |

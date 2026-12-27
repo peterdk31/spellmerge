@@ -83,21 +83,30 @@ func _number(shade: LitShadesScript.Shade, at: int) -> float:
 	return _shades.rows[shade.row * LitShadesScript.RowsScript.WIDE + at]
 
 
-## A way that goes in under a room's north wall stands in its own light to its end; the room's floor stays where it is.
+## A way that goes in under a room's north wall stands in its own light to its end, whichever of the two is laid first; the
+## room's floor stays where it is.
 func test_a_way_under_a_rooms_wall_lies_in_its_own_light() -> void:
 	var sun: ShadeLight = _light()
 	var moon: ShadeLight = _light()
-	_lay(sun, [Vector2(200, 250)] as Array[Vector2], Vector2(0, 200))
 	var rooms: RoomsScript = _shades.rooms
-	var room: RoomsScript.LitRoom = rooms.rooms[0]
-	var was := Rect2i(room.floor_at, room.floor_size)
-	_lay(moon, [] as Array[Vector2], Vector2(0, -60), Vector2i.ZERO, 1, true)
-	check(rooms.room_at(Vector2(100, 230)).light == moon, "under the wall it is the way's")
-	check(rooms.room_at(Vector2(100, 260)).light == sun, "past it the room's")
-	check_equal(room.box, Rect2(0, 240, 400, 260), "the room's own part")
-	check(was.size != Vector2i.ZERO, "the room has a floor of its own in the picture")
-	check_equal(Rect2i(room.floor_at, room.floor_size), Rect2i(was.position + Vector2i(0, 5), was.size - Vector2i(0, 5)), "the same floor, from five cells further on")
-	check_equal(Array(rooms.rows.slice(0, 4)), [0.0, 240.0, 400.0, 500.0], "as the shader reads it")
+	for way_first: bool in [false, true]:
+		_shades.clear()
+		for way: bool in [way_first, not way_first]:
+			if way:
+				_lay(moon, [] as Array[Vector2], Vector2(0, -60), Vector2i.ZERO, 1, true)
+			else:
+				_lay(sun, [Vector2(200, 250)] as Array[Vector2], Vector2(0, 200))
+		var said: String = "the way first" if way_first else "the room first"
+		var room: RoomsScript.LitRoom = rooms.rooms[0]
+		check(rooms.room_at(Vector2(100, 230)).light == moon, "%s: under the wall it is the way's" % said)
+		check(rooms.room_at(Vector2(100, 260)).light == sun, "%s: past it the room's" % said)
+		check_equal(room.box, Rect2(0, 240, 400, 260), "%s: the room's own part" % said)
+		check_equal(rooms.rooms[1].box, Rect2(0, -60, 400, 300), "%s: the way is whole" % said)
+		# (Each is 38 cells high: the room's is five shorter from the top, its foot where it was.)
+		check_equal([room.floor_size.y, rooms.rooms[1].floor_size.y], [33, 38], "%s: five cells of its floor are the way's" % said)
+		var at: int = room.index * RoomsScript.ROW
+		check_equal(Array(rooms.rows.slice(at, at + 4)), [0.0, 240.0, 400.0, 500.0], "%s: as the shader reads it" % said)
+		check_equal(rooms.rows[at + RoomsScript.R_FLOOR_AT + 1], float(room.floor_at.y), "%s: its floor too" % said)
 
 
 func test_a_thing_throws_a_shade_only_where_a_light_is_named() -> void:

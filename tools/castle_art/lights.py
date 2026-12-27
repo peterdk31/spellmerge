@@ -13,7 +13,7 @@ from .walls import HIGH
 
 FRAME = ramp("#1f141b", "#36262c", "#523c40", "#75594f", "#a07d64")
 # The window's light on the floor, and how far aside its far end lies from its near one.
-FALL, SLANT = (660, 300), 380.0
+FALL = (168, 300)
 GLASS = ramp("#59627a", "#8b93a4", "#b9bdc0", "#dedccf", "#f7f2df")
 # The clock glass: half as wide as it is, and where its hands point (turns from the top; the moon shines through
 # from outside, so they are seen from behind).
@@ -54,12 +54,12 @@ def tall_window() -> Sheet:
 
 
 def window_fall() -> Sheet:
-    """That window's light on the floor, slanting away from under it: its panes, softer and paler the farther. White: the
-    scene gives it its colour."""
+    """That window's light on the floor, straight out from under it, as a mirrored hall never flips it: its panes, softer
+    and paler the farther. White: the scene gives it its colour."""
     wide, high = FALL
     sheet = Sheet(wide, high)
     down = sheet.yy / high
-    along = (sheet.xx - 40 - SLANT * down) / (130 + 60 * down)
+    along = (sheet.xx - wide / 2) / (136 + 22 * down) + 0.5
     ragged = (noise(high, wide, 26, 521, 2) - 0.5) * 0.12
     inside = (along > 0.02 + ragged) & (along < 0.98 + ragged) & (down < 0.97 + ragged)
     lead = 0.018 + down * 0.02

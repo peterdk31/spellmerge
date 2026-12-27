@@ -135,16 +135,18 @@ func test_the_shades_draw_in_with_the_candle_it_covers() -> void:
 	var others: PackedFloat32Array = room.reaches.duplicate()
 	var whole: float = room.reaches[at]
 	var least: float = whole
-	var was: float = whole
+	# (How far it shades as strongly as it burns: what one sees of it.)
+	var was: float = whole * room.strengths[at]
 	var step: float = 0.0
 	for n in 300:
 		if room.strengths[at] <= 0.0:
 			break
 		await process_frame
 		shades.step(STEP)
-		step = maxf(step, absf(was * room.strengths[at] - room.reaches[at] * room.strengths[at]))
-		was = room.reaches[at]
-		least = minf(least, was)
+		var now: float = room.reaches[at] * room.strengths[at]
+		step = maxf(step, absf(now - was))
+		was = now
+		least = minf(least, room.reaches[at])
 	check(least < whole * 0.2, "its light draws in: %.0f of %.0f px" % [least, whole])
 	check(step < whole * 0.25, "a little a frame: %.0f px at most" % step)
 	check_equal(room.strengths[at], 0.0, "and is out")

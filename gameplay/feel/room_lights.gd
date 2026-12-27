@@ -9,7 +9,8 @@ extends RefCounted
 ## - **Smooth:** the light runs softly from one room's into the next's over about three cells
 ##   (`NearestRooms.softened`, ~200 px, across their join), so it changes under a player as they cross and
 ##   never in one jump; the airs mix there (`room_air.gd`).
-## - **Bridges and the void** take the room they are nearest: a walkway's own numbers are not read.
+## - **Bridges and the void** take the room they are nearest: a walkway's own numbers are not read, but
+##   those of a way of its own that names what lights it (`RoomBase.own_way`, `shade_light`: the castle's over its roof).
 ## - **A borrowed room keeps its own** (`MapRules.borrows`): its floor and walls are its template's, drawn
 ##   for that light, so it stands in a graveyard as the piece of crypt it is.
 ## - **One light, nothing to do:** a world whose rooms all name the same light (every crypt world) has no

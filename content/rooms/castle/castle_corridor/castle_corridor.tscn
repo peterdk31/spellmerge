@@ -236,7 +236,7 @@ texture = ExtResource("runner_end")
 
 [node name="WindowFall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
-position = Vector2(190, 268)
+position = Vector2(74, 268)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("window_fall")
 modulate = Color(0.5, 0.72, 1, 0.3)

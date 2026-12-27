@@ -35,6 +35,7 @@ const READS: Dictionary[int, String] = {
 #          #  #          #
 #########  #   ########   ########""",
 }
+const FONTS_MOST_MB: float = 85.0
 const WORDS: Dictionary[int, String] = {11: "Move", 14: "Lice"}
 
 
@@ -125,6 +126,49 @@ func test_the_cells_hold_the_letters_they_say() -> void:
 			var read: PackedStringArray = FontCells.rows(FontCells.line(ThinFont.SHEET, ThinFont.METRICS.data, face, WORDS[size], 1))
 			check_equal("\n" + "\n".join(read), READS[size], "%s at %d" % [WORDS[size], size])
 	check_equal(words, READS.size(), "every word was read")
+
+
+## Every glyph of every size and outline is its own cell of the sheet, though each cache has only its row's pixels.
+func test_every_glyph_is_its_cell_of_the_sheet() -> void:
+	var faces: Array[Dictionary] = []
+	faces.assign(PixelFont.METRICS.data["faces"])
+	var by_size: Dictionary[int, Dictionary] = {}
+	for face: Dictionary in faces:
+		by_size[int(face["size"])] = face
+	for size: int in range(PixelFont.FIRST_SIZE, PixelFont.LAST_SIZE + 1):
+		_check_cells(PixelFont.font(), PixelFont.SHEET, PixelFont.METRICS.data, by_size[PixelFont.face_of(size, faces).x], size)
+	for face: Dictionary in ThinFont.METRICS.data["faces"]:
+		_check_cells(ThinFont.font(), ThinFont.SHEET, ThinFont.METRICS.data, face, int(face["size"]))
+
+
+func _check_cells(font: FontFile, sheet: Image, metrics: Dictionary, face: Dictionary, size: int) -> void:
+	var chars: String = metrics["chars"]
+	var cell_height: int = int(face["cell_height"])
+	for outline: int in BitmapFont.MAX_OUTLINE + 1:
+		var cache := Vector2i(size, outline)
+		var page: Image = font.get_texture_image(0, cache, 0)
+		var row: int = 0 if outline == 0 else (1 if outline < BitmapFont.HEAVY else 2)
+		var wrong: String = ""
+		for i: int in chars.length():
+			var glyph: Array = face["glyphs"][i]
+			var cell := Rect2i(int(glyph[0]), int(face["top"]) + int(glyph[1]) + row * cell_height, int(glyph[2]), cell_height)
+			var drawn := Rect2i(font.get_glyph_uv_rect(0, cache, chars.unicode_at(i)))
+			if drawn.size != cell.size or page.get_region(drawn).get_data() != sheet.get_region(cell).get_data():
+				wrong += chars[i]
+		check_equal(wrong, "", "%d px, outline %d: every glyph is its cell" % [size, outline])
+
+
+## The fonts' textures are on the GPU from the start to the end, one for each size and outline: a standing guard on what they
+## hold (2026-12-27: 76 MB; 227 MB while each held all three rows).
+func test_the_fonts_textures_keep_to_their_budget() -> void:
+	var bytes: int = 0
+	for font: FontFile in [PixelFont.font(), ThinFont.font()]:
+		for cache: Vector2i in font.get_size_cache_list(0):
+			for texture: int in font.get_texture_count(0, cache):
+				bytes += font.get_texture_image(0, cache, texture).get_data_size()
+	var megabytes: float = bytes / 1048576.0
+	print("BENCH: the fonts' textures: %.1f MB" % megabytes)
+	check(megabytes > 1.0 and megabytes <= FONTS_MOST_MB, "%.1f MB, within %.0f" % [megabytes, FONTS_MOST_MB])
 
 
 # --- The HUD's thin face (core/display/thin_font.gd, HUD redesign H1) ---------------------------

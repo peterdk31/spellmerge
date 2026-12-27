@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The fonts take 151 MB less
+
+The game's two pixel fonts held 227 MB of textures from the menu on, about a quarter of all the textures in a run on the web. A font keeps a texture for every size and outline (270 of them), and each had all three rows of its face, glyphs, outlines and shadows, though it draws only one. Now each has its own row: 76 MB, every glyph the same pixels. `tests/core/test_pixel_font.gd` compares every glyph with the sheet and holds the total to 85 MB.
+
 ## 2026-12-26: The web's four workers are never all taken
 
 The question was whether the web game stalls because everything shares one pool of four worker threads. It can, but the game does not do it. With six 200 ms tasks of high priority kept going, a frame's group (`FeelJobs.run`) waited 200 ms in the web build; the game itself has at most two such tasks at once (the next run's world, and the spells' light, which is short), and its low ones (the ground drawn ahead, the mists' masks, the engine's loading) share one worker. So one of the four is always free. In fast walks through new rooms (three, web build, drawing left out) the main thread waited for a long job at most once a walk, for 63 ms at the most, in the start's frames behind the loading screen. It is not the owner's 30 fps standing still.

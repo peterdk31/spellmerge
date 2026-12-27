@@ -5,12 +5,15 @@ extends RefCounted
 ## data, only caches, one a font size and outline size, each glyph a region of its face's band of
 ## the sheet. A face's band has three rows: the glyphs, their one-pixel outline, and that outline
 ## with a pixel's hard shadow down and right; outline 0 draws the first, 1 to HEAVY - 1 the second,
-## HEAVY to MAX_OUTLINE the third. Nothing is ever rasterized while the game runs. View only.
+## HEAVY to MAX_OUTLINE the third. Every cache has a texture of its own on the GPU, so each is handed its
+## own row only (`pages_of`): the whole band in each cost 150 MB more. Nothing is ever rasterized while the game runs. View only.
 
 ## The outline sizes made (Godot's outline size, any of which draws the one-pixel outline).
 const MAX_OUTLINE: int = 4
 ## The outline size from which the outline also has a hard shadow.
 const HEAVY: int = 3
+## A face's rows on the sheet: the glyphs, their outline, the outline with its shadow.
+const ROWS: int = 3
 
 
 ## A new, empty bitmap FontFile: hard pixels, no hinting, no fallback, the pen on whole pixels.
@@ -26,18 +29,34 @@ static func new_file() -> FontFile:
 	return file
 
 
-## `face`'s band of `sheet` (its glyphs, outline and shadow rows).
-static func page_of(sheet: Image, face: Dictionary) -> Image:
-	return sheet.get_region(Rect2i(0, int(face["top"]), sheet.get_width(), int(face["height"])))
+## `face`'s band of `sheet` as a page for each of its rows (ROWS: glyphs, outline, shadow). The band's
+## glyphs run over several lines, each line its three rows one under the other; a page is its own row of
+## every line.
+static func pages_of(sheet: Image, face: Dictionary) -> Array[Image]:
+	var cell: int = int(face["cell_height"])
+	var width: int = sheet.get_width()
+	var lines: int = floori(float(face["height"]) / float(cell * ROWS))
+	var pages: Array[Image] = []
+	for row: int in ROWS:
+		var page: Image = Image.create_empty(width, lines * cell, false, sheet.get_format())
+		for line: int in lines:
+			page.blit_rect(sheet, Rect2i(0, int(face["top"]) + (line * ROWS + row) * cell, width, cell), Vector2i(0, line * cell))
+		pages.append(page)
+	return pages
+
+
+## The row a font of outline size `outline` draws.
+static func row_of(outline: int) -> int:
+	return 0 if outline == 0 else (1 if outline < HEAVY else 2)
 
 
 ## Font size `size` (every outline up to MAX_OUTLINE) added to `file`, drawn by `face` (one entry of
-## the metrics' "faces") from `page` (its band, already scaled by `scale` where scaled), its line
+## the metrics' "faces") from `pages` (its rows, already scaled by `scale` where scaled), its line
 ## `line` (ascent, descent in layout pixels). `metrics` is the whole metrics file (its "detail": sheet
 ## pixels a layout pixel, "pad" and "chars"). Each glyph's advance is its width and the face's gap,
 ## rounded up to a whole `advance_step` of layout pixels (1.0: the pen on whole layout pixels;
 ## 1 / detail: on the sheet's own pixels).
-static func add_size(file: FontFile, size: int, metrics: Dictionary, face: Dictionary, page: Image, scale: int, line: Vector2, advance_step: float) -> void:
+static func add_size(file: FontFile, size: int, metrics: Dictionary, face: Dictionary, pages: Array[Image], scale: int, line: Vector2, advance_step: float) -> void:
 	var detail: float = float(metrics["detail"])
 	var pad: int = int(metrics["pad"])
 	var chars: String = metrics["chars"]
@@ -53,12 +72,11 @@ static func add_size(file: FontFile, size: int, metrics: Dictionary, face: Dicti
 	file.set_cache_descent(0, size, line.y)
 	for outline: int in range(0, MAX_OUTLINE + 1):
 		var cache := Vector2i(size, outline)
-		var band: int = 0 if outline == 0 else (1 if outline < HEAVY else 2)
-		file.set_texture_image(0, cache, 0, page)
+		file.set_texture_image(0, cache, 0, pages[row_of(outline)])
 		for i: int in chars.length():
 			var code: int = chars.unicode_at(i)
 			var glyph: Array = glyphs[i]
-			var cell := Rect2(float(glyph[0]), float(int(glyph[1]) + band * cell_height), float(glyph[2]), float(cell_height))
+			var cell := Rect2(float(glyph[0]), floorf(float(glyph[1]) / float(ROWS)), float(glyph[2]), float(cell_height))
 			if outline == 0:
 				var advance: float = float(int(glyph[3]) + gap) * unit
 				file.set_glyph_advance(0, size, code, Vector2(ceilf(advance / advance_step) * advance_step, 0.0))

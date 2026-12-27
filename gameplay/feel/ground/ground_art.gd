@@ -47,9 +47,11 @@ var keep_bytes: int = KEEP_BYTES_WEB if OS.has_feature("web") else KEEP_BYTES
 var loaded: int = 0
 var reused: int = 0
 
-## The art kept, by key: {path: Texture2D or Image}, each key's bytes, and when each was last asked for.
+## The art kept, by key: {path: Texture2D or Image}, and when each was last asked for; how many keys hold each path, and
+## the bytes of them all, a picture several keys hold once.
 var _kept: Dictionary = {}
-var _bytes: Dictionary = {}
+var _holders: Dictionary[String, int] = {}
+var _held: int = 0
 var _used: Dictionary = {}
 var _clock: int = 0
 ## The keys waiting to load and the keys loading now, each to its distinct paths (PackedStringArray).
@@ -265,17 +267,15 @@ func step() -> void:
 ## on and are kept as they finish: each must be taken from the loader, or its art stays held for good.
 func forget() -> void:
 	_kept.clear()
-	_bytes.clear()
+	_holders.clear()
+	_held = 0
 	_used.clear()
 	_waiting.clear()
 
 
 ## The bytes kept now (for tests and the census).
 func kept_bytes() -> int:
-	var total: int = 0
-	for key: String in _bytes:
-		total += int(_bytes[key])
-	return total
+	return _held
 
 
 ## Whether `key`'s art is kept (for tests).
@@ -304,16 +304,35 @@ func _nearest_waiting() -> String:
 
 
 func _keep(key: String, art: Dictionary) -> void:
-	var bytes: int = 0
-	for texture: Variant in art.values():
-		if texture is Image:
-			bytes += (texture as Image).get_data_size()
-		elif texture is Texture2D:
-			bytes += int((texture as Texture2D).get_width() * (texture as Texture2D).get_height() * 4)
+	_drop(key)
 	_kept[key] = art
-	_bytes[key] = bytes
+	for path: String in art:
+		_holders[path] = _holders.get(path, 0) + 1
+		if _holders[path] == 1:
+			_held += _bytes_of(art[path])
 	_touch(key)
 	_trim(key)
+
+
+func _drop(key: String) -> void:
+	if not _kept.has(key):
+		return
+	var art: Dictionary = _kept[key]
+	for path: String in art:
+		_holders[path] -= 1
+		if _holders[path] == 0:
+			_holders.erase(path)
+			_held -= _bytes_of(art[path])
+	_kept.erase(key)
+	_used.erase(key)
+
+
+static func _bytes_of(art: Variant) -> int:
+	if art is Image:
+		return (art as Image).get_data_size()
+	if art is Texture2D:
+		return int((art as Texture2D).get_width() * (art as Texture2D).get_height() * 4)
+	return 0
 
 
 func _touch(key: String) -> void:
@@ -323,15 +342,11 @@ func _touch(key: String) -> void:
 
 ## The least used keys let go until the bytes kept are within `keep_bytes` (never `keep`, the newest).
 func _trim(keep: String) -> void:
-	var total: int = kept_bytes()
-	while total > keep_bytes and _kept.size() > 1:
+	while _held > keep_bytes and _kept.size() > 1:
 		var oldest: String = ""
 		for key: String in _used:
 			if key != keep and (oldest == "" or int(_used[key]) < int(_used[oldest])):
 				oldest = key
 		if oldest == "":
 			return
-		total -= int(_bytes[oldest])
-		_kept.erase(oldest)
-		_bytes.erase(oldest)
-		_used.erase(oldest)
+		_drop(oldest)

@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/window_fall@2x.png" id="window_fall"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_corridor/castle_corridor_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_brass@2x.png" id="button_brass"]
@@ -36,6 +37,11 @@
 [ext_resource type="Resource" path="res://content/props/castle_stick_mid/castle_stick_mid.tres" id="castle_stick_mid"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_tall/castle_stick_tall.tres" id="castle_stick_tall"]
 [ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_tall_window"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/tall_window@2x.png"
+region = Rect2(0, 0, 212, 384)
 
 [sub_resource type="AtlasTexture" id="near_lip_corridor_east"]
 script = ExtResource("near_picture")
@@ -268,6 +274,13 @@ texture_filter = 1
 position = Vector2(1040, 312)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("runner_end")
+
+[node name="WindowFall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(74, 268)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("window_fall")
+modulate = Color(0.5, 0.72, 1, 0.3)
 
 [node name="DustHeap1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -509,13 +522,13 @@ position = Vector2(911, 92)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("portrait_5")
 
-[node name="Slit1" type="Sprite2D" parent="Lying"]
+[node name="Window1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(56, 86)
+position = Vector2(53, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("slit")
+texture = SubResource("near_tall_window")
 
-[node name="Slit2" type="Sprite2D" parent="Lying"]
+[node name="Slit1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(1192, 86)
 scale = Vector2(0.5, 0.5)
@@ -573,11 +586,12 @@ texture_filter = 1
 texture = ExtResource("pupils_small")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(56, 80)
+position = Vector2(64, 150)
 metadata/light_tint = Color(0.55, 0.75, 1, 1)
-metadata/light_reach = 74.0
-metadata/light_strength = 0.55
+metadata/light_reach = 340.0
+metadata/light_strength = 1.0
 metadata/light_flicker = 0.0
+metadata/light_foot = Vector2(0, 50)
 
 [node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(1192, 80)

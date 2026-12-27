@@ -31,7 +31,7 @@ constexpr int64_t ROWS = 256, WIDE = 32, CELLS_X = 64, CELLS_Y = 32, NAMES = 32,
 constexpr double KIND_BODY = 2.0, CELL = 32.0, ACROSS = 2.0, SIDE_MOST = 124.0, TOP_MOST = 240.0, BODY_LONG = 100.0, FAINT_FROM = 0.12, FAINT_TO = 0.3,
 				 NEAREST = 24.0, FADE = 0.4, UNDER_SECONDS = 0.25, LONGER = 4.0, SAME_WAY = 0.98, ASKED_AT = 0.35, VIEW_MARGIN = 16.0;
 // Actors', ShadeLight's and ShadeRooms' (checked too).
-constexpr int64_t ACTORS = 1024, MOST = 8, ROW = 52, R_LONG = 4, R_FADE = 5, R_COLOUR = 6, R_FLOOR_AT = 10, R_LIGHTS = 14, R_BACK = 15, R_SHOWN = 17, R_BODY_DARK = 18, R_BODY_FADE = 19, R_POINTS = 20, POINT = 4;
+constexpr int64_t ACTORS = 1024, MOST = 16, ROW = 84, R_LONG = 4, R_FADE = 5, R_COLOUR = 6, R_FLOOR_AT = 10, R_LIGHTS = 14, R_BACK = 15, R_SHOWN = 17, R_BODY_DARK = 18, R_BODY_FADE = 19, R_POINTS = 20, POINT = 4;
 constexpr double WHOLE_TO = 0.5;
 constexpr double ENDLESS = 100000.0;
 

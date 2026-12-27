@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/post/sorting_lamp@2x.png" id="sorting_lamp"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/planks_end@2x.png" id="planks_end"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/post/parcels_end@2x.png" id="parcels_end"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/letter_comes.tscn" id="letter_comes"]
@@ -338,6 +339,12 @@ position = Vector2(986, 110)
 scale = Vector2(0.5, 0.5)
 texture = SubResource("near_box_orb")
 
+[node name="SortingLamp1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(600, 59)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("sorting_lamp")
+
 [node name="LipWest1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(288, 534)
@@ -457,6 +464,14 @@ visible = false
 texture_filter = 1
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("glow_crystal")
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(600, 150)
+metadata/light_tint = Color(1, 0.88, 0.6, 1)
+metadata/light_reach = 310.0
+metadata/light_strength = 1.0
+metadata/light_flicker = 0.0
+metadata/light_foot = Vector2(0, 54)
 
 [node name="Props" type="Node2D" parent="."]
 

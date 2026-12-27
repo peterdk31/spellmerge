@@ -130,7 +130,7 @@ func test_the_kitchen_lights_itself_and_its_soup_looks_out() -> void:
 
 ## A shade must fall away from the light one sees.
 func test_the_long_shades_run_from_what_burns() -> void:
-	for id: StringName in [&"castle_kitchen", &"castle_wax"]:
+	for id: StringName in [&"castle_kitchen", &"castle_wax", &"castle_corridor", &"castle_post", &"castle_round"]:
 		var room: RoomBase = _room(id)
 		var layout: Node = own(room.build()) as Node
 		check(room.shade_light != null and room.shade_light.flames, "%s: its flames are its lights" % id)
@@ -143,9 +143,34 @@ func test_the_long_shades_run_from_what_burns() -> void:
 				places += 1
 		check(places >= 2 and places <= ShadeLight.MOST, "%s: %d places burn, each one of its lights" % [id, places])
 	var moon: ShadeLight = (load("res://content/rooms/gardens/gardens_moon.tres") as ShadeLight)
-	for id: StringName in [&"castle_roof", &"castle_doorstep"]:
+	for id: StringName in [&"castle_roof", &"castle_roof_way", &"castle_doorstep"]:
 		var sky: ShadeLight = _room(id).shade_light
 		check(sky != null and sky.stays and sky.way == moon.way and sky.away == 0.0, "%s: the gardens' moon" % id)
+
+
+## One light on its wall a hall, that no one lights: a pool with its own long shades, wider than any candle's and far from
+## filling the hall, whose far end stays black until candles are lit (the owner, 2026-12-27: "New lights, but keep the dark").
+func test_a_hall_has_one_light_of_its_own_and_stays_dark_beyond_it() -> void:
+	for id: StringName in [&"castle_corridor", &"castle_post", &"castle_round"]:
+		var layout: Node = own(_room(id).scene.instantiate())
+		var own_lights: Array[Node] = layout.get_node(^"Decor").get_children().filter(func(node: Node) -> bool: return node.is_in_group(LightSpot.GROUP) and node.has_meta(LightSpot.FOOT))
+		check_equal(own_lights.size(), 1, "%s: one" % id)
+		check(LightSpot.problems(own_lights[0]).is_empty(), "%s: it is sound" % id)
+		var reach: float = LightSpot.reach_of(own_lights[0])
+		check(reach < PieceShape.extent_of(layout).x * 0.36, "%s: a pool, not the hall: %.0f px" % [id, reach])
+		check(_room(id).dark_hall and _room(id).ambient < 0.02, "%s: black beyond it" % id)
+		for node: Node in layout.get_node(^"Props").get_children():
+			var prop := node.get("prop") as PropBase
+			for look: PropStateLook in prop.looks:
+				check(look == null or look.light_reach < reach, "%s: it reaches farther than %s" % [id, prop.id])
+
+
+## Where he goes over the roof he is out in its moon, no darker nor warmer than on the roof.
+func test_the_way_over_the_roof_lies_in_the_roofs_light() -> void:
+	var way: RoomBase = _room(&"castle_roof_way")
+	var roof: RoomBase = _room(&"castle_roof")
+	check(way.own_way and way.shade_light == roof.shade_light, "the same moon")
+	check_equal([way.ambient, way.shade, way.soft_light, way.body_lift, way.kind_tint], [roof.ambient, roof.shade, roof.soft_light, roof.body_lift, roof.kind_tint], "the same light")
 
 
 func test_they_are_never_laid_upside_down() -> void:

@@ -22,6 +22,7 @@ LEAST = 250_000
 WIDEST, MOST = 1024, 512
 SCRIPT_AT = re.compile(r'^\[ext_resource [^\n]*path="res://core/base/near_picture\.gd" id="([^"]+)"\]', re.M)
 SCRIPT = '[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]'
+NEAR = re.compile(r'(^script = ExtResource\("near_picture"\)\npath = "res://([^"]+)"\n)region = Rect2\([^)]*\)', re.M)
 TEXTURE = re.compile(r'^\[ext_resource type="Texture2D"[^\n]*?path="res://([^"]+\.png)" id="([^"]+)"\]\n', re.M)
 
 
@@ -46,7 +47,12 @@ def held(text: str, root: Path, off: tuple[str, ...]) -> list[tuple[str, str, in
         uses = re.findall(r'^(.*?) = .*ExtResource\("%s"\)' % re.escape(at), text, re.M)
         if not uses or set(uses) != {"texture"} or path.endswith("_floor.png"):
             continue
-        if not any(repeats(node, at, wide, tall) for node in re.split(r"\n(?=\[)", text)):
+        # Only a Sprite2D's own texture is worn (GroundArt.paths_of): one that anything else shows as well is left.
+        nodes = [node for node in re.split(r"\n(?=\[)", text) if f'ExtResource("{at}")' in node]
+        sprites = [node for node in nodes if node.startswith("[node ") and 'type="Sprite2D"' in node.split("\n", 1)[0]]
+        if len(sprites) != len(nodes) or text.count(f'ExtResource("{at}")') != len(uses):
+            continue
+        if not any(repeats(node, at, wide, tall) for node in nodes):
             found.append((at, path, wide, tall))
     return found
 
@@ -72,8 +78,17 @@ def repeats(node: str, at: str, wide: int, tall: int) -> bool:
     return x < 0 or y < 0 or x + w > wide or y + h > tall
 
 
+def resized(text: str, root: Path) -> str:
+    """`text` with each near picture's region the size of its file (one drawn again may have another)."""
+    def right(found: re.Match[str]) -> str:
+        wide, tall = size_of(root / found[2])
+        return f"{found[1]}region = Rect2(0, 0, {wide}, {tall})"
+    return NEAR.sub(right, text)
+
+
 def rewritten(text: str, root: Path, off: tuple[str, ...]) -> str:
-    """`text` with each large picture it holds named by its path."""
+    """`text` with each large picture it holds named by its path, and the size of each so named right."""
+    text = resized(text, root)
     large = held(text, root, off)
     if not large:
         return text
@@ -113,6 +128,9 @@ def main(args: list[str]) -> int:
             for _, path, wide, tall in held(text, ROOT, off):
                 bad += 1
                 print(f"{scene.relative_to(ROOT)}: holds {path} ({wide * tall * 4 / 1e6:.1f} MB) in every run: python3 tools/near_pictures.py")
+            if resized(text, ROOT) != text:
+                bad += 1
+                print(f"{scene.relative_to(ROOT)}: a near picture's region is not its file's size: python3 tools/near_pictures.py")
         else:
             new = rewritten(text, ROOT, off)
             if new != text:

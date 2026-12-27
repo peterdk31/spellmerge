@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof_way/castle_roof_way.tscn" id="scene"]
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_roof_way/castle_roof_way.shape.json" id="shape"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/roof_moon.tres" id="shades"]
 
 [resource]
 script = ExtResource("base")
@@ -13,9 +14,11 @@ scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 walkway = true
 own_way = true
+shade_light = ExtResource("shades")
 ambient = 0.7
 soft_light = 1.0
-body_lift = 1.25
-shade = Color(1, 0.86, 0.8, 1)
-floor_mark_colors = PackedColorArray(0.227, 0.133, 0.122, 1, 0.165, 0.098, 0.106, 1, 0.09, 0.06, 0.075, 1)
-debris_colors = PackedColorArray(0.55, 0.42, 0.3, 1, 0.36, 0.25, 0.2, 1, 0.16, 0.1, 0.11, 1)
+kind_tint = 0.0
+body_lift = 1.15
+shade = Color(0.86, 0.92, 1, 1)
+floor_mark_colors = PackedColorArray(0.24, 0.28, 0.41, 1, 0.19, 0.23, 0.34, 1, 0.086, 0.1, 0.17, 1)
+debris_colors = PackedColorArray(0.24, 0.28, 0.41, 1, 0.19, 0.23, 0.34, 1, 0.086, 0.1, 0.17, 1)

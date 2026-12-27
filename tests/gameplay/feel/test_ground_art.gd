@@ -433,3 +433,26 @@ func test_every_near_picture_is_as_big_as_its_file() -> void:
 			check_equal(picture.region, Rect2(Vector2.ZERO, seen[picture.path]), "%s in %s" % [picture.path, id])
 		layout.free()
 	check(seen.size() > 90, "%d pictures" % seen.size())
+
+
+## A picture several rooms show counts once towards what is kept, however many hold it, and goes with the last of them:
+## counted once a room, a few crypts filled the web's share, and their art was let go and loaded again on the way.
+func test_a_picture_two_rooms_share_counts_once() -> void:
+	var art: ArtScript = ArtScript.new()
+	var shared: ImageTexture = ImageTexture.create_from_image(Image.create_empty(64, 64, false, Image.FORMAT_RGBA8))
+	var own_one: Image = Image.create_empty(32, 32, false, Image.FORMAT_RGBA8)
+	var a: int = 64 * 64 * 4
+	var b: int = 32 * 32 * 4
+	art._keep("one", {"shared": shared})
+	art._keep("two", {"shared": shared, "own": own_one})
+	check_equal(art.kept_bytes(), a + b, "the shared one once")
+	art._keep("two", {"shared": shared, "own": own_one})
+	check_equal(art.kept_bytes(), a + b, "and kept again, the same")
+	art.keep_bytes = a + b
+	art._keep("three", {"shared": shared})
+	check(art.is_kept("one") and art.is_kept("two"), "all three fit")
+	art.keep_bytes = a
+	art._keep("three", {"shared": shared})
+	check_equal(art.kept_bytes(), a, "the last to hold it holds it")
+	art.forget()
+	check_equal(art.kept_bytes(), 0, "none kept")

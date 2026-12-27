@@ -249,6 +249,21 @@ func test_one_stays_in_its_part_of_the_room() -> void:
 	check(body.place().x > 200.0, "though it goes as far as it may")
 
 
+## Whoever stood south of all it may walk on held it still: it pushed south against its edge.
+func test_a_tall_one_at_the_edge_of_its_part_still_follows_along_it() -> void:
+	var profile: AIProfile = _profile()
+	profile.rest_at = Vector2(-1.0, -1.0)
+	profile.most_below = -24.0
+	profile.press_on = 1.0
+	profile.stays_in = Rect2(0.2, 0.25, 0.6, 0.25)
+	_stand(Vector2(120.0, 280.0), Vector2(120.0, 280.0))
+	var body: Actor = _enemy([[[&"bolt"], 0.3]], profile, Vector2(340.0, 158.0))
+	for i in 300:
+		_tick(body)
+	check(body.place().x < 200.0, "it walks to them along its edge: %s" % body.place())
+	check(body.place().y < 166.0, "and not over it")
+
+
 func test_one_left_open_stands_still_for_whoever_steps_up() -> void:
 	var profile: AIProfile = _profile()
 	profile.rest_at = Vector2(-1.0, -1.0)

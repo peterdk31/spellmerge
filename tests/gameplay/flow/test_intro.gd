@@ -302,7 +302,9 @@ func test_the_camera_leaves_the_wizard() -> void:
 	for count in range(1, 5):
 		var shown := IntroScript.new()
 		own(shown)
-		shown.setup(range(count) as Array[int], null)
+		var seats: Array[int] = []
+		seats.assign(range(count))
+		shown.setup(seats, null)
 		var left_at: float = -1.0
 		while shown.time < IntroScript.HIT_TIME:
 			shown.step(STEP)

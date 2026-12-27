@@ -16,6 +16,9 @@ extends StaffPart
 ## `lent_art`: its picture while it grows for a cast a bed lends that element (petals in the bed's colour), put on
 ## while nothing of it shows. `sheds`: the cue it asks for as a cast leaves, by the same element (&"": none lent).
 ##
+## `lies_as`: the prop it looks like as it lies: until it gets up it throws that prop's own long shade, so none can
+## tell the two apart.
+##
 ## `cast_turn`: degrees it is turned while its cast lasts, by the same seconds (a peacock's feather, spread).
 ## What grows with the wind-up (`grows`) does as every loose part. What lies in wait and has a `flutter` trembles now
 ## and then, though nothing else of the body stirs.
@@ -27,6 +30,7 @@ enum AtCast { NOTHING, COMES, GOES }
 
 @export_group("There")
 @export var there: There = There.ALWAYS
+@export var lies_as: PropBase = null
 @export_range(0.0, 1.0, 0.01) var up_from: float = 0.0
 @export_range(0.0, 1.0, 0.01) var up_to: float = 1.0
 @export var at_cast: AtCast = AtCast.NOTHING
@@ -40,6 +44,7 @@ enum AtCast { NOTHING, COMES, GOES }
 @export var sheds: Dictionary[StringName, StringName] = {}
 @export_group("")
 
+const PropShadeScript := preload("res://gameplay/actor/prop_shade.gd")
 ## How fast it lights and goes out with what is lent (shares a second).
 const LENT_RATE: float = 7.0
 ## How much larger what it lay as is by the time it has faded, and how small what grows back begins.
@@ -57,6 +62,21 @@ var _casts: int = 0
 ## Its body's clock as the last cast of its own (`of_staff`) left.
 var _cast_at: float = -INF
 var _size: float = -1.0
+## The long shade it throws as what it lies as (null: none).
+var _shade: PropShadeScript = null
+
+
+func _ready() -> void:
+	if lies_as != null and owner != null and not lies_as.looks.is_empty():
+		# (A body takes no more children while it sets up its own.)
+		owner.ready.connect(_throw_shade, CONNECT_ONE_SHOT)
+
+
+## The long shade of what it lies as, at its body's feet.
+func _throw_shade() -> void:
+	_shade = PropShadeScript.new()
+	_shade.show_look(owner, lies_as.looks[0], lies_as.ground_rect(), Vector2.ZERO, true)
+	_shade.step(0.0, 1.0)
 
 
 func stands() -> bool:
@@ -92,6 +112,8 @@ func move_by(motion: StaffMotion) -> void:
 			if flutter != 0.0 and _springs != null:
 				_springs.rows[_at + StaffSprings.Part.EXTRA] = flutter * trembles(motion.time) * (1.0 - up)
 			size *= 1.0 + SWELLS * up
+			if _shade != null and _shade.node != null and _shade.node.visible != (up <= 0.0):
+				_shade.node.visible = up <= 0.0
 		else:
 			size *= sprung(up)
 	if not (lent_art.is_empty() and sheds.is_empty()) and not visible and motion.charge > 0.0 and motion.lent != _wears:

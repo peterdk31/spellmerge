@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_falls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_falls/wizard_falls.sound.json",
+			"recipe_hash": "sha256:9d20863a7157f71085da52848206ca6f2ebb468f167e078608295ce395bba77d",
+			"audio_hash": "sha256:7a88d3a67d8f64c014ea5da6e100a3d7a493f2402a8b741e46d737bd67d44ac1",
+			"loudness": -21.0,
+			"peak": -5.1
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_falls/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_falls/wizard_falls.sound.json",
+			"recipe_hash": "sha256:9d20863a7157f71085da52848206ca6f2ebb468f167e078608295ce395bba77d",
+			"audio_hash": "sha256:fb2006285240d95dfa3ae8856dceac1328351226a0391fabc4bd9b094259a93f",
+			"loudness": -21.0,
+			"peak": -4.8
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_falls/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_falls/wizard_falls.sound.json",
+			"recipe_hash": "sha256:9d20863a7157f71085da52848206ca6f2ebb468f167e078608295ce395bba77d",
+			"audio_hash": "sha256:cf2a7a6ed640518f623291040000c11f70351dc1a65bb5eac9017d28a34aa6de",
+			"loudness": -21.0,
+			"peak": -5.3
+		}
+	]
+}

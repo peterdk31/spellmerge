@@ -28,10 +28,11 @@ namespace {
 
 // ShadeRows' constants (checked by `check_shade_rows`).
 constexpr int64_t ROWS = 256, WIDE = 32, CELLS_X = 64, CELLS_Y = 32, NAMES = 32, BODIES = 96, PARTS = 48, PART = 14, DRAWN_WIDE = 512, TEXELS_A_FRAME = 40000, TURNS = 3;
-constexpr double KIND_BODY = 2.0, CELL = 32.0, ACROSS = 2.0, SIDE_MOST = 124.0, TOP_MOST = 240.0, BODY_DARK = 0.85, BODY_LONG = 100.0, BODY_FADE = 0.4, FAINT_FROM = 0.12, FAINT_TO = 0.3,
+constexpr double KIND_BODY = 2.0, CELL = 32.0, ACROSS = 2.0, SIDE_MOST = 124.0, TOP_MOST = 240.0, BODY_LONG = 100.0, FAINT_FROM = 0.12, FAINT_TO = 0.3,
 				 NEAREST = 24.0, FADE = 0.4, UNDER_SECONDS = 0.25, LONGER = 4.0, SAME_WAY = 0.98, ASKED_AT = 0.35, VIEW_MARGIN = 16.0;
 // Actors', ShadeLight's and ShadeRooms' (checked too).
-constexpr int64_t ACTORS = 1024, MOST = 4, ROW = 32, R_LONG = 4, R_FADE = 5, R_COLOUR = 6, R_FLOOR_AT = 10, R_LIGHTS = 14, R_POINTS = 15, R_BACK = 23, R_SHOWN = 25;
+constexpr int64_t ACTORS = 1024, MOST = 8, ROW = 52, R_LONG = 4, R_FADE = 5, R_COLOUR = 6, R_FLOOR_AT = 10, R_LIGHTS = 14, R_BACK = 15, R_SHOWN = 17, R_BODY_DARK = 18, R_BODY_FADE = 19, R_POINTS = 20, POINT = 4;
+constexpr double WHOLE_TO = 0.5;
 constexpr double ENDLESS = 100000.0;
 
 // The members read and written: C++ name, type.
@@ -62,6 +63,7 @@ constexpr double ENDLESS = 100000.0;
 	X(slot_room, PACKED_INT32_ARRAY) \
 	X(slot_longer, PACKED_FLOAT32_ARRAY) \
 	X(slot_under, PACKED_FLOAT32_ARRAY) \
+	X(slot_share, PACKED_FLOAT32_ARRAY) \
 	X(slot_tile, PACKED_INT32_ARRAY) \
 	X(slot_left, PACKED_FLOAT32_ARRAY) \
 	X(slot_used, PACKED_INT32_ARRAY) \
@@ -111,6 +113,18 @@ const ShadeNames &sn() {
 double smooth(double t) {
 	const double c = clampf(t, 0.0, 1.0);
 	return c * c * (3.0 - 2.0 * c);
+}
+
+// ShadeRows' `_strong_at`: how strong the point light whose numbers begin at `p` is, `off` px from it.
+double strong_at(const float *p, double off) {
+	const double reach = p[3];
+	return (double)p[2] * (reach > 0.0 ? smooth((1.0 - off / reach) / (1.0 - WHOLE_TO)) : 1.0);
+}
+
+// ShadeRows' `_far_of`.
+double far_of(const float *p, double squared) {
+	const double far = maxf(squared, 1.0);
+	return p[3] > 0.0f ? far * far : far;
 }
 
 // GDScript's `move_toward` (the engine's Math::move_toward).
@@ -261,7 +275,7 @@ struct Gather : Slots {
 };
 
 struct Work : Slots {
-	Arr<PackedFloat32Array> rows, was, stands, thing_rows, rooms, long_shown, x, y, radius, strength, come, longer, under;
+	Arr<PackedFloat32Array> rows, was, stands, thing_rows, rooms, long_shown, x, y, radius, strength, come, longer, under, shares;
 	Arr<PackedByteArray> cells, cells_was, counts, drawn, pictures, bits, bare;
 	Arr<PackedVector2Array> quads;
 	Arr<PackedInt32Array> thing_rooms, used_of;
@@ -413,7 +427,23 @@ struct Work : Slots {
 		double lies = 0.0;
 		const double from_x = px - (double)r[0];
 		const double from_y = py - (double)r[1];
-		if (kind < 0.5) {
+		if (kind < -0.5) {
+			if ((double)r[4] * way_y - (double)r[5] * way_x < SAME_WAY) {
+				return 0.0;
+			}
+			const double x0 = from_x * (double)r[8];
+			const double x1 = (px - (double)r[2]) * (double)r[8];
+			const double y0 = from_y * (double)r[9];
+			const double y1 = (py - (double)r[3]) * (double)r[9];
+			const double met = maxf(minf(x0, x1), minf(y0, y1));
+			const double left_at = minf(maxf(x0, x1), maxf(y0, y1));
+			along = maxf(met, 0.0);
+			if (met > left_at || left_at < 0.0 || along + up >= 1.0) {
+				return 0.0;
+			}
+			const double side = px * (double)r[4] + py * (double)r[5];
+			lies = minf(minf(side - (double)r[6], (double)r[7] - side) / maxf((double)r[11] * along * (double)r[10], 1.5), 1.0);
+		} else if (kind < 0.5) {
 			const double ray_x = px - (double)r[8];
 			const double ray_y = py - (double)r[9];
 			const double off = std::sqrt(ray_x * ray_x + ray_y * ray_y);
@@ -464,6 +494,8 @@ struct Work : Slots {
 		const double begins = r[30];
 		if (begins > 0.0) {
 			lies *= smooth((along * (double)r[10] / begins - 0.35) / 0.65);
+		} else if (along * (double)r[10] < -begins) {
+			return 0.0;
 		}
 		return lies * (double)r[12] * (1.0 - (double)r[13] * clampf(along, 0.0, 1.0));
 	}
@@ -579,9 +611,10 @@ struct Work : Slots {
 		double all = 0.0;
 		if (!endless) {
 			for (int64_t n = 0; n < lights; n++) {
-				const double dx = px - (double)r[R_POINTS + n * 2];
-				const double dy = py - (double)r[R_POINTS + n * 2 + 1];
-				all += 1.0 / maxf(dx * dx + dy * dy, 1.0);
+				const float *p = r + R_POINTS + n * POINT;
+				const double dx = px - (double)p[0];
+				const double dy = py - (double)p[1];
+				all += strong_at(p, std::sqrt(dx * dx + dy * dy)) / far_of(p, dx * dx + dy * dy);
 			}
 		}
 		for (int64_t n = 0; n < lights; n++) {
@@ -589,20 +622,30 @@ struct Work : Slots {
 			double way_y = -(double)r[R_BACK + 1];
 			double far = ENDLESS;
 			double share = 1.0;
+			const int64_t u = s * MOST + n;
 			if (!endless) {
-				const double dx = px - (double)r[R_POINTS + n * 2];
-				const double dy = py - (double)r[R_POINTS + n * 2 + 1];
+				const float *p = r + R_POINTS + n * POINT;
+				const double dx = px - (double)p[0];
+				const double dy = py - (double)p[1];
 				const double off = std::sqrt(dx * dx + dy * dy);
-				share = 1.0 / maxf(dx * dx + dy * dy, 1.0) / all;
+				const double strong = strong_at(p, off);
+				share = strong > 0.0 ? strong / far_of(p, dx * dx + dy * dy) / all : 0.0;
 				way_x = off > 0.001 ? dx / off : 0.0;
 				way_y = off > 0.001 ? dy / off : 1.0;
 				far = maxf(off, NEAREST);
-				share *= smooth((share - FAINT_FROM) / (FAINT_TO - FAINT_FROM));
+				share *= smooth((share - FAINT_FROM) / (FAINT_TO - FAINT_FROM)) * strong;
+				if (p[3] > 0.0f) {
+					share = shares[u] < 0.0f ? share : toward(shares[u], share, delta / UNDER_SECONDS);
+					shares[u] = (float)share;
+					if (share <= 0.0) {
+						under[u] = 0.0f;
+						continue;
+					}
+				}
 			}
-			const int64_t u = s * MOST + n;
 			const double gone = clampf(darkest_was(px, py + 1.0, high * ASKED_AT, of + 1, way_x, way_y) / maxf(share, 0.01), 0.0, 1.0);
 			under[u] = (float)toward(under[u], gone, delta / UNDER_SECONDS);
-			const double dark = share * shown * BODY_DARK * (1.0 - (double)under[u]);
+			const double dark = share * shown * (double)r[R_BODY_DARK] * (1.0 - (double)under[u]);
 			if (dark <= 0.01) {
 				continue;
 			}
@@ -620,7 +663,7 @@ struct Work : Slots {
 				px, py, way_x, way_y,
 				(double)(tile[s * 4] + first), (double)(tile[s * 4 + 1] + tile[s * 4 + 3] - used_of[s * 3 + 2]), (double)(last - first), high,
 				side_left, wide, length, far,
-				dark, maxf(r[R_FADE], BODY_FADE), KIND_BODY, high,
+				dark, r[R_BODY_FADE], KIND_BODY, high,
 				(double)(of + 1), 0.0, 0.0, 0.0,
 				r[R_COLOUR], r[R_COLOUR + 1], r[R_COLOUR + 2], r[R_COLOUR + 3],
 				r[0], r[1], r[R_FLOOR_AT], r[R_FLOOR_AT + 1],
@@ -660,12 +703,12 @@ PackedStringArray LightKernel::check_shade_rows(Object *object) const {
 		wrong.push_back(String("shade rows constant ") + #name + " differs"); \
 	}
 	SR_SAME(ROWS) SR_SAME(WIDE) SR_SAME(CELLS_X) SR_SAME(CELLS_Y) SR_SAME(NAMES) SR_SAME(BODIES) SR_SAME(PARTS) SR_SAME(PART) SR_SAME(DRAWN_WIDE) SR_SAME(TEXELS_A_FRAME) SR_SAME(TURNS)
-	SR_SAME(KIND_BODY) SR_SAME(CELL) SR_SAME(ACROSS) SR_SAME(SIDE_MOST) SR_SAME(TOP_MOST) SR_SAME(BODY_DARK) SR_SAME(BODY_LONG) SR_SAME(BODY_FADE) SR_SAME(FAINT_FROM) SR_SAME(FAINT_TO)
+	SR_SAME(KIND_BODY) SR_SAME(CELL) SR_SAME(ACROSS) SR_SAME(SIDE_MOST) SR_SAME(TOP_MOST) SR_SAME(BODY_LONG) SR_SAME(FAINT_FROM) SR_SAME(FAINT_TO)
 	SR_SAME(NEAREST) SR_SAME(FADE) SR_SAME(UNDER_SECONDS) SR_SAME(LONGER) SR_SAME(SAME_WAY) SR_SAME(ASKED_AT) SR_SAME(VIEW_MARGIN)
 #undef SR_SAME
 	// The other scripts' numbers, as ShadeRows' `OTHERS` lists them.
 	const PackedFloat64Array others = object->get("OTHERS");
-	const double own[] = { (double)ACTORS, (double)MOST, ENDLESS, (double)ROW, (double)R_LONG, (double)R_FADE, (double)R_COLOUR, (double)R_FLOOR_AT, (double)R_LIGHTS, (double)R_POINTS, (double)R_BACK, (double)R_SHOWN };
+	const double own[] = { (double)ACTORS, (double)MOST, ENDLESS, (double)ROW, (double)R_LONG, (double)R_FADE, (double)R_COLOUR, (double)R_FLOOR_AT, (double)R_LIGHTS, (double)R_POINTS, (double)R_BACK, (double)R_SHOWN, (double)R_BODY_DARK, (double)R_BODY_FADE, (double)POINT, WHOLE_TO };
 	const int64_t count = sizeof(own) / sizeof(own[0]);
 	bool same = others.size() == count;
 	for (int64_t i = 0; same && i < count; i++) {
@@ -753,6 +796,7 @@ void LightKernel::shade_work(Object *object, double delta) {
 	w.come.load(object, k.slot_come);
 	w.longer.load(object, k.slot_longer);
 	w.under.load(object, k.slot_under);
+	w.shares.load(object, k.slot_share);
 	w.cells.load(object, k.cells);
 	w.cells_was.load(object, k.cells_was);
 	w.counts.load(object, k._counts);
@@ -767,7 +811,7 @@ void LightKernel::shade_work(Object *object, double delta) {
 	w.pictures_wide = object->get(k.pictures_wide);
 	w.room_count = w.rooms.n / ROW;
 	ERR_FAIL_COND(!loaded || w.rows.n < ROWS * WIDE || w.was.n < ROWS * WIDE || w.stands.n < (ACTORS + 1) * 8 || w.long_shown.n < ACTORS || w.x.n < BODIES || w.y.n < BODIES ||
-			w.radius.n < BODIES || w.strength.n < BODIES || w.come.n < BODIES || w.longer.n < BODIES || w.under.n < BODIES * MOST || w.cells.n < CELLS_X * CELLS_Y * NAMES ||
+			w.radius.n < BODIES || w.strength.n < BODIES || w.come.n < BODIES || w.longer.n < BODIES || w.under.n < BODIES * MOST || w.shares.n < BODIES * MOST || w.cells.n < CELLS_X * CELLS_Y * NAMES ||
 			w.cells_was.n < CELLS_X * CELLS_Y * NAMES || w.counts.n < CELLS_X * CELLS_Y || w.used_of.n < BODIES * 3 || w.bare.n < BODIES || w.thing_rows.n < w.thing_rooms.n * WIDE || w.quads.n < w.thing_rooms.n * 4);
 	std::memset(w.cells.p, 0, (size_t)w.cells.n);
 	std::memset(w.counts.p, 0, (size_t)w.counts.n);

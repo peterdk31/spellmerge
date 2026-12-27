@@ -99,12 +99,12 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 	"grid_walls": {
 		ViewReads.SETUP: {
 			# The mouths of a biome, found once after its places are laid (`has_mouths`, `is_mouth`).
-			"res://gameplay/feel/mouth_looks.gd": {"_find": 1, "_find_in": 2, "_row_is_mouth": 1},
+			"res://gameplay/feel/mouth_looks.gd": {"_find": 1, "_find_in": 1},
 			# A place's floor on the map, read once a place after a laying (`floor_mask`: its places,
 			# walls and holes in one ask, 2026-12-11).
 			"res://gameplay/feel/party_map_view.gd": {"floor_of": 1},
 			# The floor marks' walls, once a room (`wall_image`).
-			"res://gameplay/feel/spectacle.gd": {"_fit_marks": 1},
+			"res://gameplay/feel/spectacle.gd": {"_read_mark_walls": 1},
 		},
 		# (Where the void's edge shows, which void_edges.gd asked of the wall grid every frame, is
 		# asked of the grid's view now: `RoomGridView.is_void_wall`, the void's own grid, which only

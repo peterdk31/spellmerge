@@ -49,3 +49,5 @@ extends Resource
 ## How far the storm over its room has torn open from this phase on (0: whole, 1: wide open; below 0: as it was).
 ## Only in a room that has one (`RoomBase.weather`; gameplay/feel, `SkyStrikes.torn`).
 @export_range(-1.0, 1.0, 0.05) var storm_torn: float = -1.0
+## How dark its room gets from this phase on, its lamps going out one by one (0: as it is, 1: night; below 0: as it was).
+@export_range(-1.0, 1.0, 0.05) var night: float = -1.0

@@ -8,6 +8,15 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_art.py from rules of its own; new at 2x detail, 2026-12-25)",
 			"prompt": "The same tall dark garden lamp gone out, its lantern dark and cracked, ivy grown up its post. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
+		},
+		{
+			"path": "content/props/garden_lamp_dead/thrown@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-27)",
+			"prompt": "The shape this thing throws on the ground under the moon, worked out from how wide and tall its parts are; one dark colour, never drawn itself."
 		}
 	]
 }

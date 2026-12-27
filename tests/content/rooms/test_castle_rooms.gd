@@ -128,6 +128,26 @@ func test_the_kitchen_lights_itself_and_its_soup_looks_out() -> void:
 	check_equal(moving, 3, "the fire, the pot, the tap")
 
 
+## A shade must fall away from the light one sees.
+func test_the_long_shades_run_from_what_burns() -> void:
+	for id: StringName in [&"castle_kitchen", &"castle_wax"]:
+		var room: RoomBase = _room(id)
+		var layout: Node = own(room.build()) as Node
+		check(room.shade_light != null and room.shade_light.flames, "%s: its flames are its lights" % id)
+		var places: int = 0
+		for node: Node in layout.find_children("*", "Node2D", true, false):
+			var prop: PropBase = node.get("prop") as PropBase
+			if prop != null and prop.looks.any(func(look: PropStateLook) -> bool: return look != null and look.light_reach > 0.0):
+				places += 1
+			elif node.is_in_group(LightSpot.GROUP) and node.has_meta(LightSpot.FOOT):
+				places += 1
+		check(places >= 2 and places <= ShadeLight.MOST, "%s: %d places burn, each one of its lights" % [id, places])
+	var moon: ShadeLight = (load("res://content/rooms/gardens/gardens_moon.tres") as ShadeLight)
+	for id: StringName in [&"castle_roof", &"castle_doorstep"]:
+		var sky: ShadeLight = _room(id).shade_light
+		check(sky != null and sky.stays and sky.way == moon.way and sky.away == 0.0, "%s: the gardens' moon" % id)
+
+
 func test_they_are_never_laid_upside_down() -> void:
 	for id: StringName in HALLS:
 		check((_registry.get_resource(&"rooms", id) as RoomBase).upright, "%s: its north is drawn as a wall" % id)

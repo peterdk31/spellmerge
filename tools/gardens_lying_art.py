@@ -10,9 +10,9 @@ night/), and the beds' soil in its clipped border (art/tilesets/gardens/).
     python3 tools/gardens_lying_art.py --check    # fails when a file differs from what the rules draw
 
 A room lays the first as sprites in its `Lying` node, which its floor's bake draws into the floor (content/rooms/README.md),
-so they cost a frame nothing. **A shade is a picture of its own a thing** (`shade_<prop>`), laid at the thing's feet, which
-are the picture's middle: a mirrored room moves it and never flips it, so the moon stays in the west. A hedge has none: the
-Shears cuts it, so its shade is drawn live (gameplay/feel/cast_shades.gd, the same moon and colour). **A window's light lies whole**, its sill and its arch
+so they cost a frame nothing. **A shade is thrown live** (content/rooms/gardens/gardens_moon.tres, the same moon), so that it
+falls on whoever walks through it: a hedge's is its ground's box, any other thing's the shape drawn here from its parts
+(content/props/<thing>/thrown@2x.png), as the moon sees it (`thrown`). **A window's light lies whole**, its sill and its arch
 both in the picture, for the same reason: it falls from the north however the room is mirrored. Python 3.10 and the standard library only.
 """
 
@@ -23,7 +23,7 @@ import math
 import random
 import sys
 from pathlib import Path
-from typing import Callable
+from typing import Callable, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import garden_night as night  # noqa: E402
@@ -42,6 +42,7 @@ Colour = tuple[int, int, int]
 SUN = (1.5, 0.5)
 SHADE: Colour = (6, 10, 30)
 SHADE_ALPHA = 130
+PROPS = gs.ROOT / "content/props"
 # The raked gravel's furrow, a line of pixels each: the crest the moon is on, then the furrow's dark side.
 FURROW: tuple[tuple[int, Colour, int], ...] = ((0, (226, 236, 250), 50), (1, (226, 236, 250), 26), (3, (12, 20, 32), 70), (4, (12, 20, 32), 34))
 FURROW_EVERY = 8
@@ -125,64 +126,68 @@ def rake_round(radius: int, seed: int) -> Sheet:
 # --- light and shade --------------------------------------------------------------------------------
 
 
-def shade(wide: float, deep: float, high: float, top: float = 1.0) -> Sheet:
-    """The shade of a thing on `wide` x `deep` of ground, `high` tall, its top `top` times as wide as its foot:
-    its feet (the middle of its ground's south side) are the picture's middle."""
-    reach_x, reach_y = wide / 2 + SUN[0] * high + 2, max(deep, SUN[1] * high) + 2
-    sheet = Sheet(math.ceil(reach_x) * 2, math.ceil(reach_y) * 2)
-    cx, cy = sheet.w / 2, sheet.h / 2
-    steps = round(high * 4)
-    for step in range(steps + 1):
-        t = step / steps
-        half = wide * (1.0 + (top - 1.0) * t)
-        ox, oy = cx + SUN[0] * high * t * 2, cy + SUN[1] * high * t * 2
-        for y in range(round(oy - deep * 2), round(oy)):
-            for x in range(round(ox - half), round(ox + half)):
-                sheet.put(x, y, SHADE, SHADE_ALPHA)
+class Part(NamedTuple):
+    """A part of a thing that throws a shade, over the middle of its ground's south side: `wide` x `deep` of ground, `high`
+    tall from `up` over the ground, its top `top` times as wide as its foot."""
+
+    wide: float
+    deep: float
+    high: float
+    up: float = 0.0
+    top: float = 1.0
+
+
+# What stands in the gardens and throws a shape of its own, by the prop.
+THROWN: dict[str, list[Part]] = {
+    "garden_statue": [Part(50, 20, 13), Part(26, 12, 34, 10, 0.7), Part(26, 12, 30, 42, 0.1)],
+    "garden_spout": [Part(52, 18, 12), Part(24, 10, 30, 10, 0.6)],
+    "garden_lamp": [Part(3, 3, 38), Part(11, 6, 12, 38)],
+    "bush_cone": [Part(13, 8, 12), Part(18, 10, 40, 11, 0.1)],
+    "bush_balls": [Part(13, 8, 14), Part(17, 10, 14, 11), Part(12, 8, 10, 28), Part(7, 6, 7, 42)],
+}
+THROWN["garden_lamp_dead"] = THROWN["garden_lamp"]
+# Rows of a thrown shape for each px of its height (across: two a px, as all art).
+ROWS_A_PX = 4
+
+
+def in_shade(parts: list[Part], x: float, y: float) -> bool:
+    """Whether the ground `x` east and `y` south of the feet lies in the shade of a thing of `parts`."""
+    for part in parts:
+        for step in range(round(part.high * 4) + 1):
+            t = step / round(part.high * 4)
+            fell = part.up + part.high * t
+            half = part.wide * (1.0 + (part.top - 1.0) * t) / 2
+            if abs(x - SUN[0] * fell) < half and -part.deep < y - SUN[1] * fell < 0:
+                return True
+    return False
+
+
+def thrown_box(parts: list[Part]) -> tuple[float, float, int]:
+    """How high a thing of `parts` stands for its shade, how much of the shape lies under its feet (px of height; a wide
+    thing's shade begins before its middle), and how far to either side of them it reaches at most (whole px)."""
+    long = math.hypot(*SUN)
+    way = (SUN[0] / long, SUN[1] / long)
+    ends = [(SUN[0] * fell + side * part.wide * wide / 2, SUN[1] * fell - deep)
+            for part in parts for fell, wide in ((part.up, 1.0), (part.up + part.high, part.top)) for side in (-1, 1) for deep in (0, part.deep)]
+    along = [(x * way[0] + y * way[1]) / long for x, y in ends]
+    across = [abs(x * way[1] - y * way[0]) for x, y in ends]
+    return math.floor(max(along) * ROWS_A_PX) / ROWS_A_PX, math.floor(-min(along) * ROWS_A_PX) / ROWS_A_PX, math.ceil(max(across))
+
+
+def thrown(parts: list[Part]) -> Sheet:
+    """The shape a thing of `parts` throws under the moon (`PropStateLook.casts_art`): not its picture, which shows it from
+    the front, but what the moon sees of it, so that laid along the ground it is the shade its parts would throw."""
+    high, below, half = thrown_box(parts)
+    long = math.hypot(*SUN)
+    way = (SUN[0] / long, SUN[1] / long)
+    sheet = Sheet(half * 2, round((high + below) * ROWS_A_PX / 2))
+    for row in range(sheet.h):
+        down = (high - (row + 0.5) / ROWS_A_PX) * long
+        for column in range(sheet.w):
+            over = (column + 0.5) / 2 - half
+            if in_shade(parts, way[0] * down + way[1] * over, way[1] * down - way[0] * over):
+                sheet.put(column, row, SHADE, 255)
     return sheet
-
-
-def join(*sheets: Sheet) -> Sheet:
-    """Shades of one thing's parts as one, each round the same feet, no darker where two meet."""
-    out = Sheet(max(s.w for s in sheets) // 2, max(s.h for s in sheets) // 2)
-    for sheet in sheets:
-        dx, dy = (out.w - sheet.w) // 2, (out.h - sheet.h) // 2
-        for y in range(sheet.h):
-            for x in range(sheet.w):
-                if sheet.pixels[y * sheet.w + x][3]:
-                    out.pixels[(y + dy) * out.w + x + dx] = sheet.pixels[y * sheet.w + x]
-    return out
-
-
-def cast_up(sheet: Sheet, up: float) -> Sheet:
-    """`sheet`, the shade of a part that begins `up` over the ground: moved on by that much, the feet still in the middle."""
-    dx, dy = round(SUN[0] * up * 2), round(SUN[1] * up * 2)
-    out = Sheet(sheet.w // 2 + dx, sheet.h // 2 + dy)
-    for y in range(sheet.h):
-        for x in range(sheet.w):
-            if sheet.pixels[y * sheet.w + x][3]:
-                out.pixels[(y + 2 * dy) * out.w + x + 2 * dx] = sheet.pixels[y * sheet.w + x]
-    return out
-
-
-def in_row(sheet: Sheet, many: int, every: int) -> Sheet:
-    """`sheet`, the shade of one thing, for a row of `many` standing `every` apart, no darker where two meet: the feet
-    of the middle one are the picture's middle, so the row's is where it is laid, mirrored or not."""
-    out = Sheet(sheet.w // 2 + (many - 1) * every, sheet.h // 2)
-    for i in range(many):
-        for y in range(sheet.h):
-            for x in range(sheet.w):
-                if sheet.pixels[y * sheet.w + x][3]:
-                    out.pixels[y * out.w + x + i * every * 2] = sheet.pixels[y * sheet.w + x]
-    return out
-
-
-# How far apart the bushes of a rank stand.
-RANK = 44
-
-
-def cone_shade() -> Sheet:
-    return join(shade(13, 8, 12), cast_up(shade(18, 10, 40, 0.1), 11))
 
 
 def lamp_light() -> Sheet:
@@ -569,18 +574,13 @@ def looks() -> dict[Path, Callable[[], Sheet]]:
         LYING / "petals_lightning@2x.png": lambda: petals("Arc", 6),
         LYING / "leaves@2x.png": lambda: leaves(7),
         LYING / "leaves_b@2x.png": lambda: leaves(8),
-        LYING / "shade_statue@2x.png": lambda: join(shade(50, 20, 13), cast_up(shade(26, 12, 34, 0.7), 10), cast_up(shade(26, 12, 30, 0.1), 42)),
-        LYING / "shade_spout@2x.png": lambda: join(shade(52, 18, 12), cast_up(shade(24, 10, 30, 0.6), 10)),
-        LYING / "shade_lamp@2x.png": lambda: join(shade(3, 3, 38), cast_up(shade(11, 6, 12), 38)),
-        LYING / "shade_bush_cone@2x.png": cone_shade,
-        LYING / "shade_bush_cone_2@2x.png": lambda: in_row(cone_shade(), 2, RANK),
-        LYING / "shade_bush_cone_3@2x.png": lambda: in_row(cone_shade(), 3, RANK),
-        LYING / "shade_bush_balls@2x.png": lambda: join(shade(13, 8, 14), cast_up(shade(17, 10, 14), 11), cast_up(shade(12, 8, 10), 28), cast_up(shade(7, 6, 7), 42)),
         TILES / "bed_tall@2x.png": lambda: bed(96, 160, 11),
         TILES / "bed_wide@2x.png": lambda: bed(160, 96, 12),
         TILES / "bed_square@2x.png": lambda: bed(96, 96, 13),
         TILES / "bed_small@2x.png": lambda: bed(80, 80, 14),
     }
+    for prop, parts in THROWN.items():
+        found[PROPS / prop / "thrown@2x.png"] = lambda parts=parts: thrown(parts)  # type: ignore[misc]
     return found
 
 

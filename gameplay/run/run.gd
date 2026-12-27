@@ -130,6 +130,7 @@ func _ready() -> void:
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.run_outcome_reached.connect(_on_run_outcome_reached)
 	events.run_best_asked.connect(_on_run_best_asked)
+	events.last_foe_called.connect(_on_last_foe_called)
 	events.enemy_died.connect(_on_enemy_died)
 	events.damage_dealt.connect(_on_damage_dealt)
 	events.item_picked_up.connect(_on_item_picked_up)
@@ -205,6 +206,11 @@ func meta_now() -> RunMeta:
 	return made.known_in(RunMeta.index_of(registry))
 
 
+## The run's last boss fell and wins nothing yet (`last_foe_called`): the tally's rows say so.
+func _on_last_foe_called(who: StringName) -> void:
+	tally.last_foe = who
+
+
 ## A run of the definition `run_id` begins (Flow, after the run's start) for `players` players: its
 ## biome map is made from the run's seed for them, and Flow is told each room's fight
 ## (`run_room_filled`, room by room) and then the map (`run_biome_chosen`, a copy).
@@ -246,7 +252,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
-	made.last_foe = played.last_foe
+	# (Nobody comes in a run that ends by the gate.)
+	if made.last_ending == WorldRules.ENDING_OWN:
+		made.last_foe = played.last_foe_for(sim.meta, registry.get_all(RegistryScript.META_FOLDER))
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
@@ -257,6 +265,11 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		_fill_chambers(made, played, content, sim)
 	else:
 		_fill_rooms(world, played, content, sim)
+	TreeLater.add_slice(_tell_map.bind(made, played, sim))
+
+
+## Every room told: the folk's cage, then the map.
+func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
 	_cage_folk(made, played, sim)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
@@ -363,15 +376,20 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
 	var firsts: PackedInt32Array = world.first_rooms()
 	for biome in world.biomes() + world.pockets():
-		var pocket: int = biome - world.biomes()
-		var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
-		var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
-		var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
-		if pocket >= 0:
-			# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
-			loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
-		for local in own.rooms():
-			_tell_room(firsts[biome] + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
+		TreeLater.add_slice(_fill_biome.bind(biome, firsts[biome], world, played, content, rolls))
+
+
+## The rooms of biome (or, past them, pocket) `biome` of `world`, its first the run's room `first`.
+func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition, content: RunContent, rolls: EliteRolls) -> void:
+	var pocket: int = biome - world.biomes()
+	var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
+	var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
+	var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
+	if pocket >= 0:
+		# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
+		loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
+	for local in own.rooms():
+		_tell_room(first + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
 
 
 ## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules

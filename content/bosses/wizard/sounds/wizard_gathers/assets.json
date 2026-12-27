@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_gathers/wizard_gathers.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_gathers/wizard_gathers.sound.json",
+			"recipe_hash": "sha256:cce77a64c1d4c865c7c91ebaa1080f6e9658e5be4e6c5e4ce96867a7088159a9",
+			"audio_hash": "sha256:039da3b3e1446330a29572b2fbc9953486968b5325d91ce89745ee8ee2b1b958",
+			"loudness": -24.0,
+			"peak": -11.3
+		}
+	]
+}

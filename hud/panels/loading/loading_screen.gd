@@ -4,7 +4,7 @@ extends ColorRect
 ## - core/loading's work (`loading_started` to `loading_finished`: the shaders before the first
 ##   room), with a bar that fills from `loading_progressed`;
 ## - a departure's next world being built (a run's biome, a second or more; the hub at a run's end),
-##   with no bar until the world stands (then its bar comes in, fading, for the world's first looks): the departure first darkens the screen to black (`departure_dark.gd`, in BACKING,
+##   with no bar until its first piece is laid (then the bar comes in, fading): the departure first darkens the screen to black (`departure_dark.gd`, in BACKING,
 ##   so nothing flashes), and once it is black under the cover (`run_departure_changed`) this comes
 ##   down over it, only its words moving, and goes up again as the next world stands, the black held
 ##   under it until it has gone (`follow`).
@@ -22,8 +22,8 @@ extends ColorRect
 ## once it is down and this machine's view has settled, it sends `world_shown_requested` for each seat
 ## its screen speaks for (`Frames.screen_seats`: the seats played here, its bots' when no device plays
 ## one), and it goes up when the world goes (`world_waiting_changed` false).
-## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`; a
-## departure's at once as its world stands), its last part as the waiting looks drain
+## **The bar** fills as one: its first LOAD_SHARE from the load's units (`loading_progressed`: a
+## load's, or how much of a departure's world is made, which Flow tells), its last part as the waiting looks drain
 ## (`view_settle_progressed`), the bar drawn easing toward that (FILL_SPEED), never jumping.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -139,7 +139,7 @@ func _on_started() -> void:
 
 
 func _on_progressed(done: int, total: int) -> void:
-	_load_part = clampf(float(done) / float(maxi(total, 1)), 0.0, 1.0)
+	_load_part = maxf(_load_part, clampf(float(done) / float(maxi(total, 1)), 0.0, 1.0))
 
 
 func _on_finished() -> void:
@@ -156,6 +156,9 @@ func follow(dark: Node) -> void:
 
 
 func _on_departure_changed(departing: bool) -> void:
+	if _departing and not departing:
+		# Its world stands.
+		_load_part = 1.0
 	_departing = departing
 	if departing and not visible:
 		# A departure's world is still to be made: the bar starts empty when it comes in.
@@ -170,8 +173,9 @@ func _on_settling_changed(settling: bool) -> void:
 	_view_settling = settling
 	_settling = settling and (visible or _world_waiting)
 	if settling:
-		# The world stands: the load's part (a departure's world made) is done.
-		_load_part = 1.0
+		# A world begun: the load's part is done, but for a departure's world, whose pieces are only now laid.
+		if not _departing:
+			_load_part = 1.0
 		_settle_part = 0.0
 	else:
 		_settle_part = 1.0
@@ -243,8 +247,8 @@ func filled() -> float:
 	return _filled
 
 
-## True while the bar is wanted: a load, or a new world's looks drawn behind it (a departure's world
-## being made has nothing to count yet).
+## True while the bar is wanted: a load, or a new world being made or its looks drawn behind it (a
+## departure whose world is not begun has nothing to count yet).
 func bar_wanted() -> bool:
 	return _loading or _settling or _world_waiting or (_bar.visible and visible and _load_part > 0.0)
 

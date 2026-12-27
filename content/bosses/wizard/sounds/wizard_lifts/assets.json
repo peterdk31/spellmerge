@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_lifts/wizard_lifts.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_lifts/wizard_lifts.sound.json",
+			"recipe_hash": "sha256:1f7d9e5da9c997b52f7f81f93e3923862dc41ea6e2b5da598702ba59b99d6b6c",
+			"audio_hash": "sha256:139046db6c3862f9079c5ec49457d855d717e5be93c2a7e4c056e088f97b7d96",
+			"loudness": -24.0,
+			"peak": -7.0
+		}
+	]
+}

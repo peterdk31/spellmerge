@@ -24,6 +24,8 @@ const DROP_ROOM: float = 6.0
 @export var leaves: StringName = &""
 @export var leaves_after: float = 8.0
 @export var leaves_style: StringName = &"rise"
+## Its drawing stays as it is at the end, lying there, until another world stands (no ground closes over it).
+@export var stays: bool = false
 
 
 ## Where the drops of a body of `data` dead at `at` are laid from: beside its grave, or `at` itself for

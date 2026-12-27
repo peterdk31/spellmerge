@@ -9,6 +9,9 @@ extends Resource
 
 ## The staff's wind-up cue it goes with (empty: any staff with none).
 @export var cue: StringName = &""
+## What strikes lands on one spot so far from its hand (px; 0: it does not), or short of a wall in its way (a hammer's:
+## `Carrier.stops_at`): how far short is told to its parts (`BodyPose.lands_short`).
+@export var stops_at_walls: float = 0.0
 ## How far it tips back from the way it aims by the wind-up's end, and how far over it is thrown as the
 ## cast leaves (degrees).
 @export var back: float = 0.0

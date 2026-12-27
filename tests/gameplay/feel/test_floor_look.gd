@@ -254,6 +254,80 @@ func test_a_motion_knows_how_deep_each_cell_lies_and_holds_it() -> void:
 	check(absf(flat.depth_of(4 * laid.columns + 2).x - 0.5) < 0.001 and absf(flat.depth_of(4 * laid.columns + 2).y - 0.5) < 0.001, "the later row is one cell deep: its own motion")
 
 
+## A floor that changes a few cells at a time, as burning oil does: every cell's depth is its motion's as it began,
+## worked out here straight from what it means (the nearest cell not of its motion, the grid's outside too).
+func test_every_cells_depth_is_its_motions_as_it_began() -> void:
+	var laid := _layout()
+	var flat := _flat(laid)
+	var cells: int = laid.columns * laid.rows
+	var states: PackedInt32Array = [_state(&"drying"), _state(&"freezing"), _state(&"wet"), _state(&"steam"), _state(&"dry")]
+	var shown := PackedInt32Array()
+	shown.resize(cells)
+	var since := PackedFloat64Array()
+	since.resize(cells)
+	var wanted: Dictionary[int, Vector2] = {}
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 7
+	for turn in 60:
+		var now: float = 1.0 + 0.25 * turn
+		var changed := PackedInt32Array()
+		# Every fourth turn a whole pool at once, bar a few cells; else a few cells.
+		var pool: bool = turn % 4 == 0
+		var one_state: int = states[dice.randi() % 2]
+		for n in cells if pool else dice.randi_range(1, 5):
+			var cell: int = n if pool else dice.randi() % cells
+			var to: int = one_state if pool and dice.randf() < 0.96 else states[dice.randi() % states.size()]
+			flat.show_cell(cell, laid.columns, to, now)
+			if shown[cell] != to:
+				shown[cell] = to
+				since[cell] = now
+				changed.append(cell)
+		flat.hand(now)
+		for cell in changed:
+			wanted.erase(cell)
+		for cell in changed:
+			if FLOOR.states[shown[cell]].flat_motion in [CoverState.FlatMotion.GROW, CoverState.FlatMotion.SHRINK, CoverState.FlatMotion.GROW_IN]:
+				var motion: PackedInt32Array = _motion_of(cell, laid, shown, since)
+				var most: float = 0.0
+				for one in motion:
+					most = maxf(most, _way_out(one, motion, laid))
+				for one in motion:
+					wanted[one] = Vector2(_way_out(one, motion, laid), most)
+		for cell: int in wanted:
+			var got: Vector2 = flat.depth_of(cell)
+			if got.distance_to(wanted[cell]) > 0.001:
+				check(false, "turn %d, cell %d: %s, not %s" % [turn, cell, got, wanted[cell]])
+				return
+	check(wanted.size() > 0, "motions were worked out")
+
+
+## The cells joined to `cell` by their sides that show its state since its moment.
+func _motion_of(cell: int, laid: CoverLayout, shown: PackedInt32Array, since: PackedFloat64Array) -> PackedInt32Array:
+	var found: PackedInt32Array = [cell]
+	var at: int = 0
+	while at < found.size():
+		var place := Vector2i(found[at] % laid.columns, found[at] / laid.columns)
+		at += 1
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next: Vector2i = place + way
+			var other: int = next.y * laid.columns + next.x
+			if Rect2i(0, 0, laid.columns, laid.rows).has_point(next) and not found.has(other) and shown[other] == shown[cell] and since[other] == since[cell]:
+				found.append(other)
+	return found
+
+
+## How far cell `cell` lies from the nearest cell out of `motion`, less half a cell: a step a side, SQRT2 a corner.
+func _way_out(cell: int, motion: PackedInt32Array, laid: CoverLayout) -> float:
+	var found: float = INF
+	for y in range(-1, laid.rows + 1):
+		for x in range(-1, laid.columns + 1):
+			if Rect2i(0, 0, laid.columns, laid.rows).has_point(Vector2i(x, y)) and motion.has(y * laid.columns + x):
+				continue
+			var off := Vector2i(absi(x - cell % laid.columns), absi(y - cell / laid.columns))
+			found = minf(found, maxi(off.x, off.y) - mini(off.x, off.y) + mini(off.x, off.y) * sqrt(2.0))
+	return found - 0.5
+
+
 ## Only the water the sea draws back from breaks up in pools (its most below 0), whether told before the
 ## change or a step ahead of it; puddles that dry at other moments beside it keep shrinking from their edge.
 func test_only_the_seas_water_goes_in_pools() -> void:

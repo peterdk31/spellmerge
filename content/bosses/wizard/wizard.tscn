@@ -1,53 +1,171 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
-[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
-[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="3_hurtbox"]
-[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="4_contact"]
-[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="5_mover"]
-[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="6_caster"]
-[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="7_ai"]
-[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="8_look"]
-[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="9_footprint"]
-[ext_resource type="Texture2D" path="res://content/bosses/wizard/plain@2x.png" id="10_plain"]
+[ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="actor"]
+[ext_resource type="Script" path="res://gameplay/actor/health.gd" id="health"]
+[ext_resource type="Script" path="res://gameplay/actor/hurtbox.gd" id="hurtbox"]
+[ext_resource type="Script" path="res://gameplay/actor/contact.gd" id="contact"]
+[ext_resource type="Script" path="res://gameplay/actor/mover.gd" id="mover"]
+[ext_resource type="Script" path="res://gameplay/actor/caster.gd" id="caster"]
+[ext_resource type="Script" path="res://gameplay/ai/ai.gd" id="ai"]
+[ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
+[ext_resource type="Script" path="res://gameplay/actor/footprint.gd" id="footprint"]
+[ext_resource type="Script" path="res://gameplay/actor/staff_bearer.gd" id="bearer"]
+[ext_resource type="Script" path="res://gameplay/actor/bearer_gesture.gd" id="gesture"]
+[ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="lamp"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/night.gdshader" id="night"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/staff_light.gdshader" id="staff_light"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/strike_floor.gdshader" id="strike_floor"]
+[ext_resource type="Texture2D" path="res://content/bosses/wizard/night@2x.png" id="still"]
+[ext_resource type="Texture2D" path="res://content/bosses/wizard/staff@2x.png" id="staff"]
+[ext_resource type="Texture2D" path="res://content/bosses/wizard/hat@2x.png" id="hat"]
+[ext_resource type="Script" path="res://gameplay/actor/soul_storm.gd" id="storm"]
 
-[node name="TheWizard" type="Node2D"]
-script = ExtResource("1_actor")
+[sub_resource type="ShaderMaterial" id="Night"]
+shader = ExtResource("night")
+
+[sub_resource type="Resource" id="G_wizard_blade"]
+script = ExtResource("gesture")
+cue = &"wizard_blade"
+how = 0
+reach = 77
+hurts = Vector2(0, 85)
+hurts_arc = 120.0
+swings = true
+back = 1.0
+blow = 0.16
+follows = 0.38
+leans_back = 12
+leans_in = 24
+
+[sub_resource type="Resource" id="G_wizard_scythe"]
+script = ExtResource("gesture")
+cue = &"wizard_scythe"
+how = 0
+reach = 110
+hurts = Vector2(0, 111)
+swings = true
+back = 1.0
+blow = 0.14
+follows = 0.5
+leans_back = 16
+leans_in = 26
+
+[sub_resource type="Resource" id="G_wizard_hammer"]
+script = ExtResource("gesture")
+cue = &"wizard_hammer"
+how = 0
+reach = 82
+stops_at_walls = 81.92
+hurts = Vector2(65, 99)
+hurts_arc = 0.0
+wound_hand = Vector2(-10, -40)
+wound_turn = -24
+blow = 0.16
+follows = 0.6
+leans_back = 14
+leans_in = 26
+jolt = 2.0
+
+[sub_resource type="Resource" id="G_wizard_needle"]
+script = ExtResource("gesture")
+cue = &"wizard_needle"
+how = 1
+reach = 100
+wound_hand = Vector2(-26, -6)
+wound_turn = -92
+blow = 0.14
+follows = 0.35
+leans_back = 14
+leans_in = 24
+
+[sub_resource type="Resource" id="G_wizard_points"]
+script = ExtResource("gesture")
+cue = &"wizard_points"
+how = 0
+reach = 50
+wound_hand = Vector2(-14, 4)
+wound_turn = 20
+blow = 0.2
+follows = 0.4
+leans_back = 8
+leans_in = 12
+both = false
+
+[sub_resource type="Resource" id="G_wizard_plants"]
+script = ExtResource("gesture")
+cue = &"wizard_plants"
+how = 2
+follows = 0.5
+
+[node name="Wizard" type="Node2D"]
+script = ExtResource("actor")
 body_offset = Vector2(0, -42)
 hand_offset = Vector2(0, -22)
 
 [node name="Health" type="Node" parent="."]
-script = ExtResource("2_health")
+script = ExtResource("health")
 
 [node name="Hurtbox" type="Node" parent="."]
-script = ExtResource("3_hurtbox")
+script = ExtResource("hurtbox")
 radius = 30.0
 offset = Vector2(0, -44)
 
 [node name="Contact" type="Node" parent="."]
-script = ExtResource("4_contact")
+script = ExtResource("contact")
 
 [node name="Mover" type="Node" parent="."]
-script = ExtResource("5_mover")
+script = ExtResource("mover")
 
 [node name="Caster" type="Node" parent="."]
-script = ExtResource("6_caster")
+script = ExtResource("caster")
 
 [node name="Footprint" type="Node" parent="."]
-script = ExtResource("9_footprint")
+script = ExtResource("footprint")
 radius = 18.0
 
 [node name="AIController" type="Node" parent="."]
-script = ExtResource("7_ai")
+script = ExtResource("ai")
 
 [node name="CreatureLook" type="Node2D" parent="." node_paths=PackedStringArray("sprite")]
-script = ExtResource("8_look")
+script = ExtResource("look")
 sprite = NodePath("../Sprite")
 full_speed = 95.0
 hops = false
+stiff = true
+gestures = Array[ExtResource("gesture")]([SubResource("G_wizard_blade"), SubResource("G_wizard_scythe"), SubResource("G_wizard_hammer"), SubResource("G_wizard_needle"), SubResource("G_wizard_points"), SubResource("G_wizard_plants")])
+
+[node name="Lamp" type="Node2D" parent="."]
+position = Vector2(0, -30)
+script = ExtResource("lamp")
+reach = 150.0
+strength = 0.45
+tint = Color(0.72, 0.68, 0.92, 1)
+ground = Vector2(0, 30)
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -94)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("10_plain")
+
+[node name="Shroud" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("lamp")]
+material = SubResource("Night")
+position = Vector2(0, -98)
+texture = ExtResource("still")
+script = ExtResource("bearer")
+staff_art = ExtResource("staff")
+staff_shader = ExtResource("staff_light")
+floor_shader = ExtResource("strike_floor")
+opens = PackedFloat32Array(0.08, 0.2, 0.45, 0.65, 0.85, 1)
+eyes_from_phase = 2
+echoes = 0
+eyes = Rect2(0.44, 0.315, 0.12, 0.05)
+lets_through = 0.0
+slump = 9.0
+floor_at = Vector2(0, 88)
+lamp = NodePath("../../Lamp")
+
+[node name="Storm" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("lamp")]
+position = Vector2(0, -46)
+script = ExtResource("storm")
+left = ExtResource("hat")
+left_at = Vector2(-14, -32)
+floor_under = 46.0
+lamp = NodePath("../../Lamp")

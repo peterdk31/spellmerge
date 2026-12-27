@@ -30,17 +30,31 @@ class Slices(unittest.TestCase):
         self.assertTrue(whole and all(shares))
         self.assertEqual(sorted(whole), sorted(run for share in shares for run in share))
 
-    def test_every_item_is_in_one_share(self) -> None:
-        body = re.search(r"^in_slice\(\).*?^}", BUILD.read_text(), re.M | re.S)
+    def test_the_screenshots_shares_are_every_run_once(self) -> None:
+        body = re.search(r"^shot_runs\(\).*?^}", BUILD.read_text(), re.M | re.S)
         self.assertIsNotNone(body)
-        script = body.group(0) + """
-for item in {0..10}; do n=0
-  for k in {0..3}; do if in_slice $item $k/4; then n=$((n + 1)); fi; done
-  in_slice $item "" || n=9
-  echo $n
-done"""
-        out = subprocess.run(["bash", "-euc", script], capture_output=True, text=True, check=True)
-        self.assertEqual(out.stdout.split(), ["1"] * 11)
+
+        def runs(slice_: str) -> list[str]:
+            return subprocess.run(["bash", "-euo", "pipefail", "-c", body.group(0) + "\nshot_runs"], cwd=ROOT,
+                                  env={**os.environ, "SHOTS_SLICE": slice_}, capture_output=True, text=True,
+                                  check=True).stdout.splitlines()
+
+        whole = runs("")
+        shares = [runs(f"{k}/5") for k in range(5)]
+        self.assertEqual(sorted(whole), sorted(run for share in shares for run in share))
+        scripts = {path.relative_to(ROOT).as_posix() for path in (ROOT / "tests/screenshots").rglob("shot_*.gd")}
+        self.assertEqual(scripts, {run.split()[1] for run in whole if run.startswith("gl ")})
+        self.assertIn("shaders -", whole)
+        self.assertTrue(any(run.startswith("vulkan ") for run in whole))
+
+    def test_the_long_runs_are_dealt_apart(self) -> None:
+        def deal(slice_: str) -> list[str]:
+            return subprocess.run([ROOT / "ci/build/deal.sh", slice_], input="5 a\n1 b\n9 c\n8 d\n4 e x\n",
+                                  capture_output=True, text=True, check=True).stdout.splitlines()
+
+        self.assertEqual(deal(""), ["c", "d", "a", "e x", "b"])
+        self.assertEqual(deal("0/2"), ["c", "e x", "b"])
+        self.assertEqual(deal("1/2"), ["d", "a"])
 
     def test_a_wrong_share_is_refused(self) -> None:
         for wrong in ("4/4", "1", "1/0", "a/b"):

@@ -61,9 +61,13 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 	check(_rows.use_native(true), "the kernel knows the script")
 	var plain_bodies := BodyShadesScript.new(plain)
 	_w.lay(0, Vector2.ZERO, [Vector2(60, 20), Vector2(330, 40)] as Array[Vector2], 2.3)
-	_w.lay(1, Vector2(400, 0), [] as Array[Vector2])
+	_w.lay(1, Vector2(400, 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5), true)
+	_w.lay(2, Vector2(0, 300), [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	var candles: Array[Marker2D] = []
+	for n in 6:
+		candles.append(_w.flame(Vector2(40 + 60 * n, 330 + 40 * (n % 3)), 0.5 + 0.1 * n, 120.0 + 60.0 * n))
 	for n in 14:
-		_w.thing(Vector2(30 + 53 * n, 60 + 37 * (n % 6)), 20.0 + 3.0 * n, ShadeWorld.STONE if n % 2 == 0 else null)
+		_w.thing(Vector2(30 + 53 * n, 60 + 37 * (n % 6)), 20.0 + 3.0 * n, ShadeWorld.STONE if n % 2 == 0 else null, 0.3 if n % 4 == 0 else 0.0)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
 	var foes: Array[Actor] = []
@@ -73,8 +77,10 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 			names.append(member["name"])
 	check(names.size() > 40, "every member is compared (%d)" % names.size())
 	for frame in 70:
+		if frame % 12 == 7:
+			candles[frame / 12].free()
 		if frame % 2 == 0 and foes.size() < 24:
-			var foe: Actor = _w.body(Vector2(dice.randf_range(10, 620), dice.randf_range(20, 290)), ShadeWorld.STONE if frame % 3 == 0 else ShadeWorld.STAFF)
+			var foe: Actor = _w.body(Vector2(dice.randf_range(10, 620), dice.randf_range(20, 420)), ShadeWorld.STONE if frame % 3 == 0 else ShadeWorld.STAFF)
 			var held: Sprite2D = _w.sprite(foe, ShadeWorld.STAFF)
 			held.rotation = dice.randf_range(-2.0, 2.0)
 			held.flip_h = frame % 4 == 0
@@ -82,7 +88,8 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 			held.scale *= dice.randf_range(0.5, 1.3)
 			if frame % 6 == 0:
 				held.region_enabled = true
-				held.region_rect = Rect2(4, 6, 24, 40)
+				# (Marked as a shared page's is: `TexturePage.MARK`.)
+				held.region_rect = Rect2(4.0 + 2.0 * TexturePage.MARK, 6, 24, 40)
 			elif frame % 10 == 0:
 				held.hframes = 2
 				held.vframes = 2
@@ -139,6 +146,113 @@ func test_a_body_throws_what_it_is_drawn_as() -> void:
 	foe.free()
 
 
+## Under a clear moon a foe's shade is as dark as a statue's, to its end; under any other light a little paler.
+## The darkest of body `id`'s shades: the way it falls, and how dark.
+func _falls(id: int) -> Vector3:
+	var most := Vector3.ZERO
+	for row in _rows_of(id):
+		var i: int = row * RowsScript.WIDE
+		if _rows.rows[i + 12] > most.z:
+			most = Vector3(_rows.rows[i + 2], _rows.rows[i + 3], _rows.rows[i + 12])
+	return most
+
+
+## The flames are the lights: a shade falls away from what burns, and turns as one goes out and is lit, never in one jump.
+func test_a_shade_answers_to_the_flames_that_burn() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	var foe: Actor = _w.body(Vector2(150, 100), ShadeWorld.STONE)
+	_step(60)
+	check(_rows_of(foe.id).is_empty(), "nothing burns: no shade, not a sky's")
+	var near: Marker2D = _w.flame(Vector2(80, 100))
+	var far: Marker2D = _w.flame(Vector2(350, 100))
+	_step(60)
+	check(_falls(foe.id).x > 0.9 and _falls(foe.id).z > 0.6, "away from the nearer: %s" % _falls(foe.id))
+	near.free()
+	var most: float = 0.0
+	var was: Dictionary[bool, float] = {true: _falls(foe.id).z, false: 0.0}
+	for n in 60:
+		_step()
+		var now: Dictionary[bool, float] = {true: 0.0, false: 0.0}
+		for row in _rows_of(foe.id):
+			var i: int = row * RowsScript.WIDE
+			now[_rows.rows[i + 2] > 0.0] = maxf(now[_rows.rows[i + 2] > 0.0], _rows.rows[i + 12])
+		for side: bool in now:
+			most = maxf(most, absf(now[side] - was[side]))
+		was = now
+	check(most < 0.12, "no jump as it goes out (%s)" % most)
+	check(_falls(foe.id).x < -0.9 and _falls(foe.id).z > 0.6, "away from the one that burns yet: %s" % _falls(foe.id))
+	near = _w.flame(Vector2(80, 100))
+	_step(60)
+	check(_falls(foe.id).x > 0.9, "lit again: %s" % _falls(foe.id))
+	check_equal(_w.lit.rooms.rooms[0].points.size(), 2, "and no light more")
+	LightSpot.set_strength(near, 0.4)
+	far.free()
+	_step(60)
+	check(absf(_falls(foe.id).z - 0.4) < 0.02, "as strong as its flame: %s" % _falls(foe.id))
+
+
+## A flame of the last world still on its way out is nothing to the next, whose rows are others.
+func test_a_new_world_knows_nothing_of_the_last_ones_flames() -> void:
+	var trial: Callable = func(number: int) -> void:
+		_w.lay(number, Vector2(400 * number, 0), [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	trial.call(0)
+	trial.call(1)
+	var old: Array[Marker2D] = [_w.flame(Vector2(100, 100)), _w.flame(Vector2(500, 100))]
+	_step(60)
+	for spot in old:
+		spot.free()
+	_step(3)
+	_w.lit.clear()
+	trial.call(0)
+	_w.flame(Vector2(300, 200), 0.5)
+	_step(60)
+	var at: int = ShadeWorld.LitShadesScript.RoomsScript.R_POINTS
+	check_equal(Array(_w.lit.rooms.rows.slice(at, at + 4)), [300.0, 200.0, 0.5, 400.0], "its own flame, where it burns")
+	check_equal(_w.lit.rooms.rows.size(), ShadeWorld.LitShadesScript.RoomsScript.ROW, "one room")
+
+
+## A cap that comes down over a flame draws its light in; and the ninth place burns where one is out.
+func test_a_flames_reach_and_place_are_as_they_are_now() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	var spots: Array[Marker2D] = []
+	for n in ShadeLight.MOST:
+		spots.append(_w.flame(Vector2(20 + 40 * n, 100), 1.0, 200.0))
+	_step(60)
+	LightSpot.cover(spots[0], 0.5)
+	_step(2)
+	var at: int = ShadeWorld.LitShadesScript.RoomsScript.R_POINTS
+	check_equal(_w.lit.rooms.rows[at + 3], 100.0, "half its reach")
+	LightSpot.cover(spots[0], 0.0)
+	spots[3].free()
+	_step(60)
+	_w.flame(Vector2(200, 250), 1.0, 200.0)
+	_step(60)
+	check_equal(_w.lit.rooms.rooms[0].points[3], Vector2(200, 250), "in the place of the one that is out")
+	check_equal(_w.lit.rooms.rooms[0].strengths[3], 1.0, "and burns")
+
+
+func test_a_flame_throws_no_shade_past_its_light() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	_w.flame(Vector2(40, 100), 1.0, 160.0)
+	var close: Actor = _w.body(Vector2(100, 100), ShadeWorld.STONE)
+	var dim: Actor = _w.body(Vector2(160, 100), ShadeWorld.STONE)
+	var out: Actor = _w.body(Vector2(210, 100), ShadeWorld.STONE)
+	_step(60)
+	check(_falls(close.id).z > 0.9, "whole by the flame: %s" % _falls(close.id))
+	check(_falls(dim.id).z > 0.05 and _falls(dim.id).z < 0.6, "less where its light ends: %s" % _falls(dim.id))
+	check(_rows_of(out.id).is_empty(), "none in the dark")
+
+
+func test_a_body_is_as_dark_as_a_thing_where_its_light_says_so() -> void:
+	for alike: bool in [false, true]:
+		_w.lay(int(alike), Vector2(400 * int(alike), 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5), alike)
+		var foe: Actor = _w.body(Vector2(100 + 400 * int(alike), 100))
+		_step(60)
+		var row: int = _rows_of(foe.id)[0] * RowsScript.WIDE
+		var due: Vector2 = Vector2(1.0, 0.0) if alike else Vector2(0.85, 0.4)
+		check(Vector2(_rows.rows[row + 12], _rows.rows[row + 13]).is_equal_approx(due), "%s: how dark, and how much gone at its end" % alike)
+
+
 func test_a_shade_is_thrown_whole_however_many_there_are() -> void:
 	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
 	var first: Actor = _w.body(Vector2(20, 40))
@@ -163,6 +277,53 @@ func test_what_stands_in_a_shade_is_dark_up_to_where_it_reaches() -> void:
 	check(ShadeWorld.dark_at(_rows, Vector2(100, 140), 14.0, SOUTH) > 0.2, "and it as high as the shade there")
 	check_equal(ShadeWorld.dark_at(_rows, Vector2(100, 140), 23.0, SOUTH), 0.0, "over it, light")
 	check_equal(ShadeWorld.dark_at(_rows, Vector2(100, 190), 0.0, SOUTH), 0.0, "past its end too")
+
+
+## Under a light endlessly far a box's shade is its ground drawn along the light's way, so that a row's end is one
+## straight line (the gardens' hedges), and it reaches as high as the light's edge passes there.
+## What stands before a thing's foot, on the light's side, is not in the shade its plinth lays on the floor there.
+func test_a_shape_shades_nothing_that_stands_before_its_foot() -> void:
+	var fall := Vector2(1.5, 0.5)
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], fall.length(), fall)
+	_w.thing(Vector2(100, 100), 40.0, load("res://content/props/garden_statue/thrown@2x.png") as Texture2D, 0.3)
+	_step(40)
+	var way: Vector2 = fall.normalized()
+	var before: float = 0.0
+	var past: float = 0.0
+	for along in range(1, 16):
+		before = maxf(before, ShadeWorld.dark_at(_rows, Vector2(100, 100) - way * along, 2.0, way))
+		past = maxf(past, ShadeWorld.dark_at(_rows, Vector2(100, 100) + way * along * 2.0, 2.0, way))
+	check(before == 0.0 and past > 0.9, "none before it (%s), and past it as ever (%s)" % [before, past])
+
+
+func test_a_box_under_the_moon_shades_what_its_ground_is_drawn_over() -> void:
+	var fall := Vector2(1.5, 0.5)
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], fall.length(), fall)
+	# Two hedges in a row, 30 high.
+	for x: float in [100.0, 124.0]:
+		_w.thing(Vector2(x, 100), 30.0)
+	_step(40)
+	var way: Vector2 = fall.normalized()
+	var wrong: PackedStringArray = []
+	for y in range(80, 130, 3):
+		for x in range(80, 200, 3):
+			for height: float in [0.0, 12.0]:
+				var at := Vector2(x + 0.4, y + 0.3)
+				var due: bool = false
+				for k in 601:
+					var from: Vector2 = at - fall * (30.0 - height) * (k / 600.0)
+					due = due or Rect2(88, 92, 48, 8).has_point(from)
+				# (An edge is a px and a half soft: clear of it.)
+				var dark: float = ShadeWorld.dark_at(_rows, at, height, way)
+				var clear: bool = true
+				for off: Vector2 in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+					var beside: bool = false
+					for k in 601:
+						beside = beside or Rect2(88, 92, 48, 8).has_point(at + off - fall * (30.0 - height) * (k / 600.0))
+					clear = clear and beside == due
+				if clear and (dark > 0.9) != due:
+					wrong.append("%s, %s up: %.2f" % [at, height, dark])
+	check(wrong.is_empty(), "the shade of the row is its ground drawn along the way: %s" % ", ".join(wrong.slice(0, 6)))
 
 
 func test_a_body_never_stands_in_its_own_shade() -> void:

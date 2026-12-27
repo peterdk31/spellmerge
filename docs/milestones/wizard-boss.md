@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers and the order of his attacks are proposals.** **Built: step 1, the fight, with a plain body, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed), and the reward, the Favourite as a staff.** Left: his look, the staff in his hand, his death, and the run's end (step 2). The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-27. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers and the order of his attacks are proposals.** **Built: the fight, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed); him, his staff, his way in, his death, his sounds and music, and when he comes ("Step 2 as built"); and the reward, the Favourite as a staff.** **He is in the real run** since the castle is its last place ("When he comes"). Left: the credits after his death (the ending's pages, without the picking up and the "Oops."), as a step of its own. Until then no ending follows him, and none of its pictures is loaded in a run he waits in (`last_foe_told`). The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -76,7 +76,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 **No luck, and he never heals or calls for help.** You can hit him the whole time, but during a big pattern his health waits at a mark (below).
 
-**The hole** stays open and costs what every pit costs. He floats over it, as the Favourite does. He never pulls you toward it, and no way through a big pattern leads across it.
+**The hole** stays open and costs what every pit costs. He floats over it, as the Favourite does, and that is meant: it is his. He threw every staff he had down there, and it is the same shaft his robe opens on. He never pulls you toward it, and no way through a big pattern leads across it.
 
 **His head.** He is so tall that it leaves the picture when you stand far below him. While he strikes, he keeps a little below the lowest player, as the Favourite does, so you see his face. In the big patterns he stands still and you walk all the way round him. Then his head may leave the picture for a moment, but the foot of the staff, where the rings begin, does not.
 
@@ -96,7 +96,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 ## The fight
 
-He has 1,700 health alone before the run's own scaling, about 6,000 as deep as he stands (3.55 times). The Favourite has 1,920 before it, but its health never waits.
+He has 2,000 health alone before the run's own scaling, about 6,000 as deep as he stands (3 times). The Favourite has 1,920 before it, but its health never waits.
 
 ### Phase 1, the hand: 100 to 70%
 
@@ -183,14 +183,41 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
-- **His health is 1,700, not 3,600.** Every boss's health grows with the run's depth, up to 3.55 times, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight will. With 2,400, two bots with a normal build at the end of a run needed 299 and 347 seconds; 1,700 is meant for about 4 minutes.
+- **His health is 2,000, not 3,600.** Every boss's health grows with the run's depth, 3 times in the wizard's room, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight does (`test_wizard_in_the_run.gd` holds them equal). It was measured as 1,700 at 3.55 times, before the castle was in the run: the same 6,000. With 8,500, two bots with a normal build at the end of a run needed 299 and 347 seconds; 6,000 is meant for about 4 minutes. (In the chamber runs a last boss has 4.15 times its health: about 8,300 for him there. Both are for the playtest to judge.)
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes, and comes no nearer than 58 units: struck at from closer, you could not get out in time.
 - **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
-- **Nothing can daze him,** or the order would break. A question for the owner.
+- **Nothing stops him** (the owner, 2026-12-27: "No, nothing stops him"): cards that daze, freeze, break a cast or take over a body still do their damage, but give no pause, so his order never breaks. `test_nothing_stops_him` holds it.
 
 **The tools** (`tests/bots/`): `wizard_perfect.gd` looks for a walk with no hit in it, `wizard_bots.gd` plays the whole fight with bots, `wizard_fight.gd` prints each attack, cast and hit with its time.
+
+## Step 2 as built
+
+**He is drawn live** (`content/bosses/wizard/wizard.tscn`): the robe, the hat, the beard and the shaft in it are one shader (`night.gdshader`), the staff is the Favourite's own art, and each kind of blow is a `BearerGesture` that says how the staff is drawn back and where it strikes.
+
+| Part | What it does | Where |
+| --- | --- | --- |
+| The one with the staff | rests, draws back, strikes where the blow lands, plants, loses it | `StaffBearer`, `BearerGesture` (gameplay/actor) |
+| What comes out of him | eyes, ribbons, rags, two rings of light, the fallen hat | `SoulStorm` (gameplay/actor) |
+| The night of phase 3 | the room's light goes down, candles go out from him outwards; the players' own light grows | `PhaseLook.night`, `BossNight` (gameplay/feel) |
+| His way in, 5.4 s | the desk empties, he rises out of the floor, bends, and takes the very Favourite that lies there; its eyes shut | `BossEntrance`, `LastFoeShow` |
+| His end, 8 s | as the storyboard; only his hat and the Favourite stay lying, and it looks where he stood, then at you | `BossBurial.stays` |
+| Sounds and music | 11 sounds, and one piece in three states: the hub's tune as he wrote it | `content/bosses/wizard/sounds`, `audio/music/boss_wizard` |
+
+**When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on any save of a guest's machine (a guest plays by none of them): its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **The world run and both chamber runs name him** (`crypt.tres`, `chambers.tres`, `chambers_long.tres` in `content/runs/`: `last_foe = &"wizard"`, `last_foe_waits = true`). He stands as strong as the room the Favourite fell in (`LastFoe.room`). `test_wizard_in_the_run.gd` plays the end of the real run: without the deed, with it, and with everybody down; `test_wizard_in_the_chambers.gd` walks a whole chamber run to his fall. The trial needs no deed.
+
+**The Favourite leaves no chest where he comes:** it would stand beside the hole through his whole fight. (Without him the ending starts as the Favourite falls, and nobody reaches it.)
+
+**What changed from the page, and why:**
+
+- **The floor says where a blow will land.** While he draws the staff back its light lies on the floor there: a part of a ring for the blade, a spot for the hammer, a whole ring for the scythe. It fills until the blow falls. It is exactly as large as the blow hurts (a test compares them), so it reads at a glance, also under three friends' spells. Its edge is drawn over the dark too, so the night hides him and never the warning.
+- **A staff that swings is drawn back 40 units higher than it strikes,** so its head does not lie on the floor it warns of.
+- **A hit runs along his edge** instead of whitening him: four players strike him without a pause, and he was white all the time.
+- **Whoever stands behind him is seen through his robe, and whoever is under the staff through that,** with the floor and the shots round them. He is as tall as half the screen, so without it you would be lost there.
+- **The three quick shots leave from the curl held close to him,** not from an outstretched arm. The shots start 50 units from him, as they were measured. From the end of an arm they would start behind a player who stands near.
+- **In the night the players carry more light** than elsewhere, or nobody would see themselves.
+- **He is told three times,** as written below. The line at the door to the Favourite stands under it as somebody comes near: in the world at the doorway to its shut gate once every other boss is down (whoever steps on the bridge behind it is taken in), in a chamber run at the lit door that leads to the last room.
 
 ## One try, and the run is won only when he falls
 
@@ -208,8 +235,8 @@ He comes when at least one player of the party has won before. A player who join
 | **Runedust and blueprints on the floor** (`rewards.gd`: what lies there when the run ends is lost) | **changes:** what the Favourite dropped is given to the party before he turns round, so nobody has to run for it |
 | **The end panel** (`end_panel.gd`: VICTORY or DEFEAT) | **changes:** a line under the title, see below |
 | **The save** (`save_keeper.gd`, `save_file.gd`: runs, wins, best room) | **changes a little:** a win counts only when he falls. Two new counts: how often you met him, how often he fell |
-| **Deeds** (`run_facts.gd`, `progression.gd`, `content/meta/deeds`) | **changes:** the three deeds that ask for a won run (Penta's, Portal's, Lean Purse's) ask for the Favourite's fall instead, and their texts say so. Without him that is the same moment as the win. It counts also when the party then loses to him, and nobody loses a deed they have |
-| **The pact Lean Purse** (needs "Win a run") | follows its deed, see above |
+| **Deeds** (`run_facts.gd`, `progression.gd`, `content/meta/deeds`) | **built 2026-12-27:** the three deeds that ask for a won run (Penta's, Portal's, Lean Purse's) ask for the Favourite's fall instead, under the ids they had, and their texts say so. Without him that is the same moment as the win. It counts also when the party then loses to him, and nobody loses a deed they have |
+| **The pact Lean Purse** (its deed `run_won`) | follows its deed, see above |
 | **The run's numbers for each player** (`run.gd`, `run_tally.gd`) | nothing. They go on counting through his fight. There are no points in the game, only these numbers |
 | **The staffs' cheering** (`staff_look.gd`) | nothing. They cheer as the party leaves a won run, as today |
 | **Totems and ghosts cleared, codex, menus** (`entities.gd`, `codex_keeper.gd`, `panels.gd`, the menus) | nothing. They only tidy up |
@@ -224,7 +251,7 @@ He comes when at least one player of the party has won before. A player who join
 
 **If you lose to him** the panel says DEFEAT, and under it: "The Favourite fell. The wizard did not." You keep what every lost run keeps: Runedust, blueprints, deeds, best room.
 
-**What a run with him ends on:** his death (below), the jump down the hole, the credits the first time, and VICTORY on the panel in the hub, where it always stands. The ending where he picks one of you up and says "Huh. Still works." stays as it is, for the runs without him.
+**What a run with him ends on:** his death (below), the jump down the hole, the credits (skippable once a save has seen them), and VICTORY on the panel in the hub, where it always stands. The ending where he picks one of you up and says "Huh. Still works." stays as it is, for the runs without him.
 
 ## How long, how many tries
 
@@ -253,7 +280,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 1,700, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
+| His health | 2,000, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |
@@ -287,7 +314,9 @@ About 8 seconds. **The camera does not move or zoom,** the picture shakes no mor
 
 **Not taken: B, he falls into himself.** His robe runs out over the floor like ink and becomes a hole, and he sinks into his own shaft.
 
-**Afterwards** you stand in a quiet room, and jump down the hole by yourself: some of them are still down there. In the next run he sits at his desk again, as every boss comes back.
+**As built, 2026-12-27 (the farewell):** a moment after his death the game stands, and the party leaps down the hole by itself, one after another, the one that did the most damage last. The Favourite lies in his room and sees them go. Then the shaft of the ending with its credits, the whole party falling in it, and the bottom beside the Runekeeper, where they land on their feet. Nobody is picked up and nothing is said. 32 seconds; watched once a save (`farewell_seen`), after that any one player's `accept` skips it. Then home, won. It is the ending's own table from `EndingBeats.FAREWELL` on (`EndingHold.open_with`).
+
+**Afterwards**, in the next run he sits at his desk again, as every boss comes back.
 
 ## What you get: the Favourite itself
 

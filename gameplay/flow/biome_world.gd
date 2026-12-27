@@ -156,14 +156,40 @@ func _notification(what: int) -> void:
 ## state, its pieces and the grid laid from it. Returns the map's problems (`BiomeMap.problems`); a
 ## map with problems is not laid (nothing is, and `map` is null).
 func lay(into: Node2D, new_map: BiomeMap) -> PackedStringArray:
+	var problems: PackedStringArray = begin_lay(into, new_map)
+	if problems.is_empty():
+		while lay_next():
+			pass
+	return problems
+
+
+## `lay` in parts (a run's start, a frame drawn between them): the map taken and the last one's pieces gone,
+## its problems returned; then `lay_next` until it answers false.
+func begin_lay(into: Node2D, new_map: BiomeMap) -> PackedStringArray:
 	_into = into
 	var problems: PackedStringArray = new_map.problems(shapes_of(new_map), false) if new_map != null else PackedStringArray(["No map."])
 	if not problems.is_empty():
 		clear()
 		return problems
 	map = new_map
-	_lay_now(false)
+	_begin_whole()
 	return problems
+
+
+## How many pieces a lay under way has laid.
+func laid_count() -> int:
+	return _layouts.size()
+
+
+## The next piece laid, or after the last one the grid: true while there is more.
+func lay_next(restored: bool = false) -> bool:
+	var piece: int = _layouts.size()
+	if piece < places():
+		_layouts.append(_place_piece(piece, piece, true))
+		return true
+	_lay_grid(restored)
+	_laid = map.copy()
+	return false
 
 
 ## Take the biome's pieces out of the world and forget its map (the grid is the next room's to lay).
@@ -667,6 +693,13 @@ func biome_area(of_biome: int) -> Rect2:
 ## Lay the map's pieces and the grid (the class doc); `restored`: after a snapshot, over the bounds
 ## and the state it restored (see `_lay_grid`).
 func _lay_now(restored: bool) -> void:
+	_begin_whole()
+	while lay_next(restored):
+		pass
+
+
+## A whole lay begins: the pieces laid before it go.
+func _begin_whole() -> void:
 	if TreeLater.held():
 		push_error("BiomeWorld: laid in the tick's steps outside Flow._swap_world (perf plan change 4).")
 	for layout: Node in _layouts:
@@ -684,10 +717,6 @@ func _lay_now(restored: bool) -> void:
 	_laid_pieces.resize(places())
 	_laid_pieces.fill(1)
 	_placed_pieces = _laid_pieces.duplicate()
-	for piece in places():
-		_layouts.append(_place_piece(piece, piece, true))
-	_lay_grid(restored)
-	_laid = map.copy()
 
 
 ## Piece `piece`'s layout (a room's, else a bridge's after the rooms) at its place in the world, as

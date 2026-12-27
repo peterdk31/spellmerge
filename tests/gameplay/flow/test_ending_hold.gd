@@ -7,7 +7,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const FeelScript := preload("res://gameplay/feel/feel.gd")
-const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
+const DeskScript := preload("res://gameplay/feel/ending/desk_wizard.gd")
 const PAUSED: StringName = &"menu_0"
 const DT: float = 1.0 / 60.0
 const TRIAL: StringName = &"ending_trial"
@@ -48,7 +48,7 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_opened(seat: int, _fell_at: Vector2, ticks: int, fresh: bool) -> void:
+func _on_opened(seat: int, _fell_at: Vector2, ticks: int, fresh: bool, _farewell: bool) -> void:
 	heard.append([&"opened", seat, ticks, fresh])
 
 
@@ -129,7 +129,7 @@ func test_the_game_goes_on_a_moment_then_stands_with_its_picture() -> void:
 func test_the_shadow_takes_him_off_his_stool_and_his_pen_is_not_heard() -> void:
 	_play(1)
 	var feel: FeelScript = root.get_node("Feel") as FeelScript
-	var him: Sprite2D = RoomScript._find_at_desk(flow.actors)
+	var him: Sprite2D = DeskScript.find(flow.actors)
 	check(him != null and him.modulate == Color.WHITE, "he sits at the real desk of the real room")
 	check(not feel.ambience().hushed, "his pen is heard")
 	_open()

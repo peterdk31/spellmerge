@@ -26,11 +26,14 @@ static func room_for(folk: FolkBase, map: BiomeMap, sim: Sim) -> int:
 
 ## The room of a chamber run's `map` (made of `levels`) the cage of `folk` stands in: one of the kinds
 ## its level cages in (`ChamberRules.cage_kinds`, whatever the folk's own: a party passes only some
-## rooms of a level, so its boss's), in the first level for a folk of the first biome, else in the last.
+## rooms of a level, so its boss's), in the first level for a folk of the first biome, else in the last that
+## cages at all.
 static func chamber_for(folk: FolkBase, map: ChamberMap, levels: Array[ChamberRules], sim: Sim) -> int:
 	if folk == null or map == null or levels.is_empty():
 		return NONE
-	var level: int = 0 if folk.first_biome else levels.size() - 1
+	var level: int = 0 if folk.first_biome else levels.rfind_custom(func(rules: ChamberRules) -> bool: return not rules.cage_kinds.is_empty())
+	if level < 0:
+		return NONE
 	return _one_of(_of_kinds(map, levels[level].cage_kinds, level, level + 1), sim)
 
 

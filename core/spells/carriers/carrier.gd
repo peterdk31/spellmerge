@@ -735,6 +735,12 @@ func strike_point(spell: CompiledSpell, aim: Vector2) -> Vector2:
 	return aim * spell.ray_length if strikes_point() else Vector2.INF
 
 
+## Where what it does from `from` to `to` comes to: there, or at the first wall. What it strikes, its staff's animation and
+## its warning all ask this, so they are one.
+func stops_at(grid: RoomGrid, from: Vector2, to: Vector2) -> Vector2:
+	return grid.clip_to_walls(from, to)
+
+
 ## Where its row `row` is now while it is the row born `born` (`CarrierKit.live_join` with
 ## `SpellRuntime.LC_ROW`: a live carrier's place, for its timer and `on hurt` payloads); INF once
 ## it has ended. Only a carrier with rows of its own (a beam, a swing) lists one.

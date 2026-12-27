@@ -172,6 +172,7 @@ func _begin(id: int, node: int) -> int:
 		_rows.slot_bare[s] = 0
 		for k in ShadeLight.MOST:
 			_rows.slot_under[s * ShadeLight.MOST + k] = 0.0
+			_rows.slot_share[s * ShadeLight.MOST + k] = -1.0
 		for k in 3:
 			_rows.slot_used[s * 3 + k] = 0
 		_changes[s] = -1

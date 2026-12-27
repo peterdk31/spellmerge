@@ -14,6 +14,22 @@ extends Resource
 @export_multiline var description: String = ""
 ## Every condition that must hold at the run's end (at least one).
 @export var conditions: Array[DeedCondition] = []
+## Doing it wakes the boss after a run's last one (`RunDefinition.last_foe_waits`), for every party its player is in.
+@export var wakes: bool = false
+
+
+## Whether a party with the meta `meta` has woken a run's last foe: a deed of `deeds` that wakes it is done, by the host's save
+## or by one of its guests (`RunMeta.waking`).
+static func is_woken(meta: RunMeta, deeds: Array[Resource]) -> bool:
+	if meta == null:
+		return false
+	if meta.waking != 0:
+		return true
+	for resource: Resource in deeds:
+		var deed := resource as DeedRule
+		if deed != null and deed.wakes and meta.has(RunMeta.DEEDS, deed.id):
+			return true
+	return false
 
 
 ## Its name for people: `display_name`, else its id in words.

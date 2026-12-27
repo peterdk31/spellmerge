@@ -4,23 +4,16 @@ extends CanvasLayer
 ## credits (the HUD's, hud/panels/ending/), and the bottom, where it lies as all of them come after it. The same shaft the
 ## intro's staffs fell down. Drawn in the art's own pixels, a function of the ending's seconds (`EndingClock`).
 ##
+## In the farewell nobody lifts anybody: the party itself falls behind the credits, and lands on its feet at the bottom.
+##
 ## Between the room and these the dark closes and opens (`iris.gdshader`), and one picture always follows the other the
 ## same way: up to him, down again. View only.
 
 const DoubleScript := preload("res://gameplay/feel/ending/staff_double.gd")
 const FallenScript := preload("res://gameplay/feel/ending/fallen_favourite.gd")
 const ShaderWarmupScript := preload("res://core/projectiles/shader_warmup.gd")
+const ArtScript := preload("res://gameplay/feel/ending/ending_art.gd")
 const IRIS: Shader = preload("res://gameplay/feel/ending/iris.gdshader")
-const STUDY: Texture2D = preload("res://art/ending/study@2x.png")
-const WIZARD: Texture2D = preload("res://art/ending/wizard@2x.png")
-const EYES: Texture2D = preload("res://art/ending/eyes@2x.png")
-const BROWS: Texture2D = preload("res://art/ending/brows@2x.png")
-const MOUSTACHE: Texture2D = preload("res://art/ending/moustache@2x.png")
-const HAND_UP: Texture2D = preload("res://art/ending/hand_up@2x.png")
-const THUMB: Texture2D = preload("res://art/ending/hand_up_thumb@2x.png")
-const WALL: Texture2D = preload("res://art/ending/shaft_wall@2x.png")
-const BACK: Texture2D = preload("res://art/ending/shaft_back@2x.png")
-const BOTTOM: Texture2D = preload("res://art/ending/bottom@2x.png")
 const KEEPER: Texture2D = preload("res://content/props/runekeeper/smoulder@2x.png")
 
 const VIEW_ONLY: bool = true
@@ -89,6 +82,15 @@ const EACH_COMES: float = 0.2
 const LAST_WAITS: float = 0.35
 const COMES_FOR: float = 0.85
 const COMES_TO: Array[Vector2] = [Vector2(548.0, 690.0), Vector2(664.0, 704.0), Vector2(792.0, 698.0), Vector2(900.0, 684.0)]
+## The farewell: where each of the party falls before the shaft's right side, never over the credits, by the order they went; the seconds between
+## two that come into the picture, and between two that land.
+const PARTY_AT: Array[Vector2] = [Vector2(796.0, 290.0), Vector2(868.0, 440.0), Vector2(780.0, 570.0), Vector2(872.0, 150.0)]
+## Where each looks in turn as it falls: down, at the others (mirrored on the right), down, up to where they came from.
+const GLANCES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const EACH_ENTERS: float = 0.35
+const EACH_LANDS: float = 0.22
+## Seconds the last yards to the floor take.
+const LAST_YARDS: float = 0.8
 ## Seconds the lid takes to close at the end, and (skipped) at once; how long it stays, and to open.
 const SHUTS: float = 0.7
 const SHUTS_NOW: float = 0.25
@@ -126,6 +128,8 @@ var _lid: ColorRect = ColorRect.new()
 var _fallen: FallenScript = null
 ## The seats that come down after it, the one he took last.
 var _coming: PackedInt32Array = PackedInt32Array()
+## The sprites that show the ending's own pictures, and which.
+var _dressed: Dictionary[Sprite2D, String] = {}
 ## How dark the lid is, and the seconds since the ending closed (-1: it is on).
 var _dark: float = 0.0
 var _closed_for: float = -1.0
@@ -160,22 +164,22 @@ func _ready() -> void:
 
 func _make_near() -> void:
 	_page.add_child(_near)
-	_study = _picture(STUDY, _near)
+	_study = _drawn(ArtScript.STUDY, _near)
 	_near.add_child(_he)
-	_picture(WIZARD, _he)
-	_eyes = _picture(EYES, _he, EYES_AT)
+	_drawn(ArtScript.WIZARD, _he)
+	_eyes = _drawn(ArtScript.EYES, _he, EYES_AT)
 	_eyes.vframes = AWAY + 1
 	for side in 2:
-		var brow: Sprite2D = _picture(BROWS, _he, BROW_AT[side])
+		var brow: Sprite2D = _drawn(ArtScript.BROWS, _he, BROW_AT[side])
 		brow.hframes = 2
 		brow.frame = side
 		_brows.append(brow)
-	_moustache = _picture(MOUSTACHE, _he, MOUSTACHE_AT)
+	_moustache = _drawn(ArtScript.MOUSTACHE, _he, MOUSTACHE_AT)
 	_glow = _light(_near, Color(1.0, 0.52, 0.20), CANDLE_REACH)
-	_thumb = _picture(THUMB, _near)
+	_thumb = _drawn(ArtScript.THUMB, _near)
 	_near.add_child(_double)
 	_double.scale = Vector2.ONE * NEAR / ART
-	_hand = _picture(HAND_UP, _near)
+	_hand = _drawn(ArtScript.HAND_UP, _near)
 	_thumb.hframes = HAND_FRAMES
 	_hand.hframes = HAND_FRAMES
 	# The light is his candle's: under it all goes off into the dark, where his words are.
@@ -186,7 +190,7 @@ func _make_near() -> void:
 
 func _make_shaft() -> void:
 	_page.add_child(_shaft)
-	_back = _picture(BACK, _shaft, Vector2(300.0, 0.0))
+	_back = _drawn(ArtScript.BACK, _shaft, Vector2(300.0, 0.0))
 	_back.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	_back.region_enabled = true
 	_beam.polygon = PackedVector2Array([Vector2(-60.0, 0.0), Vector2(60.0, 0.0), Vector2(210.0, 700.0), Vector2(-210.0, 700.0)])
@@ -195,7 +199,7 @@ func _make_shaft() -> void:
 	adds.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_beam.material = adds
 	for side in 2:
-		var wall: Sprite2D = _picture(WALL, _shaft, Vector2(0.0 if side == 0 else RIGHT_WALL_X, 0.0))
+		var wall: Sprite2D = _drawn(ArtScript.WALL, _shaft, Vector2(0.0 if side == 0 else RIGHT_WALL_X, 0.0))
 		wall.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		wall.region_enabled = true
 		wall.flip_h = side == 1
@@ -206,7 +210,7 @@ func _make_shaft() -> void:
 		eyes.vframes = Face.EYES_SHEET.get_height() / Face.FRAME.y
 		eyes.frame_coords = Vector2i(int(watcher.w), int(watcher.z))
 		_watchers.append(eyes)
-	_floor = _picture(BOTTOM, _shaft)
+	_floor = _drawn(ArtScript.BOTTOM, _shaft)
 	_shaft.add_child(_beam)
 	_keeper = _picture(KEEPER, _shaft)
 	_keeper.hframes = 8
@@ -219,6 +223,24 @@ func _make_shaft() -> void:
 		comer.visible = false
 		_shaft.add_child(comer)
 		_comers.append(comer)
+
+
+## The sprite of the ending's picture at `path` (`ArtScript`), bare until `wear`.
+func _drawn(path: String, parent: Node, at: Vector2 = Vector2.ZERO) -> Sprite2D:
+	var made: Sprite2D = _picture(null, parent, at)
+	_dressed[made] = path
+	return made
+
+
+## Its pictures put on (null: taken off).
+func wear(art: ArtScript) -> void:
+	for sprite: Sprite2D in _dressed:
+		sprite.texture = art.picture(_dressed[sprite]) if art != null else null
+
+
+## `art`'s size (1 without one).
+static func _size_of(art: Texture2D) -> Vector2:
+	return art.get_size() if art != null else Vector2.ONE
 
 
 func _picture(art: Texture2D, parent: Node, at: Vector2 = Vector2.ZERO) -> Sprite2D:
@@ -374,7 +396,7 @@ func _step_iris(clock: EndingClock, on_hand: Vector2, on_hole: Vector2) -> void:
 	reach = lerpf(reach, -160.0, smoothstep(1.7, 2.7, lifts))
 	if drops > 0.0:
 		middle = on_hole
-		reach = lerpf(-160.0, 1100.0, smoothstep(0.35, 1.6, drops))
+		reach = lerpf(-160.0, 1100.0, 1.0 if clock.farewell else smoothstep(0.35, 1.6, drops))
 		reach = lerpf(reach, -160.0, smoothstep(3.1, 4.3, drops))
 	_iris.visible = reach < 1090.0
 	_iris_paint.set_shader_parameter(&"middle", middle / ART)
@@ -386,7 +408,7 @@ func _step_near(clock: EndingClock, delta: float) -> void:
 	var lifts: float = clock.since(EndingBeats.LIFTS)
 	var on: float = clock.since(EndingBeats.FACE)
 	var off: float = clock.since(EndingBeats.DROPS)
-	_near.visible = lifts > 1.5 and off < 0.5
+	_near.visible = lifts > 1.5 and off < 0.5 and not clock.farewell
 	if not _near.visible:
 		return
 	# Up (he comes down the picture) and, at the end, down again.
@@ -475,8 +497,8 @@ func _step_shaft(clock: EndingClock, delta: float) -> void:
 	var floor_y: float = FLOOR_Y + 560.0 * (1.0 - _eases_out((bottom + 0.9) / (0.9 + LANDS)))
 	var walls_end: float = minf(floor_y - 250.0, SIZE.y) if bottom > -0.9 else SIZE.y
 	for wall in _walls:
-		wall.region_rect = Rect2(0.0, roundf(fmod(_rushed, float(WALL.get_height()))), WALL.get_width(), maxf(walls_end, 1.0))
-	_back.region_rect = Rect2(0.0, roundf(fmod(_rushed * 0.8, float(BACK.get_height()))), 680.0, maxf(walls_end, 1.0))
+		wall.region_rect = Rect2(0.0, roundf(fmod(_rushed, _size_of(wall.texture).y)), _size_of(wall.texture).x, maxf(walls_end, 1.0))
+	_back.region_rect = Rect2(0.0, roundf(fmod(_rushed * 0.8, _size_of(_back.texture).y)), 680.0, maxf(walls_end, 1.0))
 	for i in _watchers.size():
 		var y: float = fposmod(WATCHERS[i].y - _rushed, WATCHERS_ROUND) - 60.0
 		_watchers[i].position = Vector2(WATCHERS[i].x, y).round()
@@ -490,7 +512,10 @@ func _step_shaft(clock: EndingClock, delta: float) -> void:
 	_beam.position = Vector2(lerpf(660.0, BEAM_X, far), 0.0)
 	_beam.modulate.a = lerpf(1.0, 0.45, far)
 	_step_fallen(on, bottom)
-	_step_comers(clock, bottom, delta)
+	if clock.farewell:
+		_step_party(on, bottom, delta)
+	else:
+		_step_comers(bottom, delta)
 	_motes.queue_redraw()
 
 
@@ -531,7 +556,7 @@ func _step_fallen(on: float, bottom: float) -> void:
 
 
 ## "Oops.": and here are the others.
-func _step_comers(clock: EndingClock, bottom: float, delta: float) -> void:
+func _step_comers(bottom: float, delta: float) -> void:
 	for i in _comers.size():
 		var comer: DoubleScript = _comers[i]
 		var into: float = bottom - comes_at(i, _coming.size())
@@ -548,6 +573,44 @@ func _step_comers(clock: EndingClock, bottom: float, delta: float) -> void:
 		comer.shut = after > 0.0 and after < 0.3
 		comer.modulate = Color(0.92, 0.88, 0.96)
 		comer.lay(at, 0.5 * sin(into * 7.0 + i * 2.0) * (1.0 - share * share), delta)
+
+
+## The farewell: they fall behind the credits, each in its own way and as one who has time to, and land on their feet.
+func _step_party(on: float, bottom: float, delta: float) -> void:
+	for i in _comers.size():
+		var comer: DoubleScript = _comers[i]
+		comer.visible = i < _coming.size()
+		if not comer.visible:
+			continue
+		var own: float = float(i)
+		var comes: float = _eases_out((on - EACH_ENTERS * own) / 2.4)
+		var over: float = smoothstep(4.0 + own * 3.7, 6.4 + own * 3.7, on)
+		var at: Vector2 = PARTY_AT[i] + Vector2(18.0 * sin(on * 0.7 + own * 1.9), -760.0 * (1.0 - comes) + 22.0 * sin(on * 1.1 + own * 2.3))
+		var turn: float = 0.22 * sin(on * 0.9 + own * 1.7) + TAU * over * (1.0 if i % 2 == 0 else -1.0)
+		var lands: float = clampf((bottom - lands_at(i)) / LAST_YARDS + 1.0, 0.0, 1.0)
+		var after: float = bottom - lands_at(i)
+		at = at.lerp(COMES_TO[i] - Vector2(0.0, 20.0), lands * lands)
+		if after > 0.0:
+			at.y -= absf(sin(after * 10.0)) * exp(-after * 7.0) * 18.0
+		# Round is as it was: only what is left of its sway straightens.
+		turn = lerpf(turn, TAU * roundf(turn / TAU), lands * lands)
+		comer.look = GLANCES[posmod(floori((on + own * 1.3) / 2.6), GLANCES.size())]
+		if PARTY_AT[i].x > 800.0:
+			comer.look.x = -comer.look.x
+		comer.mood = Face.Mood.RAISED if over > 0.0 and over < 1.0 else Face.Mood.NEUTRAL
+		var blink: float = fposmod(on + own * 0.9, 3.4)
+		comer.shut = blink < 0.12
+		if lands > 0.0:
+			# Down, it looks at whoever sits there.
+			comer.look = Vector2i(0, 1) if after < 0.5 else Vector2i(-1, -1)
+			comer.shut = after > 0.0 and after < 0.18
+		comer.modulate = Color(0.92, 0.88, 0.96)
+		comer.lay(at, turn, delta)
+
+
+## When the `i`th of the party lands in the farewell (seconds into the beat BOTTOM).
+static func lands_at(i: int) -> float:
+	return LANDS + EACH_LANDS * float(i)
 
 
 ## When the `i`th of `count` that come down is let go (seconds into the beat): the last after a moment.

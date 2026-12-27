@@ -94,6 +94,15 @@ func test_the_table_text_is_the_facts_a_header_the_rows_and_the_notes() -> void:
 	check_equal(lines[5], "Note: n", "the notes last")
 
 
+## The load after the scenarios (from the hub into a run) is one line, short enough for the results screen, and says so when
+## the loading screen never showed.
+func test_the_load_is_a_line_under_the_table() -> void:
+	var line: String = BenchmarkScript.load_note({"longest_ms": 271.6, "covered_s": 9.04}, PackedFloat32Array([7.0, 33.3, 8.0]))
+	check_equal(line, "Hub to run: longest frame 272 ms, loading 9.0 s; after it worst 33 ms", "the load's line")
+	check(line.length() <= 80, "shown unwrapped")
+	check(BenchmarkScript.load_note({}, PackedFloat32Array()).begins_with("Note: "), "no load: a note")
+
+
 func test_the_file_written_is_the_constant() -> void:
 	# The rules want the user:// path written out where the file is opened.
 	var source: String = FileAccess.get_file_as_string("res://bench/benchmark.gd")

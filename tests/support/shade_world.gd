@@ -46,7 +46,8 @@ func free_all() -> void:
 
 
 ## Room `number`, 400 by 300 at `at`, a light burning at each of `points` (none: an endless sky's, from straight north).
-func lay(number: int, at: Vector2, points: Array[Vector2], long: float = 2.0) -> void:
+## (`way`: the way that sky's shades fall; `alike`: `ShadeLight.bodies_alike`; `flames`: `ShadeLight.flames`, see `flame`.)
+func lay(number: int, at: Vector2, points: Array[Vector2], long: float = 2.0, way: Vector2 = Vector2.DOWN, alike: bool = false, flames: bool = false) -> void:
 	var layout := Node2D.new()
 	layouts.append(layout)
 	layout.position = at
@@ -70,15 +71,30 @@ func lay(number: int, at: Vector2, points: Array[Vector2], long: float = 2.0) ->
 		layout.add_child(marker)
 	var light := ShadeLight.new()
 	light.long = long
+	light.way = way
+	light.bodies_alike = alike
+	light.flames = flames
 	var room := RoomBase.new()
 	room.shade_light = light
 	lit.lay(number, room, layout)
 
 
-func thing(at: Vector2, height: float, art: Texture2D = null) -> CastShade:
+## A flame that burns over the ground at `at`, 50 px up. Free it: it is out.
+func flame(at: Vector2, strength: float = 1.0, reach: float = 400.0) -> Marker2D:
+	var spot := Marker2D.new()
+	spot.position = at - Vector2(0, 50)
+	LightSpot.mark(spot, reach, strength, 0.1, Color.WHITE)
+	spot.set_meta(LightSpot.FOOT, Vector2(0, 50))
+	lit.get_parent().add_child(spot)
+	_things.append(spot)
+	return spot
+
+
+func thing(at: Vector2, height: float, art: Texture2D = null, below: float = 0.0) -> CastShade:
 	var shade := CastShade.new()
 	shade.ground = Rect2(-12, -8, 24, 8)
 	shade.art = art
+	shade.below = below
 	shade.height = height
 	shade.position = at
 	lit.get_parent().add_child(shade)

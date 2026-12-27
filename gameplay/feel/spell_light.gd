@@ -753,6 +753,11 @@ func set_ambient(to: float, dark: Color = Color.WHITE, soft: float = 0.0) -> voi
 	_set_apply(&"shade", Vector3(shade.r, shade.g, shade.b))
 
 
+## A boss's night over all of it (`boss_night.gd`; 0: none).
+func set_night(to: float) -> void:
+	_set_apply(&"night", clampf(to, 0.0, 1.0))
+
+
 ## The dark by place, in place of `set_ambient`'s one (a world whose rooms are lit apart): `map`'s
 ## colours, already ambient times shade (alpha: how softly light falls off there), over `rect` of the world, read smoothly, its edge's past it.
 ## Null: the one ambient and shade everywhere, the map never read. This node knows nothing of rooms.

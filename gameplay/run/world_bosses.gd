@@ -73,6 +73,17 @@ func all_down(life: RoomLife) -> bool:
 	return places_left(life) == 0
 
 
+## The room of the only boss still standing (NONE: none stands, or more than one).
+func only_one_left(life: RoomLife) -> int:
+	var left: int = NONE
+	for room: int in rooms:
+		if not life.has(room, RoomLife.CLEARED):
+			if left != NONE:
+				return NONE
+			left = room
+	return left
+
+
 ## True when the last place's door opens (`WorldJoins`): every boss outside it is down.
 func last_opens(life: RoomLife) -> bool:
 	return places_left(life, last) == 0

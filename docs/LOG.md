@@ -2,6 +2,61 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The benchmark measures the way into a run too
+
+At its end the shipped benchmark now goes from the hub into a run once, as a player does, and says under the table how long the picture stood still behind the loading screen, how long the loading took and the worst frame after it (`bench/load_watch.gd`). On the web, its drawing left out, three runs each: the longest frame 5.2 to 5.4 s before today's work on the run's start (#1805), 0.30 to 0.31 s now.
+
+And the web budget has a row on burning oil, the floor's dearest look (`4p oil fire web`, `bench/floor_work.gd`): two slicks half a fire apart, since one lit at once also burns out at once. It showed a hot loop in the floor's look, mended today. The wizard's own fight has two rows, his night and Everyone: 17 to 19 ms a frame and 114 draw calls, where the Favourite took 17 and 126 beside him.
+
+## 2026-12-27: The daily build waits longer for its web test on a slow machine
+
+The evening's build failed in the web 4-bot run: no result within its 600 s. The machine was slow, not the game: every measure of that run stands 25 to 40 % above the afternoon's, the state hash and the native hit pass among them, and in the afternoon the run had needed 512 s. The wait is now 1,000 s, and the stress run's 1,300 s (it had needed 640 of 900). These are how long the build waits before it calls a page stuck; no budget and no measured limit is changed.
+
+The same run had one unit test red: `test_room_lights.gd` counts the engine's objects over 100 frames and found one more. That count is the whole process's, and the later rooms' mist masks are worked out on worker threads, an image each, so one can fall into it. The test now waits for them first.
+
+## 2026-12-27: The moon in the gardens is one light for all
+
+The second step of the one shared light (the owner, 2026-12-26: "Wouldn't shadows just come naturally and work dynamically?", "Always full shadows"; of the first, 2026-12-27: "Feels right, go on"). In the castle's gardens the moon now throws every shade live: the hedges', statues', lamps' and bushes' fall on wizards and foes that walk through them, by height, and every wizard and foe throws one of its own. They lie on the lawn where they lay. The 126 shades that were painted into the gardens' floors are gone from them, and so is `cast_shades.gd`, which drew the hedges' beside them. A light may now be endlessly far for boxes too, and a sky that stays where it is in a mirrored room. Under the moon a wizard's or foe's shade is as dark as a statue's (`ShadeLight.bodies_alike`); the crypt's and the graveyard's keep step 1's. At the doorstep, under the same moon, the lamps and bushes throw shades for the first time.
+
+The Kitchen, the Wax Room and the roof have a light as well. In the first two it is their flames as they burn (`ShadeLight.flames`): a shade falls away from the nearest candle that is lit, and turns as one goes out or is lit again. On the roof it is the moon through the storm, and the chimneys and copper rods throw too. On the roof the storm draws its own wet slates over the floor, so those ask for the shades too.
+
+## 2026-12-27: A burning floor costs the page 2 ms a frame less
+
+On every frame in which a cell of the floor began to grow or shrink, the floor's look swept the whole room's grid to work out how deep each such cell lies. On burning oil that is most frames, for about ten cells. It now works out only the motions that began (`gameplay/feel/cover_flat.gd`), and a glowing cell that has eased in is no longer eased again. The picture is the same: a test holds every cell's depth to its definition, and the old code passes it too.
+
+In the web build, four players round burning oil, while cells change: the sweep 1.3 to 2.2 ms a frame before, 0.1 to 0.2 after; the lights 0.75 before, 0.5 after.
+
+## 2026-12-27: The web's picture no longer stands still as a run starts
+
+What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 488 ticks (four seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).
+
+- **The rest of that frame:** the wall readers (the floor marks, the bridges' mouths, the map's floors) read the grid eight cells at once or a few places a frame, and the looks near the picture, drawn all at once though the loading screen hid them, keep to the frame's budget there.
+- **Measured** on the web build with its drawing left out: three runs each on a quiet machine, the longest frame from hub to run 5.4, 4.6 and 4.5 s before, 0.25, 0.28 and 0.27 s after; the whole load 12.4, 11.2 and 11.0 s before, 9.0, 9.4 and 9.9 s after.
+- On one thread (the setting off, or a browser that gives no worker) the start is still one long frame.
+
+## 2026-12-27: The castle's rooms are inside their draw calls again
+
+On the web four of the castle's rooms drew more calls a frame than their limits. Two things had been added since the limits were set. The spells' light (#1779) gave props, creatures and faces a material each, or none, and wherever two of them overlapped the batch broke: 20 to 30 calls a frame. And who lives in the cup (#1788) was drawn a piece at a time, 73 to 86 calls while it was out. No limit was raised.
+
+| Draw calls a frame (web, four players) | Before | Now | Limit |
+|---|---|---|---|
+| Kitchen | 238 | 192 | 206 |
+| Wax Room | 202 | 172 | 188 |
+| Post Room | 211 | 186 | 193 |
+| Table | 197 | 179 | 196 |
+
+Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
+
+## 2026-12-27: The ending's pictures wait until it is near
+
+The ending's twelve pictures (his hand, his face, the shaft) took 72 MB of video memory from the menu on, in every run. They now load as his room comes near, one a frame, and are let go when the ending is over or a new world begins (`gameplay/feel/ending/ending_art.gd`). It is drawn as before. What a run holds from its start comes to 410 MB, from 482, and `tests/core/test_held_art.gd` holds it to 450.
+
+## 2026-12-27: The wizard's castle ends the chamber runs too
+
+The castle is the chamber runs' fifth and last level, with the ending after it (docs/milestones/wizards-castle.md, "In the chamber runs"): eleven rows, its bosses in their order, and three rows of two doors between them, so its six fight rooms come once each. The four levels before it are exactly as hard as they were. What the two kinds of run share of it is written once (`content/runs/castle/`).
+
+A foe's death lasts as long as its picture, so a test that only ticks never wins a room by emptying health: it calls `die`.
+
 ## 2026-12-27: The wizard's castle is in every run
 
 The castle is the world run's fifth place and always the last (docs/milestones/wizards-castle.md, "CS8c as built"): the doorstep, then thirteen rooms in a fixed order, six of them fights in the dark. Its rooms got real doorways, its own ways between them and a shop of its own, the Lost Property. 200 worlds counted: every one made, with the whole castle, no room twice. Computer players won whole runs the straight way in 28 minutes (four), 41 (two) and 72 (one), 7 of them in the castle, and in 80 exploring (two), 11 of them in the castle; the ending is a minute more. Making a world takes 1.7 s for 1.5, while the hub stands: a place measures only the rooms it may hold.
@@ -14,6 +69,7 @@ The owner asked what makes the daily build so slow. One machine did everything o
 
 - **Side by side** (the owner: "Yes, split it up"): `build.yml` plans the release once, then builds, runs the unit tests (four machines, `TEST_SLICE`) and takes the screenshots (four, `SHOTS_SLICE`) of that same commit; `gallery` joins the pictures. Every check stays, and any failure still holds the release back.
 - **By hand** nothing changes: `build.sh` alone still does all of it; `--unchecked` leaves the two long parts out.
+- **The first run** (52125647596): 54 minutes to a finished build, everything green. The tests took 16 to 31, the build 30, but the screenshots 24 to 52: dealt in turn, the long scripts met on the same machines (`shot_boss_looks` alone takes about 20 minutes). They are now dealt by their times (`ci/build/shot-times.txt`, worked out from that run; `ci/build/deal.sh`, which deals the tests too), longest first, over five machines: about 30 minutes each, by those times.
 
 ## 2026-12-27: Flames and ice on a body are drawn alike in every run
 

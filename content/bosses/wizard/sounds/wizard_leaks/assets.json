@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_leaks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_leaks/wizard_leaks.sound.json",
+			"recipe_hash": "sha256:d6984de0320913a0d9b0cecad6732602dbce99a969ca56329f386840afc0286c",
+			"audio_hash": "sha256:3729aff62356a8148e2dad07793141189bc8168d2af9ea2e8883d3b3f487fb88",
+			"loudness": -20.0,
+			"peak": -4.6
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_leaks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_leaks/wizard_leaks.sound.json",
+			"recipe_hash": "sha256:d6984de0320913a0d9b0cecad6732602dbce99a969ca56329f386840afc0286c",
+			"audio_hash": "sha256:1f10bc5e83a0306b77aeb1d2781620f8a6469d5bc0a0cd0298864130863c25d5",
+			"loudness": -20.0,
+			"peak": -4.4
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_leaks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_leaks/wizard_leaks.sound.json",
+			"recipe_hash": "sha256:d6984de0320913a0d9b0cecad6732602dbce99a969ca56329f386840afc0286c",
+			"audio_hash": "sha256:6d4dd062becd37180b5cd4bf787401ab4f9b0457ad907d5f62b3fbce9cfb530f",
+			"loudness": -20.0,
+			"peak": -4.3
+		}
+	]
+}

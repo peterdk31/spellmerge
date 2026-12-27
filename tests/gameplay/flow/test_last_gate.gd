@@ -1,6 +1,7 @@
 extends "res://tests/support/suite.gd"
 ## The world run's last gate (open-world OW12; the owner, 2026-12-25: "opens where the last boss fell"),
-## on the real autoloads, in the world run as the game has it. For each place's boss as the last one:
+## on the real autoloads, in the world run without its last place: past the wizard's castle a run ends by its own
+## ending, with no gate (test_last_place_door.gd). For each place's boss as the last one:
 ##
 ## - no gate stands in any hall before (the last boss fights for real, the others are said to be down);
 ## - it opens in that hall, whole on free floor, clear of the rewards, what the boss dropped, its grave and
@@ -15,6 +16,7 @@ const TideScript := preload("res://gameplay/tide/tide.gd")
 const DT: float = 1.0 / 60.0
 const SECOND: int = 60
 const HALLS: int = 4
+const NO_CASTLE: StringName = &"crypt_without_the_castle"
 const SEED: int = 0x1a57
 ## The grain the floor is walked by, in pixels.
 const GRAIN: float = 8.0
@@ -37,6 +39,12 @@ func before_each() -> void:
 	flow.world_parent = own(Node.new()) as Node
 	root.add_child(flow.world_parent)
 	flow.mode = FlowScript.MODE_RUN
+	var registry: Node = root.get_node("Registry")
+	var run: RunDefinition = (registry.call(&"get_resource", &"runs", FlowScript.DEFAULT_RUN_ID) as RunDefinition).copied()
+	run.id = NO_CASTLE
+	run.world.biomes_held = HALLS
+	registry.call(&"add", &"runs", run)
+	flow.run_id_to_play = run.id
 	SessionRules.machine().boss_intros = 0
 	_told.clear()
 	events.gather_door_shown.connect(_on_door)
@@ -46,6 +54,8 @@ func after_each() -> void:
 	_high_tide = null
 	events.gather_door_shown.disconnect(_on_door)
 	flow.stop_run()
+	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	root.get_node("Registry").call(&"remove", &"runs", NO_CASTLE)
 	flow.world_parent = null
 	for seat in 4:
 		input.leave(seat)

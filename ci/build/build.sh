@@ -34,8 +34,11 @@
 #                                     vulkan_<name>.png (SHOTS_VULKAN="shot_a ..." picks them).
 #                                     SHOTS_ONLY="shot_a shot_b" runs only those scripts;
 #                                     SHOT_JOBS=1 runs them one at a time.
-#                                     SHOTS_SLICE=K/N takes every Nth script from the Kth, for N
-#                                     machines side by side (TEST_SLICE for the unit tests).
+#                                     SHOTS_SLICE=K/N makes only the Kth of N even shares of the
+#                                     runs, for N machines side by side (TEST_SLICE for the unit
+#                                     tests), dealt by ci/build/shot-times.txt. Every script says how
+#                                     long it took ("SHOT TIME: <seconds> <run>"): refresh the
+#                                     file from those lines now and then.
 #   ci/build/build.sh --quick --clips   the same, then the clip recorder (tests/clips/record.gd)
 #                                     on a virtual display; one folder of frames per clip in
 #                                     build/clips/ (format: ci/smbot/clips.py), and atlas.json
@@ -88,15 +91,8 @@ while (($#)); do
   esac
 done
 
-# Whether item <index> of a list is this machine's, by <slice> K/N (none: every item is).
-in_slice() { # in_slice <index> <slice>
-  [[ -z "$2" ]] || (($1 % ${2#*/} == ${2%/*}))
-}
 SHOTS_SLICE="${SHOTS_SLICE:-}"
-if [[ -n "$SHOTS_SLICE" ]] && { [[ ! "$SHOTS_SLICE" =~ ^[0-9]+/[1-9][0-9]*$ ]] || ((${SHOTS_SLICE%/*} >= ${SHOTS_SLICE#*/})); }; then
-  echo "SHOTS_SLICE is K/N with K below N, not '$SHOTS_SLICE'" >&2
-  exit 2
-fi
+ci/build/deal.sh "$SHOTS_SLICE" </dev/null || exit 2 # a wrong SHOTS_SLICE
 
 ONLY_PLATFORMS=()
 if [[ -n "$ONLY" ]]; then
@@ -307,6 +303,23 @@ unit_tests() {
   step "All unit tests passed"
 }
 
+# This machine's runs of the screenshots (all of them without SHOTS_SLICE), longest first: "gl
+# <script>" for every script, "vulkan <script>" for those of the second set, and "shaders -", the
+# check of every shader. A run with no time in shot-times.txt yet weighs an average one's.
+shot_runs() {
+  local script wanted times=ci/build/shot-times.txt
+  {
+    find tests/screenshots -name 'shot_*.gd' 2>/dev/null | sort | sed 's/^/gl /'
+    for wanted in ${SHOTS_VULKAN:-shot_flashes shot_carrier_looks shot_spell_light shot_atmosphere_mist shot_atmosphere_shadows shot_motes shot_baked_floors shot_boss_intro shot_benchmark}; do
+      script="tests/screenshots/$wanted.gd"
+      if [[ -f "$script" ]]; then echo "vulkan $script"; fi
+    done
+    echo "shaders -"
+  } | awk -v times="$times" 'FILENAME == times { took[$2 " " $3] = $1; next }
+      { print (($0 in took) ? took[$0] : 100), $0 }' "$times" - \
+    | ci/build/deal.sh "$SHOTS_SLICE"
+}
+
 # Each shot script saves PNGs to user://screenshots/ (scripts may only write to user://),
 # which is Godot's data folder for the project under $XDG_DATA_HOME; every script gets a data
 # folder of its own, so up to SHOT_JOBS of them (default: the cores, at most 8) run at once,
@@ -332,30 +345,27 @@ screenshots() {
   local parallel="${SHOT_JOBS:-$((cores < 8 ? cores : 8))}"
   rm -rf build/screenshots "$runs" && mkdir -p build/screenshots "$runs"
   : > build/screenshots/shots.txt
-  local all=() at=0
-  while IFS= read -r script; do
-    if in_slice "$at" "$SHOTS_SLICE"; then all+=("$script"); fi
-    at=$((at + 1))
-  done < <(find tests/screenshots -name 'shot_*.gd' 2>/dev/null | sort)
+  local all=() vulkan=() shaders=0 kind dealt
+  dealt=$(shot_runs) || { echo "::error::the screenshots' runs could not be dealt"; return 1; }
+  while read -r kind script; do
+    case "$kind" in
+      gl) all+=("$script") ;;
+      vulkan) vulkan+=("$script") ;;
+      shaders) shaders=1 ;;
+    esac
+  done <<< "$dealt"
   # The gallery in the web's renderer (Compatibility, OpenGL), every script (of this slice).
   shot_set gl_compatibility opengl3 "" 100 "${all[@]}"
   # A second set in the desktop builds' renderer (Mobile, Vulkan; lavapipe on a runner), so a
   # drawing bug only the desktop shows is seen (the owner, 2026-11-22, D1): the scripts that show
   # the shaders, saved as vulkan_<name>.png beside the gallery's own. Needs a Vulkan driver.
   if compgen -G "/usr/share/vulkan/icd.d/*.json" >/dev/null; then
-    local vulkan=() wanted
-    at=0
-    for wanted in ${SHOTS_VULKAN:-shot_flashes shot_carrier_looks shot_spell_light shot_atmosphere_mist shot_atmosphere_shadows shot_motes shot_baked_floors shot_boss_intro shot_benchmark}; do
-      if [[ -f "tests/screenshots/$wanted.gd" ]] && in_slice "$at" "$SHOTS_SLICE"; then vulkan+=("tests/screenshots/$wanted.gd"); fi
-      at=$((at + 1))
-    done
     shot_set mobile vulkan vulkan_ 200 "${vulkan[@]}"
   else
     echo "::warning::no Vulkan driver (sudo apt-get install mesa-vulkan-drivers), so no Vulkan screenshots were taken"
   fi
   ls -l build/screenshots
-  # One check of every shader, so the first slice's alone.
-  if in_slice 0 "$SHOTS_SLICE"; then
+  if ((shaders)); then
     display=()
     ((virtual)) && display=(xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24")
     renderer_shaders "${display[@]}" || failed+=("tests/smoke/renderer_shaders.gd")
@@ -382,9 +392,13 @@ shot_set() {
     if ((virtual)); then
       display=(xvfb-run --server-num=$((first + count)) --server-args="-screen 0 1280x720x24")
     fi
-    (XDG_DATA_HOME="$runs/$prefix$name" godot_checked "shot-$prefix$name" "${display[@]}" "$GODOT" --path . \
+    (
+      started=$SECONDS
+      XDG_DATA_HOME="$runs/$prefix$name" godot_checked "shot-$prefix$name" "${display[@]}" "$GODOT" --path . \
       --rendering-method "$method" --rendering-driver "$driver" --audio-driver Dummy --fixed-fps 60 --script "res://$script" \
-      || touch "$runs/$prefix$name.failed") &
+      || touch "$runs/$prefix$name.failed"
+      echo "SHOT TIME: $((SECONDS - started)) $([[ "$driver" == vulkan ]] && echo vulkan || echo gl) $script"
+    ) &
   done
   wait
   for script in "${ran[@]}"; do

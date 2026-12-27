@@ -27,6 +27,10 @@ On the web four of the castle's rooms drew more calls a frame than their limits.
 
 Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
 
+## 2026-12-27: The ending's pictures wait until it is near
+
+The ending's twelve pictures (his hand, his face, the shaft) took 72 MB of video memory from the menu on, in every run. They now load as his room comes near, one a frame, and are let go when the ending is over or a new world begins (`gameplay/feel/ending/ending_art.gd`). It is drawn as before. What a run holds from its start comes to 410 MB, from 482, and `tests/core/test_held_art.gd` holds it to 450.
+
 ## 2026-12-27: The wizard's castle ends the chamber runs too
 
 The castle is the chamber runs' fifth and last level, with the ending after it (docs/milestones/wizards-castle.md, "In the chamber runs"): eleven rows, its bosses in their order, and three rows of two doors between them, so its six fight rooms come once each. The four levels before it are exactly as hard as they were. What the two kinds of run share of it is written once (`content/runs/castle/`).
@@ -45,6 +49,7 @@ The owner asked what makes the daily build so slow. One machine did everything o
 
 - **Side by side** (the owner: "Yes, split it up"): `build.yml` plans the release once, then builds, runs the unit tests (four machines, `TEST_SLICE`) and takes the screenshots (four, `SHOTS_SLICE`) of that same commit; `gallery` joins the pictures. Every check stays, and any failure still holds the release back.
 - **By hand** nothing changes: `build.sh` alone still does all of it; `--unchecked` leaves the two long parts out.
+- **The first run** (52125647596): 54 minutes to a finished build, everything green. The tests took 16 to 31, the build 30, but the screenshots 24 to 52: dealt in turn, the long scripts met on the same machines (`shot_boss_looks` alone takes about 20 minutes). They are now dealt by their times (`ci/build/shot-times.txt`, worked out from that run; `ci/build/deal.sh`, which deals the tests too), longest first, over five machines: about 30 minutes each, by those times.
 
 ## 2026-12-27: Flames and ice on a body are drawn alike in every run
 

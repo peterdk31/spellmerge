@@ -5,8 +5,7 @@ extends Node2D
 ## the shadow comes first. View only.
 
 const SHADER: Shader = preload("res://gameplay/feel/ending/hand_shadow.gdshader")
-const HAND: Texture2D = preload("res://art/ending/hand@2x.png")
-const SLEEVE: Texture2D = preload("res://art/ending/sleeve@2x.png")
+const ArtScript := preload("res://gameplay/feel/ending/ending_art.gd")
 
 const VIEW_ONLY: bool = true
 
@@ -55,11 +54,9 @@ var _paint: ShaderMaterial = ShaderMaterial.new()
 func _init() -> void:
 	z_index = Z
 	z_as_relative = false
-	_hand.texture = HAND
 	_hand.hframes = ACROSS
 	_hand.vframes = DOWN
 	_hand.offset = -WRIST
-	_sleeve.texture = SLEEVE
 	_sleeve.offset = -HEM
 	for part: Sprite2D in [_hand, _sleeve]:
 		part.centered = false
@@ -67,8 +64,6 @@ func _init() -> void:
 		part.scale = Vector2.ONE * ART
 		add_child(part)
 	_paint.shader = SHADER
-	_paint.set_shader_parameter(&"hand", HAND)
-	_paint.set_shader_parameter(&"sleeve", SLEEVE)
 	_paint.set_shader_parameter(&"low", SHADOW_LOW)
 	_paint.set_shader_parameter(&"quad", SHADOW_SIZE)
 	_paint.set_shader_parameter(&"wrist", WRIST)
@@ -80,6 +75,14 @@ func _init() -> void:
 	_shadow.z_as_relative = false
 	_shadow.z_index = SHADOW_Z
 	add_child(_shadow)
+
+
+## Its pictures put on.
+func wear(art: ArtScript) -> void:
+	_hand.texture = art.picture(ArtScript.HAND)
+	_sleeve.texture = art.picture(ArtScript.SLEEVE)
+	_paint.set_shader_parameter(&"hand", _hand.texture)
+	_paint.set_shader_parameter(&"sleeve", _sleeve.texture)
 
 
 ## Where its wrist is drawn (the world's pixels).

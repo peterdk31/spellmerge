@@ -239,6 +239,7 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 		return null
 	var want_start: Array = [start.room_templates[0], start.room_mirrors[0], entrance_socket]
 	var of_tables: GrowthTables = GrowthTables.of(tables, rules, content, shapes)
+	var avoided := Avoided.new(avoid_rooms, avoid_pieces, of_tables.largest + Vector2.ONE)
 	for tried in range(from_try, mini(to_try, ATTEMPTS)):
 		if sim.is_given_up():
 			break
@@ -254,6 +255,7 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 		growth.wants = spots.wants.duplicate()
 		growth.avoid_rooms = avoid_rooms
 		growth.avoid_pieces = avoid_pieces.duplicate()
+		growth.avoided = avoided
 		growth.want_start = want_start
 		if growth.grow() != "":
 			continue
@@ -800,7 +802,7 @@ static func mirrored_shape(id: StringName, mirror: int, shapes: Dictionary, cach
 ## One attempt's map as it grows (steps 1 to 5): a generator's scratch, never state.
 class Growth:
 	extends RefCounted
-	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"look", &"tables", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"pocket_rects", &"pocket_from_rects", &"loop_clear", &"bridges_clear", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"pocket_spots", &"spots_indexed", &"spots_to_index", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"spots", &"wants", &"met", &"met_rooms", &"target_points", &"avoid_rooms", &"avoid_pieces", &"avoid_box", &"avoid_box_made", &"want_start"]
+	const DERIVED: Array[StringName] = [&"rules", &"content", &"shapes", &"dice", &"style", &"mirrored", &"look", &"tables", &"crossings", &"room_templates", &"room_places", &"room_mirrors", &"room_lines", &"room_kinds", &"room_shapes", &"room_rects", &"room_depths", &"room_off", &"room_free", &"room_bridges", &"bridge_templates", &"bridge_places", &"bridge_mirrors", &"bridge_ends", &"bridge_rects", &"free_at", &"used", &"end_depth", &"last_off_way", &"loops_left", &"secret_dice", &"replace_dice", &"seam_crossings", &"rune_ends", &"placing", &"whole_spans", &"loop_ends", &"loop_ends_made", &"loops_known", &"pocket_rects", &"pocket_from_rects", &"loop_clear", &"ways_out", &"nears", &"avoided", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"pocket_spots", &"pocket_spots_more", &"spots_indexed", &"sockets_indexed", &"spots_to_index", &"lines_by_kind", &"entrance", &"entrance_side", &"entrance_socket", &"spots", &"wants", &"met", &"met_rooms", &"target_points", &"room_closeness", &"avoid_rooms", &"avoid_pieces", &"avoid_box", &"avoid_box_made", &"want_start"]
 	## Every mirroring's bit (`used`; the four of `PieceShape.MIRRORINGS`, 0 to 3): a template that
 	## has had them all repeats no more (those an upright one is never laid in count as had, `barred`).
 	const ALL_MIRRORINGS: int = 0b1111
@@ -885,9 +887,13 @@ class Growth:
 	var pocket_rects: Dictionary = {}
 	var pocket_from_rects: Dictionary = {}
 	var loop_clear: Dictionary = {}
-	## `_gather`'s bridges off a parent's socket, whether each lies clear (`_bridge_clear`), by
-	## Vector4i(parent, socket, the crossing's place in its facing's list, `placing`).
-	var bridges_clear: Dictionary = {}
+	## The ways out of each room a room more may hang by (`_ways_out`), by (the room, `placing`).
+	var ways_out: Dictionary = {}
+	## What stands near each spot a room was tried at (`_near_of`), by the spot.
+	var nears: Dictionary = {}
+	## What stands of the world (`avoid_rooms`, `avoid_pieces` as the growth began), by area: one for every
+	## try of `grown_toward`.
+	var avoided: Avoided = null
 	## The longest a bridge reaches across the void, in pixels.
 	var reach: float = 0.0
 	## The compact pull's table (`GrowthTables`): templates by how two of their sockets stand apart.
@@ -901,6 +907,8 @@ class Growth:
 	## `spots_indexed`: the sockets so kept.
 	var pocket_spots: Dictionary = {}
 	var spots_indexed: Dictionary = {}
+	var pocket_spots_more: Dictionary = {}
+	var sockets_indexed: Array[Vector3i] = []
 	## The sockets freed since, not kept there yet: they are as a pocket is next asked for.
 	var spots_to_index: Array[Vector3i] = []
 	## The biome's lines by kind.
@@ -930,6 +938,8 @@ class Growth:
 	var met_rooms: PackedInt32Array = PackedInt32Array()
 	## The places of the doorways still wanted (`_target_closeness`), read again as one is met.
 	var target_points: Array[Vector2] = []
+	## How close each room placed comes to them (`_nearest_to_targets`), by the room.
+	var room_closeness: Dictionary[int, float] = {}
 	var avoid_rooms: Array[Rect2] = []
 	var avoid_pieces: Array[Rect2] = []
 	## The box round both (`_avoid_near`; made again as a meeting is kept).
@@ -1325,7 +1335,9 @@ class Growth:
 			var best: int = left[0]
 			var closest: float = -1.0
 			for room: int in left:
-				var close: float = _target_closeness(room_rects[room])
+				if not room_closeness.has(room):
+					room_closeness[room] = _target_closeness(room_rects[room])
+				var close: float = room_closeness[room]
 				if close > closest:
 					closest = close
 					best = room
@@ -1474,41 +1486,23 @@ class Growth:
 		for parent: int in parents:
 			var templates: Array[RoomBase] = RoomBase.standing_at(all_templates, room_depths[parent] + 1, _boss_depth())
 			var fresh: bool = templates.any(func(room: RoomBase) -> bool: return not used.has(room.id))
-			var parent_shape: PieceShape = room_shapes[parent]
-			for socket in parent_shape.sockets():
-				if room_free[parent][socket] == 0:
-					continue
-				var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
-				for crossing: Crossing in tables.crossings_from(parent_shape, socket):
-					var bridge_place: Vector2 = at - crossing.from_at
-					if not _bridge_clear(Rect2(bridge_place, crossing.size), parent, -1):
+			for way: WayOut in _ways_out(parent):
+				for host: RoomBase in templates:
+					var had: int = int(used.get(host.id, 0))
+					# Unique first, then a mirroring it has not had (`_place_among`).
+					if room_templates[parent] == host.id or (fresh and had != 0):
 						continue
-					var far: Vector2 = at + crossing.span
-					var facing: int = RoomSocket.opposite(crossing.far_facing)
-					for host: RoomBase in templates:
-						var had: int = int(used.get(host.id, 0))
-						# Unique first, then a mirroring it has not had (`_place_among`).
-						if room_templates[parent] == host.id or (fresh and had != 0):
+					for hang: GrowthTables.Hang in tables.hangs(host.id, way.facing):
+						if (had & (1 << hang.mirror)) != 0:
 							continue
-						var host_shapes: Array[PieceShape] = tables.shapes_of(host.id)
-						for mirror: int in host_shapes[0].mirrorings():
-							if (had & (1 << mirror)) != 0:
-								continue
-							var shape: PieceShape = host_shapes[mirror]
-							for its in shape.sockets():
-								if shape.socket_facing[its] != facing or not shape.is_open_to_any(its):
-									continue
-								var place: Vector2 = far - shape.socket_at[its]
-								var worth: int = _worth(shape, place, its)
-								if worth < best:
-									continue
-								var rect := Rect2(place, shape.size)
-								if not _room_clear(rect) or _crosses_bridges(rect):
-									continue
-								if worth > best:
-									best = worth
-									found.clear()
-								found.append([parent, socket, crossing, host.id, mirror, its, place, bridge_place])
+						var place: Vector2 = way.far - hang.at
+						var worth: int = _worth(hang, place)
+						if worth < best or not way.near.is_clear(Rect2(place, hang.size)):
+							continue
+						if worth > best:
+							best = worth
+							found.clear()
+						found.append([parent, way.socket, way.crossing, host.id, hang.mirror, hang.its, place, way.bridge_rect.position])
 		if found.is_empty():
 			return false
 		var weights := PackedFloat32Array()
@@ -1517,15 +1511,14 @@ class Growth:
 		_lay_found(found[dice.pick(Step.PLACE, weights)], rule)
 		return true
 
-	## What a room of `shape` at `place`, hung by its socket `its`, is worth to a biome that looks for a
+	## What a room hung as `hang` at `place` is worth to a biome that looks for a
 	## doorway: 2 when a free socket of it meets one, 1 when one is a room short of it, else 0.
-	func _worth(shape: PieceShape, place: Vector2, its: int) -> int:
+	func _worth(hang: GrowthTables.Hang, place: Vector2) -> int:
 		var worth: int = 0
-		for other in shape.sockets():
-			if other == its:
-				continue
-			var at: Vector2 = place + shape.socket_at[other]
-			var spot: Vector3i = JoinSpots.key_of(at, shape.socket_facing[other])
+		var whole: bool = hang.whole and place == place.round()
+		var corner := Vector3i(roundi(place.x), roundi(place.y), 0)
+		for other in hang.others_at.size():
+			var spot: Vector3i = corner + hang.others_key[other] if whole else JoinSpots.key_of(place + hang.others_at[other], hang.others_facing[other])
 			if spots.meetings.has(spot) and _meeting_at(spot) != null:
 				return 2
 			if worth == 0 and spots.leads.has(spot):
@@ -1541,80 +1534,83 @@ class Growth:
 	func _gather(parent: int, weight: float, pull: float, host: StringName, kind: StringName, repeat: bool, found: Array, found_weights: PackedFloat32Array) -> void:
 		if room_templates[parent] == host:
 			return
-		var parent_shape: PieceShape = room_shapes[parent]
 		var had: int = int(used.get(host, 0)) if repeat else 0
-		var by: Array = seam_crossings if placing == MapRules.SECRET_WALL else crossings
 		var against: int = parent if placing == MapRules.SECRET_WALL else -1
-		var host_shapes: Array[PieceShape] = tables.shapes_of(host)
-		# What the room's free sockets are weighed by, as its kind allows (`_closable_at`,
-		# `_meeting_at`, `_pocket_from`): asked once for the kind, then socket by socket below.
+		# What the room's free sockets are weighed by, as its kind allows (`_loops_left`,
+		# `_meeting_at`, `_pockets_left`): asked once for the kind, then socket by socket below.
 		var opens: bool = _opens(kind)
 		# Off the way only: a way drawn along its neighbour's edge is soon left no room to go on.
 		var to_targets: bool = not target_points.is_empty() and room_templates.size() > end_depth and opens and _door_open(kind)
 		var to_pockets: bool = style.compact_pull > 0.0 and opens and not free_at.is_empty()
-		var to_close: bool = pull > 0.0
-		for socket in parent_shape.sockets():
-			if room_free[parent][socket] == 0:
-				continue
-			var at: Vector2 = room_places[parent] + parent_shape.socket_at[socket]
-			var socket_crossings: Array = tables.crossings_from(parent_shape, socket) if by == crossings else by[parent_shape.socket_facing[socket]]
-			if by != crossings and not parent_shape.is_open_to_any(socket):
-				continue
-			for k in socket_crossings.size():
-				var crossing: Crossing = socket_crossings[k]
-				var bridge_place: Vector2 = at - crossing.from_at
-				if placing != MapRules.SECRET_RUNE:
-					# The same bridge off the parent is asked for every template weighed: once while
-					# the map stands as it is (`bridges_clear`).
-					var asked := Vector4i(parent, socket, k, placing)
-					if not bridges_clear.has(asked):
-						bridges_clear[asked] = _bridge_clear(Rect2(bridge_place, crossing.size), parent, -1)
-					if not bridges_clear[asked]:
-						continue
-				var far: Vector2 = at + crossing.span
-				var facing: int = RoomSocket.opposite(crossing.far_facing)
-				for mirror: int in host_shapes[0].mirrorings():
-					if (had & (1 << mirror)) != 0:
-						continue
-					var shape: PieceShape = host_shapes[mirror]
-					for its in shape.sockets():
-						if shape.socket_facing[its] != facing or not shape.is_open_to_any(its):
-							continue
-						var place: Vector2 = far - shape.socket_at[its]
-						var rect := Rect2(place, shape.size)
-						if not _room_clear(rect, against) or _crosses_bridges(rect):
-							continue
-						found.append([parent, socket, crossing, host, mirror, its, place, bridge_place])
-						# Its free sockets (all but `its`), each by where it stands and faces.
-						var closable: int = 0
-						var meets: int = 0
-						var leading: int = 0
-						var pocketed: int = 0
-						if to_close or to_targets or to_pockets:
-							for other in shape.sockets():
-								if other == its:
-									continue
-								var other_at: Vector2 = place + shape.socket_at[other]
-								var other_facing: int = shape.socket_facing[other]
-								if to_close:
-									closable += _closable_at(other_at, other_facing, parent, kind)
-								if to_targets:
-									var spot: Vector3i = JoinSpots.key_of(other_at, other_facing)
-									if spots.meetings.has(spot) and _meeting_at(spot) != null:
-										meets += 1
-									elif spots.leads.has(spot):
-										leading += 1
-								if to_pockets and _pocket_from(other_at, other_facing, rect):
-									pocketed += 1
-						var leaves: float = 1.0 + (pull * float(closable) if pull > 0.0 else 0.0)
-						var together: float = 1.0
-						if style.compact_pull > 0.0:
-							together += style.compact_pull * float(pocketed)
-						if style.near_pull > 0.0:
-							together += style.near_pull * float(_near(rect, parent))
-						if to_targets:
-							together *= 1.0 + TARGET_PULL * float(meets) + LEAD_PULL * float(leading) + TARGET_NEAR_PULL * _target_closeness(rect)
-						found_weights.append(weight * leaves * together)
+		var ends: Dictionary = _loop_ends() if pull > 0.0 else {}
+		for way: WayOut in _ways_out(parent):
+			for hang: GrowthTables.Hang in tables.hangs(host, way.facing):
+				if (had & (1 << hang.mirror)) != 0:
+					continue
+				var place: Vector2 = way.far - hang.at
+				var rect := Rect2(place, hang.size)
+				# Wall to wall a room may touch its parent, so all that stands is asked; else what is near.
+				if not (way.near.is_clear(rect) if against < 0 else _room_clear(rect, against) and not _crosses_bridges(rect)):
+					continue
+				found.append([parent, way.socket, way.crossing, host, hang.mirror, hang.its, place, way.bridge_rect.position])
+				# Its free sockets (all but the one it hangs by), each by where it stands and faces.
+				var leaves: float = 1.0 + (pull * float(_loops_left(hang, place, parent, kind, ends)) if pull > 0.0 else 0.0)
+				var together: float = 1.0
+				if style.compact_pull > 0.0:
+					together += style.compact_pull * float(_pockets_left(hang, place, rect) if to_pockets else 0)
+				if style.near_pull > 0.0:
+					together += style.near_pull * float(_near(rect, parent))
+				if to_targets:
+					var meets: int = 0
+					var leading: int = 0
+					for other in hang.others_at.size():
+						var spot: Vector3i = JoinSpots.key_of(place + hang.others_at[other], hang.others_facing[other])
+						if spots.meetings.has(spot) and _meeting_at(spot) != null:
+							meets += 1
+						elif spots.leads.has(spot):
+							leading += 1
+					together *= 1.0 + TARGET_PULL * float(meets) + LEAD_PULL * float(leading) + TARGET_NEAR_PULL * _target_closeness(rect)
+				found_weights.append(weight * leaves * together)
+
+	## How many loops the free sockets of a room hung as `hang` at `place` could close (`_closable_at`, one
+	## by one). At whole pixels only a socket some crossing takes to a free one is asked (`ends`, `_loop_ends`'):
+	## there are few.
+	func _loops_left(hang: GrowthTables.Hang, place: Vector2, parent: int, kind: StringName, ends: Dictionary) -> int:
+		var count: int = 0
+		if whole_spans and hang.whole and place == place.round():
+			if ends.is_empty():
+				return 0
+			var corner := Vector3i(roundi(place.x), roundi(place.y), 0)
+			for other in hang.others_key.size():
+				if ends.has(corner + hang.others_key[other]):
+					count += _closable_at(place + hang.others_at[other], hang.others_facing[other], parent, kind)
+			return count
+		for other in hang.others_at.size():
+			count += _closable_at(place + hang.others_at[other], hang.others_facing[other], parent, kind)
+		return count
+
+	## How many of the free sockets of a room hung as `hang` at `place` (covering `rect`) leave a pocket
+	## (`_pocket_from`). At whole pixels only one a bridge from which meets a pocket's spot is asked.
+	func _pockets_left(hang: GrowthTables.Hang, place: Vector2, rect: Rect2) -> int:
+		var count: int = 0
+		var whole: bool = whole_spans and hang.whole and place == place.round()
+		if whole:
+			for key: Vector3i in spots_to_index:
+				_index_pocket_spots(key)
+			spots_to_index.clear()
+		var corner := Vector3i(roundi(place.x), roundi(place.y), 0)
+		for other in hang.others_at.size():
+			var facing: int = hang.others_facing[other]
+			var may: bool = not whole
+			if whole:
+				var at := Vector3i(corner.x + hang.others_key[other].x, corner.y + hang.others_key[other].y, 0)
+				for hop: Vector3i in tables.pocket_hops[facing]:
+					if pocket_spots.has(at + hop):
+						may = true
+						break
+			if may and _pocket_from(place + hang.others_at[other], facing, rect):
+				count += 1
+		return count
 
 	## True when a room of kind `kind` may take a join of its own beyond the one it hangs by: its
 	## line is the biome's, no dead end and not the boss's (what `_meeting_at`, `_target_closeness`
@@ -1682,6 +1678,7 @@ class Growth:
 	## `target_points` from the meetings with doorways not met yet, of neighbours still wanted.
 	func _read_target_points() -> void:
 		target_points.clear()
+		room_closeness.clear()
 		if spots == null:
 			return
 		var read: Dictionary = {}
@@ -1761,16 +1758,16 @@ class Growth:
 	## `pocket_reach` is the only kind a pocket's two sockets and two bridges can meet).
 	func _pocket_rects_at(spot: Vector3i) -> Array[Rect2]:
 		var out: Array[Rect2] = []
-		for key: Vector3i in spots_to_index:
-			_index_pocket_spots(key)
-		spots_to_index.clear()
 		if not pocket_spots.has(spot):
 			return out
 		var near := Vector2(spot.x, spot.y)
-		for entry: Array in pocket_spots[spot]:
-			if not free_at.has(entry[0]):
+		var entries: Array = [pocket_spots[spot]]
+		entries.append_array(pocket_spots_more.get(spot, []))
+		for entry: Vector2i in entries:
+			var key: Vector3i = sockets_indexed[entry.x]
+			if not free_at.has(key):
 				continue
-			for fit: Array in pockets[entry[1]]:
+			for fit: Array in pockets[tables.pocket_spot_keys[key.z][entry.y]]:
 				if used.has(fit[0]):
 					continue
 				var rect := Rect2(near - (fit[1] as Vector2), fit[2])
@@ -1784,12 +1781,17 @@ class Growth:
 	func _index_pocket_spots(key: Vector3i) -> void:
 		if not whole_spans or spots_indexed.has(key):
 			return
+		var number: int = spots_indexed.size()
 		spots_indexed[key] = true
-		for back: Crossing in crossings[key.z]:
-			var far_x: int = key.x + roundi(back.span.x)
-			var far_y: int = key.y + roundi(back.span.y)
-			for pocket: Vector4i in pocket_keys_by_far[RoomSocket.opposite(back.far_facing)]:
-				(pocket_spots.get_or_add(Vector3i(far_x - pocket.x, far_y - pocket.y, pocket.z), []) as Array).append([key, pocket])
+		sockets_indexed.append(key)
+		var at := Vector3i(key.x, key.y, 0)
+		var spots_from: Array = tables.pocket_spots[key.z]
+		for k in spots_from.size():
+			var spot: Vector3i = at + spots_from[k]
+			if pocket_spots.has(spot):
+				(pocket_spots_more.get_or_add(spot, []) as Array).append(Vector2i(number, k))
+			else:
+				pocket_spots[spot] = Vector2i(number, k)
 
 	## `_pocket_rects` worked out: for each free socket within `pocket_reach`, each crossing from it,
 	## each template of the pockets' table whose two sockets stand so (`pockets`) and is not placed.
@@ -1811,6 +1813,113 @@ class Growth:
 					if _room_clear(rect) and not _crosses_bridges(rect):
 						out.append(rect)
 		return out
+
+	## The ways out of room `parent` a room may hang by, as `placing` says (`_gather`): by each free socket, then
+	## each crossing from it, in order, those whose bridge lies clear (a rune's need not) with room for some
+	## room at its end. Worked out once and then only looked through for what was laid since: pieces are only
+	## ever laid, so a way that is shut stays shut.
+	func _ways_out(parent: int) -> Array[WayOut]:
+		var key := Vector2i(parent, placing)
+		var ways: Ways = ways_out.get(key)
+		var laid: int = room_rects.size() + bridge_rects.size() + avoid_pieces.size()
+		if ways != null and ways.laid == laid:
+			return ways.open
+		var by_wall: bool = placing == MapRules.SECRET_WALL
+		var by_rune: bool = placing == MapRules.SECRET_RUNE
+		if ways == null:
+			ways = Ways.new()
+			ways_out[key] = ways
+			_find_ways(parent, ways, by_wall, by_rune)
+		else:
+			var still: Array[WayOut] = []
+			for way: WayOut in ways.open:
+				if room_free[parent][way.socket] != 0 and (by_rune or _still_clear(way.bridge_rect, parent, ways)):
+					still.append(way)
+			ways.open = still
+		ways.laid = laid
+		ways.rooms = room_rects.size()
+		ways.bridges = bridge_rects.size()
+		ways.pieces = avoid_pieces.size()
+		if not by_wall:
+			ways.open = ways.open.filter(func(way: WayOut) -> bool: return _near_of(way.far, way.near).is_clear(way.core))
+		return ways.open
+
+	## Every way out of room `parent` whose bridge lies clear into `ways` (`_ways_out`).
+	func _find_ways(parent: int, ways: Ways, by_wall: bool, by_rune: bool) -> void:
+		var shape: PieceShape = room_shapes[parent]
+		for socket in shape.sockets():
+			if room_free[parent][socket] == 0 or (by_wall and not shape.is_open_to_any(socket)):
+				continue
+			var at: Vector2 = room_places[parent] + shape.socket_at[socket]
+			for crossing: Crossing in (seam_crossings[shape.socket_facing[socket]] if by_wall else tables.crossings_from(shape, socket)):
+				var way := WayOut.new()
+				way.bridge_rect = Rect2(at - crossing.from_at, crossing.size)
+				if not by_rune and not _bridge_clear(way.bridge_rect, parent, -1):
+					continue
+				way.socket = socket
+				way.crossing = crossing
+				way.far = at + crossing.span
+				way.facing = RoomSocket.opposite(crossing.far_facing)
+				if not by_wall:
+					way.core = Rect2(way.far + tables.cores[way.facing].position, tables.cores[way.facing].size)
+					# Most have no room at their end: asked of all that stands, before what is near is kept.
+					if not _core_clear(way.core, way.far):
+						continue
+					way.near = _near_of(way.far)
+				ways.open.append(way)
+
+	## True when what every room hung at `far` covers, `core`, may stand clear (some of what it may not lie over
+	## is left to `Near.is_clear`).
+	func _core_clear(core: Rect2, far: Vector2) -> bool:
+		var grown: Rect2 = core.grow(rules.room_gap)
+		for other: Rect2 in room_rects:
+			if grown.intersects(other):
+				return false
+		if avoided != null:
+			for other: Rect2 in avoided.about(far):
+				if core.intersects(other):
+					return false
+		return true
+
+	## True when a bridge at `rect` off room `parent`, clear as `ways` was last looked through, lies over
+	## nothing laid since (`_bridge_clear`).
+	func _still_clear(rect: Rect2, parent: int, ways: Ways) -> bool:
+		for at in range(ways.rooms, room_rects.size()):
+			if at != parent and rect.intersects(room_rects[at]):
+				return false
+		for at in range(ways.bridges, bridge_rects.size()):
+			if rect.intersects(bridge_rects[at]):
+				return false
+		for at in range(ways.pieces, avoid_pieces.size()):
+			if rect.intersects(avoid_pieces[at]):
+				return false
+		return true
+
+	## What stands near `far`, as far as any room hung there by a socket reaches (`Near`): kept for the
+	## growth's life, since pieces are only ever laid, and what was laid since is added as it is asked for
+	## (of `known`, when that is its).
+	func _near_of(far: Vector2, known: Near = null) -> Near:
+		var near: Near = known if known != null else nears.get(far)
+		if near == null:
+			var most: Vector2 = tables.largest + Vector2.ONE
+			near = Near.new(Rect2(far - most, most * 2.0), rules.room_gap)
+			if entrance:
+				near.add(entrance_side)
+			if avoided != null:
+				for rect: Rect2 in avoided.about(far):
+					near.add(rect)
+				near.pieces_seen = avoided.pieces
+			nears[far] = near
+		while near.rooms_seen < room_rects.size():
+			near.add_room(room_rects[near.rooms_seen])
+			near.rooms_seen += 1
+		while near.bridges_seen < bridge_rects.size():
+			near.add(bridge_rects[near.bridges_seen])
+			near.bridges_seen += 1
+		while near.pieces_seen < avoid_pieces.size():
+			near.add(avoid_pieces[near.pieces_seen])
+			near.pieces_seen += 1
+		return near
 
 	## True when a room at `rect` keeps `MapRules.room_gap` clear of every room placed but `touching`,
 	## which it may touch but not overlap (wall to wall; -1: none).
@@ -1944,7 +2053,6 @@ class Growth:
 		pocket_rects.clear()
 		pocket_from_rects.clear()
 		loop_clear.clear()
-		bridges_clear.clear()
 
 	func _shape(id: StringName, mirror: int) -> PieceShape:
 		return tables.shapes_of(id)[mirror]
@@ -2144,3 +2252,96 @@ class Crossing:
 	var size: Vector2 = Vector2.ZERO
 	var mirrors: Array[int] = []
 	var ends: Array[int] = []
+
+
+## What a growth laid, or must keep clear of, near one spot (`Growth._near_of`): all that a room within
+## `box` could lie over.
+class Near:
+	extends RefCounted
+	var box: Rect2 = Rect2()
+	var gap: float = 0.0
+	## The rooms, which another keeps `gap` clear of, and the rest, which it may not lie over.
+	var rooms: Array[Rect2] = []
+	var others: Array[Rect2] = []
+	## How many of the growth's rooms, bridges and pieces to avoid were looked at.
+	var rooms_seen: int = 0
+	var bridges_seen: int = 0
+	var pieces_seen: int = 0
+
+	func _init(of_box: Rect2, of_gap: float) -> void:
+		box = of_box
+		gap = of_gap
+
+	func add_room(rect: Rect2) -> void:
+		if box.grow(gap).intersects(rect):
+			rooms.append(rect)
+
+	func add(rect: Rect2) -> void:
+		if box.intersects(rect):
+			others.append(rect)
+
+	## True when a room at `rect` (within `box`) stands clear: `Growth._room_clear`, and no bridge crossed
+	## (`Growth._crosses_bridges`).
+	func is_clear(rect: Rect2) -> bool:
+		var grown: Rect2 = rect.grow(gap)
+		for other: Rect2 in rooms:
+			if grown.intersects(other):
+				return false
+		for other: Rect2 in others:
+			if rect.intersects(other):
+				return false
+		return true
+
+
+## A way out of a room placed that a room more may hang by (`Growth._ways_out`): its free socket, the
+## bridge from it, where that lies and ends, the way a socket there faces, what stands near there and what
+## any room there covers (`GrowthTables.cores`).
+class WayOut:
+	extends RefCounted
+	var socket: int = 0
+	var crossing: Crossing = null
+	var bridge_rect: Rect2 = Rect2()
+	var far: Vector2 = Vector2.ZERO
+	var facing: int = 0
+	var near: Near = null
+	var core: Rect2 = Rect2()
+
+
+## A room's ways out still open (`Growth._ways_out`), and how much was laid as they were last looked through.
+class Ways:
+	extends RefCounted
+	var open: Array[WayOut] = []
+	var laid: int = -1
+	var rooms: int = 0
+	var bridges: int = 0
+	var pieces: int = 0
+
+
+## What a biome grown toward its neighbours keeps clear of, by area (squares CELL a side): each looked
+## through once for every try, not at every spot of each.
+class Avoided:
+	extends RefCounted
+	const CELL: float = 1024.0
+	## How many of its rectangles are pieces (`Growth.avoid_pieces` as the growth begins).
+	var pieces: int = 0
+	var _all: Array[Rect2] = []
+	var _most: Vector2 = Vector2.ZERO
+	var _cells: Dictionary = {}
+
+	## `most`: how far from a spot asked about a room there reaches, each way.
+	func _init(rooms: Array[Rect2], of_pieces: Array[Rect2], most: Vector2) -> void:
+		_all = rooms + of_pieces
+		pieces = of_pieces.size()
+		_most = most
+
+	## Every one a room at `spot` could lie over, and some farther off.
+	func about(spot: Vector2) -> Array[Rect2]:
+		var cell := Vector2i((spot / CELL).floor())
+		if not _cells.has(cell):
+			var area := Rect2(Vector2(cell) * CELL - _most, Vector2(CELL, CELL) + _most * 2.0)
+			var out: Array[Rect2] = []
+			for rect: Rect2 in _all:
+				if area.intersects(rect, true):
+					out.append(rect)
+			_cells[cell] = out
+		return _cells[cell]

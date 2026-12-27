@@ -115,7 +115,8 @@ class Checked:
 			pockets_differed += 1
 		return now
 
-	## Every way kept open lets in the same rooms as asked of all that stands; every one left out, none.
+	## Every way kept open lets in the same rooms (those the biome may hold) as asked of all that stands; every one left out,
+	## none.
 	func _ways_out(parent: int) -> Array[BiomeGenerator.WayOut]:
 		var ways: Array[BiomeGenerator.WayOut] = super._ways_out(parent)
 		ways_asked += 1
@@ -139,7 +140,7 @@ class Checked:
 					continue
 				ways_shut += 1 if open == null else 0
 				for room: RoomBase in content.rooms:
-					if room.walkway or not shapes.has(room.id):
+					if room.walkway or not shapes.has(room.id) or not rules.may_hold(content, room):
 						continue
 					for hang: GrowthTables.Hang in tables.hangs(room.id, RoomSocket.opposite(crossing.far_facing)):
 						var rect := Rect2(at + crossing.span - hang.at, hang.size)
@@ -291,3 +292,24 @@ func test_the_slow_seeds_map_is_made_quickly() -> void:
 		check(_generated(SLOW_SEED).is_made(), "the map is made"), WallClock.gdscript_reference, RUNS)
 	print("BENCH: crypt seed %d's map: %.1f GDScript references (%d us; a reference %d us)" % [SLOW_SEED, timed.multiple, timed.work_usec, timed.reference_usec])
 	check(timed.multiple <= USUAL * SLACK, "seed %d's map in %.1f GDScript references, within %.1f" % [SLOW_SEED, timed.multiple, USUAL * SLACK])
+
+
+## A place's tables turn and measure the rooms it may hold and no others (`GrowthTables._measure_rooms`): what other places
+## bring costs it nothing. Every room of a made world is one its place may hold, so none is laid that was not measured.
+func test_only_the_rooms_a_place_may_hold_are_measured() -> void:
+	var definition := registry.get_resource(&"runs", RUN) as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.run_shapes(definition)
+	for rules: MapRules in definition.biomes:
+		var tables: GrowthTables = GrowthTables.of({}, rules, content, shapes)
+		var others: Array[StringName] = []
+		for room: RoomBase in content.rooms:
+			if tables._hangs.has(room.id) and not rules.may_hold(content, room):
+				others.append(room.id)
+		check(others.is_empty(), "%s measures no room it may not hold (%s)" % [rules.level_id(), others])
+		check(not tables._hangs.is_empty(), "%s measures its own" % rules.level_id())
+	for seed_value in 3:
+		var world: WorldMap = WorldGenerator.generate(definition, content, shapes, Sim.seeded(seed_value))
+		for biome in world.biomes():
+			for id: StringName in world.biome_maps[biome].room_templates:
+				check(definition.biomes[biome].may_hold(content, registry.get_resource(&"rooms", id) as RoomBase), "seed %d: %s may hold %s" % [seed_value, world.levels[biome], id])

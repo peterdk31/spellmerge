@@ -1,0 +1,19 @@
+{
+	"about": "One of the castle's own ways from doorway to doorway (docs/milestones/wizards-castle.md, CS8c): out by the stairs' door to the roof, under the door as it is drawn, laid from that doorway alone (RoomSocket.walkway). tools/ground_shape.py draws castle_roof_way_ground.tscn and its art from this.",
+	"size": [128, 256],
+	"seed": 322,
+	"edge": "castle_dark",
+	"ground": "roof_slates",
+	"void": "wall",
+	"keep_clear_round": 16,
+	"outlines": [
+		{
+			"points": [
+				[32, 0],
+				[96, 0],
+				[96, 256],
+				[32, 256]
+			]
+		}
+	]
+}

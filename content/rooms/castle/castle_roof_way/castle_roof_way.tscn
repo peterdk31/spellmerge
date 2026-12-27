@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof_way/castle_roof_way_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+
+[node name="CastleRoofWay" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Sockets" type="Node2D" parent="."]
+
+[node name="North" type="Node2D" parent="Sockets"]
+position = Vector2(64, 0)
+script = ExtResource("socket")
+facing = 0
+
+[node name="South" type="Node2D" parent="Sockets"]
+position = Vector2(64, 256)
+script = ExtResource("socket")
+facing = 2
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

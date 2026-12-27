@@ -82,13 +82,31 @@
 			"prompt": "Two tall pupils with a glint. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
-			"path": "content/rooms/castle/wax/lip_wax@2x.png",
+			"path": "content/rooms/castle/wax/lip_wax_east@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
-			"prompt": "A wooden floor's south edge with old wax run over it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+			"prompt": "A wooden floor's south edge, on from its doorway, with old wax run over it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wax/lip_wax_west@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A wooden floor's south edge, up to its doorway, with old wax run over it. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wax/papered_end@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The narrow end of a wall in peeling red damask over a tall wooden skirting. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wax/parquet@2x.png",
@@ -98,6 +116,24 @@
 			"tier": "good",
 			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
 			"prompt": "A dark oak floor in herringbone that goes on into itself. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wax/parquet_end@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The narrow end of a dark oak floor in herringbone. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
+			"path": "content/rooms/castle/wax/runner_tail@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "The narrow end of a length of deep red carpet with gold bands. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
 			"path": "content/rooms/castle/wax/splash_a@2x.png",

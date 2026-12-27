@@ -58,6 +58,17 @@ func test_the_last_of_its_team_gets_up() -> void:
 	check(not Fixture.ai(body).is_lying(), "nobody has to look for it")
 
 
+## An elite's own souls stand by it as it lies: a lone wizard far off waited for ever for the room to end.
+func test_the_last_of_its_team_gets_up_though_its_souls_stand_by() -> void:
+	var body: Actor = _lying(Vector2.ZERO)
+	var mate: Actor = fx.staffed_enemy([["bolt"]], Vector2(0.0, 300.0))
+	fx.run_all(roundi(AIBrain.LIE_ALONE / Fixture.STEP) + 12)
+	check(Fixture.ai(body).is_lying(), "a teammate is up")
+	mate.belongs_to = body.id
+	fx.run_all(12)
+	check(not Fixture.ai(body).is_lying(), "what belongs to it is none")
+
+
 func test_once_another_drove_it_it_lies_down_no_more() -> void:
 	var body: Actor = _lying(Vector2.ZERO)
 	fx.staffed_enemy([["bolt"]], Vector2(0.0, 300.0))

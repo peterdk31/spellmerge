@@ -6,8 +6,8 @@
 [sub_resource type="CanvasItemMaterial" id="GlowAdd"]
 blend_mode = 1
 
-[sub_resource type="RectangleShape2D" id="Box_16x328"]
-size = Vector2(16, 328)
+[sub_resource type="RectangleShape2D" id="Box_32x320"]
+size = Vector2(32, 320)
 
 [sub_resource type="RectangleShape2D" id="Box_152x24"]
 size = Vector2(152, 24)
@@ -21,18 +21,18 @@ size = Vector2(224, 24)
 [sub_resource type="RectangleShape2D" id="Box_256x16"]
 size = Vector2(256, 16)
 
-[sub_resource type="RectangleShape2D" id="Box_1040x48"]
-size = Vector2(1040, 48)
+[sub_resource type="RectangleShape2D" id="Box_1056x64"]
+size = Vector2(1056, 64)
 
-[sub_resource type="RectangleShape2D" id="Box_1040x192"]
-size = Vector2(1040, 192)
+[sub_resource type="RectangleShape2D" id="Box_1056x192"]
+size = Vector2(1056, 192)
 
 [node name="Floor" type="Sprite2D"]
 z_index = -2
 texture_filter = 1
 texture = ExtResource("1_floor")
 centered = false
-metadata/ground_inputs = "4f7b23d293f0c010"
+metadata/ground_inputs = "f8107277df0ed5b7"
 
 [node name="Detail" type="Sprite2D" parent="."]
 texture_filter = 1
@@ -62,20 +62,20 @@ centered = false
 metadata/ground_art = "res://art/grounds/castle_wax/castle_wax_ground_under@2x.png"
 
 [node name="W1" type="CollisionShape2D" parent="Walls"]
-position = Vector2(520, 96)
-shape = SubResource("Box_1040x192")
+position = Vector2(528, 96)
+shape = SubResource("Box_1056x192")
 
 [node name="W2" type="CollisionShape2D" parent="Walls"]
-position = Vector2(8, 356)
-shape = SubResource("Box_16x328")
+position = Vector2(16, 352)
+shape = SubResource("Box_32x320")
 
 [node name="W3" type="CollisionShape2D" parent="Walls"]
 position = Vector2(564, 204)
 shape = SubResource("Box_152x24")
 
 [node name="W4" type="CollisionShape2D" parent="Walls"]
-position = Vector2(1032, 356)
-shape = SubResource("Box_16x328")
+position = Vector2(1040, 352)
+shape = SubResource("Box_32x320")
 
 [node name="W5" type="CollisionShape2D" parent="Walls"]
 position = Vector2(560, 228)
@@ -90,5 +90,5 @@ position = Vector2(560, 272)
 shape = SubResource("Box_256x16")
 
 [node name="W8" type="CollisionShape2D" parent="Walls"]
-position = Vector2(520, 544)
-shape = SubResource("Box_1040x48")
+position = Vector2(528, 544)
+shape = SubResource("Box_1056x64")

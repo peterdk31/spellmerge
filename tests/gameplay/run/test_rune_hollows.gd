@@ -21,6 +21,9 @@ func test_the_crypt_s_kind_table_places_its_hollows() -> void:
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.run_shapes(crypt)
 	for rules: MapRules in crypt.biomes:
+		# The run ends in its last place, the wizard's castle: it is not a place to look for runes in.
+		if rules.level_id() == crypt.world.last_level:
+			continue
 		var line: KindRule = null
 		for rule: KindRule in rules.kinds:
 			if rule.kind == HOLLOW:

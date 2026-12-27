@@ -12,8 +12,9 @@
 script = ExtResource("base")
 id = &"castle_cupboard"
 display_name = "The Broom Cupboard"
-biome = &"castle_cupboard"
+biome = &"castle"
 kinds = Array[StringName]([&"rest"])
+depth_from = 0.5
 scene = ExtResource("scene")
 music = ExtResource("music")
 ambience = ExtResource("ambience")

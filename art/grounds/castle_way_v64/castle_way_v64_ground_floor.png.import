@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://du20kho4mw6m"
-path="res://.godot/imported/lip_kitchen@2x.png-d7aaa02ba7389024c7da6cccc873b4c8.ctex"
+uid="uid://mxeg7et8ched"
+path="res://.godot/imported/castle_way_v64_ground_floor.png-d893c2f986483ed9a07fd4354fc5f1e0.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/castle/wall/lip_kitchen@2x.png"
-dest_files=["res://.godot/imported/lip_kitchen@2x.png-d7aaa02ba7389024c7da6cccc873b4c8.ctex"]
+source_file="res://art/grounds/castle_way_v64/castle_way_v64_ground_floor.png"
+dest_files=["res://.godot/imported/castle_way_v64_ground_floor.png-d893c2f986483ed9a07fd4354fc5f1e0.ctex"]
 
 [params]
 

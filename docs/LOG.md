@@ -15,6 +15,12 @@ On the web four of the castle's rooms drew more calls a frame than their limits.
 
 Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
 
+## 2026-12-27: The wizard's castle ends the chamber runs too
+
+The castle is the chamber runs' fifth and last level, with the ending after it (docs/milestones/wizards-castle.md, "In the chamber runs"): eleven rows, its bosses in their order, and three rows of two doors between them, so its six fight rooms come once each. The four levels before it are exactly as hard as they were. What the two kinds of run share of it is written once (`content/runs/castle/`).
+
+A foe's death lasts as long as its picture, so a test that only ticks never wins a room by emptying health: it calls `die`.
+
 ## 2026-12-27: The wizard's castle is in every run
 
 The castle is the world run's fifth place and always the last (docs/milestones/wizards-castle.md, "CS8c as built"): the doorstep, then thirteen rooms in a fixed order, six of them fights in the dark. Its rooms got real doorways, its own ways between them and a shop of its own, the Lost Property. 200 worlds counted: every one made, with the whole castle, no room twice. Computer players won whole runs the straight way in 28 minutes (four), 41 (two) and 72 (one), 7 of them in the castle, and in 80 exploring (two), 11 of them in the castle; the ending is a minute more. Making a world takes 1.7 s for 1.5, while the hub stands: a place measures only the rooms it may hold.

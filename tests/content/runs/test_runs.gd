@@ -84,7 +84,8 @@ func test_every_run_goes_on_to_the_lost_shore() -> void:
 		check(rules.biome_templates(content, shapes, &"boss", 1).any(func(room: RoomBase) -> bool: return room.id == &"boss_castaway"), "%s: its boss's hall" % id)
 		if played.is_chambers():
 			check(played.chambers[2].mini_boss_row > 0, "%s: a mini boss halfway" % id)
-			check_equal(rules.scale_depth, played.chambers[0].rows * played.chambers.size() - 1, "%s: the scaling ends at the last boss" % id)
+			var rows: int = played.chambers.reduce(func(sum: int, level: ChamberRules) -> int: return sum + level.rows, 0)
+			check(played.chambers.all(func(level: ChamberRules) -> bool: return level.rules.scale_depth == rows - 1), "%s: the scaling ends at the last boss, for every level" % id)
 	for pair: Array in [[&"castaway", &"boss"], [&"fishing_rod", &"mini boss"]]:
 		check((_registry.get_resource(&"bosses", pair[0]) as EnemyBase).biomes.has(&"shore"), "%s is the beach's %s" % pair)
 
@@ -100,20 +101,20 @@ func test_the_chambers_weigh_the_castaway_by_the_players() -> void:
 				check_equal(level.row_scale(level.rows - 1, players) < 1.0, weighed, "%s, %s: its boss with %d" % [id, level.rules.level_id(), players])
 
 
-## The castle gardens are the last place of the chamber runs (docs/milestones/castle-gardens.md), with the
-## Rake halfway and the Shears in its hall, and the fourth of the world run, the Rake in its lair, before the wizard's
-## castle; every kind of room of their own but what they borrow.
+## The castle gardens are the fourth place of every run (docs/milestones/castle-gardens.md), before the wizard's castle:
+## in the chamber runs with the Rake halfway and the Shears in its hall, in the world run with the Rake in its lair; every kind of room of their own but what they borrow.
 func test_every_run_has_the_castle_gardens_fourth() -> void:
 	var content: RunContent = _registry.run_content()
 	for id: StringName in [&"crypt", &"chambers", &"chambers_long"]:
 		var played := _registry.get_resource(&"runs", id) as RunDefinition
-		check_equal(played.world_biomes(), 4 if played.is_chambers() else 5, "%s: its levels" % id)
+		check_equal(played.world_biomes(), 5, "%s: its levels" % id)
 		var rules: MapRules = played.level_rules()[3]
 		check_equal([rules.biome, rules.display_name], [&"gardens", "The Castle Gardens"], "%s: the fourth the gardens" % id)
 		if played.is_chambers():
-			check(played.chambers[-1].mini_boss_row > 0, "%s: a mini boss halfway" % id)
+			check(played.chambers[3].mini_boss_row > 0, "%s: a mini boss halfway" % id)
 		else:
-			check_equal([played.level_rules()[-1].biome, played.last_place()], [&"castle", 4], "%s: the last the wizard's castle" % id)
+			check_equal(played.last_place(), 4, "%s: the last place never moves" % id)
+		check_equal(played.level_rules()[-1].biome, &"castle", "%s: the last the wizard's castle" % id)
 		var shapes: Dictionary = _registry.run_shapes(played)
 		for pair: Array in [[&"boss", &"boss_shears"], [&"lair", &"rake_lawn"], [&"rest", &"gardens_rest"], [&"shop", &"gardens_shop"]]:
 			var stands: Array[RoomBase] = rules.biome_templates(content, shapes, pair[0], 1)

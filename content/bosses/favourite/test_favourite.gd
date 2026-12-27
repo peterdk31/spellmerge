@@ -17,7 +17,7 @@ const DT: float = 1.0 / 60.0
 const COPIES: int = 0
 ## Seconds each phase is watched for what it puts in the air: three attacks or so.
 const WATCHED: float = 12.0
-## Seconds of its second phase in which every attack of it comes round.
+## Seconds of its second phase in which every attack of its own comes round (the wizard casts nothing: no copy).
 const COPYING: float = 40.0
 
 var flow: FlowScript

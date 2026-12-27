@@ -9,7 +9,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 | Phase | Health | What it does | The opening |
 | --- | --- | --- | --- |
 | 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time | After each it shuts its eyes to be admired: 1.7 s, and every hit counts 1.25 times |
-| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it with a ring of its own behind it. Its own attacks come in pairs now | The same, 1.2 s |
+| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it with a ring of its own behind it. Most of its own attacks come in pairs now | The same, 1.2 s |
 | 3. Undone | 25 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The loose curl whirls and will not stop, and it throws everything after it; no more copying | It stumbles over its own throw: 1 s, hits count 1.25 times |
 
 **Harder towards the end** (the owner, 2026-12-27, shown that it got gentler as it broke: "His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes."). What had made it gentle: in the second phase it had one ring, one fan and one blow between copies held to 14 points each, and in the third 6 to 14 shots an attack, slow, light and thrown wide, then 1.2 s of rest. In the air there were 2.7 shots on average in his second phase, 2.4 in his first. The pictures get fuller step by step, and none is as thick as the wizard's after him ([wizard-boss.md](wizard-boss.md)).
@@ -57,7 +57,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
   Burns are not in it, and single seeds vary by half. The later phases' hits are light (about 3 each): the rise is in how many there are and how quickly they come.
 
-  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. Nothing leaves it while it is open for an attack (`test_favourite.gd`).
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. With `--casts` the walker shoots at it, so it copies: 24 s of the second phase, with two copies and the ring and the fan behind each, are walked unhit too. Nothing leaves it while it is open for an attack (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

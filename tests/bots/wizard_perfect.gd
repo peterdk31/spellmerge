@@ -8,9 +8,15 @@ extends "res://tests/bots/wizard_fight.gd"
 ## a walk through what it saw (tests/support/way_planner.gd), plays that, and plans again while somebody is still hit;
 ## then a leg of LEG ticks of it stands. With no way through it goes back some legs and plans farther. The walk found is
 ## played once more from the start and its hits counted. `--turn=` how far from him they like to stand (a row of
-## FARS), `--players=` how many walk; `--limit=` the seconds after which it gives up.
+## FARS), `--players=` how many walk; `--limit=` the seconds after which it gives up. `--casts`:
+## they cast at him all the while, so the Favourite (`--king`) has a spell of theirs to copy (alone: a group's own
+## spells hit each other).
 
 const ReaderScript := preload("res://tests/support/pattern_reader.gd")
+const GrownScript := preload("res://bench/bots/grown_builds.gd")
+## What they cast at him with `--casts`: the fighters' fan (bench/bots/bot_builds.gd), and its hand.
+const FAN: Dictionary = {"name": "fan", "staffs": [[&"dash"], [&"homing", &"plus_two", &"bolt"]]}
+const CASTS_WITH: int = 1
 const POLICIES: int = 7
 const PlannerScript := preload("res://tests/support/way_planner.gd")
 const LEG: int = 32
@@ -40,6 +46,9 @@ const KEEPS_OFF: float = 50.0
 class Walk extends FrameSource:
 	var ways := PackedInt32Array()
 	var tick: int = 0
+	## The boss its spell goes at, all the while (null: it casts nothing), and whose it is.
+	var foe: Actor = null
+	var wizard: Actor = null
 
 	func fill_frame(frame: InputFrame, _delta: float) -> void:
 		frame.clear()
@@ -48,6 +57,9 @@ class Walk extends FrameSource:
 		tick += 1
 		if step < ways.size() and ways[step] < PlannerScript.WAYS:
 			frame.set_move(Vector2.from_angle(TAU * ways[step] / PlannerScript.WAYS))
+		if is_instance_valid(foe) and is_instance_valid(wizard):
+			frame.set_aim((foe.place() - wizard.place()).normalized())
+			frame.press(CASTS_WITH)
 
 
 ## A leg of the walk that stands: the game before it, and each wizard's ways through it.
@@ -73,6 +85,7 @@ var _by: Dictionary[String, int] = {}
 ## How far his widest blow without a hollow middle reaches.
 var _all_round: float = 0.0
 var _tick_node: Node = null
+var _casts: bool = false
 
 
 func read_arg(name: String, value: String) -> void:
@@ -80,6 +93,7 @@ func read_arg(name: String, value: String) -> void:
 	match name:
 		"--limit": _limit = value.to_float()
 		"--turn": _turn = value.to_int()
+		"--casts": _casts = true
 
 
 func play() -> void:
@@ -88,6 +102,11 @@ func play() -> void:
 	for seat in _players:
 		_walks.append(Walk.new())
 		root.get_node("Frames").call("set_source", seat, _walks[seat])
+		if _casts:
+			_walks[seat].foe = _boss
+			_walks[seat].wizard = _wizards[seat]
+			if not GrownScript.grow(_wizards[seat], FAN, 0):
+				fail("P%d has no build" % (seat + 1))
 	EventBus.of(root).hit_landed.connect(_on_perfect_hit)
 	var grid: RoomGrid = _boss.projectiles.grid()
 	_planner.lay(grid, grid.place_rect(grid.place_at(_boss.place())), _wizard.footprint.radius if _wizard.footprint != null else 6.0)
@@ -132,10 +151,15 @@ func play() -> void:
 	else:
 		_restore(walk[0].before)
 		var hits: int = 0
+		var casts: Dictionary[String, int] = {}
+		EventBus.of(root).cast_left.connect(func(actor: int, staff: int) -> void:
+			if actor == _boss.id:
+				var named: String = "%d %s" % [_boss.phases.current + 1, _boss.caster.staff_of(staff).display_name]
+				casts[named] = casts.get(named, 0) + 1)
 		for leg in walk:
 			_run_ways(leg.ways, LEG, false)
 			hits += _hits.size()
-		print("played again: %d hits; his health %.0f of %.0f" % [hits, _boss.health.health, _boss.health.max_health])
+		print("played again: %d hits; his health %.0f of %.0f; his casts, by phase: %s" % [hits, _boss.health.health, _boss.health.max_health, casts])
 	_tick_node.set_physics_process(true)
 
 

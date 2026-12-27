@@ -37,6 +37,7 @@ The owner asked what makes the daily build so slow. One machine did everything o
 
 - **Side by side** (the owner: "Yes, split it up"): `build.yml` plans the release once, then builds, runs the unit tests (four machines, `TEST_SLICE`) and takes the screenshots (four, `SHOTS_SLICE`) of that same commit; `gallery` joins the pictures. Every check stays, and any failure still holds the release back.
 - **By hand** nothing changes: `build.sh` alone still does all of it; `--unchecked` leaves the two long parts out.
+- **The first run** (52125647596): 54 minutes to a finished build, everything green. The tests took 16 to 31, the build 30, but the screenshots 24 to 52: dealt in turn, the long scripts met on the same machines (`shot_boss_looks` alone takes about 20 minutes). They are now dealt by their times (`ci/build/shot-times.txt`, worked out from that run; `ci/build/deal.sh`, which deals the tests too), longest first, over five machines: about 30 minutes each, by those times.
 
 ## 2026-12-27: Flames and ice on a body are drawn alike in every run
 

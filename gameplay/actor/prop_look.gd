@@ -71,6 +71,9 @@ const LIGHTS_FROM: float = 0.4
 ## frame of the fastest camera.
 const SEEN_MARGIN: float = 256.0
 
+## Whether the layers of quiet water play (`PropLayer.calm`): Feel's, from the effects' row (`EffectsQuality.floor_shimmer`).
+static var waters_move: bool = true
+
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
 var _parts: Array[Node] = []
@@ -489,6 +492,8 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_motion_clock += delta
+	if not waters_move:
+		_hold_waters(delta)
 	_shade.step(delta, _come())
 	_rocks_for = maxf(_rocks_for - delta, 0.0)
 	var gust: Vector2 = _felt.step(delta, seen.place_seen()) if seen != null else Vector2.ZERO
@@ -516,6 +521,13 @@ func _process(delta: float) -> void:
 	_show_light()
 	# Every strip held on its last frame and the light settled: nothing moves any more.
 	set_process(moves)
+
+
+## The layers of quiet water stay on the frame they are on: their clocks fall back by what the look's ran on.
+func _hold_waters(delta: float) -> void:
+	for i in mini(_ahead.size(), shown.layers.size()):
+		if shown.layers[i] != null and shown.layers[i].calm:
+			_ahead[i] -= delta
 
 
 ## The look as it is at its clocks: its layers and its light.

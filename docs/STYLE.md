@@ -178,7 +178,7 @@ What is worked out by a shader and not painted (the owner, 2026-12-26): water, l
 - **It stands out from its ground:** on dark ground fuller, with a brighter rim; on bright ground thin (`LIQUID_CLEAR`).
 - **Art's own pixels and the material's shades,** hard-edged; where water is thin it hides less of the floor.
 
-The gardens' pond keeps the look of its own that it has.
+The fountains' healing liquid (`gameplay/feel/fountain_pool.gdshader`) heals in the same way, only more so, in every place's light: dark at its edge, a slow light rising in its middle, broad soft rings and a few bubbles, never a thin light line ("no curly lines", the owner, 2026-12-26). The gardens' pond keeps the look of its own that it has; the statue beside it pours a thin dark stream, a few strands of it in the moon's light.
 
 ## Sound
 

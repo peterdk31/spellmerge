@@ -54,6 +54,9 @@ extends Resource
 @export_range(0.1, 10.0, 0.05) var motion_seconds: float = 2.0
 @export_range(0.0, 1.0, 0.05) var motion_phase: float = 0.0
 
+## Quiet water: its frames stand still while the effects' row holds the floor's calm liquids still (Low; `PropLook.waters_move`).
+@export var calm: bool = false
+
 ## True: it is part of the body's own picture (the first layer's; a pillar's roots), so it flashes and
 ## squashes with it as it is hit. It has no motion of its own and lies among the bodies.
 @export var on_body: bool = false

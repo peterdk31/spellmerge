@@ -117,6 +117,39 @@ func test_its_light_is_added_over_the_room_light() -> void:
 	check(not bool((pool.material as ShaderMaterial).get_shader_parameter(&"glow_layer")), "the basin drawing the basin")
 
 
+func test_at_low_effects_it_comes_to_rest_and_still_sinks() -> void:
+	_bus.fountain_changed.emit(ROOM, AREA, 30.0, 30.0)
+	var pool: PoolScript = _looks.pool_of(ROOM)
+	_looks._process(FRAME)
+	check(pool.clock > 0.0 and pool.stir == 1.0, "it moves")
+	_looks.pools_move = false
+	var last: float = pool.stir
+	var frames: int = 0
+	while pool.stir > 0.0 and frames < 200:
+		_looks._process(FRAME)
+		check(pool.stir < last and last - pool.stir < 0.1, "a little calmer each frame")
+		last = pool.stir
+		frames += 1
+	check(frames >= 10, "over frames, not at once (%d)" % frames)
+	var stood: float = pool.clock
+	_bus.fountain_changed.emit(ROOM, AREA, 15.0, 30.0)
+	for i in 300:
+		_looks._process(FRAME)
+	check_equal(pool.clock, stood, "it lies still")
+	check(absf(pool.shown - 0.5) < 0.0001, "and is still drunk (%s)" % pool.shown)
+	_bus.fountain_changed.emit(ROOM + 1, AREA, 30.0, 30.0)
+	check_equal(_looks.pool_of(ROOM + 1).stir, 0.0, "one met at Low lies still from the first")
+	_looks.pools_move = true
+	_looks._process(FRAME)
+	check(pool.clock > stood, "it stirs again, from where it stood")
+
+
+func test_the_darker_its_room_the_more_light_it_gives() -> void:
+	check_equal(PoolScript.own_light_in(0.5), 1.0, "all of it in the dark")
+	check_equal(PoolScript.own_light_in(1.0), PoolScript.BY_DAY, "less by day")
+	check(PoolScript.own_light_in(0.8) < 1.0 and PoolScript.own_light_in(0.8) > PoolScript.BY_DAY, "between them in between")
+
+
 func test_it_is_hidden_where_nobody_has_seen() -> void:
 	var mask := UnseenScript.new()
 	mask.lay([AREA.grow(10.0)] as Array[Rect2])
@@ -163,11 +196,13 @@ func test_a_room_brings_its_own_basin() -> void:
 			check_equal(paint.get_shader_parameter(&"own_basin"), true, "mirrored %d: its own basin" % mirror)
 			check_equal(paint.get_shader_parameter(&"basin_art"), basin.art, "mirrored %d: the room's picture" % mirror)
 			check_equal(paint.get_shader_parameter(&"basin_turn"), float(mirror), "mirrored %d: the frame drawn for it" % mirror)
+			check_equal(paint.get_shader_parameter(&"own_light"), PoolScript.BY_DAY, "mirrored %d: in the shore's daylight" % mirror)
 	var plain := own(Node2D.new()) as Node2D
 	# The next world's room of the same number has none: its pool goes back to cut stone.
 	bus.room_built.emit(&"crypt_fountain", ROOM, plain)
 	for paint in _paints(looks.pool_of(ROOM)):
 		check_equal(paint.get_shader_parameter(&"own_basin"), false, "a room that brings none: cut stone")
+		check_equal(paint.get_shader_parameter(&"own_light"), 1.0, "and all of its light in the crypt's dark")
 
 
 func _paints(pool: PoolScript) -> Array[ShaderMaterial]:

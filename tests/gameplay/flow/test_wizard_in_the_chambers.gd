@@ -14,6 +14,10 @@ var tick: TickScript
 var events: EventBus
 var decided: Array[bool] = []
 var ended: Array[bool] = []
+var door_told_in: Array[int] = []
+## The bosses with a bar now, by actor id, and how many had one in all.
+var bars: Array[int] = []
+var bars_shown: int = 0
 var intros: int = 0
 
 
@@ -27,13 +31,22 @@ func before_each() -> void:
 	SessionRules.machine().boss_intros = 0
 	decided.clear()
 	ended.clear()
+	door_told_in.clear()
+	bars.clear()
+	bars_shown = 0
+	events.boss_shown.connect(_on_boss_shown)
+	events.boss_hidden.connect(_on_boss_hidden)
 	events.run_outcome_decided.connect(_on_decided)
 	events.run_ended.connect(_on_ended)
+	events.last_fight_door_shown.connect(_on_door)
 
 
 func after_each() -> void:
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
+	events.last_fight_door_shown.disconnect(_on_door)
+	events.boss_shown.disconnect(_on_boss_shown)
+	events.boss_hidden.disconnect(_on_boss_hidden)
 	SessionRules.machine().boss_intros = intros
 	(root.get_node("Frames") as FramesScript).hold_meta(null)
 	await commands_applied()
@@ -50,12 +63,34 @@ func _on_decided(victory: bool) -> void:
 	decided.append(victory)
 
 
+func _on_boss_shown(actor: int, _boss_name: String, _lore: String, _marks: PackedFloat32Array, _has_intro: bool) -> void:
+	bars.append(actor)
+	bars_shown += 1
+
+
+func _on_boss_hidden(actor: int) -> void:
+	bars.erase(actor)
+
+
+## The party's room each time the line at the last fight's door is asked for.
+func _on_door(standing: bool, _at: Vector2) -> void:
+	if standing:
+		door_told_in.append(flow.chamber_doors.room)
+
+
 func _on_ended(victory: bool) -> void:
 	ended.append(victory)
 
 
 func _map() -> ChamberMap:
 	return flow.biome.map as ChamberMap
+
+
+func _leads_to_the_end() -> bool:
+	for door: int in flow.chamber_doors.doors_here():
+		if _map().is_end(_map().door_to(door)):
+			return true
+	return false
 
 
 ## The party through its room's first door.
@@ -115,15 +150,21 @@ func test_the_run_is_won_as_he_falls_in_the_last_room() -> void:
 	tick.run(DT)
 	var rooms: int = 0
 	var strength: float = 0.0
+	var before_last: int = -1
 	while true:
 		rooms += 1
+		if _leads_to_the_end():
+			before_last = flow.chamber_doors.room
 		strength = _felled()
 		check_equal(decided, [] as Array[bool], "nothing won in room %d" % rooms)
 		if _map().is_end(flow.chamber_doors.room) or not _go_on():
 			break
 		# The dead go as a frame ends.
 		await tree.process_frame
+		check_equal(bars, [] as Array[int], "no bar of a boss left behind in room %d" % rooms)
 	check(_map().is_end(flow.chamber_doors.room) and rooms > 50, "walked to its end, %d rooms" % rooms)
+	check_equal(door_told_in, [before_last] as Array[int], "the line stood at the door to the Favourite, once, and at no other")
+	check(bars_shown > 0, "bosses had bars on the way: %d" % bars_shown)
 	check(not flow.ending.opened, "no ending")
 	check_equal(flow.gates.portal_room, GatherDoors.NONE, "and no portal home")
 	(flow.get_wizard(0) as Actor).health.invincible = false

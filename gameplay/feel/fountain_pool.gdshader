@@ -249,7 +249,7 @@ void fragment() {
 		}
 		if (in_liquid) {
 			float under_rim = north ? smoothstep(0.5, 3.0, -ds) : 1.0;
-			light += healing_shade(tone) * (0.16 + 0.5 * tone) * strength * cover * under_rim;
+			light += healing_shade(tone) * (0.18 + 0.42 * tone) * strength * cover * under_rim;
 			light += SHINE * bubble * 0.4 * strength * cover;
 			// A spell's light near it lies on its skin, most on the rings' crests.
 			vec2 cell = glow_cell(glow_view, at_world);

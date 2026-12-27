@@ -34,8 +34,9 @@ const COME_FRAMES: float = 12.0
 ## Frames it takes to come to rest, or to stir again, as the effects' row changes (`moving`), at 60 fps.
 const REST_FRAMES: float = 30.0
 ## How much of its own light it adds where the room's dark leaves its basin (`RoomBase.ambient`): all of it up to DARK,
-## BY_DAY of it in a room as light as it is drawn.
-const DARK: float = 0.6
+## BY_DAY of it from DAY on (a lamplit night lies between them).
+const DARK: float = 0.5
+const DAY: float = 0.75
 const BY_DAY: float = 0.42
 
 ## The pool's area (world units), and the level it holds and shows (0 dry, 1 full).
@@ -119,7 +120,7 @@ func lie_under(ambient: float) -> void:
 
 
 static func own_light_in(ambient: float) -> float:
-	return lerpf(1.0, BY_DAY, clampf(inverse_lerp(DARK, 1.0, ambient), 0.0, 1.0))
+	return lerpf(1.0, BY_DAY, clampf(inverse_lerp(DARK, DAY, ambient), 0.0, 1.0))
 
 
 ## Say where it lies and what it holds (`left` of `most`); a new pool shows its level at once.

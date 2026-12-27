@@ -119,7 +119,16 @@ var _pools: Dictionary = {}
 ## The basin each laid room with one of its own brings (`RoomBase.basin`), and how that room is laid, by room.
 var _basins: Dictionary[int, RoomBasin] = {}
 var _mirrors: Dictionary[int, int] = {}
+## How light each laid room is (`RoomBase.ambient`), by room.
+var _ambients: Dictionary[int, float] = {}
 var _registry: RegistryScript = null
+## Whether the pools move (the effects' row, `EffectsQuality.floor_shimmer`): at rest they lie as still as the floor's
+## calm liquids.
+var pools_move: bool = true:
+	set(value):
+		pools_move = value
+		for room: int in _pools:
+			(_pools[room] as FountainPoolScript).moving = value
 ## Keys by number: [at, frames come in, going, forgotten].
 var _keys: Dictionary = {}
 ## Spellmergers' stones by room: [at, frames come in, forgotten].
@@ -249,6 +258,7 @@ func _on_shelf_changed(item: int, at: Vector2, choice: Dictionary, price: int, l
 ## Room `number` was laid from the template `room_id`: its basin is kept for its pool.
 func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void:
 	var room: RoomBase = _registry.get_resource(ROOM_FOLDER, room_id) as RoomBase if _registry != null else null
+	_ambients[number] = room.ambient if room != null else 0.0
 	if room != null and room.basin != null:
 		_basins[number] = room.basin
 		_mirrors[number] = PieceShape.mirror_of(layout_root)
@@ -259,9 +269,10 @@ func _on_room_built(room_id: StringName, number: int, layout_root: Node) -> void
 		_lay_basin(number)
 
 
-## Room `room`'s pool put in the basin its room brings.
+## Room `room`'s pool put in the basin its room brings, in that room's light.
 func _lay_basin(room: int) -> void:
 	(_pools[room] as FountainPoolScript).lie_in(_basins.get(room), _mirrors.get(room, 0))
+	(_pools[room] as FountainPoolScript).lie_under(_ambients.get(room, 0.0))
 
 
 func _on_fountain_changed(room: int, area: Rect2, left: float, most: float) -> void:
@@ -276,6 +287,7 @@ func _on_fountain_changed(room: int, area: Rect2, left: float, most: float) -> v
 	if first:
 		pool = FountainPoolScript.new()
 		pool.name = "Pool%d" % room
+		pool.moving = pools_move
 		add_child(pool)
 		_pools[room] = pool
 		_lay_basin(room)

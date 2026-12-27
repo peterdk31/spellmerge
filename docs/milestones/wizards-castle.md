@@ -403,6 +403,7 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 - **The ways between** are the castle's own: short tiled ones (`castle_way_*`), a passage round a corner (`castle_passage`) and the way out onto the roof (`castle_roof_way`). Each has a small warm light, so a black room shows where its ways out are.
 - **Foes:** the castle's five, with the strays that suit it (`ember_imp`, `rime_crook`, `grave_lantern`). A fight's budget is 16. Levels step by 0.125 a place, as before.
 - **The end:** `last_ending = &"own"`. No gate opens in a run with the castle; the torn hole stays for runs without one.
+- **Nobody hangs over the hole** as the ending begins: a wizard falling into it, dashing or hovering over it, or down over it as the game stands is stood beside it, and pays nothing (`Actor.stand_off_holes`).
 - **A last place that fits nowhere** beside the fourth place has that one place made again, not the whole world (gameplay/run/README.md, "Where it finds no room"). Without it one world in 200 was not made, and the slowest took three times as long.
 
 **Counted over 200 worlds** (`tests/benchmark/last_place_worlds.gd`, seeds 0 to 49, 1000 to 1049, 2000 to 2049 and 3000 to 3049):

@@ -207,6 +207,8 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 
 **When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on any save of a guest's machine (a guest plays by none of them): its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **The world run and both chamber runs name him** (`crypt.tres`, `chambers.tres`, `chambers_long.tres` in `content/runs/`: `last_foe = &"wizard"`, `last_foe_waits = true`). He stands as strong as the room the Favourite fell in (`LastFoe.room`). `test_wizard_in_the_run.gd` plays the end of the real run: without the deed, with it, and with everybody down; `test_wizard_in_the_chambers.gd` walks a whole chamber run to his fall. The trial needs no deed.
 
+**The Favourite leaves no chest where he comes:** it would stand beside the hole through his whole fight. (Without him the ending starts as the Favourite falls, and nobody reaches it.)
+
 **What changed from the page, and why:**
 
 - **The floor says where a blow will land.** While he draws the staff back its light lies on the floor there: a part of a ring for the blade, a spot for the hammer, a whole ring for the scythe. It fills until the blow falls. It is exactly as large as the blow hurts (a test compares them), so it reads at a glance, also under three friends' spells. Its edge is drawn over the dark too, so the night hides him and never the warning.

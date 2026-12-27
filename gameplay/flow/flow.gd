@@ -4292,6 +4292,7 @@ func _clear_biome_room(room: int) -> void:
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 	var kind: RoomKind = _kind_of(room)
+	var ends: bool = _ends_the_world(room)
 	_tell_cleared(false)
 	if events != null:
 		events.room_cleared.emit(biome.map.room_templates[room], room)
@@ -4300,19 +4301,24 @@ func _clear_biome_room(room: int) -> void:
 			# in the world its biome is; Rewards grows and scales it.
 			var deeper: int = world_scaling.depth_of(biome.map.biome_of(room)) if biome.map != null else 0
 			events.room_dust_due.emit(room, kind.dust, deeper)
-		if kind != null and kind.rewards != &"":
-			# Each player's reward (connected biomes CB11): however its foes left it.
+		if kind != null and kind.rewards != &"" and not (ends and biome.map.last_foe != &""):
+			# Each player's reward (connected biomes CB11): however its foes left it. None where another boss
+			# follows (`LastFoe`): its chest would lie in the middle of that fight.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
 	if isles.open(room, projectiles.grid() if projectiles != null else null, biome.laid_set()):
 		_tell_isle_gifts(room, true)
 	_drop_keys(room)
 	_follow_joins()
-	if world_joins.joins() == 0:
-		# A run of one biome ends at its boss, one of chambers at its last level's: the portal home, or its own ending.
-		if gates.opens_home(room) and chamber_doors.may_end_in(room):
-			_end_world(room)
-	elif world_joins.last_boss_fell_in(room, life):
+	if ends:
 		_end_world(room)
+
+
+## True when the run ends in room `room`, just cleared: the world's last boss's, or in a run of one biome its boss's
+## (of chambers, its last level's).
+func _ends_the_world(room: int) -> bool:
+	if world_joins.joins() == 0:
+		return gates.opens_home(room) and chamber_doors.may_end_in(room)
+	return world_joins.last_boss_fell_in(room, life)
 
 
 ## The run's last boss fell in room `room`: the run ends here, by its own ending where its map asks for one

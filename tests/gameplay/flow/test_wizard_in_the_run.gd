@@ -25,6 +25,7 @@ var events: EventBus
 var decided: Array[bool] = []
 var ended: Array[bool] = []
 var told: Array[StringName] = []
+var chests: Array[int] = []
 
 
 func before_each() -> void:
@@ -39,6 +40,8 @@ func before_each() -> void:
 	decided.clear()
 	ended.clear()
 	told.clear()
+	chests.clear()
+	events.room_rewards_due.connect(_on_rewards_due)
 	events.last_foe_told.connect(_on_told)
 	events.run_outcome_decided.connect(_on_decided)
 	events.run_ended.connect(_on_ended)
@@ -48,6 +51,7 @@ func after_each() -> void:
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
 	events.last_foe_told.disconnect(_on_told)
+	events.room_rewards_due.disconnect(_on_rewards_due)
 	(root.get_node("Frames") as FramesScript).hold_meta(null)
 	# A run won asks for the hub: it stands before it is stopped, as the run is.
 	await commands_applied()
@@ -66,6 +70,10 @@ func _on_decided(victory: bool) -> void:
 
 func _on_told(who: StringName) -> void:
 	told.append(who)
+
+
+func _on_rewards_due(room: int, _table: StringName, _spots: PackedVector2Array) -> void:
+	chests.append(room)
 
 
 func _on_ended(victory: bool) -> void:
@@ -185,6 +193,7 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	check_equal(_downs(&"favourite"), 1, "the Favourite counts all the same")
 	var foe := flow.last_foe.body as Actor
 	check_equal(foe.data.id, FOE, "it is he")
+	check_equal(chests, [] as Array[int], "and no chest of the Favourite's lies in his fight")
 	check(is_equal_approx(_strength(foe), strength), "as strong as the Favourite was there: %s, %s" % [_strength(foe), strength])
 	for seat in 2:
 		check(flow.biome.room_rect(flow.biome.map.room_templates.find(&"wizards_room")).has_point(_wizard(seat).place()), "P%d is in the room with him" % (seat + 1))

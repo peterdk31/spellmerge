@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ceuht7vet2xwj"
-path="res://.godot/imported/shade_bush_balls@2x.png-17922bbb3453a7601917398ae8dcd74e.ctex"
+uid="uid://botbwu4uwq8gf"
+path="res://.godot/imported/thrown@2x.png-47ee5f68c3ef937eef242d303440fa03.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/gardens/lying/shade_bush_balls@2x.png"
-dest_files=["res://.godot/imported/shade_bush_balls@2x.png-17922bbb3453a7601917398ae8dcd74e.ctex"]
+source_file="res://content/props/bush_balls/thrown@2x.png"
+dest_files=["res://.godot/imported/thrown@2x.png-47ee5f68c3ef937eef242d303440fa03.ctex"]
 
 [params]
 

@@ -4,7 +4,8 @@ extends Resource
 ## shades' look, and where the light stands. Rooms of one biome share a file beside them. The light is one of:
 ##
 ## - **a sky's** (`way`, `away`): `way`'s sideways part is mirrored with the room, never its other, so what
-##   shines from the north does in every mirroring, as the rim does; `away` 0: endlessly far, so every shade falls the same way, else they fan out from it;
+##   shines from the north does in every mirroring, as the rim does; with `stays` neither is (a moon that stands over
+##   all the rooms alike); `away` 0: endlessly far, so every shade falls the same way, else they fan out from it;
 ## - **a point's**: a `Marker2D` of the group GROUP in the room's scene, where it burns (a bank of candles).
 ##   It is mirrored across with the room, never up and down: it stays in the north. With one or more (at most MOST), `way` and `away` are not used, and each
 ##   thing throws a shade away from each, the nearer light's the darker.
@@ -32,11 +33,14 @@ const ENDLESS: float = 100000.0
 @export var way: Vector2 = Vector2(0.0, 1.0)
 ## How far off a sky's light stands from the room's middle (px; 0: endlessly far).
 @export_range(0.0, 8000.0, 10.0) var away: float = 0.0
+## Whether a sky's light stays where it is however a room is mirrored: one sky over rooms whose baked light and
+## pictures are never flipped.
+@export var stays: bool = false
 
 
 ## Where a sky's light stands for a thing at `foot` in the room `box`, mirrored `across` or not.
 func sky_at(foot: Vector2, box: Rect2, across: bool = false) -> Vector2:
-	var back: Vector2 = -(way * Vector2(-1.0, 1.0) if across else way).normalized()
+	var back: Vector2 = -(way * Vector2(-1.0, 1.0) if across and not stays else way).normalized()
 	return foot + back * ENDLESS if away <= 0.0 else box.get_center() + back * away
 
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://du5kdneutrb35"
-path="res://.godot/imported/shade_statue@2x.png-9daae6c443fac9e9c8498c968532ef30.ctex"
+uid="uid://2s0pxrr6puu4"
+path="res://.godot/imported/thrown@2x.png-2127af1a0819a3446997cd797dd2bb1f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/gardens/lying/shade_statue@2x.png"
-dest_files=["res://.godot/imported/shade_statue@2x.png-9daae6c443fac9e9c8498c968532ef30.ctex"]
+source_file="res://content/props/garden_spout/thrown@2x.png"
+dest_files=["res://.godot/imported/thrown@2x.png-2127af1a0819a3446997cd797dd2bb1f.ctex"]
 
 [params]
 

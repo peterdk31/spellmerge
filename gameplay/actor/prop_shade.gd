@@ -68,7 +68,8 @@ func _put(holder: Node, look: PropStateLook, ground: Rect2, place: Vector2) -> v
 			art = body.drawing_at(place)
 			region = Rect2i(Vector2i(body.rest_frame() * body.frame_px().x, 0), body.frame_px())
 			at = body.offset
-	if node != null and node.art == art and node.region == region and node.position == at:
+	var below: float = look.casts_below / look.casts
+	if node != null and node.art == art and node.region == region and node.position == at and node.below == below:
 		return
 	var replaces: bool = node != null
 	if replaces:
@@ -79,6 +80,7 @@ func _put(holder: Node, look: PropStateLook, ground: Rect2, place: Vector2) -> v
 	node.replaces = replaces
 	node.art = art
 	node.region = region
+	node.below = below
 	node.position = at
 	node.ground = Rect2(ground.position - at, ground.size)
 	holder.add_child(node)

@@ -2,8 +2,7 @@ extends Node
 ## The long shades of the things in the rooms that name a low light (`RoomBase.shade_light`, `ShadeLight`): what
 ## stands there and casts one (`CastShade`) throws it away from the light, its ground's box or its own shape. This
 ## keeps them: a row of numbers a shade (shade_rows.gd, "A row"), its corners at its highest and the box round them.
-## Nothing is drawn here: whoever is drawn asks what lies on it (shade_field.gd). A room that names no light is the
-## castle gardens' (cast_shades.gd).
+## Nothing is drawn here: whoever is drawn asks what lies on it (shade_field.gd). A room that names no light has none.
 ##
 ## **Live:** a shade follows its node: its height as the node's look eases it; one that comes, goes with its body
 ## or is hidden fades over FADE. A fade in is done at its half and a fade out begins at its half, so where one
@@ -35,6 +34,8 @@ class Shade:
 	var row: int = -1
 	var room: RoomsScript.LitRoom = null
 	var light: Vector2 = Vector2.ZERO
+	## The way it falls when that light is endlessly far (none: away from where it stands).
+	var way: Vector2 = Vector2.ZERO
 	## Its share of the dark, of all its thing's lights'.
 	var share: float = 1.0
 	var foot: Vector2 = Vector2.ZERO
@@ -43,6 +44,8 @@ class Shade:
 	## The highest it stood: its quad is for that.
 	var full: float = 0.0
 	var shape: PicturesScript.Shape = null
+	## How much of its shape lies before its foot (`CastShade.below`).
+	var below: float = 0.0
 	## Its corners at its highest.
 	var quad: PackedVector2Array = PackedVector2Array()
 	## How far it has come (0 to 1), and whether it goes.
@@ -52,8 +55,6 @@ class Shade:
 
 var rooms: RoomsScript = RoomsScript.new()
 var pictures: PicturesScript = PicturesScript.new()
-## How many times something of a shade in a room with no light of its own changed: the gardens' are worked out again then.
-var plain_changes: int = 0
 ## How many rows were written and how many quads were put anew, all told (for tests).
 var written: int = 0
 var placed: int = 0
@@ -92,12 +93,10 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 
 ## Piece `number` of the world is laid: `room`, its layout `layout`.
 func lay(number: int, room: RoomBase, layout: Node2D) -> void:
-	if rooms.lay(number, room, layout):
-		# What stood there before its light was known, the gardens' till now.
-		plain_changes += 1
-		if is_inside_tree():
-			for node: Node in get_tree().get_nodes_in_group(CastShade.GROUP):
-				CastShade.mark(node.get_instance_id())
+	if rooms.lay(number, room, layout) and is_inside_tree():
+		# What stood there before its light was known.
+		for node: Node in get_tree().get_nodes_in_group(CastShade.GROUP):
+			CastShade.mark(node.get_instance_id())
 
 
 ## Another world: every shade and room forgotten.
@@ -143,17 +142,12 @@ func _take_changes() -> void:
 		if node != null and (node.is_queued_for_deletion() or not node.is_inside_tree()):
 			node = null
 		var room: RoomsScript.LitRoom = rooms.room_at(node.global_position) if node != null and any_lit else null
-		if room == null:
-			plain_changes += 1
-			_let_go(id)
-		elif not node.is_cast() or node.height <= 0.0:
+		if room == null or not node.is_cast() or node.height <= 0.0:
 			_let_go(id)
 		elif _of.has(id):
 			_follow(node, room)
 		else:
 			made += 1
-			# One pushed in from a room without a light was the gardens' till now.
-			plain_changes += 1
 			_begin(node, room)
 
 
@@ -164,6 +158,7 @@ func _begin(node: CastShade, room: RoomsScript.LitRoom) -> void:
 	for i in _lights_of(node, room).size():
 		var shade := Shade.new()
 		shade.shape = shape
+		shade.below = node.below if shape != null else 0.0
 		shades.append(shade)
 		_fading.append(shade)
 	_of[node.get_instance_id()] = shades
@@ -196,6 +191,7 @@ func _follow(node: CastShade, room: RoomsScript.LitRoom) -> void:
 		if moved or node.height > shade.full:
 			shade.room = room
 			shade.light = light
+			shade.way = room.way() if node.light == CastShade.NO_LIGHT else Vector2.ZERO
 			shade.share = 1.0 / maxf(foot.distance_squared_to(shade.light), 1.0) / near
 			shade.foot = foot
 			shade.ground = ground
@@ -287,8 +283,11 @@ static func quad_of(shade: Shade) -> PackedVector2Array:
 		var wider: float = 1.0 + long / maxf(shade.light.distance_to(shade.foot), 1.0)
 		var left: Vector2 = side * (shade.shape.left - 1.0)
 		var right: Vector2 = side * (shade.shape.left + shade.shape.width + 1.0)
+		var from: Vector2 = shade.foot - way * (long * shade.below + 1.0)
 		var end: Vector2 = shade.foot + way * (long + 1.0)
-		return PackedVector2Array([shade.foot + left - way, shade.foot + right - way, end + right * wider, end + left * wider])
+		return PackedVector2Array([from + left, from + right, end + right * wider, end + left * wider])
+	if shade.way != Vector2.ZERO:
+		return swept(shade.ground, shade.way, long)
 	if shade.ground.has_point(shade.light):
 		# The light stands on it: it throws none.
 		return PackedVector2Array([shade.foot, shade.foot, shade.foot, shade.foot])
@@ -301,9 +300,31 @@ static func quad_of(shade: Shade) -> PackedVector2Array:
 	return PackedVector2Array([sides[0] - spare - one, sides[1] + spare - two, sides[1] + spare + two * past, sides[0] - spare + one * past])
 
 
+## Four corners round `ground` drawn along `way`, `long` px, a px to spare: upright, or along the way where that is less.
+static func swept(ground: Rect2, way: Vector2, long: float) -> PackedVector2Array:
+	var all: Rect2 = ground.merge(Rect2(ground.position + way * long, ground.size)).grow(1.0)
+	var side: Vector2 = way.orthogonal()
+	var least := Vector2.INF
+	var most := -Vector2.INF
+	for corner: Vector2 in [ground.position, Vector2(ground.end.x, ground.position.y), ground.end, Vector2(ground.position.x, ground.end.y)]:
+		var at := Vector2(corner.dot(way), corner.dot(side))
+		least = least.min(at)
+		most = most.max(at)
+	least -= Vector2.ONE
+	most += Vector2(long + 1.0, 1.0)
+	if (most.x - least.x) * (most.y - least.y) >= all.get_area():
+		return PackedVector2Array([all.position, Vector2(all.end.x, all.position.y), all.end, Vector2(all.position.x, all.end.y)])
+	return PackedVector2Array([way * least.x + side * least.y, way * least.x + side * most.y, way * most.x + side * most.y, way * most.x + side * least.y])
+
+
 ## Which way a shape's right side lies, thrown `way`: never left, so it lies as it stands.
 static func side_of(way: Vector2) -> Vector2:
 	return Vector2(way.y, -way.x) if way.y > 0.0 else Vector2(-way.y, way.x)
+
+
+## One over how far a shade falls along one side of the world; one that hardly does, as if a hundredth of a px.
+static func one_over(fall: float) -> float:
+	return 1.0 / (fall if absf(fall) > 0.01 else 0.01)
 
 
 func _write() -> void:
@@ -322,12 +343,30 @@ func _write_row(shade: Shade) -> void:
 	var second := Vector4.ZERO
 	var third := Vector4.ZERO
 	var dark: float = smoothstep(0.0, 0.5, shade.come) * shade.share
+	var kind: float = RowsScript.KIND_BOX if shade.shape == null else RowsScript.KIND_SHAPE
+	var high: float = maxf(shade.height, 0.01)
+	# How far before its foot it begins, below 0 (shade_rows.gd, "A row").
+	var begins: float = 0.0
 	if shade.shape != null:
 		var way: Vector2 = shade.light.direction_to(shade.foot)
 		var on_page: Rect2i = shade.shape.on_page
-		first = Vector4(shade.foot.x, shade.foot.y, way.x, way.y)
+		begins = -long * shade.below
+		long -= begins
+		high *= 1.0 + shade.below
+		var from: Vector2 = shade.foot + way * begins
+		first = Vector4(from.x, from.y, way.x, way.y)
 		second = Vector4(on_page.position.x, on_page.position.y, on_page.size.x, on_page.size.y)
-		third = Vector4(shade.shape.left, shade.shape.width, long, maxf(shade.light.distance_to(shade.foot), 1.0))
+		third = Vector4(shade.shape.left, shade.shape.width, long, maxf(shade.light.distance_to(shade.foot) + begins, 1.0))
+	elif shade.way != Vector2.ZERO:
+		# Swept one way: its ground, the way across it and how far to either side it reaches, and one over how far it falls.
+		kind = RowsScript.KIND_SWEPT
+		var side: Vector2 = shade.way.orthogonal()
+		var middle: float = shade.ground.get_center().dot(side)
+		var wide: float = (absf(side.x) * shade.ground.size.x + absf(side.y) * shade.ground.size.y) * 0.5
+		var fall: Vector2 = shade.way * long
+		first = Vector4(shade.ground.position.x, shade.ground.position.y, shade.ground.end.x, shade.ground.end.y)
+		second = Vector4(side.x, side.y, middle - wide, middle + wide)
+		third = Vector4(one_over(fall.x), one_over(fall.y), long, light.soft)
 	elif not shade.ground.has_point(shade.light):
 		var sides: PackedVector2Array = sides_of(shade.ground, shade.light)
 		var ways: Array[Vector2] = []
@@ -343,11 +382,11 @@ func _write_row(shade: Shade) -> void:
 	var at: int = shade.row * RowsScript.WIDE
 	for texel: Vector4 in [
 		first, second, third,
-		Vector4(dark, light.fade, RowsScript.KIND_BOX if shade.shape == null else RowsScript.KIND_SHAPE, maxf(shade.height, 0.01)),
+		Vector4(dark, light.fade, kind, high),
 		Vector4(own.position.x, own.position.y, own.end.x, own.end.y),
 		Vector4(light.colour.r, light.colour.g, light.colour.b, light.colour.a),
 		Vector4(shade.room.box.position.x, shade.room.box.position.y, shade.room.floor_at.x, shade.room.floor_at.y),
-		Vector4(shade.room.floor_size.x, shade.room.floor_size.y, 0.0, 0.0),
+		Vector4(shade.room.floor_size.x, shade.room.floor_size.y, begins, 0.0),
 	]:
 		for k in 4:
 			rows[at + k] = texel[k]

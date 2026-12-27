@@ -196,8 +196,11 @@ func test_nothing_tells_a_sleeping_topiary() -> void:
 	var look := body.get_node(^"CreatureLook") as CreatureLook
 	var face := body.get_node(^"Face") as Face
 	check(body.seen.is_lying() and not face.visible and ring.stage() == 0, "a bush")
-	var shade := look.sprite.get_node(^"Shade") as Sprite2D
-	check(not shade.use_parent_material, "a blow that wakes it does not flash its shade")
+	var bush: PropStateLook = (load("res://content/props/bush_cone/bush_cone.tres") as PropBase).looks[0]
+	var shades: Array[Node] = body.get_children().filter(func(node: Node) -> bool: return node is CastShade)
+	check_equal(shades.size(), 1, "it throws one long shade")
+	var shade := shades[0] as CastShade
+	check(shade.is_cast() and shade.art == bush.casts_art and shade.height == bush.casts and shade.position == Vector2.ZERO, "a bush's own")
 	check(look.sprite.position.is_equal_approx(Vector2(0.0, -14.0)) and is_zero_approx(look.sprite.rotation), "it does not sway")
 	for part in look.parts():
 		if part is MomentPart and (part as MomentPart).there == MomentPart.There.UP:
@@ -207,6 +210,7 @@ func test_nothing_tells_a_sleeping_topiary() -> void:
 		_run(1)
 		ring.step(AiFixture.STEP)
 	check(face.visible and is_equal_approx(face.modulate.a, 1.0) and ring.stage() == EliteLook.STAGES, "up, it has both")
+	check(not shade.is_cast(), "and throws its own shade, no more a bush's")
 
 
 ## An elite's own scene is the same body in the simulation: only its look is another.

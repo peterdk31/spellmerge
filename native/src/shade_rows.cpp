@@ -413,7 +413,23 @@ struct Work : Slots {
 		double lies = 0.0;
 		const double from_x = px - (double)r[0];
 		const double from_y = py - (double)r[1];
-		if (kind < 0.5) {
+		if (kind < -0.5) {
+			if ((double)r[4] * way_y - (double)r[5] * way_x < SAME_WAY) {
+				return 0.0;
+			}
+			const double x0 = from_x * (double)r[8];
+			const double x1 = (px - (double)r[2]) * (double)r[8];
+			const double y0 = from_y * (double)r[9];
+			const double y1 = (py - (double)r[3]) * (double)r[9];
+			const double met = maxf(minf(x0, x1), minf(y0, y1));
+			const double left_at = minf(maxf(x0, x1), maxf(y0, y1));
+			along = maxf(met, 0.0);
+			if (met > left_at || left_at < 0.0 || along + up >= 1.0) {
+				return 0.0;
+			}
+			const double side = px * (double)r[4] + py * (double)r[5];
+			lies = minf(minf(side - (double)r[6], (double)r[7] - side) / maxf((double)r[11] * along * (double)r[10], 1.5), 1.0);
+		} else if (kind < 0.5) {
 			const double ray_x = px - (double)r[8];
 			const double ray_y = py - (double)r[9];
 			const double off = std::sqrt(ray_x * ray_x + ray_y * ray_y);
@@ -464,6 +480,8 @@ struct Work : Slots {
 		const double begins = r[30];
 		if (begins > 0.0) {
 			lies *= smooth((along * (double)r[10] / begins - 0.35) / 0.65);
+		} else if (along * (double)r[10] < -begins) {
+			return 0.0;
 		}
 		return lies * (double)r[12] * (1.0 - (double)r[13] * clampf(along, 0.0, 1.0));
 	}

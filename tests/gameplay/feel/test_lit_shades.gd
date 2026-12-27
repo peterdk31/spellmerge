@@ -6,7 +6,6 @@ extends "res://tests/support/suite.gd"
 
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
-const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const STONE: Texture2D = preload("res://content/props/tombstone_ring/intact@2x.png")
 
 var _shades: LitShadesScript = null
@@ -82,46 +81,22 @@ func _number(shade: LitShadesScript.Shade, at: int) -> float:
 	return _shades.rows[shade.row * LitShadesScript.RowsScript.WIDE + at]
 
 
-func test_a_room_with_a_light_has_its_own_shades_and_the_others_the_gardens() -> void:
-	var gardens := CastShadesScript.new()
-	gardens.lit = _shades
-	root.add_child(gardens)
-	own(gardens)
+func test_a_thing_throws_a_shade_only_where_a_light_is_named() -> void:
 	var thing := _thing(Vector2(100, 100))
 	_shades.step(0.1)
-	gardens.step()
-	check(_shades.count() == 0 and not gardens.drawn.is_empty(), "no room has a light: the gardens' sun")
+	check_equal(_shades.count(), 0, "no room has a light")
 	_lay(_light())
 	_shades.step(0.1)
-	gardens.step()
-	check(_shades.count() == 1 and gardens.drawn.is_empty(), "its room is laid with a light: its own")
-	var other := _thing(Vector2(900, 100))
+	check_equal(_shades.count(), 1, "its room is laid with one")
+	_thing(Vector2(900, 100))
 	_shades.step(0.1)
-	gardens.step()
-	check(_shades.count() == 1 and gardens.drawn.size() >= 4, "one in a room without a light: the gardens'")
-	var before: int = _shades.plain_changes
-	thing.height = 20.0
-	_shades.step(0.1)
-	check_equal(_shades.plain_changes, before, "a change in a lit room is none of the gardens'")
-	other.height = 20.0
-	_shades.step(0.1)
-	check(_shades.plain_changes > before, "one outside is")
-
-
-func test_a_thing_pushed_out_of_the_light_has_the_gardens_shade_again() -> void:
-	var gardens := CastShadesScript.new()
-	gardens.lit = _shades
-	root.add_child(gardens)
-	own(gardens)
-	_lay(_light())
-	var thing := _thing(Vector2(100, 100))
-	for x: float in [100.0, 900.0, 100.0]:
+	check_equal(_shades.count(), 1, "one in a room without a light: none")
+	for x: float in [900.0, 100.0, 900.0]:
 		thing.position.x = x
 		thing.force_update_transform()
 		for n in 10:
 			_shades.step(0.1)
-			gardens.step()
-		check_equal([_shades.count(), gardens.drawn.is_empty()], [1, true] if x < 400.0 else [0, false], "at %s: one shade, of the room it is in" % x)
+		check_equal(_shades.count(), 1 if x < 400.0 else 0, "pushed to %s: that room's" % x)
 
 
 func test_shades_run_away_from_the_light_in_every_mirroring() -> void:
@@ -169,6 +144,47 @@ func test_a_skys_way_is_mirrored_across_alone() -> void:
 			check(way.distance_to(Vector2(-1.0 if flip.x != 0 else 1.0, 1.0).normalized()) < 0.02, "%s, %s off: south, its sideways part mirrored (%s)" % [flip, away, way])
 			thing.free()
 			_shades.step(0.1)
+
+
+func test_a_way_that_stays_is_mirrored_in_no_room() -> void:
+	for flip: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+		_shades.clear()
+		var light: ShadeLight = _light()
+		light.way = Vector2(1.5, 0.5)
+		light.stays = true
+		_lay(light, [], Vector2.ZERO, flip)
+		var thing := _thing(Vector2(200, 150))
+		_shades.step(0.1)
+		check(_of(thing).way.is_equal_approx(light.way.normalized()), "%s: the one moon over all rooms (%s)" % [flip, _of(thing).way])
+		thing.free()
+		_shades.step(0.1)
+
+
+## Under an endless light every shade is the same wherever it lies: its box, carried along the ground by its height.
+func test_an_endless_lights_shade_is_its_box_carried_along() -> void:
+	var light: ShadeLight = _light()
+	light.way = Vector2(1.5, 0.5)
+	light.long = Vector2(1.5, 0.5).length()
+	light.stays = true
+	_lay(light)
+	var near := _thing(Vector2(60, 60), 24.0)
+	var far := _thing(Vector2(260, 200), 24.0)
+	_shades.step(0.1)
+	var one: PackedVector2Array = _of(near).quad
+	var two: PackedVector2Array = _of(far).quad
+	for n in 4:
+		check((one[n] - near.position).distance_to(two[n] - far.position) < 0.01, "the same in both places")
+	for corner: Vector2 in [Vector2(-9.9, -9.9), Vector2(9.9, -9.9), Vector2(9.9, -0.1), Vector2(-9.9, -0.1)]:
+		check(Geometry2D.is_point_in_polygon(near.position + corner + Vector2(1.5, 0.5) * 24.0, one), "its top's shade is in the quad (%s)" % corner)
+
+
+func test_a_shape_that_lies_under_its_foot_too_begins_before_it() -> void:
+	_lay(_light())
+	var thing := _thing(Vector2(100, 100), 40.0, STONE)
+	thing.below = 0.25
+	_shades.step(0.1)
+	var quad: PackedVector2Array = _of(thing).quad
+	check(minf(quad[0].y, quad[1].y) <= 100.0 - 20.0 + 0.01, "a quarter of its height, twice as long on the ground (%s)" % quad)
 
 
 func test_a_light_of_its_own_moves_its_shade_alone() -> void:
@@ -356,12 +372,11 @@ func test_a_scenes_sprite_casts_its_own() -> void:
 	check_equal(sprite.position + shade.position * sprite.scale, Vector2(100, 100 + ArtDetail.size_of(STONE).y * 0.5), "from its foot")
 
 
-## A room that names no light has the castle gardens' sun: only the gardens' rooms may have things that cast
-## a shade and no light of their own.
+## Nothing throws a shade in a room that names no light: a thing made to would stand there without one.
 func test_every_room_with_a_live_shade_has_its_light() -> void:
 	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):
 		var room := root.get_node("Registry").call("get_resource", &"rooms", id) as RoomBase
-		if room == null or room.shade_light != null or room.scene == null or room.resource_path.contains("/gardens/"):
+		if room == null or room.shade_light != null or room.scene == null:
 			continue
 		var layout: Node = room.build()
 		for node: Node in layout.find_children("*", "", true, false):

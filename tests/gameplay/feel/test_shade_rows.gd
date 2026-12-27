@@ -61,9 +61,9 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 	check(_rows.use_native(true), "the kernel knows the script")
 	var plain_bodies := BodyShadesScript.new(plain)
 	_w.lay(0, Vector2.ZERO, [Vector2(60, 20), Vector2(330, 40)] as Array[Vector2], 2.3)
-	_w.lay(1, Vector2(400, 0), [] as Array[Vector2])
+	_w.lay(1, Vector2(400, 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5))
 	for n in 14:
-		_w.thing(Vector2(30 + 53 * n, 60 + 37 * (n % 6)), 20.0 + 3.0 * n, ShadeWorld.STONE if n % 2 == 0 else null)
+		_w.thing(Vector2(30 + 53 * n, 60 + 37 * (n % 6)), 20.0 + 3.0 * n, ShadeWorld.STONE if n % 2 == 0 else null, 0.3 if n % 4 == 0 else 0.0)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 11
 	var foes: Array[Actor] = []
@@ -164,6 +164,38 @@ func test_what_stands_in_a_shade_is_dark_up_to_where_it_reaches() -> void:
 	check(ShadeWorld.dark_at(_rows, Vector2(100, 140), 14.0, SOUTH) > 0.2, "and it as high as the shade there")
 	check_equal(ShadeWorld.dark_at(_rows, Vector2(100, 140), 23.0, SOUTH), 0.0, "over it, light")
 	check_equal(ShadeWorld.dark_at(_rows, Vector2(100, 190), 0.0, SOUTH), 0.0, "past its end too")
+
+
+## Under a light endlessly far a box's shade is its ground drawn along the light's way, so that a row's end is one
+## straight line (the gardens' hedges), and it reaches as high as the light's edge passes there.
+func test_a_box_under_the_moon_shades_what_its_ground_is_drawn_over() -> void:
+	var fall := Vector2(1.5, 0.5)
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], fall.length(), fall)
+	# Two hedges in a row, 30 high.
+	for x: float in [100.0, 124.0]:
+		_w.thing(Vector2(x, 100), 30.0)
+	_step(40)
+	var way: Vector2 = fall.normalized()
+	var wrong: PackedStringArray = []
+	for y in range(80, 130, 3):
+		for x in range(80, 200, 3):
+			for height: float in [0.0, 12.0]:
+				var at := Vector2(x + 0.4, y + 0.3)
+				var due: bool = false
+				for k in 601:
+					var from: Vector2 = at - fall * (30.0 - height) * (k / 600.0)
+					due = due or Rect2(88, 92, 48, 8).has_point(from)
+				# (An edge is a px and a half soft: clear of it.)
+				var dark: float = ShadeWorld.dark_at(_rows, at, height, way)
+				var clear: bool = true
+				for off: Vector2 in [Vector2(3, 0), Vector2(-3, 0), Vector2(0, 3), Vector2(0, -3)]:
+					var beside: bool = false
+					for k in 601:
+						beside = beside or Rect2(88, 92, 48, 8).has_point(at + off - fall * (30.0 - height) * (k / 600.0))
+					clear = clear and beside == due
+				if clear and (dark > 0.9) != due:
+					wrong.append("%s, %s up: %.2f" % [at, height, dark])
+	check(wrong.is_empty(), "the shade of the row is its ground drawn along the way: %s" % ", ".join(wrong.slice(0, 6)))
 
 
 func test_a_body_never_stands_in_its_own_shade() -> void:

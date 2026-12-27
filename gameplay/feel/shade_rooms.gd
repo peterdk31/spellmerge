@@ -43,6 +43,11 @@ class LitRoom:
 	var floor_at: Vector2i = Vector2i.ZERO
 	var floor_size: Vector2i = Vector2i.ZERO
 
+	## The way every shade falls in it (its light endlessly far), or none: each falls away from where its lights stand.
+	func way() -> Vector2:
+		var foot: Vector2 = box.get_center()
+		return light.sky_at(foot, box, across).direction_to(foot) if points.is_empty() and light.away <= 0.0 else Vector2.ZERO
+
 	## Where its lights stand for a thing at `foot`.
 	func lights_for(foot: Vector2) -> PackedVector2Array:
 		return points if not points.is_empty() else PackedVector2Array([light.sky_at(foot, box, across)])

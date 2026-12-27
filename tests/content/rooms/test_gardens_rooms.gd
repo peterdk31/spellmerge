@@ -1,28 +1,18 @@
 extends "res://tests/support/suite.gd"
 ## The castle gardens' rooms (docs/milestones/castle-gardens.md, CG3), found by their biome: what lies there
-## is baked into the floor, every shade starts at the thing that casts it, no two shades darken one place
-## twice, nobody starts inside what stands there, and a hedge of any length is one kind of hedge. Each template's own rules are
+## is baked into the floor, the moon throws every shade live, nobody starts inside what stands there, and a hedge of any length is one kind of hedge. Each template's own rules are
 ## test_room_sockets.gd's, test_template_layout.gd's and test_template_art.gd's.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
-const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const WatchersScript := preload("res://gameplay/feel/window_watchers.gd")
 const BIOME: StringName = &"gardens"
 const HEDGES: Array[StringName] = [&"hedge", &"hedge_wide", &"hedge_long", &"hedge_ladder"]
-## Each shade picture and the prop it is of.
-const SHADES: Dictionary[String, StringName] = {
-	"shade_statue": &"garden_statue", "shade_lamp": &"garden_lamp", "shade_bush_cone": &"bush_cone", "shade_bush_balls": &"bush_balls",
-	"shade_spout": &"garden_spout", "shade_bush_cone_2": &"bush_cone", "shade_bush_cone_3": &"bush_cone",
-}
-## The shades drawn for a whole rank: how many stand in it, `RANK` apart, the picture in their middle.
-const RANKS: Dictionary[String, int] = {"shade_bush_cone_2": 2, "shade_bush_cone_3": 3}
-const RANK: float = 44.0
-## The one that is a dead lamp's too: gone out, it stands where a lit one would.
-const DEAD_LAMP: StringName = &"garden_lamp_dead"
+## What stands there and throws none: under no height of its own to speak of, or a floor's.
+const THROWS_NONE: Array[StringName] = [&"garden_bench", &"garden_pond"]
 ## What falls or grows over a room's floor and is kept on it (`FloorBake.ON_FLOOR`), by how its picture's name begins.
-const FALLS: Array[String] = ["shade_", "lamp_light", "window_", "dew", "thicket"]
+const FALLS: Array[String] = ["lamp_light", "window_", "dew", "thicket"]
 ## The window pictures the wizard's shadow stands in (gameplay/feel/window_watcher.gd).
 const HIS_WINDOWS: Array[String] = ["window_great", "window_great_short"]
 ## How much of a window's light on the floor a room may keep the players from seeing him by, at most (a share).
@@ -85,8 +75,8 @@ func test_the_rake_leaves_its_lines_on_the_gravel_alone() -> void:
 				check(gravel.any(func(walk: Rect2) -> bool: return walk.encloses(at)), "%s: %s at %s lies on gravel" % [room.id, thing.name, at])
 
 
-## No shade nor light falls, and nothing grows, on the void beside the floor: the bake keeps it on (`FloorBake.ON_FLOOR`).
-func test_every_shade_and_light_stays_on_the_floor() -> void:
+## No light falls, and nothing grows, on the void beside the floor: the bake keeps it on (`FloorBake.ON_FLOOR`).
+func test_every_light_stays_on_the_floor() -> void:
 	for room in _rooms():
 		for thing: Sprite2D in BakeScript.lying(own(room.build())):
 			var falls: bool = FALLS.any(func(begins: String) -> bool: return _picture(thing).begins_with(begins))
@@ -179,59 +169,30 @@ func _doorways(biome: StringName, kind: StringName) -> Array[String]:
 	return out
 
 
-## Every way a room is laid (`PieceShape.MIRRORINGS`): the sun never turns, so what lies clear one way may not another.
-## Two baked pictures over each other would darken the ground, or draw the rake's lines, twice, and so would a
-## hedge's live shade (`CastShade`) over a baked one.
-func test_no_shade_and_no_rakes_lines_lie_over_another() -> void:
+## Every way a room is laid (`PieceShape.MIRRORINGS`): two pictures over each other would draw the rake's lines twice.
+func test_no_rakes_lines_lie_over_another() -> void:
 	for room in _rooms():
 		var lying: Array[Sprite2D] = BakeScript.lying(own(room.build()))
-		var places: RoomPlaces = room.places()
 		var shape: PieceShape = PieceShape.of_room(room)
 		for mirror in PieceShape.MIRRORINGS:
-			for kind: String in ["shade_", "rake"]:
-				var taken: Dictionary[Vector2i, String] = {}
-				var twice: Dictionary[String, int] = {}
-				if kind == "shade_":
-					_take_live_shades(places.placed_in(Vector2.ZERO, mirror, shape.size), shape.size, taken)
-				for thing: Sprite2D in lying:
-					if not _picture(thing).begins_with(kind):
-						continue
-					var image: Image = _image(thing.texture)
-					# A mirrored piece moves what lies by its picture's middle and never flips it.
-					var corner := Vector2i(shape.flip_rect(Rect2(thing.position, Vector2.ZERO), mirror).position * 2.0) - image.get_size() / 2
-					for y in image.get_height():
-						for x in image.get_width():
-							if image.get_pixel(x, y).a == 0.0:
-								continue
-							var at: Vector2i = corner + Vector2i(x, y)
-							if taken.has(at):
-								var pair: String = "%s over %s" % [thing.name, taken[at]]
-								twice[pair] = twice.get(pair, 0) + 1
-							taken[at] = thing.name
-				check_equal(twice, {} as Dictionary[String, int], "%s, mirrored %d: each %s alone on its ground" % [room.id, mirror, kind])
-
-
-## The art pixels (half a unit each) the tall hedges of `places` shade put into `taken`.
-func _take_live_shades(places: RoomPlaces, size: Vector2, taken: Dictionary[Vector2i, String]) -> void:
-	var grounds: Array[Rect2] = []
-	var heights := PackedFloat32Array()
-	for i in places.placed.size():
-		var prop := places.placed[i] as PropBase
-		var state: StringName = places.starts_in(i)
-		if prop != null and state == &"" and prop.states != null:
-			state = prop.states.list[0].state_id
-		if prop != null and prop.look_of(state) != null and prop.look_of(state).casts > 0.0:
-			grounds.append(Rect2(places.placed_at[i] + prop.ground_rect().position, prop.ground_rect().size))
-			heights.append(prop.look_of(state).casts)
-	var pieces: PackedVector2Array = CastShadesScript.pieces(grounds, heights)
-	for at in range(0, pieces.size(), 4):
-		# Upright bands (`CastShades.pieces`): along each row of pixels, from its left edge to its right.
-		for y in range(ceili(pieces[at].y * 2.0 - 0.5), ceili(pieces[at + 2].y * 2.0 - 0.5)):
-			var share: float = inverse_lerp(pieces[at].y, pieces[at + 2].y, (y + 0.5) * 0.5)
-			var from: float = lerpf(pieces[at].x, pieces[at + 3].x, share)
-			var to: float = lerpf(pieces[at + 1].x, pieces[at + 2].x, share)
-			for x in range(ceili(from * 2.0 - 0.5), ceili(to * 2.0 - 0.5)):
-				taken[Vector2i(x, y)] = "a live shade"
+			var taken: Dictionary[Vector2i, String] = {}
+			var twice: Dictionary[String, int] = {}
+			for thing: Sprite2D in lying:
+				if not _picture(thing).begins_with("rake"):
+					continue
+				var image: Image = _image(thing.texture)
+				# A mirrored piece moves what lies by its picture's middle and never flips it.
+				var corner := Vector2i(shape.flip_rect(Rect2(thing.position, Vector2.ZERO), mirror).position * 2.0) - image.get_size() / 2
+				for y in image.get_height():
+					for x in image.get_width():
+						if image.get_pixel(x, y).a == 0.0:
+							continue
+						var at: Vector2i = corner + Vector2i(x, y)
+						if taken.has(at):
+							var pair: String = "%s over %s" % [thing.name, taken[at]]
+							twice[pair] = twice.get(pair, 0) + 1
+						taken[at] = thing.name
+			check_equal(twice, {} as Dictionary[String, int], "%s, mirrored %d: each alone on its ground" % [room.id, mirror])
 
 
 var _images: Dictionary[Texture2D, Image] = {}
@@ -244,34 +205,28 @@ func _image(texture: Texture2D) -> Image:
 	return _images[texture]
 
 
-func test_every_shade_starts_at_what_casts_it_and_everything_that_stands_casts_one() -> void:
+## One moon over all the gardens (the owner, 2026-12-26: "Wouldn't shadows just come naturally and work dynamically?"):
+## every shade is thrown live from it, none is baked into a floor, or a body would walk lit through a dark one.
+func test_the_moon_throws_every_shade_and_none_is_baked() -> void:
+	var moon: ShadeLight = null
+	var thrown: Dictionary[StringName, int] = {}
 	for room in _rooms():
-		var places: RoomPlaces = room.places()
-		var props: Array[Resource] = places.placed_of(PropBase)
-		var at: PackedVector2Array = places.placed_at_of(PropBase)
-		var casting: Dictionary[int, int] = {}
+		moon = room.shade_light if moon == null else moon
+		check(room.shade_light != null and room.shade_light == moon, "%s: the gardens' moon lights it" % room.id)
 		for thing: Sprite2D in BakeScript.lying(own(room.build())):
-			var picture: String = _picture(thing)
-			if not picture.begins_with("shade_"):
-				continue
-			var id: StringName = SHADES.get(picture, &"")
-			var rank: int = RANKS.get(picture, 1)
-			for k in rank:
-				var foot: Vector2 = thing.position + Vector2((k - (rank - 1) * 0.5) * RANK, 0.0)
-				var found: int = -1
-				for i in props.size():
-					if _lamp_or(props[i] as PropBase) == id and at[i].distance_to(foot) < 1.0:
-						found = i
-				check(found >= 0, "%s: a %s stands where %s starts, at %s" % [room.id, id, picture, foot])
-				casting[found] = casting.get(found, 0) + 1
-		for i in props.size():
-			if SHADES.values().has(_lamp_or(props[i] as PropBase)):
-				check_equal(casting.get(i, 0), 1, "%s: the %s at %s casts one shade" % [room.id, (props[i] as PropBase).id, at[i]])
-
-
-## What `prop` is, a dead lamp being a lamp.
-func _lamp_or(prop: PropBase) -> StringName:
-	return &"garden_lamp" if prop.id == DEAD_LAMP else prop.id
+			check(not _picture(thing).contains("shade"), "%s: %s is a shade in the floor" % [room.id, thing.name])
+		for item: Resource in room.places().placed_of(PropBase):
+			var prop := item as PropBase
+			var casts: bool = prop.looks.any(func(look: PropStateLook) -> bool: return look != null and look.casts > 0.0)
+			if casts:
+				thrown[prop.id] = thrown.get(prop.id, 0) + 1
+			elif prop.blocks_light:
+				check(THROWS_NONE.has(prop.id), "%s: the %s stands in the moon and throws no shade" % [room.id, prop.id])
+	if moon == null:
+		return
+	check(moon.stays and moon.away == 0.0, "it stands in the west however a room is mirrored, endlessly far")
+	for id: StringName in [&"garden_statue", &"garden_lamp", &"garden_lamp_dead", &"garden_spout", &"bush_cone", &"bush_balls", &"hedge", &"hedge_wide", &"hedge_long", &"hedge_ladder"]:
+		check(thrown.get(id, 0) > 0, "a %s throws one" % id)
 
 
 ## The owner's picks of 2026-12-25 (docs/milestones/castle-gardens.md, "He is watching"): the castle's lit windows lie

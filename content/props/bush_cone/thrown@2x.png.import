@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dr8ada7ev37wa"
-path="res://.godot/imported/shade_bush_cone_3@2x.png-8419450020bcbde84e4c1dfbf69c530b.ctex"
+uid="uid://drjattrkfvdqc"
+path="res://.godot/imported/thrown@2x.png-326c41beb9d42aa0d9a4e5bedd33e6bc.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/gardens/lying/shade_bush_cone_3@2x.png"
-dest_files=["res://.godot/imported/shade_bush_cone_3@2x.png-8419450020bcbde84e4c1dfbf69c530b.ctex"]
+source_file="res://content/props/bush_cone/thrown@2x.png"
+dest_files=["res://.godot/imported/thrown@2x.png-326c41beb9d42aa0d9a4e5bedd33e6bc.ctex"]
 
 [params]
 

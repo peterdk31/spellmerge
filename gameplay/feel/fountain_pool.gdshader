@@ -161,6 +161,8 @@ float bubbles(vec2 q, vec2 s_centre, vec2 s_half, float f) {
 		vec2 off = q - floor((spot + vec2(0.0, 3.5 - 3.5 * grown)) * 2.0) * 0.5;
 		// Fewer and smaller as it is drunk.
 		float size = clamp(f * float(BUBBLES) * 1.15 - n, 0.0, 1.0) * (1.0 + 0.25 * hash(n + 61.0));
+		// A small one is faint, the same as it rises and as it opens.
+		float seen = smoothstep(0.0, 0.5, size);
 		float radius = (0.6 + 2.2 * grown) * size;
 		float far = length(off);
 		float shine = 0.0;
@@ -168,13 +170,13 @@ float bubbles(vec2 q, vec2 s_centre, vec2 s_half, float f) {
 			shine = length(off + 0.34 * radius) < 0.45 * radius ? 1.0 : (off.x * 0.6 + off.y * 0.8 > 0.35 * radius ? 0.12 : 0.4);
 		}
 		if (life < 0.72) {
-			found = max(found, shine * min(life * 9.0, 1.0));
+			found = max(found, shine * min(life * 9.0, 1.0) * seen);
 		} else {
 			float open = (life - 0.72) / 0.28;
 			float front = radius + 4.0 * size * open;
 			float wide = 1.0 - smoothstep(0.2, 2.8, abs(length(off * vec2(1.0, 1.0 + 0.3 * open)) - front));
 			float inside = far < radius ? mix(shine, 0.4, smoothstep(0.0, 0.2, open)) * max(1.0 - 3.0 * open, 0.0) : 0.0;
-			found = max(found, max(0.32 * wide * (1.0 - open) * min(open * 5.0, 1.0), inside) * smoothstep(0.0, 0.5, size));
+			found = max(found, max(0.32 * wide * (1.0 - open) * min(open * 5.0, 1.0), inside) * seen);
 		}
 	}
 	return found;

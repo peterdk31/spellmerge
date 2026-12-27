@@ -108,6 +108,14 @@ func test_it_fades_out_with_its_world_and_is_kept_through_a_restore() -> void:
 	check(pool.is_queued_for_deletion(), "its node freed")
 
 
+func test_a_small_bubble_is_as_faint_rising_as_opening() -> void:
+	# Else a small one loses most of its light in the one frame it opens in.
+	_bus.fountain_changed.emit(ROOM, AREA, 30.0, 30.0)
+	var code: String = _paints(_looks.pool_of(ROOM))[0].shader.code
+	var stages: String = code.get_slice("if (life < 0.72) {", 1).get_slice("return found;", 0)
+	check_equal(stages.count("* seen);"), 2, "one fade by its size, in both stages")
+
+
 func test_its_light_is_added_over_the_room_light() -> void:
 	_bus.fountain_changed.emit(ROOM, AREA, 30.0, 30.0)
 	var pool: PoolScript = _looks.pool_of(ROOM)

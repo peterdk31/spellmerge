@@ -42,7 +42,7 @@ const MENDED: Array[StringName] = [
 	&"candelabra_draws", &"duster_whirls", &"duster_puffs", &"latchkey_runs", &"latchkey_tugs", &"knocker_hums",
 	&"snuffer_ding", &"snuffer_hood_home", &"snuffer_hood_off", &"snuffer_scrape", &"snuffer_slams", &"snuffer_bends",
 	&"crutch_heave", &"crutch_stamp", &"crutch_takes", &"crutch_shifts",
-	&"ending_lands", &"ending_shadow", &"ending_lifts", &"ending_takes", &"ending_clatters", &"ending_oops", &"ending_huh",
+	&"ending_lands", &"ending_shadow", &"ending_lifts", &"ending_takes", &"ending_clatters", &"ending_leaps", &"ending_oops", &"ending_huh",
 ]
 
 ## Feel's, set before it is added.

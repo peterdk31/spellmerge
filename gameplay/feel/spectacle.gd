@@ -268,6 +268,12 @@ var blockers: LightBlockersScript = LightBlockersScript.new()
 ## The bodies' shadows (atmosphere C; null with spell light off, or "Shadows" off once faded out),
 ## under every body. Read only.
 var shadows: BodyShadowsScript = null
+## The bodies whose picture is put away for a double (`BodyShadows.away`), handed to each shadows made; Feel's to set.
+var drawn_away: Dictionary[int, bool] = {}:
+	set(value):
+		drawn_away = value
+		if shadows != null:
+			shadows.away = value
 ## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), which
 ## the blockers and the shadows walk instead of the whole table.
 var near: NearBodiesScript = null
@@ -1696,6 +1702,7 @@ func _fit_shadows(at_once: bool) -> void:
 		shadows = BodyShadowsScript.new(MARK_Z)
 		shadows.share = _shadows_share
 		shadows.style_of = _spawn_style_of
+		shadows.away = drawn_away
 		add_child(shadows)
 		_keep_mist_last()
 	elif shadows != null and not shadows_on:

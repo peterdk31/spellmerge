@@ -11,6 +11,8 @@ extends RefCounted
 ## - **Whom he takes** (`seat`): the first of `best` (the seats, the one that dealt most first) with a wizard here. One
 ##   that leaves gives its place to the next, told again.
 ## - **It is over** when its beats are, or a seat skips it (`ending_skip_requested`): Flow sends the party home.
+## - **The farewell** (`open_with`'s `last`; docs/milestones/wizard-boss.md): after the wizard's own fall the party goes
+##   down the hole by itself. The same table from `EndingBeats.FAREWELL` on: the game stands at once, and nobody is taken.
 ## - **A snapshot** restores its members; `rebuild_derived` tells it as it stands.
 
 const EventsScript := preload("res://core/events/events.gd")
@@ -29,18 +31,21 @@ var opened: bool = false
 var ticks: int = 0
 ## Whom he takes (-1: nobody is left).
 var seat: int = -1
+## The farewell, after the wizard's own fall.
+var farewell: bool = false
 ## The seats that took part, the one that dealt most first.
 var best: PackedInt32Array = PackedInt32Array()
 ## Where the run's last boss fell (the world's pixels).
 var fell_at: Vector2 = Vector2.ZERO
 
 
-## The run's last boss fell: it opens, with the seats in `here` (a bit each).
-func open_with(here: int) -> void:
+## The run's last boss fell: it opens, with the seats in `here` (a bit each); `last`: the farewell, at `rate` ticks a second.
+func open_with(here: int, last: bool = false, rate: int = 60) -> void:
 	if opened:
 		return
 	opened = true
-	ticks = 0
+	farewell = last
+	ticks = ceili(EndingBeats.start_of(EndingBeats.FAREWELL) * float(rate)) + 1 if last else 0
 	seat = _first_of(here)
 	_tell(true)
 
@@ -77,6 +82,7 @@ func seconds(rate: int) -> float:
 func close(game: Sim) -> void:
 	var was: bool = opened
 	opened = false
+	farewell = false
 	ticks = 0
 	seat = -1
 	best = PackedInt32Array()
@@ -109,4 +115,4 @@ func _first_of(here: int) -> int:
 
 func _tell(fresh: bool) -> void:
 	if events != null:
-		events.ending_opened.emit(seat, fell_at, ticks, fresh)
+		events.ending_opened.emit(seat, fell_at, ticks, fresh, farewell)

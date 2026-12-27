@@ -1113,7 +1113,12 @@ func _set_paused(on: bool) -> void:
 	var frames: FramesScript = get_node_or_null(^"/root/Frames") as FramesScript
 	var seat: int = owner_player if owner_player >= 0 else _closing_player
 	if frames != null and not frames.hears_commands(seat):
-		get_tree().paused = on
+		var tick: Node = get_node_or_null(^"/root/Tick")
+		if tick != null:
+			# (It may hold the tree still itself, a run's world half made.)
+			tick.call(&"pause_tree", on)
+		else:
+			get_tree().paused = on
 	elif _events != null:
 		_events.pause_requested.emit(seat, 1 if on else 0)
 

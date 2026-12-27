@@ -107,6 +107,8 @@ const LAYER: int = 9
 const ACTION: StringName = &"map"
 ## World pixels a map pixel.
 const MAP_CELL: float = 16.0
+## Places' floors read in one slice of a run's start (`_read_floors`).
+const FLOORS_A_SLICE: int = 8
 ## The opening's heights (0 shut ... OPEN_STAGES open) and the frames a second it steps at.
 const OPEN_STAGES: int = 4
 const FPS: float = 12.0
@@ -162,6 +164,8 @@ var _chambers: ChamberMapLookScript = ChamberMapLookScript.new()
 ## MAP_CELL), whether it is a room, a walkway's two rooms (-1: none), a room's symbol and its shades.
 var _rects: Array[Rect2] = []
 var _floors: Array[ImageTexture] = []
+## How many of them are read (`_read_floors`).
+var _floors_read: int = 0
 ## By place, its floor thinned to each stage before whole (`thinned`: IN_STAGES - 1 of them; null until
 ## first drawn, `_thinned_floor`: a world's places are many and few are drawn thinned), and the stage its
 ## shape is drawn at (0 none ... IN_STAGES whole).
@@ -1338,6 +1342,7 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 	_laid_world = world_now
 	_rects.clear()
 	_floors.clear()
+	_floors_read = 0
 	_floors_in.clear()
 	for stage in IN_STAGES - 1:
 		_floors_in.append([])
@@ -1374,7 +1379,7 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 		_rects.append(rect)
 		_area = rect if place == 0 else _area.merge(rect)
 		_room[place] = 0 if pieces != null and pieces.is_walkway(place) else 1
-		_floors.append(floor_of(grid, place))
+		_floors.append(null)
 		for stage in IN_STAGES - 1:
 			(_floors_in[stage] as Array).append(null)
 		var kind: RoomKind = pieces.kind_of(place) if pieces != null and _room[place] != 0 else null
@@ -1398,8 +1403,20 @@ func _lay(grid: RoomGrid, places: int, world_now: int) -> void:
 	for map in _maps:
 		map.visible = false
 	_settle()
+	TreeLater.add_slice(_read_floors.bind(grid, world_now))
 	for map in _maps:
 		map.queue_redraw()
+
+
+## The next FLOORS_A_SLICE places' floors read (`floor_of`), in a run's start the slices after the one that
+## laid the map: true while there are more of the world laid then.
+func _read_floors(grid: RoomGrid, world_now: int) -> bool:
+	if world_now != _laid_world or _floors_read >= _floors.size():
+		return false
+	for n in mini(FLOORS_A_SLICE, _floors.size() - _floors_read):
+		_floors[_floors_read] = floor_of(grid, _floors_read)
+		_floors_read += 1
+	return _floors_read < _floors.size()
 
 
 ## Place `place`'s floor thinned to stage `stage` + 1 (`thinned`), made the first time it is drawn so.
@@ -1442,15 +1459,13 @@ static func floor_of(grid: RoomGrid, place: int) -> ImageTexture:
 	# White where the place's floor is (`RoomGrid.floor_mask`), clear elsewhere: its bytes written,
 	# then made one image.
 	var mask: PackedByteArray = grid.floor_mask(place, rect, w, h, MAP_CELL)
-	var data := PackedByteArray()
-	data.resize(w * h * 4)
-	var any: bool = false
-	for cell in mask.size():
-		if mask[cell] != 0:
-			var byte: int = cell * 4
-			data[byte] = 255
-			data[byte + 1] = 255
-			data[byte + 2] = 255
-			data[byte + 3] = 255
-			any = true
-	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)) if any else null
+	var cell: int = mask.find(1)
+	if cell < 0:
+		return null
+	var pixels := PackedInt32Array()
+	pixels.resize(w * h)
+	pixels.fill(0)
+	while cell >= 0:
+		pixels[cell] = -1
+		cell = mask.find(1, cell + 1)
+	return ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, pixels.to_byte_array()))

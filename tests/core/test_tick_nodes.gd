@@ -55,8 +55,8 @@ const STAND_INS: Dictionary[String, Array] = {
 ## one call: `test_the_main_thread_is_asked_in_one_place`), and say so at run time (an error from
 ## `_world_only_outside` or BiomeWorld's own check). tests/core/test_world_swaps.gd plays them in steps.
 const ON_MAIN: Dictionary[String, Array] = {
-	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then"],
-	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_place"],
+	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then", "_begin_world", "_begin_showing"],
+	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_begin_whole", "_place"],
 	"res://gameplay/flow/room_contents.gd": ["make_body"],
 	"res://gameplay/flow/far_props.gd": ["stand", "rebuild", "_free_bodies"],
 }
@@ -170,8 +170,8 @@ func _collect(folder: String, out: Array[String]) -> void:
 		_collect(folder.path_join(sub), out)
 
 
-## The main thread is asked for in one place only (`TreeLater.on_main`, Flow's `_swap_world`): the one
-## way a step changes the tree in place.
+## The main thread is asked for by Flow's world swaps only (`TreeLater.on_main`, `_swap_world`; for a run's
+## start `on_main_in_slices`, `_swap_world_in_parts`): the one way a step changes the tree in place.
 func test_the_main_thread_is_asked_in_one_place() -> void:
 	var calls: PackedStringArray = PackedStringArray()
 	for area: String in AREAS:
@@ -181,10 +181,11 @@ func test_the_main_thread_is_asked_in_one_place() -> void:
 			var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 			for at in lines.size():
 				var code: String = lines[at].get_slice("#", 0)
-				if code.contains("TreeLater.on_main("):
+				if code.contains("TreeLater.on_main(") or code.contains("TreeLater.on_main_in_slices("):
 					calls.append("%s:%d" % [path, at + 1])
-	check_equal(calls.size(), 1, "one call of TreeLater.on_main: %s" % ", ".join(calls))
-	check(calls.size() == 1 and calls[0].begins_with("res://gameplay/flow/flow.gd:"), "Flow's _swap_world")
+	check_equal(calls.size(), 2, "one call of each: %s" % ", ".join(calls))
+	for call: String in calls:
+		check(call.begins_with("res://gameplay/flow/flow.gd:"), "Flow's _swap_world or _swap_world_in_parts: %s" % call)
 
 
 ## A biome's pieces are laid and freed at a tick's boundary only (open-world OW10a): the one work

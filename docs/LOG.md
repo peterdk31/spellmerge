@@ -6,7 +6,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The one shared light is now in every room of the castle (the owner, 2026-12-27: "Yes, all four"). The Corridor, the Post Room and the Snuffer's round got a light of their own on the wall, which nobody lights: a tall broken window with the moon in it, a lamp over the letters, and the moon behind the clock. The first pictures lit the whole room, and the owner chose "New lights, but keep the dark": each is a pool that eases out, with long shades in it, and beyond it the room is as black as before, with only the eyes showing, until someone lights the candles. The candles throw shades too, and as the Snuffer covers one, its shades draw in with it. The way over the roof lies in the roof's moonlight.
 
-A room holds sixteen such lights now, not eight: the round has thirteen. The web draws as many calls a frame in these rooms as before. With 24 foes, four wizards and every candle of the round lit, the game's main thread took about 1.5 ms more a frame than without long shades there (7.8 to 9.3 ms on a cloud machine, medians of three), of which the last eight lights are about 0.5.
+A room holds sixteen such lights now, not eight: the round has thirteen. The web draws as many calls a frame in these rooms as before. With 24 foes, four wizards and every candle of the round lit, the game's main thread took about 1.4 ms more a frame than without long shades there (9.2 to 10.7 ms on a cloud machine, medians of three runs), of which the last eight lights are about 0.5.
 
 ## 2026-12-27: The benchmark measures the way into a run too
 

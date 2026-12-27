@@ -1,0 +1,133 @@
+extends "res://tests/support/suite.gd"
+## A staff that stands where it was planted and casts on under its body's next attacks (`AttackPlan.stays`, `AIStands`,
+## `Spells.stand_staff`). A small enemy made here, in a small world.
+
+const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const STEP: float = Fixture.STEP
+const FOOT := Vector2(20.0, 0.0)
+
+var fx: Fixture
+## Its casts: [staff, tick, from].
+var casts: Array[Array] = []
+var ticks: int = 0
+
+
+func before_each() -> void:
+	fx = Fixture.new(root, 1)
+	fx.projectiles.set_bounds(Rect2(0.0, 0.0, 480.0, 320.0))
+	fx.players[0].set_local_place(Vector2(400.0, 240.0))
+	casts.clear()
+	ticks = 0
+
+
+func after_each() -> void:
+	fx.free_all()
+
+
+## An enemy that plants its first staff, which stands on for `stays`, and then strikes with its second.
+func _enemy(stays: float, turns: float = 0.0) -> Actor:
+	var plants := StaffPlant.new()
+	plants.foot = FOOT
+	plants.degrees = 90.0
+	plants.turns = turns
+	var pattern := AttackPlan.new()
+	pattern.staffs = PackedInt32Array([0])
+	pattern.seconds = 0.6
+	pattern.pause = 0.1
+	pattern.plants = plants
+	pattern.stays = stays
+	var blow := AttackPlan.new()
+	blow.staffs = PackedInt32Array([1])
+	blow.seconds = 0.5
+	blow.pause = 0.3
+	blow.once = true
+	check_equal(pattern.problems(2, false), PackedStringArray(), "a sound plan")
+	var profile: AIProfile = Fixture.exact().duplicate() as AIProfile
+	profile.reaction = 0.05
+	profile.attack_plans = [pattern, blow] as Array[AttackPlan]
+	profile.attack_order = PackedInt32Array([0, 1])
+	profile.attack_order_again = 1
+	var data: EnemyBase = Fixture.staffed([])
+	for cooldown: float in [0.2, 0.2]:
+		data.staffs.append(Fixture.staff_entry([&"bolt"], 1000.0, 1000.0, cooldown))
+	data.move_speed = 120.0
+	data.max_health = 1000.0
+	data.contact_damage = 0
+	data.profile = profile
+	var body: Actor = fx.imp(Vector2(100.0, 100.0), data)
+	Fixture.ai(body).profile = profile
+	Fixture.ai(body).brain.profile = profile
+	body.events.cast_winding.connect(func(by: int, hand: int, _card: StringName, from: Vector2, _way: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
+		if by == body.id:
+			casts.append([hand, ticks, from]))
+	return body
+
+
+func _run(body: Actor, count: int) -> void:
+	for n in count:
+		fx.run(body, 1)
+		ticks += 1
+
+
+func _until_stands(body: Actor) -> void:
+	while not AIStands.goes_on(Fixture.ai(body).brain, 0) and ticks < 300:
+		_run(body, 1)
+	check(AIStands.goes_on(Fixture.ai(body).brain, 0), "its staff stands on")
+
+
+func test_it_stands_on_under_the_next_attacks_and_then_ends() -> void:
+	var body: Actor = _enemy(2.0)
+	_until_stands(body)
+	var mark: Vector2 = body.spells.cast_origin_of(body.caster_number(), 0)
+	var from: Vector2 = body.place()
+	var began: int = ticks
+	var blows: int = 0
+	while body.spells.is_standing(body.caster_number(), 0) and ticks < began + 300:
+		_run(body, 1)
+		check_equal(body.spells.cast_origin_of(body.caster_number(), 0) if body.spells.is_standing(body.caster_number(), 0) else mark, mark, "it stays where it was put")
+	for cast: Array in casts:
+		if cast[0] == 1 and cast[1] >= began:
+			blows += 1
+	check(absf((ticks - began) * STEP - 2.0) < 0.1, "for its two seconds: %.2f" % ((ticks - began) * STEP))
+	check(body.place().distance_to(from) > 30.0, "its body walks off meanwhile")
+	check(blows > 0, "and strikes with its other staff")
+	check(casts.all(func(cast: Array) -> bool: return cast[0] != 0 or (cast[2] as Vector2).distance_to(mark) < 1.0), "every cast of the pattern leaves from its mark")
+
+
+func test_without_stays_it_ends_with_its_attack() -> void:
+	var body: Actor = _enemy(0.0)
+	var stood: int = 0
+	for n in 120:
+		_run(body, 1)
+		stood += int(body.spells.is_standing(body.caster_number(), 0))
+		check(not AIStands.goes_on(Fixture.ai(body).brain, 0), "nothing outlives the attack")
+		if stood > 0 and not body.spells.is_standing(body.caster_number(), 0):
+			return
+	check(false, "it never planted it and took it up again (%d)" % stood)
+
+
+func test_its_line_turns() -> void:
+	var body: Actor = _enemy(2.0, 90.0)
+	_until_stands(body)
+	var before: Vector2 = body.spells.cast_way_of(body.caster_number(), 0)
+	_run(body, roundi(1.0 / STEP))
+	var turned: float = rad_to_deg(before.angle_to(body.spells.cast_way_of(body.caster_number(), 0)))
+	check(absf(turned - 90.0) < 2.0, "a quarter in a second: %.1f" % turned)
+
+
+func test_a_new_phase_ends_what_stands() -> void:
+	var body: Actor = _enemy(5.0)
+	_until_stands(body)
+	Fixture.ai(body).brain.transition(0.5, null)
+	check(not body.spells.is_standing(body.caster_number(), 0), "nothing of the last phase sounds on")
+
+
+func test_only_a_planted_attack_that_casts_on_can_stay() -> void:
+	var plan := AttackPlan.new()
+	plan.staffs = PackedInt32Array([0])
+	plan.stays = 2.0
+	check(not plan.problems(2, false).is_empty(), "not without a foot")
+	plan.plants = StaffPlant.new()
+	check_equal(plan.problems(2, false), PackedStringArray(), "with one, yes")
+	plan.once = true
+	check(not plan.problems(2, false).is_empty(), "nor cast once")

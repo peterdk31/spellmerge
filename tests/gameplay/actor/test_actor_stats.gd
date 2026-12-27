@@ -124,6 +124,17 @@ func test_a_body_that_spares_itself_takes_nothing_from_its_own_spells() -> void:
 	check(_hit_by(other.id, tag, body) > 0.0, "another's spell hurts it as ever")
 
 
+## Nobody hides from its shots behind it: they pass its own body, until another holds its id.
+func test_the_shots_of_a_body_that_spares_itself_pass_it() -> void:
+	var body: Actor = _target()
+	check(_world.projectiles.spared_by(body.id) != body.id, "not by the general rule")
+	body.stats.spares_itself = true
+	body.stats.attach()
+	check_equal(_world.projectiles.spared_by(body.id), body.id, "its own pass it")
+	body.stats.detach()
+	check(_world.projectiles.spared_by(body.id) != body.id, "and no more once it is gone")
+
+
 ## `cast_at_most`, `returned_at_most` (`HarmCaps`), as Combat deals the hits: one cast of its own, and shots it sent back.
 func test_a_most_for_a_cast_and_for_what_it_turned_back_holds_in_combat() -> void:
 	var body: Actor = _caster([&"bolt"], null, Vector2.ZERO, true)

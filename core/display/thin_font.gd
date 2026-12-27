@@ -65,6 +65,6 @@ static func make() -> FontFile:
 	var file: FontFile = BitmapFont.new_file()
 	for face: Dictionary in data["faces"]:
 		var size: int = int(face["size"])
-		BitmapFont.add_size(file, size, data, face, BitmapFont.page_of(SHEET, face), 1, line_of(face, detail), 1.0 / detail)
+		BitmapFont.add_size(file, size, data, face, BitmapFont.pages_of(SHEET, face), 1, line_of(face, detail), 1.0 / detail)
 		file.set_cache_scale(0, size, UNROUNDED)
 	return file

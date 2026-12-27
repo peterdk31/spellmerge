@@ -10,7 +10,8 @@ extends RefCounted
 ##   after the join, on the main thread, in the pieces' order. So what is drawn is the same on one
 ##   thread or many, and does not hang on the threads' timing (`test_feel_jobs.gd` compares the
 ##   threaded effects' arrays byte for byte; the play frames' `--shots` with and without
-##   `--one-thread` compare whole frames pixel for pixel).
+##   `--one-thread` compare whole frames pixel for pixel). But for the spells' light (`start`, glow_field.gd): no
+##   frame waits for it, so a late one is drawn a frame or more behind.
 ## - **How:** `run(job, count)` hands pieces 1 to count - 1 to `WorkerThreadPool` as one group task,
 ##   runs piece 0 on the calling thread meanwhile, and returns once every piece is done: nothing
 ##   waits longer than it did on one thread. One group at a time (a job may not run another).

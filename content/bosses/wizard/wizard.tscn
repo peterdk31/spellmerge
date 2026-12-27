@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://gameplay/actor/body_lamp.gd" id="lamp"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/night.gdshader" id="night"]
 [ext_resource type="Shader" path="res://content/bosses/wizard/staff_light.gdshader" id="staff_light"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/strike_floor.gdshader" id="strike_floor"]
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/night@2x.png" id="still"]
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/staff@2x.png" id="staff"]
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/heap@2x.png" id="heap"]
@@ -27,6 +28,8 @@ script = ExtResource("gesture")
 cue = &"wizard_blade"
 how = 0
 reach = 77
+hurts = Vector2(0, 85)
+hurts_arc = 120.0
 swings = true
 back = 1.0
 blow = 0.16
@@ -39,6 +42,7 @@ script = ExtResource("gesture")
 cue = &"wizard_scythe"
 how = 0
 reach = 110
+hurts = Vector2(0, 111)
 swings = true
 back = 1.0
 blow = 0.14
@@ -51,6 +55,8 @@ script = ExtResource("gesture")
 cue = &"wizard_hammer"
 how = 0
 reach = 82
+hurts = Vector2(65, 99)
+hurts_arc = 0.0
 wound_hand = Vector2(-10, -40)
 wound_turn = -24
 blow = 0.16
@@ -145,12 +151,14 @@ texture = ExtResource("still")
 script = ExtResource("bearer")
 staff_art = ExtResource("staff")
 staff_shader = ExtResource("staff_light")
+floor_shader = ExtResource("strike_floor")
 opens = PackedFloat32Array(0.08, 0.2, 0.45, 0.65, 0.85, 1)
 eyes_from_phase = 2
 echoes = 0
 eyes = Rect2(0.44, 0.24, 0.12, 0.06)
 lets_through = 0.0
 slump = 9.0
+floor_at = Vector2(0, 88)
 lamp = NodePath("../../Lamp")
 
 [node name="Storm" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("lamp")]

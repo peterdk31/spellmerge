@@ -52,6 +52,12 @@ const TRAILS: int = 4
 const TRAIL_EVERY: float = 0.018
 const TRAIL_CLEAR: float = 0.34
 const TRAIL_TURN: float = 5.0
+## The light on the floor: how far from its feet it can reach (px), and how quickly it goes after the blow (a second).
+const FLOOR_FAR: float = 160.0
+const FLOOR_GOES: float = 7.0
+## Whoever stands behind it is seen through it: how near one has to be to its middle (px), how quickly that comes (a second).
+const HIDES: Vector2 = Vector2(66.0, 196.0)
+const LETS_SEE: float = 5.0
 
 ## The stages of its way in, and of its end.
 const RISES: StringName = &"rises"
@@ -77,6 +83,11 @@ enum Eyes { SHUT, DOWN, OPEN }
 @export var staff_art: Texture2D = null
 @export var held_at: Vector2 = Vector2(107.0, 292.0)
 @export var staff_shader: Shader = null
+## The light on the floor where a blow will land (`BearerGesture.hurts`; null: none is shown).
+@export var floor_shader: Shader = null
+## The middle that light goes round, for whoever stands on the floor: its hand's height over that of a wizard's hurt circle
+## (px from its body's middle).
+@export var floor_at: Vector2 = FEET
 ## From its hand to the staff's foot (px).
 @export var foot_far: float = 68.0
 ## How far the robe stands open and the eyes with it, by the phase now (0: before the first).
@@ -126,6 +137,13 @@ var _trails: Array[Sprite2D] = []
 var _was: Array[Transform2D] = []
 var _trail_since: float = 0.0
 var _trail_shown: float = 0.0
+## The light on the floor, how clear and how full it is.
+var _floor: Sprite2D = null
+var _floor_shade: ShaderMaterial = null
+var _floor_shown: Vector2 = Vector2.ZERO
+## Who is behind it, one a seat: where (its own px) and how far it lets them be seen; and who is now.
+var _behind := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+var _hidden: int = 0
 var _clock_was: float = -1.0
 
 
@@ -154,6 +172,8 @@ func show_pose(body: BodyPose) -> void:
 	super.show_pose(body)
 	if _staff == null and staff_art != null:
 		_make_staff()
+	if _floor == null and floor_shader != null:
+		_make_floor()
 	var delta: float = clampf(body.time - _clock_was, 0.0, 0.1) if _clock_was >= 0.0 else 0.0
 	_clock_was = body.time
 	opened = move_toward(opened, _opens_now(), OPENS * delta)
@@ -169,6 +189,9 @@ func show_pose(body: BodyPose) -> void:
 		_die(body, delta)
 	else:
 		_come(body, delta)
+	if _floor != null:
+		_light_floor(body, delta)
+	_let_see(delta)
 	_show(body, delta)
 
 
@@ -240,6 +263,59 @@ func _make_staff() -> void:
 	_fists_shade.set_shader_parameter(&"fists", true)
 	_fists.material = _fists_shade
 	add_child(_fists)
+
+
+## The light on the floor, once.
+func _make_floor() -> void:
+	var wide: Vector2 = Vector2.ONE * FLOOR_FAR * 2.0
+	var blank: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	blank.fill(Color.WHITE)
+	_floor_shade = ShaderMaterial.new()
+	_floor_shade.shader = floor_shader
+	_floor_shade.set_shader_parameter(&"size", wide)
+	_floor = Sprite2D.new()
+	_floor.name = "Floor"
+	_floor.texture = ImageTexture.create_from_image(blank)
+	_floor.centered = false
+	_floor.scale = wide * _detail()
+	_floor.position = (floor_at - wide * 0.5) * _detail()
+	_floor.material = _floor_shade
+	_floor.z_as_relative = false
+	_floor.z_index = RoomBase.FLOOR_Z + 1
+	_floor.visible = false
+	add_child(_floor)
+
+
+## The light where the blow `body` winds up will land, `delta` seconds on: it fills until the blow, then goes.
+func _light_floor(body: BodyPose, delta: float) -> void:
+	var one := body.acting as BearerGesture
+	if one != null and body.acted > 0.0 and one.hurts.y > 0.0:
+		_floor_shown = Vector2(smoothstep(0.0, 0.2, body.acted), body.acted)
+		_floor_shade.set_shader_parameter(&"way", body.aim.angle())
+		_floor_shade.set_shader_parameter(&"half_arc", deg_to_rad(one.hurts_arc) * 0.5)
+		_floor_shade.set_shader_parameter(&"lands", one.hurts)
+	else:
+		_floor_shown.x = move_toward(_floor_shown.x, 0.0, FLOOR_GOES * delta)
+	_floor.visible = _floor_shown.x > 0.0
+	_floor_shade.set_shader_parameter(&"shown", _floor_shown)
+
+
+## `seat`'s body is drawn at `at` (global). One behind it is seen through its robe.
+func lets_see(seat: int, at: Vector2) -> void:
+	var off: Vector2 = to_local(at) / _detail() - FEET
+	if not at.is_finite() or absf(off.x) > HIDES.x or off.y > -4.0 or off.y < -HIDES.y:
+		_hidden &= ~(1 << seat)
+		return
+	_hidden |= 1 << seat
+	var its: Vector2 = off + FEET
+	_behind[seat] = Vector3(its.x, its.y, _behind[seat].z)
+
+
+func _let_see(delta: float) -> void:
+	for seat in _behind.size():
+		_behind[seat].z = move_toward(_behind[seat].z, float(_hidden >> seat & 1), LETS_SEE * delta)
+	for shade in _lit:
+		shade.set_shader_parameter(&"behind", _behind)
 
 
 func _staff_sprite(called: String) -> Sprite2D:
@@ -375,14 +451,19 @@ func staff_way() -> Vector2:
 
 ## The staff it takes up lies with its foot at `foot` (the world's pixels), turned by `turned`.
 func finds_staff(foot: Vector2, turned: float) -> void:
-	var detail: float = float(ArtDetail.of(texture)) if texture != null else 1.0
+	var detail: float = _detail()
 	var at: Vector2 = to_local(foot) / detail + Vector2.UP.rotated(turned) * foot_far
 	lies_at = Vector3(at.x, at.y, turned)
 
 
+## Art pixels a px of its picture.
+func _detail() -> float:
+	return float(ArtDetail.of(texture)) if texture != null else 1.0
+
+
 ## The staff's place in this part's own art pixels.
 func staff_place() -> Transform2D:
-	var detail: float = float(ArtDetail.of(texture)) if texture != null else 1.0
+	var detail: float = _detail()
 	var at: Vector2 = hand - staff_way() * slid * long
 	if laid <= 0.0:
 		return Transform2D(turn, Vector2(1.0, long), 0.0, at * detail)

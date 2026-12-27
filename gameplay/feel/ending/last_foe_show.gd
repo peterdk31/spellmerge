@@ -40,6 +40,10 @@ func step(table: ActorsScript) -> void:
 		return
 	if body.get_instance_id() != _body:
 		_meet(body, table)
+	if is_instance_valid(_bearer):
+		for seat in ActorsScript.SEATS:
+			var who := table.view.node_of(table.view.shown_of_seat(seat)) as Actor
+			_bearer.lets_see(seat, BodyView.drawn_of(who) if who != null else Vector2.INF)
 	var entrance: BossEntrance = body.data.entrance if EntranceLook.is_entering(body) else null
 	var into: float = body.seen.spawn_share() * entrance.seconds if entrance != null else INF
 	if is_instance_valid(_desk):

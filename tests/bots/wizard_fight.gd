@@ -152,7 +152,7 @@ func _pose() -> BodyPose:
 
 func _acts() -> bool:
 	var pose: BodyPose = _pose()
-	return pose != null and (pose.acted > 0.4 or pose.struck > 0.0 or not _after.is_empty())
+	return pose != null and (pose.acted > 0.0 or pose.struck > 0.0 or not _after.is_empty())
 
 
 func _strip_now() -> void:
@@ -160,7 +160,8 @@ func _strip_now() -> void:
 	if pose == null or pose.acting == null:
 		return
 	var spell: String = "%s_%d" % [pose.acting.cue, _phase]
-	if pose.acted >= 0.7 and not _stripped.has(spell):
+	# (A picture is some frames after it is asked for.)
+	if pose.acted >= 0.3 and not _stripped.has(spell):
 		_stripped[spell] = false
 		await shot("wizard_strip_%03d_%s_0" % [_stripped.size(), spell])
 	elif pose.acted <= 0.0 and pose.struck > 0.0 and _stripped.get(spell, true) == false:

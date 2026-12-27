@@ -6,7 +6,12 @@ extends "res://tests/support/suite.gd"
 ## This test is the wizard's own: deleting its folder deletes it.
 
 const WIZARD: EnemyBase = preload("res://content/bosses/wizard/wizard.tres")
+const SpellsScript := preload("res://core/spells/spells.gd")
 const STEP: float = 1.0 / 60.0
+const Hammer := preload("res://core/spells/carriers/hammer.gd")
+## A wizard's hurt circle (content/wizard/base/wizard.tscn): how wide, and how high over its feet.
+const WIZARD_WIDE: float = 8.0
+const WIZARD_HIGH: float = 12.0
 
 var _bearer: StaffBearer
 var _storm: SoulStorm
@@ -88,3 +93,65 @@ func test_the_storm_is_out_only_in_his_end() -> void:
 	check_equal(drawn.call(), 0, "nothing of it as he fights")
 	_show(WIZARD.burial, 3.2)
 	check(int(drawn.call()) >= 3, "eyes, tails and light as he bursts")
+
+
+## The light on the floor is a promise: it shows where each blow hurts, from his feet, no more and no less.
+func test_the_light_on_the_floor_is_where_it_hurts() -> void:
+	var spells := own(SpellsScript.new()) as SpellsScript
+	spells.registry = root.get_node("Registry")
+	var look := own(WIZARD.scene.instantiate()) as Actor
+	var gestures: Array[BodyGesture] = (look.get_node("CreatureLook") as CreatureLook).gestures
+	var bearer := look.get_node("Sprite/Shroud") as StaffBearer
+	check_equal(bearer.floor_at, StaffBearer.FEET + look.hand_offset + Vector2(0.0, WIZARD_HIGH), "round his hand, for one on the floor")
+	var seen: int = 0
+	for phase in WIZARD.phases:
+		for entry in phase.staffs:
+			var one: BearerGesture = null
+			for gesture in gestures:
+				if gesture.cue == entry.staff.wind_cue:
+					one = gesture as BearerGesture
+			if one == null or one.hurts.y <= 0.0:
+				continue
+			seen += 1
+			var spell: CompiledSpell = spells.compile_staff(entry.cards, entry.staff).nodes[0]
+			# From his hand, and a wizard's hurt circle is as far from it as it is wide.
+			var least: float = 0.0
+			var most: float = spell.ray_length + WIZARD_WIDE
+			if spell.arc <= 0.0:
+				var head: float = Hammer.face_reach(spell) + WIZARD_WIDE
+				least = spell.ray_length - head
+				most = spell.ray_length + head
+			check(absf(one.hurts.x - least) < 1.0 and absf(one.hurts.y - most) < 1.0, "%s: %s, and it hurts from %.1f to %.1f" % [one.cue, one.hurts, least, most])
+			check_equal(one.hurts_arc, spell.arc, "%s: as wide as it goes" % one.cue)
+	check(seen >= 5, "the blade, the hammer and the scythe, in every phase that has them")
+
+
+func test_the_floor_is_lit_until_the_blow_and_then_goes_out() -> void:
+	_show(null, 0.0)
+	var floor_light := _bearer.get_node("Floor") as Sprite2D
+	check(not floor_light.visible, "dark at rest")
+	var blow := BearerGesture.new()
+	blow.hurts = Vector2(0.0, 85.0)
+	_pose.acting = blow
+	_pose.aim = Vector2.RIGHT
+	for tick in 30:
+		_pose.acted = float(tick) / 30.0
+		_show(null, 0.0)
+	check(floor_light.visible, "lit as he winds up")
+	_pose.acted = 0.0
+	for tick in 12:
+		_show(null, 0.0)
+	check(not floor_light.visible, "out once it has struck")
+
+
+func test_whoever_is_behind_him_is_seen_through_his_robe() -> void:
+	_show(null, 0.0)
+	var feet: Vector2 = _bearer.to_global(StaffBearer.FEET * 2.0)
+	_bearer.lets_see(0, feet + Vector2(10.0, -40.0))
+	_bearer.lets_see(1, feet + Vector2(10.0, 20.0))
+	_bearer.lets_see(2, Vector2.INF)
+	for tick in 20:
+		_show(null, 0.0)
+	var told: PackedVector3Array = _bearer._behind
+	check(told[0].z == 1.0 and told[1].z == 0.0 and told[2].z == 0.0, "the one behind him, not the one before him: %s" % told)
+	check(Vector2(told[0].x, told[0].y).distance_to(StaffBearer.FEET + Vector2(10.0, -40.0)) < 0.5, "where it stands")

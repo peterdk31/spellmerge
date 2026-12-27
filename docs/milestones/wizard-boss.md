@@ -76,7 +76,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 **No luck, and he never heals or calls for help.** You can hit him the whole time, but during a big pattern his health waits at a mark (below).
 
-**The hole** stays open and costs what every pit costs. He floats over it, as the Favourite does. He never pulls you toward it, and no way through a big pattern leads across it.
+**The hole** stays open and costs what every pit costs. He floats over it, as the Favourite does, and that is meant: it is his. He threw every staff he had down there, and it is the same shaft his robe opens on. He never pulls you toward it, and no way through a big pattern leads across it.
 
 **His head.** He is so tall that it leaves the picture when you stand far below him. While he strikes, he keeps a little below the lowest player, as the Favourite does, so you see his face. In the big patterns he stands still and you walk all the way round him. Then his head may leave the picture for a moment, but the foot of the staff, where the rings begin, does not.
 
@@ -209,6 +209,8 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 
 **What changed from the page, and why:**
 
+- **The floor says where a blow will land.** While he draws the staff back its light lies on the floor there: a part of a ring for the blade, a spot for the hammer, a whole ring for the scythe. It fills until the blow falls. It is exactly as large as the blow hurts (a test compares them), so it reads at a glance, also under three friends' spells.
+- **Whoever stands behind him is seen through his robe,** with the floor and the shots round them. He is as tall as half the screen, so without it you would be lost there.
 - **The three quick shots leave from the curl held close to him,** not from an outstretched arm. The shots start 50 units from him, as they were measured. From the end of an arm they would start behind a player who stands near.
 - **In the night the players carry more light** than elsewhere, or nobody would see themselves.
 - **He is told twice, not three times:** at the circle in the hub, and by VICTORY not coming. The line at the door to the Favourite belongs to the castle's door, once a run has one.

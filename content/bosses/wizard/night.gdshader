@@ -29,6 +29,8 @@ uniform float grip_r = 1.0;
 uniform float risen = 1.0;
 uniform float black = 0.0;
 uniform float bursts = 0.0;
+// Who stands behind him, one a seat: where, and how far he lets them be seen (0 to 1).
+uniform vec3 behind[4];
 uniform vec3 ink : source_color = vec3(0.060, 0.050, 0.105);
 uniform vec3 deep : source_color = vec3(0.106, 0.086, 0.180);
 uniform vec3 low : source_color = vec3(0.176, 0.145, 0.286);
@@ -104,6 +106,7 @@ void fragment() {
 	vec2 texels = 1.0 / TEXTURE_PIXEL_SIZE;
 	vec2 p = (floor(UV * texels) + 0.5 - texels * 0.5) / 2.0;
 	bool under = p.y > FOOT + 2.0 && risen < 1.0;
+	vec2 raw = p;
 	p.y -= (1.0 - risen) * 196.0;
 	float wind = casting.x; float daze = state.y; float hurt = state.z; float gone = max(state.w, parting);
 	float t = clamp((p.y + 94.0) / 192.0, 0.0, 1.0);   // 0 hat's tip, 1 the hem
@@ -232,5 +235,6 @@ void fragment() {
 	if (under) { c.a = 0.0; }
 	// Coming apart, his hands go with the rest of him.
 	if (gone > 0.0 && d <= -1.0) { c.a *= smoothstep(1.0, 0.0, gone * 2.5 - noise(p * 0.15)); }
+	for (int i = 0; i < 4; i++) { c.a *= 1.0 - 0.72 * behind[i].z * smoothstep(46.0, 26.0, length(raw - behind[i].xy - vec2(0.0, -12.0))); }
 	COLOR = vec4(c.rgb * c.a, c.a) * vec4(tint.rgb * tint.a, tint.a);
 }

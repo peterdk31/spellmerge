@@ -128,8 +128,9 @@ class Cost:
 ## 61.4 ms, 13.3 a tick, 237 draws (the three: 42.0, 42.4 and 48.0 ms), the beach 25.3 to 27.7 beside it. Little of that is
 ## the oil: the flames' look takes about 2 ms of it, and the views stand apart more than in the other rows. The flames'
 ## own drawing is not in it: no draw is made here.
-## The wizard's night and Everyone (2026-12-27) are about 15% over the slowest of three runs, and 10% over their draws: 18.6 /
-## 27.6 ms, 5.7 a tick, 112 draws and 20.2 / 30.4, 6.0, 108 (the fastest: 16.6 / 24.2, 5.1 and 15.7 / 23.3, 4.7).
+## The wizard's night and Everyone (2026-12-27) took 18.9 / 26.3 ms, 5.8 a tick and 17.5 / 24.9, 5.6 at the most in three runs,
+## 114 draws each, on a machine then fast: the king 17.4 / 24.9, 4.9 beside them. So they are set by the king's limits, as much
+## higher as the night took more than he, and 10% over their draws.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 57),
@@ -144,8 +145,8 @@ BUDGETS: dict[str, Cost] = {
     "4p garden foes web": Cost(58.7, 87.9, 25.6, 373),
     "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
     "4p king web": Cost(23.0, 35.0, 7.2, 145),
-    "4p wizard night web": Cost(21.5, 32.0, 6.6, 123),
-    "4p wizard everyone web": Cost(23.5, 35.0, 7.0, 119),
+    "4p wizard night web": Cost(25.0, 37.0, 8.5, 126),
+    "4p wizard everyone web": Cost(25.0, 37.0, 8.5, 126),
     "4p corridor web": Cost(37.0, 54.0, 15.2, 195),
     "4p kitchen web": Cost(38.0, 57.0, 15.0, 206),
     "4p wax web": Cost(37.0, 54.0, 15.2, 188),

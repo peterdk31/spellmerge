@@ -296,6 +296,20 @@ func test_its_staff_lands_its_tip_on_the_impact_short_of_a_wall() -> void:
 	arena.free_all()
 
 
+## A wall's right and lower faces count as in it: a blow that came down on one was hidden from everybody.
+func test_it_strikes_who_stands_against_a_wall_on_every_side() -> void:
+	for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		var arena := ArenaScript.new(root)
+		var imp: Node2D = arena.add_imp(way * 10.0)
+		# The wall's near face is 16 px off, nearer than the blow would land.
+		arena.projectiles.set_walls([Rect2(way * 32.0 - Vector2(16.0, 16.0), Vector2(32.0, 32.0))] as Array[Rect2])
+		arena.install_cards(0, 0, ["hammer"])
+		arena.spells.cast_staff(0, 0, Vector2.ZERO, way, 0.0)
+		arena.run(1.0)
+		check_equal(arena.lost(imp), _card().base_damage, "%s: struck, with its back to the wall" % way)
+		arena.free_all()
+
+
 func test_its_staff_lands_along_the_aim_turned_to_in_the_wind_up() -> void:
 	# Regression: the land point was worked out once, along the aim at the press, while the staff
 	# turned with the live aim through the wind-up; turned after the press (plainest with reach), the

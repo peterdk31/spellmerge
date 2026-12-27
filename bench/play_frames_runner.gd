@@ -535,11 +535,17 @@ func _frame_work(delta: float) -> void:
 	if not _active or events == null:
 		return
 	if _lake:
-		_floor.lake(events, _wizards, delta)
+		_floor.lake(events, _wizards, floor_seconds(delta))
 	if bool(rows[scenarios[_current]].get(OIL_FIRE, false)):
 		if _slick_at == Vector2.INF:
 			_slick_at = _party_middle()
-		_floor.oil_fire(events, _slick_at, delta)
+		_floor.oil_fire(events, _slick_at, floor_seconds(delta))
+
+
+## How far the floor's work goes on in a frame `delta` real seconds long: on the fixed clock a frame's game time, or a
+## slower machine would pour and light at other moments and play another fight.
+func floor_seconds(delta: float) -> float:
+	return FixedStepsScript.FRAME if fixed_frames else delta
 
 
 ## The middle of where the wizards stand.

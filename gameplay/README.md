@@ -138,6 +138,8 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `islet_shown` | `flow` (view only) | `feel` (the islets' rise, `islet_rise.gd`; the field, `hub_field.gd`) |
 | `place_act_requested` | HUD (a command: the place menu) | `progression` |
 | `place_act_done`, `hub_meta_told` | `progression` (view only) | HUD (the place menu) |
+| `waking_told_requested` | HUD (a command: the save keeper, a guest whose own save has woken a run's last foe) | `progression` |
+| `last_foe_called` | `flow` | `run` (its tally: the end panel says who the run was lost to) |
 | `pacts_changed` | `progression` (view only) | HUD (the circle's line, `pact_line.gd`) |
 | `perks_changed` | `progression` (view only) | HUD (the circle's line's perks, `pact_line.gd`) |
 | `pact_turned` | `progression` | HUD (the save keeper), `player` and `flow` (the hub's wizards' shares) |

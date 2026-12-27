@@ -1,0 +1,56 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.0,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6109
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2400,
+    "to": 8000
+   },
+   "last": 0.002,
+   "gain": -2,
+   "start": 0.0
+  },
+  {
+   "name": "eye",
+   "source": "chime",
+   "pitch": 1047,
+   "ring": 0.5,
+   "gain": 0
+  },
+  {
+   "name": "eyes",
+   "source": "chime",
+   "pitch": 1397,
+   "ring": 0.7,
+   "gain": -2,
+   "start": 0.22
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -8,
+ "notes": "In the quiet, two gold notes: the king opens his eyes."
+}

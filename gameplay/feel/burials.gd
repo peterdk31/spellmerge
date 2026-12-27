@@ -36,6 +36,8 @@ class Going:
 	var parts: Array[BodyPart] = []
 
 var going: Array[Going] = []
+## What stays lying where it fell (`BossBurial.stays`).
+var lying: Array[Node2D] = []
 
 
 ## Take the drawing of `body`, just dead, `lift` px over the floor as it was drawn, its sprite's rest
@@ -95,7 +97,10 @@ func step(delta: float) -> void:
 		var one: Going = going[at]
 		one.into += delta
 		if not is_instance_valid(one.held) or one.into >= one.burial.seconds:
-			_let_go(one)
+			if one.burial.stays and is_instance_valid(one.held):
+				lying.append(one.held)
+			else:
+				_let_go(one)
 			going.remove_at(at)
 			continue
 		var settled: float = smoothstep(0.0, SETTLES, one.into)
@@ -115,6 +120,10 @@ func clear() -> void:
 	for one in going:
 		_let_go(one)
 	going.clear()
+	for held: Variant in lying:
+		if is_instance_valid(held):
+			(held as Node2D).queue_free()
+	lying.clear()
 
 
 ## Its world may have gone before it, and it with that.

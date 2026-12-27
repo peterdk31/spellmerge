@@ -225,7 +225,7 @@ func test_a_replay_carries_the_meta_in_its_header() -> void:
 	var bad: PackedByteArray = replay.to_bytes()
 	var flags_at: int = bad.size() - 4 - _made().to_bytes(INDEX).size()
 	check_equal(bad[flags_at], 0, "the meta's flags byte")
-	bad[flags_at] = 0x80
+	bad[flags_at] = 0x02
 	var refused := Replay.new()
 	check(refused.decode(bad) != "", "a bad meta refuses the replay")
 	check(refused.meta_of(PackedStringArray()).equals(RunMeta.everything()), "and leaves it as made")
@@ -356,3 +356,45 @@ func test_the_run_area_makes_the_meta_from_the_save() -> void:
 	run.set(&"save", empty)
 	check((run.call(&"meta_now") as RunMeta).is_empty(), "a new save: nothing")
 	run.set(&"save", before)
+
+
+## The seats that woke a run's last foe (`waking`): in the flags byte's high half, each told apart from everything unlocked.
+func test_who_woke_the_last_foe_travels_with_it() -> void:
+	var meta: RunMeta = _made()
+	meta.waking = 0b1010
+	var back := RunMeta.new()
+	check_equal(back.decode_at(meta.to_bytes(INDEX), 0, INDEX), "", "read")
+	check(back.equals(meta) and back.waking == 0b1010 and not back.all_unlocked, "there and back")
+	check(meta.copy().waking == 0b1010 and not meta.equals(_made()), "copied, and compared")
+	var alone := RunMeta.new()
+	alone.waking = 1
+	check(not alone.is_empty(), "it is something")
+	check_equal(alone.to_bytes(INDEX).size(), RunMeta.EMPTY_BYTES, "and takes no more bytes")
+
+
+func test_a_last_foe_that_waits_comes_for_a_party_that_woke_it() -> void:
+	var run := RunDefinition.new()
+	run.last_foe = &"wizard"
+	var deed := DeedRule.new()
+	deed.id = &"deed_boss"
+	var deeds: Array[Resource] = [deed]
+	var none := RunMeta.new()
+	check_equal(run.last_foe_for(none, deeds), &"wizard", "one that waits for nobody comes")
+	run.last_foe_waits = true
+	check_equal(run.last_foe_for(_made(), deeds), &"", "a deed that wakes nothing")
+	deed.wakes = true
+	check_equal(run.last_foe_for(none, deeds), &"", "a party that never did it")
+	check_equal(run.last_foe_for(null, deeds), &"", "nor with no meta")
+	check_equal(run.last_foe_for(_made(), deeds), &"wizard", "the host's save has done it")
+	none.waking = 0b0100
+	check_equal(run.last_foe_for(none, deeds), &"wizard", "or a guest's")
+
+
+func test_beating_the_favourite_is_what_wakes_it() -> void:
+	var waking: Array[StringName] = []
+	for resource: Resource in root.get_node("Registry").call("get_all", &"meta"):
+		var deed := resource as DeedRule
+		if deed != null and deed.wakes:
+			waking.append(deed.id)
+			check(deed.conditions.size() == 1 and deed.conditions[0].fact == &"bosses_down" and deed.conditions[0].id == &"favourite", "the Favourite downed, won or lost after it")
+	check_equal(waking, [&"favourite_downed"] as Array[StringName], "one deed")

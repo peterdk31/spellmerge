@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pifttxeyuc34"
-path="res://.godot/imported/plain@2x.png-99927e5cace4348cdcfaf6108887ce66.ctex"
+uid="uid://dm7y3xrrv8dkn"
+path="res://.godot/imported/staff@2x.png-fc09be34d1e771038c40b3c57b25ed19.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/wizard/plain@2x.png"
-dest_files=["res://.godot/imported/plain@2x.png-99927e5cace4348cdcfaf6108887ce66.ctex"]
+source_file="res://content/bosses/wizard/staff@2x.png"
+dest_files=["res://.godot/imported/staff@2x.png-fc09be34d1e771038c40b3c57b25ed19.ctex"]
 
 [params]
 

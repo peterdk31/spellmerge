@@ -61,3 +61,11 @@ func test_one_row_burns_at_the_webs_settings() -> void:
 	var burning: Array[Dictionary] = RunnerScript.play_rows().filter(func(row: Dictionary) -> bool: return bool(row.get(RunnerScript.OIL_FIRE, false)))
 	check_equal(burning.map(func(row: Dictionary) -> String: return row["label"]), ["4p oil fire web"], "the row that burns")
 	check_equal(int(burning[0]["motes"]), MoteCap.DEFAULT_WEB, "at the web's motes")
+
+
+func test_the_floor_keeps_the_fixed_clocks_time_however_slow_the_frame() -> void:
+	var runner: RunnerScript = own(RunnerScript.new()) as RunnerScript
+	runner.fixed_frames = true
+	check_equal(runner.floor_seconds(0.4), 1.0 / 60.0, "a frame's game time on the fixed clock")
+	runner.fixed_frames = false
+	check_equal(runner.floor_seconds(0.4), 0.4, "the real time without it")

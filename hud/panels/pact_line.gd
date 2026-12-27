@@ -7,7 +7,8 @@ extends Control
 ## registry's `PactBase`s), under the stone's top edge, in a glass plate with the pact stone's word in
 ## gold; none once the party rises or departs. Under the pacts, the perks the run takes (MP14, "Perks":
 ## "Perks: Dowsing Rod", from `perks_changed`, their names the registry's `PerkBase`s, by group), a line
-## of their own in the same plate; either line alone when the other has none.
+## of their own in the same plate; either line alone when the other has none. Last, where the run's last foe is awake
+## (docs/milestones/wizard-boss.md), what the run is won by, so nobody loses a win by surprise.
 ## Smooth (docs/STYLE.md): it fades in and out over FADE_SECONDS, never pops, on real time, and keeps
 ## its last words while fading out; new words while it shows cross over through a fade out and in. Display only: it reads no input, sends nothing and never touches
 ## the simulation.
@@ -16,11 +17,15 @@ extends Control
 ##     line.step(delta, to_screen, views, layer)    # every frame
 
 const EventsScript := preload("res://core/events/events.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 ## The words before the pacts' names, and before the perks'.
 const LEAD: String = "Pacts:"
 const PERKS_LEAD: String = "Perks:"
+## Where the run's last foe is awake (`RunDefinition.last_foe_for`): what it is won by, said before it begins.
+const AWAKE_LEAD: String = "The wizard is awake."
+const AWAKE_WORDS: String = "This run is won when he falls."
 ## How long it takes to fade fully in or out, in seconds.
 const FADE_SECONDS: float = 0.25
 ## Its padding around the words, and how far under the stone's top middle its top stands (layout px).
@@ -37,6 +42,10 @@ var _registry: Object = null
 var _names: String = ""
 var _perks: String = ""
 var _drawn: String = ""
+## The run the circle starts, and the hub's meta (null: not told yet).
+var _run: StringName = &""
+var _meta: RunMeta = null
+var _awake: bool = false
 ## Whether the stone stands and where (room pixels: the top middle of its area).
 var _stands: bool = false
 var _at: Vector2 = Vector2.ZERO
@@ -58,6 +67,8 @@ func bind(events: EventsScript, registry: Object = null) -> void:
 	if events != null:
 		ViewLater.hear(events.pacts_changed, _on_pacts_changed)
 		ViewLater.hear(events.perks_changed, _on_perks_changed)
+		ViewLater.hear(events.hub_meta_told, _on_hub_meta_told)
+		ViewLater.hear(events.run_switch_changed, _on_run_switch_changed)
 		ViewLater.hear(events.start_stone_placed, _on_start_stone_placed)
 		ViewLater.hear(events.party_rising, _on_party_rising)
 		ViewLater.hear(events.run_departure_changed, _on_run_departure_changed)
@@ -76,6 +87,8 @@ func _lines_now() -> String:
 		lines.append("%s\t%s" % [LEAD, _names])
 	if _perks != "":
 		lines.append("%s\t%s" % [PERKS_LEAD, _perks])
+	if _awake:
+		lines.append("%s\t%s" % [AWAKE_LEAD, AWAKE_WORDS])
 	return "\n".join(lines)
 
 
@@ -87,7 +100,7 @@ func shown() -> float:
 ## True while it is wanted: a pact on or a perk set, the stone standing, the party not rising or
 ## departing.
 func wants() -> bool:
-	return (_names != "" or _perks != "") and _stands and not _rising and not _departing
+	return (_names != "" or _perks != "" or _awake) and _stands and not _rising and not _departing
 
 
 ## The pacts' names, in their stone's order, joined ("Thin Veil, Lean Purse"); an id the registry has
@@ -201,6 +214,22 @@ func _on_pacts_changed(pacts: Array[StringName]) -> void:
 
 func _on_perks_changed(perks: Array[StringName]) -> void:
 	_perks = perk_names_of(perks, _registry)
+
+
+func _on_hub_meta_told(meta: RunMeta) -> void:
+	_meta = meta
+	_look_awake()
+
+
+func _on_run_switch_changed(_standing: bool, _at_stone: Vector2, run: StringName, _next: StringName) -> void:
+	if run != &"":
+		_run = run
+		_look_awake()
+
+
+func _look_awake() -> void:
+	var run: RunDefinition = _registry.call(&"get_resource", &"runs", _run) as RunDefinition if _registry != null and _run != &"" else null
+	_awake = run != null and _meta != null and run.last_foe_for(_meta, _registry.call(&"get_all", RegistryScript.META_FOLDER) as Array[Resource]) != &""
 
 
 func _on_start_stone_placed(standing: bool, at: Vector2) -> void:

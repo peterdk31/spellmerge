@@ -253,6 +253,8 @@ var soft_light: float = 0.0
 ## The hub's dark (`hub_dark.gd`, hub awakening HA5): while on, the light where nothing lights it is
 ## DARK_AMBIENT in DARK_SHADE, whatever the room's (`set_dark`). Read only.
 var dark: bool = false
+## How far a boss's night has fallen (`set_night`). Read only.
+var night: float = 0.0
 ## The air's motes hushed (the hub's dark, and its reveal until it is done). Set by the dark.
 var air_hushed: bool = false
 ## The lights the wizards carry at their staff tips (atmosphere A), written each frame while the
@@ -2107,6 +2109,15 @@ func set_dark(on: bool) -> void:
 	_light_rooms()
 
 
+## A boss's night over the rooms (`boss_night.gd`; 0: none).
+func set_night(to: float) -> void:
+	if to != night:
+		night = to
+		carried_lights.night = to
+		if light != null:
+			light.set_night(night)
+
+
 ## Every body of `table` as bright as the light of its room asks (`body_lift.gd`), `delta` real seconds on:
 ## called before the looks that draw a body's colour or fade it (`fall_look.gd`, `fade_look.gd`), which keep it.
 func lift_bodies(table: ActorsScript, delta: float) -> void:
@@ -2129,6 +2140,7 @@ func _light_rooms() -> void:
 		return
 	light.set_ambient(ambient_now(), shade_now(), 0.0 if dark else soft_light)
 	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
+	light.set_night(night)
 	# The hub's dark has no evening, and its lanterns are out.
 	light.set_spots_asleep(dark)
 	slow_lights.hand_to(light, _no_slows if dark else room_lights.slow_lights(), room_lights.slow_map, room_lights.map_rect)

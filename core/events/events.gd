@@ -214,6 +214,10 @@ signal place_act_done(player: int, place: StringName, row: StringName, why: Stri
 ## change and again after a restore. For the view only, never changed by it. Heard by hud (the place
 ## menus make their rows' views from it, `PlaceRow.view`).
 signal hub_meta_told(meta: RunMeta)
+## Sender: hud (a command). `player`'s own save has done a deed that wakes a run's last foe (`DeedRule.wakes`), and the
+## host's has not: an online guest's machine says so, once a landing in the hub, for each seat it plays. Heard by
+## progression at the next tick's start (`RunMeta.waking`), so the run from the circle has its last foe.
+signal waking_told_requested(player: int)
 ## Sender: progression (meta progression MP13, "Pacts"). The pacts on in the hub's meta now (`pacts`:
 ## their ids, sorted; empty: none), told at a run's first step, after a change of them (a pact toggled
 ## at the pact stone) and again after a restore. In the tick's steps. For the view only. Heard by hud
@@ -337,6 +341,9 @@ signal boss_intro_next_requested(player: int, page: int)
 ## Sender: hud. `player` skips the run's ending (offered only on a machine that has seen it to its end): a command,
 ## heard by flow at the next tick's start, whose ending (`EndingHold`) is over for everyone; nothing with none open.
 signal ending_skip_requested(player: int)
+## Sender: flow (`LastFoe`; docs/milestones/wizard-boss.md). The run's last boss fell and wins nothing yet: the boss `who`
+## (its `EnemyBase.id`) meets the party there, and the run is won when that one falls. Once a run. Heard by run (its tally).
+signal last_foe_called(who: StringName)
 ## Sender: hud (the cheat code, `hud/widgets/cheat_code.gd`; owner, 2026-11-19). `player` typed the
 ## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card, every relic and every premade staff (hub awakening HA-C). A command: heard by flow at
 ## the next tick's start, which fills their bags only while the hub runs.
@@ -870,6 +877,10 @@ signal piece_unlaid(room: int)
 ## the foes' drops lying a biome (`LOOT_LYING_MOST`), the biome a row lies in by its position. The
 ## map's, not state. Heard by items.
 signal biome_areas_told(areas: Array[Rect2])
+## Sender: flow (docs/milestones/wizard-boss.md). Who meets the party after the run's last boss (`BiomeMap.last_foe`, its
+## `EnemyBase.id`; empty: nobody, and the run's own ending may come), as a world is laid or left and after a restore. The
+## map's, not state. Heard by feel: no ending follows him, so its pictures are not loaded.
+signal last_foe_told(who: StringName)
 ## Sender: flow (open-world OW11b, `WorldJoins`). The joins between a world's biomes as they stand:
 ## `sealed` the pieces (the world map's numbers, rooms then bridges) of the main joins still sealed
 ## (their near biome's boss alive), `mouths` their mouths in the world (two a sealed piece, in its

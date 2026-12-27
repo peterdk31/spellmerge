@@ -3,9 +3,10 @@
 [ext_resource type="Script" uid="uid://deijt7oy4b3ef" path="res://core/base/deed_rule.gd" id="1_deed"]
 [ext_resource type="Script" uid="uid://brduuewk4t54q" path="res://core/base/deed_condition.gd" id="2_condition"]
 
-[sub_resource type="Resource" id="Resource_won"]
+[sub_resource type="Resource" id="Resource_boss"]
 script = ExtResource("2_condition")
-fact = &"won"
+fact = &"bosses_down"
+id = &"favourite"
 at_least = 1
 
 [sub_resource type="Resource" id="Resource_players"]
@@ -16,6 +17,6 @@ at_least = 4
 [resource]
 script = ExtResource("1_deed")
 id = &"four_wizards_won"
-display_name = "Win with four players"
-description = "Win a run with four players."
-conditions = Array[ExtResource("2_condition")]([SubResource("Resource_won"), SubResource("Resource_players")])
+display_name = "Four against the king"
+description = "Beat the Favourite with four players."
+conditions = Array[ExtResource("2_condition")]([SubResource("Resource_boss"), SubResource("Resource_players")])

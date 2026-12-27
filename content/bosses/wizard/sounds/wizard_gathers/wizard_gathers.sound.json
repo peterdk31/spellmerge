@@ -1,0 +1,52 @@
+{
+ "version": 2,
+ "kind": "held",
+ "family": "held",
+ "seconds": 2.4,
+ "layers": [
+  {
+   "name": "high",
+   "source": "creaks",
+   "pitch": 1568,
+   "rate": {
+    "from": 12,
+    "to": 26
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 0,
+   "gain": 0
+  },
+  {
+   "name": "low",
+   "source": "creaks",
+   "pitch": 587,
+   "rate": {
+    "from": 12,
+    "to": 26
+   },
+   "stroke": 1.2,
+   "round": 2.4,
+   "ring": 0.1,
+   "edge": 1,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 8
+ },
+ "gain": 0,
+ "notes": "The staff is held out and a spell winds itself up in its curl, quick and small, like a watch."
+}

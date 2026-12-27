@@ -1248,7 +1248,7 @@ func _on_run_outcome_decided(_victory: bool) -> void:
 
 ## The run's own ending opened (Flow's `EndingHold`): nobody can walk over to what the last boss dropped any more, so
 ## it comes to them.
-func _on_ending_opened(seat: int, _fell_at: Vector2, _ticks: int, fresh: bool) -> void:
+func _on_ending_opened(seat: int, _fell_at: Vector2, _ticks: int, fresh: bool, _farewell: bool) -> void:
 	if fresh:
 		handed_to = seat
 

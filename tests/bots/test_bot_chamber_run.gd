@@ -79,7 +79,7 @@ func _on_unlock(flag: StringName) -> void:
 	_flags.append(flag)
 
 
-func _on_ending(_seat: int, _fell_at: Vector2, _ticks: int, fresh: bool) -> void:
+func _on_ending(_seat: int, _fell_at: Vector2, _ticks: int, fresh: bool, _farewell: bool) -> void:
 	_endings += int(fresh)
 
 

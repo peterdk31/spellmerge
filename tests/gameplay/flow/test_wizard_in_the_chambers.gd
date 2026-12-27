@@ -135,7 +135,10 @@ func test_the_run_is_won_as_he_falls_in_the_last_room() -> void:
 	check(strength > 3.0 and is_equal_approx(_strength(foe), strength), "as strong as the Favourite was there: %s, %s" % [_strength(foe), strength])
 	check(decided.is_empty(), "nothing won yet")
 	events.crumble_requested.emit(foe.id)
-	_until(func() -> bool: return not ended.is_empty(), 1500)
+	_until(func() -> bool: return flow.ending.opened, 1500)
+	check(flow.ending.farewell, "the farewell")
+	# All of it, with nobody to skip it.
+	_until(func() -> bool: return not ended.is_empty(), 3500)
 	check_equal([decided, ended], [[true] as Array[bool], [true] as Array[bool]], "won as he falls, and the party goes home")
 
 

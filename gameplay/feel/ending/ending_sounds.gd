@@ -6,6 +6,7 @@ extends RefCounted
 
 const AudioScript := preload("res://core/audio/audio.gd")
 const StageScript := preload("res://gameplay/feel/ending/ending_stage.gd")
+const LeapsScript := preload("res://gameplay/feel/ending/ending_leaps.gd")
 const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
 const CREDITS: MusicTrack = preload("res://gameplay/feel/ending/ending_music.tres")
 
@@ -27,8 +28,9 @@ const MOMENTS: Array[Array] = [
 	[EndingBeats.BOTTOM, StageScript.LANDS, &"ending_lands"],
 	[EndingBeats.BOTTOM, EndingBeats.OOPS, &"ending_oops"],
 ]
-## One of the party on the stones.
+## One of the party on the stones; one that leaps down the hole (the farewell: nothing of MOMENTS sounds in it).
 const CLATTERS: StringName = &"ending_clatters"
+const LEAPS: StringName = &"ending_leaps"
 ## A moment further behind than this (the clock was moved on: a late joiner) is not made up for.
 const LATE: float = 0.5
 
@@ -39,7 +41,7 @@ var _heard: float = 0.0
 
 ## Every sound it plays (the sound room's list).
 static func ids() -> Array[StringName]:
-	var found: Array[StringName] = [CLATTERS]
+	var found: Array[StringName] = [CLATTERS, LEAPS]
 	for moment in MOMENTS:
 		if not found.has(moment[2]):
 			found.append(moment[2])
@@ -57,10 +59,19 @@ func step(clock: EndingClock, coming: int) -> void:
 	_heard = clock.seconds
 	if audio == null:
 		return
+	if clock.farewell:
+		_step_farewell(coming, from)
+		return
 	for moment in MOMENTS:
 		_play_at(EndingBeats.start_of(int(moment[0])) + float(moment[1]), moment[2], from)
 	for i in coming:
 		_play_at(EndingBeats.start_of(EndingBeats.BOTTOM) + StageScript.comes_at(i, coming) + StageScript.COMES_FOR, CLATTERS, from)
+
+
+func _step_farewell(coming: int, from: float) -> void:
+	for i in coming:
+		_play_at(EndingBeats.start_of(EndingBeats.FAREWELL) + LeapsScript.leaps_at(i, coming), LEAPS, from)
+		_play_at(EndingBeats.start_of(EndingBeats.BOTTOM) + StageScript.lands_at(i), CLATTERS, from)
 
 
 ## Cut off: it was skipped, or the run is gone.

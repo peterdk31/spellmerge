@@ -23,6 +23,8 @@ var seconds: float = 0.0
 ## Whom he takes (-1: nobody), and where the last boss fell.
 var seat: int = -1
 var fell_at: Vector2 = Vector2.ZERO
+## The farewell: nobody is taken, the party goes by itself (`EndingBeats.FAREWELL`).
+var farewell: bool = false
 ## Counts its openings, so what draws it knows a new one from the one it draws.
 var openings: int = 0
 var _beat: int = 0
@@ -63,14 +65,20 @@ func eased(at: int, from: float, to: float) -> float:
 	return smoothstep(from, to, since(at))
 
 
-func _on_opened(taken: int, where: Vector2, ticks: int, fresh: bool) -> void:
+## Seconds since the game stood for it: from the hand's shadow, or the farewell's start.
+func since_stood() -> float:
+	return since(maxi(EndingBeats.first_of(farewell), EndingBeats.SHADOW))
+
+
+func _on_opened(taken: int, where: Vector2, ticks: int, _fresh: bool, goes: bool) -> void:
 	seat = taken
 	fell_at = where
+	farewell = goes
 	var told: float = float(ticks) / float(TickScript.rate)
 	if not open:
 		open = true
 		openings += 1
-		seconds = 0.0 if fresh else told
+		seconds = told
 	_beat = EndingBeats.beat_at(told)
 	if absf(told - seconds) > FAR:
 		seconds = told

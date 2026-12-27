@@ -48,7 +48,7 @@ func after_each() -> void:
 	tick.begin_run()
 
 
-func _on_opened(seat: int, _fell_at: Vector2, ticks: int, fresh: bool) -> void:
+func _on_opened(seat: int, _fell_at: Vector2, ticks: int, fresh: bool, _farewell: bool) -> void:
 	heard.append([&"opened", seat, ticks, fresh])
 
 

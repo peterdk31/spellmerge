@@ -55,9 +55,13 @@ const TRAIL_TURN: float = 5.0
 ## The light on the floor: how far from its feet it can reach (px), and how quickly it goes after the blow (a second).
 const FLOOR_FAR: float = 160.0
 const FLOOR_GOES: float = 7.0
-## Whoever stands behind it is seen through it: how near one has to be to its middle (px), how quickly that comes (a second).
-const HIDES: Vector2 = Vector2(66.0, 196.0)
+## Its edge is drawn over the spells' light and what that leaves dark, and under every flash (Feel's `MOTE_Z`).
+const RIM_Z: int = 16
+## Whoever stands behind it is seen through its robe and the staff: how near one has to be to its middle (px), how quickly that comes (a second).
+const HIDES: Vector2 = Vector2(130.0, 196.0)
 const LETS_SEE: float = 5.0
+## The middle of a wizard from its feet (px): what is seen lies round it (its shaders have the same).
+const SEEN_AT: float = -12.0
 
 ## The stages of its way in, and of its end.
 const RISES: StringName = &"rises"
@@ -122,8 +126,10 @@ var opened: float = 0.0
 var looking: float = 0.0
 
 ## How it was held as the wind-up, and as the blow, began.
-var _from: Array[float] = []
-var _blow_from: Array[float] = []
+var _from: Array[float] = _holds()
+var _blow_from: Array[float] = _holds()
+var _now_held: Array[float] = _holds()
+var _blows: bool = false
 var _winds: bool = false
 var _strikes: bool = false
 var _phase_now: int = 0
@@ -140,9 +146,13 @@ var _trail_shown: float = 0.0
 ## The light on the floor, how clear and how full it is.
 var _floor: Sprite2D = null
 var _floor_shade: ShaderMaterial = null
+## The same over the light, its edge above all, so no dark hides it (a boss's night).
+var _rim: Sprite2D = null
+var _rim_shade: ShaderMaterial = null
 var _floor_shown: Vector2 = Vector2.ZERO
 ## Who is behind it, one a seat: where (its own px) and how far it lets them be seen; and who is now.
 var _behind := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
+var _behind_staff: PackedVector3Array = _behind.duplicate()
 var _hidden: int = 0
 var _clock_was: float = -1.0
 
@@ -191,6 +201,8 @@ func show_pose(body: BodyPose) -> void:
 		_come(body, delta)
 	if _floor != null:
 		_light_floor(body, delta)
+	if body.passage != null and body.passage.goes_down():
+		_hidden = 0
 	_let_see(delta)
 	_show(body, delta)
 
@@ -270,34 +282,48 @@ func _make_floor() -> void:
 	var wide: Vector2 = Vector2.ONE * FLOOR_FAR * 2.0
 	var blank: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
 	blank.fill(Color.WHITE)
-	_floor_shade = ShaderMaterial.new()
-	_floor_shade.shader = floor_shader
-	_floor_shade.set_shader_parameter(&"size", wide)
-	_floor = Sprite2D.new()
-	_floor.name = "Floor"
-	_floor.texture = ImageTexture.create_from_image(blank)
-	_floor.centered = false
-	_floor.scale = wide * _detail()
-	_floor.position = (floor_at - wide * 0.5) * _detail()
-	_floor.material = _floor_shade
-	_floor.z_as_relative = false
-	_floor.z_index = RoomBase.FLOOR_Z + 1
-	_floor.visible = false
-	add_child(_floor)
+	var texture_of: ImageTexture = ImageTexture.create_from_image(blank)
+	_floor = _floor_sprite("Floor", texture_of, wide, RoomBase.FLOOR_Z + 1)
+	_floor_shade = _floor.material as ShaderMaterial
+	_rim = _floor_sprite("Rim", texture_of, wide, RIM_Z)
+	_rim_shade = _rim.material as ShaderMaterial
+	_rim_shade.set_shader_parameter(&"rim", true)
+
+
+func _floor_sprite(called: String, blank: ImageTexture, wide: Vector2, z: int) -> Sprite2D:
+	var shade := ShaderMaterial.new()
+	shade.shader = floor_shader
+	shade.set_shader_parameter(&"size", wide)
+	var sprite := Sprite2D.new()
+	sprite.name = called
+	sprite.texture = blank
+	sprite.centered = false
+	sprite.scale = wide * _detail()
+	sprite.position = (floor_at - wide * 0.5) * _detail()
+	sprite.material = shade
+	sprite.z_as_relative = false
+	sprite.z_index = z
+	sprite.visible = false
+	add_child(sprite)
+	return sprite
 
 
 ## The light where the blow `body` winds up will land, `delta` seconds on: it fills until the blow, then goes.
 func _light_floor(body: BodyPose, delta: float) -> void:
 	var one := body.acting as BearerGesture
-	if one != null and body.acted > 0.0 and one.hurts.y > 0.0:
+	# (One that dies winding up strikes nobody.)
+	if one != null and body.passage == null and body.acted > 0.0 and one.hurts.y > 0.0:
 		_floor_shown = Vector2(smoothstep(0.0, 0.2, body.acted), body.acted)
-		_floor_shade.set_shader_parameter(&"way", body.aim.angle())
-		_floor_shade.set_shader_parameter(&"half_arc", deg_to_rad(one.hurts_arc) * 0.5)
-		_floor_shade.set_shader_parameter(&"lands", one.hurts)
+		for shade: ShaderMaterial in [_floor_shade, _rim_shade]:
+			shade.set_shader_parameter(&"way", body.aim.angle())
+			shade.set_shader_parameter(&"half_arc", deg_to_rad(one.hurts_arc) * 0.5)
+			shade.set_shader_parameter(&"lands", one.hurts)
 	else:
 		_floor_shown.x = move_toward(_floor_shown.x, 0.0, FLOOR_GOES * delta)
 	_floor.visible = _floor_shown.x > 0.0
+	_rim.visible = _floor.visible
 	_floor_shade.set_shader_parameter(&"shown", _floor_shown)
+	_rim_shade.set_shader_parameter(&"shown", _floor_shown)
 
 
 ## `seat`'s body is drawn at `at` (global). One behind it is seen through its robe.
@@ -316,6 +342,15 @@ func _let_see(delta: float) -> void:
 		_behind[seat].z = move_toward(_behind[seat].z, float(_hidden >> seat & 1), LETS_SEE * delta)
 	for shade in _lit:
 		shade.set_shader_parameter(&"behind", _behind)
+	_fists_shade.set_shader_parameter(&"behind", _behind)
+	if _staff_shade == null:
+		return
+	# The same places in the staff's own picture.
+	var into: Transform2D = _staff.transform.affine_inverse()
+	for seat in _behind.size():
+		var its: Vector2 = into * (Vector2(_behind[seat].x, _behind[seat].y + SEEN_AT) * _detail()) + held_at
+		_behind_staff[seat] = Vector3(its.x, its.y, _behind[seat].z)
+	_staff_shade.set_shader_parameter(&"behind", _behind_staff)
 
 
 func _staff_sprite(called: String) -> Sprite2D:
@@ -347,7 +382,7 @@ func hold(body: BodyPose, delta: float) -> void:
 	light = move_toward(light, 0.0, 2.5 * delta)
 	if winding:
 		if not _winds:
-			_from = _now()
+			_keep(_from)
 		_draw_back(one, body)
 	elif striking:
 		_blow(one, body, 1.0)
@@ -381,18 +416,19 @@ func _draw_back(one: BearerGesture, body: BodyPose) -> void:
 		_blend(_from, REST_HAND, REST_TURN, 1.0, 0.0, RAISED_HAND, 0.0, 0.0, 1.0, back)
 		return
 	if one.blow > 0.0 and share >= 1.0 - one.blow:
-		if _blow_from.is_empty():
-			_blow_from = _now()
+		if not _blows:
+			_blows = true
+			_keep(_blow_from)
 		_blow(one, body, pow(clampf((share - 1.0 + one.blow) / (one.blow * BodyPose.BLOW_THERE), 0.0, 1.0), COMES_DOWN))
 		return
-	_blow_from = []
+	_blows = false
 	var side: float = -1.0 if body.aim.x < 0.0 else 1.0
 	var at := Vector2(one.wound_hand.x * side, one.wound_hand.y)
 	var turned: float = deg_to_rad(one.wound_turn) * side
 	if one.swings and body.swing.has_staff():
 		# Wound back against the swing, along the floor.
 		var drawn: Vector4 = struck_at(Vector2.UP.rotated(deg_to_rad(body.swing.staff)), one.reach)
-		at = Vector2(drawn.x, drawn.y)
+		at = Vector2(drawn.x, drawn.y - one.held_high)
 		turned = drawn.z
 	_blend(_from, at, turned, 1.0, 0.0, _second_hand(at, turned) if one.both else FREE_HAND, 1.0 if one.both else 0.0, -one.leans_back * body.aim.x, 0.0, back)
 
@@ -421,7 +457,9 @@ func _blow(one: BearerGesture, body: BodyPose, into: float) -> void:
 				way = Vector2.UP.rotated(deg_to_rad(body.swing.staff))
 			to = struck_at(way, one.reach)
 	var at := Vector2(to.x, to.y)
-	_blend(_blow_from if into < 1.0 and not _blow_from.is_empty() else _now(), at, to.z, to.w, slides, _second_hand(at, to.z) if one.both else FREE_HAND, 1.0 if one.both else 0.0, one.leans_in * way.x, 0.0, into)
+	if into >= 1.0 or not _blows:
+		_keep(_now_held)
+	_blend(_blow_from if into < 1.0 and _blows else _now_held, at, to.z, to.w, slides, _second_hand(at, to.z) if one.both else FREE_HAND, 1.0 if one.both else 0.0, one.leans_in * way.x, 0.0, into)
 
 
 ## Its other hand on the staff, a little up it from the first.
@@ -429,8 +467,24 @@ static func _second_hand(at: Vector2, turned: float) -> Vector2:
 	return at + Vector2.UP.rotated(turned) * BETWEEN
 
 
-func _now() -> Array[float]:
-	return [hand.x, hand.y, turn, long, slid, other.x, other.y, grip, leaning, drape]
+static func _holds() -> Array[float]:
+	var made: Array[float] = []
+	made.resize(10)
+	return made
+
+
+## How it is held now, into `kept`.
+func _keep(kept: Array[float]) -> void:
+	kept[0] = hand.x
+	kept[1] = hand.y
+	kept[2] = turn
+	kept[3] = long
+	kept[4] = slid
+	kept[5] = other.x
+	kept[6] = other.y
+	kept[7] = grip
+	kept[8] = leaning
+	kept[9] = drape
 
 
 func _blend(from: Array[float], at: Vector2, turned: float, length: float, slides: float, second: Vector2, gripped: float, leans: float, falls: float, share: float) -> void:

@@ -142,6 +142,24 @@ func test_the_floor_is_lit_until_the_blow_and_then_goes_out() -> void:
 	for tick in 12:
 		_show(null, 0.0)
 	check(not floor_light.visible, "out once it has struck")
+	_pose.acted = 0.7
+	_show(null, 0.0)
+	check(floor_light.visible, "lit again")
+	for tick in 12:
+		_show(WIZARD.burial, float(tick) * STEP)
+	check(not floor_light.visible, "out where he dies in the middle of one")
+
+
+## His robe opens a step with each phase, so each says so.
+func test_every_phase_opens_his_robe_further() -> void:
+	var was: float = _bearer.opens[0]
+	check_equal(_bearer.opens.size(), WIZARD.phases.size() + 1, "one for each, and the start")
+	for phase in WIZARD.phases:
+		check(phase.look != null, "told to his parts")
+		_bearer.take_phase(phase.look, true)
+		check(_bearer.opened > was, "opener: %s" % _bearer.opened)
+		was = _bearer.opened
+	check_equal(was, 1.0, "wide open at the end")
 
 
 func test_whoever_is_behind_him_is_seen_through_his_robe() -> void:

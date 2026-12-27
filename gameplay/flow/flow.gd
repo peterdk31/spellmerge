@@ -4325,6 +4325,10 @@ func _step_last_foe() -> bool:
 		LastFoe.Stage.FELL:
 			_depart_for_hub(true)
 			return true
+		LastFoe.Stage.FIGHTS:
+			if _restart_left < 0.0 and _can_be_lost() and _all_down():
+				# Whoever was last went down as he came in, when nobody could lose.
+				_restart_left = restart_delay()
 	return false
 
 

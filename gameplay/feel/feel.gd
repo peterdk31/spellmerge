@@ -2104,9 +2104,10 @@ func step(real_delta: float) -> void:
 		_last_foe.step(_actor_table())
 		_boss_night.step(_actor_view(), _burials, real_delta)
 		_spectacle.set_night(_boss_night.night)
-		if _boss_night.night > 0.0:
-			_spectacle.hush(_boss_night.at, _boss_night.reach(), BossNight.LAMPS)
 		_entrance_look.step(_actor_table(), real_delta, _burials)
+		if _boss_night.night > 0.0:
+			# After it: a burial lets the lamps burn low nearer by, and the night is still out there.
+			_spectacle.hush(_boss_night.at, _boss_night.reach(), BossNight.LAMPS)
 	_profile_mark(2)
 	var picture: Rect2 = _job_view._picture()
 	var focus: Vector2 = _job_view._focus(picture)

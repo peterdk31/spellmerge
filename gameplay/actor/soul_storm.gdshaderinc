@@ -15,8 +15,9 @@ vec2 storm_at(vec4 own, float far, float t) {
 	return vec2(cos(a) * far, sin(a) * far * 0.64 - far * 0.10);
 }
 
-// How much of it is there: nothing before it comes out, nothing once it is out of the room; the last ones go out slowly.
+// How much of it is there: nothing before it comes out, nothing once it is out of the room or the storm is over;
+// the last ones go out slowly.
 float storm_there(vec4 own, float far, float t) {
 	float here = smoothstep(0.0, 0.12, t - own.y);
-	return own.w > LAST_ONES ? here * (1.0 - smoothstep(3.2, 5.4, t + own.w * 0.8)) : here * (1.0 - smoothstep(380.0, 640.0, far));
+	return own.w > LAST_ONES ? here * (1.0 - smoothstep(3.2, 5.4, t + own.w * 0.8)) : here * (1.0 - smoothstep(380.0, 640.0, far)) * (1.0 - smoothstep(4.5, 5.4, t));
 }

@@ -169,6 +169,16 @@ func test_a_snapshot_as_he_comes_in_plays_on_the_same() -> void:
 	check_equal(_hashes(20), first, "the same state at every tick")
 
 
+func test_who_goes_down_as_he_comes_in_loses_once_he_stands() -> void:
+	_play(1)
+	_run_until(func() -> bool: return flow.last_foe.stage == LastFoe.Stage.FIGHTS, 600)
+	_down(0)
+	check(flow.last_foe.is_safe() and not flow.is_restarting(), "not while he comes in")
+	_run_until(_stands, 600)
+	_run_until(func() -> bool: return not decided.is_empty(), 900)
+	check_equal(decided, [false] as Array[bool], "lost, and nobody lies there for ever")
+
+
 func test_the_run_is_lost_to_him() -> void:
 	_play(1)
 	_run_until(_stands, 600)

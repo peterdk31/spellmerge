@@ -11,6 +11,8 @@ uniform float half_arc = 3.2;
 uniform vec2 lands = vec2(0.0);
 // x how clear it is, y how full (0 to 1).
 uniform vec2 shown = vec2(0.0);
+// Over the light: its edge, and a little of the rest; none of it over him, who stands in its middle.
+uniform bool rim = false;
 void fragment() {
 	vec2 p = floor((UV - 0.5) * size * 2.0) / 2.0 + 0.25;
 	float r = length(p);
@@ -31,6 +33,10 @@ void fragment() {
 		a = 0.16 + 0.30 * full;
 		if (inside < 1.6) { a = 0.75 + 0.25 * shown.y; }
 		else if (inside < 5.0) { a += 0.12; }
+	}
+	if (rim) {
+		a = inside > 0.0 && inside < 1.6 ? 0.85 : a * 0.35;
+		a *= p.y > 4.0 ? 1.0 : smoothstep(34.0, 48.0, abs(p.x));
 	}
 	COLOR = vec4(gold.rgb, a * shown.x);
 }

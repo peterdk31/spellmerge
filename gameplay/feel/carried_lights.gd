@@ -27,7 +27,7 @@ const CARRIED_REACH: float = 52.0
 const CARRIED_STRENGTH: float = 0.4
 ## The same in a boss's night (`boss_night.gd`), when the players are the light that is left.
 const NIGHT_REACH: float = 120.0
-const NIGHT_STRENGTH: float = 1.5
+const NIGHT_STRENGTH: float = 2.6
 ## How much of it a downed wizard keeps (its staff dims while it waits for a teammate).
 const DOWNED_SHARE: float = 0.5
 ## The most lamps of other bodies lit at once.

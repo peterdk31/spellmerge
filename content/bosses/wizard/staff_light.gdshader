@@ -6,6 +6,9 @@ uniform vec4 held : source_color = vec4(0.86, 0.82, 0.93, 1.0);
 uniform vec4 glow : source_color = vec4(0.80, 0.62, 1.0, 1.0);
 // x how strong it is (0 to 1), y where (0 its head, 1 its foot).
 uniform vec2 light = vec2(0.0);
+// Who is under it, one a seat: where in this picture (art px), and how far it lets them be seen (0 to 1).
+uniform vec3 behind[4];
+uniform float frames = 3.0;
 const float HEAD = 0.2;
 const float FOOT = 0.95;
 void fragment() {
@@ -15,4 +18,6 @@ void fragment() {
 	float lit = floor(clamp(1.0 - off, 0.0, 1.0) * light.x * 5.0 + 0.5) / 5.0;
 	float lum = dot(art.rgb, vec3(0.3, 0.59, 0.11));
 	COLOR = vec4(mix(art.rgb * held.rgb, glow.rgb * (0.55 + 0.75 * lum), lit * 0.75), art.a) * COLOR;
+	vec2 at = vec2(fract(UV.x * frames) / frames, UV.y) / TEXTURE_PIXEL_SIZE;
+	for (int i = 0; i < 4; i++) { COLOR.a *= 1.0 - 0.72 * behind[i].z * smoothstep(80.0, 44.0, length(at - behind[i].xy)); }
 }

@@ -119,14 +119,17 @@ func _on_seat_joined(_player: int) -> void:
 
 
 func _tell_waking() -> void:
-	if _hub_meta == null or frames == null or registry == null or not has_slot():
+	if _hub_meta == null or frames == null or registry == null or slots == null:
 		return
 	var deeds: Array[Resource] = registry.get_all(RegistryScript.META_FOLDER)
 	if DeedRule.is_woken(_hub_meta, deeds):
 		return
+	# A guest plays by no slot (it joins with `SaveSlots.NONE`, and nothing is written to one): any save on its machine will do.
 	var own := RunMeta.new()
-	for deed: StringName in slots.open(slot).meta().ids(SaveMeta.DEEDS):
-		own.add(RunMeta.DEEDS, deed)
+	for at in SaveSlots.COUNT:
+		if (at == slot or not has_slot()) and slots.is_used(at):
+			for deed: StringName in slots.open(at).meta().ids(SaveMeta.DEEDS):
+				own.add(RunMeta.DEEDS, deed)
 	if not DeedRule.is_woken(own, deeds):
 		return
 	var here: int = frames.screen_seats()

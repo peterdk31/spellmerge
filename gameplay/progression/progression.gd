@@ -169,16 +169,17 @@ func _ready() -> void:
 
 ## Seat `player`'s own save has woken a run's last foe (in the hub alone: a run keeps what it began with).
 func _on_waking_told_requested(player: int) -> void:
-	_wake(player, true)
+	if not facts.counting():
+		_wake(player, true)
 
 
-## Whoever leaves the hub takes that along.
+## Whoever leaves takes that along, out of a run too: the next one is another party's.
 func _on_seat_left(player: int) -> void:
 	_wake(player, false)
 
 
 func _wake(player: int, woken: bool) -> void:
-	if facts.counting() or player < 0 or player >= picks.size():
+	if player < 0 or player >= picks.size():
 		return
 	var sim: Sim = Sim.found(self)
 	var was: int = hub_meta().waking

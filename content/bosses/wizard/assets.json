@@ -1,13 +1,13 @@
 {
 	"assets": [
 		{
-			"path": "content/bosses/wizard/heap@2x.png",
+			"path": "content/bosses/wizard/hat@2x.png",
 			"origin": "ai",
 			"author": "Claude",
 			"license": "CC-BY-SA-4.0",
 			"tier": "good",
 			"tool": "Claude (drawn from code)",
-			"prompt": "what is left of the wizard on the carpet: a torn, empty night-violet robe in folds with its tall crooked hat on top, at 2x detail (docs/milestones/wizard-boss.md, \"His death\")."
+			"prompt": "the wizard's hat where it fell, standing on its brim on the carpet, its tall tip bent over in its hook, night violet with a pale edge from the top left, at 2x detail (docs/milestones/wizard-boss.md, \"His death\")."
 		},
 		{
 			"path": "content/bosses/wizard/night@2x.png",

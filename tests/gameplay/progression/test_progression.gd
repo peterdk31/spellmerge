@@ -522,3 +522,7 @@ func test_a_guest_wakes_the_last_foe_for_the_party_while_it_is_there() -> void:
 	_bus.run_begun.emit(&"crypt", 1)
 	_bus.apply_command(&"waking_told_requested", [1])
 	check_equal(_progression.hub_meta().waking, 0, "a run keeps what it began with")
+	_progression.ledger.changing(null).waking = 0b0110
+	_bus.seat_left.emit(2)
+	_progression.step(1.0 / 60.0)
+	check_equal(frames.next_run_meta().waking, 0b0010, "who leaves in the middle of a run does not wake him for the next party")

@@ -17,7 +17,7 @@
 [ext_resource type="Shader" path="res://content/bosses/wizard/strike_floor.gdshader" id="strike_floor"]
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/night@2x.png" id="still"]
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/staff@2x.png" id="staff"]
-[ext_resource type="Texture2D" path="res://content/bosses/wizard/heap@2x.png" id="heap"]
+[ext_resource type="Texture2D" path="res://content/bosses/wizard/hat@2x.png" id="hat"]
 [ext_resource type="Script" path="res://gameplay/actor/soul_storm.gd" id="storm"]
 
 [sub_resource type="ShaderMaterial" id="Night"]
@@ -164,6 +164,7 @@ lamp = NodePath("../../Lamp")
 [node name="Storm" type="Sprite2D" parent="Sprite" node_paths=PackedStringArray("lamp")]
 position = Vector2(0, -46)
 script = ExtResource("storm")
-left = ExtResource("heap")
+left = ExtResource("hat")
+left_at = Vector2(-14, -32)
 floor_under = 46.0
 lamp = NodePath("../../Lamp")

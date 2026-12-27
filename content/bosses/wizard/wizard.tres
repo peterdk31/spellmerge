@@ -817,6 +817,9 @@ night = 1.0
 script = ExtResource("phaselook")
 night = 0.45
 
+[sub_resource type="Resource" id="Opens"]
+script = ExtResource("phaselook")
+
 [sub_resource type="Resource" id="Phase_lesson"]
 script = ExtResource("phase")
 health_below = 0.7
@@ -826,6 +829,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_ring"), SubResource("Ca
 intensity = 2
 transition = 0.0
 clears_air = true
+look = SubResource("Opens")
 
 [sub_resource type="Resource" id="Phase_room"]
 script = ExtResource("phase")
@@ -836,6 +840,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_hang"), SubResource("Ca
 intensity = 2
 transition = 0.0
 stats = SubResource("Stats_later")
+look = SubResource("Opens")
 
 [sub_resource type="Resource" id="Phase_breath"]
 script = ExtResource("phase")
@@ -867,6 +872,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_arms3"), SubResource("C
 intensity = 3
 transition = 0.0
 clears_air = true
+look = SubResource("Opens")
 
 [sub_resource type="Resource" id="Comes_rises"]
 script = ExtResource("stage")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dby07aj7eqvjo"
-path="res://.godot/imported/heap@2x.png-c982e937dfea9433657260237c7e6014.ctex"
+uid="uid://2xt8qv3v8wff"
+path="res://.godot/imported/hat@2x.png-5ff6401bd5d0e179ced4456b2c5b4865.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/wizard/heap@2x.png"
-dest_files=["res://.godot/imported/heap@2x.png-c982e937dfea9433657260237c7e6014.ctex"]
+source_file="res://content/bosses/wizard/hat@2x.png"
+dest_files=["res://.godot/imported/hat@2x.png-5ff6401bd5d0e179ced4456b2c5b4865.ctex"]
 
 [params]
 

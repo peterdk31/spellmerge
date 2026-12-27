@@ -292,12 +292,14 @@ func test_a_guests_save_that_woke_the_last_foe_is_told_for_its_seats() -> void:
 	_bus.waking_told_requested.connect(func(seat: int) -> void: told.append(seat))
 	_keeper.frames = own(SeatedFrames.new()) as FramesScript
 	_slots.create(0)
-	_bus.save_slot_chosen.emit(0)
+	# As the main menu's Join says it.
+	_bus.save_slot_chosen.emit(SaveSlots.NONE)
 	_bus.hub_meta_told.emit(RunMeta.new())
 	check_equal(told, [] as Array[int], "its save has not")
 	_slots.open(0).add_meta_id(SaveMeta.DEEDS, &"favourite_downed")
 	_bus.seat_joined.emit(1)
 	check_equal(told, [1, 2] as Array[int], "it has: each seat it plays, also one that came after the hub's meta")
+	check_equal(_keeper.slot, SaveSlots.NONE, "and it still plays by no save of its own")
 	told.clear()
 	var woken := RunMeta.new()
 	woken.waking = 0b0001

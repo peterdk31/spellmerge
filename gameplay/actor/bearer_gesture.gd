@@ -26,6 +26,9 @@ enum How {
 ## mirrored for one to the left), and the way the staff's head points then (degrees from upright, toward its aim).
 @export var wound_hand: Vector2 = Vector2(-20.0, 10.0)
 @export var wound_turn: float = -50.0
+## How much higher than its blow goes a staff that `swings` is held as it is drawn back (px), so it is not over the floor it
+## will strike.
+@export var held_high: float = 40.0
 ## How far it leans from its aim meanwhile, and into it as it strikes (px at its top).
 @export var leans_back: float = 10.0
 @export var leans_in: float = 22.0

@@ -1,0 +1,81 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.6,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.12,
+  "seed": 5102
+ },
+ "layers": [
+  {
+   "name": "china",
+   "source": "knocks",
+   "pitch": 1850,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.09,
+     0.45
+    ],
+    [
+     0.16,
+     0.25
+    ]
+   ],
+   "ring": 0.12,
+   "edge": 4,
+   "gain": 0
+  },
+  {
+   "name": "silver",
+   "source": "knocks",
+   "pitch": 3100,
+   "snaps": [
+    [
+     0.002,
+     0.6
+    ],
+    [
+     0.092,
+     0.3
+    ]
+   ],
+   "ring": 0.16,
+   "edge": 5,
+   "gain": -6
+  },
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -8,
+ "notes": "A small silver wand against the inside of a china cup, twice and a bit."
+}

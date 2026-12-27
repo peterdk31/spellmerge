@@ -35,6 +35,7 @@ const LightBlockersScript := preload("res://gameplay/feel/light_blockers.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 const ViewBoxesScript := preload("res://gameplay/feel/view_boxes.gd")
+const ShadeRowsScript := preload("res://gameplay/feel/shade_rows.gd")
 const BodyFactsScript := preload("res://gameplay/feel/body_facts.gd")
 const SHADER: Shader = preload("res://gameplay/feel/body_shadow.gdshader")
 
@@ -88,6 +89,8 @@ var _steps: int = 0
 var _last_feet: PackedVector2Array = PackedVector2Array()
 var _last_radius: PackedFloat32Array = PackedFloat32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
+var _throws: PackedFloat32Array = PackedFloat32Array()
+var _foot: PackedFloat32Array = PackedFloat32Array()
 var _shown: PackedInt32Array = PackedInt32Array()
 var _shown_prev: PackedInt32Array = PackedInt32Array()
 var _shown_count: int = 0
@@ -131,6 +134,9 @@ var _last: float = -1.0
 ## shape of a body with no drawn shadow (an enemy) shrinks away, while one with a drawn shadow keeps
 ## it, so the drawn one takes its place unchanged when this node leaves. Fading in, the reverse.
 var share: float = 1.0
+## The bodies' long shades where a room has a low light (`ShadeRows.long_shown`; null: none are thrown). As one comes in
+## this shadow draws in under the foot, where it is all there is: the long one begins beyond it.
+var long_shades: ShadeRowsScript = null
 ## The spawn styles by id (Feel's lookup, the registry's `spawn_styles`; as `SpawnLook.style_of`), so a
 ## spawning body's shadow waits for its own style's mark (`SpawnStyle.mark_end`); unset or not found:
 ## the default style's. Looked up once an id and kept.
@@ -154,6 +160,8 @@ func _init(z: int) -> void:
 	_last_feet.resize(ActorsScript.ACTORS)
 	_last_radius.resize(ActorsScript.ACTORS)
 	_left.resize(ActorsScript.ACTORS)
+	_throws.resize(ActorsScript.ACTORS)
+	_foot.resize(ActorsScript.ACTORS)
 	_shown.resize(ActorsScript.ACTORS)
 	_shown_prev.resize(ActorsScript.ACTORS)
 	_light_at.resize(LIGHTS)
@@ -283,6 +291,7 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	var most: float = LENGTH * delta / EASE_SECONDS
 	# The layer's share (see `share`): the casts in the upper half, the contact shapes in the lower.
 	var cast_share: float = clampf(share * 2.0 - 1.0, 0.0, 1.0)
+	var margin: float = VIEW_MARGIN if long_shades == null else VIEW_MARGIN + ShadeRowsScript.BODY_LONG
 	var size_share: float = clampf(share * 2.0, 0.0, 1.0)
 	for k in _light_count:
 		var span: float = _light_reach[k] + _light_at[k].distance_to(_light_from[k])
@@ -323,10 +332,11 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		if foot < 0.0 or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
 			continue
 		var feet: Vector2 = table.place_of(body) + Vector2(0.0, DROP)
-		if not seen.is_empty() and not seen.has_point(feet, VIEW_MARGIN):
+		if not seen.is_empty() and not seen.has_point(feet, margin):
 			continue
 		var key: int = table.key_of(id)
-		var want: Vector2 = _cast_from(feet, id, blockers)
+		# Under a long shade that has come whole it lies under the foot: no light is asked, and it eases out from there.
+		var want: Vector2 = _cast_from(feet, id, blockers) if long_shades == null or long_shades.long_shown[id] < 1.0 else Vector2.ZERO
 		if _stamp[id] != _steps - 1 or _key[id] != key:
 			cast[id] = want
 			_left[id] = 1.0
@@ -340,6 +350,8 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		var spawned: float = row.spawn_share()
 		var rise: float = 1.0 if spawned >= 1.0 else rise_share(spawned, _mark_end_of(row.spawn_style))
 		var radius: float = (foot + RADIUS_PAD) * (1.0 - row.fall_share()) * rise * AirRules.shadow_share(row.air_height()) * row.fade_shown() * _left[id] * (0.0 if row.is_ghost else 1.0)
+		_foot[id] = foot
+		_throws[id] = 0.0 if row.is_ghost or row.is_lying() or row.is_dying() else (1.0 - row.fall_share()) * rise * row.fade_shown() * share
 		if size_share < 1.0 and not has_drawn(body):
 			radius *= size_share
 		_last_feet[id] = feet.round()
@@ -348,7 +360,8 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		_shown_count += 1
 		if radius < SMALLEST:
 			continue
-		_write_row(out, feet.round(), (cast[id] * cast_share).round(), radius)
+		var cast_now: float = cast_share if long_shades == null else cast_share * (1.0 - long_shades.long_shown[id])
+		_write_row(out, feet.round(), (cast[id] * cast_now).round(), radius)
 		out += 1
 	# A body gone since the last step (dead, freed, hidden, out of view): its shadow shrinks away
 	# where it was, never vanishing in one frame.
@@ -368,6 +381,16 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 	multimesh.visible_instance_count = out
 	if out > 0:
 		multimesh.buffer = _rows
+
+
+## How much of a long shade body `id` throws (0 to 1; the last step's): none lying in wait, dying or a ghost.
+func throws(id: int) -> float:
+	return _throws[id] if _stamp[id] == _steps else 0.0
+
+
+## Its foot's radius (px; the last step's).
+func foot_of(id: int) -> float:
+	return _foot[id]
 
 
 ## How much of a body's shadow shows at `share` of its spawn (`Actor.spawn_share`; 1 standing): none

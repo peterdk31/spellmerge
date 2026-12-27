@@ -1,0 +1,67 @@
+[gd_resource type="Resource" script_class="LodgerBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/lodger_base.gd" id="lodger"]
+[ext_resource type="Script" path="res://core/base/lodger_part.gd" id="part"]
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="entry"]
+[ext_resource type="Texture2D" path="res://content/lodgers/stirrer/body@2x.png" id="body"]
+[ext_resource type="Texture2D" path="res://content/lodgers/stirrer/label@2x.png" id="label"]
+
+[sub_resource type="Resource" id="its_label"]
+script = ExtResource("part")
+texture = ExtResource("label")
+at = Vector2(35, 57)
+hangs_by = Vector2(10, 1)
+swings = 0.16
+seconds = 1.7
+
+[sub_resource type="Resource" id="gift_1"]
+script = ExtResource("entry")
+kind = &"potion"
+id = &"large_healing"
+count = 1
+weight = 60.0
+
+[sub_resource type="Resource" id="gift_2"]
+script = ExtResource("entry")
+kind = &"potion"
+id = &"vigor"
+count = 1
+weight = 1.0
+opens = true
+
+[sub_resource type="Resource" id="gift_3"]
+script = ExtResource("entry")
+kind = &"potion"
+id = &"max_health"
+count = 1
+weight = 60.0
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("table")
+id = &"gift_stirrer"
+entries = Array[ExtResource("entry")]([SubResource("gift_1"), SubResource("gift_2"), SubResource("gift_3")])
+choices = 2
+
+[resource]
+script = ExtResource("lodger")
+id = &"stirrer"
+shown_name = "The Stirrer"
+body = ExtResource("body")
+parts = Array[ExtResource("part")]([SubResource("its_label")])
+face = Vector2(32, 33)
+eyes_apart = 7.5
+eye_size = Vector2(5.4, 6.8)
+brows = Color(0.44, 0.5, 0.6, 1)
+temper = 0.1
+sways = 0.9
+sway_speed = 1.5
+quick = 1.25
+voice = &"stirrer_talk"
+clink = &"stirrer_clink"
+greeting = Array[String](["Is it four yet? I have a cup to stir at four.", "You are early. Or very late. What time is it?", "Mind the rim. It chips, and then I get the blame.", "Sit down. There is nowhere to sit, but sit down.", "Visitors. And I have not even warmed the cup.", "If this is about the noise, that was you."])
+talk = Array[String](["The wizard gave up sugar. I came with the sugar.", "There is some tea left. It has a skin on it.", "Three times round, then tap the edge. That was the job.", "The clock on the stairs is wrong. I have told it.", "He drinks it cold now. I hear him swallow.", "I dissolve a little every winter. I don't mention it.", "He used a pencil on Thursday. In the tea. A pencil.", "Four o'clock has been and gone nine thousand times.", "This was the warm side of the cup, in its day.", "The cat drank from here once. We don't speak."])
+giving = Array[String](["Cold tea or the sugar. Not both, I am not made of it.", "Take the tea. Or a corner off my head. One of them.", "It is past four. Somebody should have something."])
+parting = Array[String](["Same time tomorrow, then. Four.", "Off you go. Leave the cup as it was.", "Yes, go. It is nearly four."])
+hint = Array[String](["The new one stands by the desk. It has never had tea.", "The one upstairs is polished daily. Nobody polished me.", "He stirs with the new one now. It sings while it does it."])
+gift = SubResource("gift")

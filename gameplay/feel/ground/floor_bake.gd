@@ -68,6 +68,8 @@ const KEPT_META: StringName = &"floor_bake_kept"
 const HIDDEN_META: StringName = &"floor_bake_hidden"
 ## The sprite that shows the bake, the floor's first child.
 const SHOWN: StringName = &"FloorBakeShown"
+## Where `SHOWN` is under a room (`is_baked`, asked often).
+static var _shown_path: NodePath = NodePath("%s/%s" % [FLOOR, SHOWN])
 ## On a layer whose art was loaded for the bake (`GroundArt`, the near-only ground art): let go once
 ## the bake shows, as drawn art is (`GroundArt` keeps it a while, and puts it on again for a new bake).
 const LET_GO_META: StringName = &"floor_bake_let_go"
@@ -341,7 +343,7 @@ static func _from_file(texture: Texture2D) -> bool:
 
 ## True when `root`'s floor shows its bake.
 static func is_baked(root: Node) -> bool:
-	return root != null and root.has_node(NodePath("%s/%s" % [FLOOR, SHOWN]))
+	return root != null and root.has_node(_shown_path)
 
 
 ## True when everything `bake` would hide draws as it copies it, so the bake draws it all: a plain
@@ -371,7 +373,7 @@ static func bakeable(root: Node) -> bool:
 			return false
 		for child: Node in lies.get_children():
 			var thing := child as Sprite2D
-			if thing == null or not thing.visible or not _plain(thing) or thing.material != null or thing.get_child_count() > 0 or thing.top_level:
+			if thing == null or not thing.visible or not _plain(thing, true) or thing.material != null or thing.get_child_count() > 0 or thing.top_level:
 				return false
 	var holder := root.get_node_or_null(NodePath(SHADE)) as CanvasItem
 	if holder == null:
@@ -513,8 +515,12 @@ func kept_bytes() -> int:
 
 ## A sprite drawn as a plain texture: no frames, region, flip or skew (its material is `bakeable`'s
 ## to judge; its children are drawn on their own).
-static func _plain(sprite: Sprite2D) -> bool:
-	return not sprite.region_enabled and sprite.hframes == 1 and sprite.vframes == 1 \
+## `may_be_cut`: it may show a part of its picture, no more than there is of it (past it the picture would repeat).
+static func _plain(sprite: Sprite2D, may_be_cut: bool = false) -> bool:
+	var whole: bool = not sprite.region_enabled
+	if not whole and may_be_cut and sprite.texture != null:
+		whole = Rect2(Vector2.ZERO, sprite.texture.get_size()).encloses(sprite.region_rect)
+	return whole and sprite.hframes == 1 and sprite.vframes == 1 \
 		and not sprite.flip_h and not sprite.flip_v and sprite.skew == 0.0
 
 

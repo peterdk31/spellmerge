@@ -2,6 +2,29 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: Making a world takes a third less time
+
+A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).
+
+- **The same worlds:** 1,300 of them compared, 300 seeds of the five-place world and 40 of each of 25 other runs, for one to four players.
+- **Four places** (the mean of 12 seeds): 3.4 s before, 2.2 s after. **Five** (the castle's branch, 300 seeds, four processes side by side): 3.3 s and at worst 6.7 s before, 2.3 s and 4.6 s after.
+- **A guard:** `test_biome_generator_speed.gd` holds the mean of 12 worlds to 86 GDScript references a place, two fifths over at most (it was 127).
+
+About half of what is left goes to tries at a map that meet none of its neighbour's doorways. Fewer tries would make other worlds.
+
+## 2026-12-27: A run's start on the web stands still for less long
+
+Behind the loading screen a run's start froze the web's picture for 4 to 6 s: the main thread waited for the next world, begun only as the party departed (a world of four places takes 2 to 6 s there, the rise gives 1.3), and `LightBlockers.standing` asked each of some 3,800 walls of every other.
+
+- **The world is made from the moment the hub stands** (`WorldAhead`), again when the run, the party or the hub's meta changes, on one worker. It is taken only for the very same run, as before, so no result changes.
+- **The walls are sorted by place**: 8 ms where it took 450 (desktop), the same walls.
+
+The web build with its drawing left out, loads in turn, before and after. On a quiet machine (two each) the longest frame of hub to run was 6.1 and 3.7 s, now 3.3 and 3.1 s, and the whole load 10.7 and 9.1 s, now 7.4 and 7.2 s. On a slower one (three each, the medians) the frame was 10.3 s, now 5.9 s, and the load 19.4 s, now 14.3 s. The hub's worst frame in the five seconds while a world is made: 17 to 42 ms before, 17 to 29 ms after. A party that departs sooner than the world is made still waits for the rest. What is left of the frame is the world laid, put in the tree and its first room entered.
+
+## 2026-12-27: The fonts take 151 MB less
+
+The game's two pixel fonts held 227 MB of textures from the menu on, about a quarter of all the textures in a run on the web. A font keeps a texture for every size and outline (270 of them), and each had all three rows of its face, glyphs, outlines and shadows, though it draws only one. Now each has its own row: 76 MB, every glyph the same pixels. `tests/core/test_pixel_font.gd` compares every glyph with the sheet and holds the total to 85 MB.
+
 ## 2026-12-26: The web's four workers are never all taken
 
 The question was whether the web game stalls because everything shares one pool of four worker threads. It can, but the game does not do it. With six 200 ms tasks of high priority kept going, a frame's group (`FeelJobs.run`) waited 200 ms in the web build; the game itself has at most two such tasks at once (the next run's world, and the spells' light, which is short), and its low ones (the ground drawn ahead, the mists' masks, the engine's loading) share one worker. So one of the four is always free. In fast walks through new rooms (three, web build, drawing left out) the main thread waited for a long job at most once a walk, for 63 ms at the most, in the start's frames behind the loading screen. It is not the owner's 30 fps standing still.

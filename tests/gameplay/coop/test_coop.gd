@@ -893,6 +893,23 @@ func test_the_full_hold_beside_the_body_revives() -> void:
 	check(not _wizard(0).is_down(), "back up after the hold time")
 
 
+## The wizard's big patterns (docs/milestones/wizard-boss.md): while a boss's health waits at a mark nobody is helped up.
+func test_nobody_is_helped_up_while_a_boss_s_health_waits() -> void:
+	_one_down()
+	_beside(1, 0, 20.0)
+	coop.events.boss_health_waits.emit(40, true)
+	_hold(CoopScript.REVIVE_HOLD_TIME * 2.0)
+	check(_wizard(0).is_down() and coop.revive_progress_of(0) == 0.0, "still down")
+	coop.events.boss_health_waits.emit(40, false)
+	_hold(CoopScript.REVIVE_HOLD_TIME * 0.5)
+	coop.events.boss_health_waits.emit(40, true)
+	_hold(0.2)
+	check(absf(coop.revive_progress_of(0) - 0.3) < 0.01, "what was filled drains, got %f" % coop.revive_progress_of(0))
+	coop.events.boss_hidden.emit(40)
+	_hold(CoopScript.REVIVE_HOLD_TIME)
+	check(not _wizard(0).is_down(), "once that boss is gone, helped up as ever")
+
+
 func test_player_revived_names_the_player_and_the_reviver() -> void:
 	check_equal(_revived(), [[0, 1]], "player_revived carries the player and the reviver")
 

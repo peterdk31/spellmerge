@@ -70,7 +70,7 @@ const RUN_FOLDER: StringName = &"runs"
 const CHAMBER_LOOT: float = 0.0
 
 ## Not state: services (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead"]
+const DERIVED: Array[StringName] = [&"events", &"registry", &"frames", &"save", &"slots", &"actors", &"_ahead", &"_foreseen_run", &"_foreseen_players"]
 
 ## The services, and this machine's save: the save slot chosen last (`save_slot_chosen`, opened from
 ## `slots`; null: none). Only `unlocks_now` and `meta_now` read the save, for a run's start; Run writes nothing to
@@ -83,8 +83,11 @@ var save: SaveFile = null
 var slots: SaveSlots = null
 ## The actor table, which says whose seat an actor is (the tally's).
 var actors: ActorsScript = null
-## The next run's world, made while the party rises.
+## The next run's world, made while the party is in the hub, and the run and players it was last told
+## (`run_foreseen`; empty: none since a run began).
 var _ahead: WorldAhead = WorldAhead.new()
+var _foreseen_run: StringName = &""
+var _foreseen_players: int = 0
 
 ## The run's biome map (null out of a run).
 var map: BiomeMap = null
@@ -123,6 +126,7 @@ func _ready() -> void:
 		return
 	events.run_begun.connect(_on_run_begun)
 	events.run_foreseen.connect(_on_run_foreseen)
+	events.hub_meta_told.connect(_on_hub_meta_told)
 	events.save_slot_chosen.connect(_on_save_slot_chosen)
 	events.run_outcome_reached.connect(_on_run_outcome_reached)
 	events.run_best_asked.connect(_on_run_best_asked)
@@ -205,6 +209,7 @@ func meta_now() -> RunMeta:
 ## biome map is made from the run's seed for them, and Flow is told each room's fight
 ## (`run_room_filled`, room by room) and then the map (`run_biome_chosen`, a copy).
 func _on_run_begun(run_id: StringName, players: int) -> void:
+	_foreseen_run = &""
 	map = null
 	cage_room = FolkCages.NONE
 	cage_folk = &""
@@ -224,6 +229,8 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	# A chamber run's map is one map of rooms and doors; any other run's is its world, played whole as one
 	# map (`_made_world`).
 	var ahead: WorldMap = _ahead.take(run_id, sim, players) if not chambers else null
+	# Another's, or none: what was made for a run that never came is wanted no more.
+	_ahead.give_up()
 	var world: WorldMap = _made_world(played, content, shapes, sim, players, ahead) if not chambers else null
 	var made: BiomeMap = ChamberGenerator.generate(played, content, shapes, sim, players) if chambers else world.combined()
 	if made == null or not made.is_made():
@@ -239,6 +246,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
+	made.last_foe = played.last_foe
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)
@@ -254,15 +262,35 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	events.run_biome_chosen.emit(made.copy())
 
 
-## The party departs for run `run_id` (Flow): its world is made ahead, of the seed, unlocks and meta it will
-## start with.
+## Run `run_id` for `players` players comes next (Flow: as the hub stands, as either changes, and as the
+## party departs).
 func _on_run_foreseen(run_id: StringName, players: int) -> void:
+	_foreseen_run = run_id
+	_foreseen_players = players
+	_make_ahead()
+
+
+## The hub's meta changed (a purchase, a pact, a perk): the next run's world may be another. Told in a run too
+## (a snapshot of one restored in the hub): none is made there.
+func _on_hub_meta_told(_meta: RunMeta) -> void:
+	if _foreseen_run != &"" and map == null:
+		_make_ahead()
+
+
+## The world of the run that comes next made ahead, of the seed, unlocks and meta it would start with now;
+## nothing when that very world is made already.
+func _make_ahead() -> void:
+	var run_id: StringName = _foreseen_run
+	var players: int = _foreseen_players
 	var definition: RunDefinition = registry.get_resource(RUN_FOLDER, run_id) as RunDefinition if registry != null else null
 	if definition == null or definition.is_chambers() or frames == null or not WorldAhead.can():
+		_ahead.give_up()
 		return
 	var sim: SimApart = SimApart.of_seed(frames.seed_ahead())
 	sim.unlocks = frames.next_run_unlocks()
 	sim.meta = frames.next_run_meta()
+	if _ahead.holds(run_id, sim, players):
+		return
 	sim.meta_content = registry
 	sim.rule_meta()
 	var content: RunContent = _content_of(sim)

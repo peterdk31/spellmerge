@@ -2,7 +2,7 @@ extends RefCounted
 ## The reward chests' drawn sheet (`art/chests/chests@2x.png`, by tools/chest_art.py) and what stands
 ## where in it: a cell a chest's kind, its player's ramp and how far its lid is open; its tier's
 ## fittings and its player's pips, laid over it; its silhouette, for its outline. Which kind stands
-## for which reward table is `KIND_OF` (a table not in it stands as the plain wooden chest), and the
+## for which reward table is `KIND_OF` (a lodger's gift, content/lodgers, as a parcel; a table not in it as the plain wooden chest), and the
 ## light within it `LIGHTS`. Static only; it keeps nothing and allocates nothing as it is read.
 
 const SHEET: Texture2D = preload("res://art/chests/chests@2x.png")
@@ -15,8 +15,8 @@ const FOOT: Vector2 = Vector2(16.0, 38.0)
 const BOX: Vector2 = Vector2(28.0, 12.0)
 
 ## The kinds, in the sheet's order (tools/chest_art.py, `KINDS`).
-enum Kind { WOOD, CARDS, STAFF, COINS, RELIC, FIRE, MELEE, TRIGGERS, ELEMENTS, TROPHY, STONE, VOID }
-const KINDS: int = 12
+enum Kind { WOOD, CARDS, STAFF, COINS, RELIC, FIRE, MELEE, TRIGGERS, ELEMENTS, TROPHY, STONE, VOID, PARCEL }
+const KINDS: int = 13
 const KIND_OF: Dictionary[StringName, int] = {
 	&"treasure": Kind.WOOD,
 	&"chamber_cards": Kind.CARDS,
@@ -36,7 +36,7 @@ const KIND_OF: Dictionary[StringName, int] = {
 	&"pocket": Kind.VOID,
 }
 ## The palette material (docs/STYLE.md) each kind's light within is of, by kind.
-const LIGHTS: Array[StringName] = [&"spark", &"spark", &"bone", &"spark", &"mana", &"fire", &"bone", &"ice", &"water", &"fire", &"ice", &"void"]
+const LIGHTS: Array[StringName] = [&"spark", &"spark", &"bone", &"spark", &"mana", &"fire", &"bone", &"ice", &"water", &"fire", &"ice", &"void", &"spark"]
 
 ## How far back the lid is turned in each column (degrees), and how far that is in shares of open
 ## (`OPEN`: the column it rests open at; the last swings past it).
@@ -48,7 +48,12 @@ const SILHOUETTES_A_ROW: int = 4
 
 
 static func kind_of(table: StringName) -> int:
-	return KIND_OF.get(table, Kind.WOOD)
+	return Kind.PARCEL if LodgerBase.is_gift(table) else KIND_OF.get(table, Kind.WOOD)
+
+
+## Whether a chest of `kind` wears its tier's fittings: a parcel is a small tin with nothing to put them on.
+static func wears_fittings(kind: int) -> bool:
+	return kind != Kind.PARCEL
 
 
 ## The column of a lid `share` open (0 shut, 1 at rest open, past 1 swung over): the nearest drawn.

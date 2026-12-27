@@ -203,17 +203,14 @@ func test_the_rooms_mists_parted_a_room_a_thread_are_the_same() -> void:
 ## The game's own scripts that put work on the engine's pool, and how many tasks of high priority each has under
 ## way at the most: with the workers the low ones take, one is left for a frame's groups (feel_jobs.gd, "Who may
 ## take a worker").
-## `FeelJobs.start`'s one caller stands for its one.
-const START_CALLER: String = "res://gameplay/feel/glow_field.gd"
+## `FeelJobs.start` has one for all its callers.
 const POOL_USERS: Dictionary[String, int] = {"res://gameplay/feel/feel_jobs.gd": 1, "res://gameplay/run/world_ahead.gd": 1}
 
 
 func test_only_these_put_work_on_the_pool() -> void:
 	var found: Dictionary[String, int] = {}
-	var starters: Array[String] = []
 	for folder: String in ["res://core", "res://gameplay", "res://hud", "res://net", "res://content", "res://bench"]:
-		_pool_users(folder, found, starters)
-	check_equal(starters, [START_CALLER] as Array[String], "who calls FeelJobs.start, a short job of high priority, one at a time")
+		_pool_users(folder, found)
 	var files: Array = found.keys()
 	files.sort()
 	check_equal(files, POOL_USERS.keys(), "who names WorkerThreadPool: another long job goes through FeelJobs.start_beside")
@@ -221,20 +218,17 @@ func test_only_these_put_work_on_the_pool() -> void:
 		check_equal(found[file], POOL_USERS.get(file, 0), "%s: its tasks of high priority" % file)
 
 
-## The files under `folder` that call the pool, each with how many calls start a task of high priority, and
-## a row a call of `FeelJobs.start` (its holders name it `jobs`).
-func _pool_users(folder: String, found: Dictionary[String, int], starters: Array[String]) -> void:
+## The files under `folder` that call the pool, each with how many calls start a task of high priority.
+func _pool_users(folder: String, found: Dictionary[String, int]) -> void:
 	for file: String in DirAccess.get_files_at(folder):
 		if not file.ends_with(".gd") or file.begins_with("test_"):
 			continue
 		for line: String in FileAccess.get_file_as_string(folder.path_join(file)).split("\n"):
-			if line.contains("jobs.start(") and not line.strip_edges().begins_with("#"):
-				starters.append(folder.path_join(file))
 			if line.contains("WorkerThreadPool.") and not line.strip_edges().begins_with("#"):
 				var path: String = folder.path_join(file)
 				found[path] = int(found.get(path, 0)) + (1 if line.contains("add_task(") and line.contains(", true") else 0)
 	for sub: String in DirAccess.get_directories_at(folder):
-		_pool_users(folder.path_join(sub), found, starters)
+		_pool_users(folder.path_join(sub), found)
 
 
 func test_the_webs_pool_has_a_worker_for_a_frames_group() -> void:
@@ -261,6 +255,55 @@ func _hold(begun: Semaphore, gate: Semaphore) -> void:
 
 func _nothing(_piece: int) -> void:
 	pass
+
+
+## What is begun in a frame goes one after another on one worker; what no worker took up yet is done by who waits for it.
+func test_what_is_begun_in_a_frame_is_done_in_a_line_and_never_waited_behind() -> void:
+	var jobs := FeelJobsScript.new()
+	jobs.threaded = true
+	var begun := Semaphore.new()
+	var gate := Semaphore.new()
+	var on: Array[int] = [0, 0]
+	var slow := FeelJobsScript.InFrame.new(func() -> void:
+		on[0] = OS.get_thread_caller_id()
+		_hold(begun, gate))
+	var second := FeelJobsScript.InFrame.new(func() -> void: on[1] = OS.get_thread_caller_id())
+	check(second.is_done(), "nothing begun: nothing to do")
+	check(jobs.start(slow), "begun")
+	begun.wait()
+	check(jobs.start(second), "begun behind it")
+	check(not slow.is_done() and not second.is_done() and on[1] == 0, "the second waits for its turn, on no other worker")
+	second.wait()
+	check(on[1] == OS.get_thread_caller_id() and second.is_done(), "waited for, it is done here, the first still under way")
+	on[1] = 0
+	jobs.start(second)
+	second.let_go()
+	check(on[1] == 0 and second.is_done(), "let go of before its turn, it is not done")
+	var order: Array[int] = []
+	var late := FeelJobsScript.InFrame.new(func() -> void: order.append(2))
+	var soon := FeelJobsScript.InFrame.new(func() -> void: order.append(1))
+	jobs.start(late)
+	jobs.start(soon, true)
+	gate.post()
+	while not late.is_done() or not soon.is_done():
+		OS.delay_usec(50)
+	check_equal(order, [1, 2] as Array[int], "what the frame waits for goes before the rest")
+	late.wait()
+	soon.wait()
+	slow.wait()
+	check(on[0] != OS.get_thread_caller_id() and slow.is_done(), "the first on a worker")
+	var times: Array[int] = [0]
+	var often := FeelJobsScript.InFrame.new(func() -> void: times[0] += 1)
+	for k in 500:
+		jobs.start(often)
+		if k % 3 == 0:
+			OS.delay_usec(20)
+		often.wait()
+		if times[0] != k + 1:
+			break
+	check_equal(times[0], 500, "each time it is begun it is done once")
+	jobs.threaded = false
+	check(not jobs.start(often) and often.is_done(), "with no threads its caller does it")
 
 
 ## The game's work at its fullest, each held: a frame's group is done all the same.

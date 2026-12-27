@@ -267,6 +267,20 @@ func mirrors() -> bool:
 	return behaviour(ModifierBase.Behaviour.MIRROR) > 0.0
 
 
+## How many of it one cast lets go at once, its later echoes counted: its shots (a swarm is one), every
+## way of a nova, the one a mirror casts back and every copy of a Penta.
+func at_once() -> int:
+	var own: int = maxi(shots, 1)
+	if swarm_shots > 0:
+		own = maxi(own / swarm_shots, 1)
+	return own * copies()
+
+
+## How many of each of its shots one cast lets go: a nova's ways, a mirror's two, its echoes, a Penta's copies.
+func copies() -> int:
+	return nova_ways() * (2 if mirrors() else 1) * (1 + (echoes if echo_hit != null else 0)) * maxi(roundi(behaviour(ModifierBase.Behaviour.PENTA)), 1)
+
+
 ## How many spells there are in this chain of payloads, this one included (following the first
 ## spell of each payload).
 func chain_length() -> int:

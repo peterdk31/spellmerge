@@ -1,6 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 #include "res://core/display/time_drain.gdshaderinc"
+#include "res://core/display/body_shade.gdshaderinc"
 // The Old Broom's bristles (docs/milestones/boss-old-broom-2.md, "How it looks"): three layers of
 // straw, each strand drawn, bound under its block by two rows of stitches, worn down to one side. They
 // bend against the way it goes, splay on the floor and burn strand by strand.
@@ -44,6 +45,7 @@ varying vec4 tint;
 varying float at_y;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	tint = COLOR;
 	at_y = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).y;
 }
@@ -215,5 +217,8 @@ void fragment() {
 	}
 	c.a *= step(at_y, floor_y);
 	COLOR = c * tint;
+	if (layer == 0) {
+		COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb * alight);
+	}
 	COLOR.rgb = drained(COLOR.rgb);
 }

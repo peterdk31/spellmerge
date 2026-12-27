@@ -10,7 +10,7 @@ extends ActorLook
 ## each time it comes back into the tree) it sends `boss_shown` on the bus (its id, its name, its
 ## lore line, a mark at each phase's health share and whether it has an intro, `EnemyBase.boss_intro`),
 ## then `boss_health_changed`; each change of its
-## Health follows (`Health.changed`: a hit, a heal, a player joining or leaving); and `boss_hidden`
+## Health follows (`boss_health_waits` as it stops at a mark and goes on; `Health.changed`: a hit, a heal, a player joining or leaving); and `boss_hidden`
 ## once when it dies or its body leaves the tree. After a snapshot (`sync`) the health is told again,
 ## the boss is not shown again (the HUD still shows it). The HUD keeps the bar and plays the banner;
 ## Feel plays the `boss_intro` cue. A boss that is still on its way in (`BossEntrance`) is told only once
@@ -28,6 +28,8 @@ func setup(owner_actor: Actor) -> void:
 	super.setup(owner_actor)
 	if actor.health != null and not actor.health.changed.is_connected(_on_health_changed):
 		actor.health.changed.connect(_on_health_changed)
+	if actor.health != null and not actor.health.waits_changed.is_connected(_on_waits_changed):
+		actor.health.waits_changed.connect(_on_waits_changed)
 	if not actor.died.is_connected(_on_died):
 		actor.died.connect(_on_died)
 	if not actor.landed.is_connected(show_boss):
@@ -93,7 +95,7 @@ static func marks_of(data: EnemyBase) -> PackedFloat32Array:
 	if data == null:
 		return marks
 	for phase in data.phases:
-		if phase != null and phase.health_below > 0.0 and phase.health_below < 1.0:
+		if phase != null and phase.health_below > 0.0 and phase.health_below < 1.0 and not marks.has(phase.health_below):
 			marks.append(phase.health_below)
 	marks.sort()
 	marks.reverse()
@@ -103,11 +105,17 @@ static func marks_of(data: EnemyBase) -> PackedFloat32Array:
 func _tell_health() -> void:
 	if _shown and actor.health != null and actor.events != null:
 		actor.events.boss_health_changed.emit(_shown_id, actor.health.health, actor.health.max_health)
+		actor.events.boss_health_waits.emit(_shown_id, actor.health.waiting)
 
 
 func _on_health_changed(health: float, max_health: float) -> void:
 	if _shown and actor.events != null:
 		actor.events.boss_health_changed.emit(_shown_id, health, max_health)
+
+
+func _on_waits_changed(waits: bool) -> void:
+	if _shown and actor.events != null:
+		actor.events.boss_health_waits.emit(_shown_id, waits)
 
 
 func _on_died(_killer: int) -> void:

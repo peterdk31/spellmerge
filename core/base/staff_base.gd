@@ -33,6 +33,11 @@ extends Resource
 ## move of it is stopped by a wall (`caster_move_finished` walled, boss plan OB12). Feel plays them
 ## (drawn only).
 @export var cast_cue: StringName = &""
+## Rests after its row as a sleeper (`cooldown`; the Favourite's 3 seconds): its head sinks and its eyes shut, and it
+## wakes as it is ready again (`StaffNap`), with a cue of each (empty: silent). Drawn only: the rest is the cooldown's.
+@export var nods_off: bool = false
+@export var nod_cue: StringName = &""
+@export var wake_cue: StringName = &""
 ## How far ahead along the aim `cast_cue` plays (px): where a blow that strikes ahead lands.
 @export_range(0.0, 200.0, 1.0) var cast_cue_ahead: float = 0.0
 @export var move_cue: StringName = &""
@@ -117,9 +122,25 @@ extends Resource
 ## curl's). None: the shared sheets. Its `face_style` still sets the face's habits.
 @export var face: FaceArt = null
 
+## How far from the grip along the staff its face sits, on a head of its own (px; the Favourite's, in its curl): the
+## face goes where that head goes and stays level. 0: it floats beside the staff, as every other's.
+@export_range(0.0, 32.0, 0.1) var face_at: float = 0.0
+## Its sheet as it is shown where no face is drawn over it (menus, the ground, a plinth), its eyes on it: only for a
+## staff whose face rides its head (`face_at`). None: `head`.
+@export var still: Texture2D = null
+
+## The deed (`DeedRule`) that must be done on the save before this staff can be found (empty: none). A staff with one is
+## no roll's head: it lies in chests by itself, where a fabled staff would (`StaffFinds`), and is fabled.
+@export var deed: StringName = &""
+
 ## Drawn only (core/sim/README.md, "Steps"): a staff made in the game is walked with the state, and its
 ## face sheets are no part of it (the state hash and snapshots never read them).
 const VIEW: Array[StringName] = [&"face"]
+
+
+## Its sheet for a picture of it with no face drawn over it (`still`).
+func still_head() -> Texture2D:
+	return still if still != null else head
 
 
 ## The name shown: its own, else its id (items I6: a staff lying on the ground).

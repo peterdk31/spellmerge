@@ -15,6 +15,7 @@ render_mode blend_premul_alpha;
 // the art's detail (2 art pixels a world unit, docs/STYLE.md). Blending is premultiplied: its pixels
 // are opaque, its light added. Warmed as a rect (RECT) before the first room.
 
+#include "res://core/display/body_shade.gdshaderinc"
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 
 // How far the staff is a bazooka (0 the staff, 1 the bazooka), how big, the way the drawn staff
@@ -42,6 +43,7 @@ varying vec2 local;
 varying flat float fade;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	local = VERTEX;
 	fade = COLOR.a;
 }
@@ -49,4 +51,6 @@ void vertex() {
 void fragment() {
 	// Premultiplied: faded as a whole.
 	COLOR = staff_morph_weapon(staff_bazooka_colour(local, bazooka_size, bazooka_dir, bazooka_reach, glow_color.rgb, bazooka_glow, glow_strength, bazooka_infusions[0], bazooka_infusions[1], bazooka_infusion_count), local, bazooka) * fade;
+	// The room's long shades on it, as on the body that holds it.
+	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

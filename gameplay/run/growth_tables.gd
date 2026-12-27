@@ -11,7 +11,7 @@ extends RefCounted
 ## rules, content and shapes never change while it runs, and nothing outlives it, so rules a test
 ## changes between two makings are read afresh.
 
-const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"_own_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"leads_to", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes"]
+const DERIVED: Array[StringName] = [&"look", &"crossings", &"seam_crossings", &"_own_crossings", &"whole_spans", &"reach", &"pockets", &"pocket_reach", &"pocket_keys_by_far", &"leads_to", &"lines_by_kind", &"mirrored", &"_rows", &"_shapes", &"_hangs", &"largest", &"pocket_spots", &"pocket_spot_keys", &"pocket_hops", &"cores"]
 
 ## For each facing of a room's socket (`RoomSocket.Facing`), the bridges that cross from it
 ## (`BiomeGenerator.Crossing`), one for each walkway and placement of its ends.
@@ -43,6 +43,19 @@ var look: MapLookups = null
 ## Each template's mirrored shapes, by id, indexed by mirroring (`shapes_of`).
 var _rows: Dictionary = {}
 var _shapes: Dictionary = {}
+## Each template's ways to hang by a socket of a facing (`hangs`), by id.
+var _hangs: Dictionary = {}
+## For each facing of a free socket, the spots (from it: x, y, and the facing there) a pocket's first socket
+## stands at with its second a bridge from the free one, and beside each its pocket's key (`pockets`).
+var pocket_spots: Array[Array] = [[], [], [], []]
+var pocket_spot_keys: Array[Array] = [[], [], [], []]
+## For each facing of a socket, from it to where each bridge's far end meets another's (`pocket_spots`' form).
+var pocket_hops: Array[Array] = [[], [], [], []]
+## For each facing of a socket, from it: what every room hung by one covers, whatever its template and
+## mirroring. Where that does not stand clear, none does.
+var cores: Array[Rect2] = [Rect2(), Rect2(), Rect2(), Rect2()]
+## The size no room of the biome is larger than, each way.
+var largest: Vector2 = Vector2.ZERO
 
 
 func _init(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
@@ -58,6 +71,14 @@ func _init(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
 				whole_spans = false
 			reach = maxf(reach, maxf(absf(crossing.span.x), absf(crossing.span.y)))
 	_add_pockets(rules, content, shapes)
+	_measure_rooms(content)
+	for facing in crossings.size():
+		for crossing: BiomeGenerator.Crossing in crossings[facing]:
+			var way := Vector3i(roundi(crossing.span.x), roundi(crossing.span.y), RoomSocket.opposite(crossing.far_facing))
+			(pocket_hops[facing] as Array).append(way)
+			for pocket: Vector4i in pocket_keys_by_far[way.z]:
+				(pocket_spots[facing] as Array).append(Vector3i(way.x - pocket.x, way.y - pocket.y, pocket.z))
+				(pocket_spot_keys[facing] as Array).append(pocket)
 	for facing in leads_to.size():
 		var seen: Dictionary = {}
 		for apart: Vector4i in pocket_keys_by_far[facing]:
@@ -83,6 +104,35 @@ func shapes_of(id: StringName) -> Array[PieceShape]:
 			row[mirror] = BiomeGenerator.mirrored_shape(id, mirror, _shapes, mirrored)
 		_rows[id] = row
 	return _rows[id]
+
+
+## `largest` and `cores`, of every room template there is.
+func _measure_rooms(content: RunContent) -> void:
+	var met := PackedByteArray([0, 0, 0, 0])
+	for room: RoomBase in content.rooms:
+		if room.walkway or not _shapes.has(room.id):
+			continue
+		largest = largest.max((_shapes[room.id] as PieceShape).size)
+		for facing in cores.size():
+			for hang: Hang in hangs(room.id, facing):
+				var rect := Rect2(-hang.at, hang.size)
+				cores[facing] = cores[facing].intersection(rect) if met[facing] != 0 else rect
+				met[facing] = 1
+
+
+## Every way template `id` hangs by a socket facing `facing` that any walkway may meet (`Hang`): by its
+## mirrorings, then by its sockets, in order.
+func hangs(id: StringName, facing: int) -> Array:
+	if not _hangs.has(id):
+		var row: Array = [[], [], [], []]
+		var of_shape: Array[PieceShape] = shapes_of(id)
+		for mirror: int in of_shape[0].mirrorings():
+			var shape: PieceShape = of_shape[mirror]
+			for its in shape.sockets():
+				if shape.is_open_to_any(its):
+					(row[shape.socket_facing[its]] as Array).append(Hang.new(shape, mirror, its))
+		_hangs[id] = row
+	return _hangs[id][facing]
 
 
 ## The bridges that cross from socket `socket` of `shape`: its own walkway's, or the biome's.
@@ -130,3 +180,32 @@ func _add_pockets(rules: MapRules, content: RunContent, shapes: Dictionary) -> v
 						(pocket_keys_by_far[key.w] as Array).append(key)
 					var fits: Array = pockets.get_or_add(key, [])
 					fits.append([room.id, shape.socket_at[a], shape.size])
+
+
+## A template in mirroring `mirror`, hung by its socket `its`: where that socket stands in it, and its other
+## sockets, the ones it goes on by.
+class Hang:
+	extends RefCounted
+	var mirror: int = 0
+	var its: int = 0
+	var at: Vector2 = Vector2.ZERO
+	var size: Vector2 = Vector2.ZERO
+	var others_at: Array[Vector2] = []
+	var others_facing: PackedInt32Array = PackedInt32Array()
+	## The others from its corner, as `BiomeGenerator.Growth.free_at` keys a socket; right where `whole`: every
+	## socket at whole pixels.
+	var others_key: Array[Vector3i] = []
+	var whole: bool = true
+
+	func _init(shape: PieceShape, of_mirror: int, of_its: int) -> void:
+		mirror = of_mirror
+		its = of_its
+		at = shape.socket_at[its]
+		size = shape.size
+		whole = at == at.round()
+		for other in shape.sockets():
+			if other != its:
+				others_at.append(shape.socket_at[other])
+				others_facing.append(shape.socket_facing[other])
+				others_key.append(Vector3i(roundi(shape.socket_at[other].x), roundi(shape.socket_at[other].y), shape.socket_facing[other]))
+				whole = whole and shape.socket_at[other] == shape.socket_at[other].round()

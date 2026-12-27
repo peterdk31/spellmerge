@@ -188,7 +188,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes, and comes no nearer than 58 units: struck at from closer, you could not get out in time.
 - **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
-- **Nothing can daze him,** or the order would break. A question for the owner.
+- **Nothing stops him** (the owner, 2026-12-27: "No, nothing stops him"): cards that daze, freeze, break a cast or take over a body still do their damage, but give no pause, so his order never breaks. `test_nothing_stops_him` holds it.
 
 **The tools** (`tests/bots/`): `wizard_perfect.gd` looks for a walk with no hit in it, `wizard_bots.gd` plays the whole fight with bots, `wizard_fight.gd` prints each attack, cast and hit with its time.
 

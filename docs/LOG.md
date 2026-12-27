@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-27: A room's large pictures are here only while it is near
 
-What lies on the rooms' floors and hangs on their walls (carpets, wrecks, papered walls, patches of light) was held in video memory in every run, for every room there is. A picture of 0.25 MB or more is now loaded as its room comes near and let go behind the wizard (`NearPicture`, `tools/near_pictures.py`). Held from a run's start: 320 MB of pictures, from 410.
+What lies on the rooms' floors and hangs on their walls (carpets, wrecks, papered walls, patches of light) was held in video memory in every run, for every room there is. Most of those of 0.25 MB or more are now loaded as their room comes near and let go behind the wizard, the last ones used kept a while (`NearPicture`, `tools/near_pictures.py`). Held from a run's start: 320 MB of pictures, from 410.
 
 ## 2026-12-27: The ending's pictures wait until it is near
 

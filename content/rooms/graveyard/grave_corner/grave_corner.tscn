@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_corner/grave_corner_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
@@ -21,6 +21,7 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_slab/tombstone_slab.tres" id="tombstone_slab"]
 [ext_resource type="Resource" path="res://content/props/tombstone_leaning/tombstone_leaning.tres" id="tombstone_leaning"]
 [ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_broad@2x.png" id="dusk_lane_broad"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_long@2x.png" id="dusk_lane_long"]
@@ -30,7 +31,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_claw@2x.png" id="dusk_shade_claw"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_star@2x.png" id="dusk_shade_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_moon@2x.png" id="dusk_shade_moon"]
-[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 
 [sub_resource type="AtlasTexture" id="near_dusk_wood"]
 script = ExtResource("near_picture")

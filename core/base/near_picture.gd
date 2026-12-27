@@ -26,7 +26,7 @@ func _validate_property(property: Dictionary) -> void:
 ## One more piece shows it, as `picture`.
 func wear(picture: Texture2D) -> void:
 	_wearers += 1
-	if atlas != picture:
+	if picture != null and atlas != picture:
 		atlas = picture
 
 

@@ -6,7 +6,7 @@ texture of its own holds it in video memory for the whole run, so here each is n
     python3 tools/near_pictures.py --check    only say which scenes hold one (exit 1)
 
 Left as they are: a small picture (LEAST), one that is on its place's shared page (its pixels are read as that is
-built, core/loading/shared_page_task.gd), one a sprite repeats, one of a decal of several plain layers (they are copied
+built, core/loading/shared_page_task.gd), one a sprite repeats, one cut to a region of its own (the graveyard's shades), one of a decal of several plain layers (they are copied
 to a page of their own, gameplay/feel/decal_pages.gd), and the hub's (its looks read their pixels).
 """
 import re
@@ -20,6 +20,7 @@ SKIP = ("content/rooms/hub/",)
 LEAST = 250_000
 # TexturePage.SHARED_WIDEST and SHARED_MOST: a bigger picture is on no page.
 WIDEST, MOST = 1024, 512
+SCRIPT_AT = re.compile(r'^\[ext_resource [^\n]*path="res://core/base/near_picture\.gd" id="([^"]+)"\]', re.M)
 SCRIPT = '[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]'
 TEXTURE = re.compile(r'^\[ext_resource type="Texture2D"[^\n]*?path="res://([^"]+\.png)" id="([^"]+)"\]\n', re.M)
 
@@ -76,17 +77,25 @@ def rewritten(text: str, root: Path, off: tuple[str, ...]) -> str:
     large = held(text, root, off)
     if not large:
         return text
+    script = SCRIPT_AT.search(text)
+    script_id = script[1] if script else "near_picture"
     made = []
     for at, path, wide, tall in large:
         text = re.sub(r'\[ext_resource type="Texture2D"[^\n]* id="%s"\]\n' % re.escape(at), "", text)
         text = text.replace(f'ExtResource("{at}")', f'SubResource("near_{at}")')
         made.append(
-            f'[sub_resource type="AtlasTexture" id="near_{at}"]\nscript = ExtResource("near_picture")\n'
+            f'[sub_resource type="AtlasTexture" id="near_{at}"]\nscript = ExtResource("{script_id}")\n'
             f'path = "res://{path}"\nregion = Rect2(0, 0, {wide}, {tall})\n')
     head = re.split(r"\n(?=\[(?:sub_resource|node))", text, maxsplit=1)
-    if SCRIPT not in head[0]:
+    if script is None:
         head[0] = head[0].rstrip("\n") + "\n" + SCRIPT + "\n"
-    return head[0].rstrip("\n") + "\n\n" + "\n".join(made) + "\n" + head[1]
+    return counted(head[0].rstrip("\n") + "\n\n" + "\n".join(made) + "\n" + head[1])
+
+
+def counted(scene: str) -> str:
+    """`scene` with its header, where it says how many resources it has, right (as the editor writes it)."""
+    many = len(re.findall(r"^\[(?:ext|sub)_resource ", scene, re.M)) + 1
+    return re.sub(r"(?<=load_steps=)\d+", str(many), scene, count=1)
 
 
 def scenes(root: Path) -> list[Path]:

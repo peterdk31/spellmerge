@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 const ArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
 const BakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const LayoutScript := preload("res://gameplay/feel/ground/ground_layout.gd")
+const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ShapeScript := preload("res://gameplay/feel/ground/ground_shape.gd")
 
@@ -326,23 +327,63 @@ func test_a_rooms_large_pictures_are_worn_by_its_pieces_and_let_go_with_the_last
 	check(near.all(func(picture: NearPicture) -> bool: return picture.atlas == null), "the last one gone: let go")
 
 
-## Mirrored or not, a piece's floor is baked with its large pictures on.
-func test_a_piece_is_baked_with_its_large_pictures_on() -> void:
+## Mirrored or not, a piece's floor is baked with its large pictures on; far from the picture they are let go with the
+## bake, back near it they are on again before it is baked again, and with the piece gone nothing holds them. As the game
+## lays it: by jobs, seen at once (loaded there and then) or come near (loaded ahead).
+func test_a_piece_is_baked_with_its_large_pictures_on_each_time_it_comes_near() -> void:
 	for mirror: Vector2i in [Vector2i.ZERO, Vector2i(1, 0)]:
-		var room := _registry().get_resource(&"rooms", CASTLE_ROOM) as RoomBase
-		var layout: Node = _layout(CASTLE_ROOM)
-		layout.set_meta(PieceShape.GROUND_MIRROR_META, mirror)
-		root.add_child(layout)
-		var ground := own(LayoutScript.new()) as LayoutScript
-		ground.registry = _registry()
-		ground.later = null
-		root.add_child(ground)
-		ground._on_piece_laid(room.id, 3, layout)
-		for picture in _near_in(layout):
-			check(picture.atlas != null, "%s: %s is on" % [mirror, picture.path])
-		root.remove_child(layout)
-		layout.free()
-		ground._process(0.0)
+		for seen: bool in [true, false]:
+			var said: String = "mirrored %s, seen %s" % [mirror, seen]
+			var room := _registry().get_resource(&"rooms", CASTLE_ROOM) as RoomBase
+			var layout: Node = _layout(CASTLE_ROOM)
+			layout.set_meta(PieceShape.GROUND_MIRROR_META, mirror)
+			root.add_child(layout)
+			var ground := own(LayoutScript.new()) as LayoutScript
+			ground.registry = _registry()
+			ground.later = own(LaidLooksScript.new()) as LaidLooksScript
+			var bake := own(BakeScript.new()) as BakeScript
+			bake.enabled = true
+			bake.picture_scale = 1
+			ground.bake = bake
+			root.add_child(ground)
+			var near: Array[NearPicture] = _near_in(layout)
+			var on := func(picture: NearPicture) -> bool: return picture.atlas != null
+			check(near.size() > 0 and not near.any(on), "%s: bare before it is laid" % said)
+			ground._on_piece_laid(room.id, 3, layout)
+			var box: Rect2 = LayoutScript.box_of(layout)
+			var here := Rect2(box.get_center(), Vector2(64.0, 64.0))
+			var away := Rect2(box.end + Vector2.ONE * LayoutScript.RELEASE_MARGIN * 2.0, Vector2(64.0, 64.0))
+			if not seen:
+				check(await _done_ahead(ground, away), "%s: done ahead" % said)
+			ground.later.step(here)
+			check(ground.later.waiting() == 0 and near.all(on), "%s: on as its floor is baked" % said)
+			ground.keep_near(here)
+			ground.bake.tiles_a_frame = 100
+			var drawn: int = 10
+			while not BakeScript.is_baked(layout) and drawn < 100:
+				ground.bake.step(drawn)
+				drawn += 1
+			check(BakeScript.is_baked(layout), "%s: its bake shown" % said)
+			ground.keep_near(away)
+			check_equal(ground.let_go(), 1, "%s: its bake let go" % said)
+			check(not near.any(on), "%s: let go with it" % said)
+			ground.keep_near(here)
+			ground.later.step(here)
+			check(ground.let_go() == 0 and near.all(on), "%s: on again as it is baked again" % said)
+			root.remove_child(layout)
+			layout.free()
+			ground._process(0.0)
+			check(not near.any(on), "%s: the piece gone, let go" % said)
+
+
+## `ground`'s jobs done with the picture `away` from them (within LOAD_FRAMES frames).
+func _done_ahead(ground: LayoutScript, away: Rect2) -> bool:
+	for i in LOAD_FRAMES:
+		ground.later.step(away)
+		if ground.later.waiting() == 0:
+			return true
+		await root.get_tree().process_frame
+	return false
 
 
 ## tools/near_pictures.py wrote the size of each into its scene: the file's own.

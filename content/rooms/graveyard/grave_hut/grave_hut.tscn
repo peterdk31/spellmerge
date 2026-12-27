@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_hut/grave_hut_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
@@ -11,12 +11,12 @@
 [ext_resource type="Resource" path="res://content/props/hut_floor/hut_floor.tres" id="hut_floor"]
 [ext_resource type="Resource" path="res://content/props/iron_lantern/iron_lantern.tres" id="iron_lantern"]
 [ext_resource type="Resource" path="res://content/props/staff_stump/staff_stump.tres" id="staff_stump"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_thin@2x.png" id="dusk_lane_thin"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_broad@2x.png" id="dusk_lane_broad"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/lane_wide@2x.png" id="dusk_lane_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_roof@2x.png" id="dusk_shade_roof"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/shade_snapped@2x.png" id="dusk_shade_snapped"]
-[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 
 [sub_resource type="AtlasTexture" id="near_dusk_wood"]
 script = ExtResource("near_picture")

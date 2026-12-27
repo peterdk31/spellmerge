@@ -75,6 +75,9 @@ static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
 		for child: Node in node.get_children():
 			stack.append(child)
 		if node is Sprite2D and (node as Sprite2D).texture is NearPicture:
+			# One Feel laid in it later (a watcher in a window) shows its window's own: that is worn already.
+			if node.owner == null and node != root:
+				continue
 			found[root.get_path_to(node)] = ((node as Sprite2D).texture as NearPicture).path
 		elif not near_only and node is Sprite2D and node.has_meta(ART_META):
 			found[root.get_path_to(node)] = String(node.get_meta(ART_META))
@@ -83,8 +86,9 @@ static func paths_of(root: Node, near_only: bool = false) -> Dictionary:
 
 ## `root`'s layers given their art at once, as the game shows them laid (for tests and tools that
 ## read a ground scene's art: none is kept here, and each load is a wait the registry counts).
-static func wear_now(root: Node, registry: RegistryScript) -> void:
-	var paths: Dictionary = paths_of(root)
+## `near_only`: only the near pictures (its floor stays the 1x one).
+static func wear_now(root: Node, registry: RegistryScript, near_only: bool = false) -> void:
+	var paths: Dictionary = paths_of(root, near_only)
 	for at: NodePath in paths:
 		var layer := root.get_node_or_null(at) as Sprite2D
 		if layer != null and registry != null:
@@ -121,9 +125,9 @@ static func worn(layout: Node, tree_root: Node) -> Node:
 
 ## A layout's key: its ground scene's paths, the same for every piece of one template.
 static func key_of(paths: Dictionary) -> String:
-	var list: Array = paths.values()
+	var list: PackedStringArray = _distinct(paths)
 	list.sort()
-	return "|".join(PackedStringArray(list))
+	return "|".join(list)
 
 
 ## Start loading `key`'s art (`paths`, `paths_of`'s) unless it is kept, waiting or loading: the

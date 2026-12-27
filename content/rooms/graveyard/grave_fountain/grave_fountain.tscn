@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=3]
+[gd_scene load_steps=32 format=3]
 
 [ext_resource type="PackedScene" path="res://content/rooms/graveyard/grave_fountain/grave_fountain_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
@@ -16,10 +16,10 @@
 [ext_resource type="Resource" path="res://content/props/tombstone_ring/tombstone_ring.tres" id="tombstone_ring"]
 [ext_resource type="Resource" path="res://content/props/tombstone_round/tombstone_round.tres" id="tombstone_round"]
 [ext_resource type="Resource" path="res://content/props/tombstone_tilted/tombstone_tilted.tres" id="tombstone_tilted"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ghost_pool@2x.png" id="dusk_ghost_pool"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ray_wide@2x.png" id="dusk_ray_wide"]
 [ext_resource type="Texture2D" path="res://content/rooms/graveyard/dusk/ray_thin@2x.png" id="dusk_ray_thin"]
-[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 
 [sub_resource type="AtlasTexture" id="near_dusk_wood"]
 script = ExtResource("near_picture")

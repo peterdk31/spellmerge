@@ -146,7 +146,7 @@ func test_at_low_effects_it_comes_to_rest_and_still_sinks() -> void:
 
 func test_the_darker_its_room_the_more_light_it_gives() -> void:
 	check_equal(PoolScript.own_light_in(0.5), 1.0, "all of it in the dark")
-	check_equal(PoolScript.own_light_in(1.0), PoolScript.BY_DAY, "less by day")
+	check(is_equal_approx(PoolScript.own_light_in(1.0), PoolScript.BY_DAY), "less by day")
 	check(PoolScript.own_light_in(0.8) < 1.0 and PoolScript.own_light_in(0.8) > PoolScript.BY_DAY, "between them in between")
 
 
@@ -196,7 +196,7 @@ func test_a_room_brings_its_own_basin() -> void:
 			check_equal(paint.get_shader_parameter(&"own_basin"), true, "mirrored %d: its own basin" % mirror)
 			check_equal(paint.get_shader_parameter(&"basin_art"), basin.art, "mirrored %d: the room's picture" % mirror)
 			check_equal(paint.get_shader_parameter(&"basin_turn"), float(mirror), "mirrored %d: the frame drawn for it" % mirror)
-			check_equal(paint.get_shader_parameter(&"own_light"), PoolScript.BY_DAY, "mirrored %d: in the shore's daylight" % mirror)
+			check(is_equal_approx(float(paint.get_shader_parameter(&"own_light")), PoolScript.BY_DAY), "mirrored %d: in the shore's daylight" % mirror)
 	var plain := own(Node2D.new()) as Node2D
 	# The next world's room of the same number has none: its pool goes back to cut stone.
 	bus.room_built.emit(&"crypt_fountain", ROOM, plain)

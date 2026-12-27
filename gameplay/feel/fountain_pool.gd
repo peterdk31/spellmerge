@@ -173,7 +173,7 @@ func gone() -> bool:
 	return going and come_frames <= 0.0
 
 
-## How strong its glow is now (the shader's `strength`) (0 when dry): they fade with its level.
+## How strong its glow is now (the shader's `strength`, before `own_light`) (0 when dry): they fade with its level.
 func glow() -> float:
 	return shown * (0.5 + 0.5 * shown)
 

@@ -71,9 +71,6 @@ const LIGHTS_FROM: float = 0.4
 ## frame of the fastest camera.
 const SEEN_MARGIN: float = 256.0
 
-## Whether the layers of quiet water play (`PropLayer.calm`): Feel's, from the effects' row (`EffectsQuality.floor_shimmer`).
-static var waters_move: bool = true
-
 ## The look shown now (null: none), and the nodes made for it.
 var shown: PropStateLook = null
 var _parts: Array[Node] = []
@@ -95,7 +92,7 @@ var _was: StringName = &""
 var _next: StringName = &""
 ## How far each layer's clock is ahead of the look's (s): at rest when the look was only shown, on
 ## from the frame it was on when the look before showed it too, else 0.
-var _ahead: PackedFloat32Array = PackedFloat32Array()
+var _ahead: PackedFloat64Array = PackedFloat64Array()
 ## The flare playing over the look (null: none since the look was shown) and its clock (s).
 var _flare: Sprite2D = null
 var _flare_clock: float = 0.0
@@ -492,7 +489,7 @@ func _process(delta: float) -> void:
 		return
 	_clock += delta
 	_motion_clock += delta
-	if not waters_move:
+	if not PropLayer.waters_move:
 		_hold_waters(delta)
 	_shade.step(delta, _come())
 	_rocks_for = maxf(_rocks_for - delta, 0.0)

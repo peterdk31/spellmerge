@@ -890,11 +890,14 @@ func test_quiet_water_holds_its_frame_while_the_waters_stand() -> void:
 		look._process(1.0 / 60.0)
 	var ran: Array = frames.call()
 	check(ran[0] > 0 and ran[1] > 0, "the bowl's rings and the stream run (%s)" % [ran])
-	PropLook.waters_move = false
-	for i in 47:
+	PropLayer.waters_move = false
+	# Long enough that a clock which drifted would step a frame.
+	var stood: bool = true
+	for i in 20000:
 		look._process(1.0 / 60.0)
-	check_equal(frames.call(), ran, "held on the frames they were on")
-	PropLook.waters_move = true
+		stood = stood and frames.call() == ran
+	check(stood, "held on the frames they were on")
+	PropLayer.waters_move = true
 	look._process(1.0 / 60.0)
 	var on: Array = frames.call()
 	check(on[0] - ran[0] in [0, 1] and on[1] - ran[1] in [0, 1], "and on from there, no jump (%s)" % [on])

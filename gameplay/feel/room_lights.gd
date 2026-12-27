@@ -154,7 +154,8 @@ func read_places(places: Array[Rect2]) -> void:
 	var looks: Array[RoomBase] = []
 	for place in places.size():
 		var room: RoomBase = pieces.room_of(place)
-		if room == null or room.walkway:
+		# A way has the light of the rooms by it, but one of its own that names what lights it (the castle's over its roof).
+		if room == null or room.walkway and not (room.own_way and room.shade_light != null):
 			continue
 		var number: int = _number_in(looks, room)
 		if number == NearestRoomsScript.NUMBERS:

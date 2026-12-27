@@ -208,6 +208,15 @@
 			"prompt": "A landslide of hundreds of unopened letters from a brass letter slot high on a wall. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
 		},
 		{
+			"path": "content/rooms/castle/post/sorting_lamp@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "Claude (tools/castle_art, drawn from its own shapes)",
+			"prompt": "A wide green glass lamp hung on two chains, lit, a letter pinned to its brim. Drawn at 2x detail for a dark top-down pixel game: candle gold and deep red on near black, flat shades, hard edges, no transparency."
+		},
+		{
 			"path": "content/rooms/castle/post/straw_a@2x.png",
 			"origin": "ai",
 			"author": "Claude",

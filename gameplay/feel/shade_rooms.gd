@@ -174,7 +174,27 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	rooms[number] = lit
 	_numbers_on_web = _numbers_on_web or lit.light.numbers_on_web
 	_write(lit)
+	if room.own_way:
+		_leave_to(lit)
 	return true
+
+
+## The way `way` goes in under another room's north wall (`RoomBase.own_way`): what of that room lies beside it is wall,
+## so it is the way's, and who walks there stands in the way's light.
+func _leave_to(way: LitRoom) -> void:
+	for number: int in rooms:
+		var lit: LitRoom = rooms[number]
+		if lit == way or not lit.box.intersects(way.box) or way.box.position.y >= lit.box.position.y:
+			continue
+		var cells: int = floori((way.box.end.y - lit.box.position.y) / CELL)
+		lit.box = lit.box.grow_side(SIDE_TOP, -cells * CELL)
+		var at: int = lit.index * ROW
+		rows[at + 1] = lit.box.position.y
+		if lit.floor_size != Vector2i.ZERO:
+			lit.floor_at.y += cells
+			lit.floor_size.y -= cells
+			rows[at + R_FLOOR_AT + 1] = lit.floor_at.y
+			rows[at + R_FLOOR_AT + 3] = lit.floor_size.y
 
 
 ## Whether bodies are told apart by number here, `on_web` (where that costs draw calls) or not.

@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/window_fall@2x.png" id="window_fall"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/tall_window@2x.png" id="tall_window"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_corridor_east@2x.png" id="lip_corridor_east"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_corridor_west@2x.png" id="lip_corridor_west"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_corridor/castle_corridor_ground.tscn" id="ground"]
@@ -231,6 +233,13 @@ texture_filter = 1
 position = Vector2(1040, 312)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("runner_end")
+
+[node name="WindowFall1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(190, 268)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("window_fall")
+modulate = Color(0.5, 0.72, 1, 0.3)
 
 [node name="DustHeap1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -472,13 +481,13 @@ position = Vector2(911, 92)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("portrait_5")
 
-[node name="Slit1" type="Sprite2D" parent="Lying"]
+[node name="Window1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
-position = Vector2(56, 86)
+position = Vector2(53, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("slit")
+texture = ExtResource("tall_window")
 
-[node name="Slit2" type="Sprite2D" parent="Lying"]
+[node name="Slit1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(1192, 86)
 scale = Vector2(0.5, 0.5)
@@ -536,11 +545,12 @@ texture_filter = 1
 texture = ExtResource("pupils_small")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(56, 80)
+position = Vector2(56, 84)
 metadata/light_tint = Color(0.55, 0.75, 1, 1)
-metadata/light_reach = 74.0
-metadata/light_strength = 0.55
+metadata/light_reach = 1150.0
+metadata/light_strength = 0.7
 metadata/light_flicker = 0.0
+metadata/light_foot = Vector2(0, 116)
 
 [node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(1192, 80)

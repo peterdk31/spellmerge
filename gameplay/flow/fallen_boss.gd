@@ -33,6 +33,8 @@ func take(stood: Array[Node]) -> void:
 		stands = true
 		boss = stood[0]
 		ticks = 0
+		if boss is Actor:
+			at = (boss as Actor).place()
 
 
 ## A tick of it, `rate` a second. True on the tick it has fallen.

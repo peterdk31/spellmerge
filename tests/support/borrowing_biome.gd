@@ -53,6 +53,8 @@ static func add_to(registry: Node) -> RunDefinition:
 	made.id = RUN
 	made.changes = [] as Array[RunRuleChange]
 	made.world.biomes_held = 0
+	made.world.last_level = &""
+	made.world.last_ending = &"gate"
 	made.biomes = [made.biomes[0], _rules(made.biomes[1])] as Array[MapRules]
 	registry.call(&"add", &"runs", made)
 	return made

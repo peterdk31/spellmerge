@@ -11,7 +11,9 @@ extends Resource
 ## **The kind table is read by row** of the level (`KindRule.first_row`, `last_row`, `weight`,
 ## `max_per_run`, a level's), never by depth over bridges, so a line that asks for a place off the way or
 ## a dead end means nothing here and is a problem (`problems`), as are `least` and `chance`: a row's
-## rooms are its lines by `weight`. The boss's line stands deepest, as in a biome.
+## rooms are its lines by `weight`. The boss's line stands deepest, as in a biome. A line of a kind that has a
+## row of its own (`has_own_row`: a breather row's, the mini boss's) is no line of the table: it is never rolled,
+## and only who fills its rooms is read (`KindRule.foes`), so a line of a world's place serves here as it is.
 ##
 ## **Depth is the run's**: a room's depth is its row counted from the run's start across every level,
 ## which the rules' `scale_depth` and `elite_depth` and an enemy's `min_depth` are read against.
@@ -40,7 +42,8 @@ const LEAST_OFFERS: int = 3
 @export_range(1, 3) var doors_least: int = 2
 @export_range(1, 3) var doors_most: int = 3
 ## Its rows that are no fight, each with its kinds; every other row between the first and the boss's is
-## the kind table's (but the mini boss's).
+## the kind table's (but the mini boss's). One that names a single kind is one room every party passes, so a
+## level's other bosses stand in such a row too (the wizard's castle).
 @export var breather_rows: Array[BreatherRow] = []
 ## Its mini boss's row (the owner, 2026-12-24: "a mini boss when halfway through each biome"): one room,
 ## so every party passes it, counted as a breather's row is (below 0 from the end). 0: no mini boss.
@@ -49,7 +52,7 @@ const LEAST_OFFERS: int = 3
 ## there is the biome's own (`RoomKind.home_first`, `RunContent.mini_boss_pool`).
 @export var mini_boss_kind: StringName = &"chamber_mini_boss"
 ## The kinds of room a folk's cage may stand in here (`FolkCages.chamber_for`): the boss's, which every
-## party passes.
+## party passes. None: a folk is caged in the level before.
 @export var cage_kinds: Array[StringName] = [&"boss"]
 ## A factor more on its boss's room's scale by the players, from one (its start) to four (its end), over
 ## the run's own (`RunScaling.per_player`; null: 1): below 1 for a boss whose health would grow faster
@@ -68,12 +71,12 @@ func copied() -> ChamberRules:
 
 ## Leaves out each line of the kind table whose chest cannot make LEAST_OFFERS different offers from
 ## what `pool`, the run's, holds: a fresh save has no trigger card yet, so no door promises triggers. Its
-## boss's line and the kinds with no chest stay. Changes the level itself: call it on a copy
+## boss's line, those of kinds with a row of their own (they say who stands there) and the kinds with no chest stay. Changes the level itself: call it on a copy
 ## (`RunDefinition.for_pool`).
 func leave_out_thin(content: RunContent, pool: ContentPool) -> void:
 	var kept: Array[KindRule] = []
 	for line: KindRule in rules.kinds:
-		if line == null or line.stands_deepest() or not _is_thin(content.kind(line.kind), content, pool):
+		if line == null or line.stands_deepest() or has_own_row(line.kind) or not _is_thin(content.kind(line.kind), content, pool):
 			kept.append(line)
 	rules.kinds = kept
 
@@ -118,11 +121,19 @@ func boss_line() -> KindRule:
 	return null
 
 
-## The lines of the kind table that may stand in the level's row `row` (a table row's; the boss's left out).
+## True when rooms of kind `kind_id` have a row of their own: the mini boss's, or a breather row's.
+func has_own_row(kind_id: StringName) -> bool:
+	if mini_boss_row != 0 and kind_id == mini_boss_kind:
+		return true
+	return breather_rows.any(func(breather: BreatherRow) -> bool: return breather != null and breather.kinds.has(kind_id))
+
+
+## The lines of the kind table that may stand in the level's row `row` (a table row's; the boss's and the kinds
+## with a row of their own left out).
 func lines_at(row: int) -> Array[KindRule]:
 	var found: Array[KindRule] = []
 	for line: KindRule in rules.kinds:
-		if line != null and not line.stands_deepest() and line.takes_row(row, rows):
+		if line != null and not line.stands_deepest() and not has_own_row(line.kind) and line.takes_row(row, rows):
 			found.append(line)
 	return found
 
@@ -166,8 +177,9 @@ func most_sockets(content: RunContent, shapes: Dictionary, kind_id: StringName, 
 
 
 ## What keeps the level from being made from `content` and `shapes` (template id to its unmirrored
-## `PieceShape`), one line each (empty when nothing does). `depth`: its first room's depth in the run.
-func problems(content: RunContent, shapes: Dictionary, depth: int = 0) -> PackedStringArray:
+## `PieceShape`), one line each (empty when nothing does). `depth`: its first room's depth in the run;
+## `leads_on`: a level follows it, so its boss's room needs a door to that.
+func problems(content: RunContent, shapes: Dictionary, depth: int = 0, leads_on: bool = false) -> PackedStringArray:
 	var found := PackedStringArray()
 	if rules == null:
 		found.append("a chamber level has no rules (its biome's MapRules).")
@@ -183,7 +195,7 @@ func problems(content: RunContent, shapes: Dictionary, depth: int = 0) -> Packed
 	if boss_per_player != null:
 		found.append_array(boss_per_player.problems("%s: boss_per_player" % name))
 	if found.is_empty():
-		found.append_array(_row_problems(content, shapes, depth, name))
+		found.append_array(_row_problems(content, shapes, depth, leads_on, name))
 	return found
 
 
@@ -208,6 +220,8 @@ func _table_problems(known: Array[StringName], name: String) -> PackedStringArra
 			bosses += 1
 			if line.max_per_run != 1:
 				found.append("%s: kind '%s' stands deepest (the boss's row): its max_per_run is 1." % [name, line.kind])
+			continue
+		if has_own_row(line.kind):
 			continue
 		var meaningless := PackedStringArray()
 		for asked: Array in [["off_way", line.off_way], ["dead_end", line.dead_end], ["on_top", line.on_top], ["before_end", line.before_end], ["replaces", line.replaces != &""], ["not_after", not line.not_after.is_empty()], ["least", line.least > 0], ["chance", line.chance > 0.0]]:
@@ -257,9 +271,9 @@ func _mini_boss_problems(content: RunContent, name: String) -> PackedStringArray
 
 
 ## What keeps a row of the level from being filled from the content: no line of the table takes it, or
-## only lines that run out; a kind no template hosts with sockets for its entrance and `doors_least`
-## doors; or no enemy or boss to fill it by its depth.
-func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: String) -> PackedStringArray:
+## only lines that run out; a kind no template hosts with sockets for its entrance and its doors
+## (`_doors_needed`); or no enemy or boss to fill it by its depth.
+func _row_problems(content: RunContent, shapes: Dictionary, depth: int, leads_on: bool, name: String) -> PackedStringArray:
 	var found := PackedStringArray()
 	if content.kind(rules.start_kind) == null:
 		found.append("%s: its first room's kind '%s' is no room kind." % [name, rules.start_kind])
@@ -275,8 +289,7 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 			var why: String = _unfilled(content, content.kind(kind_id), depth + row)
 			if why != "":
 				found.append("%s: kind '%s' in row %d: %s." % [name, kind_id, row, why])
-			# Its entrance and its doors; the boss's room leads on by one door (to the next level).
-			var sockets: int = 2 if row == rows - 1 else doors_least + 1
+			var sockets: int = 1 + _doors_needed(row, leads_on)
 			if templates_at(content, shapes, kind_id, sockets, row).is_empty() and not templates(content, shapes, kind_id, sockets).is_empty():
 				found.append("%s: no room hosting '%s' with %d sockets stands in row %d (RoomBase.depth_from, depth_to)." % [name, content.host_kind(kind_id), sockets, row])
 			if asked.has(kind_id):
@@ -285,6 +298,17 @@ func _row_problems(content: RunContent, shapes: Dictionary, depth: int, name: St
 			if templates(content, shapes, kind_id, sockets).is_empty():
 				found.append("%s: no room of %s with %d sockets hosts '%s' (its entrance and its doors)." % [name, " or ".join(PackedStringArray(rules.rooms_from(content, content.host_kind(kind_id)))), sockets, content.host_kind(kind_id)])
 	return found
+
+
+## How many doors every room of the level's row `row` must have room for: `doors_least`, but one before a row of one
+## room; the boss's room one where a level follows (`leads_on`), else none.
+func _doors_needed(row: int, leads_on: bool) -> int:
+	if row == rows - 1:
+		return 1 if leads_on else 0
+	if is_one_room(row + 1):
+		return 1
+	var breather: BreatherRow = breather_at(row + 1)
+	return doors_least if breather == null else mini(doors_least, breather.kinds.size())
 
 
 ## Why a room of `kind` finds nothing to fill it at the run's depth `depth` (empty: it does).

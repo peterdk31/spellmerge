@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_way_64/castle_way_64_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_marble_1"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_1@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[node name="CastleWay64" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Lying" type="Node2D" parent="."]
+
+[node name="Marble1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 104)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_1")
+
+[node name="Decor" type="Node2D" parent="."]
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(32, 64)
+metadata/light_tint = Color(1, 0.76, 0.46, 1)
+metadata/light_reach = 110.0
+metadata/light_strength = 0.75
+metadata/light_flicker = 0.1
+
+[node name="Sockets" type="Node2D" parent="."]
+
+[node name="West" type="Node2D" parent="Sockets"]
+position = Vector2(0, 64)
+script = ExtResource("socket")
+facing = 3
+
+[node name="East" type="Node2D" parent="Sockets"]
+position = Vector2(64, 64)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

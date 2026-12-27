@@ -1,9 +1,6 @@
 {
 	"about": "The castle's Wax Room (docs/milestones/wizards-castle.md, CS4a): four hundred years of wax over everything, and a heap of it with an old staff stuck in it. The heap stands in the notch of the north side: it is the wall there. What is seen of the walls and the floor is laid by the room scene. tools/ground_shape.py draws castle_wax_ground.tscn and its art from this.",
-	"size": [
-		1040,
-		568
-	],
+	"size": [1056, 576],
 	"seed": 213,
 	"edge": "castle_dark",
 	"ground": "castle_marble",
@@ -12,86 +9,26 @@
 	"outlines": [
 		{
 			"points": [
-				[
-					16,
-					192
-				],
-				[
-					488,
-					192
-				],
-				[
-					488,
-					216
-				],
-				[
-					468,
-					216
-				],
-				[
-					468,
-					240
-				],
-				[
-					448,
-					240
-				],
-				[
-					448,
-					264
-				],
-				[
-					432,
-					264
-				],
-				[
-					432,
-					280
-				],
-				[
-					690,
-					280
-				],
-				[
-					690,
-					264
-				],
-				[
-					676,
-					264
-				],
-				[
-					676,
-					240
-				],
-				[
-					658,
-					240
-				],
-				[
-					658,
-					216
-				],
-				[
-					642,
-					216
-				],
-				[
-					642,
-					192
-				],
-				[
-					1024,
-					192
-				],
-				[
-					1024,
-					520
-				],
-				[
-					16,
-					520
-				]
+				[32, 192],
+				[488, 192],
+				[488, 216],
+				[468, 216],
+				[468, 240],
+				[448, 240],
+				[448, 264],
+				[432, 264],
+				[432, 280],
+				[690, 280],
+				[690, 264],
+				[676, 264],
+				[676, 240],
+				[658, 240],
+				[658, 216],
+				[642, 216],
+				[642, 192],
+				[1024, 192],
+				[1024, 512],
+				[32, 512]
 			]
 		}
 	]

@@ -66,7 +66,7 @@ func test_each_is_a_lit_room_of_a_trial_run() -> void:
 		check(room != null and not room.dark_hall and room.shade_light != null, "%s: lit, and what stands throws a long shade" % id)
 		var run := _registry.get_resource(&"runs", ROOMS[id]) as RunDefinition
 		check(run != null and run.trial, "%s: from the developer menu" % id)
-		check(run != null and run.biomes.size() == 1 and run.biomes[0].biome == room.biome and room.kinds.has(run.biomes[0].start_kind), "%s: that run is this room" % id)
+		check(run != null and run.biomes.size() == 1 and run.biomes[0].start_room == id and room.kinds.has(run.biomes[0].start_kind), "%s: that run is this room" % id)
 
 
 func test_every_flame_burns_from_the_start_and_there_are_no_more_than_a_room_may_have() -> void:
@@ -83,10 +83,10 @@ func test_every_flame_burns_from_the_start_and_there_are_no_more_than_a_room_may
 		check(lights >= 3 and lights <= LIGHTS, "%s: %d lights" % [id, lights])
 
 
-func test_the_fights_have_foes_and_the_others_none() -> void:
+func test_the_fights_have_places_for_foes_and_the_others_none() -> void:
 	for id: StringName in ROOMS:
-		var foes: int = _layout(id).get_node(^"Foes").get_child_count()
-		check_equal(foes > 0, FIGHTS.has(id), "%s: %d foes" % [id, foes])
+		var foes: Node = _layout(id).get_node_or_null(^"EnemySpawns")
+		check_equal(foes != null and foes.get_child_count() >= 6, FIGHTS.has(id), "%s: where foes stand up" % id)
 
 
 func test_each_has_what_lives_in_it() -> void:

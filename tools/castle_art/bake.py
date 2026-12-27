@@ -12,13 +12,16 @@ from typing import Callable
 
 from menu_art import png
 
-from . import cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lodgers, lying, post, snuffer, stairs, table, things, walker, walls, wax, wizard
+from . import (
+    cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lodgers, lying, post, snuffer, stairs, table, things,
+    walker, walls, wax, wizard,
+)
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
 LYING, WALL, DOOR, PASSER, PROPS = "content/rooms/castle/lying", "content/rooms/castle/wall", "content/rooms/castle/door", "art/castle", "content/props"
-SNUFFER = "content/bosses/snuffer"
 ENDING = "art/ending"
+SNUFFER = "content/bosses/snuffer"
 Piece = tuple[Callable[[], Sheet], str]
 
 STICKS = {"low": (28, 12, 4), "mid": (58, 11, 1), "tall": (90, 10, 9)}
@@ -81,9 +84,12 @@ def pieces() -> dict[str, Piece]:
         f"{WALL}/hearth@2x.png": (walls.hearth, "a big brick hearth in a stone frame"),
         f"{WALL}/sink@2x.png": (walls.sink, "a stone sink full of dirty plates"),
         f"{WALL}/lip_hall@2x.png": (partial(walls.lip, BOARD), "a hall floor's south edge with cobwebs hanging off it"),
-        f"{WALL}/lip_kitchen@2x.png": (partial(walls.lip, PLATE), "a kitchen floor's south edge with cobwebs hanging off it"),
-        f"{WALL}/lip_stairs@2x.png": (partial(table.near_side, partial(walls.lip, BOARD), 448), "a stairwell floor's south edge, up to its doorway, with cobwebs hanging off it"),
-        f"{WALL}/lip_cupboard@2x.png": (partial(table.near_side, partial(walls.lip, PLATE), 448), "a cupboard floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_corridor_west@2x.png": (partial(walls.near_side, partial(walls.lip, BOARD), 1600), "a long hall floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_corridor_east@2x.png": (partial(walls.near_side, partial(walls.lip, BOARD), 768), "a long hall floor's south edge, on from its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_kitchen_west@2x.png": (partial(walls.near_side, partial(walls.lip, PLATE), 960), "a kitchen floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_kitchen_east@2x.png": (partial(walls.near_side, partial(walls.lip, PLATE), 576), "a kitchen floor's south edge, on from its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_stairs@2x.png": (partial(walls.near_side, partial(walls.lip, BOARD), 448), "a stairwell floor's south edge, up to its doorway, with cobwebs hanging off it"),
+        f"{WALL}/lip_cupboard@2x.png": (partial(walls.near_side, partial(walls.lip, PLATE), 448), "a cupboard floor's south edge, up to its doorway, with cobwebs hanging off it"),
         f"{WALL}/eyes_portrait@2x.png": (partial(things.eyes, "#f2c230", 14), "two small gold eyes"),
         f"{WALL}/pupils_small@2x.png": (partial(things.pupils, 14), "two small pupils"),
         f"{WALL}/soup_pupils@2x.png": (things.soup_pupils, "two tall pupils with a glint"),
@@ -154,10 +160,10 @@ def pieces() -> dict[str, Piece]:
         f"{SNUFFER}/brows@2x.png": (snuffer.face_brows, "its brows in five moods, two licks of black flame"),
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
-    for name, what in SNUFFER_PARTS.items():
-        out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
     # Each later room's own module names its own.
     out |= wax.pieces() | post.pieces() | lodgers.pieces()
+    for name, what in SNUFFER_PARTS.items():
+        out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
     for room in (table, library, cupboard, stairs):
         out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out

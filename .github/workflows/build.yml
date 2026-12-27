@@ -1,11 +1,18 @@
 # The release build (docs/PLAN.md, "Daily run", step 2), called by daily.yml and publish.yml.
 #
 # Plans the version and channel (smbot.release plan: the quality gate, unless the caller names
-# a channel), then the full build of main: the native module, unit tests, screenshots, smoke
-# tests and the web, Windows and Linux zips. Its artifacts belong to the calling run:
+# a channel), then, all of the same commit of main and side by side (the owner, 2026-12-27: on
+# one machine, one after another, it took almost three hours):
+#   build    the native module, the web, Windows and Linux zips and their smoke tests
+#   tests    every unit test, dealt to machines of their own (TEST_SLICE)
+#   shots    every screenshot script, dealt the same way (SHOTS_SLICE); gallery puts them together
+# A failure in any of them fails the workflow, so its caller releases nothing. To use more
+# machines, add numbers to a matrix: the slices are counted from it.
+# Its artifacts belong to the calling run:
 #   dist         the zips and SHA256SUMS (publish.yml releases them)
 #   screenshots  for the Pages gallery
 #   build-logs   stress and timing results for the Daily log
+#   logs-tests-K, logs-shots-K  each machine's logs; shots-K its screenshots
 #   test-exports with test-exports: the exports with tests that platforms.yml plays
 # No secrets.
 name: build
@@ -23,12 +30,12 @@ on:
         default: false
     outputs:
       version:
-        value: ${{ jobs.build.outputs.version }}
+        value: ${{ jobs.plan.outputs.version }}
       channel:
-        value: ${{ jobs.build.outputs.channel }}
+        value: ${{ jobs.plan.outputs.channel }}
       commit:
         description: the commit that was built (main when the build started)
-        value: ${{ jobs.build.outputs.commit }}
+        value: ${{ jobs.plan.outputs.commit }}
 
 permissions:
   contents: read
@@ -37,10 +44,10 @@ env:
   PYTHONPATH: ci
 
 jobs:
-  build:
-    name: build and smoke test
+  plan:
+    name: plan the release
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: read # quality gate: open crash and blocker issues
@@ -61,6 +68,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CHANNEL: ${{ inputs.channel }}
         run: python3 -m smbot.release plan $([ "$CHANNEL" != auto ] && echo --channel "$CHANNEL")
+
+  build:
+    name: build and smoke test
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
       - name: Cache Godot (hash-checked again after restore)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -71,13 +89,13 @@ jobs:
         with:
           path: ~/.cache/spellmerge-native
           key: native-${{ hashFiles('ci/build/godot.env') }}
-      - name: Virtual display and Vulkan (lavapipe) for the screenshots, MinGW-w64 for the native module's Windows build
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers g++-mingw-w64-x86-64-posix
-      - name: Build, unit tests, screenshots, smoke test and package
+      - name: MinGW-w64 for the native module's Windows build
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq g++-mingw-w64-x86-64-posix
+      - name: Build, smoke test and package
         env:
-          VERSION: ${{ steps.plan.outputs.version }}
-          CHANNEL: ${{ steps.plan.outputs.channel }}
-        run: ci/build/build.sh --version "$VERSION" --channel "$CHANNEL" --commit "$(git rev-parse HEAD)"
+          VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
+        run: ci/build/build.sh --unchecked --version "$VERSION" --channel "$CHANNEL" --commit "$(git rev-parse HEAD)"
       - name: Keep the build logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -96,16 +114,108 @@ jobs:
             build/web-test
           retention-days: 1
           if-no-files-found: error
-      - name: Keep the screenshots (for the Pages gallery)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screenshots
-          path: build/screenshots
-          retention-days: 1
-          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dist
           path: dist
+          retention-days: 1
+          if-no-files-found: error
+
+  tests:
+    name: unit tests
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false # one failure must not hide the others
+      matrix:
+        machine: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - name: Cache Godot (restored only; hash-checked again)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pinned-godot
+          key: godot-${{ hashFiles('ci/build/godot.env') }}
+      - name: This machine's share
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
+          TEST_SLICE: ${{ strategy.job-index }}/${{ strategy.job-total }}
+        run: ci/build/build.sh --quick --tests --version "$VERSION" --channel "$CHANNEL" --commit "$(git rev-parse HEAD)"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-tests-${{ matrix.machine }}
+          path: build/logs
+          retention-days: 1
+
+  shots:
+    name: screenshots
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false # one failure must not hide the others
+      matrix:
+        machine: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          persist-credentials: false
+      - name: Cache Godot (restored only; hash-checked again)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pinned-godot
+          key: godot-${{ hashFiles('ci/build/godot.env') }}
+      - name: Virtual display and Vulkan (lavapipe) for the screenshots
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers
+      - name: This machine's share
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ needs.plan.outputs.channel }}
+          SHOTS_SLICE: ${{ strategy.job-index }}/${{ strategy.job-total }}
+        run: ci/build/build.sh --quick --screenshots --version "$VERSION" --channel "$CHANNEL" --commit "$(git rev-parse HEAD)"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-shots-${{ matrix.machine }}
+          path: build/logs
+          retention-days: 1
+      - name: Keep this share of the screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shots-${{ matrix.machine }}
+          path: build/screenshots
+          retention-days: 1
+          if-no-files-found: error
+
+  # The machines' screenshots as the one artifact the Pages gallery takes: each share has its own
+  # shots.txt (which script made which picture), so they are joined, not laid over each other.
+  gallery:
+    name: put the screenshots together
+    needs: shots
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: shots-*
+          path: shares
+      - run: |
+          mkdir screenshots
+          cat shares/*/shots.txt | sort > screenshots/shots.txt
+          for share in shares/*/; do mv "$share"*.png screenshots/; done
+      - name: Keep the screenshots (for the Pages gallery)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: screenshots
           retention-days: 1
           if-no-files-found: error

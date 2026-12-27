@@ -13,6 +13,9 @@ const RoomHearingScript := preload("res://gameplay/feel/room_hearing.gd")
 
 const FLAME_AT := Vector2(100.0, 50.0)
 
+## The castle's rooms with no roof over them.
+const OUTSIDE: Array[StringName] = [&"castle_doorstep"]
+
 var _light_was: bool = false
 
 
@@ -64,8 +67,6 @@ func _lights_of(rooms: Array[RoomBase]) -> RoomLightsScript:
 	return lights
 
 
-## The rooms outside of a place that is otherwise under a roof: the castle's front step.
-const OUTSIDE: Array[StringName] = [&"castle_doorstep"]
 
 
 func test_every_rooms_slow_light_is_sound() -> void:

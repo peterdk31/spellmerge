@@ -90,11 +90,15 @@ func _wizard(seat: int) -> Actor:
 	return flow.get_wizard(seat) as Actor
 
 
-## Its room's foes gone, and it is out.
+## Its room's fight won, group by group, and it is out.
 func _win() -> void:
-	for body: Variant in flow.contents.bodies.duplicate():
-		if is_instance_valid(body) and body is Actor and (body as Actor).data is EnemyBase:
-			(body as Actor).free()
+	for i in 40:
+		for body: Variant in (flow.get(&"_enemies") as Array).duplicate():
+			if is_instance_valid(body):
+				(body as Actor).health.lose(1.0e6)
+		_ticks(30)
+		if flow.life.has(flow.lodger.room, RoomLife.CLEARED):
+			break
 	_ticks(roundi(CupLodger.COMES_OUT / DT) + 30)
 
 
@@ -289,3 +293,17 @@ func _price(offer: RewardOffer, at: int, cards: RewardCards) -> float:
 			return line.price * offer.counts[at]
 	check(false, "no shop sells '%s'" % offer.ids[at])
 	return 0.0
+
+
+## In the world run, whose castle has the Corridor, the Kitchen and the Feast among its thirteen rooms, somebody always lives
+## in one of their cups.
+func test_somebody_lives_in_the_castle_of_a_real_run() -> void:
+	for world in 4:
+		flow.stop_run()
+		seed(world)
+		check(flow.start_run(0), "the run starts")
+		var map: BiomeMap = flow.biome.map
+		var room: int = flow.lodger.room
+		check(room >= 0 and map.biome_id_of(room) == &"castle", "world %d: somebody lives in the castle (room %d)" % [world, room])
+		if room >= 0:
+			check(_wizard(0) != null and flow.lodger.home().is_finite(), "at home")

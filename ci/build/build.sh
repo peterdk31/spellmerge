@@ -34,6 +34,8 @@
 #                                     vulkan_<name>.png (SHOTS_VULKAN="shot_a ..." picks them).
 #                                     SHOTS_ONLY="shot_a shot_b" runs only those scripts;
 #                                     SHOT_JOBS=1 runs them one at a time.
+#                                     SHOTS_SLICE=K/N takes every Nth script from the Kth, for N
+#                                     machines side by side (TEST_SLICE for the unit tests).
 #   ci/build/build.sh --quick --clips   the same, then the clip recorder (tests/clips/record.gd)
 #                                     on a virtual display; one folder of frames per clip in
 #                                     build/clips/ (format: ci/smbot/clips.py), and atlas.json
@@ -42,7 +44,9 @@
 #
 # --screenshots and --clips can be given together.
 #
-# A full build runs the unit tests and takes the screenshots too.
+# A full build runs the unit tests and takes the screenshots too, unless --unchecked: build.yml runs
+# those on machines of their own beside it (--quick --tests, --quick --screenshots) and releases
+# nothing unless they all pass. A --quick run given a --version is stamped with it, as the build is.
 #
 # Downloads the pinned Godot editor and export templates into $GODOT_CACHE
 # (default ~/.cache/pinned-godot) and refuses them if a hash differs. Only
@@ -63,6 +67,7 @@ VERSION="dev"
 CHANNEL="dev"
 COMMIT="$(git rev-parse HEAD 2>/dev/null || echo "")"
 QUICK=0
+UNCHECKED=0
 ONLY=""
 TESTS=0
 SHOTS=0
@@ -70,6 +75,7 @@ CLIPS=0
 while (($#)); do
   case "$1" in
     --quick)   QUICK=1; shift ;;
+    --unchecked) UNCHECKED=1; shift ;;
     --web)     ONLY=web; shift ;;
     --only)    ONLY=$2; shift 2 ;;
     --tests)   TESTS=1; shift ;;
@@ -81,6 +87,16 @@ while (($#)); do
     *) echo "unknown option $1" >&2; exit 2 ;;
   esac
 done
+
+# Whether item <index> of a list is this machine's, by <slice> K/N (none: every item is).
+in_slice() { # in_slice <index> <slice>
+  [[ -z "$2" ]] || (($1 % ${2#*/} == ${2%/*}))
+}
+SHOTS_SLICE="${SHOTS_SLICE:-}"
+if [[ -n "$SHOTS_SLICE" ]] && { [[ ! "$SHOTS_SLICE" =~ ^[0-9]+/[1-9][0-9]*$ ]] || ((${SHOTS_SLICE%/*} >= ${SHOTS_SLICE#*/})); }; then
+  echo "SHOTS_SLICE is K/N with K below N, not '$SHOTS_SLICE'" >&2
+  exit 2
+fi
 
 ONLY_PLATFORMS=()
 if [[ -n "$ONLY" ]]; then
@@ -316,26 +332,34 @@ screenshots() {
   local parallel="${SHOT_JOBS:-$((cores < 8 ? cores : 8))}"
   rm -rf build/screenshots "$runs" && mkdir -p build/screenshots "$runs"
   : > build/screenshots/shots.txt
-  local all=()
-  while IFS= read -r script; do all+=("$script"); done < <(find tests/screenshots -name 'shot_*.gd' 2>/dev/null | sort)
-  # The gallery in the web's renderer (Compatibility, OpenGL), every script.
+  local all=() at=0
+  while IFS= read -r script; do
+    if in_slice "$at" "$SHOTS_SLICE"; then all+=("$script"); fi
+    at=$((at + 1))
+  done < <(find tests/screenshots -name 'shot_*.gd' 2>/dev/null | sort)
+  # The gallery in the web's renderer (Compatibility, OpenGL), every script (of this slice).
   shot_set gl_compatibility opengl3 "" 100 "${all[@]}"
   # A second set in the desktop builds' renderer (Mobile, Vulkan; lavapipe on a runner), so a
   # drawing bug only the desktop shows is seen (the owner, 2026-11-22, D1): the scripts that show
   # the shaders, saved as vulkan_<name>.png beside the gallery's own. Needs a Vulkan driver.
   if compgen -G "/usr/share/vulkan/icd.d/*.json" >/dev/null; then
     local vulkan=() wanted
+    at=0
     for wanted in ${SHOTS_VULKAN:-shot_flashes shot_carrier_looks shot_spell_light shot_atmosphere_mist shot_atmosphere_shadows shot_motes shot_baked_floors shot_boss_intro shot_benchmark}; do
-      [[ -f "tests/screenshots/$wanted.gd" ]] && vulkan+=("tests/screenshots/$wanted.gd")
+      if [[ -f "tests/screenshots/$wanted.gd" ]] && in_slice "$at" "$SHOTS_SLICE"; then vulkan+=("tests/screenshots/$wanted.gd"); fi
+      at=$((at + 1))
     done
     shot_set mobile vulkan vulkan_ 200 "${vulkan[@]}"
   else
     echo "::warning::no Vulkan driver (sudo apt-get install mesa-vulkan-drivers), so no Vulkan screenshots were taken"
   fi
   ls -l build/screenshots
-  display=()
-  ((virtual)) && display=(xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24")
-  renderer_shaders "${display[@]}" || failed+=("tests/smoke/renderer_shaders.gd")
+  # One check of every shader, so the first slice's alone.
+  if in_slice 0 "$SHOTS_SLICE"; then
+    display=()
+    ((virtual)) && display=(xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24")
+    renderer_shaders "${display[@]}" || failed+=("tests/smoke/renderer_shaders.gd")
+  fi
   if ((${#failed[@]})); then
     echo "::error::${#failed[@]} screenshot script(s) failed: ${failed[*]}"
     return 1
@@ -585,6 +609,10 @@ touch build/.gdignore # keeps Godot from importing the exported files as game as
 setup_godot
 mkdir -p build/logs
 if ((QUICK)); then
+  if [[ "$VERSION" != dev ]]; then
+    stamp
+    trap reset_build_info EXIT
+  fi
   setup_native linux
   setup_webrtc
   import_and_smoke
@@ -626,8 +654,10 @@ fi
 setup_native linux web windows
 setup_webrtc
 import_and_smoke
-unit_tests
-screenshots
+if ((!UNCHECKED)); then
+  unit_tests
+  screenshots
+fi
 export_all
 package
 step "Done: dist/"

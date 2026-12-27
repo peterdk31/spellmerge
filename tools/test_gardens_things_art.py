@@ -31,6 +31,25 @@ class GardensThingsArtTest(unittest.TestCase):
         self.assertEqual(sum(c is not None for c in middle), (gt.POND * 2 + 1) * 2, "its middle row, an outline round it")
         self.assertEqual([row[len(rows) // 2] is None for row in rows], [c is None for c in middle], "as tall as wide")
 
+    def test_the_spouts_water_is_strips_that_lie_where_the_prop_puts_them(self) -> None:
+        spout = (gt.PROPS / "garden_spout/garden_spout.tres").read_text(encoding="utf-8")
+        for part, frames, strip in ((gt.FALL, gt.FALL_FRAMES, gt.stream()), (gt.BOWL, gt.BOWL_FRAMES, gt.bowl())):
+            left, top, right, bottom = part
+            self.assertEqual((strip.width, strip.height), ((right - left) * 2 * frames, (bottom - top) * 2))
+            self.assertEqual((bottom - top) % 2, 0, "an even height, so its bottom stands on whole units")
+            # The whole picture stands 2 under the feet, its middle on them.
+            offset = f"offset = Vector2({(left + right) // 2 - gt.SPOUT_W // 2}, {bottom - gt.SPOUT_H + 2})\nframes = {frames}\n"
+            self.assertIn(offset, spout)
+
+    def test_the_stream_is_thin_and_unbroken(self) -> None:
+        strip = gt.stream()
+        wide = strip.width // gt.FALL_FRAMES
+        first, last = round(gt.BRIM[1]) - gt.FALL[1] * 2, round(gt.LANDS[1]) - gt.FALL[1] * 2
+        for frame in range(gt.FALL_FRAMES):
+            for y in range(first, last):
+                drawn = sum(colour is not None for colour in strip.pixels[y][frame * wide:(frame + 1) * wide])
+                self.assertTrue(3 <= drawn <= 8, f"frame {frame}, row {y}: {drawn} pixels wide")
+
     def test_a_wall_runs_on_into_the_next(self) -> None:
         for y, row in enumerate(gt.wall().pixels):
             for end in (row[0], row[-1]):

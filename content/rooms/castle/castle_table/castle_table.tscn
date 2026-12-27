@@ -16,15 +16,6 @@
 [ext_resource type="Resource" path="res://content/props/castle_cork/castle_cork.tres" id="castle_cork"]
 [ext_resource type="Resource" path="res://content/props/castle_cup/castle_cup.tres" id="castle_cup"]
 [ext_resource type="Resource" path="res://content/props/castle_stick_low/castle_stick_low.tres" id="castle_stick_low"]
-[ext_resource type="Resource" path="res://content/enemies/ember_imp/ember_imp.tres" id="ember_imp"]
-[ext_resource type="Script" path="res://tools/enemy_stand_in.gd" id="enemy"]
-[ext_resource type="Resource" path="res://content/enemies/spitter/spitter.tres" id="spitter"]
-[ext_resource type="Resource" path="res://content/enemies/splinter/splinter.tres" id="splinter"]
-[ext_resource type="Resource" path="res://content/enemies/grave_lantern/grave_lantern.tres" id="grave_lantern"]
-[ext_resource type="Resource" path="res://content/enemies/tomb_cudgel/tomb_cudgel.tres" id="tomb_cudgel"]
-[ext_resource type="Script" path="res://core/base/staff_item.gd" id="staff_item"]
-[ext_resource type="Resource" path="res://content/wizard/staffs/star/star.tres" id="star"]
-[ext_resource type="Script" path="res://tools/item_stand_in.gd" id="item"]
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_table/castle_table_ground.tscn" id="ground"]
@@ -60,20 +51,6 @@ region = Rect2(0, 0, 1152, 88)
 script = ExtResource("near_picture")
 path = "res://content/rooms/castle/wall/cloth_lip_east@2x.png"
 region = Rect2(0, 0, 768, 88)
-
-[sub_resource type="Resource" id="fire"]
-script = ExtResource("staff_item")
-id = &"castle_fire"
-display_name = "Fire bolt"
-staff = ExtResource("star")
-cards = Array[StringName]([&"fire", &"bolt"])
-
-[sub_resource type="Resource" id="frost"]
-script = ExtResource("staff_item")
-id = &"castle_frost"
-display_name = "Frost bolt"
-staff = ExtResource("star")
-cards = Array[StringName]([&"frost", &"bolt"])
 
 [node name="CastleTable" type="Node2D"]
 
@@ -379,47 +356,6 @@ script = ExtResource("prop")
 prop = ExtResource("castle_stick_low")
 starts = &"lit"
 
-[node name="Dummies" type="Node2D" parent="."]
-
-[node name="Foes" type="Node2D" parent="."]
-
-[node name="Foe1" type="Node2D" parent="Foes"]
-position = Vector2(470, 300)
-script = ExtResource("enemy")
-enemy = ExtResource("ember_imp")
-
-[node name="Foe2" type="Node2D" parent="Foes"]
-position = Vector2(660, 270)
-script = ExtResource("enemy")
-enemy = ExtResource("spitter")
-
-[node name="Foe3" type="Node2D" parent="Foes"]
-position = Vector2(640, 400)
-script = ExtResource("enemy")
-enemy = ExtResource("splinter")
-
-[node name="Foe4" type="Node2D" parent="Foes"]
-position = Vector2(800, 400)
-script = ExtResource("enemy")
-enemy = ExtResource("grave_lantern")
-
-[node name="Foe5" type="Node2D" parent="Foes"]
-position = Vector2(520, 400)
-script = ExtResource("enemy")
-enemy = ExtResource("tomb_cudgel")
-
-[node name="Items" type="Node2D" parent="."]
-
-[node name="FireBolt" type="Node2D" parent="Items"]
-position = Vector2(60, 412)
-script = ExtResource("item")
-item = SubResource("fire")
-
-[node name="FrostBolt" type="Node2D" parent="Items"]
-position = Vector2(60, 444)
-script = ExtResource("item")
-item = SubResource("frost")
-
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
@@ -464,3 +400,23 @@ facing = 2
 
 [node name="SocketPreview" type="Node2D" parent="."]
 script = ExtResource("socket_preview")
+
+[node name="EnemySpawns" type="Node2D" parent="."]
+
+[node name="Enemy1" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(470, 300)
+
+[node name="Enemy2" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(660, 270)
+
+[node name="Enemy3" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(640, 400)
+
+[node name="Enemy4" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(800, 400)
+
+[node name="Enemy5" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(492, 394)
+
+[node name="Enemy6" type="Marker2D" parent="EnemySpawns"]
+position = Vector2(330, 350)

@@ -59,7 +59,7 @@ func test_every_attack_leaves_it_open() -> void:
 
 func test_it_introduces_itself() -> void:
 	var boss: Actor = await _in_the_room(1)
-	check(boss != null and flow.boss_intro.opened, "a boss its room's scene places has its intro")
+	check(boss != null and flow.boss_intro.opened, "a boss of a run's only room has its intro")
 
 
 func test_it_copies_and_comes_undone() -> void:
@@ -128,7 +128,7 @@ func _until(holds: Callable, seconds: float) -> bool:
 
 
 func _boss() -> Actor:
-	for body: Node in flow.contents.bodies:
+	for body: Node in flow.get(&"_enemies") as Array:
 		if is_instance_valid(body) and body is Actor and (body as Actor).data == KING:
 			return body as Actor
 	return null

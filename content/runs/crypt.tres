@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://core/base/map_style.gd" id="7_style"]
 [ext_resource type="Script" path="res://core/base/gate_rule.gd" id="8_gate"]
 [ext_resource type="Script" path="res://core/base/world_rules.gd" id="9_world"]
+[ext_resource type="Resource" path="res://content/runs/castle/place.tres" id="castle"]
 
 [sub_resource type="Resource" id="fights"]
 script = ExtResource("3_kind")
@@ -466,6 +467,8 @@ hidden_most = 2
 rest_kind = &"rest"
 depth_step = 0.125
 boss_step = 0.125
+last_level = &"castle"
+last_ending = &"own"
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
@@ -488,6 +491,6 @@ per_player = SubResource("per_player")
 script = ExtResource("1_run")
 id = &"crypt"
 display_name = "The Crypt"
-biomes = Array[ExtResource("2_rules")]([SubResource("crypt"), SubResource("deep_vaults"), SubResource("shore"), SubResource("gardens")])
+biomes = Array[ExtResource("2_rules")]([SubResource("crypt"), SubResource("deep_vaults"), SubResource("shore"), SubResource("gardens"), ExtResource("castle")])
 world = SubResource("world")
 scaling = SubResource("scaling")

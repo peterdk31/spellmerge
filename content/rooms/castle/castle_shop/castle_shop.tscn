@@ -1,0 +1,469 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_shop/castle_shop_ground.tscn" id="ground"]
+[ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
+[ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
+[ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wax/papered_end@2x.png" id="papered_end"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/dust_north@2x.png" id="dust_north"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/dust_south@2x.png" id="dust_south"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/sock@2x.png" id="sock"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/key@2x.png" id="key"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/glasses@2x.png" id="glasses"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/watch@2x.png" id="watch"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/matchbox@2x.png" id="matchbox"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_red@2x.png" id="button_red"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/button_brass@2x.png" id="button_brass"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_a@2x.png" id="letter_a"]
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/lip_hall@2x.png" id="lip_hall"]
+[ext_resource type="Resource" path="res://content/props/castle_stick_mid/castle_stick_mid.tres" id="castle_stick_mid"]
+[ext_resource type="Resource" path="res://content/props/castle_stick_low/castle_stick_low.tres" id="castle_stick_low"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_marble_1"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_1@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_marble_2"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_2@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_marble_3"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/marble_3@2x.png"
+region = Rect2(0, 0, 416, 416)
+
+[sub_resource type="AtlasTexture" id="near_runner"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/runner@2x.png"
+region = Rect2(0, 0, 416, 184)
+
+[sub_resource type="AtlasTexture" id="near_papered"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/papered@2x.png"
+region = Rect2(0, 0, 416, 384)
+
+[sub_resource type="AtlasTexture" id="near_shelves"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/shelves@2x.png"
+region = Rect2(0, 0, 512, 384)
+
+[sub_resource type="AtlasTexture" id="near_coat_wool"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/coat_wool@2x.png"
+region = Rect2(0, 0, 330, 384)
+
+[sub_resource type="AtlasTexture" id="near_umbrellas"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/umbrellas@2x.png"
+region = Rect2(0, 0, 350, 446)
+
+[node name="CastleShop" type="Node2D"]
+
+[node name="Floor" parent="." instance=ExtResource("ground")]
+
+[node name="Lying" type="Node2D" parent="." groups=["draws_walls"]]
+z_index = -2
+
+[node name="Marble1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 168)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_1")
+
+[node name="Marble2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(312, 168)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_2")
+
+[node name="Marble3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 168)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_3")
+
+[node name="Marble4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 376)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_2")
+
+[node name="Marble5" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(312, 376)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_3")
+
+[node name="Marble6" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 376)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_marble_1")
+
+[node name="Runner1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 320)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_runner")
+
+[node name="Runner2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(312, 320)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_runner")
+
+[node name="Runner3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 320)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_runner")
+
+[node name="DustNorth1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 217)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dust_north")
+
+[node name="DustNorth2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(312, 217)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dust_north")
+
+[node name="DustNorth3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 217)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dust_north")
+
+[node name="DustSouth1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(104, 419)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dust_south")
+
+[node name="DustSouth2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(312, 419)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dust_south")
+
+[node name="DustSouth3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
+texture_filter = 1
+position = Vector2(520, 419)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("dust_south")
+
+[node name="Sock" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(104, 396)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("sock")
+
+[node name="Key" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(420, 400)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("key")
+
+[node name="Glasses" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(196, 392)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("glasses")
+
+[node name="Watch" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(560, 244)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("watch")
+
+[node name="Matchbox" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(302, 402)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("matchbox")
+
+[node name="ButtonRed" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(462, 254)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("button_red")
+
+[node name="ButtonBrass" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(140, 250)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("button_brass")
+
+[node name="LetterA" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(500, 402)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("letter_a")
+
+[node name="Wall1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(104, 96)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_papered")
+
+[node name="Wall2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(312, 96)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_papered")
+
+[node name="Wall3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(520, 96)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_papered")
+
+[node name="Wall4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(632, 96)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("papered_end")
+
+[node name="Shelves1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(312, 96)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_shelves")
+
+[node name="CoatWool1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(98, 96)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_coat_wool")
+
+[node name="Umbrellas1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(520, 112)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_umbrellas")
+
+[node name="Lip1" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(104, 458)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lip_hall")
+
+[node name="Lip2" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(312, 458)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lip_hall")
+
+[node name="Lip3" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(520, 458)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lip_hall")
+
+[node name="Lip4" type="Sprite2D" parent="Lying"]
+texture_filter = 1
+position = Vector2(536, 458)
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("lip_hall")
+
+[node name="Decor" type="Node2D" parent="."]
+z_index = -1
+
+[node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(200, 176)
+metadata/light_tint = Color(1, 0.7, 0.4, 1)
+metadata/light_reach = 200.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.1
+
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(456, 176)
+metadata/light_tint = Color(1, 0.7, 0.4, 1)
+metadata/light_reach = 200.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.1
+
+[node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]
+position = Vector2(312, 130)
+
+[node name="Props" type="Node2D" parent="."]
+
+[node name="Stick1" type="Node2D" parent="Props"]
+position = Vector2(64, 248)
+script = ExtResource("prop")
+prop = ExtResource("castle_stick_mid")
+starts = &"lit"
+
+[node name="Stick2" type="Node2D" parent="Props"]
+position = Vector2(572, 414)
+script = ExtResource("prop")
+prop = ExtResource("castle_stick_mid")
+starts = &"lit"
+
+[node name="Stick3" type="Node2D" parent="Props"]
+position = Vector2(210, 232)
+script = ExtResource("prop")
+prop = ExtResource("castle_stick_low")
+starts = &"lit"
+
+[node name="Stick4" type="Node2D" parent="Props"]
+position = Vector2(60, 420)
+script = ExtResource("prop")
+prop = ExtResource("castle_stick_low")
+starts = &"lit"
+
+[node name="PlayerSpawns" type="Node2D" parent="."]
+
+[node name="Player1" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(120, 304)
+
+[node name="Player2" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(152, 304)
+
+[node name="Player3" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(120, 340)
+
+[node name="Player4" type="Marker2D" parent="PlayerSpawns"]
+position = Vector2(152, 340)
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="Shelf1" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 216.0
+offset_top = 264.0
+offset_right = 232.0
+offset_bottom = 280.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf2" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 248.0
+offset_top = 264.0
+offset_right = 264.0
+offset_bottom = 280.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf3" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 360.0
+offset_top = 264.0
+offset_right = 376.0
+offset_bottom = 280.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf4" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 392.0
+offset_top = 264.0
+offset_right = 408.0
+offset_bottom = 280.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf5" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 216.0
+offset_top = 360.0
+offset_right = 232.0
+offset_bottom = 376.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf6" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 248.0
+offset_top = 360.0
+offset_right = 264.0
+offset_bottom = 376.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf7" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 288.0
+offset_top = 304.0
+offset_right = 304.0
+offset_bottom = 320.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf7b" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 320.0
+offset_top = 304.0
+offset_right = 336.0
+offset_bottom = 320.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf8" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 360.0
+offset_top = 360.0
+offset_right = 376.0
+offset_bottom = 376.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Shelf9" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 392.0
+offset_top = 360.0
+offset_right = 408.0
+offset_bottom = 376.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"shelf"
+
+[node name="Rune" type="ReferenceRect" parent="Zones"]
+script = ExtResource("zone")
+offset_left = 388.0
+offset_top = 220.0
+offset_right = 412.0
+offset_bottom = 244.0
+mouse_filter = 2
+border_color = Color(0.95, 0.76, 0.19, 1)
+border_width = 2.0
+zone_name = &"rune"
+
+[node name="SocketWest" type="Node2D" parent="."]
+position = Vector2(32, 320)
+script = ExtResource("socket")
+facing = 3
+
+[node name="SocketEast" type="Node2D" parent="."]
+position = Vector2(608, 320)
+script = ExtResource("socket")
+facing = 1
+
+[node name="SocketPreview" type="Node2D" parent="."]
+script = ExtResource("socket_preview")

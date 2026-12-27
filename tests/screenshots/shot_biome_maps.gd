@@ -66,6 +66,8 @@ func _map_of_style(registry: RegistryScript, crypt: RunDefinition, style: MapSty
 	rules.styles = [style] as Array[MapStyle]
 	var definition := crypt.duplicate() as RunDefinition
 	definition.biomes = [rules] as Array[MapRules]
+	# One place alone: the world's rules speak of the others (the castle comes last).
+	definition.world = null
 	var content: RunContent = registry.run_content()
 	var shapes: Dictionary = registry.run_shapes(crypt)
 	var map: BiomeMap = null

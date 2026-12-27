@@ -1,7 +1,7 @@
 extends RefCounted
 ## The door of the world's last place, where a room's art has one (the wizard's castle CS8a: the cat flap in his front
 ## door): it is shut until Flow says every boss outside is down (`gates_shown`, `gate_passed`, `GateRule.GATE_BOSSES`),
-## and then opens before whoever comes to see it.
+## and then opens before whoever comes to see it. With its place walked alone (`_stands_open`) it is open from the start.
 ##
 ## The room draws and moves it: a node of the group GROUP among its layout's children, with an `AnimationPlayer` named
 ## `Plays` that has four animations: `opens` (once), `open` (over and over from then on), `shuts` (a restore to before)
@@ -66,10 +66,16 @@ func bind(events: EventsScript) -> void:
 
 func _on_gates_shown(gates: Array[StringName], _needs: Array[StringName], passed: PackedByteArray, _again: bool) -> void:
 	var at: int = gates.find(GateRule.GATE_BOSSES)
-	is_open = at >= 0 and passed[at] != 0
+	is_open = passed[at] != 0 if at >= 0 else _stands_open(gates)
 	# As it stands, never played: a run begun, a restore, a late joiner.
 	shown_open = is_open
 	_settle()
+
+
+## Whether it is open with no gate that waits for bosses: its place alone, walked from its first room on (the wizard's
+## castle trial), has none outside. The door's room alone leads nowhere, and is shut. `gates`: one a room.
+func _stands_open(gates: Array[StringName]) -> bool:
+	return gates.size() > 1
 
 
 func _on_gate_passed(_room: int, gate: StringName) -> void:

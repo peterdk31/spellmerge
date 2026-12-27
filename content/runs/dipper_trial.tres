@@ -5,7 +5,9 @@
 
 [sub_resource type="Resource" id="room"]
 script = ExtResource("2_rules")
-biome = &"castle_kitchen"
+biome = &"castle"
+start_kind = &"fight"
+start_room = &"castle_kitchen"
 display_name = "In the cup: the Honey Dipper"
 rooms_min = 0
 rooms_max = 0

@@ -48,6 +48,11 @@ script = ExtResource("near_picture")
 path = "res://content/rooms/castle/wall/stairwell@2x.png"
 region = Rect2(0, 0, 512, 384)
 
+[sub_resource type="AtlasTexture" id="near_roof_door_over"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/roof_door_over@2x.png"
+region = Rect2(0, 0, 340, 384)
+
 [sub_resource type="AtlasTexture" id="near_roof_door"]
 script = ExtResource("near_picture")
 path = "res://content/rooms/castle/wall/roof_door@2x.png"
@@ -352,6 +357,13 @@ region_rect = Rect2(864, 0, 32, 64)
 [node name="Decor" type="Node2D" parent="."]
 z_index = -1
 
+[node name="OverRoofDoor" type="Sprite2D" parent="Decor"]
+texture_filter = 1
+position = Vector2(256, 96)
+scale = Vector2(0.5, 0.5)
+texture = SubResource("near_roof_door_over")
+z_index = 2
+
 [node name="SleepyClock1" parent="Decor" instance=ExtResource("sleepy_clock")]
 position = Vector2(400, 190)
 metadata/moves_with = NodePath(".")
@@ -418,12 +430,6 @@ script = ExtResource("prop")
 prop = ExtResource("castle_stick_mid")
 starts = &"lit"
 
-[node name="Dummies" type="Node2D" parent="."]
-
-[node name="Foes" type="Node2D" parent="."]
-
-[node name="Items" type="Node2D" parent="."]
-
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
@@ -464,6 +470,7 @@ facing = 1
 [node name="SocketNorth" type="Node2D" parent="."]
 position = Vector2(256, 192)
 script = ExtResource("socket")
+walkway = &"castle_roof_way"
 facing = 0
 
 [node name="SocketSouth" type="Node2D" parent="."]

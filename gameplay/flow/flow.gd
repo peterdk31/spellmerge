@@ -3084,6 +3084,7 @@ func _clear_run() -> void:
 	laying.clear()
 	_rested_for = -1
 	_tell_biome_areas()
+	_tell_last_foe()
 	life.clear()
 	gates.clear()
 	locks.clear()
@@ -3223,6 +3224,8 @@ func _open_biome(into: Node2D) -> bool:
 	if not problems.is_empty():
 		push_warning("Flow: the biome cannot be laid, so no run starts: %s" % "; ".join(problems))
 		return false
+	# Before the first piece: the frames drawn as it is laid already know whether an ending may come.
+	_tell_last_foe()
 	return true
 
 
@@ -3860,6 +3863,12 @@ func _tell_biome_areas() -> void:
 	events.biome_areas_told.emit(areas)
 
 
+## Who meets the party after the run's last boss told (`last_foe_told`): the world laid's, or nobody.
+func _tell_last_foe() -> void:
+	if events != null:
+		events.last_foe_told.emit(biome.map.last_foe if biome.map != null else &"")
+
+
 ## The party's bodies' places in the world (open-world OW10a, the laying's points): each body a seat
 ## drives or owns (a wizard, standing or downed; a possessed foe) and each of the wizards' side (a
 ## totem, a soul), in id order. Read from the actor table (state). A copy (a biome's start, a move).
@@ -4404,6 +4413,7 @@ func _clear_biome_room(room: int) -> void:
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 	var kind: RoomKind = _kind_of(room)
+	var ends: bool = _ends_the_world(room)
 	_tell_cleared(false)
 	if events != null:
 		events.room_cleared.emit(biome.map.room_templates[room], room)
@@ -4412,26 +4422,31 @@ func _clear_biome_room(room: int) -> void:
 			# in the world its biome is; Rewards grows and scales it.
 			var deeper: int = world_scaling.depth_of(biome.map.biome_of(room)) if biome.map != null else 0
 			events.room_dust_due.emit(room, kind.dust, deeper)
-		if kind != null and kind.rewards != &"":
-			# Each player's reward (connected biomes CB11): however its foes left it.
+		if kind != null and kind.rewards != &"" and not (ends and biome.map.last_foe != &""):
+			# Each player's reward (connected biomes CB11): however its foes left it. None where another boss
+			# follows (`LastFoe`): its chest would lie in the middle of that fight.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
 	if isles.open(room, projectiles.grid() if projectiles != null else null, biome.laid_set()):
 		_tell_isle_gifts(room, true)
 	_drop_keys(room)
 	_follow_joins()
-	if world_joins.joins() == 0:
-		# A run of one biome ends at its boss, one of chambers at its last level's: the portal home, or its own ending.
-		if gates.opens_home(room) and chamber_doors.may_end_in(room):
-			_end_world(room)
-	elif world_joins.last_boss_fell_in(room, life):
+	if ends:
 		_end_world(room)
+
+
+## True when the run ends in room `room`, just cleared: the world's last boss's, or in a run of one biome its boss's
+## (of chambers, its last level's).
+func _ends_the_world(room: int) -> bool:
+	if world_joins.joins() == 0:
+		return gates.opens_home(room) and chamber_doors.may_end_in(room)
+	return world_joins.last_boss_fell_in(room, life)
 
 
 ## The run's last boss fell in room `room`: the run ends here, by its own ending where its map asks for one
 ## (`BiomeMap.last_ending`), else through the last gate (open-world OW12).
 func _end_world(room: int) -> void:
 	if biome.map.last_ending == WorldRules.ENDING_OWN:
-		_open_ending()
+		_open_ending(room)
 		return
 	_open_portal_home(room)
 
@@ -4441,12 +4456,14 @@ func _end_world(room: int) -> void:
 ##
 ## Where somebody meets the party first (`BiomeMap.last_foe`, docs/milestones/wizard-boss.md), that one comes instead, and
 ## the run is won when it falls (`LastFoe`).
-func _open_ending() -> void:
+func _open_ending(room: int) -> void:
 	if departure.is_under_way():
 		# The party is on its way home, lost: a boss that falls after that wins nothing.
 		return
 	_restart_left = -1.0
-	if last_foe.call_in(biome.map.last_foe, ending.fell_at) or last_foe.stage != LastFoe.Stage.NONE:
+	if last_foe.call_in(biome.map.last_foe, ending.fell_at, room):
+		events.last_foe_called.emit(last_foe.id)
+	if last_foe.stage != LastFoe.Stage.NONE:
 		return
 	events.run_best_asked.emit()
 	ending.open_with(_wizard_bits())
@@ -4460,6 +4477,9 @@ func _step_last_foe() -> bool:
 		LastFoe.Stage.FELL:
 			_depart_for_hub(true)
 			return true
+	if last_foe.stage == LastFoe.Stage.FIGHTS and _restart_left < 0.0 and _can_be_lost() and _all_down():
+		# Whoever was last went down as he came in, when nobody could lose.
+		_restart_left = restart_delay()
 	return false
 
 
@@ -4476,15 +4496,20 @@ func _stand_last_foe() -> void:
 	var data: EnemyBase = _enemy_data_of(last_foe.id)
 	var enemy: Actor = null
 	if data != null and data.scene != null:
-		_scale_for(0)
+		_scale_for(last_foe.room)
 		var at: Vector2 = last_foe.at
 		if projectiles != null:
 			at = projectiles.grid().nearest_ground(at, _body_radius_of(data))
 		enemy = _stand_enemy(world, data, _world_local(at), false, &"", false, RoomGrid.NO_PLACE)
 	last_foe.stands(enemy)
-	if enemy != null:
-		var bosses: Array[Node] = [enemy]
-		_open_boss_intro(bosses)
+	if enemy == null:
+		return
+	if enemy.is_spawning():
+		# It comes in first, at once: nobody has to walk up to it (`_step_entrances` opens its intro).
+		enemy.spawn_waits = false
+		return
+	var bosses: Array[Node] = [enemy]
+	_open_boss_intro(bosses)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
@@ -5010,6 +5035,7 @@ func _rebuild_biome() -> void:
 	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
+	_tell_last_foe()
 	_retell_grid()
 	gates.tell_all(_wizards, life, _wizard_biome, _last_gate_counts if world_joins.joins() > 0 else Callable())
 	boss_joins.forget()

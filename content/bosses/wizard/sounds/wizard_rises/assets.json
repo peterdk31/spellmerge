@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_rises/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_rises/wizard_rises.sound.json",
+			"recipe_hash": "sha256:7dc4354c928481369cbd56cfa59fc50fc13d5fe708a639ab97ef17945aba85e1",
+			"audio_hash": "sha256:38076ec4c8ffae3336bf20cadda258a819eefdfc3a04be6624d8dc0b95cad36e",
+			"loudness": -20.3,
+			"peak": -2.4
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_rises/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_rises/wizard_rises.sound.json",
+			"recipe_hash": "sha256:7dc4354c928481369cbd56cfa59fc50fc13d5fe708a639ab97ef17945aba85e1",
+			"audio_hash": "sha256:6acba84091bc6789775634f17f45c49f2f10ff573a195d6a0e087c6681d470b5",
+			"loudness": -20.3,
+			"peak": -3.5
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_rises/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_rises/wizard_rises.sound.json",
+			"recipe_hash": "sha256:7dc4354c928481369cbd56cfa59fc50fc13d5fe708a639ab97ef17945aba85e1",
+			"audio_hash": "sha256:2e0b015405958b22f4a0e5e7f9477754317c4a1f172deb1928af7c6abac16016",
+			"loudness": -20.3,
+			"peak": -3.0
+		}
+	]
+}

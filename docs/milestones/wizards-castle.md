@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-27: in every world run, as its fifth place and always the last** (CS8c, below). What is left: a playtest (CS11), and the wizard as the very last boss ([wizard-boss.md](wizard-boss.md)). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
+**Status, 2026-12-27: in every world run, as its fifth place and always the last** (CS8c, below). Once somebody in the party has beaten the Favourite, the wizard himself is the run's last boss ([wizard-boss.md](wizard-boss.md)). What is left: a playtest (CS11). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -347,7 +347,7 @@ People will need longer than computer players. A castle as big as the gardens wo
 - **Whom he takes, when it opens and when it is over** are the game's (`EndingHold`, gameplay/flow/README.md); all that is seen and heard is Feel's (`gameplay/feel/ending/`) and the HUD's (`hud/panels/ending/`).
 - **Skipping:** the whole ending is watched once a save. After that `accept` of any one player skips it for all.
 - **The credits** name Claude, an AI; peterdk31 for vision and direction; everyone who plays, reports and suggests; Godot; and the licences.
-- **The wizard's own fight** (wizard-boss.md) starts in its place in `Flow._open_ending`, where a comment marks it.
+- **The wizard's own fight** (wizard-boss.md) starts in its place in `Flow._open_ending`, for a party that has beaten the Favourite before (`RunDefinition.last_foe`, `last_foe_waits`).
 - **His hand, sleeve and face** are drawn by `tools/castle_art` (`hand.py`, `wizard.py`, `ending.py`), in his own colours, Night (docs/STYLE.md).
 - **The intro's wizard is the same man** (since 2026-12-26): `art/story/wizard@2x.png`, drawn by `tools/intro_wizard_art.py`.
 
@@ -459,7 +459,7 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 | 7 | the stairs | |
 | 8 | the roof | the Lightning Rod |
 | 9 | the broom cupboard | a rest |
-| 10 | the wizard's room | the Favourite, then the ending |
+| 10 | the wizard's room | the Favourite, then the ending, or the wizard for a party that has beaten the Favourite before |
 
 - **Eleven rows, not twelve,** in both runs: with six fight rooms, a row more would show a room twice.
 - **Two doors a row, not three,** for the same reason.

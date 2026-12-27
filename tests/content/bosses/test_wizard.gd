@@ -75,8 +75,9 @@ func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringNam
 		hits[what] = maxf(hits.get(what, 0.0), amount)
 
 
-## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die, or who walks by `steps`.
-func _play(phase: int, seconds: float, steps: StepsOut = null) -> void:
+## He stands, in his phase `phase` (-1: his first), and plays `seconds` against a player beside him who does not die, or who walks by `steps`;
+## `meanwhile` is called before each tick.
+func _play(phase: int, seconds: float, steps: StepsOut = null, meanwhile: Callable = Callable()) -> void:
 	flow.run_id_to_play = &"wizard_trial"
 	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
 	events.play_requested.emit(0)
@@ -86,6 +87,8 @@ func _play(phase: int, seconds: float, steps: StepsOut = null) -> void:
 	await tree.physics_frame
 	await tree.process_frame
 	_run_until(func() -> bool: return flow.last_foe.stage == LastFoe.Stage.FIGHTS and not flow.boss_intro.opened, 900)
+	# He has come in, staff in hand, before the fight is timed.
+	_run_until(func() -> bool: return flow.last_foe.body != null and not (flow.last_foe.body as Actor).is_spawning(), 900)
 	boss = flow.last_foe.body as Actor
 	if boss == null:
 		check(false, "he stands")
@@ -102,6 +105,8 @@ func _play(phase: int, seconds: float, steps: StepsOut = null) -> void:
 		player.health.heal(1000.0)
 		if steps == null and at % 30 == 0:
 			player.set_local_place(player.local_place() + (boss.place() + Vector2(-56.0, 0.0) - player.place()).limit_length(40.0))
+		if meanwhile.is_valid():
+			meanwhile.call()
 		tick.run(DT)
 		ticks += 1
 
@@ -224,6 +229,35 @@ func test_whoever_steps_out_of_each_blow_is_never_struck_by_one() -> void:
 	check(_names().count("The Blade") >= 4 and _names().has("The Late One"), "he struck: %s" % [_names()])
 	for what in hits:
 		check(what.contains("bolt"), "struck by %s for %.1f" % [what, hits[what]])
+
+
+## The owner, 2026-12-27: "No, nothing stops him." What dazes, freezes, breaks a cast or takes over a body does its damage, and no more.
+func test_nothing_stops_him() -> void:
+	for phase: int in [-1, 3]:
+		casts.clear()
+		var lost: Array[float] = [0.0]
+		var stopped: Array[String] = []
+		var pound: Callable = func() -> void:
+			var by: int = (flow.get_wizard(0) as Actor).id
+			var full: float = boss.health.health
+			boss.combat.stagger.hit(boss.id, 10000.0, 1000.0, 4.0)
+			boss.combat.hit(by, boss, 10.0)
+			for n in 3:
+				boss.combat.apply_status(by, boss, &"chill", 5.0, 0.5)
+			lost[0] += full - boss.health.health
+			if boss.combat.pace(boss) < 1.0 or boss.combat.dazed_left(boss) > 0.0:
+				stopped.append("at tick %d" % ticks)
+			boss.health.health = full
+		await _play(phase, 12.0, null, pound)
+		var order: Array = ["The Blade", "The Blade", "The Late One", "The Ring"] if phase < 0 else ["The Ring That Waits", "The Scythe", "The Three", "The Three", "The Three"]
+		check(stopped.is_empty(), "phase %d: never slowed, frozen or dazed: %s" % [phase, stopped.slice(0, 3)])
+		check_equal(_names().slice(0, order.size()), order, "phase %d: each blow as it comes to him alone" % phase)
+		check(lost[0] > 0.0, "phase %d: the damage is done" % phase)
+		check_equal(boss.combat.stagger.broke_of(boss.id), 0, "phase %d: no cast broken" % phase)
+		flow.stop_run()
+	for stats: ActorStats in [DATA.stats, DATA.phases[1].stats]:
+		check_equal([stats.resist_chill, stats.resist_possess], [1.0, 1.0], "nor chilled or taken over, in any phase")
+	check_equal(DATA.stagger, &"", "no meter to fill")
 
 
 func test_nothing_he_does_costs_more_than_his_page_says() -> void:

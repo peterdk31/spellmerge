@@ -37,6 +37,8 @@ const TITLE_ROLE: UiText.Role = UiText.Role.SUB
 const ROLE: UiText.Role = UiText.Role.BODY
 const VICTORY_TEXT: String = "VICTORY"
 const DEFEAT_TEXT: String = "DEFEAT"
+## Under DEFEAT where the run's last boss fell and the one after it did not (its row's `last_foe`).
+const LAST_FOE_TEXT: String = "The Favourite fell. The wizard did not."
 const TIME_TEXT: String = "Time %d:%02d"
 const CLOSE_TEXT: String = "Close"
 ## The button its glyph shows: the pickup key, A in play (`panels.gd` closes it on that seat's `take`).
@@ -107,6 +109,8 @@ var _own_right: float = 0.0
 var _best_left: float = 0.0
 ## The meta line's height (0: none shown).
 var _meta_height: float = 0.0
+## The height of the line under its title (0: none shown).
+var _foe_height: float = 0.0
 
 
 func _ready() -> void:
@@ -143,7 +147,10 @@ func _measure() -> void:
 	if meta != "":
 		_meta_height = _line
 		_width = maxf(_width, ceilf(EDGE * 2.0 + font.get_string_size(meta, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
-	_full_height = EDGE * 2.0 + _title_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _meta_height + _footer
+	var foe: String = foe_words()
+	_foe_height = _line if foe != "" else 0.0
+	_width = maxf(_width, ceilf(EDGE * 2.0 + font.get_string_size(foe, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x))
+	_full_height = EDGE * 2.0 + _title_height + _foe_height + _line + RULE_GAP * 2.0 + float(STAT_KEYS.size()) * _line + _meta_height + _footer
 	_glyph.position = Vector2(EDGE, roundf(_full_height - EDGE - _footer + RULE_GAP + floorf((_footer - RULE_GAP - _glyph.glyph_height()) * 0.5)))
 
 
@@ -242,6 +249,11 @@ func title_text() -> String:
 	return VICTORY_TEXT if bool(_row.get("victory", false)) else DEFEAT_TEXT
 
 
+## The line under its title: how far a lost run came (empty: nobody met the party after its last boss, or it was won).
+func foe_words() -> String:
+	return LAST_FOE_TEXT if not bool(_row.get("victory", false)) and StringName(_row.get("last_foe", &"")) != &"" else ""
+
+
 ## The words on stat `key`'s line: its name, the player's number and the party's best (for tests).
 func line_words(key: StringName) -> PackedStringArray:
 	var stats: Dictionary = _row.get("stats", {})
@@ -312,7 +324,7 @@ func _draw() -> void:
 	# under the title and over the close line.
 	HudArt.glass(self, Rect2(Vector2.ZERO, Vector2(_width, _full_height)), HudArt.GLASS_MENU, 0, ramp[HudArt.LIGHT])
 	HudArt.seat_mark(self, Vector2(3.0, 4.0), Vector2.ONE, seat, ramp[HudArt.LIGHT])
-	var y: float = EDGE + _title_height + _line
+	var y: float = EDGE + _title_height + _foe_height + _line
 	HudArt.hairline(self, Vector2(EDGE, y + 1.0), _width - EDGE * 2.0, HAIRLINE)
 	var close_y: float = y + RULE_GAP + float(STAT_KEYS.size()) * _line + _meta_height
 	HudArt.hairline(self, Vector2(EDGE, close_y + 1.0), _width - EDGE * 2.0, HAIRLINE)
@@ -325,6 +337,10 @@ func _draw() -> void:
 	var title_x: float = floorf((_width - font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x) * 0.5)
 	_words(font, Vector2(title_x, EDGE + font.get_ascent(title_size)), title, title_size, GOLD if won else RED)
 	y = EDGE + _title_height
+	if _foe_height > 0.0:
+		var foe: String = foe_words()
+		_words(font, Vector2(floorf((_width - font.get_string_size(foe, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5), y + font.get_ascent(body)), foe, body, TEXT)
+		y += _foe_height
 	var time: String = time_words()
 	var time_x: float = floorf((_width - font.get_string_size(time, HORIZONTAL_ALIGNMENT_LEFT, -1, body).x) * 0.5)
 	_words(font, Vector2(time_x, y + font.get_ascent(body)), time, body, QUIET)

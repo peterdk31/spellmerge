@@ -518,4 +518,6 @@ display_name = "The Chambers, eleven fights a level"
 trial = true
 chambers = Array[ExtResource("7_chambers")]([SubResource("vaults"), SubResource("graveyard"), SubResource("shore"), SubResource("gardens"), SubResource("castle")])
 ending = &"own"
+last_foe = &"wizard"
+last_foe_waits = true
 scaling = SubResource("scaling")

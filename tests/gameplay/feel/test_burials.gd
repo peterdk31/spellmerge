@@ -181,7 +181,8 @@ func test_every_burial_takes_all_of_its_body() -> void:
 	var registry: Node = root.get_node("Registry")
 	for id: StringName in registry.call("get_ids", &"bosses"):
 		var data := registry.call("get_resource", &"bosses", id) as EnemyBase
-		if data.burial == null:
+		# One that stays is left lying (`test_one_that_stays...`).
+		if data.burial == null or data.burial.stays:
 			continue
 		var body := data.scene.instantiate() as Actor
 		body.data = data
@@ -210,3 +211,49 @@ func test_a_world_gone_takes_it_along() -> void:
 	_burials.going[0].held.free()
 	_burials.step(STEP)
 	check(_burials.going.is_empty(), "forgotten")
+
+
+func test_one_that_stays_is_left_lying_until_another_world_stands() -> void:
+	var burial: BossBurial = _burial()
+	burial.stays = true
+	var body: Actor = _boss(Vector2(100.0, 100.0), burial)
+	_burials.bury(body, (body.get_node("Sprite") as Sprite2D).global_transform, 0.0)
+	for frame in ceili(SECONDS / STEP) + 30:
+		_burials.step(STEP)
+	check(_burials.going.is_empty() and _burials.lying.size() == 1, "over, and lying there")
+	var left: Node2D = _burials.lying[0]
+	check(is_instance_valid(left) and left.is_visible_in_tree(), "still drawn")
+	_burials.clear()
+	check(_burials.lying.is_empty() and (not is_instance_valid(left) or left.is_queued_for_deletion()), "gone with its world")
+
+
+## A boss's night (`BossNight`, `PhaseLook.night`): it falls slowly in the phase that asks for it, stays while its boss is on
+## its way out, and lifts once it is gone.
+func test_a_bosss_night_falls_and_lifts_slowly() -> void:
+	var body: Actor = _boss(Vector2(100.0, 100.0))
+	for dark: float in [-1.0, 0.8, -1.0]:
+		var phase := EnemyPhase.new()
+		phase.look = PhaseLook.new()
+		phase.look.night = dark
+		body.data.phases.append(phase)
+	var night := BossNight.new()
+	body.phases = own(Phases.new()) as Phases
+	body.phases.current = 0
+	body.seen.made()
+	night.step(_world.table.view, _burials, STEP)
+	check_equal(night.night, 0.0, "a phase that says none has none")
+	body.phases.current = 2
+	night.step(_world.table.view, _burials, STEP)
+	check(night.night > 0.0 and night.night < 0.01, "it falls, it does not drop")
+	for frame in 600:
+		night.step(_world.table.view, _burials, STEP)
+	check(is_equal_approx(night.night, 0.8), "as dark as the last phase that said so")
+	check(night.reach() > 1000.0, "and the lamps far off are out")
+	_burials.bury(body, (body.get_node("Sprite") as Sprite2D).global_transform, 0.0)
+	_world.table.close(body.id)
+	for frame in 30:
+		night.step(_world.table.view, _burials, STEP)
+	check(is_equal_approx(night.night, 0.8), "dark while it goes")
+	_burials.clear()
+	night.step(_world.table.view, _burials, STEP)
+	check(night.night < 0.8 and night.night > 0.79, "then the light comes back, slowly")

@@ -9,6 +9,9 @@
 // The room's light where no spell lights it (1.0: as it is), and the colour of its dark
 // (`RoomBase.shade`; white: an even dark), multiplied together.
 uniform float ambient = 1.0;
+// A boss's night over the room's own light (0: none; boss_night.gd), and the colour it leaves.
+uniform float night = 0.0;
+const vec3 NIGHT = vec3(0.42, 0.37, 0.56);
 uniform vec3 shade = vec3(1.0);
 // How softly the light falls off there (`RoomBase.soft_light`): 0 in `bands`, 1 with no steps. Past 1 it is
 // a dark hall's (`RoomBase.light_fall`): no steps, and what is over 1 is how much stronger light falls there.
@@ -102,7 +105,7 @@ vec3 light_factor(vec3 shine, vec2 world_at, out bool unchanged) {
 	vec4 tint = tint_count > 0 ? room_tint(world_at) : vec4(1.0, 1.0, 1.0, 0.0);
 	vec3 dark = place.rgb * mix(vec3(1.0), tint.rgb, tint.a);
 	float slow;
-	dark *= slow_factor(world_at, slow);
+	dark *= slow_factor(world_at, slow) * mix(vec3(1.0), NIGHT, night);
 	// A slow light may take the dark past the art's own light: held by its brightest channel there, so its hue
 	// stays (cut a channel at a time, a blue moon's light would turn green). Before the lamps and blasts are added,
 	// which only ever brighten.

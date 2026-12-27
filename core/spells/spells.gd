@@ -1226,7 +1226,7 @@ func carrier_landing(tag: int, actor: int) -> Vector3:
 	if carrier.lands_on_target(spell):
 		return Vector3(from.x, from.y, wide)
 	var way: Vector2 = DMath.rotated(aim, _wind_walk[actor * SpellLimits.STAFFS + staff])
-	var at: Vector2 = projectiles.grid().clip_to_walls(from, from + way * carrier.pass_length(spell))
+	var at: Vector2 = carrier.stops_at(projectiles.grid(), from, from + way * carrier.pass_length(spell))
 	return Vector3(at.x, at.y, wide)
 
 

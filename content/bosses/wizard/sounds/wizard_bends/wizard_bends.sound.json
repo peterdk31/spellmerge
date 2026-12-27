@@ -1,0 +1,65 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.8,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6103
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1200,
+    "to": 6000
+   },
+   "last": 0.004,
+   "gain": 0,
+   "start": 0.0
+  },
+  {
+   "name": "robe",
+   "source": "flaps",
+   "pitch": 520,
+   "rate": {
+    "from": 9,
+    "to": 5
+   },
+   "over": 0.6,
+   "gain": 2
+  },
+  {
+   "name": "back",
+   "source": "creaks",
+   "pitch": 233,
+   "rate": {
+    "from": 14,
+    "to": 8
+   },
+   "stroke": 0.6,
+   "ring": 0.07,
+   "edge": 2,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.18,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -4,
+ "notes": "He bends down for something on the floor: heavy cloth, and an old back."
+}

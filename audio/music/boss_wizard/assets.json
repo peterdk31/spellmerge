@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "audio/music/boss_wizard/boss_wizard.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_wizard/boss_wizard.score.json",
+			"recipe_hash": "sha256:53bfa91fe070985ab621e3ff7dba52efec856eb3d40b6a20f09b71ea015fc0df",
+			"audio_hash": "sha256:82d7ebed901e406780196aa9722c06074bfd12dfc2a4b30ebd1dd2d11379dfea",
+			"loudness": -28.3,
+			"peak": -10.6
+		},
+		{
+			"path": "audio/music/boss_wizard/boss_wizard_breath.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_wizard/boss_wizard.score.json",
+			"recipe_hash": "sha256:53bfa91fe070985ab621e3ff7dba52efec856eb3d40b6a20f09b71ea015fc0df",
+			"audio_hash": "sha256:581454b42a0f3fb704883e42c4806d51701459a8fbaf0adb6e5b3154477b1e20",
+			"loudness": -28.6,
+			"peak": -13.4
+		},
+		{
+			"path": "audio/music/boss_wizard/boss_wizard_night.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/music/boss_wizard/boss_wizard.score.json",
+			"recipe_hash": "sha256:53bfa91fe070985ab621e3ff7dba52efec856eb3d40b6a20f09b71ea015fc0df",
+			"audio_hash": "sha256:e27aeb60e1098ca1ab0c21197c2c50cb83e1ec1d49fc3dd1bf50d56ab261c1cb",
+			"loudness": -26.7,
+			"peak": -8.7
+		}
+	]
+}

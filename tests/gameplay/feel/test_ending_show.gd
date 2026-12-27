@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 const EventsScript := preload("res://core/events/events.gd")
 const ShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
 const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
+const DeskScript := preload("res://gameplay/feel/ending/desk_wizard.gd")
 const SoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const ArtScript := preload("res://gameplay/feel/ending/ending_art.gd")
@@ -120,7 +121,7 @@ func test_who_leaves_is_not_who_comes_down_last() -> void:
 
 func test_there_is_one_of_him() -> void:
 	var desk: PropBase = load("res://content/props/wizards_desk/wizards_desk.tres") as PropBase
-	check(desk.looks[0].layers.any(func(layer: PropLayer) -> bool: return layer.texture == RoomScript.AT_DESK), "he sits at the desk as a layer of its own")
+	check(desk.looks[0].layers.any(func(layer: PropLayer) -> bool: return layer.texture == DeskScript.AT_DESK), "he sits at the desk as a layer of its own")
 	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
 	show.step(DT, null, Rect2())
 	var him := own(Sprite2D.new()) as Sprite2D
@@ -133,6 +134,28 @@ func test_there_is_one_of_him() -> void:
 		check_equal(him.modulate.a, 0.0, "beat %d: nobody sits there while the hand is in the room" % beat)
 	show.room.clear(null)
 	check_equal(him.modulate, Color.WHITE, "put back as it is over")
+
+
+## The one after the last boss (`last_foe_show.gd`): his desk empties as he rises, and he takes up the very staff that fell.
+func test_he_leaves_his_desk_and_takes_up_the_staff_that_fell() -> void:
+	const FoeScript := preload("res://gameplay/feel/ending/last_foe_show.gd")
+	var world := preload("res://tests/gameplay/actor/actor_fixture.gd").new(root)
+	var foe := own(FoeScript.new()) as FoeScript
+	root.add_child(foe)
+	var data: EnemyBase = load("res://content/bosses/wizard/wizard.tres") as EnemyBase
+	var body := data.scene.instantiate() as Actor
+	body.data = data
+	world.add(body, Vector2(300.0, 300.0))
+	foe.step(world.table)
+	check(foe._bearer != null, "his own bearer is found")
+	var him := own(Sprite2D.new()) as Sprite2D
+	foe._desk = him
+	foe.step(world.table)
+	check_equal(him.modulate.a, 0.0, "nobody sits there while he stands")
+	check_equal(foe._bearer.staff_there, 1.0, "with nothing on the floor he has his own")
+	foe.clear()
+	check(foe._bearer == null and foe._desk == null, "another world has none of it")
+	world.free_all()
 
 
 func _his_room_at(at: Vector2) -> Node2D:
@@ -162,6 +185,18 @@ func test_its_pictures_load_as_his_room_comes_near_one_a_frame() -> void:
 	check(show.art.is_ready(), "the first room laid again is no new world")
 	bus.room_built.emit(&"hub", EventsScript.FIRST_ROOM, null)
 	check(show.art._held.is_empty() and not show.art.is_wanted(), "a new world: let go")
+
+
+func test_no_picture_of_it_loads_where_another_boss_comes_instead() -> void:
+	var near := Rect2(-320.0, -180.0, 640.0, 360.0)
+	bus.last_foe_told.emit(&"wizard")
+	bus.room_built.emit(ShowScript.HIS_ROOM, 7, _his_room_at(Vector2.ZERO))
+	for i in 5:
+		show.step(DT, null, near)
+	check(not show.art.is_wanted() and show.art._held.is_empty(), "no ending follows him")
+	bus.last_foe_told.emit(&"")
+	show.step(DT, null, near)
+	check(show.art.is_wanted(), "a world without him has its ending")
 
 
 func test_its_pictures_are_on_from_the_shadow_and_gone_after() -> void:

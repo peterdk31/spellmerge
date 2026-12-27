@@ -163,6 +163,29 @@ func _ready() -> void:
 	for command: StringName in DEV_COMMANDS:
 		events.listen(command, _on_dev_command)
 	events.listen(&"place_act_requested", _on_place_act_requested)
+	events.listen(&"waking_told_requested", _on_waking_told_requested)
+	events.seat_left.connect(_on_seat_left)
+
+
+## Seat `player`'s own save has woken a run's last foe (in the hub alone: a run keeps what it began with).
+func _on_waking_told_requested(player: int) -> void:
+	if not facts.counting():
+		_wake(player, true)
+
+
+## Whoever leaves takes that along, out of a run too: the next one is another party's.
+func _on_seat_left(player: int) -> void:
+	_wake(player, false)
+
+
+func _wake(player: int, woken: bool) -> void:
+	if player < 0 or player >= picks.size():
+		return
+	var sim: Sim = Sim.found(self)
+	var was: int = hub_meta().waking
+	var now: int = was | 1 << player if woken else was & ~(1 << player)
+	if now != was:
+		ledger.changing(sim.meta if sim != null else null).waking = now
 
 
 ## The deeds `from` holds (its `meta` folder's `DeedRule`s), in id order, each checked against the

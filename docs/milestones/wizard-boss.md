@@ -171,7 +171,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 **What was measured** (in his trial, with the health of a real run):
 
 - **There is a way through every part of the fight, on foot, alone.** A search played the real game and found a walk with no hit in it, without a dash, a shield or healing, and the same walk played again gave 0 hits: 34 s of phase 1, 15 s of the Lesson, 26 s of phase 2, 17 s of the Breath, 34 s of phase 3 and 21 s of Everyone. That holds for both blades too, so no dodge is needed for either.
-- **For four players:** @@FOUR@@
+- **For four players at once too,** in all six parts: 20 s of phase 1, the whole Lesson, 18 s of phase 2, the whole Breath, 20 s of phase 3 and all of Everyone, 0 hits on any of the four.
 - **Whoever steps out of each blow 0.2 s after it is shown** is never struck by one. A test plays 24 s of phase 1 that way. At 0.45 s it is too late.
 - **How long he takes:** two bots with a normal build at the end of a run needed 236 and 246 s, not dying when they fell. A build that only strikes with a sword needed 376 s, so nobody is unable to hurt him. A build of about 1,000 damage a second needed 48 s, and still met all three big patterns.
 - **How hard he is:** bots that read the shots and step out of the blows, and die as a player does, never beat him in 10 runs. Alone (5 runs, three builds) they fell after 39 to 111 s. Two (2 runs) fell after 51 and 58 s, still in phase 1. Four (3 runs) lasted 118 to 152 s and twice reached the Breath or phase 3.

@@ -16,15 +16,28 @@ extends "res://bench/play_frames_runner.gd"
 ## (0 where it does not), and the draw calls and primitives a frame. A scenario that did not reach
 ## its numbers (fewer foes or shots than asked, a bot that never cast) is noted under the table, not
 ## failed: the times are what is wanted here.
+##
+## Then one load a player sees, from the hub into a run (`LOAD_LABEL`; load_watch.gd), with the game's own clock and the
+## machine's own settings back: a line under the table with the longest frame till the loading screen starts up (how long the
+## picture stood still), how long that took from the ask and the worst frame after it. After the scenarios it is a warm load
+## (their art and shaders are here); `--only="hub to run"` is nearer a player's first.
 
 const ResultsScreenScript := preload("res://bench/results_screen.gd")
 const InputScript := preload("res://core/input/input_manager.gd")
+const LoadWatchScript := preload("res://bench/load_watch.gd")
 
 ## The scenarios run when `--only=` names none: one wizard at the start, near and far, then the
 ## split screen at its busiest in each mode (play_frames_runner.gd's labels).
 const DEFAULT_LABELS: PackedStringArray = ["1p start", "1p near", "1p far", "2p apart dynamic", "4p apart equal"]
 ## The same in the web build, at the web's settings (its mote ring and shot cap).
 const WEB_LABELS: PackedStringArray = ["1p start web", "1p near web", "1p far web", "2p apart dynamic web", "4p apart equal web"]
+## The load measured after them; `--only=` names it as it does a scenario.
+const LOAD_LABEL: String = "hub to run"
+## The seed of its run, the seconds the wizard stands in the hub first (its world is made ahead meanwhile, as a player's
+## is) and the seconds watched after it.
+const LOAD_SEED: int = 11
+const HUB_SECONDS: float = 4.0
+const AFTER_SECONDS: float = 5.0
 ## Where the table is written (and its name shown on the results screen).
 const RESULTS_FILE: String = "user://benchmark.txt"
 ## The table's columns, in the order of `row_cells`.
@@ -44,8 +57,11 @@ var _kept_split: int = SplitScreenSetting.DEFAULT
 var _kept_motes: int = 0
 var _kept_effects: int = EffectsSetting.DEFAULT
 var _kept_native: bool = true
+var _kept_run: StringName = &""
 var _kept_wall_native: bool = true
 var _put_back_done: bool = false
+## Whether the load is measured.
+var loads: bool = true
 
 
 func _init() -> void:
@@ -53,7 +69,9 @@ func _init() -> void:
 	# `--only=` picks from every row (stress_runner.gd's `_ready`); else the defaults.
 	var only_asked: bool = false
 	for arg in OS.get_cmdline_user_args() + OS.get_cmdline_args():
-		only_asked = only_asked or arg.begins_with("--only=")
+		if arg.begins_with("--only="):
+			only_asked = true
+			loads = arg.trim_prefix("--only=").split(",").has(LOAD_LABEL)
 	if not only_asked:
 		var labels: PackedStringArray = WEB_LABELS if OS.has_feature("web") else DEFAULT_LABELS
 		scenarios = scenarios_named(scenarios, labels_at(labels, quality_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args())), rows)
@@ -79,6 +97,9 @@ func _ready() -> void:
 	if projectiles != null:
 		_kept_native = bool(projectiles.get(&"native"))
 	_kept_wall_native = WallSlide.native_on()
+	var flow: Node = root.get_node_or_null("Flow")
+	if flow != null:
+		_kept_run = flow.get(&"run_id_to_play")
 	super()
 
 
@@ -185,10 +206,18 @@ static func table_text(facts: PackedStringArray, summaries: Array[Dictionary], n
 ## shown; the game stays on it until its Back.
 func _finished(failed: Array[String]) -> void:
 	_put_back()
+	if _fixed != null:
+		# The game's own clock from here on. (Freed after this frame: this may run inside its step.)
+		_fixed.queue_free()
+		_fixed = null
+		await get_tree().process_frame
+	var load_line: String = await _hub_to_run() if loads and _events != null and _flow != null and _input != null else ""
 	var facts: PackedStringArray = MachineInfoScript.lines(get_tree())
 	var notes := PackedStringArray()
 	for summary in summaries:
 		summary["effects"] = effects_drawn.get(String(summary.get("label", "")), "")
+	if load_line != "":
+		notes.append(load_line)
 	notes.append_array(speed_note(summaries))
 	for reason in failed:
 		notes.append("Note: " + reason)
@@ -207,6 +236,42 @@ func _finished(failed: Array[String]) -> void:
 	for summary in summaries:
 		rows_shown.append(row_cells(summary))
 	get_tree().root.add_child(ResultsScreenScript.new(facts, ROW_COLUMNS, rows_shown, notes, _back_to_menu))
+
+
+## A load from the hub into a run, as a player's (behind the loading screen, the world waiting for it): its line.
+func _hub_to_run() -> String:
+	var root: Window = get_tree().root
+	var watch := LoadWatchScript.new(get_tree())
+	var waits: int = SessionRules.machine().screen_waits
+	SessionRules.machine().screen_waits = 1
+	_flow.set(&"run_id_to_play", _kept_run)
+	# A scenario that failed as it began still stands.
+	_teardown_scenario()
+	free_seats(_input)
+	_input.call(&"add_virtual_device", 0)
+	var hub: Dictionary = await watch.cover(func() -> void: _events.emit_signal(&"hub_requested", 0))
+	var load: Dictionary = {}
+	var after := PackedFloat32Array()
+	if not hub.is_empty():
+		LoadWatchScript.foresee_run(_flow, root.get_node("Frames"), LOAD_SEED)
+		await watch.follow(HUB_SECONDS)
+		load = await watch.cover(LoadWatchScript.depart_for_run.bind(_flow, root.get_node("Frames"), LOAD_SEED))
+		if not load.is_empty():
+			after = await watch.follow(AFTER_SECONDS)
+	_input.call(&"leave", 0)
+	hear_seats(_input)
+	_teardown_scenario()
+	SessionRules.machine().screen_waits = waits
+	return load_note(load, after)
+
+
+## The load's line: `load` as `LoadWatch.cover` gives it, `after` the frames after it.
+static func load_note(load: Dictionary, after: PackedFloat32Array) -> String:
+	if load.is_empty() or after.is_empty():
+		return "Note: %s: the loading screen never came and went" % LOAD_LABEL
+	var sorted: PackedFloat32Array = after.duplicate()
+	sorted.sort()
+	return "%s: longest frame %.0f ms, loading %.1f s; after it worst %.0f ms" % ["Hub to run", float(load["longest_ms"]), float(load["covered_s"]), sorted[-1]]
 
 
 ## The results screen's Back: the main menu again (`main_menu_requested`, as the pause menu's Main

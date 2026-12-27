@@ -86,6 +86,8 @@ func _play(phase: int, seconds: float, steps: StepsOut = null) -> void:
 	await tree.physics_frame
 	await tree.process_frame
 	_run_until(func() -> bool: return flow.last_foe.stage == LastFoe.Stage.FIGHTS and not flow.boss_intro.opened, 900)
+	# He has come in, staff in hand, before the fight is timed.
+	_run_until(func() -> bool: return flow.last_foe.body != null and not (flow.last_foe.body as Actor).is_spawning(), 900)
 	boss = flow.last_foe.body as Actor
 	if boss == null:
 		check(false, "he stands")

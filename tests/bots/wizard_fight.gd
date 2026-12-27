@@ -130,7 +130,8 @@ func play() -> void:
 	var events: EventBus = EventBus.of(root)
 	events.cast_left.connect(func(actor: int, staff: int) -> void:
 		if actor == _boss.id:
-			say("  cast %s" % _boss.caster.staff_of(staff).display_name))
+			var cast: StaffBase = _boss.caster.staff_of(staff)
+			say("  cast %s" % cast.display_name))
 	var brain: AIBrain = (_boss.controller as AIController).brain
 	var was: AIBrain.State = brain.state
 	for i in roundi(_seconds * 60.0):

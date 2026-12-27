@@ -2,18 +2,20 @@ shader_type canvas_item;
 render_mode unshaded;
 #include "res://gameplay/feel/slates.gdshaderinc"
 #include "res://gameplay/feel/storm_ring.gdshaderinc"
+#include "res://core/display/room_shade.gdshaderinc"
 // A roof under a storm (`StormWeather`), one quad over the room and far past it: inside the walls the wet slates and
 // the puddles the rain keeps full, round them a gutter; between, the walls' own art shows; and past them the clouds,
-// drifting far below, lit from inside by lightning, with a town's few windows where they part.
+// drifting far below, lit from inside by lightning, with a town's few windows where they part. It lies over the
+// room's baked floor, so it asks for the room's long shades in its place (core/display/room_shade.gdshaderinc).
 
-uniform vec4 floor_box = vec4(0.0);
+uniform vec4 slates_box = vec4(0.0);
 uniform vec4 walls_box = vec4(0.0);
 uniform vec2 slate = vec2(20.0, 14.4);
 uniform vec4 puddles[8];
 uniform int puddle_count = 0;
 uniform vec4 skylights[4];
 uniform int skylight_count = 0;
-uniform float t = 0.0;
+uniform float clock = 0.0;
 // A strike near: how bright it is now, and where it struck (room px). A far one in the clouds: the same.
 uniform float flash = 0.0;
 uniform vec2 flash_at = vec2(0.0);
@@ -24,7 +26,7 @@ uniform vec2 far_at = vec2(0.0);
 uniform float torn = 0.0;
 
 uniform vec4 joint : source_color = vec4(0.071, 0.086, 0.149, 1.0);
-uniform vec4 dark : source_color = vec4(0.137, 0.165, 0.255, 1.0);
+uniform vec4 slate_dark : source_color = vec4(0.137, 0.165, 0.255, 1.0);
 uniform vec4 tone : source_color = vec4(0.196, 0.235, 0.345, 1.0);
 uniform vec4 lip : source_color = vec4(0.294, 0.349, 0.506, 1.0);
 uniform vec4 deep : source_color = vec4(0.086, 0.114, 0.204, 1.0);
@@ -37,10 +39,13 @@ uniform vec4 turned : source_color = vec4(0.16, 0.62, 0.52, 1.0);
 uniform vec4 lamp : source_color = vec4(0.96, 0.67, 0.32, 1.0);
 uniform vec4 warm : source_color = vec4(0.80, 0.52, 0.27, 1.0);
 
-varying vec2 at;
+varying vec2 on_roof;
+// From the room to the world.
+varying flat vec2 room_from;
 
 void vertex() {
-	at = VERTEX;
+	on_roof = VERTEX;
+	room_from = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xy;
 }
 
 float noise(vec2 p) {
@@ -59,8 +64,8 @@ float past(vec2 p, vec4 box) {
 vec3 clouds(vec2 p) {
 	// The town lies still; two banks of cloud go over it, the near one faster.
 	vec2 q = p * vec2(1.0, 1.7);
-	float low = noise(q / 74.0 + vec2(t * 0.055, 0.0));
-	float high = noise(q / 31.0 + vec2(t * 0.13, 3.0 + t * 0.01));
+	float low = noise(q / 74.0 + vec2(clock * 0.055, 0.0));
+	float high = noise(q / 31.0 + vec2(clock * 0.13, 3.0 + clock * 0.01));
 	float bank = low * 0.68 + high * 0.32;
 	// A tear: a hole with a pale, moonlit rim.
 	float hole = torn * smoothstep(0.52, 0.34, low);
@@ -83,7 +88,7 @@ vec3 clouds(vec2 p) {
 // The moon on the roof, through the gaps the clouds leave as they go over (0 to 1, in steps).
 float moon(vec2 p) {
 	vec2 q = p * vec2(1.0, 1.4) + vec2(p.y * 0.5, 0.0);
-	float gap = noise(q / 105.0 + vec2(t * 0.16, 7.0)) * 0.7 + noise(q / 37.0 + vec2(t * 0.22, 2.0)) * 0.3;
+	float gap = noise(q / 105.0 + vec2(clock * 0.16, 7.0)) * 0.7 + noise(q / 37.0 + vec2(clock * 0.22, 2.0)) * 0.3;
 	float edge = mix(0.60, 0.40, torn);
 	return floor(smoothstep(edge, edge + 0.2, gap) * 4.0 + 0.5) * 0.25 * mix(0.5, 1.0, torn);
 }
@@ -108,23 +113,23 @@ vec3 skylight(vec2 off, vec2 half_size, float which) {
 	}
 	float deep_in = length(off / half_size - vec2(0.15, 0.2));
 	vec3 seen = mix(lamp.rgb, warm.rgb * 0.55, floor(clamp(deep_in, 0.0, 0.99) * 5.0) / 4.0);
-	seen *= 0.94 + 0.06 * sin(t * 2.3 + which * 2.0) * sin(t * 5.1);
+	seen *= 0.94 + 0.06 * sin(clock * 2.3 + which * 2.0) * sin(clock * 5.1);
 	// The hat: a brim and a bent cone, across in some six seconds of each forty.
-	vec2 hat = off - vec2((mod(t + which * 19.0, 40.0) - 3.0) * 14.0 - half_size.x, 5.0);
+	vec2 hat = off - vec2((mod(clock + which * 19.0, 40.0) - 3.0) * 14.0 - half_size.x, 5.0);
 	float cone = 7.5 * clamp((hat.y + 17.0) / 17.0, 0.0, 1.0);
 	bool shaded = (abs(hat.y) < 2.0 && abs(hat.x) < 14.0) || (hat.y <= 0.0 && hat.y > -17.0 && abs(hat.x + hat.y * 0.2) < cone);
 	seen = shaded ? seen * 0.42 : seen;
-	float drop = step(0.93, slate_dice(floor(off / 2.0) + floor(t * 4.0 + which)));
+	float drop = step(0.93, slate_dice(floor(off / 2.0) + floor(clock * 4.0 + which)));
 	return seen + shine.rgb * drop * 0.25;
 }
 
 vec3 water(vec2 p, float rim) {
 	// The sky in it, in slow bands, and a ring where a drop fell.
-	float band = noise(vec2(p.x / 34.0 + t * 0.12, p.y / 7.0));
+	float band = noise(vec2(p.x / 34.0 + clock * 0.12, p.y / 7.0));
 	vec3 seen = mix(deep.rgb, tone.rgb, step(0.62, band) * 0.55);
 	seen = rim > -0.13 ? lip.rgb : seen;
 	vec2 cell = floor(p / 15.0);
-	float turn = t * (0.8 + 0.5 * slate_dice(cell)) + slate_dice(cell + 5.0);
+	float turn = clock * (0.8 + 0.5 * slate_dice(cell)) + slate_dice(cell + 5.0);
 	float gone = fract(turn);
 	vec2 drop = (cell + 0.3 + 0.4 * vec2(slate_dice(cell + floor(turn)), slate_dice(cell - floor(turn)))) * 15.0;
 	float ring = abs(length((p - drop) * vec2(1.0, 1.5)) - 6.0 * gone);
@@ -134,9 +139,9 @@ vec3 water(vec2 p, float rim) {
 
 void fragment() {
 	// On whole art pixels, as the room is.
-	vec2 p = (floor(at * 2.0) + 0.5) * 0.5;
+	vec2 p = (floor(on_roof * 2.0) + 0.5) * 0.5;
 	vec4 drawn = vec4(0.0);
-	float in_floor = past(p, floor_box);
+	float in_floor = past(p, slates_box);
 	if (past(p, walls_box) > 0.0) {
 		drawn = vec4(clouds(p), 1.0);
 	} else if (in_floor < 0.0 && slate.x > 0.0) {
@@ -150,14 +155,14 @@ void fragment() {
 		}
 		float foot = slate_foot(s.w);
 		float dice = slate_dice(s.xy + 19.0);
-		vec3 seen = mix(dark.rgb, tone.rgb, floor(dice * 4.0) / 3.0 * 0.85);
+		vec3 seen = mix(slate_dark.rgb, tone.rgb, floor(dice * 4.0) / 3.0 * 0.85);
 		// Its head lies in the shade of the row before; its lip is wet.
 		seen *= s.z < 0.22 ? 0.84 : 1.0;
 		seen = s.z > foot - 0.11 ? mix(seen, lip.rgb, 0.35 + 0.35 * dice) : seen;
 		seen = s.z > foot || abs(s.w) > 0.93 ? joint.rgb : seen;
 		// Water runs down some of them.
 		float wet = slate_dice(s.xy + 31.0);
-		float run = step(0.8, wet) * step(abs(s.w - 1.2 * (dice - 0.5)), 0.13) * step(fract(s.z * 0.5 - t * (0.5 + dice) + wet * 9.0), 0.22) * step(s.z, foot - 0.11);
+		float run = step(0.8, wet) * step(abs(s.w - 1.2 * (dice - 0.5)), 0.13) * step(fract(s.z * 0.5 - clock * (0.5 + dice) + wet * 9.0), 0.22) * step(s.z, foot - 0.11);
 		seen += shine.rgb * run * 0.3;
 		seen += shine.rgb * lift * (s.z <= foot ? 0.55 : 0.0);
 		float moonlit = moon(p);
@@ -181,13 +186,16 @@ void fragment() {
 		// The gutter along the walls, the water in it on its way to a spout.
 		if (in_floor > -9.0) {
 			seen = in_floor > -7.5 ? deep.rgb : lip.rgb * 0.8;
-			vec2 mid = 0.5 * (floor_box.xy + floor_box.zw);
-			bool side = max(floor_box.x - p.x, p.x - floor_box.z) > max(floor_box.y - p.y, p.y - floor_box.w);
+			vec2 mid = 0.5 * (slates_box.xy + slates_box.zw);
+			bool side = max(slates_box.x - p.x, p.x - slates_box.z) > max(slates_box.y - p.y, p.y - slates_box.w);
 			float along = side ? abs(p.y - mid.y) : abs(p.x - mid.x);
-			seen += in_floor > -7.5 && in_floor < -1.0 ? shine.rgb * step(0.7, noise(vec2(along / 11.0 - t * 3.2, in_floor * 0.6))) * 0.32 : vec3(0.0);
+			seen += in_floor > -7.5 && in_floor < -1.0 ? shine.rgb * step(0.7, noise(vec2(along / 11.0 - clock * 3.2, in_floor * 0.6))) * 0.32 : vec3(0.0);
 		} else if (rim < 0.0) {
 			seen = water(p, rim);
 		}
+		// What the moon does not reach; the skylights shine up into it.
+		vec4 shade = room_shade_at(p + room_from, SHADE_FLOOR);
+		seen = mix(seen, shade.rgb, shade.a);
 		for (int i = 0; i < skylight_count; i++) {
 			vec2 off = p - skylights[i].xy;
 			vec2 half_size = skylights[i].zw;

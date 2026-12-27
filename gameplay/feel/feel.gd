@@ -235,7 +235,6 @@ const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
-const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const TidesScript := preload("res://gameplay/feel/tides.gd")
@@ -687,10 +686,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
-## The long shades of what stands in a low light and changes: those of the rooms that name their light
-## (`lit_shades.gd`), and the castle gardens' (`cast_shades.gd`).
+## The long shades of what stands in the rooms that name a low light (`lit_shades.gd`).
 var _lit_shades: LitShadesScript = null
-var _cast_shades: CastShadesScript = null
 ## What those rooms' lights do not reach, as the floor and the bodies ask it (shade_field.gd).
 var shade_field: ShadeFieldScript = ShadeFieldScript.new()
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
@@ -1333,11 +1330,6 @@ func _ready() -> void:
 	_lit_shades.name = "LitShades"
 	_lit_shades.bind(events, registry)
 	add_child(_lit_shades)
-	# On the floor, under the water, the cover and the marks.
-	_cast_shades = CastShadesScript.new(MARK_Z)
-	_cast_shades.lit = _lit_shades
-	_cast_shades.name = "CastShades"
-	add_child(_cast_shades)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
@@ -1372,7 +1364,6 @@ func _ready() -> void:
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
 	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
 	_cover_rooms.set_plumes(_spectacle.plumes)
-	_cast_shades.edges = _spectacle.void_edges
 	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
@@ -2127,7 +2118,6 @@ func step(real_delta: float) -> void:
 	_spectacle.step_stirs(_clock, picture)
 	shade_field.finish()
 	_lit_shades.step(real_delta)
-	_cast_shades.step()
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())

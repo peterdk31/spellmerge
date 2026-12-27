@@ -76,7 +76,7 @@ func step(delta: float, lit: LitShadesScript, table: ActorsView, near: NearBodie
 		_rooms_shown.clear()
 	_take_views(seen)
 	if worn != null:
-		worn.numbered = fall_on_bodies and not lit.rooms.rooms.is_empty()
+		worn.numbered = fall_on_bodies and lit.rooms.wants_numbers(worn.reads_pages)
 	var show: bool = _look_round(lit.rooms, delta)
 	if show != shown:
 		shown = show

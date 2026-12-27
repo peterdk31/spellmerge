@@ -166,6 +166,18 @@ func test_bodies_carry_their_number_while_there_is_room() -> void:
 	check_equal((last.get_child(last.get_child_count() - 1) as Node).get_meta(LitArt.META), LitBodiesScript.NUMBERED, "one is gone: its place is the third's")
 
 
+## On the web a number costs draw calls: bodies have one there only where a room's light says so.
+func test_a_light_says_whether_the_web_tells_bodies_apart() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
+	check(_w.lit.rooms.wants_numbers(true) and _w.lit.rooms.wants_numbers(false), "by default on both")
+	_w.lit.rooms.clear()
+	check(not _w.lit.rooms.wants_numbers(true) and not _w.lit.rooms.wants_numbers(false), "no light: on neither")
+	for path: String in ["castle/castle_candles", "castle/castle_roof/roof_moon", "gardens/gardens_moon"]:
+		check(not (load("res://content/rooms/%s.tres" % path) as ShadeLight).numbers_on_web, "%s saves them" % path)
+	for path: String in ["crypt/crypt_shades", "graveyard/graveyard_shade"]:
+		check((load("res://content/rooms/%s.tres" % path) as ShadeLight).numbers_on_web, "%s has them" % path)
+
+
 ## A limb drawn with its parent's paint takes a place in the renderer's table too.
 func test_a_limb_with_its_parents_paint_counts_and_has_the_number() -> void:
 	_w.lay(0, Vector2.ZERO, [] as Array[Vector2])
@@ -220,7 +232,7 @@ func test_no_shader_that_asks_the_shades_has_a_name_of_theirs() -> void:
 	check(theirs.size() > 20, "the locals are read (%d)" % theirs.size())
 	var asked: int = 0
 	var asks: Dictionary[String, bool] = {}
-	for name: String in ["lit_floor", "lit_body", "lit_body_numbered", "body_drained", "body_dissolve", "shot_sprite", "bristles", "canopy", "ground_cut",
+	for name: String in ["lit_floor", "storm_roof", "lit_body", "lit_body_numbered", "body_drained", "body_dissolve", "shot_sprite", "bristles", "canopy", "ground_cut",
 			"staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe", "staff_katana"]:
 		asks[name] = true
 	for path: String in _shaders("res://core") + _shaders("res://gameplay") + _shaders("res://content"):

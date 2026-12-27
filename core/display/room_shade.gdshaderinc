@@ -78,7 +78,21 @@ float shade_row_at(int row, vec2 at, float height, int number) {
 	float up = max(height, 0.0) / four.w;
 	float along = 0.0;
 	float lies = 0.0;
-	if (four.z < 0.5) {
+	if (four.z < -0.5) {
+		// A box under a light endlessly far, swept along its way: `one` its ground, `two` the way across and how far to
+		// either side it reaches, `three` one over how far it falls, its length and blur. Back toward the light the
+		// ground is met at `met` and left at `past`, in shares of that length.
+		vec2 a = (at - one.xy) * three.xy;
+		vec2 b = (at - one.zw) * three.xy;
+		vec2 first = min(a, b);
+		vec2 last = max(a, b);
+		float met = max(first.x, first.y);
+		float past = min(last.x, last.y);
+		along = max(met, 0.0);
+		float side = dot(two.xy, at);
+		float blur = max(three.w * along * three.z, upright ? 1.5 : 0.001);
+		lies = met <= past && past >= 0.0 && along + up < 1.0 ? clamp(min(side - two.z, two.w - side) / blur, 0.0, 1.0) : 0.0;
+	} else if (four.z < 0.5) {
 		// A box: `one` its two sides' corners, `two` the ways in from each side, `three` the light, length and blur.
 		vec2 ray = at - three.xy;
 		vec2 across = one.zw - one.xy;
@@ -120,6 +134,9 @@ float shade_row_at(int row, vec2 at, float height, int number) {
 	float begins = shade_row(row, 7).z;
 	if (begins > 0.0) {
 		lies *= smoothstep(0.35, 1.0, along * three.z / begins);
+	} else if (upright && along * three.z < -begins) {
+		// Before its thing's foot a shape lies on the floor alone.
+		lies = 0.0;
 	}
 	return lies * four.x * (1.0 - four.y * clamp(along, 0.0, 1.0));
 }

@@ -13,12 +13,16 @@ extends "res://core/loading/load_task.gd"
 ## left off: the ground art, what lies on the shore, and the gardens' wide flat pictures (windows' light, thickets, beds' soil, raked lines). And the
 ## graveyard's last light: its strips and shades are the bake's, and the wood behind its rooms is one sheet of its own; its
 ## giants are as big as four foes and stand one in a few rooms, so each is its own draw call there and no place's page holds it. And the
-## castle's walls with what hangs on them and its front door: as wide as a room, each met once.
+## castle's walls with what hangs on them and its front door: as wide as a room, each met once; so too what the wax room's and the
+## post room's own walls and heaps are drawn of, which no other room has, and the wizard's things as big as four foes that one
+## room of a castle has (his boots, his pot, his plates, his case, the shade of his hand).
 const SKIP_DIRS: PackedStringArray = [
 	"res://art/grounds/", "res://content/rooms/gardens/night/", "res://content/rooms/gardens/lying/rake", "res://art/tilesets/gardens/bed_",
 	"res://content/rooms/shore/lying/", "res://content/rooms/shore/wrecks/", "res://content/rooms/shore/places/",
 	"res://content/rooms/graveyard/dusk/", "res://content/props/giant_",
 	"res://content/rooms/castle/lying/", "res://content/rooms/castle/wall/", "res://content/rooms/castle/door/",
+	"res://content/rooms/castle/wax/", "res://content/rooms/castle/post/",
+	"res://content/props/castle_boots/", "res://content/props/castle_pot/", "res://content/props/castle_plates/", "res://content/props/castle_case/", "res://art/castle/hand_shade",
 ]
 ## Textures read a unit (a frame of the loading screen).
 const READ_A_UNIT: int = 16

@@ -83,10 +83,10 @@ func _wizard(seat: int) -> Actor:
 	return _flow.call("get_wizard", seat) as Actor
 
 
-## The foes the room's layout placed.
+## The foes in the room: its layout's, and those its fight brought in.
 func _foes() -> Array[Actor]:
 	var found: Array[Actor] = []
-	for body: Variant in _flow.get("contents").bodies:
+	for body: Variant in (_flow.get("contents").bodies as Array) + (_flow.get("_enemies") as Array):
 		if is_instance_valid(body) and body is Actor and (body as Actor).data is EnemyBase:
 			found.append(body as Actor)
 	return found

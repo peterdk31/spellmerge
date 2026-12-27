@@ -71,7 +71,7 @@ func _init(rules: MapRules, content: RunContent, shapes: Dictionary) -> void:
 				whole_spans = false
 			reach = maxf(reach, maxf(absf(crossing.span.x), absf(crossing.span.y)))
 	_add_pockets(rules, content, shapes)
-	_measure_rooms(content)
+	_measure_rooms(rules, content)
 	for facing in crossings.size():
 		for crossing: BiomeGenerator.Crossing in crossings[facing]:
 			var way := Vector3i(roundi(crossing.span.x), roundi(crossing.span.y), RoomSocket.opposite(crossing.far_facing))
@@ -106,11 +106,11 @@ func shapes_of(id: StringName) -> Array[PieceShape]:
 	return _rows[id]
 
 
-## `largest` and `cores`, of every room template there is.
-func _measure_rooms(content: RunContent) -> void:
+## `largest` and `cores`, of every room template the biome may hold (`MapRules.may_hold`): the others are never laid here.
+func _measure_rooms(rules: MapRules, content: RunContent) -> void:
 	var met := PackedByteArray([0, 0, 0, 0])
 	for room: RoomBase in content.rooms:
-		if room.walkway or not _shapes.has(room.id):
+		if room.walkway or not _shapes.has(room.id) or not rules.may_hold(content, room):
 			continue
 		largest = largest.max((_shapes[room.id] as PieceShape).size)
 		for facing in cores.size():

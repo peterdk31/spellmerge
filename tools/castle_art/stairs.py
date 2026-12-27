@@ -226,6 +226,17 @@ def door() -> Sheet:
     return sheet
 
 
+# How far down the door's picture lies over who goes out by it: to below the far roofs, clear of the slates at its foot.
+OVER = 300
+
+
+def door_over() -> Sheet:
+    """The upper part of that door, laid over whoever goes out by it, as the front door's strip lies over the flap."""
+    sheet = door()
+    sheet.clear(sheet.yy >= OVER)
+    return sheet
+
+
 CLOCK = (176, 372)
 
 
@@ -299,6 +310,7 @@ def pieces(lying: str, wall_at: str, props: str, art: str) -> dict[str, tuple]:
         f"{wall_at}/stairwell@2x.png": (wall, "a stairwell's wall of big dressed stones with a painted red line"),
         f"{wall_at}/stair_front@2x.png": (front, "a panelled oak stair's front"),
         f"{wall_at}/roof_door@2x.png": (door, "a stone doorway blown open on a stormy night over slate roofs"),
+        f"{wall_at}/roof_door_over@2x.png": (door_over, "the upper part of that doorway: the night over the far roofs"),
         f"{wall_at}/sleepy_clock@2x.png": (clock, "a long case clock with a sleepy face"),
         f"{wall_at}/clock_pupils@2x.png": (clock_pupils, "a clock face's two pupils"),
         f"{wall_at}/clock_lids@2x.png": (clock_lids, "a clock face's two brass eyelids, shut"),

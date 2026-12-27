@@ -14,7 +14,7 @@ from .floors import GOLD
 from . import hand as his
 from .kit import BRASS, INK, PAPER, RED, ROBE, ROBE_BY_CANDLE, SILVER, WOOD, Sheet, block, capsule, hx, moved, noise, oval, polygon, ramp, shades, solid, union
 from .walker import FLESH
-from .walls import HIGH
+from .walls import HIGH, near_side
 
 # A length of cloth goes on into itself.
 WIDE = 512
@@ -184,16 +184,6 @@ def lip() -> Sheet:
         long = 9 + dice.uniform(0, 9)
         thread = (np.abs(sheet.xx - x - np.sin(sheet.yy / 5) * 1.2) < 1.2) & (sheet.yy > 40) & (sheet.yy < 46 + long)
         sheet.put(thread & ~sheet.drawn(), LINEN[2])
-    return sheet
-
-
-def near_side(draw: Callable[[], Sheet], wide: int) -> Sheet:
-    """A near side's edge `wide` art pixels long, up to a doorway or on from it: `draw`'s length laid again and again.
-    One whole picture: a room with a cut one in its `Lying` cannot be baked (gameplay/feel/ground/floor_bake.gd)."""
-    length = draw()
-    sheet = Sheet(wide, length.high)
-    for x in range(0, wide, length.wide):
-        sheet.paste(length, x, 0)
     return sheet
 
 

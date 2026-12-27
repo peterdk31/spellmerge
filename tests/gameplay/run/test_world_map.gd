@@ -58,17 +58,17 @@ func _world(definition: RunDefinition, seed_value: int) -> WorldMap:
 	return WorldGenerator.generate(definition, _content, _shapes, Sim.seeded(seed_value), 1)
 
 
-func test_the_crypt_s_world_is_its_four_levels() -> void:
+func test_the_crypt_s_world_is_its_five_levels() -> void:
 	check(_crypt.world != null, "the crypt run has world rules")
 	var levels: Array[StringName] = []
 	for rules: MapRules in _crypt.biomes:
 		levels.append(rules.level_id())
-	check_equal(levels, [&"vaults", &"deep_vaults", &"lower_vaults", &"gardens"] as Array[StringName], "the Vaults, the Graveyard, the Lost Shore and the Castle Gardens (the first three levels keep the ids of the Vaults that stood there)")
+	check_equal(levels, [&"vaults", &"deep_vaults", &"lower_vaults", &"gardens", &"castle"] as Array[StringName], "the Vaults, the Graveyard, the Lost Shore, the Castle Gardens and the Wizard's Castle (the first three levels keep the ids of the Vaults that stood there)")
 	var biomes: Array[StringName] = []
 	for rules: MapRules in _crypt.biomes:
 		biomes.append(rules.biome)
-	check_equal(biomes, [&"crypt", &"graveyard", &"shore", &"gardens"] as Array[StringName], "four places")
-	check_equal(_crypt.world_biomes(), 4, "every world holds all of them, the first run's too")
+	check_equal(biomes, [&"crypt", &"graveyard", &"shore", &"gardens", &"castle"] as Array[StringName], "five places")
+	check_equal(_crypt.world_biomes(), 5, "every world holds all of them, the first run's too")
 	check_equal(_crypt.biomes[1].start_kind, _crypt.world.rest_kind, "the Graveyard starts at a rest room")
 	check_equal(_crypt.biome_problems(_content, _shapes), PackedStringArray(), "the crypt's world can be made")
 

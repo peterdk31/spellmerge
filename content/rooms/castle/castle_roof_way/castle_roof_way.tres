@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="RoomBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/room_base.gd" id="base"]
+[ext_resource type="PackedScene" path="res://content/rooms/castle/castle_roof_way/castle_roof_way.tscn" id="scene"]
+[ext_resource type="JSON" path="res://content/rooms/castle/castle_roof_way/castle_roof_way.shape.json" id="shape"]
+
+[resource]
+script = ExtResource("base")
+id = &"castle_roof_way"
+display_name = "Out on the Roof"
+biome = &"castle"
+scene = ExtResource("scene")
+ground_shape = ExtResource("shape")
+walkway = true
+own_way = true
+ambient = 0.7
+soft_light = 1.0
+body_lift = 1.25
+shade = Color(1, 0.86, 0.8, 1)
+floor_mark_colors = PackedColorArray(0.227, 0.133, 0.122, 1, 0.165, 0.098, 0.106, 1, 0.09, 0.06, 0.075, 1)
+debris_colors = PackedColorArray(0.55, 0.42, 0.3, 1, 0.36, 0.25, 0.2, 1, 0.16, 0.1, 0.11, 1)

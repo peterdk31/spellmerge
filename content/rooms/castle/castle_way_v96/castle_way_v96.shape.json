@@ -1,0 +1,19 @@
+{
+	"about": "One of the castle's own ways from doorway to doorway (docs/milestones/wizards-castle.md, CS8c): north to south, 96 px. tools/ground_shape.py draws castle_way_v96_ground.tscn and its art from this.",
+	"size": [128, 96],
+	"seed": 312,
+	"edge": "castle_dark",
+	"ground": "castle_marble",
+	"void": "wall",
+	"keep_clear_round": 16,
+	"outlines": [
+		{
+			"points": [
+				[32, 0],
+				[96, 0],
+				[96, 96],
+				[32, 96]
+			]
+		}
+	]
+}

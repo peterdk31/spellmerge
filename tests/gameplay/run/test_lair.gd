@@ -33,7 +33,8 @@ func _content(min_depth: int = 0) -> RunContent:
 	var content: RunContent = _registry.run_content()
 	var plain: Array[EnemyBase] = []
 	for enemy: EnemyBase in content.enemies:
-		if not enemy.is_mini_boss():
+		# The castle's lair names its own, so the run cannot be made without it.
+		if not enemy.is_mini_boss() or enemy.id == &"snuffer":
 			plain.append(enemy)
 	content.enemies = plain
 	if min_depth >= 0:

@@ -191,8 +191,6 @@ func _mirrored_ready(room: RoomBase, mirror: Vector2i, key: String, near_key: St
 func _wear_near(root: Node, near_key: String, near: Dictionary) -> void:
 	if not near.is_empty():
 		art.put_on_near(root, art.take(near_key, near), near)
-		for at: NodePath in near:
-			root.get_node(at).set_meta(FloorBakeScript.LET_GO_META, true)
 
 
 ## An unmirrored piece (its art is its template's): its layers' art put on and its floor baked. Art

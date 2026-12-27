@@ -36,6 +36,12 @@ func _art(registry: RegistryScript) -> ArtScript:
 	return art
 
 
+## Whether `layer` has a picture to draw: its own, or its near one's.
+static func _shows(layer: Sprite2D) -> bool:
+	var near := layer.texture as NearPicture
+	return near.atlas != null if near != null else layer.texture != null
+
+
 ## Steps `art` until `key` is kept (false: not within LOAD_FRAMES).
 func _load(art: ArtScript, key: String) -> bool:
 	for i in LOAD_FRAMES:
@@ -54,7 +60,7 @@ func test_a_ground_scene_holds_its_1x_floor_and_names_the_rest() -> void:
 	check(paths.size() >= 3, "its 2x floor, glow and rock face are named by path (%d)" % paths.size())
 	for at: NodePath in paths:
 		var layer := layout.get_node(at) as Sprite2D
-		check(layer.texture == null, "%s holds no art till it is put on" % at)
+		check(not _shows(layer), "%s holds no art till it is put on" % at)
 		check(RegistryScript.is_art_path(paths[at]) and ResourceLoader.exists(paths[at]), "%s names art that exists: %s" % [at, paths[at]])
 	check_equal(ArtScript.key_of(paths), ArtScript.key_of(ArtScript.paths_of(_layout())), "one key a template")
 
@@ -84,8 +90,8 @@ func test_art_loads_ahead_is_put_on_and_kept_by_template() -> void:
 	check_equal(registry.art_waited, waited, "put on with no wait on the game's thread")
 	for at: NodePath in paths:
 		var layer := layout.get_node(at) as Sprite2D
-		check(layer.texture != null and layer.texture.get_size() == _size_of(registry.art_load(paths[at])), "%s wears its art" % at)
-		check(layer.has_meta(BakeScript.LET_GO_META), "%s lets it go once baked" % at)
+		check(_shows(layer) and layer.texture.get_size() == _size_of(registry.art_load(paths[at])), "%s wears its art" % at)
+		check(layer.texture is NearPicture or layer.has_meta(BakeScript.LET_GO_META), "%s lets it go once baked" % at)
 	var again: Node = _layout()
 	art.put_on(again, key, paths, BakeScript.LET_GO_META)
 	check_equal(art.reused, 2, "a second piece of the template finds it kept")
@@ -156,14 +162,16 @@ func test_a_laid_piece_wears_its_art_and_lets_it_go_once_baked() -> void:
 	ground_layout._on_piece_laid(ROOM, 1, layout)
 	var paths: Dictionary = ArtScript.paths_of(layout)
 	for at: NodePath in paths:
-		check((layout.get_node(at) as Sprite2D).texture != null, "%s put on before the bake" % at)
+		check(_shows(layout.get_node(at) as Sprite2D), "%s put on before the bake" % at)
 	check(layout.has_node(NodePath(BakeScript.BAKE)), "baked")
 	bake.tiles_a_frame = 100
 	bake.step(10)
 	bake.step(11)
 	check(BakeScript.is_baked(layout), "shown")
 	for at: NodePath in paths:
-		check((layout.get_node(at) as Sprite2D).texture == null, "%s's art let go once the bake shows" % at)
+		# (What lies in the room is drawn beside the bake too: worn while the piece is near.)
+		var near: bool = (layout.get_node(at) as Sprite2D).texture is NearPicture
+		check_equal(_shows(layout.get_node(at) as Sprite2D), near, "%s's art let go once the bake shows" % at)
 	check((layout.get_node("Floor") as Sprite2D).has_meta(BakeScript.KEPT_META), "the 1x floor kept for a release")
 
 
@@ -208,13 +216,13 @@ func test_a_far_piece_lets_its_art_go_and_the_walls_sample_loads_only_the_walls(
 	art.put_on(layout, key, paths, BakeScript.LET_GO_META)
 	art.let_go(layout, BakeScript.LET_GO_META)
 	for at: NodePath in paths:
-		check((layout.get_node(at) as Sprite2D).texture == null, "%s let go" % at)
+		check(not _shows(layout.get_node(at) as Sprite2D), "%s let go" % at)
 	check(art.is_kept(key), "kept here by template for its return")
 	var walls: Node = _layout()
 	ArtScript.wear_walls_now(walls, registry)
 	for at: NodePath in ArtScript.paths_of(walls):
 		var layer := walls.get_node(at) as Sprite2D
-		check((layer.texture != null) == (layer.get_parent() is StaticBody2D), "%s dressed only on a wall's body" % at)
+		check(_shows(layer) == (layer.get_parent() is StaticBody2D), "%s dressed only on a wall's body" % at)
 
 
 ## A request under way is taken when its art is asked for at once (so the loader lets it go, and its
@@ -278,3 +286,76 @@ func test_textures_made_while_art_loads_lose_none() -> void:
 	for path: String in paths:
 		check(registry.art_take(path) != null, "%s loaded" % path)
 		check_equal(ResourceLoader.load_threaded_get_status(path), ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "no request left with the loader")
+
+
+const CASTLE_ROOM: StringName = &"castle_wax"
+
+
+## The near pictures of `root`'s sprites, each once.
+static func _near_in(root_of: Node) -> Array[NearPicture]:
+	var found: Array[NearPicture] = []
+	for sprite: Node in root_of.find_children("*", "Sprite2D", true, false):
+		var near := (sprite as Sprite2D).texture as NearPicture
+		if near != null and not found.has(near):
+			found.append(near)
+	return found
+
+
+## A room's large pictures (2026-12-27: about 100 MB of video memory held in every run) are here only while a piece shows them.
+func test_a_rooms_large_pictures_are_worn_by_its_pieces_and_let_go_with_the_last() -> void:
+	var registry: RegistryScript = _registry()
+	var art: ArtScript = _art(registry)
+	var one: Node = _layout(CASTLE_ROOM)
+	var two: Node = _layout(CASTLE_ROOM)
+	var near: Array[NearPicture] = _near_in(one)
+	check(near.size() > 0, "the room has large pictures")
+	for picture in near:
+		check(picture.atlas == null and picture.get_size() == picture.region.size and picture.get_size().x > 0.0, "%s: its size, and nothing held" % picture.path)
+		check_equal(ArtDetail.of(picture), ArtDetail.DETAIL if picture.path.contains("@2x") else 1, "%s: its detail before it is worn" % picture.path)
+	var paths: Dictionary = ArtScript.paths_of(one, true)
+	var key: String = ArtScript.key_of(paths)
+	for layout: Node in [one, two]:
+		art.put_on_near(layout, art.take(key, paths), paths)
+	for picture in near:
+		check(picture.atlas != null and picture.atlas.get_size() == picture.region.size, "%s: worn, as big as its scene says" % picture.path)
+	art.put_on_near(one, art.take(key, paths), paths)
+	art.let_go(one, BakeScript.LET_GO_META)
+	check(near.all(func(picture: NearPicture) -> bool: return picture.atlas != null), "the other piece still shows them")
+	two.free()
+	art.let_go_of_gone()
+	check(near.all(func(picture: NearPicture) -> bool: return picture.atlas == null), "the last one gone: let go")
+
+
+## Mirrored or not, a piece's floor is baked with its large pictures on.
+func test_a_piece_is_baked_with_its_large_pictures_on() -> void:
+	for mirror: Vector2i in [Vector2i.ZERO, Vector2i(1, 0)]:
+		var room := _registry().get_resource(&"rooms", CASTLE_ROOM) as RoomBase
+		var layout: Node = _layout(CASTLE_ROOM)
+		layout.set_meta(PieceShape.GROUND_MIRROR_META, mirror)
+		root.add_child(layout)
+		var ground := own(LayoutScript.new()) as LayoutScript
+		ground.registry = _registry()
+		ground.later = null
+		root.add_child(ground)
+		ground._on_piece_laid(room.id, 3, layout)
+		for picture in _near_in(layout):
+			check(picture.atlas != null, "%s: %s is on" % [mirror, picture.path])
+		root.remove_child(layout)
+		layout.free()
+		ground._process(0.0)
+
+
+## tools/near_pictures.py wrote the size of each into its scene: the file's own.
+func test_every_near_picture_is_as_big_as_its_file() -> void:
+	var seen: Dictionary[String, Vector2] = {}
+	for id: StringName in _registry().get_ids(&"rooms"):
+		var room := _registry().get_resource(&"rooms", id) as RoomBase
+		if room.scene == null:
+			continue
+		var layout: Node = room.scene.instantiate()
+		for picture in _near_in(layout):
+			if not seen.has(picture.path):
+				seen[picture.path] = _size_of(_registry().art_load(picture.path))
+			check_equal(picture.region, Rect2(Vector2.ZERO, seen[picture.path]), "%s in %s" % [picture.path, id])
+		layout.free()
+	check(seen.size() > 90, "%d pictures" % seen.size())

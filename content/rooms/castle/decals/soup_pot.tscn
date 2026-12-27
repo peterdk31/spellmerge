@@ -1,17 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
+[ext_resource type="Texture2D" path="res://content/props/castle_pot/fire@2x.png" id="fire"]
 [ext_resource type="Texture2D" path="res://content/props/castle_pot/pot@2x.png" id="pot"]
 [ext_resource type="Texture2D" path="res://content/props/castle_pot/soup@2x.png" id="soup"]
 [ext_resource type="Texture2D" path="res://content/props/castle_pot/lid@2x.png" id="lid"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/soup_pupils@2x.png" id="pupils"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/soup_lids@2x.png" id="lids"]
-[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
-
-[sub_resource type="AtlasTexture" id="near_fire"]
-script = ExtResource("near_picture")
-path = "res://content/props/castle_pot/fire@2x.png"
-region = Rect2(0, 0, 2640, 168)
 
 [sub_resource type="Animation" id="burns"]
 resource_name = "burns"
@@ -107,7 +102,7 @@ colours = Array[StringName]([&"fire", &"spark"])
 texture_filter = 1
 position = Vector2(0, -42)
 scale = Vector2(0.5, 0.5)
-texture = SubResource("near_fire")
+texture = ExtResource("fire")
 hframes = 8
 
 [node name="Pot" type="Sprite2D" parent="."]

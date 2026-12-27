@@ -6,7 +6,8 @@ texture of its own holds it in video memory for the whole run, so here each is n
     python3 tools/near_pictures.py --check    only say which scenes hold one (exit 1)
 
 Left as they are: a small picture (LEAST), one that is on its place's shared page (its pixels are read as that is
-built, core/loading/shared_page_task.gd), one a sprite repeats, and the hub's (its looks read their pixels).
+built, core/loading/shared_page_task.gd), one a sprite repeats, one of a decal of several plain layers (they are copied
+to a page of their own, gameplay/feel/decal_pages.gd), and the hub's (its looks read their pixels).
 """
 import re
 import struct
@@ -49,6 +50,16 @@ def held(text: str, root: Path, off: tuple[str, ...]) -> list[tuple[str, str, in
     return found
 
 
+def is_paged_decal(text: str) -> bool:
+    """Whether `text` is the scene of a decal whose layers DecalPages copies to a page: a plain Node2D over two or more
+    pictures with no material and in no group."""
+    nodes = [node for node in re.split(r"\n(?=\[)", text) if node.startswith("[node ")]
+    if not nodes or 'type="Node2D"' not in nodes[0].split("\n", 1)[0] or "\nscript = " in nodes[0]:
+        return False
+    plain = [n for n in nodes[1:] if re.search(r"^(texture|sprite_frames) = ", n, re.M) and "groups=" not in n.split("\n", 1)[0] and "\nmaterial = " not in n]
+    return len(plain) >= 2
+
+
 def repeats(node: str, at: str, wide: int, tall: int) -> bool:
     """Whether `node` draws the picture `at` past its edges."""
     if f'texture = ExtResource("{at}")' not in node:
@@ -79,8 +90,9 @@ def rewritten(text: str, root: Path, off: tuple[str, ...]) -> str:
 
 
 def scenes(root: Path) -> list[Path]:
-    """The rooms' scenes but the hub's."""
-    return [p for p in sorted((root / ROOMS).rglob("*.tscn")) if not str(p.relative_to(root)).startswith(SKIP)]
+    """The rooms' scenes but the hub's, and their decals' that keep their pictures."""
+    found = [p for p in sorted((root / ROOMS).rglob("*.tscn")) if not str(p.relative_to(root)).startswith(SKIP)]
+    return [p for p in found if "decals" not in p.parts or not is_paged_decal(p.read_text())]
 
 
 def main(args: list[str]) -> int:

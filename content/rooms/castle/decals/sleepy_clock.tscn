@@ -1,14 +1,9 @@
 [gd_scene format=3]
 
+[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sleepy_clock@2x.png" id="clock"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/clock_pupils@2x.png" id="pupils"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/clock_lids@2x.png" id="lids"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/sleepy_pendulum@2x.png" id="pendulum"]
-[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
-
-[sub_resource type="AtlasTexture" id="near_clock"]
-script = ExtResource("near_picture")
-path = "res://content/rooms/castle/wall/sleepy_clock@2x.png"
-region = Rect2(0, 0, 176, 372)
 
 [sub_resource type="Animation" id="swings"]
 resource_name = "swings"
@@ -38,7 +33,7 @@ _data = {
 texture_filter = 1
 position = Vector2(0, -93)
 scale = Vector2(0.5, 0.5)
-texture = SubResource("near_clock")
+texture = ExtResource("clock")
 
 [node name="Pendulum" type="Sprite2D" parent="."]
 texture_filter = 1

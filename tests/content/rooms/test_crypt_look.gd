@@ -65,7 +65,7 @@ func test_nothing_stands_in_a_doorway() -> void:
 				var wall := child as Sprite2D
 				if wall.is_in_group(&"painted_light"):
 					continue
-				var used: Rect2i = wall.texture.get_image().get_used_rect()
+				var used: Rect2i = (load(NearPicture.file_of(wall.texture)) as Texture2D).get_image().get_used_rect()
 				var from: float = (used.position.x - wall.texture.get_width() * 0.5) * wall.scale.x
 				var wide: float = PieceShape.of_room(room).size.x
 				# Laid mirrored across, a picture is moved, never flipped.
@@ -143,7 +143,7 @@ func test_each_room_without_a_pillar_has_its_own_long_shade() -> void:
 			if thing == null or not thing.is_in_group(CastShade.GROUP):
 				continue
 			check(float(thing.get_meta(CastShade.CASTS, 0.0)) > 0.0, "%s: %s says how high it stands" % [room.id, thing.name])
-			var path: String = thing.texture.resource_path
+			var path: String = NearPicture.file_of(thing.texture)
 			check(not used.has(path), "%s: %s stands in %s too" % [room.id, path, used.get(path, &"")])
 			used[path] = room.id
 			own_things += 1
@@ -182,6 +182,6 @@ func _bank(layout: Node) -> Array[Node2D]:
 func _drawn(layout: Node, path: String) -> Array[Sprite2D]:
 	var found: Array[Sprite2D] = []
 	for child: Node in layout.get_node("NorthWall").get_children():
-		if (child as Sprite2D).texture.resource_path.begins_with(path):
+		if NearPicture.file_of((child as Sprite2D).texture).begins_with(path):
 			found.append(child as Sprite2D)
 	return found

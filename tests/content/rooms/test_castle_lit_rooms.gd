@@ -103,7 +103,7 @@ func test_the_cupboard_has_a_name_under_every_hook_and_the_old_brooms_is_empty()
 	var empty: float = -1.0
 	for node: Node in lying.get_children():
 		var sprite := node as Sprite2D
-		var art: String = sprite.texture.resource_path.get_file()
+		var art: String = NearPicture.file_of(sprite.texture).get_file()
 		if art.begins_with("hung_"):
 			hung.append(sprite.position.x)
 		elif art.begins_with("hook_empty"):

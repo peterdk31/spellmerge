@@ -60,4 +60,13 @@ func _name_of(id: int) -> String:
 	var by := _actors.node_of(id) as Actor
 	if by == null:
 		return "nobody (actor %d)" % id
-	return String(by.data.id) if by.data != null else "P%d" % (by.seat() + 1)
+	return name_of(by)
+
+
+## What a playtest calls an actor: a foe's id, a prop's (a barrel that burst), or the wizard's seat, "P1".
+static func name_of(actor: Actor) -> String:
+	if actor.data != null:
+		return String(actor.data.id)
+	if actor.prop != null:
+		return String(actor.prop.id)
+	return "P%d" % (actor.seat() + 1)

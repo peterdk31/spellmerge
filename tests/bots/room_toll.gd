@@ -7,6 +7,7 @@ extends RefCounted
 ##     for line in toll.lines(): ...     # at the end, a line for each room that cost anything
 
 const ActorsScript := preload("res://core/actors/actors.gd")
+const LastBlowsScript := preload("res://tests/bots/last_blows.gd")
 ## How many of a room's attackers a line names, the hardest first.
 const NAMED: int = 4
 
@@ -99,9 +100,16 @@ func _on_hit_landed(caster: int, target: Node, amount: float, _at: Vector2, kind
 	if room < 0:
 		return
 	_lost[room][body.seat()] += amount
-	var by := _actors.node_of(caster) as Actor
-	var who: String = "nobody" if by == null else (String(by.data.id) if by.data != null else "a wizard")
+	var who: String = _name_of(_actors.node_of(caster) as Actor, body)
 	_by[room][who] = float(_by[room].get(who, 0.0)) + amount
+
+
+func _name_of(by: Actor, hurt: Actor) -> String:
+	if by == null:
+		return "nobody"
+	if by == hurt:
+		return "itself"
+	return "a teammate" if by.is_seat_body() else LastBlowsScript.name_of(by)
 
 
 func _on_player_downed(seat: int) -> void:

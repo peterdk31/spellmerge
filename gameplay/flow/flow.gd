@@ -2972,6 +2972,7 @@ func _clear_run() -> void:
 	laying.clear()
 	_rested_for = -1
 	_tell_biome_areas()
+	_tell_last_foe()
 	life.clear()
 	gates.clear()
 	locks.clear()
@@ -3115,6 +3116,7 @@ func _lay_biome(into: Node2D) -> bool:
 	_layout_of = &""
 	_places = biome.room_places(EventsScript.FIRST_ROOM)
 	_tell_biome_areas()
+	_tell_last_foe()
 	life.begin(biome.map.rooms(), biome.places(), _biome_fights)
 	party_map.begin(biome.map.rooms(), _biome_reveal, _shown_rooms(biome.map))
 	_begin_gates(biome.map)
@@ -3742,6 +3744,12 @@ func _tell_biome_areas() -> void:
 			for of_biome in count:
 				areas.append(biome.biome_area(of_biome).grow(BiomeWorld.MARGIN))
 	events.biome_areas_told.emit(areas)
+
+
+## Who meets the party after the run's last boss told (`last_foe_told`): the world laid's, or nobody.
+func _tell_last_foe() -> void:
+	if events != null:
+		events.last_foe_told.emit(biome.map.last_foe if biome.map != null else &"")
 
 
 ## The party's bodies' places in the world (open-world OW10a, the laying's points): each body a seat
@@ -4900,6 +4908,7 @@ func _rebuild_biome() -> void:
 	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
+	_tell_last_foe()
 	_retell_grid()
 	gates.tell_all(_wizards, life, _wizard_biome, _last_gate_counts if world_joins.joins() > 0 else Callable())
 	boss_joins.forget()

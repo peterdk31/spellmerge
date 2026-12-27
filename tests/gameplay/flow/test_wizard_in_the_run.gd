@@ -24,6 +24,7 @@ var input: Node
 var events: EventBus
 var decided: Array[bool] = []
 var ended: Array[bool] = []
+var told: Array[StringName] = []
 
 
 func before_each() -> void:
@@ -37,6 +38,8 @@ func before_each() -> void:
 	SessionRules.machine().boss_intros = 0
 	decided.clear()
 	ended.clear()
+	told.clear()
+	events.last_foe_told.connect(_on_told)
 	events.run_outcome_decided.connect(_on_decided)
 	events.run_ended.connect(_on_ended)
 
@@ -44,6 +47,7 @@ func before_each() -> void:
 func after_each() -> void:
 	events.run_outcome_decided.disconnect(_on_decided)
 	events.run_ended.disconnect(_on_ended)
+	events.last_foe_told.disconnect(_on_told)
 	(root.get_node("Frames") as FramesScript).hold_meta(null)
 	# A run won asks for the hub: it stands before it is stopped, as the run is.
 	await commands_applied()
@@ -58,6 +62,10 @@ func after_each() -> void:
 
 func _on_decided(victory: bool) -> void:
 	decided.append(victory)
+
+
+func _on_told(who: StringName) -> void:
+	told.append(who)
 
 
 func _on_ended(victory: bool) -> void:
@@ -150,6 +158,7 @@ func test_a_party_without_a_win_gets_the_ending() -> void:
 	if boss == null:
 		return
 	check_equal(flow.biome.map.last_foe, &"", "nobody comes after it")
+	check_equal(told.back(), &"", "and the views know: the ending's pictures may load")
 	await _crumble(boss)
 	_until(func() -> bool: return flow.ending.opened, 900)
 	check(flow.ending.opened, "the ending opens")
@@ -164,6 +173,7 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	if boss == null:
 		return
 	check_equal(flow.biome.map.last_foe, FOE, "settled as the run starts")
+	check_equal(told.back(), FOE, "and told the views: no ending's pictures are loaded")
 	var strength: float = _strength(boss)
 	check(strength > 2.5, "the Favourite is as strong as so deep a room makes it: %s" % strength)
 	var trial := root.get_node("Registry").call(&"get_resource", &"runs", &"wizard_trial") as RunDefinition

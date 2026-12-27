@@ -51,6 +51,8 @@ var _holes: Array[Node2D] = []
 var _his_room: Node2D = null
 var _worn: bool = false
 var _played_in: Node2D = null
+## Another boss comes after the last one, and no ending (`last_foe_told`).
+var _foe_follows: bool = false
 
 
 func _init() -> void:
@@ -65,7 +67,7 @@ func bind(events: EventsScript) -> void:
 	if events != null:
 		ViewLater.hear(events.room_built, _on_room_built)
 		ViewLater.hear(events.piece_laid, _on_piece_laid)
-		ViewLater.hear(events.last_foe_called, _on_last_foe_called)
+		ViewLater.hear(events.last_foe_told, _on_last_foe_told)
 		ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 
 
@@ -129,7 +131,7 @@ func step(delta: float, table: ActorsScript, picture: Rect2) -> void:
 ## The ending's pictures: asked for as his room comes near, put on once they are here (at the latest as the hand's shadow
 ## comes, loaded then if need be), and let go when nothing of it is drawn any more.
 func _step_art(picture: Rect2) -> void:
-	if not art.is_wanted() and is_instance_valid(_his_room) and _his_room.is_inside_tree() and picture.grow(LaidLooksScript.AHEAD_REACH).has_point(_his_room.global_position):
+	if not art.is_wanted() and not _foe_follows and is_instance_valid(_his_room) and _his_room.is_inside_tree() and picture.grow(LaidLooksScript.AHEAD_REACH).has_point(_his_room.global_position):
 		art.want()
 	if clock.open:
 		art.want()
@@ -238,11 +240,9 @@ func _on_room_built(room_id: StringName, number: int, layout: Node) -> void:
 	_on_piece_laid(room_id, number, layout)
 
 
-## The one after the last boss comes (`LastFoe`): no ending follows him, so none of its pictures is held through his fight.
-func _on_last_foe_called(_who: StringName) -> void:
-	if not clock.open and not _worn:
-		art.let_go()
-		_his_room = null
+## Who meets the party after the run's last boss: no ending follows him, so none of its pictures is loaded.
+func _on_last_foe_told(who: StringName) -> void:
+	_foe_follows = who != &""
 
 
 func _on_piece_laid(room_id: StringName, _number: int, layout: Node) -> void:

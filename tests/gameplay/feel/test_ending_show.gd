@@ -187,15 +187,16 @@ func test_its_pictures_load_as_his_room_comes_near_one_a_frame() -> void:
 	check(show.art._held.is_empty() and not show.art.is_wanted(), "a new world: let go")
 
 
-func test_its_pictures_go_as_the_one_after_the_last_boss_comes() -> void:
+func test_no_picture_of_it_loads_where_another_boss_comes_instead() -> void:
 	var near := Rect2(-320.0, -180.0, 640.0, 360.0)
+	bus.last_foe_told.emit(&"wizard")
 	bus.room_built.emit(ShowScript.HIS_ROOM, 7, _his_room_at(Vector2.ZERO))
-	show.step(DT, null, near)
-	check(show.art.is_wanted(), "wanted as his room is near")
-	bus.last_foe_called.emit(&"wizard")
 	for i in 5:
 		show.step(DT, null, near)
-	check(not show.art.is_wanted() and show.art._held.is_empty(), "no ending follows him: none is held through his fight")
+	check(not show.art.is_wanted() and show.art._held.is_empty(), "no ending follows him")
+	bus.last_foe_told.emit(&"")
+	show.step(DT, null, near)
+	check(show.art.is_wanted(), "a world without him has its ending")
 
 
 func test_its_pictures_are_on_from_the_shadow_and_gone_after() -> void:

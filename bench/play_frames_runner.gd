@@ -242,6 +242,11 @@ static func play_rows() -> Array[Dictionary]:
 	out.append(_boss_row("4p roof web", &"roof_trial", 1))
 	# The Favourite's last phase, in the wizard's room.
 	out.append(_boss_row("4p king web", &"king_trial", 1))
+	# The wizard himself, in the king's place at once: his night, and Everyone at the end of it.
+	for part: Array in [["4p wizard night web", 3], ["4p wizard everyone web", 4]]:
+		var wizard: Dictionary = _boss_row(part[0], &"wizard_trial", part[1])
+		wizard["first_foe"] = &"wizard"
+		out.append(wizard)
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -325,6 +330,7 @@ func _start_play(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
 	_pin_lair(scenario)
+	_put_first(scenario)
 	_pin_alone(scenario)
 	_pin_rooms(scenario)
 	_plain_hall(scenario)
@@ -414,6 +420,16 @@ func _pin_lair(scenario: Dictionary) -> void:
 		(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
 		fill = RoomKind.FILL_MINI_BOSS
 	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", fill)
+
+
+## A row with a "first_foe": that boss stands in its run's one room from the start, whoever would by the run's own
+## rules (for this process: the run is no other row's).
+func _put_first(scenario: Dictionary) -> void:
+	if not scenario.has("first_foe"):
+		return
+	var run := get_tree().root.get_node("Registry").call("get_resource", &"runs", scenario["run"]) as RunDefinition
+	run.biomes[0].kinds[0].foes = [scenario["first_foe"]] as Array[StringName]
+	run.last_foe = &""
 
 
 ## A row with a room "alone": its run is that room (`PinnedRun`), with the row's own foes in it.

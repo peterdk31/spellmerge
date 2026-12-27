@@ -288,16 +288,16 @@ starts = &"lit"
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(248, 376)
+position = Vector2(120, 304)
 
 [node name="Player2" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(376, 376)
+position = Vector2(152, 304)
 
 [node name="Player3" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(248, 408)
+position = Vector2(120, 340)
 
 [node name="Player4" type="Marker2D" parent="PlayerSpawns"]
-position = Vector2(376, 408)
+position = Vector2(152, 340)
 
 [node name="Zones" type="Node2D" parent="."]
 

@@ -18,3 +18,12 @@ func test_only_the_first_falls_by_itself() -> void:
 	fallen.clear()
 	fallen.take([next] as Array[Node])
 	check(fallen.boss == next, "a new run has its own")
+
+
+## Whoever comes after it comes where it stood, though it falls before a tick of it has passed.
+func test_where_it_stood_is_known_at_once() -> void:
+	var fallen := FallenBoss.new()
+	var boss := own(Actor.new()) as Actor
+	boss.position = Vector2(556.0, 304.0)
+	fallen.take([boss] as Array[Node])
+	check_equal(fallen.at, Vector2(556.0, 304.0), "where it stands")

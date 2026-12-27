@@ -41,8 +41,6 @@ const MORE_FOLDERS: Array[String] = ["res://core/sim"]
 
 ## "file:member" to [kind, who writes it and when; for BEFORE also the functions that may write it].
 const STATICS: Dictionary[String, Array] = {
-	# core/base: what every prop's look is told alike.
-	"res://core/base/prop_layer.gd:waters_move": [FRAME, "written by Feel as the effects' row changes, read by the props' looks (`PropLook._process`), on the main thread"],
 	# gameplay/actor: what the looks ask Feel for.
 	"res://gameplay/actor/snuffing.gd:_elements": [TICK, "the one element of the hit that puts a light out, as `_list` hands it over; filled anew at each and read at once"],
 	"res://gameplay/actor/look_cues.gd:_cues": [FRAME, "written by `ask` (a body's look as it is drawn, `show_pose`), read by `play` (Feel's frame), both on the main thread; made once"],

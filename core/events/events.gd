@@ -342,7 +342,7 @@ signal boss_intro_next_requested(player: int, page: int)
 ## heard by flow at the next tick's start, whose ending (`EndingHold`) is over for everyone; nothing with none open.
 signal ending_skip_requested(player: int)
 ## Sender: flow (`LastFoe`; docs/milestones/wizard-boss.md). The run's last boss fell and wins nothing yet: the boss `who`
-## (its `EnemyBase.id`) meets the party there, and the run is won when that one falls. Once a run. Heard by run (its tally).
+## (its `EnemyBase.id`) meets the party there, and the run is won when that one falls. Once a run. Heard by run (its tally) and feel (the ending's pictures go).
 signal last_foe_called(who: StringName)
 ## Sender: hud (the cheat code, `hud/widgets/cheat_code.gd`; owner, 2026-11-19). `player` typed the
 ## cheat code on the keyboard or pressed it on their gamepad: that seat's wizard in the hub, and no other, gets every card, every relic and every premade staff (hub awakening HA-C). A command: heard by flow at

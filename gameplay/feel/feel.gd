@@ -482,6 +482,8 @@ var registry: RegistryScript = null:
 			_spectacle.registry = value
 		if _islet_rise != null:
 			_islet_rise.setup(_hub_dark.field(), value)
+		if _ending != null:
+			_ending.art.registry = value
 		if _hub_folk != null:
 			_hub_folk.setup(value)
 		if _place_looks != null:
@@ -1443,6 +1445,7 @@ func _ready() -> void:
 	_ending.name = "Ending"
 	_ending.remnants = _remnants
 	_ending.sounds.audio = audio
+	_ending.art.registry = registry
 	add_child(_ending)
 	_last_foe = LastFoeShowScript.new()
 	_last_foe.name = "LastFoe"

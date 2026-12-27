@@ -924,7 +924,7 @@ func _set_first_room(room: RoomBase) -> void:
 ## The start's world begun, and the calls that lay it, stand what lives in it and show it added to `parts`.
 func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callable], ended: Callable) -> void:
 	if _room == null:
-		_start_failed(parts, ended)
+		_start_failed(ended)
 		return
 	var room: RoomBase = _room
 	var tick: TickScript = TickScript.of(self) as TickScript
@@ -937,7 +937,7 @@ func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callabl
 	if mode == MODE_RUN:
 		if not _open_biome(new_world):
 			new_world.free()
-			_start_failed(parts, ended)
+			_start_failed(ended)
 			return
 		parts.append(_lay_next.bind(ended.is_valid()))
 		parts.append(_begin_biome.bind(new_world))
@@ -968,10 +968,11 @@ func _tell_made(done: int, of: int, from: float, to: float) -> void:
 		events.loading_progressed.emit(roundi(MADE_UNITS * lerpf(from, to, float(done) / float(of))), MADE_UNITS)
 
 
-func _start_failed(parts: Array[Callable], ended: Callable) -> void:
+## No world: Flow idle, and `ended` told at once, so no frame is drawn with the cover gone.
+func _start_failed(ended: Callable) -> void:
 	stop_run()
 	if ended.is_valid():
-		parts.append(ended)
+		ended.call()
 
 
 ## A start's wizards, and what its (first) room places, stood in `new_world`.

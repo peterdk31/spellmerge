@@ -413,13 +413,15 @@ func step_physics() -> int:
 	# First, also under a picture's pause: a live replay's feed reads what arrived and sends.
 	# The ticks a slice left are run before more are asked for.
 	var due: int = _due_left
+	var left: bool = due > 0
 	_due_left = 0
 	if due == 0:
 		due = frames.begin_step(DT) if frames != null and frames.auto_tick else 1
 	# A pause not the sim's (the pause menu while a replay plays): the picture's alone, so no tick
 	# (the replay waits).
 	if get_tree().paused and not _shown_stopped:
-		_due_left = due if due > 1 else 0
+		if left:
+			_due_left = due
 		return 0
 	for i in due:
 		if not _settle_a_slice():
@@ -506,7 +508,11 @@ func _open_beside(delta: float) -> void:
 func settle() -> void:
 	if not _close_owed or not _may_wait():
 		return
-	var done: bool = _wait_steps()
+	_close_after(_wait_steps())
+
+
+## The open steps' tick closed, their wait `done` or given up.
+func _close_after(done: bool) -> void:
 	_close_owed = false
 	# Steps given up (a watchdog's) may still run on the thread left behind: no close beside them.
 	if not done:
@@ -537,7 +543,7 @@ func _settle_a_slice() -> bool:
 	TreeLater.slice_over = Callable()
 	if done or not thread.is_half_done():
 		_end_slices()
-		settle()
+		_close_after(done)
 		return true
 	if not _sliced:
 		_sliced = true
@@ -550,13 +556,22 @@ func _slice_over() -> bool:
 	return Time.get_ticks_usec() - _slice_since >= SLICE_USEC
 
 
-## The tree goes on as it was before the first slice.
+## The tree goes on as it was before the first slice, or as asked since (`pause_after_slices`).
 func _end_slices() -> void:
 	if not _sliced:
 		return
 	_sliced = false
 	if is_inside_tree():
 		get_tree().paused = _paused_before
+
+
+## The tree's pause for one who sets it itself in a drawn frame (the pause menu while a replay plays): at once, or,
+## between two slices, once they are done.
+func pause_tree(on: bool) -> void:
+	if _sliced:
+		_paused_before = on
+	else:
+		get_tree().paused = on
 
 
 ## True where the caller may wait for open steps: not the tick's thread itself, and not the main

@@ -116,6 +116,36 @@ func test_a_frame_is_drawn_between_two_slices() -> void:
 	asker.free()
 
 
+## The pause menu's own pause (a replay's picture stood still) asked between two slices holds once they are done.
+func test_a_pause_asked_between_two_slices_holds_after_them() -> void:
+	if not has_threads():
+		return
+	await replays.fresh()
+	var tick := game_tick()
+	check(tick.go_threaded(), "the game goes threaded")
+	var asker := _asker()
+	watch_waits()
+	asker.armed = true
+	for i in 60:
+		await process_frame
+		if asker.in_frame.size() > 0:
+			break
+	tick.pause_tree(true)
+	for i in 60:
+		await process_frame
+		if asker.order.has("steps go on"):
+			break
+	check_equal(asker.order, IN_ORDER, "the slices go on through it")
+	tick.settle()
+	await process_frame
+	check(paused, "and the tree stays paused after them")
+	tick.pause_tree(false)
+	check(not paused, "till it is taken back")
+	waits_done()
+	root.remove_child(asker)
+	asker.free()
+
+
 func test_a_settle_between_two_slices_does_the_rest() -> void:
 	if not has_threads():
 		return

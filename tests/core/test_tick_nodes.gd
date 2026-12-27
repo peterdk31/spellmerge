@@ -55,8 +55,8 @@ const STAND_INS: Dictionary[String, Array] = {
 ## one call: `test_the_main_thread_is_asked_in_one_place`), and say so at run time (an error from
 ## `_world_only_outside` or BiomeWorld's own check). tests/core/test_world_swaps.gd plays them in steps.
 const ON_MAIN: Dictionary[String, Array] = {
-	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then"],
-	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_place"],
+	"res://gameplay/flow/flow.gd": ["start_run", "stop_run", "_clear_run", "_finish_intro", "_lay_out", "_set_walls", "_add_camera_over", "_show_world", "_keep_world_xf", "_detach", "_is_wizard_scene", "_load_then", "_begin_world", "_begin_showing"],
+	"res://gameplay/flow/biome_world.gd": ["clear", "_lay_now", "_begin_whole", "_place"],
 	"res://gameplay/flow/room_contents.gd": ["make_body"],
 	"res://gameplay/flow/far_props.gd": ["stand", "rebuild", "_free_bodies"],
 }

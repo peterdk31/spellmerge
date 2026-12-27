@@ -149,7 +149,10 @@ class Sliced:
 	func go_on() -> Variant:
 		if _was.is_empty():
 			_was = TreeLater._begin_on_main()
+		TreeLater.on_main_running = true
 		if not do_some(true):
+			# The frame drawn meanwhile is no work of the steps' (SimDoors tells who touches the world in it).
+			TreeLater.on_main_running = _was[4]
 			return TickThread.MORE
 		TreeLater._end_on_main(_was)
 		return null

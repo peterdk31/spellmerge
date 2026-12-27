@@ -298,8 +298,8 @@ So six fits as the game is now, and four would need changes. In six rooms you me
 
 | Computer players' runs | Four places, measured | With the castle, worked out |
 | --- | --- | --- |
-| exploring | 49 to 70 min | 57 to 81 min |
-| the straight way | 29 min | 37 to 40 min (measured with the castle: 28 min for four, 41 for two; below) |
+| exploring | 49 to 70 min | 57 to 81 min (measured: 80 min for two; below) |
+| the straight way | 29 min | 37 to 40 min (measured: 28 min for four, 41 for two, 72 for one; below) |
 
 People will need longer than computer players. A castle as big as the gardens would have 12 to 19 fight rooms, and add 4 to 8 minutes more. **If runs are too long already, take rooms from the other four places and not from the castle:** one fight room less in each saves about as much as four of the castle's six.
 
@@ -427,12 +427,14 @@ The castle adds a seventh to the mean, and a third to the slowest of the ten. A 
 
 A world is made on a worker thread while the party stands in the hub (`WorldAhead`), so its time is no stutter. A party that starts sooner waits behind the loading screen for what is left.
 
-**Whole runs, played by computer players** (`tests/bots/playtest.gd --grown --sturdy=1000 --direct --near-shops`: they go straight for the bosses, shop only in the place they are in, and are kept alive with 1,000 health, so this says how long a run takes and not how hard it is). Game time, 2026-12-27:
+**Whole runs, played by computer players** (`tests/bots/playtest.gd --grown --sturdy=1000 --direct --near-shops`: they go straight for the bosses, shop only in the place they are in, and are kept alive with 1,000 health; the last row without `--direct`, exploring: this says how long a run takes and not how hard it is). Game time, 2026-12-27:
 
 | Players | Seed | Whole run | The four bosses outside fell at | In the castle | Of it the Favourite | Fights | Actor ids, most of 1,024 | Errors |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2 | 6 | 40:31, won | 7:06, 16:10, 22:44, 31:58 | 7:20, and a minute's ending | 2:10 | 56 of 103 | 473 | 0 |
 | 4 | 7 | 28:08, won | 6:54, 11:28, 16:22, 19:51 | 7:09, and a minute's ending | 1:59 | 44 of 92 | 496 | 0 |
+| 1 | 4 | 71:36, won | 3:36, 19:44, 38:14, 56:32 | 7:03, and a minute's ending | 2:17 | 49 of 92 | 644 | 0 |
+| 2, exploring | 8 | 79:57, won | 13:36, 31:54, 48:47, 67:56 | 10:53, and a minute's ending | 3:39 | 83 of 92 | 751 | 0 |
 
 The castle alone (`--run=wizards_castle_trial`, the same computer players): one player 7:07, two 8:24, four 8:59, the ending in it. The pair took 41 to 51 s, the Rod 39 to 40 s, the Snuffer about 20 s.
 

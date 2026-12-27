@@ -123,6 +123,8 @@ class Cost:
 ## Under the Table and the Library (2026-12-26) are 15% over the slower of two sets of three, and 10% over their draws:
 ## 31.8 / 48.3 ms, 12.4 a tick (184 draws, its floor unbaked by a mistake since mended) and 29.9 / 46.0, 12.5, 164 draws; the
 ## faster sets 29.2 / 46.6, 11.7, 178 draws and 25.3 / 38.6, 10.8, and the Corridor 30.9 / 45.9, 12.3 and the Kitchen 29.1 / 44.1, 11.5 that day.
+## The Snuffer in its round (2026-12-27) is 30% over the slower of two sets of three, as the Shears, and 10% over its
+## draws: 19.3 / 28.8 ms, 5.7 a tick, 126 draws; 18.6 / 27.0, 5.3, 126 once the round had its long shades.
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 57),
@@ -143,7 +145,7 @@ BUDGETS: dict[str, Cost] = {
     "4p post web": Cost(37.0, 54.0, 15.2, 193),
     "4p table web": Cost(37.0, 56.0, 14.5, 196),
     "4p library web": Cost(35.0, 53.0, 14.5, 180),
-    "4p snuffer web": Cost(26.0, 38.5, 7.9, 145),
+    "4p snuffer web": Cost(25.1, 37.4, 7.4, 139),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

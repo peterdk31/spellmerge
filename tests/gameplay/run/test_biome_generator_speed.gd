@@ -11,7 +11,12 @@ extends "res://tests/support/suite.gd"
 ##   crossing looked up, each bridge checked, and `_loop_keeps` asked afresh) and matches; the growth
 ##   checked is `BiomeGenerator.generate`'s (its tries and dice), so its map is the generator's. (The
 ##   count is asked socket by socket since the world's making was made faster, 2026-12-11:
-##   `Growth._closable_at`, each spot's clear bridges kept while the map stands as it is.)
+##   `Growth._closable_at`, each spot's clear bridges kept while the map stands as it is; since
+##   2026-12-27 a placement at a time, `Growth._loops_left`, only the sockets a crossing takes to a free
+##   one asked.)
+## - The other shortcuts of 2026-12-27 answer as the plain way: a room's ways out kept as pieces are laid
+##   (`Growth._ways_out`), what stands near a spot (`Growth.Near`), the pockets left (`Growth._pockets_left`);
+##   also for a biome grown toward its neighbours, which has the rest of the world to keep clear of.
 ## - Quick: the slowest seed's map within `USUAL` times `SLACK` interpreted-GDScript references
 ##   (tests/support/wall_clock.gd).
 ##
@@ -36,6 +41,15 @@ const SEEDS: Array[int] = [1, 3, 7, 42, 100]
 const USUAL: float = 13.0
 const SLACK: float = 1.5
 const RUNS: int = 3
+## One in so many asks of a room's ways out is checked against every room there is (`Checked._ways_out`).
+const WAYS_EVERY: int = 25
+## The run's whole world (every place, joined): how many seeds of it are made (enough that a new room, which
+## makes every seed's world another, changes the mean little), and what one takes on average, a place,
+## in GDScript references: a standing guard (2026-12-27: 86 a place with four places, 127 before; 84 with five, the castle's branch; the web makes it while the party is in the hub).
+const WORLD_SEEDS: int = 12
+const WORLD_USUAL: float = 86.0
+const WORLD_SLACK: float = 1.4
+
 
 var registry: Node = null
 
@@ -53,15 +67,87 @@ class Checked:
 	var differed: int = 0
 	var as_before: bool = false
 
-	func _closable_at(at: Vector2, facing: int, parent: int, kind: StringName) -> int:
-		var before: int = _closable_before(at, facing, parent, kind)
+	## What was asked of `Growth`'s shortcuts, and how often one answered otherwise than the plain way.
+	var ways_asked: int = 0
+	var ways_shut: int = 0
+	var ways_differed: int = 0
+	var pocketed: int = 0
+	var sought: int = 0
+	var pockets_differed: int = 0
+
+	func _loops_left(hang: GrowthTables.Hang, place: Vector2, parent: int, kind: StringName, ends: Dictionary) -> int:
+		var before: int = 0
+		for other in hang.others_at.size():
+			before += _closable_before(place + hang.others_at[other], hang.others_facing[other], parent, kind)
 		if as_before:
 			return before
-		var now: int = super._closable_at(at, facing, parent, kind)
-		counted += 1
+		var now: int = super._loops_left(hang, place, parent, kind, ends)
+		counted += hang.others_at.size()
 		if now != before:
 			differed += 1
 		return now
+
+	## Each other socket's spot looked up by itself.
+	func _worth(hang: GrowthTables.Hang, place: Vector2) -> int:
+		var before: int = 0
+		for other in hang.others_at.size():
+			var spot: Vector3i = JoinSpots.key_of(place + hang.others_at[other], hang.others_facing[other])
+			before = maxi(before, 2 if _meeting_at(spot) != null else (1 if spots.leads.has(spot) else 0))
+		var now: int = super._worth(hang, place)
+		sought += now
+		if now != before:
+			differed += 1
+		return now
+
+	## Each socket's pockets looked for through every free socket (`_pocket_rects_made`), none passed over.
+	func _pockets_left(hang: GrowthTables.Hang, place: Vector2, rect: Rect2) -> int:
+		var before: int = 0
+		for other in hang.others_at.size():
+			var at: Vector2 = place + hang.others_at[other]
+			var leaves: bool = false
+			for crossing: BiomeGenerator.Crossing in crossings[hang.others_facing[other]]:
+				for fit: Rect2 in _pocket_rects_made(at + crossing.span, RoomSocket.opposite(crossing.far_facing)):
+					leaves = leaves or not fit.intersects(rect)
+			before += 1 if leaves else 0
+		var now: int = super._pockets_left(hang, place, rect)
+		pocketed += now
+		if now != before:
+			pockets_differed += 1
+		return now
+
+	## Every way kept open lets in the same rooms as asked of all that stands; every one left out, none.
+	func _ways_out(parent: int) -> Array[BiomeGenerator.WayOut]:
+		var ways: Array[BiomeGenerator.WayOut] = super._ways_out(parent)
+		ways_asked += 1
+		if ways_asked % WAYS_EVERY != 0 or placing != MapRules.SECRET_BRIDGE:
+			return ways
+		var shape: PieceShape = room_shapes[parent]
+		var at_way: int = 0
+		for socket in shape.sockets():
+			if room_free[parent][socket] == 0:
+				continue
+			var at: Vector2 = room_places[parent] + shape.socket_at[socket]
+			for crossing: BiomeGenerator.Crossing in tables.crossings_from(shape, socket):
+				var open: BiomeGenerator.WayOut = null
+				if at_way < ways.size() and ways[at_way].socket == socket and ways[at_way].crossing == crossing:
+					open = ways[at_way]
+					at_way += 1
+				var clear: bool = _bridge_clear(Rect2(at - crossing.from_at, crossing.size), parent, -1)
+				if open != null and not clear:
+					ways_differed += 1
+				if not clear:
+					continue
+				ways_shut += 1 if open == null else 0
+				for room: RoomBase in content.rooms:
+					if room.walkway or not shapes.has(room.id):
+						continue
+					for hang: GrowthTables.Hang in tables.hangs(room.id, RoomSocket.opposite(crossing.far_facing)):
+						var rect := Rect2(at + crossing.span - hang.at, hang.size)
+						var fits: bool = _room_clear(rect) and not _crosses_bridges(rect)
+						if fits != (open != null and open.near.is_clear(rect)):
+							ways_differed += 1
+		ways_differed += ways.size() - at_way
+		return ways
 
 
 	## The count as it was before #972, line for line, for one free socket at `at` facing `facing`:
@@ -129,6 +215,75 @@ func test_every_placement_counts_its_loops_as_before() -> void:
 			check_equal(grown.bridge_ends, made.bridge_ends, "seed %d: its bridges' ends" % seed_value)
 	# The slow seed weighs the most (a loop-pull style): the check covers the case that is slowest.
 	check(slow_weighed > 1000, "seed %d weighs over a thousand placements' sockets (%d)" % [SLOW_SEED, slow_weighed])
+
+
+func test_ways_and_pockets_are_the_plain_ways() -> void:
+	var asked: int = 0
+	var shut: int = 0
+	var pockets: int = 0
+	for seed_value: int in SEEDS:
+		var growths: Array[Checked] = []
+		_grown(seed_value, growths)
+		for growth: Checked in growths:
+			asked += growth.ways_asked
+			shut += growth.ways_shut
+			pockets += growth.pocketed
+			check_equal([growth.ways_differed, growth.pockets_differed], [0, 0], "seed %d: ways out, pockets that answer otherwise" % seed_value)
+	check(asked > WAYS_EVERY * 20 and shut > 0 and pockets > 0, "each met: %d asks, %d ways with room for none, %d pockets" % [asked, shut, pockets])
+
+
+func test_a_growth_keeps_clear_of_the_world_as_the_plain_way() -> void:
+	var definition := registry.get_resource(&"runs", RUN) as RunDefinition
+	var rules: MapRules = definition.biomes[1]
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.run_shapes(definition)
+	var tables := GrowthTables.new(rules, content, shapes)
+	var dice := RandomNumberGenerator.new()
+	var differed: int = 0
+	var asked: int = 0
+	var shut: int = 0
+	var sought: int = 0
+	for seed_value in 12:
+		dice.seed = seed_value
+		var growth := Checked.new(rules, content, shapes, MapDice.new(Sim.seeded(seed_value), BiomeGenerator.PURPOSE, 0, BiomeGenerator.Step.size()), tables)
+		var rooms: Array[Rect2] = []
+		var pieces: Array[Rect2] = []
+		for k in 14:
+			var rect := Rect2(Vector2(dice.randi_range(-120, 120), dice.randi_range(-120, 120)) * 32.0, Vector2(dice.randi_range(4, 30), dice.randi_range(4, 30)) * 32.0)
+			if rect.grow(1300.0).has_point(Vector2.ZERO):
+				continue
+			rooms.append(rect.grow(rules.room_gap))
+			pieces.append(rect)
+		growth.keep_clear_of(rooms, pieces, BiomeGenerator.Avoided.new(rooms, pieces, tables.largest + Vector2.ONE))
+		growth.entrance = true
+		# Doorways of a neighbour's all round, so the rooms off the way look for them.
+		growth.spots = JoinSpots.new()
+		growth.wants = {0: 2}
+		for k in 40:
+			var at := Vector2(dice.randi_range(-90, 90), dice.randi_range(-90, 90)) * 32.0
+			growth.spots.add(at, k % 4, Vector3i(0, k, 0), at, Rect2(at, Vector2(64.0, 64.0)))
+		growth.spots.work_out_leads(tables)
+		growth.secret_dice = MapDice.new(Sim.seeded(seed_value), BiomeGenerator.SECRET_PURPOSE, 0, 1)
+		growth.replace_dice = MapDice.new(Sim.seeded(seed_value), BiomeGenerator.REPLACE_PURPOSE, 0, 1)
+		growth.grow()
+		asked += growth.ways_asked
+		shut += growth.ways_shut
+		sought += growth.sought
+		differed += growth.ways_differed + growth.pockets_differed + growth.differed
+	check_equal(differed, 0, "of %d asks among a world's rooms, none answers otherwise" % asked)
+	check(asked > WAYS_EVERY * 20 and shut > 0 and sought > 0, "each met: %d asks, %d ways with room for none, %d worth of doorways" % [asked, shut, sought])
+
+
+func test_a_world_is_made_quickly() -> void:
+	var definition := registry.get_resource(&"runs", RUN) as RunDefinition
+	var content: RunContent = registry.run_content()
+	var shapes: Dictionary = registry.run_shapes(definition)
+	var timed: WallClock.Timed = WallClock.against(func() -> void:
+		for seed_value in WORLD_SEEDS:
+			check(WorldGenerator.generate(definition, content, shapes, Sim.seeded(seed_value)).is_made(), "the world is made"), WallClock.gdscript_reference, 1)
+	var each: float = timed.multiple / float(WORLD_SEEDS * definition.world_biomes())
+	print("BENCH: a world of %d places: %.0f GDScript references a place (a world %.0f ms, the mean of %d)" % [definition.world_biomes(), each, timed.work_usec / 1000.0 / WORLD_SEEDS, WORLD_SEEDS])
+	check(each <= WORLD_USUAL * WORLD_SLACK, "a world in %.0f GDScript references a place, within %.0f" % [each, WORLD_USUAL * WORLD_SLACK])
 
 
 func test_the_slow_seeds_map_is_made_quickly() -> void:

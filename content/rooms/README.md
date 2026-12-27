@@ -49,6 +49,8 @@ Room templates, one folder per biome. A room is an arena where the enemies the r
 
 What only lies on the ground (dunes, pools, tracks, roots, a patch of sun: content/rooms/shore/lying) goes in a `Lying` node beside `Decor`, at `z_index` -2: plain `Sprite2D`s with no material, frames or flip, every one under all that stands. The floor's bake draws them into the floor (`gameplay/feel/ground/floor_bake.gd`), so they cost a frame nothing, and they do nothing in the game. A mirrored piece moves each by its picture's middle and never flips it, so a shade cast by a thing has that thing's foot in its picture's middle, and every piece is drawn to read right whichever way the room is laid: light from the upper left, and no side that must be the sea's.
 
+**A large picture** (0.25 MB of video memory or more: 256 x 256, 4 bytes a pixel) that is on no shared page is not held by the scene: put it in as a plain texture, then run `python3 tools/near_pictures.py`, which names it by its path in a `NearPicture`, loaded only near a view (gameplay/feel/README.md). `tools/test_near_pictures.py` fails for one left. The editor shows it as ever.
+
 Static art is the scene's sprites and tiles, with `mote_source` and `light_spot` nodes. Decor that only reacts to bodies is Feel's (a decor field node in a group, never simulation). Decor that changes the game is one simulation grid of cells placed as a `RoomZone` with data, never an actor per tuft. A torch is an instance of `content/rooms/crypt/decals/torch.tscn` (set only `speed_scale` and start `frame`); candles are `content/rooms/crypt/decals/candles.tscn`.
 
 ### Long shades

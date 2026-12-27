@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: A room's large pictures are here only while it is near
+
+What lies on the rooms' floors and hangs on their walls (carpets, wrecks, papered walls, patches of light) was held in video memory in every run, for every room there is. A picture of 0.25 MB or more is now loaded as its room comes near and let go behind the wizard (`NearPicture`, `tools/near_pictures.py`). Held from a run's start: 320 MB of pictures, from 410.
+
 ## 2026-12-27: The ending's pictures wait until it is near
 
 The ending's twelve pictures (his hand, his face, the shaft) took 72 MB of video memory from the menu on, in every run. They now load as his room comes near, one a frame, and are let go when the ending is over or a new world begins (`gameplay/feel/ending/ending_art.gd`). It is drawn as before. What a run holds from its start comes to 410 MB, from 482, and `tests/core/test_held_art.gd` holds it to 450.

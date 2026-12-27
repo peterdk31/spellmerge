@@ -301,7 +301,7 @@ static func _near_in(root_of: Node) -> Array[NearPicture]:
 	return found
 
 
-## A room's large pictures (2026-12-27: about 100 MB of video memory held in every run) are here only while a piece shows them.
+## A room's large pictures (2026-12-27: about 90 MB of video memory held in every run) are here only while a piece shows them.
 func test_a_rooms_large_pictures_are_worn_by_its_pieces_and_let_go_with_the_last() -> void:
 	var registry: RegistryScript = _registry()
 	var art: ArtScript = _art(registry)

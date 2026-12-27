@@ -8,7 +8,7 @@
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
 the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, four
-in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen, Wax Room, Post Room and Library and under its table. It says, a row, each beside its budget:
+in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen, Wax Room, Post Room and Library and under its table, and at the Snuffer in its round. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
@@ -143,6 +143,7 @@ BUDGETS: dict[str, Cost] = {
     "4p post web": Cost(37.0, 54.0, 15.2, 193),
     "4p table web": Cost(37.0, 56.0, 14.5, 196),
     "4p library web": Cost(35.0, 53.0, 14.5, 180),
+    "4p snuffer web": Cost(26.0, 38.5, 7.9, 145),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

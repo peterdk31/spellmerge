@@ -37,6 +37,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
 ##    fights' cost is told by;
+##  - **4p snuffer web**: four wizards at the Snuffer in its round, its twelve candles and its clock lit;
 ##  - **4p king web**: four wizards at the Favourite in its last phase, in the wizard's room;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
@@ -216,6 +217,7 @@ static func play_rows() -> Array[Dictionary]:
 	out.append(_boss_row("4p castaway tide web", &"castaway_trial", 1))
 	out.append(_boss_row("4p shears halves web", &"shears_trial", 0))
 	out.append(_boss_row("4p shears last web", &"shears_trial", 1))
+	out.append(_boss_row("4p snuffer web", &"snuffer_trial", 0))
 	# A mini boss with no trial run of its own, in its lair alone (`_pin_lair`): its second half, all its staffs.
 	var spade: Dictionary = _row("4p spade web", 4, 0, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	spade["lair"] = &"grave_dug"

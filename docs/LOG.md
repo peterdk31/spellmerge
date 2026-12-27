@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: Flames and ice on a body are drawn alike in every run
+
+Which of sixteen patterns a burning or frozen body shows went by its object's id, which moves with every object made before it, so any change to the game drew the screenshots' flames anew. It goes by the body's place in the actor table now.
+
 ## 2026-12-27: Making a world takes a third less time
 
 A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).

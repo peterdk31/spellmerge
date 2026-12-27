@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The wizard's castle is in every run
+
+The castle is the world run's fifth place and always the last (docs/milestones/wizards-castle.md, "CS8c as built"): the doorstep, then thirteen rooms in a fixed order, six of them fights in the dark. Its rooms got real doorways, its own ways between them and a shop of its own, the Lost Property. 200 worlds counted: every one made, with the whole castle, no room twice. Computer players won whole runs in 28 minutes (four) and 41 (two), 7 of them in the castle. Making a world takes a third longer (3.1 s for 2.4), while the hub stands.
+
+Where the castle fits nowhere beside the fourth place, only that place is made again, not the world. A trial's boss that falls by itself is the run's first alone. A room picture cut with `region_enabled` keeps its room's floor from being baked; a test watches the castle's rooms for it, the front hall excepted.
+
 ## 2026-12-26: The web's four workers are never all taken
 
 The question was whether the web game stalls because everything shares one pool of four worker threads. It can, but the game does not do it. With six 200 ms tasks of high priority kept going, a frame's group (`FeelJobs.run`) waited 200 ms in the web build; the game itself has at most two such tasks at once (the next run's world, and the spells' light, which is short), and its low ones (the ground drawn ahead, the mists' masks, the engine's loading) share one worker. So one of the four is always free. In fast walks through new rooms (three, web build, drawing left out) the main thread waited for a long job at most once a walk, for 63 ms at the most, in the start's frames behind the loading screen. It is not the owner's 30 fps standing still.

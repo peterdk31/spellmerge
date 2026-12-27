@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-26: in every world run, as its fifth place and always the last** (CS8c, below). What is left: a playtest (CS11), and the wizard as the very last boss ([wizard-boss.md](wizard-boss.md)). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
+**Status, 2026-12-27: in every world run, as its fifth place and always the last** (CS8c, below). What is left: a playtest (CS11), and the wizard as the very last boss ([wizard-boss.md](wizard-boss.md)). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -289,7 +289,7 @@ So six fits as the game is now, and four would need changes. In six rooms you me
 | Computer players' runs | Four places, measured | With the castle, worked out |
 | --- | --- | --- |
 | exploring | 49 to 70 min | 57 to 81 min |
-| the straight way | 29 min | 37 to 40 min |
+| the straight way | 29 min | 37 to 40 min (measured with the castle: 28 min for four, 41 for two; below) |
 
 People will need longer than computer players. A castle as big as the gardens would have 12 to 19 fight rooms, and add 4 to 8 minutes more. **If runs are too long already, take rooms from the other four places and not from the castle:** one fight room less in each saves about as much as four of the castle's six.
 
@@ -417,7 +417,18 @@ The castle adds a third to the mean, and half to the slowest of the ten.
 
 A world is made on a worker thread while the party stands in the hub (`WorldAhead`), so its time is no stutter. A party that starts sooner waits behind the loading screen for what is left.
 
-@@BOTS@@
+**Whole runs, played by computer players** (`tests/bots/playtest.gd --grown --sturdy=1000 --direct --near-shops`: they go straight for the bosses, shop only in the place they are in, and are kept alive with 1,000 health, so this says how long a run takes and not how hard it is). Game time, 2026-12-27:
+
+| Players | Seed | Whole run | The four bosses outside fell at | In the castle | Of it the Favourite | Fights | Actor ids, most of 1,024 | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 6 | 40:31, won | 7:06, 16:10, 22:44, 31:58 | 7:20, and a minute's ending | 2:10 | 56 of 103 | 473 | 0 |
+| 4 | 7 | 28:08, won | 6:54, 11:28, 16:22, 19:51 | 7:09, and a minute's ending | 1:59 | 44 of 92 | 496 | 0 |
+
+The castle alone (`--run=wizards_castle_trial`, the same computer players): one player 7:07, two 8:24, four 8:59, the ending in it. The pair took 41 to 51 s, the Rod 39 to 40 s, the Snuffer about 20 s.
+
+**Actor ids** (`tests/benchmark/actor_ids.gd`, four players, 24 worlds): 57 to 174 are open as a run begins, about 4 more than with four places. A snapshot is 16.3 MB in the middle and 25.6 MB at the most (15.8 and 24.9 before).
+
+**Online** (`tools/online_room.sh`, two machines of two players): the five-place run started from the hub, 24 of 24 hash checks agreed.
 
 **The chamber runs: proposed, not built.** A chamber run's levels are lists of rows, and the castle would be the fifth level of `chambers` after the gardens. It is more than a list, for four reasons:
 

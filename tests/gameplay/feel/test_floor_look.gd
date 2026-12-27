@@ -180,6 +180,9 @@ func test_low_effects_hold_the_floor_still() -> void:
 	var flat := _flat(laid)
 	flat.set_shimmer(false)
 	check_equal((flat.material as ShaderMaterial).get_shader_parameter(&"shimmer"), false, "the shader told")
+	# What is dangerous moves at every row: the flames and the crackle run on a clock that never stops.
+	var code: String = (flat.material as ShaderMaterial).shader.code
+	check(code.contains("liquid_flame(p, foot, tall, danger_time())") and code.contains("floor(danger_time() * CRACKLE_FPS)"), "Low: flames and crackle keep moving")
 	check_equal((flat.material as ShaderMaterial).get_shader_parameter(&"art_detail"), ArtDetail.DETAIL, "drawn at the 64-px detail")
 
 

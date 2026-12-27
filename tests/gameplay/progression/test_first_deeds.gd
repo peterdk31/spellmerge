@@ -90,6 +90,8 @@ func test_the_favourite_down_is_enough_whoever_comes_after_it() -> void:
 
 func test_a_save_that_won_before_keeps_what_it_unlocked() -> void:
 	var meta := RunMeta.new()
+	var fresh := ContentPool.of(_registry, meta)
+	check(not fresh.allows(ItemKinds.CARD, &"penta") and not fresh.allows(ItemKinds.CARD, &"portal"), "a new save has neither card")
 	for id: StringName in [&"run_won", &"four_wizards_won", &"every_build_won"]:
 		check(_deed(id) != null, "%s is still a deed: saves hold it by that id" % id)
 		meta.add(RunMeta.DEEDS, id)

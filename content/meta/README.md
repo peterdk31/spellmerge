@@ -36,7 +36,7 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 | `ten_reactions` (Ten reactions) | `reactions_found` at least 10 | the card `possess` |
 | `every_build_won` (All different) | `bosses_down`, id `favourite`, at least 1, `distinct_builds` at least 1 | the card `portal` |
 
-The three that ask for the Favourite asked for a won run before he could be followed by the wizard; the owner, 2026-12-26: "Beating the Favourite". Without the wizard that is the same moment as the win, and with him it counts also when the party then loses. They keep their ids (`run_won`, `four_wizards_won`, `every_build_won`), so a save that did one still has what it unlocked.
+The three that ask for the Favourite count also when the party then loses to the wizard. Their ids say "won" since they once asked for a won run; saves hold them by those ids, so they stay.
 
 | Drops | Whose | Runedust | Chance | Blueprints | When |
 | --- | --- | --- | --- | --- | --- |

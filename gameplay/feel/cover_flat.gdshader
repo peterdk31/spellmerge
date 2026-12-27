@@ -30,7 +30,7 @@ shader_type canvas_item;
 // edge in, GROW_IN from its edge in. Water the sea draws back from (`depths` green below 0) breaks up in
 // pools instead (`pools`): its rows go one after another as one sheet.
 //
-// `shimmer` off (the effects' Low row) holds everything still. **Trace** (`traces`, its alpha the seconds): a cell
+// `shimmer` off (the effects' Low row) holds everything still but what is dangerous (`danger_time`). **Trace** (`traces`, its alpha the seconds): a cell
 // undrawn now whose last state leaves a mark (dried water's damp, steam's scorch) shows a sparse speckle of
 // it in the round shape of what lay there, thinning away in 4 steps.
 
@@ -65,6 +65,8 @@ const float PARTED_REACH = 0.3;
 const float SHIMMER_FPS = 6.0;
 const float WISP_FPS = 12.0;
 const float CRACKLE_FPS = 12.0;
+// The frames a second of what is dangerous at the effects' Low row.
+const float DANGER_LOW_FPS = 8.0;
 // A flame is its own light: what it holds up against a dark room's shade.
 const float FLAME_LIT = 1.3;
 const float ICE_LIT = 0.16;
@@ -332,6 +334,11 @@ vec3 slopes(float at) {
 	return vec3(at - 0.5, -2.0 * at, at + 0.5);
 }
 
+// The clock of what is dangerous, flames and live water's crackle: it runs at every effects' row, in slower frames at Low.
+float danger_time() {
+	return shimmer ? cover_view_time : floor(cover_view_time * DANGER_LOW_FPS) / DANGER_LOW_FPS;
+}
+
 vec4 water(vec4 shade, vec4 base, vec4 light, vec4 spark, vec2 p, ivec2 px, float down, float faces, float t, int d) {
 	bool clear = clear_water.a > 0.0;
 	Liquid w = liquid_set(clear ? LIQUID_CLEAR : LIQUID_WATER, shade.rgb, clear ? clear_water.rgb : base.rgb, clear ? clear_light.rgb : light.rgb, white_hot.rgb);
@@ -351,7 +358,7 @@ vec4 water(vec4 shade, vec4 base, vec4 light, vec4 spark, vec2 p, ivec2 px, floa
 		}
 	}
 	if (spark.a > 0.75) {
-		int frame = int(floor(t * CRACKLE_FPS));
+		int frame = int(floor(danger_time() * CRACKLE_FPS));
 		if (pixel_hash(px, frame + 1) % uint(41 * d * d) == 0u || arc(px, frame, d)) {
 			return spark;
 		}
@@ -479,7 +486,7 @@ vec4 flames(vec2 p, ivec2 size) {
 	float lies = spread(bits, 1.0, weights(c.x), weights(c.y), slopes(c.x), slopes(c.y)).x - parted_bits(c, bits, 1.0).x;
 	// Its foot is on the liquid; the tallest stand near the bank.
 	float tall = smoothstep(LEVEL + 0.03, LEVEL + 0.2, lies) * mix(1.0, 0.72, smoothstep(0.7, 0.97, lies)) * smoothstep(0.1, 0.9, amount_of(cell, texel, s).x);
-	float heat = liquid_flame(p, foot, tall, shimmer ? cover_view_time : 0.0);
+	float heat = liquid_flame(p, foot, tall, danger_time());
 	return heat < 0.5 ? vec4(0.0) : vec4(FLAME_LIT * flame_shade(heat, look_base[look].rgb, look_light[look].rgb, look_spark[look].rgb), 1.0);
 }
 

@@ -24,7 +24,7 @@
 
 - **The owner's answers (2026-11-26):** puddles shrink as one puddle from their outer edge (built); the +14% on 4p is fine, since Low turns the extras off; the light strengths (live 0.3 Arc, steam 0.15 Bone) and the shading (water sunken, ice raised) stay as built.
 
-- **The liquids anew (the owner, 2026-12-26):** water, ice, oil, burning oil and soot are drawn round and by the shared liquid (docs/STYLE.md, "Liquids"; gameplay/feel/README.md, "The liquids"); at Low a live lake's crackle and a fire's flames hold still too, their glow and sparks still telling them. Where this page says otherwise of the look, those two hold.
+- **The liquids anew (the owner, 2026-12-26):** water, ice, oil, burning oil and soot are drawn round and by the shared liquid (docs/STYLE.md, "Liquids"; gameplay/feel/README.md, "The liquids"); at Low a fire's flames and a live lake's crackle keep moving, at 8 frames a second, and the rest holds still. Where this page says otherwise of the look, those two hold.
 
 ## Tests and shots
 

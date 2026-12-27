@@ -220,7 +220,8 @@ void fragment() {
 		}
 		// The outline of light, his left and top; a thin one on the other side.
 		if (d < 0.9 && y < 90.0 && torn < 0.0) { c.rgb = x < bend * step(y, -44.0) + 2.0 || y < -92.0 ? mix(mid, pale, 0.75) : mid; }
-		if (hurt > 0.0) { c.rgb = mix(c.rgb, white, hurt * 0.6); }
+		// A hit runs along his edge: four players strike him without a pause, and he stays the night he is.
+		if (hurt > 0.0) { c.rgb = mix(c.rgb, pale, hurt * (0.08 + 0.72 * smoothstep(6.0, 0.0, d))); }
 	} else if (made) { c = vec4(ink * 0.5, torn > 0.0 ? 0.0 : 0.95); }
 	// --- His arms, when he uses them.
 	vec4 la = arm(p, vec2(-17.0, -22.0), hand_l, -1.0, 1.0, 0.0, grip_l);

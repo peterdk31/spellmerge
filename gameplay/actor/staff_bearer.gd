@@ -57,7 +57,7 @@ const FLOOR_FAR: float = 160.0
 const FLOOR_GOES: float = 7.0
 ## Its edge is drawn over the spells' light and what that leaves dark, and under every flash (Feel's `MOTE_Z`).
 const RIM_Z: int = 16
-## Whoever stands behind it is seen through its robe and the staff: how near one has to be to its middle (px), how quickly that comes (a second).
+## Whoever stands behind it is seen through its robe, and whoever is under the staff through that: how near one has to be to its middle (px), how quickly that comes (a second).
 const HIDES: Vector2 = Vector2(130.0, 196.0)
 const LETS_SEE: float = 5.0
 ## The middle of a wizard from its feet (px): what is seen lies round it (its shaders have the same).
@@ -154,6 +154,7 @@ var _floor_shown: Vector2 = Vector2.ZERO
 var _behind := PackedVector3Array([Vector3.ZERO, Vector3.ZERO, Vector3.ZERO, Vector3.ZERO])
 var _behind_staff: PackedVector3Array = _behind.duplicate()
 var _hidden: int = 0
+var _under_staff: int = 0
 var _clock_was: float = -1.0
 
 
@@ -203,6 +204,7 @@ func show_pose(body: BodyPose) -> void:
 		_light_floor(body, delta)
 	if body.passage != null and body.passage.goes_down():
 		_hidden = 0
+		_under_staff = 0
 	_let_see(delta)
 	_show(body, delta)
 
@@ -329,12 +331,13 @@ func _light_floor(body: BodyPose, delta: float) -> void:
 ## `seat`'s body is drawn at `at` (global). One behind it is seen through its robe.
 func lets_see(seat: int, at: Vector2) -> void:
 	var off: Vector2 = to_local(at) / _detail() - FEET
-	if not at.is_finite() or absf(off.x) > HIDES.x or off.y > -4.0 or off.y < -HIDES.y:
-		_hidden &= ~(1 << seat)
-		return
-	_hidden |= 1 << seat
-	var its: Vector2 = off + FEET
-	_behind[seat] = Vector3(its.x, its.y, _behind[seat].z)
+	var near: bool = at.is_finite() and absf(off.x) <= HIDES.x and absf(off.y) <= HIDES.y
+	# The staff comes down before it as well as behind it.
+	_hidden = _hidden | 1 << seat if near and off.y <= -4.0 else _hidden & ~(1 << seat)
+	_under_staff = _under_staff | 1 << seat if near else _under_staff & ~(1 << seat)
+	if near:
+		var its: Vector2 = off + FEET
+		_behind[seat] = Vector3(its.x, its.y, _behind[seat].z)
 
 
 func _let_see(delta: float) -> void:
@@ -349,7 +352,7 @@ func _let_see(delta: float) -> void:
 	var into: Transform2D = _staff.transform.affine_inverse()
 	for seat in _behind.size():
 		var its: Vector2 = into * (Vector2(_behind[seat].x, _behind[seat].y + SEEN_AT) * _detail()) + held_at
-		_behind_staff[seat] = Vector3(its.x, its.y, _behind[seat].z)
+		_behind_staff[seat] = Vector3(its.x, its.y, move_toward(_behind_staff[seat].z, float(_under_staff >> seat & 1), LETS_SEE * delta))
 	_staff_shade.set_shader_parameter(&"behind", _behind_staff)
 
 

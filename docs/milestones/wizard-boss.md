@@ -199,18 +199,20 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | Part | What it does | Where |
 | --- | --- | --- |
 | The one with the staff | rests, draws back, strikes where the blow lands, plants, loses it | `StaffBearer`, `BearerGesture` (gameplay/actor) |
-| What comes out of him | eyes, ribbons, rags, two rings of light, the fallen robe | `SoulStorm` (gameplay/actor) |
+| What comes out of him | eyes, ribbons, rags, two rings of light, the fallen hat | `SoulStorm` (gameplay/actor) |
 | The night of phase 3 | the room's light goes down, candles go out from him outwards; the players' own light grows | `PhaseLook.night`, `BossNight` (gameplay/feel) |
 | His way in, 5.4 s | the desk empties, he rises out of the floor, bends, and takes the very Favourite that lies there; its eyes shut | `BossEntrance`, `LastFoeShow` |
-| His end, 8 s | as the storyboard; the robe, the hat and the Favourite stay lying, and it looks where he stood, then at you | `BossBurial.stays` |
+| His end, 8 s | as the storyboard; only his hat and the Favourite stay lying, and it looks where he stood, then at you | `BossBurial.stays` |
 | Sounds and music | 11 sounds, and one piece in three states: the hub's tune as he wrote it | `content/bosses/wizard/sounds`, `audio/music/boss_wizard` |
 
-**When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on a guest's own: its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **No real run names him yet:** none ends in the castle. The run that does sets `last_foe = &"wizard"` and `last_foe_waits = true`, two lines. The trial needs no deed.
+**When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on any save of a guest's machine (a guest plays by none of them): its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **No real run names him yet:** none ends in the castle. The run that does sets `last_foe = &"wizard"` and `last_foe_waits = true`, two lines. The trial needs no deed.
 
 **What changed from the page, and why:**
 
-- **The floor says where a blow will land.** While he draws the staff back its light lies on the floor there: a part of a ring for the blade, a spot for the hammer, a whole ring for the scythe. It fills until the blow falls. It is exactly as large as the blow hurts (a test compares them), so it reads at a glance, also under three friends' spells.
-- **Whoever stands behind him is seen through his robe,** with the floor and the shots round them. He is as tall as half the screen, so without it you would be lost there.
+- **The floor says where a blow will land.** While he draws the staff back its light lies on the floor there: a part of a ring for the blade, a spot for the hammer, a whole ring for the scythe. It fills until the blow falls. It is exactly as large as the blow hurts (a test compares them), so it reads at a glance, also under three friends' spells. Its edge is drawn over the dark too, so the night hides him and never the warning.
+- **A staff that swings is drawn back 40 units higher than it strikes,** so its head does not lie on the floor it warns of.
+- **A hit runs along his edge** instead of whitening him: four players strike him without a pause, and he was white all the time.
+- **Whoever stands behind him is seen through his robe, and whoever is under the staff through that,** with the floor and the shots round them. He is as tall as half the screen, so without it you would be lost there.
 - **The three quick shots leave from the curl held close to him,** not from an outstretched arm. The shots start 50 units from him, as they were measured. From the end of an arm they would start behind a player who stands near.
 - **In the night the players carry more light** than elsewhere, or nobody would see themselves.
 - **He is told twice, not three times:** at the circle in the hub, and by VICTORY not coming. The line at the door to the Favourite belongs to the castle's door, once a run has one.

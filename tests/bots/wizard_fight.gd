@@ -1,0 +1,143 @@
+extends "res://tests/support/screenshot.gd"
+## The wizard's fight (docs/milestones/wizard-boss.md) from his trial run, tick by tick, for measuring it. Not run in
+## the build. The Favourite before him is skipped.
+##
+##     godot --headless --fixed-fps 60 --path . --script res://tests/bots/wizard_fight.gd -- --phase=0 --seconds=30
+##
+## `--phase=N`: from his Nth phase on (0: his first, 1 the Lesson, 2 the room, 3 the Breath, 4 the night, 5 Everyone).
+## `--shoot=2,5.5`: pictures at those seconds.
+## It prints each attack as it begins, each cast as it leaves and each hit on the player, who stands `--near=` px beside
+## him and is healed after every hit.
+
+const BotScript := preload("res://bench/bots/bot.gd")
+
+## The frames drawn before a picture.
+const DRAWN: int = 20
+
+var _flow: Node = null
+var _boss: Actor = null
+var _wizard: Actor = null
+var _phase: int = 0
+var _seconds: float = 30.0
+## The seconds it takes a picture at (`wizard_fight_<phase>_<second>`; it needs a display).
+var _shoot := PackedFloat64Array()
+var _near: float = 60.0
+var _tick: int = 0
+var _players: int = 1
+var _bots: Array[BotScript] = []
+var _wizards: Array[Actor] = []
+
+
+func _init() -> void:
+	pin_room = false
+	warm_first = false
+
+
+func take() -> void:
+	if not need(["Registry", "Flow", "PlayerInput", "Events", "Projectiles", "Tick"]):
+		return
+	_flow = root.get_node("Flow")
+	for arg: String in OS.get_cmdline_user_args():
+		read_arg(arg.get_slice("=", 0), arg.get_slice("=", 1))
+	if await stand():
+		await play()
+	for bot in _bots:
+		bot.leave()
+
+
+func read_arg(name: String, value: String) -> void:
+	match name:
+		"--phase": _phase = value.to_int()
+		"--seconds": _seconds = value.to_float()
+		"--near": _near = value.to_float()
+		"--shoot": _shoot = value.split_floats(",")
+		"--players": _players = clampi(value.to_int(), 1, 4)
+
+
+## Starts the trial with `_players` idle seats and has him stand, at the phase asked for.
+func stand() -> bool:
+	for index in _players:
+		var bot: BotScript = make_bot()
+		if not bot.join(index, bot_mode(), root.get_node("PlayerInput"), _flow):
+			fail("bot %d could not join" % (index + 1))
+			return false
+		_bots.append(bot)
+	SessionRules.machine().boss_intros = 0
+	_flow.set(&"run_id_to_play", &"wizard_trial")
+	if not _flow.call("start_run", 0) or not await wait_for(func() -> bool: return _flow.call("get_wizard", _players - 1) != null):
+		fail("the trial did not start")
+		return false
+	if not await wait_for(func() -> bool: return _first() != null and not _first().is_spawning(), 1200):
+		fail("the Favourite is not there")
+		return false
+	var first: Actor = _first()
+	for seat in _players:
+		_wizards.append(_flow.call("get_wizard", seat) as Actor)
+	EventBus.of(root).crumble_requested.emit(first.id)
+	var foe: LastFoe = _flow.get(&"last_foe")
+	if not await wait_for(func() -> bool: return foe.stage == LastFoe.Stage.FIGHTS, 1200):
+		fail("he did not come: stage %d" % foe.stage)
+		return false
+	_boss = foe.body as Actor
+	_wizard = _wizards[0]
+	EventBus.of(root).hit_landed.connect(_on_hit)
+	if _phase > 0:
+		_boss.health.health = _boss.health.max_health * _boss.data.phases[_phase - 1].health_below
+		_boss.phases.begin(_phase - 1)
+	return true
+
+
+func make_bot() -> BotScript:
+	return BotScript.new()
+
+
+func bot_mode() -> BotScript.Mode:
+	return BotScript.Mode.IDLER
+
+
+func play() -> void:
+	var events: EventBus = EventBus.of(root)
+	events.cast_left.connect(func(actor: int, staff: int) -> void:
+		if actor == _boss.id:
+			say("  cast %s" % _boss.caster.staff_of(staff).display_name))
+	var brain: AIBrain = (_boss.controller as AIController).brain
+	var was: AIBrain.State = brain.state
+	for i in roundi(_seconds * 60.0):
+		# Only the frames just before a picture are drawn (it needs --fixed-fps, and no GPU particles).
+		RenderingServer.render_loop_enabled = _is_drawn(_tick + 1)
+		await physics_frame
+		_tick += 1
+		if _is_drawn(_tick) and not _is_drawn(_tick + 1):
+			await shot("wizard_fight_%d_%d" % [_phase, _tick])
+		_wizard.health.heal(1000.0)
+		var way: Vector2 = (_wizard.place() - _boss.place()).normalized()
+		_wizard.set_local_place(_wizard.local_place() + ((_boss.place() + way * _near) - _wizard.place()).limit_length(1.5))
+		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
+			say("attack %d (step %d) at %s, player %.0f off" % [brain.attack_next, brain.attack_step, _boss.place().round(), _boss.place().distance_to(_wizard.place())])
+		was = brain.state
+
+
+func _is_drawn(tick: int) -> bool:
+	for at: float in _shoot:
+		if tick <= roundi(at * 60.0) and tick > roundi(at * 60.0) - DRAWN:
+			return true
+	return false
+
+
+## The Favourite.
+func _first() -> Actor:
+	for body: Node in _flow.get(&"contents").get(&"bodies"):
+		if is_instance_valid(body) and body is Actor and (body as Actor).data != null and (body as Actor).data.boss:
+			return body as Actor
+	return null
+
+
+func say(what: String) -> void:
+	print("%7.2f p%d %s" % [_tick / 60.0, _boss.phases.current, what])
+
+
+func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
+	if target == _boss:
+		say("    HE is hit %.1f %s %s by %d" % [amount, kind, card, by])
+	if target == _wizard:
+		say("    HIT %.1f %s %s by %d" % [amount, kind, card, by])

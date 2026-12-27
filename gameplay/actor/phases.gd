@@ -30,6 +30,10 @@ extends ActorComponent
 ## last add of its entries that daze (`EnemyAdds.dazes`) falls, Combat dazes the body
 ## (`Combat.daze`), each time a wave of them is broken. The next phase waits for both to end.
 ##
+## **A phase whose health waits** (`EnemyPhase.health_waits`): the body's health stands at the phase's mark for so many
+## seconds from its first attack on (`Health.wait_at`), and no hit takes it past the mark before the phase began. The
+## next phase waits for the end of it.
+##
 ## **A phase that sets props** (`EnemyPhase.props`, `PhaseProps`): as it starts each entry is asked for on the bus
 ## (`props_set_requested`); Flow sets the room's props, in the entry's order and time, while the phase lasts.
 ## It may call the room's waves too (`EnemyPhase.tides`, `tides_called`): the tide area runs them.
@@ -91,6 +95,9 @@ var daze_armed: bool = false
 ## Seconds left of the daze the phase in play asked for.
 var daze_left: float = 0.0
 
+## Seconds the health still waits at the mark of the phase in play (`EnemyPhase.health_waits`).
+var waits_left: float = 0.0
+
 ## Seconds until the phase in play's transition ends and its `done_cue` shows (below 0: none due).
 var done_left: float = -1.0
 
@@ -109,11 +116,12 @@ func step(delta: float) -> void:
 	elapsed += delta
 	_watch_holders(delta)
 	_count_done(delta)
+	_count_wait(delta)
 	if actor.possessed_by == null:
 		_count_waves(delta)
 		_count_burst(delta)
 	var next: int = current + 1
-	if next >= list.size() or held or daze_left > 0.0:
+	if next >= list.size() or held or daze_left > 0.0 or waits_left > 0.0:
 		return
 	var phase: EnemyPhase = list[next]
 	if phase == null or actor.possessed_by != null or not _holds(phase):
@@ -136,6 +144,8 @@ func begin(index: int) -> void:
 	if actor.snuffing != null:
 		actor.snuffing.cancel()
 	_let_go()
+	waits_left = phase.health_waits
+	_mark_health()
 	if phase.ends_daze and actor.combat != null:
 		actor.combat.undaze(actor)
 	if phase.clears_air:
@@ -189,6 +199,24 @@ func begin(index: int) -> void:
 	_signals.started.emit(index, phase)
 	if phase.bursts and burst_left <= 0.0:
 		_burst()
+
+
+## The wait of the health at the phase in play's mark, counted from its first attack on.
+func _count_wait(delta: float) -> void:
+	if waits_left > 0.0 and not (actor.controller != null and actor.controller.is_yet_to_attack()):
+		waits_left = maxf(waits_left - delta, 0.0)
+	_mark_health()
+
+
+## The mark no hit takes the health past now: the phase in play's while it waits, else the next one's that will.
+func _mark_health() -> void:
+	if actor.health == null:
+		return
+	var mark: float = list[current].health_below if waits_left > 0.0 else 0.0
+	var next: EnemyPhase = list[current + 1] if current + 1 < list.size() else null
+	if next != null and next.health_waits > 0.0:
+		mark = maxf(mark, next.health_below)
+	actor.health.wait_at(mark, waits_left > 0.0)
 
 
 ## The end of the phase in play's transition, shown as it comes.

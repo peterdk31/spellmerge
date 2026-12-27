@@ -391,6 +391,8 @@ var boss_intro: BossIntroHold = BossIntroHold.new()
 var ending: EndingHold = EndingHold.new()
 ## A trial's bosses, which fall by themselves (`FallenBoss`).
 var fallen_boss: FallenBoss = FallenBoss.new()
+## The boss that meets the party where the last one fell (`BiomeMap.last_foe`).
+var last_foe: LastFoe = LastFoe.new()
 ## The bosses still asleep or on their way in (`BossEntrances`).
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
@@ -651,6 +653,8 @@ func step(delta: float) -> void:
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
+	if mode == MODE_RUN and state == State.RUNNING and _step_last_foe():
+		return
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -688,8 +692,8 @@ func _foes_stand() -> bool:
 func _depart_for_hub(victory: bool) -> void:
 	if departure.begin(maxi(_starter, 0), Departure.To.HUB, victory):
 		# The outcome is decided now (MP5d): what still lies of the run can no longer be taken. The run's own
-		# ending has said so as the game stood still for it.
-		if events != null and mode == MODE_RUN and not ending.opened:
+		# ending has said so as the game stood still for it, and so has the fall of the last foe.
+		if events != null and mode == MODE_RUN and not ending.opened and not last_foe.is_beaten():
 			events.run_outcome_decided.emit(victory)
 		_tell_departure()
 
@@ -1237,10 +1241,10 @@ func stop_run() -> void:
 
 
 ## This machine goes back to the main menu (`main_menu_requested`, the pause menu): the run, the
-## intro or the loading stops and its world goes; the HUD shows the menu. One left in its ending is won.
+## intro or the loading stops and its world goes; the HUD shows the menu. One left in its ending, or after its last foe fell, is won.
 func _on_main_menu_requested(_player: int) -> void:
 	_settle_tick()
-	if ending.opened and events != null:
+	if (ending.opened or last_foe.is_beaten()) and events != null:
 		events.run_outcome_reached.emit(true)
 	stop_run()
 	# The next game is this machine's own, not the kind a party (or its host) chose.
@@ -1902,6 +1906,14 @@ func _on_enemy_died(player: int, enemy: Node, position: Vector2, _shot: int) -> 
 	var fallen := enemy as Actor
 	if fallen != null and fallen.data != null and fallen.data.boss:
 		ending.fell_at = position
+		if biome.map != null and biome.map.last_foe != &"" and fallen.spells != null:
+			# Nothing of the last one strikes in the next one's fight, nor after his.
+			fallen.spells.clear_air(fallen.id)
+	if not departure.is_under_way() and last_foe.fell(enemy):
+		# He falls before the party left: won, also with everybody down.
+		_restart_left = -1.0
+		if events != null:
+			events.run_outcome_decided.emit(true)
 	if fallen != null and not fallen.partners.is_empty():
 		# Its partners fight on: they hear of it, and the last of them brings the payoff.
 		finished = []
@@ -1931,9 +1943,9 @@ func _answer_fall(room: int, at: Vector2) -> void:
 
 
 ## True while everyone down ends the run: in a run under way (never in the hub, where a fall costs
-## nothing, nor once the run's ending has begun: it is won).
+## nothing, nor once the run's ending has begun: it is won; nor while the boss after the last is on its way).
 func _can_be_lost() -> bool:
-	return state == State.RUNNING and mode == MODE_RUN and not ending.opened
+	return state == State.RUNNING and mode == MODE_RUN and not ending.opened and not last_foe.is_safe()
 
 
 func _on_player_downed(player: int) -> void:
@@ -2401,6 +2413,7 @@ func _forget_enemies() -> void:
 		_drop_stood_presses()
 	ending.close(Sim.found(self))
 	fallen_boss.clear()
+	last_foe.clear()
 
 
 ## The wizards in play (1 at least): what an enemy's health and a phase's adds are counted for.
@@ -4288,15 +4301,52 @@ func _end_world(room: int) -> void:
 ## The run's own ending (the wizard's castle CS9): won from now on, whoever is down; the wizard picks one of the
 ## party up (`EndingHold`).
 ##
-## WHERE HIS OWN FIGHT BEGINS INSTEAD (docs/milestones/wizard-boss.md, not built): here, for a party in which someone
-## has won before. This ending is then the fight's to open, or not.
+## Where somebody meets the party first (`BiomeMap.last_foe`, docs/milestones/wizard-boss.md), that one comes instead, and
+## the run is won when it falls (`LastFoe`).
 func _open_ending() -> void:
 	if departure.is_under_way():
 		# The party is on its way home, lost: a boss that falls after that wins nothing.
 		return
 	_restart_left = -1.0
+	if last_foe.call_in(biome.map.last_foe, ending.fell_at) or last_foe.stage != LastFoe.Stage.NONE:
+		return
 	events.run_best_asked.emit()
 	ending.open_with(_wizard_bits())
+
+
+## The boss that meets the party where the last one fell, a tick on. True when the run ended with its fall.
+func _step_last_foe() -> bool:
+	match last_foe.step(TickScript.rate):
+		LastFoe.Stage.COMES:
+			_stand_last_foe()
+		LastFoe.Stage.FELL:
+			_depart_for_hub(true)
+			return true
+	return false
+
+
+## It stands where the one before it fell, and everybody is on their feet at full health.
+func _stand_last_foe() -> void:
+	for seat in PLAYER_SLOTS:
+		var wizard := get_wizard(seat) as Actor
+		if wizard == null:
+			continue
+		_stand_up(seat)
+		if wizard.health != null and not wizard.is_down():
+			wizard.health.heal(wizard.health.max_health)
+	_restart_left = -1.0
+	var data: EnemyBase = _enemy_data_of(last_foe.id)
+	var enemy: Actor = null
+	if data != null and data.scene != null:
+		_scale_for(0)
+		var at: Vector2 = last_foe.at
+		if projectiles != null:
+			at = projectiles.grid().nearest_ground(at, _body_radius_of(data))
+		enemy = _stand_enemy(world, data, _world_local(at), false, &"", false, RoomGrid.NO_PLACE)
+	last_foe.stands(enemy)
+	if enemy != null:
+		var bosses: Array[Node] = [enemy]
+		_open_boss_intro(bosses)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop

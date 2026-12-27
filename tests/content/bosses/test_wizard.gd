@@ -148,7 +148,7 @@ func _check_way_out() -> void:
 
 func test_the_hand_has_its_order_and_its_beat() -> void:
 	await _play(-1, 21.0)
-	check_equal(_names().slice(0, 8), ["The Hand", "The Hand", "The Late One", "The Ring", "The Hand", "The Ring", "The Hand", "The Late One"], "blade, blade, hammer, ring; then the ring between the blades")
+	check_equal(_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Ring", "The Blade", "The Ring", "The Blade", "The Late One"], "blade, blade, hammer, ring; then the ring between the blades")
 	_check_fair()
 	_check_way_out()
 	check_equal(hits.is_empty(), false, "it strikes")
@@ -158,7 +158,7 @@ func test_the_hand_has_its_order_and_its_beat() -> void:
 
 func test_the_room_has_its_order() -> void:
 	await _play(1, 21.0)
-	check_equal(_names().slice(0, 10), ["The Ring That Waits", "The Hand", "The Hand", "The Needle", "The Seals", "The Hand", "The Late One", "The Answer", "The Answer", "The Answer"], "hanging ring, blades, needle; seals, blade, hammer; the answer, three turns")
+	check_equal(_names().slice(0, 10), ["The Ring That Waits", "The Blade", "The Blade", "The Needle", "The Seals", "The Blade", "The Late One", "The Answer", "The Answer", "The Answer"], "hanging ring, blades, needle; seals, blade, hammer; the answer, three turns")
 	_check_fair()
 	_check_way_out()
 	check_equal(boss.health.health, boss.health.max_health * DATA.phases[1].health_below, "his own seals do him no harm")
@@ -223,7 +223,7 @@ func test_whoever_steps_out_of_each_blow_is_never_struck_by_one() -> void:
 	await _play(-1, 24.0, steps)
 	events.cast_winding.disconnect(shown)
 	root.get_node("Frames").call("set_source", 0, null)
-	check(_names().count("The Hand") >= 4 and _names().has("The Late One"), "he struck: %s" % [_names()])
+	check(_names().count("The Blade") >= 4 and _names().has("The Late One"), "he struck: %s" % [_names()])
 	for what in hits:
 		check(what.contains("bolt"), "struck by %s for %.1f" % [what, hits[what]])
 

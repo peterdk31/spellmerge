@@ -194,6 +194,7 @@ const PassersScript := preload("res://gameplay/feel/passers.gd")
 const WatchingEyesScript := preload("res://gameplay/feel/watching_eyes.gd")
 const OwnPlacesScript := preload("res://gameplay/feel/own_places.gd")
 const RoomCreaturesScript := preload("res://gameplay/feel/room_creatures.gd")
+const LodgerLooksScript := preload("res://gameplay/feel/lodger_looks.gd")
 const RoomNoisesScript := preload("res://gameplay/feel/room_noises.gd")
 const HallCandlesScript := preload("res://gameplay/feel/hall_candles.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
@@ -502,6 +503,8 @@ var registry: RegistryScript = null:
 			_chamber_doors.registry = value
 		if _tricks != null:
 			_tricks.registry = value
+		if _lodgers != null:
+			_lodgers.registry = value
 		if _spawn_look != null:
 			_spawn_look.forget_styles()
 ## The projectile manager (typed, so its `impact_*` facts are read as members: every hit and every
@@ -855,6 +858,8 @@ var _watching_eyes: WatchingEyesScript = WatchingEyesScript.new()
 ## The places in a room's art shaped like the players' staffs (`own_places.gd`).
 var _own_places: OwnPlacesScript = OwnPlacesScript.new()
 var _room_creatures: RoomCreaturesScript = RoomCreaturesScript.new()
+## Who lives in the castle's big teacup (`lodger_looks.gd`).
+var _lodgers: LodgerLooksScript = null
 ## The small sounds they and a room's art make (`room_noises.gd`), and how much of a dark hall is lit (`hall_candles.gd`).
 var _room_noises: RoomNoisesScript = RoomNoisesScript.new()
 var _hall_candles: HallCandlesScript = HallCandlesScript.new()
@@ -1580,6 +1585,12 @@ func _ready() -> void:
 	_tricks.density = func() -> float: return _spectacle.mote_density
 	add_child(_tricks)
 	_tricks.bind(events)
+	_lodgers = LodgerLooksScript.new()
+	_lodgers.name = "LodgerLooks"
+	_lodgers.registry = registry
+	_lodgers.sound = _play
+	add_child(_lodgers)
+	_lodgers.bind(events)
 	_runes = RuneLooksScript.new()
 	_runes.name = "RuneLooks"
 	_runes.registry = registry
@@ -2102,6 +2113,7 @@ func step(real_delta: float) -> void:
 	_watching_eyes.step(real_delta, picture, _actor_view())
 	_own_places.step(real_delta, _actor_view())
 	_room_creatures.step(real_delta, picture, _spectacle.stirs, _clock)
+	_lodgers.step(real_delta, picture, _actor_view(), _spectacle.stirs, _clock)
 	_last_door.step(real_delta, _actor_view())
 	_room_noises.step(real_delta, picture)
 	_cover_rooms.step(_clock, _actor_table(), focus, _spectacle.pool if _spectacle.motes_on() else null, picture, _spectacle.stirs.version, _spectacle.stirs.hand_to)

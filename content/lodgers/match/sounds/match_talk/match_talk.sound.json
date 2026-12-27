@@ -1,0 +1,80 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.36,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.08,
+  "time": 0.08,
+  "seed": 5105
+ },
+ "layers": [
+  {
+   "name": "one",
+   "source": "throat",
+   "pitch": {
+    "from": 225,
+    "to": 205
+   },
+   "size": 0.62,
+   "rough": 0.62,
+   "gape": 0.7,
+   "length": 0.09,
+   "start": 0,
+   "gain": 0
+  },
+  {
+   "name": "two",
+   "source": "throat",
+   "pitch": {
+    "from": 210,
+    "to": 165
+   },
+   "size": 0.62,
+   "rough": 0.7,
+   "gape": 0.6,
+   "length": 0.12,
+   "start": 0.105,
+   "gain": -2
+  },
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0,
+   "gain": 2
+  },
+  {
+   "name": "crack105",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 2200,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0.105,
+   "gain": -3
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -8,
+ "notes": "The Match says a line: two short hoarse syllables, each with a snap of burnt wood."
+}

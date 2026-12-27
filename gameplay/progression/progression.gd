@@ -156,6 +156,7 @@ func _ready() -> void:
 	events.dust_taken.connect(_on_dust_taken)
 	events.folk_freed.connect(_on_folk_freed)
 	events.blueprint_taken.connect(_on_blueprint_taken)
+	events.find_laid.connect(_on_find_laid)
 	events.starter_picked.connect(_on_starter_picked)
 	for start: StringName in STARTS:
 		events.connect(start, _on_run_start)
@@ -421,6 +422,14 @@ func _on_blueprint_taken(seat: int, id: StringName) -> void:
 		return
 	facts.keep_blueprint(id)
 	events.blueprint_kept.emit(seat, id)
+
+
+## The staff `id`, behind a deed, lay in a chest (`find_laid`, Rewards'): kept at once (`find_kept`), never in a dev run
+## nor out of a run of rooms.
+func _on_find_laid(id: StringName) -> void:
+	if id == &"" or not facts.counting() or facts.dev:
+		return
+	events.find_kept.emit(id)
 
 
 ## Seat `seat` picked the starter build `build` in the hub (`&""`: none, the default).

@@ -88,6 +88,9 @@ var _downs: Array[Node] = []
 ## Per player index: how far the revive has got (0 to 1), and what was last sent.
 var _revive: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var _revive_sent: Array[float] = [0.0, 0.0, 0.0, 0.0]
+## The bosses whose health waits now (`boss_health_waits`; actor ids): while one's does, in its big pattern, nobody is
+## helped up.
+var _waiting: Array[int] = []
 
 
 func _ready() -> void:
@@ -103,6 +106,8 @@ func _ready() -> void:
 	events.seat_joined.connect(_on_seat_joined)
 	events.seat_left.connect(_on_seat_left)
 	events.room_entered.connect(_on_room_entered)
+	events.boss_health_waits.connect(_on_boss_health_waits)
+	events.boss_hidden.connect(_on_boss_health_waits.bind(false))
 	# A command, heard at the tick's start (core/events, online-ready N2).
 	events.listen(&"pause_requested", _on_pause_requested)
 	events.listen(&"pad_wait_requested", _on_pad_wait_requested)
@@ -157,6 +162,13 @@ static func menu_stops(game: Sim) -> bool:
 	return false
 
 
+## The health of the boss `actor` waits at a mark (it makes its big pattern), or goes on, or it is gone.
+func _on_boss_health_waits(actor: int, waits: bool) -> void:
+	_waiting.erase(actor)
+	if waits:
+		_waiting.append(actor)
+
+
 ## Coop's rules, once a tick (core/sim/tick.gd): the revives.
 func step_rules(delta: float) -> void:
 	step_revive(delta)
@@ -200,7 +212,7 @@ static func _id_of(body: Node) -> int:
 
 
 ## Advance every revive by `delta` seconds (`step_rules` calls it). A downed wizard
-## fills while any standing wizard is within REVIVE_RANGE and drains otherwise.
+## fills while any standing wizard is within REVIVE_RANGE and no boss is in its big pattern, and drains otherwise.
 func step_revive(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -218,7 +230,7 @@ func step_revive(delta: float) -> void:
 		if not wizard.is_down():
 			_set_revive(player, 0.0)
 			continue
-		var reviver: int = _nearest_reviver(body)
+		var reviver: int = _nearest_reviver(body) if _waiting.is_empty() else -1
 		if reviver < 0:
 			_set_revive(player, _revive[player] - delta * REVIVE_DRAIN_FACTOR / hold)
 			continue

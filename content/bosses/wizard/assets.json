@@ -1,0 +1,13 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/plain@2x.png",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "placeholder",
+			"tool": "Claude (drawn by a short script of plain polygons)",
+			"prompt": "a plain stand-in for the wizard as the last boss: a tall robe, a pointed hat and a white beard in flat violet shapes with a dark outline, at 2x detail, until his own look is built (docs/milestones/wizard-boss.md)."
+		}
+	]
+}

@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_talk/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_talk/stirrer_talk.sound.json",
+			"recipe_hash": "sha256:bf1a3ef5b98f465af1d3b054d5bd9bedda03b063b00ec8f302242f54be02a63d",
+			"audio_hash": "sha256:423703256e3eb0e6ba96d2e807429052891b2b345e9bddafed4f4076faaae62d",
+			"loudness": -34.0,
+			"peak": -16.6
+		},
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_talk/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_talk/stirrer_talk.sound.json",
+			"recipe_hash": "sha256:bf1a3ef5b98f465af1d3b054d5bd9bedda03b063b00ec8f302242f54be02a63d",
+			"audio_hash": "sha256:1043adae351b813befa4e339df8d44e5ee4d7d1c27e65c13b2c674eecd28a2b4",
+			"loudness": -34.0,
+			"peak": -16.6
+		},
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_talk/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_talk/stirrer_talk.sound.json",
+			"recipe_hash": "sha256:bf1a3ef5b98f465af1d3b054d5bd9bedda03b063b00ec8f302242f54be02a63d",
+			"audio_hash": "sha256:abdb343ace636f26b448c0ab9d837baa3800e2a0bfafc92e46f8da52187ee114",
+			"loudness": -34.0,
+			"peak": -16.8
+		},
+		{
+			"path": "content/lodgers/stirrer/sounds/stirrer_talk/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/lodgers/stirrer/sounds/stirrer_talk/stirrer_talk.sound.json",
+			"recipe_hash": "sha256:bf1a3ef5b98f465af1d3b054d5bd9bedda03b063b00ec8f302242f54be02a63d",
+			"audio_hash": "sha256:d0b0e8e95634f721ad14be504a9de55429a6f0d8dc2da7a270054cfde2a669ce",
+			"loudness": -34.0,
+			"peak": -16.3
+		}
+	]
+}

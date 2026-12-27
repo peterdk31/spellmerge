@@ -12,7 +12,7 @@ from typing import Callable
 
 from menu_art import png
 
-from . import cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lying, post, snuffer, stairs, table, things, walker, walls, wax, wizard
+from . import cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lodgers, lying, post, snuffer, stairs, table, things, walker, walls, wax, wizard
 from .kit import BRASS, RED, SILVER, Sheet, ramp
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -157,7 +157,7 @@ def pieces() -> dict[str, Piece]:
     for name, what in SNUFFER_PARTS.items():
         out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
     # Each later room's own module names its own.
-    out |= wax.pieces() | post.pieces()
+    out |= wax.pieces() | post.pieces() | lodgers.pieces()
     for room in (table, library, cupboard, stairs):
         out |= room.pieces(LYING, WALL, PROPS, PASSER)
     return out

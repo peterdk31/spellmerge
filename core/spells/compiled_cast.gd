@@ -17,6 +17,10 @@ var cards: Array[StringName] = []
 var card_levels: PackedInt32Array = PackedInt32Array()
 ## Mana the cast takes: every carrier, payloads included, and its multicast cards.
 var mana: float = 0.0
+## How many spells its triggers let go in all, and the part of `mana` those past the free ones cost
+## (`ChainPrice`).
+var chain: int = 0
+var chain_mana: float = 0.0
 ## Seconds the staff is busy after the cast leaves (docs/milestones/cast-timing.md): the
 ## wind-down of every carrier of its own group (times its modifiers' `wind_down_mult`) and its
 ## multicast cards'. A payload adds none: no staff waits on it.

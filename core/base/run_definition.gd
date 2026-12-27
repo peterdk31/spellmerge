@@ -236,7 +236,6 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		found.append_array(_chamber_problems(content, shapes, name))
 	elif biomes.is_empty():
 		found.append("%s: no biomes." % name)
-	found.append_array(last_foe_problems(content))
 	var seen: Array[StringName] = []
 	for at in biomes.size():
 		var rules: MapRules = biomes[at]
@@ -262,7 +261,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 
 
 ## What is wrong with its `last_foe`, one line each: one that is no boss, or in a run that ends by the gate, where nobody
-## would ever call it.
+## would ever call it. Neither keeps its map from being made (`biome_problems`); `Registry.validate_runs` names them.
 func last_foe_problems(content: RunContent) -> PackedStringArray:
 	var found := PackedStringArray()
 	if last_foe == &"":

@@ -151,8 +151,6 @@ func test_a_last_place_that_is_not_the_last_is_named() -> void:
 	run.world.last_level = &"gardens"
 	_names(run, "last_level")
 	run.world.last_level = &"castle"
-	# (Who comes after the last boss needs an ending too, and would be named beside it.)
-	run.last_foe = &""
 	run.world.last_ending = &"no_such_ending"
 	_names(run, "last_ending")
 

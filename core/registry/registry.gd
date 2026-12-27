@@ -501,7 +501,7 @@ func run_shapes(definition: RunDefinition) -> Dictionary:
 
 
 ## The problems with the runs (`runs`: each `RunDefinition.biome_problems` on `run_content()` and
-## its `run_shapes`), each room
+## its `run_shapes`, and its `last_foe_problems`), each room
 ## kind's (`RoomKind.problems`), each room's as a run's template (`RoomBase.template_problems`) and
 ## more save flags named by the runs' rule changes than a run's start carries, one line each; empty when every run can be made from the content there is.
 func validate_runs() -> PackedStringArray:
@@ -516,6 +516,7 @@ func validate_runs() -> PackedStringArray:
 	for res: Resource in get_all(&"runs"):
 		if res is RunDefinition:
 			found.append_array((res as RunDefinition).biome_problems(content, run_shapes(res as RunDefinition)))
+			found.append_array((res as RunDefinition).last_foe_problems(content))
 			for flag: StringName in (res as RunDefinition).flags():
 				if not flags.has(flag):
 					flags.append(flag)

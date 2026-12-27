@@ -251,7 +251,7 @@ He comes when at least one player of the party has won before. A player who join
 
 **If you lose to him** the panel says DEFEAT, and under it: "The Favourite fell. The wizard did not." You keep what every lost run keeps: Runedust, blueprints, deeds, best room.
 
-**What a run with him ends on:** his death (below), the jump down the hole, the credits the first time, and VICTORY on the panel in the hub, where it always stands. The ending where he picks one of you up and says "Huh. Still works." stays as it is, for the runs without him.
+**What a run with him ends on:** his death (below), the jump down the hole, the credits (skippable once a save has seen them), and VICTORY on the panel in the hub, where it always stands. The ending where he picks one of you up and says "Huh. Still works." stays as it is, for the runs without him.
 
 ## How long, how many tries
 
@@ -316,7 +316,7 @@ About 8 seconds. **The camera does not move or zoom,** the picture shakes no mor
 
 **As built, 2026-12-27 (the farewell):** a moment after his death the game stands, and the party leaps down the hole by itself, one after another, the one that did the most damage last. The Favourite lies in his room and sees them go. Then the shaft of the ending with its credits, the whole party falling in it, and the bottom beside the Runekeeper, where they land on their feet. Nobody is picked up and nothing is said. 32 seconds; watched once a save (`farewell_seen`), after that any one player's `accept` skips it. Then home, won. It is the ending's own table from `EndingBeats.FAREWELL` on (`EndingHold.open_with`).
 
-**Afterwards** you stand in a quiet room, and jump down the hole by yourself: some of them are still down there. In the next run he sits at his desk again, as every boss comes back.
+**Afterwards**, in the next run he sits at his desk again, as every boss comes back.
 
 ## What you get: the Favourite itself
 

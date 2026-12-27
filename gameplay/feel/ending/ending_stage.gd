@@ -82,9 +82,9 @@ const EACH_COMES: float = 0.2
 const LAST_WAITS: float = 0.35
 const COMES_FOR: float = 0.85
 const COMES_TO: Array[Vector2] = [Vector2(548.0, 690.0), Vector2(664.0, 704.0), Vector2(792.0, 698.0), Vector2(900.0, 684.0)]
-## The farewell: where each of the party falls before the shaft's right side, by the order they went; the seconds between
+## The farewell: where each of the party falls before the shaft's right side, never over the credits, by the order they went; the seconds between
 ## two that come into the picture, and between two that land.
-const PARTY_AT: Array[Vector2] = [Vector2(770.0, 262.0), Vector2(858.0, 470.0), Vector2(744.0, 560.0), Vector2(866.0, 214.0)]
+const PARTY_AT: Array[Vector2] = [Vector2(796.0, 290.0), Vector2(868.0, 440.0), Vector2(780.0, 570.0), Vector2(872.0, 150.0)]
 ## Where each looks in turn as it falls: down, at the others (mirrored on the right), down, up to where they came from.
 const GLANCES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 const EACH_ENTERS: float = 0.35

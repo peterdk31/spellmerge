@@ -98,6 +98,11 @@ func lay(at: Vector2, turn: float, delta: float) -> void:
 	_brows.frame_coords = Vector2i(int(mood), _brows.frame_coords.y)
 
 
+## It was put under another parent: its next place is no move its eyes trail by.
+func settle() -> void:
+	_was = Vector2.INF
+
+
 ## The sheets of `face`, which rides its staff's own head, and the place of that head on the staff as it stands.
 func _wear_own(face: Face) -> void:
 	_sheet(_eyes, face.art.eyes, face.art.frame)

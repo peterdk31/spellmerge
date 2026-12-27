@@ -46,7 +46,7 @@ func is_wanted() -> bool:
 
 ## All that are wanted are here.
 func is_ready() -> bool:
-	return _held.size() == _which.size()
+	return _held.has_all(_which)
 
 
 ## The one of ALL at `path`: held, or loaded now (a wait); null for one not wanted.

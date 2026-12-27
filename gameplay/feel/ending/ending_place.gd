@@ -19,6 +19,10 @@ var sees: Vector2 = Vector2.ZERO
 ## The bodies (their instances) put away for their doubles: no shadow of theirs lies there (`BodyShadows.away`).
 var away: Dictionary[int, bool] = {}
 
+## Each seat's body last looked at (its instance) and its looks.
+var _looked: PackedInt64Array = PackedInt64Array([0, 0, 0, 0])
+var _looks: Array[Array] = [[], [], [], []]
+
 
 ## A drawn frame of `clock`, `delta` seconds on, the bodies in `table`.
 @warning_ignore("unused_parameter")
@@ -38,6 +42,45 @@ static func body_of(table: ActorsScript, seat: int) -> Actor:
 		return null
 	var id: int = table.view.home_of_seat(seat)
 	return table.view.node_of(id) as Actor if id != ActorsScript.NONE else null
+
+
+## Where `body`'s own picture is.
+static func eyes_of(body: Actor) -> Vector2:
+	var sprite := body.get_node_or_null(^"Sprite") as Node2D
+	return sprite.global_position if sprite != null else BodyView.drawn_of(body)
+
+
+## Seat `seat`'s `body` watches `to`: its looks go on while the game stands. `mood`: its brows (below 0: as they are).
+func watch(seat: int, body: Actor, to: Vector2, mood: int, delta: float) -> void:
+	var way: Vector2 = (to - eyes_of(body)).normalized()
+	for look: ActorLook in _looks_of(seat, body):
+		if look is Face:
+			(look as Face).held_look = way
+			if mood >= 0:
+				(look as Face).show_mood(mood as Face.Mood, 0.2)
+		look.step(delta)
+
+
+## Their eyes are their own again.
+func rest_eyes(table: ActorsScript) -> void:
+	for seat in SEATS:
+		var body: Actor = body_of(table, seat)
+		if body == null:
+			continue
+		for child in body.get_children():
+			if child is Face:
+				(child as Face).held_look = Vector2.ZERO
+
+
+## The looks of seat `seat`'s `body`, listed once a body.
+func _looks_of(seat: int, body: Actor) -> Array:
+	if _looked[seat] != body.get_instance_id():
+		_looked[seat] = body.get_instance_id()
+		_looks[seat].clear()
+		for child in body.get_children():
+			if child is ActorLook:
+				_looks[seat].append(child as ActorLook)
+	return _looks[seat]
 
 
 ## Whether `body`'s own picture is drawn: its canvas item alone, never the node, which the game reads.

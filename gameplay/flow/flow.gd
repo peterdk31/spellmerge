@@ -4476,8 +4476,9 @@ func _step_last_foe() -> void:
 		LastFoe.Stage.COMES:
 			_stand_last_foe()
 		LastFoe.Stage.FELL:
-			if not departure.is_under_way():
+			if not departure.is_under_way() and not ending.opened:
 				# He is dead: the party goes down the hole by itself, and home (`EndingHold`, the farewell).
+				events.run_best_asked.emit()
 				ending.open_with(_wizard_bits(), true, TickScript.rate)
 	if last_foe.stage == LastFoe.Stage.FIGHTS and _restart_left < 0.0 and _can_be_lost() and _all_down():
 		# Whoever was last went down as he came in, when nobody could lose.

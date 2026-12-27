@@ -39,9 +39,6 @@ var _seat: int = -1
 var _body: Actor = null
 var _grip: Vector2 = Vector2.ZERO
 var _away: bool = false
-## Each seat's body last looked at (its instance) and its looks.
-var _looked: PackedInt64Array = PackedInt64Array([0, 0, 0, 0])
-var _looks: Array[Array] = [[], [], [], []]
 var _column: float = 0.0
 ## Himself at his desk (null: none, or not looked for yet).
 var _at_desk: Sprite2D = null
@@ -98,13 +95,7 @@ func clear(table: ActorsScript) -> void:
 	_body = null
 	if is_instance_valid(_at_desk):
 		_at_desk.modulate = Color.WHITE
-	for seat in SEATS:
-		var body: Actor = body_of(table, seat)
-		if body == null:
-			continue
-		for child in body.get_children():
-			if child is Face:
-				(child as Face).held_look = Vector2.ZERO
+	rest_eyes(table)
 
 
 ## He turns to `clock.seat`: its body, and his way from now on.
@@ -295,19 +286,15 @@ func _step_party(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 		var body: Actor = body_of(table, seat)
 		if body == null:
 			continue
-		var sprite := body.get_node_or_null(^"Sprite") as Node2D
-		var from: Vector2 = sprite.global_position if sprite != null else BodyView.drawn_of(body)
 		var to: Vector2 = hand.wrist() + HandScript.PALM
 		if clock.beat() == EndingBeats.SHADOW:
-			to = from + Vector2(0.0, -100.0)
+			to = eyes_of(body) + Vector2(0.0, -100.0)
 		elif clock.since(EndingBeats.DROPS) > 0.0 and fallen != null:
 			to = fallen.face_at()
-		for look: ActorLook in _looks_of(seat, body):
-			if look is Face:
-				(look as Face).held_look = (to - from).normalized()
-				if clock.beat() < EndingBeats.TAKES:
-					(look as Face).show_mood(Face.Mood.WORRIED if clock.beat() == EndingBeats.FEELS else Face.Mood.RAISED, 0.2)
-			look.step(delta)
+		var mood: int = -1
+		if clock.beat() < EndingBeats.TAKES:
+			mood = Face.Mood.WORRIED if clock.beat() == EndingBeats.FEELS else Face.Mood.RAISED
+		watch(seat, body, to, mood, delta)
 
 
 ## There is one of him: while his hand is in the room nobody sits at the desk. The shadow takes him off his stool.
@@ -319,17 +306,6 @@ func _step_desk(clock: EndingClock, table: ActorsScript) -> void:
 		return
 	_at_desk.modulate = Color.WHITE.lerp(DUSK, clock.eased(EndingBeats.SHADOW, 0.0, 0.7))
 	_at_desk.modulate.a = 1.0 - clock.eased(EndingBeats.SHADOW, 0.4, 1.3)
-
-
-## The looks of seat `seat`'s `body`, listed once a body.
-func _looks_of(seat: int, body: Actor) -> Array:
-	if _looked[seat] != body.get_instance_id():
-		_looked[seat] = body.get_instance_id()
-		_looks[seat].clear()
-		for child in body.get_children():
-			if child is ActorLook:
-				_looks[seat].append(child as ActorLook)
-	return _looks[seat]
 
 
 ## The body he took is drawn, or not: its canvas item alone, never the node, which the game reads.

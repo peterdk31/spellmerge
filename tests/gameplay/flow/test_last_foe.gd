@@ -232,6 +232,16 @@ func _to_the_farewell() -> void:
 	_run_until(func() -> bool: return tick.sim.stopped_for(EndingHold.STOP), 5)
 
 
+func test_whoever_did_the_most_goes_last() -> void:
+	_play(2)
+	_run_until(_stands, 600)
+	((root.get_node("Run") as Node).get(&"tally") as RunTally).add(1, RunTally.Stat.DEALT, 100000.0)
+	events.crumble_requested.emit((flow.last_foe.body as Actor).id)
+	_run_until(func() -> bool: return flow.ending.opened, 900)
+	check_equal(flow.ending.best, PackedInt32Array([1, 0]), "asked of the run's tally")
+	check_equal(flow.ending.seat, 1, "the second dealt more")
+
+
 func test_a_seat_skips_the_farewell() -> void:
 	_play(2)
 	_to_the_farewell()

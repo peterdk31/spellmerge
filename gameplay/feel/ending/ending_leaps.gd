@@ -52,7 +52,6 @@ func cast(seats: PackedInt32Array, table: ActorsScript) -> void:
 	lay_mouth(_mouth)
 	for seat in order:
 		var body: Actor = body_of(table, seat)
-		var sprite := body.get_node_or_null(^"Sprite") as Sprite2D if body != null else null
 		var double: DoubleScript = null
 		if body != null:
 			double = DoubleScript.new()
@@ -63,20 +62,27 @@ func cast(seats: PackedInt32Array, table: ActorsScript) -> void:
 			add_child(double)
 		_bodies.append(body)
 		_doubles.append(double)
-		_from.append(sprite.global_position if sprite != null else (BodyView.drawn_of(body) if body != null else hole))
-		_columns.append(sprite.frame_coords.x if sprite != null else DoubleScript.UP)
+		_from.append(hole)
+		_columns.append(DoubleScript.UP)
+		if body != null:
+			_take_stand(_from.size() - 1)
 
 
-func step(clock: EndingClock, _table: ActorsScript, delta: float) -> void:
+func step(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 	sees = Vector2(640.0, 360.0)
 	looks_at = hole + LOOKS
 	var on: float = clock.since(EndingBeats.FAREWELL)
 	for i in order.size():
-		_step_leaper(i, on - leaps_at(i, order.size()), delta)
+		var into: float = on - leaps_at(i, order.size())
+		if into < -GATHERS:
+			_step_waiting(i, table, delta)
+		else:
+			_step_leaper(i, into, delta)
 
 
 ## Every body is seen again, and nobody leaps.
-func clear(_table: ActorsScript) -> void:
+func clear(table: ActorsScript) -> void:
+	rest_eyes(table)
 	for body: Variant in _bodies:
 		if is_instance_valid(body):
 			show_body(body as Actor, true)
@@ -95,12 +101,32 @@ static func leaps_at(i: int, count: int) -> float:
 	return FIRST_LEAPS + EACH_LEAPS * float(i) + (LAST_WAITS if i == count - 1 and count > 1 else 0.0)
 
 
+## Leaper `i` stands yet and watches the hole. One that leaves the game now goes with its body.
+func _step_waiting(i: int, table: ActorsScript, delta: float) -> void:
+	if _doubles[i] == null:
+		return
+	if not is_instance_valid(_bodies[i]) or body_of(table, order[i]) != _bodies[i]:
+		_doubles[i].queue_free()
+		_doubles[i] = null
+		return
+	watch(order[i], _bodies[i], hole, -1, delta)
+	_take_stand(i)
+
+
+## Leaper `i` sets off from where its body is drawn now, as it points.
+func _take_stand(i: int) -> void:
+	_from[i] = eyes_of(_bodies[i])
+	var sprite := _bodies[i].get_node_or_null(^"Sprite") as Sprite2D
+	if sprite != null:
+		_columns[i] = sprite.frame_coords.x
+
+
 ## Leaper `i`, `into` seconds after it left the ground (below 0: it gathers itself).
 func _step_leaper(i: int, into: float, delta: float) -> void:
 	var double: DoubleScript = _doubles[i]
-	if double == null or into < -GATHERS:
+	if double == null:
 		return
-	# (Whoever left the game meanwhile is still seen to go.)
+	# (Whoever leaves the game in the air is still seen to go.)
 	if is_instance_valid(_bodies[i]):
 		show_body(_bodies[i], false)
 	var over: Vector2 = hole + Vector2(0.0, -8.0)
@@ -117,6 +143,7 @@ func _step_leaper(i: int, into: float, delta: float) -> void:
 	if gone > 0.0:
 		if double.get_parent() != _mouth:
 			double.reparent(_mouth, true)
+			double.settle()
 			double.z_as_relative = true
 			double.z_index = 0
 		double.look = Vector2i(0, 1)

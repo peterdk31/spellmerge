@@ -543,6 +543,8 @@ func step(delta: float) -> void:
 		elif not gestures.is_empty():
 			_follow_staff(dir, telegraphing)
 			_body.gesture(_gesture_now() if telegraphing else null, delta)
+		if _body.acting != null and _body.acting.stops_at_walls > 0.0:
+			_body.land(shown_poses().staff_land_point(actor.id))
 		_throw_up()
 		for part in _parts:
 			part.show_pose(_body)

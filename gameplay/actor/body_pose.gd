@@ -133,7 +133,7 @@ var dug: float = 0.0
 var acting: BodyGesture = null
 var acted: float = 0.0
 var struck: float = 0.0
-## How far short of its full reach what it does lands, for a wall in its way (px; `BodyGesture.stops_at_walls`).
+## How far short of its full reach what it does lands, for a wall in its way (px; `land`).
 var lands_short: float = 0.0
 ## How fast a gesture is taken up and let go of (its spring: how hard it pulls, how much it is damped).
 const GESTURE: Vector2 = Vector2(210.0, 15.0)
@@ -308,7 +308,6 @@ func step(actor: Actor, delta: float, full_speed: float, winding: bool, transiti
 		lying.step(ambush, seen.ambush_share(), progress, seen.ambush_way(), is_dazed(actor), seen.ambush_near(), delta)
 	wall_left = maxf(wall_left - delta, 0.0)
 	_find_wall(actor)
-	_find_landing(actor)
 	pose = choose(transition, wall_left > 0.0, hurt, winding, dashing, not cast_dir.is_zero_approx())
 	var velocity: Vector2 = seen.velocity
 	move(velocity, full_speed, cast_dir, delta)
@@ -677,13 +676,10 @@ func wall_through() -> float:
 	return 1.0 - wall_share()
 
 
-## How far short its blow lands where it aims now: asked while it winds up, kept while it strikes.
-func _find_landing(actor: Actor) -> void:
-	if acting == null or acting.stops_at_walls <= 0.0:
-		lands_short = 0.0
-	elif acted > 0.0 and actor.projectiles != null:
-		var hand: Vector2 = actor.global_position + actor.hand_offset
-		lands_short = acting.stops_at_walls - hand.distance_to(CarrierHammer.lands_at(actor.projectiles.grid(), hand, aim, acting.stops_at_walls))
+## Its blow lands `from_hand` off its hand, as the simulation says (`StaffPoses.staff_land_point`; INF: nowhere).
+func land(from_hand: Vector2) -> void:
+	var stops: bool = acting != null and acting.stops_at_walls > 0.0 and from_hand.is_finite()
+	lands_short = maxf(acting.stops_at_walls - from_hand.length(), 0.0) if stops else 0.0
 
 
 ## A wall met since the last step: its own move went less than WALL_SHARE of the way it would have,

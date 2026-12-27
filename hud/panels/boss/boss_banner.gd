@@ -16,7 +16,6 @@ extends VBoxContainer
 ##     banner.step(delta)    # called every frame by the HUD
 
 const EventsScript := preload("res://core/events/events.gd")
-const ActorsScript := preload("res://core/actors/actors.gd")
 
 const NAME_SIZE: int = 16
 const LORE_SIZE: int = 8
@@ -40,8 +39,8 @@ var _name: Label = null
 var _lore: Label = null
 ## Seconds since it began showing; negative while it shows nothing.
 var _time: float = -1.0
-## Whose name it shows, and how far it has given way to its attack (0 to 1; it began: above 0).
-var _actor: int = ActorsScript.NONE
+## The bosses told of since it began showing, and how far it has given way to an attack of one (0 to 1; it began: above 0).
+var _told: PackedInt32Array = PackedInt32Array()
 var _gave_way: float = 0.0
 ## The bosses with an intro kept back, by actor id: [name, lore].
 var _kept: Dictionary = {}
@@ -105,9 +104,9 @@ func _on_boss_drawn(actor: int, box: Rect2) -> void:
 	_drawn[actor] = box
 
 
-## Its boss winds up a cast: it gives way.
+## A boss it told of winds up a cast: it gives way.
 func _on_cast_winding(caster: int, _staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
-	if is_showing() and caster == _actor and _gave_way == 0.0:
+	if is_showing() and _told.has(caster) and _gave_way == 0.0:
 		_gave_way = 0.001
 
 
@@ -134,7 +133,7 @@ func forget(actor: int) -> void:
 
 
 func _show(actor: int, boss_name: String, lore: String) -> void:
-	_actor = actor
+	_told.append(actor)
 	_gave_way = 0.0
 	_name.text = boss_name
 	_lore.text = lore
@@ -172,6 +171,7 @@ func clear() -> void:
 
 func _hide() -> void:
 	_time = -1.0
+	_told.clear()
 	modulate.a = 0.0
 	visible = false
 

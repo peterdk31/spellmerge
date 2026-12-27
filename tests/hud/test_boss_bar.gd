@@ -236,6 +236,11 @@ func test_the_banner_gives_way_to_its_boss_s_first_attack() -> void:
 	bus.boss_shown.emit(7, "The Test Boss", "", MARKS, false)
 	banner.step(1.0)
 	check_equal(banner.modulate.a, 1.0, "the next one shows whole")
+	bus.boss_shown.emit(9, "Its Twin", "", MARKS, false)
+	banner.step(1.0)
+	winds.call(7)
+	banner.step(BossBannerScript.GIVES_WAY)
+	check(not banner.is_showing(), "nor over the blow of one told of just before")
 
 
 func test_the_banner_spans_the_view_in_its_upper_middle() -> void:

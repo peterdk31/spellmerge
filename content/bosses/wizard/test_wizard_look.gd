@@ -151,17 +151,18 @@ func test_the_floor_is_lit_until_the_blow_and_then_goes_out() -> void:
 	check(not floor_light.visible, "out where he dies in the middle of one")
 
 
-## Where a wall is in its way the blow lands nearer (`CarrierHammer.lands_at`), and so do the light and the staff.
+## Where a wall is in its way the blow lands nearer (`Carrier.stops_at`), and so do the light and the staff.
 func test_the_light_and_the_staff_land_short_with_the_blow() -> void:
 	_show(null, 0.0)
 	var blow := BearerGesture.new()
 	blow.hurts = Vector2(65.0, 99.0)
 	blow.reach = 82.0
 	blow.blow = 0.2
+	blow.stops_at_walls = 82.0
 	_pose.acting = blow
 	_pose.aim = Vector2.RIGHT
 	_pose.acted = 1.0
-	_pose.lands_short = 30.0
+	_pose.land(Vector2.RIGHT * 52.0)
 	_show(null, 0.0)
 	for called: String in ["Floor", "Rim"]:
 		check_equal(((_bearer.get_node(called) as Sprite2D).material as ShaderMaterial).get_shader_parameter(&"lands"), Vector2(35.0, 69.0), "%s: nearer by as much" % called)

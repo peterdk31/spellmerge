@@ -32,6 +32,7 @@ var _ended: Array[bool] = []
 var _summary: Array[Dictionary] = []
 var _flags: Array[StringName] = []
 var _freed: Array[StringName] = []
+var _endings: int = 0
 
 
 func before_each() -> void:
@@ -46,6 +47,7 @@ func before_each() -> void:
 	events.run_summary_told.connect(_on_summary)
 	events.unlock_gained.connect(_on_unlock)
 	events.folk_freed.connect(_on_freed)
+	events.ending_opened.connect(_on_ending)
 
 
 func after_each() -> void:
@@ -53,6 +55,7 @@ func after_each() -> void:
 	events.run_summary_told.disconnect(_on_summary)
 	events.unlock_gained.disconnect(_on_unlock)
 	events.folk_freed.disconnect(_on_freed)
+	events.ending_opened.disconnect(_on_ending)
 	for bot in bots:
 		bot.leave()
 	bots.clear()
@@ -74,6 +77,10 @@ func _on_summary(rows: Array[Dictionary]) -> void:
 
 func _on_unlock(flag: StringName) -> void:
 	_flags.append(flag)
+
+
+func _on_ending(_seat: int, _fell_at: Vector2, _ticks: int, fresh: bool) -> void:
+	_endings += int(fresh)
 
 
 func _on_freed(_seat: int, folk: StringName, _at: Vector2) -> void:
@@ -114,7 +121,7 @@ func test_every_level_from_the_start_room_to_the_summary() -> void:
 			_weaken(here)
 		if not caged and here == bosses[0]:
 			caged = _break_the_cage()
-	check(flow.ending.opened, "the ending, no portal home")
+	check(_endings == 1, "by the run's own ending, no portal home")
 	check_equal(_ended, [true] as Array[bool], "the run is won (rooms: %s)" % [rooms])
 	var rows := PackedInt32Array()
 	for room: int in rooms:

@@ -115,6 +115,34 @@ func test_a_world_long_under_its_cover_is_covered() -> void:
 	check(not settle.covered, "no more once it goes")
 
 
+## The looks in the picture wait only where it is hidden from the world's first frame: a world begun with nothing
+## over it is seen while the loading screen comes down (2026-12-27: two frames with pieces missing).
+func test_the_picture_is_hidden_only_by_what_was_there_first() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var settle: SettleScript = _settle(bus)
+	bus.room_built.emit(&"crypt_start", EventsScript.FIRST_ROOM, null)
+	bus.world_waiting_changed.emit(true)
+	settle.step(own(LaidLooksScript.new()) as LaidLooksScript, PICTURE)
+	check(settle.settling and settle.covered, "it settles on the settling budget")
+	check(not settle.hides, "but what the picture shows is drawn at once")
+	bus.world_waiting_changed.emit(false)
+	bus.run_departure_changed.emit(true)
+	settle.begin()
+	check(settle.hides, "under a departure's cover it is hidden")
+	bus.world_waiting_changed.emit(true)
+	bus.run_departure_changed.emit(false)
+	check(settle.hides, "and stays so while the world waits for its screens")
+	bus.world_waiting_changed.emit(false)
+	bus.loading_started.emit()
+	bus.loading_finished.emit()
+	settle.begin()
+	check(settle.hides, "a load ends as the world is begun: hidden")
+	await process_frame
+	await process_frame
+	settle.begin()
+	check(not settle.hides, "it ended before: its screen is on its way up")
+
+
 ## The real game: Play's hub (its loading behind the screen first), then the stone's departure into a
 ## run. Once the loading screen starts up, nothing the picture shows waits and no look near it that the
 ## game's thread could draw is left.

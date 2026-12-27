@@ -4,10 +4,10 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-27: The web's picture no longer stands still as a run starts
 
-What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 366 ticks (three seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).
+What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 488 ticks (four seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).
 
 - **The rest of that frame:** the wall readers (the floor marks, the bridges' mouths, the map's floors) read the grid eight cells at once or a few places a frame, and the looks near the picture, drawn all at once though the loading screen hid them, keep to the frame's budget there.
-- **Measured** on the web build with its drawing left out: the longest frame from hub to run PLACEHOLDER_FRAME, the whole load PLACEHOLDER_LOAD.
+- **Measured** on the web build with its drawing left out: three runs each on a quiet machine, the longest frame from hub to run 5.4, 4.6 and 4.5 s before, 0.25, 0.28 and 0.27 s after; the whole load 12.4, 11.2 and 11.0 s before, 9.0, 9.4 and 9.9 s after.
 - On one thread (the setting off, or a browser that gives no worker) the start is still one long frame.
 
 ## 2026-12-27: Making a world takes a third less time

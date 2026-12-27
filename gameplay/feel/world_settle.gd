@@ -53,8 +53,14 @@ var events: EventsScript = null
 var settling: bool = false
 ## True when this world was built under the loading screen (a load's or a departure's cover told
 ## within COVER_MSEC of its build, either side) or is under it still (a run's world is made over many
-## frames): the laid looks may spend SETTLE_BUDGET_USEC, and no more (`LaidLooks.paced`).
+## frames): the laid looks may spend SETTLE_BUDGET_USEC.
 var covered: bool = false
+## True while the picture is hidden whole from the world's first frame on: a load or a departure covered it as the
+## world was begun. (The wait for its screens alone brings the screen down over a world already shown.) The looks
+## in the picture may then wait too (`LaidLooks.paced`).
+var hides: bool:
+	get:
+		return settling and covered and _hid_first
 ## Frames stepped with a picture since the world was built, when it was built, and when a cover was
 ## last told (ms; -1: never).
 var frames: int = 0
@@ -69,6 +75,10 @@ var _told_done: int = -1
 var _began: int = 0
 var _cover_at: int = -1
 var _covers: int = 0
+## Whether a load or a departure covered the picture as this world was begun, and the drawn frame one last told in (-1: never):
+## a load that ends as the world is begun hides it still, one that ended frames before is on its way up.
+var _hid_first: bool = false
+var _hidden_frame: int = -1
 
 
 func hear() -> void:
@@ -89,6 +99,8 @@ func _on_room_built(_room_id: StringName, number: int, _layout_root: Node) -> vo
 func _on_cover(cover: int, on: bool) -> void:
 	_cover_at = Time.get_ticks_msec()
 	_covers = _covers | cover if on else _covers & ~cover
+	if cover != COVER_WAITING:
+		_hidden_frame = Engine.get_process_frames()
 
 
 func _on_loading_started() -> void:
@@ -129,6 +141,7 @@ func begin() -> void:
 	_told_done = -1
 	_began = Time.get_ticks_msec()
 	covered = _is_covered()
+	_hid_first = _covers & ~COVER_WAITING != 0 or _hidden_frame == Engine.get_process_frames()
 	settling = false
 	_tell(true)
 

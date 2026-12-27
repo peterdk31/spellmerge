@@ -49,6 +49,33 @@ func test_what_the_picture_reaches_is_done_before_the_frame_and_the_rest_nearest
 	check_equal(looks.step(PICTURE), 0, "nothing more to do")
 
 
+## Behind the loading screen (`paced`) nothing of the picture is seen: its looks too keep to the frame's budget
+## and wait for their workers, so no frame stands still (a run's first was 400 ms on the web, 2026-12-27).
+func test_paced_the_pictures_looks_keep_to_the_budget_too() -> void:
+	var looks: LaidLooksScript = _looks()
+	var done: Array[int] = [0]
+	var ready: Array[bool] = [false]
+	looks.want(Rect2(50.0, 0.0, 100.0, 100.0), func() -> void: done[0] += 100, func() -> bool: return ready[0])
+	for k in 3:
+		looks.want(Rect2(100.0 * k, 0.0, 100.0, 100.0), func() -> void:
+			done[0] += 1
+			OS.delay_usec(looks.budget_usec + 500))
+	looks.paced = true
+	for frame in 3:
+		looks.step(PICTURE)
+		check_equal(done[0], frame + 1, "one a frame, each longer than the budget")
+	looks.step(PICTURE)
+	check_equal(done[0], 3, "the one not ready waits for its worker")
+	ready[0] = true
+	looks.step(PICTURE)
+	check_equal(done[0], 103, "and is done once it is")
+	ready[0] = false
+	looks.want(Rect2(50.0, 0.0, 100.0, 100.0), func() -> void: done[0] += 100, func() -> bool: return ready[0])
+	looks.paced = false
+	looks.step(PICTURE)
+	check_equal(done[0], 203, "seen: done before the frame is drawn, ready or not")
+
+
 func test_a_job_a_job_hands_over_waits_for_the_next_frame() -> void:
 	# A piece's floor drawn in one frame and baked in the next (ground_layout.gd; the room-load hitches
 	# of 2026-12-14): a job handed over during a step, even for a piece in the picture, is done at the

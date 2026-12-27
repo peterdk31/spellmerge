@@ -112,6 +112,8 @@ static var paces_engine: bool = true
 static var _engine_at_tuned: int = 0
 ## Before every other node's physics step.
 const PRIORITY: int = -1000
+## How long the main thread goes on with work in slices before it draws a frame (`_settle_a_slice`).
+const SLICE_USEC: int = 20000
 ## The step of the actors' bodies, the Tick's own.
 const BODIES: StringName = &"bodies"
 ## The written order of the steps (`SimArea.steps`' keys): the services, the bodies, the ground
@@ -250,6 +252,13 @@ var _thread_decided: bool = false
 ## A tick whose steps were handed beside the frame and whose close is owed (`settle`), and whether
 ## those steps were waited for already (`_wait_steps`: the flags given back).
 var _close_owed: bool = false
+## A tick's work on the main thread done over several frames (`_settle_a_slice`): the drawn frame that did
+## the last slice, when it began, the due ticks still to run after it, and whether the tree was paused before.
+var _slice_frame: int = -1
+var _slice_since: int = 0
+var _due_left: int = 0
+var _sliced: bool = false
+var _paused_before: bool = false
 var _steps_waited: bool = true
 ## Drawn frames whose scripts began while a tick's steps ran beside them (`_process`): the threaded
 ## mode's overlap, counted since the game began. Tests and benchmarks read it; the game never does.
@@ -354,7 +363,8 @@ func set_ticking(node: Node, on: bool) -> bool:
 func _process(_delta: float) -> void:
 	if _close_owed and not _steps_waited:
 		frames_beside += 1
-	if actors == null:
+	# Between two slices the bodies' view is the last world's.
+	if actors == null or _sliced:
 		return
 	# The frame reads the table's view (perf plan T4-10c), never the table a tick writes.
 	var seen: ActorsView = actors.view
@@ -379,7 +389,7 @@ func _physics_process(_delta: float) -> void:
 ## As the frame is drawn (`RenderingServer.frame_pre_draw`, view): the bodies' canvas items put where
 ## the frame's follow drew them (`DrawnPlaces.put`).
 func _put_drawn() -> void:
-	if actors != null and is_instance_valid(actors) and actors.view != null:
+	if actors != null and is_instance_valid(actors) and actors.view != null and not _sliced:
 		actors.view.drawn.put(actors.view)
 
 
@@ -395,18 +405,26 @@ func _put_drawn() -> void:
 func step_physics() -> int:
 	if not _thread_decided:
 		_decide_thread()
-	settle()
+	if not _settle_a_slice():
+		return 0
 	# The run's rate, where its rules came another way than a run's start (a snapshot restored).
 	if sim.rules.sim_rate != rate:
 		take_rate(sim.rules.sim_rate, true)
 	# First, also under a picture's pause: a live replay's feed reads what arrived and sends.
-	var due: int = frames.begin_step(DT) if frames != null and frames.auto_tick else 1
+	# The ticks a slice left are run before more are asked for.
+	var due: int = _due_left
+	_due_left = 0
+	if due == 0:
+		due = frames.begin_step(DT) if frames != null and frames.auto_tick else 1
 	# A pause not the sim's (the pause menu while a replay plays): the picture's alone, so no tick
 	# (the replay waits).
 	if get_tree().paused and not _shown_stopped:
+		_due_left = due if due > 1 else 0
 		return 0
 	for i in due:
-		settle()
+		if not _settle_a_slice():
+			_due_left = due - i
+			return i
 		# Asked each tick: a catch-up's close (its `ticked`) may have ended the thread (a quitter's
 		# `end_thread`). The looks stepped in the steps (`looks_per_frame` off, a test's) are the main
 		# thread's: one thread.
@@ -500,6 +518,47 @@ func settle() -> void:
 		TreeLater.free_owed()
 
 
+## `settle` for a physics step: it may leave long work the steps asked of the main thread between two of its
+## slices (`TreeLater.on_main_in_slices`: a run's world made), so a frame is drawn; false then, and the next
+## drawn frame's first step does the next slice. The tree is paused meanwhile, so nothing but what runs
+## through a pause (the loading screen, the HUD's panels, the net) meets the half-made world. Any other
+## `settle` does all that is left at once. The steps' thread is parked throughout: the tick computes the same.
+func _settle_a_slice() -> bool:
+	if not _close_owed or not _may_wait():
+		return true
+	var frame: int = Engine.get_process_frames()
+	if _sliced and frame == _slice_frame:
+		# A late frame's further physics steps: one slice a drawn frame.
+		return false
+	_slice_frame = frame
+	_slice_since = Time.get_ticks_usec()
+	TreeLater.slice_over = _slice_over
+	var done: bool = _wait_steps(true)
+	TreeLater.slice_over = Callable()
+	if done or not thread.is_half_done():
+		_end_slices()
+		settle()
+		return true
+	if not _sliced:
+		_sliced = true
+		_paused_before = get_tree().paused
+		get_tree().paused = true
+	return false
+
+
+func _slice_over() -> bool:
+	return Time.get_ticks_usec() - _slice_since >= SLICE_USEC
+
+
+## The tree goes on as it was before the first slice.
+func _end_slices() -> void:
+	if not _sliced:
+		return
+	_sliced = false
+	if is_inside_tree():
+		get_tree().paused = _paused_before
+
+
 ## True where the caller may wait for open steps: not the tick's thread itself, and not the main
 ## thread inside the wait already (an `on_main`'s work it does there is the steps' own).
 func _may_wait() -> bool:
@@ -509,12 +568,17 @@ func _may_wait() -> bool:
 ## The open steps waited for and their flags given back (`settle`'s first half; `_join_thread`'s,
 ## where no close may follow): false when the wait was given up (`TickThread.give_up`). The caller
 ## asks `_may_wait` first.
-func _wait_steps() -> bool:
+## With `may_leave` false too between two slices (`_settle_a_slice`): nothing is given back yet.
+func _wait_steps(may_leave: bool = false) -> bool:
 	if _steps_waited:
 		return true
+	if not may_leave:
+		_end_slices()
 	var since: int = _profile_now()
-	var done: bool = thread.wait() if thread != null else true
+	var done: bool = thread.wait(may_leave) if thread != null else true
 	wait_usec += _profile_now() - since
+	if not done and thread.is_half_done():
+		return false
 	_steps_waited = true
 	_steps_end()
 	_flags_for(ViewLater.ANYONE)
@@ -976,6 +1040,8 @@ func detach_views() -> void:
 ## world swapped mid-steps may change it), so the steps' loop reads no tree pause and no
 ## `process_mode` of an area.
 func _mark_may_step() -> void:
+	# Asked after work done in slices: the pause between them is over, or no area after the asker would step.
+	_end_slices()
 	for i in _order.size():
 		var joined: SimArea = _order_area[i]
 		_may_step[i] = 1 if joined != null and joined.may_step(_stopped) else 0

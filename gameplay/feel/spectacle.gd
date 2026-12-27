@@ -2194,10 +2194,15 @@ func _fit_marks(room_id: StringName, number: int = EventsScript.FIRST_ROOM) -> v
 	if number != EventsScript.FIRST_ROOM:
 		return
 	_mark_room = room_id
+	TreeLater.add_slice(_read_mark_walls)
+
+
+## The walls' image, a million cells of a run's world: a slice of its own in a run's start.
+func _read_mark_walls() -> void:
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
 	# Its holes are masked as its walls are (hub rework HR-H2): no mark is laid over a hole.
 	_mark_walls = grid.wall_image(true) if grid != null else null
-	_fit_marks_to(room_id)
+	_fit_marks_to(_mark_room)
 
 
 ## The mark layer (if on) fitted to room `room_id` and the walls' image kept from its laying.

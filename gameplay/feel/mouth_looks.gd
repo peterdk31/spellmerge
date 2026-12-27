@@ -500,34 +500,35 @@ func _find_in(grid: RoomGrid, place: int, places: int) -> void:
 	var cell: float = RoomGrid.WALL_CELL
 	var cols: int = ceili(rect.size.x / cell)
 	var rows: int = ceili(rect.size.y / cell)
-	var taken := PackedByteArray()
-	taken.resize(cols * rows)
-	for y in rows:
-		for x in cols:
-			if taken[y * cols + x] != 0 or not grid.is_mouth(rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * cell):
-				continue
-			# The run: as far right as mouth cells go, then as far down as every cell of it is one.
-			var x1: int = x
-			while x1 + 1 < cols and taken[y * cols + x1 + 1] == 0 and grid.is_mouth(rect.position + (Vector2(x1 + 1, y) + Vector2(0.5, 0.5)) * cell):
-				x1 += 1
-			var y1: int = y
-			while y1 + 1 < rows and _row_is_mouth(grid, rect, x, x1, y1 + 1, cols, taken):
-				y1 += 1
-			for ty in range(y, y1 + 1):
-				for tx in range(x, x1 + 1):
-					taken[ty * cols + tx] = 1
-			var area := Rect2i(Vector2i(rect.position + Vector2(x, y) * cell), Vector2i(Vector2(x1 - x + 1, y1 - y + 1) * cell))
-			_areas.append(area)
-			var room: int = _room_touching(grid, Rect2(area).get_center(), places)
-			_rooms.append(room)
-			_ways.append(place)
-			_wide.append(1 if area.size.x > area.size.y else 0)
-			_lights.append(_light_of(room))
+	# The mouth cells no run has taken yet.
+	var left: PackedByteArray = grid.mouth_mask(rect, cols, rows)
+	var at: int = left.find(1)
+	while at >= 0:
+		var x: int = at % cols
+		var y: int = at / cols
+		# The run: as far right as mouth cells go, then as far down as every cell of it is one.
+		var x1: int = x
+		while x1 + 1 < cols and left[y * cols + x1 + 1] != 0:
+			x1 += 1
+		var y1: int = y
+		while y1 + 1 < rows and _row_is_left(left, (y1 + 1) * cols, x, x1):
+			y1 += 1
+		for ty in range(y, y1 + 1):
+			for tx in range(x, x1 + 1):
+				left[ty * cols + tx] = 0
+		var area := Rect2i(Vector2i(rect.position + Vector2(x, y) * cell), Vector2i(Vector2(x1 - x + 1, y1 - y + 1) * cell))
+		_areas.append(area)
+		var room: int = _room_touching(grid, Rect2(area).get_center(), places)
+		_rooms.append(room)
+		_ways.append(place)
+		_wide.append(1 if area.size.x > area.size.y else 0)
+		_lights.append(_light_of(room))
+		at = left.find(1, at + 1)
 
 
-func _row_is_mouth(grid: RoomGrid, rect: Rect2, x0: int, x1: int, y: int, cols: int, taken: PackedByteArray) -> bool:
+static func _row_is_left(left: PackedByteArray, row: int, x0: int, x1: int) -> bool:
 	for x in range(x0, x1 + 1):
-		if taken[y * cols + x] != 0 or not grid.is_mouth(rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * RoomGrid.WALL_CELL):
+		if left[row + x] == 0:
 			return false
 	return true
 

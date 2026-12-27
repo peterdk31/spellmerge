@@ -43,6 +43,11 @@ static var on_main_calls: int = 0
 ## its steps (set by the Tick alone). The work may have changed which nodes may process (a world
 ## swapped), which the steps never ask the tree themselves (perf plan T4-11b).
 static var after_main: Callable = Callable()
+## Asked after a slice of `on_main_in_slices`' work: true when the frame's share is used up (set by the Tick
+## alone, for a wait it may leave), or invalid: all of it at once.
+static var slice_over: Callable = Callable()
+## The work whose slice is being done now (`add_slice`), or null.
+static var _in_slice: Sliced = null
 ## Tells the steps' flags which thread they hold for, or invalid: the Tick's (`Tick._flags_for`),
 ## for the length of steps run on the tick's own thread. An `on_main`'s work is the steps' own,
 ## done by the main thread in the parked asker's place, so the flags are the main thread's for
@@ -95,8 +100,91 @@ static func on_main(work: Callable) -> Variant:
 	return _on_main_now(work)
 
 
+## `on_main` for work of many parts, done in order (`slices`: each a call that answers true while it has more
+## to do, to be called again; one may add others): asked by the tick's thread, the main thread may draw a
+## frame between two of them (`TickThread`, "Work in slices"; the Tick says when, `slice_over`). For the
+## simulation it is one piece of work, as `on_main`'s.
+static func on_main_in_slices(slices: Array[Callable]) -> void:
+	var work := Sliced.new()
+	work.slices = slices
+	if TickThread.in_steps():
+		TickThread.ask_main(work.go_on)
+		return
+	while is_same(work.go_on(), TickThread.MORE):
+		pass
+
+
+## `slices` done at once on the main thread, no bracket about them (Flow's starts between ticks), in the
+## order `on_main_in_slices` does them.
+static func do_slices(slices: Array[Callable]) -> void:
+	var work := Sliced.new()
+	work.slices = slices
+	work.do_some(false)
+
+
+## A part of what a slice under way does, long enough to be one of its own (what hears its events: a run's
+## rooms filled, the map's floors read): done after that slice and before the next, those added by one slice
+## in the order they were. `part` as a slice is. Done here and now when no slice is under way.
+static func add_slice(part: Callable) -> void:
+	if _in_slice != null:
+		_in_slice.add(part)
+		return
+	while is_same(part.call(), true):
+		pass
+
+
+## The work of one `on_main_in_slices`, inside `on_main`'s bracket from its first slice to its last.
+class Sliced:
+	extends RefCounted
+	const DERIVED: Array[StringName] = [&"slices", &"_at", &"_added", &"_was"]
+
+	var slices: Array[Callable] = []
+	var _at: int = 0
+	## The slices the one under way added (`add`), next after it.
+	var _added: int = 0
+	## What `_begin_on_main` kept (empty: not begun).
+	var _was: Array = []
+
+	## The slices from where it stands, until the Tick says the frame's share is over: MORE, or null once done.
+	func go_on() -> Variant:
+		if _was.is_empty():
+			_was = TreeLater._begin_on_main()
+		if not do_some(true):
+			return TickThread.MORE
+		TreeLater._end_on_main(_was)
+		return null
+
+	## True once every slice is done; false where the frame's share ran out first (`may_leave`).
+	func do_some(may_leave: bool) -> bool:
+		var outer: Sliced = TreeLater._in_slice
+		while _at < slices.size():
+			TreeLater._in_slice = self
+			var again: bool = is_same(slices[_at].call(), true)
+			TreeLater._in_slice = outer
+			if not again:
+				_at += 1
+				_added = 0
+			if may_leave and _at < slices.size() and TreeLater.slice_over.is_valid() and TreeLater.slice_over.call():
+				return false
+		# A slice may be bound to this very list.
+		slices.clear()
+		return true
+
+	func add(part: Callable) -> void:
+		_added += 1
+		slices.insert(_at + _added, part)
+
+
 ## `on_main`'s work as the main thread does it (and any caller on one thread).
 static func _on_main_now(work: Callable) -> Variant:
+	var was: Array = _begin_on_main()
+	var result: Variant = work.call()
+	_end_on_main(was)
+	return result
+
+
+## Before work the main thread does in the steps' place; what `_end_on_main` sets back.
+static func _begin_on_main() -> Array:
 	var held: bool = holding
 	var views_held: bool = ViewLater.holding
 	# What the steps told the views so far is heard first, and what they asked of the tree is done,
@@ -118,15 +206,17 @@ static func _on_main_now(work: Callable) -> Variant:
 	var was_running: bool = on_main_running
 	on_main_running = true
 	on_main_calls += 1
-	var result: Variant = work.call()
+	return [held, views_held, steps_thread, in_its_place, was_running]
+
+
+static func _end_on_main(was: Array) -> void:
 	if after_main.is_valid():
 		after_main.call()
-	if in_its_place:
-		flags_to.call(steps_thread)
-	on_main_running = was_running
-	holding = held
-	ViewLater.holding = views_held
-	return result
+	if was[3]:
+		flags_to.call(was[2])
+	on_main_running = was[4]
+	holding = was[0]
+	ViewLater.holding = was[1]
 
 
 ## The one way the simulation lays or frees part of a world in play (open-world OW10a, a biome's pieces

@@ -257,6 +257,11 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 		_fill_chambers(made, played, content, sim)
 	else:
 		_fill_rooms(world, played, content, sim)
+	TreeLater.add_slice(_tell_map.bind(made, played, sim))
+
+
+## Every room told: the folk's cage, then the map.
+func _tell_map(made: BiomeMap, played: RunDefinition, sim: Sim) -> void:
 	_cage_folk(made, played, sim)
 	# A copy: what hears it never holds the run's own map.
 	events.run_biome_chosen.emit(made.copy())
@@ -363,15 +368,20 @@ func _fill_rooms(world: WorldMap, played: RunDefinition, content: RunContent, si
 	var rolls := EliteRolls.new(elite_rules(registry), elite_builder(registry, content.cards), content.enemies, sim, sim.pool_of(registry))
 	var firsts: PackedInt32Array = world.first_rooms()
 	for biome in world.biomes() + world.pockets():
-		var pocket: int = biome - world.biomes()
-		var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
-		var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
-		var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
-		if pocket >= 0:
-			# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
-			loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
-		for local in own.rooms():
-			_tell_room(firsts[biome] + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
+		TreeLater.add_slice(_fill_biome.bind(biome, firsts[biome], world, played, content, rolls))
+
+
+## The rooms of biome (or, past them, pocket) `biome` of `world`, its first the run's room `first`.
+func _fill_biome(biome: int, first: int, world: WorldMap, played: RunDefinition, content: RunContent, rolls: EliteRolls) -> void:
+	var pocket: int = biome - world.biomes()
+	var own: BiomeMap = world.biome_maps[biome] if pocket < 0 else world.pocket_maps[pocket]
+	var rules: MapRules = played.biomes[biome] if pocket < 0 else played.biomes[world.pocket_hosts[pocket]].pocket_rules
+	var loot_scales: PackedFloat32Array = BiomeGenerator.loot_scales(own, rules, content)
+	if pocket >= 0:
+		# A pocket's loot is richer (open-world OW13: its fights' cards and its chest a tier up).
+		loot_scales.fill(played.biomes[world.pocket_hosts[pocket]].pocket_loot)
+	for local in own.rooms():
+		_tell_room(first + local, own, local, own.depths[local] if local < own.depths.size() else 0, rules, loot_scales[local], rolls)
 
 
 ## Each room of a chamber run's map `made` told to Flow (`run_room_filled`), as its level's rules

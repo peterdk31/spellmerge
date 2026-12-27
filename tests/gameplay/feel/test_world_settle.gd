@@ -93,6 +93,28 @@ func test_a_covered_start_spends_the_settling_budget() -> void:
 	check(SettleScript.SETTLE_BUDGET_USEC > LaidLooksScript.BUDGET_USEC, "a bigger one")
 
 
+## A run's world is made over seconds of drawn frames (2026-12-27): however long before its cover was told, it
+## is covered while that cover, or the wait for its screens, stands.
+func test_a_world_long_under_its_cover_is_covered() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var settle: SettleScript = _settle(bus)
+	var looks := own(LaidLooksScript.new()) as LaidLooksScript
+	looks.want(Rect2(1300.0, 0.0, 200.0, 200.0), func() -> void: pass)
+	bus.run_departure_changed.emit(true)
+	settle.set(&"_cover_at", Time.get_ticks_msec() - SettleScript.COVER_MSEC - 4000)
+	settle.begin()
+	check(settle.covered, "from its first frame")
+	bus.world_waiting_changed.emit(true)
+	bus.run_departure_changed.emit(false)
+	settle.set(&"_cover_at", Time.get_ticks_msec() - SettleScript.COVER_MSEC - 4000)
+	settle.step(looks, PICTURE)
+	check(settle.covered, "and while it waits for its screens")
+	bus.world_waiting_changed.emit(false)
+	settle.set(&"_cover_at", Time.get_ticks_msec() - SettleScript.COVER_MSEC - 4000)
+	settle.step(looks, PICTURE)
+	check(not settle.covered, "no more once it goes")
+
+
 ## The real game: Play's hub (its loading behind the screen first), then the stone's departure into a
 ## run. Once the loading screen starts up, nothing the picture shows waits and no look near it that the
 ## game's thread could draw is left.

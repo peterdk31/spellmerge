@@ -1993,6 +1993,8 @@ func step(real_delta: float) -> void:
 			_ground_layout.keep_near(picture)
 		# A dark picture (a far move's fade) waits for its looks' workers, and stays dark until done.
 		_laid_looks.hidden = _view_fades != null and _view_fades.hides(seats_here, split_screen != null and split_screen.camera.views.count > 0)
+		# A new world behind the loading screen, from its first frame.
+		_laid_looks.paced = _world_settle.settling and _world_settle.covered
 		_laid_looks.step(picture)
 		_world_settle.step(_laid_looks, picture, real_delta)
 		if _view_fades != null:

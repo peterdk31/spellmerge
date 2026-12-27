@@ -87,17 +87,19 @@ static func make() -> FontFile:
 	var faces: Array[Dictionary] = []
 	faces.assign(data["faces"])
 	var by_size: Dictionary[int, Dictionary] = {}
-	var pages: Dictionary[int, Image] = {}
+	var pages: Dictionary[int, Array] = {}
 	for face: Dictionary in faces:
 		var size: int = int(face["size"])
 		by_size[size] = face
-		pages[size] = BitmapFont.page_of(SHEET, face)
+		pages[size] = BitmapFont.pages_of(SHEET, face)
 	var file: FontFile = BitmapFont.new_file()
 	for size: int in range(FIRST_SIZE, LAST_SIZE + 1):
 		var pick: Vector2i = face_of(size, faces)
-		var page: Image = pages[pick.x]
-		if pick.y > 1:
-			page = page.duplicate()
-			page.resize(page.get_width() * pick.y, page.get_height() * pick.y, Image.INTERPOLATE_NEAREST)
-		BitmapFont.add_size(file, size, data, by_size[pick.x], page, pick.y, Vector2(line_of(size)), 1.0)
+		var drawn: Array[Image] = []
+		for page: Image in pages[pick.x]:
+			if pick.y > 1:
+				page = page.duplicate()
+				page.resize(page.get_width() * pick.y, page.get_height() * pick.y, Image.INTERPOLATE_NEAREST)
+			drawn.append(page)
+		BitmapFont.add_size(file, size, data, by_size[pick.x], drawn, pick.y, Vector2(line_of(size)), 1.0)
 	return file

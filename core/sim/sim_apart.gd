@@ -7,6 +7,9 @@ extends Sim
 ##
 ## Never the Tick's sim, nor one an area holds: those are the simulation, whose rolls stay a door.
 
+## Set by the caller, read by the thread that rolls: nobody wants what is made of it any more.
+var _given_up: bool = false
+
 
 ## A sim apart whose run's seed is `value`.
 static func of_seed(value: int) -> SimApart:
@@ -18,3 +21,12 @@ static func of_seed(value: int) -> SimApart:
 ## `Sim.bits` with no door.
 func bits(purpose: StringName, key: int, counter: int) -> int:
 	return hash(Vector4i(run_seed, (run_seed >> 32) ^ hash(purpose), key, counter))
+
+
+## What is made of this sim is wanted no more: a long making stops at its next try (`is_given_up`).
+func give_up() -> void:
+	_given_up = true
+
+
+func is_given_up() -> bool:
+	return _given_up

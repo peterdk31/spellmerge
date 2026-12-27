@@ -9,6 +9,7 @@ extends "res://tests/support/suite.gd"
 const ReplayRun := preload("res://tests/support/replay_run.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
+const LoadingScript := preload("res://core/loading/loading.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const EventsScript := preload("res://core/events/events.gd")
 const PropNames := preload("res://tests/content/props/prop_names.gd")
@@ -181,6 +182,40 @@ func test_the_hubs_awakening_leaves_it_alone() -> void:
 	check(not touches.is_empty() and touches.max() == 0.0, "its rings touched the stone, with no damage (%s)" % [touches])
 	check_equal(_flow().run_id_to_play, FlowScript.DEFAULT_RUN_ID, "the run chosen is as it was")
 	check_equal(entered, [] as Array[StringName], "and the stone never turned")
+
+
+## The run the circle would start is told while the party is about the hub, so its world is made by then
+## (gameplay/run/world_ahead.gd).
+func test_the_hub_says_which_run_comes_and_each_change_of_it() -> void:
+	var flow: FlowScript = _flow()
+	var foreseen: Array = []
+	EventBus.of(root).run_foreseen.connect(func(run: StringName, players: int) -> void: foreseen.append([run, players]))
+	flow.loading_enabled = true
+	# As in a game, but with a loader that takes nothing, so the hub stands at once.
+	var busy := LoadingScript.new()
+	busy.set(&"_loading", true)
+	flow.loading = busy
+	var stone: Actor = _hub()
+	check_equal(foreseen, [[FlowScript.DEFAULT_RUN_ID, 1]], "as the hub stands")
+	_steps(30)
+	check_equal(foreseen.size(), 1, "once, not every tick")
+	_hit(stone)
+	_steps(1)
+	check_equal(foreseen.back(), [_other(), 1], "the switch chose another")
+	root.get_node("PlayerInput").call("add_virtual_device", 1)
+	_steps(1)
+	check_equal(foreseen.back(), [_other(), 2], "a seat came")
+	root.get_node("PlayerInput").call("leave", 1)
+	_steps(1)
+	check_equal(foreseen.back(), [_other(), 1], "and went")
+	var before: int = foreseen.size()
+	_depart()
+	check_equal(foreseen.size(), before + 1, "and as the party departs")
+	flow.loading_enabled = false
+	flow.loading = null
+	busy.free()
+	# The seed dealt ahead goes: a later test may seed its own.
+	root.get_node("Frames").call("next_run_seed")
 
 
 func test_three_runs_step_in_the_order_of_their_ids() -> void:

@@ -14,6 +14,8 @@ script = ExtResource("shades")
 long = 1.6
 way = Vector2(1.5, 0.5)
 stays = true
+bodies_alike = true
+numbers_on_web = false
 
 [resource]
 script = ExtResource("base")

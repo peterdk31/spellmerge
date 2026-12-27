@@ -10,3 +10,4 @@ fade = 0.2
 way = Vector2(1.5, 0.5)
 stays = true
 bodies_alike = true
+numbers_on_web = false

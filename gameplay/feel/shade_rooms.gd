@@ -68,12 +68,15 @@ var page: Image = null
 var upload: TextureUpload = TextureUpload.new()
 ## Counted on as the rooms are forgotten.
 var worlds: int = 0
+## Whether a light here has bodies told apart by number on the web too (`ShadeLight.numbers_on_web`).
+var _numbers_on_web: bool = false
 var _packer: PagePacker = PagePacker.new(PAGE_WIDE, 0)
 
 
 ## A new world: the last one's rooms forgotten.
 func clear() -> void:
 	worlds += 1
+	_numbers_on_web = false
 	rooms.clear()
 	rows = PackedFloat32Array()
 	page = null
@@ -103,8 +106,14 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 			lit.points.append(layout.position + _place_in(layout, node as Node2D))
 	_lay_floor(lit, layout)
 	rooms[number] = lit
+	_numbers_on_web = _numbers_on_web or lit.light.numbers_on_web
 	_write(lit)
 	return true
+
+
+## Whether bodies are told apart by number here, `on_web` (where that costs draw calls) or not.
+func wants_numbers(on_web: bool) -> bool:
+	return _numbers_on_web if on_web else not rooms.is_empty()
 
 
 ## The room with a light that `at` is in (null: none).

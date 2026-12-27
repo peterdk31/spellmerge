@@ -39,6 +39,10 @@ const ENDLESS: float = 100000.0
 ## Whether a wizard's or foe's shade is as dark as a thing's, all along it (a clear moon); else a little paler, and
 ## paler toward its end.
 @export var bodies_alike: bool = false
+## Whether on the web, too, each wizard and foe is told apart by a number its sprites carry, so shades lie right on
+## bodies that stand in one another. It costs a draw call wherever a foe is drawn between two things; without it each
+## sprite looks for the body it stands on, a few pixels off in such a crowd. (The desktop always tells them apart.)
+@export var numbers_on_web: bool = true
 
 
 ## Where a sky's light stands for a thing at `foot` in the room `box`, mirrored `across` or not.

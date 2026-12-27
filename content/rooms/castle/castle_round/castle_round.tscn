@@ -265,12 +265,12 @@ texture = ExtResource("lip_hall")
 z_index = -1
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(416, 82)
+position = Vector2(416, 146)
 metadata/light_tint = Color(0.82, 0.88, 1, 1)
-metadata/light_reach = 620.0
-metadata/light_strength = 0.62
+metadata/light_reach = 290.0
+metadata/light_strength = 1.0
 metadata/light_flicker = 0.0
-metadata/light_foot = Vector2(0, 118)
+metadata/light_foot = Vector2(0, 54)
 
 [node name="Props" type="Node2D" parent="."]
 

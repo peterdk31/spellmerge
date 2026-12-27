@@ -148,17 +148,21 @@ func test_the_long_shades_run_from_what_burns() -> void:
 		check(sky != null and sky.stays and sky.way == moon.way and sky.away == 0.0, "%s: the gardens' moon" % id)
 
 
-## One light on its wall a hall, that no one lights and that reaches past any candle: the shades have one main way.
-func test_a_hall_has_one_big_light_of_its_own() -> void:
+## One light on its wall a hall, that no one lights: a pool with its own long shades, wider than any candle's and far from
+## filling the hall, whose far end stays black until candles are lit (the owner, 2026-12-27: "New lights, but keep the dark").
+func test_a_hall_has_one_light_of_its_own_and_stays_dark_beyond_it() -> void:
 	for id: StringName in [&"castle_corridor", &"castle_post", &"castle_round"]:
 		var layout: Node = own(_room(id).scene.instantiate())
-		var big: Array[Node] = layout.get_node(^"Decor").get_children().filter(func(node: Node) -> bool: return node.is_in_group(LightSpot.GROUP) and node.has_meta(LightSpot.FOOT))
-		check_equal(big.size(), 1, "%s: one" % id)
-		check(LightSpot.problems(big[0]).is_empty(), "%s: it is sound" % id)
+		var own_lights: Array[Node] = layout.get_node(^"Decor").get_children().filter(func(node: Node) -> bool: return node.is_in_group(LightSpot.GROUP) and node.has_meta(LightSpot.FOOT))
+		check_equal(own_lights.size(), 1, "%s: one" % id)
+		check(LightSpot.problems(own_lights[0]).is_empty(), "%s: it is sound" % id)
+		var reach: float = LightSpot.reach_of(own_lights[0])
+		check(reach < PieceShape.extent_of(layout).x * 0.36, "%s: a pool, not the hall: %.0f px" % [id, reach])
+		check(_room(id).dark_hall and _room(id).ambient < 0.02, "%s: black beyond it" % id)
 		for node: Node in layout.get_node(^"Props").get_children():
 			var prop := node.get("prop") as PropBase
 			for look: PropStateLook in prop.looks:
-				check(look == null or look.light_reach < LightSpot.reach_of(big[0]), "%s: it reaches farther than %s" % [id, prop.id])
+				check(look == null or look.light_reach < reach, "%s: it reaches farther than %s" % [id, prop.id])
 
 
 ## Where he goes over the roof he is out in its moon, no darker nor warmer than on the roof.

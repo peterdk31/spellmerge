@@ -545,12 +545,12 @@ texture_filter = 1
 texture = ExtResource("pupils_small")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(56, 84)
+position = Vector2(64, 150)
 metadata/light_tint = Color(0.55, 0.75, 1, 1)
-metadata/light_reach = 1150.0
-metadata/light_strength = 0.7
+metadata/light_reach = 340.0
+metadata/light_strength = 1.0
 metadata/light_flicker = 0.0
-metadata/light_foot = Vector2(0, 116)
+metadata/light_foot = Vector2(0, 50)
 
 [node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
 position = Vector2(1192, 80)

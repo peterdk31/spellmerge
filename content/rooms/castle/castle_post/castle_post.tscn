@@ -421,12 +421,12 @@ scale = Vector2(0.5, 0.5)
 texture = ExtResource("glow_crystal")
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(600, 92)
+position = Vector2(600, 150)
 metadata/light_tint = Color(1, 0.88, 0.6, 1)
-metadata/light_reach = 640.0
-metadata/light_strength = 0.7
+metadata/light_reach = 310.0
+metadata/light_strength = 1.0
 metadata/light_flicker = 0.0
-metadata/light_foot = Vector2(0, 112)
+metadata/light_foot = Vector2(0, 54)
 
 [node name="Props" type="Node2D" parent="."]
 

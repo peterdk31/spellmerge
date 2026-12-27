@@ -49,6 +49,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/ground/ground_glare.gd": [1, "a laid piece's own place, once as it is laid, for the brightness map: a room's piece, no body"],
 	"res://gameplay/feel/ending/ending_show.gd": [1, "where his room is laid: a piece of the world, no body"],
 	"res://gameplay/feel/ending/ending_room.gd": [2, "a wizard's own sprite: the game stands while the ending plays, so its place is where it is drawn"],
+	"res://gameplay/feel/ending/ending_leaps.gd": [1, "a wizard's own sprite: the game stands while the farewell plays, so its place is where it is drawn"],
 	"res://gameplay/feel/ending/fallen_favourite.gd": [1, "the dead Favourite's own piece as it lies: a remnant, no body"],
 	"res://gameplay/feel/islet_rise.gd": [1, "an islet's laid ground's place, once, for its field: a room's piece, no body"],
 	"res://gameplay/feel/gather_door_looks.gd": [1, "how far each wizard stands from a door's area: a test of reach"],

@@ -20,31 +20,39 @@ const BOTTOM: String = "res://art/ending/bottom@2x.png"
 ## In the order they load: as the ending shows them.
 const ALL: Array[String] = [HAND, SLEEVE, STUDY, WIZARD, EYES, BROWS, MOUSTACHE, HAND_UP, THUMB, WALL, BACK, BOTTOM]
 
+## Those of the farewell: the shaft alone, as nobody's hand comes.
+const SHAFT: Array[String] = [WALL, BACK, BOTTOM]
+
 ## What loads them (Feel's; null: nothing loads).
 var registry: RegistryScript = null
 
 var _held: Dictionary[String, Texture2D] = {}
 var _wanted: bool = false
+## Which of them are.
+var _which: Array[String] = ALL
 ## The one loading now ("": none).
 var _asked: String = ""
 
 
-## They are needed soon.
-func want() -> void:
+## These of them are needed soon.
+func want(which: Array[String] = ALL) -> void:
 	_wanted = true
+	_which = which
 
 
 func is_wanted() -> bool:
 	return _wanted
 
 
-## All of them are here.
+## All that are wanted are here.
 func is_ready() -> bool:
-	return _held.size() == ALL.size()
+	return _held.size() == _which.size()
 
 
-## The one of ALL at `path`: held, or loaded now (a wait).
+## The one of ALL at `path`: held, or loaded now (a wait); null for one not wanted.
 func picture(path: String) -> Texture2D:
+	if not _which.has(path):
+		return null
 	if not _held.has(path) and registry != null:
 		if _asked == path:
 			_asked = ""
@@ -55,6 +63,7 @@ func picture(path: String) -> Texture2D:
 ## No longer needed. (One loading is let go as it comes, `step`: the loader holds it till it is taken.)
 func let_go() -> void:
 	_wanted = false
+	_which = ALL
 	_held.clear()
 
 
@@ -70,7 +79,7 @@ func step() -> void:
 			_held[_asked] = came
 		_asked = ""
 		return
-	for path: String in ALL:
+	for path: String in _which:
 		if not _held.has(path):
 			_asked = path
 			registry.art_request(path)

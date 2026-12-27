@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The boss that meets the party where the last one fell (`LastFoe`, `RunDefinition.last_foe`; docs/milestones/wizard-boss.md),
 ## by the wizard's trial on the real autoloads: the Favourite's fall wins nothing and opens no ending, everybody gets up
-## and he stands; the run is lost with everybody down before he falls and won once he has; a snapshot restores it.
+## and he stands; the run is lost with everybody down before he falls and won once he has, by way of the farewell (the ending
+## from `EndingBeats.FAREWELL`), which a seat may skip; a snapshot restores it.
 
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
@@ -207,6 +208,14 @@ func test_the_run_is_won_as_he_falls_whoever_is_down() -> void:
 	check_equal(decided, [true] as Array[bool], "won")
 	_down(0)
 	check(not (flow.call(&"_can_be_lost") as bool), "lost no more")
+	_run_until(func() -> bool: return flow.ending.opened, 900)
+	check(flow.ending.opened and flow.ending.farewell, "the farewell")
+	check_equal(EndingBeats.beat_at(flow.ending.seconds(TickScript.rate)), EndingBeats.FAREWELL, "from its own first beat")
+	tick.run(DT)
+	check(tick.sim.stopped_for(EndingHold.STOP), "the game stands at once")
+	var left: float = EndingBeats.whole() - EndingBeats.start_of(EndingBeats.FAREWELL)
+	_run_until(func() -> bool: return not flow.ending.opened, ceili(left / DT) + 5)
+	check(not flow.ending.opened and flow.departure.won, "over by itself, on the way home")
 	_run_until(func() -> bool: return not ended.is_empty(), 900)
 	check_equal(ended, [true] as Array[bool], "the party goes home, won")
 	check_equal(decided, [true] as Array[bool], "told once")
@@ -214,6 +223,43 @@ func test_the_run_is_won_as_he_falls_whoever_is_down() -> void:
 
 func foe_burial_seconds() -> float:
 	return (load("res://content/bosses/wizard/wizard.tres") as EnemyBase).burial.seconds
+
+
+func _to_the_farewell() -> void:
+	_run_until(_stands, 600)
+	events.crumble_requested.emit((flow.last_foe.body as Actor).id)
+	_run_until(func() -> bool: return flow.ending.opened, 900)
+	_run_until(func() -> bool: return tick.sim.stopped_for(EndingHold.STOP), 5)
+
+
+func test_a_seat_skips_the_farewell() -> void:
+	_play(2)
+	_to_the_farewell()
+	events.apply_command(&"ending_skip_requested", [1])
+	check(not flow.ending.opened and not flow.ending.farewell, "nothing of it is left")
+	check(flow.departure.is_under_way() and flow.departure.won and not tick.sim.is_stopped(), "home, won")
+	_run_until(func() -> bool: return not ended.is_empty(), 900)
+	check_equal(ended, [true] as Array[bool], "once: it does not open again on the way")
+
+
+func test_a_snapshot_in_the_farewell_goes_on_with_it() -> void:
+	_play(2)
+	_to_the_farewell()
+	for i in 100:
+		tick.run(DT)
+	var at: int = flow.ending.ticks
+	var shot := Snapshot.take(tick.state_areas(), root)
+	check_equal(shot.problems, PackedStringArray(), "taken")
+	events.apply_command(&"ending_skip_requested", [0])
+	var told: Array[Array] = []
+	var hear := func(_seat: int, _at: Vector2, ticks: int, fresh: bool, farewell: bool) -> void: told.append([ticks, fresh, farewell])
+	events.ending_opened.connect(hear)
+	check_equal(shot.restore(tick.state_areas(), root), PackedStringArray(), "restored")
+	events.ending_opened.disconnect(hear)
+	check(told.has([at, false, true]), "told as it stands: %s" % [told])
+	check(flow.ending.farewell and tick.sim.stopped_for(EndingHold.STOP), "the game standing for it")
+	tick.run(DT)
+	check_equal(flow.ending.ticks, at + 1, "and it goes on")
 
 
 func test_leaving_for_the_menu_after_he_fell_keeps_the_win() -> void:

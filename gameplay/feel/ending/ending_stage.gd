@@ -4,6 +4,8 @@ extends CanvasLayer
 ## credits (the HUD's, hud/panels/ending/), and the bottom, where it lies as all of them come after it. The same shaft the
 ## intro's staffs fell down. Drawn in the art's own pixels, a function of the ending's seconds (`EndingClock`).
 ##
+## In the farewell nobody lifts anybody: the party itself falls behind the credits, and lands on its feet at the bottom.
+##
 ## Between the room and these the dark closes and opens (`iris.gdshader`), and one picture always follows the other the
 ## same way: up to him, down again. View only.
 
@@ -80,6 +82,15 @@ const EACH_COMES: float = 0.2
 const LAST_WAITS: float = 0.35
 const COMES_FOR: float = 0.85
 const COMES_TO: Array[Vector2] = [Vector2(548.0, 690.0), Vector2(664.0, 704.0), Vector2(792.0, 698.0), Vector2(900.0, 684.0)]
+## The farewell: where each of the party falls before the shaft's right side, by the order they went; the seconds between
+## two that come into the picture, and between two that land.
+const PARTY_AT: Array[Vector2] = [Vector2(770.0, 262.0), Vector2(858.0, 470.0), Vector2(744.0, 560.0), Vector2(866.0, 214.0)]
+## Where each looks in turn as it falls: down, at the others (mirrored on the right), down, up to where they came from.
+const GLANCES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+const EACH_ENTERS: float = 0.35
+const EACH_LANDS: float = 0.22
+## Seconds the last yards to the floor take.
+const LAST_YARDS: float = 0.8
 ## Seconds the lid takes to close at the end, and (skipped) at once; how long it stays, and to open.
 const SHUTS: float = 0.7
 const SHUTS_NOW: float = 0.25
@@ -385,7 +396,7 @@ func _step_iris(clock: EndingClock, on_hand: Vector2, on_hole: Vector2) -> void:
 	reach = lerpf(reach, -160.0, smoothstep(1.7, 2.7, lifts))
 	if drops > 0.0:
 		middle = on_hole
-		reach = lerpf(-160.0, 1100.0, smoothstep(0.35, 1.6, drops))
+		reach = lerpf(-160.0, 1100.0, 1.0 if clock.farewell else smoothstep(0.35, 1.6, drops))
 		reach = lerpf(reach, -160.0, smoothstep(3.1, 4.3, drops))
 	_iris.visible = reach < 1090.0
 	_iris_paint.set_shader_parameter(&"middle", middle / ART)
@@ -397,7 +408,7 @@ func _step_near(clock: EndingClock, delta: float) -> void:
 	var lifts: float = clock.since(EndingBeats.LIFTS)
 	var on: float = clock.since(EndingBeats.FACE)
 	var off: float = clock.since(EndingBeats.DROPS)
-	_near.visible = lifts > 1.5 and off < 0.5
+	_near.visible = lifts > 1.5 and off < 0.5 and not clock.farewell
 	if not _near.visible:
 		return
 	# Up (he comes down the picture) and, at the end, down again.
@@ -501,7 +512,10 @@ func _step_shaft(clock: EndingClock, delta: float) -> void:
 	_beam.position = Vector2(lerpf(660.0, BEAM_X, far), 0.0)
 	_beam.modulate.a = lerpf(1.0, 0.45, far)
 	_step_fallen(on, bottom)
-	_step_comers(clock, bottom, delta)
+	if clock.farewell:
+		_step_party(on, bottom, delta)
+	else:
+		_step_comers(bottom, delta)
 	_motes.queue_redraw()
 
 
@@ -542,7 +556,7 @@ func _step_fallen(on: float, bottom: float) -> void:
 
 
 ## "Oops.": and here are the others.
-func _step_comers(clock: EndingClock, bottom: float, delta: float) -> void:
+func _step_comers(bottom: float, delta: float) -> void:
 	for i in _comers.size():
 		var comer: DoubleScript = _comers[i]
 		var into: float = bottom - comes_at(i, _coming.size())
@@ -559,6 +573,44 @@ func _step_comers(clock: EndingClock, bottom: float, delta: float) -> void:
 		comer.shut = after > 0.0 and after < 0.3
 		comer.modulate = Color(0.92, 0.88, 0.96)
 		comer.lay(at, 0.5 * sin(into * 7.0 + i * 2.0) * (1.0 - share * share), delta)
+
+
+## The farewell: they fall behind the credits, each in its own way and as one who has time to, and land on their feet.
+func _step_party(on: float, bottom: float, delta: float) -> void:
+	for i in _comers.size():
+		var comer: DoubleScript = _comers[i]
+		comer.visible = i < _coming.size()
+		if not comer.visible:
+			continue
+		var own: float = float(i)
+		var comes: float = _eases_out((on - EACH_ENTERS * own) / 2.4)
+		var over: float = smoothstep(4.0 + own * 3.7, 6.4 + own * 3.7, on)
+		var at: Vector2 = PARTY_AT[i] + Vector2(18.0 * sin(on * 0.7 + own * 1.9), -760.0 * (1.0 - comes) + 22.0 * sin(on * 1.1 + own * 2.3))
+		var turn: float = 0.22 * sin(on * 0.9 + own * 1.7) + TAU * over * (1.0 if i % 2 == 0 else -1.0)
+		var lands: float = clampf((bottom - lands_at(i)) / LAST_YARDS + 1.0, 0.0, 1.0)
+		var after: float = bottom - lands_at(i)
+		at = at.lerp(COMES_TO[i] - Vector2(0.0, 20.0), lands * lands)
+		if after > 0.0:
+			at.y -= absf(sin(after * 10.0)) * exp(-after * 7.0) * 18.0
+		# Round is as it was: only what is left of its sway straightens.
+		turn = lerpf(turn, TAU * roundf(turn / TAU), lands * lands)
+		comer.look = GLANCES[posmod(floori((on + own * 1.3) / 2.6), GLANCES.size())]
+		if PARTY_AT[i].x > 800.0:
+			comer.look.x = -comer.look.x
+		comer.mood = Face.Mood.RAISED if over > 0.0 and over < 1.0 else Face.Mood.NEUTRAL
+		var blink: float = fposmod(on + own * 0.9, 3.4)
+		comer.shut = blink < 0.12
+		if lands > 0.0:
+			# Down, it looks at whoever sits there.
+			comer.look = Vector2i(0, 1) if after < 0.5 else Vector2i(-1, -1)
+			comer.shut = after > 0.0 and after < 0.18
+		comer.modulate = Color(0.92, 0.88, 0.96)
+		comer.lay(at, turn, delta)
+
+
+## When the `i`th of the party lands in the farewell (seconds into the beat BOTTOM).
+static func lands_at(i: int) -> float:
+	return LANDS + EACH_LANDS * float(i)
 
 
 ## When the `i`th of `count` that come down is let go (seconds into the beat): the last after a moment.

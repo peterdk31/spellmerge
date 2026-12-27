@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from near_pictures import NEAR, REGION, ROOT, held, off_the_pages, rewritten, resized, scenes
+from near_pictures import COLOURS, NEAR, REGION, ROOT, coloured, held, off_the_pages, rewritten, lacks_colours, resized, scenes
 
 NODE = '[gd_scene format=3]\n\n[ext_resource type="Texture2D" path="res://%s" id="big"]\n\n[node name="A" type="Sprite2D"]\ntexture = ExtResource("big")\n%s'
 BIG = "content/rooms/castle/lying/dial@2x.png"
@@ -14,6 +14,7 @@ class NearPictures(unittest.TestCase):
         off = off_the_pages(ROOT)
         self.assertGreater(len(off), 5)
         for scene in scenes(ROOT):
+            self.assertFalse(lacks_colours(scene.read_text()), f"{scene.relative_to(ROOT)}: its floor's colours: python3 tools/near_pictures.py")
             large = [path for _, path, _, _ in held(scene.read_text(), ROOT, off)]
             self.assertEqual(large, [], f"{scene.relative_to(ROOT)}: python3 tools/near_pictures.py")
 
@@ -55,6 +56,18 @@ class NearPictures(unittest.TestCase):
         frames = '[sub_resource type="SpriteFrames" id="f"]\nanimations = [{\n"frames": [{\n"texture": ExtResource("big")\n}]\n}]\n\n[node '
         both = (NODE % (BIG, "")).replace("[node ", frames)
         self.assertEqual(rewritten(both, ROOT, off), both)
+
+    def test_a_floor_says_its_colours_and_says_them_again(self) -> None:
+        off = off_the_pages(ROOT)
+        floor = (NODE % (BIG, "centered = false\n")).replace('name="A"', 'name="Floor"')
+        near = rewritten(floor, ROOT, off)
+        self.assertTrue(lacks_colours(near))
+        new = coloured(near, ROOT)
+        self.assertFalse(lacks_colours(new))
+        self.assertEqual(coloured(new, ROOT), new)
+        stale = re.sub(COLOURS + r" = [^\n]*", COLOURS + " = [1]", new)
+        self.assertEqual(coloured(stale, ROOT), new)
+        self.assertEqual(coloured(near.replace('name="Floor"', 'name="A"'), ROOT).count(COLOURS), 0)
 
 
 if __name__ == "__main__":

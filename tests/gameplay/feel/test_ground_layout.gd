@@ -162,7 +162,7 @@ func test_a_mirrored_layout_is_drawn_mirrored() -> void:
 	part.lay(room, plain)
 	var mirrored: Node = _mirrored(room.build())
 	check(part.lay(room, mirrored), "the mirrored room is drawn")
-	var a: Image = (plain.get_node("Floor") as Sprite2D).texture.get_image()
+	var a: Image = (load(NearPicture.file_of((plain.get_node("Floor") as Sprite2D).texture)) as Texture2D).get_image()
 	var b: Image = ((mirrored.get_node("Floor") as Sprite2D).texture as ImageTexture).get_image()
 	var same_alpha: bool = true
 	for y in range(0, a.get_height(), 3):

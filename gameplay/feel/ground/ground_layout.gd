@@ -149,7 +149,7 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 	if room == null or not drawn_again(room, layout_root):
 		_lay_art(room, number, layout_root)
 	elif later == null:
-		var shown: Dictionary = ArtScript.paths_of(layout_root, true)
+		var shown: Dictionary = ArtScript.paths_of(layout_root, true, true)
 		_lay_later(room, layout_root, _art_key(shown, number, shown_box(layout_root)), shown)
 	else:
 		var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
@@ -158,7 +158,7 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 		if not _pieces_of.has(key):
 			_pieces_of[key] = {}
 		(_pieces_of[key] as Dictionary)[number] = box
-		var near: Dictionary = ArtScript.paths_of(layout_root, true)
+		var near: Dictionary = ArtScript.paths_of(layout_root, true, true)
 		var near_key: String = _art_key(near, number, box)
 		later.ahead(number, box, _prepare_mirrored.bind(room, mirror, key, near_key, near))
 		later.want(box, _lay_later.bind(room, layout_root, near_key, near), _mirrored_ready.bind(room, mirror, key, near_key, near))
@@ -460,7 +460,7 @@ func _bake_again(at: int) -> void:
 		later.want(_piece_boxes[at], _art_again.bind(root, key, paths), art.is_ready.bind(key, paths))
 		return
 	_piece_state[at] = PIECE_COMING
-	var near: Dictionary = ArtScript.paths_of(root, true)
+	var near: Dictionary = ArtScript.paths_of(root, true, true)
 	var near_key: String = ArtScript.key_of(near)
 	if later == null:
 		_lay_again(root, near_key, near)

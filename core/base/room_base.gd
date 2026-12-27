@@ -168,6 +168,8 @@ const BIOME_META: StringName = &"stands_in_biome"
 ## `ArtPixels.MIN_SHARE`): a floor is mostly one colour, its seams and highlights a few pixels in a
 ## hundred (the crypt's shadow is 7 %, its light 1.4 %).
 const FLOOR_MIN_SHARE: float = 0.01
+## A `Floor` sprite's metadata: its commonest colours (tools/near_pictures.py writes them; `floor_shades`).
+const FLOOR_COLOURS_META: StringName = &"floor_colours"
 ## The layer of the walls' bodies (as Flow tells the projectile manager).
 const WALL_LAYER: int = 1
 ## The layer of the holes' bodies (hub rework HR-H1, docs/milestones/hub-rework.md, "Holes"): a
@@ -365,17 +367,37 @@ func floor_colors() -> PackedColorArray:
 	return _floor
 
 
-## The floor colours of the layout `layout` (its `Floor` sprite's, most common first, ArtPixels.SHADES
-## at most, none on fewer than FLOOR_MIN_SHARE of the most common's pixels); frees it.
+## The floor colours of the layout `layout` (its `Floor` sprite's, most common first: `floor_shades`); frees it.
 static func sample_floor(layout: Node) -> PackedColorArray:
 	var found := PackedColorArray()
 	if layout == null:
 		return found
 	var floor_sprite := layout.get_node_or_null("Floor") as Sprite2D
-	var counts: Dictionary = ArtPixels.count_colours(floor_sprite.texture, {}) if floor_sprite != null else {}
 	# As it is shown: a tinted floor's marks are tinted the same.
 	var tint: Color = floor_sprite.modulate * floor_sprite.self_modulate if floor_sprite != null else Color.WHITE
+	for rgba: int in floor_shades(floor_sprite):
+		var colour: Color = Color.hex(rgba) * tint
+		colour.a = 1.0
+		found.append(colour)
 	layout.free()
+	return found
+
+
+## The commonest colours of the picture `floor_sprite` shows (RGBA32), most common first: ArtPixels.SHADES at most, none on
+## fewer than FLOOR_MIN_SHARE of the most common's pixels. As its scene says them (FLOOR_COLOURS_META), where the picture is
+## loaded only near a view (`NearPicture`); else counted.
+static func floor_shades(floor_sprite: Sprite2D) -> PackedInt64Array:
+	if floor_sprite == null:
+		return PackedInt64Array()
+	if floor_sprite.has_meta(FLOOR_COLOURS_META):
+		return PackedInt64Array(floor_sprite.get_meta(FLOOR_COLOURS_META) as Array)
+	return shades_in(floor_sprite.texture)
+
+
+## `floor_shades` counted from the pixels of `texture`.
+static func shades_in(texture: Texture2D) -> PackedInt64Array:
+	var found := PackedInt64Array()
+	var counts: Dictionary = ArtPixels.count_colours(texture, {})
 	var most: int = 0
 	for rgba: int in counts:
 		most = maxi(most, int(counts[rgba]))
@@ -383,9 +405,7 @@ static func sample_floor(layout: Node) -> PackedColorArray:
 		var top: int = ArtPixels.most_common(counts)
 		if float(counts[top]) < float(most) * FLOOR_MIN_SHARE:
 			break
-		var colour: Color = Color.hex(top) * tint
-		colour.a = 1.0
-		found.append(colour)
+		found.append(top)
 		counts.erase(top)
 	return found
 
@@ -395,11 +415,8 @@ static func sample_surface(layout: Node) -> PackedColorArray:
 	var found := PackedColorArray()
 	if layout == null:
 		return found
-	var floor_main: int = -1
-	var floor_sprite := layout.get_node_or_null("Floor") as Sprite2D
-	if floor_sprite != null:
-		var floor_counts: Dictionary = ArtPixels.count_colours(floor_sprite.texture, {})
-		floor_main = ArtPixels.most_common(floor_counts)
+	var floor_colours: PackedInt64Array = floor_shades(layout.get_node_or_null("Floor") as Sprite2D)
+	var floor_main: int = floor_colours[0] if not floor_colours.is_empty() else -1
 	var counts: Dictionary = {}
 	for node: Node in layout.find_children("*", "StaticBody2D", true, false):
 		if ((node as StaticBody2D).collision_layer & WALL_LAYER) == 0:

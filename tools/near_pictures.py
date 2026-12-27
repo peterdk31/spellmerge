@@ -8,10 +8,14 @@ texture of its own holds it in video memory for the whole run, so here each is n
 Left as they are: a small picture (LEAST), one that is on its place's shared page (its pixels are read as that is
 built, core/loading/shared_page_task.gd), one a sprite repeats, one cut to a region of its own (the graveyard's shades), one of a decal of several plain layers (they are copied
 to a page of their own, gameplay/feel/decal_pages.gd), and the hub's (its looks read their pixels).
+
+A room's floor (its ground scene's `Floor`, tools/ground_shape.py) is one of them. The game reads its commonest colours as
+a room is entered (RoomBase.floor_shades), with its picture maybe not here, so they are written beside it (COLOURS).
 """
 import re
 import struct
 import sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -20,6 +24,11 @@ SKIP = ("content/rooms/hub/",)
 LEAST = 250_000
 # TexturePage.SHARED_WIDEST and SHARED_MOST: a bigger picture is on no page.
 WIDEST, MOST = 1024, 512
+# A floor's commonest colours, most common first, as RGBA32 (RoomBase.FLOOR_COLOURS_META), those of ArtPixels.SHADES and
+# RoomBase.FLOOR_MIN_SHARE; tests/content/rooms/test_floor_colours.gd holds them to the pictures.
+COLOURS = "metadata/floor_colours"
+SHADES, LEAST_SHARE = 3, 0.01
+FLOOR = re.compile(r'(^\[node name="Floor" type="Sprite2D"[^\n]*\]\n(?:[^\n]+\n)*?texture = SubResource\("([^"]+)"\)\n(?:(?!metadata/floor_colours)[^\n]+\n)*)(?:metadata/floor_colours = [^\n]*\n)?', re.M)
 SCRIPT_AT = re.compile(r'^\[ext_resource [^\n]*path="res://core/base/near_picture\.gd" id="([^"]+)"\]', re.M)
 SCRIPT = '[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]'
 # A near picture in a scene, whatever the order of its lines (the editor writes the region first).
@@ -47,7 +56,7 @@ def held(text: str, root: Path, off: tuple[str, ...]) -> list[tuple[str, str, in
         if wide * tall * 4 < LEAST or not (path.startswith(off) or wide > WIDEST or tall > MOST):
             continue
         uses = re.findall(r'^(.*?) = .*ExtResource\("%s"\)' % re.escape(at), text, re.M)
-        if not uses or set(uses) != {"texture"} or path.endswith("_floor.png"):
+        if not uses or set(uses) != {"texture"}:
             continue
         # Only a Sprite2D's own texture is worn (GroundArt.paths_of): one that anything else shows as well is left.
         nodes = [node for node in re.split(r"\n(?=\[)", text) if f'ExtResource("{at}")' in node]
@@ -109,6 +118,34 @@ def rewritten(text: str, root: Path, off: tuple[str, ...]) -> str:
     return counted(head[0].rstrip("\n") + "\n\n" + "\n".join(made) + "\n" + head[1])
 
 
+def colours_of(path: Path) -> list[int]:
+    """The commonest colours of the pixels that show of the picture `path`, as RoomBase.sample_floor counts them."""
+    from ground_shape import read_png
+    counts: dict[int, int] = {}
+    for (r, g, b, a), many in Counter(struct.iter_unpack("4B", read_png(path.read_bytes())[2])).items():
+        if a >= 128:
+            rgba = r << 24 | g << 16 | b << 8 | 0xFF
+            counts[rgba] = counts.get(rgba, 0) + many
+    top = sorted(counts, key=lambda rgba: -counts[rgba])[:SHADES]
+    return [rgba for rgba in top if counts[rgba] >= counts[top[0]] * LEAST_SHARE]
+
+
+def coloured(text: str, root: Path) -> str:
+    """`text` with the colours of its floor beside it, where that is a near picture."""
+    def said(found: re.Match[str]) -> str:
+        block = re.search(r'^\[sub_resource type="AtlasTexture" id="%s"\]\n(?:[^\n]+\n)*?path = "res://([^"\n]+)"' % re.escape(found[2]), text, re.M)
+        if block is None:
+            return found[0]
+        return f"{found[1]}{COLOURS} = {colours_of(root / block[1])}\n"
+    return FLOOR.sub(said, text, count=1)
+
+
+def lacks_colours(text: str) -> bool:
+    """Whether `text`'s floor is a near picture with no colours beside it."""
+    found = FLOOR.search(text)
+    return found is not None and COLOURS not in found[0]
+
+
 def counted(scene: str) -> str:
     """`scene` with its header, where it says how many resources it has, right (as the editor writes it)."""
     many = len(re.findall(r"^\[(?:ext|sub)_resource ", scene, re.M)) + 1
@@ -130,11 +167,14 @@ def main(args: list[str]) -> int:
             for _, path, wide, tall in held(text, ROOT, off):
                 bad += 1
                 print(f"{scene.relative_to(ROOT)}: holds {path} ({wide * tall * 4 / 1e6:.1f} MB) in every run: python3 tools/near_pictures.py")
+            if lacks_colours(text):
+                bad += 1
+                print(f"{scene.relative_to(ROOT)}: its floor's colours are not said: python3 tools/near_pictures.py")
             if resized(text, ROOT) != text:
                 bad += 1
                 print(f"{scene.relative_to(ROOT)}: a near picture's region is not its file's size: python3 tools/near_pictures.py")
         else:
-            new = rewritten(text, ROOT, off)
+            new = coloured(rewritten(text, ROOT, off), ROOT)
             if new != text:
                 scene.write_text(new)
                 print(scene.relative_to(ROOT))

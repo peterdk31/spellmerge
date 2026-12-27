@@ -18,6 +18,14 @@ const float LEANS = 0.75;
 
 varying flat vec4 glow_view;
 
+// How a picture on a shared page is lit, by where its region begins: 0 a thing, 1 a creature, 2 its own colours
+// (core/base/texture_page.gd, `Lit` and MARK; a frame that begins elsewhere in a texel is a thing's).
+const float MARK = 512.0;
+float page_lit(vec4 part, vec2 texel) {
+	float told = floor(fract(part.x / texel.x + 0.5 / MARK) * MARK);
+	return told < 2.5 ? told : 0.0;
+}
+
 #define LIT_BODY_VERTEX(number) { \
 	BODY_SHADE_VERTEX(number) \
 	glow_view = glow_view_of(CANVAS_MATRIX, SCREEN_MATRIX); \
@@ -46,7 +54,9 @@ float within(vec2 uv, vec4 part) {
 		vec2 falls = vec2(wy.x * uy.y - wy.y * ux.y, wy.y * ux.x - wy.x * uy.x) / (abs(turn) > 1.0e-14 ? turn : 1.0); \
 		vec2 low = REGION_RECT.xy + step(vec2(0.0), falls) * abs(REGION_RECT.zw); \
 		float foot = at_world.y + dot(falls, low - UV); \
-		left = body_shade_left(at_world, shade_stands.z > 0.5 ? shade_stands.y : foot, int(shade_stands.z + 0.5)); \
+		/* (A thing on a shared page stands where it is drawn, whatever body its vertices found.) */ \
+		vec3 stands = body > 0.5 ? shade_stands : vec3(0.0); \
+		left = body_shade_left(at_world, stands.z > 0.5 ? stands.y : foot, int(stands.z + 0.5)); \
 		/* The floor a pixel is lit from: at its foot, and the higher up it is, the farther behind. */ \
 		float up = foot - at_world.y; \
 		vec2 cell = glow_cell(glow_view, vec2(at_world.x, foot - max(up, 0.0) * LEANS)); \

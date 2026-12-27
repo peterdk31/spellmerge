@@ -28,6 +28,17 @@ extends RefCounted
 ## a place that lacks it (a prop or a foe met where nothing says it may be), a texture comes from the
 ## first place that has it: the same pixels, at worst a draw call more. On no page it is itself.
 
+## **How the spells light a picture is told by its region** (`lit_as`; 2026-12-27): a thing, a creature (softer) or its own
+## colours whatever shines (a face's). One shader draws them all (gameplay/feel/lit_body.gdshader) and must be told which,
+## for a material for each would break a batch wherever a face lies over its body or a foe stands by a pillar. So a shared
+## region begins MARK of a texel to the right for each step of `Lit`: too little to move a pixel, and read exactly on the web, whose
+## renderer is the one that needs it (`LitBodies.can_read_pages`).
+
+## How the spells light a picture on a shared page.
+enum Lit { THING, CREATURE, OWN_COLOURS }
+## Texels a region is moved for each step of `Lit` (lit_body.gdshaderinc's `MARK`).
+const MARK: float = 1.0 / 512.0
+
 ## Clear pixels between two textures on a page, so a scaled draw's edge never reads its neighbour.
 const GAP: int = 2
 
@@ -60,6 +71,8 @@ static var _shared_regions: Dictionary[StringName, Dictionary] = {}
 ## The shared pages made, all places' (for tests and the census), and each one's place.
 static var shared_pages: Array[Texture2D] = []
 static var _place_of_page: Dictionary[Texture2D, StringName] = {}
+## How each shared region is lit.
+static var _lit: Dictionary[Texture2D, int] = {}
 ## By place: the tinted copies on its page, by their texture and then by the tint (`tinted_of`).
 static var _tinted: Dictionary[StringName, Dictionary] = {}
 
@@ -121,6 +134,11 @@ static func _tint_in(place: StringName, source: Texture2D, tint: Color) -> Textu
 	return by_tint.get(tint, null) as Texture2D
 
 
+## How the spells light `region`, as it tells the shader itself (`Lit`; -1: it is on no shared page).
+static func lit_as(region: Texture2D) -> int:
+	return _lit.get(region, -1)
+
+
 ## The place whose shared page `region` is on (ANYWHERE: none's).
 static func place_of(region: Texture2D) -> StringName:
 	var atlas := region as AtlasTexture
@@ -171,6 +189,7 @@ static func forget_shared() -> void:
 		for region: AtlasTexture in by_source.values():
 			_source.erase(region)
 	_shared_regions.clear()
+	_lit.clear()
 	for page: Texture2D in shared_pages:
 		_images.erase(page)
 	shared_pages.clear()
@@ -346,6 +365,10 @@ class SharedBuild:
 	## The tint each texture is put on with (white: its own pixels), and each texture's source (a
 	## tinted copy's untinted texture).
 	var _tints: Array[Color] = []
+	## How the spells light each texture (`Lit`): OWN_COLOURS where a script says so (`PAGE_OWN_COLOURS`), CREATURE where
+	## only foes hold it (wherever they were met: a room's own foes come with the room), else THING.
+	var _lit_as: Dictionary[Texture2D, int] = {}
+	var _in_foe: bool = false
 	var _seen: Dictionary = {}
 	var _images: Array[Image] = []
 	## Textures on no page whose pixels are kept all the same (`keep`), and how many of them are.
@@ -394,9 +417,12 @@ class SharedBuild:
 					var value: Variant = state.get_node_property_value(node, at)
 					if value is Script:
 						# Its texture constants (a face's sheets), not what else it preloads.
-						for constant: Variant in (value as Script).get_script_constant_map().values():
+						var constants: Dictionary = (value as Script).get_script_constant_map()
+						for constant: Variant in constants.values():
 							if constant is Texture2D:
 								_take(constant as Texture2D)
+						for name: StringName in constants.get(&"PAGE_OWN_COLOURS", []):
+							_lit_as[constants[name] as Texture2D] = Lit.OWN_COLOURS
 					else:
 						gather(value)
 				_scene_tints(state, node)
@@ -407,9 +433,12 @@ class SharedBuild:
 			if _seen.has(what):
 				return
 			_seen[what] = true
+			var was_in_foe: bool = _in_foe
+			_in_foe = what is EnemyBase or (_in_foe and not what is PropBase)
 			for property: Dictionary in (what as Resource).get_property_list():
 				if int(property.usage) & PROPERTY_USAGE_STORAGE and property.name != "script":
 					gather((what as Resource).get(property.name))
+			_in_foe = was_in_foe
 
 	## Every imported picture of `what` (as `gather` finds them; not a frame cut from one, an `AtlasTexture`) is
 	## kept in memory (`kept_image_of`) though it goes on no page: a boss's, a wizard's staff's, measured and
@@ -440,6 +469,8 @@ class SharedBuild:
 			_numbers[key] = _textures.size()
 			_textures.append(texture)
 			_tints.append(tint_by)
+		if _lit_as.get(texture, Lit.CREATURE) == Lit.CREATURE:
+			_lit_as[texture] = Lit.CREATURE if _in_foe else Lit.THING
 		var number: int = _numbers[key]
 		_pictures[_place][number] = mini(_rank, _pictures[_place].get(number, _rank))
 
@@ -568,7 +599,9 @@ class SharedBuild:
 			var source: Texture2D = _textures[order[k]]
 			var region := AtlasTexture.new()
 			region.atlas = pages[spots[k].x]
-			region.region = Rect2(Vector2(spots[k].y, spots[k].z), source.get_size())
+			var lit: int = _lit_as[source]
+			region.region = Rect2(Vector2(spots[k].y + lit * MARK, spots[k].z), source.get_size())
+			TexturePage._lit[region] = lit
 			ArtDetail.mark(region, ArtDetail.of(source))
 			TexturePage._source[region] = source
 			var tint_by: Color = _tints[order[k]]

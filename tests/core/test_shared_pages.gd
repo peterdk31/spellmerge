@@ -374,3 +374,24 @@ func test_a_foe_s_eyes_are_its_tinted_copy_with_a_white_modulate() -> void:
 	check(sprite.texture != eyes and sprite.modulate == Color.RED, "lifted over the dark: the sheet, modulated")
 	face.lower_eyes()
 	check(sprite.texture == eyes and sprite.modulate == Color.WHITE, "lowered: the tinted copy again")
+
+
+## A region tells how the spells light it (`TexturePage.Lit`), and the shader reads it off where the region begins: one
+## material for bodies, props and faces is what keeps a crowd in few draw calls (2026-12-27). A room's own foes, met with
+## the room, are foes too.
+func test_a_region_tells_how_the_spells_light_it() -> void:
+	var imp: Actor = _world.imp()
+	check_equal(TexturePage.lit_as((imp.get_node(^"Face") as Face).layer_textures()[0]), TexturePage.Lit.OWN_COLOURS, "eyes keep their colours")
+	check_equal(TexturePage.lit_as(TexturePage.shared_of(Pillar.looks[0].layers[0].texture)), TexturePage.Lit.THING, "a pillar")
+	check_equal(TexturePage.lit_as(Face.EYES_SHEET), -1, "on no page: nothing told")
+	var foes: int = 0
+	for place: StringName in TexturePage.shared_places():
+		check_equal(TexturePage.lit_as(TexturePage.shared_of(Face.BROWS_SHEET, place)), TexturePage.Lit.OWN_COLOURS, "%s: brows too" % place)
+		for source: Texture2D in TexturePage._shared_regions[place]:
+			var region := TexturePage._shared_regions[place][source] as AtlasTexture
+			var lit: int = TexturePage.lit_as(region)
+			if source.resource_path.begins_with("res://content/enemies/"):
+				foes += 1
+				check_equal(lit, TexturePage.Lit.CREATURE, "%s: %s" % [place, source.resource_path])
+			check_equal(roundi(fposmod(region.region.position.x, 1.0) / TexturePage.MARK), lit, "read off the region")
+	check(foes > 100, "the foes' art (%d)" % foes)

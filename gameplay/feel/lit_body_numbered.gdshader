@@ -16,5 +16,8 @@ void vertex() {
 }
 
 void fragment() {
-	LIT_BODY(1.0)
+	// (Its eyes, on a shared page, keep their own colours.)
+	if (page_lit(REGION_RECT, TEXTURE_PIXEL_SIZE) < 1.5) {
+		LIT_BODY(1.0)
+	}
 }

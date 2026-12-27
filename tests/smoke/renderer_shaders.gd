@@ -62,6 +62,9 @@ const BEAM_SIZE: float = 6.5536
 const BEAM_REST_WIDTH: float = 16.0
 const BEAM_WIDTH_SLACK: float = 0.06
 const BEAM_STEP_SLACK: int = 2
+## The shared pages' marks (`_check_page_marks`).
+const PAGE_PROBE: Shader = preload("res://tests/smoke/page_lit_probe.gdshader")
+const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 ## The cracks (`_check_cracks`): the crack tree alone (crack_probe.gdshader, an art pixel a pixel), at
 ## the reaches (world px) a Hammer's quake and the crack mark it leaves have (3.2 its size, in whole
 ## zoom steps of 8) at a plain hammer's size (6), two Bigger's (14) and four Bigger's (36), with the
@@ -101,6 +104,7 @@ func _initialize() -> void:
 	await _check_field(failed, method, true)
 	await _check_beams(failed, method)
 	await _check_cracks(failed, method)
+	await _check_page_marks(failed, method)
 	await _check_text(failed, method, "the game's font", PixelFont.font(), PixelFont.SHEET, PixelFont.METRICS.data, int(PixelFont.METRICS.data["detail"]))
 	await _check_text(failed, method, "the thin font", ThinFont.font(), ThinFont.SHEET, ThinFont.METRICS.data, 1)
 	var feel_node: Node = root.get_node_or_null("Feel")
@@ -258,6 +262,47 @@ func _check_cracks(failed: Array[String], method: String) -> void:
 	for n in range(1, crossings.size()):
 		if crossings[n] <= crossings[n - 1]:
 			failed.append("the crack has no more lines at %.0f px round than at %.0f (%s) with %s" % [CRACK_SIZES[n], CRACK_SIZES[n - 1], crossings, method])
+
+
+## How a picture on a shared page is lit is read off where its region begins (`TexturePage.Lit`), wherever on the page, with
+## the renderer it is asked of (`LitBodies.can_read_pages`); the other rounds a region and has a paint for each kind.
+func _check_page_marks(failed: Array[String], method: String) -> void:
+	if not LitBodiesScript.can_read_pages():
+		print("RENDERER SHADERS: the shared pages' marks are not asked for with %s" % method)
+		return
+	var side: int = TexturePage.SHARED_SIDE
+	var page := ImageTexture.create_from_image(Image.create_empty(side, 64, false, Image.FORMAT_RGBA8))
+	var view := SubViewport.new()
+	view.size = Vector2i(48, 48)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var probe := ShaderMaterial.new()
+	probe.shader = PAGE_PROBE
+	var places: Array[int] = [0, 3, 1021, side - 16]
+	for lit in 3:
+		for n in places.size():
+			var region := AtlasTexture.new()
+			region.atlas = page
+			region.region = Rect2(places[n] + lit * TexturePage.MARK, 8.0, 16.0, 16.0)
+			var sprite := Sprite2D.new()
+			sprite.centered = false
+			sprite.texture = region
+			sprite.flip_h = n % 2 == 1
+			sprite.material = probe
+			sprite.scale = Vector2(0.5, 0.5)
+			sprite.position = Vector2(n * 12, lit * 12)
+			view.add_child(sprite)
+	for frame in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var drawn: Image = view.get_texture().get_image()
+	for lit in 3:
+		for n in places.size():
+			var read: int = roundi(drawn.get_pixel(n * 12 + 4, lit * 12 + 4).r * 4.0) - 1
+			if read != lit:
+				failed.append("a region at %d marked %d is read as %d with %s" % [places[n], lit, read, method])
+	print("RENDERER SHADERS: the shared pages' marks")
+	view.queue_free()
 
 
 ## The crack tree `reach` art pixels round, with the crack mark's main cracks and roughness, drawn

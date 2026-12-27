@@ -4,6 +4,7 @@ extends "res://tests/support/suite.gd"
 ## lit, its eyes, warnings and drawn shadows are not, and nothing is left behind with "Dynamic lighting" off.
 
 const Fixture := preload("res://tests/gameplay/actor/actor_fixture.gd")
+const SharedPageTask := preload("res://core/loading/shared_page_task.gd")
 const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RoomLightsScript := preload("res://gameplay/feel/room_lights.gd")
@@ -152,3 +153,48 @@ func test_a_beam_lights_as_far_as_it_is_drawn() -> void:
 	glow.new_world()
 	check_equal(glow.lights.source[0], GlowScript.NONE, "another world begins dark")
 	glow.let_go()
+
+
+## A body, the parts that draw with its material and its face wear one paint where the shared page tells how each is lit:
+## a paint for each was a draw call wherever two overlapped (2026-12-27: 25 a frame in the castle's Kitchen).
+func test_what_is_on_a_shared_page_wears_one_paint() -> void:
+	SharedPageTask.built = false
+	SharedPageTask.build_now(root)
+	_lit.reads_pages = true
+	var place: StringName = TexturePage.shared_places()[0]
+	var foe: Texture2D = TexturePage.shared_of(load("res://content/enemies/ember_imp/rod@2x.png") as Texture2D, place)
+	check_equal(TexturePage.lit_as(foe), TexturePage.Lit.CREATURE, "on the page")
+	var body: Actor = _world.actor(Vector2(100.0, 100.0), [&"mover"])
+	var holder: Sprite2D = _sprite(body)
+	var part: Sprite2D = _sprite(holder)
+	part.use_parent_material = true
+	part.texture = foe
+	var other: Sprite2D = _sprite(body)
+	var stray: Sprite2D = _sprite(other)
+	stray.use_parent_material = true
+	stray.texture = Face.EYES_SHEET
+	var face := Face.new()
+	body.add_child(face)
+	var eyes: Sprite2D = _sprite(face)
+	eyes.texture = TexturePage.shared_of(Face.EYES_SHEET, place)
+	_step()
+	check_equal(holder.get_meta(LitArt.META), LitBodiesScript.PAGED, "a body for its parts")
+	check_equal(eyes.get_meta(LitArt.META), LitBodiesScript.PAGED, "its eyes the same")
+	check_equal(other.get_meta(LitArt.META), LitBodiesScript.CREATURE, "with a part on no page: a creature's")
+	_lit.numbered = true
+	_step(LitBodiesScript.LOOK_AGAIN * 2 + 1)
+	check(holder.get_meta(LitArt.META) == LitBodiesScript.NUMBERED and eyes.get_meta(LitArt.META) == LitBodiesScript.NUMBERED, "with its number, its eyes too")
+	_lit.numbered = false
+	_lit.reads_pages = false
+	_step(LitBodiesScript.LOOK_AGAIN * 2 + 1)
+	check(holder.get_meta(LitArt.META) == LitBodiesScript.CREATURE and not eyes.has_meta(LitArt.META), "the desktop's: as with no page")
+	_lit.reads_pages = true
+	_step(LitBodiesScript.LOOK_AGAIN * 2 + 1)
+	check(holder.get_meta(LitArt.META) == LitBodiesScript.PAGED and eyes.has_meta(LitArt.META), "one paint again")
+	part.texture = Face.EYES_SHEET
+	eyes.texture = Face.EYES_SHEET
+	_step(LitBodiesScript.LOOK_AGAIN * 2 + 1)
+	check_equal(holder.get_meta(LitArt.META), LitBodiesScript.CREATURE, "off the page: a creature's again")
+	check(not eyes.has_meta(LitArt.META), "and the eyes are left out")
+	TexturePage.forget_shared()
+	SharedPageTask.built = false

@@ -6,12 +6,21 @@
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/staff_barrel@2x.png" id="art_staff_barrel"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/oar_flag@2x.png" id="art_oar_flag"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="art_dune_c"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/boat@2x.png" id="art_boat"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/wrecks/oars@2x.png" id="art_oars"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop_stand_in"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_art_dune_c"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_c@2x.png"
+region = Rect2(0, 0, 416, 192)
+
+[sub_resource type="AtlasTexture" id="near_art_boat"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/wrecks/boat@2x.png"
+region = Rect2(0, 0, 728, 400)
 
 [node name="ShoreShop" type="Node2D"]
 
@@ -43,19 +52,19 @@ z_index = -2
 texture_filter = 1
 position = Vector2(300, 66)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_dune_c")
+texture = SubResource("near_art_dune_c")
 
 [node name="DuneC2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(136, 252)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_dune_c")
+texture = SubResource("near_art_dune_c")
 
 [node name="Boat1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(224, 160)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_boat")
+texture = SubResource("near_art_boat")
 
 [node name="Oars1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

@@ -8,8 +8,13 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="rz_zone"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/medallion@2x.png" id="cl_medallion"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_full@2x.png" id="cn_rack_full"]
-[ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/rack_full_light@2x.png" id="cn_rack_full_light"]
 [ext_resource type="Texture2D" path="res://art/grounds/crypt_floor/wall_ruin@2x.png" id="cn_wall_ruin"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_cn_rack_full_light"]
+script = ExtResource("near_picture")
+path = "res://art/grounds/crypt_floor/rack_full_light@2x.png"
+region = Rect2(0, 0, 264, 400)
 
 [node name="CryptTreasureB" type="Node2D"]
 
@@ -45,7 +50,7 @@ z_index = -2
 texture_filter = 1
 position = Vector2(100, 148)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("cn_rack_full_light")
+texture = SubResource("near_cn_rack_full_light")
 
 [node name="RackLight1" type="Marker2D" parent="." groups=["light_spot", "north_side"]]
 position = Vector2(100, 30)

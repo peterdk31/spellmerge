@@ -44,6 +44,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ground_shape as gs  # noqa: E402
+import near_pictures  # noqa: E402
 
 ROOMS = gs.ROOT / "content/rooms/graveyard"
 DUSK = ROOMS / "dusk"
@@ -235,19 +236,15 @@ class Laid:
             at = lying.end()
             scene = scene[: lying.start()] + block + scene[lying.start():]
             at, block = at + len(block), ""
-        return counted(scene[:at] + block + "".join(text + "\n" for text in self.floor) + scene[at:])
-
-
-def counted(scene: str) -> str:
-    """`scene` with its header saying how many resources it has, as the editor writes it."""
-    many = len(re.findall(r"^\[(?:ext|sub)_resource ", scene, re.M)) + 1
-    return re.sub(r"(?<=load_steps=)\d+", str(many), scene, count=1)
+        scene = scene[:at] + block + "".join(text + "\n" for text in self.floor) + scene[at:]
+        # Its large pictures are loaded only near a view.
+        return near_pictures.counted(near_pictures.rewritten(scene, gs.ROOT, near_pictures.off_the_pages(gs.ROOT)))
 
 
 def stripped(scene: str) -> str:
     """`scene` without what this tool laid in it."""
     scene = re.sub(r'^\[ext_resource [^\n]*id="dusk_\w+"\]\n', "", scene, flags=re.M)
-    scene = re.sub(r'^\[sub_resource type="AtlasTexture" id="dusk_\w+"\]\n(?:.+\n)*\n', "", scene, flags=re.M)
+    scene = re.sub(r'^\[sub_resource type="AtlasTexture" id="(?:near_)?dusk_\w+"\]\n(?:.+\n)*\n', "", scene, flags=re.M)
     return re.sub(r'^\[node name="(?:Behind(?:Giant)?" type="Sprite2D" parent="\."|Piece\d+" type="Sprite2D" parent="Behind"|(?:Light|Sun)" type="Marker2D" parent="Behind"|(?:Dusk|Lift)\d+" type="Sprite2D" parent="Lying")[^\n]*\n(?:.+\n)*\n', "", scene, flags=re.M)
 
 

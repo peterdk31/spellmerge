@@ -7,6 +7,8 @@ extends "res://tests/support/screenshot.gd"
 ## instead.
 
 const ActorSeats := preload("res://tests/support/actor_seats.gd")
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const ROOM := preload("res://content/rooms/crypt/arena_01.tscn")
 const CUES: Array[StringName] = [&"heal", &"revive", &"shield_block", &"rune_burst", &"blast"]
 const MIDDLE := Vector2(320.0, 200.0)
@@ -23,6 +25,7 @@ func take() -> void:
 		return
 	ActorSeats.seat_wizards(actors)
 	var room: Node = ROOM.instantiate()
+	GroundArtScript.wear_now(room, root.get_node("Registry") as RegistryScript, true)
 	root.add_child(room)
 	feel.set("drive_engine", false)
 	feel.call("set_spell_light", true)

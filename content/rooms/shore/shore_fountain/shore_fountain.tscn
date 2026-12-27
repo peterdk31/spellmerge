@@ -4,8 +4,6 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/dune_c@2x.png" id="art_dune_c"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/places/shell_ring@2x.png" id="art_shell_ring"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/wrack_b@2x.png" id="art_wrack_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/pool_c@2x.png" id="art_pool_c"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="art_tuft_c"]
@@ -14,6 +12,17 @@
 [ext_resource type="Resource" path="res://content/props/driftwood/driftwood.tres" id="driftwood"]
 [ext_resource type="Resource" path="res://content/props/shells/shells.tres" id="shells"]
 [ext_resource type="Resource" path="res://content/props/beach_rock/beach_rock.tres" id="beach_rock"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_art_dune_c"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/dune_c@2x.png"
+region = Rect2(0, 0, 416, 192)
+
+[sub_resource type="AtlasTexture" id="near_art_shell_ring"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/places/shell_ring@2x.png"
+region = Rect2(0, 0, 496, 416)
 
 [node name="ShoreFountain" type="Node2D"]
 
@@ -28,13 +37,13 @@ z_index = -2
 texture_filter = 1
 position = Vector2(140, 74)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_dune_c")
+texture = SubResource("near_art_dune_c")
 
 [node name="ShellRing1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(224, 184)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("art_shell_ring")
+texture = SubResource("near_art_shell_ring")
 
 [node name="WrackB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

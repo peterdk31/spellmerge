@@ -2,14 +2,14 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
-## 2026-12-27: A run's start on the web stands still half as long
+## 2026-12-27: A run's start on the web stands still for less long
 
 Behind the loading screen a run's start froze the web's picture for 4 to 6 s: the main thread waited for the next world, begun only as the party departed (a world of four places takes 2 to 6 s there, the rise gives 1.3), and `LightBlockers.standing` asked each of some 3,800 walls of every other.
 
 - **The world is made from the moment the hub stands** (`WorldAhead`), again when the run, the party or the hub's meta changes, on one worker. It is taken only for the very same run, as before, so no result changes.
 - **The walls are sorted by place**: 8 ms where it took 450 (desktop), the same walls.
 
-The web build, two loads each: the longest frame of hub to run 6.1 and 3.7 s before, 3.3 and 3.1 s after; the whole load 10.7 and 9.1 s before, 7.4 and 7.2 s after. The hub's frames while a world is made: 17 ms at the most. What is left of the frame is the world laid, put in the tree and its first room entered.
+The web build with its drawing left out, loads in turn, before and after. On a quiet machine (two each) the longest frame of hub to run was 6.1 and 3.7 s, now 3.3 and 3.1 s, and the whole load 10.7 and 9.1 s, now 7.4 and 7.2 s. On a slower one (three each, the medians) the frame was 10.3 s, now 5.9 s, and the load 19.4 s, now 14.3 s. The hub's worst frame in the five seconds while a world is made: 17 to 42 ms before, 17 to 29 ms after. A party that departs sooner than the world is made still waits for the rest. What is left of the frame is the world laid, put in the tree and its first room entered.
 
 ## 2026-12-26: The web's four workers are never all taken
 

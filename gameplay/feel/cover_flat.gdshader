@@ -19,7 +19,7 @@ shader_type canvas_item;
 // **Looks** (`look_*`): a state's look is a material's shades in the way of its surface (CoverState.FlatSurface, the
 // liquids of liquid.gdshaderinc): WATER clear, with rings where something touched it (`rings`); ICE a raised
 // sheet, cracks and a shine that widens where the spell light is on it; STEAM water with wisps rising as it goes;
-// OIL heavy and black, its shine in the light near it; FIRE that oil between low flames that stand up from it;
+// OIL heavy and black, its shine in the light near it; FIRE that oil between flames that stand up from it;
 // SCORCH soot, its edge crumbling, with embers that wink out; PLAIN its base and glints. A look whose spark has the
 // alpha 1 crackles with it (live water).
 //
@@ -32,7 +32,7 @@ shader_type canvas_item;
 //
 // `shimmer` off (the effects' Low row) holds everything still. **Trace** (`traces`, its alpha the seconds): a cell
 // undrawn now whose last state leaves a mark (dried water's damp, steam's scorch) shows a sparse speckle of
-// it in the same round shape, thinning away in 4 steps.
+// it in the round shape of what lay there, thinning away in 4 steps.
 
 #include "res://gameplay/feel/light_views.gdshaderinc"
 #include "res://gameplay/feel/liquid.gdshaderinc"
@@ -425,7 +425,8 @@ float cooled(int look, vec4 texel) {
 	return own >= 0 && int(look_shade[own].a + 0.5) == LIQUID_FIRE ? 0.0 : 99.0;
 }
 
-// Look `look` at a place `down` px in from its bank, which `faces` there; `age` since its cell began to show its state.
+// Look `look` at a place `down` px in from its bank, which `faces` there; `age` since it burned (`cooled`; soot alone
+// asks).
 // Alpha 0: nothing of it there.
 vec4 surface(int look, vec2 p, ivec2 px, float down, float faces, float age, vec2 world, int d) {
 	int kind = int(look_shade[look].a + 0.5);

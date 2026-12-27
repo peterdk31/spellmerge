@@ -26,7 +26,7 @@ render_mode blend_premul_alpha;
 //
 // Its liquid is one of the game's (liquid.gdshaderinc), worked out in world space so it runs on across merged pools,
 // each infusion told by how it lies and moves as well as by its colour: water with its bright rim, oil black and
-// heavy, fire that oil under low flames, what mends lit from below with bubbles rising; its other infusions run in its
+// heavy, fire that oil under its flames, what mends lit from below with bubbles rising; its other infusions run in its
 // light (`others_light`). It is spat out of the staff (its card's `shown_cue`, `pool_throw`: blobs of it and
 // its spell's motes flying out as far as it lies) and lies there once they land, ARRIVE seconds
 // on. It splashes in while it is new (it overshoots and settles; the drops it throws are
@@ -356,7 +356,13 @@ vec4 pool_flames(vec2 q, float recede) {
 	// As the floor's: the tallest stand near the bank.
 	float tall = smoothstep(0.5, 4.0, in_from) * mix(1.0, 0.72, smoothstep(8.0, 16.0, in_from));
 	float heat = liquid_flame(q, foot, tall, sim_time);
-	return heat < 0.5 ? vec4(0.0) : cover(flame_shade(heat, others_light(foot.xy, palette_turn(pal, 0, 1, mid)), palette_turn(pal, 0, 2, hi), SPARK_LIGHT), 1.0);
+	// Each fire's tips keep one of its other infusions.
+	float others = palette_count(pal) - 1.0;
+	vec3 tips = palette_turn(pal, 0, 1, mid);
+	if (others > 0.5) {
+		tips = palette_turn(pal, 1 + int(min(floor(foot.w * others), others - 1.0)), 2, tips);
+	}
+	return heat < 0.5 ? vec4(0.0) : cover(flame_shade(heat, tips, palette_turn(pal, 0, 2, hi), SPARK_LIGHT), 1.0);
 }
 
 vec4 body_look() {

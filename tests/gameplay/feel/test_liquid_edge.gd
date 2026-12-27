@@ -93,7 +93,7 @@ func test_a_middle_is_drawn_as_its_cell_is() -> void:
 
 
 ## The outline says where lightning and fire run, from a cell to the four beside it (gameplay/cover/cover.gd): two cells
-## side by side are always joined, two that touch only at a corner never, whatever lies round them.
+## side by side are always joined where they meet, two that touch only at a corner never, whatever lies round them.
 func test_only_cells_side_by_side_are_joined() -> void:
 	var level: float = _constant("LEVEL")
 	var wander: float = _constant("WANDER")
@@ -107,7 +107,7 @@ func test_only_cells_side_by_side_are_joined() -> void:
 		var over: bool = pattern & 8 != 0
 		var across: bool = pattern & 128 != 0
 		if own == across and beside == over and own != beside:
-			# At the corner, and a little way to each side of it, toward the two bare cells.
+			# At the corner, and a little way off it into a bare cell (the drawn cells' patterns ask at the corner alone).
 			for step in 7:
 				var by: float = (float(step) - 3.0) / 3.0 * 0.1
 				var at: Vector2 = Vector2(0.5 + by, 0.5 - by) if own else Vector2(0.5 + by, 0.5 + by)
@@ -134,6 +134,8 @@ func _lies(pattern: int, at: Vector2) -> float:
 
 
 func test_the_shader_and_its_script_agree() -> void:
+	var highest: RegExMatch = RegEx.create_from_string("LIQUID_FLAME_MOST = ([0-9.]+);").search((load("res://gameplay/feel/liquid.gdshaderinc") as ShaderInclude).code)
+	check(highest != null and highest.get_string(1).to_float() <= _constant("CELL"), "no flame reaches past the cells FLAMES marks")
 	check_equal(int(_constant("STATES")), CoverFlatScript.STATES, "states")
 	check_equal(int(_constant("LOOKS")), CoverFlatScript.LOOKS, "looks")
 	check_equal(int(_constant("MIXED")), CoverFlatScript.MIXED, "mixed")

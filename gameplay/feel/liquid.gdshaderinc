@@ -273,8 +273,9 @@ const vec2 LIQUID_FLAME = vec2(22.0, 25.0);
 const vec2 LIQUID_FLAME_ROOM = vec2(11.6, 17.0);
 const float LIQUID_FLAME_HIGH = 14.6;
 const float LIQUID_FLAME_ROUND = 2.2;
-// The highest any stands (px): a big one's.
-const float LIQUID_FLAME_MOST = 21.5;
+// The highest any stands (px): a cell of the floor, whose flames are looked for a cell up and no more
+// (cover_flat.gd, `FLAMES`). A big one grows wide instead.
+const float LIQUID_FLAME_MOST = 16.0;
 
 // A smooth wave, 0 to 1 and back in one turn of `x`: a sine's look for a few steps (a flame is asked for at every pixel of a
 // fire).
@@ -325,7 +326,8 @@ float liquid_flame(vec2 p, vec4 foot, float tall, float t) {
 	vec3 life = liquid_waves(t * (0.13 + 0.12 * owns) + owns.yzx * 9.0);
 	vec3 beat = liquid_waves(t * (0.9 + 0.7 * owns) + owns.zxy * 5.0);
 	float grown = clamp(0.5 * (slow.x + slow.y) + 0.95 * own, 0.22, 1.0);
-	vec3 high = LIQUID_FLAME_HIGH * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.2 + 0.5 * owns.y, 0.2 + 0.5 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
+	float highest = min(LIQUID_FLAME_HIGH, LIQUID_FLAME_MOST / foot.z);
+	vec3 high = highest * tall * grown * vec3(0.75 + 0.25 * owns.x, 0.2 + 0.5 * owns.y, 0.2 + 0.5 * owns.z) * (0.6 + 0.4 * life) * (0.82 + 0.18 * beat);
 	float over = max(rise, 0.0);
 	float bend = (4.4 * slow.z - 1.6) * over * over / (LIQUID_FLAME_HIGH * LIQUID_FLAME_HIGH);
 	float x = at.x - (owns.y - 0.5) - bend;

@@ -47,9 +47,8 @@ const LOOK_UNIFORMS: Array[StringName] = [&"look_shade", &"look_base", &"look_li
 ## Art pixels a world pixel of the look (ArtDetail, core/display/art_detail.gd): the shader works its
 ## shapes out at this detail, 64 px a 32-unit cell (the floor's look, ART0's 2x detail).
 const DETAIL: int = ArtDetail.DETAIL
-## The chamfer distance's corner step and the start of a drawn cell's distance.
+## The chamfer distance's corner step.
 const SQRT2: float = 1.41421356
-const FAR: float = 1.0e6
 ## A neighbour's offset by its bit in a cell's mask (the shader's NB_*): left, right, up, down, then
 ## up-left, up-right, down-left, down-right.
 const NEIGHBOURS: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]
@@ -107,10 +106,13 @@ var _box_moved: bool = false
 ## Whether the rest state leaves a mark (its trace drawn: a cell never written shows it from the lay).
 var _rest_trace: bool = false
 var _depth: PackedFloat32Array = PackedFloat32Array()
-var _stack: PackedInt32Array = PackedInt32Array()
 var _seen: PackedByteArray = PackedByteArray()
-## The cells whose state changed since the depths were last worked out, and which states grow or shrink.
+## The cells of the motion being worked out (`_gather`).
+var _motion: PackedInt32Array = PackedInt32Array()
+## The cells whose state changed since the depths were last worked out (each once: `_fresh`), and which states grow or
+## shrink.
 var _fresh: PackedByteArray = PackedByteArray()
+var _fresh_cells: PackedInt32Array = PackedInt32Array()
 var _moving: PackedByteArray = PackedByteArray()
 var _shrinking: PackedByteArray = PackedByteArray()
 ## Each state's glow (0: none) and its colour, from its kind's data.
@@ -161,10 +163,11 @@ func lay(laid: CoverLayout, kind_index: int, now: float) -> void:
 	_is_stale.fill(0)
 	_water_cells = 0
 	_depth.resize(cells)
-	_stack.resize(cells)
 	_seen.resize(cells)
+	_seen.fill(0)
 	_fresh.resize(cells)
 	_fresh.fill(0)
+	_fresh_cells.resize(0)
 	_depths = Image.create_empty(_columns, rows, false, Image.FORMAT_RGF)
 	_glowing.resize(0)
 	_glowing_at.resize(cells)
@@ -309,7 +312,9 @@ func show_cell(cell: int, columns: int, state: int, now: float) -> void:
 	_was[cell] = was
 	_state[cell] = state
 	_since[cell] = now
-	_fresh[cell] = 1
+	if _fresh[cell] == 0:
+		_fresh[cell] = 1
+		_fresh_cells.append(cell)
 	if _is_open(state) != _is_open(was):
 		_open.change(cell, _is_open(state))
 	if _is_moving(state):
@@ -408,71 +413,77 @@ func _refresh() -> void:
 ## that began the same state at the same moment (the same Feel clock: one touch, or a lake that dries
 ## at once), so new water at a puddle's edge, a patch of steam in a lake or a ring that dries first is
 ## each its own shape. The distance is a two-pass chamfer (1 a side, SQRT2 a corner) to the nearest cell
-## not of its motion (the grid's outside too), less half a cell; each motion flooded for its most, then
-## again to write it. A cell's values are written once, as its motion begins, and held until it ends,
+## not of its motion (the grid's outside too), less half a cell. Only the cells of the motions that began
+## are worked out: on a burning floor a few cells begin one every frame, and the whole room's grid was
+## swept for them. A cell's values are written once, as its motion begins, and held until it ends,
 ## so a change nearby never moves a front already playing. Runs only on a frame when a motion began;
-## allocates nothing (its lists are made at `lay`).
+## allocates nothing once its lists have grown.
 func _work_depths() -> void:
-	var cells: int = _state.size()
-	for cell in cells:
-		_depth[cell] = FAR if _is_moving(_state[cell]) else 0.0
-	for y in _rows:
-		for x in _columns:
-			var at: int = y * _columns + x
-			if _depth[at] > 0.0:
-				var d: float = _depth[at]
-				d = minf(d, _chamfer(at, x - 1, y, 1.0))
-				d = minf(d, _chamfer(at, x, y - 1, 1.0))
-				d = minf(d, _chamfer(at, x - 1, y - 1, SQRT2))
-				d = minf(d, _chamfer(at, x + 1, y - 1, SQRT2))
-				_depth[at] = d
-	for y in range(_rows - 1, -1, -1):
-		for x in range(_columns - 1, -1, -1):
-			var at: int = y * _columns + x
-			if _depth[at] > 0.0:
-				var d: float = _depth[at]
-				d = minf(d, _chamfer(at, x + 1, y, 1.0))
-				d = minf(d, _chamfer(at, x, y + 1, 1.0))
-				d = minf(d, _chamfer(at, x + 1, y + 1, SQRT2))
-				d = minf(d, _chamfer(at, x - 1, y + 1, SQRT2))
-				_depth[at] = d
-	_seen.fill(0)
-	for start in cells:
-		if _fresh[start] == 0 or _seen[start] != 0 or _depth[start] <= 0.0:
-			continue
-		var most: float = _flood(start, 1, 0.0)
-		_flood(start, 2, most)
-	_fresh.fill(0)
+	# By index: `_gather` adds to the list, and what it adds is marked already.
+	var index: int = 0
+	while index < _fresh_cells.size():
+		var start: int = _fresh_cells[index]
+		index += 1
+		if _seen[start] == 0 and _is_moving(_state[start]):
+			_gather(start)
+			_measure()
+	for cell in _fresh_cells:
+		_fresh[cell] = 0
+		_seen[cell] = 0
+	_fresh_cells.resize(0)
 
 
-## Floods the motion of cell `start` (cells joined by a side, of its state and start), marking each
-## `mark` in `_seen`: mark 1 returns its most distance; mark 2 writes each cell's distance and `most`
-## into `depths`.
-func _flood(start: int, mark: int, most: float) -> float:
-	var top: int = 1
-	_stack[0] = start
-	_seen[start] = mark
-	var found: float = 0.0
-	while top > 0:
-		top -= 1
-		var at: int = _stack[top]
-		if mark == 1:
-			found = maxf(found, _depth[at] - 0.5)
-		else:
-			_depths.set_pixel(at % _columns, at / _columns, Color(_since[at], -1.0, 0.0, 1.0) if _goes_with_the_sea(at) else Color(_depth[at] - 0.5, most, 0.0, 1.0))
+## The motion of cell `start` (cells joined by a side, of its state and start) into `_motion`, in the grid's order, each
+## marked in `_seen`.
+func _gather(start: int) -> void:
+	_motion.resize(0)
+	_motion.append(start)
+	_seen[start] = 1
+	var next: int = 0
+	while next < _motion.size():
+		var at: int = _motion[next]
+		next += 1
+		var x: int = at % _columns
+		if x + 1 < _columns:
+			_reach(at, at + 1)
+		if x > 0:
+			_reach(at, at - 1)
+		if at + _columns < _state.size():
+			_reach(at, at + _columns)
+		if at >= _columns:
+			_reach(at, at - _columns)
+	_motion.sort()
+
+
+## Cell `next` beside cell `at` taken into `_motion` if it plays the same motion and is not in it.
+func _reach(at: int, next: int) -> void:
+	if _seen[next] != 0 or not _same_motion(at, next):
+		return
+	_seen[next] = 1
+	if _fresh[next] == 0:
+		# Begun before this frame's: listed too, so its mark is taken off with the rest.
+		_fresh[next] = 1
+		_fresh_cells.append(next)
+	_motion.append(next)
+
+
+## The distances of `_motion`'s cells and their most, into `depths`.
+func _measure() -> void:
+	for at in _motion:
 		var x: int = at % _columns
 		var y: int = at / _columns
-		for k in 4:
-			var nx: int = x + (1 if k == 0 else (-1 if k == 1 else 0))
-			var ny: int = y + (1 if k == 2 else (-1 if k == 3 else 0))
-			if nx < 0 or ny < 0 or nx >= _columns or ny >= _rows:
-				continue
-			var next: int = ny * _columns + nx
-			if _seen[next] < mark and _same_motion(at, next):
-				_seen[next] = mark
-				_stack[top] = next
-				top += 1
-	return found
+		var d: float = minf(_chamfer(at, x - 1, y, 1.0), _chamfer(at, x, y - 1, 1.0))
+		_depth[at] = minf(d, minf(_chamfer(at, x - 1, y - 1, SQRT2), _chamfer(at, x + 1, y - 1, SQRT2)))
+	var most: float = 0.0
+	for index in range(_motion.size() - 1, -1, -1):
+		var at: int = _motion[index]
+		var x: int = at % _columns
+		var y: int = at / _columns
+		var d: float = minf(_depth[at], minf(_chamfer(at, x + 1, y, 1.0), _chamfer(at, x, y + 1, 1.0)))
+		_depth[at] = minf(d, minf(_chamfer(at, x + 1, y + 1, SQRT2), _chamfer(at, x - 1, y + 1, SQRT2)))
+		most = maxf(most, _depth[at] - 0.5)
+	for at in _motion:
+		_depths.set_pixel(at % _columns, at / _columns, Color(_since[at], -1.0, 0.0, 1.0) if _goes_with_the_sea(at) else Color(_depth[at] - 0.5, most, 0.0, 1.0))
 
 
 ## The sea draws back from cell `cell` at `now`: the water it left there, if it goes now, goes with the sea's.
@@ -591,12 +602,13 @@ func write_lights(lights: CoverLightsScript, now: float) -> void:
 		var cell: int = _glowing[at]
 		var age: float = now - _since[cell]
 		var glows: float = _glow_of(_state[cell])
-		var glowed: float = _glow_of(_was[cell])
-		if glows <= 0.0 and age >= CoverLightsScript.EASE_SECONDS:
+		var share: float = glows
+		if age < CoverLightsScript.EASE_SECONDS:
+			share = CoverLightsScript.share_of(age, glows, _glow_of(_was[cell]))
+		elif glows <= 0.0:
 			_drop_glowing(at)
 			continue
 		at += 1
-		var share: float = CoverLightsScript.share_of(age, glows, glowed)
 		if share <= 0.0:
 			continue
 		var column: int = cell % _columns

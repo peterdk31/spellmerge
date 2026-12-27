@@ -2,7 +2,7 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
-## 2026-12-28: A room's floor picture is here only while it is near
+## 2026-12-27: A room's floor picture is here only while it is near
 
 The 1x picture of every room's floor was held in video memory in every run. Each is now loaded with its room's other large pictures (the entry below). The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.
 

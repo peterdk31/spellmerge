@@ -31,9 +31,12 @@ Meta progression's own content (docs/milestones/meta-progression.md, "An unlock 
 | Deed | Asks | Unlocks |
 | --- | --- | --- |
 | `old_broom_downed` (Down the Old Broom) | `bosses_down`, id `old_broom`, at least 1 | the relic Big Bang |
-| `four_wizards_won` (Win with four wizards) | `won` at least 1, `players` at least 4 | the card `penta` |
+| `run_won` (The broken king) | `bosses_down`, id `favourite`, at least 1 | the pact Lean Purse |
+| `four_wizards_won` (Four against the king) | `bosses_down`, id `favourite`, at least 1, `players` at least 4 | the card `penta` |
 | `ten_reactions` (Ten reactions) | `reactions_found` at least 10 | the card `possess` |
-| `every_build_won` (Every wizard their own) | `won` at least 1, `distinct_builds` at least 1 | the card `portal` |
+| `every_build_won` (All different) | `bosses_down`, id `favourite`, at least 1, `distinct_builds` at least 1 | the card `portal` |
+
+The three that ask for the Favourite count also when the party then loses to the wizard. Their ids say "won" since they once asked for a won run; saves hold them by those ids, so they stay.
 
 | Drops | Whose | Runedust | Chance | Blueprints | When |
 | --- | --- | --- | --- | --- | --- |

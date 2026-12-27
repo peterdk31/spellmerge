@@ -9,8 +9,10 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 | Phase | Health | What it does | The opening |
 | --- | --- | --- | --- |
 | 1. Showing Off | 100 to 65% | Plays the four starter staffs, each perfectly, one at a time | After each it shuts its eyes to be admired: 1.7 s, and every hit counts 1.25 times |
-| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it; its own attacks between | The same, 1.5 s |
-| 3. Undone | 25 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The same attacks, all at once and badly; no more copying | It stumbles over its own throw: 1.2 s, hits count 1.25 times |
+| 2. "I Have That One Too" | 65 to 25% | Holds your spell up, pinned to its cloak, then casts it with a ring of its own behind it. Its own attacks come in pairs now | The same, 1.2 s |
+| 3. Undone | 25 to 0% | The curl springs open, half the cloak tears off, plain wood shows. The loose curl whirls and will not stop, and it throws everything after it; no more copying | It stumbles over its own throw: 1 s, hits count 1.25 times |
+
+**Harder towards the end** (the owner, 2026-12-27, shown that it got gentler as it broke: "His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes."). What had made it gentle: in the second phase it had one ring, one fan and one blow between copies held to 14 points each, and in the third 6 to 14 shots an attack, slow, light and thrown wide, then 1.2 s of rest. In the air there were 2.7 shots on average in his second phase, 2.4 in his first. The pictures get fuller step by step, and none is as thick as the wizard's after him ([wizard-boss.md](wizard-boss.md)).
 
 **Attacks** (player cards only; no new card is needed):
 
@@ -18,9 +20,14 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **The Bow** (the Brawler's): `bigger heavy hammer`, struck along the floor where its head comes down. A king's bow, and it hits. Step aside; the head lies there for a moment.
 - **The Runes** (the Stormcaller's): a pirouette, and `plus_two zap rune` round you. Leave the ring.
 - **The Curl** (its own): it winds itself tight and lets go, `nova curl bolt`, a ring of bolts that bend. Walk with the bend.
-- **The Copy** (phase 2): the Copycat sigil. It casts the last spell of the closest wizard it can see.
-- **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes and lets its own curl go instead, harder than in phase 1.
-- **Undone:** the volley and the ring thrown wide of the mark, two at a time, and the loose curl swung as a `flail`, the gem on its end.
+- **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see. A second later **the Curl, for You** follows: `nova plus_two slow bolt`, 24 slow shots all round. Dodge your own spell, then stand in a gap.
+- **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes and lets its own curl go instead, three times as thick as in phase 1 (`nova plus_two curl bolt`), and a fast fan after it.
+- **The Volley, And Again** (phase 2): the fan of phase 1, and half a second later a faster one of four, `plus_three faster bolt`, at where you stepped. Step twice, the same way.
+- **The Bow with a ring** (phase 2): the blow of phase 1, and the slow ring as its head lies there.
+- **The Curl, Three Times** (phase 2): the ring of bending bolts, three on each other's heels, each turned a third of a gap on (`ring_turn`). Keep walking with the bend.
+- **It Will Not Stop** (phase 3, its first and commonest): the loose curl whirls for three and a half seconds and slings shots off, `faster_casting nova slow spiral bolt`: eight arms that turn and wobble. Walk round with them. Meanwhile it throws threes at you, `plus_two bolt`.
+- **All of It** (phase 3): fans of six and rings of 24, by turns, twice.
+- **The Loose End** (phase 3, near it): the loose curl swung as a `flail`, the gem on its end, and the rings.
 
 ## Copying, and odd spells
 
@@ -40,6 +47,11 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 ## As built
 
 - **Health is 1920,** and 50% more for each extra player. Dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
+- **What it costs, by phase** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
+
+@@TABLE@@
+
+  A search that plays the real game (`tests/bots/wizard_perfect.gd --king`) finds a walk through 24 s of the second and of the third phase in which nobody is ever hit, with no dash, alone, and through 12 s of each with four. Nothing leaves it while it is open for an attack (`test_favourite.gd`).
 - **It never leaves its carpet** (`AIProfile.stays_in`): nobody leads it into a corner, and its room and the desk stay in the picture.
 - **It hovers** (the Trailing Hem), over the hole too, and keeps 24 px below the lowest wizard: it is so tall that its face would be under the boss bar otherwise.
 - **It admires itself in the light:** as it shuts its eyes the light of the room gathers on it, gold falls, and nobody claps. Hit it then and its eyes snap open.

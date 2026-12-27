@@ -110,3 +110,18 @@ func test_a_state_that_is_not_there_is_a_problem() -> void:
 	states.on_entry = &"lit"
 	states.on_cleared = &"nowhere"
 	check(not states.problems("it", 0).is_empty(), "of the other too")
+
+
+## A fallen foe's body may be freed while the list still holds it (it broke the wave off with an error).
+func test_a_body_freed_already_keeps_no_candle_from_lighting() -> void:
+	var gone: Node = Node.new()
+	var bodies: Array[Node] = [gone, _candle(Vector2(100, 100))]
+	gone.free()
+	RoomAnswers.came_in(ROOM, bodies, [_wizard(Vector2(50, 100))] as Array[Node2D])
+	check_equal(_state(bodies[1] as Actor), &"lit", "who comes in is answered")
+	(bodies[1] as Actor).state_triggers.enter(&"snuffed")
+	var answers := RoomAnswers.new()
+	answers.won(ROOM, Vector2(90, 100))
+	for i in 90:
+		answers.step(1.0 / 60.0, bodies)
+	check_equal(_state(bodies[1] as Actor), &"lit", "and so is a fight won")

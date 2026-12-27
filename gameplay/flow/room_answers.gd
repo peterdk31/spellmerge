@@ -30,6 +30,9 @@ static func came_in(room: int, bodies: Array[Node], wizards: Array[Node2D]) -> v
 	var nearest: Dictionary[PropStates, Node] = {}
 	var how_near: Dictionary[PropStates, float] = {}
 	for body: Node in bodies:
+		# (A fallen body may be freed already, and a freed one cannot be handed to a typed function.)
+		if not is_instance_valid(body):
+			continue
 		var prop: Actor = _answering(body, room)
 		if prop == null or prop.state_triggers.states.on_entry == &"" or not prop.state_triggers.in_first_state():
 			continue
@@ -91,6 +94,8 @@ func _wave(row: int, bodies: Array[Node], calls: PropCalls) -> void:
 	var answering: Array[Node] = []
 	var farthest: float = 0.0
 	for body: Node in bodies:
+		if not is_instance_valid(body):
+			continue
 		var prop: Actor = _answering(body, rooms[row])
 		if prop != null and prop.state_triggers.states.on_cleared != &"" and not (calls != null and calls.may_set(prop.prop.id, rooms[row])):
 			answering.append(prop)
@@ -103,9 +108,9 @@ func _wave(row: int, bodies: Array[Node], calls: PropCalls) -> void:
 			prop.state_triggers.enter(to)
 
 
-## `body` as a prop with states that stands in `room` (null: it is none).
+## `body` (a live one) as a prop with states that stands in `room` (null: it is none).
 static func _answering(body: Node, room: int) -> Actor:
-	var prop := body as Actor if is_instance_valid(body) else null
+	var prop := body as Actor
 	if prop == null or prop.state_triggers == null or prop.state_triggers.states == null:
 		return null
 	return prop if prop.is_inside_tree() and prop.room == room else null

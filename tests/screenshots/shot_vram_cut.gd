@@ -25,6 +25,9 @@ const NOWHERE := Rect2(Vector2(-1.0e6, -1.0e6), Vector2(640.0, 360.0))
 ## Round any world: every piece is within the return margin of it.
 const EVERYWHERE := Rect2(Vector2(-1.0e5, -1.0e5), Vector2(2.0e5, 2.0e5))
 
+## The most frames every piece's bake may take to be laid again.
+const BAKE_FRAMES: int = 1200
+
 
 func _init() -> void:
 	# The run's own world (its pieces laid round the wizard), not one pinned room.
@@ -62,10 +65,17 @@ func take() -> void:
 	if int(ground.call(&"let_go")) != 0:
 		fail("%d pieces were not baked again" % int(ground.call(&"let_go")))
 		return
-	# Paused, the ground part's own step does not run: the bakes are shown by hand, as it would.
-	for frame in 3:
+	# Paused, the ground part's own step does not run: the bakes are laid (a tile a frame) and shown by hand,
+	# as it would, until all are.
+	var bake := ground.get("bake") as FloorBakeScript
+	for frame in BAKE_FRAMES:
 		await frame_drawn()
-		(ground.get("bake") as FloorBakeScript).step()
+		bake.step()
+		if bake.pending_count() == 0:
+			break
+	if bake.pending_count() > 0:
+		fail("%d bakes are not laid after %d frames" % [bake.pending_count(), BAKE_FRAMES])
+		return
 	await settle(4)
 	var again: Image = await grab()
 	if not _same("floors", first, again, "rebaked: %d pieces" % let_go):

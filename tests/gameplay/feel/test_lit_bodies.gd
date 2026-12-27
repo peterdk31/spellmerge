@@ -198,3 +198,12 @@ func test_what_is_on_a_shared_page_wears_one_paint() -> void:
 	check(not eyes.has_meta(LitArt.META), "and the eyes are left out")
 	TexturePage.forget_shared()
 	SharedPageTask.built = false
+
+
+## The rooms' long shades lie on a body where no spell's light is on too: only LIT_BODY's own gate, which asks for
+## either, stands before them in its shaders.
+func test_the_shades_need_no_spell_light() -> void:
+	for named: String in ["lit_body", "lit_body_numbered"]:
+		var code: String = FileAccess.get_file_as_string("res://gameplay/feel/%s.gdshader" % named)
+		check(code.contains("LIT_BODY(") and not code.contains("glow_view.w"), "%s asks for no light itself" % named)
+	check(FileAccess.get_file_as_string("res://gameplay/feel/lit_body.gdshaderinc").contains("glow_view.w > 0.5 || room_shade_on > 1.0"), "the gate asks for either")

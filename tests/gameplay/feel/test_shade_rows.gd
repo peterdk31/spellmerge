@@ -82,7 +82,8 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 			held.scale *= dice.randf_range(0.5, 1.3)
 			if frame % 6 == 0:
 				held.region_enabled = true
-				held.region_rect = Rect2(4, 6, 24, 40)
+				# (Marked as a shared page's is: `TexturePage.MARK`.)
+				held.region_rect = Rect2(4.0 + 2.0 * TexturePage.MARK, 6, 24, 40)
 			elif frame % 10 == 0:
 				held.hframes = 2
 				held.vframes = 2

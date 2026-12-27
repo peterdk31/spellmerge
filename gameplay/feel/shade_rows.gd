@@ -7,11 +7,12 @@ extends RefCounted
 ##              it, and a tile of `drawn`, its shape as it is drawn now, put together from its own sprites' pixels
 ##     cells    which rows come near each CELL square of the world, wrapping round it
 ##
-## **A row** (WIDE numbers, eight texels): a box's corners, sides, light, length and blur, or a shape's foot, way,
+## **A row** (WIDE numbers, eight texels): a box's corners, sides, light, length and blur; or, its light endlessly far,
+## a swept box's ground, way across, reach to either side, one over how far it falls, length and blur; or a shape's foot, way,
 ## picture, left side, width, length and light's distance (0 to 11); how dark, how much gone at its end, its KIND,
 ## how high its thing is (12 to 15); the ground that is the thing's own, or the body's number (16 to 19); its colour
 ## (20 to 23); its room's place and its floor's on the floors' page (24 to 27), that floor's size (28, 29), where a
-## body's begins (30), and how much of it its floor shows (31).
+## body's begins, or below 0 how far before its thing's foot a shape does (30), and how much of it its floor shows (31).
 ##
 ## **A body's:** every body throws its whole shade, however many there are (the owner: "Always full shadows"). One that
 ## comes, goes, dies, falls, fades or walks into another light's room does so over FADE. Where another shade from the
@@ -27,6 +28,7 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 const ROWS: int = 256
 const WIDE: int = 32
+const KIND_SWEPT: float = -1.0
 const KIND_BOX: float = 0.0
 const KIND_SHAPE: float = 1.0
 const KIND_BODY: float = 2.0
@@ -54,10 +56,8 @@ const TOP_MOST: float = 240.0
 const TEXELS_A_FRAME: int = 40000
 const TURNS: int = 3
 
-## A body's shade beside a thing's: how dark, how long at most (px), how much gone at its end at least.
-const BODY_DARK: float = 0.85
+## How long a body's shade is at most (px).
 const BODY_LONG: float = 100.0
-const BODY_FADE: float = 0.4
 ## Of several lights, one that gives less than the first share of a body's throws no shade of it (eased to the second).
 const FAINT_FROM: float = 0.12
 const FAINT_TO: float = 0.3
@@ -75,7 +75,8 @@ const VIEW_MARGIN: float = 16.0
 ## The other scripts' numbers the native twin holds too (`check_shade_rows`).
 const OTHERS: PackedFloat64Array = [
 	ActorsScript.ACTORS, ShadeLight.MOST, ShadeLight.ENDLESS, RoomsScript.ROW, RoomsScript.R_LONG, RoomsScript.R_FADE, RoomsScript.R_COLOUR,
-	RoomsScript.R_FLOOR_AT, RoomsScript.R_LIGHTS, RoomsScript.R_POINTS, RoomsScript.R_BACK, RoomsScript.R_SHOWN,
+	RoomsScript.R_FLOOR_AT, RoomsScript.R_LIGHTS, RoomsScript.R_POINTS, RoomsScript.R_BACK, RoomsScript.R_SHOWN, RoomsScript.R_BODY_DARK, RoomsScript.R_BODY_FADE,
+	RoomsScript.POINT, RoomsScript.WHOLE_TO,
 ]
 
 ## What is handed over: this frame's rows and cells, and the last frame's (read by `work`).
@@ -118,8 +119,10 @@ var slot_strength: PackedFloat32Array = PackedFloat32Array()
 var slot_come: PackedFloat32Array = PackedFloat32Array()
 var slot_room: PackedInt32Array = PackedInt32Array()
 var slot_longer: PackedFloat32Array = PackedFloat32Array()
-## How much of each light is gone where it stands (four a slot).
+## How much of each light is gone where it stands (`ShadeLight.MOST` a slot).
 var slot_under: PackedFloat32Array = PackedFloat32Array()
+## Each body's share of each flame as shown, which follows what it is over UNDER_SECONDS (below 0: not known yet).
+var slot_share: PackedFloat32Array = PackedFloat32Array()
 ## Its tile (x, y, wide, tall: texels; none: 0 wide), the tile's left side off its feet (px), and what of it is
 ## drawn (first and last column, top row counted from the ground).
 var slot_tile: PackedInt32Array = PackedInt32Array()
@@ -166,6 +169,7 @@ func _init() -> void:
 	for column: Variant in [slot_node, slot_live, slot_parts, slot_x, slot_y, slot_radius, slot_strength, slot_come, slot_longer, slot_left, slot_bare, slot_due, slot_draw, needs]:
 		column.resize(BODIES)
 	slot_under.resize(BODIES * ShadeLight.MOST)
+	slot_share.resize(BODIES * ShadeLight.MOST)
 	slot_tile.resize(BODIES * 4)
 	slot_used.resize(BODIES * 3)
 	slot_box.resize(BODIES * 3)
@@ -486,6 +490,18 @@ func _is_in(r: int, x: float, y: float) -> bool:
 	return i + 3 < rooms.size() and x >= rooms[i] and y >= rooms[i + 1] and x < rooms[i + 2] and y < rooms[i + 3]
 
 
+## How strong the point light whose numbers begin at `p` is, `off` px from it (`LitRoom.strength_at`).
+func _strong_at(p: int, off: float) -> float:
+	var reach: float = rooms[p + 3]
+	return rooms[p + 2] * (_smooth((1.0 - off / reach) / (1.0 - RoomsScript.WHOLE_TO)) if reach > 0.0 else 1.0)
+
+
+## What its strength is divided by, `squared` px far: of flames the nearest counts nearly alone (`LitRoom.weight_at`).
+func _far_of(p: int, squared: float) -> float:
+	var far: float = maxf(squared, 1.0)
+	return far * far if rooms[p + 3] > 0.0 else far
+
+
 static func _smooth(t: float) -> float:
 	var c: float = clampf(t, 0.0, 1.0)
 	return c * c * (3.0 - 2.0 * c)
@@ -534,27 +550,37 @@ func _step_body(s: int, delta: float) -> void:
 	var all: float = 0.0
 	if not endless:
 		for k in lights:
-			var dx: float = x - rooms[r + RoomsScript.R_POINTS + k * 2]
-			var dy: float = y - rooms[r + RoomsScript.R_POINTS + k * 2 + 1]
-			all += 1.0 / maxf(dx * dx + dy * dy, 1.0)
+			var p: int = r + RoomsScript.R_POINTS + k * RoomsScript.POINT
+			var dx: float = x - rooms[p]
+			var dy: float = y - rooms[p + 1]
+			all += _strong_at(p, sqrt(dx * dx + dy * dy)) / _far_of(p, dx * dx + dy * dy)
 	for k in lights:
 		var way_x: float = -rooms[r + RoomsScript.R_BACK]
 		var way_y: float = -rooms[r + RoomsScript.R_BACK + 1]
 		var far: float = ShadeLight.ENDLESS
 		var share: float = 1.0
+		var u: int = s * ShadeLight.MOST + k
 		if not endless:
-			var dx: float = x - rooms[r + RoomsScript.R_POINTS + k * 2]
-			var dy: float = y - rooms[r + RoomsScript.R_POINTS + k * 2 + 1]
+			var p: int = r + RoomsScript.R_POINTS + k * RoomsScript.POINT
+			var dx: float = x - rooms[p]
+			var dy: float = y - rooms[p + 1]
 			var off: float = sqrt(dx * dx + dy * dy)
-			share = 1.0 / maxf(dx * dx + dy * dy, 1.0) / all
+			var strong: float = _strong_at(p, off)
+			share = strong / _far_of(p, dx * dx + dy * dy) / all if strong > 0.0 else 0.0
 			way_x = dx / off if off > 0.001 else 0.0
 			way_y = dy / off if off > 0.001 else 1.0
 			far = maxf(off, NEAREST)
-			share *= _smooth((share - FAINT_FROM) / (FAINT_TO - FAINT_FROM))
-		var u: int = s * ShadeLight.MOST + k
+			share *= _smooth((share - FAINT_FROM) / (FAINT_TO - FAINT_FROM)) * strong
+			if rooms[p + 3] > 0.0:
+				# As one of two flames goes out, all of the shade is the other's in no time: it takes some.
+				share = share if slot_share[u] < 0.0 else move_toward(slot_share[u], share, delta / UNDER_SECONDS)
+				slot_share[u] = share
+				if share <= 0.0:
+					slot_under[u] = 0.0
+					continue
 		var gone: float = clampf(_darkest_was(x, y + 1.0, high * ASKED_AT, id + 1, way_x, way_y) / maxf(share, 0.01), 0.0, 1.0)
 		slot_under[u] = move_toward(slot_under[u], gone, delta / UNDER_SECONDS)
-		var dark: float = share * shown * BODY_DARK * (1.0 - slot_under[u])
+		var dark: float = share * shown * rooms[r + RoomsScript.R_BODY_DARK] * (1.0 - slot_under[u])
 		if dark <= 0.01:
 			continue
 		if used >= ROWS - 1:
@@ -578,7 +604,7 @@ func _step_body(s: int, delta: float) -> void:
 		rows[i + 10] = long
 		rows[i + 11] = far
 		rows[i + 12] = dark
-		rows[i + 13] = maxf(rooms[r + RoomsScript.R_FADE], BODY_FADE)
+		rows[i + 13] = rooms[r + RoomsScript.R_BODY_FADE]
 		rows[i + 14] = KIND_BODY
 		rows[i + 15] = high
 		rows[i + 16] = id + 1
@@ -639,7 +665,22 @@ func _dark_was(i: int, x: float, y: float, height: float, number: int, way_x: fl
 	var lies: float = 0.0
 	var from_x: float = x - rows_was[i]
 	var from_y: float = y - rows_was[i + 1]
-	if kind < 0.5:
+	if kind < -0.5:
+		# A box swept one way: from where, back toward the light, the ground is met, to where it is left (shares of its length).
+		if rows_was[i + 4] * way_y - rows_was[i + 5] * way_x < SAME_WAY:
+			return 0.0
+		var x0: float = from_x * rows_was[i + 8]
+		var x1: float = (x - rows_was[i + 2]) * rows_was[i + 8]
+		var y0: float = from_y * rows_was[i + 9]
+		var y1: float = (y - rows_was[i + 3]) * rows_was[i + 9]
+		var met: float = maxf(minf(x0, x1), minf(y0, y1))
+		var left_at: float = minf(maxf(x0, x1), maxf(y0, y1))
+		along = maxf(met, 0.0)
+		if met > left_at or left_at < 0.0 or along + up >= 1.0:
+			return 0.0
+		var side: float = x * rows_was[i + 4] + y * rows_was[i + 5]
+		lies = minf(minf(side - rows_was[i + 6], rows_was[i + 7] - side) / maxf(rows_was[i + 11] * along * rows_was[i + 10], 1.5), 1.0)
+	elif kind < 0.5:
 		var ray_x: float = x - rows_was[i + 8]
 		var ray_y: float = y - rows_was[i + 9]
 		var off: float = sqrt(ray_x * ray_x + ray_y * ray_y)
@@ -682,6 +723,8 @@ func _dark_was(i: int, x: float, y: float, height: float, number: int, way_x: fl
 	var begins: float = rows_was[i + 30]
 	if begins > 0.0:
 		lies *= _smooth((along * rows_was[i + 10] / begins - 0.35) / 0.65)
+	elif along * rows_was[i + 10] < -begins:
+		return 0.0
 	return lies * rows_was[i + 12] * (1.0 - rows_was[i + 13] * clampf(along, 0.0, 1.0))
 
 

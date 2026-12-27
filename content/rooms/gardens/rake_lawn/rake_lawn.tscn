@@ -21,8 +21,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep@2x.png" id="lying_thicket_deep"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
 
 [sub_resource type="AtlasTexture" id="near_bed_tall"]
@@ -139,24 +137,6 @@ texture_filter = 1
 position = Vector2(520, 149)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
-
-[node name="ShadeStatue1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(448, 149)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_statue")
-
-[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(376, 149)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
-
-[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(520, 149)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
 
 [node name="Bed1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

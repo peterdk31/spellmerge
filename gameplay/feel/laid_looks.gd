@@ -64,6 +64,9 @@ var deferred: bool = true
 ## is not ready waits for its worker too, as one in the margin does, rather than be drawn on the game's
 ## thread; nothing of it is seen meanwhile (Feel's, set before each `step`).
 var hidden: bool = false
+## True while a new world settles behind the loading screen (`WorldSettle`): nothing of the picture is seen, so
+## its jobs too wait for their workers and keep to the frame's budget, and the loading screen goes on moving.
+var paced: bool = false
 ## The time a frame spends on far pieces past the first job (µs): BUDGET_USEC, more while a new
 ## world settles behind the loading screen (`world_settle.gd`, Feel's).
 var budget_usec: int = BUDGET_USEC
@@ -279,7 +282,9 @@ func step(picture: Rect2) -> int:
 	var count: int = 0
 	var at: int = 0
 	while at < _jobs.size():
-		if _held[at] == 0 and _boxes[at].intersects(ready, true) and ((not hidden and _boxes[at].intersects(picture, true)) or _is_ready(at)):
+		if paced and count > 0 and Time.get_ticks_usec() - began >= budget_usec:
+			break
+		if _held[at] == 0 and _boxes[at].intersects(ready, true) and ((not hidden and not paced and _boxes[at].intersects(picture, true)) or _is_ready(at)):
 			_take(at)
 			count += 1
 		else:

@@ -29,6 +29,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##    beside eight foes; **4p ghosts living web**, the same with eight living foes in the ghosts' stead, and
 ##    **4p ghosts off web**, with neither; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
+##  - **4p oil fire web**: four wizards fighting in a crypt room round wide slicks of oil that burn all through (floor_work.gd);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
 ##  - **4p chains web**: the same four in the same room, each hand the wizard's staff (the Favourite, a player's) with the
 ##    largest chain a full one pays for (`CHAIN`, 3,456 spells), its mana back in 3 seconds and not in 65, so that chains
@@ -38,6 +39,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
 ##    fights' cost is told by;
 ##  - **4p king web**: four wizards at the Favourite in its last phase, in the wizard's room;
+##  - **4p wizard night web**, **4p wizard everyone web**: the same four at the wizard himself, in his last two phases;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,
@@ -54,6 +56,8 @@ extends "res://bench/biome_frames_runner.gd"
 ## overlay's switches), or a Feel setting (`spell-light`, `air`, `fog`), told in a `BENCH:` line.
 ##
 ## Started by `play_frames.gd` (it needs a window: a GPU, or `xvfb-run`, where llvmpipe draws).
+
+const FloorWorkScript := preload("res://bench/floor_work.gd")
 
 const PLAY_SEED: int = 11
 ## The foes a room's fight holds (each room the wizards stand in gets its share of these).
@@ -114,16 +118,14 @@ var _foes_made: int = 0
 ## The ghosts that stood when last told ("ghosts").
 var _ghosts_up: int = 0
 var _tough: Dictionary[StringName, EnemyBase] = {}
-## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), wet
-## again every LAKE_WATER seconds and struck by lightning every LAKE_STRIKE (live, spent, wet), so the
-## floor's drawing, lights and motes are in every frame measured.
-const LAKE_OFFSET := Vector2(96.0, 0.0)
-const LAKE_RADIUS: float = 72.0
-const LAKE_WATER: float = 3.0
-const LAKE_STRIKE: float = 2.0
+## A row's word that slicks of oil burn in its room all through (floor_work.gd).
+const OIL_FIRE: String = "oil_fire"
+
+## `--lake`: a big lake beside each wizard (the floor's look, docs/milestones/floor-look.md), cycling wet, live and spent.
 var _lake: bool = false
-var _lake_water: float = 0.0
-var _lake_strike: float = 0.0
+var _floor: FloorWorkScript = null
+## The middle of the slicks (INF: not laid yet).
+var _slick_at: Vector2 = Vector2.INF
 
 
 func _init() -> void:
@@ -202,6 +204,10 @@ static func play_rows() -> Array[Dictionary]:
 	beach["run"] = &"shore_trial"
 	beach["room"] = "start"
 	out.append(beach)
+	# The floor's dearest look, in the crypt's fight room: oil that burns all through.
+	var oil: Dictionary = _row("4p oil fire web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
+	oil[OIL_FIRE] = true
+	out.append(oil)
 	# The gardens' dearest room, alone (`_pin_alone`), whatever run it is in one day.
 	var gardens: Dictionary = _row("4p gardens web", 4, FOES_A_ROOM, false, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	gardens["room"] = "start"
@@ -237,6 +243,9 @@ static func play_rows() -> Array[Dictionary]:
 	out.append(_boss_row("4p roof web", &"roof_trial", 1))
 	# The Favourite's last phase, in the wizard's room.
 	out.append(_boss_row("4p king web", &"king_trial", 1))
+	# The wizard himself, in the king's place at once: his night, and Everyone at the end of it.
+	out.append(_wizard_row("4p wizard night web", 3))
+	out.append(_wizard_row("4p wizard everyone web", 4))
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -249,6 +258,13 @@ static func _boss_row(label: String, run: StringName, phase: int) -> Dictionary:
 	out["run"] = run
 	out["room"] = "start"
 	out["boss_phase"] = phase
+	return out
+
+
+## Four at the wizard himself, held in phase `phase` of his data.
+static func _wizard_row(label: String, phase: int) -> Dictionary:
+	var out: Dictionary = _boss_row(label, &"wizard_trial", phase)
+	out["first_foe"] = &"wizard"
 	return out
 
 
@@ -311,8 +327,8 @@ func _start_play(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: effects at %s" % [scenario["label"], String(EffectsQualityScript.Level.keys()[drawn]).to_lower()])
 	_switch_off(scenario, off_asked(OS.get_cmdline_user_args() + OS.get_cmdline_args()))
 	_lake = (OS.get_cmdline_user_args() + OS.get_cmdline_args()).has("--lake")
-	_lake_water = 0.0
-	_lake_strike = LAKE_STRIKE
+	_floor = FloorWorkScript.new()
+	_slick_at = Vector2.INF
 	if _lake:
 		print("BENCH: play frames %s: a lake beside each wizard" % scenario["label"])
 	if _feel != null and _feel.has_method(&"set_mote_cap"):
@@ -320,6 +336,7 @@ func _start_play(scenario: Dictionary) -> void:
 		print("BENCH: play frames %s: mote ring %d rows" % [scenario["label"], taken])
 	_hold_biomes(scenario)
 	_pin_lair(scenario)
+	_put_first(scenario)
 	_pin_alone(scenario)
 	_pin_rooms(scenario)
 	_plain_hall(scenario)
@@ -409,6 +426,20 @@ func _pin_lair(scenario: Dictionary) -> void:
 		(registry.call("get_resource", &"bosses", scenario["mini_boss"]) as EnemyBase).min_depth = 0
 		fill = RoomKind.FILL_MINI_BOSS
 	scenario["run"] = PinnedRun.pin(registry, registry.call("get_resource", &"rooms", scenario["lair"]) as RoomBase, &"", fill)
+
+
+## A row with a "first_foe": that boss stands in its run's one room from the start (`put_first`).
+func _put_first(scenario: Dictionary) -> void:
+	if scenario.has("first_foe"):
+		put_first(get_tree().root.get_node("Registry").call("get_resource", &"runs", scenario["run"]) as RunDefinition, scenario["first_foe"])
+
+
+## `foe` in the one room of `run` whoever would stand there, to stay: nobody after it, and it does not fall by itself, as
+## a trial's bosses may (`RunDefinition.bosses_fall`). It stays so for this process: every row of that run wants it.
+static func put_first(run: RunDefinition, foe: StringName) -> void:
+	run.biomes[0].kinds[0].foes = [foe] as Array[StringName]
+	run.last_foe = &""
+	run.bosses_fall = false
 
 
 ## A row with a room "alone": its run is that room (`PinnedRun`), with the row's own foes in it.
@@ -520,32 +551,42 @@ func _send_him_past() -> void:
 			passing.call(&"step", 0.1)
 
 
-## `--lake`: each wizard's lake watered and struck on its clock (`delta` seconds on): a frame's work
+## The ghosts kept up, the lakes and the burning slicks kept so (`delta` seconds on): a frame's work
 ## on the game (stress_runner.gd's `_frame_work`: with the steps parked in the threaded mode).
 func _frame_work(delta: float) -> void:
 	super(delta)
 	if _active and bool(rows[scenarios[_current]].get("ghosts", false)):
 		_raise_ghosts()
-	if not _lake or not _active:
-		return
-	_lake_water -= delta
-	_lake_strike -= delta
 	var events: EventBus = EventBus.of(get_tree().root)
-	if events == null:
-		return
+	if _active and events != null:
+		work_floor(events, delta)
+
+
+## What the row does to the floor in a frame `delta` real seconds long: the lakes asked for, and the oil of a row that burns.
+func work_floor(events: EventBus, delta: float) -> void:
+	if _lake:
+		_floor.lake(events, _wizards, floor_seconds(delta))
+	if bool(rows[scenarios[_current]].get(OIL_FIRE, false)):
+		if _slick_at == Vector2.INF:
+			_slick_at = _party_middle()
+		_floor.oil_fire(events, _slick_at, floor_seconds(delta))
+
+
+## How far the floor's work goes on in a frame `delta` real seconds long: on the fixed clock a frame's game time, or a
+## slower machine would pour and light at other moments and play another fight.
+func floor_seconds(delta: float) -> float:
+	return FixedStepsScript.FRAME if fixed_frames else delta
+
+
+## The middle of where the wizards stand.
+func _party_middle() -> Vector2:
+	var sum := Vector2.ZERO
+	var count: int = 0
 	for each in _wizards:
-		if not is_instance_valid(each):
-			continue
-		var wizard := each as Node2D
-		var middle: Vector2 = wizard.global_position + LAKE_OFFSET
-		if _lake_water <= 0.0:
-			events.emit_signal(&"floor_touched", -1, &"water", middle, LAKE_RADIUS, 0)
-		if _lake_strike <= 0.0:
-			events.emit_signal(&"floor_touched", -1, &"lightning", middle, 0.0, 0)
-	if _lake_water <= 0.0:
-		_lake_water = LAKE_WATER
-	if _lake_strike <= 0.0:
-		_lake_strike = LAKE_STRIKE
+		if is_instance_valid(each):
+			sum += (each as Node2D).global_position
+			count += 1
+	return sum / maxf(count, 1.0)
 
 
 ## A row with "ghosts": each wizard's two kept up, got up from its scenario's own foes, which live on.

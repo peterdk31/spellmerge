@@ -25,6 +25,9 @@ const SpellLightScript := preload("res://gameplay/feel/spell_light.gd")
 ## wizard is lit round itself but a candle's pool still reads as the place to stand.
 const CARRIED_REACH: float = 52.0
 const CARRIED_STRENGTH: float = 0.4
+## The same in a boss's night (`boss_night.gd`), when the players are the light that is left.
+const NIGHT_REACH: float = 120.0
+const NIGHT_STRENGTH: float = 2.6
 ## How much of it a downed wizard keeps (its staff dims while it waits for a teammate).
 const DOWNED_SHARE: float = 0.5
 ## The most lamps of other bodies lit at once.
@@ -57,6 +60,8 @@ var _colour: PackedColorArray = PackedColorArray()
 ## Every light put out (the hub's dark, `hub_dark.gd`: hub awakening HA5): each eases out as a light
 ## whose body is gone, and back in when it is lifted. View only.
 var out: bool = false
+## How far a boss's night has fallen (0 to 1, eased by it).
+var night: float = 0.0
 ## Feel's clock at the last step (-1: none yet), for the ease's time.
 var _last: float = -1.0
 
@@ -100,7 +105,8 @@ func step(actor_table: ActorsScript, now: float) -> void:
 	var table: ActorsView = actor_table.view if actor_table != null else null
 	var delta: float = clampf(now - _last, 0.0, 0.25) if _last >= 0.0 else 0.0
 	_last = now
-	var most: float = CARRIED_STRENGTH * delta / EASE_SECONDS
+	var whole: float = lerpf(CARRIED_STRENGTH, NIGHT_STRENGTH, night)
+	var most: float = whole * delta / EASE_SECONDS
 	count = 0
 	for seat in ActorsScript.SEATS:
 		var want: float = 0.0
@@ -109,7 +115,7 @@ func step(actor_table: ActorsScript, now: float) -> void:
 		if body != null and not out:
 			# What it reads of the body is its view row (`Actor.seen`, perf plan T4-10d).
 			var row: BodyView = body.seen
-			want = CARRIED_STRENGTH * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share()) * row.fade_shown()
+			want = whole * (DOWNED_SHARE if row.is_downed() else 1.0) * (1.0 - row.fall_share()) * row.fade_shown()
 			# The staff's tip is the row's (its last tick); it is carried where the body is drawn. The
 			# ground is an offset from the tip, the same either way.
 			_at[seat] = row.muzzle_position() + row.place_seen() - body.global_position
@@ -123,7 +129,7 @@ func step(actor_table: ActorsScript, now: float) -> void:
 			continue
 		# Each seat's own seed, so four staffs do not flicker together.
 		var seed: float = (float(seat) + 0.5) / float(ActorsScript.SEATS)
-		SpellLightScript.write_spot_row(rows, count, _at[seat], CARRIED_REACH, _colour[seat], strength[seat], CARRIED_FLICKER, seed, _ground[seat])
+		SpellLightScript.write_spot_row(rows, count, _at[seat], lerpf(CARRIED_REACH, NIGHT_REACH, night), _colour[seat], strength[seat], CARRIED_FLICKER, seed, _ground[seat])
 		owners[count] = owner
 		count += 1
 	_step_lamps(delta)

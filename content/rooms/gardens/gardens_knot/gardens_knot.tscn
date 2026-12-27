@@ -12,8 +12,6 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds@2x.png" id="lying_weeds"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/weeds_b@2x.png" id="lying_weeds_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Script" path="res://core/base/cover_field.gd" id="field"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
 [ext_resource type="Resource" path="res://content/props/hedge_long/hedge_long.tres" id="hedge_long"]
@@ -341,36 +339,6 @@ texture_filter = 1
 position = Vector2(480, 384)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
-
-[node name="ShadeStatue1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(416, 298)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_statue")
-
-[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(352, 196)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
-
-[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(480, 196)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
-
-[node name="ShadeLamp3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(352, 384)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
-
-[node name="ShadeLamp4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(480, 384)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
 
 [node name="ThicketStrays1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

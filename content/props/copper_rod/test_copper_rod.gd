@@ -50,6 +50,25 @@ func test_it_is_sound() -> void:
 	check_equal(ROD.look_problems(), PackedStringArray(), "its looks")
 
 
+## Its long shade grows with it as it gets up, and lies low while it lies.
+func test_its_shade_gets_up_with_it() -> void:
+	var rod: Actor = _rod()
+	var look := rod.find_children("*", "", true, false).filter(func(node: Node) -> bool: return node is PropLook)[0] as PropLook
+	var high: Callable = func() -> float: return (look.find_children("*", "Marker2D", true, false).filter(func(node: Node) -> bool: return node is CastShade)[0] as CastShade).height
+	check(high.call() > 40.0, "it stands (%s)" % high.call())
+	rod.state_triggers.enter(&"fallen")
+	for n in 60:
+		look._process(DT)
+	check(high.call() < 12.0, "it lies (%s)" % high.call())
+	rod.state_triggers.enter(&"rocking")
+	for n in 30:
+		look._process(DT)
+	check(high.call() < 30.0, "it only rocks yet (%s)" % high.call())
+	for n in 120:
+		look._process(DT)
+	check(high.call() > 40.0, "up (%s)" % high.call())
+
+
 func test_three_small_hits_or_one_heavy_one() -> void:
 	var rod: Actor = _rod()
 	for want: StringName in [&"loose", &"looser", &"fallen"] as Array[StringName]:

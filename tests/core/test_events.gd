@@ -258,6 +258,8 @@ const EVENTS: Dictionary = {
 	&"pocket_closed": [["source", TYPE_INT], ["area", TYPE_RECT2]],
 	&"pocket_portals_shown": [["sources", TYPE_PACKED_INT32_ARRAY], ["places", TYPE_PACKED_VECTOR2_ARRAY], ["ends", TYPE_PACKED_INT32_ARRAY], ["ready", TYPE_PACKED_BYTE_ARRAY], ["again", TYPE_BOOL]],
 	&"biome_areas_told": [["areas", TYPE_ARRAY]],
+	&"last_foe_told": [["who", TYPE_STRING_NAME]],
+	&"last_fight_door_shown": [["standing", TYPE_BOOL], ["at", TYPE_VECTOR2]],
 	&"floor_touched": [["caster", TYPE_INT], ["element", TYPE_STRING_NAME], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
 	&"floor_shoved": [["caster", TYPE_INT], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["pull", TYPE_BOOL], ["tag", TYPE_INT]],
 	&"floor_struck": [["caster", TYPE_INT], ["at", TYPE_VECTOR2], ["radius", TYPE_FLOAT], ["tag", TYPE_INT]],
@@ -384,10 +386,12 @@ const EVENTS: Dictionary = {
 	# The run's own ending (the wizard's castle CS9).
 	&"run_best_asked": [],
 	&"run_best_told": [["seats", TYPE_PACKED_INT32_ARRAY]],
-	&"ending_opened": [["seat", TYPE_INT], ["fell_at", TYPE_VECTOR2], ["ticks", TYPE_INT], ["fresh", TYPE_BOOL]],
+	&"ending_opened": [["seat", TYPE_INT], ["fell_at", TYPE_VECTOR2], ["ticks", TYPE_INT], ["fresh", TYPE_BOOL], ["farewell", TYPE_BOOL]],
 	&"ending_beat_told": [["beat", TYPE_INT]],
 	&"ending_closed": [],
 	&"ending_skip_requested": [["player", TYPE_INT]],
+	&"last_foe_called": [["who", TYPE_STRING_NAME]],
+	&"waking_told_requested": [["player", TYPE_INT]],
 	&"coins_spent": [["player", TYPE_INT], ["coins", TYPE_INT]],
 	# The guide's speech and the awakening (hub awakening HA-N).
 	&"guide_placed": [["actor", TYPE_INT], ["at", TYPE_VECTOR2], ["lines", TYPE_OBJECT]],
@@ -400,7 +404,7 @@ const EVENTS: Dictionary = {
 ## Events about the run, a room or the account, with no seat and no actor.
 const NOT_PER_PLAYER: Array[StringName] = [
 	&"floor_passed", &"floor_drained", &"floor_lends_told", &"element_lent", &"save_slot_chosen",
-	&"run_started", &"run_ended", &"run_begun", &"run_foreseen", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"world_joins_shown", &"last_door_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"trick_shown", &"scarf_shown", &"trick_rewards_due", &"lodger_shown", &"lodger_gift_due", &"card_hat_told", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
+	&"run_started", &"run_ended", &"run_begun", &"last_foe_called", &"run_foreseen", &"run_room_filled", &"run_prop_placed", &"run_biome_chosen", &"run_room_scaled", &"run_room_leveled", &"run_stats_ruled", &"coin_changed", &"shelf_changed", &"fountain_changed", &"key_shown", &"room_rewards_due", &"special_room_opened", &"room_left", &"gather_door_shown", &"chamber_door_shown", &"chamber_vote_shown", &"chamber_left", &"key_door_shown", &"secret_rock_shown", &"secret_rune_shown", &"room_entered", &"room_built", &"piece_laid", &"piece_unlaid", &"biome_areas_told", &"last_foe_told", &"last_fight_door_shown", &"world_joins_shown", &"last_door_shown", &"pocket_opened", &"pocket_closed", &"pocket_portals_shown", &"cover_changed", &"tide_told", &"tide_moved", &"body_washed", &"room_cleared", &"rooms_seen", &"rooms_cleared", &"rooms_opened", &"gates_shown", &"gate_passed", &"gate_band_shown", &"puzzle_shown", &"trick_shown", &"scarf_shown", &"trick_rewards_due", &"lodger_shown", &"lodger_gift_due", &"card_hat_told", &"rooms_rewards_left", &"start_stone_changed", &"altar_changed", &"altar_placed", &"start_stone_placed", &"run_switch_changed", &"hub_changed", &"run_departure_changed", &"party_rising", &"pad_wait_changed",
 	&"room_items_placed", &"ground_item_changed", &"enemy_standing", &"boss_intro_paged",
 	&"dev_run_marked", &"dust_pile_changed", &"blueprint_changed", &"find_laid", &"find_kept", &"meta_built", &"islet_raised", &"islet_shown", &"hub_meta_told", &"pacts_changed", &"perks_changed", &"pact_turned", &"perk_turned", &"room_dust_due", &"rune_shrine_changed",
 	&"room_fight_begun", &"loot_drop_requested", &"walk_over_drop_requested", &"altar_rerolled", &"merger_shown", &"armory_shown", &"run_outcome_decided", &"run_outcome_reached", &"run_summary_told",

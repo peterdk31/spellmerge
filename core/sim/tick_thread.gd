@@ -21,6 +21,12 @@ extends RefCounted
 ## Called on any other thread (the main thread among them, so on one thread), both call `work` at
 ## once.
 ##
+## **Work in slices** (2026-12-27: a run's start on the web stood still for 5 s): asked work that is not
+## done answers MORE and is called again. The one wait goes round until it is done, unless its caller
+## may leave between two slices (`wait(true)`, the Tick's in a physics step): then it returns with the
+## asker still parked (`is_half_done`), the main thread draws a frame, and the next wait goes on. To the
+## tick's thread it is one answer either way, so the steps compute the same.
+##
 ## **"Is the caller the tick's thread, in its steps?"** is `TickThread.in_steps()`: true only on a
 ## tick's thread, from `hand` to the steps' end (on that thread only; never on the main thread,
 ## whatever it does for the asker meanwhile). The steps' flags are told
@@ -54,6 +60,8 @@ extends RefCounted
 ## runs on this object, so the object is kept (`_kept`) until `end` has joined it, whoever lets go
 ## of it: a thread never ended is a leak, never a crash.
 
+## What asked work answers that is not done yet (the class doc, "Work in slices").
+const MORE: StringName = &"tick_thread_more"
 ## No thread's id.
 const NO_THREAD: int = -1
 ## The bounded start (`_started_in_time`): this many looks, a millisecond apart.
@@ -96,6 +104,8 @@ var _lost: bool = false
 ## True while the main thread is inside `wait` (the one wait, serving what the tick's thread asks
 ## meanwhile): what is asked there must not wait again (`is_waiting`).
 var _waiting: bool = false
+## True while asked work is under way, a slice or more of it done, and the asker parked.
+var _half_done: bool = false
 ## Whether `start` waits only a bounded time for the thread (the class doc, "The web"): the web's;
 ## a test sets it to try the give-up on the desktop.
 var bounded: bool = OS.has_feature("web")
@@ -252,21 +262,28 @@ func hand(steps: Callable) -> void:
 
 ## The one wait (the main thread's): until the steps in hand are done, doing meanwhile what the
 ## tick's thread asks (`ask_main`, `park`). True once they are done (at once with none open);
-## false when the wait was given up (`give_up`): the steps are lost.
-func wait() -> bool:
+## false when the wait was given up (`give_up`): the steps are lost. With `may_leave` it returns false
+## after one slice of asked work that is not done too (`is_half_done`): wait again for the rest.
+func wait(may_leave: bool = false) -> bool:
 	_waiting = true
-	var done: bool = _wait_done()
+	var done: bool = _wait_done(may_leave)
 	_waiting = false
 	return done
 
 
-func _wait_done() -> bool:
+## True between two slices of asked work (`wait`'s `may_leave`): the asker is parked till it is done.
+func is_half_done() -> bool:
+	return _half_done
+
+
+func _wait_done(may_leave: bool) -> bool:
 	while _steps_open:
 		# Asked before the wait too: a wait given up stays given up (its post was taken once).
 		if is_lost():
 			_forget()
 			return false
-		_back.wait()
+		if not _half_done:
+			_back.wait()
 		_lock.lock()
 		var lost: bool = _lost
 		var done: bool = _steps_done
@@ -284,8 +301,14 @@ func _wait_done() -> bool:
 			SimDoors.watch(false)
 		elif asking:
 			# The asker is parked on `_go` until the answer is there (null for work that cannot be called).
-			asked += 1
+			if not _half_done:
+				asked += 1
 			var answer: Variant = wanted.call() if wanted.is_valid() else null
+			_half_done = is_same(answer, MORE)
+			if _half_done:
+				if may_leave:
+					return false
+				continue
 			_lock.lock()
 			_answer = answer
 			_asking = false
@@ -345,6 +368,7 @@ func _join() -> void:
 
 ## A lost thread's steps are open for no one.
 func _forget() -> void:
+	_half_done = false
 	if _open == self:
 		_open = null
 		_open_id = NO_THREAD

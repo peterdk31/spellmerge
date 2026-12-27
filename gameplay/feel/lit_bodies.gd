@@ -16,7 +16,7 @@ extends RefCounted
 ## each pixel at its height over the ground its body stands on. So a creature's sprites carry its number there
 ## (NUMBERED; its actor id and 1), a whole body or none, `numbers_most` sprites at most: the web's renderer keeps few
 ## such numbers. A body past that looks for itself among the bodies near by its sprites' places, the same but where
-## one stands right in another. Its face on a shared page carries it too, for the draw call alone. What a body draws by lines (a staff's tassel, a pixel
+## one stands right in another; on the web all do where the light says so (`ShadeLight.numbers_on_web`). Its face on a shared page carries it too, for the draw call alone. What a body draws by lines (a staff's tassel, a pixel
 ## wide) stays as it is: a paint on it would cost a draw call a body.
 ##
 ## The same walk tells which sprites a body is made of (`parts_of`), for the shade it throws (body_shades.gd): not

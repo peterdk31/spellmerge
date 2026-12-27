@@ -42,13 +42,16 @@ extends Resource
 @export_range(0.0, 2.0, 0.05) var fade: float = 0.0
 ## How high it stands for the long shade it casts away from its room's low light (px; 0: none; `ShadeLight`),
 ## drawn live and eased to this as its state is entered (`CastShade`; over `fade`, or with none as long as
-## its strips take to rest; a passage leaves it as it was): for a thing that changes; one that never does may have its shade baked into the floor.
+## its strips take to rest; a passage leaves it as it was).
 @export_range(0.0, 512.0, 1.0) var casts: float = 0.0
 ## True: the shade is its own shape, its first layer's picture at rest laid over from its feet; false: its
 ## ground's box.
 @export var casts_shape: bool = false
 ## A simpler picture whose shape it throws in place of its art, its bottom middle on the feet (null: its art).
 @export var casts_art: Texture2D = null
+## How much of that picture (px of height) lies under the feet, toward the light: the shade of a wide foot begins
+## before its middle. The picture is `casts` and this high.
+@export_range(0.0, 128.0, 0.5) var casts_below: float = 0.0
 ## The cue (`content/cues/<cue>.tres`) played where the prop stands as the state is entered (not
 ## the state it starts in): a barrel's blast is its staff's, a crate's splinters are its broken
 ## state's. Empty: none.
@@ -143,6 +146,8 @@ func problems(owner: String) -> PackedStringArray:
 		found.append("%s: casts is %s; 0 (no shade) or more." % [name, casts])
 	if casts_art != null and not casts_shape:
 		found.append("%s: casts_art is thrown only with casts_shape." % name)
+	if casts_below < 0.0 or (casts_below > 0.0 and (casts_art == null or casts <= 0.0)):
+		found.append("%s: casts_below is %s; 0 or more, of a casts_art that is thrown." % [name, casts_below])
 	if light_reach < 0.0:
 		found.append("%s: light_reach is %s; 0 (none) or more." % [name, light_reach])
 	if light_reach > 0.0:

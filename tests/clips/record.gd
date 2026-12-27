@@ -14,12 +14,14 @@ extends SceneTree
 ## The ids to record are the user arguments; none means all of them. `--list` prints the ids
 ## and records nothing. Recording a clip twice gives the same frames (docs/DECISIONS.md).
 ## The simulation steps by hand, 1/60 s at a time, and a frame is drawn every third step
-## (20 frames a second), so the frames do not depend on how fast the machine renders. The shaders
+## (20 frames a second), and the effects are worked out in their frame (screenshot.gd, `work_in_frame`), so the
+## frames do not depend on how fast the machine renders. The shaders
 ## are compiled first, behind the loading screen as on Play (`tests/support/warm_up.gd`).
 
 const ScenariosScript := preload("res://tests/clips/scenarios.gd")
 const StageScript := preload("res://tests/clips/stage.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const ScreenshotScript := preload("res://tests/support/screenshot.gd")
 const WarmUp := preload("res://tests/support/warm_up.gd")
 
 const CLIPS_DIR := "user://clips"
@@ -111,6 +113,7 @@ func _play(stage: RefCounted, scenario: Dictionary) -> Array[PackedByteArray]:
 	var frames: Array[PackedByteArray] = []
 	if not stage.call("start", scenario):
 		return frames
+	ScreenshotScript.work_in_frame(stage.get("feel") as Node)
 	for i in SETTLE_FRAMES:
 		await process_frame
 	var count: int = mini(int(float(scenario["seconds"]) * FPS), MAX_FRAMES)

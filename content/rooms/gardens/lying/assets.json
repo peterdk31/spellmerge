@@ -100,42 +100,6 @@
 			"prompt": "The lines of a rake round a square of gravel, one square inside another. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
-			"path": "content/rooms/gardens/lying/shade_bush_balls@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "The long night shade of a bush of three balls in its pot, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_bush_cone@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "The long night shade of a cone bush in its pot, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_lamp@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "The long night shade of a garden lamp, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_statue@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-24)",
-			"prompt": "The long night shade of the wizard's statue, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
 			"path": "content/rooms/gardens/lying/rake_lane@2x.png",
 			"origin": "ai",
 			"author": "Claude",
@@ -161,15 +125,6 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
 			"prompt": "The lines a rake left in rings on a round gravel place. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_bush_cone_3@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "The long night shade of three clipped cones in a row, as one, the middle one's foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		},
 		{
 			"path": "content/rooms/gardens/lying/fallen_pot@2x.png",
@@ -206,24 +161,6 @@
 			"tier": "good",
 			"tool": "Claude (drawn per pixel by tools/gardens_things_art.py from rules of its own; new at 2x detail, 2026-12-25)",
 			"prompt": "Another patch of tall grass and dandelions. Drawn at 2x detail for a top-down pixel game, lit by the moon from the top left and warm lamps; palette colours of docs/STYLE.md, a dark one pixel outline, every pixel fully clear or fully opaque."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_bush_cone_2@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "The long night shade of two clipped cones in a row, as one, the middle between their feet in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
-		},
-		{
-			"path": "content/rooms/gardens/lying/shade_spout@2x.png",
-			"origin": "ai",
-			"author": "Claude",
-			"license": "CC-BY-SA-4.0",
-			"tier": "good",
-			"tool": "Claude (drawn per pixel by tools/gardens_lying_art.py from rules of its own; new at 2x detail, 2026-12-25)",
-			"prompt": "The long night shade of the pouring wizard's statue and its bowl, its foot in the middle of the picture. One picture at 2x detail for a top-down pixel game, part of the ground: see-through round it, no dark outline."
 		}
 	]
 }

@@ -47,6 +47,10 @@ extends SceneTree
 ## benchmark's): the camera's easing, the motes, the mist and the reveals move as far a frame as the
 ## game does, however long the frame takes to draw or whether it is drawn, so a shot shows the same
 ## moment on a fast machine and a software renderer.
+##
+## **The effects are worked out on one thread** (`work_in_frame`): a frame never waits for the spells' light on a
+## worker (gameplay/feel/glow_field.gd), so on a busy machine it is drawn a frame or more behind, and a picture
+## would show the one light or the other. On one thread it is what a worker in time gives, to the pixel.
 
 const WarmUp := preload("res://tests/support/warm_up.gd")
 const SHOTS_DIR := "user://screenshots"
@@ -103,6 +107,7 @@ func _initialize() -> void:
 	var feel: Node = root.get_node_or_null("Feel")
 	if feel != null and feel.has_method("set_effects_mode"):
 		feel.call("set_effects_mode", EffectsSetting.HIGH)
+	work_in_frame(feel)
 	# The view on the game's clock, a tick's time a frame (as the benchmark's, bench/fixed_steps.gd),
 	# never the real one: the camera's easing, the motes and the mist must not run ahead while a
 	# software renderer takes a tenth of a second a frame, nor stand still while a frame is not drawn.
@@ -127,6 +132,12 @@ static func fixed_frames(deltas: PackedFloat64Array) -> bool:
 		if delta != _SHOT_TICK.DT:
 			return false
 	return true
+
+
+## The effects of `feel` worked out on the calling thread, each frame's in that frame (the class doc).
+static func work_in_frame(feel: Node) -> void:
+	if feel != null and feel.has_method("set_effect_threads"):
+		feel.call("set_effect_threads", false)
 
 
 ## Stages and saves the shots. Override it.

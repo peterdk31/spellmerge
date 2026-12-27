@@ -841,15 +841,25 @@ func floor_mask(place: int, rect: Rect2, w: int, h: int, step: float) -> PackedB
 	var mask := PackedByteArray()
 	mask.resize(maxi(w, 0) * maxi(h, 0))
 	for y in h:
+		var at_y: float = rect.position.y + (float(y) + 0.5) * step
+		var cy: int = floori((at_y - _bounds.position.y) / WALL_CELL)
+		var py: int = floori((at_y - _bounds.position.y) / PLACE_CELL)
 		for x in w:
-			var at: Vector2 = rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * step
-			var cx: int = floori((at.x - _bounds.position.x) / WALL_CELL)
-			var cy: int = floori((at.y - _bounds.position.y) / WALL_CELL)
+			var at_x: float = rect.position.x + (float(x) + 0.5) * step
+			var cx: int = floori((at_x - _bounds.position.x) / WALL_CELL)
 			var inside: bool = cx >= 0 and cx < _wall_w and cy >= 0 and cy < _wall_h
-			if inside and (_wall_cells[cy * _wall_w + cx] & ROOM_CELL) != 0:
+			var wall: int = _wall_cells[cy * _wall_w + cx] if inside else 0
+			if (wall & ROOM_CELL) != 0:
 				continue
-			if _has_holes and (not inside or (_hole_cells[cy * _wall_w + cx] != 0 and _wall_cells[cy * _wall_w + cx] == 0)):
+			if _has_holes and (not inside or (wall == 0 and _hole_cells[cy * _wall_w + cx] != 0)):
 				continue
+			# `place_at`'s first answer, without the call, where no bridge lies over the square.
+			var at := Vector2(at_x, at_y)
+			if inside and not _place_cells.is_empty():
+				var square: int = py * _place_w + floori((at_x - _bounds.position.x) / PLACE_CELL)
+				if _place_mixed[square] == 0 and _place_cells[square] == place + 1 and _place_rects[place].has_point(at):
+					mask[y * w + x] = 1
+					continue
 			if place_at(at) == place:
 				mask[y * w + x] = 1
 	return mask
@@ -963,6 +973,28 @@ func walk_mask(through_mouths: bool, void_walk: bool) -> int:
 ## True when the cell at `point` is a mouth (`add_mouth`; outside the grid: no).
 func is_mouth(point: Vector2) -> bool:
 	return (cell_at(point) & MOUTH_CELL) != 0
+
+
+## Where the world rectangle `rect` has mouths, `w` by `h` wall cells from its corner, row by row: 1 where the
+## cell at that cell's middle is one (`is_mouth`), else 0. The rows are read eight cells at once where none is.
+func mouth_mask(rect: Rect2, w: int, h: int) -> PackedByteArray:
+	var mask := PackedByteArray()
+	mask.resize(maxi(w, 0) * maxi(h, 0))
+	mask.fill(0)
+	var first := Vector2i(((rect.position - _bounds.position) / WALL_CELL + Vector2(0.5, 0.5)).floor())
+	var x0: int = maxi(-first.x, 0)
+	var x1: int = mini(_wall_w - first.x, w)
+	for y in range(maxi(-first.y, 0), mini(_wall_h - first.y, h)):
+		var row: int = (first.y + y) * _wall_w + first.x
+		var x: int = x0
+		while x < x1:
+			if x + 8 <= x1 and (_wall_cells.decode_s64(row + x) & MOUTH_EIGHT) == 0:
+				x += 8
+				continue
+			if (_wall_cells[row + x] & MOUTH_CELL) != 0:
+				mask[y * w + x] = 1
+			x += 1
+	return mask
 
 
 ## Open the world rectangle `rect` (connected biomes CB2: a room's lip where a bridge meets it, laid
@@ -1089,8 +1121,26 @@ static func _fill_run(cells: PackedByteArray, from: int, count: int, value: int)
 func wall_image(holes: bool = false) -> Image:
 	var bytes := PackedByteArray()
 	bytes.resize(_wall_w * _wall_h)
-	for i in mini(bytes.size(), _wall_cells.size()):
-		bytes[i] = 255 if (_wall_cells[i] & ROOM_CELL) != 0 or (holes and _has_holes and _hole_cells[i] != 0) else 0
+	bytes.fill(0)
+	var holed: bool = holes and _has_holes
+	var count: int = mini(bytes.size(), _wall_cells.size())
+	var i: int = 0
+	while i < count:
+		if i + 8 <= count:
+			# Eight cells at once where they are all wall, or all bare (a world has a million, nearly all so).
+			var walls: int = _wall_cells.decode_s64(i) & ROOM_EIGHT
+			if walls == ROOM_EIGHT:
+				bytes.encode_s64(i, -1)
+				i += 8
+				continue
+			if walls == 0 and (not holed or _hole_cells.decode_s64(i) == 0):
+				i += 8
+				continue
+		# These eight one by one.
+		for cell in range(i, mini(i + 8, count)):
+			if (_wall_cells[cell] & ROOM_CELL) != 0 or (holed and _hole_cells[cell] != 0):
+				bytes[cell] = 255
+		i += 8
 	return Image.create_from_data(_wall_w, _wall_h, false, Image.FORMAT_L8, bytes)
 
 

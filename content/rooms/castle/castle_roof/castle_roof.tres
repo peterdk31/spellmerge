@@ -5,6 +5,7 @@
 [ext_resource type="JSON" path="res://content/rooms/castle/castle_roof/castle_roof.shape.json" id="shape"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/storm.tres" id="storm"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/roof_ambience.tres" id="ambience"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_roof/roof_moon.tres" id="shades"]
 
 [resource]
 script = ExtResource("base")
@@ -13,6 +14,7 @@ display_name = "The castle's roof"
 biome = &"castle"
 kinds = Array[StringName]([&"boss_second"])
 upright = true
+shade_light = ExtResource("shades")
 scene = ExtResource("scene")
 ground_shape = ExtResource("shape")
 weather = ExtResource("storm")

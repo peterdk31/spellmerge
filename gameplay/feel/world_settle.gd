@@ -43,13 +43,24 @@ const STALL_MSEC: int = 10000
 ## How near a world's build a cover's word (a load started or ended, a departure's cover wanted or
 ## not) must be for the world to count as covered (ms): a load cancelled long before does not.
 const COVER_MSEC: int = 1000
+## What may cover the picture, for as long as it was told (`_covers`), a bit each.
+const COVER_LOAD: int = 1
+const COVER_DEPARTURE: int = 2
+const COVER_WAITING: int = 4
 
 var events: EventsScript = null
 ## True from a world's build until its looks near the picture are drawn (`view_settling_changed`).
 var settling: bool = false
 ## True when this world was built under the loading screen (a load's or a departure's cover told
-## within COVER_MSEC of its build, either side): the laid looks may spend SETTLE_BUDGET_USEC.
+## within COVER_MSEC of its build, either side) or is under it still (a run's world is made over many
+## frames): the laid looks may spend SETTLE_BUDGET_USEC.
 var covered: bool = false
+## True while the picture is hidden whole from the world's first frame on: a load or a departure covered it as the
+## world was begun. (The wait for its screens alone brings the screen down over a world already shown.) The looks
+## in the picture may then wait too (`LaidLooks.paced`).
+var hides: bool:
+	get:
+		return settling and covered and _hid_first
 ## Frames stepped with a picture since the world was built, when it was built, and when a cover was
 ## last told (ms; -1: never).
 var frames: int = 0
@@ -63,14 +74,19 @@ var _still_ms: float = 0.0
 var _told_done: int = -1
 var _began: int = 0
 var _cover_at: int = -1
+var _covers: int = 0
+## Whether a load or a departure covered the picture as this world was begun, and the drawn frame one last told in (-1: never):
+## a load that ends as the world is begun hides it still, one that ended frames before is on its way up.
+var _hid_first: bool = false
+var _hidden_frame: int = -1
 
 
 func hear() -> void:
 	if events == null:
 		return
 	ViewLater.hear(events.room_built, _on_room_built)
-	ViewLater.hear(events.loading_started, _on_cover)
-	ViewLater.hear(events.loading_finished, _on_cover)
+	ViewLater.hear(events.loading_started, _on_loading_started)
+	ViewLater.hear(events.loading_finished, _on_loading_finished)
 	ViewLater.hear(events.world_waiting_changed, _on_world_waiting)
 	ViewLater.hear(events.run_departure_changed, _on_departure_changed)
 
@@ -80,21 +96,38 @@ func _on_room_built(_room_id: StringName, number: int, _layout_root: Node) -> vo
 		begin()
 
 
-func _on_cover() -> void:
+func _on_cover(cover: int, on: bool) -> void:
 	_cover_at = Time.get_ticks_msec()
+	_covers = _covers | cover if on else _covers & ~cover
+	if cover != COVER_WAITING:
+		_hidden_frame = Engine.get_process_frames()
 
 
-func _on_departure_changed(_departing: bool) -> void:
-	_on_cover()
+func _on_loading_started() -> void:
+	_on_cover(COVER_LOAD, true)
+
+
+func _on_loading_finished() -> void:
+	_on_cover(COVER_LOAD, false)
+
+
+func _on_departure_changed(departing: bool) -> void:
+	_on_cover(COVER_DEPARTURE, departing)
+
+
+func _is_covered() -> bool:
+	return _covers != 0 or (_cover_at >= 0 and absi(_cover_at - _began) <= COVER_MSEC)
 
 
 ## A run's world waits for its screens (Flow's `ScreenWait`): the loading screen is over it, and the
 ## view settles from now (so the HUD never hears the world waiting before it hears it settling).
 func _on_world_waiting(waiting: bool) -> void:
 	if waiting:
-		_on_cover()
+		_on_cover(COVER_WAITING, true)
 		if not settling:
 			begin()
+	else:
+		_covers &= ~COVER_WAITING
 
 
 ## A new world was built: settling until its looks near the picture are drawn (said again even while
@@ -107,6 +140,8 @@ func begin() -> void:
 	_still_ms = 0.0
 	_told_done = -1
 	_began = Time.get_ticks_msec()
+	covered = _is_covered()
+	_hid_first = _covers & ~COVER_WAITING != 0 or _hidden_frame == Engine.get_process_frames()
 	settling = false
 	_tell(true)
 
@@ -117,7 +152,7 @@ func step(looks: LaidLooksScript, picture: Rect2, delta: float = 1.0 / 60.0) -> 
 	if not settling:
 		looks.budget_usec = LaidLooksScript.BUDGET_USEC
 		return
-	covered = _cover_at >= 0 and absi(_cover_at - _began) <= COVER_MSEC
+	covered = _is_covered()
 	looks.budget_usec = SETTLE_BUDGET_USEC if covered else LaidLooksScript.BUDGET_USEC
 	# Counted only with a picture: a camera placed a few frames late is still waited for.
 	if picture.has_area():

@@ -3,10 +3,8 @@ extends Marker2D
 ## A long shade that a standing thing casts away from a low light, and that changes with it: data on a
 ## plain node, as a `LightSpot` is. A prop's look puts one in the tree at its feet (`PropStateLook.casts`) and
 ## lowers it as its top comes off; a room's scene has a plain sprite cast one by the group GROUP and the
-## metadata CASTS (Feel puts the node in for it, in a room that names its light only). In a room that names its light (`RoomBase.shade_light`) Feel
-## has it thrown from that light (gameplay/feel/lit_shades.gd), elsewhere by the castle gardens' sun
-## (gameplay/feel/cast_shades.gd). A thing that never changes may have its shade baked into the floor instead
-## (content/rooms/README.md, "Lying"), which costs a frame nothing.
+## metadata CASTS (Feel puts the node in for it). Feel has it thrown away from its room's light
+## (`RoomBase.shade_light`; gameplay/feel/lit_shades.gd); in a room that names none it throws none.
 ##
 ## View only: nothing in the game reads it.
 
@@ -17,10 +15,8 @@ const CASTS: StringName = &"casts"
 
 const NO_LIGHT: Vector2 = Vector2.INF
 
-## How many times one came, went, moved, was hidden or shown, or changed its height: Feel works the gardens'
-## shades out again only when this changed.
-static var changes: int = 0
-## The ones that did since Feel last took them (instance ids, `take_changed`): it works only these out again.
+## The ones that came, went, moved, were hidden or shown, or changed their height since Feel last took them (instance
+## ids, `take_changed`): it works only these out again.
 static var _changed: Dictionary[int, bool] = {}
 
 ## The ground it stands on, from this node, and how high it stands over it (px).
@@ -41,6 +37,9 @@ var light: Vector2 = NO_LIGHT:
 ## of it (none: all of it). Set before it is in the tree: another shape is another shade.
 var art: Texture2D = null
 var region: Rect2i = Rect2i()
+## How much of that picture lies under the foot, toward the light, as a share of `height`: the shade of a wide foot
+## begins before its middle (`PropStateLook.casts_below`).
+var below: float = 0.0
 ## Whether it takes the place of another of the same thing: it comes at once, as that one goes.
 var replaces: bool = false
 ## Whether it is a scene's sprite's: seen as long as that is not hidden itself, though its room is out of view (a
@@ -59,7 +58,6 @@ func _notification(what: int) -> void:
 
 
 func _change() -> void:
-	changes += 1
 	mark(get_instance_id())
 
 

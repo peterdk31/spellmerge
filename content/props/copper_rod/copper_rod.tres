@@ -98,47 +98,63 @@ script = ExtResource("look")
 state_id = &"standing"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("standing_body")])
+casts = 44.0
+casts_shape = true
 
 [sub_resource type="Resource" id="loose_look"]
 script = ExtResource("look")
 state_id = &"loose"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("loose_body")])
+casts = 43.5
+casts_shape = true
 
 [sub_resource type="Resource" id="looser_look"]
 script = ExtResource("look")
 state_id = &"looser"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("looser_body")])
+casts = 42.5
+casts_shape = true
 
 [sub_resource type="Resource" id="fallen_look"]
 script = ExtResource("look")
 state_id = &"fallen"
 layers = Array[ExtResource("layer")]([SubResource("falling_body")])
+casts = 10.0
+casts_shape = true
 
 [sub_resource type="Resource" id="rocking_look"]
 script = ExtResource("look")
 state_id = &"rocking"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("rising_body")])
+casts = 44.0
+casts_shape = true
 
 [sub_resource type="Resource" id="rising_look"]
 script = ExtResource("look")
 state_id = &"rising"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("standing_body")])
+casts = 44.0
+casts_shape = true
 
 [sub_resource type="Resource" id="burnt_look"]
 script = ExtResource("look")
 state_id = &"burnt"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("burnt_body")])
+casts = 14.5
+casts_shape = true
 
 [sub_resource type="Resource" id="planting_look"]
 script = ExtResource("look")
 state_id = &"planting"
 fade = 0.1
 layers = Array[ExtResource("layer")]([SubResource("planting_body")])
+casts = 44.0
+casts_shape = true
 
 [resource]
 script = ExtResource("base")

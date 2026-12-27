@@ -43,8 +43,8 @@ func before_each() -> void:
 	words = WordsScript.new()
 	words.frames = here
 	words.menu_open = func() -> bool: return menu_up
-	words.was_seen = func() -> bool: return seen
-	words.tell_seen = func() -> void: told += 1
+	words.was_seen = func(_farewell: bool) -> bool: return seen
+	words.tell_seen = func(_farewell: bool) -> void: told += 1
 	holder.add_child(words)
 	words.bind(bus)
 	bus.ending_skip_requested.connect(func(seat: int) -> void: skips.append(seat))
@@ -64,7 +64,7 @@ func _play(from: float, seconds: float) -> void:
 func test_clock_waits_hurries_and_joins_late() -> void:
 	var clock := EndingClock.new()
 	clock.bind(bus)
-	bus.ending_opened.emit(1, Vector2(40.0, 50.0), 0, true)
+	bus.ending_opened.emit(1, Vector2(40.0, 50.0), 0, true, false)
 	for i in 600:
 		clock.step(DT)
 	check_equal(clock.beat(), EndingBeats.FALLS, "it never enters a beat not told")
@@ -81,13 +81,13 @@ func test_clock_waits_hurries_and_joins_late() -> void:
 	bus.ending_closed.emit()
 	check(not clock.open, "closed")
 	var late: int = int((EndingBeats.start_of(EndingBeats.CREDITS) + 4.0) * 60.0)
-	bus.ending_opened.emit(2, Vector2.ZERO, late, false)
+	bus.ending_opened.emit(2, Vector2.ZERO, late, false, false)
 	check_equal(clock.beat(), EndingBeats.CREDITS, "one who joins late starts where the game is")
 	check_equal(clock.openings, 2, "a new opening")
 
 
 func test_the_hud_leaves_and_the_words_come() -> void:
-	bus.ending_opened.emit(0, Vector2.ZERO, 0, true)
+	bus.ending_opened.emit(0, Vector2.ZERO, 0, true, false)
 	_play(0.0, 2.0)
 	check(not words.is_showing(), "while the Favourite falls the HUD stays")
 	_play(2.0, 3.0)
@@ -114,13 +114,13 @@ func test_the_hud_leaves_and_the_words_come() -> void:
 
 
 func test_only_who_has_seen_it_skips() -> void:
-	bus.ending_opened.emit(0, Vector2.ZERO, 0, true)
+	bus.ending_opened.emit(0, Vector2.ZERO, 0, true, false)
 	_play(0.0, 6.0)
 	check(not words.press(0), "the first time nobody skips")
 	bus.ending_closed.emit()
 	words.step(DT)
 	seen = true
-	bus.ending_opened.emit(0, Vector2.ZERO, 0, true)
+	bus.ending_opened.emit(0, Vector2.ZERO, 0, true, false)
 	_play(0.0, 3.2)
 	check(not words.press(0), "an accept mashed at the Favourite skips nothing")
 	_play(3.2, 1.5)
@@ -133,8 +133,36 @@ func test_only_who_has_seen_it_skips() -> void:
 	check_equal(skips, [1], "told once, by who pressed")
 
 
+## The farewell, after the wizard's own fall: he is dead and says nothing; the credits are the same; it is seen on its own.
+func test_the_farewell_has_the_credits_and_no_word_of_his() -> void:
+	var asked: Array[bool] = []
+	var kept: Array[bool] = []
+	words.was_seen = func(farewell: bool) -> bool:
+		asked.append(farewell)
+		return false
+	words.tell_seen = func(farewell: bool) -> void: kept.append(farewell)
+	var from: float = EndingBeats.start_of(EndingBeats.FAREWELL)
+	bus.ending_opened.emit(0, Vector2.ZERO, ceili(from * 60.0) + 1, true, true)
+	_play(from, 1.0)
+	check(words.is_showing(), "the picture is the farewell's at once")
+	check(not words.press(0), "the first time nobody skips it")
+	_play(words.clock.seconds, EndingBeats.start_of(EndingBeats.CREDITS) + 8.0 - words.clock.seconds)
+	check_equal(words.page_shown(0), 1.0, "who made it")
+	_play(words.clock.seconds, EndingBeats.start_of(EndingBeats.BOTTOM) + 1.8 - words.clock.seconds)
+	check_equal([words.line_shown(0), words.line_shown(1)], [0.0, 0.0], "no Oops.")
+	check(not asked.is_empty() and not asked.has(false), "asked for the farewell")
+	check_equal(kept, [true] as Array[bool], "and kept as seen, once")
+	bus.ending_closed.emit()
+	words.step(DT)
+	bus.ending_opened.emit(0, Vector2.ZERO, ceili(from * 60.0) + 1, true, true)
+	_play(from, 0.3)
+	check(not words.press(0), "an accept mashed as it opens skips nothing")
+	_play(from + 0.3, 2.0)
+	check(words.press(0), "seen once, it is skipped")
+
+
 func test_a_pause_holds_the_picture() -> void:
-	bus.ending_opened.emit(0, Vector2.ZERO, 0, true)
+	bus.ending_opened.emit(0, Vector2.ZERO, 0, true, false)
 	_play(0.0, 5.0)
 	var at: float = words.clock.seconds
 	for i in 60:

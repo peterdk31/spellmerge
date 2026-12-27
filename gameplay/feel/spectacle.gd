@@ -253,6 +253,8 @@ var soft_light: float = 0.0
 ## The hub's dark (`hub_dark.gd`, hub awakening HA5): while on, the light where nothing lights it is
 ## DARK_AMBIENT in DARK_SHADE, whatever the room's (`set_dark`). Read only.
 var dark: bool = false
+## How far a boss's night has fallen (`set_night`). Read only.
+var night: float = 0.0
 ## The air's motes hushed (the hub's dark, and its reveal until it is done). Set by the dark.
 var air_hushed: bool = false
 ## The lights the wizards carry at their staff tips (atmosphere A), written each frame while the
@@ -266,6 +268,12 @@ var blockers: LightBlockersScript = LightBlockersScript.new()
 ## The bodies' shadows (atmosphere C; null with spell light off, or "Shadows" off once faded out),
 ## under every body. Read only.
 var shadows: BodyShadowsScript = null
+## The bodies whose picture is put away for a double (`BodyShadows.away`), handed to each shadows made; Feel's to set.
+var drawn_away: Dictionary[int, bool] = {}:
+	set(value):
+		drawn_away = value
+		if shadows != null:
+			shadows.away = value
 ## The bodies near the views this frame (Feel's, gathered before `step`; null: every open body), which
 ## the blockers and the shadows walk instead of the whole table.
 var near: NearBodiesScript = null
@@ -1694,6 +1702,7 @@ func _fit_shadows(at_once: bool) -> void:
 		shadows = BodyShadowsScript.new(MARK_Z)
 		shadows.share = _shadows_share
 		shadows.style_of = _spawn_style_of
+		shadows.away = drawn_away
 		add_child(shadows)
 		_keep_mist_last()
 	elif shadows != null and not shadows_on:
@@ -2107,6 +2116,15 @@ func set_dark(on: bool) -> void:
 	_light_rooms()
 
 
+## A boss's night over the rooms (`boss_night.gd`; 0: none).
+func set_night(to: float) -> void:
+	if to != night:
+		night = to
+		carried_lights.night = to
+		if light != null:
+			light.set_night(night)
+
+
 ## Every body of `table` as bright as the light of its room asks (`body_lift.gd`), `delta` real seconds on:
 ## called before the looks that draw a body's colour or fade it (`fall_look.gd`, `fade_look.gd`), which keep it.
 func lift_bodies(table: ActorsScript, delta: float) -> void:
@@ -2129,6 +2147,7 @@ func _light_rooms() -> void:
 		return
 	light.set_ambient(ambient_now(), shade_now(), 0.0 if dark else soft_light)
 	light.set_dark_map(null if dark else room_lights.map, room_lights.map_rect)
+	light.set_night(night)
 	# The hub's dark has no evening, and its lanterns are out.
 	light.set_spots_asleep(dark)
 	slow_lights.hand_to(light, _no_slows if dark else room_lights.slow_lights(), room_lights.slow_map, room_lights.map_rect)
@@ -2194,10 +2213,15 @@ func _fit_marks(room_id: StringName, number: int = EventsScript.FIRST_ROOM) -> v
 	if number != EventsScript.FIRST_ROOM:
 		return
 	_mark_room = room_id
+	TreeLater.add_slice(_read_mark_walls)
+
+
+## The walls' image, a million cells of a run's world: a slice of its own in a run's start.
+func _read_mark_walls() -> void:
 	var grid: RoomGrid = projectiles.grid() if projectiles != null else null
 	# Its holes are masked as its walls are (hub rework HR-H2): no mark is laid over a hole.
 	_mark_walls = grid.wall_image(true) if grid != null else null
-	_fit_marks_to(room_id)
+	_fit_marks_to(_mark_room)
 
 
 ## The mark layer (if on) fitted to room `room_id` and the walls' image kept from its laying.

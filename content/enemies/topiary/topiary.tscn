@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://gameplay/ai/creature_look.gd" id="look"]
 [ext_resource type="Script" path="res://gameplay/actor/face.gd" id="face"]
 [ext_resource type="Resource" path="res://content/enemies/manners/heavy.tres" id="manner"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone@2x.png" id="art_content_rooms_gardens_lying_shade_bush_cone"]
+[ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="lies_as"]
 [ext_resource type="Script" path="res://gameplay/actor/moment_part.gd" id="moment_part"]
 [ext_resource type="Texture2D" path="res://content/enemies/topiary/shaft@2x.png" id="art_shaft"]
 [ext_resource type="Texture2D" path="res://content/enemies/topiary/thorns@2x.png" id="art_thorns"]
@@ -58,15 +58,6 @@ hops = true
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 position = Vector2(0, -14)
-
-[node name="Shade" type="Sprite2D" parent="Sprite"]
-position = Vector2(0, 14)
-texture = ExtResource("art_content_rooms_gardens_lying_shade_bush_cone")
-offset = Vector2(0, 0)
-script = ExtResource("moment_part")
-up_to = 0.5
-fling = 0.0
-there = 1
 
 [node name="Shaft" type="Sprite2D" parent="Sprite"]
 use_parent_material = true
@@ -208,6 +199,7 @@ script = ExtResource("moment_part")
 up_to = 0.32
 fling = 0.0
 there = 1
+lies_as = ExtResource("lies_as")
 
 [node name="Nest" type="Sprite2D" parent="Sprite"]
 use_parent_material = true

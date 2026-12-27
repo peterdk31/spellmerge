@@ -151,6 +151,7 @@ const BodyLooksScript := preload("res://gameplay/feel/body_looks.gd")
 const FlashTableScript := preload("res://gameplay/feel/flash_table.gd")
 const PartyCameraScript := preload("res://gameplay/feel/party_camera.gd")
 const EndingShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
+const LastFoeShowScript := preload("res://gameplay/feel/ending/last_foe_show.gd")
 const FoeMarkersScript := preload("res://gameplay/feel/foe_markers.gd")
 const DrawnBossesScript := preload("res://gameplay/feel/drawn_bosses.gd")
 const LootMarkersScript := preload("res://gameplay/feel/loot_markers.gd")
@@ -234,7 +235,6 @@ const StoppedTimeLookScript := preload("res://gameplay/feel/stopped_time_look.gd
 const CoverScript := preload("res://gameplay/feel/cover.gd")
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
-const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const CoverRoomsScript := preload("res://gameplay/feel/cover_rooms.gd")
 const BedAimScript := preload("res://gameplay/feel/bed_aim.gd")
 const TidesScript := preload("res://gameplay/feel/tides.gd")
@@ -686,10 +686,8 @@ var _spectacle: SpectacleScript = null
 ## connected biomes CB3b), at the floor marks' z, before the spectacle in the tree, so the marks lie
 ## over it.
 var _cover_rooms: CoverRoomsScript = null
-## The long shades of what stands in a low light and changes: those of the rooms that name their light
-## (`lit_shades.gd`), and the castle gardens' (`cast_shades.gd`).
+## The long shades of what stands in the rooms that name a low light (`lit_shades.gd`).
 var _lit_shades: LitShadesScript = null
-var _cast_shades: CastShadesScript = null
 ## What those rooms' lights do not reach, as the floor and the bodies ask it (shade_field.gd).
 var shade_field: ShadeFieldScript = ShadeFieldScript.new()
 ## What each seat's aim says about the flower beds on its line (`bed_aim.gd`).
@@ -747,6 +745,8 @@ var _spawn_look: SpawnLook = null
 var _entrance_look: EntranceLook = null
 ## Dead bosses on their way into the ground (`Burials`, `BossBurial`).
 var _burials: Burials = null
+## The night a boss brings (`PhaseLook.night`).
+var _boss_night: BossNight = BossNight.new()
 ## Bodies that fade out and in again elsewhere (`fade_look.gd`).
 var _fade_look: FadeLookScript = null
 ## Bodies that got up again as ghosts (`ghost_look.gd`).
@@ -765,6 +765,8 @@ var _lanes: LanesScript = null
 var _remnants: RemnantsScript = null
 ## The run's ending, drawn (`ending/ending_show.gd`).
 var _ending: EndingShowScript = null
+## How the one after the run's last boss comes (`ending/last_foe_show.gd`).
+var _last_foe: LastFoeShowScript = null
 ## Props a black hole swallowed, falling into it (H8, `swallowed_props.gd`).
 var _swallowed: SwallowedPropsScript = null
 ## Props an add woke from, fading out as it rises (`woken_props.gd`).
@@ -1328,11 +1330,6 @@ func _ready() -> void:
 	_lit_shades.name = "LitShades"
 	_lit_shades.bind(events, registry)
 	add_child(_lit_shades)
-	# On the floor, under the water, the cover and the marks.
-	_cast_shades = CastShadesScript.new(MARK_Z)
-	_cast_shades.lit = _lit_shades
-	_cast_shades.name = "CastShades"
-	add_child(_cast_shades)
 	# Before the spectacle: at the marks' z the later node draws on top, so the marks lie over the cover.
 	_tides = TidesScript.new(MARK_Z)
 	_tides.name = "Tides"
@@ -1367,7 +1364,6 @@ func _ready() -> void:
 	_cover_rooms.set_ramp_table(_spectacle.ramp_table())
 	# Burning cover's smoke, and a lob's fuse, are the spectacle's smoke plumes (`plumes.gd`).
 	_cover_rooms.set_plumes(_spectacle.plumes)
-	_cast_shades.edges = _spectacle.void_edges
 	_spectacle.water_at = _cover_rooms.water_at
 	_lob_looks.plumes = _spectacle.plumes
 	# The floor flashes (a slam's burst and star) share the floor marks' z; at one z the later node
@@ -1439,9 +1435,14 @@ func _ready() -> void:
 	_ending = EndingShowScript.new()
 	_ending.name = "Ending"
 	_ending.remnants = _remnants
+	_spectacle.drawn_away = _ending.away
 	_ending.sounds.audio = audio
 	_ending.art.registry = registry
 	add_child(_ending)
+	_last_foe = LastFoeShowScript.new()
+	_last_foe.name = "LastFoe"
+	_last_foe.remnants = _remnants
+	add_child(_last_foe)
 	_swallowed = SwallowedPropsScript.new()
 	_swallowed.name = "SwallowedProps"
 	add_child(_swallowed)
@@ -2003,6 +2004,8 @@ func step(real_delta: float) -> void:
 			_ground_layout.keep_near(picture)
 		# A dark picture (a far move's fade) waits for its looks' workers, and stays dark until done.
 		_laid_looks.hidden = _view_fades != null and _view_fades.hides(seats_here, split_screen != null and split_screen.camera.views.count > 0)
+		# A new world behind the loading screen, from its first frame.
+		_laid_looks.paced = _world_settle.hides
 		_laid_looks.step(picture)
 		_world_settle.step(_laid_looks, picture, real_delta)
 		if _view_fades != null:
@@ -2102,7 +2105,13 @@ func step(real_delta: float) -> void:
 		_spawn_look.step(_actor_table(), real_delta)
 	if _entrance_look != null:
 		_burials.step(real_delta)
+		_last_foe.step(_actor_table())
+		_boss_night.step(_actor_view(), _burials, real_delta)
+		_spectacle.set_night(_boss_night.night)
 		_entrance_look.step(_actor_table(), real_delta, _burials)
+		if _boss_night.night > 0.0:
+			# After it: a burial lets the lamps burn low nearer by, and the night is still out there.
+			_spectacle.hush(_boss_night.at, _boss_night.reach(), BossNight.LAMPS)
 	_profile_mark(2)
 	var picture: Rect2 = _job_view._picture()
 	var focus: Vector2 = _job_view._focus(picture)
@@ -2110,7 +2119,6 @@ func step(real_delta: float) -> void:
 	_spectacle.step_stirs(_clock, picture)
 	shade_field.finish()
 	_lit_shades.step(real_delta)
-	_cast_shades.step()
 	_window_watchers.step(real_delta, picture, _actor_view())
 	_passers.step(real_delta, picture)
 	_watching_eyes.step(real_delta, picture, _actor_view())
@@ -2319,6 +2327,7 @@ func cue_of(id: StringName) -> CueBase:
 ## Warms the shaders the enemies' and the bosses' own bodies are drawn with (`SpiritBody`), whichever
 ## of the registry's have one, so no fight's first frame compiles one.
 func _warm_bodies() -> void:
+	SoulStorm.warm(ShaderWarmupScript.want, ShaderWarmupScript.BATCH, ShaderWarmupScript.RECT)
 	if registry == null:
 		return
 	for folder: StringName in EnemyBase.FOLDERS:
@@ -2785,7 +2794,9 @@ func set_floor_marks(on: bool) -> void:
 
 ## Whether the per-frame effects' independent pieces run on the worker threads (`feel_jobs.gd`: on by
 ## default where the engine has threads (the web's too, perf plan F5) and 4 or more cores, never on fewer, whatever is asked). This
-## machine's, never a run's: what is drawn is the same either way. Returns the setting.
+## machine's, never a run's: what is drawn is the same either way, but for the spells' light, which no frame waits for: from
+## a worker that is late it is drawn a frame or more behind (glow_field.gd; so the screenshot scripts and the clips turn this
+## off). Returns the setting.
 func set_effect_threads(on: bool) -> bool:
 	_spectacle.jobs.threaded = on and FeelJobsScript.default_threaded()
 	return _spectacle.jobs.threaded

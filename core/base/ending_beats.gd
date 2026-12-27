@@ -9,9 +9,17 @@ extends RefCounted
 enum { FALLS, SHADOW, FEELS, PATS, TAKES, LIFTS, FACE, DROPS, CREDITS, BOTTOM }
 ## Seconds each stands, by its number.
 const SECONDS: Array[float] = [3.0, 3.0, 4.6, 4.2, 3.2, 4.0, 5.6, 4.6, 22.0, 5.4]
+## The farewell (docs/milestones/wizard-boss.md: he is dead, and nobody picks anybody up) is the same table from here on:
+## the party goes down the hole by itself, in the time DROPS has; the CREDITS as it falls; the BOTTOM it lands on.
+const FAREWELL: int = DROPS
 ## Seconds into FACE he says "Huh. Still works.", and into BOTTOM his "Oops." comes down the hole.
 const HE_SAYS: float = 3.0
 const OOPS: float = 0.95
+
+
+## The beat an ending starts at: the FAREWELL's, or the first.
+static func first_of(farewell: bool) -> int:
+	return FAREWELL if farewell else FALLS
 
 
 ## Seconds from the ending's first moment to `beat`'s (to its very end for a beat past the last).

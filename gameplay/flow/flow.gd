@@ -263,6 +263,11 @@ const INTRO_SEEN: StringName = &"intro_seen"
 ## The most bodies a room's queue may stand at one call (a boss and its partners): it calls none with fewer
 ## actor ids free.
 const TOGETHER_MOST: int = 4
+## The loading bar as a departure's world is made (`_tell_made`): its units, the share of them for laying the
+## biome's pieces (the rest: the world put in the tree), and how many children go in between two tellings.
+const MADE_UNITS: int = 1000
+const LAY_SHARE: float = 0.7
+const CHILDREN_A_TELLING: int = 50
 
 enum State { IDLE, RUNNING, INTRO, LOADING }
 
@@ -393,6 +398,8 @@ var ending: EndingHold = EndingHold.new()
 var fallen_boss: FallenBoss = FallenBoss.new()
 ## The boss that meets the party where the last one fell (`BiomeMap.last_foe`).
 var last_foe: LastFoe = LastFoe.new()
+## The door to that last boss's fight, told to the HUD (no state).
+var last_fight_door: LastFightDoor = LastFightDoor.new()
 ## The bosses still asleep or on their way in (`BossEntrances`).
 var entrances: BossEntrances = BossEntrances.new()
 ## A run's new world waits for its screens (`ScreenWait`; the owner, 2026-12-15).
@@ -497,7 +504,7 @@ var _biome_given: bool = false
 var _layout: Node = null
 var _layout_of: StringName = &""
 ## Scratch: the run area's answer to `run_begun` (`run_room_filled` for each room, then
-## `run_biome_chosen`), taken only while Flow asks for it (`_asking`, `_begin_run_of_rooms`) and read
+## `run_biome_chosen`), taken only while Flow asks for it (`_asking`, `_ask_for_rooms`) and read
 ## by the same call.
 var _asking: bool = false
 var _chosen_map: BiomeMap = null
@@ -555,6 +562,7 @@ func _ready() -> void:
 	screen_wait.events = events
 	ending.events = events
 	fallen_boss.events = events
+	last_fight_door.events = events
 	gates.events = events
 	locks.events = events
 	passed_gates.events = events
@@ -631,7 +639,9 @@ func step(delta: float) -> void:
 		intro.step(delta)
 	contents.forget_gone(actors)
 	if departure.due():
-		_swap_world(_depart)
+		var parts: Array[Callable] = []
+		parts.append(_depart.bind(parts))
+		_swap_world_in_parts(parts)
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
@@ -653,8 +663,8 @@ func step(delta: float) -> void:
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
-	if mode == MODE_RUN and state == State.RUNNING and _step_last_foe():
-		return
+	if mode == MODE_RUN and state == State.RUNNING:
+		_step_last_foe()
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -699,20 +709,21 @@ func _depart_for_hub(victory: bool) -> void:
 
 
 ## A departure is due: the run starts from the stone (for the seat that pressed, or one still here),
-## or the party goes back to the hub, the cover held black until it stands.
-func _depart() -> void:
+## or the party goes back to the hub, the cover held black until it stands. A run's world is made in
+## `parts`, which it adds to (`TreeLater.on_main_in_slices`: the loading screen is drawn between them).
+func _depart(parts: Array[Callable]) -> void:
 	var to: Departure.To = departure.to
 	var won: bool = departure.won
 	var seat: int = departure.take()
 	if to == Departure.To.RUN:
-		_start_run_from_stone(_seat_still_here(seat))
-	else:
-		_cover_held = true
-		# The run's outcome (run loop RL9), under the cover and before the hub's restart
-		# clears the run: Run ends its tally and tells the run's end and its summary.
-		if events != null and mode == MODE_RUN:
-			events.run_outcome_reached.emit(won)
-		_return_to_hub(seat)
+		_start_run_from_stone(_seat_still_here(seat), parts)
+		return
+	_cover_held = true
+	# The run's outcome (run loop RL9), under the cover and before the hub's restart
+	# clears the run: Run ends its tally and tells the run's end and its summary.
+	if events != null and mode == MODE_RUN:
+		events.run_outcome_reached.emit(won)
+	_return_to_hub(seat)
 	_tell_departure()
 
 
@@ -823,11 +834,22 @@ func _seat_of(wizard: Node) -> int:
 ## makes it; items I4) gives each seat's wizard the player it was before, everything it held (from
 ## the hub into a run, or the hub begun anew); a seat with no loadout there, and all of them with no
 ## `party`, starts with what its mode gives (its staffs, start cards and bag). A run (`MODE_RUN`) is
-## the run `run_id_to_play`, its world the biome map the run area makes (`_begin_run_of_rooms`), or
+## the run `run_id_to_play`, its world the biome map the run area makes (`_ask_for_rooms`), or
 ## the map a test gave (`start_biome`). Returns false (and starts nothing) when content is missing or
 ## no player has a device; a map its templates' shapes cornered (rare) is found only once the last
 ## run's world went, so Flow is idle then.
 func start_run(requester: int, party: PartyLoadout = null) -> bool:
+	var parts: Array[Callable] = []
+	if not _start_in_parts(requester, party, parts):
+		return false
+	TreeLater.do_slices(parts)
+	return state == State.RUNNING
+
+
+## `start_run`, all but its checks made by the calls it adds to `parts`, each made in order, again while it
+## answers true (`TreeLater.on_main_in_slices`): the same start however they are spread over frames. False:
+## refused, nothing touched. `ended` is called last, the run standing or Flow idle (its map was cornered).
+func _start_in_parts(requester: int, party: PartyLoadout, parts: Array[Callable], ended: Callable = Callable()) -> bool:
 	var room: RoomBase = null
 	if not _biome_given and not _take_run_kind():
 		return false
@@ -861,6 +883,18 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	if players.is_empty():
 		push_warning("Flow: no player has joined a device, so no run starts.")
 		return false
+	parts.append(_clear_for_start.bind(requester, players, party))
+	if mode == MODE_RUN and not _biome_given:
+		parts.append(_ask_for_rooms.bind(players.size()))
+		parts.append(_take_rooms)
+	else:
+		parts.append(_set_first_room.bind(room))
+	parts.append(_begin_world.bind(players, party, parts, ended))
+	return true
+
+
+## The last run goes, and the game's state is a fresh one's.
+func _clear_for_start(requester: int, players: Array[int], party: PartyLoadout) -> void:
 	_starter = requester
 	_party_back = PackedByteArray()
 	_restart_left = -1.0
@@ -884,12 +918,19 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	hub_bag.begin()
 	run_switch.begin()
 	tome_built = {}
-	if mode == MODE_RUN and not _biome_given:
-		room = _begin_run_of_rooms(players.size())
-		if room == null:
-			stop_run()
-			return false
+
+
+func _set_first_room(room: RoomBase) -> void:
 	_room = room
+
+
+## The start's world begun, and the calls that lay it, stand what lives in it and show it added to `parts`.
+func _begin_world(players: Array[int], party: PartyLoadout, parts: Array[Callable], ended: Callable) -> void:
+	if _room == null:
+		_start_failed(ended)
+		return
+	var room: RoomBase = _room
+	var tick: TickScript = TickScript.of(self) as TickScript
 	var new_world := Node2D.new()
 	new_world.name = WORLD_NAME
 	# The bodies are drawn by their feet (view only): one standing in front of a prop is drawn over
@@ -897,45 +938,102 @@ func start_run(requester: int, party: PartyLoadout = null) -> bool:
 	# floor, walls and tops in their own order and z.
 	new_world.y_sort_enabled = true
 	if mode == MODE_RUN:
-		if not _lay_biome(new_world):
+		if not _open_biome(new_world):
 			new_world.free()
-			stop_run()
-			return false
+			_start_failed(ended)
+			return
+		parts.append(_lay_next.bind(ended.is_valid()))
+		parts.append(_begin_biome.bind(new_world))
 	else:
 		_lay_out(new_world, room, tick.sim if tick != null else null)
 		# The hub's islets (meta progression MP7): those the run's meta has raised laid with it.
 		islets.begin(_places, registry)
 		islets.lay(_layout, _hub_meta())
+	parts.append(_stand_party.bind(new_world, room, players, party))
+	if mode == MODE_RUN:
+		# A later room's placed enemies stand as it is entered (`_enter_biome_room`), not before.
+		for other in range(1, biome.map.rooms()):
+			parts.append(_stand_room.bind(new_world, other))
+	parts.append(_begin_showing.bind(new_world, room, parts, ended))
+
+
+## The biome's next piece laid (`BiomeWorld.lay_next`), the loading bar told how far it is when `telling`.
+func _lay_next(telling: bool) -> bool:
+	var more: bool = biome.lay_next()
+	if telling:
+		_tell_made(biome.laid_count(), biome.places(), 0.0, LAY_SHARE)
+	return more
+
+
+## A departure's world is made as far as `done` of the `of` steps of the stage from `from` to `to` (0 to 1).
+func _tell_made(done: int, of: int, from: float, to: float) -> void:
+	if events != null and of > 0:
+		events.loading_progressed.emit(roundi(MADE_UNITS * lerpf(from, to, float(done) / float(of))), MADE_UNITS)
+
+
+## No world: Flow idle, and `ended` told at once, so no frame is drawn with the cover gone.
+func _start_failed(ended: Callable) -> void:
+	stop_run()
+	if ended.is_valid():
+		ended.call()
+
+
+## A start's wizards, and what its (first) room places, stood in `new_world`.
+func _stand_party(new_world: Node2D, room: RoomBase, players: Array[int], party: PartyLoadout) -> void:
 	_spawn_players(new_world, room, players, party)
 	contents.players = _players_in_play()
 	contents.stand(new_world, _places, registry)
 	entrances.lay_placed(contents.bodies)
 	if mode == MODE_HUB:
 		run_switch.stand(new_world, contents, _places, registry)
-	if mode == MODE_RUN:
-		# A later room's placed enemies stand as it is entered (`_enter_biome_room`), not before.
-		for other in range(1, life.rooms()):
-			contents.stand_more(new_world, biome.room_places(other), registry, false, far_props)
+
+
+func _stand_room(new_world: Node2D, room: int) -> void:
+	contents.stand_more(new_world, biome.room_places(room), registry, false, far_props)
+
+
+## A start's world, all in it stood, shown: put in the tree child by child (the parts it adds to `parts`,
+## in the children's order, so the bodies take the ids they always took), then the run begins in it.
+func _begin_showing(new_world: Node2D, room: RoomBase, parts: Array[Callable], ended: Callable) -> void:
 	for problem in contents.problems:
 		push_warning("Flow: the room's bodies: %s" % problem)
 	world = new_world
 	room_id = room.id
 	state = State.RUNNING
+	var children: Array[Node] = new_world.get_children()
+	for child: Node in children:
+		new_world.remove_child(child)
 	_show_world(new_world)
+	for at in children.size():
+		parts.append(new_world.add_child.bind(children[at]))
+		if ended.is_valid() and at % CHILDREN_A_TELLING == 0:
+			parts.append(_tell_made.bind(at, children.size(), LAY_SHARE, 1.0))
+	parts.append(_begin_in_world.bind(new_world, room))
+	if mode == MODE_RUN:
+		parts.append(_enter_start_room)
+		parts.append(_place_items)
+		parts.append(_wake_and_count)
+		# The walls' readers read the whole map's grid as the start room was entered: only the pieces
+		# near the party stay laid now (open-world OW10a).
+		parts.append(_begin_laying)
+	if ended.is_valid():
+		parts.append(ended)
+
+
+## The world shown whole: its far props rest, and it waits for its screens; the hub's room is told.
+func _begin_in_world(new_world: Node2D, room: RoomBase) -> void:
 	if actors != null:
 		far_props.rest_all(actors)
 	# The world stands stopped until a seat's machine has drawn it behind its loading screen.
 	screen_wait.begin(_wizard_bits(), Sim.found(self))
 	if mode == MODE_RUN:
 		# Laid by the biome (its grid is the whole biome's, `BiomeWorld`): its start room is entered.
-		_start_biome_rooms()
-		return true
+		return
 	_set_walls(new_world)
 	_announce_room(room)
 	_count_stone()
 	_count_switch()
 	_foresee_from_hub()
-	return true
 
 
 ## Lay `room`'s layout in `into` (a world), built once by the run's chance `sim`, under everything
@@ -1034,7 +1132,7 @@ func _room_id_for_mode() -> StringName:
 ## answers with each room's fight and the map (`run_begun`, `run_room_filled`, `run_biome_chosen`;
 ## connected biomes CB8), kept as the run's start (`_biome_start`, `_biome_fights`). The start room,
 ## or null (with a warning) when no answer came or the registry lacks it.
-func _begin_run_of_rooms(players: int) -> RoomBase:
+func _ask_for_rooms(players: int) -> void:
 	_chosen_map = null
 	_chosen_fights.clear()
 	_chosen_reveal = 0
@@ -1042,15 +1140,21 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 	_chosen_props.clear()
 	if events != null:
 		_asking = true
+		# Its answers may come over several of the start's parts (`TreeLater.add_slice`): `_take_rooms` is next.
 		events.run_begun.emit(run_id_to_play, players)
-		_asking = false
+
+
+## The run area has answered: the run's start kept, `_room` its first room (null, with a warning: no run).
+func _take_rooms() -> void:
+	_asking = false
 	var map: BiomeMap = _chosen_map
 	_chosen_map = null
 	var room: RoomBase = registry.get_resource(ROOM_FOLDER, map.room_templates[0]) as RoomBase if map != null and map.rooms() > 0 and registry != null else null
 	if room == null:
 		push_warning("Flow: the run '%s' gave no biome it could lay (its map could not be made, or its start room is missing), so no run starts." % run_id_to_play)
 		_chosen_fights.clear()
-		return null
+		_room = null
+		return
 	_biome_start = map
 	_biome_reveal = _chosen_reveal
 	_biome_shown = _chosen_shown.duplicate()
@@ -1066,11 +1170,11 @@ func _begin_run_of_rooms(players: int) -> RoomBase:
 		fight.level = map.level_of(at)
 		_biome_fights.append(fight)
 	_chosen_fights.clear()
-	return room
+	_room = room
 
 
 ## The run area's fight of room `room` (`run_room_filled`), kept as a `RoomFight`. Heard only while
-## Flow asks (`_begin_run_of_rooms`).
+## Flow asks (`_ask_for_rooms`).
 func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, group: int, refill_at: int, stagger: float, elites: Array[StringName], elite_staffs: Array, _loot_scale: float) -> void:
 	if not _asking or room < 0:
 		return
@@ -1080,7 +1184,7 @@ func _on_run_room_filled(room: int, enemies: Array[StringName], scale: float, gr
 
 
 ## The run area's prop for room `room` (`run_prop_placed`, MP8: the folk's cage), kept with the run's
-## start. Heard only while Flow asks (`_begin_run_of_rooms`).
+## start. Heard only while Flow asks (`_ask_for_rooms`).
 func _on_run_prop_placed(room: int, prop: StringName) -> void:
 	if _asking:
 		_chosen_props.add(room, prop)
@@ -1090,7 +1194,7 @@ func _on_run_prop_placed(room: int, prop: StringName) -> void:
 ## run's `Sim.meta_ruling`: the boons and the perks, meta progression MP14; a run of rooms', never the
 ## hub's): how far past a room entered the party's map shows (`map_reveal`, connected biomes CB9; the
 ## map is the party's, and no player has relics yet), and the room kinds it shows from a biome's start
-## (`_kinds_shown`). Heard only while Flow asks (`_begin_run_of_rooms`).
+## (`_kinds_shown`). Heard only while Flow asks (`_ask_for_rooms`).
 func _on_run_stats_ruled(changes: Array[StatChange]) -> void:
 	if not _asking:
 		return
@@ -1125,7 +1229,7 @@ func _shown_rooms(map: BiomeMap) -> PackedInt32Array:
 
 
 ## The run area's biome map (`run_biome_chosen`; a `BiomeMap`), a copy kept. Heard only while Flow
-## asks (`_begin_run_of_rooms`).
+## asks (`_ask_for_rooms`).
 func _on_run_biome_chosen(map: RefCounted) -> void:
 	var made := map as BiomeMap
 	if _asking and made != null:
@@ -1166,8 +1270,9 @@ func _step_ending(_delta: float) -> void:
 			var wizard := get_wizard(seat) as Actor
 			if wizard != null:
 				wizard.stand_off_holes()
-		# From here nobody can reach what lies there: the outcome is decided.
-		events.run_outcome_decided.emit(true)
+		if not ending.farewell:
+			# From here nobody can reach what lies there: the outcome is decided. (The wizard's own fall decided it already.)
+			events.run_outcome_decided.emit(true)
 	if over:
 		_end_ending()
 
@@ -1316,6 +1421,11 @@ func _on_intro_finished(_skipped: bool) -> void:
 ## layouts, the camera, the walls) runs only here or outside the steps (`_world_only_outside`).
 func _swap_world(work: Callable) -> Variant:
 	return TreeLater.on_main(work)
+
+
+## `_swap_world` for a run's start, in the parts it is made of: the loading screen may be drawn between them.
+func _swap_world_in_parts(parts: Array[Callable]) -> void:
+	TreeLater.on_main_in_slices(parts)
 
 
 ## Checks the world is built, shown or taken down outside the tick's steps or in `_swap_world`: an
@@ -1534,25 +1644,31 @@ func _on_dev_spawn_requested(player: int, id: StringName) -> void:
 ## The run, from the hub's stone, for seat `seat`: every wizard goes in as the player it
 ## is, with every bag, its staffs and its hands (owner, 2026-11-13: what a run's start takes along
 ## is the whole player), and the run's end brings everyone back to the hub.
-func _start_run_from_stone(seat: int) -> void:
+## Its world is made by the calls it adds to `parts`.
+func _start_run_from_stone(seat: int, parts: Array[Callable]) -> void:
 	# The party as it stands in the hub, should the run not start; the run takes each picked seat's
 	# wizard as it stands, the default build for the others (`Armory.party`).
 	var in_hub: PartyLoadout = _party_of()
 	var party: PartyLoadout = _with_parked(armory.party(_seats_of_wizards(), _party_of(), registry))
 	mode = MODE_RUN
 	_biome_given = false
-	if not start_run(seat, party):
-		if state == State.IDLE:
-			# The hub went before the run's map was found cornered: the party goes back there, each
-			# wizard as it went, the loading screen held down until it stands.
-			push_warning("Flow: the run from the stone did not start, so the party goes back to the hub.")
-			_cover_held = true
-			_return_to_hub(seat, in_hub)
-			return
-		# It refused before freeing anything (content missing): the hub stands as it was.
-		push_warning("Flow: the run from the stone did not start, so the party stays in the hub.")
-		mode = MODE_HUB
-		_leave_trial()
+	if _start_in_parts(seat, party, parts, _stone_start_ended.bind(seat, in_hub)):
+		return
+	# It refused before freeing anything (content missing): the hub stands as it was.
+	push_warning("Flow: the run from the stone did not start, so the party stays in the hub.")
+	mode = MODE_HUB
+	_leave_trial()
+	_tell_departure()
+
+
+## The run from the stone stands, or its map was found cornered once the hub had gone: then the party goes
+## back there, each wizard as it went (`in_hub`), the loading screen held down until it stands.
+func _stone_start_ended(seat: int, in_hub: PartyLoadout) -> void:
+	if state == State.IDLE:
+		push_warning("Flow: the run from the stone did not start, so the party goes back to the hub.")
+		_cover_held = true
+		_return_to_hub(seat, in_hub)
+	_tell_departure()
 
 
 ## `seat` while its wizard is in the world, else the lowest seat whose wizard is (the one that
@@ -2972,6 +3088,8 @@ func _clear_run() -> void:
 	laying.clear()
 	_rested_for = -1
 	_tell_biome_areas()
+	_tell_last_foe()
+	last_fight_door.forget()
 	life.clear()
 	gates.clear()
 	locks.clear()
@@ -3072,7 +3190,7 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 	# Kept, so a start refused before anything went leaves the run in progress as it was.
 	var kept: Array = [mode, _biome_start, _biome_fights.duplicate(), _biome_given, _biome_reveal, _biome_shown.duplicate()]
 	_biome_start = map.copy()
-	# A test's own biome: no run stats, so no reveal and no kinds shown (a run's are `_begin_run_of_rooms`'s).
+	# A test's own biome: no run stats, so no reveal and no kinds shown (a run's are `_ask_for_rooms`'s).
 	_biome_reveal = 0
 	_biome_shown.clear()
 	_biome_fights.clear()
@@ -3102,15 +3220,22 @@ func start_biome(requester: int, map: BiomeMap, fights: Array[RoomFight], party:
 	return false
 
 
-## Lay the biome's map in `into` (the world being built): every piece (each told as it is laid,
-## `room_built`), the whole biome's grid, the rooms' life begun and the camera over the biome. False
-## (a warning) when the map has problems.
-func _lay_biome(into: Node2D) -> bool:
+## Begin to lay the biome's map in `into` (the world being built; `BiomeWorld.lay_next` lays every piece,
+## each told as it is laid, `room_built`, then the whole biome's grid). False (a warning) when the map has
+## problems.
+func _open_biome(into: Node2D) -> bool:
 	_attach_biome(into)
-	var problems: PackedStringArray = biome.lay(into, _biome_start.copy())
+	var problems: PackedStringArray = biome.begin_lay(into, _biome_start.copy())
 	if not problems.is_empty():
 		push_warning("Flow: the biome cannot be laid, so no run starts: %s" % "; ".join(problems))
 		return false
+	# Before the first piece: the frames drawn as it is laid already know whether an ending may come.
+	_tell_last_foe()
+	return true
+
+
+## The biome is laid: its rooms' life begins, its doors, joins and places, and the camera over it.
+func _begin_biome(into: Node2D) -> void:
 	_layout = null
 	_layout_of = &""
 	_places = biome.room_places(EventsScript.FIRST_ROOM)
@@ -3133,7 +3258,6 @@ func _lay_biome(into: Node2D) -> bool:
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 		_add_camera_over(into, biome.area())
-	return true
 
 
 ## True when room `room` of the biome laid is a boss's (its kind's fill: `RoomKind.FILL_BOSS`).
@@ -3744,6 +3868,12 @@ func _tell_biome_areas() -> void:
 	events.biome_areas_told.emit(areas)
 
 
+## Who meets the party after the run's last boss told (`last_foe_told`): the world laid's, or nobody.
+func _tell_last_foe() -> void:
+	if events != null:
+		events.last_foe_told.emit(biome.map.last_foe if biome.map != null else &"")
+
+
 ## The party's bodies' places in the world (open-world OW10a, the laying's points): each body a seat
 ## drives or owns (a wizard, standing or downed; a possessed foe) and each of the wizards' side (a
 ## totem, a soul), in id order. Read from the actor table (state). A copy (a biome's start, a move).
@@ -3830,20 +3960,24 @@ func _ready_to_move(at: Vector2) -> bool:
 ## The biome's world is up: its start room entered (a new world: `room_entered` of FIRST_ROOM), then
 ## the items every room's scene places (`room_items_placed`, the start room's first), and its places
 ## woken or put to sleep.
-func _start_biome_rooms() -> void:
+func _enter_start_room() -> void:
 	# Who is where first: the start room's fight (if any) stands away from its wizards.
 	life.wake(actors, projectiles)
 	_enter_biome_room(EventsScript.FIRST_ROOM)
+
+
+## Every room's items told.
+func _place_items() -> void:
 	if events != null:
 		for room in life.rooms():
 			var items: Array = RoomContents.items_of(biome.room_places(room))
 			events.room_items_placed.emit(biome.map.room_templates[room], room, items[0], items[1])
+
+
+func _wake_and_count() -> void:
 	_count_stone()
 	_count_switch()
 	life.wake(actors, projectiles)
-	# The walls' readers read the whole map's grid as the start room was entered: only the pieces
-	# near the party stay laid now (open-world OW10a).
-	_begin_laying()
 
 
 ## A biome's tick (Flow's step): every room a wizard's own body stepped onto entered (its fight
@@ -3896,6 +4030,7 @@ func _step_biome(delta: float) -> bool:
 		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
 		teleports.tell(get_wizard, _driven_bodies(), biome, life)
+	last_fight_door.step(biome, world_joins, gates, chamber_doors, life, _wizards)
 	if _count_portal():
 		_take_portal_home()
 		return true
@@ -4284,6 +4419,7 @@ func _clear_biome_room(room: int) -> void:
 	if projectiles != null:
 		life.tell_seals(projectiles.grid())
 	var kind: RoomKind = _kind_of(room)
+	var ends: bool = _ends_the_world(room)
 	_tell_cleared(false)
 	if events != null:
 		events.room_cleared.emit(biome.map.room_templates[room], room)
@@ -4292,26 +4428,31 @@ func _clear_biome_room(room: int) -> void:
 			# in the world its biome is; Rewards grows and scales it.
 			var deeper: int = world_scaling.depth_of(biome.map.biome_of(room)) if biome.map != null else 0
 			events.room_dust_due.emit(room, kind.dust, deeper)
-		if kind != null and kind.rewards != &"":
-			# Each player's reward (connected biomes CB11): however its foes left it.
+		if kind != null and kind.rewards != &"" and not (ends and biome.map.last_foe != &""):
+			# Each player's reward (connected biomes CB11): however its foes left it. None where another boss
+			# follows (`LastFoe`): its chest would lie in the middle of that fight.
 			events.room_rewards_due.emit(room, kind.rewards, _reward_spots(room))
 	if isles.open(room, projectiles.grid() if projectiles != null else null, biome.laid_set()):
 		_tell_isle_gifts(room, true)
 	_drop_keys(room)
 	_follow_joins()
-	if world_joins.joins() == 0:
-		# A run of one biome ends at its boss, one of chambers at its last level's: the portal home, or its own ending.
-		if gates.opens_home(room) and chamber_doors.may_end_in(room):
-			_end_world(room)
-	elif world_joins.last_boss_fell_in(room, life):
+	if ends:
 		_end_world(room)
+
+
+## True when the run ends in room `room`, just cleared: the world's last boss's, or in a run of one biome its boss's
+## (of chambers, its last level's).
+func _ends_the_world(room: int) -> bool:
+	if world_joins.joins() == 0:
+		return gates.opens_home(room) and chamber_doors.may_end_in(room)
+	return world_joins.last_boss_fell_in(room, life)
 
 
 ## The run's last boss fell in room `room`: the run ends here, by its own ending where its map asks for one
 ## (`BiomeMap.last_ending`), else through the last gate (open-world OW12).
 func _end_world(room: int) -> void:
 	if biome.map.last_ending == WorldRules.ENDING_OWN:
-		_open_ending()
+		_open_ending(room)
 		return
 	_open_portal_home(room)
 
@@ -4321,26 +4462,32 @@ func _end_world(room: int) -> void:
 ##
 ## Where somebody meets the party first (`BiomeMap.last_foe`, docs/milestones/wizard-boss.md), that one comes instead, and
 ## the run is won when it falls (`LastFoe`).
-func _open_ending() -> void:
+func _open_ending(room: int) -> void:
 	if departure.is_under_way():
 		# The party is on its way home, lost: a boss that falls after that wins nothing.
 		return
 	_restart_left = -1.0
-	if last_foe.call_in(biome.map.last_foe, ending.fell_at) or last_foe.stage != LastFoe.Stage.NONE:
+	if last_foe.call_in(biome.map.last_foe, ending.fell_at, room):
+		events.last_foe_called.emit(last_foe.id)
+	if last_foe.stage != LastFoe.Stage.NONE:
 		return
 	events.run_best_asked.emit()
 	ending.open_with(_wizard_bits())
 
 
-## The boss that meets the party where the last one fell, a tick on. True when the run ended with its fall.
-func _step_last_foe() -> bool:
+## The boss that meets the party where the last one fell, a tick on.
+func _step_last_foe() -> void:
 	match last_foe.step(TickScript.rate):
 		LastFoe.Stage.COMES:
 			_stand_last_foe()
 		LastFoe.Stage.FELL:
-			_depart_for_hub(true)
-			return true
-	return false
+			if not departure.is_under_way() and not ending.opened:
+				# He is dead: the party goes down the hole by itself, and home (`EndingHold`, the farewell).
+				events.run_best_asked.emit()
+				ending.open_with(_wizard_bits(), true, TickScript.rate)
+	if last_foe.stage == LastFoe.Stage.FIGHTS and _restart_left < 0.0 and _can_be_lost() and _all_down():
+		# Whoever was last went down as he came in, when nobody could lose.
+		_restart_left = restart_delay()
 
 
 ## It stands where the one before it fell, and everybody is on their feet at full health.
@@ -4356,15 +4503,20 @@ func _stand_last_foe() -> void:
 	var data: EnemyBase = _enemy_data_of(last_foe.id)
 	var enemy: Actor = null
 	if data != null and data.scene != null:
-		_scale_for(0)
+		_scale_for(last_foe.room)
 		var at: Vector2 = last_foe.at
 		if projectiles != null:
 			at = projectiles.grid().nearest_ground(at, _body_radius_of(data))
 		enemy = _stand_enemy(world, data, _world_local(at), false, &"", false, RoomGrid.NO_PLACE)
 	last_foe.stands(enemy)
-	if enemy != null:
-		var bosses: Array[Node] = [enemy]
-		_open_boss_intro(bosses)
+	if enemy == null:
+		return
+	if enemy.is_spawning():
+		# It comes in first, at once: nobody has to walk up to it (`_step_entrances` opens its intro).
+		enemy.spawn_waits = false
+		return
+	var bosses: Array[Node] = [enemy]
+	_open_boss_intro(bosses)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop
@@ -4890,6 +5042,8 @@ func _rebuild_biome() -> void:
 	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()
+	_tell_last_foe()
+	last_fight_door.forget()
 	_retell_grid()
 	gates.tell_all(_wizards, life, _wizard_biome, _last_gate_counts if world_joins.joins() > 0 else Callable())
 	boss_joins.forget()

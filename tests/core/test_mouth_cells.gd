@@ -142,3 +142,40 @@ func test_a_shut_mouth_is_a_wall_to_everything_and_opens_again() -> void:
 		check_equal(grid.cell_at(Vector2(164.0, 100.0)), RoomGrid.MOUTH_CELL, "native %s: open, a mouth again" % native)
 		check_equal(grid.slide_body(Vector2(100.0, 100.0), Vector2(100.0, 0.0), 6.0, false, true), Vector2(200.0, 100.0), "native %s: a wizard walks through again" % native)
 	WallSlide.use_native(true)
+
+
+## The readers of a whole world's walls read eight cells at once (a run's start, 2026-12-27): the mouths of a
+## rectangle and the walls' image are what each cell answers by itself, also at odd widths and past the edge.
+func test_the_whole_grid_readers_say_what_each_cell_says() -> void:
+	var mgr: ManagerScript = own(ManagerScript.new()) as ManagerScript
+	# 43 by 29 cells: no row a whole number of eights.
+	mgr.set_bounds(Rect2(-40.0, 24.0, 344.0, 232.0))
+	var grid: RoomGrid = mgr.grid()
+	mgr.set_walls([Rect2(0.0, 24.0, 200.0, 40.0), Rect2(120.0, 120.0, 8.0, 8.0), Rect2(200.0, 200.0, 104.0, 56.0)] as Array[Rect2])
+	mgr.set_holes([Rect2(40.0, 80.0, 24.0, 56.0), Rect2(192.0, 192.0, 24.0, 24.0)] as Array[Rect2])
+	grid.add_mouth(Rect2(72.0, 80.0, 8.0, 64.0))
+	grid.add_mouth(Rect2(-40.0, 160.0, 96.0, 8.0))
+	grid.add_mouth(Rect2(288.0, 80.0, 16.0, 24.0))
+	for holes in [false, true]:
+		var image: Image = grid.wall_image(holes)
+		var differs: int = 0
+		for cell in image.get_width() * image.get_height():
+			var at: Vector2 = grid.cell_middle(cell)
+			var masked: bool = (grid.cell_at(at) & RoomGrid.ROOM_CELL) != 0 or (holes and grid._hole_cells[cell] != 0)
+			if (image.get_data()[cell] == 255) != masked or (image.get_data()[cell] != 0) != masked:
+				differs += 1
+		check_equal(differs, 0, "the walls' image, holes %s: each cell as the grid has it" % holes)
+	for rect: Rect2 in [grid.bounds(), Rect2(64.0, 72.0, 136.0, 100.0), Rect2(-80.0, 0.0, 240.0, 400.0), Rect2(240.0, 60.0, 200.0, 60.0)]:
+		var w: int = ceili(rect.size.x / RoomGrid.WALL_CELL)
+		var h: int = ceili(rect.size.y / RoomGrid.WALL_CELL)
+		var mask: PackedByteArray = grid.mouth_mask(rect, w, h)
+		var wrong: int = 0
+		var mouths: int = 0
+		for y in h:
+			for x in w:
+				var is_one: bool = grid.is_mouth(rect.position + (Vector2(x, y) + Vector2(0.5, 0.5)) * RoomGrid.WALL_CELL)
+				mouths += 1 if is_one else 0
+				if is_one != (mask[y * w + x] != 0):
+					wrong += 1
+		check(mouths > 0, "%s has mouths" % rect)
+		check_equal(wrong, 0, "the mouths in %s: each cell as `is_mouth` says" % rect)

@@ -70,6 +70,8 @@ const STATICS: Dictionary[String, Array] = {
 	"res://core/sim/tree_later.gd:on_main_calls": [TICK, "as `on_main_running`"],
 	"res://core/sim/tree_later.gd:after_main": [TICK, "set by `Tick.steps` as they begin and end"],
 	"res://core/sim/tree_later.gd:flags_to": [TICK, "as `ViewLater.holding_for`"],
+	"res://core/sim/tree_later.gd:slice_over": [FRAME, "set and lifted by the Tick on the main thread round a wait it may leave (`_settle_a_slice`), read there alone by a `Sliced` work"],
+	"res://core/sim/tree_later.gd:_in_slice": [FRAME, "set and lifted by a `Sliced` work round each slice, on the main thread, the tick parked; null outside it"],
 	"res://core/sim/tree_later.gd:_kinds": [TICK, "appended by a kept change (held: the tick's thread alone), emptied by `run`"],
 	"res://core/sim/tree_later.gd:_nodes": [TICK, "as `_kinds`"],
 	"res://core/sim/tree_later.gd:_parents": [TICK, "as `_kinds`"],

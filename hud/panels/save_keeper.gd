@@ -35,7 +35,7 @@ extends Node
 ##   balance, and `runedust_told(balance)` says it again whenever a change was written or another slot
 ##   chosen, so the HUD shows the save's own number and never builds a save path.
 ##
-## - **The run's ending seen** (`ENDING_SEEN`): asked for and set by the ending's words (`ending/ending_words.gd`).
+## - **The run's ending seen** (`ENDING_SEEN`, `FAREWELL_SEEN`): asked for and set by the ending's words (`ending/ending_words.gd`).
 ##
 ## Only a used slot is written (a slot deleted meanwhile stays deleted). Added by the HUD (`panels.gd`).
 
@@ -54,6 +54,8 @@ const RUNEDUST: StringName = &"runedust"
 
 ## The flag of the run's ending seen: it can be skipped from then on.
 const ENDING_SEEN: StringName = &"ending_seen"
+## The farewell's, after the wizard's own fall (docs/milestones/wizard-boss.md).
+const FAREWELL_SEEN: StringName = &"farewell_seen"
 
 ## The slot in play's Runedust balance, said after a change of it was written or a slot was chosen
 ## (`runedust()`'s number then).
@@ -63,6 +65,8 @@ signal runedust_told(balance: int)
 var events: EventsScript = null
 var frames: FramesScript = null
 var registry: RegistryScript = null
+## The hub's meta as last told.
+var _hub_meta: RunMeta = null
 var slots: SaveSlots = null
 ## The codex's keeper (made in `bind`, its child).
 var codex: CodexKeeperScript = null
@@ -100,6 +104,40 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.find_kept, _on_find_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
+	ViewLater.hear(events.hub_meta_told, _on_hub_meta_told)
+	ViewLater.hear(events.seat_joined, _on_seat_joined)
+
+
+## The hub's meta was told: where this machine's own save has woken the run's last foe and the party's has not (a guest's:
+## the host's save is the one played by), each seat played here says so (`waking_told_requested`).
+func _on_hub_meta_told(meta: RunMeta) -> void:
+	_hub_meta = meta
+	_tell_waking()
+
+
+## A guest's seat comes after its machine heard the hub's meta.
+func _on_seat_joined(_player: int) -> void:
+	_tell_waking()
+
+
+func _tell_waking() -> void:
+	if _hub_meta == null or frames == null or registry == null or slots == null:
+		return
+	var deeds: Array[Resource] = registry.get_all(RegistryScript.META_FOLDER)
+	if DeedRule.is_woken(_hub_meta, deeds):
+		return
+	# A guest plays by no slot (it joins with `SaveSlots.NONE`, and nothing is written to one): any save on its machine will do.
+	var own := RunMeta.new()
+	for at in SaveSlots.COUNT:
+		if (at == slot or not has_slot()) and slots.is_used(at):
+			for deed: StringName in slots.open(at).meta().ids(SaveMeta.DEEDS):
+				own.add(RunMeta.DEEDS, deed)
+	if not DeedRule.is_woken(own, deeds):
+		return
+	var here: int = frames.screen_seats()
+	for seat in FramesScript.SEATS:
+		if here & (1 << seat) != 0:
+			events.waking_told_requested.emit(seat)
 
 
 ## Make the codex's keeper (once) and hand it the services: the HUD's own where it stands in the game.
@@ -285,13 +323,13 @@ func runedust() -> int:
 	return slots.open(slot).meta().runedust
 
 
-## Whether the slot in play has seen the run's ending, and that it has now (`ending/ending_words.gd`).
-func was_ending_seen() -> bool:
-	return has_slot() and slots.open(slot).has_flag(ENDING_SEEN)
+## Whether the slot in play has seen the run's ending (or its `farewell`), and that it has now (`ending/ending_words.gd`).
+func was_ending_seen(farewell: bool) -> bool:
+	return has_slot() and slots.open(slot).has_flag(FAREWELL_SEEN if farewell else ENDING_SEEN)
 
 
-func keep_ending_seen() -> void:
-	_on_unlock_gained(ENDING_SEEN)
+func keep_ending_seen(farewell: bool) -> void:
+	_on_unlock_gained(FAREWELL_SEEN if farewell else ENDING_SEEN)
 
 
 ## Whether a used slot is in play (the hub's counter shows only then).

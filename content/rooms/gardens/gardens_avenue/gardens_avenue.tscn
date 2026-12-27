@@ -5,14 +5,10 @@
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_lane_short@2x.png" id="lying_rake_lane_short"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_down@2x.png" id="lying_rake_down"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/rake_short_down@2x.png" id="lying_rake_short_down"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone_3@2x.png" id="lying_shade_bush_cone_3"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_bush_cone_2@2x.png" id="lying_shade_bush_cone_2"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/fallen_pot@2x.png" id="lying_fallen_pot"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves@2x.png" id="lying_leaves"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/leaves_b@2x.png" id="lying_leaves_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/lamp_light@2x.png" id="lying_lamp_light"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_statue@2x.png" id="lying_shade_statue"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/lying/shade_lamp@2x.png" id="lying_shade_lamp"]
 [ext_resource type="Script" path="res://tools/cover_preview.gd" id="preview"]
 [ext_resource type="Resource" path="res://content/props/bush_cone/bush_cone.tres" id="bush_cone"]
 [ext_resource type="Script" path="res://tools/prop_stand_in.gd" id="prop"]
@@ -264,78 +260,6 @@ position = Vector2(400, 185)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_window_lancet")
 
-[node name="ShadeBushCone31" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(140, 126)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone32" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(316, 126)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone33" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(492, 126)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone34" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(140, 182)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone35" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(316, 182)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone36" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(492, 182)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone37" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(140, 290)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone21" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(294, 290)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_2")
-
-[node name="ShadeBushCone38" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(492, 290)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone39" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(140, 346)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone310" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(316, 346)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
-[node name="ShadeBushCone311" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(492, 346)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_bush_cone_3")
-
 [node name="FallenPot1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(378, 284)
@@ -359,24 +283,6 @@ texture_filter = 1
 position = Vector2(708, 146)
 scale = Vector2(0.5, 0.5)
 texture = ExtResource("lying_lamp_light")
-
-[node name="ShadeStatue1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(776, 234)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_statue")
-
-[node name="ShadeLamp1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(708, 146)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
-
-[node name="ShadeLamp2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
-texture_filter = 1
-position = Vector2(708, 310)
-scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_shade_lamp")
 
 [node name="ThicketIvy1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1

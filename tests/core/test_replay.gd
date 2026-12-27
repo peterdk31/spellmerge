@@ -128,7 +128,7 @@ func test_the_decoder_rejects_bad_replays() -> void:
 	var meta_at: int = _made().header_bytes().size() - 4 - _made().meta_bytes().size()
 	var unlocks_at: int = meta_at - 8
 	var meta_flags: PackedByteArray = good.duplicate()
-	meta_flags[meta_at] = 0x80
+	meta_flags[meta_at] = 0x02
 	cases["a meta of unknown flags"] = meta_flags
 	var meta_seats: PackedByteArray = good.duplicate()
 	meta_seats[meta_at + 1] = 0x10

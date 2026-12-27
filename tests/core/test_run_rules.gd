@@ -67,11 +67,12 @@ func _problems(run: RunDefinition) -> PackedStringArray:
 func test_a_last_foe_is_a_boss_in_a_run_with_its_own_ending() -> void:
 	var run: RunDefinition = MadeUpBiome.run()
 	run.last_foe = &"nobody_there"
-	check(_names(_problems(run), "'nobody_there' is no boss"), "no such boss")
+	check(_names(_problems(run), "'nobody_there' is no boss"), "no such boss, so no map")
 	run.ending = WorldRules.ENDING_GATE
-	check(_names(_problems(run), "never comes"), "and a run that ends by its gate calls nobody")
+	check(_names(run.last_foe_idle(), "never comes"), "and a run that ends by its gate calls nobody")
+	check(not _names(_problems(run), "never comes"), "which keeps no map from being made")
 	run.ending = WorldRules.ENDING_OWN
-	check(not _names(_problems(run), "never comes"), "one with its own does")
+	check_equal(run.last_foe_idle(), PackedStringArray(), "one with its own does")
 
 
 func test_a_sound_definition_has_no_problems() -> void:

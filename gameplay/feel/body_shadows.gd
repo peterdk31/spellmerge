@@ -102,6 +102,9 @@ var _ids: PackedInt32Array = PackedInt32Array()
 ## reads. A test sets `asks_every_frame` to ask each body's node every frame, to compare the two.
 var _casters: BodyFactsScript = BodyFactsScript.new(casts)
 var asks_every_frame: bool = false
+## Bodies (their instances) whose own picture is put away while a double of theirs is drawn (the run's ending,
+## `ending/ending_place.gd`): their shadows shrink away as a gone body's do. Theirs to write; usually empty.
+var away: Dictionary[int, bool] = {}
 var _no_nodes: PackedInt64Array = PackedInt64Array()
 ## This frame's lights: where, how far they reach, how bright, and who carries each (NONE: nobody).
 var _light_at: PackedVector2Array = PackedVector2Array()
@@ -329,7 +332,7 @@ func step_in(actor_table: ActorsScript, now: float, seen: ViewBoxesScript, block
 		# keeps under the body as drawn.
 		var row: BodyView = body.seen
 		var foot: float = row.foot_radius()
-		if foot < 0.0 or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree():
+		if foot < 0.0 or not body.is_inside_tree() or body.is_queued_for_deletion() or not body.is_visible_in_tree() or not away.is_empty() and away.has(body.get_instance_id()):
 			continue
 		var feet: Vector2 = table.place_of(body) + Vector2(0.0, DROP)
 		if not seen.is_empty() and not seen.has_point(feet, margin):

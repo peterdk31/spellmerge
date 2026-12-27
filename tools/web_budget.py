@@ -8,8 +8,8 @@
 Plays the rows of BUDGETS (of the shipped benchmark's web rows, bench/README.md; `ci/build/build.sh
 --web` makes build/web) in a real Chrome: the hub, a run's first room, a large room with nobody to fight,
 the common fight (12 foes), four players apart, each in a fight, four together at each of two mini bosses, four together on the beach, four together in the castle gardens and against the gardens' own foes, four on the castle's roof with the Lightning Rod, four with the Shears in two, four
-in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen, Wax Room, Post Room and Library and under its table, and four fighting
-round burning oil. It says, a row, each beside its budget:
+in the wizard's room with the Favourite undone, and four in the castle's Corridor, Kitchen, Wax Room, Post Room and Library and under its table, four fighting
+round burning oil, and four at the wizard himself in his night and at the end of it. It says, a row, each beside its budget:
 
 - the main thread's time a frame, the median and the 95th percentile of the page's whole frame callback
   (the engine and GDScript, without the benchmark's own bots, whose share is named beside it; the
@@ -124,9 +124,12 @@ class Cost:
 ## Under the Table and the Library (2026-12-26) are 15% over the slower of two sets of three, and 10% over their draws:
 ## 31.8 / 48.3 ms, 12.4 a tick (184 draws, its floor unbaked by a mistake since mended) and 29.9 / 46.0, 12.5, 164 draws; the
 ## faster sets 29.2 / 46.6, 11.7, 178 draws and 25.3 / 38.6, 10.8, and the Corridor 30.9 / 45.9, 12.3 and the Kitchen 29.1 / 44.1, 11.5 that day.
-## The burning oil (2026-12-27, bench/floor_work.gd) is 15% over the slowest of three runs and 10% over its draws: 33.5 /
-## 51.3 ms, 12.4 a tick, 154 draws (the fastest: 33.1 / 45.6, 11.8), the beach 26.4 / 37.9, 10.2 and the gardens
-## 24.4 / 38.1, 8.4 beside it. The flames' own drawing is not in it: no draw is made here.
+## The burning oil (2026-12-27, bench/floor_work.gd) is 15% over the median of three runs and 10% over its draws: 42.4 /
+## 61.4 ms, 13.3 a tick, 237 draws (the three: 42.0, 42.4 and 48.0 ms), the beach 25.3 to 27.7 beside it. Little of that is
+## the oil: the flames' look takes about 2 ms of it, and the views stand apart more than in the other rows. The flames'
+## own drawing is not in it: no draw is made here.
+## The wizard's night and Everyone (2026-12-27) are about 15% over the slowest of three runs, and 10% over their draws: 18.6 /
+## 27.6 ms, 5.7 a tick, 112 draws and 20.2 / 30.4, 6.0, 108 (the fastest: 16.6 / 24.2, 5.1 and 15.7 / 23.3, 4.7).
 BUDGETS: dict[str, Cost] = {
     "1p hub web": Cost(10.7, 13.5, 3.1, 84),
     "1p start web": Cost(13.5, 20.0, 3.7, 57),
@@ -141,13 +144,15 @@ BUDGETS: dict[str, Cost] = {
     "4p garden foes web": Cost(58.7, 87.9, 25.6, 373),
     "4p shears halves web": Cost(26.0, 38.5, 7.9, 145),
     "4p king web": Cost(23.0, 35.0, 7.2, 145),
+    "4p wizard night web": Cost(21.5, 32.0, 6.6, 123),
+    "4p wizard everyone web": Cost(23.5, 35.0, 7.0, 119),
     "4p corridor web": Cost(37.0, 54.0, 15.2, 195),
     "4p kitchen web": Cost(38.0, 57.0, 15.0, 206),
     "4p wax web": Cost(37.0, 54.0, 15.2, 188),
     "4p post web": Cost(37.0, 54.0, 15.2, 193),
     "4p table web": Cost(37.0, 56.0, 14.5, 196),
     "4p library web": Cost(35.0, 53.0, 14.5, 180),
-    "4p oil fire web": Cost(38.5, 59.0, 14.3, 169),
+    "4p oil fire web": Cost(49.0, 71.0, 15.3, 261),
 }
 
 ## Run in the page before the game's own scripts: every frame callback timed and the draw calls

@@ -39,6 +39,7 @@ extends "res://bench/biome_frames_runner.gd"
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
 ##    fights' cost is told by;
 ##  - **4p king web**: four wizards at the Favourite in its last phase, in the wizard's room;
+##  - **4p wizard night web**, **4p wizard everyone web**: the same four at the wizard himself, in his last two phases;
 ##  - **1p hub web**: one wizard standing where the hub puts it, at the web's settings: what a run
 ##    adds over the hub (the owner's report of 2026-12-14: 120 fps in the hub, about 30 in a run);
 ##  - **4p hall** (and web): the party fighting a crowd in the castle's dark hall (`castle_trial`,

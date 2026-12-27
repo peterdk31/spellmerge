@@ -110,8 +110,12 @@ func _on_cast_winding(caster: int, staff: int, carrier_card: StringName, origin:
 
 ## Where `caster`'s wind-up is drawn, its staff tip being at `tip`: there, or at the head of a tall living
 ## staff (`BodyView.cast_rise`), whose cast starts at its hand, halfway down its shaft. Its lane, its
-## shots and its hits stay at the tip: a shot is drawn where it hits.
-func drawn_tip(caster: int, tip: Vector2) -> Vector2:
+## shots and its hits stay at the tip: a shot is drawn where it hits. So does all of a `staff` that stands apart
+## from it (`Spells.stand_staff`).
+func drawn_tip(caster: int, tip: Vector2, staff: int = -1) -> Vector2:
+	var seen: Object = SpellsView.seen_of(feel.spells) if staff >= 0 else null
+	if seen != null and seen.has_method(&"is_standing") and bool(seen.call(&"is_standing", caster, staff)):
+		return tip
 	var table: ActorsView = feel._actor_view()
 	var body: Actor = table.node_of(caster) as Actor if table != null and tip.is_finite() else null
 	return tip + body.seen.cast_rise() if body != null else tip
@@ -140,11 +144,11 @@ func _play_wind_window(caster: int, staff: int, cue: StringName, span: Vector3, 
 		var seen: Object = SpellsView.seen_of(feel.spells)
 		if seen == null:
 			return
-		at = seen.call(&"aim_origin_of", caster)
-		way = seen.call(&"aim_of", caster)
+		at = SpellsView.cast_from(seen, caster, staff)
+		way = SpellsView.cast_along(seen, caster, staff)
 		if not at.is_finite():
 			return
-	at = drawn_tip(caster, at)
+	at = drawn_tip(caster, at, staff)
 	feel._cue_tip = caster
 	feel._cue_wind = staff
 	feel._cue_span = span
@@ -316,7 +320,7 @@ func _on_cast_left(caster: int, staff: int, cast: CompiledCast, own: StaffBase, 
 
 ## The moment of a `cast_left` (`ViewLater.hear_at`, read as it is sent): the cast leaving
 ## (`Spells.leaving_cast`, null at any other time), the staff it left as its caster holds it, the
-## caster's staff tip and aim (`aim_origin_of`, `aim_of`; INF for none) and its
+## point it casts from and the way (`cast_origin_of`, `cast_way_of`; INF for none) and its
 ## `FeelCues.body_moment`.
 func _cast_left_moment(args: Array) -> Array:
 	# Feel's numbers and services this reads, once (a read through `feel` is a lookup by name).
@@ -326,8 +330,8 @@ func _cast_left_moment(args: Array) -> Array:
 		return [null, null, Vector2.INF, Vector2.INF, 0, Vector2.INF, Vector2.INF]
 	var cast: CompiledCast = spells.call(&"leaving_cast") as CompiledCast if spells.has_method(&"leaving_cast") else null
 	var own: StaffBase = spells.call(&"staff_of", caster, args[1] as int) as StaffBase
-	var origin: Vector2 = spells.call(&"aim_origin_of", caster) if spells.has_method(&"aim_origin_of") else Vector2.INF
-	var way: Vector2 = spells.call(&"aim_of", caster) if spells.has_method(&"aim_of") else Vector2.INF
+	var origin: Vector2 = spells.call(&"cast_origin_of", caster, args[1]) if spells.has_method(&"cast_origin_of") else Vector2.INF
+	var way: Vector2 = spells.call(&"cast_way_of", caster, args[1]) if spells.has_method(&"cast_way_of") else Vector2.INF
 	var moment: Array = [cast, own, origin, way]
 	moment.append_array(_job_cues.body_moment(caster, caster))
 	return moment

@@ -34,6 +34,8 @@ const BLOW_LASTS: int = 12
 ## How far past a blow's edge they walk (its own size with it), and how near him they walk round him.
 const CLEAR_BY: float = 16.0
 const KEEPS_OFF: float = 50.0
+## A beam is marked on the plan as points so far apart.
+const BEAM_STEP: float = 6.0
 
 
 ## A seat that walks a list of ways, one each `PlannerScript.STEP` ticks.
@@ -257,6 +259,13 @@ func _run_ways(ways: Array[PackedInt32Array], ticks: int, looks: bool) -> void:
 			for mark: Vector4 in _reader.marks:
 				if mark.w <= 4.0:
 					shots.append_array([mark.x, mark.y, mark.z])
+			for beam: PackedFloat32Array in _reader.beams.values():
+				var from := Vector2(beam[0], beam[1])
+				var to := Vector2(beam[2], beam[3])
+				var points: int = ceili(from.distance_to(to) / BEAM_STEP)
+				for point in points + 1:
+					var on: Vector2 = from.lerp(to, float(point) / maxi(points, 1))
+					shots.append_array([on.x, on.y, beam[4]])
 			_planner.saw(shots)
 
 

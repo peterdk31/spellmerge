@@ -96,61 +96,51 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 ## The fight
 
-He has 2,000 health alone before the run's own scaling, about 6,000 as deep as he stands (3 times). The Favourite has 1,920 before it, but its health never waits.
+**Remade 2026-12-27.** The owner: "The wizard seems to easy. He should have more health, 4 phases and way more bullet hell patterns. His melee attacks seem kinda weak." What follows replaces the three phases he came with (they are in the history of this page).
 
-### Phase 1, the hand: 100 to 70%
+**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
 
-**What you learn: his beat.** He walks to you and strikes. Two blades come on the beat, and then the hammer comes half a beat late.
-
-**The order:** blade, blade, hammer, ring. Then the same with the ring between the two blades. Then again from the start. At 70% comes the Lesson.
-
-| What he casts | Cards | Warning | What you do |
+| | Health | What it is | The room and he |
 | --- | --- | --- | --- |
-| **The blade,** twice | `reach katana` | he draws the staff back, 0.5 s | step out of its reach, then back in |
-| **The hammer,** late | `bigger reach heavy hammer` | he lifts the staff, 0.8 s, and a ring on the floor | wait for it. Whoever leaves on the beat walks back into it |
-| **The ring** | `nova plus_three slow reach bolt` | the curl lights up, 0.8 s | stand in a gap |
-| **Big pattern: the Lesson,** 12 seconds | the ring every 1.2 s, and arms that turn: `faster_casting faster_casting nova slow reach void bolt` | he stops in the middle and plants the staff on the floor | walk round him with the arms, and through each ring |
+| **1, the hand** | 100 to 76% | his beat, and one voice under it | as he came in |
+| **2, the room** | 76 to 50% | shots that stop, turn back and come in panes: think of where you will stand | his eyes open, dusk at the Breath |
+| **3, the night** | 50 to 25% | light that turns: gold beams, and stars that look at you | the candles go out |
+| **4, the fall** | 25 to 0% | everything at once, and his blows come in runs of three | the floor of the room gives way |
 
-- **This phase is the teacher.** Its hits are the lightest, 8 to 12, the hammer 25, and the first round of blows comes with a longer pause after each. He is not weaker, he only lets you see it once.
-- **What kills a good player:** the hammer. You have learned the two blades and move too early. And the ring that comes while you look at the blade (the blade is in picture 21).
-- **A perfect player** stays close. The space beside him is the safest in the room, and the only one from which every build can hit him.
+Each phase has three patterns that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
 
-### Phase 2, the room: 70 to 35%
+**The patterns,** in the order you learn them. "In the air" is the most at once in the trial.
 
-**What you learn: to think of where you will stand.** His eyes open. Everything from phase 1 goes on, and now his shots stop in the air, wait, and fly on.
+| Phase | Name | Cards | Beat | In the air | The way through |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **The Rings** | `nova plus_three slow reach bolt` | 1.5 s | 60 | stand still and let a gap pass over you |
+| 1 | **The Wheel** | `faster_casting` twice, `nova slow reach void bolt` | a stream | 100 | eight arms turn: walk round with them |
+| 1 | **The Rows** | `mirror broadside plus_three plus_three slow reach void bolt`, the line turns 14° a second | 0.6 s | 70 | two trains of rows sweep round the room: keep ahead of them, or cross behind a row |
+| 1, alone | **The Lesson** | rings, then the wheel, then slower arms the other way | 3 voices, 3.5 s apart | 200 | the arms cross and make diamonds: one step from diamond to diamond |
+| 2 | **The Ring That Waits** | `nova plus_three linger bolt`, and a wider one of `nova plus_two linger reach void bolt` | 1.0 and 1.5 s | 90 | they stop for 2 seconds, then fly on: pass while they hang |
+| 2 | **The Panes** | `nova broadside plus_three slow reach bolt`, with a thin wheel | 1.1 s | 90 | eight straight sides fly apart: the corners open |
+| 2 | **The Tide** | `nova plus_three return slow reach bolt`, with fast fans | 1.0 s | 80 | every ring comes back: each is passed twice |
+| 2, alone | **The Breath** | the Tide, the arms, the Ring That Waits | 3 voices, 3 s apart | 200 | breathe out with the rings, and in with them |
+| 3 | **The Two Lights** | `mirror hold reach reach beam`, 18° a second, with rings | held | 40, 2 beams | walk round before the beam, through the rings |
+| 3 | **The Stars** | `nova plus_two second_look void bolt`, with a wheel | 1.8 s | 80 | a ring stops, looks, and flies at where you stand: lead it away, then turn |
+| 3 | **The Clock** | `nova plus_three slow slow reach void bolt` and a quick turning hand, `mirror faster bolt` | 2.4 s, a stream | 110 | slow rings to live in, a fast hand to step over |
+| 3, alone | **The Lighthouse** | `nova hold reach reach beam`, eight beams, 11° a second, crossed by slow rings | held | 60, 8 beams | you live in one slice and walk with it; the rings make you go in and out |
+| 4 | **The Mill** | two wheels against each other, one fast, one very slow | streams | 220 | the Lesson, twice as thick |
+| 4 | **The Seeds** | `nova plus_two on_expire bolt nova slow bolt` | 2.6 s | 130 | each shot of a ring opens into a ring of its own at the end of its way: be near him then |
+| 4 | **The Curtains** | rows of sixteen, turning the other way, with weaving lanes | 1.1 s | 110 | the Rows you know, long enough to reach the walls |
+| 4, alone | **Everyone** | four voices, 5 s apart: the wheel, the Ring That Waits, the Two Lights, the Tide | 26 s | 260 | one voice of each phase, in the order you learned them, all at once in the end |
 
-**The order:** hanging ring, blade, blade, needle. Seals, blade, hammer. The answer. Then again from the start. At 35% comes the Breath.
+**The blows.** Each has the whole staff behind it (205 units of gold), and most now start something that flies:
 
-| What is new | Cards | Warning | What you do |
-| --- | --- | --- | --- |
-| **The hanging ring** | `nova plus_three linger bolt` | the curl lights up, 0.8 s | do not stand behind a shot that hangs. It will move again |
-| **The five seals** | `penta rune` | five signs on the floor | leave by the way that is still open |
-| **The needle** | `reach javelin` | a thin lane, 0.7 s | one step aside, late |
-| **The answer** | `deflect bigger reach scythe` | he holds the staff far out to the side, 0.9 s, then turns three times in 1.5 s | **stop shooting.** Shots that meet the blade fly back at you. Beams, blades and pools do not |
-| **Big pattern: the Breath,** 14 seconds | the hanging ring every 1.2 s, the turning arms, and a ring from the void: `nova slow reach void bolt` | he plants the staff on the floor, and his robe opens half way | walk with the arms, and pass a hanging ring while it hangs |
+| Blow | What is new | Costs |
+| --- | --- | --- |
+| **The blade** | always two, the second on another beat; from phase 2 on the first throws a crescent of shots | 13, later 20 |
+| **The hammer** | comes half a beat late; from phase 2 on a ring of shots leaves the place it lands, and whoever is near is pushed off | 30, later 45 |
+| **The needle** | in runs of two in the night and the fall | 30 |
+| **The scythe** | goes all the way round; a curtain hangs in the air behind it and flies on 2 seconds later | 40 |
+| **Runs,** phase 4 | crescent, blade, scythe without a breath between; then needle, hammer | |
 
-- **What kills a good player:** the needle, into the one gap you had chosen. And your own build, if you never stop shooting.
-- **A perfect player** keeps two ways out open and lets the blade come first, since it shows where he will stand.
-
-What flies back can never cost you more than 20 in one answer, however strong your build is.
-
-### Phase 3, the night: 35 to 0%
-
-**What you learn: to do all of it in the dark.** The candles go out one by one. His robe is wide open, and the eyes in it, the shots and the players are the light that is left. Every shot and every warning glows, so nothing that can hurt you is ever hard to see.
-
-**The order:** hanging ring, scythe, three quick shots. Seals, needle, hammer. The pull, alone. Then again from the start, without the pull the second time. At 10% comes Everyone.
-
-| What is new | Cards | Warning | What you do |
-| --- | --- | --- | --- |
-| **The scythe,** in place of the blades | `bigger reach scythe` | he leans far back, 0.75 s | step far out. It goes all the way round him, so no side is safe, and close to him is the worst place |
-| **The pull** | `black_hole` | a dark spot grows, 1.0 s | walk away from it early. He does not strike while it pulls |
-| **Three quick shots** | `faster void bolt`, three times | he points with the curl, 0.6 s | keep moving, one way |
-| **Big pattern: Everyone,** 18 seconds, at 10% | four voices, one after another: the turning arms; `nova plus_three linger bolt`; `nova plus_three slow reach void bolt`; `nova plus_two linger reach void bolt` | he plants the staff on the floor, and all the eyes in the robe open | everything you have learned, in the order you learned it |
-
-**Everyone is the end of the fight.** The first three voices you know from the Lesson and the Breath. The fourth is new, and puts two of them together: a ring from the void that hangs. They come in 3 seconds apart, their rings every 1.6, 2.6 and 2.8 seconds. For the first 9 seconds his health waits, then you can win. If he still stands afterwards, he begins it again.
-
-- **What kills a good player:** hurry. He has 10% left, and you stop dodging to finish him.
-- **A perfect player** does not hurry. The last 18 seconds are walked like the first 12.
+**Fair as before:** every attack is shown for at least 0.5 seconds, a second passes after a hammer or a scythe before the next blow, one cast takes 30 at most in phase 1 and 45 after it, and the order never changes. A search that plays the real game (`tests/bots/wizard_perfect.gd`) has to find a walk through every phase that is never hit, with no dash, alone and with four.
 
 ## Step 1 as built
 

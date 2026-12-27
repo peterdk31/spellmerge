@@ -10,6 +10,7 @@ extends "res://tests/support/screenshot.gd"
 ## `--late`: with it, the first of each is 0.2 s before it lands. `--hold=x,y`: he is kept there (px from the room's
 ## middle).
 ## `--side=90`: the player stands that way from him (degrees; 90: below him). `--coming`: the seconds begin with his way in, not with his fight. `--dies=4`: he falls at that second.
+## `--film=4,2,30`: a picture every 4 ticks from second 2 to 30, `film_<tick>.jpg` in `--into=` (for ffmpeg).
 ## It prints each attack as it begins, each cast as it leaves and each hit on the player, who stands `--near=` px beside
 ## him and is healed after every hit.
 
@@ -41,6 +42,9 @@ var _late: bool = false
 var _hold: Vector2 = Vector2.INF
 ## How long the blow he winds up takes (s).
 var _winds_for: float = 1.0
+## A film's ticks to a picture, its first and last second, and its folder.
+var _film := Vector3.ZERO
+var _into: String = "user://film"
 var _tick: int = 0
 var _players: int = 1
 var _bots: Array[BotScript] = []
@@ -75,6 +79,8 @@ func read_arg(name: String, value: String) -> void:
 		"--coming": _coming = true
 		"--dies": _dies = value.to_float()
 		"--near": _near = value.to_float()
+		"--film": _film = Vector3(value.get_slice(",", 0).to_float(), value.get_slice(",", 1).to_float(), value.get_slice(",", 2).to_float())
+		"--into": _into = value
 		"--shoot": _shoot = value.split_floats(",")
 		"--players": _players = clampi(value.to_int(), 1, 4)
 
@@ -131,7 +137,8 @@ func play() -> void:
 	events.cast_left.connect(func(actor: int, staff: int) -> void:
 		if actor == _boss.id:
 			var cast: StaffBase = _boss.caster.staff_of(staff)
-			say("  cast %s" % cast.display_name))
+			var sense: CastSense = _boss.caster.next_cast_sense(staff)
+			say("  cast %s%s" % [cast.display_name, " (strikes from %.0f to %.0f px)" % [sense.strikes_from, sense.close_reach] if sense != null and sense.close_reach > 30.0 and sense.close_reach < 300.0 else ""]))
 	var brain: AIBrain = (_boss.controller as AIController).brain
 	var was: AIBrain.State = brain.state
 	for i in roundi(_seconds * 60.0):
@@ -155,9 +162,13 @@ func play() -> void:
 ## A tick, and the pictures due at it.
 func _next_tick() -> void:
 	# Only the frames just before a picture are drawn (it needs --fixed-fps, and no GPU particles).
-	RenderingServer.render_loop_enabled = _is_drawn(_tick + 1) or (_strip and is_instance_valid(_boss) and _acts())
+	var filmed: bool = _is_filmed(_tick + 1)
+	RenderingServer.render_loop_enabled = filmed or _is_drawn(_tick + 1) or (_strip and is_instance_valid(_boss) and _acts())
 	await physics_frame
 	_tick += 1
+	if filmed:
+		DirAccess.make_dir_recursive_absolute(_into)
+		(await grab()).save_jpg("%s/film_%05d.jpg" % [_into, _tick], 0.9)
 	if _is_drawn(_tick) and not _is_drawn(_tick + 1):
 		await shot("wizard_fight_%d_%d" % [_phase, _tick])
 	if _strip and is_instance_valid(_boss):
@@ -198,6 +209,10 @@ func _strip_now() -> void:
 	elif not _after.is_empty() and _tick >= _after[0]:
 		_after.clear()
 		await shot("wizard_strip_%03d_%s_2" % [_stripped.size(), spell])
+
+
+func _is_filmed(tick: int) -> bool:
+	return _film.x > 0.0 and tick % int(_film.x) == 0 and tick >= _film.y * 60.0 and tick <= _film.z * 60.0
 
 
 func _is_drawn(tick: int) -> bool:

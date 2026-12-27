@@ -7,6 +7,7 @@ extends "res://tests/support/suite.gd"
 const EventsScript := preload("res://core/events/events.gd")
 const ShowScript := preload("res://gameplay/feel/ending/ending_show.gd")
 const RoomScript := preload("res://gameplay/feel/ending/ending_room.gd")
+const DeskScript := preload("res://gameplay/feel/ending/desk_wizard.gd")
 const SoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const DT: float = 1.0 / 30.0
@@ -116,7 +117,7 @@ func test_who_leaves_is_not_who_comes_down_last() -> void:
 
 func test_there_is_one_of_him() -> void:
 	var desk: PropBase = load("res://content/props/wizards_desk/wizards_desk.tres") as PropBase
-	check(desk.looks[0].layers.any(func(layer: PropLayer) -> bool: return layer.texture == RoomScript.AT_DESK), "he sits at the desk as a layer of its own")
+	check(desk.looks[0].layers.any(func(layer: PropLayer) -> bool: return layer.texture == DeskScript.AT_DESK), "he sits at the desk as a layer of its own")
 	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
 	show.step(DT, null, Rect2())
 	var him := own(Sprite2D.new()) as Sprite2D

@@ -105,6 +105,8 @@ var laid: float = 0.0
 var lifted: float = 0.0
 ## Where the staff lies as it comes to take it: the hand's point of it and its turn (z), in its own px.
 var lies_at: Vector3 = Vector3(LIES.x, LIES.y, LIES_TURN)
+## How much of the staff's picture is there (another draws the one on the floor until his hand is on it).
+var staff_there: float = 1.0
 var opened: float = 0.0
 var looking: float = 0.0
 
@@ -375,6 +377,13 @@ func staff_way() -> Vector2:
 	return Vector2.UP.rotated(turn)
 
 
+## The staff it takes up lies with its foot at `foot` (the world's pixels), turned by `turned`.
+func finds_staff(foot: Vector2, turned: float) -> void:
+	var detail: float = float(ArtDetail.of(texture)) if texture != null else 1.0
+	var at: Vector2 = to_local(foot) / detail + Vector2.UP.rotated(turned) * foot_far
+	lies_at = Vector3(at.x, at.y, turned)
+
+
 ## The staff's place in this part's own art pixels.
 func staff_place() -> Transform2D:
 	var detail: float = float(ArtDetail.of(texture)) if texture != null else 1.0
@@ -396,6 +405,7 @@ func _show(_body: BodyPose, delta: float) -> void:
 	var place: Transform2D = staff_place()
 	var turned: float = absf(angle_difference(_staff.rotation, turn)) / delta if delta > 0.0 else 0.0
 	_staff.transform = place
+	_staff.self_modulate.a = staff_there
 	var behind: bool = staff_way().y < BEHIND and long < 0.98 and laid <= 0.0
 	if _staff.show_behind_parent != behind:
 		_staff.show_behind_parent = behind

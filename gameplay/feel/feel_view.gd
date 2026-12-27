@@ -179,6 +179,7 @@ func _on_room_entered(room_id: StringName, number: int) -> void:
 		feel._entrance_look.clear()
 		feel._burials.clear()
 		feel._boss_night.clear()
+		feel._last_foe.clear()
 		feel._entrance_look.floor_shades = feel._spawn_look.floor_shades()
 	if feel._remnants != null:
 		feel._remnants.clear()

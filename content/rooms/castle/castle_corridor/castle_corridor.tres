@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/castle/arches_ambience.tres" id="ambience"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_candles.tres" id="shades"]
 
 [resource]
 script = ExtResource("base")
@@ -18,6 +19,7 @@ music = ExtResource("music")
 ambience = ExtResource("ambience")
 ground_shape = ExtResource("shape")
 upright = true
+shade_light = ExtResource("shades")
 dark_hall = true
 ambient = 0.012
 soft_light = 1.0

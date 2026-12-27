@@ -10,6 +10,7 @@ extends "res://tests/support/suite.gd"
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
+const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
 const TRIAL: StringName = &"snuffer_trial"
 const STEP: float = 1.0 / 60.0
 const HOURS: int = 12
@@ -111,6 +112,46 @@ func test_it_goes_from_candle_to_candle_and_is_open_at_each() -> void:
 	check(before - boss.health.health > whole * 1.3, "its bare head takes more: %.1f of %.1f" % [before - boss.health.health, whole])
 	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.LOWERS, 20.0) >= 0.0, "and goes on")
 	check(boss.snuffing.light != first, "to another one")
+
+
+## As its cap comes down over a candle the shades that candle throws draw in with its light, a little a frame, and it is
+## none of the room's lights once it is out; the clock's light and the other eleven throw theirs as before.
+func test_the_shades_draw_in_with_the_candle_it_covers() -> void:
+	var shades := own(LitShadesScript.new()) as LitShadesScript
+	root.add_child(shades)
+	shades.bind(EventBus.of(root), root.get_node("Registry"))
+	_begin()
+	for n in 60:
+		await process_frame
+		shades.step(STEP)
+	var room: LitShadesScript.RoomsScript.LitRoom = shades.rooms.rooms[0]
+	check_equal(room.points.size(), HOURS + 1, "every candle and the clock is a light of the room")
+	check(Array(room.strengths).min() > 0.0, "and each burns: %s" % room.strengths)
+	check(_until(func() -> bool: return boss.snuffing.stage == Snuffing.Stage.LOWERS, 12.0) >= 0.0, "it is at one")
+	var foot: Vector2 = root.get_node("Actors").call("node_of", boss.snuffing.light).global_position
+	var at: int = 0
+	for n in room.points.size():
+		at = n if room.points[n].distance_to(foot) < room.points[at].distance_to(foot) else at
+	var others: PackedFloat32Array = room.reaches.duplicate()
+	var whole: float = room.reaches[at]
+	var least: float = whole
+	# (How far it shades as strongly as it burns: what one sees of it.)
+	var was: float = whole * room.strengths[at]
+	var step: float = 0.0
+	for n in 300:
+		if room.strengths[at] <= 0.0:
+			break
+		await process_frame
+		shades.step(STEP)
+		var now: float = room.reaches[at] * room.strengths[at]
+		step = maxf(step, absf(now - was))
+		was = now
+		least = minf(least, room.reaches[at])
+	check(least < whole * 0.2, "its light draws in: %.0f of %.0f px" % [least, whole])
+	check(step < whole * 0.25, "a little a frame: %.0f px at most" % step)
+	check_equal(room.strengths[at], 0.0, "and is out")
+	others[at] = room.reaches[at]
+	check_equal(room.reaches, others, "the others reach as far as before")
 
 
 func test_in_the_dark_it_hunts_until_candles_are_lit() -> void:

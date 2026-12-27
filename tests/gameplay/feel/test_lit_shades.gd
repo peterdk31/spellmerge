@@ -337,10 +337,12 @@ func test_a_things_shade_answers_to_its_rooms_flames() -> void:
 	check_equal(both.size(), 2, "one a flame")
 	check(both[0].share > 0.8 and both[1].share < 0.2, "the nearer's the darker (%s, %s)" % [both[0].share, both[1].share])
 	spots[0].free()
-	_shades.step(0.1)
-	check(both[0].share > 0.4, "it goes out softly (%s)" % both[0].share)
-	for n in 10:
-		_shades.step(0.1)
+	var most: float = 0.0
+	for n in 60:
+		var was := Vector2(both[0].share, both[1].share)
+		_shades.step(1.0 / 60.0)
+		most = maxf(most, maxf(absf(both[0].share - was.x), absf(both[1].share - was.y)))
+	check(most < 0.1, "it hands its shade over softly (%s)" % most)
 	check(both[0].share == 0.0 and is_equal_approx(both[1].share, 1.0), "the other's alone (%s, %s)" % [both[0].share, both[1].share])
 
 

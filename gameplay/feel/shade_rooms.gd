@@ -53,6 +53,8 @@ class LitRoom:
 	var reaches: PackedFloat32Array = PackedFloat32Array()
 	## Its flames' strengths to come (`ShadeLight.flames`, shade_flames.gd), as long as `strengths`.
 	var burns: PackedFloat32Array = PackedFloat32Array()
+	## Whether one reaches farther or less far than its row says.
+	var reach_changed: bool = false
 	## Its floor's place on the page (cells), its clear edge aside.
 	var floor_at: Vector2i = Vector2i.ZERO
 	var floor_size: Vector2i = Vector2i.ZERO
@@ -78,16 +80,25 @@ class LitRoom:
 		while at < points.size() and points[at].distance_to(foot) > same:
 			at += 1
 		if at == points.size():
-			if at == ShadeLight.MOST:
-				return
-			add_point(foot, 0.0, reach)
+			if at < ShadeLight.MOST:
+				add_point(foot, 0.0, reach)
+			else:
+				# The place of one that is out, if any is.
+				at = 0
+				while at < points.size() and (strengths[at] > 0.0 or burns[at] > 0.0):
+					at += 1
+				if at == points.size():
+					return
+				points[at] = foot
 		if strength >= burns[at]:
 			burns[at] = strength
+			reach_changed = reach_changed or not is_equal_approx(reaches[at], reach)
 			reaches[at] = reach
 
-	## Its flames `by` nearer to what they burn at: whether any was on its way.
+	## Its flames `by` nearer to what they burn at: whether any was on its way, or reaches another way.
 	func ease_flames(by: float) -> bool:
-		var moved: bool = false
+		var moved: bool = reach_changed
+		reach_changed = false
 		for at in strengths.size():
 			if strengths[at] != burns[at]:
 				strengths[at] = move_toward(strengths[at], burns[at], by)

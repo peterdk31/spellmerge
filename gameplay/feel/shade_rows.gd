@@ -119,7 +119,7 @@ var slot_strength: PackedFloat32Array = PackedFloat32Array()
 var slot_come: PackedFloat32Array = PackedFloat32Array()
 var slot_room: PackedInt32Array = PackedInt32Array()
 var slot_longer: PackedFloat32Array = PackedFloat32Array()
-## How much of each light is gone where it stands (four a slot).
+## How much of each light is gone where it stands (`ShadeLight.MOST` a slot).
 var slot_under: PackedFloat32Array = PackedFloat32Array()
 ## Each body's share of each flame as shown, which follows what it is over UNDER_SECONDS (below 0: not known yet).
 var slot_share: PackedFloat32Array = PackedFloat32Array()

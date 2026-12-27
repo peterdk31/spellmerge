@@ -81,5 +81,5 @@ func _look() -> void:
 			room.burn(foot, LightSpot.strength_of(spot), LightSpot.reach_of(spot), SAME)
 	for number: int in _rooms.rooms:
 		var room: RoomsScript.LitRoom = _rooms.rooms[number]
-		if room.light.flames and room.strengths != room.burns and not _easing.has(room):
+		if room.light.flames and (room.reach_changed or room.strengths != room.burns) and not _easing.has(room):
 			_easing.append(room)

@@ -191,6 +191,46 @@ func test_a_shade_answers_to_the_flames_that_burn() -> void:
 	check(absf(_falls(foe.id).z - 0.4) < 0.02, "as strong as its flame: %s" % _falls(foe.id))
 
 
+## A flame of the last world still on its way out is nothing to the next, whose rows are others.
+func test_a_new_world_knows_nothing_of_the_last_ones_flames() -> void:
+	var trial: Callable = func(number: int) -> void:
+		_w.lay(number, Vector2(400 * number, 0), [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	trial.call(0)
+	trial.call(1)
+	var old: Array[Marker2D] = [_w.flame(Vector2(100, 100)), _w.flame(Vector2(500, 100))]
+	_step(60)
+	for spot in old:
+		spot.free()
+	_step(3)
+	_w.lit.clear()
+	trial.call(0)
+	_w.flame(Vector2(300, 200), 0.5)
+	_step(60)
+	var at: int = ShadeWorld.LitShadesScript.RoomsScript.R_POINTS
+	check_equal(Array(_w.lit.rooms.rows.slice(at, at + 4)), [300.0, 200.0, 0.5, 400.0], "its own flame, where it burns")
+	check_equal(_w.lit.rooms.rows.size(), ShadeWorld.LitShadesScript.RoomsScript.ROW, "one room")
+
+
+## A cap that comes down over a flame draws its light in; and the ninth place burns where one is out.
+func test_a_flames_reach_and_place_are_as_they_are_now() -> void:
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
+	var spots: Array[Marker2D] = []
+	for n in ShadeLight.MOST:
+		spots.append(_w.flame(Vector2(20 + 40 * n, 100), 1.0, 200.0))
+	_step(60)
+	LightSpot.cover(spots[0], 0.5)
+	_step(2)
+	var at: int = ShadeWorld.LitShadesScript.RoomsScript.R_POINTS
+	check_equal(_w.lit.rooms.rows[at + 3], 100.0, "half its reach")
+	LightSpot.cover(spots[0], 0.0)
+	spots[3].free()
+	_step(60)
+	_w.flame(Vector2(200, 250), 1.0, 200.0)
+	_step(60)
+	check_equal(_w.lit.rooms.rooms[0].points[3], Vector2(200, 250), "in the place of the one that is out")
+	check_equal(_w.lit.rooms.rooms[0].strengths[3], 1.0, "and burns")
+
+
 func test_a_flame_throws_no_shade_past_its_light() -> void:
 	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
 	_w.flame(Vector2(40, 100), 1.0, 160.0)

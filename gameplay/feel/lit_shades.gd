@@ -24,6 +24,8 @@ const FlamesScript := preload("res://gameplay/feel/shade_flames.gd")
 ## How long a shade takes to come or go (s).
 const FADE: float = 0.4
 const NEW_A_FRAME: int = 4
+## How long a flame's share of a thing's dark takes to change by all of it (s): as a body's (`ShadeRows.UNDER_SECONDS`).
+const SHARE_SECONDS: float = 0.25
 ## How far round its thing's ground (px: left, over, right, under) what stands is the thing's own: never in its shade.
 ## Under it farther than any thing's picture ends below its ground: on the line itself each row would fall as it rounds.
 const OWN := Vector4(8.0, 6.0, 8.0, 10.0)
@@ -39,6 +41,8 @@ class Shade:
 	var way: Vector2 = Vector2.ZERO
 	## Its share of the dark, of all its thing's lights'.
 	var share: float = 1.0
+	## What it is on its way to, SHARE_SECONDS long (below 0: not known yet).
+	var share_to: float = -1.0
 	var foot: Vector2 = Vector2.ZERO
 	var ground: Rect2 = Rect2()
 	var height: float = 0.0
@@ -72,6 +76,8 @@ var _free: PackedInt32Array = PackedInt32Array()
 var _unwritten: Dictionary[int, bool] = {}
 ## The shades that come or go now.
 var _fading: Array[Shade] = []
+## Those whose share is on its way.
+var _sharing: Array[Shade] = []
 var _registry: RegistryScript = null
 
 
@@ -104,6 +110,9 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> void:
 ## Another world: every shade and room forgotten.
 func clear() -> void:
 	rooms.clear()
+	# (Or a flame of the last world on its way would be written into this one's rows.)
+	flames.let_go()
+	_sharing.clear()
 	_of.clear()
 	_by_row.clear()
 	_free.clear()
@@ -128,6 +137,8 @@ func step(delta: float) -> void:
 		_relight(room)
 	if CastShade.any_changed():
 		_take_changes()
+	if not _sharing.is_empty():
+		_ease_shares(delta)
 	if not _fading.is_empty():
 		_fade(delta)
 	if not _unwritten.is_empty():
@@ -200,7 +211,7 @@ func _follow(node: CastShade, room: RoomsScript.LitRoom) -> void:
 		var shade: Shade = shades[i]
 		var k: int = mini(i, lights.size() - 1)
 		var light: Vector2 = lights[k]
-		var moved: bool = shade.room != room or shade.light != light and own or shade.foot != foot or shade.ground != ground or shade.row < 0
+		var moved: bool = shade.room != room or shade.light != light or shade.foot != foot or shade.ground != ground or shade.row < 0
 		shade.height = node.height
 		if shade.goes:
 			shade.goes = false
@@ -215,7 +226,12 @@ func _follow(node: CastShade, room: RoomsScript.LitRoom) -> void:
 			shade.full = maxf(shade.full, node.height)
 			_place(shade)
 		var off: float = foot.distance_to(shade.light)
-		shade.share = 1.0 if own else (room.weight_at(k, off) / near * room.strength_at(k, off) if near > 0.0 else 0.0)
+		var to: float = 1.0 if own else (room.weight_at(k, off) / near * room.strength_at(k, off) if near > 0.0 else 0.0)
+		if own or not room.light.flames or shade.share_to < 0.0:
+			shade.share = to
+		elif shade.share != to and not _sharing.has(shade):
+			_sharing.append(shade)
+		shade.share_to = to
 		_unwritten[shade.row] = true
 
 
@@ -228,6 +244,17 @@ func _let_go(id: int) -> void:
 			shade.goes = true
 			if not _fading.has(shade):
 				_fading.append(shade)
+
+
+## Of two flames the one that goes out hands its shade to the other's softly.
+func _ease_shares(delta: float) -> void:
+	for at in range(_sharing.size() - 1, -1, -1):
+		var shade: Shade = _sharing[at]
+		shade.share = move_toward(shade.share, shade.share_to, delta / SHARE_SECONDS)
+		if shade.row >= 0 and _by_row[shade.row] == shade:
+			_unwritten[shade.row] = true
+		if shade.share == shade.share_to or shade.row < 0 or _by_row[shade.row] != shade:
+			_sharing.remove_at(at)
 
 
 ## Those that come or go are `delta` further on their way; one that is gone leaves its row.

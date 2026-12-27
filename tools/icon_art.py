@@ -432,6 +432,26 @@ def swap() -> list[Part]:
     ]
 
 
+def polymorph() -> list[Part]:
+    """A sheep's face, straight on: a cap of curls, ears out to the sides, wide eyes, a curl of magic on its brow."""
+    parts: list[Part] = [
+        poly([(4.6, 7.4), (0.4, 7.6), (0.8, 10.2), (4.8, 9.6)], bevel=0.7, material="Night"),
+        poly([(11.4, 7.4), (15.6, 7.6), (15.2, 10.2), (11.2, 9.6)], bevel=0.7, material="Night"),
+    ]
+    for x, y, r in ((3.6, 5.4, 2.3), (12.4, 5.4, 2.3), (5.6, 3.2, 2.4), (10.4, 3.2, 2.4), (8.0, 2.8, 2.4)):
+        parts.append(ball((x, y), r, r, material="Bone"))
+    parts += [
+        poly([(4.4, 6.0), (11.6, 6.0), (11.8, 10.0), (10.0, 14.4), (8.0, 15.2), (6.0, 14.4), (4.2, 10.0)], bevel=1.1, material="Night"),
+        ball((8.0, 5.2), 2.3, 2.0, material="Bone"),
+        ball((6.2, 9.0), 1.3, 1.5, material="Bone", colour=sr.PALETTE["Bone"][2], seam=False),
+        ball((9.8, 9.0), 1.3, 1.5, material="Bone", colour=sr.PALETTE["Bone"][2], seam=False),
+        box(6.0, 8.6, 7.0, 9.8, bevel=0.1, colour=OUTLINE),
+        box(9.0, 8.6, 10.0, 9.8, bevel=0.1, colour=OUTLINE),
+        box(7.0, 13.0, 9.0, 13.6, bevel=0.1, colour=sr.PALETTE["Skin"][0]),
+    ]
+    return parts
+
+
 def katana() -> list[Part]:
     """A katana held point-up across the cell: a wrapped grip, a round guard and a long, gently
     curved single-edged blade, its cut leaving a crescent of light behind it."""
@@ -1431,6 +1451,7 @@ ICONS: dict[str, tuple[Path, Callable[[], list[Part]]]] = {
     "rune": (SPELLS / "carriers/rune", rune), "scythe": (SPELLS / "carriers/scythe", scythe),
     "hammer": (SPELLS / "carriers/hammer", hammer),
     "spray": (SPELLS / "carriers/spray", spray), "swap": (SPELLS / "carriers/swap", swap),
+    "polymorph": (SPELLS / "carriers/polymorph", polymorph),
     "katana": (SPELLS / "carriers/katana", katana), "teleport": (SPELLS / "carriers/teleport", teleport),
     "wall": (SPELLS / "carriers/wall", wall),
     "fire": (SPELLS / "elements/fire", fire), "frost": (SPELLS / "elements/frost", frost),

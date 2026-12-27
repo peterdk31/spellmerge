@@ -372,13 +372,7 @@ func step(delta: float) -> void:
 		_push_pool()
 	if actor.is_down() or actor.is_gone():
 		# A downed actor (or one that faded out, `FadeAway`) holds no orbit and no beam, and gets no mana back.
-		if actor.projectiles != null:
-			actor.projectiles.clear_anchor(number)
-		if actor.spells != null:
-			actor.spells.clear_aim(number)
-		_placed_feet = Vector2.INF
-		# What waited for a landing ends with the body going down.
-		forget_waits()
+		_hold_nothing()
 		return
 	# `holds` and `staff_of` written out: every body with a caster steps this every tick.
 	for at in staff_count:
@@ -386,6 +380,10 @@ func step(delta: float) -> void:
 			continue
 		var base: StaffBase = staffs[at] if at < staffs.size() and staffs[at] != null else _staff_or_plain()
 		_mana[at] = minf(_mana[at] + base.mana_regen * regen_scale * delta, base.max_mana)
+	if actor.is_polymorphed():
+		# A sheep (`Polymorph`) holds and casts nothing either; its staffs rest, and gather mana.
+		_hold_nothing()
+		return
 	if _sigil_bits != 0:
 		_step_sigil_clocks(delta)
 	if _soul_bits != 0:
@@ -426,6 +424,16 @@ func step(delta: float) -> void:
 		if pressed or held:
 			_show(at)
 			cast(at, pressed)
+
+
+## The body's hands hold nothing now: no orbit, no beam, no swing, and no cast that waits for a landing.
+func _hold_nothing() -> void:
+	if actor.projectiles != null:
+		actor.projectiles.clear_anchor(number)
+	if actor.spells != null:
+		actor.spells.clear_aim(number)
+	_placed_feet = Vector2.INF
+	forget_waits()
 
 
 # --- An element lent (graveyard GY11) ----------------------------------------------------

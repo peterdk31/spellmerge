@@ -101,6 +101,9 @@ var _packed_pose: PackedFloat32Array = PackedFloat32Array()
 var _pose_packed: bool = false
 ## Knockback of one hit in pixels per second; 0 for the usual `SpellLimits.KNOCKBACK`.
 @export var knockback: float = 0.0
+## What its hit turns whom it hits into for a while (`PolymorphKind`; the Polymorph card's sheep); null for
+## every card that turns nobody.
+@export var turns_into: PolymorphKind = null
 ## A pulling carrier's (a black hole's, docs/milestones/black-hole-carrier.md): how far from its middle
 ## its pull begins (pixels; Bigger and Growth widen it with its radius) and how hard it pulls at its
 ## core (pixels per second, before a body's mass). 0 on every carrier that does not pull.

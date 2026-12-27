@@ -1394,6 +1394,13 @@ func clear_air(actor: int) -> void:
 	_job_casts.clear_air(actor)
 
 
+## `actor` plays on with an empty hand (it is a sheep, `Polymorph`): what it winds up breaks, what its cast has
+## still to fire from its body never leaves, its beams and what its staffs hold on end. What has left its
+## hand goes on.
+func empty_hand(actor: int) -> void:
+	_job_casts.empty_hand(actor)
+
+
 ## `actor` begins to go (it fades away, `FadeAway`): what its hand holds as long as it stands there, its
 ## beams, ends at once, quietly (`Carrier.let_go`).
 func let_go(actor: int) -> void:

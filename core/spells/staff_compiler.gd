@@ -911,6 +911,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.later_status_durations = later_durations
 	spell.hit.later_status_strengths = later_strengths
 	spell.hit.card = carrier_card.id
+	spell.hit.turns_into = carrier_card.turns_into
 	# A swing's sweep, a slam's shockwave (`burst`), a beam's ray.
 	if carrier.hit_kind() != &"":
 		spell.hit.kind = carrier.hit_kind()
@@ -971,6 +972,7 @@ static func zap_hit(hit: HitProfile) -> HitProfile:
 	zap.kind = &"ray"
 	# The arc is the zap's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	zap.card = &""
+	zap.turns_into = null
 	return zap
 
 
@@ -984,6 +986,7 @@ static func blast_hit(hit: HitProfile, knockback: float) -> HitProfile:
 	blast.kind = &"burst"
 	# The strike is the blast's, not its carrier's: it sounds as its kind (`HitProfile.card`).
 	blast.card = &""
+	blast.turns_into = null
 	return blast
 
 

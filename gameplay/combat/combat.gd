@@ -874,6 +874,14 @@ func set_stagger_rate(actor: Variant, rate: float) -> void:
 		stagger.set_rate(row, rate)
 
 
+## The touch of `actor` (an id or its node) hurts `damage` from now on (0: nobody; a sheep's, `Polymorph`),
+## until it says otherwise or is registered again.
+func set_contact(actor: Variant, damage: int) -> void:
+	var row: int = _row_of(actor)
+	if row != ActorsScript.NONE:
+		_contact_damage[row] = damage
+
+
 ## `own_dazed` for `actor` given as an id or a node: seconds of its daze left (0: none).
 func dazed_left(actor: Variant) -> float:
 	var row: int = _row_of(actor)
@@ -1883,6 +1891,8 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 			_slam[row] = _slam_of(profile, one_hit, gust, power)
 			_slam_by[row] = by
 			_slam_tag[row] = _hit_spell
+	if profile.turns_into != null and _same(row, node) and node is Actor and not _is_down(row):
+		Polymorph.turn(node as Actor, profile.turns_into)
 	# What the reactions kill is not the spell's own kill: no `kill_landed`.
 	# (One reaction per hit on a target, but within a hit the chain goes on: `reacted` lets the
 	# next element read what is left.)

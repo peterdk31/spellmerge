@@ -2,118 +2,9 @@
 
 [ext_resource type="Script" path="res://core/base/run_definition.gd" id="1_run"]
 [ext_resource type="Script" path="res://core/base/map_rules.gd" id="2_rules"]
-[ext_resource type="Script" path="res://core/base/kind_rule.gd" id="3_kind"]
 [ext_resource type="Script" path="res://core/base/run_scaling.gd" id="4_scaling"]
 [ext_resource type="Script" path="res://core/base/scale_curve.gd" id="5_curve"]
-[ext_resource type="Script" path="res://core/base/spawn_rules.gd" id="6_spawning"]
-[ext_resource type="Script" path="res://core/base/map_style.gd" id="7_style"]
-
-[sub_resource type="Resource" id="spawning"]
-script = ExtResource("6_spawning")
-group_share = 0.35
-refill_share = 0.15
-stagger = 0.15
-
-[sub_resource type="Resource" id="style_long"]
-script = ExtResource("7_style")
-id = &"long"
-way_share = 0.55
-branch_chain = 0.3
-entrance_pull = 40.0
-compact_pull = 300.0
-near_pull = 30.0
-
-[sub_resource type="Resource" id="castle_fights"]
-script = ExtResource("3_kind")
-kind = &"fight"
-first_row = 1
-last_row = -2
-least = 6
-
-[sub_resource type="Resource" id="castle_first"]
-script = ExtResource("3_kind")
-kind = &"boss_first"
-first_row = 1
-last_row = -2
-max_per_run = 1
-least = 1
-foes = Array[StringName]([&"crutch"])
-
-[sub_resource type="Resource" id="castle_second"]
-script = ExtResource("3_kind")
-kind = &"boss_second"
-first_row = 1
-last_row = -2
-max_per_run = 1
-least = 1
-foes = Array[StringName]([&"lightning_rod"])
-
-[sub_resource type="Resource" id="castle_boss"]
-script = ExtResource("3_kind")
-kind = &"boss"
-first_row = -1
-last_row = -1
-max_per_run = 1
-least = 1
-dead_end = true
-foes = Array[StringName]([&"favourite"])
-
-[sub_resource type="Resource" id="castle_stairs"]
-script = ExtResource("3_kind")
-kind = &"stairs"
-first_row = 1
-last_row = -2
-max_per_run = 1
-least = 1
-
-[sub_resource type="Resource" id="castle_rest"]
-script = ExtResource("3_kind")
-kind = &"rest"
-first_row = 1
-last_row = -2
-max_per_run = 1
-least = 1
-
-[sub_resource type="Resource" id="castle_mini_boss"]
-script = ExtResource("3_kind")
-kind = &"chamber_mini_boss"
-first_row = 3
-last_row = -3
-max_per_run = 1
-least = 1
-dead_end = true
-off_way = true
-foes = Array[StringName]([&"snuffer"])
-
-[sub_resource type="Resource" id="castle_shop"]
-script = ExtResource("3_kind")
-kind = &"shop"
-first_row = 1
-last_row = -2
-max_per_run = 1
-least = 1
-off_way = true
-
-[sub_resource type="Resource" id="castle"]
-script = ExtResource("2_rules")
-biome = &"castle"
-level = &"castle"
-display_name = "The Wizard's Castle"
-room_budget = 16
-spawning = SubResource("spawning")
-kinds = Array[ExtResource("3_kind")]([SubResource("castle_fights"), SubResource("castle_first"), SubResource("castle_second"), SubResource("castle_boss"), SubResource("castle_stairs"), SubResource("castle_rest"), SubResource("castle_mini_boss"), SubResource("castle_shop")])
-way_kinds = Array[StringName]([&"boss_first", &"fight", &"fight", &"fight", &"fight", &"fight", &"fight", &"stairs", &"boss_second", &"rest"])
-rooms_min = 13
-rooms_max = 13
-start_kind = &"rest"
-fights_on_way = 6
-scale_depth = 11
-elite_depth = 1
-elite_chance = 0.45
-elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
-styles = Array[ExtResource("7_style")]([SubResource("style_long")])
-room_gap = 0.0
-longest_bridge = 544.0
+[ext_resource type="Resource" path="res://content/runs/castle/place.tres" id="castle"]
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
@@ -138,5 +29,5 @@ id = &"wizards_castle_trial"
 display_name = "The wizard's castle"
 trial = true
 ending = &"own"
-biomes = Array[ExtResource("2_rules")]([SubResource("castle")])
+biomes = Array[ExtResource("2_rules")]([ExtResource("castle")])
 scaling = SubResource("scaling")

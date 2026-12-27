@@ -23,8 +23,8 @@ const SHARE_PURPOSE: StringName = &"run_share"
 @export var trick: StringName = &""
 ## Who lives in the castle's cup (a `LodgerBase` id; a trial's), whatever the seed says; empty: by the seed.
 @export var lodger: StringName = &""
-## How a run of one biome ends as its boss falls (`WorldRules.ENDINGS`): the portal home, or the run's own ending
-## (a trial of it). A world's is its `world`'s to say (`WorldRules.last_ending`).
+## How a run of one biome (a trial) or of chambers ends as its last boss falls (`WorldRules.ENDINGS`): the portal
+## home, or the run's own ending. A world's is its `world`'s to say (`WorldRules.last_ending`).
 @export var ending: StringName = WorldRules.ENDING_GATE
 ## Its bosses fall by themselves (a trial of what comes after; Flow's `FallenBoss`).
 @export var bosses_fall: bool = false
@@ -282,7 +282,7 @@ func _chamber_problems(content: RunContent, shapes: Dictionary, name: String) ->
 		if level == null:
 			found.append("%s: chamber level %d is empty." % [name, at])
 			continue
-		for line: String in level.problems(content, shapes, depth):
+		for line: String in level.problems(content, shapes, depth, at < chambers.size() - 1):
 			found.append("%s: %s" % [name, line])
 		depth += level.rows
 		if level.rules != null and seen.has(level.rules.level_id()):

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="KindRule" format=3]
+
+[ext_resource type="Script" path="res://core/base/kind_rule.gd" id="kind"]
+
+[resource]
+script = ExtResource("kind")
+kind = &"boss_first"
+first_row = 1
+last_row = -2
+max_per_run = 1
+least = 1
+foes = Array[StringName]([&"crutch"])

@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://core/base/spawn_rules.gd" id="6_spawning"]
 [ext_resource type="Script" path="res://core/base/chamber_rules.gd" id="7_chambers"]
 [ext_resource type="Script" path="res://core/base/breather_row.gd" id="8_breather"]
+[ext_resource type="Resource" path="res://content/runs/castle/boss_first.tres" id="castle_boss_first"]
+[ext_resource type="Resource" path="res://content/runs/castle/boss_second.tres" id="castle_boss_second"]
+[ext_resource type="Resource" path="res://content/runs/castle/boss.tres" id="castle_boss"]
+[ext_resource type="Resource" path="res://content/runs/castle/mini_boss.tres" id="castle_mini_boss"]
 
 [sub_resource type="Resource" id="cards"]
 script = ExtResource("3_kind")
@@ -330,7 +334,7 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("vaults_
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"start"
-scale_depth = 47
+scale_depth = 58
 elite_depth = 3
 elite_chance = 0.25
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -354,7 +358,7 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("graveya
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 47
+scale_depth = 58
 elite_depth = 14
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -378,7 +382,7 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("shore_s
 room_budget = 16
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 47
+scale_depth = 58
 elite_depth = 26
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -409,7 +413,7 @@ kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("gardens
 room_budget = 14
 spawning = SubResource("spawning")
 start_kind = &"rest"
-scale_depth = 47
+scale_depth = 58
 elite_depth = 38
 elite_chance = 0.35
 elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
@@ -423,10 +427,77 @@ doors_least = 2
 doors_most = 3
 breather_rows = Array[ExtResource("8_breather")]([SubResource("first_breather"), SubResource("second_breather"), SubResource("before_boss")])
 
+[sub_resource type="Resource" id="castle_coins"]
+script = ExtResource("3_kind")
+kind = &"chamber_coins"
+first_row = 1
+last_row = -2
+weight = 1.2
+
+[sub_resource type="Resource" id="castle_triggers"]
+script = ExtResource("3_kind")
+kind = &"chamber_triggers"
+first_row = 1
+last_row = -2
+weight = 2.0
+max_per_run = 2
+
+[sub_resource type="Resource" id="castle_relic"]
+script = ExtResource("3_kind")
+kind = &"chamber_relic"
+first_row = 1
+last_row = -2
+weight = 1.5
+max_per_run = 1
+
+[sub_resource type="Resource" id="castle_hall"]
+script = ExtResource("8_breather")
+row = 1
+kinds = Array[StringName]([&"boss_first"])
+
+[sub_resource type="Resource" id="castle_shop"]
+script = ExtResource("8_breather")
+row = 5
+kinds = Array[StringName]([&"shop"])
+
+[sub_resource type="Resource" id="castle_stairs"]
+script = ExtResource("8_breather")
+row = 7
+kinds = Array[StringName]([&"stairs"])
+
+[sub_resource type="Resource" id="castle_roof"]
+script = ExtResource("8_breather")
+row = 8
+kinds = Array[StringName]([&"boss_second"])
+
+[sub_resource type="Resource" id="castle_rules"]
+script = ExtResource("2_rules")
+biome = &"castle"
+level = &"castle"
+display_name = "The Wizard's Castle"
+kinds = Array[ExtResource("3_kind")]([SubResource("cards"), SubResource("castle_coins"), SubResource("castle_triggers"), SubResource("castle_relic"), ExtResource("castle_boss_first"), ExtResource("castle_mini_boss"), ExtResource("castle_boss_second"), ExtResource("castle_boss")])
+room_budget = 16
+spawning = SubResource("spawning")
+start_kind = &"rest"
+scale_depth = 58
+elite_depth = 50
+elite_chance = 0.45
+elite_cards = Array[StringName]([&"faster", &"bigger", &"pierce", &"homing"])
+
+[sub_resource type="Resource" id="castle"]
+script = ExtResource("7_chambers")
+rules = SubResource("castle_rules")
+rows = 11
+mini_boss_row = 6
+cage_kinds = Array[StringName]([])
+doors_least = 2
+doors_most = 2
+breather_rows = Array[ExtResource("8_breather")]([SubResource("castle_hall"), SubResource("castle_shop"), SubResource("castle_stairs"), SubResource("castle_roof"), SubResource("before_boss")])
+
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
 start = 1.0
-end = 3.55
+end = 4.146809
 easing = 1.0
 
 [sub_resource type="Resource" id="per_player"]
@@ -444,5 +515,6 @@ per_player = SubResource("per_player")
 script = ExtResource("1_run")
 id = &"chambers"
 display_name = "The Chambers"
-chambers = Array[ExtResource("7_chambers")]([SubResource("vaults"), SubResource("graveyard"), SubResource("shore"), SubResource("gardens")])
+chambers = Array[ExtResource("7_chambers")]([SubResource("vaults"), SubResource("graveyard"), SubResource("shore"), SubResource("gardens"), SubResource("castle")])
+ending = &"own"
 scaling = SubResource("scaling")

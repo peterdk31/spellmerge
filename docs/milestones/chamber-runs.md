@@ -41,7 +41,7 @@ Read again against the game as it is now. The design holds; these are the change
    - **A kind's templates:** the chamber generator's lookup first turns a kind into the kind it is hosted as (`RoomKind.hosted_as`), then asks `MapRules.rooms_from` as it is. `rooms_from` itself does not change.
    - **The rule `run`:** 0 is "the run Flow plays by default" (`run_id_to_play`, the world run), n the registry's nth run by id counted from 1. So the default, the tests and the bench keep their run.
    - **Where a wizard votes:** a zone on the floor just inside the door's lip, not the mouth's rectangle, which lies outside the slab.
-   - **The cage:** the Wright's stands in the first level's boss room, every other folk's in the last level's.
+   - **The cage:** the Wright's stands in the first level's boss room, every other folk's in the last level's that cages (the gardens', since the castle came after them).
    - **Changes to a run's rules** (unlocks, pacts, `RunDefinition.copied`) reach each level's `MapRules` as they reach a world's.
    - **Elites' staffs** are counted by the row within the level, as a biome's are by its depth.
    - **The hub's switch is merged only once a chamber run can be played** (after CH1d).
@@ -222,7 +222,7 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
   - **The kind table by rows:** `ChamberRules.problems` rejects the lines that mean nothing in rows (`off_way`, `dead_end`, `on_top`, `replaces`, `before_end`). A breather row names its kinds in `ChamberRules` (`breather_rows`: a row and its kinds; the row before the boss one `rest` room).
   - **Depth** is the room's row counted from the run's start across every level. Scaling reads it against the room's level's `MapRules` (`scale_depth`, past which the curve stops growing; `elite_depth`), so `chambers.tres` sets each level's `scale_depth` to the run's last row and its `elite_depth` as a run-wide row. The second level gets no world `boss_step` on top, since its rows are already deeper. Run's chamber branch leaves the map's `world_steps` empty, although the run names a `world` for the unlock: with them set, Flow's world scaling would put the boss step (×1.25 in the crypt) on top of the rows.
 - **Restoring** a `ChamberMap` needs no snapshot code: a snapshot keeps each object's script and makes an object of that script where the one there differs (`Snapshot`, "Restoring", step 2), and Run's and Flow's `map` members, typed `BiomeMap`, hold the subclass. CH1a's snapshot test holds it.
-- **The run** `content/runs/chambers.tres`: the Vaults, the Graveyard, then (since 2026-12-24) the Lost Shore, and (since 2026-12-25) the Castle Gardens, the same four places as the world run. Which levels a run has, and their order, is the run's `chambers` list and nothing else; the scaling's end (`scale_depth`) is the run's last row.
+- **The run** `content/runs/chambers.tres`: the Vaults, the Graveyard, then (since 2026-12-24) the Lost Shore, (since 2026-12-25) the Castle Gardens and (since 2026-12-27) the wizard's castle ([wizards-castle.md](wizards-castle.md), "In the chamber runs"), the same five places as the world run. Which levels a run has, and their order, is the run's `chambers` list and nothing else; the scaling's end (`scale_depth`) is the run's last row.
 
 ### Rewards: each reward a room kind
 
@@ -262,8 +262,8 @@ The Vaults' boss is depth 10 with six rows and 15 with eleven, the last boss 21 
 ### Levels, bosses and the run's end
 
 - A level is its rows, its boss last. The boss's room has no bridge mouths, so it opens with no gather door, as a room entered from the void does today, and its intro plays as it does (no-waiting rule 7).
-- After the first level's boss its doors light: on to the second level's first row, a rest room (the world run's `rest` kind, a fountain). Its doors lead on into the second level. After the last boss, the portal home ends the run, won. Everyone down: lost, back to the hub, as now.
-- **The folk's cage** stands in a boss room, which every party passes: one folk a run, as the world run cages one. Only the Wright's `cage_kinds` name the boss room (its `first_biome`: the first level's boss); the other folk name treasure, secret and challenge rooms, which a chamber run may skip or not have. So `ChamberRules` names the kinds a chamber run cages in (`cage_kinds`: the boss), which Run hands `FolkCages` in place of each folk's own, and a folk that is not `first_biome` stands in the last level's boss room.
+- After the first level's boss its doors light: on to the second level's first row, a rest room (the world run's `rest` kind, a fountain). Its doors lead on into the second level. After the last boss, the portal home ends the run, won (since 2026-12-27 the run's own ending, in the wizard's room). Everyone down: lost, back to the hub, as now.
+- **The folk's cage** stands in a boss room, which every party passes: one folk a run, as the world run cages one. Only the Wright's `cage_kinds` name the boss room (its `first_biome`: the first level's boss); the other folk name treasure, secret and challenge rooms, which a chamber run may skip or not have. So `ChamberRules` names the kinds a chamber run cages in (`cage_kinds`: the boss), which Run hands `FolkCages` in place of each folk's own, and a folk that is not `first_biome` stands in the last level's boss room (since 2026-12-27 the last level's that cages: the gardens', as the castle's boss begins the ending).
 - **The world's unlock** (`world_lower_vaults`; gone since 2026-12-24, every place being in every run) works as in the world run once the levels are biomes and `chambers.tres` names the world's `bosses_unlock` ("The map", above): every level's boss down unlocks it.
 
 ## Fit with the design

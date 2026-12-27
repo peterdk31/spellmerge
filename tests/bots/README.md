@@ -77,7 +77,8 @@ Chamber runs CH0 and CH5 ([docs/milestones/chamber-runs.md](../../docs/milestone
 - **The mini boss of a level** (docs/milestones/chamber-runs.md, "The mini boss halfway"): how long its fight took, its health and the downs in it, in the table where some run met one.
 - **The same for every kind of run:** `run_measures.gd` hears events and reads the map only as every `BiomeMap` has it (kind, `biome_of`, depth, foes); the outcome is the run's tally's. What each measure counts is written at its top. A line `PLAYTEST measures differ from the run's tally` is a fault in one of the two.
 - **Game time only,** so runs may be played side by side: a busy machine measures the same.
-- **Two sets:** the bots as they are say how hard a run is; with `--sturdy` (healed every half second) they reach the end, which says how long it is.
+- **Two sets:** the bots as they are say how hard a run is; with `--sturdy` (healed every half second) they reach the end, which says how long it is. With `--sturdy=1000 --sturdy-until=castle` they are healed only up to a place (its biome's id) and have their own health from there: how hard a late place is, which the bots as they are seldom reach.
+- **What a room cost:** `PLAYTEST ... toll of room` at the end of every run (`room_toll.gd`): the health each wizard lost in it, who went down, and the foes that took the most.
 - Each run saves its record in `user://run_measures`; clear that folder before a new set. The report prints the table from it. Four runs at a time:
 
 ```sh

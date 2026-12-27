@@ -93,7 +93,7 @@ Bodies that fight beside each other (`Actor.partners`, set by Flow from `EnemyBa
 
 ### Attacks its circle plays
 
-An attack may stand in for another one that copies (`instead_of`): it comes when that one's staff holds no spell or passes the closest wizard's last one over (`Caster.passes_over`), on that one's clock. An attack may have a clock (`every`: at least so many seconds between two of it, half of them before the first), may ask for charges the storm gave the body (`charge_least`, `charge_most`; gameplay/actor `SkyCall`), and may be `urgent`: next without a draw as soon as it can be made. The Lightning Rod's call is all three.
+An attack may stand in for another one that copies (`instead_of`): it comes when that one's staff holds no spell or passes the closest wizard's last one over (`Caster.passes_over`), on that one's clock. An attack may have a clock (`every`: at least so many seconds between two of it, half of them before the first), may ask for charges the storm gave the body (`charge_least`, `charge_most`; gameplay/actor `SkyCall`), and may be `urgent`: next without a draw as soon as it can be made. The Lightning Rod's call is all three. A staff that copies is never put down for another attack's (`_take_up`): off its hand it would forget the spell it holds.
 
 A body circled by adds (`EnemyAdds.circle_radius`) may have attacks they cast in its place (`AttackPlan.by_circle`; graveyard GY14): it takes its turns as above, and each add plays its part by `AICircle` (circle.gd), one of the brain's states (`State.CIRCLE`). No boss is named; any enemy with a circle may have them.
 

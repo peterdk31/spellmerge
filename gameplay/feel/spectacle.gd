@@ -2113,6 +2113,7 @@ func set_dark(on: bool) -> void:
 func set_night(to: float) -> void:
 	if to != night:
 		night = to
+		carried_lights.night = to
 		if light != null:
 			light.set_night(night)
 

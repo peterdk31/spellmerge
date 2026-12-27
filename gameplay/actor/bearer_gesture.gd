@@ -7,12 +7,10 @@ extends BodyGesture
 ## Drawn only, as every gesture.
 
 enum How {
-	## The staff's head strikes the floor `reach` px along its aim (it goes round with the blow if it `swings`).
+	## The staff's head comes down `reach` px along its aim (it goes round with the blow if it `swings`).
 	HEAD,
 	## Its foot is thrust `reach` px along its aim.
 	FOOT,
-	## It is held out toward the aim, its head `reach` px off, over the floor.
-	POINT,
 	## Its foot is set on the floor where it stands at rest, and light runs down it from its head.
 	PLANT,
 }

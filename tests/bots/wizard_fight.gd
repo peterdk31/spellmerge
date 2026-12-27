@@ -6,6 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `--phase=N`: from his Nth phase on (0: his first, 1 the Lesson, 2 the room, 3 the Breath, 4 the night, 5 Everyone).
 ## `--shoot=2,5.5`: pictures at those seconds.
+## `--strip`: pictures of each of his spells once, wound up, struck and just after.
 ## `--side=90`: the player stands that way from him (degrees; 90: below him). `--coming`: the seconds begin with his way in, not with his fight. `--dies=4`: he falls at that second.
 ## It prints each attack as it begins, each cast as it leaves and each hit on the player, who stands `--near=` px beside
 ## him and is healed after every hit.
@@ -13,7 +14,7 @@ extends "res://tests/support/screenshot.gd"
 const BotScript := preload("res://bench/bots/bot.gd")
 
 ## The frames drawn before a picture.
-const DRAWN: int = 20
+const DRAWN: int = 8
 
 var _flow: Node = null
 var _boss: Actor = null
@@ -24,6 +25,10 @@ var _seconds: float = 30.0
 var _shoot := PackedFloat64Array()
 var _near: float = 60.0
 var _coming: bool = false
+## Pictures of each spell once: wound up, struck and just after.
+var _strip: bool = false
+var _stripped: Dictionary[String, bool] = {}
+var _after: PackedInt32Array = PackedInt32Array()
 ## The way from him the player stands (zero: where the player is).
 var _side: Vector2 = Vector2.ZERO
 ## The second he falls at (below 0: he does not).
@@ -56,6 +61,7 @@ func read_arg(name: String, value: String) -> void:
 		"--phase": _phase = value.to_int()
 		"--seconds": _seconds = value.to_float()
 		"--side": _side = Vector2.from_angle(deg_to_rad(value.to_float()))
+		"--strip": _strip = true
 		"--coming": _coming = true
 		"--dies": _dies = value.to_float()
 		"--near": _near = value.to_float()
@@ -116,7 +122,7 @@ func play() -> void:
 	var was: AIBrain.State = brain.state
 	for i in roundi(_seconds * 60.0):
 		# Only the frames just before a picture are drawn (it needs --fixed-fps, and no GPU particles).
-		RenderingServer.render_loop_enabled = _is_drawn(_tick + 1)
+		RenderingServer.render_loop_enabled = _is_drawn(_tick + 1) or (_strip and is_instance_valid(_boss) and _acts())
 		await physics_frame
 		_tick += 1
 		if _is_drawn(_tick) and not _is_drawn(_tick + 1):
@@ -124,6 +130,8 @@ func play() -> void:
 		if _dies >= 0.0 and _tick == roundi(_dies * 60.0):
 			events.crumble_requested.emit(_boss.id)
 			say("he falls")
+		if _strip and is_instance_valid(_boss):
+			await _strip_now()
 		_wizard.health.heal(1000.0)
 		if not is_instance_valid(_boss) or _boss.is_dying():
 			continue
@@ -132,6 +140,36 @@ func play() -> void:
 		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
 			say("attack %d (step %d) at %s, player %.0f off" % [brain.attack_next, brain.attack_step, _boss.place().round(), _boss.place().distance_to(_wizard.place())])
 		was = brain.state
+
+
+## What he does as it is drawn (null: nothing).
+func _pose() -> BodyPose:
+	for child in _boss.get_children():
+		if child is CreatureLook:
+			return (child as CreatureLook).body()
+	return null
+
+
+func _acts() -> bool:
+	var pose: BodyPose = _pose()
+	return pose != null and (pose.acted > 0.4 or pose.struck > 0.0 or not _after.is_empty())
+
+
+func _strip_now() -> void:
+	var pose: BodyPose = _pose()
+	if pose == null or pose.acting == null:
+		return
+	var spell: String = "%s_%d" % [pose.acting.cue, _phase]
+	if pose.acted >= 0.7 and not _stripped.has(spell):
+		_stripped[spell] = false
+		await shot("wizard_strip_%03d_%s_0" % [_stripped.size(), spell])
+	elif pose.acted <= 0.0 and pose.struck > 0.0 and _stripped.get(spell, true) == false:
+		_stripped[spell] = true
+		await shot("wizard_strip_%03d_%s_1" % [_stripped.size(), spell])
+		_after = [_tick + 9]
+	elif not _after.is_empty() and _tick >= _after[0]:
+		_after.clear()
+		await shot("wizard_strip_%03d_%s_2" % [_stripped.size(), spell])
 
 
 func _is_drawn(tick: int) -> bool:

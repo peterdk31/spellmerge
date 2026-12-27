@@ -340,10 +340,6 @@ func _blow(one: BearerGesture, body: BodyPose, into: float) -> void:
 			slides = 30.0
 			var held: Vector2 = CHEST + (FEET + way * one.reach - along * (foot_far + slides) - CHEST).limit_length(ARM * 1.3)
 			to = Vector4(held.x, held.y, to.z + PI, 1.0)
-		BearerGesture.How.POINT:
-			var along: Vector2 = (way + Vector2(0.0, -0.12)).normalized()
-			var held: Vector2 = CHEST + along * 26.0
-			to = Vector4(held.x, held.y, Vector2.UP.angle_to(along), clampf(one.reach / HEAD_FAR, SHORTEST, 1.0))
 		_:
 			if one.swings and body.swing.has_staff():
 				way = Vector2.UP.rotated(deg_to_rad(body.swing.staff))

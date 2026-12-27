@@ -11,7 +11,7 @@
 uniform float ambient = 1.0;
 // A boss's night over the room's own light (0: none; boss_night.gd), and the colour it leaves.
 uniform float night = 0.0;
-const vec3 NIGHT = vec3(0.30, 0.26, 0.42);
+const vec3 NIGHT = vec3(0.42, 0.37, 0.56);
 uniform vec3 shade = vec3(1.0);
 // How softly the light falls off there (`RoomBase.soft_light`): 0 in `bands`, 1 with no steps. Past 1 it is
 // a dark hall's (`RoomBase.light_fall`): no steps, and what is over 1 is how much stronger light falls there.

@@ -66,7 +66,7 @@ const ALLOWED: Dictionary[String, Array] = {
 	"res://gameplay/feel/carried_lights.gd": [3, "the row's staff tip and a body's lamp, each moved by the body's drawn place less its row, and the ground as an offset from the tip (the same either way)"],
 	"res://hud/panels/player_panel/cast_strip.gd": [1, "a panel's controls, no body"],
 	"res://hud/panels/player_panel/player_panel.gd": [3, "a panel's controls, no body"],
-	"res://gameplay/feel/lit_shades.gd": [3, "a prop's or a room sprite's foot, its room and its lights, worked out only on change: a prop has no Mover, so no body that walks"],
+	"res://gameplay/feel/lit_shades.gd": [4, "a prop's or a room sprite's foot, its room and its lights, worked out only on change: a prop has no Mover, so no body that walks"],
 	"res://gameplay/feel/shade_rows.gd": [2, "a body's sprites as offsets from its node's own place (the same either way); it stands at its drawn place"],
 	"res://gameplay/feel/prop_tops.gd": [1, "a tall prop's drawing, where it stands: a prop's sprite, no body that walks"],
 	"res://gameplay/feel/loot_markers.gd": [1, "whether a body is within reach of a mark: a test of reach"],

@@ -291,6 +291,29 @@ func test_hovers_rolled_back_play_on_the_same() -> void:
 	_check_rolled_back(&"uses", 12)
 
 
+## A fight with sheep in it (the Polymorph card), taken right as one turns (its hand not emptied yet), as sheep,
+## and guarded after: as a machine that joins then would have it.
+func test_sheep_restored_play_on_the_same() -> void:
+	for before: int in [7, 13, 25, 70]:
+		_check_restored(&"sheep", before)
+	var played := SimScenes.new(root, &"sheep")
+	for i in 25:
+		played.step()
+	var restored := SimScenes.new(root, &"fight")
+	_check_problems(&"sheep", restored.restore(Snapshot.take(played.areas(), played.world()), played))
+	for key: String in ["actor 0", "actor 2"]:
+		var was: Actor = played.areas()[key]
+		var now: Actor = restored.areas()[key]
+		check(was.is_polymorphed() and now.is_polymorphed(), "%s: a sheep in both" % key)
+		check_equal(now.polymorph.left, was.polymorph.left, "%s: for as long" % key)
+	played.free_all()
+	restored.free_all()
+
+
+func test_sheep_rolled_back_play_on_the_same() -> void:
+	_check_rolled_back(&"sheep", 10)
+
+
 ## The same world restored to an earlier tick (rollback, later) plays on as it did from there,
 ## twice from one snapshot; the fight after an enemy died since (made again from its scene) and an
 ## imp joined (freed).

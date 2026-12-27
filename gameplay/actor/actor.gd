@@ -2444,6 +2444,7 @@ func rebuild_derived() -> void:
 	# A restore: its view rows and its node are walked again whatever they held.
 	_asleep_takes = 0
 	_mark_node_moved()
+	_keep_restored_components()
 	if id != ActorsScript.NONE and actors != null:
 		# The place the snapshot gave it (`set_state_position`), which its node holds, and the
 		# velocity it gave it (`velocity`'s setter keeps `_velocity` too: a body the restore made again
@@ -2463,6 +2464,16 @@ func rebuild_derived() -> void:
 	for look in _looks:
 		if is_instance_valid(look):
 			look.sync()
+
+
+## The part a body gets in play (`polymorpher`) as a restore left it: one taken back to before it had it holds
+## it no more, and one the restore made again is among its components.
+func _keep_restored_components() -> void:
+	for at in range(_components.size() - 1, -1, -1):
+		if not is_instance_valid(_components[at]) or _components[at].is_queued_for_deletion():
+			_components.remove_at(at)
+	if polymorph != null and not _components.has(polymorph):
+		_components.append(polymorph)
 
 
 ## Step and draw `look` from now on (a look made while the game runs: the possession ring). It

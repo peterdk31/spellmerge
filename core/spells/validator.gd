@@ -239,7 +239,9 @@ static func _check_carrier(carrier_card: CarrierCard) -> Array[Dictionary]:
 		problems.append(_problem("unknown-carrier", file, "carrier", "`%s` is no carrier: use one of %s (core/spells/carriers/)." % [carrier_card.carrier, ", ".join(Carriers.ids())]))
 	var required: Dictionary = carrier.required_fields()
 	for field: String in required:
-		if float(carrier_card.get(field)) <= 0.0:
+		var value: Variant = carrier_card.get(field)
+		# A number over 0, or a resource of its own (what a hit turns a body into).
+		if value == null or (not value is Object and float(value) <= 0.0):
 			problems.append(_problem("required-field", file, field, str(required[field])))
 	return problems
 

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/polymorph/sounds/polymorph_cast/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/polymorph_cast/polymorph_cast.sound.json",
+			"recipe_hash": "sha256:b3bf1e56c7cdb184db40e9006a0a29c0d9c732b8141ca3a3d8d033075cf5d12f",
+			"audio_hash": "sha256:3aa162106578145f417b719f9442f6192215f80e9de3bf66c6e622ff4decb240",
+			"loudness": -35.0,
+			"peak": -11.1
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/polymorph_cast/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/polymorph_cast/polymorph_cast.sound.json",
+			"recipe_hash": "sha256:b3bf1e56c7cdb184db40e9006a0a29c0d9c732b8141ca3a3d8d033075cf5d12f",
+			"audio_hash": "sha256:c826f819f089bed517f9593e2102f1cbeeb3ed8563cb340a7966fe103f3adaea",
+			"loudness": -35.0,
+			"peak": -7.6
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/polymorph_cast/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/polymorph_cast/polymorph_cast.sound.json",
+			"recipe_hash": "sha256:b3bf1e56c7cdb184db40e9006a0a29c0d9c732b8141ca3a3d8d033075cf5d12f",
+			"audio_hash": "sha256:cd19a5b7ffbd53d16fdd1f554e3427bc5dec67cf9d41174a891034f317537d3d",
+			"loudness": -35.0,
+			"peak": -10.6
+		}
+	]
+}

@@ -51,6 +51,19 @@ func setup(owner_actor: Actor) -> void:
 			_wear(part)
 
 
+## What is drawn over the body for a while, one drawing (a sheep's: `sheep_look.gd`): its sprites have the ring too.
+func ring_over(sprites: Array[Sprite2D]) -> void:
+	for sprite in sprites:
+		_wear(sprite)
+
+
+func ring_off(sprites: Array[Sprite2D]) -> void:
+	for at in range(_worn.size() - 1, -1, -1):
+		if sprites.has(_worn[at].sprite):
+			_worn[at].queue_free()
+			_worn.remove_at(at)
+
+
 func _wear(sprite: Sprite2D) -> void:
 	var ring := Ring.new(sprite)
 	_worn.append(ring)

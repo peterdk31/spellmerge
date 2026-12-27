@@ -68,6 +68,10 @@ var _ghost_left: float = INF
 var _ghost_shown: float = 1.0
 var _fade_shown: float = 1.0
 var _fade_glow: float = 0.0
+var _sheep_age: float = 0.0
+var _sheep_left: float = 0.0
+var _sheep_seconds: float = 0.0
+var _sheep_warns: bool = false
 var _gone: bool = false
 ## Its hooks (`Hooks`), a row each (empty: it has none).
 var _hook_states: PackedByteArray = PackedByteArray()
@@ -343,6 +347,24 @@ static func _left_of(body: Actor) -> float:
 ## is gone (`FadeAway.shown`, `glow`, `is_gone`: 1, 0 and false for a body that never fades).
 func fade_shown() -> float:
 	return _fade_shown if _of != null and _of.detached else _shown_of(_body)
+
+
+## Being a sheep (`Polymorph`): seconds since it turned, seconds left, how long it is one in all (0, all three, while
+## it is itself), and whether it trembles, soon to be itself.
+func sheep_age() -> float:
+	return _sheep_age if _of != null and _of.detached else (_body.polymorph.age() if _body.polymorph != null else 0.0)
+
+
+func sheep_left() -> float:
+	return _sheep_left if _of != null and _of.detached else (_body.polymorph.left if _body.polymorph != null else 0.0)
+
+
+func sheep_seconds() -> float:
+	return _sheep_seconds if _of != null and _of.detached else (_body.polymorph.seconds if _body.polymorph != null else 0.0)
+
+
+func sheep_warns() -> bool:
+	return _sheep_warns if _of != null and _of.detached else (_body.polymorph != null and _body.polymorph.is_warning())
 
 
 ## Seconds a ghost still stands (`Ghostly.left`), INF for a body that is none.
@@ -871,6 +893,12 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_fade_shown = _shown_of(body)
 		_ghost_left = body.ghost.left
 		_ghost_shown = body.ghost.shown()
+	var turned: Polymorph = body.polymorph
+	if turned != null:
+		_sheep_age = turned.age()
+		_sheep_left = turned.left
+		_sheep_seconds = turned.seconds
+		_sheep_warns = turned.is_warning()
 	if body.hooks != null:
 		_take_hooks(body.hooks)
 	if body.ambush != null:

@@ -155,7 +155,7 @@ const REFUSALS: Dictionary = {
 }
 
 ## Not state: services, caches and scratch, set up again (core/sim/README.md).
-const DERIVED: Array[StringName] = [&"registry", &"frames", &"_watched", &"_sent_health", &"_sent_mana", &"_sent_shown", &"_sent_staff_mana", &"_sent_staff_max", &"_sent_sigils"]
+const DERIVED: Array[StringName] = [&"registry", &"frames", &"_watched", &"_sent_health", &"_sent_mana", &"_sent_shown", &"_sent_staff_mana", &"_sent_staff_max", &"_sent_sigils", &"_sent_shut"]
 ## State as who they point at: the actor it drives and its home body, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_actor", &"_home"]
 
@@ -182,6 +182,8 @@ var _sent_shown: int = -1
 var _sent_staff_mana: PackedInt32Array = PackedInt32Array([-1, -1, -1, -1])
 ## Which staffs' sigils the last `staff_sigils_live` said hold, a bit a staff (-1: not sent yet).
 var _sent_sigils: int = -1
+## The seconds left the last `staffs_shut` said (0: they are open).
+var _sent_shut: float = 0.0
 ## By stat: the basis points of the tome's boosts applied to its home body (`WizardBoosts`; empty
 ## before it first drove it, or with none). State: a body restored keeps its raised stats and this.
 var wizard_shares: Dictionary[StringName, int] = {}
@@ -418,6 +420,7 @@ func _forget_sent() -> void:
 	_sent_shown = -1
 	_sent_staff_mana.fill(-1)
 	_sent_sigils = -1
+	_sent_shut = -1.0
 	_sent_staff_max.fill(-1.0)
 
 
@@ -602,7 +605,7 @@ func forget_presses() -> void:
 
 ## Send `staff_mana_changed` for each staff of the shown body whose whole mana or pool size
 ## differs from the last one sent, and `player_stats_changed` if its health, the staff on show or that staff's
-## whole mana differ.
+## whole mana differ. And `staffs_shut` while it is a sheep.
 func announce_stats() -> void:
 	var body: Actor = shown()
 	if body == null or body.events == null:
@@ -625,6 +628,11 @@ func announce_stats() -> void:
 				if _sent_sigils < 0 or (live ^ _sent_sigils) & (1 << at) != 0:
 					body.events.staff_sigils_live.emit(seat, at, live & (1 << at) != 0)
 			_sent_sigils = live
+	var turned: Polymorph = body.polymorph
+	var shut: float = turned.left if turned != null else 0.0
+	if shut != _sent_shut:
+		_sent_shut = shut
+		body.events.staffs_shut.emit(seat, shut, turned.seconds if turned != null else 0.0)
 	var life: Health = body.health_hit()
 	var health: float = life.health if life != null else 0.0
 	var max_health: float = life.max_health if life != null else 0.0

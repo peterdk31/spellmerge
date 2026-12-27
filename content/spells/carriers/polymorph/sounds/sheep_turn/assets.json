@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_turn/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_turn/sheep_turn.sound.json",
+			"recipe_hash": "sha256:b28b3d623250c046b6bf0172c3be19377cf4764788a5ecaf4caa1b1338326880",
+			"audio_hash": "sha256:1bc3b9e316a56ccde740f01caa9102467811f8d62c3fa081e758e0931f058af0",
+			"loudness": -31.0,
+			"peak": -8.3
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_turn/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_turn/sheep_turn.sound.json",
+			"recipe_hash": "sha256:b28b3d623250c046b6bf0172c3be19377cf4764788a5ecaf4caa1b1338326880",
+			"audio_hash": "sha256:4d249d4b73bfbf14f962a7bf06511e708f189311ff5148095eba1749eee2e347",
+			"loudness": -31.0,
+			"peak": -9.7
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_turn/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_turn/sheep_turn.sound.json",
+			"recipe_hash": "sha256:b28b3d623250c046b6bf0172c3be19377cf4764788a5ecaf4caa1b1338326880",
+			"audio_hash": "sha256:3e7bdb619c8fe8a3f5e6a5d3a82b1674b55f6f4c8d1070172bb1ed0783a696b5",
+			"loudness": -31.0,
+			"peak": -10.6
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_turn/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_turn/sheep_turn.sound.json",
+			"recipe_hash": "sha256:b28b3d623250c046b6bf0172c3be19377cf4764788a5ecaf4caa1b1338326880",
+			"audio_hash": "sha256:064bcab85c26c93bc603265831b88ded06a2298c83405c52a9d5c074c570fefd",
+			"loudness": -31.0,
+			"peak": -8.2
+		}
+	]
+}

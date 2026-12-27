@@ -292,3 +292,58 @@ class Stick:
 		if not actor.intent.is_held(0):
 			actor.intent.press(0)
 		actor.intent.hold(0, true)
+
+
+## A Bell falls over it: it can walk about in it, and turns back there; and a bell it cast itself, left its
+## hand, stands on.
+func test_under_a_bell_it_is_a_sheep_in_a_bell() -> void:
+	var ringer: Actor = _wizard(1, Vector2(200.0, 100.0), [&"bell"])
+	ringer.aim = Vector2.RIGHT
+	check(ringer.caster.cast(0), "a bell")
+	_run(0.4)
+	var bells: CarrierBell = CarrierBell.of(fx.spells)
+	check_equal(bells.bell_count(), 1, "it fell")
+	if bells.bell_count() == 0:
+		return
+	var foe: Actor = _foe(bells.bell_at(0))
+	check(Polymorph.turn(foe, SHEEP), "turned under it")
+	check(Polymorph.turn(ringer, SHEEP), "and so is who cast it")
+	_run(1.0)
+	check(foe.is_polymorphed(), "a sheep")
+	check(foe.place().distance_to(bells.bell_at(0)) < 26.0, "inside still")
+	check(bells.bell_stands(0), "the bell stands")
+
+
+## It walks into no pit by itself, and one that hovered over a pit hovers on as a sheep and falls when its hover
+## ends, as anyone does: nobody is stuck or lost over one.
+func test_over_a_pit() -> void:
+	fx.projectiles.set_holes([Rect2(300.0, 160.0, 120.0, 160.0)] as Array[Rect2])
+	var foe: Actor = _foe(Vector2(280.0, 240.0))
+	check(Polymorph.turn(foe, SHEEP), "a sheep beside a pit")
+	for i in 40:
+		_run(0.1)
+		check(not foe.is_falling(), "it keeps out of it")
+	var flyer: Actor = _wizard(1, Vector2(280.0, 200.0), [])
+	flyer.mover.hover_for(1.5)
+	flyer.set_local_place(Vector2(340.0, 200.0))
+	check(Polymorph.turn(flyer, SHEEP), "a sheep in the air")
+	_run(0.5)
+	check(flyer.is_polymorphed() and flyer.hovers() and not flyer.is_falling(), "it hovers on")
+	_run(1.1)
+	check(flyer.is_falling() or not fx.projectiles.grid().is_hole(flyer.place()), "and falls as its hover ends")
+	_run(4.5)
+	check(not flyer.is_falling() and not flyer.is_polymorphed(), "out of it again, and itself")
+
+
+## The HUD is told while its seat's staffs are shut, and once as they open.
+func test_the_seat_is_told_how_long_its_staffs_are_shut() -> void:
+	var told: Array = []
+	fx.bus.staffs_shut.connect(func(player: int, left: float, whole: float) -> void: told.append([player, left, whole]))
+	_run(0.1)
+	check(told.is_empty(), "nothing told while they are open: %s" % [told])
+	check(Polymorph.turn(caster, SHEEP), "turned")
+	_run(1.0)
+	check(told.size() > 30, "told as it runs")
+	check(told[-1][0] == 0 and absf(told[-1][1] - 4.0) < 0.1 and told[-1][2] == SHEEP.seconds, "four seconds of five left: %s" % [told[-1]])
+	_run(SHEEP.seconds)
+	check_equal(told[-1], [0, 0.0, 0.0], "and open again")

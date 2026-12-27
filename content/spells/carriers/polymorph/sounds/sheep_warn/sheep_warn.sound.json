@@ -1,0 +1,108 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.5,
+	"variants": 3,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.06,
+		"seed": 9104
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1200,
+				"to": 6500
+			},
+			"last": 0.004,
+			"gain": -6
+		},
+		{
+			"name": "mutter",
+			"source": "throat",
+			"pitch": {
+				"from": 350,
+				"to": 330
+			},
+			"size": 0.62,
+			"rough": 0.3,
+			"gape": 0.35,
+			"length": 0.44,
+			"start": 0.0,
+			"env": {
+				"points": [
+					[
+						0,
+						0.0
+					],
+					[
+						0.02,
+						0.7
+					],
+					[
+						0.065,
+						1.0
+					],
+					[
+						0.105,
+						0.42
+					],
+					[
+						0.144,
+						0.91
+					],
+					[
+						0.183,
+						0.37
+					],
+					[
+						0.223,
+						0.82
+					],
+					[
+						0.262,
+						0.32
+					],
+					[
+						0.301,
+						0.73
+					],
+					[
+						0.34,
+						0.27
+					],
+					[
+						0.38,
+						0.64
+					],
+					[
+						0.419,
+						0.22
+					],
+					[
+						0.44,
+						0.0
+					]
+				]
+			},
+			"gain": -6
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		]
+	},
+	"gain": -11,
+	"notes": "It comes over the sheep: a small trembling mutter with its mouth nearly shut."
+}

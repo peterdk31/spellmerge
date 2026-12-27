@@ -1,0 +1,57 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.34,
+	"variants": 3,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.06,
+		"seed": 9101
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1500,
+				"to": 7500
+			},
+			"last": 0.003,
+			"gain": -2
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 300,
+			"ring": 0.08,
+			"gain": -2
+		},
+		{
+			"source": "plop",
+			"pitch": 420,
+			"last": 0.05,
+			"gain": -8
+		},
+		{
+			"source": "plop",
+			"pitch": 560,
+			"last": 0.05,
+			"gain": -10,
+			"start": 0.07
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		]
+	},
+	"gain": -9,
+	"notes": "A ball of wool is thrown: a soft round thump out of the staff and two small bubbles after it, up a step."
+}

@@ -1707,6 +1707,26 @@ func _land() -> void:
 		events.body_returned.emit(id, place())
 
 
+## A body in a fall, or over a hole however it is held there (a dash, a hover, downed), is stood on its last ground
+## at once, and pays nothing: for a game about to stand (`EndingHold`), in which it would hang there. Any other is left.
+func stand_off_holes() -> void:
+	if _dying or _leaving or projectiles == null:
+		return
+	var falls: bool = is_falling()
+	if not falls and not projectiles.grid().is_hole(place()):
+		return
+	fall_left = 0.0
+	fell_by = ActorsScript.NONE
+	velocity = Vector2.ZERO
+	if mover != null:
+		mover.stop()
+	set_place(ground if has_ground else projectiles.grid().nearest_ground(place(), wall_radius()))
+	stand_clear()
+	write_row()
+	if falls and events != null:
+		events.body_returned.emit(id, place())
+
+
 ## The rest of a step while it spawns in (see the class doc): it stands, thinks nothing and casts
 ## nothing; its hurt shape stays off (it follows `is_down` as in every step) and its looks step.
 func _hold_spawning(delta: float) -> void:

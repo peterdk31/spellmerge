@@ -1162,6 +1162,10 @@ func _step_ending(_delta: float) -> void:
 	var stood: bool = game.stopped_for(EndingHold.STOP)
 	var over: bool = ending.step(game, TickScript.rate, _wizard_bits())
 	if not stood and game.stopped_for(EndingHold.STOP):
+		for seat in PLAYER_SLOTS:
+			var wizard := get_wizard(seat) as Actor
+			if wizard != null:
+				wizard.stand_off_holes()
 		# From here nobody can reach what lies there: the outcome is decided.
 		events.run_outcome_decided.emit(true)
 	if over:

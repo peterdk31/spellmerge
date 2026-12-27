@@ -109,7 +109,7 @@ func test_the_castle_is_walked_in_its_order_and_no_room_comes_twice() -> void:
 			var map: ChamberMap = ChamberGenerator.generate(run, _content, shapes, Sim.seeded(seed_value))
 			var named: String = "%s, seed %d" % [id, seed_value]
 			var story: Dictionary[int, Array] = {0: [&"castle_doorstep"], 1: [&"castle_hall", &"crutch"], 5: [&"castle_shop"], 6: [&"castle_round", &"snuffer"], 7: [&"castle_stairs"], 8: [&"castle_roof", &"lightning_rod"], 9: [&"castle_cupboard"], 10: [&"wizards_room", &"favourite"]}
-			var fights: Array[StringName] = []
+			var fights := PackedStringArray()
 			for row in run.chambers[castle].rows:
 				var rooms: PackedInt32Array = ChamberGenerator.rooms_in(map, castle, row)
 				if story.has(row):
@@ -120,7 +120,7 @@ func test_the_castle_is_walked_in_its_order_and_no_room_comes_twice() -> void:
 				for room: int in rooms:
 					fights.append(map.room_templates[room])
 			fights.sort()
-			check_equal(fights, [&"castle_corridor", &"castle_kitchen", &"castle_library", &"castle_post", &"castle_table", &"castle_wax"] as Array[StringName], "%s: every fight room of it, once" % named)
+			check_equal(fights, PackedStringArray(["castle_corridor", "castle_kitchen", "castle_library", "castle_post", "castle_table", "castle_wax"]), "%s: every fight room of it, once" % named)
 			for room in range(map.first_room(castle), map.rooms()):
 				var shape: PieceShape = map.room_shape(room, shapes)
 				if shape.way_on() >= 0:

@@ -466,6 +466,7 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 - **The run ends with the Favourite** and the ending (`RunDefinition.ending`), as the world run does, through the same data; the torn hole home is no longer that run's way out.
 - **What the two kinds of run share is written once:** each boss room's line and the place's whole table for the world are files of `content/runs/castle/`, which `crypt`, `wizards_castle_trial`, `chambers` and `chambers_long` name.
 - **What the chamber rules learned** knows no castle (gameplay/run/README.md, "A chamber run"): a line of a kind with a row of its own says only who stands there; a room with its own way on is left by it; the last level's boss room needs no doorway but the one in.
+- **Nobody hangs over the hole** as the ending begins, in either kind of run: a wizard falling into it, dashing or hovering over it, or down over it as the game stands is stood beside it, and pays nothing (`Actor.stand_off_holes`).
 - **No folk is caged in it:** the cage stood in the last level's boss room, and the ending begins there as the boss falls. It stays with the Shears, where it was (`ChamberRules.cage_kinds` empty in the castle).
 
 **For CS4a, from CS1's test room (both built 2026-12-26).** CS1 was one room alone. Where a dark hall shares a map with lit rooms (`gameplay/feel/dark_halls.gd`):

@@ -258,3 +258,45 @@ func test_a_boss_that_fell_in_a_lost_run_leaves_nothing_behind() -> void:
 	hold.fell_at = Vector2(10.0, 20.0)
 	hold.close(null)
 	check_equal(hold.fell_at, Vector2.ZERO, "the next run starts afresh")
+
+
+## The hole he drops things down is a pit, and the game goes on for the first beat: whoever is falling into it, over it in
+## the air or lying over it as the game stands would hang there to the end, so all of them are stood beside it.
+func test_nobody_is_left_over_the_hole_as_the_game_stands() -> void:
+	_play(4)
+	var grid: RoomGrid = flow.projectiles.grid()
+	var hole: Vector2 = _hole(grid)
+	check(hole.is_finite(), "the room has its hole")
+	var wizards: Array[Actor] = []
+	for seat in 4:
+		wizards.append(flow.get_wizard(seat) as Actor)
+	_open()
+	wizards[2].health.take(wizards[2].health.health + 100.0)
+	while flow.ending.ticks < roundi(EndingBeats.start_of(EndingBeats.SHADOW) * 60.0) - 6:
+		tick.run(DT)
+	check(not tick.sim.is_stopped(), "a moment before it stands")
+	var beside: Vector2 = wizards[3].place()
+	var health: float = wizards[0].health.health
+	wizards[0].set_place(hole)
+	wizards[0].call(&"_fall")
+	wizards[1].set_place(hole)
+	wizards[1].mover.hover_worn = true
+	wizards[2].set_place(hole)
+	_run(2)
+	check(wizards[0].is_falling() and wizards[1].hovers() and wizards[2].is_downed(), "one falls, one hovers over it, one lies over it")
+	_to(EndingBeats.SHADOW)
+	check(tick.sim.stopped_for(EndingHold.STOP), "the game stands")
+	for seat in 3:
+		check(not wizards[seat].is_falling() and not grid.is_hole(wizards[seat].place()), "P%d stands beside it" % (seat + 1))
+	check_equal(wizards[0].health.health, health, "and pays nothing for it")
+	check_equal(wizards[3].place(), beside, "who stood elsewhere is left")
+
+
+func _hole(grid: RoomGrid) -> Vector2:
+	var room: Rect2 = flow.biome.room_rect(0)
+	for x in range(int(room.position.x) + 16, int(room.end.x), 16):
+		for y in range(int(room.position.y) + 16, int(room.end.y), 16):
+			var at := Vector2(x, y)
+			if grid.is_hole(at) and room.grow(-64.0).has_point(at) and grid.is_hole(at + Vector2(24, 0)) and grid.is_hole(at - Vector2(24, 0)):
+				return at
+	return Vector2.INF

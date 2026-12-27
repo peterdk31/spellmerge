@@ -40,6 +40,12 @@ func _won(doors: ChamberDoors, way: int, row: int, room: StringName) -> void:
 	await settle(20)
 
 
+## In the wizard's room clear of the hole in its middle.
+func _stand(at: Vector2) -> void:
+	var map := (_flow.get("biome") as BiomeWorld).map as ChamberMap
+	super._stand(at + (Vector2(0.0, 90.0) if map.is_end((_flow.get("chamber_doors") as ChamberDoors).room) else Vector2.ZERO))
+
+
 func _hold_map(down: bool) -> void:
 	var press := InputEventKey.new()
 	press.physical_keycode = KEY_M

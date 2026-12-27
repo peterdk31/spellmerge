@@ -14,8 +14,6 @@ On the web four of the castle's rooms drew more calls a frame than their limits.
 | Table | 197 | 179 | 196 |
 
 Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
-=======
-## 2026-12-27: Making a world takes a third less time
 
 ## 2026-12-27: Making a world takes a third less time
 

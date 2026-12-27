@@ -14,6 +14,7 @@ render_mode blend_premul_alpha;
 // Blending is premultiplied: its pixels are opaque, its light added. Warmed as a rect (RECT) before
 // the first room.
 
+#include "res://core/display/body_shade.gdshaderinc"
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 
 // How far the staff is claws (0 the staff, 1 the talons), how big, the way the drawn staff points
@@ -40,6 +41,7 @@ varying vec2 local;
 varying flat float fade;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	local = VERTEX;
 	fade = COLOR.a;
 }
@@ -47,4 +49,6 @@ void vertex() {
 void fragment() {
 	// Premultiplied: faded as a whole.
 	COLOR = staff_morph_weapon(staff_claws_colour(local, claws_size, claws_dir, claws_reach, glow_color.rgb, claws_glow, glow_strength, claws_infusions[0], claws_infusions[1], claws_infusion_count), local, claws) * fade;
+	// The room's long shades on it, as on the body that holds it.
+	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

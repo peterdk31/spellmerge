@@ -9,6 +9,7 @@ render_mode blend_premul_alpha;
 // where the weapon has taken over. Blending is premultiplied. Warmed as a rect (RECT) before the
 // first room.
 
+#include "res://core/display/body_shade.gdshaderinc"
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 
 // The form's stations and haft (`StaffForms.outline`, `haft`).
@@ -45,6 +46,7 @@ varying vec2 local;
 varying flat float fade;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	vec2 d = VERTEX - morph_grip;
 	local = vec2(morph_turn.x * d.x + morph_turn.y * d.y, -morph_turn.y * d.x + morph_turn.x * d.y);
 	fade = COLOR.a;
@@ -66,4 +68,6 @@ void fragment() {
 		}
 	}
 	COLOR = colour * fade;
+	// The room's long shades on it, as on the body that holds it.
+	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

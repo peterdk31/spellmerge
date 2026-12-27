@@ -10,7 +10,7 @@ extends Resource
 ##   thing throws a shade away from each, the nearer light's the darker.
 ##
 ## What throws one says so itself (`PropStateLook.casts`, or a sprite of the scene in the group
-## `CastShade.GROUP`). Feel draws them (gameplay/feel/lit_shades.gd). View only: nothing in the game reads it.
+## `CastShade.GROUP`). Feel keeps them (gameplay/feel/lit_shades.gd). View only: nothing in the game reads it.
 
 ## The group of the markers where a room's point lights burn.
 const GROUP: StringName = &"shade_light"

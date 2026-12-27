@@ -10,6 +10,21 @@ What was left of the long frame at a run's start (5 s on the web) was the world 
 - **Measured** on the web build with its drawing left out: three runs each on a quiet machine, the longest frame from hub to run 5.4, 4.6 and 4.5 s before, 0.25, 0.28 and 0.27 s after; the whole load 12.4, 11.2 and 11.0 s before, 9.0, 9.4 and 9.9 s after.
 - On one thread (the setting off, or a browser that gives no worker) the start is still one long frame.
 
+## 2026-12-27: The castle's rooms are inside their draw calls again
+
+On the web four of the castle's rooms drew more calls a frame than their limits. Two things had been added since the limits were set. The spells' light (#1779) gave props, creatures and faces a material each, or none, and wherever two of them overlapped the batch broke: 20 to 30 calls a frame. And who lives in the cup (#1788) was drawn a piece at a time, 73 to 86 calls while it was out. No limit was raised.
+
+| Draw calls a frame (web, four players) | Before | Now | Limit |
+|---|---|---|---|
+| Kitchen | 238 | 192 | 206 |
+| Wax Room | 202 | 172 | 188 |
+| Post Room | 211 | 186 | 193 |
+| Table | 197 | 179 | 196 |
+
+Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
+=======
+## 2026-12-27: Making a world takes a third less time
+
 ## 2026-12-27: Making a world takes a third less time
 
 A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).

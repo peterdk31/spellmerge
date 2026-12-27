@@ -406,6 +406,15 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | How wide and high the castle lies | 5,200 by 3,900 px in the middle; 8,100 and 5,800 at the most |
 | Making a world, four processes side by side | 2.9 s in the middle, 19 of 20 within 6.1 s, 7.6 s at the most |
 
+**How long making a world takes, alone on the machine** (`tests/benchmark/world_make.gd --run=crypt --seeds=0-9`, one player):
+
+| | Middle | Mean | Most |
+| --- | --- | --- | --- |
+| Four places, as before | 2.6 s | 2.4 s | 3.6 s |
+| Five places | 3.4 s | 3.1 s | 5.5 s |
+
+The castle adds a third to the mean, and half to the slowest of the ten.
+
 A world is made on a worker thread while the party stands in the hub (`WorldAhead`), so its time is no stutter. A party that starts sooner waits behind the loading screen for what is left.
 
 @@BOTS@@

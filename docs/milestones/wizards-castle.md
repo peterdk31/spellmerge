@@ -1,6 +1,6 @@
 # The wizard's castle
 
-**Status, 2026-12-27: in every world run, as its fifth place and always the last** (CS8c, below). Once somebody in the party has beaten the Favourite, the wizard himself is the run's last boss ([wizard-boss.md](wizard-boss.md)). What is left: a playtest (CS11). The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
+**Status, 2026-12-27: in every world run, as its fifth place and always the last** (CS8c, below). Once somebody in the party has beaten the Favourite, the wizard himself is the run's last boss ([wizard-boss.md](wizard-boss.md)). Computer players have played it through (CS11, "How hard it is"); what is left is a playtest with the owner. The place, its turn as the last one and dark rooms full of eyes are the owner's ideas ([third-place.md](third-place.md)). On 2026-12-24 the owner chose a fifth place in the world, joined as the gardens are. This page holds two looks, six fight rooms, the way in, new enemies, the length and the steps. The owner has answered every question of the design; the answers are at the end.
 
 > "We need a beach/jungle for one biome. And then the castle gardens. And the the castle where the wizard who dropped us lives." (the owner, 2026-12-23)
 
@@ -444,6 +444,35 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 **Online** (`tools/online_room.sh`, two machines of two players): the five-place run started from the hub, 24 of 24 hash checks agreed.
 
 **On the web** (`tools/web_budget.py`, 2026-12-27: main without the castle in its run and this, by turns, alone, two rounds of each): every time holds within its budget in all eight castle rows and in four outside the castle, and no row is steadily slower. Draw calls are over their budget in the Kitchen (214 of 206), the Wax Room (199 of 188), the Post Room (210 of 193) and Under the Table (201 of 196), and as much or nearly so without this step (238, 202, 211 and 198): something merged after those budgets were set costs them, and it is looked into by itself.
+
+### How hard it is, played by computer players (CS11)
+
+2026-12-27, whole runs with grown builds, straight for the bosses (`tests/bots/playtest.gd --measure --grown --direct --near-shops --limit=6000`), seeds 21 to 23. Nothing was tuned for it. They are computer players: they say which foe costs more than another, not how a person fares.
+
+**With their own 100 health from the start** almost nobody sees the castle: of nine runs eight ended at the Old Broom and one at the Last Mourner.
+
+**With their own 100 health from the castle's door on** (healed until there, `--sturdy=1000 --sturdy-until=castle`):
+
+| Players | Won | Downs in the castle | Where the others ended |
+| --- | --- | --- | --- |
+| 1 | 0 of 3 | | the hall, the Post Room, the roof |
+| 2 | 1 of 3 | 5, 9, 22 | the hall, the roof |
+| 4 | 3 of 3 | 72, 54, 57 | |
+| 2, a Kindred Braid each (`--braided`) | 0 of 3 | 5, 5, 5 | the hall, the roof twice |
+| 4, a Kindred Braid each | 3 of 3 | 11, 15, 14 | |
+
+- **Four in a narrow room mostly fall to each other:** without the braid 147 of the four's 183 last blows were a teammate's spell. With it, no downs were, and there are a quarter as many.
+- **The foes that decide it are the Lightning Rod and the pair in the hall:** of the 55 last blows of the braided runs the Rod gave 21, the Cane 15, the Favourite 9, the Crutch 4, all others together 6.
+
+**What each boss costs a wizard a minute, by phase** (healed to the end, `--sturdy=1000`, so no down cuts a phase short; braided where there is more than one; two runs each; the boss's own blows, its helpers' apart):
+
+| Boss | One | Two | Four |
+| --- | --- | --- | --- |
+| The Shears, until cut in two (and its other half) | 66 (71) | 86 (65) | 39 (118) |
+| The Lightning Rod, phases 1, 2, 3 | 0, 57, 85 | 73, 86, 105 | 7, 127, 130 |
+| The Favourite, phases 1, 2, 3 | 42, 14, 22 | 26, 40, 17 | 38, 29, 14 |
+
+**The Favourite, the last boss, is the gentlest of the three** at every party size, while the Rod before it gets harder as it goes. Its fight is the castle's longest (114 to 147 s, the Rod's 51 to 56 s). The owner, shown these numbers on 2026-12-27: the Favourite gets "Harder towards the end" (its first phase stays), the Castaway "Leave it", and the odds for one and two players stay (one is meant to be "Brutal").
 
 ### In the chamber runs
 

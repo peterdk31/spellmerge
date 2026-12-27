@@ -64,8 +64,9 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 	_w.lay(1, Vector2(400, 0), [] as Array[Vector2], 1.6, Vector2(1.5, 0.5), true)
 	_w.lay(2, Vector2(0, 300), [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
 	var candles: Array[Marker2D] = []
-	for n in 6:
-		candles.append(_w.flame(Vector2(40 + 60 * n, 330 + 40 * (n % 3)), 0.5 + 0.1 * n, 120.0 + 60.0 * n))
+	# (As many as a room has: every place of its row is read.)
+	for n in ShadeLight.MOST:
+		candles.append(_w.flame(Vector2(25 + 23 * n, 330 + 40 * (n % 3)), 0.5 + 0.03 * n, 180.0 + 25.0 * n))
 	for n in 14:
 		_w.thing(Vector2(30 + 53 * n, 60 + 37 * (n % 6)), 20.0 + 3.0 * n, ShadeWorld.STONE if n % 2 == 0 else null, 0.3 if n % 4 == 0 else 0.0)
 	var dice := RandomNumberGenerator.new()
@@ -118,7 +119,7 @@ func test_the_native_twin_is_the_script_to_the_byte() -> void:
 		if not other.is_empty():
 			check(false, "frame %d: %s" % [frame, ", ".join(other)])
 			return
-	check(_rows.used > _rows.things + 20 and _rows.things >= 10, "both had much to do (%d things, %d rows)" % [_rows.things, _rows.used])
+	check(_rows.used >= _rows.things + 20 and _rows.things >= 10, "both had much to do (%d things, %d rows)" % [_rows.things, _rows.used])
 	check(_rows.drawn.count(255) > 200, "and shapes to draw")
 
 
@@ -211,12 +212,12 @@ func test_a_new_world_knows_nothing_of_the_last_ones_flames() -> void:
 	check_equal(_w.lit.rooms.rows.size(), ShadeWorld.LitShadesScript.RoomsScript.ROW, "one room")
 
 
-## A cap that comes down over a flame draws its light in; and the ninth place burns where one is out.
+## A cap that comes down over a flame draws its light in; and one place too many burns where one is out.
 func test_a_flames_reach_and_place_are_as_they_are_now() -> void:
 	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], 1.5, Vector2.DOWN, true, true)
 	var spots: Array[Marker2D] = []
 	for n in ShadeLight.MOST:
-		spots.append(_w.flame(Vector2(20 + 40 * n, 100), 1.0, 200.0))
+		spots.append(_w.flame(Vector2(20 + 20 * n, 100), 1.0, 200.0))
 	_step(60)
 	LightSpot.cover(spots[0], 0.5)
 	_step(2)

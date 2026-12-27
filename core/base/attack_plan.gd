@@ -22,6 +22,9 @@ extends Resource
 @export var at_rest: bool = false
 ## Its aim goes with its target all through; else it holds the line it began with.
 @export var follows: bool = false
+## Its body stands with its feet planted all through, a blow with its whole weight in it: its place in its room
+## (`AIProfile.most_below`, `stays_in`) walks it on only once it is over. What would hurt it still moves it.
+@export var rooted: bool = false
 ## How many broken props of its room rise again as it starts (`RoomBase.regrowth`), dealt round the
 ## standing players, the nearest to each first: cover from what is coming. They stand before it hits if
 ## its wind-up is longer than their rise.

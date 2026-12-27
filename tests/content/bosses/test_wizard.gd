@@ -1,7 +1,8 @@
 extends "res://tests/support/suite.gd"
 ## The wizard (content/bosses/wizard, docs/milestones/wizard-boss.md) keeps his promises in the real game: the same
 ## order each time, every attack warned of for half a second or more, no blow within a second of a hammer or a scythe, a
-## hit of no more than his page says, and his big patterns made from the same place along the same line.
+## hit of no more than his page says, his patterns made from the same place along the same line, and going on there under
+## his blows.
 
 const TickScript := preload("res://core/sim/tick.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
@@ -17,11 +18,27 @@ var tick: TickScript
 var events: EventBus
 var boss: Actor = null
 var ticks: int = 0
-## His casts (the staff's name, the tick) and wind-ups (its name, the seconds; how far it reaches), and where and which way each left.
+## How far past the place it lands the hammer's shock goes (a Pulse and its width; `BearerGesture.hurts` shows it).
+const SHOCK: float = 41.0
+## The longest its ring is seen to spread over the floor (s), from the blow.
+const SHOCK_LASTS: float = 0.5
+## How far over a wizard's feet the middle of them is hurt: the light on the floor lies that far under his hand (test_wizard_look.gd).
+const WIZARD_HIGH: float = 12.0
+## Open floor in his room, in front of the hole.
+const OPEN_FLOOR: Vector2 = Vector2(400.0, 420.0)
+const HAND: int = -1
+const LESSON: int = 0
+const ROOM: int = 1
+const NIGHT: int = 3
+const FALL: int = 5
+
+## His casts (the staff's name, the tick, where from, which way, whether from a staff that stands on the floor) and wind-ups (its name, the seconds; how far it reaches).
 var casts: Array[Array] = []
 var warnings: Dictionary[String, float] = {}
 var hits: Dictionary[String, float] = {}
 var reaches: Dictionary[String, float] = {}
+## The patterns he has planted, by name, in the order they first sounded.
+var stood: Array[String] = []
 
 
 func before_each() -> void:
@@ -34,6 +51,7 @@ func before_each() -> void:
 	warnings.clear()
 	hits.clear()
 	reaches.clear()
+	stood.clear()
 	events.cast_winding.connect(_on_winding)
 	events.cast_left.connect(_on_left)
 	events.hit_landed.connect(_on_hit)
@@ -59,6 +77,11 @@ func _name_of(hand: int) -> String:
 @warning_ignore("unused_parameter")
 func _on_winding(by: int, hand: int, _card: StringName, _from: Vector2, _way: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
 	# A pour's later casts follow on from the first, which warned of them all.
+	if boss != null and by == boss.id and boss.spells.is_standing(boss.id, hand):
+		if not stood.has(_name_of(hand)):
+			stood.append(_name_of(hand))
+			warnings[_name_of(hand)] = seconds
+		return
 	if boss != null and by == boss.id and (casts.is_empty() or casts[-1][0] != _name_of(hand) or ticks - (casts[-1][1] as int) > 30):
 		reaches[_name_of(hand)] = boss.caster.next_cast_sense(hand).close_reach
 		warnings[_name_of(hand)] = minf(warnings.get(_name_of(hand), INF), seconds)
@@ -66,7 +89,7 @@ func _on_winding(by: int, hand: int, _card: StringName, _from: Vector2, _way: Ve
 
 func _on_left(by: int, hand: int) -> void:
 	if boss != null and by == boss.id:
-		casts.append([_name_of(hand), ticks, boss.global_position + boss.hand_offset, boss.aim])
+		casts.append([_name_of(hand), ticks, boss.spells.cast_origin_of(boss.id, hand), boss.spells.cast_way_of(boss.id, hand), boss.spells.is_standing(boss.id, hand)])
 
 
 func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:
@@ -124,13 +147,32 @@ func _names() -> Array:
 	return casts.map(func(cast: Array) -> String: return cast[0])
 
 
+## His blows and what he points: every cast but his patterns'.
+func _blows() -> Array:
+	return casts.filter(func(cast: Array) -> bool: return not cast[4])
+
+
+func _blow_names() -> Array:
+	return _blows().map(func(cast: Array) -> String: return cast[0])
+
+
 ## Every wind-up was long enough, and nothing swung within a second of a heavy blow.
 func _check_fair() -> void:
 	for staff in warnings:
 		check(warnings[staff] >= LEAST_WARNING - 0.001, "%s is warned of for %.2f s" % [staff, warnings[staff]])
-	for at in range(1, casts.size()):
-		if (casts[at - 1][0] as String) in ["The Late One", "The Scythe"]:
-			check((casts[at][1] - casts[at - 1][1]) * DT >= REST, "%s leaves %.2f s after %s" % [casts[at][0], (casts[at][1] - casts[at - 1][1]) * DT, casts[at - 1][0]])
+	var blows: Array = _blows()
+	for at in range(1, blows.size()):
+		if (blows[at - 1][0] as String) in ["The Late One", "The Scythe"]:
+			check((blows[at][1] - blows[at - 1][1]) * DT >= REST, "%s leaves %.2f s after %s" % [blows[at][0], (blows[at][1] - blows[at - 1][1]) * DT, blows[at - 1][0]])
+
+
+## A pattern of his went on from its mark while he struck: casts of it left on both sides of a blow.
+func _check_patterns_go_on() -> void:
+	var under: int = 0
+	for at in range(1, casts.size() - 1):
+		if not casts[at][4] and casts[at - 1][4] and casts[at + 1][4]:
+			under += 1
+	check(under >= 3, "his patterns go on under his blows (%d of them)" % under)
 
 
 ## A blow he walks up for is walked out of, with no dash: from as far out as he strikes, seen late, a player is past its
@@ -150,66 +192,105 @@ func _check_way_out() -> void:
 
 
 func test_the_hand_has_its_order_and_its_beat() -> void:
-	await _play(-1, 21.0)
-	check_equal(_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Ring", "The Blade", "The Ring", "The Blade", "The Late One"], "blade, blade, hammer, ring; then the ring between the blades")
+	await _play(HAND, 34.0)
+	check_equal(_blow_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Blade", "The Blade", "The Late One", "The Blade", "The Blade"], "blade, blade, hammer, slowly; then again, with the Rings under them")
+	check_equal(stood.slice(0, 2), ["The Rings", "The Wheel"], "a pattern at a time")
 	_check_fair()
 	_check_way_out()
+	_check_patterns_go_on()
 	check_equal(hits.is_empty(), false, "it strikes")
 	for what in hits:
-		check(hits[what] <= (12.0 if what.contains("katana") else 25.0), "phase 1 is the teacher, two shots at once or the hammer the worst of it: %s for %.1f" % [what, hits[what]])
+		check(hits[what] <= (17.0 if what.contains("katana") or what.contains("bolt") else 30.0), "phase 1 is the teacher, a hex on them or not: %s for %.1f" % [what, hits[what]])
 
 
 func test_the_room_has_its_order() -> void:
-	await _play(1, 21.0)
-	check_equal(_names().slice(0, 10), ["The Ring That Waits", "The Blade", "The Blade", "The Needle", "The Seals", "The Blade", "The Late One", "The Answer", "The Answer", "The Answer"], "hanging ring, blades, needle; seals, blade, hammer; the answer, three turns")
+	await _play(ROOM, 42.0)
+	check_equal(_blow_names().slice(0, 8), ["The Crescent", "The Blade", "The Needle", "The Late One", "The Needle", "The Seals", "The Blade", "The Late One"], "a crescent and a blade, needle, hammer; needle, seals, blade, hammer")
+	check_equal(stood, ["The Ring That Waits", "The Panes", "The Tide"], "three patterns, one after another")
+	check(_blow_names().has("The Answer"), "and the answer")
 	_check_fair()
 	_check_way_out()
-	check_equal(boss.health.health, boss.health.max_health * DATA.phases[1].health_below, "his own seals do him no harm")
-	for what in hits:
-		check(hits[what] <= (16.0 if what.contains("swing") and not what.contains("hammer") else 35.0), "%s for %.1f" % [what, hits[what]])
+	_check_patterns_go_on()
+	check_equal(boss.health.health, boss.health.max_health * DATA.phases[ROOM].health_below, "his own seals do him no harm")
+	_check_costs()
 
 
 func test_the_night_has_its_order() -> void:
-	await _play(3, 23.0)
-	check_equal(_names().slice(0, 9), ["The Ring That Waits", "The Scythe", "The Three", "The Three", "The Three", "The Seals", "The Needle", "The Late One", "The Pull"], "hanging ring, scythe, three shots; seals, needle, hammer; the pull")
+	await _play(NIGHT, 42.0)
+	check_equal(_blow_names().slice(0, 9), ["The Scythe", "The Needle", "The Needle", "The Late One", "The Three", "The Three", "The Three", "The Scythe", "The Needle"], "scythe, two needles, hammer; three shots, scythe, needle")
+	check_equal(stood, ["The Two Lights", "The Stars", "The Clock"], "three patterns, one after another")
 	_check_fair()
 	_check_way_out()
+	_check_patterns_go_on()
+	_check_costs()
+
+
+func test_the_fall_has_its_order() -> void:
+	await _play(FALL, 42.0)
+	check_equal(_blow_names().slice(0, 9), ["The Crescent", "The Blade", "The Scythe", "The Needle", "The Late One", "The Needle", "The Needle", "The Blade", "The Late One"], "his blows come in runs")
+	check_equal(stood, ["The Mill", "The Seeds", "The Curtains"], "three patterns, one after another")
+	_check_fair()
+	_check_way_out()
+	_check_patterns_go_on()
+	_check_costs()
+
+
+func _check_costs() -> void:
 	for what in hits:
-		check(hits[what] <= 35.0, "%s for %.1f" % [what, hits[what]])
+		check(hits[what] <= 45.0, "%s for %.1f" % [what, hits[what]])
 
 
 func test_a_big_pattern_is_the_same_each_time() -> void:
-	await _play(0, 6.0)
-	check(not casts.is_empty() and casts.all(func(cast: Array) -> bool: return cast[0] in ["The Ring", "The Lesson"]), "the Lesson alone (%s)" % [_names().slice(0, 4)])
-	var plant: StaffPlant = DATA.phases[0].profile.attack_plans[0].plants
+	await _play(LESSON, 6.0)
+	check(not casts.is_empty() and casts.all(func(cast: Array) -> bool: return cast[0] == "The Lesson"), "the Lesson alone (%s)" % [_names().slice(0, 4)])
+	var plant: StaffPlant = DATA.phases[LESSON].profile.attack_plans[0].plants
 	for cast: Array in casts:
 		check((cast[2] as Vector2).distance_to(casts[0][2]) < 0.5, "from one place")
 		check(absf((cast[3] as Vector2).angle_to(plant.way())) < 0.001, "along one line")
 	check(boss.health.waiting, "and his health waits")
 
 
-## The walk of one who sees each blow REACTS late: out of it, or in under the one that lands farther off; between two they
-## stand where he strikes from. No dash.
+## Nobody hides from his patterns behind him: his own shots fly on through him.
+func test_his_shots_pass_him() -> void:
+	await _play(HAND, 1.0)
+	check(boss.projectiles.spared_by(boss.id) == boss.id, "his spells pass his own body")
+
+
+## The walk of one who sees each blow REACTS late: the shortest way out of its light on the floor, round what stands in
+## it; between two they stand where he strikes from, on the side of
+## the open floor (a blade is not walked out of with a wall at one's back: that is the dash's). No dash.
 class StepsOut extends FrameSource:
 	var boss: Actor
 	var body: Actor
-	var near: float = 0.0
+	## How far from the middle of its light the blow hurts, and how far along his aim that middle is (0: round himself).
 	var far: float = 0.0
+	var lands: float = 0.0
 	var since: float = 0.0
 	var left: float = 0.0
+	## Where they last stood as they walked out, and how often they were blocked (each: the other side, then farther
+	## aside).
+	var stood: Vector2 = Vector2.INF
+	var blocked: int = 0
 
 	func fill_frame(frame: InputFrame, delta: float) -> void:
 		frame.clear()
-		var out: Vector2 = body.place() - boss.place()
-		var off: float = out.length()
+		var middle: Vector2 = boss.place() + boss.hand_offset + Vector2(0.0, WIZARD_HIGH)
+		var out: Vector2 = body.place() - middle
 		left -= delta
 		since += delta
 		if left > 0.0 and since >= REACTS:
-			var under: bool = near > 0.0 and off - near < far - off
-			if off < far + 14.0 and off > near - 14.0:
-				frame.set_move((-out if under else out).normalized())
-		elif left <= 0.0 and absf(off - 66.0) > 4.0:
-			frame.set_move((out if off < 66.0 else -out).normalized())
+			var away: Vector2 = body.place() - (middle + boss.aim * lands)
+			if away.length() < far + 14.0:
+				if body.place().distance_to(stood) < 0.1:
+					blocked = mini(blocked + 1, 4)
+				stood = body.place()
+				var aside: float = ceilf(blocked * 0.5) * PI / 4.0 * (1.0 if blocked % 2 == 1 else -1.0)
+				frame.set_move((away.normalized() if away.length() > 1.0 else boss.aim.orthogonal()).rotated(aside))
+		elif left <= 0.0:
+			var open: float = clampf(out.angle_to(OPEN_FLOOR - middle), -0.6, 0.6)
+			var to: Vector2 = middle + out.normalized().rotated(open) * 66.0 - body.place()
+			if to.length() > 4.0:
+				frame.set_move(to.normalized())
 
 
 ## The whole search for a way through him is `tests/bots/wizard_perfect.gd`; this is what every blow asks of a player.
@@ -218,10 +299,13 @@ func test_whoever_steps_out_of_each_blow_is_never_struck_by_one() -> void:
 	var shown := func(by: int, hand: int, _card: StringName, _from: Vector2, _way: Vector2, seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
 		var sense: CastSense = boss.caster.next_cast_sense(hand) if boss != null and by == boss.id else null
 		if sense != null and sense.reach > 0.0 and sense.close_reach > 30.0 and sense.close_reach < 120.0:
-			steps.near = sense.strikes_from
-			steps.far = sense.close_reach
+			# The hammer lands on a spot, and its shock goes round that.
+			steps.lands = (sense.strikes_from + sense.close_reach) * 0.5 if sense.strikes_from > 0.0 else 0.0
+			steps.far = SHOCK if steps.lands > 0.0 else sense.close_reach
 			steps.since = 0.0
-			steps.left = seconds + 0.1
+			steps.stood = Vector2.INF
+			steps.blocked = 0
+			steps.left = seconds + (SHOCK_LASTS if steps.lands > 0.0 else 0.1)
 	events.cast_winding.connect(shown)
 	await _play(-1, 24.0, steps)
 	events.cast_winding.disconnect(shown)
@@ -233,7 +317,7 @@ func test_whoever_steps_out_of_each_blow_is_never_struck_by_one() -> void:
 
 ## The owner, 2026-12-27: "No, nothing stops him." What dazes, freezes, breaks a cast or takes over a body does its damage, and no more.
 func test_nothing_stops_him() -> void:
-	for phase: int in [-1, 3]:
+	for phase: int in [HAND, NIGHT]:
 		casts.clear()
 		var lost: Array[float] = [0.0]
 		var stopped: Array[String] = []
@@ -249,9 +333,9 @@ func test_nothing_stops_him() -> void:
 				stopped.append("at tick %d" % ticks)
 			boss.health.health = full
 		await _play(phase, 12.0, null, pound)
-		var order: Array = ["The Blade", "The Blade", "The Late One", "The Ring"] if phase < 0 else ["The Ring That Waits", "The Scythe", "The Three", "The Three", "The Three"]
+		var order: Array = ["The Blade", "The Blade", "The Late One"] if phase < 0 else ["The Scythe", "The Needle"]
 		check(stopped.is_empty(), "phase %d: never slowed, frozen or dazed: %s" % [phase, stopped.slice(0, 3)])
-		check_equal(_names().slice(0, order.size()), order, "phase %d: each blow as it comes to him alone" % phase)
+		check_equal(_blow_names().slice(0, order.size()), order, "phase %d: each blow as it comes to him alone" % phase)
 		check(lost[0] > 0.0, "phase %d: the damage is done" % phase)
 		check_equal(boss.combat.stagger.broke_of(boss.id), 0, "phase %d: no cast broken" % phase)
 		flow.stop_run()
@@ -261,6 +345,6 @@ func test_nothing_stops_him() -> void:
 
 
 func test_nothing_he_does_costs_more_than_his_page_says() -> void:
-	check_equal([DATA.stats.cast_at_most, DATA.phases[1].stats.cast_at_most], [25.0, 35.0], "a cast, in the phase that teaches and after it")
+	check_equal([DATA.stats.cast_at_most, DATA.phases[1].stats.cast_at_most], [30.0, 45.0], "a cast, in the phase that teaches and after it")
 	check_equal(DATA.stats.returned_at_most, 20.0, "an answer")
-	check_equal(DATA.phases.map(func(phase: EnemyPhase) -> float: return phase.health_waits), [12.0, 0.0, 14.0, 0.0, 9.0], "his health waits at the big patterns")
+	check_equal(DATA.phases.map(func(phase: EnemyPhase) -> float: return phase.health_waits), [13.0, 0.0, 14.0, 0.0, 14.0, 0.0, 20.0], "his health waits at the big patterns")

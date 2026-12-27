@@ -86,13 +86,16 @@ static func rest_is_due(brain: AIBrain, spot: Vector2) -> bool:
 
 
 ## Every step, after its brain wrote its walk: to its resting place while that is due, else no higher
-## than its profile lets a wizard be below it, and never out of the part of its room it stays in.
+## than its profile lets a wizard be below it, and never out of the part of its room it stays in; but for an
+## attack it stands through (`AttackPlan.rooted`).
 static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 	if brain.profile.has_rest() or goes_next(brain):
 		var spot: Vector2 = rest_spot(brain)
 		if spot.is_finite() and rest_is_due(brain, spot):
 			_walk_to(brain, spot, intent, THERE)
 			return
+	if brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).rooted:
+		return
 	if brain.profile.most_below != 0.0:
 		_keep_in_view(brain, intent)
 	if brain.profile.stays_in.has_area():

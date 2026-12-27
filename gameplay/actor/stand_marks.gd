@@ -16,6 +16,7 @@ const GOES: float = 1.8
 const TURNS: float = 0.7
 ## Two staffs nearer each other than this stand on one spot (px).
 const ONE_SPOT: float = 4.0
+const BLANK: int = 2
 
 ## Its shader takes `size` (px), `shown` (0 to 1) and `turned` (radians).
 @export var shader: Shader = null
@@ -30,7 +31,8 @@ var _turned: float = 0.0
 
 func _ready() -> void:
 	_actor = get_parent() as Actor
-	var blank: Image = Image.create_empty(1, 1, false, Image.FORMAT_RGBA8)
+	# Two pixels a side, so that half of it is a whole pixel: Godot rounds a sprite's offset.
+	var blank: Image = Image.create_empty(BLANK, BLANK, false, Image.FORMAT_RGBA8)
 	blank.fill(Color.WHITE)
 	var texture: ImageTexture = ImageTexture.create_from_image(blank)
 	for hand in SpellLimits.STAFFS:
@@ -41,8 +43,8 @@ func _ready() -> void:
 		light.name = "Light%d" % hand
 		light.texture = texture
 		light.centered = false
-		light.offset = Vector2(-0.5, -0.5)
-		light.scale = Vector2.ONE * size
+		light.offset = Vector2.ONE * -0.5 * BLANK
+		light.scale = Vector2.ONE * size / BLANK
 		light.material = shade
 		light.top_level = true
 		light.z_as_relative = false

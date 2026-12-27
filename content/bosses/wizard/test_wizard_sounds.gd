@@ -42,6 +42,20 @@ func test_every_wind_up_is_heard() -> void:
 	check_equal(winds.size(), 6, "six ways to wind up: %s" % [winds])
 
 
+func test_every_blow_is_heard_to_land() -> void:
+	var body: Node = own(WIZARD.scene.instantiate())
+	var heard: int = 0
+	for gesture: BodyGesture in (body.get_node("CreatureLook") as CreatureLook).gestures:
+		if gesture.strike_cue == &"":
+			continue
+		heard += 1
+		var cue: CueBase = _cue(gesture.strike_cue)
+		check(cue != null and cue.sound != &"", "%s is there" % gesture.strike_cue)
+		if cue != null:
+			_check_own(cue.sound, gesture.strike_cue)
+	check_equal(heard, 4, "blade, hammer, scythe and needle")
+
+
 func test_his_way_in_and_his_end_are_heard() -> void:
 	var heard: int = 0
 	for passage: GroundPassage in [WIZARD.entrance, WIZARD.burial]:
@@ -56,7 +70,7 @@ func test_his_way_in_and_his_end_are_heard() -> void:
 	check_equal(heard, 8, "three as he comes, five as he goes")
 
 
-func test_his_music_is_one_piece_in_three_states() -> void:
+func test_his_music_is_one_piece_in_four_states() -> void:
 	var music: MusicTrack = WIZARD.music
 	var most: int = 1
 	for phase in WIZARD.phases:

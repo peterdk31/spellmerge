@@ -113,12 +113,16 @@ func test_the_light_on_the_floor_is_where_it_hurts() -> void:
 			if one == null or one.hurts.y <= 0.0:
 				continue
 			seen += 1
-			var spell: CompiledSpell = spells.compile_staff(entry.cards, entry.staff).nodes[0]
+			var nodes: Array[CompiledSpell] = spells.compile_staff(entry.cards, entry.staff).nodes
+			var spell: CompiledSpell = nodes[0]
 			# From his hand, and a wizard's hurt circle is as far from it as it is wide.
 			var least: float = 0.0
 			var most: float = spell.ray_length + WIZARD_WIDE
 			if spell.arc <= 0.0:
-				var head: float = Hammer.face_reach(spell) + WIZARD_WIDE
+				# Its shock goes round the place it lands, farther than its own face.
+				var shock: CompiledSpell = nodes[1] if nodes.size() > 1 else null
+				check(shock != null and shock.carrier == &"pulse", "%s sends a shock out" % one.cue)
+				var head: float = maxf(Hammer.face_reach(spell), shock.speed * shock.lifetime + shock.radius if shock != null else 0.0) + WIZARD_WIDE
 				least = spell.ray_length - head
 				most = spell.ray_length + head
 			check(absf(one.hurts.x - least) < 1.0 and absf(one.hurts.y - most) < 1.0, "%s: %s, and it hurts from %.1f to %.1f" % [one.cue, one.hurts, least, most])

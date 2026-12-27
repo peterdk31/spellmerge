@@ -1,7 +1,7 @@
 extends RefCounted
 ## A prop's long shade (`PropStateLook.casts`): one `CastShade` at its feet, kept across its looks. Its height
-## eases from what it was to each look's over the look's `fade`, or with none as long as the look's strips take to
-## come to rest (a stone falling), and comes up as the prop spawns. A look that throws another shape
+## eases from what it was to each look's over the look's `fade`, or with none (and wherever a shape grows) as long as the
+## look's strips take to come to rest (a stone falling, a rod getting up), and comes up as the prop spawns. A look that throws another shape
 ## (`casts_shape`) puts another in its place: Feel fades the one into the other (gameplay/feel/lit_shades.gd). View only.
 
 ## Drawn only: none of it is state.
@@ -27,6 +27,9 @@ func show_look(holder: Node, look: PropStateLook, ground: Rect2, place: Vector2,
 	_to = look.casts
 	_clock = 0.0
 	_seconds = 0.0 if at_rest else (look.fade if look.fade > 0.0 else maxf(look.settle_seconds(), EASE_LEAST))
+	if not at_rest and look.casts_shape and _to > _from:
+		# What gets up throws the shape it comes to rest in: that grows as long as the getting up takes.
+		_seconds = maxf(_seconds, look.settle_seconds())
 	# What casts none any more shrinks as it was.
 	if _to > 0.0:
 		_put(holder, look, ground, place)

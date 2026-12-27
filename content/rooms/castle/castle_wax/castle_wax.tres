@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_air.tres" id="air"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_music.tres" id="music"]
 [ext_resource type="Resource" path="res://content/rooms/castle/castle_ambience.tres" id="ambience"]
-[ext_resource type="Resource" path="res://content/rooms/castle/castle_shade.tres" id="shades"]
+[ext_resource type="Resource" path="res://content/rooms/castle/castle_candles.tres" id="shades"]
 
 [resource]
 script = ExtResource("base")

@@ -6,7 +6,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The second step of the one shared light (the owner, 2026-12-26: "Wouldn't shadows just come naturally and work dynamically?", "Always full shadows"; of the first, 2026-12-27: "Feels right, go on"). In the castle's gardens the moon now throws every shade live: the hedges', statues', lamps' and bushes' fall on wizards and foes that walk through them, by height, and every wizard and foe throws one of its own. They lie on the lawn where they lay. The 126 shades that were painted into the gardens' floors are gone from them, and so is `cast_shades.gd`, which drew the hedges' beside them. A light may now be endlessly far for boxes too, and a sky that stays where it is in a mirrored room. Under the moon a wizard's or foe's shade is as dark as a statue's (`ShadeLight.bodies_alike`); the crypt's and the graveyard's keep step 1's. At the doorstep, under the same moon, the lamps and bushes throw shades for the first time.
 
-The Kitchen, the Wax Room and the roof name a light as well: the hearth, the candles by the ways in, the moon through the storm. On the roof the storm draws its own wet slates over the floor, so those ask for the shades too.
+The Kitchen, the Wax Room and the roof have a light as well. In the first two it is their flames as they burn (`ShadeLight.flames`): a shade falls away from the nearest candle that is lit, and turns as one goes out or is lit again. On the roof it is the moon through the storm, and the chimneys and copper rods throw too. On the roof the storm draws its own wet slates over the floor, so those ask for the shades too.
 
 ## 2026-12-27: The web's picture no longer stands still as a run starts
 

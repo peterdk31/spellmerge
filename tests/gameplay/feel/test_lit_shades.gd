@@ -316,6 +316,34 @@ func test_a_thing_between_two_lights_throws_two() -> void:
 	check(both[0].share > both[1].share and is_equal_approx(both[0].share + both[1].share, 1.0), "the nearer's the darker")
 
 
+func test_a_things_shade_answers_to_its_rooms_flames() -> void:
+	var light: ShadeLight = _light()
+	light.flames = true
+	_lay(light)
+	var thing := _thing(Vector2(150, 100))
+	_shades.step(0.1)
+	check_equal(_shades.count(), 0, "nothing burns yet")
+	var spots: Array[Marker2D] = []
+	for x: float in [100.0, 300.0]:
+		var spot := Marker2D.new()
+		spot.position = Vector2(x, 60)
+		LightSpot.mark(spot, 1000.0, 1.0, 0.0, Color.WHITE)
+		spot.set_meta(LightSpot.FOOT, Vector2(0, 40))
+		root.add_child(own(spot))
+		spots.append(spot)
+	for n in 10:
+		_shades.step(0.1)
+	var both: Array = _shades._of[thing.get_instance_id()]
+	check_equal(both.size(), 2, "one a flame")
+	check(both[0].share > 0.8 and both[1].share < 0.2, "the nearer's the darker (%s, %s)" % [both[0].share, both[1].share])
+	spots[0].free()
+	_shades.step(0.1)
+	check(both[0].share > 0.4, "it goes out softly (%s)" % both[0].share)
+	for n in 10:
+		_shades.step(0.1)
+	check(both[0].share == 0.0 and is_equal_approx(both[1].share, 1.0), "the other's alone (%s, %s)" % [both[0].share, both[1].share])
+
+
 func test_the_floors_picture_is_clear_past_its_edge() -> void:
 	_lay(_light())
 	var lit: LitShadesScript.RoomsScript.LitRoom = _shades.rooms.rooms[0]

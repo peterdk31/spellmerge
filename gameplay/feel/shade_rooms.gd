@@ -12,20 +12,24 @@ const EDGE: int = 1
 const PAGE_WIDE: int = 1024
 const PAGE_LEAST: int = 128
 ## A room's row of numbers (`rows`), as the shades are worked out from it (shade_rows.gd): its box's corners, the
-## light's length, fade and colour, its floor's place and size on the page, how many point lights and where, the way
-## back to an endless sky's light, how much of its shades its floor shows (0 to 1), and how dark a body's shade is and
-## how much of it is gone at its end.
-const ROW: int = 32
+## light's length, fade and colour, its floor's place and size on the page, how many point lights, the way back to an
+## endless sky's light, how much of its shades its floor shows (0 to 1), how dark a body's shade is and how much of it
+## is gone at its end; then POINT numbers a point light: where it stands, how strong it is (0 to 1) and how far it
+## reaches (px; 0: everywhere).
+const ROW: int = 52
 const R_LONG: int = 4
 const R_FADE: int = 5
 const R_COLOUR: int = 6
 const R_FLOOR_AT: int = 10
 const R_LIGHTS: int = 14
-const R_POINTS: int = 15
-const R_BACK: int = 23
-const R_SHOWN: int = 25
-const R_BODY_DARK: int = 26
-const R_BODY_FADE: int = 27
+const R_BACK: int = 15
+const R_SHOWN: int = 17
+const R_BODY_DARK: int = 18
+const R_BODY_FADE: int = 19
+const R_POINTS: int = 20
+const POINT: int = 4
+## A flame's light is whole to this share of its reach, and gone at its reach: past it there is no light to stand in.
+const WHOLE_TO: float = 0.5
 ## A body's shade beside a thing's: how dark, and how much gone at its end at least (`ShadeLight.bodies_alike`: as a thing's).
 const BODY_DARK: float = 0.85
 const BODY_FADE: float = 0.4
@@ -43,8 +47,12 @@ class LitRoom:
 	var box: Rect2 = Rect2()
 	## Whether it is laid mirrored left and right.
 	var across: bool = false
-	## Its point lights in the world (none: its sky's).
+	## Its point lights in the world (none: its sky's), how strong each is and how far it reaches (0: everywhere).
 	var points: PackedVector2Array = PackedVector2Array()
+	var strengths: PackedFloat32Array = PackedFloat32Array()
+	var reaches: PackedFloat32Array = PackedFloat32Array()
+	## Its flames' strengths to come (`ShadeLight.flames`, shade_flames.gd), as long as `strengths`.
+	var burns: PackedFloat32Array = PackedFloat32Array()
 	## Its floor's place on the page (cells), its clear edge aside.
 	var floor_at: Vector2i = Vector2i.ZERO
 	var floor_size: Vector2i = Vector2i.ZERO
@@ -52,11 +60,50 @@ class LitRoom:
 	## The way every shade falls in it (its light endlessly far), or none: each falls away from where its lights stand.
 	func way() -> Vector2:
 		var foot: Vector2 = box.get_center()
-		return light.sky_at(foot, box, across).direction_to(foot) if points.is_empty() and light.away <= 0.0 else Vector2.ZERO
+		return light.sky_at(foot, box, across).direction_to(foot) if points.is_empty() and light.away <= 0.0 and not light.flames else Vector2.ZERO
 
 	## Where its lights stand for a thing at `foot`.
 	func lights_for(foot: Vector2) -> PackedVector2Array:
-		return points if not points.is_empty() else PackedVector2Array([light.sky_at(foot, box, across)])
+		return points if light.flames or not points.is_empty() else PackedVector2Array([light.sky_at(foot, box, across)])
+
+	func add_point(at: Vector2, strength: float, reach: float) -> void:
+		points.append(at)
+		strengths.append(strength)
+		reaches.append(reach)
+		burns.append(strength)
+
+	## Something burns `strength` strong over `foot`, reaching `reach` px: the light of the place within `same` px, or a new one.
+	func burn(foot: Vector2, strength: float, reach: float, same: float) -> void:
+		var at: int = 0
+		while at < points.size() and points[at].distance_to(foot) > same:
+			at += 1
+		if at == points.size():
+			if at == ShadeLight.MOST:
+				return
+			add_point(foot, 0.0, reach)
+		if strength >= burns[at]:
+			burns[at] = strength
+			reaches[at] = reach
+
+	## Its flames `by` nearer to what they burn at: whether any was on its way.
+	func ease_flames(by: float) -> bool:
+		var moved: bool = false
+		for at in strengths.size():
+			if strengths[at] != burns[at]:
+				strengths[at] = move_toward(strengths[at], burns[at], by)
+				moved = true
+		return moved
+
+	## How strong its light `at` is at a place `off` px from it. (`ShadeRows` and its native twin have the same.)
+	func strength_at(at: int, off: float) -> float:
+		if points.is_empty() or reaches[at] <= 0.0:
+			return 1.0 if points.is_empty() else strengths[at]
+		return strengths[at] * smoothstep(0.0, 1.0, (1.0 - off / reaches[at]) / (1.0 - WHOLE_TO))
+
+	## How much that counts beside its other lights: the nearer the more, and of flames, which are many, the nearest nearly alone.
+	func weight_at(at: int, off: float) -> float:
+		var far: float = maxf(off * off, 1.0)
+		return strength_at(at, off) / (far * far if not points.is_empty() and reaches[at] > 0.0 else far)
 
 
 ## The rooms with a light, by number.
@@ -70,6 +117,9 @@ var upload: TextureUpload = TextureUpload.new()
 var worlds: int = 0
 ## Whether a light here has bodies told apart by number on the web too (`ShadeLight.numbers_on_web`).
 var _numbers_on_web: bool = false
+## Whether a room here has its flames for a light, and whether one was laid since they were looked at (shade_flames.gd).
+var any_flames: bool = false
+var flames_stale: bool = false
 var _packer: PagePacker = PagePacker.new(PAGE_WIDE, 0)
 
 
@@ -77,6 +127,7 @@ var _packer: PagePacker = PagePacker.new(PAGE_WIDE, 0)
 func clear() -> void:
 	worlds += 1
 	_numbers_on_web = false
+	any_flames = false
 	rooms.clear()
 	rows = PackedFloat32Array()
 	page = null
@@ -101,9 +152,13 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	lit.light = room.shade_light
 	lit.box = Rect2(layout.position, PieceShape.extent_of(layout))
 	lit.across = PieceShape.mirror_of(layout) & PieceShape.MIRROR_X != 0
-	for node: Node in _marked(layout, ShadeLight.GROUP):
-		if lit.points.size() < ShadeLight.MOST:
-			lit.points.append(layout.position + _place_in(layout, node as Node2D))
+	if lit.light.flames:
+		any_flames = true
+		flames_stale = true
+	else:
+		for node: Node in _marked(layout, ShadeLight.GROUP):
+			if lit.points.size() < ShadeLight.MOST:
+				lit.add_point(layout.position + _place_in(layout, node as Node2D), 1.0, 0.0)
 	_lay_floor(lit, layout)
 	rooms[number] = lit
 	_numbers_on_web = _numbers_on_web or lit.light.numbers_on_web
@@ -128,19 +183,29 @@ func _write(lit: LitRoom) -> void:
 	var row := PackedFloat32Array([lit.box.position.x, lit.box.position.y, lit.box.end.x, lit.box.end.y, lit.light.long, lit.light.fade])
 	row.append_array([lit.light.colour.r, lit.light.colour.g, lit.light.colour.b, lit.light.colour.a])
 	row.append_array([lit.floor_at.x, lit.floor_at.y, lit.floor_size.x, lit.floor_size.y])
-	# A sky's light that stands somewhere is a point as any other.
-	var lights: PackedVector2Array = lit.points
-	if lights.is_empty() and lit.light.away > 0.0:
-		lights = lit.lights_for(lit.box.get_center())
-	row.append(lights.size())
-	for k in ShadeLight.MOST:
-		var light: Vector2 = lights[k] if k < lights.size() else Vector2.ZERO
-		row.append_array([light.x, light.y])
+	if lit.points.is_empty() and lit.light.away > 0.0 and not lit.light.flames:
+		# A sky's light that stands somewhere is a point as any other.
+		lit.add_point(lit.lights_for(lit.box.get_center())[0], 1.0, 0.0)
+	row.append(0.0)
 	var back: Vector2 = lit.box.get_center().direction_to(lit.light.sky_at(lit.box.get_center(), lit.box, lit.across))
 	row.append_array([back.x, back.y, 0.0])
 	row.append_array([1.0, lit.light.fade] if lit.light.bodies_alike else [BODY_DARK, maxf(lit.light.fade, BODY_FADE)])
 	row.resize(ROW)
 	rows.append_array(row)
+	write_lights(lit)
+
+
+## The point lights of `lit` as they are now, in its row. (Flames that all are out are lights still, not its sky's.)
+func write_lights(lit: LitRoom) -> void:
+	var at: int = lit.index * ROW
+	rows[at + R_LIGHTS] = maxi(lit.points.size(), 1 if lit.light.flames else 0)
+	at += R_POINTS
+	for k in lit.points.size():
+		rows[at] = lit.points[k].x
+		rows[at + 1] = lit.points[k].y
+		rows[at + 2] = lit.strengths[k]
+		rows[at + 3] = lit.reaches[k]
+		at += POINT
 
 
 ## The room's floor drawn on the page.

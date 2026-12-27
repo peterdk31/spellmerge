@@ -9,6 +9,9 @@ extends Resource
 ## - **a point's**: a `Marker2D` of the group GROUP in the room's scene, where it burns (a bank of candles).
 ##   It is mirrored across with the room, never up and down: it stays in the north. With one or more (at most MOST), `way` and `away` are not used, and each
 ##   thing throws a shade away from each, the nearer light's the darker.
+## - **its flames'** (`flames`): each light in the room that burns over a foot (`LightSpot.FOOT`: a prop's lit look, a
+##   fire of its scene), as strong as it burns now and no farther than it shines, so shades turn as candles go out and
+##   are lit. `way`, `away` and the markers are not used; at most MOST places burn.
 ##
 ## What throws one says so itself (`PropStateLook.casts`, or a sprite of the scene in the group
 ## `CastShade.GROUP`). Feel keeps them (gameplay/feel/lit_shades.gd). View only: nothing in the game reads it.
@@ -16,7 +19,7 @@ extends Resource
 ## The group of the markers where a room's point lights burn.
 const GROUP: StringName = &"shade_light"
 ## The most point lights a room has.
-const MOST: int = 4
+const MOST: int = 8
 ## How far off a sky's light stands when it is endlessly far (px).
 const ENDLESS: float = 100000.0
 
@@ -36,6 +39,8 @@ const ENDLESS: float = 100000.0
 ## Whether a sky's light stays where it is however a room is mirrored: one sky over rooms whose baked light and
 ## pictures are never flipped.
 @export var stays: bool = false
+## Whether the room's flames are its lights (above).
+@export var flames: bool = false
 ## Whether a wizard's or foe's shade is as dark as a thing's, all along it (a clear moon); else a little paler, and
 ## paler toward its end.
 @export var bodies_alike: bool = false

@@ -280,12 +280,6 @@ position = Vector2(692, 122)
 position = Vector2(284, 264)
 metadata/mote_source = SubResource("soup_steam")
 
-[node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]
-position = Vector2(250, 176)
-
-[node name="Shade2" type="Marker2D" parent="Decor" groups=["shade_light"]]
-position = Vector2(690, 340)
-
 [node name="Props" type="Node2D" parent="."]
 
 [node name="Plates1" type="Node2D" parent="Props"]

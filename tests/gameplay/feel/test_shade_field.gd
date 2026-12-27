@@ -172,7 +172,7 @@ func test_a_light_says_whether_the_web_tells_bodies_apart() -> void:
 	check(_w.lit.rooms.wants_numbers(true) and _w.lit.rooms.wants_numbers(false), "by default on both")
 	_w.lit.rooms.clear()
 	check(not _w.lit.rooms.wants_numbers(true) and not _w.lit.rooms.wants_numbers(false), "no light: on neither")
-	for path: String in ["castle/castle_shade", "castle/castle_roof/roof_moon", "gardens/gardens_moon"]:
+	for path: String in ["castle/castle_candles", "castle/castle_roof/roof_moon", "gardens/gardens_moon"]:
 		check(not (load("res://content/rooms/%s.tres" % path) as ShadeLight).numbers_on_web, "%s saves them" % path)
 	for path: String in ["crypt/crypt_shades", "graveyard/graveyard_shade"]:
 		check((load("res://content/rooms/%s.tres" % path) as ShadeLight).numbers_on_web, "%s has them" % path)

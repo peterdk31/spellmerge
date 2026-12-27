@@ -76,6 +76,7 @@ const VIEW_MARGIN: float = 16.0
 const OTHERS: PackedFloat64Array = [
 	ActorsScript.ACTORS, ShadeLight.MOST, ShadeLight.ENDLESS, RoomsScript.ROW, RoomsScript.R_LONG, RoomsScript.R_FADE, RoomsScript.R_COLOUR,
 	RoomsScript.R_FLOOR_AT, RoomsScript.R_LIGHTS, RoomsScript.R_POINTS, RoomsScript.R_BACK, RoomsScript.R_SHOWN, RoomsScript.R_BODY_DARK, RoomsScript.R_BODY_FADE,
+	RoomsScript.POINT, RoomsScript.WHOLE_TO,
 ]
 
 ## What is handed over: this frame's rows and cells, and the last frame's (read by `work`).
@@ -120,6 +121,8 @@ var slot_room: PackedInt32Array = PackedInt32Array()
 var slot_longer: PackedFloat32Array = PackedFloat32Array()
 ## How much of each light is gone where it stands (four a slot).
 var slot_under: PackedFloat32Array = PackedFloat32Array()
+## Each body's share of each flame as shown, which follows what it is over UNDER_SECONDS (below 0: not known yet).
+var slot_share: PackedFloat32Array = PackedFloat32Array()
 ## Its tile (x, y, wide, tall: texels; none: 0 wide), the tile's left side off its feet (px), and what of it is
 ## drawn (first and last column, top row counted from the ground).
 var slot_tile: PackedInt32Array = PackedInt32Array()
@@ -166,6 +169,7 @@ func _init() -> void:
 	for column: Variant in [slot_node, slot_live, slot_parts, slot_x, slot_y, slot_radius, slot_strength, slot_come, slot_longer, slot_left, slot_bare, slot_due, slot_draw, needs]:
 		column.resize(BODIES)
 	slot_under.resize(BODIES * ShadeLight.MOST)
+	slot_share.resize(BODIES * ShadeLight.MOST)
 	slot_tile.resize(BODIES * 4)
 	slot_used.resize(BODIES * 3)
 	slot_box.resize(BODIES * 3)
@@ -486,6 +490,18 @@ func _is_in(r: int, x: float, y: float) -> bool:
 	return i + 3 < rooms.size() and x >= rooms[i] and y >= rooms[i + 1] and x < rooms[i + 2] and y < rooms[i + 3]
 
 
+## How strong the point light whose numbers begin at `p` is, `off` px from it (`LitRoom.strength_at`).
+func _strong_at(p: int, off: float) -> float:
+	var reach: float = rooms[p + 3]
+	return rooms[p + 2] * (_smooth((1.0 - off / reach) / (1.0 - RoomsScript.WHOLE_TO)) if reach > 0.0 else 1.0)
+
+
+## What its strength is divided by, `squared` px far: of flames the nearest counts nearly alone (`LitRoom.weight_at`).
+func _far_of(p: int, squared: float) -> float:
+	var far: float = maxf(squared, 1.0)
+	return far * far if rooms[p + 3] > 0.0 else far
+
+
 static func _smooth(t: float) -> float:
 	var c: float = clampf(t, 0.0, 1.0)
 	return c * c * (3.0 - 2.0 * c)
@@ -534,24 +550,34 @@ func _step_body(s: int, delta: float) -> void:
 	var all: float = 0.0
 	if not endless:
 		for k in lights:
-			var dx: float = x - rooms[r + RoomsScript.R_POINTS + k * 2]
-			var dy: float = y - rooms[r + RoomsScript.R_POINTS + k * 2 + 1]
-			all += 1.0 / maxf(dx * dx + dy * dy, 1.0)
+			var p: int = r + RoomsScript.R_POINTS + k * RoomsScript.POINT
+			var dx: float = x - rooms[p]
+			var dy: float = y - rooms[p + 1]
+			all += _strong_at(p, sqrt(dx * dx + dy * dy)) / _far_of(p, dx * dx + dy * dy)
 	for k in lights:
 		var way_x: float = -rooms[r + RoomsScript.R_BACK]
 		var way_y: float = -rooms[r + RoomsScript.R_BACK + 1]
 		var far: float = ShadeLight.ENDLESS
 		var share: float = 1.0
+		var u: int = s * ShadeLight.MOST + k
 		if not endless:
-			var dx: float = x - rooms[r + RoomsScript.R_POINTS + k * 2]
-			var dy: float = y - rooms[r + RoomsScript.R_POINTS + k * 2 + 1]
+			var p: int = r + RoomsScript.R_POINTS + k * RoomsScript.POINT
+			var dx: float = x - rooms[p]
+			var dy: float = y - rooms[p + 1]
 			var off: float = sqrt(dx * dx + dy * dy)
-			share = 1.0 / maxf(dx * dx + dy * dy, 1.0) / all
+			var strong: float = _strong_at(p, off)
+			share = strong / _far_of(p, dx * dx + dy * dy) / all if strong > 0.0 else 0.0
 			way_x = dx / off if off > 0.001 else 0.0
 			way_y = dy / off if off > 0.001 else 1.0
 			far = maxf(off, NEAREST)
-			share *= _smooth((share - FAINT_FROM) / (FAINT_TO - FAINT_FROM))
-		var u: int = s * ShadeLight.MOST + k
+			share *= _smooth((share - FAINT_FROM) / (FAINT_TO - FAINT_FROM)) * strong
+			if rooms[p + 3] > 0.0:
+				# As one of two flames goes out, all of the shade is the other's in no time: it takes some.
+				share = share if slot_share[u] < 0.0 else move_toward(slot_share[u], share, delta / UNDER_SECONDS)
+				slot_share[u] = share
+				if share <= 0.0:
+					slot_under[u] = 0.0
+					continue
 		var gone: float = clampf(_darkest_was(x, y + 1.0, high * ASKED_AT, id + 1, way_x, way_y) / maxf(share, 0.01), 0.0, 1.0)
 		slot_under[u] = move_toward(slot_under[u], gone, delta / UNDER_SECONDS)
 		var dark: float = share * shown * rooms[r + RoomsScript.R_BODY_DARK] * (1.0 - slot_under[u])

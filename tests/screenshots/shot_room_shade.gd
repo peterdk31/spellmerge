@@ -3,10 +3,12 @@ extends "res://tests/screenshots/shot_spell_light.gd"
 ## words, and `--walk=x,y` (wizard 0 walks that way), `--turn=<frame>` (and back from there on), `--close=2` (that many
 ## times larger, round wizard 0, or `--round=x,y` from where it came in), `--tell=1` (how many shades there are, and the
 ## draw calls), `--cost=240` (what so many frames cost the main thread, no pictures),
-## `--numbers=0` (so many sprites carry their body's number), `--effects=1` (`EffectsSetting`), `--lit=1` (what a won room lights is lit). It films an
+## `--numbers=0` (so many sprites carry their body's number), `--effects=1` (`EffectsSetting`), `--lit=1` (what a won room lights is lit), `--candle=x,y,out,on` (all is lit,
+## but the candle nearest that place from wizard 0 goes out at the one frame and is lit at the other). It films an
 ## older game too: nothing of the shades is named by script.
 
 var _from: Vector2 = Vector2.INF
+var _candle: Actor = null
 
 
 func _start(players: int) -> bool:
@@ -18,12 +20,24 @@ func _start(players: int) -> bool:
 	if _args.has("effects"):
 		root.get_node("Feel").call("set_effects_mode", int(_args["effects"]))
 	var started: bool = await super(players)
-	if _args.has("lit"):
+	if _args.has("lit") or _args.has("candle"):
 		for node: Node in root.find_children("*", "", true, false):
 			var prop := node as Actor
 			if prop != null and prop.prop != null and prop.state_triggers != null and prop.state_triggers.states != null and prop.state_triggers.states.on_cleared != &"":
 				prop.state_triggers.enter(prop.state_triggers.states.on_cleared)
+	_candle = null
+	if _args.has("candle"):
+		var at: Vector2 = (_flow.call("get_wizard", 0) as Node2D).global_position + Vector2(_part("candle", 0), _part("candle", 1))
+		for node: Node in root.find_children("*", "", true, false):
+			var prop := node as Actor
+			if prop != null and prop.prop != null and prop.state_triggers != null and prop.state_triggers.states != null and prop.state_triggers.states.on_cleared != &"":
+				if _candle == null or prop.global_position.distance_to(at) < _candle.global_position.distance_to(at):
+					_candle = prop
 	return started
+
+
+func _part(word: String, at: int) -> float:
+	return float(_args[word].get_slice(",", at))
 
 
 ## What a frame costs the main thread, without the simulation and the drawing: every `_process`, and what is done just
@@ -78,6 +92,11 @@ func _say(what: String, times: PackedFloat64Array) -> void:
 
 
 func _play(frames: int, players: int, fight: bool) -> void:
+	if _candle != null and frames == 1:
+		if _frame == int(_part("candle", 2)):
+			_candle.state_triggers.enter(&"snuffed")
+		elif _frame == int(_part("candle", 3)):
+			_candle.state_triggers.enter(&"lit")
 	if not _args.has("walk"):
 		await super(frames, players, fight)
 		return

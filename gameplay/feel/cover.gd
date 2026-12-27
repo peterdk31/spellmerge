@@ -61,6 +61,7 @@ const NearBodiesScript := preload("res://gameplay/feel/near_bodies.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 const CoverMotesScript := preload("res://gameplay/feel/cover_motes.gd")
 const CoverFlatScript := preload("res://gameplay/feel/cover_flat.gd")
+const CoverRingsScript := preload("res://gameplay/feel/cover_rings.gd")
 const CoverLightsScript := preload("res://gameplay/feel/cover_lights.gd")
 const MotesScript := preload("res://gameplay/feel/mote.gd")
 const RampTableScript := preload("res://gameplay/feel/ramp_table.gd")
@@ -697,7 +698,29 @@ func _draw_frame(now: float, pool: MotesScript, view: Rect2, stirs_version: int,
 	if not is_visible_in_tree():
 		_held = true
 		return
+	_ring_steps(now)
 	_hand_batches()
+
+
+## The steps of the bodies found that walk in this room's water, as rings on it (`cover_rings.gd`).
+func _ring_steps(now: float) -> void:
+	for flat in _flats:
+		var rings: CoverRingsScript = flat.rings_wanted() if flat != null else null
+		if rings == null:
+			continue
+		for body in _near_count:
+			var at: Vector2 = _near_at[body]
+			if lies_at(at):
+				rings.walk(body, at, water_at(at), now)
+
+
+## A shot's end or a blast `radius` wide touched the floor at `at`: a ring where this room's water lies there.
+func ring_at(at: Vector2, radius: float) -> void:
+	if not is_visible_in_tree() or not water_at(at):
+		return
+	var rings: CoverRingsScript = _flats[layout.cells[layout.cell_of(at)] - 1].rings_wanted()
+	if rings != null:
+		rings.touch(at, radius, _now)
 
 
 ## The bodies found (`_near_at`) into the array handed over next, when they differ from the last.

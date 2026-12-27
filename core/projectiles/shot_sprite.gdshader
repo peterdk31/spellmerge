@@ -11,6 +11,7 @@ render_mode blend_premul_alpha;
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_sprite.gdshaderinc"
 #include "res://core/display/time_drain.gdshaderinc"
+#include "res://core/display/body_shade.gdshaderinc"
 
 // The colour the warm pixels take (alpha above 0 turns it on; alpha 0 keeps the sprite's own colours:
 // a staff's body glowing with its animation, gameplay/player/staff_look.gd).
@@ -30,11 +31,16 @@ uniform float sprite_glow = 0.0;
 uniform vec4 glow_color = vec4(0.0);
 // 1 on a body whose time may stand still (gameplay/feel/stopped_time_look.gd): it is drained with the rest.
 uniform float stands = 0.0;
+// 1 on a body's own sprite: the room's long shades lie on it (body_shade.gdshaderinc).
+uniform float in_room = 0.0;
 
 varying flat vec4 body;
 varying flat vec3 core;
 
 void vertex() {
+	if (in_room > 0.5) {
+		BODY_SHADE_VERTEX(0)
+	}
 	body = COLOR * body_tint;
 	core = core_override.a > 0.0 ? core_override.rgb : vec3(1.0);
 }
@@ -45,6 +51,9 @@ void fragment() {
 		COLOR = shot_sprite_glow(SHOT_SPRITE_NEAR(TEXTURE, UV, TEXTURE_PIXEL_SIZE), body, dissolve, dissolve_color.rgb, sprite_glow, glow_color, glow_strength);
 	} else {
 		COLOR = pixel;
+		if (in_room > 0.5) {
+			COLOR.rgb *= body_shaded_at(shade_world, shade_stands);
+		}
 	}
 	if (stands > 0.5) {
 		COLOR.rgb = drained(COLOR.rgb);

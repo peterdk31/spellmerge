@@ -17,6 +17,7 @@ render_mode blend_premul_alpha;
 // StaffHammer.kept, the end the swing brings down) kept where it struck, and a lip spreads round that end; then it springs back. Blending is premultiplied: its pixels are
 // opaque, its light added. Warmed as a rect (RECT) before the first room.
 
+#include "res://core/display/body_shade.gdshaderinc"
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 
 // How far the head has turned into the hammer's (0 the staff, 1 the hammer), how big it is, the way
@@ -49,6 +50,7 @@ varying vec2 local;
 varying flat float fade;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	local = VERTEX;
 	fade = COLOR.a;
 }
@@ -56,4 +58,6 @@ void vertex() {
 void fragment() {
 	// Premultiplied: faded as a whole.
 	COLOR = staff_morph_weapon(staff_hammer_colour(local, hammer_size, hammer_squash, hammer_dir, hammer_down, hammer_reach, glow_color.rgb, hammer_glow, glow_strength, hammer_infusions[0], hammer_infusions[1], hammer_infusions[2], hammer_infusions[3], hammer_infusion_count), local, hammer) * fade;
+	// The room's long shades on it, as on the body that holds it.
+	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

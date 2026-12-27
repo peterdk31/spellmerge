@@ -8,7 +8,7 @@ shader_type canvas_item;
 #include "res://gameplay/feel/lit_body.gdshaderinc"
 
 void vertex() {
-	LIT_BODY_VERTEX
+	LIT_BODY_VERTEX(0)
 }
 
 void fragment() {

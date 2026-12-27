@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The benchmark measures the way into a run too
+
+At its end the shipped benchmark now goes from the hub into a run once, as a player does, and says under the table how long the picture stood still behind the loading screen, how long the loading took and the worst frame after it (`bench/load_watch.gd`).
+
 ## 2026-12-27: The web's picture no longer stands still as a run starts
 
 What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 488 ticks (four seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).

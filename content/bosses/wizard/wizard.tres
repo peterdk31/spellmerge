@@ -22,6 +22,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_blade"
 damage_mult = 3.8
 
 [sub_resource type="Resource" id="Cards_blade"]
@@ -40,6 +41,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_hammer"
 damage_mult = 3.8
 
 [sub_resource type="Resource" id="Cards_hammer"]
@@ -58,6 +60,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_blade"
 damage_mult = 5.0
 
 [sub_resource type="Resource" id="Cards_blade2"]
@@ -76,6 +79,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_hammer"
 damage_mult = 4.8
 
 [sub_resource type="Resource" id="Cards_hammer3"]
@@ -94,6 +98,7 @@ cooldown = 1.2
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.2
 damage_mult = 5.5
 
@@ -113,6 +118,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_needle"
 damage_mult = 4.0
 
 [sub_resource type="Resource" id="Cards_needle3"]
@@ -131,6 +137,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 damage_mult = 5.0
 
 [sub_resource type="Resource" id="Cards_seals3"]
@@ -149,6 +156,7 @@ cooldown = 1.2
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.13
 damage_mult = 2.7
 
@@ -168,6 +176,7 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.11
 pours = true
 damage_mult = 1.9
@@ -188,6 +197,7 @@ cooldown = 1.2
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.2
 damage_mult = 4.6
 
@@ -207,6 +217,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_needle"
 damage_mult = 3.75
 
 [sub_resource type="Resource" id="Cards_needle"]
@@ -225,6 +236,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 damage_mult = 4.4
 
 [sub_resource type="Resource" id="Cards_seals"]
@@ -243,6 +255,7 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_scythe"
 pours = true
 damage_mult = 3.6
 
@@ -262,6 +275,7 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = -0.05
 pours = true
 damage_mult = 3.2
@@ -282,6 +296,7 @@ cooldown = 2.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.13
 damage_mult = 3.2
 
@@ -301,6 +316,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_scythe"
 damage_mult = 4.6
 
 [sub_resource type="Resource" id="Cards_scythe"]
@@ -319,6 +335,7 @@ cooldown = 3.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_points"
 damage_mult = 3.6
 
 [sub_resource type="Resource" id="Cards_quick"]
@@ -337,6 +354,7 @@ cooldown = 3.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_points"
 damage_mult = 3.6
 
 [sub_resource type="Resource" id="Cards_quick_b"]
@@ -355,6 +373,7 @@ cooldown = 3.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_points"
 damage_mult = 3.6
 
 [sub_resource type="Resource" id="Cards_quick_c"]
@@ -373,6 +392,7 @@ cooldown = 0.5
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_points"
 damage_mult = 1.75
 
 [sub_resource type="Resource" id="Cards_pull"]
@@ -391,6 +411,7 @@ cooldown = 0.0
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.04
 pours = true
 damage_mult = 3.8
@@ -411,6 +432,7 @@ cooldown = 1.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.17
 damage_mult = 5.5
 
@@ -430,6 +452,7 @@ cooldown = 2.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.13
 damage_mult = 3.8
 
@@ -449,6 +472,7 @@ cooldown = 2.8
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
+wind_cue = &"wizard_plants"
 ring_turn = 0.11
 damage_mult = 3.8
 

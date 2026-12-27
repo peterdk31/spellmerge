@@ -1,0 +1,18 @@
+shader_type canvas_item;
+render_mode unshaded;
+// The Favourite in the wizard's hand (gameplay/actor/staff_bearer.gd): a little darker than it was, so the eye finds
+// him first, and lit where the light in it is: gathering in its curl, then a band that runs down its shaft to its foot.
+uniform vec4 held : source_color = vec4(0.86, 0.82, 0.93, 1.0);
+uniform vec4 glow : source_color = vec4(0.80, 0.62, 1.0, 1.0);
+// x how strong it is (0 to 1), y where (0 its head, 1 its foot).
+uniform vec2 light = vec2(0.0);
+const float HEAD = 0.2;
+const float FOOT = 0.95;
+void fragment() {
+	vec4 art = texture(TEXTURE, UV);
+	float off = abs(UV.y - mix(HEAD, FOOT, light.y)) / mix(0.24, 0.10, clamp(light.y * 3.0, 0.0, 1.0));
+	// In steps, as all of him is.
+	float lit = floor(clamp(1.0 - off, 0.0, 1.0) * light.x * 5.0 + 0.5) / 5.0;
+	float lum = dot(art.rgb, vec3(0.3, 0.59, 0.11));
+	COLOR = vec4(mix(art.rgb * held.rgb, glow.rgb * (0.55 + 0.75 * lum), lit * 0.75), art.a) * COLOR;
+}

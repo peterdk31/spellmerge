@@ -319,7 +319,7 @@ func _light_floor(body: BodyPose, delta: float) -> void:
 		for shade: ShaderMaterial in [_floor_shade, _rim_shade]:
 			shade.set_shader_parameter(&"way", body.aim.angle())
 			shade.set_shader_parameter(&"half_arc", deg_to_rad(one.hurts_arc) * 0.5)
-			shade.set_shader_parameter(&"lands", one.hurts)
+			shade.set_shader_parameter(&"lands", one.hurts - Vector2.ONE * body.lands_short)
 	else:
 		_floor_shown.x = move_toward(_floor_shown.x, 0.0, FLOOR_GOES * delta)
 	_floor.visible = _floor_shown.x > 0.0
@@ -443,6 +443,7 @@ func _blow(one: BearerGesture, body: BodyPose, into: float) -> void:
 		light_at = 1.0
 		return
 	var way: Vector2 = body.aim if body.acted > 0.0 else body.strikes_way
+	var reach: float = one.reach - body.lands_short
 	if way.is_zero_approx():
 		way = body.aim
 	var to: Vector4
@@ -450,15 +451,15 @@ func _blow(one: BearerGesture, body: BodyPose, into: float) -> void:
 	match one.how:
 		BearerGesture.How.FOOT:
 			# Its foot before it: the hand goes up the shaft, and the staff is turned over.
-			to = struck_at(way, one.reach)
+			to = struck_at(way, reach)
 			var along: Vector2 = Vector2.UP.rotated(to.z)
 			slides = 30.0
-			var held: Vector2 = CHEST + (FEET + way * one.reach - along * (foot_far + slides) - CHEST).limit_length(ARM * 1.3)
+			var held: Vector2 = CHEST + (FEET + way * reach - along * (foot_far + slides) - CHEST).limit_length(ARM * 1.3)
 			to = Vector4(held.x, held.y, to.z + PI, 1.0)
 		_:
 			if one.swings and body.swing.has_staff():
 				way = Vector2.UP.rotated(deg_to_rad(body.swing.staff))
-			to = struck_at(way, one.reach)
+			to = struck_at(way, reach)
 	var at := Vector2(to.x, to.y)
 	if into >= 1.0 or not _blows:
 		_keep(_now_held)

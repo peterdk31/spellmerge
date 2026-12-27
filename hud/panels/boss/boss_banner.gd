@@ -4,7 +4,7 @@ extends VBoxContainer
 ## the upper middle of the view for a few seconds, fading in and out; where a boss is drawn there
 ## (`boss_drawn`), in the lower middle, so its words never lie across its face; should it move there while
 ## they show, they fade over to the clearer place. It stops nothing and takes no
-## input; nobody waits for it, and it waits while the game is paused (the panels do not step it).
+## input; nobody waits for it, it goes as soon as its boss winds up its first cast (its words never lie over a blow), and it waits while the game is paused (the panels do not step it).
 ## A second boss shown meanwhile takes its place; the panels clear it with the rest (`clear`). Its sound is the `boss_intro` cue, Feel's.
 ##
 ## A boss with an intro (`boss_shown`'s `has_intro`, docs/milestones/boss-intro.md, rule 5) has the
@@ -16,6 +16,7 @@ extends VBoxContainer
 ##     banner.step(delta)    # called every frame by the HUD
 
 const EventsScript := preload("res://core/events/events.gd")
+const ActorsScript := preload("res://core/actors/actors.gd")
 
 const NAME_SIZE: int = 16
 const LORE_SIZE: int = 8
@@ -32,11 +33,16 @@ const WORDS: Rect2 = Rect2(0.24, -0.01, 0.52, 0.13)
 ## How fast it fades over to its other place (shares a second), and how much less of its words a boss must cover there.
 const FADES_OVER: float = 6.0
 const CLEARER: float = 0.5
+## Seconds it takes to go once its boss attacks: less than any boss's first wind-up.
+const GIVES_WAY: float = 0.35
 
 var _name: Label = null
 var _lore: Label = null
 ## Seconds since it began showing; negative while it shows nothing.
 var _time: float = -1.0
+## Whose name it shows, and how far it has given way to its attack (0 to 1; it began: above 0).
+var _actor: int = ActorsScript.NONE
+var _gave_way: float = 0.0
 ## The bosses with an intro kept back, by actor id: [name, lore].
 var _kept: Dictionary = {}
 ## How much of it is seen in the place it stands in: none as it goes over to the other.
@@ -92,10 +98,17 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.boss_shown, show_boss)
 		ViewLater.hear(events.boss_hidden, forget)
 		ViewLater.hear(events.boss_drawn, _on_boss_drawn)
+		ViewLater.hear(events.cast_winding, _on_cast_winding)
 
 
 func _on_boss_drawn(actor: int, box: Rect2) -> void:
 	_drawn[actor] = box
+
+
+## Its boss winds up a cast: it gives way.
+func _on_cast_winding(caster: int, _staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, _tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array) -> void:
+	if is_showing() and caster == _actor and _gave_way == 0.0:
+		_gave_way = 0.001
 
 
 ## Show the banner of the boss that entered play (`boss_shown`); one with an intro is kept back.
@@ -103,7 +116,7 @@ func show_boss(actor: int, boss_name: String, lore: String, _marks: PackedFloat3
 	if has_intro:
 		_kept[actor] = [boss_name, lore]
 		return
-	_show(boss_name, lore)
+	_show(actor, boss_name, lore)
 
 
 ## The boss `actor` kept back is released: its banner shows only when no intro `played`.
@@ -111,7 +124,7 @@ func release(actor: int, played: bool) -> void:
 	var row: Array = _kept.get(actor, []) as Array
 	_kept.erase(actor)
 	if not played and row.size() == 2:
-		_show(row[0] as String, row[1] as String)
+		_show(actor, row[0] as String, row[1] as String)
 
 
 ## The boss `actor` left play (`boss_hidden`): nothing kept back of it shows.
@@ -120,7 +133,9 @@ func forget(actor: int) -> void:
 	_drawn.erase(actor)
 
 
-func _show(boss_name: String, lore: String) -> void:
+func _show(actor: int, boss_name: String, lore: String) -> void:
+	_actor = actor
+	_gave_way = 0.0
 	_name.text = boss_name
 	_lore.text = lore
 	_lore.visible = lore != ""
@@ -141,8 +156,10 @@ func step(delta: float) -> void:
 		_stand(not _low)
 		goes = false
 	_seen = move_toward(_seen, 0.0 if goes else 1.0, delta * FADES_OVER)
-	modulate.a = alpha_at(_time) * _seen
-	if _time >= FADE_IN + HOLD + FADE_OUT:
+	if _gave_way > 0.0:
+		_gave_way = move_toward(_gave_way, 1.0, delta / GIVES_WAY)
+	modulate.a = alpha_at(_time) * _seen * (1.0 - _gave_way)
+	if _gave_way >= 1.0 or _time >= FADE_IN + HOLD + FADE_OUT:
 		_hide()
 
 

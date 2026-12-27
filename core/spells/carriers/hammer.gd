@@ -19,6 +19,9 @@ extends Carrier
 const FACE_HALF: float = 5.5
 ## The seconds of a blow's burst nobody has the time to step out of (`_burst`).
 const BURST_HEED: float = 0.5
+## How far short of a wall it comes down (pixels): a point on a wall's face may count as in the wall, which hides
+## everybody from it.
+const WALL_GAP: float = 1.0
 
 ## State as who they point at: other bodies, never entered (core/sim/README.md).
 const REFS: Array[StringName] = [&"_sl_source", &"_sl_struck"]
@@ -186,7 +189,7 @@ func _slam_step(at: int, delta: float) -> void:
 		_slam_follow(at)
 		if _sl_on[at] == 0 or _sl_age[at] < _sl_wind[at]:
 			return
-		var impact: Vector2 = kit.projectiles.grid().clip_to_walls(_sl_origin[at], _sl_origin[at] + _sl_dir[at] * spell.ray_length)
+		var impact: Vector2 = lands_at(kit.projectiles.grid(), _sl_origin[at], _sl_dir[at], spell.ray_length)
 		_sl_impact[at] = impact
 		if SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]) == _sl_actor[at]:
 			poses.land_at(tag, impact - _sl_origin[at], _sl_dir[at])
@@ -204,6 +207,14 @@ func _slam_step(at: int, delta: float) -> void:
 	_slam_cast(at, reach)
 	if into >= life and _sl_on[at] != 0 and _sl_spell[at] == spell and _sl_tag[at] == tag:
 		_end_slam(at, true)
+
+
+## Where a slam `reach` long along `way` (a unit vector) from the hand at `from` comes down: there, or just short of the
+## first wall (`WALL_GAP`), so it strikes who stands against that wall. What warns of a slam asks this too.
+static func lands_at(grid: RoomGrid, from: Vector2, way: Vector2, reach: float) -> Vector2:
+	var to: Vector2 = from + way * reach
+	var clipped: Vector2 = grid.clip_to_walls(from, to)
+	return to if clipped == to else clipped - way * minf(WALL_GAP, from.distance_to(clipped))
 
 
 ## Puts slam `at` where its caster holds it now, until it strikes (as `_swing_follow`).
@@ -366,7 +377,7 @@ func add_stand_ins(view: StandInView) -> void:
 		var hand: Vector2 = _sl_origin[at]
 		var impact: Vector2 = _sl_impact[at]
 		if not impact.is_finite():
-			impact = kit.projectiles.grid().clip_to_walls(hand, hand + _sl_dir[at] * spell.ray_length)
+			impact = lands_at(kit.projectiles.grid(), hand, _sl_dir[at], spell.ray_length)
 		var side: int = StaffPoses.up_side(_sl_dir[at])
 		if Carrier.stood_in(_sl_caster[at], _sl_actor[at]):
 			view.fill(view.add(_sl_born[at]), poses, spell, _sl_age[at], _sl_wind[at], _sl_dir[at], side, _sl_actor[at], hand, impact - hand, SpellRuntime.body_of(_sl_caster[at], _sl_actor[at]))

@@ -122,6 +122,7 @@ func test_the_light_on_the_floor_is_where_it_hurts() -> void:
 				least = spell.ray_length - head
 				most = spell.ray_length + head
 			check(absf(one.hurts.x - least) < 1.0 and absf(one.hurts.y - most) < 1.0, "%s: %s, and it hurts from %.1f to %.1f" % [one.cue, one.hurts, least, most])
+			check(absf(one.stops_at_walls - (spell.ray_length if spell.arc <= 0.0 else 0.0)) < 0.1, "%s: one on a spot lands short of a wall, and so does its light" % one.cue)
 			check_equal(one.hurts_arc, spell.arc, "%s: as wide as it goes" % one.cue)
 	check(seen >= 5, "the blade, the hammer and the scythe, in every phase that has them")
 
@@ -148,6 +149,24 @@ func test_the_floor_is_lit_until_the_blow_and_then_goes_out() -> void:
 	for tick in 12:
 		_show(WIZARD.burial, float(tick) * STEP)
 	check(not floor_light.visible, "out where he dies in the middle of one")
+
+
+## Where a wall is in its way the blow lands nearer (`CarrierHammer.lands_at`), and so do the light and the staff.
+func test_the_light_and_the_staff_land_short_with_the_blow() -> void:
+	_show(null, 0.0)
+	var blow := BearerGesture.new()
+	blow.hurts = Vector2(65.0, 99.0)
+	blow.reach = 82.0
+	blow.blow = 0.2
+	_pose.acting = blow
+	_pose.aim = Vector2.RIGHT
+	_pose.acted = 1.0
+	_pose.lands_short = 30.0
+	_show(null, 0.0)
+	for called: String in ["Floor", "Rim"]:
+		check_equal(((_bearer.get_node(called) as Sprite2D).material as ShaderMaterial).get_shader_parameter(&"lands"), Vector2(35.0, 69.0), "%s: nearer by as much" % called)
+	var held: Vector4 = StaffBearer.struck_at(Vector2.RIGHT, 52.0)
+	check(_bearer.hand.distance_to(Vector2(held.x, held.y)) < 1.0, "and so is the staff: %s" % _bearer.hand)
 
 
 ## His robe opens a step with each phase, so each says so.

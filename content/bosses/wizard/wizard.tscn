@@ -55,6 +55,7 @@ script = ExtResource("gesture")
 cue = &"wizard_hammer"
 how = 0
 reach = 82
+stops_at_walls = 81.92
 hurts = Vector2(65, 99)
 hurts_arc = 0.0
 wound_hand = Vector2(-10, -40)

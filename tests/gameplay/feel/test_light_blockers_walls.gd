@@ -65,3 +65,53 @@ func test_a_biome_hands_its_walls_over_quickly() -> void:
 		check(not blockers.walls.is_empty(), "the walls are worked out"), WallClock.gdscript_reference, RUNS)
 	print("LIGHT WALLS %d pieces handed over: %.2f GDScript references (%.1f ms, a reference %.1f ms)" % [BIOME_PIECES, timed.multiple, timed.work_usec / 1000.0, timed.reference_usec / 1000.0])
 	check(timed.multiple <= USUAL * SLACK, "a biome's walls handed over in %.2f GDScript references, within %.2f" % [timed.multiple, USUAL * SLACK])
+
+
+## The standing walls as they were found before (2026-12-26): every wall asked of every other.
+static func _asked_of_all(rects: Array[Rect2]) -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	if rects.is_empty():
+		return found
+	var room: Rect2 = rects[0]
+	for rect in rects:
+		room = room.merge(rect)
+	var join: float = LightBlockersScript.JOIN
+	var edge := PackedByteArray()
+	edge.resize(rects.size())
+	var reach: Array[int] = []
+	for i in rects.size():
+		if not room.grow(-join).encloses(rects[i]) or rects[i].position.x <= room.position.x + join or rects[i].position.y <= room.position.y + join or rects[i].end.x >= room.end.x - join or rects[i].end.y >= room.end.y - join:
+			edge[i] = 1
+			reach.append(i)
+	while not reach.is_empty():
+		var near: Rect2 = rects[reach.pop_back()].grow(join)
+		for j in rects.size():
+			if edge[j] == 0 and near.intersects(rects[j]):
+				edge[j] = 1
+				reach.append(j)
+	for i in rects.size():
+		if edge[i] == 0:
+			found.append(rects[i])
+	return found
+
+
+## Walls thrown on a grid and off it, so many touch, some within JOIN and some just past it, over several
+## of the squares they are asked by.
+func test_the_standing_walls_are_those_of_asking_every_wall() -> void:
+	var dice := RandomNumberGenerator.new()
+	var stood: int = 0
+	var joined: int = 0
+	for round_at in 40:
+		dice.seed = round_at
+		var walls: Array[Rect2] = []
+		var side: float = dice.randf_range(300.0, 5000.0)
+		for k in dice.randi_range(1, 260):
+			var at := Vector2(dice.randf_range(-side, side), dice.randf_range(-side, side))
+			if k % 3 != 0:
+				at = at.snapped(Vector2(32.0, 32.0)) + Vector2(dice.randi_range(0, 2) * 0.4, 0.0)
+			walls.append(Rect2(at, Vector2(32.0 * dice.randi_range(1, 30), 32.0) if k % 2 == 0 else Vector2(32.0, 32.0 * dice.randi_range(1, 30))))
+		var want: Array[Rect2] = _asked_of_all(walls)
+		check_equal(LightBlockersScript.standing(walls), want, "round %d: %d walls" % [round_at, walls.size()])
+		stood += want.size()
+		joined += walls.size() - want.size()
+	check(stood > 100 and joined > 100, "both kinds met: %d stand, %d joined to the edge" % [stood, joined])

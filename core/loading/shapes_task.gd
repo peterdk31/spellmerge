@@ -1,8 +1,7 @@
 extends "res://core/loading/load_task.gd"
 ## The templates' shapes of a run (`Registry.shape_of`) read behind the loading screen, ROOMS_A_UNIT a
-## frame: each builds its room's scene once a session. Without it the first run's are read as the party
-## departs, in the one tick that hears of it (gameplay/run/run.gd, `run_foreseen`), and the rise begins
-## with a hitch.
+## frame: each builds its room's scene once a session. Without it the first run's are read in the one
+## tick that hears which run comes (gameplay/run/run.gd, `run_foreseen`: as the hub stands), a hitch.
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const ROOMS_A_UNIT: int = 6

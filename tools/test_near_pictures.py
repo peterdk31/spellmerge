@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from near_pictures import NEAR, ROOT, held, off_the_pages, rewritten, resized, scenes
+from near_pictures import NEAR, REGION, ROOT, held, off_the_pages, rewritten, resized, scenes
 
 NODE = '[gd_scene format=3]\n\n[ext_resource type="Texture2D" path="res://%s" id="big"]\n\n[node name="A" type="Sprite2D"]\ntexture = ExtResource("big")\n%s'
 BIG = "content/rooms/castle/lying/dial@2x.png"
@@ -32,7 +32,9 @@ class NearPictures(unittest.TestCase):
     def test_every_near_picture_is_its_files_size(self) -> None:
         for scene in scenes(ROOT):
             text = scene.read_text()
-            self.assertEqual(text.count('ExtResource("near_picture")'), len(NEAR.findall(text)), f"{scene.relative_to(ROOT)}: a near picture without its path and region")
+            near = [found[0] for found in NEAR.finditer(text)]
+            self.assertEqual(text.count('ExtResource("near_picture")'), len(near), f"{scene.relative_to(ROOT)}: a near picture without its path")
+            self.assertTrue(all(REGION.search(block) for block in near), f"{scene.relative_to(ROOT)}: a near picture without its region")
             self.assertEqual(resized(text, ROOT), text, f"{scene.relative_to(ROOT)}: python3 tools/near_pictures.py")
 
     def test_one_drawn_again_at_another_size_is_mended(self) -> None:
@@ -41,6 +43,10 @@ class NearPictures(unittest.TestCase):
         old = re.sub(r"region = Rect2\([^)]*\)", "region = Rect2(0, 0, 8, 8)", new)
         self.assertNotEqual(old, new)
         self.assertEqual(rewritten(old, ROOT, off), new)
+        # As the editor saves it: the region first.
+        saved = re.sub(r"(script = [^\n]*\npath = [^\n]*\n)(region = [^\n]*\n)", r"\2\1", new)
+        self.assertNotEqual(saved, new)
+        self.assertEqual(rewritten(saved.replace("Rect2(0, 0, ", "Rect2(0, 0, 1"), ROOT, off), saved)
 
     def test_one_anything_but_a_sprite_shows_is_left(self) -> None:
         off = off_the_pages(ROOT)

@@ -22,7 +22,9 @@ LEAST = 250_000
 WIDEST, MOST = 1024, 512
 SCRIPT_AT = re.compile(r'^\[ext_resource [^\n]*path="res://core/base/near_picture\.gd" id="([^"]+)"\]', re.M)
 SCRIPT = '[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]'
-NEAR = re.compile(r'(^script = ExtResource\("near_picture"\)\npath = "res://([^"]+)"\n)region = Rect2\([^)]*\)', re.M)
+# A near picture in a scene, whatever the order of its lines (the editor writes the region first).
+NEAR = re.compile(r'^\[sub_resource type="AtlasTexture" [^\n]*\n(?=(?:[^\n]+\n)*?path = "res://([^"\n]+)")(?:[^\n]+\n)+', re.M)
+REGION = re.compile(r"^region = Rect2\([^)]*\)$", re.M)
 TEXTURE = re.compile(r'^\[ext_resource type="Texture2D"[^\n]*?path="res://([^"]+\.png)" id="([^"]+)"\]\n', re.M)
 
 
@@ -81,8 +83,8 @@ def repeats(node: str, at: str, wide: int, tall: int) -> bool:
 def resized(text: str, root: Path) -> str:
     """`text` with each near picture's region the size of its file (one drawn again may have another)."""
     def right(found: re.Match[str]) -> str:
-        wide, tall = size_of(root / found[2])
-        return f"{found[1]}region = Rect2(0, 0, {wide}, {tall})"
+        wide, tall = size_of(root / found[1])
+        return REGION.sub(f"region = Rect2(0, 0, {wide}, {tall})", found[0])
     return NEAR.sub(right, text)
 
 

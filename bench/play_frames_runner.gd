@@ -244,10 +244,8 @@ static func play_rows() -> Array[Dictionary]:
 	# The Favourite's last phase, in the wizard's room.
 	out.append(_boss_row("4p king web", &"king_trial", 1))
 	# The wizard himself, in the king's place at once: his night, and Everyone at the end of it.
-	for part: Array in [["4p wizard night web", 3], ["4p wizard everyone web", 4]]:
-		var wizard: Dictionary = _boss_row(part[0], &"wizard_trial", part[1])
-		wizard["first_foe"] = &"wizard"
-		out.append(wizard)
+	out.append(_wizard_row("4p wizard night web", 3))
+	out.append(_wizard_row("4p wizard everyone web", 4))
 	var hub: Dictionary = _row("1p hub web", 1, 0, true, "together", SplitScreenSetting.DYNAMIC, ProjectileManagerScript.DEFAULT_CAP_WEB, MoteCap.DEFAULT_WEB)
 	hub["hub"] = true
 	out.append(hub)
@@ -260,6 +258,13 @@ static func _boss_row(label: String, run: StringName, phase: int) -> Dictionary:
 	out["run"] = run
 	out["room"] = "start"
 	out["boss_phase"] = phase
+	return out
+
+
+## Four at the wizard himself, held in phase `phase` of his data.
+static func _wizard_row(label: String, phase: int) -> Dictionary:
+	var out: Dictionary = _boss_row(label, &"wizard_trial", phase)
+	out["first_foe"] = &"wizard"
 	return out
 
 

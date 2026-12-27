@@ -71,12 +71,12 @@ func copied() -> ChamberRules:
 
 ## Leaves out each line of the kind table whose chest cannot make LEAST_OFFERS different offers from
 ## what `pool`, the run's, holds: a fresh save has no trigger card yet, so no door promises triggers. Its
-## boss's line and the kinds with no chest stay. Changes the level itself: call it on a copy
+## boss's line, those of kinds with a row of their own (they say who stands there) and the kinds with no chest stay. Changes the level itself: call it on a copy
 ## (`RunDefinition.for_pool`).
 func leave_out_thin(content: RunContent, pool: ContentPool) -> void:
 	var kept: Array[KindRule] = []
 	for line: KindRule in rules.kinds:
-		if line == null or line.stands_deepest() or not _is_thin(content.kind(line.kind), content, pool):
+		if line == null or line.stands_deepest() or has_own_row(line.kind) or not _is_thin(content.kind(line.kind), content, pool):
 			kept.append(line)
 	rules.kinds = kept
 

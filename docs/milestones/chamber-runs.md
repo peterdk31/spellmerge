@@ -41,7 +41,7 @@ Read again against the game as it is now. The design holds; these are the change
    - **A kind's templates:** the chamber generator's lookup first turns a kind into the kind it is hosted as (`RoomKind.hosted_as`), then asks `MapRules.rooms_from` as it is. `rooms_from` itself does not change.
    - **The rule `run`:** 0 is "the run Flow plays by default" (`run_id_to_play`, the world run), n the registry's nth run by id counted from 1. So the default, the tests and the bench keep their run.
    - **Where a wizard votes:** a zone on the floor just inside the door's lip, not the mouth's rectangle, which lies outside the slab.
-   - **The cage:** the Wright's stands in the first level's boss room, every other folk's in the last level's.
+   - **The cage:** the Wright's stands in the first level's boss room, every other folk's in the last level's that cages (the gardens', since the castle came after them).
    - **Changes to a run's rules** (unlocks, pacts, `RunDefinition.copied`) reach each level's `MapRules` as they reach a world's.
    - **Elites' staffs** are counted by the row within the level, as a biome's are by its depth.
    - **The hub's switch is merged only once a chamber run can be played** (after CH1d).

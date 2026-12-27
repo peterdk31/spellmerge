@@ -462,7 +462,7 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 
 - **Eleven rows, not twelve,** in both runs: with six fight rooms, a row more would show a room twice.
 - **Two doors a row, not three,** for the same reason.
-- **Its difficulty goes on from the gardens' by the same line.** The first four levels are exactly as hard as they were (3.55 times at the Shears), and the Favourite stands at 4.15 times in `chambers` and 4.0 in `chambers_long`. In the world run they meet it at 2 times and with no levels between, as every boss of the two kinds of run.
+- **Its difficulty goes on from the gardens' by the same line.** The first four levels are exactly as hard as they were (3.55 times at the Shears), and the Favourite stands at 4.15 times in `chambers` and 4.0 in `chambers_long`.
 - **The run ends with the Favourite** and the ending (`RunDefinition.ending`), as the world run does, through the same data; the torn hole home is no longer that run's way out.
 - **What the two kinds of run share is written once:** each boss room's line and the place's whole table for the world are files of `content/runs/castle/`, which `crypt`, `wizards_castle_trial`, `chambers` and `chambers_long` name.
 - **What the chamber rules learned** knows no castle (gameplay/run/README.md, "A chamber run"): a line of a kind with a row of its own says only who stands there; a room with its own way on is left by it; the last level's boss room needs no doorway but the one in.

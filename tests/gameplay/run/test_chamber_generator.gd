@@ -79,7 +79,8 @@ func test_every_level_has_its_mini_boss_halfway() -> void:
 		var run := _registry.get_resource(&"runs", id) as RunDefinition
 		var shapes: Dictionary = _registry.run_shapes(run)
 		for level: ChamberRules in run.chambers:
-			check(absi(level.mini_boss_row * 2 - (level.rows - 1)) <= 2, "%s: about its middle row" % id)
+			# The castle's comes a row later: the pair and three rows of fights before its shop.
+			check_equal(level.mini_boss_row, 6 if level.rules.level_id() == &"castle" else (level.rows - 1) / 2, "%s, %s: its middle row" % [id, level.rules.level_id()])
 			check(level.breather_at(level.mini_boss_row - 1) != null, "%s: a breather just before it" % id)
 		for seed_value in SEEDS:
 			var map: ChamberMap = ChamberGenerator.generate(run, _content, shapes, Sim.seeded(seed_value), 1 + seed_value % 4)
@@ -144,6 +145,9 @@ func test_a_kind_with_a_row_of_its_own_is_no_line_of_the_table() -> void:
 	check_equal(castle.problems(_content, _shapes), PackedStringArray(), "which is no problem")
 	for row in castle.rows:
 		check(not castle.lines_at(row).has(line), "row %d does not roll it" % row)
+	var thin: ChamberRules = castle.copied()
+	thin.leave_out_thin(_content, ContentPool.empty())
+	check(thin.rules.line_of(&"boss_first") != null and thin.rules.line_of(&"chamber_mini_boss") != null, "and stays however little a save has: it says who stands there")
 	var own: Array[KindRule] = castle.rules.kinds.duplicate()
 	own.append(KindRule.make(&"stairs", 1, -2))
 	own[-1].least = 1

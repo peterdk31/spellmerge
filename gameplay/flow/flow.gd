@@ -4296,7 +4296,7 @@ func _clear_biome_room(room: int) -> void:
 	_drop_keys(room)
 	_follow_joins()
 	if world_joins.joins() == 0:
-		# A run of one biome ends at its boss's portal home, as always.
+		# A run of one biome ends at its boss, one of chambers at its last level's: the portal home, or its own ending.
 		if gates.opens_home(room) and chamber_doors.may_end_in(room):
 			_end_world(room)
 	elif world_joins.last_boss_fell_in(room, life):

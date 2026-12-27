@@ -206,7 +206,7 @@ Since 2026-12-25 the gardens are the fourth level of `chambers` and `chambers_lo
 
 - **Its rows** are every level's: the Gardener's Bench (rest), three fights, a breather, the Rake, a fight, a breather, two fights, a rest room, the Shears.
 - **One gets there** as to every level: the boss before it down, its door leads on.
-- **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run is at its hardest here. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
+- **Its foes** are its own four alone; a fight's budget is 14, a little under the other levels' 16, since the run was at its hardest here until the castle came after it. The scaling is the line the first three levels had, going on: 2.9 at the Shore's end, 3.55 at the Shears.
 - **No prices of its own;** what the gardens have no room for (a Rune Hollow among them) is borrowed from the crypt.
 - **Its two bosses** have the health a wizard of the fourth level needs: the Rake 400 and 55% more for each extra player, the Shears 1,200 and 35% more.
 - **Bots play it to the end** (`tests/bots/playtest.gd --run=chambers --measure --grown`, 2026-12-25; staffs grown as a person's might be, healed as they go). With 1,000 health each, nobody fell:

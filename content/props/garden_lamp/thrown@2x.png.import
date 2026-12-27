@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bh27m0y2f06ln"
-path="res://.godot/imported/shade_spout@2x.png-ddaaa99b6f5dfc8b44258a5a01048eee.ctex"
+uid="uid://dgs1c6lkqwmjs"
+path="res://.godot/imported/thrown@2x.png-3b0f0f32a1016467f57159c3e9b78ed9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/rooms/gardens/lying/shade_spout@2x.png"
-dest_files=["res://.godot/imported/shade_spout@2x.png-ddaaa99b6f5dfc8b44258a5a01048eee.ctex"]
+source_file="res://content/props/garden_lamp/thrown@2x.png"
+dest_files=["res://.godot/imported/thrown@2x.png-3b0f0f32a1016467f57159c3e9b78ed9.ctex"]
 
 [params]
 

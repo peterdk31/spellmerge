@@ -2,7 +2,7 @@ extends "res://tests/support/screenshot.gd"
 ## The live long shades with trial lights and shades, set here and not in the content (gameplay/feel/lit_shades.gd):
 ## a crypt room with a candle bank burning at its north wall, its pillars' shades running from it, before one breaks,
 ## as it does and after; the graveyard's rows under a low light in the north, each stone's shade its own shape, one
-## breaking; a room of the gardens, whose hedges' shades are not theirs; and bare rooms in all four mirrorings with
+## breaking; a room of the gardens under its moon; and bare rooms in all four mirrorings with
 ## shades over one another (`mirrored`), where it fails if a pixel is darker than one shade makes it, or a shade
 ## lies past the floor's edge. `SHOTS_PART`: `crypt`, `graveyard`, `gardens`, `mirrored` alone.
 

@@ -89,7 +89,7 @@ func take(what: RoomWeather) -> void:
 	_far_in = what.far_every.x
 	var walls: Rect2 = what.walls_box
 	_roof = _material(ROOF)
-	_roof.set_shader_parameter(&"floor_box", _ends_of(what.floor_box))
+	_roof.set_shader_parameter(&"slates_box", _ends_of(what.floor_box))
 	_roof.set_shader_parameter(&"walls_box", _ends_of(walls))
 	_roof.set_shader_parameter(&"slate", what.slate)
 	var puddles: Array[Vector4] = what.puddles.duplicate()
@@ -143,7 +143,7 @@ func step(delta: float, light: float, at: Vector2, flashes: bool, torn_to: float
 			_far_in = _dice.randf_range(weather.far_every.x, weather.far_every.y)
 			_far_age = 0.0
 			_roof.set_shader_parameter(&"far_at", _far_place())
-	_roof.set_shader_parameter(&"t", _clock)
+	_roof.set_shader_parameter(&"clock", _clock)
 	_roof.set_shader_parameter(&"torn", smoothstep(0.0, 1.0, _torn))
 	_roof.set_shader_parameter(&"flash", light)
 	_roof.set_shader_parameter(&"flash_at", to_local(at))

@@ -50,6 +50,9 @@ const FLAME: StringName = &"light_flame"
 const SLEEPS: StringName = &"light_sleeps"
 ## How much of its reach something over it takes (`cover`): none when missing.
 const COVERED: StringName = &"light_covered"
+## Where the thing it burns on stands, from the light (px): shades fall away from there (`foot_of`; `ShadeLight.flames`).
+## Missing: it stands on nothing of the room's, and throws no long shade.
+const FOOT: StringName = &"light_foot"
 ## How far its light reaches, in pixels (to where it is gone).
 const DEFAULT_REACH: float = 56.0
 ## How bright it is at its middle.
@@ -110,6 +113,11 @@ static func is_flame(spot: Node) -> bool:
 	return bool(spot.get_meta(FLAME, flicker_of(spot) > 0.0))
 
 
+## The ground place it burns over, in the world (`Vector2.INF`: none).
+static func foot_of(spot: Node2D) -> Vector2:
+	return spot.global_position + Vector2(spot.get_meta(FOOT)) if spot.has_meta(FOOT) else Vector2.INF
+
+
 static func sleeps(spot: Node) -> bool:
 	return bool(spot.get_meta(SLEEPS, false))
 
@@ -158,6 +166,8 @@ static func problems(spot: Node) -> PackedStringArray:
 		found.append("light_flicker must be 0 to 1")
 	if spot.has_meta(TINT) and typeof(spot.get_meta(TINT)) != TYPE_COLOR:
 		found.append("light_tint must be a colour")
+	if spot.has_meta(FOOT) and typeof(spot.get_meta(FOOT)) != TYPE_VECTOR2:
+		found.append("light_foot must be a place (from the light, px)")
 	if not spot.has_meta(TINT) and art_of(spot) == null:
 		found.append("needs light_art (a sprite to take its colour from) or light_tint")
 	return found

@@ -24,6 +24,7 @@ offset = Vector2(0, 5)
 [sub_resource type="Resource" id="its_look"]
 script = ExtResource("look")
 layers = Array[ExtResource("layer")]([SubResource("body")])
+casts = 60.0
 light_reach = 72.0
 light_strength = 0.8
 light_at = Vector2(0, -56)

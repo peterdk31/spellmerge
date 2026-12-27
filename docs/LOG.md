@@ -8,6 +8,12 @@ The second step of the one shared light (the owner, 2026-12-26: "Wouldn't shadow
 
 The Kitchen, the Wax Room and the roof have a light as well. In the first two it is their flames as they burn (`ShadeLight.flames`): a shade falls away from the nearest candle that is lit, and turns as one goes out or is lit again. On the roof it is the moon through the storm, and the chimneys and copper rods throw too. On the roof the storm draws its own wet slates over the floor, so those ask for the shades too.
 
+## 2026-12-27: A burning floor costs the page 2 ms a frame less
+
+On every frame in which a cell of the floor began to grow or shrink, the floor's look swept the whole room's grid to work out how deep each such cell lies. On burning oil that is most frames, for about ten cells. It now works out only the motions that began (`gameplay/feel/cover_flat.gd`), and a glowing cell that has eased in is no longer eased again. The picture is the same: a test holds every cell's depth to its definition, and the old code passes it too.
+
+In the web build, four players round burning oil, while cells change: the sweep 1.3 to 2.2 ms a frame before, 0.1 to 0.2 after; the lights 0.75 before, 0.5 after.
+
 ## 2026-12-27: The web's picture no longer stands still as a run starts
 
 What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 488 ticks (four seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).

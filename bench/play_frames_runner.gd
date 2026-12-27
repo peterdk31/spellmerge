@@ -30,6 +30,9 @@ extends "res://bench/biome_frames_runner.gd"
 ##    **4p ghosts off web**, with neither; by name alone;
 ##  - **4p beach web**: four wizards fighting on the beach's trial sand, with its waves (docs/milestones/third-place.md);
 ##  - **4p gardens web**: four wizards fighting in the castle gardens' room that costs a frame most (`GARDENS`);
+##  - **4p chains web**: the same four in the same room, each hand the wizard's staff (the Favourite, a player's) with the
+##    largest chain a full one pays for (`CHAIN`, 3,456 spells), its mana back in 3 seconds and not in 65, so that chains
+##    overlap all through: worse than any fight; by name alone;
 ##  - **4p roof web**: four wizards at the Lightning Rod in its last phase, under the storm of its roof;
 ##  - **4p shears halves web** and **4p shears last web**: four wizards at the Shears in two, and whole again;
 ##  - **4p broom web**: four wizards at the Old Broom in its last phase, in its hall: the oldest boss, what the newer
@@ -68,6 +71,9 @@ const FOUR_ROOMS: Array[StringName] = [
 	&"arena_01", &"arena_02", &"arena_03", &"arena_04", &"arena_06", &"arena_07", &"arena_08", &"arena_11",
 	&"arena_12", &"arena_13", &"arena_14", &"arena_15", &"arena_16", &"arena_17", &"arena_18", &"arena_20",
 ]
+## The largest chain a full Favourite pays for (394 of its 400 mana, `ChainPrice`; "4p chains web").
+const CHAIN: Array[StringName] = [&"on_expire", &"nova", &"plus_two", &"bolt", &"on_expire", &"nova", &"plus_two", &"bolt", &"plus_two", &"plus_two", &"fire", &"homing", &"bolt"]
+const CHAIN_STAFF: StringName = &"favourite_staff"
 ## The room of the "4p gardens web" row: the most beds and draw calls (the avenue, the most props, takes as long; 2026-12-25).
 const GARDENS: StringName = &"gardens_kitchen"
 ## The living foes of the "4p ghosts" rows, and how long a ghost is asked for: past the measuring.
@@ -201,6 +207,10 @@ static func play_rows() -> Array[Dictionary]:
 	gardens["room"] = "start"
 	gardens["alone"] = GARDENS
 	out.append(gardens)
+	var chains: Dictionary = gardens.duplicate()
+	chains["label"] = "4p chains web"
+	chains["chain"] = CHAIN
+	out.append(chains)
 	# A boss's hall alone, four in it: a phase of its data each, never fought out of it (`_wake_boss`).
 	out.append(_boss_row("4p castaway jungle web", &"castaway_trial", 0))
 	out.append(_boss_row("4p castaway tide web", &"castaway_trial", 1))
@@ -369,11 +379,23 @@ func _scenario_started(scenario: Dictionary) -> void:
 		super(scenario)
 		_light_hall(scenario)
 		_wake_boss(scenario)
+		_hand_chains(scenario)
 		return
 	_rooms = PackedInt32Array()
 	_room_rects.clear()
 	print("BENCH: biome frames %s map: the hub, replay seed %d, the wizard where the hub puts it" % [scenario["label"], _replay_seed])
 	_scenario_ready(scenario)
+
+
+## A row with a "chain": every hand of its wizards holds CHAIN_STAFF with those cards, its pool full again in 3 seconds.
+func _hand_chains(scenario: Dictionary) -> void:
+	if not scenario.has("chain"):
+		return
+	var staff := (get_tree().root.get_node(^"Registry").call("get_resource", &"wizard", CHAIN_STAFF) as StaffBase).duplicate() as StaffBase
+	staff.mana_regen = staff.max_mana / staff.cooldown
+	var chain: Array[StringName] = scenario["chain"]
+	for wizard: Actor in _wizards:
+		wizard.caster.replace_staffs([staff, staff, staff] as Array[StaffBase], [chain, chain, chain])
 
 
 ## A row with a "lair": its run is that room alone (`PinnedRun`), its "mini_boss" in it, which for this process

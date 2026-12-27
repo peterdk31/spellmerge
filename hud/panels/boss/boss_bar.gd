@@ -30,6 +30,9 @@ extends Control
 ## drawn behind the panel (`boss_drawn`), its glass, its tracks and its fills fade back over CLEARS seconds and
 ## its words get an outline, so both the boss and the bar are read; clear of it, the panel comes back.
 ##
+## **A health that waits** (`boss_health_waits`, `EnemyPhase.health_waits`): while a boss makes its big attack its health
+## stands at a mark; the bar cools to grey and a post stands at its end, so nobody thinks the harm is lost by mistake.
+##
 ## Under each health bar, a thin stagger line (the owner's decision of 2026-12-07,
 ## gameplay/combat/README.md, "Stagger"): the body's meter in Gold as `stagger_changed` tells it, with a
 ## notch where its next wind-up breaks. A full meter dazes it (its daze is drawn on its body,
@@ -64,6 +67,12 @@ const STAGGER_COLOR: Color = Color("f2c230")
 const STAGGER_SHADE: Color = Color("a8781f")
 const STAGGER_RATE: float = 12.0
 const HEALTH_RATE: float = 12.0
+## While a body's health waits at a mark: its bar's colours, the post at its end (its width, and how far it stands out)
+## and the seconds it takes to show.
+const WAIT_COLOR: Color = Color("9aa3c7")
+const WAIT_SHADE: Color = Color("5d6590")
+const WAIT_POST: Vector2 = Vector2(2.0, 2.0)
+const WAIT_FADE: float = 0.3
 ## The most rows drawn whole; the rest are folded into thin bars, FOLDED_HEIGHT a row.
 const MOST_ROWS: int = 4
 ## What is left of the glass and the tracks, and of the fills, over a boss; the seconds it takes; and how much
@@ -94,6 +103,9 @@ class Row:
 	var held: bool = false
 	## The health share drawn (eased toward the told one; below 0 until first drawn).
 	var drawn: float = -1.0
+	## Its health waits at a mark (`boss_health_waits`), and how far the bar shows it (0 to 1, easing).
+	var waits: bool = false
+	var waits_shown: float = 0.0
 	## The stagger meter told (share, mark share, dazed 0 or 1) and the share and notch drawn.
 	var stagger: Vector3 = Vector3(0.0, 1.0, 0.0)
 	var stagger_drawn: Vector2 = Vector2(0.0, 1.0)
@@ -154,6 +166,7 @@ func bind(events: EventsScript) -> void:
 		ViewLater.hear(events.bar_shown, show_bar)
 		ViewLater.hear(events.stagger_changed, set_stagger)
 		ViewLater.hear(events.boss_health_changed, set_health)
+		ViewLater.hear(events.boss_health_waits, set_waits)
 		ViewLater.hear(events.boss_hidden, hide_boss)
 		ViewLater.hear(events.boss_drawn, set_body)
 
@@ -195,6 +208,19 @@ func set_health(actor: int, health: float, max_health: float) -> void:
 	row.health = health
 	row.most = max_health
 	queue_redraw()
+
+
+## The health of the body `actor` waits at a mark (`boss_health_waits`), or goes on.
+func set_waits(actor: int, waits: bool) -> void:
+	var row: Row = _row_of(actor)
+	if row != null:
+		row.waits = waits
+
+
+## How far the first bar shows that its health waits (0 to 1; for tests and screenshots).
+func shown_wait() -> float:
+	var row: Row = _first()
+	return row.waits_shown if row != null else 0.0
 
 
 ## The stagger meter of the actor `actor` (`stagger_changed`): kept for a body that shows a bar.
@@ -288,6 +314,10 @@ func _ease(row: Row, delta: float) -> bool:
 		row.drawn = lerpf(row.drawn, share, minf(delta * HEALTH_RATE, 1.0))
 		if absf(row.drawn - share) < 0.002:
 			row.drawn = share
+		moved = true
+	var waits: float = 1.0 if row.waits else 0.0
+	if row.waits_shown != waits:
+		row.waits_shown = move_toward(row.waits_shown, waits, delta / WAIT_FADE)
 		moved = true
 	var goal := Vector2(row.stagger.x, row.stagger.y)
 	if not row.stagger_drawn.is_equal_approx(goal):
@@ -485,7 +515,12 @@ func _draw_row(row: Row, top: float, eased: float) -> void:
 	var track: Color = _faded(TRACK, eased * _left(CLEAR_GLASS))
 	var bar_top: float = top + _bar_top() * squeeze
 	var bar := Rect2(PAD_SIDE, bar_top, size.x - 2.0 * PAD_SIDE, BAR_HEIGHT * squeeze)
-	HudArt.gapped_meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE], fill), _faded(HudArt.FIRE[HudArt.SHADOW], fill), row.marks, track)
+	var wait: float = _eased(row.waits_shown)
+	HudArt.gapped_meter(self, bar, maxf(row.drawn, 0.0), _faded(HudArt.FIRE[HudArt.BASE].lerp(WAIT_COLOR, wait), fill), _faded(HudArt.FIRE[HudArt.SHADOW].lerp(WAIT_SHADE, wait), fill), row.marks, track)
+	if wait > 0.0:
+		# A post at the bar's end, standing out over and under it: it goes no farther now.
+		var post: float = bar.position.x + clampf(roundf(bar.size.x * maxf(row.drawn, 0.0)), 0.0, bar.size.x - WAIT_POST.x)
+		draw_rect(Rect2(post, bar.position.y - WAIT_POST.y * wait * squeeze, WAIT_POST.x, bar.size.y + 2.0 * WAIT_POST.y * wait * squeeze), _faded(MARK_COLOR, eased * wait))
 	var line := Rect2(bar.position.x, bar.end.y + STAGGER_GAP * squeeze, bar.size.x, STAGGER_HEIGHT * squeeze)
 	HudArt.meter(self, line, row.stagger_drawn.x, _faded(STAGGER_COLOR, fill), _faded(STAGGER_SHADE, fill), track)
 	if row.stagger_drawn.y < 1.0:

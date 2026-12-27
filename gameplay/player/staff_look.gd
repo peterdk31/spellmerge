@@ -102,6 +102,11 @@ const ARRIVAL: float = 40.0
 const ARRIVED: float = 0.22
 const LANDED: float = 0.22
 const TOOK: float = 0.14
+## Starting up from its nap it is drawn out by WOKE; asleep, each breath out leaves a z of BREATH_COLOR, and its light
+## is down to NAP_DARK.
+const NAP_DARK: float = 0.55
+const WOKE: float = 0.4
+const BREATH_COLOR: Color = Color("d4d0e0")
 const TOOK_EVERY: float = 0.25
 ## A cast or a blow of this much damage moves it with full weight; the least any does.
 const FULL_DAMAGE: float = 18.0
@@ -267,6 +272,8 @@ var _true: float = 1.0
 ## Whether its light is not as it is at rest, and seconds before a cast leaves something on its head again.
 var _lit: bool = true
 var _after_until: float = 0.0
+## Its nap, for a staff that nods off after its row (`StaffBase.nods_off`).
+var _nap: StaffNap = StaffNap.new()
 ## Whether the last step left it all still but for its hover, and the ramp it showed then (`_stands`).
 var _resting: bool = false
 ## The gusts that pass it (`Gusts`): one throws it as a blow does, with no harm.
@@ -335,6 +342,7 @@ func setup(owner_actor: Actor) -> void:
 	_target_base = seen.staff
 	_show_staff(_target)
 	_place_body()
+	carry_face(_face, _sprite, maxi(_direction(UNREAD), 0))
 
 
 ## A snapshot gave the body its state back: it lies or stands as it says, at once.
@@ -364,6 +372,7 @@ func step(delta: float) -> void:
 	_step_poof(delta)
 	# The staff animation's aim, read once for the step (each read walks its table).
 	var dir: Vector2 = pose_dir()
+	_step_nap(delta, down, dir)
 	_step_motion(delta, down, moving, dir)
 	_place_body(dir)
 	# Its scale is this look's own (`_place_shape`): the animation's stretch, the dash's and its motion's in one.
@@ -375,11 +384,12 @@ func step(delta: float) -> void:
 		_dash_share = move_toward(_dash_share, 1.0 if moving else 0.0, delta / (DASH_ON if moving else DASH_OFF))
 		_dash_shape = _dash_shape.move_toward(_dash_scale(), DASH_RATE * delta)
 	_place_shape(dir)
+	carry_face(_face, _sprite, _column)
 	if _dash_look or _dash_share > 0.0 or _ghosts_shown:
 		_pose_ghosts()
 	_place_form(delta, dir)
 	_update_invulnerable_look(delta, down)
-	if _lit or down or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
+	if _lit or down or not _nap.is_awake() or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0 or _motion.down_share > 0.0:
 		_place_light(delta, down)
 	_step_face(delta, down, dir)
 	_step_tassel(delta)
@@ -403,7 +413,7 @@ func step(delta: float) -> void:
 
 ## Whether nothing of its own is under way: no dash, poof, form, flare, mark or look of its eyes.
 func _is_settled() -> bool:
-	return not _marks.playing and not _dash_look and _dash_share <= 0.0 and _poof_age < 0.0 and _home_left <= 0.0 and _form_left <= 0.0 and not _lit and _lids == 1.0 and _since_blow >= HURT_TIME and _easy == 1.0 and _sprite != null and _tassel.is_asleep() and _tassel.visible
+	return not _marks.playing and _nap.is_awake() and not _dash_look and _dash_share <= 0.0 and _poof_age < 0.0 and _home_left <= 0.0 and _form_left <= 0.0 and not _lit and _lids == 1.0 and _since_blow >= HURT_TIME and _easy == 1.0 and _sprite != null and _tassel.is_asleep() and _tassel.visible
 
 
 ## Whether its body goes on standing just as the last step drew it, so that only its hover is left to do: what a
@@ -424,6 +434,7 @@ func _stands() -> bool:
 		and not seen.is_under()
 		and not _is_weak()
 		and pose_dir() == Vector2.ZERO
+		and _rest_left() <= 0.0
 	)
 
 
@@ -434,6 +445,7 @@ func _hover(delta: float) -> void:
 	_sprite.position = at
 	if _face != null:
 		_face.body_offset = at - actor.hand_offset
+		carry_face(_face, _sprite, _column)
 	_tassel.position = at - _way * KNOT
 
 
@@ -544,6 +556,9 @@ func _show_staff(at: int) -> void:
 	if _face != null:
 		# A staff with no face of its own (or none on show) wears the shared sheets.
 		_face.wear_art(staff.face if staff != null else null)
+		_face.rides_at = staff.face_at if staff != null else 0.0
+		_face.asleep = false
+	_nap.settle(_rest_left(), _shown_base.cooldown if _shown_base != null else 0.0)
 	if _face != null and staff != null:
 		_face.style = staff.face_style as Face.Style
 		_face.resting_mood = staff.resting_mood as Face.Mood
@@ -576,7 +591,7 @@ func _place_body(dir: Vector2 = UNREAD) -> void:
 	_drawn_longer = Vector2.ZERO
 	var at: Vector2 = _fell_from
 	if not seen.is_downed():
-		var rest: Vector2 = actor.hand_offset + _motion.place
+		var rest: Vector2 = actor.hand_offset + _motion.place + Vector2(0.0, StaffNap.SAG * _nap.sunk())
 		at = _landed(rest + pose_offset(_time, dir) + _home_from * _home_share())
 		_posed_by = at - rest
 	at = at.lerp(Vector2(0.0, -DOWN_LIFT), _motion.fallen)
@@ -591,6 +606,46 @@ func _place_body(dir: Vector2 = UNREAD) -> void:
 		_face.body_offset = at - actor.hand_offset
 		if _dash_share > 0.0:
 			_face.body_offset -= _dash_way * DASH_TRAIL * _dash_share
+
+
+## The seconds the staff on show still rests after its row, for one that nods off there (0: it is awake).
+func _rest_left() -> float:
+	if _shown_base == null or not _shown_base.nods_off or _spells_seen == null:
+		return 0.0
+	return _spells_seen.rest_left(actor.id, _shown)
+
+
+## Its nap: once its last cast's animation is over it nods off, and it starts up just before it can cast again. Down it
+## has other worries.
+func _step_nap(delta: float, down: bool, dir: Vector2) -> void:
+	if _shown_base == null or (not _shown_base.nods_off and _nap.is_awake()):
+		return
+	if down:
+		_nap.settle(0.0)
+	else:
+		_nap.step(delta, _rest_left() if dir == Vector2.ZERO else 0.0)
+	if _nap.fell:
+		LookCues.ask(_shown_base.nod_cue, actor.id, seen.place_seen() + _head_at())
+	elif _nap.woke:
+		LookCues.ask(_shown_base.wake_cue, actor.id, seen.place_seen() + _head_at())
+		_motion.bumped(-WOKE)
+		_relit_left = RELIT_TIME
+		_marks.ring(seen.place_seen())
+		_marks.sparks(seen.place_seen(), _head_at())
+		if _face != null:
+			_face.show_mood(Face.Mood.RAISED, BROW_LIFT)
+	elif _nap.breathed:
+		_marks.throw(seen.place_seen(), _head_at() + SMOKES_AT, Vector2(0.0, -12.0), 0.5, 1, StaffMarks.Kind.SNORE, BREATH_COLOR, 1.3, 7.0)
+	if not _nap.is_awake():
+		_marks.dial(_nap.left(), _nap.sunk())
+
+
+## The face `face` on the head of its own that the staff drawn by `sprite` carries (`Face.rides_at`), wherever that is
+## drawn, for the sheet's column `column`; one that floats beside its staff is left as it is.
+static func carry_face(face: Face, sprite: Sprite2D, column: int) -> void:
+	if face == null or face.rides_at <= 0.0 or sprite == null or sprite.texture == null:
+		return
+	face.body_offset = sprite.transform * ArtDetail.to_art(sprite.texture, tip_of(column, face.rides_at)) - face.anchor
 
 
 ## Its motion's step: what changed since the last one told it (a fall, a rise, a turn, a landing, an
@@ -690,6 +745,7 @@ func _place_shape(dir: Vector2) -> void:
 	turn += tilt - bend * upright
 	if _home_left > 0.0:
 		turn += _home_turn * _home_share() * _true
+	turn += _nap.turn(_way, _faces_left)
 	if seen.is_under():
 		# It drills into the ground foot first, its head up.
 		turn += angle_difference(_way.angle(), -PI / 2.0) * _dug()
@@ -709,7 +765,7 @@ func _dug() -> float:
 ## and a flare as it is lit again. The face goes dark with it.
 func _place_light(delta: float, down: bool) -> void:
 	# One last step as it is whole again puts all of it back.
-	_lit = down or _motion.down_share > 0.0 or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0
+	_lit = down or not _nap.is_awake() or _motion.down_share > 0.0 or _relit_left > 0.0 or _guarded > 0.0 or _motion.empty > 0.0
 	_relit_left = maxf(_relit_left - delta, 0.0)
 	var progress: float = seen.revive_progress()
 	if progress >= _held:
@@ -721,6 +777,7 @@ func _place_light(delta: float, down: bool) -> void:
 	var fallen: float = _motion.down_share
 	var dark: float = lerpf(1.0, lerpf(DARK, 1.0, _held * REVIVE_LIGHT), fallen)
 	dark = lerpf(dark, minf(dark, 0.8), _motion.empty)
+	dark = minf(dark, lerpf(1.0, NAP_DARK, _nap.sunk()))
 	# (The flare comes up over RELIT_RISE, then goes.)
 	var flare: float = _relit_left / RELIT_TIME * minf((RELIT_TIME - _relit_left) / RELIT_RISE, 1.0)
 	var light: float = dark + RELIT * flare * (1.0 - fallen)
@@ -738,7 +795,7 @@ func _step_face(delta: float, down: bool, dir: Vector2) -> void:
 	if _face == null:
 		return
 	# Most frames: nothing asks anything of its eyes, and they are as they rest.
-	if _lids == 1.0 and _eyes_rest and _since_blow >= HURT_TIME and dir == Vector2.ZERO and not _dash_look and not down and _motion.weak == 0.0 and _motion.empty == 0.0 and _motion.cough_left <= 0.0 and not seen.is_empty():
+	if _lids == 1.0 and _eyes_rest and _nap.is_awake() and _since_blow >= HURT_TIME and dir == Vector2.ZERO and not _dash_look and not down and _motion.weak == 0.0 and _motion.empty == 0.0 and _motion.cough_left <= 0.0 and not seen.is_empty():
 		return
 	var open: float = 1.0 - (1.0 - LIDS_WEAK) * _motion.weak
 	if _dash_look and _dash_age < DASH_SHUT:
@@ -754,12 +811,13 @@ func _step_face(delta: float, down: bool, dir: Vector2) -> void:
 	if _lids != open:
 		# A start is a start: they open at once, and ease from there.
 		_lids = LIDS_START if open == LIDS_START else move_toward(_lids, open, LIDS_RATE * delta)
-	_face.lids = 1.0 if down else _lids
+	_face.asleep = _nap.is_shut()
+	_face.lids = 1.0 if down else minf(_lids, _nap.lids()) if not _nap.is_awake() else _lids
 	var resting: int = int(Face.Mood.WORRIED)
 	if _motion.weak <= 0.5 and _motion.empty <= 0.5:
 		resting = _shown_base.resting_mood if _shown_base != null else int(Face.Mood.NEUTRAL)
 	_face.resting_mood = resting as Face.Mood
-	_eyes_rest = _lids == 1.0 and not down and _motion.weak == 0.0 and _motion.empty == 0.0
+	_eyes_rest = _lids == 1.0 and _nap.is_awake() and not down and _motion.weak == 0.0 and _motion.empty == 0.0
 
 
 func _is_winding() -> bool:

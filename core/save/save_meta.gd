@@ -48,7 +48,9 @@ const PACTS_ON: StringName = &"pacts_on"
 ## The perks set at the perk satchel (MP14b, the orchestrator's answer of 2026-12-17, as the pacts):
 ## the same name as `RunMeta.PERKS_ON`, so a landing's meta has them set again.
 const PERKS_ON: StringName = &"perks_on"
-const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON, PERKS_ON]
+## The staffs behind a deed that lay in a chest once: the same name as `RunMeta.FINDS`.
+const FINDS: StringName = &"finds"
+const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON, PERKS_ON, FINDS]
 
 ## The Runedust of a fully unlocked save (`everything`): enough to test anything bought later.
 const UNLOCKED_RUNEDUST: int = 999

@@ -13,7 +13,7 @@ from typing import Callable
 from menu_art import png
 
 from . import (
-    cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lying, post, snuffer, stairs, table, things,
+    cupboard, dial, doorstep, ending, floors, front_hall, hand, library, lodgers, lying, post, snuffer, stairs, table, things,
     walker, walls, wax, wizard,
 )
 from .kit import BRASS, RED, SILVER, Sheet, ramp
@@ -161,7 +161,7 @@ def pieces() -> dict[str, Piece]:
         f"{PROPS}/castle_tap/drip@2x.png": (things.drip, "sixteen frames of a drop that swells, falls and breaks, looping"),
     }
     # Each later room's own module names its own.
-    out |= wax.pieces() | post.pieces()
+    out |= wax.pieces() | post.pieces() | lodgers.pieces()
     for name, what in SNUFFER_PARTS.items():
         out[f"{SNUFFER}/{name}@2x.png"] = (partial(_part, name), what)
     for room in (table, library, cupboard, stairs):

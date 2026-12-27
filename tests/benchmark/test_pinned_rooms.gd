@@ -45,7 +45,7 @@ func test_the_web_s_gardens_row_plays_a_room_of_the_gardens() -> void:
 	var registry := own(RegistryScript.new()) as RegistryScript
 	registry.scan()
 	var rows: Array[Dictionary] = PlayRunner.play_rows().filter(func(row: Dictionary) -> bool: return row.has("alone"))
-	check_equal(rows.map(func(row: Dictionary) -> String: return row["label"]), ["4p gardens web"], "the one row of a room alone")
+	check_equal(rows.map(func(row: Dictionary) -> String: return row["label"]), ["4p gardens web", "4p chains web"], "the rows of a room alone, the same one")
 	var room := registry.call(&"get_resource", &"rooms", PlayRunner.GARDENS) as RoomBase
 	check(room != null and room.biome == &"gardens", "it is there, and the gardens'")
 	var run := registry.call(&"get_resource", &"runs", PlayRunner.alone_run(registry, PlayRunner.GARDENS)) as RunDefinition

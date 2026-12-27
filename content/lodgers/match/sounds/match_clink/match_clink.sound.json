@@ -1,0 +1,88 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.06,
+  "time": 0.12,
+  "seed": 5106
+ },
+ "layers": [
+  {
+   "name": "china",
+   "source": "knocks",
+   "pitch": 1350,
+   "snaps": [
+    [
+     0,
+     1
+    ],
+    [
+     0.07,
+     0.6
+    ]
+   ],
+   "ring": 0.09,
+   "edge": 2,
+   "gain": 0
+  },
+  {
+   "name": "wood",
+   "source": "knocks",
+   "pitch": 620,
+   "snaps": [
+    [
+     0.002,
+     0.8
+    ],
+    [
+     0.072,
+     0.5
+    ]
+   ],
+   "ring": 0.04,
+   "edge": 1,
+   "gain": -4
+  },
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0,
+   "gain": 0
+  },
+  {
+   "name": "crack70",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1600,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0.07,
+   "gain": -4
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -8,
+ "notes": "A thin dry stick knocks twice on the inside of a china cup."
+}

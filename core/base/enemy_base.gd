@@ -345,6 +345,8 @@ func problems() -> PackedStringArray:
 		if phase == null:
 			found.append("%s: phase %d is empty." % [id, at])
 			continue
+		for line: String in phase.wait_problems():
+			found.append("%s: phase %d: %s" % [id, at, line])
 		if not phase.has_condition():
 			found.append("%s: phase %d has no condition (health_below, after_seconds or partner_falls)." % [id, at])
 		if phase.stats != null:

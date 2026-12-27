@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/wizard/staffs/favourite_staff/sounds/favourite_wakes/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/wizard/staffs/favourite_staff/sounds/favourite_wakes/favourite_wakes.sound.json",
+			"recipe_hash": "sha256:d6b9dad3476d81c8a5fbeb14c8b38975da284511ffe9c5baa4bf4aef1dfbc225",
+			"audio_hash": "sha256:0587ed388d96a010380b8df21742fb96780a95e4884fe919060477dcfdf4ce31",
+			"loudness": -26.0,
+			"peak": -8.1
+		},
+		{
+			"path": "content/wizard/staffs/favourite_staff/sounds/favourite_wakes/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/wizard/staffs/favourite_staff/sounds/favourite_wakes/favourite_wakes.sound.json",
+			"recipe_hash": "sha256:d6b9dad3476d81c8a5fbeb14c8b38975da284511ffe9c5baa4bf4aef1dfbc225",
+			"audio_hash": "sha256:caf0d088c157b0279c989940553809adb62b6af6de25363192f1def3dbed0c55",
+			"loudness": -26.0,
+			"peak": -8.8
+		},
+		{
+			"path": "content/wizard/staffs/favourite_staff/sounds/favourite_wakes/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/wizard/staffs/favourite_staff/sounds/favourite_wakes/favourite_wakes.sound.json",
+			"recipe_hash": "sha256:d6b9dad3476d81c8a5fbeb14c8b38975da284511ffe9c5baa4bf4aef1dfbc225",
+			"audio_hash": "sha256:5400a429c7dd03ab959855cd8d42b7bbea5e7f3d494d09936fd9b6dac27ede66",
+			"loudness": -26.0,
+			"peak": -9.2
+		}
+	]
+}

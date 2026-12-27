@@ -53,6 +53,16 @@ The first plan's pictures, on `shots/claude/castle-plan`, are out of date.
 - **One rule for the wizard's things: what stands up stops you, and what lies flat does not.** The cup, the slipper, books and candlesticks stand as high as you. They stop bodies and shots, and throw a shadow. Letters, the key, the glasses and the sock lie flat. You walk over them, shots fly over them, and they throw none.
 - **Somebody lives in a few of them,** at most one in a room and not in every room. The cup could hold somebody who only talks, the slipper a chest. One slipper in the whole castle could be an ambush, and its eyes would show over the dark like any foe's.
 
+### Who lives in the cup
+
+The owner, 2026-12-26: "A small character", then "A different one each time", "In a cup you fought around". **Built 2026-12-26** (CS12; [content/lodgers](../../content/lodgers/README.md)).
+
+- **Three of them, one a run, by its seed:** the Stirrer, the Honey Dipper and the Match, each something the wizard threw away. A fourth is a new folder and nothing else.
+- **Where:** in a cup of a room you fight in (the Corridor's or the Kitchen's), one of them by the seed. Never in a boss's room, and never in or beside a room where somebody else talks (the Magician, a caged folk).
+- **When:** it hides as long as the fight goes on. Once the room is won, two eyes open in the cup, then it peeks. Near somebody it climbs out, greets, talks a while and gives; it ducks from a shot, a blast or somebody who runs at it; when everybody leaves it says goodbye and sinks back. It has no body and stops nothing.
+- **What it gives:** each player their own small parcel with a pick of two, as they come near. Nobody waits.
+- **Try one:** `stirrer_trial`, `dipper_trial`, `match_trial` in the developer menu's Tools.
+
 **The wizard's walk.** It happens seldom, and slowly.
 
 1. You feel the steps first: dust falls, and the flames lean.

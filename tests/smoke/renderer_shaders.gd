@@ -70,6 +70,8 @@ const BEAM_STEP_SLACK: int = 2
 ## few joins (at most CRACK_JOINS of them), and the lines crossing a ring at 70% of the reach grow with
 ## each size. Drawn as the mark draws it and as the quake does (`by_place`, at CRACK_PLACE turned
 ## CRACK_TURN), the two are the same pixels: the glow cools into its mark.
+const PAGE_PROBE: Shader = preload("res://tests/smoke/page_lit_probe.gdshader")
+const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
 const CrackTreeScript := preload("res://core/projectiles/crack_tree.gd")
 const CRACK_SHADER: Shader = preload("res://tests/smoke/crack_probe.gdshader")
 const CRACK_MARK: MarkKind = preload("res://content/marks/crack.tres")
@@ -101,6 +103,7 @@ func _initialize() -> void:
 	await _check_field(failed, method, true)
 	await _check_beams(failed, method)
 	await _check_cracks(failed, method)
+	await _check_page_marks(failed, method)
 	await _check_text(failed, method, "the game's font", PixelFont.font(), PixelFont.SHEET, PixelFont.METRICS.data, int(PixelFont.METRICS.data["detail"]))
 	await _check_text(failed, method, "the thin font", ThinFont.font(), ThinFont.SHEET, ThinFont.METRICS.data, 1)
 	var feel_node: Node = root.get_node_or_null("Feel")
@@ -263,6 +266,47 @@ func _check_cracks(failed: Array[String], method: String) -> void:
 ## The crack tree `reach` art pixels round, with the crack mark's main cracks and roughness, drawn
 ## alone at CRACK_PLACE turned CRACK_TURN: its lines red, its lip green, an art pixel a pixel. Seeded
 ## by `crack_seed` and lit as the mark is, or (`by_place`) by its place and lit as the quake is.
+## How a picture on a shared page is lit is read off where its region begins (`TexturePage.Lit`), wherever on the page, with
+## the renderer it is asked of (`LitBodies.can_read_pages`); the other rounds a region and has a paint for each kind.
+func _check_page_marks(failed: Array[String], method: String) -> void:
+	if not LitBodiesScript.can_read_pages():
+		print("RENDERER SHADERS: the shared pages' marks are not asked for with %s" % method)
+		return
+	var side: int = TexturePage.SHARED_SIDE
+	var page := ImageTexture.create_from_image(Image.create_empty(side, 64, false, Image.FORMAT_RGBA8))
+	var view := SubViewport.new()
+	view.size = Vector2i(48, 48)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var probe := ShaderMaterial.new()
+	probe.shader = PAGE_PROBE
+	var places: Array[int] = [0, 3, 1021, side - 16]
+	for lit in 3:
+		for n in places.size():
+			var region := AtlasTexture.new()
+			region.atlas = page
+			region.region = Rect2(places[n] + lit * TexturePage.MARK, 8.0, 16.0, 16.0)
+			var sprite := Sprite2D.new()
+			sprite.centered = false
+			sprite.texture = region
+			sprite.flip_h = n % 2 == 1
+			sprite.material = probe
+			sprite.scale = Vector2(0.5, 0.5)
+			sprite.position = Vector2(n * 12, lit * 12)
+			view.add_child(sprite)
+	for frame in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var drawn: Image = view.get_texture().get_image()
+	for lit in 3:
+		for n in places.size():
+			var read: int = roundi(drawn.get_pixel(n * 12 + 4, lit * 12 + 4).r * 4.0) - 1
+			if read != lit:
+				failed.append("a region at %d marked %d is read as %d with %s" % [places[n], lit, read, method])
+	print("RENDERER SHADERS: the shared pages' marks")
+	view.queue_free()
+
+
 func _draw_crack(reach: float, crack_seed: float, by_place: bool) -> Image:
 	var side: int = int(ceilf(reach)) * 2 + 16
 	var view := SubViewport.new()

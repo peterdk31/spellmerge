@@ -9,7 +9,8 @@ render_mode unshaded;
 
 #include "res://gameplay/feel/lit_body.gdshaderinc"
 
-// A creature takes the light softer than a stone, and less of its colour.
+// A creature (1) takes the light softer than a stone (0), and less of its colour. Below 0: what is drawn from a shared
+// page, whose region says which it is, or that it keeps its own colours (core/base/texture_page.gd, `Lit`).
 uniform float body = 0.0;
 
 void vertex() {
@@ -17,5 +18,10 @@ void vertex() {
 }
 
 void fragment() {
-	LIT_BODY(body)
+	if (glow_view.w > 0.5) {
+		float lit_as = body < 0.0 ? page_lit(REGION_RECT, TEXTURE_PIXEL_SIZE) : body;
+		if (lit_as < 1.5) {
+			LIT_BODY(lit_as)
+		}
+	}
 }

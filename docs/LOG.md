@@ -2,6 +2,19 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The castle's rooms are inside their draw calls again
+
+On the web four of the castle's rooms drew more calls a frame than their limits. Two things had been added since the limits were set. The spells' light (#1779) gave props, creatures and faces a material each, or none, and wherever two of them overlapped the batch broke: 20 to 30 calls a frame. And who lives in the cup (#1788) was drawn a piece at a time, 73 to 86 calls while it was out. No limit was raised.
+
+| Draw calls a frame (web, four players) | Before | Now | Limit |
+|---|---|---|---|
+| Kitchen | 238 | 192 | 206 |
+| Wax Room | 202 | 172 | 188 |
+| Post Room | 211 | 186 | 193 |
+| Table | 197 | 179 | 196 |
+
+Everything on a shared page now wears one material on the web, and the picture itself tells the shader whether it is a thing, a creature or a face: its region begins a five-hundredth of a texel further right for each. The desktop's renderer rounds such numbers, which the renderer check found, so it keeps the materials apart. The lodger's pieces go into one drawing each for its body, its cup's rim and its eyes (`shape_batch.gd`), 7 to 9 calls in all.
+
 ## 2026-12-26: The web's four workers are never all taken
 
 The question was whether the web game stalls because everything shares one pool of four worker threads. It can, but the game does not do it. With six 200 ms tasks of high priority kept going, a frame's group (`FeelJobs.run`) waited 200 ms in the web build; the game itself has at most two such tasks at once (the next run's world, and the spells' light, which is short), and its low ones (the ground drawn ahead, the mists' masks, the engine's loading) share one worker. So one of the four is always free. In fast walks through new rooms (three, web build, drawing left out) the main thread waited for a long job at most once a walk, for 63 ms at the most, in the start's frames behind the loading screen. It is not the owner's 30 fps standing still.

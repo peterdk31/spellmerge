@@ -17,6 +17,14 @@ const float LEANS = 0.75;
 varying vec2 at_world;
 varying flat vec4 glow_view;
 
+// How a picture on a shared page is lit, by where its region begins: 0 a thing, 1 a creature, 2 its own colours
+// (core/base/texture_page.gd, `Lit` and MARK; a frame that begins elsewhere in a texel is a thing's).
+const float MARK = 512.0;
+float page_lit(vec4 part, vec2 texel) {
+	float told = floor(fract(part.x / texel.x + 0.5 / MARK) * MARK);
+	return told < 2.5 ? told : 0.0;
+}
+
 #define LIT_BODY_VERTEX { \
 	at_world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; \
 	glow_view = glow_view_of(CANVAS_MATRIX, SCREEN_MATRIX); \

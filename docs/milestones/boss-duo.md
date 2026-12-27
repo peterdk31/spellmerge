@@ -114,7 +114,7 @@ Two big attacks were never under way at once. The bots strike whoever is nearest
 
 The castle's front door ([third-place.md](third-place.md)). They do not guard it: they were thrown out of it, and they want to be let back in. It stays shut until every other boss is down, so these two are what you meet as it opens, and they would rather go in before you. That adds a boss before the Favourite and moves none.
 
-They have the castle's front hall (`castle_hall`, 2026-12-26; [wizards-castle.md](wizards-castle.md), CS8a): their umbrella stand as high as a tree, and four chess men to break a charge on. Until the castle is in every run (CS8c) it is played in the developer menu's `duo_trial` and `last_place_trial`; `biomes` stays empty, since the run's file names them (`KindRule.foes`).
+They have the castle's front hall (`castle_hall`, 2026-12-26; [wizards-castle.md](wizards-castle.md), CS8a): their umbrella stand as high as a tree, and four chess men to break a charge on. It is the first room behind the cat flap in every run (CS8c), and the developer menu's `duo_trial` alone; `biomes` stays empty, since the run's file names them (`KindRule.foes`).
 
 ## General pieces it brought
 

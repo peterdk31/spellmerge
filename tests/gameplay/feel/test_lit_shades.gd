@@ -1,9 +1,11 @@
 extends "res://tests/support/suite.gd"
 ## The long shades of a room that names its light (gameplay/feel/lit_shades.gd, shade_rooms.gd, shade_pictures.gd):
-## which way they fall, that they follow their things without a jump, know every other they may lie over, and end
-## with the floor. What the shader draws of it is tests/screenshots/shot_long_shades.gd's; a prop's own easing test_prop_look.gd's.
+## which way they fall, that they follow their things without a jump, and end with the floor. Where they lie on floor and
+## bodies is test_shade_field.gd's, what the shader draws of it tests/screenshots/shot_long_shades.gd's; a prop's own
+## easing test_prop_look.gd's.
 
 const LitShadesScript := preload("res://gameplay/feel/lit_shades.gd")
+const FloorBakeScript := preload("res://gameplay/feel/ground/floor_bake.gd")
 const CastShadesScript := preload("res://gameplay/feel/cast_shades.gd")
 const STONE: Texture2D = preload("res://content/props/tombstone_ring/intact@2x.png")
 
@@ -72,7 +74,12 @@ func _of(node: CastShade) -> LitShadesScript.Shade:
 ## How dark the shade of `node` is at its foot, as its row has it.
 func _dark(node_id: int) -> float:
 	var found: Array = _shades._of.get(node_id, [])
-	return 0.0 if found.is_empty() else _shades._rows.get_pixel(3, (found[0] as LitShadesScript.Shade).row).r
+	return 0.0 if found.is_empty() else _number(found[0] as LitShadesScript.Shade, 12)
+
+
+## Number `at` of the row of `shade` (shade_rows.gd, "A row").
+func _number(shade: LitShadesScript.Shade, at: int) -> float:
+	return _shades.rows[shade.row * LitShadesScript.RowsScript.WIDE + at]
 
 
 func test_a_room_with_a_light_has_its_own_shades_and_the_others_the_gardens() -> void:
@@ -239,28 +246,6 @@ func test_a_shade_comes_goes_and_comes_back_without_a_jump() -> void:
 	check_equal(_shades.count(), 0, "then no more")
 
 
-func test_shades_that_may_meet_know_each_other() -> void:
-	_lay(_light())
-	var things: Array[CastShade] = [_thing(Vector2(100, 100)), _thing(Vector2(104, 130)), _thing(Vector2(300, 100))]
-	_shades.step(0.1)
-	check(_of(things[0]).met.has(_of(things[1]).row) and _of(things[1]).met.has(_of(things[0]).row), "one over another's: both know")
-	check(_of(things[2]).met.is_empty(), "far off: none")
-	for thing: CastShade in things.slice(0, 2):
-		var list: Color = _shades._rows.get_pixel(LitShadesScript.LIST, _of(thing).row)
-		check_equal([list.r, list.g], [0.0, 1.0], "both lists in one order")
-	things[1].position.x = 200.0
-	things[1].force_update_transform()
-	_shades.step(0.1)
-	check(_of(things[0]).met.is_empty() and _of(things[1]).met.is_empty(), "moved off: no more")
-	things[1].position.x = 104.0
-	things[1].force_update_transform()
-	_shades.step(0.1)
-	things[1].free()
-	_shades.step(1.0)
-	_shades.step(1.0)
-	check(_of(things[0]).met.is_empty(), "gone: no more")
-
-
 func test_a_frame_in_which_nothing_changes_does_nothing() -> void:
 	_lay(_light())
 	var thing := _thing(Vector2(100, 100))
@@ -273,69 +258,25 @@ func test_a_frame_in_which_nothing_changes_does_nothing() -> void:
 	check_equal([_shades.written, _shades.placed], [written, placed], "no row written, no quad put anew")
 	thing.height = 12.0
 	_shades.step(0.1)
-	check_equal(_shades._rows.get_pixel(2, _of(thing).row).b, 24.0, "shorter: its row alone")
+	check_equal(_number(_of(thing), 10), 24.0, "shorter: its row alone")
 	check_equal([_shades.written, _shades.placed], [written + 1, placed], "one row, its quad as it was")
 
 
-func test_a_gone_shades_quad_is_the_next_ones() -> void:
+func test_a_gone_shades_row_is_the_next_ones() -> void:
 	_lay(_light())
 	var gone := _thing(Vector2(100, 100))
 	_thing(Vector2(200, 100))
 	_shades.step(0.1)
-	var quads: LitShadesScript.QuadsScript = _shades._quads[0]
+	var row: int = _of(gone).row
 	gone.free()
 	for n in 3:
 		_shades.step(LitShadesScript.FADE)
-	check_equal(quads._place_of.size(), 1, "gone: its quad too")
-	check_equal(quads._points.slice(0, 4), PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]), "nothing is drawn of it")
+	check_equal(_shades.room_of[row], -1, "gone: a free row")
 	var next := _thing(Vector2(300, 100))
 	_shades.step(0.1)
-	check_equal(quads._points.size(), 8, "the next takes its place")
-	check_equal(quads._points.slice(0, 4), _of(next).quad, "with its own quad")
-	check_equal(quads._uvs[0].x, float(_of(next).row) + 0.5, "and its own row")
-
-
-## A room whose floor found no room on the page ends no shade: its item is as large as its quads.
-func test_a_room_without_a_floors_picture_is_culled_by_its_quads() -> void:
-	_lay(_light())
-	_shades.rooms.rooms[0].floor_size = Vector2i.ZERO
-	_thing(Vector2(100, 250), 300.0)
-	_shades.step(0.1)
-	await process_frame
-	var box: Rect2 = RenderingServer.debug_canvas_item_get_rect((_shades.get_child(0) as CanvasItem).get_canvas_item())
-	check(box.end.y > 800.0, "past the room (%s)" % box)
-
-
-## An item a room, no larger than it: the engine leaves the rooms a view does not see out of it.
-func test_each_rooms_shades_are_an_item_of_its_own() -> void:
-	var nodes: Array[CastShade] = []
-	for n in 3:
-		_lay(_light(), [], Vector2(400 * n, 0), Vector2i.ZERO, n)
-		for k in 2:
-			# High ones, whose quads reach far past the room.
-			nodes.append(_thing(Vector2(400 * n + 100 + 100 * k, 250), 300.0))
-	for n in 3:
-		_shades.step(0.1)
-	await process_frame
-	check_equal(_shades.get_child_count(), 3, "one a room")
-	check_equal(RenderingServer.debug_canvas_item_get_rect(_shades.get_canvas_item()).size, Vector2.ZERO, "none on the look's own")
-	for n in 3:
-		var item := _shades.get_child(n) as CanvasItem
-		check(item.use_parent_material, "in the one material")
-		check_equal(RenderingServer.debug_canvas_item_get_rect(item.get_canvas_item()), Rect2(400 * n, 0, 400, 300).grow(8.0), "its box is its room's, a cell round it")
-	var drawn: Array[int] = [_shades._quads[0].redrawn, _shades._quads[1].redrawn, _shades._quads[2].redrawn]
-	check(drawn.min() > 0, "each is drawn")
-	nodes[0].position.x += 5.0
-	nodes[0].force_update_transform()
-	_shades.step(0.1)
-	await process_frame
-	check_equal([_shades._quads[0].redrawn, _shades._quads[1].redrawn, _shades._quads[2].redrawn], [drawn[0] + 1, drawn[1], drawn[2]], "one moves: its room's alone is drawn anew")
-	nodes[0].position.x += 400.0
-	nodes[0].force_update_transform()
-	_shades.step(0.1)
-	check_equal([_shades._quads[0]._place_of.size(), _shades._quads[1]._place_of.size()], [1, 3], "into the next room: that one's")
-	_shades.clear()
-	check_equal(_shades.get_child_count(), 0, "another world: none")
+	check_equal([_of(next).row, _shades.room_of.size()], [row, 2], "the next takes it")
+	check_equal(_shades.quads.slice(row * 4, row * 4 + 4), _of(next).quad, "with its own corners")
+	check_equal(_shades.room_of[row], 0, "in its room")
 
 
 func test_many_new_ones_come_a_few_a_frame() -> void:
@@ -429,3 +370,37 @@ func test_every_room_with_a_live_shade_has_its_light() -> void:
 			if prop != null:
 				check(not prop.looks.any(func(look: PropStateLook) -> bool: return look != null and look.casts > 0.0), "%s: %s casts a shade, but the room names no shade_light" % [id, prop.id])
 		layout.free()
+
+
+## A floor asks for its shades once it is baked into one picture (`FloorBake`): a room with a light must be one that can be.
+func test_every_room_with_a_light_has_a_floor_that_can_be_baked() -> void:
+	var read: int = 0
+	for id: StringName in root.get_node("Registry").call("get_ids", &"rooms"):
+		var room := root.get_node("Registry").call("get_resource", &"rooms", id) as RoomBase
+		if room == null or room.shade_light == null or room.scene == null:
+			continue
+		var layout: Node = room.build()
+		read += 1
+		var why: PackedStringArray = PackedStringArray()
+		var lying: Node = layout.get_node_or_null(NodePath(FloorBakeScript.LYING))
+		if lying != null:
+			for child: Node in lying.get_children():
+				if child is Sprite2D and not FloorBakeScript._plain(child as Sprite2D, true):
+					why.append(child.name)
+		check(FloorBakeScript.bakeable(layout), "%s: its floor cannot be baked, so it shows no shade (%s)" % [id, ", ".join(why)])
+		layout.free()
+	check(read > 20, "the rooms with a light were read (%d)" % read)
+
+
+## A thing stands where its picture ends (lit_body.gdshaderinc): on its own ground, clear of the line, or its own shade lies on it in bands.
+func test_every_thing_that_throws_a_shade_stands_on_its_own_ground() -> void:
+	var read: int = 0
+	for prop: PropBase in root.get_node("Registry").call("get_all", &"props"):
+		for look: PropStateLook in prop.looks:
+			if look == null or look.casts <= 0.0:
+				continue
+			read += 1
+			for layer: PropLayer in look.layers:
+				var under: float = layer.offset.y - prop.ground_rect().end.y
+				check(under <= LitShadesScript.OWN.w - 1.0, "%s: its picture ends %s px under its ground" % [prop.id, under])
+	check(read > 20, "the things that throw one were read (%d)" % read)

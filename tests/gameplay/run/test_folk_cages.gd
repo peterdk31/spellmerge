@@ -115,7 +115,8 @@ func test_a_later_folk_waits_in_a_special_room_rolled_by_the_seed() -> void:
 
 
 ## A chamber run's party passes only some rooms of a level, so the cage stands in a boss's (docs/milestones/
-## chamber-runs.md, CH4), whatever kinds the folk names.
+## chamber-runs.md, CH4), whatever kinds the folk names; the castle, whose last boss's fall begins the ending, cages
+## nobody, so it is the gardens'.
 func test_a_chamber_run_cages_in_the_boss_rooms() -> void:
 	for seed_value: int in [41, 7, 123]:
 		for rescued: Array[StringName] in [[] as Array[StringName], [&"wright"] as Array[StringName], [&"wright", &"scribe", &"binder"] as Array[StringName]]:
@@ -124,7 +125,7 @@ func test_a_chamber_run_cages_in_the_boss_rooms() -> void:
 			check(map != null, "a chamber run begun on %d" % seed_value)
 			if map == null:
 				return
-			var level: int = 0 if rescued.is_empty() else map.world_biomes() - 1
+			var level: int = 0 if rescued.is_empty() else map.world_biomes() - 2
 			var boss: int = map.first_room(level + 1) - 1
 			check_equal(map.room_kinds[boss], &"boss", "a level's last room is its boss's")
 			check_equal(run.get(&"cage_room"), boss, "%d rescued: caged with level %d's boss" % [rescued.size(), level + 1])

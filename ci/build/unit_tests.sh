@@ -33,7 +33,7 @@
 #   the fast tier. One tier is for a run by hand (TEST_TIER=fast tools/ptest.sh); the daily build
 #   runs both, and a PR's checks run no game tests (the owner, 2026-12-02).
 # - Slices (TEST_SLICE=K/N): only the Kth of N even shares of the runs, for N machines side by side
-#   (no CI job deals them now, since a PR runs no game tests; kept for a run split by hand).
+#   (the daily build's test machines, .github/workflows/build.yml; the owner, 2026-12-27).
 #   The shares are dealt by the times in ci/build/unit-test-times.txt alone (committed, so every
 #   machine deals the same; a run not in it weighs UNTIMED seconds); refresh it now and then from a
 #   whole run's build/unit-test-times.txt (the heavy files' lines, "<seconds> <test> <K/N or ->").

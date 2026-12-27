@@ -4,6 +4,7 @@
 [ext_resource type="Resource" path="res://content/props/base/post_states.tres" id="states"]
 [ext_resource type="Texture2D" path="res://content/props/garden_spout/still@2x.png" id="still"]
 [ext_resource type="Texture2D" path="res://content/props/garden_spout/stream@2x.png" id="stream"]
+[ext_resource type="Texture2D" path="res://content/props/garden_spout/bowl@2x.png" id="bowl"]
 [ext_resource type="Script" path="res://core/base/prop_layer.gd" id="layer"]
 [ext_resource type="Script" path="res://core/base/prop_state_look.gd" id="look"]
 [ext_resource type="Script" path="res://core/base/prop_base.gd" id="base"]
@@ -13,16 +14,26 @@ script = ExtResource("layer")
 texture = ExtResource("still")
 offset = Vector2(0, 2)
 
+[sub_resource type="Resource" id="bowl_water"]
+script = ExtResource("layer")
+texture = ExtResource("bowl")
+offset = Vector2(0, -8)
+frames = 10
+fps = 8.0
+blend = 0.6
+calm = true
+
 [sub_resource type="Resource" id="water"]
 script = ExtResource("layer")
 texture = ExtResource("stream")
-offset = Vector2(0, 2)
-frames = 4
-fps = 8.0
+offset = Vector2(14, -10)
+frames = 20
+fps = 20.0
+calm = true
 
 [sub_resource type="Resource" id="still_look"]
 script = ExtResource("look")
-layers = Array[ExtResource("layer")]([SubResource("body"), SubResource("water")])
+layers = Array[ExtResource("layer")]([SubResource("body"), SubResource("bowl_water"), SubResource("water")])
 
 [resource]
 script = ExtResource("base")

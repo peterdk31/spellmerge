@@ -908,6 +908,7 @@ func test_the_crypt_s_loop_style_closes_loops() -> void:
 	rules.styles = [loop] as Array[MapStyle]
 	var definition := crypt.duplicate() as RunDefinition
 	definition.biomes = [rules] as Array[MapRules]
+	definition.world = null
 	var looped: int = 0
 	var made: int = 0
 	var used: Dictionary = {}

@@ -88,9 +88,8 @@ func test_no_place_s_page_is_filling_up() -> void:
 		check(pages[0].get_width() <= TexturePage.SHARED_SIDE, "%s: no wider than WebGL 2 promises" % place)
 
 
-## The places with no foes of their own: the hub, and the castle's rooms to try alone, each a place of its own
-## until the castle is one (docs/milestones/wizards-castle.md): its roof has the Lightning Rod alone, a boss, its round the Snuffer, and the wizard's room the Favourite.
-const NO_FOES: Array[StringName] = [&"hub", &"castle_corridor", &"castle_cupboard", &"castle_kitchen", &"castle_library", &"castle_post", &"castle_roof", &"castle_round", &"castle_stairs", &"castle_table", &"castle_wax", &"wizards_room"]
+## The places with no foes of their own: the hub.
+const NO_FOES: Array[StringName] = [&"hub"]
 
 
 ## Every foe, prop and room that may be met in a place has all its small art on that place's page.
@@ -124,6 +123,22 @@ func test_each_place_s_foes_props_and_decals_are_on_its_own_page() -> void:
 		for item: Resource in registry.call(&"get_all", folder):
 			for texture: Texture2D in _small_art(item):
 				check(TexturePage.is_shared(texture), "%s's %s is on a page" % [item.resource_path, texture.resource_path])
+
+
+## A place that borrows holds of the other only the rooms its table asks for; the castle, which has a shop of its own,
+## borrows none (another's pillars would fill its page).
+func test_a_place_holds_only_the_rooms_its_table_borrows() -> void:
+	check_equal(_borrowed_by(&"castle"), [] as Array[StringName], "what the castle borrows")
+	var gardens: Array[StringName] = _borrowed_by(&"gardens")
+	check(gardens.has(&"crypt_magician") and not gardens.has(&"crypt_shop"), "the gardens borrow what they have none of alone: %s" % [gardens])
+
+
+func _borrowed_by(place: StringName) -> Array[StringName]:
+	var borrowed: Array[StringName] = []
+	for item: Resource in _content().of_place[place]:
+		if item is RoomBase and (item as RoomBase).biome != place and not (item as RoomBase).walkway:
+			borrowed.append((item as RoomBase).id)
+	return borrowed
 
 
 ## The textures the pages take of `item` alone.
@@ -374,3 +389,24 @@ func test_a_foe_s_eyes_are_its_tinted_copy_with_a_white_modulate() -> void:
 	check(sprite.texture != eyes and sprite.modulate == Color.RED, "lifted over the dark: the sheet, modulated")
 	face.lower_eyes()
 	check(sprite.texture == eyes and sprite.modulate == Color.WHITE, "lowered: the tinted copy again")
+
+
+## A region tells how the spells light it (`TexturePage.Lit`), and the shader reads it off where the region begins: one
+## material for bodies, props and faces is what keeps a crowd in few draw calls (2026-12-27). A room's own foes, met with
+## the room, are foes too.
+func test_a_region_tells_how_the_spells_light_it() -> void:
+	var imp: Actor = _world.imp()
+	check_equal(TexturePage.lit_as((imp.get_node(^"Face") as Face).layer_textures()[0]), TexturePage.Lit.OWN_COLOURS, "eyes keep their colours")
+	check_equal(TexturePage.lit_as(TexturePage.shared_of(Pillar.looks[0].layers[0].texture)), TexturePage.Lit.THING, "a pillar")
+	check_equal(TexturePage.lit_as(Face.EYES_SHEET), -1, "on no page: nothing told")
+	var foes: int = 0
+	for place: StringName in TexturePage.shared_places():
+		check_equal(TexturePage.lit_as(TexturePage.shared_of(Face.BROWS_SHEET, place)), TexturePage.Lit.OWN_COLOURS, "%s: brows too" % place)
+		for source: Texture2D in TexturePage._shared_regions[place]:
+			var region := TexturePage._shared_regions[place][source] as AtlasTexture
+			var lit: int = TexturePage.lit_as(region)
+			if source.resource_path.begins_with("res://content/enemies/"):
+				foes += 1
+				check_equal(lit, TexturePage.Lit.CREATURE, "%s: %s" % [place, source.resource_path])
+			check_equal(roundi(fposmod(region.region.position.x, 1.0) / TexturePage.MARK), lit, "read off the region")
+	check(foes > 100, "the foes' art (%d)" % foes)

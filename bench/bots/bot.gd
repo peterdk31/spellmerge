@@ -208,6 +208,11 @@ var _door_rooms: PackedInt32Array = PackedInt32Array()
 ## the bosses still standing alone (the fights on the way to them fought as they are walked into),
 ## never the fights off the way.
 var direct: bool = false
+## It shops in the place it is in alone (tests/bots/playtest.gd `--near-shops`). Without it a bot goes back through the
+## whole world for each shop its coins reach, which in a world of five places is most of a run's time.
+var near_shops: bool = false
+## The place it was last in a room of (a bridge is of none).
+var _own_place: int = 0
 ## A farming party's pick (meta progression MP15, tests/bots/playtest.gd `--farm`): at a Rune Hollow's
 ## shrine it asks for the pile of Runedust first (`choice_order`), where it otherwise asks the offer's
 ## first choice first (wherever the shrine rolled the pile, answer 43).
@@ -1069,6 +1074,8 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 	if inside >= 0 and shopping:
 		return false
 	var held: int = _held_biomes(map, life) if gates != null and not shopping else 0
+	if wizard.room >= 0 and wizard.room < map.rooms():
+		_own_place = map.biome_of(wizard.room)
 	for room in map.rooms():
 		if (locks != null and not locks.is_open(room)) or _gate_shut(passed, room) or _pocket_shut(map, pockets, room):
 			continue
@@ -1089,7 +1096,7 @@ func _fill_hops(map: BiomeMap, life: RoomLife, gates: GatherDoors, locks: LockDo
 			# the bots clear it all and it closes behind them.
 			if not goal and not direct and map.pocket_of(room) >= 0:
 				goal = not life.has(room, RoomLife.CLEARED)
-		elif gates == null or gates.is_open(room):
+		elif (not near_shops or map.biome_of(room) == _own_place) and (gates == null or gates.is_open(room)):
 			var fill: StringName = shop.fill_of(map, room, _registry_node())
 			if fill == RoomKind.FILL_MERGER and merge_now == "":
 				merge_now = ShopScript.merge_key(wizard, coins)

@@ -40,7 +40,7 @@ extends Resource
 ## The most rooms a biome's map may hold (the editor's range; a rule change may not pass it either).
 const MOST_ROOMS: int = 32
 ## The deepest `scale_depth`: a chamber run counts its rows through every level, a biome's map its bridges.
-const MOST_SCALE_DEPTH: int = 64
+const MOST_SCALE_DEPTH: int = 80
 ## The most rooms past its first a pocket world's map may hold (open-world OW13: 2 to 4 in all).
 const POCKET_MOST_ROOMS: int = 3
 ## The most a side fight's loot may be scaled (`off_way_loot`).
@@ -93,6 +93,9 @@ const SECRET_WAYS: int = 3
 @export_range(0, 32) var rooms_max: int = 12
 ## The kind of the biome's start room (`RoomKind` id: a small safe slab, filled with nothing).
 @export var start_kind: StringName = &"start"
+## The template a map of the start room alone lays (`start_only`: one room of a place, to try). Empty: the first
+## of the biome hosting `start_kind`.
+@export var start_room: StringName = &""
 ## How many fights (rooms of a kind filled with enemies) lie on every way from the start room to the
 ## boss, at least (decision 4).
 @export_range(0, 32) var fights_on_way: int = 4
@@ -101,7 +104,7 @@ const SECRET_WAYS: int = 3
 @export var way_kinds: Array[StringName] = []
 ## The depth (bridges from the start room) at which the run's scaling per depth reaches its end
 ## (`RunDefinition.biome_room_scale`); a deeper room keeps the end.
-@export_range(1, 64) var scale_depth: int = 8
+@export_range(1, 80) var scale_depth: int = 8
 ## The shapes a biome's map may take, each rolled by its weight (decision 5).
 @export var styles: Array[MapStyle] = []
 ## How each secret room is reached (the owner, 2026-11-20: three ways, all good, mixed in a biome),
@@ -131,7 +134,7 @@ const SECRET_WAYS: int = 3
 ## and an outline. From this depth on (bridges from the start room; -1: never) a fight room is an
 ## elite room by `elite_chance`, and then the first of its enemies is an elite; a challenge room's
 ## (`RoomKind.FILL_ELITES`) are all elites.
-@export_range(-1, 64) var elite_depth: int = -1
+@export_range(-1, 80) var elite_depth: int = -1
 ## The chance of a fight room at `elite_depth` or deeper being an elite room (decision 24: about 1 in 4).
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.25
 ## The biome's list of elite cards (spell card ids): each elite gets one of them by chance, put into
@@ -506,6 +509,14 @@ func gates_before(kind_id: StringName) -> Array[GateRule]:
 	return found
 
 
+## The template of the start room alone (`start_only`): `start_room`, else the first hosting `start_kind`; null for none.
+func lone_room(content: RunContent, shapes: Dictionary) -> RoomBase:
+	for room: RoomBase in biome_templates(content, shapes, start_kind, 0):
+		if start_room == &"" or room.id == start_room:
+			return room
+	return null
+
+
 ## What keeps the start room alone (`start_only`) from being made: no such kind, no template of the
 ## biome hosting it (no socket needed: nothing joins it), or nothing to fill it with.
 func _start_only_problems(content: RunContent, shapes: Dictionary) -> PackedStringArray:
@@ -515,6 +526,8 @@ func _start_only_problems(content: RunContent, shapes: Dictionary) -> PackedStri
 		found.append("%s: the start room's kind '%s' is no room kind." % [biome, start_kind])
 	elif biome_templates(content, shapes, start_kind, 0).is_empty():
 		found.append("%s: no %s room hosts the start room's kind '%s'%s." % [biome, _whose(content, start_kind), start_kind, _borrow_hint(content, start_kind)])
+	elif lone_room(content, shapes) == null:
+		found.append("%s: start_room names '%s', no room of the biome hosting '%s'." % [biome, start_room, start_kind])
 	elif start.fills_with_enemies() and content.enemy_pool(biome, 0).is_empty():
 		found.append("%s: no enemy fights in %s to fill the start room." % [biome, biome])
 	elif start.fill == RoomKind.FILL_BOSS and foe_pool(content, start, 0).is_empty():
@@ -528,6 +541,8 @@ func _biome_range_problems() -> PackedStringArray:
 	var found := PackedStringArray()
 	if biome == &"":
 		found.append("Map rules name no biome.")
+	if not start_only() and start_room != &"":
+		found.append("%s: start_room is a map's of the start room alone (rooms 0 to 0)." % biome)
 	if start_only():
 		if rooms_min != 0:
 			found.append("%s: rooms %d to 0; the start room alone is 0 to 0." % [biome, rooms_min])
@@ -678,8 +693,8 @@ func rooms_from(content: RunContent, kind_id: StringName) -> Array[StringName]:
 	return _sources(content, func(room: RoomBase) -> bool: return not room.walkway and room.hosts(kind_id))
 
 
-## True when a map by these rules may hold `room`: its own biome's, or borrowed for a kind (or a bridge,
-## or a seam) this biome has none of its own for.
+## True when a map by these rules may hold `room`: its own biome's, or borrowed for a kind they ask for (`_asks_for`), a bridge
+## or a seam this biome has none of its own for.
 func may_hold(content: RunContent, room: RoomBase) -> bool:
 	if room.biome == biome:
 		return true
@@ -689,7 +704,16 @@ func may_hold(content: RunContent, room: RoomBase) -> bool:
 		return true
 	if room.walkway:
 		return _walkways_from(content, room.seam).has(room.biome)
-	return room.kinds.any(func(kind_id: StringName) -> bool: return rooms_from(content, kind_id).has(room.biome))
+	return room.kinds.any(func(kind_id: StringName) -> bool: return _asks_for(content, kind_id) and rooms_from(content, kind_id).has(room.biome))
+
+
+## True when a map by these rules may ask for a room that hosts `kind_id`: a line's or the start's. Rules with no lines
+## may ask for any. (A chamber level's breather rows, `ChamberRules.breather_rows`, are not read: what they borrow counts
+## for a biome only where a world's level of it asks for that kind too, as each does today.)
+func _asks_for(content: RunContent, kind_id: StringName) -> bool:
+	if kinds.is_empty() or hosted_by(content, start_kind) == kind_id:
+		return true
+	return kinds.any(func(line: KindRule) -> bool: return line != null and hosted_by(content, line.kind) == kind_id)
 
 
 ## The biomes the pieces `is_such` (a room, true for one of the sort asked) come from: this one when it

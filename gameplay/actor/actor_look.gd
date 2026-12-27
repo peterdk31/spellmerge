@@ -261,6 +261,7 @@ func _apply_glow(sprite: Sprite2D, glow: float) -> void:
 	if _glow_material == null:
 		_glow_material = ShaderMaterial.new()
 		_glow_material.shader = SPRITE_SHADER
+		_glow_material.set_shader_parameter(&"in_room", 1.0)
 		_glow_material.set_meta(PASSING, true)
 		_glow_material.set_shader_parameter(&"core_override", Color(0.0, 0.0, 0.0, 0.0))
 	# The infusion's colour when it has one, else the actor's ramp's (read with the glow: `pose_dir`).

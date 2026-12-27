@@ -4170,7 +4170,8 @@ func _bosses_fall() -> bool:
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
 		var stood: Array[Node] = entrances.step(_driven_bodies())
-		if _bosses_fall():
+		if _bosses_fall() and last_foe.stage == LastFoe.Stage.NONE:
+			# (The one who comes after the last of them is there to be fought.)
 			fallen_boss.take(stood)
 		_open_boss_intro(stood)
 

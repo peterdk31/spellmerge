@@ -1,6 +1,6 @@
 extends "res://tests/support/screenshot.gd"
 ## The line at the door to the Favourite's fight while the wizard is awake (docs/milestones/wizard-boss.md): two wizards
-## at its gate in the world (last_door_line_world) and at the last door of a chamber run (last_door_line_chambers).
+## at the doorway to its gate in the world (last_door_line_world) and at the last door of a chamber run (last_door_line_chambers).
 
 const SEED: int = 0xca57
 
@@ -32,7 +32,8 @@ func _in(run: StringName, way: Callable, named: String) -> void:
 	for seat in 2:
 		_wizard(seat).health.invincible = true
 	await way.call()
-	await settle(150)
+	# The loading cover lifts first.
+	await settle(420)
 	await shot(named)
 
 
@@ -50,11 +51,26 @@ func _to_the_gate() -> void:
 			life.set_flag(room, RoomLife.CLEARED, true)
 	_flow.call("_follow_joins")
 	var door: int = gates.door_rooms.find(last)
-	var mouth: Vector2 = gates.mouth_of(door).get_center()
-	var away: Vector2 = (mouth - world.room_rect(last).get_center()).normalized()
-	away = Vector2(signf(away.x), 0) if absf(away.x) > absf(away.y) else Vector2(0, signf(away.y))
+	var bridge: int = gates.door_bridges[door]
+	var end: int = 1 - gates.door_ends[door]
+	var mouth: Vector2 = world.mouth_rect(bridge, end).get_center()
+	var way: Vector2 = world.socket_way(world.map.end_room(bridge, end), world.map.end_socket(bridge, end))
 	for seat in 2:
-		_wizard(seat).set_local_place(mouth + away * (70.0 + 130.0 * seat))
+		_wizard(seat).set_local_place(mouth - way * 120.0 + way.orthogonal() * 40.0 * (seat * 2 - 1))
+
+
+## The party's room won as it is in play: every foe of it falls.
+func _win_the_room(doors: ChamberDoors, life: RoomLife) -> void:
+	var room: int = doors.room
+	for at in 1500:
+		if life.has(room, RoomLife.CLEARED):
+			return
+		_flow.call("stand_all_now")
+		for foe: Variant in (_flow.get("_enemies") as Array).duplicate():
+			if is_instance_valid(foe) and not (foe as Actor).is_dying():
+				(foe as Actor).die(-1)
+		await settle(1)
+	fail("room %d is not won" % room)
 
 
 func _to_the_last_door() -> void:
@@ -62,14 +78,14 @@ func _to_the_last_door() -> void:
 	var map := (_flow.get("biome") as BiomeWorld).map as ChamberMap
 	var life: RoomLife = _flow.get("life") as RoomLife
 	while not map.is_end(map.door_to(doors.doors_here()[0])):
-		life.set_flag(doors.room, RoomLife.CLEARED, true)
+		await _win_the_room(doors, life)
 		var to: int = map.door_to(doors.doors_here()[0])
 		for seat in 2:
 			_wizard(seat).set_place(doors.zone_of(doors.doors_here()[0]).get_center())
 		if not await wait_for(func() -> bool: return doors.room == to, 600):
 			fail("stuck in room %d" % doors.room)
 			return
-	life.set_flag(doors.room, RoomLife.CLEARED, true)
+	await _win_the_room(doors, life)
 	var zone: Vector2 = doors.zone_of(doors.doors_here()[0]).get_center()
 	var inward: Vector2 = ((_flow.get("biome") as BiomeWorld).room_rect(doors.room).get_center() - zone).normalized()
 	for seat in 2:

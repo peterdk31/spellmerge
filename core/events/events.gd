@@ -882,8 +882,8 @@ signal biome_areas_told(areas: Array[Rect2])
 ## `EnemyBase.id`; empty: nobody, and the run's own ending may come), as a world is laid or left and after a restore. The
 ## map's, not state. Heard by feel: no ending follows him, so its pictures are not loaded.
 signal last_foe_told(who: StringName)
-## Sender: flow (`LastFightDoor`; docs/milestones/wizard-boss.md). Whether a wizard is near the door into the run's last
-## boss's fight while somebody follows that boss (`last_foe_told`), and the middle of its mouth's lower edge in world pixels. Sent
+## Sender: flow (`LastFightDoor`; docs/milestones/wizard-boss.md). Whether a wizard is near the door that leads to the run's
+## last boss's fight while somebody follows that boss (`last_foe_told`), and the middle of its mouth's lower edge in world pixels. Sent
 ## as it changes, and (false, zero) as the map goes and after a restore. For the view only. Heard by hud (the line at that door,
 ## `hud/panels/last_door_line.gd`).
 signal last_fight_door_shown(standing: bool, at: Vector2)

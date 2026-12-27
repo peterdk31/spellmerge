@@ -4030,7 +4030,7 @@ func _step_biome(delta: float) -> bool:
 		teleports.tell_none(MapTeleport.WHY_DOORS)
 	else:
 		teleports.tell(get_wizard, _driven_bodies(), biome, life)
-	last_fight_door.step(biome.map, world_joins, gates, chamber_doors, life, _wizards)
+	last_fight_door.step(biome, world_joins, gates, chamber_doors, life, _wizards)
 	if _count_portal():
 		_take_portal_home()
 		return true

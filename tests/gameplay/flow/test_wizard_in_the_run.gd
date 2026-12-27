@@ -220,7 +220,7 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	check_equal(ended, [true] as Array[bool], "the party goes home, won")
 
 
-## The run begun for a party of two with this meta. The mouth of the Favourite's gate, shut.
+## The run begun for a party of two with this meta. The doorway to the Favourite's gate, shut: the room before's.
 func _his_gate(meta: RunMeta) -> Rect2:
 	(root.get_node("Frames") as FramesScript).hold_meta(meta)
 	flow.run_id_to_play = RUN
@@ -232,7 +232,7 @@ func _his_gate(meta: RunMeta) -> Rect2:
 	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
 	var door: int = flow.gates.door_rooms.find(last)
 	check(door >= 0 and not flow.gates.is_open(last), "his gate is shut")
-	return flow.gates.mouth_of(door)
+	return flow.biome.mouth_rect(flow.gates.door_bridges[door], 1 - flow.gates.door_ends[door])
 
 
 func test_no_line_for_a_party_that_did_not_wake_him() -> void:
@@ -260,14 +260,27 @@ func test_the_line_stands_at_the_favourites_gate_alone() -> void:
 	check(not door_stands, "not while another boss stands")
 	flow.life.set_flag(others[0], RoomLife.CLEARED, true)
 	_hold_at(mouth)
-	check(door_stands and door_at.is_equal_approx(Vector2(mouth.x, area.end.y)), "it stands under his gate: %s, %s" % [door_at, area])
+	check(door_stands and door_at.is_equal_approx(Vector2(mouth.x, area.end.y)), "it stands under the doorway to him: %s, %s" % [door_at, area])
 	_hold_at(mouth + Vector2(0, LastFightDoor.NEAR + LastFightDoor.LEAVES + 20.0))
 	check(not door_stands, "not once they are away from it")
 	_hold_at(mouth)
 	check(door_stands, "again as they come back")
+	# The whole party, still in the room before: it is read while the gate is shut.
+	var inside: Vector2 = mouth - flow.biome.socket_way(_room_before(last), flow.biome.map.end_socket(gates.door_bridges[gates.door_rooms.find(last)], 1 - gates.door_ends[gates.door_rooms.find(last)])) * 60.0
+	for at in 60:
+		for seat in 2:
+			_wizard(seat).set_local_place(inside)
+		tick.run(DT)
+	check(_wizard(0).room == _room_before(last) and door_stands and not gates.is_open(last), "there for all of them before the gate opens")
 	gates.open(last, null)
 	_hold_at(mouth)
 	check(not door_stands, "and gone as the gate opens")
+
+
+## The room at the other end of the bridge to room `room`'s gate.
+func _room_before(room: int) -> int:
+	var door: int = flow.gates.door_rooms.find(room)
+	return flow.biome.map.end_room(flow.gates.door_bridges[door], 1 - flow.gates.door_ends[door])
 
 
 ## One of the two at `at` for a tick (the gate waits for both).

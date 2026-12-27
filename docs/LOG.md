@@ -6,7 +6,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 The evening's build failed in the web 4-bot run: no result within its 600 s. The machine was slow, not the game: every measure of that run stands 25 to 40 % above the afternoon's, the state hash and the native hit pass among them, and in the afternoon the run had needed 512 s. The wait is now 1,000 s, and the stress run's 1,300 s (it had needed 640 of 900). These are how long the build waits before it calls a page stuck; no budget and no measured limit is changed.
 
-The same run had one unit test red: `test_room_lights.gd` counts the engine's objects over 100 frames and found one more. That count is the whole process's, so another thread's work can fall into it. It now takes the quietest of three rounds: what the frames make themselves is in every one.
+The same run had one unit test red: `test_room_lights.gd` counts the engine's objects over 100 frames and found one more. That count is the whole process's, and the later rooms' mist masks are worked out on worker threads, an image each, so one can fall into it. The test now waits for them first.
 
 ## 2026-12-27: The moon in the gardens is one light for all
 

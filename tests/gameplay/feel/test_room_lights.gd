@@ -63,6 +63,16 @@ func _spectacle() -> SpectacleScript:
 	return feel.call(&"spectacle") as SpectacleScript
 
 
+## The later rooms' mists worked out: a worker thread makes one Image for each, and the engine's
+## count of objects is the whole process's.
+func _wait_for_masks() -> void:
+	var left: int = 5000
+	while left > 0 and not (_spectacle().get(&"_later_masks") as Array).all(func(ahead: SpectacleScript.MaskAhead) -> bool: return ahead == null or ahead.is_ready()):
+		OS.delay_msec(1)
+		left -= 1
+	check(left > 0, "the later rooms' masks are worked out")
+
+
 ## The spectacle's lights of the world of `run`, laid by its frame.
 func _begin(run: RunDefinition) -> RoomLightsScript:
 	check(walk.begin(SEED, 2, run), "the world starts")
@@ -296,14 +306,10 @@ func test_each_air_drifts_in_its_own_rooms() -> void:
 		for i in 2:
 			var is_here: bool = (lights.airs[i].look.kind == &"air_glimmer") == (room == own_room)
 			check_equal(lights.airs[i].given > before[i], is_here, "room %d: %s gives off %d" % [room, lights.airs[i].look.kind, lights.airs[i].given - before[i]])
-	# The engine's count is the whole process's, so work on another thread can add one meanwhile: what
-	# the frames themselves make is in every round, so the round with the fewest tells.
-	var made: float = INF
-	for round_nr in 3:
-		var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
-		for frame in 100:
-			lights.lay(flow.projectiles.grid())
-			lights.give_off_in(clock, pool, seen, Rect2(), 0.125)
-			clock += DT
-		made = minf(made, Performance.get_monitor(Performance.OBJECT_COUNT) - objects)
-	check_equal(made, 0.0, "100 frames make no object")
+	_wait_for_masks()
+	var objects: float = Performance.get_monitor(Performance.OBJECT_COUNT)
+	for frame in 100:
+		lights.lay(flow.projectiles.grid())
+		lights.give_off_in(clock, pool, seen, Rect2(), 0.125)
+		clock += DT
+	check_equal(Performance.get_monitor(Performance.OBJECT_COUNT), objects, "100 frames make no object")

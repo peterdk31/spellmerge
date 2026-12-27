@@ -42,6 +42,8 @@ extends "res://tests/support/screenshot.gd"
 ## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd). `--sturdy-until=<place>`
 ## keeps them so only until one of them is in a room of that place (its biome's id, `castle`): there each has its
 ## own health again, full, and nobody heals it, so the run says how hard that place is.
+## `--braided` has each wear a Kindred Braid (content/relics/kindred_braid: its spells pass through its
+## teammates), so what a group loses is the foes' doing and its own spells'.
 ##
 ## `PLAYTEST ... toll of room` (room_toll.gd), at the end: what each room cost each wizard and which foes took it.
 ##
@@ -84,6 +86,8 @@ extends "res://tests/support/screenshot.gd"
 ## --render-thread separate`) that it logs none.
 
 const BotScript := preload("res://bench/bots/bot.gd")
+## The relic of `--braided`.
+const BRAID: StringName = &"kindred_braid"
 const StandstillScript := preload("res://tests/bots/standstill.gd")
 const RoomTollScript := preload("res://tests/bots/room_toll.gd")
 const LastBlowsScript := preload("res://tests/bots/last_blows.gd")
@@ -149,6 +153,9 @@ var _sturdy_until: StringName = &""
 var _let_go: bool = false
 var _own_health: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _grown: bool = false
+## `--braided`: each wears BRAID, and whether they do in this run.
+var _braided: bool = false
+var _braids_on: bool = false
 ## Which boss the bots' builds are grown for so far (`--grown`).
 var _grown_for: int = 0
 var _direct: bool = false
@@ -275,6 +282,8 @@ func take() -> void:
 			_grown = true
 		elif arg == "--direct":
 			_direct = true
+		elif arg == "--braided":
+			_braided = true
 		elif arg == "--near-shops":
 			_near_shops = true
 		elif arg == "--pocket":
@@ -466,6 +475,7 @@ func _begin_run() -> void:
 	_boss_times.clear()
 	_toll.clear()
 	_let_go = false
+	_braids_on = false
 	_grown_for = 0
 	if _bench:
 		_tally.begin_run()
@@ -581,9 +591,13 @@ func _play_run() -> void:
 			_say(line)
 		if _grown:
 			_grow()
+		if _braided:
+			_wear_braids()
 		var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
 		if map != null:
 			_toll.step(_rooms_of_wizards(), map)
+		if _intro_page < 0:
+			_bosses.step()
 		if map != null and _sturdy and not _let_go and _ticks % 30 == 0:
 			_keep_up(map)
 		if _intro_page >= 0:
@@ -666,6 +680,8 @@ func _say_result() -> void:
 	var lost_to: String = _bosses.down(float(_ticks - _boss_from) / 60.0)
 	if lost_to != "":
 		_say("not beaten: " + lost_to)
+		for line in _bosses.phase_lines():
+			_say(line)
 	for level in _level_ticks.size():
 		if _level_ticks[level] > 0:
 			print("PLAYTEST chambers: level %d, %.0f s, %.0f of them fighting" % [level + 1, float(_level_ticks[level]) / 60.0, float(_fight_ticks[level]) / 60.0])
@@ -777,6 +793,16 @@ func _grow() -> void:
 		_say("P%d holds %s%s, grown for boss %d" % [bot.player + 1, "" if held else "NOT ", bot.build.get("name", "no build"), _grown_for])
 
 
+## `--braided`: a braid on each wizard, once a run (between two ticks, as `_grow`).
+func _wear_braids() -> void:
+	if not _run_started or _braids_on:
+		return
+	_braids_on = true
+	for wizard in _wizards():
+		wizard.inventory.give_relics([BRAID])
+		_say("P%d wears a braid: %s" % [wizard.seat() + 1, wizard.inventory.wear_relic(0, BRAID) == Inventory.Refusal.NONE])
+
+
 ## The bots' wizards, by seat.
 func _wizards() -> Array[Actor]:
 	var out: Array[Actor] = []
@@ -870,6 +896,8 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
 		_say(_bosses.down(float(_ticks - int(_started_at.get(room, _ticks))) / 60.0))
+		for line in _bosses.phase_lines():
+			_say(line)
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if map is ChamberMap:
 			# A chamber run ends through its last boss's portal home (`run_ended`).

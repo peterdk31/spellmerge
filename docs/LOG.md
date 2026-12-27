@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The Favourite gets harder as he breaks, not gentler
+
+The owner's choice, shown that the castle's last staff grew easier phase by phase: "Harder towards the end: His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes." He was gentle because his later attacks came one at a time, with few, slow, light shots. Now a ring and a fan follow each copy, his own attacks come in pairs, and undone he whirls eight arms of shots and throws rings and fans by turns. Health lost to him a minute, by phase, bots with late builds: alone 27 / 35 / 18 before, 27 / 40 / 98 now; four players 33 / 30 / 20 and 33 / 51 / 65. A search in the real game walks through his later phases without a hit or a dash (docs/milestones/boss-favourite.md).
+
+On the way, a rule for any boss: a staff that copies is never put down for another attack's (`AIAttackPlans._take_up`), or it forgets the spell it holds.
+
 ## 2026-12-27: The castle's last four rooms have the long shades
 
 The one shared light is now in every room of the castle (the owner, 2026-12-27: "Yes, all four"). The Corridor, the Post Room and the Snuffer's round got a light of their own on the wall, which nobody lights: a tall broken window with the moon in it, a lamp over the letters, and the moon behind the clock. The first pictures lit the whole room, and the owner chose "New lights, but keep the dark": each is a pool that eases out, with long shades in it, and beyond it the room is as black as before, with only the eyes showing, until someone lights the candles. The candles throw shades too, and as the Snuffer covers one, its shades draw in with it. The way over the roof lies in the roof's moonlight.

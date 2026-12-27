@@ -150,11 +150,11 @@ func _on_piece_laid(room_id: StringName, number: int, layout_root: Node) -> void
 		_lay_art(room, number, layout_root)
 	elif later == null:
 		var shown: Dictionary = ArtScript.paths_of(layout_root, true)
-		_lay_later(room, layout_root, _art_key(shown, number, box_of(layout_root)), shown)
+		_lay_later(room, layout_root, _art_key(shown, number, shown_box(layout_root)), shown)
 	else:
 		var mirror: Vector2i = layout_root.get_meta(ShapeScript.MIRROR_META, Vector2i.ZERO)
 		var key: String = _key(room, mirror)
-		var box: Rect2 = box_of(layout_root)
+		var box: Rect2 = shown_box(layout_root)
 		if not _pieces_of.has(key):
 			_pieces_of[key] = {}
 		(_pieces_of[key] as Dictionary)[number] = box
@@ -205,7 +205,7 @@ func _lay_art(room: RoomBase, number: int, root: Node) -> void:
 	if later == null:
 		_art_later(room, root, ArtScript.key_of(paths), paths)
 		return
-	var box: Rect2 = box_of(root)
+	var box: Rect2 = shown_box(root)
 	var key: String = _art_key(paths, number, box)
 	later.ahead(number, box, art.prepare.bind(key, paths))
 	later.want(box, _art_later.bind(room, root, key, paths), art.is_ready.bind(key, paths))
@@ -427,7 +427,7 @@ func _baked(room: RoomBase, root: Node, tiles: FloorTilesScript) -> void:
 		return
 	_pieces.append(root)
 	_piece_rooms.append(room)
-	_piece_boxes.append(box_of(root))
+	_piece_boxes.append(shown_box(root))
 	_piece_state.append(PIECE_KEPT)
 
 
@@ -520,6 +520,29 @@ static func box_of(layout_root: Node) -> Rect2:
 		return Rect2(at, Vector2.ZERO)
 	var rect: Rect2 = ground.get_rect()
 	return Rect2(at + ground.position + rect.position, rect.size)
+
+
+## The world box of all a piece's looks are drawn in by a job: its floor (`box_of`) and its near pictures,
+## which reach past it (a wall's light, the wood behind a graveyard). A picture that shows only one of
+## those shows the piece.
+static func shown_box(layout_root: Node) -> Rect2:
+	var box: Rect2 = box_of(layout_root)
+	var piece := layout_root as Node2D
+	var at: Transform2D = piece.transform if piece != null else Transform2D.IDENTITY
+	return _with_near(layout_root, at, box)
+
+
+static func _with_near(node: Node, at: Transform2D, box: Rect2) -> Rect2:
+	for child: Node in node.get_children():
+		var item := child as Node2D
+		if item == null:
+			continue
+		var place: Transform2D = at * item.transform
+		var sprite := item as Sprite2D
+		if sprite != null and sprite.texture is NearPicture:
+			box = box.merge(place * sprite.get_rect())
+		box = _with_near(item, place, box)
+	return box
 
 
 ## True when `lay` would draw `room`'s ground on `layout_root` (a shape named, a `Floor`, mirrored).

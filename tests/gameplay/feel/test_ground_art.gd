@@ -376,6 +376,39 @@ func test_a_piece_is_baked_with_its_large_pictures_on_each_time_it_comes_near() 
 			check(not near.any(on), "%s: the piece gone, let go" % said)
 
 
+## A picture that shows only what reaches past a piece's floor (the wood behind a graveyard, a wall's light) shows it worn
+## (a far teleport, 2026-12-27: seven of them bare till their loads were done).
+func test_what_reaches_past_the_floor_is_on_as_it_is_seen() -> void:
+	for id: StringName in [&"grave_open", &"arena_18"]:
+		for mirror: Vector2i in [Vector2i.ZERO, Vector2i(1, 0)]:
+			var layout: Node = _layout(id)
+			layout.set_meta(PieceShape.GROUND_MIRROR_META, mirror)
+			(layout as Node2D).position = Vector2(3000.0, 2000.0)
+			root.add_child(layout)
+			var ground := own(LayoutScript.new()) as LayoutScript
+			ground.registry = _registry()
+			ground.later = own(LaidLooksScript.new()) as LaidLooksScript
+			root.add_child(ground)
+			ground._on_piece_laid(id, 3, layout)
+			var floor_box: Rect2 = LayoutScript.box_of(layout)
+			var past: Sprite2D = null
+			var spot: Vector2 = Vector2.ZERO
+			for node: Node in layout.find_children("*", "Sprite2D", true, false):
+				var sprite := node as Sprite2D
+				var box: Rect2 = sprite.get_global_transform() * sprite.get_rect()
+				if sprite.texture is NearPicture and box.position.y < floor_box.position.y - 40.0:
+					past = sprite
+					spot = Vector2(box.get_center().x, box.position.y)
+			check(past != null, "%s: a picture reaches past its floor" % id)
+			if past == null:
+				continue
+			ground.later.step(Rect2(spot - Vector2(4.0, 4.0), Vector2(8.0, 8.0)))
+			check((past.texture as NearPicture).atlas != null, "%s, mirrored %s: %s is on as it is seen" % [id, mirror, (past.texture as NearPicture).path])
+			root.remove_child(layout)
+			layout.free()
+			ground._process(0.0)
+
+
 ## `ground`'s jobs done with the picture `away` from them (within LOAD_FRAMES frames).
 func _done_ahead(ground: LayoutScript, away: Rect2) -> bool:
 	for i in LOAD_FRAMES:

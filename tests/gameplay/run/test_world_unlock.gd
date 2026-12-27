@@ -180,4 +180,4 @@ func test_the_crypt_as_it_is_holds_every_place_and_earns_nothing() -> void:
 		events.room_cleared.emit(map.room_templates[boss], boss)
 	check_equal(_gained, [] as Array[StringName], "every boss down: nothing to earn")
 	var again: RunDefinition = _crypt.changed_by(RunUnlocks.of([OLD_FLAG] as Array[StringName]))
-	check_equal(again.world_biomes(), 4, "a save that earned the Lower Vaults plays the same world")
+	check_equal(again.world_biomes(), 5, "a save that earned the Lower Vaults plays the same world")

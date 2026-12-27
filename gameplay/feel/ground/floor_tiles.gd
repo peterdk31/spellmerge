@@ -217,6 +217,8 @@ static func _copy(sprite: Sprite2D, texture: Texture2D, xf: Transform2D) -> Spri
 	copy.texture = texture
 	copy.centered = sprite.centered
 	copy.offset = sprite.offset
+	copy.region_enabled = sprite.region_enabled
+	copy.region_rect = sprite.region_rect
 	copy.texture_filter = sprite.texture_filter
 	copy.modulate = sprite.modulate
 	copy.self_modulate = sprite.self_modulate

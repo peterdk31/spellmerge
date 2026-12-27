@@ -109,3 +109,38 @@ func test_the_perks_set_are_a_line_under_the_pacts() -> void:
 func test_perks_are_named_by_group() -> void:
 	check_equal(PactLineScript.perk_names_of([&"pocket_key", &"dowsing_rod"] as Array[StringName], root.get_node("Registry")), "Pocket Key, Dowsing Rod", "the satchel's order within a group")
 	check_equal(PactLineScript.perk_names_of([&"stray_perk"] as Array[StringName], null), "Stray Perk", "no registry: its id in words")
+
+
+## A registry with a run whose last foe waits, and the deed that wakes it.
+class Awake extends RefCounted:
+	var run := RunDefinition.new()
+	var deed := DeedRule.new()
+
+	func _init() -> void:
+		run.last_foe = &"wizard"
+		run.last_foe_waits = true
+		deed.id = &"beat_it"
+		deed.wakes = true
+
+	func get_resource(_folder: StringName, id: StringName) -> Resource:
+		return run if id == &"crypt" else null
+
+	func get_all(_folder: StringName) -> Array[Resource]:
+		return [deed] as Array[Resource]
+
+
+func test_it_says_what_the_run_is_won_by_where_the_last_foe_is_awake() -> void:
+	var line: PactLineScript = own(PactLineScript.new()) as PactLineScript
+	root.add_child(line)
+	line.bind(_bus, Awake.new())
+	_bus.start_stone_placed.emit(true, STONE_AT)
+	_bus.run_switch_changed.emit(true, Vector2.ZERO, &"crypt", &"chambers")
+	var meta := RunMeta.new()
+	_bus.hub_meta_told.emit(meta)
+	check(line.words() == "" and not line.wants(), "asleep: nothing said")
+	meta.add(RunMeta.DEEDS, &"beat_it")
+	_bus.hub_meta_told.emit(meta)
+	check_equal(line.words(), "The wizard is awake. This run is won when he falls.", "awake")
+	check(line.wants(), "shown with no pact on")
+	_bus.run_switch_changed.emit(true, Vector2.ZERO, &"chambers", &"crypt")
+	check_equal(line.words(), "", "another run has none")

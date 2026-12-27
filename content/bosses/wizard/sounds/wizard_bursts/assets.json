@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_bursts/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_bursts/wizard_bursts.sound.json",
+			"recipe_hash": "sha256:0ff218923bd322d77ba200e6db70b5ff184685b3f4e41db78cbd8c2372baeaca",
+			"audio_hash": "sha256:1035f33c9818ec7bbc88a4fbbd89ace638c69ce68fb55db2ae782532511dbcde",
+			"loudness": -18.5,
+			"peak": -2.8
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_bursts/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_bursts/wizard_bursts.sound.json",
+			"recipe_hash": "sha256:0ff218923bd322d77ba200e6db70b5ff184685b3f4e41db78cbd8c2372baeaca",
+			"audio_hash": "sha256:13f9168d0dca21e169d3724ee9cb66cbe0bbced74fec73b297798efaa4fab515",
+			"loudness": -18.5,
+			"peak": -2.4
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_bursts/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_bursts/wizard_bursts.sound.json",
+			"recipe_hash": "sha256:0ff218923bd322d77ba200e6db70b5ff184685b3f4e41db78cbd8c2372baeaca",
+			"audio_hash": "sha256:a5ce4b806066f5d9c6caf5e7a9f2407a04946dec15fbee98f1af3442c66a2e3c",
+			"loudness": -18.5,
+			"peak": -3.5
+		}
+	]
+}

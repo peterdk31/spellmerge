@@ -23,8 +23,8 @@ rooms_max = 0
 
 [sub_resource type="Resource" id="per_depth"]
 script = ExtResource("5_curve")
-start = 3.55
-end = 3.55
+start = 3.0
+end = 3.0
 easing = 1.0
 
 [sub_resource type="Resource" id="per_player"]

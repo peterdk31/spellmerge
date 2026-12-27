@@ -304,3 +304,19 @@ func test_its_close_words_follow_the_glyph_of_a_new_device() -> void:
 	await process_frame
 	check(redraws[0] > 0, "its seat's device: drawn again")
 	check_equal(panel.close_words_x(), EndPanelScript.EDGE + glyph.custom_minimum_size.x + 3.0, "right after the new chip")
+
+
+func test_a_run_lost_to_the_last_foe_says_how_far_it_came() -> void:
+	var panel := own(EndPanelScript.new()) as EndPanelScript
+	root.add_child(panel)
+	var row: Dictionary = _rows(false)[0]
+	panel.open_panel(row)
+	var tall: float = panel._full_height
+	check_equal(panel.foe_words(), "", "a run lost before that says nothing more")
+	row["last_foe"] = &"wizard"
+	panel.open_panel(row)
+	check_equal(panel.foe_words(), "The Favourite fell. The wizard did not.", "lost to him")
+	check(panel._full_height > tall, "a line of its own")
+	row["victory"] = true
+	panel.open_panel(row)
+	check_equal(panel.foe_words(), "", "won: he fell")

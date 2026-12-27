@@ -504,3 +504,25 @@ func test_a_boss_downed_with_no_wizard_hit_in_its_fight_is_unhurt() -> void:
 	facts.boss_down(&"old_broom", 2)
 	facts.finish(false)
 	check(deed != null and facts.meets(deed), "unhurt in its fight, the run lost after: done")
+
+
+## A guest whose own save has woken the run's last foe says so in the hub (`waking_told_requested`).
+func test_a_guest_wakes_the_last_foe_for_the_party_while_it_is_there() -> void:
+	var frames := own(FramesScript.new()) as FramesScript
+	_progression.frames = frames
+	_hub(0)
+	_bus.apply_command(&"waking_told_requested", [2])
+	_bus.apply_command(&"waking_told_requested", [2])
+	check_equal(_progression.hub_meta().waking, 0b0100, "its seat")
+	_progression.step(1.0 / 60.0)
+	check_equal(frames.next_run_meta().waking, 0b0100, "held for the run from the circle")
+	_bus.seat_left.emit(2)
+	_progression.step(1.0 / 60.0)
+	check_equal(frames.next_run_meta().waking, 0, "gone with it")
+	_bus.run_begun.emit(&"crypt", 1)
+	_bus.apply_command(&"waking_told_requested", [1])
+	check_equal(_progression.hub_meta().waking, 0, "a run keeps what it began with")
+	_progression.ledger.changing(null).waking = 0b0110
+	_bus.seat_left.emit(2)
+	_progression.step(1.0 / 60.0)
+	check_equal(frames.next_run_meta().waking, 0b0010, "who leaves in the middle of a run does not wake him for the next party")

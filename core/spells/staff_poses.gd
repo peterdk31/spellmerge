@@ -335,11 +335,12 @@ func _time_wind(actor: int, spell: CompiledSpell, wind: float) -> void:
 ## at a wall, for the `land` keys of its animation and a form drawn out to it (a whip's lash); INF for
 ## a carrier that strikes no point (so no other cast looks for walls).
 func _land_point(actor: int, spell: CompiledSpell, dir: Vector2) -> Vector2:
-	var offset: Vector2 = kit.carrier_of(spell).strike_point(spell, dir)
+	var carrier: Carrier = kit.carrier_of(spell)
+	var offset: Vector2 = carrier.strike_point(spell, dir)
 	var pivot: Vector2 = kit.aim_pivot(actor)
 	if not offset.is_finite() or not pivot.is_finite() or kit.projectiles == null:
 		return offset
-	return kit.projectiles.grid().clip_to_walls(pivot, pivot + offset) - pivot
+	return carrier.stops_at(kit.projectiles.grid(), pivot, pivot + offset) - pivot
 
 
 ## The carrier with `tag` struck `offset` from the hand (a slam's impact, where its hand was then):

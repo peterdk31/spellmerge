@@ -1,0 +1,67 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 0.9,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6101
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1400,
+    "to": 8000
+   },
+   "last": 0.004,
+   "gain": 4,
+   "start": 0.0
+  },
+  {
+   "name": "foot",
+   "source": "sharp_tap",
+   "pitch": 147,
+   "ring": 0.12,
+   "gain": 2
+  },
+  {
+   "name": "iron",
+   "source": "body",
+   "material": "metal",
+   "pitch": 587,
+   "hardness": 0.75,
+   "ring": 0.7,
+   "gain": -1
+  },
+  {
+   "name": "fifth",
+   "source": "body",
+   "material": "metal",
+   "pitch": 880,
+   "hardness": 0.75,
+   "ring": 0.5,
+   "gain": -6,
+   "start": 0.01
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -7,
+ "notes": "The staff's foot is set on the boards, once, and the gold above it answers."
+}

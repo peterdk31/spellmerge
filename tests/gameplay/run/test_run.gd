@@ -306,6 +306,22 @@ func test_the_map_is_made_by_the_rules_the_run_s_unlocks_leave() -> void:
 	check_equal(SimHash.of(definition.biomes[0]), before, "the registry's definition never changes")
 
 
+## docs/milestones/wizard-boss.md: who comes after the last boss comes by the run's own ending; one that ends by the gate
+## has nobody, though it names one (its last boss's chest and portal home stay as ever).
+func test_nobody_follows_the_last_boss_of_a_run_that_ends_by_the_gate() -> void:
+	var trial := _registry().call("get_resource", &"runs", &"wizard_trial") as RunDefinition
+	var way: StringName = trial.ending
+	for ending: StringName in [WorldRules.ENDING_GATE, WorldRules.ENDING_OWN]:
+		trial.ending = ending
+		tick.begin_run()
+		events.emit_signal("run_begun", trial.id, 1)
+		var map: BiomeMap = run.get(&"map") as BiomeMap
+		check(map != null and map.is_made(), "%s: made" % ending)
+		if map != null:
+			check_equal(map.last_foe, trial.last_foe if ending == WorldRules.ENDING_OWN else &"", "%s: who follows" % ending)
+	trial.ending = way
+
+
 ## Meta progression MP3b: the meta's rule changes (the run's ruling's `rules` section, `RuleEffect`s)
 ## change the run's rules after its unlocks', and its run-stat changes are said with the run's own;
 ## the registry's definition never changes.

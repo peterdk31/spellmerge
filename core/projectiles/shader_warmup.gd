@@ -92,6 +92,9 @@ static func want_scene(scene: PackedScene) -> void:
 			var value: Variant = state.get_node_property_value(node, at)
 			if value is ShaderMaterial:
 				want((value as ShaderMaterial).shader, RECT)
+			elif value is Shader:
+				# One a part's script draws a sprite of its own with (`StaffBearer.staff_shader`).
+				want(value as Shader, RECT)
 
 
 ## Every shader that is warmed: the shot shaders and the ones wanted.

@@ -1,0 +1,79 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "big",
+ "seconds": 1.2,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6106
+ },
+ "layers": [
+  {
+   "name": "crack",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 1300,
+    "to": 8000
+   },
+   "last": 0.006,
+   "gain": 3,
+   "start": 0.0
+  },
+  {
+   "name": "staff",
+   "source": "body",
+   "material": "wood",
+   "pitch": 165,
+   "hardness": 0.7,
+   "ring": 0.25,
+   "gain": 2
+  },
+  {
+   "name": "gold",
+   "source": "body",
+   "material": "metal",
+   "pitch": 698,
+   "hardness": 0.7,
+   "ring": 0.9,
+   "gain": 0
+  },
+  {
+   "name": "again",
+   "source": "body",
+   "material": "wood",
+   "pitch": 185,
+   "hardness": 0.7,
+   "ring": 0.14,
+   "gain": -7,
+   "start": 0.28
+  },
+  {
+   "name": "ring",
+   "source": "body",
+   "material": "metal",
+   "pitch": 831,
+   "hardness": 0.7,
+   "ring": 0.6,
+   "gain": -8,
+   "start": 0.28
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 1.0,
+  "mix": -15
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 90
+   }
+  ],
+  "limit": 9
+ },
+ "gain": -3.7,
+ "notes": "The king falls out of the opened hand onto the floor, bounces once and lies down. A little under its family: its crack stays a crack."
+}

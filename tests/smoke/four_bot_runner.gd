@@ -122,6 +122,8 @@ const BuildsScript := preload("res://bench/bots/bot_builds.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 
 const PLAYERS: int = 4
+## The exported web test draws one frame in this many (`draw_every`).
+const DRAW_EVERY_WEB: int = 4
 ## The index of the bot that idles in its builder (bot 4).
 const IDLER: int = 3
 ## The seed of the replay the hub is recorded into, which deals the hub's seed and then the run's
@@ -201,6 +203,12 @@ var _one_tick: bool = false
 var _gate_shut: bool = false
 ## The Tick's `opened` as this drawn frame began: a physics step after one that opened a tick runs none.
 var _opened_at_frame: int = 0
+## One frame in this many is drawn; the others step the game and every look without a picture, so the run is the same.
+## The exported web test's is DRAW_EVERY_WEB: headless Chrome draws in software, and nine tenths of its time went there
+## (measured 2026-12-27: 388 s for the run, 168 s with one frame in four).
+var draw_every: int = 1
+## The frames begun while not every one is drawn.
+var _frames_begun: int = 0
 
 
 func _ready() -> void:
@@ -209,6 +217,9 @@ func _ready() -> void:
 	if standalone:
 		_probe = ProbeScript.new()
 		add_child(_probe)
+		if OS.has_feature("web"):
+			draw_every = DRAW_EVERY_WEB
+			print("BENCH: one frame in %d is drawn" % draw_every)
 	var root: Node = get_tree().root
 	_events = EventBus.of(root)
 	_flow = root.get_node_or_null("Flow")
@@ -344,6 +355,9 @@ func _on_physics_step_begins() -> void:
 ## A drawn frame begins: the Tick may step again (before any node's `_process`, so whoever else
 ## switches the Tick's step in its own, a test's shaken frames, has the last word).
 func _on_frame_begins() -> void:
+	if draw_every > 1:
+		RenderingServer.render_loop_enabled = _frames_begun % draw_every == 0
+		_frames_begun += 1
 	_open_gate()
 	if is_instance_valid(_tick):
 		_opened_at_frame = _tick.opened
@@ -517,9 +531,11 @@ func stop() -> void:
 
 
 ## What the node holds goes back: its logger, the bots' seats and devices, the recording, its ears
-## on the ticks and the frames, and the Tick's physics step.
+## on the ticks and the frames, the Tick's physics step and the picture.
 func _let_go() -> void:
 	_stop_logging()
+	if draw_every > 1:
+		RenderingServer.render_loop_enabled = true
 	_one_tick = false
 	_open_gate()
 	if is_instance_valid(_tick) and _tick.ticked.is_connected(_on_ticked):

@@ -92,3 +92,19 @@ func test_the_argument_plays_its_seed() -> void:
 
 func test_a_value_that_is_no_seed_plays_the_replay_seed() -> void:
 	check_equal(RunnerScript.replay_seed_of(PackedStringArray(["--replay-seed=three"])), RunnerScript.REPLAY_SEED, "a word is no seed")
+
+
+## The exported web test draws one frame in `draw_every` (headless Chrome draws in software): the first is drawn, and the
+## picture is on again once the run is over.
+func test_one_frame_in_so_many_is_drawn_and_the_picture_comes_back() -> void:
+	var runner: RunnerScript = RunnerScript.new()
+	runner.draw_every = 4
+	root.add_child(runner)
+	var drawn: Array[bool] = []
+	for i in 8:
+		runner._on_frame_begins()
+		drawn.append(RenderingServer.render_loop_enabled)
+	check_equal(drawn, [true, false, false, false, true, false, false, false] as Array[bool], "one in four")
+	runner.stop()
+	check(RenderingServer.render_loop_enabled, "the picture is on again")
+	runner.free()

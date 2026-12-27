@@ -2,6 +2,12 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The web's 4-bot run says its true longest frame, and takes less than half the time
+
+Since a run starts in slices behind the loading screen, the exported web test said "frame time max 16771 ms" and "physics steps per frame max 534". Neither was so. The tree is paused between two slices, the performance probe (`bench/probe.gd`) was paused with it, and it took all the frames of that load for one. It now counts through a paused tree, and says which frame was the longest: 4.6 s, in the hub, where the software drawing meets the game's looks for the first time; 3 physics steps in a frame at the most.
+
+The run also draws one frame in four in the web build (`draw_every`, tests/smoke/four_bot_runner.gd): headless Chrome draws in software, which was nine tenths of its time. The game is the same to the cast, and it took 168 s where it took 388. Its frame times in the Daily log are therefore lower from here on, and not to be held against older ones.
+
 ## 2026-12-27: The daily build waits longer for its web test on a slow machine
 
 The evening's build failed in the web 4-bot run: no result within its 600 s. The machine was slow, not the game: every measure of that run stands 25 to 40 % above the afternoon's, the state hash and the native hit pass among them, and in the afternoon the run had needed 512 s. The wait is now 1,000 s, and the stress run's 1,300 s (it had needed 640 of 900). These are how long the build waits before it calls a page stuck; no budget and no measured limit is changed.

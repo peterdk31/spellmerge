@@ -14,7 +14,7 @@
 [sub_resource type="Resource" id="Staff_blade"]
 script = ExtResource("staff")
 id = &"wizard"
-display_name = "The Hand"
+display_name = "The Blade"
 slots = 2
 draw = 1
 wind_up = 0.38
@@ -50,7 +50,7 @@ cards = Array[StringName]([&"bigger", &"reach", &"heavy", &"hammer"])
 [sub_resource type="Resource" id="Staff_blade2"]
 script = ExtResource("staff")
 id = &"wizard"
-display_name = "The Hand"
+display_name = "The Blade"
 slots = 2
 draw = 1
 wind_up = 0.38
@@ -517,7 +517,7 @@ once = true
 
 [sub_resource type="Resource" id="Profile_hand"]
 script = ExtResource("profile")
-name = "the wizard: the hand"
+name = "the wizard: the blade"
 aggression = 0.7
 caution = 0.0
 lead = 0.0

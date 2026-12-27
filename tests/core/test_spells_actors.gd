@@ -147,8 +147,8 @@ func _tick(steps: int) -> void:
 		_spells.step(DT)
 
 
-func _cast(caster: int, origin: Vector2 = Vector2.ZERO, direction: Vector2 = Vector2.RIGHT) -> float:
-	return _spells.cast_staff(caster, 0, origin, direction, 100.0)
+func _cast(caster: int, origin: Vector2 = Vector2.ZERO, direction: Vector2 = Vector2.RIGHT, mana: float = 100.0) -> float:
+	return _spells.cast_staff(caster, 0, origin, direction, mana)
 
 
 func _hit_targets() -> Array[Node]:
@@ -295,7 +295,8 @@ func test_each_seat_has_its_own_fire_count_a_step() -> void:
 func test_unseated_casters_share_one_fire_count_a_step() -> void:
 	for caster in 2:
 		_build(caster, [&"timer", &"spray", &"rune"])
-		_cast(caster, Vector2(300.0 * caster, 0.0))
+		# (A chain this long has its price: `ChainPrice`.)
+		_cast(caster, Vector2(300.0 * caster, 0.0), Vector2.RIGHT, 10000.0)
 	_build(W0, [&"timer", &"bolt", &"rune"])
 	_cast(W0, Vector2(600.0, 0.0), Vector2.DOWN)
 	var payload: int = _spells.current_tag(W0, 0, 1)

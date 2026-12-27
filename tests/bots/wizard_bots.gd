@@ -125,7 +125,7 @@ func play() -> void:
 	for seat in _players:
 		var bot: Elites.Reading = _bots[seat]
 		if _strong != &"":
-			var staff := StaffBase.new()
+			var staff: StaffBase = StaffBase.new()
 			staff.id = &"strong"
 			staff.slots = 8
 			staff.cooldown = 0.15

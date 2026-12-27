@@ -99,11 +99,16 @@ static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 		_keep_inside(brain, intent)
 
 
-static func _keep_inside(brain: AIBrain, intent: ActorIntent) -> void:
+## The part of its room it stays in (`AIProfile.stays_in`), in the world; no area: all of it, or no room.
+static func _part_of(brain: AIBrain) -> Rect2:
 	var room: Rect2 = _room_of(brain.actor)
-	if not room.has_area():
+	return Rect2(room.position + room.size * brain.profile.stays_in.position, room.size * brain.profile.stays_in.size)
+
+
+static func _keep_inside(brain: AIBrain, intent: ActorIntent) -> void:
+	var part: Rect2 = _part_of(brain)
+	if not part.has_area():
 		return
-	var part := Rect2(room.position + room.size * brain.profile.stays_in.position, room.size * brain.profile.stays_in.size)
 	var from: Vector2 = brain.actor.place()
 	var inside: Vector2 = from.clamp(part.position, part.end)
 	if from.distance_squared_to(inside) > THERE * THERE:
@@ -117,7 +122,12 @@ static func _keep_inside(brain: AIBrain, intent: ActorIntent) -> void:
 
 static func _keep_in_view(brain: AIBrain, intent: ActorIntent) -> void:
 	var from: Vector2 = brain.actor.place()
-	var over: float = lowest_wizard(brain.actor) - from.y - brain.profile.most_below
+	var south: float = lowest_wizard(brain.actor) - brain.profile.most_below
+	var part: Rect2 = _part_of(brain)
+	if part.has_area():
+		# No farther than it may go: at that edge it walks along it, and does not stand pushing south.
+		south = minf(south, part.end.y)
+	var over: float = south - from.y
 	if over > 0.0:
 		_walk_to(brain, from + Vector2(0.0, over + VIEW_EDGE * 0.5), intent, 0.0)
 	elif over > -VIEW_EDGE:

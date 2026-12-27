@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import time
 import unittest
 from pathlib import Path
 
@@ -34,6 +36,16 @@ class WebSmokeTest(unittest.TestCase):
         self.assertTrue(websmoke._console_text(stack).startswith(websmoke.WORKER_EXISTS))
         other = {"args": [{"value": f"{said}:"}, {"description": "TypeError: Failed to register"}]}
         self.assertFalse(websmoke._console_text(other).startswith(websmoke.WORKER_EXISTS))
+
+    def test_messages_that_come_together_are_all_heard(self) -> None:
+        read_end, write_end = os.pipe()
+        self.addCleanup(os.close, read_end)
+        self.addCleanup(os.close, write_end)
+        chrome = websmoke.Chrome.__new__(websmoke.Chrome)
+        chrome._from_chrome, chrome._buf, chrome.events = read_end, b"", []
+        os.write(write_end, b'{"n": 1}\0{"n": 2}\0')
+        heard = [chrome.poll(time.monotonic() + 0.2) for _ in range(3)]
+        self.assertEqual(heard, [{"n": 1}, {"n": 2}, None])
 
     def test_a_fast_load_gives_no_warning(self) -> None:
         self.assertIsNone(websmoke.load_warning(3.0, 10.0))

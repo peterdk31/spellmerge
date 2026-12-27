@@ -26,12 +26,12 @@ func test_each_phase_keeps_its_own() -> void:
 	tally.enter(none)
 	for tick in 120:
 		tally.step()
-	tally._on_damage_dealt(wizard.id, wizard, 50.0, Vector2.ZERO)
-	tally._on_damage_dealt(-1, wizard, 6.0, Vector2.ZERO)
+	tally._on_lost(wizard, 50.0, wizard, false)
+	tally._on_lost(wizard, 6.0, null, false)
 	boss.phases.current = 0
 	for tick in 60:
 		tally.step()
-	tally._on_damage_dealt(-1, wizard, 9.0, Vector2.ZERO)
+	tally._on_lost(wizard, 9.0, null, false)
 	var lines: PackedStringArray = tally.phase_lines()
 	check_equal(lines.size(), 2, "a line a phase")
 	check(lines[0].begins_with("boss phase 1: 2 s") and lines[0].contains("6 to the rest (180 a minute)"), "the first, the wizard's own spell left out: %s" % lines[0])
@@ -40,3 +40,27 @@ func test_each_phase_keeps_its_own() -> void:
 	check(tally.phase_lines().is_empty(), "the next boss's fight begins with none")
 	boss.phases.free()
 	boss.free()
+
+
+func test_a_half_is_the_boss_and_its_phase_goes_on() -> void:
+	var tally := BossTallyScript.new()
+	var whole := Actor.new()
+	whole.phases = Phases.new()
+	whole.phases.current = 0
+	var half := Actor.new()
+	half.half_of = whole
+	# The half stood last, as the Shears cut in two stand it.
+	tally._boss = half
+	var none: Array[Actor] = []
+	tally.enter(none)
+	for tick in 60:
+		tally.step()
+	tally._on_lost(null, 4.0, whole, false)
+	tally._on_lost(null, 3.0, half, true)
+	check(tally.phase_lines()[1].contains("lost 7 to it (420 a minute), 0 to the rest"), "both halves are the boss, a burn of its too, in the whole's phase: %s" % tally.phase_lines()[1])
+	half.free()
+	whole.phases.free()
+	whole.free()
+	tally._on_lost(null, 5.0, null, false)
+	check(tally.phase_lines()[1].contains("5 to the rest"), "what is lost once it is gone counts in its last phase: %s" % tally.phase_lines()[1])
+	check(tally.phase_lines()[0].contains("0 to the rest"), "and not in its first")

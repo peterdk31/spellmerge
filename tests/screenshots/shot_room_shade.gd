@@ -36,6 +36,8 @@ func _bench(players: int) -> void:
 	var before := PackedFloat64Array()
 	var all := PackedFloat64Array()
 	var feel: Node = root.get_node("Feel")
+	# (The pictures' are worked out on one thread, so they repeat: the game's own are not.)
+	feel.call(&"set_effect_threads", true)
 	feel.call(&"profile_parts", Time.get_ticks_usec)
 	var frames: int = int(_args.get("cost", "1"))
 	var was: PackedInt64Array = (feel.get(&"step_profile") as PackedInt64Array).duplicate()

@@ -6,6 +6,9 @@ const EventsScript := preload("res://core/events/events.gd")
 const LastDoorLineScript := preload("res://hud/panels/last_door_line.gd")
 const PactLineScript := preload("res://hud/panels/pact_line.gd")
 
+## Loaded as it is needed: it is the "Hud" autoload's own scene.
+const HUD_SCENE_PATH: String = "res://hud/panels/panels.tscn"
+const NO_SAVE: String = "user://test_no_save.cfg"
 const DT: float = 1.0 / 60.0
 const DOOR_AT: Vector2 = Vector2(400, 200)
 
@@ -31,6 +34,18 @@ func test_it_says_the_circles_words_at_the_door() -> void:
 	check(line.visible and line.position == stood, "fading out where it stood")
 	_frames(line, 30)
 	check(not line.visible, "gone")
+
+
+func test_the_hud_has_it() -> void:
+	var bus := own(EventsScript.new()) as EventsScript
+	var hud := own((load(HUD_SCENE_PATH) as PackedScene).instantiate()) as Node
+	hud.set("events", bus)
+	hud.set("settings", SettingsFile.new(NO_SAVE))
+	root.add_child(hud)
+	var line := hud.get_node("Root/LastDoorLine") as LastDoorLineScript
+	bus.last_fight_door_shown.emit(true, DOOR_AT)
+	hud.call("step_hints", DT)
+	check(line.visible and line.shown() > 0.0, "fading in at the door")
 
 
 func _frames(line: LastDoorLineScript, count: int) -> void:

@@ -372,6 +372,7 @@ var _map_covers: MapCoversScript = MapCoversScript.new()
 var _stone_prompts: StonePromptsScript = null
 ## The circle's line: the pacts on, at the hub's stone (MP13).
 var _pact_line: PactLineScript = null
+## The line at the door to the run's last boss (`last_fight_door_shown`).
 var _last_door_line: LastDoorLineScript = null
 ## The run switch's sign in the hub (chamber runs CH1c, for the trial).
 var _run_switch_sign: RunSwitchSignScript = null

@@ -11,10 +11,10 @@ const HudArt := preload("res://hud/widgets/hud_art.gd")
 
 ## How long it takes to fade fully in or out, in seconds.
 const FADE_SECONDS: float = 0.25
-## Its padding around the words, and how far under the stone's top middle its top stands (layout px).
+## Its padding around the words, and how far under its place its top stands (layout px).
 const PAD := Vector2(5.0, 3.0)
 const DROP: float = 6.0
-## The gap between the lead and the names.
+## The gap between the lead and what follows it.
 const GAP: float = 4.0
 const ROLE: UiText.Role = UiText.Role.BODY
 
@@ -41,8 +41,8 @@ func _lines_now() -> String:
 	return ""
 
 
-## The words it says now ("" with no pact on and no perk set; for tests): each line's lead and names,
-## a line a row ("Pacts: Thin Veil\nPerks: Dowsing Rod").
+## The words it has to say now, wanted or not ("": none; for tests): each line's lead and what follows it, a line a row
+## ("Pacts: Thin Veil\nPerks: Dowsing Rod").
 func words() -> String:
 	return _lines_now().replace("\t", " ")
 
@@ -53,7 +53,7 @@ func shown() -> float:
 
 
 ## A frame: `to_screen` turns room pixels into this layer's (the camera now). While the screen is
-## split (`views`) it stands where the first view showing the stone shows it (`layer`: the screen's
+## split (`views`) it stands where the first view showing its place shows it (`layer`: the screen's
 ## pixels into this layer's), hidden while none does. Real time for the fade.
 func step(delta: float, to_screen: Transform2D, views: ScreenViews = null, layer: Transform2D = Transform2D.IDENTITY) -> void:
 	var fade: float = delta / FADE_SECONDS if FADE_SECONDS > 0.0 else 1.0

@@ -218,19 +218,35 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	check(not flow.ending.opened, "without the other ending")
 
 
-func test_the_line_stands_at_the_favourites_gate_alone() -> void:
-	(root.get_node("Frames") as FramesScript).hold_meta(_woken())
+## The run begun for a party of two with this meta. The mouth of the Favourite's gate, shut.
+func _his_gate(meta: RunMeta) -> Rect2:
+	(root.get_node("Frames") as FramesScript).hold_meta(meta)
 	flow.run_id_to_play = RUN
 	for seat in 2:
 		input.call(&"add_virtual_device", seat)
 	seed(SEED)
 	check(flow.start_run(0), "the run starts")
 	tick.run(DT)
+	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
+	var door: int = flow.gates.door_rooms.find(last)
+	check(door >= 0 and not flow.gates.is_open(last), "his gate is shut")
+	return flow.gates.mouth_of(door)
+
+
+func test_no_line_for_a_party_that_did_not_wake_him() -> void:
+	var mouth: Vector2 = _his_gate(RunMeta.everything()).get_center()
+	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
+	for room: int in flow.world_joins.bosses.rooms:
+		if room != last:
+			flow.life.set_flag(room, RoomLife.CLEARED, true)
+	_hold_at(mouth)
+	check(not door_stands, "the run is won as the Favourite falls: nothing to say at its gate")
+
+
+func test_the_line_stands_at_the_favourites_gate_alone() -> void:
+	var area: Rect2 = _his_gate(_woken())
 	var gates: GatherDoors = flow.gates
 	var last: int = flow.biome.map.room_templates.find(&"wizards_room")
-	var door: int = gates.door_rooms.find(last)
-	check(door >= 0 and not gates.is_open(last), "his gate is shut")
-	var area: Rect2 = gates.mouth_of(door)
 	var mouth: Vector2 = area.get_center()
 	var others: Array[int] = []
 	for room: int in flow.world_joins.bosses.rooms:

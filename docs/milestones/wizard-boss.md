@@ -235,8 +235,8 @@ He comes when at least one player of the party has won before. A player who join
 | **Runedust and blueprints on the floor** (`rewards.gd`: what lies there when the run ends is lost) | **changes:** what the Favourite dropped is given to the party before he turns round, so nobody has to run for it |
 | **The end panel** (`end_panel.gd`: VICTORY or DEFEAT) | **changes:** a line under the title, see below |
 | **The save** (`save_keeper.gd`, `save_file.gd`: runs, wins, best room) | **changes a little:** a win counts only when he falls. Two new counts: how often you met him, how often he fell |
-| **Deeds** (`run_facts.gd`, `progression.gd`, `content/meta/deeds`) | **changes:** the three deeds that ask for a won run (Penta's, Portal's, Lean Purse's) ask for the Favourite's fall instead, and their texts say so. Without him that is the same moment as the win. It counts also when the party then loses to him, and nobody loses a deed they have |
-| **The pact Lean Purse** (needs "Win a run") | follows its deed, see above |
+| **Deeds** (`run_facts.gd`, `progression.gd`, `content/meta/deeds`) | **built 2026-12-27:** the three deeds that ask for a won run (Penta's, Portal's, Lean Purse's) ask for the Favourite's fall instead, under the ids they had, and their texts say so. Without him that is the same moment as the win. It counts also when the party then loses to him, and nobody loses a deed they have |
+| **The pact Lean Purse** (its deed `run_won`) | follows its deed, see above |
 | **The run's numbers for each player** (`run.gd`, `run_tally.gd`) | nothing. They go on counting through his fight. There are no points in the game, only these numbers |
 | **The staffs' cheering** (`staff_look.gd`) | nothing. They cheer as the party leaves a won run, as today |
 | **Totems and ghosts cleared, codex, menus** (`entities.gd`, `codex_keeper.gd`, `panels.gd`, the menus) | nothing. They only tidy up |

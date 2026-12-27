@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 
 # unit-test-shards: 4
 
+const ProgressionScript := preload("res://gameplay/progression/progression.gd")
 const FlowScript := preload("res://gameplay/flow/flow.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 const FramesScript := preload("res://core/sim/frames.gd")
@@ -230,3 +231,7 @@ func test_all_down_as_the_favourite_falls_meets_him_and_may_lose_to_him() -> voi
 	_until(func() -> bool: return not ended.is_empty(), 1500)
 	check_equal(decided, [false] as Array[bool], "lost to him, told once")
 	check_equal(ended, [false] as Array[bool], "the party goes home, lost: one try")
+	# What a first save has done by it, off the real run's own facts.
+	var progression: Node = root.get_node("Progression")
+	var done: Array[StringName] = ProgressionScript.deeds_done(progression.get(&"facts") as RunFacts, RunMeta.new(), progression.get(&"deeds") as Array[DeedRule])
+	check(done.has(&"run_won"), "and Lean Purse's deed is done all the same: %s" % [done])

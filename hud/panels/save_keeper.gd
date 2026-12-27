@@ -99,6 +99,7 @@ func bind(bus: EventsScript, frames_service: FramesScript, registry_service: Reg
 	ViewLater.hear(events.perk_turned, _on_perk_turned)
 	ViewLater.hear(events.folk_rescued, _on_folk_rescued)
 	ViewLater.hear(events.blueprint_kept, _on_blueprint_kept)
+	ViewLater.hear(events.find_kept, _on_find_kept)
 	ViewLater.hear(events.currency_changed, _on_currency_changed)
 	ViewLater.hear(events.main_menu_requested, _on_main_menu_requested)
 	ViewLater.hear(events.hub_meta_told, _on_hub_meta_told)
@@ -274,6 +275,12 @@ func _on_folk_rescued(_seat: int, folk: StringName) -> void:
 func _on_blueprint_kept(_seat: int, item: StringName) -> void:
 	if _writes():
 		slots.open(slot).add_meta_id(SaveMeta.BLUEPRINTS, item)
+
+
+## The staff `staff`, behind a deed, lay in a chest (`find_kept`): added to the slot's `[meta]` finds (once).
+func _on_find_kept(staff: StringName) -> void:
+	if _writes():
+		slots.open(slot).add_meta_id(SaveMeta.FINDS, staff)
 
 
 ## The hub's currency `currency` changed by `amount` (`currency_changed`): Runedust's change added to

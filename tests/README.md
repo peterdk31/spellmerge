@@ -32,6 +32,7 @@ New tests extend `tests/support/suite.gd` (`extends "res://tests/support/suite.g
 - A file that needs a process of its own says `# unit-test-alone`; a long file says `# unit-test-shards: N`.
 - A suite whose own count is the engine's errors (the tick's thread guard: every call the engine refuses is one) says `# unit-test-logs-engine-errors`: it runs alone, and an `ERROR:` line in its log does not fail it. A `SCRIPT ERROR:` line, its exit and its end still do. A file that is no suite cannot say it.
 - **Two tiers** (the owner, 2026-11-30: a PR's tests took over 20 minutes on one machine). A long file (about 20 seconds or more of its own: a whole game played; its process's start, 12 s of compiling, is not counted, and is why a shorter file shares one) says `# unit-test-heavy`, or `# unit-test-shards: N`, and is the heavy tier, each in a process of its own; every other file is the fast tier. A PR's checks run no game tests (the owner, 2026-12-02: they took too long); the daily build runs both tiers before it releases (`ci/build/build.sh`, `ci/build/unit_tests.sh`). `TEST_TIER=fast tools/ptest.sh` runs one tier here; `TEST_LIST=1` with the runner prints the runs without making them. Keep a new test short; when it cannot be, mark it.
+- **A script error fails its file** (`support/script_errors.gd`): it ends the test it is in, so the checks after it were never made.
 - A test that hashes state hashes only what it compares (the state hash is most of the suite's time).
 
 ### Tests that time the machine

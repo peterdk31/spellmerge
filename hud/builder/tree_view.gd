@@ -22,6 +22,9 @@ extends Control
 ##   from its foot by whole pixels (the smooth rule, docs/STYLE.md), on a clock of its own that a plan
 ##   told again or a preview never restarts.
 ##
+## - **a note** under a cast whose chain lets more spells go than its cards pay for: what they cost and how many they
+##   are, and that a full pool does not pay for the cast, in red (`ChainPrice`).
+##
 ## The row holding the marked slot is banded and that card's tile gets the gold marker frame;
 ## moving the marker scrolls its row into view. A tree taller than its space scrolls (`scroll_by`:
 ## the right stick, P1's mouse wheel), with a 2 px bar on its right edge. The timing replay: a
@@ -161,12 +164,24 @@ func set_plan(plan: Dictionary, max_mana: float) -> void:
 					"cast": c, "first": at == 0, "depth": int(row.get("depth", 0)), "trigger": int(row.get("trigger", NONE)),
 					"slots": PackedInt32Array(row.get("slots", PackedInt32Array())), "name": str(row.get("name", "")),
 					"mana": roundi(float(row.get("mana", 0.0)) / maxf(max_mana, 1.0) * 100.0), "damage": float(row.get("damage", 0.0)),
-					"grafts": grafts, "signs": signs if at == 0 else ([] as Array[Dictionary]),
+					"grafts": grafts, "signs": signs if at == 0 else ([] as Array[Dictionary]), "note": false,
 				})
+			_add_notes(c, cast as Dictionary, max_mana)
 	_lay_out()
 	_scroll = clampf(_scroll, 0.0, max_scroll())
 	_scroll_to_marked()
 	queue_redraw()
+
+
+## Under cast `c`'s rows, what its long chain costs and that no full pool pays for it (`ChainPrice`), if so.
+func _add_notes(c: int, cast: Dictionary, max_mana: float) -> void:
+	var mana: float = float(cast.get("mana", 0.0))
+	for words: String in [ChainPrice.words(int(cast.get("chain", 0)), float(cast.get("chain_mana", 0.0))), ChainPrice.too_dear(mana, max_mana)] as Array[String]:
+		if words != "":
+			_rows.append({
+				"cast": c, "first": false, "depth": 0, "trigger": NONE, "slots": PackedInt32Array(), "name": words, "mana": 0,
+				"damage": 0.0, "grafts": [] as Array[Dictionary], "signs": [] as Array[Dictionary], "note": true, "dear": mana > max_mana,
+			})
 
 
 ## The slot the marker is on: its row is banded, its tile framed, and scrolled into view.
@@ -453,6 +468,8 @@ func _draw() -> void:
 			_draw_graft(grafts[graft] as Dictionary, Rect2(x, top + 1.0, TILE_SIZE, TILE_SIZE))
 			end_x = x + TILE_SIZE
 		var color: Color = kind_colors.get(&"trigger" if trigger else &"carrier", TEXT)
+		if bool(row["note"]):
+			color = WARN if bool(row["dear"]) else MUTED
 		_text(_fit(String(row["name"]), right - end_x - 4.0), Vector2(end_x + 4.0, _row_text_y(top, UiText.Role.BODY)), color)
 		if at == replay:
 			HudArt.focus_ring(self, Rect2(HudArt.A, top + HudArt.A, width - HudArt.ACCENT, ROW_HEIGHT - HudArt.ACCENT), 1.0)

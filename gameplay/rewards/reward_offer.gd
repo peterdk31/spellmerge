@@ -106,6 +106,14 @@ func stack_of(choice: int) -> ItemStack:
 	return stacks[choice] if choice >= 0 and choice < stacks.size() else null
 
 
+## Choice `choice` is the item of `stack` now, one of it.
+func replace(choice: int, stack: ItemStack) -> void:
+	kinds[choice] = stack.kind
+	ids[choice] = stack.id
+	counts[choice] = 1
+	set_stack(choice, stack)
+
+
 ## Choice `choice` gives `stack` (a rolled staff, a card of a higher level).
 func set_stack(choice: int, stack: ItemStack) -> void:
 	while stacks.size() < kinds.size():

@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-26. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers, the order of his attacks and the staff's numbers are proposals.** **Step 1 is built: the fight, with a plain body, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed).** **Step 2 is built: his look, the staff in his hand, his way in, his death, his sounds and music, and when he comes** ("Step 2 as built"). Left: the run's own place for him (the castle as the last place), the jump down the hole with the credits, and the reward. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-27. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers and the order of his attacks are proposals.** **Built: the fight, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed); him, his staff, his way in, his death, his sounds and music, and when he comes ("Step 2 as built"); and the reward, the Favourite as a staff.** Left: the run's own place for him (the castle as the last place), and the jump down the hole with the credits. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -328,7 +328,15 @@ About 8 seconds. **The camera does not move or zoom,** the picture shakes no mor
 
 The numbers of the rolled staffs are the middle of 20,000 staffs rolled by the game's own rules for each.
 
-**What it is good for: spells nobody else can build.** Example: three fire bolts. Where one hits, a slow ring goes out. Each shot of the ring ends in frost bolts, each of those opens a hanging ring of void, and each shot of that ends in a big hammer. That is one single spell of 20 cards, and the game's compiler took all 20. On the best rolled staff it is cut off after 12. **Such a chain costs only 45 mana today, far too little for what it does. The build must give it a fair price** before anybody can find the staff.
+**What it is good for: spells nobody else can build.** A chain of 20 cards is one single spell, where the best rolled staff cuts it off after 12.
+
+**A long chain pays for what it lets go (built with the staff, for every staff alike).** Every card pays its mana once, however often a trigger casts it, so a chain of rings was far too cheap. Now the first 64 spells a cast's triggers let go are in its cards' price, and each one more costs 0.1 mana (`core/spells/chain_price.gd`). The builder says it on the cast: "+118 mana: 1,248 spells", and "Needs 483 mana, holds 400!" for one that no full pool pays for. Measured before it was built in:
+
+- No starter, no enemy and none of the bots' builds costs more, and one of 271 ready combos does (Fire fan orbit, 25 mana to 33).
+- Three homing bolts, each opening a ring on its hit, each shot of that ending in three more, each of those in one more ring: 672 spells, 101 mana.
+- The largest chain a full Favourite pays for: a ring of 24 shots, each ending in another ring of 24, each of those in five homing fire bolts. 3,456 spells, 394 mana. It is empty after it, and it takes more than a minute to be full again.
+- Four players with that chain at once, in a fight: 24 garden foes are gone in about 2 seconds, and two of the wizards are down by it too. The Favourite (the boss) loses about 930 health, of the 4,800 it has against four.
+- The web's budget holds with four of them casting it over and over, which no real mana allows ("4p chains web", bench/play_frames_runner.gd: 29 ms a frame, 45 at the 95th percentile, 1,000 shots at most). The simulation's tick then takes 20 ms, twice an ordinary fight's. Outside the web, where 6,000 shots may fly, the tick in which all four rings burst together took 95 ms.
 
 **It is not simply stronger.** With three ordinary rows of cards that fill it, or nearly, a full round takes 7.5 to 11 seconds and costs 70 to 190 mana. Held down all the time it is empty after 35 seconds with the hungriest of them, and after nearly 5 minutes with the thriftiest. From then on a full round comes only every 12 to 32 seconds. A fabled staff with as many of the same cards as fit takes 2 to 3 seconds a round and never runs dry. So for steady damage the fabled staff wins.
 
@@ -338,6 +346,7 @@ The numbers of the rolled staffs are the middle of 20,000 staffs rolled by the g
 
 - Made smaller from the Favourite's own art: the sprung curl, the pearls, the torn cloak, the golden foot. A third longer than an ordinary staff.
 - **The cloak takes the player's colour,** the gold stays gold.
+- Asleep it goes dark and lies low with its eyes shut, z's rise from it, and a ring of beads round its shadow runs out as the nap does; its tile on the corner panel sleeps too. It wakes in a flash.
 - Its eyes sit on its own head, in the curl, and always stay level. For him they were shut the whole time. For you they are open, but for the nap.
 
 **How it gets into the game:**

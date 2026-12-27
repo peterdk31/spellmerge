@@ -156,7 +156,7 @@ static func _content_rows(kind: StringName, registry: RegistryScript, spells: Sp
 			if kind == ItemKinds.STAFF:
 				var base := content as StaffBase
 				var stack: ItemStack = ItemStack.of_staff(base)
-				out.append(_row(kind, id, base.shown_name(), LootTier.of(stack, registry, spells), null, base.head))
+				out.append(_row(kind, id, base.shown_name(), LootTier.of(stack, registry, spells), null, base.still_head()))
 				continue
 			var look: Dictionary = ItemLooks.of(kind, id, registry, spells)
 			var small: Texture2D = look.get("icon_small") as Texture2D
@@ -174,7 +174,7 @@ static func _premade_rows(registry: RegistryScript, spells: SpellsScript, out: A
 			var name: String = str(premade.call(&"shown_name")) if premade.has_method(&"shown_name") else ""
 			if name == "":
 				name = String(id).capitalize()
-			out.append(_row(ItemKinds.STAFF, id, name, LootTier.of(stack, registry, spells), null, stack.staff.head if stack.staff != null else null))
+			out.append(_row(ItemKinds.STAFF, id, name, LootTier.of(stack, registry, spells), null, stack.staff.still_head() if stack.staff != null else null))
 
 
 static func _rolled_rows(registry: RegistryScript, out: Array[Dictionary]) -> void:

@@ -8,7 +8,7 @@ const Told := preload("res://tests/support/told_controller.gd")
 const STEP: float = 1.0 / 60.0
 ## The carriers that strike from the hand, and those of them that go on round it, with how far that is (degrees).
 const MELEE: Array[StringName] = [&"katana", &"claws", &"scythe", &"hammer", &"flail", &"whip", &"javelin"]
-const ROUND: Dictionary[StringName, float] = {&"scythe": 360.0, &"claws": 300.0}
+const ROUND: Dictionary[StringName, float] = {&"scythe": 360.0, &"claws": 300.0, &"katana": 120.0}
 const WAYS: Array[Vector2] = [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]
 ## A strike is measured from where it was so many ticks before its cast leaves to the farthest it is from there in so
 ## many after, and it has gone this share of that at the least as the cast leaves.
@@ -21,6 +21,9 @@ const SEEN: Vector2 = Vector2(45.0, 95.0)
 ## How far a body may be from the blow it goes round with (degrees), and the share of its way round it goes at the least.
 const BESIDE: float = 45.0
 const GOES_ROUND: float = 0.75
+## A boss whose fight came before its body: a picture with no part that could strike, so nothing to measure. It leaves
+## this list with its body (`test_a_plain_body_is_measured_once_it_has_parts`).
+const PLAIN: Array[StringName] = []
 
 var fx: Fixture
 ## Where the next body stands: nothing one of them leaves reaches another.
@@ -99,8 +102,15 @@ func test_a_body_that_is_the_weapon_goes_round_with_its_blow() -> void:
 	check(measured >= 3, "bodies that swing were found (%d)" % measured)
 
 
+func test_a_plain_body_is_measured_once_it_has_parts() -> void:
+	for data: EnemyBase in fx.registry.call("get_all", &"bosses"):
+		if data.id in PLAIN:
+			_next += Vector2(0.0, -3000.0)
+			check(_ends(fx.enemy(data.scene, data, _next)).is_empty(), "%s has parts that strike now: take it out of PLAIN" % data.id)
+
+
 func _bosses() -> Array:
-	return fx.registry.call("get_all", &"bosses")
+	return fx.registry.call("get_all", &"bosses").filter(func(data: EnemyBase) -> bool: return data.id not in PLAIN)
 
 
 func _melee_of(data: EnemyBase) -> Array[StaffCards]:
@@ -145,7 +155,7 @@ func _film(data: EnemyBase, entry: StaffCards, way: Vector2) -> Film:
 		_run(body)
 	told.press(body, 0, way)
 	var pose: BodyPose = Fixture.look(body).body()
-	var was: float = pose.tipped
+	var was: float = _points(body, pose)
 	for n in 200:
 		_run(body)
 		film.ends.append(_ends(body))
@@ -154,10 +164,10 @@ func _film(data: EnemyBase, entry: StaffCards, way: Vector2) -> Film:
 		if film.left >= 0:
 			_beside(film, body, pose)
 			if pose.is_striking():
-				film.turned += absf(rad_to_deg(angle_difference(deg_to_rad(was), deg_to_rad(pose.tipped))))
+				film.turned += absf(rad_to_deg(angle_difference(deg_to_rad(was), deg_to_rad(_points(body, pose)))))
 			if n >= film.left + 24:
 				break
-		was = pose.tipped
+		was = _points(body, pose)
 	fx.enemies.erase(body)
 	body.free()
 	return film
@@ -171,8 +181,20 @@ func _beside(film: Film, body: Actor, pose: BodyPose) -> void:
 			if blows.on[at] == 0 or blows.actor[at] != body.id:
 				continue
 			if not is_nan(film.blade):
-				film.beside = maxf(film.beside, absf(rad_to_deg(angle_difference(film.blade, deg_to_rad(pose.tipped) - PI * 0.5))))
+				film.beside = maxf(film.beside, absf(rad_to_deg(angle_difference(film.blade, deg_to_rad(_points(body, pose)) - PI * 0.5))))
 			film.blade = blows.dir[at].angle() + blows.turned[at] * float(blows.side[at])
+
+
+## The way what it strikes with points (degrees from upright): the body's own, or its staff's head's from its feet, for one
+## that bears a staff.
+func _points(body: Actor, pose: BodyPose) -> float:
+	for child in body.get_node(^"Sprite").get_children():
+		if child is StaffBearer and child.has_node(^"Staff"):
+			var staff := child.get_node(^"Staff") as Sprite2D
+			var its: Rect2 = staff.get_rect()
+			var head: Vector2 = body.global_transform.affine_inverse() * staff.global_transform * Vector2(its.get_center().x, its.position.y + its.size.x * 0.5)
+			return rad_to_deg(Vector2.UP.angle_to(head))
+	return pose.tipped
 
 
 func _run(body: Actor) -> void:
@@ -190,6 +212,15 @@ func _ends(body: Actor) -> PackedVector2Array:
 	BodyPart.parts_of(body.get_node(^"Sprite") as Sprite2D, parts)
 	var home: Transform2D = body.global_transform.affine_inverse()
 	for part in parts:
+		if part is StaffBearer:
+			# What strikes is the staff in its hands.
+			var staff := part.get_node(^"Staff") as Sprite2D if part.has_node(^"Staff") else null
+			if staff != null:
+				var held: Transform2D = home * staff.global_transform
+				var its: Rect2 = staff.get_rect()
+				found.append(held * Vector2(its.get_center().x, its.position.y))
+				found.append(held * Vector2(its.get_center().x, its.end.y))
+			continue
 		var art: Rect2 = part.get_rect()
 		var drawn: Transform2D = home * part.global_transform
 		found.append(drawn * Vector2(art.get_center().x, art.position.y))

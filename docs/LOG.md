@@ -2,6 +2,14 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-27: The web's picture no longer stands still as a run starts
+
+What was left of the long frame at a run's start (5 s on the web) was the world laid, put in the tree and its first room entered, all in one piece of work. It is now a list of short parts, and the loading screen is drawn between them, its bar filling as the world is made. The simulation's thread waits throughout as before, so the game computes the same: the hub and a run's first ticks hash the same as before at each of 366 ticks (three seeds), and a start in parts the same as one done at once (`tests/core/test_tick_slices.gd`).
+
+- **The rest of that frame:** the wall readers (the floor marks, the bridges' mouths, the map's floors) read the grid eight cells at once or a few places a frame, and the looks near the picture, drawn all at once though the loading screen hid them, keep to the frame's budget there.
+- **Measured** on the web build with its drawing left out: the longest frame from hub to run PLACEHOLDER_FRAME, the whole load PLACEHOLDER_LOAD.
+- On one thread (the setting off, or a browser that gives no worker) the start is still one long frame.
+
 ## 2026-12-27: Making a world takes a third less time
 
 A world of four places took 3.4 s to make on the cloud machine, and most of it asked questions whose answer was no: of 46,000 times a world a socket was asked what loop it could close, 160 could close one; of 82,000 spots asked for a pocket, 2,100 had one. The answers are now looked up first, a room's ways out are kept as pieces are laid instead of worked out again (`Growth._ways_out`), and what stands near a spot is kept with it (`Growth.Near`).

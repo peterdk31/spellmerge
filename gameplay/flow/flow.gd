@@ -638,7 +638,7 @@ func step(delta: float) -> void:
 	if departure.due():
 		var parts: Array[Callable] = []
 		parts.append(_depart.bind(parts))
-		TreeLater.on_main_in_slices(parts)
+		_swap_world_in_parts(parts)
 		return
 	if world != null and state != State.IDLE:
 		_crumble_orphans()
@@ -1412,6 +1412,11 @@ func _on_intro_finished(_skipped: bool) -> void:
 ## layouts, the camera, the walls) runs only here or outside the steps (`_world_only_outside`).
 func _swap_world(work: Callable) -> Variant:
 	return TreeLater.on_main(work)
+
+
+## `_swap_world` for a run's start, in the parts it is made of: the loading screen may be drawn between them.
+func _swap_world_in_parts(parts: Array[Callable]) -> void:
+	TreeLater.on_main_in_slices(parts)
 
 
 ## Checks the world is built, shown or taken down outside the tick's steps or in `_swap_world`: an

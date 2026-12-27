@@ -224,7 +224,7 @@ func compile_staff(cards: Array[StringName], staff: StaffBase, spell_scale: floa
 
 ## What the builder shows of a staff, as plain values so that nothing outside `core/spells`
 ## reads a compiled staff: `empty`; `cards` (the card ids by slot, `&""` for an empty slot); `casts`, one Dictionary per cast of the cycle with `slots`
-## (read order), `text`, `mana`, `wind_up` (the seconds it winds up before it leaves), `wind_down` (the seconds its staff is busy after it), `delay` (the wait in all: the wind-down, and the staff's cooldown when the cycle ends with it), `damage` (each carrier's hit times its shots and the group's repeats, payloads left out), `ends_cycle`, `wrapped`, `targets` (card slot -> the
+## (read order), `text`, `mana`, `chain` and `chain_mana` (the spells its triggers let go and what of `mana` they cost, `ChainPrice`), `wind_up` (the seconds it winds up before it leaves), `wind_down` (the seconds its staff is busy after it), `delay` (the wait in all: the wind-down, and the staff's cooldown when the cycle ends with it), `damage` (each carrier's hit times its shots and the group's repeats, payloads left out), `ends_cycle`, `wrapped`, `targets` (card slot -> the
 ## carrier's slot) and `wasted` (slot ->
 ## true), and `tree` (the cast as the builder's tree draws it, `cast_tree`); `wasted` for the
 ## staff (cards that did nothing in any cast that read them); `name`, the staff's name shown (`StaffBase.display_name`, "" for none; items I3: the builder names a staff in the bag by it); and `staff`, the StaffBase given, only to hand back to `staff_view` for a preview of other cards
@@ -245,7 +245,7 @@ func staff_view(cards: Array[StringName], staff: StaffBase, levels: PackedInt32A
 	var casts: Array[Dictionary] = []
 	for cast in compiled.casts:
 		casts.append({
-			"slots": cast.slots, "text": cast.description, "mana": cast.mana, "wind_up": cast.wind_up, "wind_down": cast.wind_down, "delay": cast.delay,
+			"slots": cast.slots, "text": cast.description, "mana": cast.mana, "chain": cast.chain, "chain_mana": cast.chain_mana, "wind_up": cast.wind_up, "wind_down": cast.wind_down, "delay": cast.delay,
 			"damage": _cast_damage(cast),
 			"ends_cycle": cast.ends_cycle, "wrapped": cast.wrapped,
 			"targets": cast.targets.duplicate(), "wasted": cast.wasted.duplicate(),

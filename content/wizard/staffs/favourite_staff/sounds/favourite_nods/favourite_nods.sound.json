@@ -1,0 +1,60 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 1.1,
+ "variants": 3,
+ "vary": {
+  "pitch": 0.05,
+  "time": 0.05,
+  "seed": 6120
+ },
+ "layers": [
+  {
+   "name": "tap",
+   "source": "sharp_tap",
+   "pitch": 900,
+   "ring": 0.05,
+   "gain": -6
+  },
+  {
+   "name": "third",
+   "source": "chime",
+   "pitch": 2637,
+   "ring": 0.35,
+   "gain": -4
+  },
+  {
+   "name": "root",
+   "source": "chime",
+   "pitch": 2093,
+   "ring": 0.5,
+   "start": 0.16,
+   "gain": -2
+  },
+  {
+   "name": "low",
+   "source": "chime",
+   "pitch": 1568,
+   "ring": 0.7,
+   "start": 0.36,
+   "gain": 0
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.16,
+  "mix": -17
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 120
+   }
+  ],
+  "limit": 13
+ },
+ "gain": 0,
+ "notes": "The old king nods off: his curl ticks, and his little bell runs down three notes and stays there."
+}

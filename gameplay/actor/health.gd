@@ -21,6 +21,8 @@ class Signals extends RefCounted:
 	signal changed(health: float, max_health: float)
 	## The health reached 0; `killer` is who landed the last hit (an event's player, or -1).
 	signal depleted(killer: int)
+	## The health stands at its mark and waits there, or waits no more (`wait_at`).
+	signal waits_changed(waits: bool)
 
 
 ## Not state: the object of its signals (core/sim/README.md).
@@ -35,6 +37,9 @@ var changed: Signal:
 var depleted: Signal:
 	get:
 		return _signals.depleted
+var waits_changed: Signal:
+	get:
+		return _signals.waits_changed
 
 ## Most health; an enemy's comes from its data (`EnemyBase.max_health`).
 @export var max_health: float = 100.0
@@ -66,6 +71,10 @@ var spared_by: int = -1
 ## True while something holds the body unhurt, for as long as it says (`hold`; a boss its adds hold).
 var held: bool = false
 
+## The share of `max_health` no hit takes it under (`wait_at`; 0: none), and whether it waits there now, which is told.
+var mark: float = 0.0
+var waiting: bool = false
+
 ## Seconds left of `protect`.
 var _protect_left: float = 0.0
 
@@ -89,7 +98,7 @@ func step(delta: float) -> void:
 func take(amount: float, killer: int = -1) -> bool:
 	if health <= 0.0 or is_protected() or invincible or amount <= 0.0:
 		return false
-	health = maxf(health - amount, 0.0)
+	health = maxf(health - amount, minf(max_health * mark, health))
 	if health < EMPTY:
 		health = 0.0
 	_signals.changed.emit(health, max_health)
@@ -179,6 +188,15 @@ func hold(on: bool) -> void:
 	held = on
 
 
+## No hit takes the health under `share` of its most from now on (0: none stops it): hits still land, but what would go
+## past the mark is lost. `waits`: it stands there for a while, and the boss bar shows so (`EnemyPhase.health_waits`).
+func wait_at(share: float, waits: bool) -> void:
+	mark = share
+	if waits != waiting:
+		waiting = waits
+		_signals.waits_changed.emit(waits)
+
+
 func is_protected() -> bool:
 	return _protect_left > 0.0 or held
 
@@ -195,4 +213,4 @@ func is_depleted() -> bool:
 ## Full and not protected (props W2: what the actor's `rest_leaf` adds is the health itself and
 ## `invincible`).
 func at_rest() -> bool:
-	return health == max_health and _protect_left == 0.0 and not protecting and not held and spared_by == -1
+	return health == max_health and _protect_left == 0.0 and not protecting and not held and spared_by == -1 and mark == 0.0 and not waiting

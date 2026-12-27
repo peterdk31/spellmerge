@@ -217,6 +217,8 @@ var handed_to: int = -1
 ## The Rune Hollows' shrines, their piles due and the seats' streaks (`rune_shrines.gd`, meta
 ## progression MP5c).
 var shrines: RuneShrines = RuneShrines.new()
+## The staffs behind a deed and which lay this run (staff_finds.gd).
+var finds: StaffFinds = StaffFinds.new()
 ## The islands' gifts across a gap (docs/milestones/across-the-void.md, isle_gifts.gd).
 var isle_gifts: IsleGifts = IsleGifts.new()
 ## The seats whose first chest held its sigil or who took a sigil, a bit each (RL3b: the first chest
@@ -337,6 +339,7 @@ func _ready() -> void:
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.chamber_left.connect(_on_chamber_left)
 	events.isle_gifts_due.connect(_on_isle_gifts_due)
+	events.lodger_gift_due.connect(_on_lodger_gift_due)
 	events.isle_bridged.connect(_on_isle_bridged)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
@@ -706,6 +709,8 @@ func _roll_clear(room: int, table_id: StringName, spots: PackedVector2Array, sea
 			RewardRoll.fill(offer, table, _choices_of(seat, table), _sim(), seat, _rolls[seat], cards, RewardRoll.PURPOSE, RewardRoll.CARD_PURPOSE, [], odds, first)
 			_rolls[seat] += 1
 			_staff_rolls[seat] = StaffLines.roll_into(offer, 0, registry, _sim(), StaffLines.CHEST_PURPOSE, seat, _staff_rolls[seat])
+			if not offer.shrine:
+				_put_find(offer)
 			if pile > 0:
 				# Always offered, in a slot of its own roll among the power choices (MP5d).
 				offer.insert(shrines.pile_slot(_sim(), seat, offer.size()), MetaRules.PILE_KIND, MetaRules.PILE_KIND, pile)
@@ -825,6 +830,9 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 	# Its staff choices rolled anew (RL5b), under the reroll's own purpose: a chest's counter moved on
 	# here would shift the seat's next chest's staffs.
 	_staff_rerolls[player] = StaffLines.roll_into(fresh, 0, registry, _sim(), StaffLines.REROLL_PURPOSE, player, _staff_rerolls[player])
+	if not row.shrine:
+		fresh.seat = player
+		_put_find(fresh)
 	if pile >= 0:
 		fresh.insert(pile, MetaRules.PILE_KIND, MetaRules.PILE_KIND, row.counts[pile])
 	row.kinds = fresh.kinds
@@ -839,6 +847,13 @@ func _on_reward_reroll_requested(player: int, offer: int) -> void:
 		choices.assign(_offer_view(row)["choices"])
 		events.reward_rerolled.emit(player, offer, choices)
 	_say_waiting(player)
+
+
+## A staff behind a deed lies in the chest `offer`, if one falls to it (`StaffFinds`).
+func _put_find(offer: RewardOffer) -> void:
+	var found: StringName = finds.put_into(offer, offer.seat, _pool(), _sim(), registry, spells)
+	if found != &"" and events != null:
+		events.find_laid.emit(found)
 
 
 func _refuse_reroll(player: int, offer: int) -> void:
@@ -1836,10 +1851,12 @@ func _stock_shelf(room: int, table_id: StringName, spots: PackedVector2Array, bo
 	_say_sign(altars.sign_numbers.size() - 1, true)
 
 
-## The reward table `id` (content/rewards) as the run's pool leaves it (`ContentPool.table`: a line
-## naming a locked item left out), or null.
+## The reward table `id` (content/rewards, or a lodger's own gift, `LodgerBase.gift_of`) as the run's pool
+## leaves it (`ContentPool.table`: a line naming a locked item left out), or null.
 func _table(id: StringName) -> RewardTable:
-	return _pool().table(registry.get_resource(TABLES, id) as RewardTable) if registry != null else null
+	if registry == null:
+		return null
+	return _pool().table(LodgerBase.gift_of(registry, id) if LodgerBase.is_gift(id) else registry.get_resource(TABLES, id) as RewardTable)
 
 
 ## The build lean an altar's cards are picked by (`LootLean.weigh`, by the cards' index): what the party
@@ -2129,30 +2146,58 @@ func _lay_isle_chests(room: int, table_id: StringName, table: RewardTable, spots
 	for seat in mini(SEATS, spots.size()):
 		if _wizard_of(seat) == null or not isle_gifts.mark(room, seat):
 			continue
-		var offer := RewardOffer.new()
-		offer.seat = seat
-		offer.room = room
-		offer.here = true
-		offer.lying = true
-		offer.across = true
-		offer.at = spots[seat]
-		offer.table = table_id
 		odds.relic_lean = _ward_lean(1 << seat)
+		var offer: RewardOffer = _offer_at(seat, room, spots[seat], table_id)
+		offer.across = true
 		IsleGifts.roll_chest(offer, table, _choices_of(seat, table), _sim(), seat, room, cards, odds, registry)
-		if offer.size() == 0:
-			continue
-		offer.number = _next_offer
-		_next_offer += 1
-		_offers.append(offer)
-		laid = true
-		if events != null:
-			var choices: Array[Dictionary] = []
-			choices.assign(_offer_view(offer)["choices"])
-			events.reward_rolled.emit(seat, offer.number, choices, true)
-		_say_reward_item(offer, true)
-		_say_waiting(seat)
+		if offer.size() > 0:
+			_put_find(offer)
+		laid = _lay_offer(offer) or laid
 	if laid:
 		_say_rewards_left(false)
+
+
+## The lodger of room `room`'s cup gives seat `player` its gift, at `at` (`lodger_gift_due`, Flow's, once a seat).
+func _on_lodger_gift_due(room: int, lodger: StringName, player: int, at: Vector2) -> void:
+	var table_id: StringName = StringName(LodgerBase.GIFT + String(lodger))
+	var table: RewardTable = _table(table_id)
+	if table == null or _wizard_of(player) == null:
+		return
+	var cards: RewardCards = _cards()
+	var odds: ChestOdds = _chest_odds(cards, LodgerGifts.TIER_PURPOSE, room, table.richer)
+	odds.relic_lean = _ward_lean(1 << player)
+	var offer: RewardOffer = _offer_at(player, room, at, table_id)
+	LodgerGifts.roll(offer, table, _choices_of(player, table), _sim(), player, room, cards, odds)
+	if _lay_offer(offer):
+		_say_rewards_left(false)
+
+
+## An offer for seat `seat` to lie at `at` in room `room`, from the table `table_id`; its choices still to roll.
+static func _offer_at(seat: int, room: int, at: Vector2, table_id: StringName) -> RewardOffer:
+	var offer := RewardOffer.new()
+	offer.seat = seat
+	offer.room = room
+	offer.here = true
+	offer.lying = true
+	offer.at = at
+	offer.table = table_id
+	return offer
+
+
+## `offer`, rolled, is numbered, laid where it lies and said to its seat; false for one that rolled nothing.
+func _lay_offer(offer: RewardOffer) -> bool:
+	if offer.size() == 0:
+		return false
+	offer.number = _next_offer
+	_next_offer += 1
+	_offers.append(offer)
+	if events != null:
+		var choices: Array[Dictionary] = []
+		choices.assign(_offer_view(offer)["choices"])
+		events.reward_rolled.emit(offer.seat, offer.number, choices, true)
+	_say_reward_item(offer, true)
+	_say_waiting(offer.seat)
+	return true
 
 
 ## The bridge to room `room`'s island rose (`isle_bridged`, Flow's): its chests are ordinary ones now.
@@ -2318,7 +2363,7 @@ func _staff_view(stack: ItemStack) -> Dictionary:
 		words.append("Comes with %s" % ", ".join(on))
 	return {
 		"kind": ItemKinds.STAFF, "id": stack.id, "count": 1, "name": stack.shown_name(), "icon": null,
-		"head": stack.staff.head, "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
+		"head": stack.staff.still_head(), "description": ". ".join(words), "tier": LootTier.of(stack, registry, spells),
 		"slots": numbers.slots, "cooldown": numbers.cooldown, "max_mana": numbers.max_mana, "mana_regen": numbers.mana_regen,
 		"damage_mult": numbers.damage_mult, "spread": numbers.spread, "cards": stack.cards.duplicate(), "sigils": stack.sigils.duplicate(),
 	}

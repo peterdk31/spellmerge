@@ -146,6 +146,12 @@ func phase_started(_actor: Actor, _phase: EnemyPhase) -> void:
 	pass
 
 
+## Whether what it drives has still to begin the first attack of the phase in play: the seconds its health waits
+## (`EnemyPhase.health_waits`) run from that attack on. The base waits for none.
+func is_yet_to_attack() -> bool:
+	return false
+
+
 ## The gesture of what it winds up without a staff (`PropDig.wind_cue`), empty for a cast's own. The base winds up none.
 func winds_by() -> StringName:
 	return &""

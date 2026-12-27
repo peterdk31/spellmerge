@@ -360,6 +360,10 @@ var lookup_count: int = 0
 ## (-1: none drawn yet), and when (its `clock`) that is due.
 var attack_next: int = -1
 var attack_due: float = 0.0
+## Where in its fixed order it is (`AIProfile.attack_order`; 0 with none).
+var attack_step: int = 0
+## Whether it has made an attack of its plans since its profile came into force (`EnemyPhase.health_waits` runs from there).
+var attack_began: bool = false
 ## Draws since each attack was last drawn, by its place in the profile's list.
 var attack_waits: PackedInt32Array = PackedInt32Array()
 ## The clock each of its attacks may be made from (`AttackPlan.every`).
@@ -517,6 +521,8 @@ func reset() -> void:
 	_stuck_since.fill(INF)
 	_clear_plan()
 	_let_go()
+	if actor != null:
+		actor.lift_staff()
 	chosen = -1
 	AIAttackPlans.restart(self)
 	for i in memo.size():
@@ -871,6 +877,7 @@ func transition(seconds: float, next: AIProfile) -> void:
 	if next != null:
 		profile = next
 	_let_go()
+	actor.lift_staff()
 	AIAttackPlans.restart(self)
 	if state == State.OPEN and actor.combat != null:
 		actor.combat.open_guard(actor.id, 0.0)
@@ -1931,6 +1938,7 @@ func _in_lane(sense: CastSense, now: Vector2, radius: float) -> bool:
 func begin_attack(seconds: float) -> void:
 	state = State.ATTACK
 	_state_left = seconds
+	attack_began = true
 	_note_aimed()
 	if AIAttackPlans.current(self).each_another:
 		# The first staff keeps whom it starts at as the next do, whoever is nearer.
@@ -1966,6 +1974,9 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_let_go()
 		if casts_now() and _sees_out(intent):
 			return
+		actor.lift_staff()
+		if plan.turns_on:
+			_turn_by_seat()
 		if plan.each_another:
 			# The next attack is drawn for who is nearest now, not for the last one it took.
 			_turn_to = null
@@ -1991,6 +2002,16 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		_aim_attack()
 	intent.aim = _locked_aim
 	AIAttackPlans.hold(self, _state_left, intent)
+
+
+## Its attack turned on (`AttackPlan.turns_on`): the next player by seat is its target from now on; alone, or with a foe
+## it holds a grudge against or none else standing, nothing changes.
+func _turn_by_seat() -> void:
+	var other: Actor = AIAttackPlans.next_by_seat(self)
+	if other == null or other == target:
+		return
+	_turn_to = other
+	_retarget_left = 0.0
 
 
 ## An attack that lies in wait (`AttackPlan.lies`): its body falls, lies and creeps with nothing cast, and is up again
@@ -2044,6 +2065,11 @@ func _aim_at_another() -> void:
 ## Its time over, an attack whose profile locks its aim sees a wind-up already begun out before it ends: walking
 ## off, its brain would turn the aim, and the lane, after its target to the last.
 func _sees_out(intent: ActorIntent) -> bool:
+	if AIAttackPlans.current(self).plants != null and AIAttackPlans.winding(self) >= 0:
+		# What still winds up leaves from where its staff stands, with it.
+		intent.move = Vector2.ZERO
+		intent.aim = _locked_aim
+		return true
 	if profile.aim_lock <= 0.0 or AIAttackPlans.winding(self) < 0:
 		return false
 	if AIAttackPlans.current(self).follows and target != null and not _attack_locked():
@@ -2071,6 +2097,9 @@ func attack_since() -> float:
 
 ## Aims the attack under way at its target, by its first staff's cast.
 func _aim_attack() -> void:
+	if AIAttackPlans.current(self).plants != null:
+		_locked_aim = AIAttackPlans.current(self).plants.way()
+		return
 	var now: Vector2 = Actor.place_of(target) - actor.place()
 	if now == Vector2.ZERO:
 		return
@@ -2276,7 +2305,9 @@ func _attack_over() -> void:
 ## Turns (boss plan OB14): the attack starting is aimed at the target (remembered with the time),
 ## the foe it turned to is let go, and whether it turns after this one is rolled.
 func _note_aimed() -> void:
-	_turn_to = null
+	if not AIAttackPlans.in_order(self):
+		# (In a fixed order it stays on whom it turned to: `AttackPlan.turns_on`.)
+		_turn_to = null
 	if profile.turns <= 0.0:
 		return
 	var key: int = _target_id if _aim_node() == target else 0

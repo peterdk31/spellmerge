@@ -1692,6 +1692,13 @@ func set_aim(actor: int, origin: Vector2, direction: Vector2, pivot: Vector2 = V
 	_aim_pivot[actor] = pivot if pivot.is_finite() else Vector2.INF
 
 
+## The count the rings of `actor`'s staff `staff` turn on by (`StaffBase.ring_turn`) starts anew: its next cast is as its
+## first, so an attack made again looks the same (`AttackPlan.plants`).
+func count_anew(actor: int, staff: int) -> void:
+	if actor >= 0 and actor < ACTORS and staff >= 0 and staff < SpellLimits.STAFFS:
+		_cast_count[actor * SpellLimits.STAFFS + staff] = 0
+
+
 ## What `actor` itself calls down from the sky (`CarrierTraits.SKY`) lands at `at` from now on, and its ring is
 ## there (`carrier_landing`); INF: where it stands, as ever.
 func set_strike_place(actor: int, at: Vector2) -> void:

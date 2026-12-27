@@ -39,11 +39,15 @@ extends SceneTree
 ## member a kernel kept between its calls that no longer reads as the object's own (an array assigned
 ## anew without the object's stamp turned) is read again and counted, and a file that counted any
 ## fails, whatever its tests said.
+##
+## **Script errors fail:** a script error ends the test it is in and the run goes on, so a file that
+## logged any fails too (tests/support/script_errors.gd): its checks may never have been made.
 
 const FreshGame := preload("res://tests/support/fresh_game.gd")
 const DetachedViews := preload("res://tests/support/detached_views.gd")
 const SuiteScript := preload("res://tests/support/suite.gd")
 const NativeScript := preload("res://core/native/native.gd")
+const ScriptErrors := preload("res://tests/support/script_errors.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
 
 ## The environment's word for the threaded mode in every file (see the top).
@@ -119,9 +123,15 @@ func _run_file(path: String) -> bool:
 		kernel = null
 	if kernel != null:
 		kernel.call(&"set_bind_checked", true)
+	var errors: ScriptErrors = ScriptErrors.new()
+	OS.add_logger(errors)
 	var suite: SuiteScript = script.new() as SuiteScript
 	var failures: Array[String] = await suite.run_in(self)
 	suite.free()
+	OS.remove_logger(errors)
+	for said: String in errors.take():
+		failures.append(said)
+		printerr("TEST FAILED: %s: a script error, so what comes after it never ran: %s" % [path, said])
 	if kernel != null:
 		var misses: int = kernel.call(&"bind_misses")
 		kernel.call(&"set_bind_checked", false)

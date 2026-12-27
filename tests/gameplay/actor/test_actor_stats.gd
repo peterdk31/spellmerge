@@ -36,13 +36,16 @@ func _target(at: Vector2 = Vector2(60.0, 0.0)) -> Actor:
 	return body
 
 
-## A caster of `cards` on staff 0, of `stats`.
-func _caster(cards: Array[StringName], stats: ActorStats = null, at: Vector2 = Vector2.ZERO) -> Actor:
+## A caster of `cards` on staff 0, of `stats`; with `lives` it can be hurt, so Combat knows its body.
+func _caster(cards: Array[StringName], stats: ActorStats = null, at: Vector2 = Vector2.ZERO, lives: bool = false) -> Actor:
 	var body := Actor.new()
 	body.name = "Caster%d" % _world.actors.size()
 	var own := Stats.new()
 	own.base = stats
 	body.add_child(own)
+	if lives:
+		body.add_child(Health.new())
+		body.add_child(Hurtbox.new())
 	var caster := Caster.new()
 	caster.start_cards = [cards]
 	body.add_child(caster)
@@ -108,6 +111,39 @@ func test_power_scales_a_spell_hit_read_at_the_hit() -> void:
 	var before: float = target.health.health
 	_world.combat.hit(caster.id, target, 5.0)
 	check(is_equal_approx(before - target.health.health, 5.0), "a plain hit (contact, a reaction) is not scaled")
+
+
+## `spares_itself` (the wizard): its own spell does it no harm, another's does.
+func test_a_body_that_spares_itself_takes_nothing_from_its_own_spells() -> void:
+	var body: Actor = _target()
+	var other: Actor = _caster([&"bolt"])
+	var tag: int = _tag(other)
+	check(_hit_by(body.id, tag, body) > 0.0, "by the general rule its own spell hurts it too")
+	body.stats.spares_itself = true
+	check_equal(_hit_by(body.id, tag, body), 0.0, "spared")
+	check(_hit_by(other.id, tag, body) > 0.0, "another's spell hurts it as ever")
+
+
+## `cast_at_most`, `returned_at_most` (`HarmCaps`), as Combat deals the hits: one cast of its own, and shots it sent back.
+func test_a_most_for_a_cast_and_for_what_it_turned_back_holds_in_combat() -> void:
+	var body: Actor = _caster([&"bolt"], null, Vector2.ZERO, true)
+	var other: Actor = _target()
+	other.health.max_health = 1000.0
+	other.health.health = 1000.0
+	var plain: float = _hit_by(body.id, _tag(body), other)
+	check(plain > 0.0, "a bolt hurts")
+	_world.combat.step(2.0)
+	body.stats.cast_at_most = plain * 1.5
+	check(is_equal_approx(_hit_by(body.id, _tag(body), other), plain), "the first hit of a cast whole")
+	check(is_equal_approx(_hit_by(body.id, _tag(body), other), plain * 0.5), "the second up to the most")
+	check_equal(_hit_by(body.id, _tag(body), other), 0.0, "then no more")
+	_world.combat.step(2.0)
+	check(is_equal_approx(_hit_by(body.id, _tag(body), other), plain), "and whole again once that cast is over")
+	# A shot it turned back hits in its name and keeps its first caster's tag (`deflect_shot`).
+	var first: Actor = _caster([&"bolt"], null, Vector2(0.0, 200.0))
+	body.stats.returned_at_most = plain * 0.25
+	check(is_equal_approx(_hit_by(body.id, _tag(first), other), plain * 0.25), "what it turned back has its own most")
+	check_equal(_hit_by(body.id, _tag(first), other), 0.0, "for all of them together")
 
 
 ## A caster of power 0 only touches (`Combat._powerless_touch`, hub awakening HA2: the Runekeeper's

@@ -11,6 +11,10 @@ enum Front { KEEP, OPEN, SHUT, GONE }
 
 ## Starts when health falls to this fraction of the most (0: not by health).
 @export_range(0.0, 1.0) var health_below: float = 0.0
+## Seconds the body's health waits at `health_below` (0: it does not), from the phase's first attack on: hits land and
+## take nothing under it, and the next phase waits too. Its health never falls past the mark before the phase starts,
+## so however hard a hit is, no phase that waits is skipped. The boss bar shows it.
+@export_range(0.0, 60.0) var health_waits: float = 0.0
 ## Starts this many seconds after the body appeared (0: not by time).
 @export var after_seconds: float = 0.0
 ## Starts when a partner of the body falls (`EnemyBase.partners`): the one left takes up its staff.
@@ -118,6 +122,16 @@ func hold_problems() -> PackedStringArray:
 		found.append("a cue of its holders' falls or of its daze, but no adds entry that holds or dazes it.")
 	if bursts and (holds or dazes):
 		found.append("it bursts, so its adds neither hold nor daze it.")
+	return found
+
+
+## What is wrong with the wait of its health, one line each.
+func wait_problems() -> PackedStringArray:
+	var found := PackedStringArray()
+	if not is_finite(health_waits) or health_waits < 0.0:
+		found.append("health_waits is %s; 0 or more seconds." % health_waits)
+	elif health_waits > 0.0 and not (health_below > 0.0):
+		found.append("health_waits, but no health_below to wait at.")
 	return found
 
 

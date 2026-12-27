@@ -1541,11 +1541,13 @@ func _show_preview(plan: Dictionary, staff: StaffBase, cards: Array[StringName],
 	_preview = _numbers(_preview_view)
 
 
-## A staff view's numbers: the dearest cast's mana, the cycle's damage and time.
+## A staff view's numbers: the dearest cast's mana, the cycle's damage and time, and its dearest chain (`ChainPrice`).
 func _numbers(plan: Dictionary) -> Dictionary:
 	var mana: float = 0.0
 	var damage: float = 0.0
 	var seconds: float = 0.0
+	var chain: int = 0
+	var chain_mana: float = 0.0
 	var casts: Variant = plan.get("casts", [])
 	if casts is Array:
 		for cast: Variant in casts:
@@ -1554,7 +1556,10 @@ func _numbers(plan: Dictionary) -> Dictionary:
 				damage += float((cast as Dictionary).get("damage", 0.0))
 				# Its wind-up, then its wait (docs/milestones/cast-timing.md).
 				seconds += float((cast as Dictionary).get("wind_up", 0.0)) + float((cast as Dictionary).get("delay", 0.0))
-	return {"mana": mana, "damage": damage, "seconds": seconds}
+				if float((cast as Dictionary).get("chain_mana", 0.0)) > chain_mana:
+					chain = int((cast as Dictionary).get("chain", 0))
+					chain_mana = float((cast as Dictionary).get("chain_mana", 0.0))
+	return {"mana": mana, "damage": damage, "seconds": seconds, "chain": chain, "chain_mana": chain_mana}
 
 
 ## The share of the viewed staff's pool, in whole percent.
@@ -1574,7 +1579,12 @@ func _number_lines(now: Dictionary, then: Dictionary) -> PackedStringArray:
 			damage += " > %s" % SpellsScript._short(snappedf(float(then["damage"]), 0.1))
 		if not is_equal_approx(float(then["seconds"]), float(now["seconds"])):
 			seconds += " > %ss" % SpellsScript._short(float(then["seconds"]))
-	return PackedStringArray([mana, damage, seconds])
+	var lines := PackedStringArray([mana, damage, seconds])
+	# What a long chain costs on top, and a cast that no full pool pays for.
+	for line: String in [ChainPrice.words(int(now["chain"]), float(now["chain_mana"])), ChainPrice.too_dear(float(now["mana"]), _pool_of(_viewed))] as Array[String]:
+		if line != "":
+			lines.append(line)
+	return lines
 
 
 # --- Events -----------------------------------------------------------------------------
@@ -2072,7 +2082,7 @@ func _draw_tabs() -> void:
 		var base: StaffBase = _plan(staff).get("staff") as StaffBase
 		var head := Rect2(rect.position + Vector2(1.0, floorf((rect.size.y - 10.0) * 0.5)), Vector2(10.0, 10.0))
 		if base != null and base.head != null:
-			StaffHeadScript.draw(self, base.head, head, index)
+			StaffHeadScript.draw(self, base.still_head(), head, index)
 		else:
 			_text("*", Vector2(rect.get_center().x, head.position.y + 1.0), TEXT if on else MUTED, true, UiText.Role.LABEL)
 		if _tab_hands[at] != NONE:

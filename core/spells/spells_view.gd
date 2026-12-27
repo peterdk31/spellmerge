@@ -534,6 +534,12 @@ func cooldown_left(actor: int, staff: int) -> float:
 	return _cooldown[actor * SpellLimits.STAFFS + staff] if _in_range(actor, staff) else 0.0
 
 
+## The seconds staff `staff` still rests after the last cast of its row (0: it does not): its cooldown while it stands
+## at its first cast again and winds none up.
+func rest_left(actor: int, staff: int) -> float:
+	return cooldown_left(actor, staff) if cast_index(actor, staff) == 0 and not is_winding(actor, staff) else 0.0
+
+
 ## `SpellRuntime.cast_index`.
 func cast_index(actor: int, staff: int) -> int:
 	return _cursor[actor * SpellLimits.STAFFS + staff] if _in_range(actor, staff) else 0

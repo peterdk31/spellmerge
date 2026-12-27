@@ -1,6 +1,6 @@
 extends RefCounted
-## One load on the real game, watched as a player sees it: how long the loading screen covers it, the longest frame
-## meanwhile (the picture stood still that long), then the frames after it. The shipped benchmark's "hub to run" line
+## One load on the real game, watched as a player sees it: how long it takes from the ask until the loading screen starts
+## up, the longest frame meanwhile (the picture stood still that long), then the frames after it. The shipped benchmark's "hub to run" line
 ## (benchmark.gd) and the tests' load frames (tests/benchmark/load_frames_runner.gd) are measured by it.
 
 ## Frames a load may take to put its screen up and down at most (it gives up past this).
@@ -14,6 +14,13 @@ func _init(tree: SceneTree) -> void:
 	_tree = tree
 	var hud: Node = tree.root.get_node_or_null("Hud")
 	_veil = hud.find_child("Loading", true, false) if hud != null else null
+
+
+## The run told while the party stands in the hub, so its world is made ahead (as the hub tells it, of seed `run_seed`).
+static func foresee_run(flow: Node, frames: Node, run_seed: int) -> void:
+	flow.call(&"_settle_tick")
+	frames.set(&"_seed_ahead", run_seed)
+	flow.call(&"_foresee_run")
 
 
 ## The party's departure from the hub for its run, as a lit stone's A starts it; the run of seed `run_seed` (under 0: a

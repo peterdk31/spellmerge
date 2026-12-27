@@ -18,8 +18,9 @@ extends "res://bench/play_frames_runner.gd"
 ## failed: the times are what is wanted here.
 ##
 ## Then one load a player sees, from the hub into a run (`LOAD_LABEL`; load_watch.gd), with the game's own clock and the
-## machine's own settings back: a line under the table with the longest frame behind the loading screen (how long the
-## picture stood still), how long the screen covered it and the worst frame after it.
+## machine's own settings back: a line under the table with the longest frame till the loading screen starts up (how long the
+## picture stood still), how long that took from the ask and the worst frame after it. After the scenarios it is a warm load
+## (their art and shaders are here); `--only="hub to run"` is nearer a player's first.
 
 const ResultsScreenScript := preload("res://bench/results_screen.gd")
 const InputScript := preload("res://core/input/input_manager.gd")
@@ -244,12 +245,15 @@ func _hub_to_run() -> String:
 	var waits: int = SessionRules.machine().screen_waits
 	SessionRules.machine().screen_waits = 1
 	_flow.set(&"run_id_to_play", _kept_run)
+	# A scenario that failed as it began still stands.
+	_teardown_scenario()
 	free_seats(_input)
 	_input.call(&"add_virtual_device", 0)
 	var hub: Dictionary = await watch.cover(func() -> void: _events.emit_signal(&"hub_requested", 0))
 	var load: Dictionary = {}
 	var after := PackedFloat32Array()
 	if not hub.is_empty():
+		LoadWatchScript.foresee_run(_flow, root.get_node("Frames"), LOAD_SEED)
 		await watch.follow(HUB_SECONDS)
 		load = await watch.cover(LoadWatchScript.depart_for_run.bind(_flow, root.get_node("Frames"), LOAD_SEED))
 		if not load.is_empty():

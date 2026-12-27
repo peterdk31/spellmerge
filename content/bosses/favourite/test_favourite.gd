@@ -17,6 +17,8 @@ const DT: float = 1.0 / 60.0
 const COPIES: int = 0
 ## Seconds each phase is watched for what it puts in the air: three attacks or so.
 const WATCHED: float = 12.0
+## Seconds of its second phase in which every attack of it comes round.
+const COPYING: float = 40.0
 
 var flow: FlowScript
 var _in_run: bool = false
@@ -113,6 +115,19 @@ func test_each_phase_fills_the_air_more_than_the_one_before() -> void:
 		before = now
 	boss.events.cast_left.disconnect(hears)
 	check_equal(late, PackedStringArray(), "and it throws nothing while it is open")
+
+
+## Its phase has more staffs than it has hands: the one that copies stays on a hand all the same, or it forgets the
+## spell it holds and neither casts it nor turns it down.
+func test_the_staff_that_copies_stays_on_its_hand() -> void:
+	var boss: Actor = await _in_the_room(0)
+	if boss == null:
+		return
+	boss.health.invincible = true
+	boss.phases.begin(0)
+	await _until(func() -> bool: return not boss.health.is_protected(), 8.0)
+	var lost: bool = await _until(func() -> bool: return not boss.caster.copies(COPIES), COPYING)
+	check(not lost, "it holds the staff that copies through %.0f s of its second phase" % COPYING)
 
 
 ## The mean of the shots in the air over the next WATCHED seconds of the fight of `boss`.

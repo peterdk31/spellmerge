@@ -20,12 +20,12 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 - **The Bow** (the Brawler's): `bigger heavy hammer`, struck along the floor where its head comes down. A king's bow, and it hits. Step aside; the head lies there for a moment.
 - **The Runes** (the Stormcaller's): a pirouette, and `plus_two zap rune` round you. Leave the ring.
 - **The Curl** (its own): it winds itself tight and lets go, `nova curl bolt`, a ring of bolts that bend. Walk with the bend.
-- **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see. A second later **the Curl, for You** follows: `nova plus_two slow bolt`, 24 slow shots all round. Dodge your own spell, then stand in a gap.
+- **The Copy** (phase 2, every 7.5 s): the Copycat sigil. It casts the last spell of the closest wizard it can see. Close behind it come **the Curl, for You**, `nova plus_two slow bolt`, 24 slow shots all round, and a fast fan of four at you. Dodge your own spell, step out of the fan's way, then stand in a gap of the ring.
 - **No, Thank You** (phase 2): the spell it is offered is harmless. It rolls its eyes and lets its own curl go instead, three times as thick as in phase 1 (`nova plus_two curl bolt`), and a fast fan after it.
 - **The Volley, And Again** (phase 2): the fan of phase 1, and half a second later a faster one of four, `plus_three faster bolt`, at where you stepped. Step twice, the same way.
 - **The Bow with a ring** (phase 2): the blow of phase 1, and the slow ring as its head lies there.
 - **The Curl, Three Times** (phase 2): the ring of bending bolts, three on each other's heels, each turned a third of a gap on (`ring_turn`). Keep walking with the bend.
-- **It Will Not Stop** (phase 3, its first and commonest): the loose curl whirls for three and a half seconds and slings shots off, `faster_casting nova slow spiral bolt`: eight arms that turn and wobble. Walk round with them. Meanwhile it throws threes at you, `plus_two bolt`.
+- **It Will Not Stop** (phase 3, its first): the loose curl whirls for nearly four seconds and slings shots off, `faster_casting nova slow spiral bolt`: eight arms that turn and wobble. Walk round with them. Meanwhile it throws threes at you, `plus_two bolt`.
 - **All of It** (phase 3): fans of six and rings of 24, by turns, twice.
 - **The Loose End** (phase 3, near it): the loose curl swung as a `flail`, the gem on its end, and the rings.
 
@@ -46,7 +46,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 ## As built
 
-- **Health is 1920,** and 50% more for each extra player. Dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
+- **Health is 1920,** and 50% more for each extra player. As first built, before its later phases grew harder, against dodging bots holding their ready-made staffs (six seeds each): alone they win 5 of 6, in 100 s (standard deviation 6); two win 6 of 6 in 138 s (16), three in 90 s (10), four in 91 s (6). Two are the slowest because the bots' second player heals more than it hurts; one share per player cannot bring all four between 100 and 130 s.
 - **What it costs, by phase** (2026-12-27, "Harder towards the end"): health a player loses a minute to the King alone, computer players with the fourth boss's builds in his room at three times its health, seeds 1 to 3 (`tests/screenshots/shot_boss_fight.gd --boss=favourite --run=king_trial --grown=4 --sturdy --scale=3 --players=N --seed=N`):
 
   | Players | Before, phases 1 / 2 / 3 | Now | The fight |
@@ -71,7 +71,7 @@ The wizard's own staff, and the only boss that was never thrown out. Look: "B, t
 
 Each is a cue in `content/cues/`. Times are seconds from the start of the attack or the change.
 
-- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1, `king_copy` 1.4, `king_sniffs` 1.1 (it turns a harmless spell down), and undone `king_fling` 0.6 and `king_swing` 0.75, which may overlap.
+- **Wind-ups** (each a staff's own `wind_cue`): `king_volley` 0.8, `king_bow` 1.05, `king_runes` 1.1, `king_curl` 1.1 (0.9 for the Curl, for You), `king_copy` 1.4, `king_sniffs` 1.1 (it turns a harmless spell down), and undone `king_fling` 0.6 (0.9 before it whirls) and `king_swing` 0.75, which may overlap.
 - **Blows:** `king_bow_lands` (its head hits the floor), `king_curl_springs` (the ring lets go).
 - **Admired:** `king_adored`, once each time it admires itself (asked for with each shimmer; `ONCE_IN`, core/audio/audio.gd).
 - **Copying:** `king_card_taken` as the cards leave the wizard, then `king_card_pinned` for each card from 0.42 on, 0.09 apart, five at most.

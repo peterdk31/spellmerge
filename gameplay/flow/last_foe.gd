@@ -18,21 +18,23 @@ const REFS: Array[StringName] = [&"body"]
 
 var stage: Stage = Stage.NONE
 var ticks: int = 0
-## Who it is (`EnemyBase.id`), and where the one before it fell (the world's pixels).
+## Who it is (`EnemyBase.id`), and where the one before it fell: the room, whose strength is its own too, and the place (the world's pixels).
 var id: StringName = &""
+var room: int = 0
 var at: Vector2 = Vector2.ZERO
 var body: Node = null
 ## Seconds from its fall until the party goes home.
 var falls: float = FALLS
 
 
-## The one before it fell at `where`: `who` comes. False when it has come already, or nobody does.
-func call_in(who: StringName, where: Vector2) -> bool:
+## The one before it fell at `where` in room `of_room`: `who` comes. False when it has come already, or nobody does.
+func call_in(who: StringName, where: Vector2, of_room: int) -> bool:
 	if who == &"" or stage != Stage.NONE:
 		return false
 	stage = Stage.COMES
 	ticks = 0
 	id = who
+	room = of_room
 	at = where
 	return true
 
@@ -83,6 +85,7 @@ func clear() -> void:
 	stage = Stage.NONE
 	ticks = 0
 	id = &""
+	room = 0
 	at = Vector2.ZERO
 	body = null
 	falls = FALLS

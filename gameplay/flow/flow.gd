@@ -1162,6 +1162,10 @@ func _step_ending(_delta: float) -> void:
 	var stood: bool = game.stopped_for(EndingHold.STOP)
 	var over: bool = ending.step(game, TickScript.rate, _wizard_bits())
 	if not stood and game.stopped_for(EndingHold.STOP):
+		for seat in PLAYER_SLOTS:
+			var wizard := get_wizard(seat) as Actor
+			if wizard != null:
+				wizard.stand_off_holes()
 		# From here nobody can reach what lies there: the outcome is decided.
 		events.run_outcome_decided.emit(true)
 	if over:
@@ -4193,8 +4197,11 @@ func _tell_fight_begun(room: int) -> void:
 
 ## `bosses` stand and their fight starts (a room's as it is entered, one with an entrance once it has
 ## come in, the developer menu's; docs/milestones/boss-intro.md): the first with an intro opens it and
-## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open.
+## the game stops on this tick for everyone (any seat's A moves it on). None opens while one is open. A trial's that falls by
+## itself is told of it too (`FallenBoss`).
 func _open_boss_intro(bosses: Array[Node]) -> void:
+	if _bosses_fall():
+		fallen_boss.take(bosses)
 	if bosses.is_empty() or state != State.RUNNING or boss_intro.opened:
 		return
 	var game: Sim = Sim.found(self)
@@ -4212,9 +4219,6 @@ func _bosses_fall() -> bool:
 func _step_entrances() -> void:
 	if not entrances.bodies.is_empty():
 		var stood: Array[Node] = entrances.step(_driven_bodies())
-		if _bosses_fall() and last_foe.stage == LastFoe.Stage.NONE:
-			# (The one who comes after the last of them is there to be fought.)
-			fallen_boss.take(stood)
 		_open_boss_intro(stood)
 
 
@@ -4307,7 +4311,7 @@ func _clear_biome_room(room: int) -> void:
 ## (`BiomeMap.last_ending`), else through the last gate (open-world OW12).
 func _end_world(room: int) -> void:
 	if biome.map.last_ending == WorldRules.ENDING_OWN:
-		_open_ending()
+		_open_ending(room)
 		return
 	_open_portal_home(room)
 
@@ -4317,12 +4321,12 @@ func _end_world(room: int) -> void:
 ##
 ## Where somebody meets the party first (`BiomeMap.last_foe`, docs/milestones/wizard-boss.md), that one comes instead, and
 ## the run is won when it falls (`LastFoe`).
-func _open_ending() -> void:
+func _open_ending(room: int) -> void:
 	if departure.is_under_way():
 		# The party is on its way home, lost: a boss that falls after that wins nothing.
 		return
 	_restart_left = -1.0
-	if last_foe.call_in(biome.map.last_foe, ending.fell_at):
+	if last_foe.call_in(biome.map.last_foe, ending.fell_at, room):
 		events.last_foe_called.emit(last_foe.id)
 	if last_foe.stage != LastFoe.Stage.NONE:
 		return
@@ -4357,7 +4361,7 @@ func _stand_last_foe() -> void:
 	var data: EnemyBase = _enemy_data_of(last_foe.id)
 	var enemy: Actor = null
 	if data != null and data.scene != null:
-		_scale_for(0)
+		_scale_for(last_foe.room)
 		var at: Vector2 = last_foe.at
 		if projectiles != null:
 			at = projectiles.grid().nearest_ground(at, _body_radius_of(data))

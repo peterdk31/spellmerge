@@ -196,12 +196,6 @@ script = ExtResource("prop")
 prop = ExtResource("castle_stick_low")
 starts = &"lit"
 
-[node name="Dummies" type="Node2D" parent="."]
-
-[node name="Foes" type="Node2D" parent="."]
-
-[node name="Items" type="Node2D" parent="."]
-
 [node name="PlayerSpawns" type="Node2D" parent="."]
 
 [node name="Player1" type="Marker2D" parent="PlayerSpawns"]

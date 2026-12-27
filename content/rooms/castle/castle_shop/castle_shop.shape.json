@@ -1,0 +1,34 @@
+{
+	"about": "The castle's Lost Property (docs/milestones/wizards-castle.md, CS8c): the shop beside its way. Straight: what is seen of its walls and its floor is laid by the room scene. tools/ground_shape.py draws castle_shop_ground.tscn and its art from this.",
+	"size": [
+		640,
+		480
+	],
+	"seed": 213,
+	"edge": "castle_dark",
+	"ground": "castle_marble",
+	"void": "wall",
+	"keep_clear_round": 20,
+	"outlines": [
+		{
+			"points": [
+				[
+					32,
+					192
+				],
+				[
+					608,
+					192
+				],
+				[
+					608,
+					440
+				],
+				[
+					32,
+					440
+				]
+			]
+		}
+	]
+}

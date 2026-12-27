@@ -9,6 +9,8 @@ extends SceneTree
 ##
 ##     flock -w 1200 /tmp/spellmerge-bench.lock timeout -k 10 900 godot --headless --path . \
 ##         --script res://tests/benchmark/actor_ids.gd -- --seeds=0-3 --biomes=2-3
+##
+## `--players=N` starts the world for that many; `--walk=0` leaves the walk out (the start's numbers alone).
 
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
@@ -24,7 +26,9 @@ func _initialize() -> void:
 func _go() -> void:
 	var seeds: PackedStringArray = _arg("seeds", "0-3").split("-")
 	var held: PackedStringArray = _arg("biomes", "2-3").split("-")
-	root.get_node("PlayerInput").call(&"add_virtual_device", 0)
+	for seat in int(_arg("players", "1")):
+		root.get_node("PlayerInput").call(&"add_virtual_device", seat)
+	var walks: bool = _arg("walk", "1") != "0"
 	var actors := root.get_node("Actors") as ActorsScript
 	var tick: Node = root.get_node("Tick")
 	for biomes in range(int(held[0]), int(held[held.size() - 1]) + 1):
@@ -55,7 +59,7 @@ func _go() -> void:
 			var profile: Variant = tick.get(&"step_profile")
 			var layings := PackedFloat32Array()
 			began = Time.get_ticks_usec()
-			for at in walk.places.size():
+			for at in walk.places.size() if walks else 0:
 				var before: int = profile[lay_at]
 				walk.play(at)
 				layings.append(float(profile[lay_at] - before) / 1000.0)

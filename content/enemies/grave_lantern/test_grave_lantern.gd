@@ -45,7 +45,7 @@ func _mate(at: Vector2, share: float) -> Actor:
 
 func test_its_data_is_what_was_planned() -> void:
 	check_equal(LANTERN.problems(), PackedStringArray(), "sound")
-	check_equal(LANTERN.biomes, [&"graveyard"] as Array[StringName], "met in the graveyard alone")
+	check_equal(LANTERN.biomes, [&"graveyard", &"castle"] as Array[StringName], "met in the graveyard, and astray in the wizard's castle")
 	check_equal(LANTERN.staffs.size(), 1, "one staff")
 	check_equal(LANTERN.staffs[0].uses, [StaffUses.HEAL_ALLY] as Array[StringName], "for mending")
 	check(LANTERN.relic_drops.is_empty(), "it never lays the relic it hovers by")

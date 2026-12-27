@@ -1,9 +1,6 @@
 {
 	"about": "The castle's Post Room (docs/milestones/wizards-castle.md, CS4a): a wall of parcels, a landslide of letters nobody opened, and in the middle a box of straw with four empty places in it. The slide stands in the notch of the north side: it is the wall there. What is seen of the walls and the floor is laid by the room scene. tools/ground_shape.py draws castle_post_ground.tscn and its art from this.",
-	"size": [
-		1040,
-		568
-	],
+	"size": [1056, 576],
 	"seed": 214,
 	"edge": "castle_dark",
 	"ground": "castle_marble",
@@ -12,54 +9,18 @@
 	"outlines": [
 		{
 			"points": [
-				[
-					16,
-					192
-				],
-				[
-					616,
-					192
-				],
-				[
-					616,
-					224
-				],
-				[
-					656,
-					224
-				],
-				[
-					656,
-					248
-				],
-				[
-					904,
-					248
-				],
-				[
-					904,
-					224
-				],
-				[
-					944,
-					224
-				],
-				[
-					944,
-					192
-				],
-				[
-					1024,
-					192
-				],
-				[
-					1024,
-					520
-				],
-				[
-					16,
-					520
-				]
+				[32, 192],
+				[616, 192],
+				[616, 224],
+				[656, 224],
+				[656, 248],
+				[904, 248],
+				[904, 224],
+				[944, 224],
+				[944, 192],
+				[1024, 192],
+				[1024, 512],
+				[32, 512]
 			]
 		}
 	]

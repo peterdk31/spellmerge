@@ -705,12 +705,12 @@ static func _enters_by_secret(content: RunContent, kind: StringName) -> bool:
 	return of_kind != null and of_kind.door == RoomKind.DOOR_SECRET
 
 
-## The map of the start room alone (`MapRules.start_only`: a test's pinned room): the first template
-## of the biome hosting the start room's kind, unmirrored at (0, 0), filled as its kind fills.
+## The map of the start room alone (`MapRules.start_only`: a test's pinned room): `MapRules.lone_room`,
+## a template of the biome hosting the start room's kind, unmirrored at (0, 0), filled as its kind fills.
 static func _start_alone(definition: RunDefinition, rules: MapRules, content: RunContent, shapes: Dictionary, sim: Sim, players: int) -> BiomeMap:
 	var map := BiomeMap.new()
 	map.biome = rules.biome
-	var host: RoomBase = rules.biome_templates(content, shapes, rules.start_kind, 0)[0]
+	var host: RoomBase = rules.lone_room(content, shapes)
 	map.add_room(host.id, Vector2.ZERO, 0, rules.start_kind)
 	map.work_out_depths()
 	map.clear_gates()

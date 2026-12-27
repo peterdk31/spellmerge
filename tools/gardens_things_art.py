@@ -236,41 +236,92 @@ def spout() -> list[Part]:
     ]
 
 
-def _stream(frame: int) -> Canvas:
-    """The water from the hat's brim into the bowl, one of FRAMES pictures that run on into each other."""
-    canvas = Canvas(SPOUT_W * 2, SPOUT_H * 2)
-    top, foot, run = 82, 162, 16
-    for y in range(top, foot):
-        t = (y - top) / (foot - top)
-        middle, half = 90 + 3 * t, 5.0 - 1.6 * t
-        for x in range(round(middle - half - 1), round(middle + half + 2)):
-            off = abs(x - middle)
-            if off > half:
-                colour = OUTLINE if t < 0.96 else WATER[1]
-            else:
-                flow = (y - frame * run / FRAMES + sr._hash(x, 5, 1) % run) % run
-                colour = WATER[2] if flow < 5 else WATER[1]
-            canvas.pixels[y][x] = colour
-    for ring in (0, 1):
-        wide = 7 + ((frame / FRAMES + ring * 0.5) % 1.0) * 20
-        for i in range(48):
-            a = i / 48 * math.tau
-            x, y = round(93 + math.cos(a) * wide), round(163 + math.sin(a) * wide * 0.2)
-            if (i // 3) % 2 == 0 and abs(x - 64) < 40:
-                canvas.pixels[y][x] = WATER[2 if wide < 16 else 1]
-    return canvas
+# The water's two strips: the part of the picture each shows (world units: left, top, right, bottom) and its frames.
+# The offsets of their layers in garden_spout.tres are these places on the prop's feet.
+FALL, FALL_FRAMES = (42, 38, 50, 84), 20
+BOWL, BOWL_FRAMES = (10, 70, 54, 86), 10
+# Where the stream leaves the hat's brim and where it lands (the picture's pixels).
+BRIM, LANDS = (89.5, 82.0), (92.0, 163.0)
 
 
-FRAMES = 4
+def in_bowl(x: float, y: float) -> bool:
+    """Inside the bowl's mouth, over its water."""
+    return ((x - 32.0) / 21.6) ** 2 + ((y - 81.4) / 3.8) ** 2 < 1.0
+
+
+def _strip(part: tuple[int, int, int, int], frames: int, at: Callable[[int, int, int], str | None]) -> Canvas:
+    """`frames` pictures of `part` side by side, each pixel by its place in the whole picture."""
+    left, top, right, bottom = (side * 2 for side in part)
+    strip = Canvas((right - left) * frames, bottom - top)
+    for y in range(bottom - top):
+        for x in range((right - left) * frames):
+            frame, own = divmod(x, right - left)
+            strip.pixels[y][x] = at(left + own, top + y, frame)
+    return strip
 
 
 def stream() -> Canvas:
-    """The stream's pictures side by side."""
-    strip = Canvas(SPOUT_W * 2 * FRAMES, SPOUT_H * 2)
-    for frame in range(FRAMES):
-        for y, row in enumerate(_stream(frame).pixels):
-            strip.pixels[y][frame * SPOUT_W * 2:(frame + 1) * SPOUT_W * 2] = row
-    return strip
+    """The water falling from the hat's brim: thin, drawn thinner as it falls, darker than the stone, a few strands of it
+    in the moon's light. They run faster the farther they have fallen, and the last picture runs on into the first."""
+    def at(x: int, y: int, frame: int) -> str | None:
+        down = (y + 0.5 - BRIM[1]) / (LANDS[1] - BRIM[1])
+        if not 0.0 <= down < 1.0:
+            return None
+        turn = frame / FALL_FRAMES
+        fallen = math.sqrt(down + 0.02)
+        sway = 0.45 * math.sin(math.tau * (fallen * 1.5 - turn))
+        off = x + 0.5 - (BRIM[0] + (LANDS[0] - BRIM[0]) * down * down + sway)
+        half = 3.6 - 1.3 * fallen
+        if abs(off) > half:
+            return None
+        strand = fallen * 2.6 - 2.0 * turn + sr._hash(x, 5, 1) % 97 / 97
+        dealt = sr._hash(x, int(math.floor(strand)) % 2, 7) % 100
+        along = strand % 1.0
+        if abs(off) > half - 0.9:
+            return WATER[0]
+        if dealt < 45 and along < 0.42:
+            return MOONLIGHT[2] if dealt < 14 and along < 0.2 else MOONLIGHT[1]
+        return MOONLIGHT[0] if along < 0.75 else WATER[1]
+    return _strip(FALL, FALL_FRAMES, at)
+
+
+def bowl() -> Canvas:
+    """The bowl's water: dark, in shade under its north lip, soft rings on their way out from where the stream lands, the
+    little it throws up, and the moon on it here and there."""
+    robe = sr.draw(spout()[3:], SPOUT_W, SPOUT_H)
+
+    def ripple(off: tuple[float, float], turn: float) -> str | None:
+        far = math.hypot(off[0], off[1] * 3.4)
+        for late in (0.0, 0.5):
+            along = (turn + late) % 1.0
+            apart = abs(far - (4.0 + 34.0 * along))
+            if apart < 2.6 * (1.0 - 0.45 * along):
+                return MOONLIGHT[0] if along < 0.45 and apart < 1.3 else WATER[1] if along < 0.85 else None
+        return None
+
+    def at(x: int, y: int, frame: int) -> str | None:
+        turn = frame / BOWL_FRAMES
+        off = (x + 0.5 - LANDS[0], y + 0.5 - LANDS[1])
+        # Drops thrown up, each on its own low arc.
+        for n, (way, high, late) in enumerate(((-6.0, 7.0, 0.0), (5.0, 5.0, 0.4), (-3.0, 4.0, 0.7), (7.5, 6.0, 0.8))):
+            along = (turn + late) % 1.0
+            if along < 0.6:
+                k = along / 0.6
+                if math.floor(off[0] - way * k) == 0 and math.floor(off[1] + 4.0 * high * k * (1.0 - k)) == 0:
+                    return MOONLIGHT[2 if n % 2 == 0 else 1]
+        px, py = (x + 0.5) / 2, (y + 0.5) / 2
+        if not in_bowl(px, py) or robe.pixels[y][x] is not None:
+            return None
+        if math.hypot(off[0], off[1] * 2.2) < 3.6 + 0.8 * math.sin(math.tau * turn + off[0]):
+            return MOONLIGHT[1]
+        if not in_bowl(px, py - 0.9):
+            return OUTLINE
+        found = ripple(off, turn)
+        if found is not None:
+            return found
+        lies = math.sin(px * 0.55 + 1.3 * math.sin(math.tau * turn + y)) + 0.5 * math.sin(y * 2.1)
+        return WATER[1] if lies > 1.12 and in_bowl(px * 1.0, py + 1.2) else WATER[0]
+    return _strip(BOWL, BOWL_FRAMES, at)
 
 
 # --- the gardener's bench ---------------------------------------------------------------------------
@@ -362,6 +413,7 @@ def looks() -> dict[Path, Callable[[], Canvas]]:
         PROPS / "hedge_ladder/low@2x.png": half_cut,
         PROPS / "garden_spout/still@2x.png": lambda: sr.draw(spout(), SPOUT_W, SPOUT_H),
         PROPS / "garden_spout/stream@2x.png": stream,
+        PROPS / "garden_spout/bowl@2x.png": bowl,
         PROPS / "garden_bench/still@2x.png": lambda: sr.draw(bench(), BENCH_W, BENCH_H),
         LYING / "fallen_pot@2x.png": fallen_pot,
         LYING / "left_rake@2x.png": left_rake,

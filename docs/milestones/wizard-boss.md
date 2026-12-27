@@ -1,6 +1,6 @@
 # The wizard: the very last boss
 
-**Status: 2026-12-27. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers and the order of his attacks are proposals.** **Built: the fight, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed); him, his staff, his way in, his death, his sounds and music, and when he comes ("Step 2 as built"); and the reward, the Favourite as a staff.** Left: the run's own place for him (the castle as the last place), and the jump down the hole with the credits. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
+**Status: 2026-12-27. His look, his death, the one try, when a run is won and the reward are decided by the owner. The numbers and the order of his attacks are proposals.** **Built: the fight, as the trial run `wizard_trial` ("Step 1 as built" below, with what was measured and what changed); him, his staff, his way in, his death, his sounds and music, and when he comes ("Step 2 as built"); and the reward, the Favourite as a staff.** **He is in the real run** since the castle is its last place ("When he comes"). Left: the jump down the hole with the credits. The Favourite's fight before him and the first ending are in [wizards-castle.md](wizards-castle.md).
 
 **What the owner has said:**
 
@@ -96,7 +96,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 ## The fight
 
-He has 1,700 health alone before the run's own scaling, about 6,000 as deep as he stands (3.55 times). The Favourite has 1,920 before it, but its health never waits.
+He has 2,000 health alone before the run's own scaling, about 6,000 as deep as he stands (3 times). The Favourite has 1,920 before it, but its health never waits.
 
 ### Phase 1, the hand: 100 to 70%
 
@@ -183,7 +183,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
-- **His health is 1,700, not 3,600.** Every boss's health grows with the run's depth, up to 3.55 times, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight will. With 2,400, two bots with a normal build at the end of a run needed 299 and 347 seconds; 1,700 is meant for about 4 minutes.
+- **His health is 2,000, not 3,600.** Every boss's health grows with the run's depth, 3 times in the wizard's room, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight does (`test_wizard_in_the_run.gd` holds them equal). It was measured as 1,700 at 3.55 times, before the castle was in the run: the same 6,000. With 8,500, two bots with a normal build at the end of a run needed 299 and 347 seconds; 6,000 is meant for about 4 minutes. (The chamber run reaches 3.55: about 7,100 there.)
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes, and comes no nearer than 58 units: struck at from closer, you could not get out in time.
 - **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
@@ -205,7 +205,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | His end, 8 s | as the storyboard; only his hat and the Favourite stay lying, and it looks where he stood, then at you | `BossBurial.stays` |
 | Sounds and music | 11 sounds, and one piece in three states: the hub's tune as he wrote it | `content/bosses/wizard/sounds`, `audio/music/boss_wizard` |
 
-**When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on any save of a guest's machine (a guest plays by none of them): its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **No real run names him yet:** none ends in the castle. The run that does sets `last_foe = &"wizard"` and `last_foe_waits = true`, two lines. The trial needs no deed.
+**When he comes:** `RunDefinition.last_foe_waits`. A deed that `wakes` him, `favourite_downed` (beat the Favourite, whether the run is won or not), done on the host's save, or on any save of a guest's machine (a guest plays by none of them): its machine says so once a landing in the hub (`waking_told_requested`), and a guest who leaves takes that along. **The world run names him** (`content/runs/crypt.tres`: `last_foe = &"wizard"`, `last_foe_waits = true`); another run that ends in the castle by its own ending sets the same two lines. He stands as strong as the room the Favourite fell in (`LastFoe.room`). `test_wizard_in_the_run.gd` plays the end of the real run: without the deed, with it, and with everybody down. The trial needs no deed.
 
 **What changed from the page, and why:**
 
@@ -278,7 +278,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 1,700, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
+| His health | 2,000, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |

@@ -100,8 +100,17 @@ func test_the_places_get_harder_by_even_steps() -> void:
 		check_equal(WorldRules.biome_scale(before, before, rules.depth_step, rules.boss_step), 1.0 + 0.25 * before, "%d joins deep, every boss before it down" % before)
 
 
+## In a run with no wizard's castle: past one the run ends there, by its own ending (test_last_place_door.gd).
 func test_the_last_gate_opens_with_the_last_boss() -> void:
+	var run: RunDefinition = (registry.call(&"get_resource", &"runs", &"crypt") as RunDefinition).copied()
+	run.id = &"crypt_without_the_castle"
+	run.world.biomes_held = PLACES.size()
+	registry.call(&"add", &"runs", run)
+	flow.run_id_to_play = run.id
 	check(flow.start_run(0), "the run starts")
+	flow.run_id_to_play = FlowScript.DEFAULT_RUN_ID
+	registry.call(&"remove", &"runs", run.id)
+	check_equal(flow.biome.map.last_place, -1, "it has no last place")
 	for place in PLACES.size():
 		check(flow.gates.portal_room == GatherDoors.NONE, "%d bosses down: no last gate" % place)
 		var hall: int = _room(place, &"boss")

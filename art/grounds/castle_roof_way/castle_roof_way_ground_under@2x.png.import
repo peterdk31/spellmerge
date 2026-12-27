@@ -1,0 +1,14 @@
+[remap]
+
+importer="image"
+type="Image"
+uid="uid://b4vo2wbf2nbgy"
+path="res://.godot/imported/castle_roof_way_ground_under@2x.png-10a9df73e2ca0383cc460c71d11facda.image"
+
+[deps]
+
+source_file="res://art/grounds/castle_roof_way/castle_roof_way_ground_under@2x.png"
+dest_files=["res://.godot/imported/castle_roof_way_ground_under@2x.png-10a9df73e2ca0383cc460c71d11facda.image"]
+
+[params]
+

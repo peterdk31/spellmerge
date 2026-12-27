@@ -134,9 +134,9 @@ bool foams(vec2 q, float foam, float f) {
 float healing(vec2 q, float depth, vec2 s_centre, vec2 s_half, float ring, float f) {
 	float lap = water_noise(q * 0.075 + vec2(clock * 0.14, -clock * 0.11)) - 0.5;
 	float beat = 0.5 + 0.5 * sin(clock * 0.8);
-	float deep = smoothstep(0.0, min(DEEP, 0.7 * s_half.y), depth + 3.0 * lap);
+	float deep = smoothstep(0.0, min(DEEP * (0.45 + 0.55 * f), 0.7 * s_half.y), depth + 3.0 * lap);
 	float heart = 1.0 - smoothstep(0.05, 0.92 + 0.14 * beat, length((q - s_centre) / s_half) + 0.55 * lap);
-	float tone = deep * (0.36 + (0.42 + 0.08 * beat) * heart + 0.15 * ring) * (0.16 + 0.84 * smoothstep(0.0, 0.7, f));
+	float tone = deep * (0.36 + (0.42 + 0.08 * beat) * heart + 0.15 * ring) * (0.16 + 0.84 * smoothstep(0.0, 0.45, f));
 	// In even steps, dealt by the grain: art pixels, no smear.
 	return clamp(floor(tone * TONES + 0.32 + 0.36 * water_hash(floor(q * 2.0))) / TONES, 0.0, 1.0);
 }
@@ -180,12 +180,25 @@ float bubbles(vec2 q, vec2 s_centre, vec2 s_half, float f) {
 	return found;
 }
 
-// The liquid as light as `tone`, a `bubble` in it, `depth` in from its edge (`north`: under its north rim, in its shadow).
-vec3 liquid(float depth, bool north, float tone, float bubble) {
-	if (north && depth < 2.0) {
-		return depth < 1.0 ? OUTLINE : mix(OUTLINE, WATER_0, 0.6);
+// How much of the liquid's own edge shows at `q` (0 to 1), `depth` in from it: a thin crisp rim against what it has sunk
+// from, uneven and broken here and there, brightest on the near side; faint while the stone's rim is its edge (full), a
+// hint of it left when dry.
+float waterline(vec2 q, float depth, vec2 s_centre, vec2 s_half, float f) {
+	float uneven = water_noise(q * 0.14 + vec2(clock * 0.1, 7.0));
+	float near = clamp(0.5 + 0.5 * (q.y - s_centre.y) / s_half.y, 0.0, 1.0);
+	if (depth > 0.05 + 1.3 * uneven + 0.6 * near) {
+		return 0.0;
 	}
-	return mix(healing_shade(tone), SHINE, 0.8 * bubble);
+	float whole = (0.4 + 0.6 * near) * (0.2 + 0.8 * smoothstep(0.25, 0.6, uneven));
+	return whole * mix(1.0, 0.25, smoothstep(0.8, 1.0, f)) * mix(0.4, 1.0, smoothstep(0.0, 0.3, f));
+}
+
+// The liquid as light as `tone`, a `bubble` in it, as much of its `rim` as shows, `depth` in from its edge (`north`: under its north rim, in its shadow).
+vec3 liquid(float depth, bool north, float tone, float bubble, float rim, float f) {
+	// Sunk, it lies clear of the rim's shadow.
+	float shadow = north && depth < 2.0 ? (depth < 1.0 ? 1.0 : 0.6) * smoothstep(0.75, 1.0, f) : 0.0;
+	vec3 c = mix(healing_shade(tone), mix(WATER_1, WATER_2, 0.6 * rim), rim);
+	return mix(mix(c, SHINE, 0.8 * bubble), mix(OUTLINE, WATER_0, depth < 1.0 ? 0.0 : 0.3), shadow);
 }
 
 void fragment() {
@@ -229,18 +242,21 @@ void fragment() {
 	float ring = 0.0;
 	float tone = 0.0;
 	float bubble = 0.0;
+	float rim = 0.0;
 	if (in_liquid) {
 		// Past a lip the water runs: no rings and no bubbles there.
 		bool pooled = !own_basin || from_pool <= 0.0;
 		ring = pooled ? ring_at(q, s_centre, s_half, clock) : 0.0;
 		tone = healing(q, -ds, s_centre, s_half, ring, f);
 		bubble = pooled && ds < -1.0 ? bubbles(q, s_centre, s_half, f) * smoothstep(1.0, 4.0, -ds) : 0.0;
+		rim = pooled ? waterline(q, -ds, s_centre, s_half, f) : 0.0;
 	}
 
 	vec4 colour = vec4(0.0);
 	if (glow_layer) {
 		// Its light, added: the liquid's own, and what it throws round it, on its rim's inner side most.
-		float strength = f * (0.5 + 0.5 * f) * own_light;
+		// It sinks slower than the level: half full is still worth drinking.
+		float strength = f * (1.6 - 0.6 * f) * own_light;
 		vec3 light = vec3(0.0);
 		if (d > 0.0 || cover < 1.0) {
 			float g = clamp(1.0 - (from_pool - RIM * 0.5) / (GLOW + RIM * 0.5), 0.0, 1.0);
@@ -248,9 +264,10 @@ void fragment() {
 			light = WATER_2 * (0.24 * g * g + 0.2 * lip * lip) * strength * (d > 0.0 ? 1.0 : 1.0 - cover);
 		}
 		if (in_liquid) {
-			float under_rim = north ? smoothstep(0.5, 3.0, -ds) : 1.0;
+			float under_rim = north ? mix(1.0, smoothstep(0.5, 3.0, -ds), smoothstep(0.75, 1.0, f)) : 1.0;
 			light += healing_shade(tone) * (0.18 + 0.42 * tone) * strength * cover * under_rim;
 			light += SHINE * bubble * 0.4 * strength * cover;
+			light += WATER_2 * rim * 0.32 * smoothstep(-0.25, 0.4, f) * own_light * cover;
 			// A spell's light near it lies on its skin, most on the rings' crests.
 			vec2 cell = glow_cell(glow_view, at_world);
 			if (glow_inside(glow_view, cell)) {
@@ -286,7 +303,7 @@ void fragment() {
 			bare.rgb *= ds < 0.75 ? 0.5 : (ds < 2.5 + 2.0 * blotches(q * 1.7, 0.0) ? 0.78 : 1.0);
 		}
 		float over = in_liquid ? cover : 0.0;
-		vec3 wet = over > 0.0 ? liquid(-ds, north, tone, bubble) : vec3(0.0);
+		vec3 wet = over > 0.0 ? liquid(-ds, north, tone, bubble, rim, f) : vec3(0.0);
 		float under = bare.a * (1.0 - over);
 		float whole = over + under;
 		colour = whole > 0.0 ? vec4((wet * over + bare.rgb * under) / whole, whole) : vec4(0.0);
@@ -342,7 +359,7 @@ void fragment() {
 		}
 		colour = vec4(c, 1.0);
 	} else {
-		colour = vec4(liquid(-ds, north, tone, bubble), 1.0);
+		colour = vec4(liquid(-ds, north, tone, bubble, rim, f), 1.0);
 	}
 	float shown_share = clamp(come, 0.0, 1.0);
 	COLOR = vec4(colour.rgb * (glow_layer ? shown_share : colour.a * shown_share), colour.a * shown_share);

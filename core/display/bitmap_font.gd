@@ -2,8 +2,8 @@ class_name BitmapFont
 extends RefCounted
 ## How a FontFile is made from a glyph sheet and its metrics (the format `tools/font_art.py` writes),
 ## shared by the game's face (`PixelFont`) and the HUD's thin face (`ThinFont`): a font with no font
-## data, only caches, one a font size and outline size, each glyph a region of its face's band of
-## the sheet. A face's band has three rows: the glyphs, their one-pixel outline, and that outline
+## data, only caches, one a font size and outline size, each glyph a region of a row of its
+## face's band of the sheet. A face's band has three rows: the glyphs, their one-pixel outline, and that outline
 ## with a pixel's hard shadow down and right; outline 0 draws the first, 1 to HEAVY - 1 the second,
 ## HEAVY to MAX_OUTLINE the third. Every cache has a texture of its own on the GPU, so each is handed its
 ## own row only (`pages_of`): the whole band in each cost 150 MB more. Nothing is ever rasterized while the game runs. View only.

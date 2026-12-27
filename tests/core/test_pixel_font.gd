@@ -5,6 +5,7 @@ extends "res://tests/support/suite.gd"
 ## pixels (white, clear or solid).
 
 const FontCells := preload("res://tests/support/font_cells.gd")
+const FONTS_MOST_MB: float = 85.0
 ## A word as it must read, size by size of the thin face (a table of cells beside another drawing's sheet reads as garbage).
 const READS: Dictionary[int, String] = {
 	11: """
@@ -35,7 +36,6 @@ const READS: Dictionary[int, String] = {
 #          #  #          #
 #########  #   ########   ########""",
 }
-const FONTS_MOST_MB: float = 85.0
 const WORDS: Dictionary[int, String] = {11: "Move", 14: "Lice"}
 
 

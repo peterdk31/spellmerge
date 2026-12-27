@@ -98,7 +98,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 **Remade 2026-12-27.** The owner: "The wizard seems to easy. He should have more health, 4 phases and way more bullet hell patterns. His melee attacks seem kinda weak." What follows replaces the three phases he came with (they are in the history of this page).
 
-**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
+**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 12 seconds while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
 
 | | Health | What it is | The room and he |
 | --- | --- | --- | --- |
@@ -109,26 +109,28 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 Each phase has three patterns that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
 
-**The patterns,** in the order you learn them. "In the air" is the most at once in the trial.
+**The patterns,** in the order you learn them. The cards of each are in `content/bosses/wizard/wizard.tres`; every shot comes from a staff of real cards.
 
-| Phase | Name | Cards | Beat | In the air | The way through |
-| --- | --- | --- | --- | --- | --- |
-| 1 | **The Rings** | `nova plus_three slow reach bolt` | 1.5 s | 60 | stand still and let a gap pass over you |
-| 1 | **The Wheel** | `faster_casting` twice, `nova slow reach void bolt` | a stream | 100 | eight arms turn: walk round with them |
-| 1 | **The Rows** | `mirror broadside plus_three plus_three slow reach void bolt`, the line turns 14° a second | 0.6 s | 70 | two trains of rows sweep round the room: keep ahead of them, or cross behind a row |
-| 1, alone | **The Lesson** | rings, then the wheel, then slower arms the other way | 3 voices, 3.5 s apart | 200 | the arms cross and make diamonds: one step from diamond to diamond |
-| 2 | **The Ring That Waits** | `nova plus_three linger bolt`, and a wider one of `nova plus_two linger reach void bolt` | 1.0 and 1.5 s | 90 | they stop for 2 seconds, then fly on: pass while they hang |
-| 2 | **The Panes** | `nova broadside plus_three slow reach bolt`, with a thin wheel | 1.1 s | 90 | eight straight sides fly apart: the corners open |
-| 2 | **The Tide** | `nova plus_three return slow reach bolt`, with fast fans | 1.0 s | 80 | every ring comes back: each is passed twice |
-| 2, alone | **The Breath** | the Tide, the arms, the Ring That Waits | 3 voices, 3 s apart | 200 | breathe out with the rings, and in with them |
-| 3 | **The Two Lights** | `mirror hold reach reach beam`, 18° a second, with rings | held | 40, 2 beams | walk round before the beam, through the rings |
-| 3 | **The Stars** | `nova plus_two second_look void bolt`, with a wheel | 1.8 s | 80 | a ring stops, looks, and flies at where you stand: lead it away, then turn |
-| 3 | **The Clock** | `nova plus_three slow slow reach void bolt` and a quick turning hand, `mirror faster bolt` | 2.4 s, a stream | 110 | slow rings to live in, a fast hand to step over |
-| 3, alone | **The Lighthouse** | `nova hold reach reach beam`, eight beams, 11° a second, crossed by slow rings | held | 60, 8 beams | you live in one slice and walk with it; the rings make you go in and out |
-| 4 | **The Mill** | two wheels against each other, one fast, one very slow | streams | 220 | the Lesson, twice as thick |
-| 4 | **The Seeds** | `nova plus_two on_expire bolt nova slow bolt` | 2.6 s | 130 | each shot of a ring opens into a ring of its own at the end of its way: be near him then |
-| 4 | **The Curtains** | rows of sixteen, turning the other way, with weaving lanes | 1.1 s | 110 | the Rows you know, long enough to reach the walls |
-| 4, alone | **Everyone** | four voices, 5 s apart: the wheel, the Ring That Waits, the Two Lights, the Tide | 26 s | 260 | one voice of each phase, in the order you learned them, all at once in the end |
+| Phase | Name | What it is | The way through |
+| --- | --- | --- | --- |
+| 1 | **The Rings** | two rings by turns from two places, one of round gold shots, one of violet diamonds | stand still and let a gap pass over you |
+| 1 | **The Rows** | long rows of sixteen from two sides, turning against each other | cross behind a row, through its next gap |
+| 1 | **The Wheel** | a stream of arms from one mark, turning | walk round with them |
+| 1, alone | **The Lesson** | rings, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
+| 2 | **The Ring That Waits** | two wide rings that stop for 2 seconds, then fly on | pass while they hang |
+| 2 | **The Panes** | eight straight sides fly apart, over a thin wheel | the corners open |
+| 2 | **The Tide** | straight walls of shots from three sides, right across the room | each wall has a gap, a step from the last one's |
+| 2, alone | **The Breath** | rings that come back, the arms, the Ring That Waits | breathe out with the rings, and in with them |
+| 3 | **The Two Lights** | two gold beams that turn 18° a second, with two rings | walk round before the beam, through the rings |
+| 3 | **The Stars** | a ring that stops, looks, and flies at where you stand, over a wheel | lead it away, then turn |
+| 3 | **The Clock** | big slow rings, and one quick hand that turns | live in the slow rings, step over the hand |
+| 3, alone | **The Lighthouse** | eight beams from the middle, 11° a second, with big slow rings from two sides | live in one slice and walk with it; the rings make you go in and out |
+| 4 | **The Mill** | two wheels on two marks, turned against each other | the lanes between them bend and close: keep going to the next |
+| 4 | **The Seeds** | each shot of a ring opens into a ring of its own at the end of its way | be near the middle then |
+| 4 | **The Curtains** | the Rows, from three sides and turning | as the Rows, sooner |
+| 4, alone | **Everyone** | four voices, 5 s apart: the two mills, the beams, the Ring That Waits | one voice of each phase, all at once in the end |
+
+**What makes them readable.** His shots are orbs (`StaffBase.throws_orbs`): a bright core, a coloured body, a dark rim, about as big as a player's head. There are two voices, round gold and violet diamonds, so two patterns over each other stay two. The sparks behind a shot are weaker than the shot. Where a pattern comes from a light lies on the floor, and a beam is a thin line there for a second before it is a beam.
 
 **The blows.** Each has the whole staff behind it (205 units of gold), and most now start something that flies:
 
@@ -139,6 +141,14 @@ Each phase has three patterns that go on under his blows, always in the same ord
 | **The needle** | in runs of two in the night and the fall | 30 |
 | **The scythe** | goes all the way round; a curtain hangs in the air behind it and flies on 2 seconds later | 40 |
 | **Runs,** phase 4 | crescent, blade, scythe without a breath between; then needle, hammer | |
+
+**How they feel.** Each blow gathers his whole body, swings with a broad smear where it is fast, and stops for a moment on the hit. The hammer's head sinks into the floor, bent over it he heaves it up again, and its cracks stay in the floor for a while.
+
+**No safe corner.** Between his blows he walks round to the wall side of whoever he strikes at (`AIProfile.drives_in`), so a blow drives you out into the open floor. The patterns come from marks all over the room, so they reach every wall.
+
+**The fall.** The floor gives way in three steps (`FloorBreak`, `content/rooms/castle/wizards_room/wizards_room.break.json`): the hole in the middle grows at 3 s, two pits open at 16 s and two more at 34 s. Each piece cracks for 2.4 seconds before it falls. Whoever falls loses 20 and is put back on floor that is still there. No pattern needs floor that is gone. It stays broken through Everyone and after his death, and the hole the party leaps into at the end is the one this phase opened wider.
+
+**Every player is found.** In his fight a ring in each player's own colour lies at their feet, brighter in the dark (`PartyRings`).
 
 **Fair as before:** every attack is shown for at least 0.5 seconds, a second passes after a hammer or a scythe before the next blow, one cast takes 30 at most in phase 1 and 45 after it, and the order never changes. A search that plays the real game (`tests/bots/wizard_perfect.gd`) has to find a walk through every phase that is never hit, with no dash, alone and with four.
 
@@ -168,7 +178,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
 - **The hammer lands on a spot 82 units from him,** and its shock goes 41 round that. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
-- **His health is 2,600** (2,000 until 2026-12-27), times the run's depth: 3 times in the wizard's room, 7,800 alone. His trial run has the same scaling, so it plays as the real fight does. 3,400 was tried: a bot alone needed 437 s.
+- **His health is 3,000** (2,000 until 2026-12-27), times the run's depth: 3 times in the wizard's room, 9,000 alone. His trial run has the same scaling, so it plays as the real fight does.
 - **He stands still while he strikes** (`AttackPlan.rooted`). He used to walk on down past a player as he wound up, and then a blade could not be walked out of.
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
 - **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He comes no nearer than 64 units: struck at from closer, you could not get out in time.

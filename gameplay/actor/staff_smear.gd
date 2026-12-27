@@ -53,7 +53,7 @@ func step(at: Vector2, turned: float, strong: float, delta: float) -> void:
 	_shows = strong > 0.0
 	for i in KEPT:
 		_age[i] += delta
-		_shows = _shows or _age[i] < SHOWS
+		_shows = _shows or (_age[i] < SHOWS and _strong[i] > 0.0)
 	if delta > 0.0:
 		for n in A_FRAME:
 			var share: float = float(n + 1) / float(A_FRAME)

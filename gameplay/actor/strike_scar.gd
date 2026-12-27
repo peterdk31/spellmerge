@@ -13,9 +13,9 @@ const VIEW_ONLY: bool = true
 ## Seconds it lasts, and how many of them it takes to close.
 const LASTS: float = 5.0
 const CLOSES: float = 1.4
-## Seconds the ring runs, and how much farther than the cracks the square reaches for it.
 ## The floor it lies on is read in squares so wide (px): it shows on no wall and over no hole.
 const FLOOR_STEP: float = 4.0
+## Seconds the ring runs.
 const RING_FOR: float = 0.42
 ## The stones: how many, how long the slowest flies (s), how high the highest goes (px).
 const STONES: int = 18

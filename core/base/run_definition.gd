@@ -251,6 +251,7 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 		if rules.pocket_rules != null and found.is_empty():
 			for line: String in rules.pocket_rules.biome_problems(content, shapes):
 				found.append("%s: %s's pocket: %s" % [name, rules.level_id(), line])
+	found.append_array(_last_foe_unknown(content))
 	if world != null and not is_chambers() and found.is_empty():
 		found.append_array(world.world_problems(biomes, content, shapes, name))
 	if scaling != null:
@@ -260,16 +261,25 @@ func biome_problems(content: RunContent, shapes: Dictionary) -> PackedStringArra
 	return found
 
 
-## What is wrong with its `last_foe`, one line each: one that is no boss, or in a run that ends by the gate, where nobody
-## would ever call it. Neither keeps its map from being made (`biome_problems`); `Registry.validate_runs` names them.
-func last_foe_problems(content: RunContent) -> PackedStringArray:
+## Its `last_foe` in a run that ends by the gate, where nobody would ever call it: one line, or none. It keeps no map from
+## being made (nobody comes); `Registry.validate_runs` names it.
+func last_foe_idle() -> PackedStringArray:
 	var found := PackedStringArray()
-	if last_foe == &"":
-		return found
-	if content.foes_named([last_foe] as Array[StringName], RoomKind.FILL_BOSS).is_empty():
-		found.append("%s: last_foe '%s' is no boss." % [id, last_foe])
-	if ending != WorldRules.ENDING_OWN and (world == null or world.last_ending != WorldRules.ENDING_OWN):
+	if last_foe != &"" and not has_own_ending():
 		found.append("%s: last_foe '%s' never comes: the run has no ending of its own." % [id, last_foe])
+	return found
+
+
+## True when the run ends by an ending of its own, its last place's or its boss's, and not by the gate home.
+func has_own_ending() -> bool:
+	return ending == WorldRules.ENDING_OWN or (world != null and world.last_ending == WorldRules.ENDING_OWN)
+
+
+## A `last_foe` that is no boss: the run could not end.
+func _last_foe_unknown(content: RunContent) -> PackedStringArray:
+	var found := PackedStringArray()
+	if last_foe != &"" and content.foes_named([last_foe] as Array[StringName], RoomKind.FILL_BOSS).is_empty():
+		found.append("%s: last_foe '%s' is no boss." % [id, last_foe])
 	return found
 
 

@@ -252,7 +252,9 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
-	made.last_foe = played.last_foe_for(sim.meta, registry.get_all(RegistryScript.META_FOLDER))
+	# (Nobody comes in a run that ends by the gate.)
+	if made.last_ending == WorldRules.ENDING_OWN:
+		made.last_foe = played.last_foe_for(sim.meta, registry.get_all(RegistryScript.META_FOLDER))
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)

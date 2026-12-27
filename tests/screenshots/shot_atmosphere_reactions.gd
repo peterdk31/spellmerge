@@ -4,9 +4,8 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## Shots: `reactions_candle`, a shot passing just under a crypt candle (its light ducks and leans
 ## away, then eases back) and `reactions_candle_still`, the same with the room's lights' stirs held
-## at rest (what it adds); `reactions_shaft`, shots through a light shaft's falling dust (dragged
-## along their way, drifting back). The HUD is hidden. (The hub's grass, which `reactions_grass`
-## showed a blast in, went with hub awakening HA4.)
+## at rest (what it adds). The HUD is hidden. (The hub's grass, which `reactions_grass` showed a blast
+## in, went with hub awakening HA4, and the crypt's light shafts, `reactions_shaft`, with its new look, #1763.)
 
 const RegistryScript := preload("res://core/registry/registry.gd")
 const StirsScript := preload("res://gameplay/feel/stirs.gd")
@@ -24,9 +23,6 @@ const UNDER: float = 7.0
 const FROM_LEFT: float = 70.0
 const SPEED: float = 220.0
 const CANDLE_CROP: Vector2i = Vector2i(40, 26)
-## Where the shots cross the shaft (up from its foot), and the crop round it.
-const SHAFT_UP: float = 60.0
-const SHAFT_CROP: Vector2i = Vector2i(40, 40)
 
 
 func take() -> void:
@@ -68,21 +64,6 @@ func take() -> void:
 	spectacle.set("spot_stirs", _Held.new())
 	await _candle_strip(candle, wizard, "reactions_candle_still")
 	spectacle.set("spot_stirs", SpotStirsScript.new())
-	var beam: Node2D = _beam()
-	if beam == null:
-		fail("no light shaft in %s" % ROOM)
-		return
-	Actor.set_place_of(wizard, beam.global_position + Vector2(-110.0, 30.0))
-	await settle(60)
-	var through: Vector2 = beam.global_position + Vector2(0.0, -SHAFT_UP)
-	var frames: Array[Image] = []
-	for k in 4:
-		_fire(wizard, through + Vector2(-36.0 - 12.0 * float(k), float(k % 2) * 6.0 - 3.0), Vector2.RIGHT)
-	await settle(3)
-	for frame in FRAMES:
-		frames.append(crop_round(await grab(), on_screen(through), SHAFT_CROP))
-		await settle(GAP - 1)
-	_save_strip(frames, "reactions_shaft")
 
 
 ## A shot from left of `candle` passing UNDER px below it; FRAMES frames GAP apart from as it nears.
@@ -116,23 +97,16 @@ func _save_strip(frames: Array[Image], shot_name: String) -> void:
 	save(strip, shot_name)
 
 
-## The room's candle (a light spot not a shaft's) nearest `to`, or null.
+## The room's candle (a light spot) nearest `to`, or null.
 func _candle_nearest(to: Vector2) -> Node2D:
 	var best: Node2D = null
 	for node: Node in get_nodes_in_group(LightSpot.GROUP):
 		var spot := node as Node2D
-		if spot == null or spot.get_parent().name == &"Beam":
+		if spot == null:
 			continue
 		if best == null or spot.global_position.distance_to(to) < best.global_position.distance_to(to):
 			best = spot
 	return best
-
-
-func _beam() -> Node2D:
-	for node: Node in get_nodes_in_group(LightSpot.GROUP):
-		if node.get_parent() != null and node.get_parent().name == &"Beam":
-			return node.get_parent() as Node2D
-	return null
 
 
 ## The room's lights' stirs held at rest (for the comparison strip).

@@ -44,6 +44,8 @@ static var _images: Dictionary[Texture2D, Image] = {}
 ## The pixels (RGBA8, squeezed: a page's would take 14 MB plain) of each texture on the shared pages, and of
 ## what a body wears that is too big for one (`SharedBuild.keep`), in every build (`kept_image_of`).
 static var _kept: Dictionary[Texture2D, PackedByteArray] = {}
+## Which pixels of a body's texture show, a bit each (`shown_of`), made with the pages for what bodies wear.
+static var _shown: Dictionary[Texture2D, PackedByteArray] = {}
 ## The shared pages' side (WebGL 2 promises textures this big), and the biggest texture put on them,
 ## wide (a strip of frames side by side) and tall (a bigger one, a floor or the hub's long strips, keeps
 ## its own).
@@ -173,6 +175,7 @@ static func forget_shared() -> void:
 		_images.erase(page)
 	shared_pages.clear()
 	_kept.clear()
+	_shown.clear()
 	_place_of_page.clear()
 	for by_source: Dictionary in _tinted.values():
 		for by_tint: Dictionary in by_source.values():
@@ -236,6 +239,26 @@ static func kept_image_of(texture: Texture2D) -> Image:
 	var size := Vector2i(source.get_size())
 	var data: PackedByteArray = _kept[source].decompress(size.x * size.y * 4, FileAccess.COMPRESSION_ZSTD)
 	return Image.create_from_data(size.x, size.y, false, Image.FORMAT_RGBA8, data)
+
+
+## Which pixels of `texture`'s own show (an alpha over a half), row by row, a bit each, the lowest first (`BitMap`'s
+## order); empty when they cannot be read. A body's shade is drawn from it (gameplay/feel/shade_rows.gd). Made behind
+## the loading screen for what the pages hold of the foes and what is kept beside them, else as it is first asked for.
+static func shown_of(texture: Texture2D) -> PackedByteArray:
+	var source: Texture2D = source_of(texture)
+	if source == null:
+		return PackedByteArray()
+	if not _shown.has(source):
+		_shown[source] = _shown_in(ArtPixels.image_of(source))
+	return _shown[source]
+
+
+static func _shown_in(image: Image) -> PackedByteArray:
+	if image == null or image.is_empty():
+		return PackedByteArray()
+	var shows := BitMap.new()
+	shows.create_from_image_alpha(image, 0.5)
+	return (shows.get("data") as Dictionary)["data"]
 
 
 static func _page(sources: Array[Texture2D]) -> Array[Texture2D]:
@@ -458,15 +481,28 @@ class SharedBuild:
 		while _read < end:
 			var image: Image = TexturePage._image_of(_textures[_read])
 			_squeeze(_textures[_read], image)
+			if _is_foes(_read):
+				_keep_shown(_textures[_read], image)
 			_images.append(_tinted_image(image, _tints[_read]) if image != null else null)
 			_read += 1
 			most -= 1
 		while _read >= _textures.size() and most > 0 and _kept_beside < _beside.size():
 			if not TexturePage._kept.has(_beside[_kept_beside]):
-				_squeeze(_beside[_kept_beside], TexturePage._image_of(_beside[_kept_beside]))
+				var image: Image = TexturePage._image_of(_beside[_kept_beside])
+				_squeeze(_beside[_kept_beside], image)
+				_keep_shown(_beside[_kept_beside], image)
 			_kept_beside += 1
 			most -= 1
 		return _read >= _textures.size() and _kept_beside >= _beside.size()
+
+	## Whether picture `number` is a foe's anywhere.
+	func _is_foes(number: int) -> bool:
+		return _pictures.values().any(func(ranks: Dictionary) -> bool: return int(ranks.get(number, REST)) == FOES)
+
+	## Which pixels of `texture` show (`shown_of`) is kept too, once: no body waits for it in play.
+	static func _keep_shown(texture: Texture2D, image: Image) -> void:
+		if image != null and not TexturePage._shown.has(texture):
+			TexturePage._shown[texture] = TexturePage._shown_in(image)
 
 	## `texture`'s pixels `image` are kept, once.
 	static func _squeeze(texture: Texture2D, image: Image) -> void:

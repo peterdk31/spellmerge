@@ -1,6 +1,6 @@
 extends RefCounted
-## The shapes that long shades are thrown in (`CastShade.art`), each once, side by side on one page the shader
-## reads (lit_shades.gdshader), so all the shades are one draw call whatever they are the shapes of. A shape is its
+## The shapes that things' long shades are thrown in (`CastShade.art`), each once, side by side on one page
+## (core/display/room_shade.gdshaderinc reads it; a body's shape is drawn anew, shade_rows.gd). A shape is its
 ## picture's own pixels (`ArtPixels.image_of`: from memory for what is on a shared page), cut to those that show.
 ## Kept as long as the game runs: there are as many as there are kinds of things that cast one. View only.
 
@@ -22,9 +22,15 @@ class Shape:
 
 var page: Image = null
 var upload: TextureUpload = TextureUpload.new()
+var _pixels: PackedByteArray = PackedByteArray()
 var _packer: PagePacker = PagePacker.new(PAGE_SIDE, GAP)
 ## By picture and the part of it (null: it shows nothing, or there is no room for it).
 var _shapes: Dictionary[Array, Shape] = {}
+
+
+## The page's pixels (LA8): its image's own array while it holds as it is.
+func pixels() -> PackedByteArray:
+	return _pixels
 
 
 ## The shape of `art`'s `region` (none: all of it), the bottom middle of which is the thing's foot. Null: none.
@@ -60,4 +66,5 @@ func _put(art: Texture2D, region: Rect2i) -> Shape:
 	page = RoomsScript.grown(page, Vector2i(PAGE_SIDE, _packer.height_of(0)), PAGE_LEAST, Image.FORMAT_LA8)
 	page.blit_rect(picture, used, shape.on_page.position)
 	upload.hand(page)
+	_pixels = page.get_data()
 	return shape

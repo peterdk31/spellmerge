@@ -2,7 +2,7 @@ extends RefCounted
 ## The rooms that name a low light (`RoomBase.shade_light`), as they are laid: each one's light, where its point
 ## lights burn, its box in the world, and its floor: a small picture of its cells, clear where there is none
 ## (its edge walls and its pits), on one page of all the rooms' (`page`), by which a shade ends where the floor
-## does (lit_shades.gdshader). It also puts a `CastShade` at the foot of each sprite of a laid scene that says it
+## does (core/display/room_shade.gdshaderinc). It also puts a `CastShade` at the foot of each sprite of a laid scene that says it
 ## casts one (`CastShade.GROUP`, `CastShade.CASTS`). View only; worked out as a room is laid, never a frame.
 
 const MirroredArtScript := preload("res://gameplay/feel/ground/mirrored_art.gd")
@@ -11,12 +11,28 @@ const CELL: float = 8.0
 const EDGE: int = 1
 const PAGE_WIDE: int = 1024
 const PAGE_LEAST: int = 128
+## A room's row of numbers (`rows`), as the shades are worked out from it (shade_rows.gd): its box's corners, the
+## light's length, fade and colour, its floor's place and size on the page, how many point lights and where, the way
+## back to an endless sky's light, and how much of its shades its floor shows (0 to 1).
+const ROW: int = 32
+const R_LONG: int = 4
+const R_FADE: int = 5
+const R_COLOUR: int = 6
+const R_FLOOR_AT: int = 10
+const R_LIGHTS: int = 14
+const R_POINTS: int = 15
+const R_BACK: int = 23
+const R_SHOWN: int = 25
 
 
 ## A room's light as laid.
 class LitRoom:
 	extends RefCounted
 	var number: int = 0
+	## Its row in `rows`.
+	var index: int = 0
+	## What it is laid as (null once gone).
+	var layout: WeakRef = null
 	var light: ShadeLight = null
 	var box: Rect2 = Rect2()
 	## Whether it is laid mirrored left and right.
@@ -26,8 +42,6 @@ class LitRoom:
 	## Its floor's place on the page (cells), its clear edge aside.
 	var floor_at: Vector2i = Vector2i.ZERO
 	var floor_size: Vector2i = Vector2i.ZERO
-	## The rows of the shades thrown in it (lit_shades.gd's).
-	var rows: PackedInt32Array = PackedInt32Array()
 
 	## Where its lights stand for a thing at `foot`.
 	func lights_for(foot: Vector2) -> PackedVector2Array:
@@ -36,15 +50,21 @@ class LitRoom:
 
 ## The rooms with a light, by number.
 var rooms: Dictionary[int, LitRoom] = {}
+## Their rows (ROW), in the order laid.
+var rows: PackedFloat32Array = PackedFloat32Array()
 ## The floors' page, handed to the GPU as a room is laid (null: no room has a light).
 var page: Image = null
 var upload: TextureUpload = TextureUpload.new()
+## Counted on as the rooms are forgotten.
+var worlds: int = 0
 var _packer: PagePacker = PagePacker.new(PAGE_WIDE, 0)
 
 
 ## A new world: the last one's rooms forgotten.
 func clear() -> void:
+	worlds += 1
 	rooms.clear()
+	rows = PackedFloat32Array()
 	page = null
 	_packer = PagePacker.new(PAGE_WIDE, 0)
 
@@ -57,9 +77,13 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 	MirroredArtScript.place(layout)
 	_stand_shades(layout)
 	if rooms.has(number):
+		# Laid again (freed as it was far off): the same light and floor, another node.
+		rooms[number].layout = weakref(layout)
 		return false
 	var lit := LitRoom.new()
 	lit.number = number
+	lit.index = rooms.size()
+	lit.layout = weakref(layout)
 	lit.light = room.shade_light
 	lit.box = Rect2(layout.position, PieceShape.extent_of(layout))
 	lit.across = PieceShape.mirror_of(layout) & PieceShape.MIRROR_X != 0
@@ -68,6 +92,7 @@ func lay(number: int, room: RoomBase, layout: Node2D) -> bool:
 			lit.points.append(layout.position + _place_in(layout, node as Node2D))
 	_lay_floor(lit, layout)
 	rooms[number] = lit
+	_write(lit)
 	return true
 
 
@@ -77,6 +102,24 @@ func room_at(at: Vector2) -> LitRoom:
 		if rooms[number].box.has_point(at):
 			return rooms[number]
 	return null
+
+
+func _write(lit: LitRoom) -> void:
+	var row := PackedFloat32Array([lit.box.position.x, lit.box.position.y, lit.box.end.x, lit.box.end.y, lit.light.long, lit.light.fade])
+	row.append_array([lit.light.colour.r, lit.light.colour.g, lit.light.colour.b, lit.light.colour.a])
+	row.append_array([lit.floor_at.x, lit.floor_at.y, lit.floor_size.x, lit.floor_size.y])
+	# A sky's light that stands somewhere is a point as any other.
+	var lights: PackedVector2Array = lit.points
+	if lights.is_empty() and lit.light.away > 0.0:
+		lights = lit.lights_for(lit.box.get_center())
+	row.append(lights.size())
+	for k in ShadeLight.MOST:
+		var light: Vector2 = lights[k] if k < lights.size() else Vector2.ZERO
+		row.append_array([light.x, light.y])
+	var back: Vector2 = lit.box.get_center().direction_to(lit.light.sky_at(lit.box.get_center(), lit.box, lit.across))
+	row.append_array([back.x, back.y, 0.0])
+	row.resize(ROW)
+	rows.append_array(row)
 
 
 ## The room's floor drawn on the page.

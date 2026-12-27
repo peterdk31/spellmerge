@@ -15,6 +15,7 @@ render_mode blend_premul_alpha;
 // at the art's detail (2 art pixels a world unit, docs/STYLE.md). Blending is premultiplied: its
 // pixels are opaque, its light added. Warmed as a rect (RECT) before the first room.
 
+#include "res://core/display/body_shade.gdshaderinc"
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 
 // How far the staff is a katana (0 the staff, 1 the katana), how big, the way the drawn staff
@@ -42,6 +43,7 @@ varying vec2 local;
 varying flat float fade;
 
 void vertex() {
+	BODY_SHADE_VERTEX(0)
 	local = VERTEX;
 	fade = COLOR.a;
 }
@@ -49,4 +51,6 @@ void vertex() {
 void fragment() {
 	// Premultiplied: faded as a whole.
 	COLOR = staff_morph_weapon(staff_katana_colour(local, katana_size, katana_dir, katana_reach, glow_color.rgb, katana_glow, glow_strength, katana_infusions[0], katana_infusions[1], katana_infusion_count), local, katana) * fade;
+	// The room's long shades on it, as on the body that holds it.
+	COLOR.rgb *= body_shaded_but_light(shade_world, shade_stands, COLOR.rgb);
 }

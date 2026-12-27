@@ -10,6 +10,7 @@ render_mode blend_premul_alpha;
 
 #include "res://gameplay/feel/spell_glow.gdshaderinc"
 #include "res://core/display/art_detail.gdshaderinc"
+#include "res://core/display/room_shade.gdshaderinc"
 
 uniform bool floor_lit = true;
 
@@ -83,5 +84,9 @@ void fragment() {
 			lit *= own.a / (1.0 + 0.6 * max(lit.r, max(lit.g, lit.b)));
 		}
 	}
+	// What the room's low light does not reach (gameplay/feel/shade_field.gd); the spells' light goes into it. Where the
+	// floor is darker than the shade's own colour (a pit dug in bright sand) it stays as it is: no shade lightens.
+	vec4 shade = room_shade_at(p, SHADE_FLOOR);
+	colour.rgb = min(colour.rgb, mix(colour.rgb, shade.rgb * colour.a, shade.a));
 	COLOR = vec4((colour.rgb + lit * item.rgb) * item.a, colour.a);
 }

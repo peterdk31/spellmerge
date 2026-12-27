@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-27: The wizard's castle is in every run
 
-The castle is the world run's fifth place and always the last (docs/milestones/wizards-castle.md, "CS8c as built"): the doorstep, then thirteen rooms in a fixed order, six of them fights in the dark. Its rooms got real doorways, its own ways between them and a shop of its own, the Lost Property. 200 worlds counted: every one made, with the whole castle, no room twice. Computer players won whole runs in 28 minutes (four) and 41 (two), 7 of them in the castle. Making a world takes a third longer (3.1 s for 2.4), while the hub stands.
+The castle is the world run's fifth place and always the last (docs/milestones/wizards-castle.md, "CS8c as built"): the doorstep, then thirteen rooms in a fixed order, six of them fights in the dark. Its rooms got real doorways, its own ways between them and a shop of its own, the Lost Property. 200 worlds counted: every one made, with the whole castle, no room twice. Computer players won whole runs in 28 minutes (four) and 41 (two), 7 of them in the castle. Making a world takes 1.7 s for 1.5, while the hub stands: a place measures only the rooms it may hold.
 
 Where the castle fits nowhere beside the fourth place, only that place is made again, not the world. A trial's boss that falls by itself is the run's first alone. A room picture cut with `region_enabled` keeps its room's floor from being baked; a test watches the castle's rooms for it, the front hall excepted.
 

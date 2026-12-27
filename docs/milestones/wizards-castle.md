@@ -414,16 +414,16 @@ Each step is a branch of its own from the latest main. Steps in one round can ru
 | A room twice | never |
 | The Snuffer's round, the shop | in all 200 |
 | How wide and high the castle lies | 5,200 by 3,900 px in the middle; 8,100 and 5,800 at the most |
-| Making a world, four processes side by side | 2.9 s in the middle, 19 of 20 within 6.1 s, 7.6 s at the most |
+| Making a world, four processes side by side | about 2 s in the middle, 4.9 s at the most |
 
 **How long making a world takes, alone on the machine** (`tests/benchmark/world_make.gd --run=crypt --seeds=0-9`, one player):
 
 | | Middle | Mean | Most |
 | --- | --- | --- | --- |
-| Four places, as before | 2.6 s | 2.4 s | 3.6 s |
-| Five places | 3.4 s | 3.1 s | 5.5 s |
+| Four places, as before | 1.6 s | 1.5 s | 2.1 s |
+| Five places | 1.8 s | 1.7 s | 2.9 s |
 
-The castle adds a third to the mean, and half to the slowest of the ten.
+The castle adds a seventh to the mean, and a third to the slowest of the ten. A place's tables measure only the rooms it may hold (`GrowthTables`), so the castle's rooms cost the other places nothing.
 
 A world is made on a worker thread while the party stands in the hub (`WorldAhead`), so its time is no stutter. A party that starts sooner waits behind the loading screen for what is left.
 
@@ -439,6 +439,8 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 **Actor ids** (`tests/benchmark/actor_ids.gd`, four players, 24 worlds): 57 to 174 are open as a run begins, about 4 more than with four places. A snapshot is 16.3 MB in the middle and 25.6 MB at the most (15.8 and 24.9 before).
 
 **Online** (`tools/online_room.sh`, two machines of two players): the five-place run started from the hub, 24 of 24 hash checks agreed.
+
+**On the web** (`tools/web_budget.py`, 2026-12-27: main without the castle in its run and this, by turns, alone, two rounds of each): every time holds within its budget in all eight castle rows and in four outside the castle, and no row is steadily slower. Draw calls are over their budget in the Kitchen (214 of 206), the Wax Room (199 of 188), the Post Room (210 of 193) and Under the Table (201 of 196), and as much or nearly so without this step (238, 202, 211 and 198): something merged after those budgets were set costs them, and it is looked into by itself.
 
 **The chamber runs: proposed, not built.** A chamber run's levels are lists of rows, and the castle would be the fifth level of `chambers` after the gardens. It is more than a list, for four reasons:
 

@@ -173,3 +173,11 @@ func test_whoever_is_behind_him_is_seen_through_his_robe() -> void:
 	var told: PackedVector3Array = _bearer._behind
 	check(told[0].z == 1.0 and told[1].z == 0.0 and told[2].z == 0.0, "the one behind him, not the one before him: %s" % told)
 	check(Vector2(told[0].x, told[0].y).distance_to(StaffBearer.FEET + Vector2(10.0, -40.0)) < 0.5, "where it stands")
+
+
+## What is laid over a body keeps clear of its eyes: `eyes` is where night.gdshader draws them, under the brim.
+func test_his_eyes_are_where_he_has_them() -> void:
+	var high: float = float(_bearer.texture.get_height()) * 0.5
+	var from: float = (_bearer.eyes.position.y - 0.5) * high
+	var to: float = (_bearer.eyes.end.y - 0.5) * high
+	check(from < -38.0 and from > -45.0 and to > -34.5 and to < -28.0, "round 36.4 px over his middle: %.1f to %.1f" % [from, to])

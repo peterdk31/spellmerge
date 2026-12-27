@@ -3,7 +3,7 @@ extends "res://tests/screenshots/shot_spell_light.gd"
 ## words, and `--walk=x,y` (wizard 0 walks that way), `--turn=<frame>` (and back from there on), `--close=2` (that many
 ## times larger, round wizard 0, or `--round=x,y` from where it came in), `--tell=1` (how many shades there are, and the
 ## draw calls), `--cost=240` (what so many frames cost the main thread, no pictures),
-## `--numbers=0` (so many sprites carry their body's number), `--effects=1` (`EffectsSetting`). It films an
+## `--numbers=0` (so many sprites carry their body's number), `--effects=1` (`EffectsSetting`), `--lit=1` (what a won room lights is lit). It films an
 ## older game too: nothing of the shades is named by script.
 
 var _from: Vector2 = Vector2.INF
@@ -17,7 +17,13 @@ func _start(players: int) -> bool:
 		((root.get_node("Feel").call("spectacle") as Node).get("glow") as Object).get("bodies").set("numbers_most", int(_args["numbers"]))
 	if _args.has("effects"):
 		root.get_node("Feel").call("set_effects_mode", int(_args["effects"]))
-	return await super(players)
+	var started: bool = await super(players)
+	if _args.has("lit"):
+		for node: Node in root.find_children("*", "", true, false):
+			var prop := node as Actor
+			if prop != null and prop.prop != null and prop.state_triggers != null and prop.state_triggers.states != null and prop.state_triggers.states.on_cleared != &"":
+				prop.state_triggers.enter(prop.state_triggers.states.on_cleared)
+	return started
 
 
 ## What a frame costs the main thread, without the simulation and the drawing: every `_process`, and what is done just

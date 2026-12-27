@@ -4,8 +4,9 @@
 
 [resource]
 script = ExtResource("shade_light")
-colour = Color(0.035, 0.012, 0.03, 0.62)
+colour = Color(0.035, 0.012, 0.03, 0.88)
 long = 1.5
-fade = 0.45
+fade = 0.35
 soft = 0.05
+bodies_alike = true
 numbers_on_web = false

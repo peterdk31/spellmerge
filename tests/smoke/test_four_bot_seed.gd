@@ -8,6 +8,7 @@ extends "res://tests/support/suite.gd"
 ## runner records the hub, which takes the first seed dealt, and the run from the stone the second.
 
 const RunnerScript := preload("res://tests/smoke/four_bot_runner.gd")
+const LoadingScript := preload("res://core/loading/loading.gd")
 const TickScript := preload("res://core/sim/tick.gd")
 
 
@@ -92,3 +93,31 @@ func test_the_argument_plays_its_seed() -> void:
 
 func test_a_value_that_is_no_seed_plays_the_replay_seed() -> void:
 	check_equal(RunnerScript.replay_seed_of(PackedStringArray(["--replay-seed=three"])), RunnerScript.REPLAY_SEED, "a word is no seed")
+
+
+## The exported web test draws one frame in `draw_every` (headless Chrome draws in software), the first of them, but every
+## frame of a load, which shows each shader for one frame to have it compiled; the picture is on again after the run.
+func test_one_frame_in_so_many_is_drawn_and_each_of_a_load() -> void:
+	var loading: LoadingScript = own(LoadingScript.new()) as LoadingScript
+	var runner: RunnerScript = RunnerScript.new()
+	runner.draw_every = 4
+	root.add_child(runner)
+	runner._loading = loading
+	check_equal(_drawn(runner, 8), [true, false, false, false, true, false, false, false] as Array[bool], "one in four")
+	loading._loading = true
+	check_equal(_drawn(runner, 4), [true, true, true, true] as Array[bool], "each of a load")
+	loading._loading = false
+	_drawn(runner, 1)
+	check_equal(_drawn(runner, 3), [false, false, false] as Array[bool], "and one in four again")
+	runner.stop()
+	check(RenderingServer.render_loop_enabled, "the picture is on again")
+	runner.free()
+
+
+## Whether each of the next `count` frames is drawn.
+func _drawn(runner: RunnerScript, count: int) -> Array[bool]:
+	var out: Array[bool] = []
+	for i in count:
+		runner._on_frame_begins()
+		out.append(RenderingServer.render_loop_enabled)
+	return out

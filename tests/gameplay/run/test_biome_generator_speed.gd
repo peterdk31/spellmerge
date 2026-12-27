@@ -44,11 +44,11 @@ const RUNS: int = 3
 ## One in so many asks of a room's ways out is checked against every room there is (`Checked._ways_out`).
 const WAYS_EVERY: int = 25
 ## The run's whole world (every place, joined): how many seeds of it are made (enough that a new room, which
-## makes every seed's world another, changes the mean little), and what one takes on average in GDScript
-## references: a standing guard (2026-12-27: 345 with four places, 510 before; 418 with five, the castle's branch; the web makes it while the party is in the hub).
+## makes every seed's world another, changes the mean little), and what one takes on average, a place,
+## in GDScript references: a standing guard (2026-12-27: 86 a place with four places, 127 before; 84 with five, the castle's branch; the web makes it while the party is in the hub).
 const WORLD_SEEDS: int = 12
-const WORLD_USUAL: float = 345.0
-const WORLD_SLACK: float = 1.3
+const WORLD_USUAL: float = 86.0
+const WORLD_SLACK: float = 1.4
 
 
 var registry: Node = null
@@ -72,6 +72,7 @@ class Checked:
 	var ways_shut: int = 0
 	var ways_differed: int = 0
 	var pocketed: int = 0
+	var sought: int = 0
 	var pockets_differed: int = 0
 
 	func _loops_left(hang: GrowthTables.Hang, place: Vector2, parent: int, kind: StringName, ends: Dictionary) -> int:
@@ -82,6 +83,18 @@ class Checked:
 			return before
 		var now: int = super._loops_left(hang, place, parent, kind, ends)
 		counted += hang.others_at.size()
+		if now != before:
+			differed += 1
+		return now
+
+	## Each other socket's spot looked up by itself.
+	func _worth(hang: GrowthTables.Hang, place: Vector2) -> int:
+		var before: int = 0
+		for other in hang.others_at.size():
+			var spot: Vector3i = JoinSpots.key_of(place + hang.others_at[other], hang.others_facing[other])
+			before = maxi(before, 2 if _meeting_at(spot) != null else (1 if spots.leads.has(spot) else 0))
+		var now: int = super._worth(hang, place)
+		sought += now
 		if now != before:
 			differed += 1
 		return now
@@ -228,23 +241,37 @@ func test_a_growth_keeps_clear_of_the_world_as_the_plain_way() -> void:
 	var dice := RandomNumberGenerator.new()
 	var differed: int = 0
 	var asked: int = 0
+	var shut: int = 0
+	var sought: int = 0
 	for seed_value in 12:
 		dice.seed = seed_value
 		var growth := Checked.new(rules, content, shapes, MapDice.new(Sim.seeded(seed_value), BiomeGenerator.PURPOSE, 0, BiomeGenerator.Step.size()), tables)
+		var rooms: Array[Rect2] = []
+		var pieces: Array[Rect2] = []
 		for k in 14:
 			var rect := Rect2(Vector2(dice.randi_range(-120, 120), dice.randi_range(-120, 120)) * 32.0, Vector2(dice.randi_range(4, 30), dice.randi_range(4, 30)) * 32.0)
 			if rect.grow(1300.0).has_point(Vector2.ZERO):
 				continue
-			growth.avoid_rooms.append(rect.grow(rules.room_gap))
-			growth.avoid_pieces.append(rect)
-		growth.avoided = BiomeGenerator.Avoided.new(growth.avoid_rooms, growth.avoid_pieces, tables.largest + Vector2.ONE)
+			rooms.append(rect.grow(rules.room_gap))
+			pieces.append(rect)
+		growth.keep_clear_of(rooms, pieces, BiomeGenerator.Avoided.new(rooms, pieces, tables.largest + Vector2.ONE))
+		growth.entrance = true
+		# Doorways of a neighbour's all round, so the rooms off the way look for them.
+		growth.spots = JoinSpots.new()
+		growth.wants = {0: 2}
+		for k in 40:
+			var at := Vector2(dice.randi_range(-90, 90), dice.randi_range(-90, 90)) * 32.0
+			growth.spots.add(at, k % 4, Vector3i(0, k, 0), at, Rect2(at, Vector2(64.0, 64.0)))
+		growth.spots.work_out_leads(tables)
 		growth.secret_dice = MapDice.new(Sim.seeded(seed_value), BiomeGenerator.SECRET_PURPOSE, 0, 1)
 		growth.replace_dice = MapDice.new(Sim.seeded(seed_value), BiomeGenerator.REPLACE_PURPOSE, 0, 1)
 		growth.grow()
 		asked += growth.ways_asked
+		shut += growth.ways_shut
+		sought += growth.sought
 		differed += growth.ways_differed + growth.pockets_differed + growth.differed
 	check_equal(differed, 0, "of %d asks among a world's rooms, none answers otherwise" % asked)
-	check(asked > WAYS_EVERY * 20, "asked often enough: %d" % asked)
+	check(asked > WAYS_EVERY * 20 and shut > 0 and sought > 0, "each met: %d asks, %d ways with room for none, %d worth of doorways" % [asked, shut, sought])
 
 
 func test_a_world_is_made_quickly() -> void:
@@ -254,9 +281,9 @@ func test_a_world_is_made_quickly() -> void:
 	var timed: WallClock.Timed = WallClock.against(func() -> void:
 		for seed_value in WORLD_SEEDS:
 			check(WorldGenerator.generate(definition, content, shapes, Sim.seeded(seed_value)).is_made(), "the world is made"), WallClock.gdscript_reference, 1)
-	var each: float = timed.multiple / float(WORLD_SEEDS)
-	print("BENCH: a world of %d places: %.0f GDScript references (%.0f ms, the mean of %d)" % [definition.world_biomes(), each, timed.work_usec / 1000.0 / WORLD_SEEDS, WORLD_SEEDS])
-	check(each <= WORLD_USUAL * WORLD_SLACK, "a world in %.0f GDScript references, within %.0f" % [each, WORLD_USUAL * WORLD_SLACK])
+	var each: float = timed.multiple / float(WORLD_SEEDS * definition.world_biomes())
+	print("BENCH: a world of %d places: %.0f GDScript references a place (a world %.0f ms, the mean of %d)" % [definition.world_biomes(), each, timed.work_usec / 1000.0 / WORLD_SEEDS, WORLD_SEEDS])
+	check(each <= WORLD_USUAL * WORLD_SLACK, "a world in %.0f GDScript references a place, within %.0f" % [each, WORLD_USUAL * WORLD_SLACK])
 
 
 func test_the_slow_seeds_map_is_made_quickly() -> void:

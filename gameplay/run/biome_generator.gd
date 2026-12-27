@@ -253,9 +253,7 @@ static func grown_toward(definition: RunDefinition, index: int, content: RunCont
 		growth.replace_dice = MapDice.new(sim, REPLACE_PURPOSE, attempt, 1)
 		growth.spots = spots
 		growth.wants = spots.wants.duplicate()
-		growth.avoid_rooms = avoid_rooms
-		growth.avoid_pieces = avoid_pieces.duplicate()
-		growth.avoided = avoided
+		growth.keep_clear_of(avoid_rooms, avoid_pieces, avoided)
 		growth.want_start = want_start
 		if growth.grow() != "":
 			continue
@@ -902,12 +900,13 @@ class Growth:
 	var pocket_keys_by_far: Array = []
 	## Where the pockets may stand (`_pocket_rects`), kept as sockets are freed (whole spans only):
 	## by where a template not yet placed would have its first socket and the way it faces
-	## (`Vector3i(x, y, facing)`), each free socket a bridge from its second socket meets, and the
-	## pockets' key, as [that socket's key in `free_at`, the key]; a socket taken since is passed over.
-	## `spots_indexed`: the sockets so kept.
+	## (`Vector3i(x, y, facing)`), a free socket a bridge from its second socket meets, and the pocket, as
+	## (the socket's number in `sockets_indexed`, the pocket's in `GrowthTables.pocket_spot_keys`); a second
+	## and later one of the same spot in `pocket_spots_more`. A socket taken since is passed over.
+	## `spots_indexed`: the sockets so kept, in `sockets_indexed`' order.
 	var pocket_spots: Dictionary = {}
-	var spots_indexed: Dictionary = {}
 	var pocket_spots_more: Dictionary = {}
+	var spots_indexed: Dictionary = {}
 	var sockets_indexed: Array[Vector3i] = []
 	## The sockets freed since, not kept there yet: they are as a pocket is next asked for.
 	var spots_to_index: Array[Vector3i] = []
@@ -967,6 +966,13 @@ class Growth:
 		pocket_reach = tables.pocket_reach
 		pocket_keys_by_far = tables.pocket_keys_by_far
 		lines_by_kind = tables.lines_by_kind
+
+	## Nothing of it lies over `rooms` (its rooms) and `pieces` (its bridges, and its rooms): what stands of
+	## the world, `by_area` the same.
+	func keep_clear_of(rooms: Array[Rect2], pieces: Array[Rect2], by_area: Avoided) -> void:
+		avoid_rooms = rooms
+		avoid_pieces = pieces.duplicate()
+		avoided = by_area
 
 	## Grows the map: "" when it is made, else why not.
 	func grow() -> String:
@@ -1478,7 +1484,8 @@ class Growth:
 	## placement of every template is looked at, and one picked by chance among the best there are: those
 	## that meet a doorway, else those one room short of one (`JoinSpots.leads`), else any, weighed by
 	## how near a doorway it stands. What a placement is worth is looked up before whether it is clear,
-	## the dearer question. False when none fits.
+	## the dearer question. False when none fits. Only rooms with no door of their own look (`_door_open`), so
+	## never a secret one: each way out is a bridge's.
 	func _place_seeking(rule: KindRule, parents: Array[int]) -> bool:
 		var all_templates: Array[RoomBase] = look.templates(rule.kind, 1)
 		var best: int = 0
@@ -1594,10 +1601,9 @@ class Growth:
 	func _pockets_left(hang: GrowthTables.Hang, place: Vector2, rect: Rect2) -> int:
 		var count: int = 0
 		var whole: bool = whole_spans and hang.whole and place == place.round()
-		if whole:
-			for key: Vector3i in spots_to_index:
-				_index_pocket_spots(key)
-			spots_to_index.clear()
+		for key: Vector3i in spots_to_index:
+			_index_pocket_spots(key)
+		spots_to_index.clear()
 		var corner := Vector3i(roundi(place.x), roundi(place.y), 0)
 		for other in hang.others_at.size():
 			var facing: int = hang.others_facing[other]

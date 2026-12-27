@@ -8,7 +8,7 @@ A world of four places took 3.4 s to make on the cloud machine, and most of it a
 
 - **The same worlds:** 1,300 of them compared, 300 seeds of the five-place world and 40 of each of 25 other runs, for one to four players.
 - **Four places** (the mean of 12 seeds): 3.4 s before, 2.2 s after. **Five** (the castle's branch, 300 seeds, four processes side by side): 3.3 s and at worst 6.7 s before, 2.3 s and 4.6 s after.
-- **A guard:** `test_biome_generator_speed.gd` holds the mean of 12 worlds to 345 GDScript references, a third over at most.
+- **A guard:** `test_biome_generator_speed.gd` holds the mean of 12 worlds to 86 GDScript references a place, two fifths over at most (it was 127).
 
 About half of what is left goes to tries at a map that meet none of its neighbour's doorways. Fewer tries would make other worlds.
 

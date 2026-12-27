@@ -36,7 +36,7 @@
 #                                     SHOT_JOBS=1 runs them one at a time.
 #                                     SHOTS_SLICE=K/N makes only the Kth of N even shares of the
 #                                     runs, for N machines side by side (TEST_SLICE for the unit
-#                                     tests), dealt by ci/build/shot-times.txt. Every run says how
+#                                     tests), dealt by ci/build/shot-times.txt. Every script says how
 #                                     long it took ("SHOT TIME: <seconds> <run>"): refresh the
 #                                     file from those lines now and then.
 #   ci/build/build.sh --quick --clips   the same, then the clip recorder (tests/clips/record.gd)

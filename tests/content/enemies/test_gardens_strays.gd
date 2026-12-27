@@ -217,6 +217,7 @@ func test_nothing_tells_a_sleeping_topiary() -> void:
 func test_an_elites_scene_is_the_same_body() -> void:
 	var plain: Node = own(RoomContents.make_body(TOPIARY)) as Node
 	var elite: Node = own(RoomContents.make_body(TOPIARY, true)) as Node
+	check_equal((elite.get_node(^"Sprite/Bush") as MomentPart).lies_as.id, &"bush_balls", "it lies as the other bush")
 	check_equal(plain.scene_file_path, TOPIARY.scene.resource_path, "an ordinary one's scene")
 	check_equal(elite.scene_file_path, TOPIARY.elite_scene.resource_path, "an elite's own")
 	check_equal(own(RoomContents.make_body(HOE, true)).scene_file_path, HOE.scene.resource_path, "one with none wears its own")

@@ -168,6 +168,21 @@ func test_what_stands_in_a_shade_is_dark_up_to_where_it_reaches() -> void:
 
 ## Under a light endlessly far a box's shade is its ground drawn along the light's way, so that a row's end is one
 ## straight line (the gardens' hedges), and it reaches as high as the light's edge passes there.
+## What stands before a thing's foot, on the light's side, is not in the shade its plinth lays on the floor there.
+func test_a_shape_shades_nothing_that_stands_before_its_foot() -> void:
+	var fall := Vector2(1.5, 0.5)
+	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], fall.length(), fall)
+	_w.thing(Vector2(100, 100), 40.0, load("res://content/props/garden_statue/thrown@2x.png") as Texture2D, 0.3)
+	_step(40)
+	var way: Vector2 = fall.normalized()
+	var before: float = 0.0
+	var past: float = 0.0
+	for along in range(1, 16):
+		before = maxf(before, ShadeWorld.dark_at(_rows, Vector2(100, 100) - way * along, 2.0, way))
+		past = maxf(past, ShadeWorld.dark_at(_rows, Vector2(100, 100) + way * along * 2.0, 2.0, way))
+	check(before == 0.0 and past > 0.9, "none before it (%s), and past it as ever (%s)" % [before, past])
+
+
 func test_a_box_under_the_moon_shades_what_its_ground_is_drawn_over() -> void:
 	var fall := Vector2(1.5, 0.5)
 	_w.lay(0, Vector2.ZERO, [] as Array[Vector2], fall.length(), fall)

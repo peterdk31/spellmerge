@@ -2,9 +2,9 @@ extends "res://tests/support/screenshot.gd"
 ## The Shears at the hedges (docs/milestones/castle-gardens.md, "The boss"), filmed in its hall (or `--room`, one with a place for an enemy): it snips a hedge a
 ## wizard hides behind, as a strip and as single pictures. Its AI is off: it does what is asked of it.
 ##
-##   godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_shears.gd -- [--room=<id>]
+##   godot --path . --fixed-fps 60 --script res://tests/screenshots/shot_shears.gd -- [--room=<id>] [--film=<frames>]
 ##
-## Picture: `shears_snip` (the strip).
+## Picture: `shears_snip` (the strip); with `--film`, every other frame of it whole instead, `shears_film/0000.jpg`.
 
 const BotScript := preload("res://bench/bots/bot.gd")
 const ToldScript := preload("res://tests/support/told_controller.gd")
@@ -20,6 +20,7 @@ var _flow: Node = null
 var _player: Actor = null
 var _boss: Actor = null
 var _told: ToldScript = null
+var _film: int = 0
 
 
 func _init() -> void:
@@ -35,6 +36,8 @@ func take() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--room="):
 			room_id = StringName(arg.trim_prefix("--room="))
+		elif arg.begins_with("--film="):
+			_film = int(arg.trim_prefix("--film="))
 	SessionRules.machine().boss_intros = 0
 	var bot := BotScript.new()
 	if not bot.join(0, BotScript.Mode.IDLER, root.get_node("PlayerInput"), _flow):
@@ -90,6 +93,12 @@ func _snips() -> void:
 		(hud as CanvasLayer).visible = false
 	await settle(260)
 	_told.press(_boss, 0, (_player.place() - _boss.place()).normalized())
+	if _film > 0:
+		DirAccess.make_dir_recursive_absolute("%s/shears_film" % SHOTS_DIR)
+		for n in _film / 2:
+			await settle(1)
+			(await grab()).save_jpg("%s/shears_film/%04d.jpg" % [SHOTS_DIR, n], 0.95)
+		return
 	var pictures: Array[Image] = []
 	var frame: int = 0
 	for at in AT:

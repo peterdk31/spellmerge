@@ -24,7 +24,7 @@ const MIN_DAMAGE: float = 0.01
 ## from one `Spells.step` to the next, so one frame (the manager's step, then the runtime's) can
 ## hold up to twice it. Measured with tests/benchmark/fire_cap.gd (docs/DECISIONS.md, 2026-10-29).
 ## As many as a cast's triggers let go for its cards' price (`ChainPrice.FREE`), so what one such cast sets off goes in
-## one step. Four full Favourites' largest chains bursting together took one step of 85 ms at 256, 32 ms at 64, for the
+## one step, but for a swarm (each wisp is a shot here, one spell there) and a hole (`Carrier.fire_weight`). Four full Favourites' largest chains bursting together took one step of 85 ms at 256, 32 ms at 64, for the
 ## same damage; the benchmark's heaviest builds among forty foes never waited at either (2026-12-27).
 const FIRE_SHOTS_PER_STEP: int = ChainPrice.FREE
 ## Launches (a burst's later firings, echoes, fires waiting for their step) made ready at start;

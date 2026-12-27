@@ -61,8 +61,12 @@ func test_a_long_chain_pays_the_same_on_every_staff() -> void:
 	check_equal([one.chain, one.chain_mana], [other.chain, other.chain_mana], "whatever the staff")
 
 
-func test_what_a_cast_sets_off_for_its_cards_price_fits_in_one_step() -> void:
-	check(SpellLimits.FIRE_SHOTS_PER_STEP >= ChainPrice.FREE, "only a chain that pays may have to wait")
+func test_the_shots_a_free_chain_sets_off_fit_in_one_step() -> void:
+	var cast: CompiledCast = _cast("on_hit nova bolt nova bolt")
+	check(cast.chain == 64 and cast.chain_mana == 0.0, "the longest free one: %d" % cast.chain)
+	var fired: CompiledSpell = cast.group.spells[0]
+	var shots: int = fired.at_once() * _spells._job_launches._shots_of(fired.triggers[0].payload)
+	check(shots <= SpellLimits.FIRE_SHOTS_PER_STEP, "its %d shots need no second step" % shots)
 
 
 func test_no_starter_pays_for_a_chain() -> void:

@@ -271,9 +271,12 @@ func test_nobody_is_left_over_the_hole_as_the_game_stands() -> void:
 	for seat in 4:
 		wizards.append(flow.get_wizard(seat) as Actor)
 	_open()
+	var stands: int = roundi(EndingBeats.start_of(EndingBeats.SHADOW) * 60.0)
+	_until(stands - 12)
 	wizards[2].health.take(wizards[2].health.health + 100.0)
-	while flow.ending.ticks < roundi(EndingBeats.start_of(EndingBeats.SHADOW) * 60.0) - 6:
-		tick.run(DT)
+	wizards[2].set_place(hole)
+	# (A wizard downed holds the game a few ticks.)
+	_until(stands - 6)
 	check(not tick.sim.is_stopped(), "a moment before it stands")
 	var beside: Vector2 = wizards[3].place()
 	var health: float = wizards[0].health.health
@@ -281,7 +284,6 @@ func test_nobody_is_left_over_the_hole_as_the_game_stands() -> void:
 	wizards[0].call(&"_fall")
 	wizards[1].set_place(hole)
 	wizards[1].mover.hover_worn = true
-	wizards[2].set_place(hole)
 	_run(2)
 	check(wizards[0].is_falling() and wizards[1].hovers() and wizards[2].is_downed(), "one falls, one hovers over it, one lies over it")
 	_to(EndingBeats.SHADOW)
@@ -290,6 +292,12 @@ func test_nobody_is_left_over_the_hole_as_the_game_stands() -> void:
 		check(not wizards[seat].is_falling() and not grid.is_hole(wizards[seat].place()), "P%d stands beside it" % (seat + 1))
 	check_equal(wizards[0].health.health, health, "and pays nothing for it")
 	check_equal(wizards[3].place(), beside, "who stood elsewhere is left")
+
+
+## The ending come to its tick `at`.
+func _until(at: int) -> void:
+	while flow.ending.ticks < at:
+		tick.run(DT)
 
 
 func _hole(grid: RoomGrid) -> Vector2:

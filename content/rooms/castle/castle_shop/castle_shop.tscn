@@ -243,10 +243,17 @@ texture = ExtResource("lip_hall")
 z_index = -1
 
 [node name="Light1" type="Marker2D" parent="Decor" groups=["light_spot"]]
-position = Vector2(312, 170)
+position = Vector2(200, 176)
 metadata/light_tint = Color(1, 0.7, 0.4, 1)
-metadata/light_reach = 240.0
-metadata/light_strength = 0.5
+metadata/light_reach = 200.0
+metadata/light_strength = 0.4
+metadata/light_flicker = 0.1
+
+[node name="Light2" type="Marker2D" parent="Decor" groups=["light_spot"]]
+position = Vector2(456, 176)
+metadata/light_tint = Color(1, 0.7, 0.4, 1)
+metadata/light_reach = 200.0
+metadata/light_strength = 0.4
 metadata/light_flicker = 0.1
 
 [node name="Shade1" type="Marker2D" parent="Decor" groups=["shade_light"]]

@@ -12,6 +12,12 @@ The one shared light is now in every room of the castle (the owner, 2026-12-27: 
 
 A room holds sixteen such lights now, not eight: the round has thirteen. The web draws as many calls a frame in these rooms as before. With 24 foes, four wizards and every candle of the round lit, the game's main thread took about 1.4 ms more a frame than without long shades there (9.2 to 10.7 ms on a cloud machine, medians of three runs), of which the last eight lights are about 0.5.
 
+## 2026-12-27: The web's 4-bot run says its true longest frame, and takes half the time
+
+Since a run starts in slices behind the loading screen, the exported web test said "frame time max 16771 ms" and "physics steps per frame max 534". Neither was so. The tree is paused between two slices, the performance probe (`bench/probe.gd`) was paused with it, and it took all the frames of that load for one. It now counts through a paused tree, and says which frame was the longest: 4.4 to 4.8 s, in the hub, where the software drawing meets the game's looks for the first time; 3 physics steps in a frame at the most.
+
+The run also draws one frame in four in the web build (`draw_every`, tests/smoke/four_bot_runner.gd): headless Chrome draws in software, which was most of its time. Every frame of a load is still drawn, as a load shows each shader for one frame to have the browser compile it. The game is the same to the cast, and the run took 195 s where it took 388. Its average frame time in the Daily log is therefore lower from here on, and not to be held against older ones.
+
 ## 2026-12-27: The benchmark measures the way into a run too
 
 At its end the shipped benchmark now goes from the hub into a run once, as a player does, and says under the table how long the picture stood still behind the loading screen, how long the loading took and the worst frame after it (`bench/load_watch.gd`). On the web, its drawing left out, three runs each: the longest frame 5.2 to 5.4 s before today's work on the run's start (#1805), 0.30 to 0.31 s now.

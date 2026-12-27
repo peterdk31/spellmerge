@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="LodgerBase" format=3]
+
+[ext_resource type="Script" path="res://core/base/lodger_base.gd" id="lodger"]
+[ext_resource type="Script" path="res://core/base/lodger_part.gd" id="part"]
+[ext_resource type="Script" path="res://core/base/reward_table.gd" id="table"]
+[ext_resource type="Script" path="res://core/base/reward_entry.gd" id="entry"]
+[ext_resource type="Texture2D" path="res://content/lodgers/dipper/body@2x.png" id="body"]
+[ext_resource type="Texture2D" path="res://content/lodgers/dipper/scrap@2x.png" id="scrap"]
+
+[sub_resource type="Resource" id="its_scrap"]
+script = ExtResource("part")
+texture = ExtResource("scrap")
+at = Vector2(24, 66)
+hangs_by = Vector2(5, 4)
+swings = 0.12
+seconds = 3.1
+
+[sub_resource type="Resource" id="gift_1"]
+script = ExtResource("entry")
+kind = &"card"
+count = 1
+weight = 3.0
+max_complexity = 2
+
+[sub_resource type="Resource" id="gift_2"]
+script = ExtResource("entry")
+kind = &"reroll"
+id = &"reward_reroll"
+count = 1
+weight = 2.0
+
+[sub_resource type="Resource" id="gift_3"]
+script = ExtResource("entry")
+kind = &"coin"
+id = &"coin"
+count = 8
+weight = 2.0
+
+[sub_resource type="Resource" id="gift"]
+script = ExtResource("table")
+id = &"gift_dipper"
+entries = Array[ExtResource("entry")]([SubResource("gift_1"), SubResource("gift_2"), SubResource("gift_3")])
+choices = 2
+
+[resource]
+script = ExtResource("lodger")
+id = &"dipper"
+shown_name = "The Honey Dipper"
+body = ExtResource("body")
+parts = Array[ExtResource("part")]([SubResource("its_scrap")])
+face = Vector2(32, 41)
+eyes_apart = 7.5
+eye_size = Vector2(5.4, 6.8)
+brows = Color(0.36, 0.17, 0.05, 1)
+temper = -0.55
+sways = 0.7
+sway_speed = 0.7
+quick = 0.7
+voice = &"dipper_talk"
+clink = &"dipper_clink"
+greeting = Array[String](["Don't shake hands. I still have the last one's button.", "Hello. Please don't lean on anything. I did.", "Sorry about the floor. That was me, in March.", "Come closer. Not that close. Sorry.", "You look clean. Stay over there and stay clean.", "Oh. Somebody. I would wave, but it is stuck."])
+talk = Array[String](["The wizard went off honey. I went off the table.", "It took him an hour to get me off his sleeve.", "I had a spoon as well. It got away in the end.", "That is somebody's letter. I only have the corner.", "I sat on a wasp once. We were together for a week.", "I fell down the stairs once. The rug came with me.", "I have been washed twice. It made no difference.", "There was a biscuit. We don't need to talk about it.", "The cup is stuck to me, if you wondered. Or I to it.", "I said sorry to the button. It was very decent."])
+giving = Array[String](["Pull hard. One of these must be yours.", "Take one. Please. I have been trying to put it down.", "Something always comes off. Sorry about the fluff."])
+parting = Array[String](["Careful. You have some of me on your foot.", "Bye. If you are missing anything, I have it.", "Go on. I would see you out, but no."])
+hint = Array[String](["Nothing sticks to the new one upstairs. I have tried.", "The new one has a cloth of its own. For the shine.", "Don't touch the one by the desk. It leaves no marks."])
+gift = SubResource("gift")

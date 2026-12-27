@@ -21,6 +21,8 @@ const SHARE_PURPOSE: StringName = &"run_share"
 @export var trial: bool = false
 ## The trick its trick rooms play (a `TrickBase` id; a trial's), whatever the seed says; empty: by the seed.
 @export var trick: StringName = &""
+## Who lives in the castle's cup (a `LodgerBase` id; a trial's), whatever the seed says; empty: by the seed.
+@export var lodger: StringName = &""
 ## How a run of one biome ends as its boss falls (`WorldRules.ENDINGS`): the portal home, or the run's own ending
 ## (a trial of it). A world's is its `world`'s to say (`WorldRules.last_ending`).
 @export var ending: StringName = WorldRules.ENDING_GATE

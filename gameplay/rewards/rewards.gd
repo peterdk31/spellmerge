@@ -337,6 +337,7 @@ func _ready() -> void:
 	events.pocket_closed.connect(_on_pocket_closed)
 	events.chamber_left.connect(_on_chamber_left)
 	events.isle_gifts_due.connect(_on_isle_gifts_due)
+	events.lodger_gift_due.connect(_on_lodger_gift_due)
 	events.isle_bridged.connect(_on_isle_bridged)
 	events.special_room_opened.connect(_on_special_room_opened)
 	events.room_entered.connect(_on_room_entered)
@@ -1836,10 +1837,12 @@ func _stock_shelf(room: int, table_id: StringName, spots: PackedVector2Array, bo
 	_say_sign(altars.sign_numbers.size() - 1, true)
 
 
-## The reward table `id` (content/rewards) as the run's pool leaves it (`ContentPool.table`: a line
-## naming a locked item left out), or null.
+## The reward table `id` (content/rewards, or a lodger's own gift, `LodgerBase.gift_of`) as the run's pool
+## leaves it (`ContentPool.table`: a line naming a locked item left out), or null.
 func _table(id: StringName) -> RewardTable:
-	return _pool().table(registry.get_resource(TABLES, id) as RewardTable) if registry != null else null
+	if registry == null:
+		return null
+	return _pool().table(LodgerBase.gift_of(registry, id) if LodgerBase.is_gift(id) else registry.get_resource(TABLES, id) as RewardTable)
 
 
 ## The build lean an altar's cards are picked by (`LootLean.weigh`, by the cards' index): what the party
@@ -2129,30 +2132,56 @@ func _lay_isle_chests(room: int, table_id: StringName, table: RewardTable, spots
 	for seat in mini(SEATS, spots.size()):
 		if _wizard_of(seat) == null or not isle_gifts.mark(room, seat):
 			continue
-		var offer := RewardOffer.new()
-		offer.seat = seat
-		offer.room = room
-		offer.here = true
-		offer.lying = true
-		offer.across = true
-		offer.at = spots[seat]
-		offer.table = table_id
 		odds.relic_lean = _ward_lean(1 << seat)
+		var offer: RewardOffer = _offer_at(seat, room, spots[seat], table_id)
+		offer.across = true
 		IsleGifts.roll_chest(offer, table, _choices_of(seat, table), _sim(), seat, room, cards, odds, registry)
-		if offer.size() == 0:
-			continue
-		offer.number = _next_offer
-		_next_offer += 1
-		_offers.append(offer)
-		laid = true
-		if events != null:
-			var choices: Array[Dictionary] = []
-			choices.assign(_offer_view(offer)["choices"])
-			events.reward_rolled.emit(seat, offer.number, choices, true)
-		_say_reward_item(offer, true)
-		_say_waiting(seat)
+		laid = _lay_offer(offer) or laid
 	if laid:
 		_say_rewards_left(false)
+
+
+## The lodger of room `room`'s cup gives seat `player` its gift, at `at` (`lodger_gift_due`, Flow's, once a seat).
+func _on_lodger_gift_due(room: int, lodger: StringName, player: int, at: Vector2) -> void:
+	var table_id: StringName = StringName(LodgerBase.GIFT + String(lodger))
+	var table: RewardTable = _table(table_id)
+	if table == null or _wizard_of(player) == null:
+		return
+	var cards: RewardCards = _cards()
+	var odds: ChestOdds = _chest_odds(cards, LodgerGifts.TIER_PURPOSE, room, table.richer)
+	odds.relic_lean = _ward_lean(1 << player)
+	var offer: RewardOffer = _offer_at(player, room, at, table_id)
+	LodgerGifts.roll(offer, table, _choices_of(player, table), _sim(), player, room, cards, odds)
+	if _lay_offer(offer):
+		_say_rewards_left(false)
+
+
+## An offer for seat `seat` to lie at `at` in room `room`, from the table `table_id`; its choices still to roll.
+static func _offer_at(seat: int, room: int, at: Vector2, table_id: StringName) -> RewardOffer:
+	var offer := RewardOffer.new()
+	offer.seat = seat
+	offer.room = room
+	offer.here = true
+	offer.lying = true
+	offer.at = at
+	offer.table = table_id
+	return offer
+
+
+## `offer`, rolled, is numbered, laid where it lies and said to its seat; false for one that rolled nothing.
+func _lay_offer(offer: RewardOffer) -> bool:
+	if offer.size() == 0:
+		return false
+	offer.number = _next_offer
+	_next_offer += 1
+	_offers.append(offer)
+	if events != null:
+		var choices: Array[Dictionary] = []
+		choices.assign(_offer_view(offer)["choices"])
+		events.reward_rolled.emit(offer.seat, offer.number, choices, true)
+	_say_reward_item(offer, true)
+	_say_waiting(offer.seat)
+	return true
 
 
 ## The bridge to room `room`'s island rose (`isle_bridged`, Flow's): its chests are ordinary ones now.

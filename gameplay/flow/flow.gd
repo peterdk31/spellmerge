@@ -438,6 +438,9 @@ var puzzles: PuzzleRooms = PuzzleRooms.new()
 ## The Magician's rooms (docs/milestones/magician.md, `TrickRooms`): his trick's state is Flow's, its
 ## stage laid from the map. A trick played clears its room and pays each player (`trick_rewards_due`).
 var tricks: TrickRooms = TrickRooms.new()
+## Who lives in the castle's big teacup (docs/milestones/wizards-castle.md, `CupLodger`): where, who, and whom it has
+## given to are Flow's state; its gifts are Rewards' (`lodger_gift_due`).
+var lodger: CupLodger = CupLodger.new()
 ## A biome's islands across a gap (docs/milestones/across-the-void.md, `Isles`): warded until their room
 ## is cleared, then open to whoever can cross, then bridged for everyone.
 var isles: Isles = Isles.new()
@@ -556,6 +559,8 @@ func _ready() -> void:
 	build_gates.events = events
 	puzzles.events = events
 	tricks.events = events
+	lodger.events = events
+	lodger.on_ground = _on_ground
 	tricks.scarf.stand = _stand_knot
 	tricks.scarf.let_go = _let_go_knot
 	isles.events = events
@@ -981,6 +986,7 @@ func rebuild_derived() -> void:
 		return
 	# None of a run this machine played before is left.
 	far_props.clear()
+	lodger.lay(null)
 	if world == null or not is_instance_valid(world) or _room == null:
 		return
 	if _layout_of != _room.id:
@@ -2942,6 +2948,7 @@ func _clear_run() -> void:
 	build_gates.lay(null, null, null)
 	puzzles.forget()
 	tricks.forget()
+	lodger.forget()
 	isles.forget()
 	passed_gates.clear()
 	runes.clear()
@@ -3156,6 +3163,7 @@ func _begin_locks(map: BiomeMap) -> void:
 	puzzles.begin(biome, projectiles.grid() if projectiles != null else null, game, _puzzle_rooms(puzzle_rules), puzzle_rules)
 	var trick_rooms: PackedInt32Array = _trick_rooms()
 	tricks.begin(biome, projectiles.grid() if projectiles != null else null, trick_rooms, _trick_rules(_tricks_for(trick_rooms)))
+	lodger.begin(biome, CupLodger.rooms_for(biome, _kind_of, _talkers(trick_rooms)), _lodgers(), game)
 	isles.begin(biome, projectiles.grid() if projectiles != null else null, game, _isle_kinds())
 	locks.tell_all()
 	runes.tell_all(map, locks)
@@ -3378,6 +3386,26 @@ func _step_tricks(delta: float) -> void:
 		if events != null:
 			var spots: PackedVector2Array = SpecialPlaces.reward_spots(null, tricks.middle_of(trick))
 			events.trick_rewards_due.emit(room, rules.rewards, seats, coins, spots)
+
+
+## The rooms somebody talks in besides the lodger: the Magician's (`trick_rooms`) and a caged folk's.
+func _talkers(trick_rooms: PackedInt32Array) -> PackedInt32Array:
+	var rooms: PackedInt32Array = trick_rooms.duplicate()
+	for at in run_props.rooms.size():
+		if run_props.props[at] == FolkBase.CAGE_PROP:
+			rooms.append(run_props.rooms[at])
+	return rooms
+
+
+## Who may live in the cup: the run's own (`RunDefinition.lodger`, a trial's), else any.
+func _lodgers() -> Array[StringName]:
+	var run: RunDefinition = registry.get_resource(&"runs", run_id_to_play) as RunDefinition if registry != null else null
+	return [run.lodger] as Array[StringName] if run != null and run.lodger != &"" else LodgerBase.ids_of(registry)
+
+
+## Whether room `room`'s fight is over: it is cleared, and no foe its layout placed (a trial's) stands in it.
+func _is_won(room: int) -> bool:
+	return room >= 0 and room < life.rooms() and life.has(room, RoomLife.CLEARED) and not _foes_left_in(room) and not contents.has_foe_in(room)
 
 
 ## A knot of the Magician's scarf stands in room `room` at `at` (world pixels), on the nearest ground: its
@@ -3830,6 +3858,7 @@ func _step_biome(delta: float) -> bool:
 		if not life.has(room, RoomLife.CLEARED):
 			_clear_biome_room(room)
 	_step_tricks(delta)
+	lodger.step(delta, not lodger.is_awake() and _is_won(lodger.room), _driven_bodies(true))
 	_step_isles()
 	if chamber_doors.is_on():
 		# No way back in a chamber run: its doors take the party on, and the map teleports nobody.
@@ -4789,6 +4818,7 @@ func _rebuild_biome() -> void:
 	# the grid's other layers (`_retell_grid`).
 	puzzles.lay(biome, _puzzle_rooms())
 	tricks.lay(biome, _trick_rooms(), _trick_rules(tricks.ids))
+	lodger.lay(biome)
 	isles.lay(biome)
 	# The ground's cap a biome reads the areas, a biome's or none (open-world OW10a).
 	_tell_biome_areas()

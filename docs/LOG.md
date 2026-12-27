@@ -8,6 +8,7 @@ The owner asked what makes the daily build so slow. One machine did everything o
 
 - **Side by side** (the owner: "Yes, split it up"): `build.yml` plans the release once, then builds, runs the unit tests (four machines, `TEST_SLICE`) and takes the screenshots (four, `SHOTS_SLICE`) of that same commit; `gallery` joins the pictures. Every check stays, and any failure still holds the release back.
 - **By hand** nothing changes: `build.sh` alone still does all of it; `--unchecked` leaves the two long parts out.
+
 ## 2026-12-27: Flames and ice on a body are drawn alike in every run
 
 Which of sixteen patterns a burning or frozen body shows went by its object's id, which moves with every object made before it, so any change to the game drew the screenshots' flames anew. It goes by the body's place in the actor table now.

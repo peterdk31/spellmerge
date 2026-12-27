@@ -67,7 +67,8 @@ const CROWDED: int = 3
 const SMALL_SECONDS: float = 0.3
 ## How far past a view's edge a body is still drawn (px).
 const MARGIN: float = 48.0
-## How many patterns a look is drawn in, a body's own (`pattern_of`; status_look.gdshaderinc, `seed`).
+## How many patterns a look is drawn in, a body's own (`pattern_of`). Fixed by the row's packing, as
+## the shader reads it (status_look.gdshaderinc, `seed`).
 const PATTERNS: int = 16
 
 ## The Combat whose view it reads (Feel's `combat`), and the events (`room_built`: a new world).
@@ -607,7 +608,7 @@ func _put(batch: int, i: int, look: StatusLook, middle: Vector2, size: Vector2, 
 	rows[at + 7] = middle.y
 	var shown: float = _shown[i] * _seen[i]
 	rows[at + 8] = float(_kind[i]) * 16.0 + eyes
-	rows[at + 9] = float(pattern_of(_actor[i], _body[i]) + _over[i] * 16) * 64.0 + roundf((_lean[i] + 1.0) * 31.5)
+	rows[at + 9] = float(pattern_of(_actor[i], _body[i]) + _over[i] * PATTERNS) * 64.0 + roundf((_lean[i] + 1.0) * 31.5)
 	rows[at + 10] = roundf((1.0 + maxf(_gone[i], 0.033) if _gone[i] > 0.0 else shown) * 31.0) * 32.0 + roundf(_hit[i] * 3.0) * 8.0 + roundf(_small[i] * 7.0)
 	rows[at + 11] = roundf(_strength[i] * 31.0) * 64.0 + roundf(look.share_left(_left[i], _whole[i]) * 63.0)
 	rows[at + 12] = one.x

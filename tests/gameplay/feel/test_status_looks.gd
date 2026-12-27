@@ -448,14 +448,19 @@ func test_a_prop_may_keep_its_statuses_to_itself() -> void:
 ## A body burns in the same pattern in every run: by its place in the actor table, not by its instance id, which every object
 ## made before it moves (2026-12-27: a change of the rooms' pictures drew 34 screenshots' flames anew).
 func test_a_bodys_pattern_is_the_same_whatever_was_made_before_it() -> void:
-	var prop: Actor = _world.add(PropBody.make(load("res://content/props/crate/crate.tres") as PropBase), Vector2(200.0, 200.0))
-	_world.combat.apply_status(0, prop, &"burn", 3.0, 2.0)
-	_run(0.2)
-	var at: int = _looks._actor.find(prop.id)
-	check(at >= 0 and prop.id >= 0, "drawn on it, by its actor id")
-	check_equal(StatusLooksScript.pattern_of(prop.id, 8), StatusLooksScript.pattern_of(prop.id, 8 * 5), "whatever its instance id")
 	var patterns: Dictionary[int, bool] = {}
-	for actor in StatusLooksScript.PATTERNS:
-		patterns[StatusLooksScript.pattern_of(actor, 0)] = true
-	check_equal(patterns.size(), StatusLooksScript.PATTERNS, "bodies beside each other differ")
-	check(StatusLooksScript.pattern_of(-1, 8 * 5) == 5, "no actor's: by its instance id")
+	for n in 5:
+		var prop: Actor = _world.add(PropBody.make(load("res://content/props/crate/crate.tres") as PropBase), Vector2(80.0 * n, 200.0))
+		_world.combat.apply_status(0, prop, &"burn", 3.0, 2.0)
+		_run(0.1)
+		var i: int = _looks._body.find(prop.get_instance_id())
+		check(i >= 0 and i < _looks.count, "crate %d burns" % n)
+		if i < 0:
+			return
+		# As the shader reads it (status_look.gdshaderinc, `seed`).
+		var rows: PackedFloat32Array = _looks._rows[_looks._front_of[_looks._st[i]]]
+		var drawn: int = floori(rows[_looks._front_row[i] * StatusLooksScript.STRIDE + 9] / 64.0) % StatusLooksScript.PATTERNS
+		check_equal(drawn, prop.id % StatusLooksScript.PATTERNS, "crate %d drawn by its actor id" % n)
+		patterns[drawn] = true
+	check_equal(patterns.size(), 5, "bodies beside each other differ")
+	check_equal(StatusLooksScript.pattern_of(-1, 8 * 5), 5, "no actor's: by its instance id")

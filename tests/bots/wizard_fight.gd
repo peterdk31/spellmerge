@@ -6,6 +6,7 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `--phase=N`: from his Nth phase on (0: his first, 1 the Lesson, 2 the room, 3 the Breath, 4 the night, 5 Everyone).
 ## `--shoot=2,5.5`: pictures at those seconds.
+## `--side=90`: the player stands that way from him (degrees; 90: below him). `--coming`: the seconds begin with his way in, not with his fight. `--dies=4`: he falls at that second.
 ## It prints each attack as it begins, each cast as it leaves and each hit on the player, who stands `--near=` px beside
 ## him and is healed after every hit.
 
@@ -22,6 +23,11 @@ var _seconds: float = 30.0
 ## The seconds it takes a picture at (`wizard_fight_<phase>_<second>`; it needs a display).
 var _shoot := PackedFloat64Array()
 var _near: float = 60.0
+var _coming: bool = false
+## The way from him the player stands (zero: where the player is).
+var _side: Vector2 = Vector2.ZERO
+## The second he falls at (below 0: he does not).
+var _dies: float = -1.0
 var _tick: int = 0
 var _players: int = 1
 var _bots: Array[BotScript] = []
@@ -49,6 +55,9 @@ func read_arg(name: String, value: String) -> void:
 	match name:
 		"--phase": _phase = value.to_int()
 		"--seconds": _seconds = value.to_float()
+		"--side": _side = Vector2.from_angle(deg_to_rad(value.to_float()))
+		"--coming": _coming = true
+		"--dies": _dies = value.to_float()
 		"--near": _near = value.to_float()
 		"--shoot": _shoot = value.split_floats(",")
 		"--players": _players = clampi(value.to_int(), 1, 4)
@@ -81,6 +90,9 @@ func stand() -> bool:
 	_boss = foe.body as Actor
 	_wizard = _wizards[0]
 	EventBus.of(root).hit_landed.connect(_on_hit)
+	if not _coming and not await wait_for(func() -> bool: return not _boss.is_spawning(), 1200):
+		fail("he did not come in")
+		return false
 	if _phase > 0:
 		_boss.health.health = _boss.health.max_health * _boss.data.phases[_phase - 1].health_below
 		_boss.phases.begin(_phase - 1)
@@ -109,8 +121,13 @@ func play() -> void:
 		_tick += 1
 		if _is_drawn(_tick) and not _is_drawn(_tick + 1):
 			await shot("wizard_fight_%d_%d" % [_phase, _tick])
+		if _dies >= 0.0 and _tick == roundi(_dies * 60.0):
+			events.crumble_requested.emit(_boss.id)
+			say("he falls")
 		_wizard.health.heal(1000.0)
-		var way: Vector2 = (_wizard.place() - _boss.place()).normalized()
+		if not is_instance_valid(_boss) or _boss.is_dying():
+			continue
+		var way: Vector2 = _side if _side != Vector2.ZERO else (_wizard.place() - _boss.place()).normalized()
 		_wizard.set_local_place(_wizard.local_place() + ((_boss.place() + way * _near) - _wizard.place()).limit_length(1.5))
 		if brain.state == AIBrain.State.ATTACK and was != AIBrain.State.ATTACK:
 			say("attack %d (step %d) at %s, player %.0f off" % [brain.attack_next, brain.attack_step, _boss.place().round(), _boss.place().distance_to(_wizard.place())])
@@ -133,7 +150,7 @@ func _first() -> Actor:
 
 
 func say(what: String) -> void:
-	print("%7.2f p%d %s" % [_tick / 60.0, _boss.phases.current, what])
+	print("%7.2f p%d %s" % [_tick / 60.0, _boss.phases.current if is_instance_valid(_boss) else -1, what])
 
 
 func _on_hit(by: int, target: Node, amount: float, _at: Vector2, kind: StringName, _shot: int, card: StringName) -> void:

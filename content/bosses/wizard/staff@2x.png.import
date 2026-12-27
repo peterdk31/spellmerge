@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwk6sen8csgvq"
-path="res://.godot/imported/staff_open@2x.png-aae5da547d791873e0a0a73f76ea077e.ctex"
+uid="uid://dm7y3xrrv8dkn"
+path="res://.godot/imported/staff@2x.png-fc09be34d1e771038c40b3c57b25ed19.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://content/bosses/wizard/staff_open@2x.png"
-dest_files=["res://.godot/imported/staff_open@2x.png-aae5da547d791873e0a0a73f76ea077e.ctex"]
+source_file="res://content/bosses/wizard/staff@2x.png"
+dest_files=["res://.godot/imported/staff@2x.png-fc09be34d1e771038c40b3c57b25ed19.ctex"]
 
 [params]
 

@@ -4315,9 +4315,14 @@ func _stand_last_foe() -> void:
 			at = projectiles.grid().nearest_ground(at, _body_radius_of(data))
 		enemy = _stand_enemy(world, data, _world_local(at), false, &"", false, RoomGrid.NO_PLACE)
 	last_foe.stands(enemy)
-	if enemy != null:
-		var bosses: Array[Node] = [enemy]
-		_open_boss_intro(bosses)
+	if enemy == null:
+		return
+	if enemy.is_spawning():
+		# It comes in first, at once: nobody has to walk up to it (`_step_entrances` opens its intro).
+		enemy.spawn_waits = false
+		return
+	var bosses: Array[Node] = [enemy]
+	_open_boss_intro(bosses)
 
 
 ## Room `room` of a special fill (a shop, a fountain; connected biomes CB11; a Spellmerger, run loop

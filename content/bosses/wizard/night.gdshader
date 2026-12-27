@@ -23,6 +23,12 @@ uniform float drape = 1.0;
 uniform float grip_l = 0.0;
 uniform float staff = 0.0;
 uniform bool fists = false;
+// How far his right hand has hold of the staff (it opens as he dies); how far he has risen to his height (his way in); and
+// his end: how far he is only a black outline, and how far that has burst, from the hem up, his beard last.
+uniform float grip_r = 1.0;
+uniform float risen = 1.0;
+uniform float black = 0.0;
+uniform float bursts = 0.0;
 uniform vec3 ink : source_color = vec3(0.060, 0.050, 0.105);
 uniform vec3 deep : source_color = vec3(0.106, 0.086, 0.180);
 uniform vec3 low : source_color = vec3(0.176, 0.145, 0.286);
@@ -97,6 +103,8 @@ vec4 arm(vec2 p, vec2 shoulder, vec2 to, float side, float light, float falls, f
 void fragment() {
 	vec2 texels = 1.0 / TEXTURE_PIXEL_SIZE;
 	vec2 p = (floor(UV * texels) + 0.5 - texels * 0.5) / 2.0;
+	bool under = p.y > FOOT + 2.0 && risen < 1.0;
+	p.y -= (1.0 - risen) * 196.0;
 	float wind = casting.x; float daze = state.y; float hurt = state.z; float gone = max(state.w, parting);
 	float t = clamp((p.y + 94.0) / 192.0, 0.0, 1.0);   // 0 hat's tip, 1 the hem
 	float hang = max(t - 0.35, 0.0); hang *= hang * 2.0;
@@ -125,12 +133,16 @@ void fragment() {
 	float robe = y > -44.0 ? min(wide - abs(x), FOOT - 1.5 - 2.2 * sin(x * 0.30 + 1.0) * rt - y - 0.0016 * x * x) : -9.0;
 	float d = max(max(hat, brim), robe);
 	d -= gone > 0.0 ? 60.0 * max(gone * 1.6 - (1.0 - t) * 0.7 - noise(p * 0.15) * 0.6, 0.0) : 0.0;
+	// Torn away from the hem up, in rags.
+	float rags = noise(p * 0.11) * 0.7 + noise(p * 0.31) * 0.3;
+	float torn = bursts * 1.45 - (1.0 - t) - rags * 0.45;
+	float torn_beard = (bursts - 0.72) * 5.0 - rags;
 	vec4 c = vec4(0.0);
 	// The dark he stands in, and the one pale light, from his beard.
 	float pool = max(1.0 - length(vec2(x, y - FOOT + 4.0) / vec2(66.0, 15.0)), 0.0);
-	c = vec4(ink * 0.5, 0.75 * smoothstep(0.0, 0.7, pool));
+	c = vec4(ink * 0.5, 0.75 * smoothstep(0.0, 0.7, pool) * (1.0 - bursts));
 	float halo = max(1.0 - length((p - vec2(0.0, -8.0)) / vec2(74.0, 92.0)), 0.0);
-	c = over(vec4(mix(mid, pale, 0.25), 0.30 * halo * halo * (1.0 + wind)), c);
+	c = over(vec4(mix(mid, pale, 0.25), 0.30 * halo * halo * (1.0 + wind) * (1.0 - bursts) * risen), c);
 	bool made = d > -1.0;
 	if (d > 0.0) {
 		// Cloth in long straight folds, lit from the top left.
@@ -172,6 +184,9 @@ void fragment() {
 			}
 		}
 		else if (inside > -1.0 && robe > 0.0 && y > -20.0) { c.rgb = mix(mid, pale, 0.45 * smoothstep(0.0, 0.4, c_open + 0.2)); }
+		c.rgb = mix(c.rgb, ink * 0.6, black);
+		if (torn > 0.0) { c.a = 0.0; }
+		else if (torn > -0.035) { c.rgb = mix(mid, pale, 0.5); }
 		// --- The beard, the one light thing on him: long, narrow, straight.
 		float bt = clamp((y + 34.0) / 62.0, 0.0, 1.0);
 		float bw = mix(8.6, 10.2, smoothstep(0.0, 0.22, bt)) * (1.0 - pow(bt, 1.9)) + 0.4;
@@ -184,7 +199,7 @@ void fragment() {
 			// The mouth's shadow, under a straight moustache.
 			if (abs(y + 27.2 - abs(bx) * 0.32) < 0.6 && abs(bx) < 6.6) { b = mix(pale, mid, 0.28); }
 			if (beard < 0.6) { b = mix(pale, mid, 0.25); }
-			c.rgb = b;
+			c = vec4(b, step(torn_beard, 0.0));
 		}
 		// --- The face in the brim's shadow: cheek and nose barely there, two level eyes.
 		vec2 fp = vec2(x - gaze.x * 1.0 - lean * 0.01, y + 36.4 - gaze.y * 0.5);
@@ -201,17 +216,20 @@ void fragment() {
 			if (abs(e.x) < 3.7 && abs(lid + 0.9) < 0.85) { c.rgb = mix(mid, pale, 0.8); }
 		}
 		// The outline of light, his left and top; a thin one on the other side.
-		if (d < 0.9 && y < 90.0) { c.rgb = x < bend * step(y, -44.0) + 2.0 || y < -92.0 ? mix(mid, pale, 0.75) : mid; }
+		if (d < 0.9 && y < 90.0 && torn < 0.0) { c.rgb = x < bend * step(y, -44.0) + 2.0 || y < -92.0 ? mix(mid, pale, 0.75) : mid; }
 		if (hurt > 0.0) { c.rgb = mix(c.rgb, white, hurt * 0.6); }
-	} else if (made) { c = vec4(ink * 0.5, 0.95); }
+	} else if (made) { c = vec4(ink * 0.5, torn > 0.0 ? 0.0 : 0.95); }
 	// --- His arms, when he uses them.
 	vec4 la = arm(p, vec2(-17.0, -22.0), hand_l, -1.0, 1.0, 0.0, grip_l);
-	vec4 ra = arm(p, vec2(17.0, -22.0), hand_r, 1.0, 0.85, drape, 1.0);
+	vec4 ra = arm(p, vec2(17.0, -22.0), hand_r, 1.0, 0.85, drape, grip_r);
+	if (bursts > 0.0) { float off = step(bursts * 1.7 - 0.35 - rags * 0.5, 0.0); la.a *= off; ra.a *= off; }
+	la.rgb = mix(la.rgb, ink * 0.6, black * step(dot(la.rgb, vec3(0.33)), 0.6)); ra.rgb = mix(ra.rgb, ink * 0.6, black * step(dot(ra.rgb, vec3(0.33)), 0.6));
 	if (la.a > 0.0) { c = over(la, c); made = made || la.a > 0.5; }
 	if (ra.a > 0.0) { c = over(ra, c); made = made || ra.a > 0.5; }
 	if (echo > 0.0) { float a = d > 0.0 ? 0.20 * (1.0 - echo) : 0.0; c = vec4(low, a); }
 	else if (layer > 0 && made != (layer == 2)) { c.a = 0.0; }
-	if (fists) { c = grip_l > 0.02 ? fist(p, hand_l, 1.0, grip_l) : vec4(0.0); c = over(fist(p, hand_r, 0.95, 1.0), c); }
+	if (fists) { c = grip_l > 0.02 ? fist(p, hand_l, 1.0, grip_l) : vec4(0.0); c = over(grip_r > 0.02 ? fist(p, hand_r, 0.95, grip_r) : vec4(0.0), c); }
+	if (under) { c.a = 0.0; }
 	// Coming apart, his hands go with the rest of him.
 	if (gone > 0.0 && d <= -1.0) { c.a *= smoothstep(1.0, 0.0, gone * 2.5 - noise(p * 0.15)); }
 	COLOR = vec4(c.rgb * c.a, c.a) * vec4(tint.rgb * tint.a, tint.a);

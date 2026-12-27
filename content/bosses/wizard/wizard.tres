@@ -8,6 +8,10 @@
 [ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats"]
 [ext_resource type="Script" path="res://core/base/enemy_phase.gd" id="phase"]
 [ext_resource type="Script" path="res://core/base/staff_plant.gd" id="plant"]
+[ext_resource type="Script" path="res://core/base/boss_entrance.gd" id="entrance"]
+[ext_resource type="Script" path="res://core/base/boss_burial.gd" id="burial"]
+[ext_resource type="Script" path="res://core/base/entrance_stage.gd" id="stage"]
+[ext_resource type="Script" path="res://core/base/phase_look.gd" id="phaselook"]
 [ext_resource type="PackedScene" path="res://content/bosses/wizard/wizard.tscn" id="scene"]
 [ext_resource type="Resource" path="res://content/bosses/favourite/music.tres" id="music"]
 
@@ -805,6 +809,14 @@ mass = 30.0
 resist_chill = 1.0
 resist_possess = 1.0
 
+[sub_resource type="Resource" id="Night"]
+script = ExtResource("phaselook")
+night = 1.0
+
+[sub_resource type="Resource" id="Dusk"]
+script = ExtResource("phaselook")
+night = 0.45
+
 [sub_resource type="Resource" id="Phase_lesson"]
 script = ExtResource("phase")
 health_below = 0.7
@@ -834,6 +846,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_hang"), SubResource("Ca
 intensity = 3
 transition = 0.0
 clears_air = true
+look = SubResource("Dusk")
 
 [sub_resource type="Resource" id="Phase_night"]
 script = ExtResource("phase")
@@ -843,6 +856,7 @@ profile = SubResource("Profile_night")
 staffs = Array[ExtResource("cards")]([SubResource("Cards_hang2"), SubResource("Cards_scythe"), SubResource("Cards_quick"), SubResource("Cards_seals3"), SubResource("Cards_needle3"), SubResource("Cards_hammer3"), SubResource("Cards_pull"), SubResource("Cards_quick_b"), SubResource("Cards_quick_c")])
 intensity = 3
 transition = 0.0
+look = SubResource("Night")
 
 [sub_resource type="Resource" id="Phase_everyone"]
 script = ExtResource("phase")
@@ -853,6 +867,89 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_arms3"), SubResource("C
 intensity = 3
 transition = 0.0
 clears_air = true
+
+[sub_resource type="Resource" id="Comes_rises"]
+script = ExtResource("stage")
+id = &"rises"
+from = 0.5
+to = 3.0
+shake = 0.12
+
+[sub_resource type="Resource" id="Comes_bends"]
+script = ExtResource("stage")
+id = &"bends"
+from = 3.0
+to = 3.8
+
+[sub_resource type="Resource" id="Comes_takes"]
+script = ExtResource("stage")
+id = &"takes"
+from = 3.9
+to = 4.8
+
+[sub_resource type="Resource" id="Entrance"]
+script = ExtResource("entrance")
+seconds = 5.4
+stages = Array[ExtResource("stage")]([SubResource("Comes_rises"), SubResource("Comes_bends"), SubResource("Comes_takes")])
+accent = &"void"
+ground = 0.0
+near = 120.0
+
+[sub_resource type="Resource" id="Dies_dark"]
+script = ExtResource("stage")
+id = &"dark"
+from = 0.1
+to = 7.9
+
+[sub_resource type="Resource" id="Dies_leaks"]
+script = ExtResource("stage")
+id = &"leaks"
+from = 1.0
+to = 2.4
+shake = 0.15
+
+[sub_resource type="Resource" id="Dies_slips"]
+script = ExtResource("stage")
+id = &"slips"
+from = 1.5
+to = 2.5
+
+[sub_resource type="Resource" id="Dies_bursts"]
+script = ExtResource("stage")
+id = &"bursts"
+from = 2.3
+to = 4.7
+shake = 0.45
+
+[sub_resource type="Resource" id="Dies_falls"]
+script = ExtResource("stage")
+id = &"falls"
+from = 4.5
+to = 5.7
+
+[sub_resource type="Resource" id="Dies_wakes"]
+script = ExtResource("stage")
+id = &"wakes"
+from = 6.1
+to = 6.2
+
+[sub_resource type="Resource" id="Dies_sees"]
+script = ExtResource("stage")
+id = &"sees"
+from = 7.1
+to = 7.2
+
+[sub_resource type="Resource" id="Burial"]
+script = ExtResource("burial")
+seconds = 8.0
+stages = Array[ExtResource("stage")]([SubResource("Dies_dark"), SubResource("Dies_leaks"), SubResource("Dies_slips"), SubResource("Dies_bursts"), SubResource("Dies_falls"), SubResource("Dies_wakes"), SubResource("Dies_sees")])
+accent = &"void"
+ground = 0.0
+dims_in = &"dark"
+dims = 0.8
+dims_from = 520.0
+keeps_clear = 0.0
+stays = true
 
 [resource]
 script = ExtResource("base")
@@ -868,6 +965,8 @@ size = 1.0
 boss = true
 coins = 30
 relics = Array[StringName]([&"trailing_hem"])
+entrance = SubResource("Entrance")
+burial = SubResource("Burial")
 stats = SubResource("Stats")
 stagger = &""
 hit_color = Color(0.45, 0.37, 0.62, 1)

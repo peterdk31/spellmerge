@@ -12,8 +12,14 @@ extends SpiritBody
 ## - **Its robe opens** and its eyes with it, by the phase (`opens`, `looks`), eased.
 ## - **Light** gathers in the staff's head as it winds up, and runs down the shaft of one it plants.
 ##
-## Its shader takes, besides `SpiritBody`'s: `opened`, `looks`, `lean`, `hand_r`, `hand_l`, `grip_l`, `drape`, `staff` and,
-## for the sprite over the staff that is only its hands, `fists`.
+## - **Coming in** (`BossEntrance`) it rises to its height behind the staff that lies on the floor (`lies_at`), bends, and
+##   takes it up: the stages `RISES`, `BENDS` and `TAKES`. The staff's eyes shut in its hand.
+## - **Dying** (`BossBurial`) it stands still first; then light breaks out of its robe (`LEAKS`), its hands go up and the staff
+##   slips out of them and falls (`SLIPS`); it bursts from the hem up (`BURSTS`); last the staff's eyes open, on the place
+##   where it stood (`WAKES`), and then on whoever looks (`SEES`).
+##
+## Its shader takes, besides `SpiritBody`'s: `opened`, `looks`, `lean`, `hand_r`, `hand_l`, `grip_l`, `drape`, `staff`,
+## `grip_r`, `risen`, `black`, `bursts` and, for the sprite over the staff that is only its hands, `fists`.
 ##
 ## Drawn only. Nothing here allocates once it is set up.
 
@@ -47,7 +53,27 @@ const TRAIL_EVERY: float = 0.018
 const TRAIL_CLEAR: float = 0.34
 const TRAIL_TURN: float = 5.0
 
-## The staff's picture, and the point of it that lies in the first hand (its pixels).
+## The stages of its way in, and of its end.
+const RISES: StringName = &"rises"
+const BENDS: StringName = &"bends"
+const TAKES: StringName = &"takes"
+const LEAKS: StringName = &"leaks"
+const SLIPS: StringName = &"slips"
+const BURSTS: StringName = &"bursts"
+const WAKES: StringName = &"wakes"
+const SEES: StringName = &"sees"
+## The staff on the floor, its foot by the body's feet: where the hand's point of it is, and its turn.
+const LIES: Vector2 = Vector2(80.0, 101.0)
+const LIES_TURN: float = PI * 0.5
+## Both hands thrown up as it dies, and how high the staff bounces as it lands (px).
+const THROWN: Vector2 = Vector2(56.0, -46.0)
+const BOUNCES: float = 9.0
+## How far it leans over the staff it takes up (px at its head).
+const STOOPS: float = 34.0
+## The staff's faces, a frame each.
+enum Eyes { SHUT, DOWN, OPEN }
+
+## The staff's picture (a frame each of `Eyes`), and the point of it that lies in the first hand (its pixels in a frame).
 @export var staff_art: Texture2D = null
 @export var held_at: Vector2 = Vector2(107.0, 292.0)
 @export var staff_shader: Shader = null
@@ -69,6 +95,16 @@ var drape: float = 1.0
 var light: float = 0.0
 ## Where on the staff its light is (0 its head, 1 its foot).
 var light_at: float = 0.0
+## Its way in and its end: how far it has risen, holds the staff, is a black outline, has burst; and how far the staff is
+## from the hand on its way to where it lies (0: in the hand, 1: on the floor), and how high it bounces there (px).
+var risen: float = 1.0
+var grip_r: float = 1.0
+var black: float = 0.0
+var bursting: float = 0.0
+var laid: float = 0.0
+var lifted: float = 0.0
+## Where the staff lies as it comes to take it: the hand's point of it and its turn (z), in its own px.
+var lies_at: Vector3 = Vector3(LIES.x, LIES.y, LIES_TURN)
 var opened: float = 0.0
 var looking: float = 0.0
 
@@ -78,6 +114,8 @@ var _blow_from: Array[float] = []
 var _winds: bool = false
 var _strikes: bool = false
 var _phase_now: int = 0
+## How far its right hand has gone up after it lost the staff.
+var _thrown: float = 0.0
 var _staff: Sprite2D = null
 var _staff_shade: ShaderMaterial = null
 var _fists: Sprite2D = null
@@ -118,8 +156,66 @@ func show_pose(body: BodyPose) -> void:
 	_clock_was = body.time
 	opened = move_toward(opened, _opens_now(), OPENS * delta)
 	looking = move_toward(looking, _looks_now(), OPENS * delta)
-	hold(body, delta)
+	if body.passage == null:
+		risen = 1.0
+		grip_r = 1.0
+		laid = 0.0
+		lifted = 0.0
+		_face(Eyes.SHUT)
+		hold(body, delta)
+	elif body.passage.goes_down():
+		_die(body, delta)
+	else:
+		_come(body, delta)
 	_show(body, delta)
+
+
+## Its way in, as far as it is.
+func _come(body: BodyPose, delta: float) -> void:
+	_go_home(body, delta)
+	var into: float = body.into
+	risen = smoothstep(0.0, 1.0, body.passage.share(RISES, into))
+	var bends: float = smoothstep(0.0, 1.0, body.passage.share(BENDS, into))
+	var takes: float = smoothstep(0.0, 1.0, body.passage.share(TAKES, into))
+	laid = 1.0 - takes
+	grip_r = smoothstep(0.75, 1.0, bends)
+	# Down to it and up again with it.
+	var stoop: float = bends * (1.0 - takes)
+	hand = REST_HAND.lerp(CHEST + Vector2(58.0, 62.0), stoop)
+	turn = REST_TURN
+	drape = 1.0 - bends if takes <= 0.0 else takes
+	leaning = STOOPS * stoop
+	_face(Eyes.SHUT if takes > 0.35 else Eyes.OPEN)
+
+
+## Its end, as far as it is.
+func _die(body: BodyPose, delta: float) -> void:
+	var into: float = body.into
+	var leaks: float = body.passage.share(LEAKS, into)
+	var slips: float = body.passage.share(SLIPS, into)
+	if slips <= 0.0:
+		_go_home(body, delta)
+	var up: float = smoothstep(0.0, 1.0, leaks)
+	other = other.lerp(RAISED_HAND, 1.0 - exp(-4.0 * delta * up)) if up > 0.0 else other
+	opened = maxf(opened, up)
+	looking = maxf(looking, up)
+	grip_r = 1.0 - smoothstep(0.0, 0.25, slips)
+	drape = minf(drape, 1.0 - smoothstep(0.0, 0.4, slips))
+	# It falls as things fall, and bounces once.
+	var falls: float = clampf(slips / 0.72, 0.0, 1.0)
+	laid = falls * falls
+	lifted = BOUNCES * sin(PI * clampf((slips - 0.72) / 0.28, 0.0, 1.0))
+	if slips > 0.0:
+		_thrown = lerpf(_thrown, 1.0, 1.0 - exp(-7.0 * delta))
+	bursting = body.passage.share(BURSTS, into)
+	black = smoothstep(0.0, 0.18, bursting)
+	light = move_toward(light, 0.0, 1.5 * delta)
+	_face(Eyes.OPEN if body.passage.share(SEES, into) > 0.0 else (Eyes.DOWN if body.passage.share(WAKES, into) > 0.0 else Eyes.SHUT))
+
+
+func _face(one: Eyes) -> void:
+	if _staff != null and _staff.frame != one:
+		_staff.frame = one
 
 
 ## The staff, its trails and the hands over it, once.
@@ -148,6 +244,7 @@ func _staff_sprite(called: String) -> Sprite2D:
 	var sprite := Sprite2D.new()
 	sprite.name = called
 	sprite.texture = staff_art
+	sprite.hframes = Eyes.size()
 	sprite.centered = false
 	sprite.offset = -held_at
 	add_child(sprite)
@@ -281,7 +378,11 @@ func staff_way() -> Vector2:
 ## The staff's place in this part's own art pixels.
 func staff_place() -> Transform2D:
 	var detail: float = float(ArtDetail.of(texture)) if texture != null else 1.0
-	return Transform2D(turn, Vector2(1.0, long), 0.0, (hand - staff_way() * slid * long) * detail)
+	var at: Vector2 = hand - staff_way() * slid * long
+	if laid <= 0.0:
+		return Transform2D(turn, Vector2(1.0, long), 0.0, at * detail)
+	at = at.lerp(Vector2(lies_at.x, lies_at.y), laid) - Vector2(0.0, lifted)
+	return Transform2D(lerp_angle(turn, lies_at.z, laid), Vector2(1.0, lerpf(long, 1.0, laid)), 0.0, at * detail)
 
 
 func _show(_body: BodyPose, delta: float) -> void:
@@ -295,7 +396,7 @@ func _show(_body: BodyPose, delta: float) -> void:
 	var place: Transform2D = staff_place()
 	var turned: float = absf(angle_difference(_staff.rotation, turn)) / delta if delta > 0.0 else 0.0
 	_staff.transform = place
-	var behind: bool = staff_way().y < BEHIND and long < 0.98
+	var behind: bool = staff_way().y < BEHIND and long < 0.98 and laid <= 0.0
 	if _staff.show_behind_parent != behind:
 		_staff.show_behind_parent = behind
 		_fists.show_behind_parent = behind
@@ -321,7 +422,11 @@ func _tell_hands(shade: ShaderMaterial) -> void:
 	shade.set_shader_parameter(&"opened", opened)
 	shade.set_shader_parameter(&"looks", looking)
 	shade.set_shader_parameter(&"lean", leaning)
-	shade.set_shader_parameter(&"hand_r", hand)
+	shade.set_shader_parameter(&"hand_r", hand.lerp(THROWN, _thrown))
+	shade.set_shader_parameter(&"grip_r", grip_r)
+	shade.set_shader_parameter(&"risen", risen)
+	shade.set_shader_parameter(&"black", black)
+	shade.set_shader_parameter(&"bursts", bursting)
 	shade.set_shader_parameter(&"hand_l", other)
 	shade.set_shader_parameter(&"grip_l", grip)
 	shade.set_shader_parameter(&"drape", drape)

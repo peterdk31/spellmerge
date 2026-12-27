@@ -694,3 +694,19 @@ func test_the_shadow_follows_the_body_as_drawn() -> void:
 	var shadows: BodyShadowsScript = _shadows()
 	_shade_frames(shadows, _rows([]), 1)
 	check_equal(shadows._last_feet[walker.id], (Vector2(105.0, 100.0) + Vector2(0.0, BodyShadowsScript.DROP)).round(), "halfway between the ticks, as the body is drawn")
+
+
+## A wizard whose double leaps in the run's farewell (`ending_leaps.gd`): its body stands on, unseen, and so must its shadow be.
+func test_a_body_put_away_for_its_double_has_none() -> void:
+	var walker: Actor = _walker(Vector2(100.0, 100.0))
+	var shadows: BodyShadowsScript = _shadows()
+	_shade_frames(shadows, _rows([]), 1)
+	var whole: float = shadows.multimesh.buffer[14]
+	shadows.away[walker.get_instance_id()] = true
+	_shade_frames(shadows, _rows([]), 2)
+	check(shadows.count == 1 and shadows.multimesh.buffer[14] < whole, "it shrinks away, never in one frame")
+	_shade_frames(shadows, _rows([]), 60)
+	check_equal(shadows.count, 0, "gone")
+	shadows.away.clear()
+	_shade_frames(shadows, _rows([]), 60)
+	check_equal(shadows.count, 1, "and back with the body")

@@ -1,19 +1,15 @@
-extends Node2D
+extends "res://gameplay/feel/ending/ending_place.gd"
 ## The ending as it is seen in his room (docs/milestones/wizards-castle.md, "The ending"): the shadow, then the hand that
 ## feels over the carpet, pats the Favourite, takes one of the party between finger and thumb and lifts them out of the
 ## picture; and the hand again, that holds the Favourite over the hole and lets go. All of it is a function of the
 ## ending's seconds (`EndingClock`), its places read off the room as it stands. Everything here is drawn only: the body he
 ## takes stands where it stood, unseen, while its double (`staff_double.gd`) goes up.
 
-const ActorsScript := preload("res://core/actors/actors.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const DoubleScript := preload("res://gameplay/feel/ending/staff_double.gd")
 const FallenScript := preload("res://gameplay/feel/ending/fallen_favourite.gd")
 const DeskScript := preload("res://gameplay/feel/ending/desk_wizard.gd")
 
-const VIEW_ONLY: bool = true
-
-const SEATS: int = 4
 ## What he goes off into as the shadow comes.
 const DUSK := Color(0.12, 0.09, 0.18)
 ## Where his fingers feel first and next, from the one he is after (world units).
@@ -28,15 +24,8 @@ const HELD_Z: int = HandScript.Z - 1
 const TAKEN: float = 2.0
 const LETS_GO: float = 2.7
 const FALLS: float = 900.0
-## The hole's mouth from the middle of its front lip (world units), and how high over it finger and thumb come to rest.
-const MOUTH: Vector2 = Vector2(53.0, 27.0)
+## How high over the hole finger and thumb come to rest.
 const OVER_HOLE: float = 196.0
-
-## The hole he drops things down (the world's pixels).
-var hole: Vector2 = Vector2.ZERO
-## Where the camera is asked to look, and how much of the world it shows (0 wide: it is not asked).
-var looks_at: Vector2 = Vector2.ZERO
-var sees: Vector2 = Vector2.ZERO
 
 var hand: HandScript = HandScript.new()
 var fallen: FallenScript = null
@@ -50,9 +39,6 @@ var _seat: int = -1
 var _body: Actor = null
 var _grip: Vector2 = Vector2.ZERO
 var _away: bool = false
-## Each seat's body last looked at (its instance) and its looks.
-var _looked: PackedInt64Array = PackedInt64Array([0, 0, 0, 0])
-var _looks: Array[Array] = [[], [], [], []]
 var _column: float = 0.0
 ## Himself at his desk (null: none, or not looked for yet).
 var _at_desk: Sprite2D = null
@@ -109,13 +95,7 @@ func clear(table: ActorsScript) -> void:
 	_body = null
 	if is_instance_valid(_at_desk):
 		_at_desk.modulate = Color.WHITE
-	for seat in SEATS:
-		var body: Actor = body_of(table, seat)
-		if body == null:
-			continue
-		for child in body.get_children():
-			if child is Face:
-				(child as Face).held_look = Vector2.ZERO
+	rest_eyes(table)
 
 
 ## He turns to `clock.seat`: its body, and his way from now on.
@@ -284,13 +264,7 @@ func _step_drop(clock: EndingClock, delta: float) -> void:
 
 ## The hole's mouth: what is past its front lip is not seen.
 func _open_mouth() -> void:
-	var line := PackedVector2Array([Vector2(-900.0, -1200.0), Vector2(900.0, -1200.0), Vector2(900.0, 0.0)])
-	for i in 13:
-		var turn: float = PI * float(i) / 12.0
-		line.append(Vector2(cos(turn), sin(turn)) * MOUTH)
-	line.append(Vector2(-900.0, 0.0))
-	_mouth.polygon = line
-	_mouth.global_position = hole + Vector2(0.0, 8.0)
+	lay_mouth(_mouth)
 	fallen.reparent(_mouth, true)
 	fallen.z_index = 0
 
@@ -312,19 +286,15 @@ func _step_party(clock: EndingClock, table: ActorsScript, delta: float) -> void:
 		var body: Actor = body_of(table, seat)
 		if body == null:
 			continue
-		var sprite := body.get_node_or_null(^"Sprite") as Node2D
-		var from: Vector2 = sprite.global_position if sprite != null else BodyView.drawn_of(body)
 		var to: Vector2 = hand.wrist() + HandScript.PALM
 		if clock.beat() == EndingBeats.SHADOW:
-			to = from + Vector2(0.0, -100.0)
+			to = eyes_of(body) + Vector2(0.0, -100.0)
 		elif clock.since(EndingBeats.DROPS) > 0.0 and fallen != null:
 			to = fallen.face_at()
-		for look: ActorLook in _looks_of(seat, body):
-			if look is Face:
-				(look as Face).held_look = (to - from).normalized()
-				if clock.beat() < EndingBeats.TAKES:
-					(look as Face).show_mood(Face.Mood.WORRIED if clock.beat() == EndingBeats.FEELS else Face.Mood.RAISED, 0.2)
-			look.step(delta)
+		var mood: int = -1
+		if clock.beat() < EndingBeats.TAKES:
+			mood = Face.Mood.WORRIED if clock.beat() == EndingBeats.FEELS else Face.Mood.RAISED
+		watch(seat, body, to, mood, delta)
 
 
 ## There is one of him: while his hand is in the room nobody sits at the desk. The shadow takes him off his stool.
@@ -338,33 +308,14 @@ func _step_desk(clock: EndingClock, table: ActorsScript) -> void:
 	_at_desk.modulate.a = 1.0 - clock.eased(EndingBeats.SHADOW, 0.4, 1.3)
 
 
-## The looks of seat `seat`'s `body`, listed once a body.
-func _looks_of(seat: int, body: Actor) -> Array:
-	if _looked[seat] != body.get_instance_id():
-		_looked[seat] = body.get_instance_id()
-		_looks[seat].clear()
-		for child in body.get_children():
-			if child is ActorLook:
-				_looks[seat].append(child as ActorLook)
-	return _looks[seat]
-
-
-## The wizard of seat `seat` (null: none).
-static func body_of(table: ActorsScript, seat: int) -> Actor:
-	if table == null or seat < 0:
-		return null
-	var id: int = table.view.home_of_seat(seat)
-	return table.view.node_of(id) as Actor if id != ActorsScript.NONE else null
-
-
 ## The body he took is drawn, or not: its canvas item alone, never the node, which the game reads.
 func _show_body(on: bool) -> void:
 	var away: bool = not on
 	if _away == away:
 		return
 	_away = away
-	if _body != null and is_instance_valid(_body):
-		RenderingServer.canvas_item_set_visible(_body.get_canvas_item(), on and _body.visible)
+	if is_instance_valid(_body):
+		show_body(_body, on)
 
 
 ## Where the camera is asked to be.

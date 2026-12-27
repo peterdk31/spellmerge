@@ -660,8 +660,8 @@ func step(delta: float) -> void:
 		if fallen_boss.step(TickScript.rate):
 			ending.fell_at = fallen_boss.at
 			_end_world(0)
-	if mode == MODE_RUN and state == State.RUNNING and _step_last_foe():
-		return
+	if mode == MODE_RUN and state == State.RUNNING:
+		_step_last_foe()
 	var ended: bool = mode == MODE_RUN and state == State.RUNNING and _step_biome(delta)
 	# Every far move asked its seats' views dark in the biome's step: they darken, or lighten
 	# (`MoveFade`), in any state, so a view never stays dark while the run is not running.
@@ -1267,8 +1267,9 @@ func _step_ending(_delta: float) -> void:
 			var wizard := get_wizard(seat) as Actor
 			if wizard != null:
 				wizard.stand_off_holes()
-		# From here nobody can reach what lies there: the outcome is decided.
-		events.run_outcome_decided.emit(true)
+		if not ending.farewell:
+			# From here nobody can reach what lies there: the outcome is decided. (The wizard's own fall decided it already.)
+			events.run_outcome_decided.emit(true)
 	if over:
 		_end_ending()
 
@@ -4469,18 +4470,19 @@ func _open_ending(room: int) -> void:
 	ending.open_with(_wizard_bits())
 
 
-## The boss that meets the party where the last one fell, a tick on. True when the run ended with its fall.
-func _step_last_foe() -> bool:
+## The boss that meets the party where the last one fell, a tick on.
+func _step_last_foe() -> void:
 	match last_foe.step(TickScript.rate):
 		LastFoe.Stage.COMES:
 			_stand_last_foe()
 		LastFoe.Stage.FELL:
-			_depart_for_hub(true)
-			return true
+			if not departure.is_under_way() and not ending.opened:
+				# He is dead: the party goes down the hole by itself, and home (`EndingHold`, the farewell).
+				events.run_best_asked.emit()
+				ending.open_with(_wizard_bits(), true, TickScript.rate)
 	if last_foe.stage == LastFoe.Stage.FIGHTS and _restart_left < 0.0 and _can_be_lost() and _all_down():
 		# Whoever was last went down as he came in, when nobody could lose.
 		_restart_left = restart_delay()
-	return false
 
 
 ## It stands where the one before it fell, and everybody is on their feet at full health.

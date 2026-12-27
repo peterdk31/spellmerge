@@ -202,9 +202,11 @@ func test_after_a_win_only_his_fall_wins() -> void:
 	_until(func() -> bool: return flow.last_foe.is_beaten(), 600)
 	check_equal(decided, [true] as Array[bool], "won as he falls")
 	check_equal(_downs(FOE), 1, "and counted")
+	_until(func() -> bool: return flow.ending.opened, 1500)
+	check(flow.ending.farewell, "the farewell, not the ending that picks one of them up")
+	events.apply_command(&"ending_skip_requested", [0])
 	_until(func() -> bool: return not ended.is_empty(), 1500)
 	check_equal(ended, [true] as Array[bool], "the party goes home, won")
-	check(not flow.ending.opened, "without the other ending")
 
 
 func test_all_down_as_the_favourite_falls_meets_him_and_may_lose_to_him() -> void:

@@ -12,6 +12,8 @@ const SoundsScript := preload("res://gameplay/feel/ending/ending_sounds.gd")
 const HandScript := preload("res://gameplay/feel/ending/wizard_hand.gd")
 const ArtScript := preload("res://gameplay/feel/ending/ending_art.gd")
 const RegistryScript := preload("res://core/registry/registry.gd")
+const LeapsScript := preload("res://gameplay/feel/ending/ending_leaps.gd")
+const StageScript := preload("res://gameplay/feel/ending/ending_stage.gd")
 const DT: float = 1.0 / 30.0
 const PICTURE := Rect2(0.0, 0.0, 640.0, 360.0)
 
@@ -28,7 +30,7 @@ func before_each() -> void:
 
 
 func _open_at(beat: int, into: float) -> void:
-	bus.ending_opened.emit(0, Vector2(500.0, 340.0), int((EndingBeats.start_of(beat) + into) * 60.0), false)
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), int((EndingBeats.start_of(beat) + into) * 60.0), false, false)
 	show.step(DT, null, Rect2(0.0, 0.0, 640.0, 360.0))
 
 
@@ -46,8 +48,123 @@ func test_every_beat_draws_for_a_late_joiner() -> void:
 		check(show.markers_shown(), "beat %d: the marks are back" % beat)
 
 
+func _farewell_at(beat: int, into: float, table: Actors = null) -> void:
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), int((EndingBeats.start_of(beat) + into) * 60.0), false, true)
+	show.step(DT, table, PICTURE)
+
+
+func test_the_farewell_draws_for_a_late_joiner_with_nobody_s_hand() -> void:
+	for beat in range(EndingBeats.FAREWELL, EndingBeats.SECONDS.size()):
+		_farewell_at(beat, 0.5)
+		check(show.is_showing() and show.is_staged(), "beat %d shows" % beat)
+		check(show.view().has_area(), "beat %d asks for its picture" % beat)
+		check(show.room == null and show.leaps != null, "beat %d: no hand in the room" % beat)
+		check(show.stage._fallen == null and not show.stage._near.visible, "beat %d: nobody falls after them, nothing is held near" % beat)
+		check_equal(show.art._which, ArtScript.SHAFT, "beat %d: three pictures are loaded, not twelve" % beat)
+		bus.ending_closed.emit()
+		for i in 120:
+			show.step(DT, null, PICTURE)
+		check(not show.is_showing() and show.leaps == null and not show._worn, "beat %d: put away" % beat)
+
+
+func test_the_party_leaps_one_after_another_and_is_whole_again() -> void:
+	var world := preload("res://tests/gameplay/actor/actor_fixture.gd").new(root)
+	var bodies: Array[Actor] = []
+	for seat in 2:
+		var body: Actor = world.actor(Vector2(300.0 + 200.0 * seat, 300.0), [])
+		world.table.set_home(body.id, seat)
+		bodies.append(body)
+	_farewell_at(EndingBeats.FAREWELL, 0.0, world.table)
+	check_equal(show.leaps.order, PackedInt32Array([1, 0]), "both go, the one that did the most last")
+	var was: Array[Vector2] = [Vector2.INF, Vector2.INF]
+	var worst: float = 0.0
+	var seen: Array[bool] = [false, false]
+	for i in ceili(EndingBeats.SECONDS[EndingBeats.FAREWELL] / DT) - 1:
+		show.step(DT, world.table, PICTURE)
+		for at in 2:
+			var double: Node2D = show.leaps._doubles[at]
+			if not double.visible:
+				was[at] = Vector2.INF
+				continue
+			if was[at].is_finite():
+				worst = maxf(worst, was[at].distance_to(double.global_position))
+			elif not seen[at]:
+				check(double.global_position.distance_to(show.leaps._from[at]) < 8.0, "%d sets off where it stood" % at)
+			was[at] = double.global_position
+			seen[at] = true
+	check_equal(seen, [true, true] as Array[bool], "both were seen to go")
+	check(worst < 40.0, "with no jump: at most %.1f px in a frame" % worst)
+	check(not show.leaps._doubles[0].visible and not show.leaps._doubles[1].visible, "and are gone before the dark closes")
+	check_equal(show.away.size(), 2, "with no shadow left where they stood")
+	check(bodies[0].place() == Vector2(300.0, 300.0), "no body is moved")
+	show.leaps.clear(world.table)
+	check(show.leaps.order.is_empty() and show.away.is_empty(), "put away")
+	world.free_all()
+
+
+## Its place under the mouth is another parent's: its eyes trail by how it moves, never by that (2026-12-27).
+func test_a_leaper_s_eyes_do_not_jump_at_the_lip() -> void:
+	var world := preload("res://tests/gameplay/actor/actor_fixture.gd").new(root)
+	var body: Actor = world.actor(Vector2(300.0, 300.0), [])
+	world.table.set_home(body.id, 0)
+	_farewell_at(EndingBeats.FAREWELL, 0.0, world.table)
+	var double: Node2D = show.leaps._doubles[0]
+	var was: Vector2 = Vector2.INF
+	var worst: float = INF
+	for i in 60:
+		var over: bool = double.get_parent() != show.leaps._mouth
+		show.step(DT, world.table, PICTURE)
+		var eyes: Vector2 = double._eyes.position
+		if over and double.get_parent() == show.leaps._mouth:
+			worst = was.distance_to(eyes)
+		was = eyes
+	check(worst < 2.5, "%.1f px in the frame it goes past the lip" % worst)
+	world.free_all()
+
+
+func test_one_that_leaves_before_its_leap_is_not_seen_to_leap() -> void:
+	var world := preload("res://tests/gameplay/actor/actor_fixture.gd").new(root)
+	for seat in 2:
+		var body: Actor = world.actor(Vector2(300.0 + 200.0 * seat, 300.0), [])
+		world.table.set_home(body.id, seat)
+	_farewell_at(EndingBeats.FAREWELL, 0.0, world.table)
+	world.table.set_home(world.actors[1].id, -1)
+	for i in 60:
+		show.step(DT, world.table, PICTURE)
+	check(show.leaps._doubles[0] == null, "it is gone with its body")
+	check(show.leaps._doubles[1] != null, "the other goes")
+	show.leaps.clear(world.table)
+	world.free_all()
+
+
+## The credits stand on the left: four falling beside them never cross a word.
+func test_nobody_falls_over_the_credits() -> void:
+	const WordsScript := preload("res://hud/panels/ending/ending_words.gd")
+	# A staff's reach from its grip, on the picture of 1280.
+	const REACH: float = 56.0
+	_farewell_at(EndingBeats.CREDITS, 0.0)
+	show.stage.cast(PackedInt32Array([0, 1, 2, 3]), PackedInt32Array([0, 1, 2, 3]), [null, null, null, null] as Array[Actor])
+	var text: float = (WordsScript.COLUMN_X + WordsScript.COLUMN_WIDE * 0.5) * 2.0
+	var least: float = INF
+	var most: float = 0.0
+	# Until the last page has gone.
+	for i in roundi((WordsScript.PAGE_TO[-1] + WordsScript.FADES) / DT):
+		show.stage._step_party(float(i) * DT, float(i) * DT - EndingBeats.SECONDS[EndingBeats.CREDITS], DT)
+		for comer: Node2D in show.stage._comers:
+			least = minf(least, comer.position.x)
+			most = maxf(most, comer.position.x)
+	check(least - REACH > text, "the nearest at %.0f, the words end at %.0f" % [least, text])
+	check(most < 900.0, "nor into the wall: %.0f" % most)
+
+
+func test_four_are_down_the_hole_before_the_dark_closes() -> void:
+	var last: float = LeapsScript.leaps_at(3, 4) + LeapsScript.LEAP_MOST + LeapsScript.FALLS_FOR
+	check(last < EndingBeats.SECONDS[EndingBeats.FAREWELL] - 0.6, "the last is gone at %.1f s" % last)
+	check(StageScript.lands_at(3) < EndingBeats.SECONDS[EndingBeats.BOTTOM] - 1.0, "and at the bottom before it is over")
+
+
 func test_nothing_on_his_way_jumps() -> void:
-	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true, false)
 	var was: Vector3 = Vector3.INF
 	var frame_was: int = -1
 	var worst: float = 0.0
@@ -114,7 +231,7 @@ func test_the_main_menu_has_no_lid_over_it() -> void:
 func test_who_leaves_is_not_who_comes_down_last() -> void:
 	_open_at(EndingBeats.FEELS, 1.0)
 	check_equal(Array(show.stage._coming), [0], "the one he is after comes down last")
-	bus.ending_opened.emit(2, Vector2(500.0, 340.0), int((EndingBeats.start_of(EndingBeats.FEELS) + 1.1) * 60.0), false)
+	bus.ending_opened.emit(2, Vector2(500.0, 340.0), int((EndingBeats.start_of(EndingBeats.FEELS) + 1.1) * 60.0), false, false)
 	show.step(DT, null, Rect2())
 	check_equal(Array(show.stage._coming), [2], "that one left: now the next")
 
@@ -122,7 +239,7 @@ func test_who_leaves_is_not_who_comes_down_last() -> void:
 func test_there_is_one_of_him() -> void:
 	var desk: PropBase = load("res://content/props/wizards_desk/wizards_desk.tres") as PropBase
 	check(desk.looks[0].layers.any(func(layer: PropLayer) -> bool: return layer.texture == DeskScript.AT_DESK), "he sits at the desk as a layer of its own")
-	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true, false)
 	show.step(DT, null, Rect2())
 	var him := own(Sprite2D.new()) as Sprite2D
 	show.room._at_desk = him
@@ -200,7 +317,7 @@ func test_no_picture_of_it_loads_where_another_boss_comes_instead() -> void:
 
 
 func test_its_pictures_are_on_from_the_shadow_and_gone_after() -> void:
-	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true)
+	bus.ending_opened.emit(0, Vector2(500.0, 340.0), 0, true, false)
 	show.step(DT, null, PICTURE)
 	check(not show._worn, "while it falls there is time to load them")
 	_open_at(EndingBeats.SHADOW, 0.0)

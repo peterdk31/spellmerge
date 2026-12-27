@@ -15,7 +15,8 @@ extends SceneTree
 ## well in size"): the crack tree the quake and the crack mark draw, at a plain hammer's size and four
 ## Bigger's, its lines one or two art pixels across at both and more of them the bigger it is, and the
 ## quake's the same pixels as the mark's it leaves. The text too (`_check_text`): a known line in
-## each of the two fonts, at every size they are drawn at, pixel for pixel what the glyph sheet's cells hold. Needs a
+## each of the two fonts, at every size they are drawn at, pixel for pixel what the glyph sheet's cells hold. And the
+## rooms' long shades on a body, a prop and their eyes with no spell's light on (`_check_shades`). Needs a
 ## display (a headless run compiles nothing):
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-method mobile --script res://tests/smoke/renderer_shaders.gd -- --expect=mobile
@@ -65,6 +66,16 @@ const BEAM_STEP_SLACK: int = 2
 ## The shared pages' marks (`_check_page_marks`).
 const PAGE_PROBE: Shader = preload("res://tests/smoke/page_lit_probe.gdshader")
 const LitBodiesScript := preload("res://gameplay/feel/lit_bodies.gd")
+## The rooms' long shades on what stands in them (`_check_shades`): one shade of the test's own over the whole picture, no
+## spell's light on, on a grey sprite in each of the bodies' paints. With SHADE_DARK of the dark at SHADE_COLOUR, what is
+## left of the grey is worked out as body_shade.gdshaderinc says, to SHADE_SLACK.
+const RowsScript := preload("res://gameplay/feel/shade_rows.gd")
+const ShadeFieldScript := preload("res://gameplay/feel/shade_field.gd")
+const SHADE_GREY: float = 0.4
+const SHADE_COLOUR := Color(0.2, 0.3, 0.4)
+const SHADE_TAKES: float = 0.9
+const SHADE_SLACK: float = 0.02
+const SHADE_BODY: int = 5
 ## The cracks (`_check_cracks`): the crack tree alone (crack_probe.gdshader, an art pixel a pixel), at
 ## the reaches (world px) a Hammer's quake and the crack mark it leaves have (3.2 its size, in whole
 ## zoom steps of 8) at a plain hammer's size (6), two Bigger's (14) and four Bigger's (36), with the
@@ -105,6 +116,7 @@ func _initialize() -> void:
 	await _check_beams(failed, method)
 	await _check_cracks(failed, method)
 	await _check_page_marks(failed, method)
+	await _check_shades(failed, method)
 	await _check_text(failed, method, "the game's font", PixelFont.font(), PixelFont.SHEET, PixelFont.METRICS.data, int(PixelFont.METRICS.data["detail"]))
 	await _check_text(failed, method, "the thin font", ThinFont.font(), ThinFont.SHEET, ThinFont.METRICS.data, 1)
 	var feel_node: Node = root.get_node_or_null("Feel")
@@ -303,6 +315,84 @@ func _check_page_marks(failed: Array[String], method: String) -> void:
 				failed.append("a region at %d marked %d is read as %d with %s" % [places[n], lit, read, method])
 	print("RENDERER SHADERS: the shared pages' marks")
 	view.queue_free()
+
+
+## A room's low light darkens a prop, a creature and one that carries its number with no spell's light on, by as much as it
+## says; eyes on a shared page keep their colour, and with the shades off so does everything (see SHADE_GREY).
+func _check_shades(failed: Array[String], method: String) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(160, 64)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var grey: Image = Image.create_empty(TexturePage.SHARED_SIDE, 64, false, Image.FORMAT_RGBA8)
+	grey.fill(Color(SHADE_GREY, SHADE_GREY, SHADE_GREY))
+	var page := ImageTexture.create_from_image(grey)
+	# Its name, its shader, `body`, how its page says it is lit, and whether the shade is to lie on it.
+	var cases: Array[Array] = [
+		["a prop", LitBodiesScript.SHADER, 0.0, TexturePage.Lit.THING, true],
+		["a creature", LitBodiesScript.SHADER, 1.0, TexturePage.Lit.THING, true],
+		["a creature with its number", LitBodiesScript.NUMBERED_SHADER, 0.0, TexturePage.Lit.THING, true],
+	]
+	if LitBodiesScript.can_read_pages():
+		cases.append(["a thing on a shared page", LitBodiesScript.SHADER, -1.0, TexturePage.Lit.THING, true])
+		cases.append(["a creature on a shared page", LitBodiesScript.SHADER, -1.0, TexturePage.Lit.CREATURE, true])
+		cases.append(["eyes on a shared page", LitBodiesScript.SHADER, -1.0, TexturePage.Lit.OWN_COLOURS, false])
+		cases.append(["eyes with their body's number", LitBodiesScript.NUMBERED_SHADER, 0.0, TexturePage.Lit.OWN_COLOURS, false])
+	for n in cases.size():
+		var region := AtlasTexture.new()
+		region.atlas = page
+		region.region = Rect2(16.0 + int(cases[n][3]) * TexturePage.MARK, 8.0, 16.0, 16.0)
+		var paint := ShaderMaterial.new()
+		paint.shader = cases[n][1]
+		if paint.shader == LitBodiesScript.SHADER:
+			paint.set_shader_parameter(&"body", cases[n][2])
+		var sprite := Sprite2D.new()
+		sprite.centered = false
+		sprite.texture = region
+		sprite.material = paint
+		sprite.position = Vector2(4.0 + n * 20.0, 30.0)
+		view.add_child(sprite)
+		if paint.shader == LitBodiesScript.NUMBERED_SHADER:
+			RenderingServer.canvas_item_set_instance_shader_parameter(sprite.get_canvas_item(), &"shade_body", SHADE_BODY)
+	_hand_a_shade()
+	for on: float in [2.0, 0.0]:
+		RenderingServer.global_shader_parameter_set(ShadeFieldScript.ON, on)
+		for frame in 3:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var drawn: Image = view.get_texture().get_image()
+		for n in cases.size():
+			var got: Color = drawn.get_pixel(12 + n * 20, 38)
+			var left: Color = Color.WHITE
+			if on > 1.0 and bool(cases[n][4]):
+				left = Color.WHITE.lerp(Color(SHADE_COLOUR.r * 1.5, SHADE_COLOUR.g * 1.5, SHADE_COLOUR.b * 1.5), SHADE_TAKES)
+			var want: Color = Color(SHADE_GREY * left.r, SHADE_GREY * left.g, SHADE_GREY * left.b)
+			if maxf(absf(got.r - want.r), maxf(absf(got.g - want.g), absf(got.b - want.b))) > SHADE_SLACK:
+				failed.append("%s is drawn %s, not %s, with the rooms' shades at %.0f and no spell's light with %s" % [cases[n][0], got, want, on, method])
+	print("RENDERER SHADERS: the rooms' shades on %d paints with no spell's light" % cases.size())
+	for named: StringName in [&"room_shade_rows", &"room_shade_cells"]:
+		RenderingServer.global_shader_parameter_set(named, null)
+	view.queue_free()
+
+
+## One shade in every square of the world: a thing's side 1000 px across at y 0, its light 1000 px behind it, so it lies
+## 200 px down the picture, 100 px high. The body SHADE_BODY stands in the middle of it.
+func _hand_a_shade() -> void:
+	var rows: Image = Image.create_empty(ShadeFieldScript.ACROSS * RowsScript.WIDE / 4, ShadeFieldScript.STANDS + 1, false, Image.FORMAT_RGBAF)
+	rows.set_pixel(SHADE_BODY, 0, Color(80.0, 46.0, 80.0, 32.0))
+	rows.set_pixel(0, 1, Color(1.0, 0.0, 0.0, 0.0))
+	rows.set_pixel(1, 1, Color(SHADE_BODY, 0.0, 0.0, 0.0))
+	# As room_shade.gdshaderinc's `shade_row_at` reads a box, then its colour and its ground.
+	var texels: Array[Color] = [
+		Color(-500.0, 0.0, 500.0, 0.0), Color(1.0, 0.0, -1.0, 0.0), Color(0.0, -1000.0, 200.0, 0.0), Color(1.0, 0.0, 0.0, 100.0),
+		Color(-9999.0, -9999.0, -9998.0, -9998.0), Color(SHADE_COLOUR, 1.0), Color(0.0, 0.0, 0.0, 0.0), Color(0.0, 0.0, 0.0, 1.0),
+	]
+	for k in texels.size():
+		rows.set_pixel(RowsScript.WIDE / 4 + k, ShadeFieldScript.STANDS, texels[k])
+	var cells: Image = Image.create_empty(ShadeFieldScript.CELLS_WIDE, RowsScript.CELLS_Y + ShadeFieldScript.DRAWN_ROWS, false, Image.FORMAT_RGBA8)
+	cells.fill_rect(Rect2i(0, 0, ShadeFieldScript.CELLS_WIDE, RowsScript.CELLS_Y), Color(1.0 / 255.0, 0.0, 0.0, 0.0))
+	RenderingServer.global_shader_parameter_set(&"room_shade_rows", ImageTexture.create_from_image(rows))
+	RenderingServer.global_shader_parameter_set(&"room_shade_cells", ImageTexture.create_from_image(cells))
 
 
 ## The crack tree `reach` art pixels round, with the crack mark's main cracks and roughness, drawn

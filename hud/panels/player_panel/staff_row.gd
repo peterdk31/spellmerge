@@ -45,6 +45,9 @@ extends Control
 ## spell (its card with two small signs: the sigil that copies and the spell's element) fades out over LOOK_FRAMES frames, the new plan is taken, and it fades in; the chip, the mana
 ## line, the shade and the sigils stay as they are. The delay runs on through it.
 ##
+## **A staff that nods off** (a plan whose staff has `StaffBase.nods_off`; the Favourite): through its recharge a sign of
+## three z's lies over the tile, fading in and out, and the shade that goes back over it is how long it still sleeps.
+##
 ## **Work only on change** (the HUD's performance pass of 2026-12-14, Audit B): a `set_timing` whose
 ## numbers are the last one's returns at once while the row is at rest (`_at_rest`: no rim or fizzle
 ## counting down, the strip on its target, the arrows and the sigils' glow at their ends), since its
@@ -93,6 +96,10 @@ const RIM_FRAMES: int = 7
 
 ## Frames a copied spell takes to fade out, and the next to fade in.
 const LOOK_FRAMES: int = 4
+## A sleeper's sign: its colour, the sides of its z's (left to right), and the seconds it fades in and out.
+const SLEEP: Color = Color("#d4d0e0")
+const SLEEP_SIDES: Array[float] = [3.0, 4.0, 6.0]
+const SLEEP_FADE: float = 0.3
 ## The side of a copied spell's small signs (half an icon, so its pixels are taken evenly): the sigil that copies at its card's upper left, its element at
 ## the lower right, each over the card's corner.
 const SIGN: float = 4.0
@@ -170,6 +177,8 @@ var style: Style = Style.BUTTON:
 
 ## The plan shown: its cards, and whether they are a copied spell's.
 var _cards: Array = []
+## Whether its staff nods off as it recharges.
+var _sleeps: bool = false
 var _is_copy: bool = false
 ## The plan that waits for the last one to fade out (`_waits`), with its icons.
 var _coming: Dictionary = {}
@@ -352,6 +361,8 @@ func _take_plan(plan: Dictionary, icons: Array[Texture2D], sigil_icons: Array[Te
 		_signs.append(IconAtlasScript.region_of(sign))
 	_cards = plan.get("cards", [])
 	_is_copy = plan.get("copied", false)
+	var base := plan.get("staff") as StaffBase
+	_sleeps = base != null and base.nods_off
 	_sigil_icons.clear()
 	for icon: Texture2D in sigil_icons:
 		_sigil_icons.append(IconAtlasScript.region_of(icon))
@@ -565,6 +576,13 @@ func is_winding() -> bool:
 ## The share of the delay still to run, 1 just after a cast and 0 when ready.
 func cooldown_fill() -> float:
 	return clampf(_left / _total, 0.0, 1.0) if _total > 0.0 else 0.0
+
+
+## How much a sleeper's sign shows (0: it is awake).
+func sleep_share() -> float:
+	if not _sleeps or not is_recharging():
+		return 0.0
+	return clampf(minf(_total - _left, _left) / SLEEP_FADE, 0.0, 1.0)
 
 
 func is_recharging() -> bool:
@@ -916,10 +934,31 @@ func _draw_shade_onto(target: CanvasItem, at: Vector2) -> void:
 		target.draw_rect(Rect2(shade.position + at, shade.size), SHADE)
 		target.draw_rect(Rect2(edge.position + at, edge.size), edge_color)
 		_drawn_shade = shade
+	_draw_sleep(target, tile)
 	if _fizzle_frames > 0:
 		HudArt.cut_ring(target, tile, SHORT)
 	elif _rim_frames > 0:
 		HudArt.cut_ring(target, tile, RIM)
+
+
+## A sleeper's z's over its tile, each bigger and higher than the last, rising an art pixel as it breathes.
+func _draw_sleep(target: CanvasItem, tile: Rect2) -> void:
+	var share: float = sleep_share()
+	if share <= 0.0:
+		return
+	var a: float = HudArt.A
+	var x: float = tile.get_center().x - 8.0
+	for n in SLEEP_SIDES.size():
+		var side: float = SLEEP_SIDES[n]
+		var y: float = tile.position.y + 13.0 - n * 3.5 + roundf(sin(_left * 5.0 + n) * 1.0) * a
+		for edge in 2:
+			var colour := Color(SLEEP if edge == 1 else HudArt.OUTLINE, share)
+			var grow: float = 0.0 if edge == 1 else a
+			target.draw_rect(Rect2(x, y, side, a * 2.0).grow(grow), colour)
+			target.draw_rect(Rect2(x, y + side - a * 2.0, side, a * 2.0).grow(grow), colour)
+			for step in int((side - 2.0) / a):
+				target.draw_rect(Rect2(x + side - a * 2.0 - step * a, y + a * 2.0 + step * a, a * 2.0, a).grow(grow), colour)
+		x += side + 1.5
 
 
 ## The shade in the tile's coordinates (empty for none): `BUTTON` over the whole tile, falling from its
@@ -994,6 +1033,9 @@ func _cover_looks() -> int:
 	var shade: Rect2 = _shade_rect()
 	var dim: bool = style == Style.NEXT_CAST and _left > 0.0
 	var looks: int = (int(shade.position.x) & 0x7f) | (int(shade.position.y) & 0x7f) << 7 | (int(shade.size.x) & 0x7f) << 14 | (int(shade.size.y) & 0x7f) << 21
+	# A sleeper's sign fades and breathes: thirty pictures a second.
+	if sleep_share() > 0.0:
+		looks |= (int(_left * 30.0) & 0x3ff) << 40
 	return looks | (int(_held_share() * LOOK_FRAMES) << 34) | (int(style == Style.BUTTON) << 28) | (int(is_winding()) << 29) | (int(is_recharging()) << 30) | (int(_fizzle_frames > 0) << 31) | (int(_rim_frames > 0) << 32) | (int(dim) << 33)
 
 

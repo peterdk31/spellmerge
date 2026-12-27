@@ -14,6 +14,14 @@ const RESISTED: Array[StringName] = [&"burn", &"chill", &"gust", &"hex", &"stati
 ## × the damage of the body's spell hits and what follows from them: heavy's slam, a burn its hit
 ## puts on. Not its contact damage (its own number) nor its heals.
 @export_range(0.0, 10.0, 0.05, "or_greater") var power: float = 1.0
+## The most one of its casts takes from one body, in points of health, however many of its shots hit (0: no limit):
+## counted by its staff, over `HarmCaps.CAST_SECONDS` from the first hit (gameplay/combat).
+@export_range(0.0, 1000.0, 1.0, "or_greater") var cast_at_most: float = 0.0
+## The most that shots it turned back (`deflect`) take from one body, and what they set alight, over
+## `HarmCaps.RETURNED_SECONDS` from the first hit (0: no limit).
+@export_range(0.0, 1000.0, 1.0, "or_greater") var returned_at_most: float = 0.0
+## What it casts itself does it no harm: nobody can lead it onto its own runes.
+@export var spares_itself: bool = false
 ## A shove on the body (a spell's knockback, a pull) is divided by it. Above 0.
 @export_range(0.05, 20.0, 0.05, "or_greater") var mass: float = 1.0
 ## × the size of the body's spells (a shot's radius, a pulse's ring, a blast, a swing's arc, a pool): the
@@ -56,6 +64,8 @@ func problems() -> PackedStringArray:
 	var out := PackedStringArray()
 	if not (power >= 0.0):
 		out.append("power is below 0: set it to 0 or more (1 leaves the hits as they are)")
+	if not (cast_at_most >= 0.0) or not (returned_at_most >= 0.0):
+		out.append("cast_at_most or returned_at_most is below 0: points of health, or 0 for no limit")
 	if not (mass > 0.0):
 		out.append("mass is 0 or less: set it above 0 (1 leaves shoves as they are)")
 	if not (spell_scale > 0.0):

@@ -1,0 +1,87 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "combat",
+ "seconds": 0.5,
+ "variants": 4,
+ "vary": {
+  "pitch": 0.08,
+  "time": 0.09,
+  "seed": 5103
+ },
+ "layers": [
+  {
+   "name": "one",
+   "source": "throat",
+   "pitch": {
+    "from": 150,
+    "to": 138
+   },
+   "size": 0.95,
+   "rough": 0.22,
+   "gape": 0.45,
+   "length": 0.17,
+   "start": 0,
+   "gain": 0
+  },
+  {
+   "name": "two",
+   "source": "throat",
+   "pitch": {
+    "from": 142,
+    "to": 118
+   },
+   "size": 0.95,
+   "rough": 0.22,
+   "gape": 0.5,
+   "length": 0.2,
+   "start": 0.18,
+   "gain": -3
+  },
+  {
+   "name": "lips",
+   "source": "knocks",
+   "pitch": 260,
+   "snaps": [
+    [
+     0,
+     0.6
+    ],
+    [
+     0.18,
+     0.4
+    ]
+   ],
+   "ring": 0.03,
+   "edge": -4,
+   "gain": -7
+  },
+  {
+   "name": "crack0",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 8000
+   },
+   "last": 0.003,
+   "start": 0,
+   "gain": -6
+  }
+ ],
+ "room": {
+  "kind": "close",
+  "seconds": 0.2,
+  "mix": -16
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 110
+   }
+  ],
+  "limit": 12
+ },
+ "gain": -8,
+ "notes": "The Honey Dipper says a line: two slow low syllables with a sticky mouth."
+}

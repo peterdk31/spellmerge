@@ -246,6 +246,7 @@ func _on_run_begun(run_id: StringName, players: int) -> void:
 	if played.ending == WorldRules.ENDING_OWN:
 		made.last_ending = played.ending
 	made.bosses_fall = played.bosses_fall
+	made.last_foe = played.last_foe
 	map = made
 	_watch_unlock(played, content, sim.unlocks)
 	tally.begin(sim.run_seed, run_id, made.style, sim.tick)

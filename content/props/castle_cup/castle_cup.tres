@@ -20,6 +20,7 @@ layers = Array[ExtResource("layer")]([SubResource("body")])
 script = ExtResource("base")
 id = &"castle_cup"
 display_name = "His cup"
+role = &"lodging"
 scene = ExtResource("scene")
 max_health = 100.0
 invincible = true

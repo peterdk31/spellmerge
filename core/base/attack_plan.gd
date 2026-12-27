@@ -55,6 +55,13 @@ extends Resource
 ## shines, and is over as its cap is back on. It casts nothing meanwhile, so it has no staffs.
 @export var snuffs: LightSnuff = null
 
+## Once it is over the body turns to the next player, by seat, and stays on that one until an attack that says so again
+## (a profile with a fixed order, `AIProfile.attack_order`): each has a set of its blows, always in the same turn.
+@export var turns_on: bool = false
+## Its body plants its staff on the floor for it, and every cast leaves from there along one line (`StaffPlant`; null:
+## from its hand, at its target): a pattern that is the same each time it is made.
+@export var plants: StaffPlant = null
+
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
 ## the adds' own list (`EnemyAdds.staffs`). Each casts straight out from the body, or at a player who
@@ -160,6 +167,11 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 			found.append("snuffs: %s" % line)
 		if not staffs.is_empty() or by_circle or at_rest or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or digs != null or burrows != null or lies != null or opening != null:
 			found.append("it puts a light out (snuffs), and nothing else.")
+	if plants != null:
+		for line: String in plants.problems():
+			found.append("plants: %s" % line)
+		if follows or each_another or by_circle or hooks != null or lies != null or burrows != null or shuts > 0.0 or on_wave > 0.0:
+			found.append("its staff is planted (plants), so it is aimed at nobody and stays where it is.")
 	if lights_most >= 0 and lights_least > lights_most:
 		found.append("lights_least %d is over lights_most %d." % [lights_least, lights_most])
 	if by_circle and alone:
@@ -195,6 +207,12 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 	if not (weight > 0.0) or not is_finite(weight) or not (absf(far_lean) <= 1.0):
 		found.append("weight %s (above 0), far_lean %s (-1 to 1)." % [weight, far_lean])
 	return found
+
+
+## Whether it may be made only when something else than its body and its target allows it, so it cannot have a place in
+## a fixed order (`AIProfile.attack_order`).
+func is_drawn_by_state() -> bool:
+	return by_circle or alone or takes_turn or covers or shuts > 0.0 or on_wave > 0.0 or burrows != null or lies != null or snuffs != null or digs != null or instead_of >= 0 or urgent or every > 0.0 or charge_least > 0 or charge_most >= 0 or lights_least > 0 or lights_most >= 0
 
 
 ## Whether each of its staffs casts one time at most.

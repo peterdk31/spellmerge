@@ -65,7 +65,7 @@ func test_without_the_deed_it_never_lies() -> void:
 
 
 func test_the_first_chest_after_the_deed_holds_it_whatever_the_chest() -> void:
-	for table: StringName in [&"boss", &"room"] as Array[StringName]:
+	for table: StringName in [&"boss", &"treasure"] as Array[StringName]:
 		for seed in 6:
 			_start(seed, true, false)
 			var offer: RewardOffer = _chest(1, table)
@@ -115,13 +115,14 @@ func _tiers(offer: RewardOffer) -> PackedInt32Array:
 func test_taken_it_is_the_staff_of_its_file() -> void:
 	_start(3, true, false)
 	var offer: RewardOffer = _chest(1, &"boss")
-	var body: Actor = _world.table.get_actor(0)
-	_rewards._take(0, offer.number, _place_of(offer)) if _rewards.has_method(&"_take") else _world.bus.reward_picked.emit(0, offer.number, _place_of(offer))
+	var body: Actor = _world.table.node_of(0) as Actor
+	_world.bus.reward_pick_requested.emit(0, offer.number, _place_of(offer))
+	_world.frames.tick(Fixture.STEP)
 	_rewards.step(Fixture.STEP)
-	var held: Array[StaffBase] = []
-	for stack: ItemStack in body.inventory.stacks():
-		if stack != null and stack.kind == ItemKinds.STAFF:
-			held.append(stack.staff)
+	var held: Array[StaffBase] = body.inventory.hand_staffs()
+	for stack: ItemStack in body.inventory._stacks(ItemKinds.bag_of(ItemKinds.STAFF)):
+		held.append(stack.staff)
+	held = held.filter(func(staff: StaffBase) -> bool: return staff != null)
 	check(held.any(func(staff: StaffBase) -> bool: return staff.id == FIND and staff.cooldown == 3.0 and staff.max_mana == 400.0), "it is in the bag, its own numbers (%s)" % [held.map(func(staff: StaffBase) -> StringName: return staff.id)])
 
 

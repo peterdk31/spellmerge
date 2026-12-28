@@ -245,15 +245,7 @@ void fragment() {
 		float along;
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.35 && c3.a < 0.45) {
-			int who = int(v1.w);
-			colour = big_sun(q, v0.z, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[who], P_BASE[who]));
-			// The gem it opens from fades in it.
-			float gem = 1.0 - smoothstep(BIG_FROM, BIG_FROM + 5.0, c0.a);
-			if (gem > 0.0) {
-				float was = 0.6 + 0.225 * c0.a;
-				vec4 stone = d <= was ? vec4(lit <= 0.0 ? c0.rgb : c1.rgb, 1.0) : vec4(0.0);
-				colour = mix(colour, stone, gem);
-			}
+			colour = big_colour(q, d, v0.z, c0.a, v1.z, v0.w, v1.xy, c1.a, BigRamp(c0.rgb, c1.rgb, c2.rgb, c3.rgb, P_LIGHT[int(v1.w)], P_BASE[int(v1.w)]));
 		} else if (c3.a > 0.15 && c3.a < 0.25) {
 			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
 			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);

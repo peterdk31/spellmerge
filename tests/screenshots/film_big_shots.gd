@@ -90,6 +90,12 @@ func take() -> void:
 		if not movie and frame % (6 if scene == "read" else 20) == 0:
 			await _still(scene, frame)
 	print("FILM to %d" % Engine.get_frames_drawn())
+	# A sound still playing as the game quits is a resource in use, which the engine calls an error.
+	for kind: String in ["AudioStreamPlayer", "AudioStreamPlayer2D"]:
+		for player: Node in root.find_children("*", kind, true, false):
+			player.call("stop")
+	paused = true
+	await settle(20)
 
 
 ## The foes that live, back where they stood; a growing shot has farther to fly.

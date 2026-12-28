@@ -181,3 +181,15 @@ vec4 big_sun(vec2 q, float R, float t, float el, vec2 fly, float lit, BigRamp c)
 	float veil = 0.3 * lit;
 	return heat > 1.35 ? vec4(c.white, 1.0) : heat > 0.9 ? vec4(c.light, 1.0) : heat > 0.55 ? vec4(c.base, 1.0) : vec4((el == EL_VOID ? OUTLINE : mix(c.dark, c.base, 0.35)) * veil, veil);
 }
+
+// The whole, `hits` its hit radius in world units, `body` how far `q` is from the middle by its gem's own measure: the gem it
+// opens from fades in it. Nothing in a shader without the look (no BIG_LOOK), so it costs those nothing.
+vec4 big_colour(vec2 q, float body, float R, float hits, float t, float el, vec2 fly, float lit, BigRamp c) {
+#ifdef BIG_LOOK
+	vec4 sun = big_sun(q, R, t, el, fly, lit, c);
+	float gem = 1.0 - smoothstep(BIG_FROM, BIG_FROM + 5.0, hits);
+	return gem > 0.0 ? mix(sun, body <= 0.6 + 0.225 * hits ? vec4(q.x + q.y <= 0.0 ? c.white : c.light, 1.0) : vec4(0.0), gem) : sun;
+#else
+	return vec4(0.0);
+#endif
+}

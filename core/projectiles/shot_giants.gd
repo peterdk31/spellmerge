@@ -31,6 +31,8 @@ var shown: PackedVector4Array = PackedVector4Array()
 var _bursts: PackedVector4Array = PackedVector4Array()
 var _next: int = 0
 var _told: int = 0
+## The simulation's second the last of them did.
+var _last: float = -INF
 
 
 func _init() -> void:
@@ -50,6 +52,7 @@ func take(log: ShotDrawLog, row: int, now: float) -> void:
 	var place: Vector2 = log.at[row]
 	_bursts[_next] = Vector4(place.x, place.y, log.radius[row], now)
 	_next = (_next + 1) % _bursts.size()
+	_last = now
 	if rows >= MOST:
 		return
 	at[rows] = place
@@ -66,6 +69,11 @@ func clear() -> void:
 	rows = 0
 
 
+## Whether a frame at the simulation's second `now` has any to tell of (`flying` of them fly), or must say there are none now.
+func due(flying: int, now: float) -> bool:
+	return flying > 0 or _told > 0 or absf(now - _last) < BURST
+
+
 ## A frame's giants, told in turn: `open`, `see` for each that flies, `close`.
 func open() -> void:
 	seen = 0
@@ -77,17 +85,15 @@ func see(place: Vector2, hits: float) -> void:
 		seen += 1
 
 
-## The bursting ones after them, fading, at the simulation's second `now`; then true when the shaders must be told
-## (`tell`): while there are any, and once when there are none any more.
-func close(now: float) -> bool:
+## The bursting ones after them, fading, at the simulation's second `now`.
+func close(now: float) -> void:
 	for burst: Vector4 in _bursts:
-		var left: float = 1.0 - (now - burst.w) / BURST
-		if left > 0.0 and left <= 1.0 and seen < shown.size():
-			shown[seen] = Vector4(burst.x, burst.y, burst.z, left)
+		var age: float = now - burst.w
+		# (Below 0 but for rounding: another run's.)
+		if age > -0.01 and age < BURST and seen < shown.size():
+			shown[seen] = Vector4(burst.x, burst.y, burst.z, minf(1.0 - age / BURST, 1.0))
 			seen += 1
-	var due: bool = seen > 0 or _told > 0
 	_told = seen
-	return due
 
 
 func tell(material: ShaderMaterial) -> void:

@@ -356,6 +356,8 @@ static func young_flags(flags: int, age: float) -> float:
 ## The players' giants this frame, told to the enemy shots' shaders (`ShotGiants`): nothing while there are none.
 func _show_giants(fraction: float) -> void:
 	var giants: ShotGiants = pm.giants
+	if not giants.due(_draw_out[Manager.DRAW_GIANTS], view.sim_time):
+		return
 	giants.open()
 	for n in _draw_out[Manager.DRAW_GIANTS]:
 		var slot: int = _giant_slots[n]
@@ -363,8 +365,7 @@ func _show_giants(fraction: float) -> void:
 		if _motion[slot] == Manager.MOTION_ORBIT:
 			at = ProjectileMoves.orbit_drawn_at(view.sim_time, _born[slot], _orbit_centre[slot], at)
 		giants.see(at, _radius[slot])
-	if not giants.close(view.sim_time):
-		return
+	giants.close(view.sim_time)
 	giants.tell(_nodes[Manager.BATCH_ENEMY].material as ShaderMaterial)
 	for body in range(1, _body_meshes.size() + 1):
 		var node: MultiMeshInstance2D = _nodes[Manager.body_batch(body, true)]

@@ -45,5 +45,6 @@ void fragment() {
 	float behind = abs(d - mix(0.72, 1.15, out_by)) / mix(0.45, 0.2, out_by);
 	float ragged = 0.55 * (sun_fire(p, 0.0, dir, out_by * 0.5, el) - 0.5) + 0.65 * big_noise(p * 4.0 - dir * out_by * 5.0 + seed);
 	float heat = ragged * 1.35 + 0.2 - behind * 0.55 - age * 1.05;
-	COLOR = sun_flame(heat, BigRamp(hot, hi, mid, lo, P_LIGHT[who], P_BASE[who])) * tops_shown();
+	COLOR = sun_flame(heat, BigRamp(hot, hi, mid, lo, P_LIGHT[who], P_BASE[who]));
+	COLOR *= tops_shown();
 }

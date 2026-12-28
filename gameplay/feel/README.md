@@ -175,6 +175,8 @@ Motes (`mote.gd`): single-pixel particles in a ring of `mote_cap` rows, one writ
 
 ### A boss's shots breaking
 
+A player's sun as it ends (`big_shot_bursts.gd`, the spectacle's; docs/CARRIERS.md, "Size"): its fire flares, opens to a ring and burns away in `ShotGiants.BURST` seconds, one batch for all, a row written once, under every shot. It reads the ended ones from `ShotView.giants` and empties them. Tests: `test_big_shot_bursts.gd`.
+
 A boss's shots that break as a phase clears the air (`PhaseLook.shatter`): `shatter_looks.gd` (`ShatterLooks`, the spectacle's) draws them from the rows the projectile manager told of them (`ShotBreaks`), when the game has none of them any more. Each stands still in its own look (`ShotView.batch_twin`), pales, cracks and fades under its shards over `hold` seconds, and they burst, the nearest the boss first and the farthest `spread` seconds later; the shards fly in `shatter.gdshader`. One batch a kind of shot that broke and one for all the shards.
 
 ### Holes

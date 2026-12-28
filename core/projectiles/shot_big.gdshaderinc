@@ -182,13 +182,36 @@ vec4 big_sun(vec2 q, float R, float t, float el, vec2 fly, float lit, BigRamp c)
 	return heat > 1.35 ? vec4(c.white, 1.0) : heat > 0.9 ? vec4(c.light, 1.0) : heat > 0.55 ? vec4(c.base, 1.0) : vec4((el == EL_VOID ? OUTLINE : mix(c.dark, c.base, 0.35)) * veil, veil);
 }
 
+#ifdef BIG_LOOK
+// The gem of a shot just short of a giant, as the head's shader draws a bead of its zoom (`fragment`), to the pixel.
+vec4 big_gem(vec2 q, float d, float hits, float el, BigRamp c) {
+	float z = floor(hits * 0.25 + 0.5);
+	float r = 0.6 + 0.9 * z;
+	float lit = q.x + q.y;
+	bool heart = el == EL_VOID;
+	vec4 white = vec4(heart ? OUTLINE : c.white, 1.0);
+	vec4 light = vec4(heart ? VOID_LIGHT : c.light, 1.0);
+	vec4 base = vec4(heart ? VOID_BASE : c.base, 1.0);
+	vec4 dark = vec4(heart ? VOID_BASE : c.dark, 1.0);
+	vec2 a = abs(q);
+	if (d <= r) {
+		bool middle = heart ? d <= r - 2.0 : q == vec2(0.0) || (d <= r - 1.0 && lit <= 0.0);
+		return middle ? white : d > r - 1.0 && lit > 0.0 ? base : light;
+	}
+	if (HEAD_RAY(a, r, 2.0 * z + 0.5)) {
+		return HEAD_RAY((a + step(vec2(0.5), a)), r, 2.0 * z + 0.5) ? light : base;
+	}
+	return d <= r + 1.0 && lit >= 1.0 ? dark : vec4(0.0);
+}
+#endif
+
 // The whole, `hits` its hit radius in world units, `body` how far `q` is from the middle by its gem's own measure: the gem it
 // opens from fades in it. Nothing in a shader without the look (no BIG_LOOK), so it costs those nothing.
 vec4 big_colour(vec2 q, float body, float R, float hits, float t, float el, vec2 fly, float lit, BigRamp c) {
 #ifdef BIG_LOOK
 	vec4 sun = big_sun(q, R, t, el, fly, lit, c);
 	float gem = 1.0 - smoothstep(BIG_FROM, BIG_FROM + 5.0, hits);
-	return gem > 0.0 ? mix(sun, body <= 0.6 + 0.225 * hits ? vec4(q.x + q.y <= 0.0 ? c.white : c.light, 1.0) : vec4(0.0), gem) : sun;
+	return gem > 0.0 ? mix(sun, big_gem(q, body, hits, el, c), gem) : sun;
 #else
 	return vec4(0.0);
 #endif

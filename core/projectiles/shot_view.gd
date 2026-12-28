@@ -323,6 +323,7 @@ func copy_from(pm: Manager) -> void:
 ## The manager removed its shots (`ProjectileManager.clear`, and `set_cap` through it): a detached
 ## view forgets the rows it was handed and copies again at once.
 func cleared(pm: Manager) -> void:
+	pm.giants.forget()
 	if not detached:
 		return
 	draw_log.clear()

@@ -60,6 +60,37 @@ func test_a_giant_that_bursts_still_shines_and_then_no_more() -> void:
 	check_equal(_enemies_told(mgr), 0, "and the enemies' shots are told so")
 
 
+## A new run's clock starts at 0 again, a restored snapshot's a little back: the old bursts never shine again.
+func test_a_clock_set_back_leaves_no_ghosts() -> void:
+	var mgr: ManagerScript = _manager(false)
+	_shot(mgr, 0, Vector2(100.0, 100.0), GIANT, false, 0.1)
+	_shot(mgr, FOE, Vector2(100.0, 500.0), 5.0, false, 60.0)
+	for i in 120:
+		mgr.step(1.0 / 60.0)
+		mgr.update_draw(1.0)
+	var ghosts: int = 0
+	mgr.sim_time = 0.0
+	for i in 120:
+		mgr.step(1.0 / 60.0)
+		mgr.update_draw(1.0)
+		ghosts += mgr.giants.seen
+	check_equal(ghosts, 0, "none in a run as long as the last")
+
+
+func test_shots_cleared_leave_no_giants() -> void:
+	var mgr: ManagerScript = _manager(false)
+	_shot(mgr, 0, Vector2(100.0, 100.0), GIANT, false, 0.1)
+	for i in 8:
+		mgr.step(1.0 / 60.0)
+	mgr.update_draw(1.0)
+	check_equal(mgr.giants.rows, 1, "one ended")
+	mgr.clear()
+	check_equal(mgr.giants.rows, 0, "and is forgotten with the shots")
+	_shot(mgr, FOE, Vector2(100.0, 500.0), 5.0)
+	mgr.update_draw(1.0)
+	check_equal(mgr.giants.seen, 0, "its burst too")
+
+
 func test_a_giant_kindles() -> void:
 	var live: int = ManagerScript.HEAD_LIVE
 	check(is_equal_approx(ProjectileDraw.young_flags(live, 0.0), live + ManagerScript.GIANT_YOUNG), "all of it is left as it is born")

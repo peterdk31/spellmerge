@@ -49,6 +49,7 @@ func _init() -> void:
 
 ## The ENDED row `row` of `log`, at the simulation's second `now`.
 func take(log: ShotDrawLog, row: int, now: float) -> void:
+	_forget_later(now)
 	var place: Vector2 = log.at[row]
 	_bursts[_next] = Vector4(place.x, place.y, log.radius[row], now)
 	_next = (_next + 1) % _bursts.size()
@@ -69,9 +70,23 @@ func clear() -> void:
 	rows = 0
 
 
+## No shot of before is left to draw (the shots cleared, another room): the ended ones and their bursts are forgotten.
+func forget() -> void:
+	rows = 0
+	_last = -INF
+	_bursts.fill(Vector4(0.0, 0.0, 0.0, -INF))
+
+
+## Those that burst after `now` are another run's, or the clock was set back (a snapshot restored).
+func _forget_later(now: float) -> void:
+	if now < _last:
+		forget()
+
+
 ## Whether a frame at the simulation's second `now` has any to tell of (`flying` of them fly), or must say there are none now.
 func due(flying: int, now: float) -> bool:
-	return flying > 0 or _told > 0 or absf(now - _last) < BURST
+	_forget_later(now)
+	return flying > 0 or _told > 0 or now - _last < BURST
 
 
 ## A frame's giants, told in turn: `open`, `see` for each that flies, `close`.
@@ -89,9 +104,8 @@ func see(place: Vector2, hits: float) -> void:
 func close(now: float) -> void:
 	for burst: Vector4 in _bursts:
 		var age: float = now - burst.w
-		# (Below 0 but for rounding: another run's.)
-		if age > -0.01 and age < BURST and seen < shown.size():
-			shown[seen] = Vector4(burst.x, burst.y, burst.z, minf(1.0 - age / BURST, 1.0))
+		if age < BURST and seen < shown.size():
+			shown[seen] = Vector4(burst.x, burst.y, burst.z, 1.0 - age / BURST)
 			seen += 1
 	_told = seen
 

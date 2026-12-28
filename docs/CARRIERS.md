@@ -996,8 +996,8 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 A player's biggest **Bolts are suns** of their element (the owner, 2026-12-28: "Just add the sun for every element"): from
 `ProjectileManager.GIANT_FROM` (14) of hit radius the shot's gem kindles, whole from 30 (four Bigger), as wide as it hits,
 and growing on with it (`core/projectiles/shot_big.gdshaderinc`; a shot shader that defines `BIG_LOOK` has it). Each element
-has a face and a fire of its own there (`sun_face`, `sun_fire`), so a new element gets one too
-(`tests/core/test_shot_giants.gd` fails without). It is a look alone: nothing of the shot's size, speed or damage is changed.
+has its own drawing on the disc (`sun_face`; fire's is its boiling alone) and its own way to burn (`sun_fire`), so a new
+element gets them too: `tests/core/test_shot_giants.gd` fails for one `big_element` does not tell apart. It is a look alone: nothing of the shot's size, speed or damage is changed.
 Rocket, Swap and Polymorph keep their own looks at any size; an enemy's biggest are its orbs (`shot_orb.gdshaderinc`).
 
 | Carrier | Drawn bigger by | Hits bigger by | Before (2026-12-18) |

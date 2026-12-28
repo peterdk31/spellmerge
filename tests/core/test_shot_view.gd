@@ -557,7 +557,7 @@ func test_a_draw_log_takes_the_rows_in_order() -> void:
 				expected.append([ShotDrawLog.BORN, k, Vector2(k, -k), 1000 + k])
 			else:
 				told.ended(k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k, 5.0 + k, k % 3)
-				expected.append([ShotDrawLog.ENDED, k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k])
+				expected.append([ShotDrawLog.ENDED, k, Vector2(-k, k), 2000 + k, Color(0.1, 0.2, float(k % 7) / 7.0), k % 5, k % 4, k, 3000 + k, 5.0 + k, k % 3])
 	var same: Callable = func() -> bool:
 		if held.rows != expected.size():
 			return false
@@ -565,7 +565,7 @@ func test_a_draw_log_takes_the_rows_in_order() -> void:
 			var want: Array = expected[row]
 			var got: Array = [held.kind[row], held.slot[row], held.at[row], held.seq[row]]
 			if want[0] == ShotDrawLog.ENDED:
-				got.append_array([held.core[row], held.group[row], held.ramp[row], held.look[row], held.tag[row]])
+				got.append_array([held.core[row], held.group[row], held.ramp[row], held.look[row], held.tag[row], held.radius[row], held.body[row]])
 			if got != want:
 				return false
 		return true

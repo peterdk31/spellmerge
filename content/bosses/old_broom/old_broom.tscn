@@ -1,4 +1,4 @@
-[gd_scene load_steps=36 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://gameplay/actor/actor.gd" id="1_actor"]
 [ext_resource type="Script" path="res://gameplay/actor/health.gd" id="2_health"]
@@ -24,6 +24,9 @@
 [ext_resource type="Script" path="res://core/base/face_art.gd" id="16_face_art"]
 [ext_resource type="Texture2D" path="res://content/bosses/old_broom/eyes@2x.png" id="17_eyes"]
 [ext_resource type="Texture2D" path="res://content/bosses/old_broom/brows@2x.png" id="18_brows"]
+
+[ext_resource type="Script" path="res://gameplay/ai/swept_look.gd" id="25_swept"]
+[ext_resource type="Shader" path="res://content/bosses/old_broom/swept_rows.gdshader" id="26_rows"]
 
 [sub_resource type="Resource" id="Resource_face"]
 script = ExtResource("16_face_art")
@@ -96,6 +99,19 @@ back = 16.0
 strike = 20.0
 lift = 2.0
 
+[sub_resource type="Resource" id="Gesture_rows"]
+script = ExtResource("24_gesture")
+cue = &"broom_rows"
+back = 20.0
+strike = 24.0
+lift = 5.0
+quiver = 0.8
+gathers = -0.06
+slams = 0.1
+follows = 0.5
+goes_its_way = true
+strike_cue = &"sweep_puff"
+
 [node name="OldBroom" type="Node2D"]
 script = ExtResource("1_actor")
 body_offset = Vector2(0, -28)
@@ -131,7 +147,7 @@ sprite = NodePath("../Sprite")
 full_speed = 220.0
 hops = false
 steady = true
-gestures = Array[ExtResource("24_gesture")]([SubResource("Gesture_sweep"), SubResource("Gesture_big"), SubResource("Gesture_flick"), SubResource("Gesture_stroke"), SubResource("Gesture_edges"), SubResource("Gesture_shake"), SubResource("Gesture_swat")])
+gestures = Array[ExtResource("24_gesture")]([SubResource("Gesture_sweep"), SubResource("Gesture_big"), SubResource("Gesture_flick"), SubResource("Gesture_stroke"), SubResource("Gesture_edges"), SubResource("Gesture_shake"), SubResource("Gesture_swat"), SubResource("Gesture_rows")])
 
 [node name="Lamp" type="Node2D" parent="."]
 position = Vector2(0, -14)
@@ -149,6 +165,13 @@ dust_cue = &"sweep_dust"
 puff_cue = &"sweep_puff"
 hot_dust_cue = &"sweep_dust_hot"
 hot_puff_cue = &"sweep_puff_hot"
+
+[node name="SweptLook" type="Node2D" parent="."]
+script = ExtResource("25_swept")
+sweeps = &"broom_rows"
+shader = ExtResource("26_rows")
+front_cue = &"swept_front"
+leaves_cue = &"swept_leaves"
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1

@@ -383,6 +383,8 @@ var attack_aimed: PackedInt64Array = PackedInt64Array()
 ## Which staffs of that attack have begun to wind up, a bit each by their place in it: one that waits (its cooldown)
 ## has not left yet.
 var attack_wound: int = 0
+## It takes other stagger than its own while this attack is under way (`AttackPlan.takes_stagger`).
+var braced: bool = false
 ## When (its `clock`) its attacks last held each hand's staff.
 var attack_used: PackedFloat64Array = PackedFloat64Array([-INF, -INF, -INF, -INF])
 ## The staffs it planted that cast on from where they stand (`AIStands`), by hand: the seconds each still does (0: none;
@@ -534,6 +536,7 @@ func reset() -> void:
 	_stuck_since.fill(INF)
 	_clear_plan()
 	AIStands.end_all(self)
+	AIAttackPlans.unbrace(self)
 	_let_go()
 	if actor != null:
 		actor.lift_staff()
@@ -914,6 +917,7 @@ func transition(seconds: float, next: AIProfile) -> void:
 	if next != null:
 		profile = next
 	AIStands.end_all(self)
+	AIAttackPlans.unbrace(self)
 	_let_go()
 	actor.lift_staff()
 	AIAttackPlans.restart(self)
@@ -1997,6 +2001,7 @@ func begin_attack(seconds: float) -> void:
 ## One step of the attack under way; over, it lets go and the next is due after the pause.
 func _attack(delta: float, intent: ActorIntent) -> void:
 	var plan: AttackPlan = AIAttackPlans.current(self)
+	AIAttackPlans.brace(self, plan)
 	if plan.burrows != null and actor.fade.is_fading():
 		# It goes under the ground first; it aims anew as it is up.
 		_aim_attack()
@@ -2019,6 +2024,7 @@ func _attack(delta: float, intent: ActorIntent) -> void:
 		if casts_now() and _sees_out(intent):
 			return
 		AIStands.lift(self)
+		AIAttackPlans.unbrace(self)
 		actor.lift_staff()
 		if plan.turns_on:
 			_turn_by_seat()

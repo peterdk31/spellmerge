@@ -579,7 +579,8 @@ func step(delta: float) -> void:
 			_body.gesture(_acting.act, delta, _acting.share, _acting.way)
 		elif not gestures.is_empty():
 			_follow_staff(dir, telegraphing)
-			_body.gesture(_gesture_now() if telegraphing else null, delta)
+			var gesture: BodyGesture = _gesture_now() if telegraphing else null
+			_body.gesture(gesture, delta, _body.progress, _way_of_stand() if gesture != null and gesture.goes_its_way else Vector2.ZERO)
 		if _body.acting != null and _body.acting.stops_at_walls > 0.0:
 			_body.land(shown_poses().staff_land_point(actor.id))
 		_throw_up()
@@ -703,6 +704,15 @@ func _gesture_now() -> BodyGesture:
 		return _gesture_of(seen.winds_by())
 	var staff: StaffBase = seen.staff
 	return _gesture_of(staff.wind_cue) if staff != null else null
+
+
+## The way the planted staff that winds up casts (zero: none does; `BodyGesture.goes_its_way`).
+func _way_of_stand() -> Vector2:
+	var view: SpellsView = SpellsView.of(actor.spells) if actor.spells != null else null
+	for hand in SpellLimits.STAFFS if view != null else 0:
+		if view.is_winding(actor.id, hand) and view.is_standing(actor.id, hand):
+			return view.cast_way_of(actor.id, hand)
+	return Vector2.ZERO
 
 
 ## Its gesture of the cue `cue` (null: none).

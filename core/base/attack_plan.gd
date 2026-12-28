@@ -131,6 +131,14 @@ extends Resource
 ## holds no spell or passes over the closest wizard's last (`Caster.passes_over`): one clock (`every`) for both
 ## (below 0: in place of none).
 @export_range(-1, 30) var instead_of: int = -1
+## The attack made right after it, by its place in its profile's list, without a draw (below 0: one is drawn): two that
+## belong together, as a pattern that goes on (`stays`) and the blow that comes through it. One that cannot be made then
+## is drawn as ever.
+@export_range(-1, 30) var then: int = -1
+## What fills its body's stagger meter meanwhile counts so many times (`Combat.set_stagger_rate`; 0: nothing does, so
+## nothing breaks it or dazes the body before it is seen). A hit hurts as ever. Not for a body with a `FrontGuard`, which
+## has a rate of its own.
+@export_range(0.0, 10.0) var takes_stagger: float = 1.0
 ## Drawn only while no adds circle the body: what it does itself until they come again.
 @export var alone: bool = false
 

@@ -219,6 +219,8 @@ func test_burning_it_sets_off_the_dust_it_sweeps_through() -> void:
 	check(not heaps.is_empty(), "heaps stand")
 	var heap: Actor = heaps[0]
 	var inward: Vector2 = (Vector2(416.0, 262.0) - heap.position).normalized()
+	# (Its rows open the phase; its Sweep, right after them, is what is asked about.)
+	AIAttackPlans.take(_brain(), 0)
 	_until(func() -> bool: return _brain().state != AIBrain.State.TRANSITION, 4.0)
 	boss.set_place(heap.place() + inward * 110.0)
 	wizard.set_place(heap.place() - inward * 45.0)

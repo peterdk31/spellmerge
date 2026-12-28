@@ -118,6 +118,8 @@ var pull_reach: float = 0.0
 var heals: bool = false
 ## True when its hits apply a status.
 var status: bool = false
+## True when its hits turn who they strike into something else (a Polymorph's sheep, `HitProfile.turns_into`).
+var turns: bool = false
 ## The elements its first carrier's hits carry, as the floor is touched with them (`FloorLends.mend_spot`).
 var elements: Array[StringName] = []
 ## True when it stays on until the button is pressed again (`hold`).
@@ -356,3 +358,5 @@ func _read_spell(spell: CompiledSpell, repeats: float, first: bool) -> void:
 				damage += hit.damage * shots * repeats
 			if hit.status_id != &"":
 				status = true
+			if hit.turns_into != null:
+				turns = true

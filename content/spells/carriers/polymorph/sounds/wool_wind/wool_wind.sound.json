@@ -1,0 +1,133 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 1.0,
+	"variants": 3,
+	"vary": {
+		"pitch": 0.05,
+		"time": 0.04,
+		"seed": 9107
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1200,
+				"to": 6500
+			},
+			"last": 0.004,
+			"gain": -2
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 240,
+			"ring": 0.05,
+			"gain": -6
+		},
+		{
+			"source": "plop",
+			"pitch": 300,
+			"last": 0.06,
+			"gain": -9,
+			"start": 0.03
+		},
+		{
+			"source": "plop",
+			"pitch": 357,
+			"last": 0.06,
+			"gain": -8,
+			"start": 0.2
+		},
+		{
+			"source": "plop",
+			"pitch": 425,
+			"last": 0.06,
+			"gain": -7,
+			"start": 0.37
+		},
+		{
+			"source": "plop",
+			"pitch": 506,
+			"last": 0.06,
+			"gain": -6,
+			"start": 0.54
+		},
+		{
+			"source": "plop",
+			"pitch": 602,
+			"last": 0.06,
+			"gain": -5,
+			"start": 0.71
+		},
+		{
+			"name": "hum",
+			"source": "throat",
+			"pitch": {
+				"from": 210,
+				"to": 420
+			},
+			"size": 0.62,
+			"rough": 0.2,
+			"gape": 0.3,
+			"length": 0.95,
+			"start": 0.0,
+			"env": {
+				"points": [
+					[
+						0,
+						0
+					],
+					[
+						0.1,
+						0.35
+					],
+					[
+						0.3,
+						0.25
+					],
+					[
+						0.45,
+						0.6
+					],
+					[
+						0.55,
+						0.35
+					],
+					[
+						0.68,
+						0.8
+					],
+					[
+						0.76,
+						0.45
+					],
+					[
+						0.86,
+						1.0
+					],
+					[
+						0.95,
+						0.0
+					]
+				]
+			},
+			"gain": -9
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		]
+	},
+	"gain": -11,
+	"notes": "Wool gathers at a staff's head to turn somebody: soft bubbles climb step by step under a closed-mouthed bleat that rises with them."
+}

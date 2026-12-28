@@ -13,6 +13,8 @@ extends AIBehaviour
 ## A cast that places a wall (`CastSense.place_walls`) raised from range across the line to
 ## the target (`AIBrain.places_on`) is cover more than a hit: worth COVER_WORTH as much, so it goes up
 ## while its harder hitting staffs rest (gameplay/ai/README.md, "Placing").
+## A cast that turns its target into a sheep (`CastSense.turns`) goes before any that only hurts, but not at one
+## that is a sheep already.
 
 ## Its want with a cast ready, plus a little for the damage it deals.
 const READY: float = 0.8
@@ -25,6 +27,11 @@ const PULL_CROWD: float = 0.5
 const PULL_CROWD_MOST: int = 3
 ## A wall raised from range between it and the target, against a cast that hits.
 const COVER_WORTH: float = 0.6
+
+## What a cast that turns its target (`CastSense.turns`, a Polymorph) is worth over its damage, and against one
+## that is turned already.
+const TURNS_WORTH: float = 0.4
+const TURNED_WORTH: float = 0.4
 
 
 func name() -> String:
@@ -62,6 +69,8 @@ func want(brain: AIBrain) -> float:
 			value *= crowd_worth(brain, sense)
 		if brain.places_cover(sense):
 			value *= COVER_WORTH
+		if sense.turns:
+			value = turning_worth(value, brain.target as Actor)
 		if value > best:
 			best = value
 			brain.picks[index] = at
@@ -86,3 +95,9 @@ func act(brain: AIBrain) -> void:
 static func crowd_worth(brain: AIBrain, sense: CastSense) -> float:
 	var others: int = brain.foes_round(Actor.place_of(brain.target), sense.pull_reach) - 1
 	return PULL_ALONE + PULL_CROWD * float(clampi(others, 0, PULL_CROWD_MOST))
+
+
+## What a cast that turns its target is worth at `it`, worth `value` by its harm: more than any that only hurts
+## (READY and at most 0.35), or less than any, at one that is turned already.
+static func turning_worth(value: float, it: Actor) -> float:
+	return value * TURNED_WORTH if it != null and it.is_polymorphed() else value + TURNS_WORTH

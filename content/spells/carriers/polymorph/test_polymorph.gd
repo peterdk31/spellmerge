@@ -56,6 +56,16 @@ func test_no_plain_staff_holds_a_foe_a_sheep_without_end() -> void:
 	check(tried > 60, "many builds tried: %d" % tried)
 
 
+## An AI throws it from as far as it flies.
+func test_an_ai_reads_how_far_it_flies() -> void:
+	var spells: Node = root.get_node("Spells")
+	var staff: StaffBase = load("res://content/wizard/staffs/curl/curl.tres") as StaffBase
+	var compiled := spells.call(&"compile_staff", [&"polymorph"] as Array[StringName], staff) as CompiledStaff
+	var sense: CastSense = CastSense.of(compiled.casts[0])
+	check(is_equal_approx(sense.reach, _card().speed * _card().lifetime), "as far as it flies (%.0f)" % sense.reach)
+	check(sense.turns, "and that it turns who it hits")
+
+
 func test_the_combos_exist() -> void:
 	var ids: Array = ComboFiles.read_all().map(func(combo: Dictionary) -> String: return combo["id"])
 	for id: String in COMBOS:

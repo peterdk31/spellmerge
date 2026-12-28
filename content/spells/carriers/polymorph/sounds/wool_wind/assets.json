@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/polymorph/sounds/wool_wind/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/wool_wind/wool_wind.sound.json",
+			"recipe_hash": "sha256:5d58d99984b9192d51f51e6efe59a50ae4a92c2293381e7526c1328051036c81",
+			"audio_hash": "sha256:6a384f81ab8ab112c9613c7b4a425a2e87c74dc3dd4a2cec9a2e31637f5e3134",
+			"loudness": -37.0,
+			"peak": -12.1
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/wool_wind/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/wool_wind/wool_wind.sound.json",
+			"recipe_hash": "sha256:5d58d99984b9192d51f51e6efe59a50ae4a92c2293381e7526c1328051036c81",
+			"audio_hash": "sha256:59f2b5315a0112568a32ace06bc1896951ba5633ab7d9fd4a195534ee8b7ccaa",
+			"loudness": -37.0,
+			"peak": -13.8
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/wool_wind/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/wool_wind/wool_wind.sound.json",
+			"recipe_hash": "sha256:5d58d99984b9192d51f51e6efe59a50ae4a92c2293381e7526c1328051036c81",
+			"audio_hash": "sha256:f28884c425dae285d06f51796c278e8469ad0fbc2059f66a6a5c7017d856895e",
+			"loudness": -37.0,
+			"peak": -13.2
+		}
+	]
+}

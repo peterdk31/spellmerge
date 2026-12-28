@@ -80,7 +80,7 @@ func test_only_his_and_only_with_a_shatter() -> void:
 	var wall: int = _shot(BOSS, Vector2(250.0, 100.0), 8.0, true)
 	mgr.set_solid(wall, Vector2.RIGHT, 3, 2.0)
 	mgr.remove_by_actor(BOSS, shatter, FROM)
-	check_equal(mgr.breaks.rows, 1, "a wall's row of stones is no shot that breaks")
+	check_equal(mgr.breaks.fades, PackedByteArray([0, 1, 1, 1]), "a shot breaks, a wall's three stones only fade")
 	check_equal(mgr.get_count(), 1, "another's shot flies on")
 
 
@@ -100,6 +100,30 @@ func test_a_detached_view_is_handed_them_and_nobody_reading_is_bounded() -> void
 			_shot(BOSS, Vector2(150.0, 100.0))
 		mgr.remove_by_actor(BOSS, shatter, FROM)
 	check(mgr.breaks.rows <= ShotBreaks.MOST, "at most so many wait (%d)" % mgr.breaks.rows)
+
+
+## What lies on the floor (a pool's look) fades where it lies: no shard, no sound, no jump.
+func test_what_lies_on_the_floor_only_fades() -> void:
+	const POOL: CarrierCard = preload("res://content/spells/carriers/pool/pool.tres")
+	var body: int = mgr.register_body(POOL.look_shader, ManagerScript.MESH_QUAD)
+	mgr.set_body_ground(body, true, true)
+	var pool: int = _shot(BOSS, Vector2(150.0, 100.0), 16.0, true)
+	mgr.set_body(pool, body)
+	mgr.step(1.0 / 60.0)
+	mgr.update_draw(1.0)
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	looks.step(10.0, mgr)
+	check(looks.breaking() == 0 and heard.is_empty() and not looks._shards.visible, "nothing breaks, nothing is heard")
+	check_equal(looks._stopped.size(), 1, "it is seen still")
+	var last: float = _share(0)
+	check_equal(last, 1.0, "as it was drawn")
+	for frame in ceili((shatter.hold + shatter.spread) * 60.0) - 2:
+		looks.step(10.0 + (frame + 1) / 60.0, mgr)
+		check(_share(0) <= last and last - _share(0) < 0.1, "it fades, and never in a jump (%.2f after %.2f)" % [_share(0), last])
+		last = _share(0)
+	check(last < 0.1, "to nothing (%.2f)" % last)
+	looks.step(10.1 + shatter.hold + shatter.spread, mgr)
+	check(looks._stopped.is_empty() and looks._ends == 0.0, "and it is over")
 
 
 func test_they_stop_crack_and_burst_from_the_body_outwards() -> void:

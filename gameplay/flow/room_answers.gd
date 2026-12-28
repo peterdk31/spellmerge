@@ -12,6 +12,7 @@ extends RefCounted
 ## Flow tells it both and steps it (it holds one). Its state is a row for each room with a foe fallen in it, until its
 ## wave is over; the props' states are their own.
 
+const ActorsScript := preload("res://core/actors/actors.gd")
 ## Seconds from the last foe's fall till the farthest prop has answered.
 const WAVE_SECONDS: float = 1.0
 ## `since` of a room whose fight goes on.
@@ -21,6 +22,9 @@ const FIGHTS: float = -1.0
 var rooms: PackedInt32Array = PackedInt32Array()
 var fell_at: PackedVector2Array = PackedVector2Array()
 var since: PackedFloat64Array = PackedFloat64Array()
+## Who fell in it (actor ids), and how the air breaks as it is won (`ClearedAir`: the last fallen's, null for a room's).
+var fallen: Array[PackedInt32Array] = []
+var breaks: Array[ShotShatter] = []
 
 
 ## The props among `bodies` that stand in `room` answer the wizards of `wizards` in it.
@@ -45,13 +49,20 @@ static func came_in(room: int, bodies: Array[Node], wizards: Array[Node2D]) -> v
 		(nearest[states] as Actor).state_triggers.enter(states.on_entry)
 
 
-## A foe fell at `at` in `room`: the last one's place is where the wave begins.
-func fell(room: int, at: Vector2) -> void:
+## A foe fell at `at` in `room`: the last one's place is where the wave begins. Its actor id (NONE: not known), and how
+## the air breaks if it was the last (null: as a room's).
+func fell(room: int, at: Vector2, id: int = ActorsScript.NONE, shatter: ShotShatter = null) -> void:
 	var row: int = rooms.find(room)
 	if row < 0:
 		_add(room, at, FIGHTS)
+		row = rooms.size() - 1
 	elif since[row] < 0.0:
 		fell_at[row] = at
+	else:
+		return
+	if id != ActorsScript.NONE and not fallen[row].has(id):
+		fallen[row].append(id)
+	breaks[row] = shatter
 
 
 ## The fight of `room` is won; the wave begins at `middle` when no foe was seen to fall in it.
@@ -74,18 +85,24 @@ func step(delta: float, bodies: Array[Node], calls: PropCalls = null) -> void:
 			rooms.remove_at(row)
 			fell_at.remove_at(row)
 			since.remove_at(row)
+			fallen.remove_at(row)
+			breaks.remove_at(row)
 
 
 func clear() -> void:
 	rooms.clear()
 	fell_at.clear()
 	since.clear()
+	fallen.clear()
+	breaks.clear()
 
 
 func _add(room: int, at: Vector2, seconds: float) -> void:
 	rooms.append(room)
 	fell_at.append(at)
 	since.append(seconds)
+	fallen.append(PackedInt32Array())
+	breaks.append(null)
 
 
 ## Every prop of the row's room the wave has reached goes into its state.

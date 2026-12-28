@@ -1,0 +1,56 @@
+{
+	"assets": [
+		{
+			"path": "audio/sfx/air_clears/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_clears/air_clears.sound.json",
+			"recipe_hash": "sha256:02dcfbfe1edd2a1b389ab531c55b0063c4f74e8f3c08943aeb860273a762a70a",
+			"audio_hash": "sha256:194061c8dd16f32ed1cb91721b04bb6298ca37fdd873af665252a451af1261c7",
+			"loudness": -38.0,
+			"peak": -23.3
+		},
+		{
+			"path": "audio/sfx/air_clears/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_clears/air_clears.sound.json",
+			"recipe_hash": "sha256:02dcfbfe1edd2a1b389ab531c55b0063c4f74e8f3c08943aeb860273a762a70a",
+			"audio_hash": "sha256:2b064aeaaa7803d0d7a39348092af259262be24f41ea7a8d81b454247d1fb65f",
+			"loudness": -38.0,
+			"peak": -26.1
+		},
+		{
+			"path": "audio/sfx/air_clears/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_clears/air_clears.sound.json",
+			"recipe_hash": "sha256:02dcfbfe1edd2a1b389ab531c55b0063c4f74e8f3c08943aeb860273a762a70a",
+			"audio_hash": "sha256:0fe87926571cf0a4b8d3cfdcd7366fd1b70f0d09fab9375bcdf2deef93da205f",
+			"loudness": -38.0,
+			"peak": -24.0
+		},
+		{
+			"path": "audio/sfx/air_clears/variants/4.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "audio/sfx/air_clears/air_clears.sound.json",
+			"recipe_hash": "sha256:02dcfbfe1edd2a1b389ab531c55b0063c4f74e8f3c08943aeb860273a762a70a",
+			"audio_hash": "sha256:ecf9fa5fdb7ea26c089db7a1f0e79187c0f9b949fb96e7ab0a1f9f530cb41532",
+			"loudness": -38.0,
+			"peak": -23.9
+		}
+	]
+}

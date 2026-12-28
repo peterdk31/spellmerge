@@ -7,7 +7,8 @@ extends Node2D
 ##    and under them its own look fades out whole;
 ##  - **bursts**, those nearest the boss first and the farthest `ShotShatter.spread` later: its shards fly on outwards,
 ##    take its own colour again, turn, and shrink to nothing.
-## Each stage begins as the last one ends, so nothing jumps. One sound for all of them (`play`), as they stop.
+## Each stage begins as the last one ends, so nothing jumps. What is told to fade alone (`ShotBreaks.fades`: a
+## pool, a field, a wall) is no thing that breaks: it stops and fades out whole, with no shard and no sound. One sound for all of them (`play`), as they stop.
 ##
 ## One batch for each kind of shot that broke, in place of the shots' own (which are empty then), and one for all the
 ## shards (a big shot, `BIG`, is cut into more pieces; the mesh holds both cuts, the shader shows a shot its own): a row
@@ -59,6 +60,7 @@ var _stopped: Array[Stopped] = []
 var _shards: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
+var _sounded: Array[ShotShatter] = []
 ## Feel's clock as the first of these broke, the seconds since, and when the last shard is gone.
 var _from: float = 0.0
 var _clock: float = 0.0
@@ -92,18 +94,18 @@ func breaking() -> int:
 
 ## Once a frame, at Feel's clock `now`: what `projectiles` told of is taken, and what breaks is drawn.
 func step(now: float, projectiles: ProjectilesScript) -> void:
-	if _count > 0:
+	if _ends > 0.0:
 		_clock = now - _from
 		if _clock >= _ends or _clock < 0.0:
 			clear()
 	var told: ShotBreaks = projectiles.shot_view.breaks if projectiles != null else null
 	if told != null and told.rows > 0:
-		if _count == 0:
+		if _ends == 0.0:
 			_from = now
 			_clock = 0.0
 		_take(told, projectiles)
 		told.clear()
-	if _count == 0:
+	if _ends == 0.0:
 		return
 	(_shards.material as ShaderMaterial).set_shader_parameter(&"clock", _clock)
 	for n in range(_stopped.size() - 1, -1, -1):
@@ -119,6 +121,7 @@ func step(now: float, projectiles: ProjectilesScript) -> void:
 func clear() -> void:
 	_count = 0
 	_ends = 0.0
+	_sounded.clear()
 	_rows.clear()
 	_shards.visible = false
 	for stopped: Stopped in _stopped:
@@ -139,37 +142,43 @@ func _take(told: ShotBreaks, projectiles: ProjectilesScript) -> void:
 		var waits: float = how.hold + how.spread * out.length() / far
 		var batch: int = told.batch[n]
 		if not fresh.has(batch):
-			fresh[batch] = _stop(batch, how.hold, projectiles.shot_view)
+			fresh[batch] = _stop(batch, how, told.fades[n] == 1, projectiles.shot_view)
 		if fresh[batch] != null:
 			fresh[batch].rows.append_array(told.drawn.slice(n * STRIDE, (n + 1) * STRIDE))
+			_ends = maxf(_ends, fresh[batch].gone)
+		if told.fades[n] == 1:
+			continue
+		_count += 1
 		_lay_shards(told, n, out, waits)
 		_ends = maxf(_ends, _clock + waits + FLIES)
 		if how != heard:
 			heard = how
-			if how.sound != &"" and play.is_valid():
+			# One sound for one way of breaking, until all of it is over: a boss falls, and its room is won with it.
+			if how.sound != &"" and play.is_valid() and not _sounded.has(how):
+				_sounded.append(how)
 				play.call(how.sound, told.origin[n])
 	for batch: int in fresh:
 		var stopped: Stopped = fresh[batch]
 		if stopped != null:
 			stopped.node.multimesh.instance_count = stopped.rows.size() / STRIDE
 			stopped.node.multimesh.buffer = stopped.rows
-	_count += told.rows
 	_shards.multimesh.instance_count = _count
-	_shards.multimesh.buffer = _rows
-	_shards.visible = true
+	if _count > 0:
+		_shards.multimesh.buffer = _rows
+	_shards.visible = _count > 0
 
 
-## The node the shots of `batch` stand still in, in their own look, until they have faded after `hold` seconds; null for
-## a batch that is not made.
-func _stop(batch: int, hold: float, view: ShotView) -> Stopped:
+## The node the shots of `batch` stand still in, in their own look, until they have faded: after `how`'s hold under their
+## shards, or slowly, over all of it, where they only fade (`alone`); null for a batch that is not made.
+func _stop(batch: int, how: ShotShatter, alone: bool, view: ShotView) -> Stopped:
 	var node: MultiMeshInstance2D = view.batch_twin(batch)
 	if node == null:
 		return null
 	add_child(node)
 	var stopped := Stopped.new()
 	stopped.node = node
-	stopped.fades = _clock + hold * FADES_FROM
-	stopped.gone = _clock + hold
+	stopped.fades = _clock + (0.0 if alone else how.hold * FADES_FROM)
+	stopped.gone = _clock + how.hold + (how.spread if alone else 0.0)
 	_stopped.append(stopped)
 	return stopped
 

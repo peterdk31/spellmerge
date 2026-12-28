@@ -33,6 +33,8 @@ const PasserScript := preload("res://gameplay/feel/passer.gd")
 const CatScript := preload("res://gameplay/feel/sleeping_cat.gd")
 const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
+## How the air breaks as a room is won and as a boss falls (gameplay/flow, `ClearedAir`): data, heard from here.
+const AIR_BREAKS: Array[ShotShatter] = [preload("res://gameplay/flow/shatters/room.tres"), preload("res://gameplay/flow/shatters/boss.tres")]
 
 ## Music finished before its place is built, and what it waits for: heard here, and no file nothing names.
 ## When the place's data names a track, its line here goes (a test says so).
@@ -83,6 +85,8 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	found.append([ChamberDoorLooksScript.VOTE_SOUND, "Feel's lamp as a wizard votes at a chamber's door (chamber_door_looks.gd)"])
 	for id: StringName in TornHoleScript.SOUNDS:
 		found.append([id, "Feel's way home as it opens (torn_hole.gd)"])
+	for how: ShotShatter in AIR_BREAKS:
+		found.append([how.sound, "the last shots breaking (%s)" % how.resource_path.get_file()])
 	found.append([TornHoleScript.ROOM_TONE, "Feel's way home while it is open (torn_hole.gd)", Kind.HELD])
 	for id: StringName in EndingSoundsScript.ids():
 		found.append([id, "Feel's sound of the run's ending (ending/ending_sounds.gd)"])
@@ -217,6 +221,8 @@ func _read_cue(cue: CueBase) -> void:
 
 func _read_enemy(enemy: EnemyBase) -> void:
 	note(enemy.death_sound, Kind.ONE_SHOT, "enemy %s death" % enemy.id)
+	if enemy.shatter != null:
+		note(enemy.shatter.sound, Kind.ONE_SHOT, "enemy %s, its shots breaking as it falls" % enemy.id)
 	_read_track(enemy.music, "enemy %s" % enemy.id)
 	for at in enemy.phases.size():
 		var phase: EnemyPhase = enemy.phases[at]

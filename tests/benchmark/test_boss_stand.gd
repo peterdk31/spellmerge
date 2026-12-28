@@ -49,6 +49,9 @@ func test_a_boss_stands_in_its_phase_and_no_ice_slows_it() -> void:
 	fx.combat.hit(fx.players[0].id, boss, 500.0)
 	_watch(10)
 	check_equal(stand.pace(), 1.0, "at its full pace")
+	fx.combat.daze(boss, 5.0, 1.0)
+	_watch(10)
+	check_equal(stand.pace(), 1.0, "a daze is its own attack's doing, not a slowing")
 	check_equal(Array(stand.problems()), [], "the row measures what its name says")
 
 
@@ -62,7 +65,8 @@ func test_a_row_that_measured_less_says_so() -> void:
 	fx.run(boss, ceili(CHANGE / Fixture.STEP) + 1)
 	stand.stand([boss] as Array[Node], "row", 0)
 	fx.run(boss, ceili(CHANGE / Fixture.STEP) + 1)
-	fx.combat.daze(boss, 5.0, 1.0)
+	boss.stats.resist[fx.combat.ST_CHILL] = 0.0
+	fx.combat.apply_status(fx.players[0].id, boss, fx.combat.CHILL, 5.0, 0.5)
 	_watch(2)
 	check(stand.problems()[0].contains("slowed"), "held up: %s" % [stand.problems()])
 	boss.phases.current = 1

@@ -6,7 +6,8 @@ extends RefCounted
 ##   the phase (nor fills its stagger meter, which goes by its health).
 ## - **At its full pace:** nothing chills or freezes it. Four bots' ice held the bosses at a tenth to two thirds of
 ##   their pace, and a row measured one or two of their attacks, played slowly. Here alone: the game's bosses are as
-##   they were.
+##   they were. What its own attacks cost it stays: a rake whose leap missed lies there dazed, and that is its fight
+##   (its meter cannot fill, so no other daze comes).
 ## - **In its fight:** the change into a phase (`EnemyPhase.transition`), through which it stands and does nothing, is
 ##   over before anything is measured (`changes_for`: the row warms up that much longer).
 ## - **Told:** `report` says what was seen, and what was not as it should be is an error, so that the row counts as not
@@ -28,6 +29,8 @@ var _seen: int = 0
 var _pace: float = 0.0
 var _changing: int = 0
 var _elsewhere: int = 0
+## How many saw one dazed by an attack of its own.
+var _spent: int = 0
 
 
 ## Every boss among `bodies` (each that has phases, however it was stood: an entrance, its room, a trial) stands at once
@@ -59,21 +62,29 @@ func watch() -> void:
 		if not is_instance_valid(boss) or boss.phases.current != _phase:
 			_elsewhere += 1
 			continue
-		_pace += boss.combat.own_pace(boss, boss.id)
+		if boss.combat.own_dazed(boss, boss.id):
+			_spent += 1
+		else:
+			_pace += boss.combat.own_pace(boss, boss.id)
 		if boss.controller != null and boss.controller.is_transitioning():
 			_changing += 1
 
 
 ## What was seen of it in the measured time, as a line; what is wrong with it as an error.
 func report() -> void:
-	print("BENCH: play frames %s: the boss's pace %.2f over %d frames" % [_label, pace(), _seen])
+	print("BENCH: play frames %s: the boss's pace %.2f over %d frames, %d more dazed by its own attacks" % [_label, pace(), _free(), _spent])
 	for wrong: String in problems():
 		push_error("play frames %s: %s" % [_label, wrong])
 
 
-## Its mean pace while it was watched (1: nothing slowed it).
+## Its mean pace while it was watched and not dazed by itself (1: nothing slowed it).
 func pace() -> float:
-	return _pace / float(maxi(_seen - _elsewhere, 1))
+	return _pace / float(maxi(_free(), 1))
+
+
+## The frames it was free to act in, as far as its own attacks go.
+func _free() -> int:
+	return _seen - _elsewhere - _spent
 
 
 ## Why the row does not measure what its name says (none: it does).
@@ -83,6 +94,6 @@ func problems() -> PackedStringArray:
 		found.append("the boss was not in phase %d for %d of %d frames" % [_phase, _elsewhere, _seen])
 	if _changing > 0:
 		found.append("the boss stood in its change of phase for %d of %d frames" % [_changing, _seen])
-	if _elsewhere < _seen and pace() < 1.0 - 0.0001:
+	if _free() > 0 and pace() < 1.0 - 0.0001:
 		found.append("the boss was slowed: its pace %.2f" % pace())
 	return found

@@ -36,7 +36,7 @@ float beside(float t, float round_at, float r) {
 
 // How much of what sits at `t` along it is there, once it has wound out as far as `grown`.
 float there(float t, float grown) {
-	return smoothstep(-0.13, 0.05, grown - t);
+	return smoothstep(-0.02, 0.05, grown - t);
 }
 
 void fragment() {

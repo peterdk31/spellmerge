@@ -678,6 +678,20 @@ func clear_air(actor: int) -> void:
 	rt._job_lasting._lc_leave_actor(actor)
 
 
+## See `Spells.empty_hand`.
+func empty_hand(actor: int) -> void:
+	if actor < 0 or actor >= Runtime.ACTORS:
+		return
+	interrupt_winds(actor)
+	# (A fall whose hole is open is in the world already, `SpellFires._held`.)
+	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return Runtime.body_of(launch.caster, launch.actor) == actor and not is_finite(launch.fall_floor))
+	for staff in SpellLimits.STAFFS:
+		_job_generations._release_hold(actor * SpellLimits.STAFFS + staff)
+	for carrier: Carrier in rt._carriers.values():
+		carrier.leave_hand(actor)
+	rt._moves.let_go(actor)
+
+
 ## A caster's own state back to new (its builds are handled by the caller).
 func _reset_caster(caster: int) -> void:
 	for staff in SpellLimits.STAFFS:

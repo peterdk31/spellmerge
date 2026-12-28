@@ -89,6 +89,8 @@ const DASH_SETTLE: float = 0.25
 ## The share of its way into the ground (`BodyView.is_under`) by which it is upright.
 const UPRIGHT_BY: float = 0.4
 const DASH_TRAIL: float = 3.0
+## The seconds in which it is upright as a sheep (`_wooled`), and back at its aim after.
+const WOOLED_IN: float = 0.2
 ## How fast it is taken to go in a dash, for what streams behind it (px/s).
 const DASH_PACE: float = 260.0
 ## Where its motion is not wholly its own: while an animation aims a cast its lean and kicks show this
@@ -258,6 +260,8 @@ var _home_turn: float = 0.0
 var _fell_from: Vector2 = Vector2.ZERO
 ## How freely its motion shows now (`PlayerMotion.step`'s `easy`), and how far its dash look is on, the way of it.
 var _easy: float = 1.0
+## How far it stands up out of a sheep's wool (`BodyView.sheep_left`): upright, and its reticle gone with its spells.
+var _wooled: float = 0.0
 var _dash_share: float = 0.0
 var _dash_way: Vector2 = Vector2.RIGHT
 var _dash_age: float = 0.0
@@ -399,8 +403,10 @@ func step(delta: float) -> void:
 		_marks.sparks(seen.place_seen(), _head_at())
 	if _marks.playing:
 		_marks.step(delta, seen.place_seen())
+	var wooled: float = move_toward(_wooled, 1.0 if seen.sheep_left() > 0.0 else 0.0, delta / WOOLED_IN)
 	var under: bool = seen.is_under()
-	if under or under != _drawn_under or not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
+	if wooled != _wooled or under or under != _drawn_under or not seen.aim.is_equal_approx(_drawn_aim) or down != _drawn_down or _held != _drawn_held or _motion.down_share != _drawn_share:
+		_wooled = wooled
 		_drawn_under = under
 		_drawn_aim = seen.aim
 		_drawn_down = down
@@ -432,6 +438,8 @@ func _stands() -> bool:
 		and not seen.is_protected()
 		and not seen.is_empty()
 		and not seen.is_under()
+		and seen.sheep_left() <= 0.0
+		and _wooled <= 0.0
 		and not _is_weak()
 		and pose_dir() == Vector2.ZERO
 		and _rest_left() <= 0.0
@@ -746,9 +754,10 @@ func _place_shape(dir: Vector2) -> void:
 	if _home_left > 0.0:
 		turn += _home_turn * _home_share() * _true
 	turn += _nap.turn(_way, _faces_left)
-	if seen.is_under():
+	var dug: float = _dug()
+	if dug > 0.0:
 		# It drills into the ground foot first, its head up.
-		turn += angle_difference(_way.angle(), -PI / 2.0) * _dug()
+		turn += angle_difference(_way.angle(), -PI / 2.0) * dug
 	if _sprite.rotation != turn:
 		_sprite.rotation = turn
 	bend *= upright * 2.0 - 1.0
@@ -756,9 +765,9 @@ func _place_shape(dir: Vector2) -> void:
 		_sprite.skew = bend
 
 
-## How far upright it stands to go into the ground (0 to 1).
+## How far upright it stands (0 to 1): to go into the ground, or up out of a sheep's wool.
 func _dug() -> float:
-	return smoothstep(0.0, UPRIGHT_BY, 1.0 - seen.fade_shown()) if seen.is_under() else 0.0
+	return maxf(_wooled, smoothstep(0.0, UPRIGHT_BY, 1.0 - seen.fade_shown()) if seen.is_under() else 0.0)
 
 
 ## Its light: whole while it stands, going out as it falls, some of it back as a friend's hold goes on,
@@ -1229,7 +1238,7 @@ func _draw() -> void:
 	_draw_invulnerable_ring()
 	if fallen >= 1.0 or seen.aim == Vector2.ZERO:
 		return
-	_draw_reticle((1.0 - fallen) * (seen.fade_shown() if seen.is_under() else 1.0))
+	_draw_reticle((1.0 - fallen) * (1.0 - _wooled) * (seen.fade_shown() if seen.is_under() else 1.0))
 
 
 ## The aim reticle: a chevron at the art's detail (`reticle_shape`) with its tip on the line of the

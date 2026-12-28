@@ -530,6 +530,12 @@ func let_go(_actor: int) -> void:
 	pass
 
 
+## `actor`'s hands are emptied while it stands there (`Spells.empty_hand`: it is a sheep now): what it holds ends,
+## and what it threw and waits for goes on without it.
+func leave_hand(actor: int) -> void:
+	let_go(actor)
+
+
 ## True when a live row of it can take on other infusions as it is (`change_tag`): a beam burns on in
 ## another element. What leaves the hand as it is cast keeps what it was cast with.
 func changes_infusions() -> bool:

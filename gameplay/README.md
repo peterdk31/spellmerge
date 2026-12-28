@@ -52,6 +52,7 @@ One table for all sub-areas, so "each event has exactly one sender" is checked i
 | `shot_blocked` | `core/projectiles` | `core/spells` |
 | `barrier_changed` | `combat` | `feel` |
 | `actor_dazed` | `combat` | `feel` |
+| `staffs_shut` | `player` | `hud` |
 | `stagger_changed` | `combat` | `hud` |
 | `boss_drawn` | `feel` | `hud` |
 | `shield_blocked`, `kill_landed`, `reaction_landed` | `combat` | `core/spells` |

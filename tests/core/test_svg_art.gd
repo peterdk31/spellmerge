@@ -252,7 +252,8 @@ func _component_files() -> int:
 			if sub != "sounds":
 				folders.append(folder.path_join(sub))
 		for file_name: String in DirAccess.get_files_at(folder):
-			if file_name.get_extension() == "tres" and file_name != "reactions.tres":
+			# (A component's file has its folder's name; another beside it is what the card names, as a sheep's numbers.)
+			if file_name == folder.get_file() + ".tres":
 				count += 1
 	return count
 

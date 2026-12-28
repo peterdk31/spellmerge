@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_back/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_back/sheep_back.sound.json",
+			"recipe_hash": "sha256:b86881d943e90a046941c1946720f3725c8ed8c501918ccb8d44ccfa2ecc5d41",
+			"audio_hash": "sha256:52e578f3c267f0949a8b192a4d2b909c7994f90951bfe8564998427be628e095",
+			"loudness": -33.0,
+			"peak": -10.2
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_back/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_back/sheep_back.sound.json",
+			"recipe_hash": "sha256:b86881d943e90a046941c1946720f3725c8ed8c501918ccb8d44ccfa2ecc5d41",
+			"audio_hash": "sha256:f76934811367336b7f1e3ec1bf1f3cb17df8e1afb574f90fb01d169c391cb2b6",
+			"loudness": -33.0,
+			"peak": -8.4
+		},
+		{
+			"path": "content/spells/carriers/polymorph/sounds/sheep_back/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/spells/carriers/polymorph/sounds/sheep_back/sheep_back.sound.json",
+			"recipe_hash": "sha256:b86881d943e90a046941c1946720f3725c8ed8c501918ccb8d44ccfa2ecc5d41",
+			"audio_hash": "sha256:f2f57a29b93fbb5987ec5d56bed7f8a71798a242e0bfa7445005ef1e776697bf",
+			"loudness": -33.0,
+			"peak": -10.4
+		}
+	]
+}

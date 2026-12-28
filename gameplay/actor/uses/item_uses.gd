@@ -26,7 +26,7 @@ static func refusal(body: Actor, bag: StringName, id: StringName) -> String:
 		return NOT_WORN
 	if inventory.recharge_left(bag, id) > 0.0:
 		return NO_CHARGE
-	if body.is_gone():
+	if body.is_gone() or body.is_polymorphed():
 		return UseEffect.NOT_NOW
 	var why: String = use.effect.refusal(body) if use.effect != null else ""
 	if why != "":

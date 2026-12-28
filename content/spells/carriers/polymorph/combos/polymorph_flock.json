@@ -1,0 +1,10 @@
+{
+	"id": "polymorph_flock",
+	"name": "A flock",
+	"does": "Three shots, a sheep each: a whole group stops fighting.",
+	"needs": "polymorph",
+	"casts": [{"staff": 0, "cards": ["plus_two", "polymorph"]}],
+	"imps": [[90, 0], [88, 16], [88, -16]],
+	"seconds": 1.6,
+	"checks": [{"kind": "damaged", "imps": [0, 1, 2]}]
+}

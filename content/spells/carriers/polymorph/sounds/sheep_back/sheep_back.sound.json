@@ -1,0 +1,58 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.5,
+	"variants": 3,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.06,
+		"seed": 9105
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1200,
+				"to": 6500
+			},
+			"last": 0.004,
+			"gain": -3
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 260,
+			"ring": 0.1,
+			"gain": -2
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 390,
+			"ring": 0.12,
+			"gain": -5,
+			"start": 0.07
+		},
+		{
+			"source": "plop",
+			"pitch": 640,
+			"last": 0.05,
+			"gain": -9,
+			"start": 0.1
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		]
+	},
+	"gain": -7,
+	"notes": "The wool comes off all at once: the same soft burst, and two wooden taps up as the staff stands again."
+}

@@ -268,7 +268,7 @@ func step(delta: float) -> void:
 	var carry: Vector2 = _carry()
 	var walk: Vector2 = Vector2.ZERO
 	if not legs:
-		walk = _glide(delta) * pace if gliding else _settle(delta) if settling else actor.intent.move.limit_length(1.0) * speed * pace
+		walk = _glide(delta) * pace if gliding else _settle(delta) if settling else actor.intent.move.limit_length(1.0) * (speed if actor.polymorph == null else actor.polymorph.walk_speed(speed)) * pace
 		if carry != Vector2.ZERO:
 			# It cannot walk back into what carries it, only out to the side (or on ahead).
 			var way: Vector2 = actor.spells.plow().way_of(actor.id)

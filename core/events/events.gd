@@ -757,6 +757,8 @@ signal revive_progress(player: int, progress: float)
 signal player_stats_changed(player: int, health: float, max_health: float, mana: float, max_mana: float)
 ## Sender: player. The whole-number mana of staff `staff` (0-3) of `player`'s own wizard changed, or the wizard appeared: that staff's own pool (owner, 2026-11-01). Heard by the builder (the viewed staff's bar and mana shares).
 signal staff_mana_changed(player: int, staff: int, mana: float, max_mana: float)
+## Sender: player. All the staffs of the body `player`'s HUD is about are shut for `left` more seconds of `whole`: it is a sheep (`Polymorph`, gameplay/actor/README.md). Sent every tick while they are, and once with 0, 0 as they open. Heard by hud (the corner panel's tiles).
+signal staffs_shut(player: int, left: float, whole: float)
 ## Sender: player. Staff `staff` (0-3) of `player`'s shown body has a sigil that began (`on`) or stopped
 ## holding, so it casts by itself (staff-language L4; `Caster.sigil_holds`), or the body appeared. Heard
 ## by hud (the corner panel's staff row glows).

@@ -68,6 +68,20 @@ var _gone: PackedInt64Array = PackedInt64Array()
 const _NONE: Array = []
 
 
+## As it goes, the near pictures its pieces wear are taken off: they are the rooms' own, and nobody else would.
+func _notification(what: int) -> void:
+	# (No method of its own can be called then: a static one does it.)
+	if what == NOTIFICATION_PREDELETE:
+		_take_all_off(_near_worn)
+
+
+static func _take_all_off(all_worn: Dictionary[int, Array]) -> void:
+	for root_id: int in all_worn:
+		for near: NearPicture in all_worn[root_id]:
+			near.take_off()
+	all_worn.clear()
+
+
 ## The paths a laid layout's layers name (`ART_META`, or the file of a `NearPicture` they show), by the layer's path from
 ## `root` (empty: none, its art is its own). `near_only`: only the near pictures'; `own_floor`: not its
 ## floor's (a mirrored piece draws its own ground).

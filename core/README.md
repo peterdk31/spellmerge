@@ -154,7 +154,7 @@ Every 2D MultiMesh is made by `Batches.multimesh()` (box `Batches.WORLD`), never
 
 ## What joins into one draw call
 
-Items one after another join when they have one texture (a page) and one material, are rects, and, on the web, **one colour of their own**: the Compatibility renderer starts a new draw call wherever an item's `modulate` or `self_modulate` differs from the last one's (the Mobile renderer does not; seen 2026-12-28, Godot 4.7.2). A colour in the draw command (`draw_texture_rect_region(..., colour)`) breaks nothing on either, so many tinted copies are drawn by one node (gameplay/player/dash_ghosts.gd). Rounds and lines never join: many of them in the air are a batch (gameplay/feel/flown_shapes.gd).
+Items one after another join when they have one texture (a page) and one material, are rects, and, on the web, **one colour of their own**: the Compatibility renderer starts a new draw call wherever an item's `modulate` or `self_modulate` differs from the last one's (the Mobile renderer does not; seen 2026-12-28, Godot 4.7.2). A colour in the draw command (`draw_texture_rect_region(..., colour)`) breaks nothing on either, nor does a sprite's region begun a fraction of a texel further on, which the web's shader can read as a number and take back (`dash_ghost.gdshader`, and the shared pages' marks; the Mobile renderer rounds it). Rounds and lines never join: many of them in the air are a batch (gameplay/feel/flown_shapes.gd).
 
 ## The render thread
 

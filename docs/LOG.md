@@ -4,7 +4,7 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-28: A dash's ghosts and the clods in the air take a draw call each, not thirty
 
-At his full pace the Spade's benchmark row was over its draw calls, 123 of 117, and little of it was he: the four dodge more, and a dash left three sprites with a material each; three of his clods in the air were some thirty draws, a call a circle and a blade of grass. A wizard's ghosts are drawn by one node now, all the balls and clods in the air as one batch (the wizards' own Lob too), and a body's parts cut at the floor's line share a material. The picture is the same: the balls to the pixel, the ghosts but for 24 of 16,000 pixels by at most 6 of 255. On the way: the web's renderer starts a new draw call wherever a sprite's own colour changes (core/README.md, "What joins into one draw call"). The row is at SPADE_NOW.
+At his full pace the Spade's benchmark row was over its draw calls, 123 of 117, and little of it was he: the four dodge more, and a dash left three sprites with a material each; three of his clods in the air were some thirty draws, a call a circle and a blade of grass. A wizard's ghosts wear one material now, all the balls and clods in the air as one batch (the wizards' own Lob too), and a body's parts cut at the floor's line share a material. The picture is the same (compared on both renderers). On the way: the web's renderer starts a new draw call wherever a sprite's own colour changes (core/README.md, "What joins into one draw call"). The row is at SPADE_NOW.
 
 ## 2026-12-28: A boss's benchmark row plays the boss, not a frozen one
 

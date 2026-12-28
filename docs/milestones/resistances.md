@@ -1,6 +1,6 @@
 # Resistances: fire, frost and lightning
 
-**Status:** built, but for the balance and benchmark numbers at the end. The owner, 2026-12-28, on the table: "Yes, build it"; on the look: "A, the number itself"; on the boss's bar: "Only once you've found out".
+**Status:** built. The owner, 2026-12-28, on the table: "Yes, build it"; on the look: "A, the number itself"; on the boss's bar: "Only once you've found out".
 
 The owner, 2026-12-28, on ice holding bosses still: "Leave it! But some bosses should have higher resistance against different elements. So some bosses are harder to freeze and some are not. So that's a new stat for all enemies and players to have. Fire resistance and frost resistance (any more needed for now?)". Then, by choice: "Fire, frost and lightning"; "Shorter effect and less damage"; weaknesses: "Yes, a few obvious ones"; players: "Only the number for now". No rule makes a second freeze shorter than the first ("Leave it").
 
@@ -104,4 +104,17 @@ None of it rests on colour alone: size, sign and shape say it too. With the dama
 
 ## Balance
 
-TO FILL
+Measured with the bots, `main` against this, the same seeds (2026-12-28).
+
+**A normal run is the same.** Two bots with their usual staffs (one has a frost staff, one a fire staff), kept standing, the first 900 seconds of a chamber run, four seeds (`playtest.gd --run=chambers --players=2 --measure --grown --sturdy=1000 --limit=900`):
+
+| | Before | After | |
+| --- | --- | --- | --- |
+| The first three levels, or 900 s | 3534 s | 3506 s | -0.8 % |
+| Their bosses' fights | 1354 s | 1342 s | -0.9 % |
+| Health lost | 26151 | 25263 | -3.4 % |
+
+One seed's health lost moves by up to a fifth either way, so the two bosses that moved most were fought eight times more each by two bots (`shot_boss_fight.gd --players=2 --grown=1 --read`): the Castaway +1 % in time and the same health lost, the Last Mourner -2 % and +3 %.
+
+**A staff of one element feels it, and still wins.** One bot whose attack is all fire, all frost or all lightning, once against each boss whose number changed for it (24 fights): it won 16 before and 18 now, and every one it won before. Frost against those hard to freeze is slower (the Last Mourner 142 to 191 s, the Shears 124 to 165 s, the Old Broom 105 to 114 s); on a weak spot it is quicker (lightning on the Castaway 125 to 95 s, and fire now beats the Old Broom, which it lost to before). One fight each, so a single number says little.
+

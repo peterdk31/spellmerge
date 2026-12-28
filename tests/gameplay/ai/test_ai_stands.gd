@@ -25,11 +25,11 @@ func after_each() -> void:
 
 
 ## An enemy that plants its first staff, which stands on for `stays`, and then strikes with its second.
-func _enemy(stays: float, turns: float = 0.0, veers: float = 0.0) -> Actor:
-	return _made(_data(stays, turns, veers))
+func _enemy(stays: float, turns: float = 0.0, veers: float = 0.0, most: PackedInt32Array = PackedInt32Array()) -> Actor:
+	return _made(_data(stays, turns, veers, most))
 
 
-func _data(stays: float, turns: float = 0.0, veers: float = 0.0) -> EnemyBase:
+func _data(stays: float, turns: float = 0.0, veers: float = 0.0, most: PackedInt32Array = PackedInt32Array()) -> EnemyBase:
 	var plants := StaffPlant.new()
 	plants.foot = FOOT
 	plants.degrees = 90.0
@@ -41,6 +41,7 @@ func _data(stays: float, turns: float = 0.0, veers: float = 0.0) -> EnemyBase:
 	pattern.pause = 0.1
 	pattern.plants = plants
 	pattern.stays = stays
+	pattern.stays_casts = most
 	var blow := AttackPlan.new()
 	blow.staffs = PackedInt32Array([1])
 	blow.seconds = 0.5
@@ -116,6 +117,18 @@ func test_what_stands_apart_is_not_shown_in_the_hand() -> void:
 	while body.spells.is_standing(body.caster_number(), 0) and ticks < 300:
 		_run(body, 1)
 	check(casts.size() > 3 and shown.count(0) == 0, "its hand shows only what it holds: %s" % [shown])
+
+
+func test_it_ends_after_its_last_cast() -> void:
+	var body: Actor = _enemy(30.0, 0.0, 0.0, PackedInt32Array([7]))
+	_until_stands(body)
+	while body.spells.is_standing(body.caster_number(), 0) and ticks < 900:
+		_run(body, 1)
+	var made: Callable = func(cast: Array) -> bool: return cast[0] == 0
+	check_equal(casts.filter(made).size(), 7, "seven casts and not one more")
+	check(ticks < 900, "long before its time is over (%d ticks)" % ticks)
+	_run(body, 20)
+	check_equal(casts.filter(made).size(), 7, "nor any later")
 
 
 func test_without_stays_it_ends_with_its_attack() -> void:
@@ -200,5 +213,12 @@ func test_only_a_planted_attack_that_casts_on_can_stay() -> void:
 	check(not plan.problems(2, false).is_empty(), "not without a foot")
 	plan.plants = StaffPlant.new()
 	check_equal(plan.problems(2, false), PackedStringArray(), "with one, yes")
+	plan.stays_casts = PackedInt32Array([7])
+	check_equal(plan.problems(2, false), PackedStringArray(), "for so many casts")
+	plan.stays_casts = PackedInt32Array([7, 7])
+	check(not plan.problems(2, false).is_empty(), "a number a staff, no more")
+	plan.stays_casts = PackedInt32Array([-1])
+	check(not plan.problems(2, false).is_empty(), "nor below nothing")
+	plan.stays_casts = PackedInt32Array()
 	plan.once = true
 	check(not plan.problems(2, false).is_empty(), "nor cast once")

@@ -6,8 +6,8 @@
 script = ExtResource("1_base")
 id = &"wizard_reaps"
 sound = &"wizard_reaps"
-shake = 0.6
-kick = 6.0
+shake = 0.85
+kick = 7.0
 kick_way = &"down"
-hold = 0.1
-parts = Array[Dictionary]([{"flash": &"ring_out", "reach": 1.1, "floor": true, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"mark", "mark": &"gouge", "radius": 40.0, "rot": &"random"}, {"part": &"motes", "kind": &"dust", "count": 60, "colours": &"surface", "radius": 110.0, "spread": 360.0, "up": 0.12}, {"part": &"motes", "kind": &"spark", "count": 36, "radius": 120.0, "spread": 360.0, "up": 0.5, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"chip", "count": 22, "radius": 90.0, "spread": 360.0, "up": 1.8, "color": Color(0.36, 0.24, 0.2, 1)}, {"part": &"light", "radius": 200.0, "strength": 0.85, "seconds": 0.35, "color": Color(0.949, 0.761, 0.188, 1)}])
+hold = 0.13
+parts = Array[Dictionary]([{"flash": &"quake", "reach": 0.9, "floor": true, "way": &"right", "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"surface", "count": 24, "radius": 90.0, "spread": 360.0, "ring": true, "up": 1.4}, {"flash": &"ring_out", "reach": 1.1, "floor": true, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"mark", "mark": &"gouge", "radius": 40.0, "rot": &"random"}, {"part": &"motes", "kind": &"dust", "count": 60, "colours": &"surface", "radius": 110.0, "spread": 360.0, "up": 0.12}, {"part": &"motes", "kind": &"spark", "count": 36, "radius": 120.0, "spread": 360.0, "up": 0.5, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"chip", "count": 22, "radius": 90.0, "spread": 360.0, "up": 1.8, "color": Color(0.36, 0.24, 0.2, 1)}, {"part": &"light", "radius": 200.0, "strength": 0.85, "seconds": 0.35, "color": Color(0.949, 0.761, 0.188, 1)}])

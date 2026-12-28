@@ -98,7 +98,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 **Remade 2026-12-27.** The owner: "The wizard seems to easy. He should have more health, 4 phases and way more bullet hell patterns. His melee attacks seem kinda weak." What follows replaces the three phases he came with (they are in the history of this page).
 
-**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds (the Hours about 6, until all twelve stand) while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
+**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 13 seconds (the Hours about 6, until all twelve stand; Everyone 22) while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
 
 | | Health | What it is | The room and he |
 | --- | --- | --- | --- |
@@ -107,7 +107,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 | **3, the night** | 50 to 25% | light that turns: gold beams, and stars that look at you | the candles go out |
 | **4, the fall** | 25 to 0% | everything at once, and his blows come in runs of three | the floor of the room gives way |
 
-Each phase has three patterns (the second four) that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
+Each phase has three patterns (the second four) that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits (the last one, Everyone, has his blows in it too).
 
 **The patterns,** in the order you learn them. The cards of each are in `content/bosses/wizard/wizard.tres`; every shot comes from a staff of real cards.
 
@@ -129,9 +129,11 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 | 4 | **The Rose** (its signature) | two wheels on one point, turned against each other: their arms cross and draw petals as wide as the room, with large shots as islands | from petal to petal as each opens; an island is a wall you can see |
 | 4 | **The Galaxy** | two broad arms and two thin bent ones sweep round the whole room, with a huge eye between them | in the wide dark between two arms, round with them |
 | 4 | **The Curtains** | the Rows, from three sides and turning | as the Rows, sooner |
-| 4, alone | **Everyone** | four voices, 5 s apart: an arm of the Rose, the Petals' large ones that come back, the Hours with their lightning, a flower of the Bloom | one voice of each phase, all at once in the end |
+| 4, the end | **Everyone** | three voices, 1.4 s apart, planted: the Rose's arms, the Petals' large ones that come back, the Hours with their lightning; and he walks out and strikes in them, blow after blow | something of each phase, all at once: the first one's blade, the second's petals, the third's hours, the fourth's rose |
 
 **What makes them readable.** His shots are orbs (`StaffBase.throws_orbs`): a bright core, a coloured body, a dark rim, about as big as a player's head. There are two voices, round gold and violet diamonds, so two patterns over each other stay two. The sparks behind a shot are weaker than the shot. Where a pattern comes from a light lies on the floor, and a beam is a thin line there for a second before it is a beam.
+
+**The hour strikes.** Each great pattern of its own (the Lesson, the Breath, the Lighthouse) begins with one stroke of a deep bell somewhere in the tower: his shots end, and two gold rings run over the floor from his feet to the walls and light the room. Everyone begins with three strokes, midnight, a gold ring and a violet one. They hurt nobody (`PhaseLook.cue`: `wizard_tolls`, `wizard_midnight`).
 
 ### The sizes of his shots
 
@@ -196,7 +198,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | The night | 76 s, a whole round and more, in two stretches (0 to 46 s and 36 to 76 s) | 15 s, from 28 s on, the Hours in it |
 | The Lighthouse | 32 s, all of it | not measured again |
 | The fall | 55 s, every pit open from 34 s on (one search over 75 s ran out of time after 62 s) | 15 s, from 4 s on |
-| Everyone | 32 s, all of it | 15 s, from 4 s on |
+| Everyone, with his blows in it | 40 s, a whole round and more | 15 s, from 4 s on |
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
 
@@ -204,11 +206,13 @@ Every wizard has the same hurt circle and nothing a player can take changes it, 
 
 | | Length | Shots in the air at most |
 | --- | --- | --- |
-| Alone, two plays | 5:02 and 6:21 | 365 |
-| Two | 6:21 | 367 |
-| Four | 5:34 | 354 |
+| Alone, two plays | 5:56 and 6:12 | 368 |
+| Two | 5:46 | 366 |
+| Four | 5:48 to 5:53 | not counted again |
 
 A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%: it begins in an empty room) and the Lighthouse, whose beams stand instead (66 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
+
+**The end is the peak.** The same bots, a minute in one phase, four plays each: in the Fall they lose 7.5 health a second alone and 5.6 as one of four, in Everyone 13.0 and 5.8. While he only stood and cast there, it was about a tenth of the Fall.
 
 **How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,000 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 
@@ -307,7 +311,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 **A strong build does not skip him:**
 
-- **Each phase ends with its big pattern.** His health stops at 76, 50, 25 and 8%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 20 seconds, so you can win during it. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
+- **Each phase ends with its big pattern.** His health stops at 76, 50, 25 and 8%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 20 seconds, so you can win during it. Everyone begins 3 seconds after midnight has struck. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
 - **More damage makes the fight shorter, not empty.** The strongest build still meets all four big patterns, about a minute in which he cannot be beaten.
 - **The answer** punishes a build that shoots without looking. It does nothing to blades and beams, which have to come close or stand still.
 - **Shields, dodges and healing work on him** as on everybody else. A shield takes some of a big pattern, not all of it: there are more shots than it can hold. Not tried yet, and the first thing to measure with real builds.

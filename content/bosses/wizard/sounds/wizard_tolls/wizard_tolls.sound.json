@@ -1,0 +1,76 @@
+{
+ "version": 2,
+ "kind": "sfx",
+ "family": "boss",
+ "seconds": 2.9,
+ "variants": 2,
+ "vary": {
+  "pitch": 0.008,
+  "time": 0.0,
+  "seed": 7301
+ },
+ "layers": [
+  {
+   "name": "clapper",
+   "source": "sharp_crack",
+   "pitch": {
+    "from": 900,
+    "to": 4200
+   },
+   "last": 0.006,
+   "gain": 0,
+   "start": 0
+  },
+  {
+   "name": "bell",
+   "source": "body",
+   "material": "iron",
+   "pitch": 130.8,
+   "hardness": 0.65,
+   "ring": 2.4,
+   "gain": 0,
+   "start": 0
+  },
+  {
+   "name": "hum",
+   "source": "sharp_disc",
+   "pitch": 65.4,
+   "ring": 2.4,
+   "gain": -6,
+   "start": 0
+  },
+  {
+   "name": "minor",
+   "source": "sharp_disc",
+   "pitch": 311.1,
+   "ring": 2.4,
+   "gain": -1,
+   "start": 0
+  },
+  {
+   "name": "over",
+   "source": "chime",
+   "pitch": 523.3,
+   "ring": 2.0,
+   "gain": -5,
+   "start": 0
+  }
+ ],
+ "room": {
+  "kind": "chamber",
+  "seconds": 2.2,
+  "mix": -10
+ },
+ "master": {
+  "eq": [
+   {
+    "type": "high",
+    "hz": 34
+   }
+  ],
+  "drive": 4,
+  "limit": 8
+ },
+ "gain": -1.5,
+ "notes": "The hour strikes: a great bell on C somewhere in the tower, one stroke, its low hum and its sour minor third long in the room. Heard as the Lesson, the Breath and the Lighthouse begin."
+}

@@ -145,6 +145,37 @@ func test_only_what_the_gone_left_in_the_room_goes() -> void:
 	check(shots.is_alive(beyond), "one outside the room flies on")
 
 
+## A spell that waits to leave where the fallen stood (a payload's next shots) never leaves; a standing one's does.
+func test_what_waits_to_leave_is_dropped() -> void:
+	_play(&"", RoomKind.FILL_ENEMIES)
+	var foes: Array[Actor] = _foes()
+	for foe: Actor in [foes[0], foes[1]] as Array[Actor]:
+		var launch := SpellsScript.PendingLaunch.new()
+		launch.actor = foe.id
+		launch.generation = SpellTag.generation_of(spells.current_tag(foe.id, 0))
+		launch.origin = foe.place()
+		launch.due = INF
+		spells._job_fires._pending.append(launch)
+	_fell(foes[1])
+	spells.clear_left(Rect2(-5000.0, -5000.0, 10000.0, 10000.0), PackedInt32Array([foes[1].id]))
+	var left: Array = spells._job_fires._pending.filter(func(launch: SpellsScript.PendingLaunch) -> bool: return launch.due == INF)
+	check(left.size() == 1 and left[0].actor == foes[0].id, "only the standing one's still waits (%d)" % left.size())
+	spells._job_fires._drop_pending(func(launch: SpellsScript.PendingLaunch) -> bool: return launch.due == INF)
+
+
+## A shot whose caster's id is another body's by now is still the gone one's; the other's own is not.
+func test_an_id_taken_again_keeps_the_new_one_s_shots() -> void:
+	_play(&"", RoomKind.FILL_ENEMIES)
+	var foe: Actor = _foes()[0]
+	var old: int = _shot(foe.id, foe.place())
+	spells.open_caster(foe.id)
+	foe.caster.rebuild()
+	var new: int = _shot(foe.id, foe.place())
+	check(shots.is_alive(old) and spells.cast_by_open(spells.current_tag(foe.id, 0)), "both fly, and the id is open again")
+	spells.clear_left(Rect2(-5000.0, -5000.0, 10000.0, 10000.0), PackedInt32Array([foe.id]))
+	check(not shots.is_alive(old) and shots.is_alive(new), "the gone one's ends, the new one's flies on")
+
+
 func test_the_defaults_are_sound() -> void:
 	for how: ShotShatter in [ClearedAir.ROOM, ClearedAir.BOSS]:
 		check(how.problems().is_empty() and how.sound != &"", "%s" % [how.problems()])

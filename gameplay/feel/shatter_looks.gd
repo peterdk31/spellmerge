@@ -1,5 +1,6 @@
 extends Node2D
-## A boss's shots breaking as a phase clears the air (`PhaseLook.shatter`, content/bosses/README.md; the wizard): the
+## Shots breaking: a boss's as a phase clears the air (`PhaseLook.shatter`, content/bosses/README.md) or as it falls, and
+## what the fallen left as a room is won (gameplay/flow, `ClearedAir`): the
 ## game has none of them any more, and what is seen here hurts nobody. From the rows the manager told of them
 ## (`ShotBreaks`, read through `ShotView.breaks`), each shot
 ##  - **stops** where it was, drawn by its own shader with its clock stopped (`ShotView.batch_twin`);

@@ -2082,6 +2082,7 @@ func _answer_fall(body: Actor, shatter: ShotShatter) -> void:
 		return  # Its fight was won before: it has answered.
 	room_answers.fell(room, at, body.id, shatter)
 	if not life.has(room, RoomLife.STARTED) and not _foes_left_in(room) and not contents.has_foe_in(room):
+		ClearedAir.room_won(spells, _world_xf * biome.room_rect(room), room_answers, room)
 		room_answers.won(room, at)
 
 

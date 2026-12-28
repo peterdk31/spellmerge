@@ -101,6 +101,7 @@ godot --headless --path . --script res://tests/bots/run_measures_report.gd
 - A mend heals whatever it hits, friend or foe (content/spells/elements/mend); the bot aims a plain bolt at a teammate.
 - Cast through the AI's `heal ally` behaviour (gameplay/ai/behaviours/heal_ally.gd): the most hurt teammate under `TeamBoard.HURT`, in reach along a clear line, read from a team board of the bot's own (`_report_mates`), never the AI area's.
 - **Never a foe:** the heal is held (`held_heal`) while a foe (a prop counts) stands within `FOE_CLEAR` of the line of fire to the heal's reach, or within `FOE_CLOSE` of the bot. The playtest counts what heals gave (`PLAYTEST heals: ...`).
+- `cleared_air_film.gd`: a room won, or a boss fallen, with the air full of what the foes shot (`ClearedAir`, gameplay/flow/README.md), for films; its head says the arguments.
 
 ## Validate
 

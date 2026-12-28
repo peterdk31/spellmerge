@@ -287,7 +287,7 @@ func _discover() -> void:
 ## any one hit: WEAK_HEALTH), `status` (that target has a status the carrier's infusion reacts with), `hurt` (the
 ## wizard is hurt now and then), `repeat` (the wizard keeps casting whenever its staff is ready),
 ## `with` (a modifier of that behaviour joins both casts), `with_cards` (these cards do), `friend_post` (a
-## teammate lays a rune with Electric Fence past where the carrier hangs, a target between), `step_back` (the wizard walks back once
+## teammate lays a rune with Fence past where the carrier hangs, a target between), `step_back` (the wizard walks back once
 ## its carrier is out). `open` is nothing at all.
 const LINE: Dictionary = {"name": "target", "line": true}
 const OPEN: Dictionary = {"name": "open"}

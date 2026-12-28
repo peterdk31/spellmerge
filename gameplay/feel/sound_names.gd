@@ -32,6 +32,7 @@ const RoomNoisesScript := preload("res://gameplay/feel/room_noises.gd")
 const PasserScript := preload("res://gameplay/feel/passer.gd")
 const CatScript := preload("res://gameplay/feel/sleeping_cat.gd")
 const HandScript := preload("res://gameplay/feel/reaching_hand.gd")
+const FenceSoundsScript := preload("res://gameplay/feel/fence_sounds.gd")
 const LastDoorScript := preload("res://gameplay/feel/last_door.gd")
 ## How the air breaks as a room is won and as a boss falls (gameplay/flow, `ClearedAir`): data, heard from here.
 const AIR_BREAKS: Array[ShotShatter] = [preload("res://gameplay/flow/shatters/room.tres"), preload("res://gameplay/flow/shatters/boss.tres")]
@@ -99,6 +100,8 @@ static func feel_names(preset: FeelPresetScript, cast: StringName) -> Array:
 	found.append([CatScript.GRUMBLE, "Feel's cat after a noise (sleeping_cat.gd)", Kind.ACCENT])
 	found.append([HandScript.PATS_SOUND, "Feel's hand under the table (reaching_hand.gd)", Kind.ACCENT])
 	found.append([HandScript.SPOON_SOUND, "Feel's hand as it finds the spoon (reaching_hand.gd)", Kind.ACCENT])
+	for id: StringName in FenceSoundsScript.HUMS:
+		found.append([id, "Feel's hum of the fences between shots (fence_sounds.gd)", Kind.HELD])
 	found.append([LastDoorScript.OPENS_SOUND, "Feel's cat flap as it opens (last_door.gd)"])
 	found.append([LastDoorScript.PEEKS_SOUND, "Feel's cat flap as something looks out (last_door.gd)", Kind.ACCENT])
 	return found

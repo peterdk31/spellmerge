@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: The Electric Fence is a Fence, of any element
+
+The owner: "Can we rework the 'electric fence' to just be a 'fence'?" It strikes and passes on its shots' elements as it always did, but now it looks and sounds like them too: a wall of flames, hanging ice, a bolt, wound-up wind, mending motes. With no element it is a taut thread of magic in the caster's colour, striking at 80 % (`SpellLimits.FENCE_PLAIN`). Between two elements each has its half and a knot where they meet. A staff's damage a mana, a rune ring on one body: 0.38 without the card, 0.72 with it, 0.86 with frost or lightning as well. No bot's starting build holds the card. The Lightning Rod's fences are as they were (docs/DECISIONS.md).
+
 ## 2026-12-28: A boss's benchmark row plays the boss, not a frozen one
 
 The web budget's boss rows told less than their names: four bots' ice held most bosses at a tenth to two thirds of their pace, and up to 5.6 of the 10 measured seconds could be the change into the phase, in which a boss does nothing. The owner's word: at full pace, and the limits stay. In these rows, and only there, nothing chills or freezes a boss now, and the measuring begins once he fights; a row that saw anything else counts as not measured (`bench/boss_stand.gd`). Three runs a side in turns: the honest rows cost much the same, from 1.1 ms less to 1.5 ms more a frame (medians of three runs). One is over its limit: the Spade, 123 draw calls of 117.

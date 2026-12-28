@@ -1,6 +1,6 @@
 # New cards: nine cards for wilder builds
 
-**Status: parked by the owner (2026-11-25), but for Electric Fence, which the owner took up again and is built (2026-12-24: "Yes, build it"; its section says how). The rest stays parked.** The owner: "I'm not sure that these new cards will actually enable builds I really want in the game. I think the fundamental building blocks needs more work." The foundations come first (a floor of materials, field carriers, staff-logic cards); Boulder and Grip may come back with them. What follows is the design as it stood. The owner asked for new cards "to make the game more fun and enable even crazier builds", picked six of fourteen proposals, turned a seventh into Electric Fence ("arcs flying between affected bolts") and asked for more carriers ("to increase the build diversity"), of which two were picked. Each card below has its rule, its starting numbers, what is there today and what is new code, two combos and the engine work. A review against the code (2026-11-25) corrected the first draft; what it could not settle is marked "to check in the build". The open points at the end are the owner's to answer before the build.
+**Status: parked by the owner (2026-11-25), but for Fence (Electric Fence until 2026-12-28), which the owner took up again and is built (2026-12-24: "Yes, build it"; its section says how). The rest stays parked.** The owner: "I'm not sure that these new cards will actually enable builds I really want in the game. I think the fundamental building blocks needs more work." The foundations come first (a floor of materials, field carriers, staff-logic cards); Boulder and Grip may come back with them. What follows is the design as it stood. The owner asked for new cards "to make the game more fun and enable even crazier builds", picked six of fourteen proposals, turned a seventh into Fence ("arcs flying between affected bolts") and asked for more carriers ("to increase the build diversity"), of which two were picked. Each card below has its rule, its starting numbers, what is there today and what is new code, two combos and the engine work. A review against the code (2026-11-25) corrected the first draft; what it could not settle is marked "to check in the build". The open points at the end are the owner's to answer before the build.
 
 | Card | Kind | Builder line (at most 60 characters) | Engine work |
 | --- | --- | --- | --- |
@@ -9,14 +9,14 @@
 | Last Drop | modifier | "Spends all the staff's mana; hits harder for each point." | medium: Caster, Spells, a factor per cast |
 | Blood Price | modifier | "The next carrier costs health, not mana." | medium: compiler, Caster, Spells, Combat |
 | On Cross | trigger | "Casts its spell where its shot meets another shot." | medium: a new sweep of shots, measured |
-| Electric Fence | modifier | "Lightning joins the next shots to each other and zaps all that cross it, you too." | **built** (2026-12-24) |
+| Fence | modifier | "Joins the next shots to each other. All that cross are hit with their elements, you too." | **built** (2026-12-24) |
 | Grip | carrier | "Lifts what you aim at, then throws it where you aim." | medium to large: a carrier, a new kind of carry |
 | Raise | modifier | "What the next shot kills gets up and fights for you, 8 s." | medium to large: `gameplay/actor`, Flow, Rewards |
 | Boulder | carrier | "A heavy stone. Hit it, and it rolls: yours or anyone's." | large: a carrier that is a body |
 
 ## Why they fit the pillars
 
-- **Deep spell building (pillar 1).** The cards today are strong on what a shot is and how it flies. These add what the set lacks: how a staff is read (Chorus), what a cast is paid with and how fast (Blood Price, Last Drop, Fervor), shots that answer other shots (On Cross, Electric Fence), and two carriers that are things the other cards act on (Boulder, Grip).
+- **Deep spell building (pillar 1).** The cards today are strong on what a shot is and how it flies. These add what the set lacks: how a staff is read (Chorus), what a cast is paid with and how fast (Blood Price, Last Drop, Fervor), shots that answer other shots (On Cross, Fence), and two carriers that are things the other cards act on (Boulder, Grip).
 - **No special cases** (the owner, 2026-10-27). Each card is one rule, and what happens with the other cards follows from the rules those cards already have. Where a rule would need an exception, it is an open point instead.
 - **Everything hurts everything.** A fence's arc zaps its caster, a boulder runs its caster over, a grip lifts a friend as it lifts a foe, and Blood Price can down the wizard who pays it.
 - **No build limits.** None of the cards has a cap of its own.
@@ -123,7 +123,9 @@ Combos:
 
 Engine work: the event, and an any-team sweep of shots against shots in the projectile manager, only for shots whose build has the trigger. Its cost is measured in the stress benchmark before it merges; if the sweep sits in the shots' hot loop, the native kernel mirrors it (to check in the build).
 
-### Electric Fence (modifier)
+### Fence (modifier)
+
+**Any element since 2026-12-28** (the owner: "Can we rework the "electric fence" to just be a "fence"? It then becomes electric if the shots are lightning infused? But it can also become a fire fence and a frost fence etc."). The rule is one for all: it hurts what crosses and passes on its element ("Own look, same rule"). With no element it is "a taut thread of magic" that strikes at 80 % (`SpellLimits.FENCE_PLAIN`). Two elements are "half and half".
 
 **Built** (the owner, 2026-12-24: "Yes, build it"). `content/spells/modifiers/fence/`, behaviour `fence`, strength 2 (arcs a post), `behaviour_reach` 96 px (120 and 144 at levels 2 and 3), `mana_mult` 1.5. The rules run in `core/spells/spell_fences.gd`, the way out of an enemy's in `core/spells/fence_gaps.gd`, the look in `gameplay/feel/fence_looks.gd`.
 
@@ -133,22 +135,23 @@ Engine work: the event, and an any-team sweep of shots against shots in the proj
 - **One shot alone is a post with nobody to join.** The builder does not call it a waste: the next cast's shot, or a friend's, joins it, and a line of runes is laid that way.
 - **Which posts:** the nearest in reach; of two as near, the older shot. Two posts share one arc between them. Who is joined is looked at again every `SpellLimits.FENCE_PAIR` steps, among each caster's oldest `FENCE_POSTS` (32) shots.
 - **Walls:** an arc never passes a wall. Ghost on a post takes its arcs through. A Wall card's wall is a post, and its own stones are not in its arcs' way (`ProjectileManager.shots_clear`).
-- **The hit:** an arc strikes as soon as a body touches it, and then once every `SpellLimits.FENCE_BEAT` (0.3 s) while one does: all that stand on its line, at `SpellLimits.ZAP_DAMAGE` of a post's damage with that post's infusions. The two ends take turns, so an arc between a fire post and a frost post sets off Thaw on what stands in it. So **the arc takes its shots' elements**, and is drawn in them.
+- **The hit:** an arc strikes as soon as a body touches it, and then once every `SpellLimits.FENCE_BEAT` (0.3 s) while one does: all that stand on its line, at `SpellLimits.ZAP_DAMAGE` of a post's damage with that post's infusions, or `FENCE_PLAIN` of that where it has none. The two ends take turns, so an arc between a fire post and a frost post sets off Thaw on what stands in it. So **the arc takes its shots' elements**, and is drawn in them.
 - **It hits every body,** as a beam's line does, its caster too, and so the casters of both its ends, who are spared only until they are clear of an arc that formed on them. It does not hold anybody back: it is crossed at a price.
 - An arc's hit sets off `on hit`. It chains nowhere, as a flying shot's zap does not.
 - More cards add arcs a post (two cards: four).
 - **An enemy's fence never shuts anybody in** (`FenceGaps`): an arc with an end an enemy cast is made only where it closes no ring with the walls, the wizards' arcs (all counted as walls) and the enemies' other arcs, and passes nothing nearer than 40 px, so there is always a way out wide enough to walk. Wizards' own arcs have no such rule.
-- **Its look:** Zap's own arc shader, held: a crackling line in its posts' infusions, the enemies' colour when either end is theirs. It grows from post to post (`FENCE_GROW`, 0.12 s; it strikes once grown) and draws back when it breaks. Its sound is the zap's crack. Past 16 arcs at once all of them calm down: straighter, no forks, a fainter glow, slower jags.
+- **Its look** (`fence.gdshader`): each half in what its shot carries, told by its shape and how it moves: a taut thread in the caster's colour with no element, low flames, a ridge of ice crystals, the zap's arc, a slit that draws motes in, a stream, strands of wind, a dripping rope of oil, a ribbon that crosses rise from (Mend). Two looks are tied by a knot of both colours. Several elements on one shot share its half, the first nearest the shot, three at most; its strike carries them all. In the enemies' colour when either end is theirs. It grows from post to post (`FENCE_GROW`, 0.12 s; it strikes once grown), draws back when it breaks, and shrinks and comes up again when a shot takes on an element. Past 16 at once all of them calm down.
+- **Its sound:** each kind hums as its element does, one loop for all of a kind and two at once at most. A strike is the element's own hit; lightning also cracks and flashes along the whole line, a thread twangs, oil slaps, mending is the heal's.
 - **Nearest card:** Zap, which hits foes near one shot, by chance. A fence hits what is between two shots, always.
 
 **Balance** (2026-12-24): one cast, to a body that stands in it all along, is near three Pools side by side (0.95 damage a mana) and under a Beam (1.5); `test_fence.gd` holds it there.
 
 The builds (combos in the card's folder, pictured by `tests/screenshots/shot_fence.gd`):
-- `fence_net`: `fence · linger · +2 · +2 · bolt`: five bolts stop far ahead and hold a line of lightning there for two seconds.
+- `fence_net`: `fence · linger · +2 · +2 · bolt`: five bolts stop far ahead and hold a line there for two seconds.
 - `fence_ring`: `fence · nova · rune`: eight joined runes round the caster.
 - `fence_orbit`: `fence · hold · nova · orbit · rune`: the ring goes along and turns.
-- `fence_front`: `fence · broadside · broadside · pierce · +2 · +2 · bolt`: five bolts abreast, a wall of lightning some 150 px wide that sweeps the room and hits what stands in the row's gaps. Its strength is its width: to one body it deals less for its mana than a net that stands.
-- Also good: `on expire · lob · fence · nova · rune` (a lob lands as a ring), `fence · rune` laid while walking, and two walls with lightning between.
+- `fence_front`: `fence · broadside · broadside · pierce · +2 · +2 · bolt`: five bolts abreast, a wall some 150 px wide that sweeps the room and hits what stands in the row's gaps. Its strength is its width: to one body it deals less for its mana than a net that stands.
+- Also good: `on expire · lob · fence · nova · rune` (a lob lands as a ring), `fence · rune` laid while walking, and two walls with a fence between.
 - **Not good:** a stream of `fence · bolt` (the arcs lie along the bolts' own way), orbiting bolts (the first body spends them), and pools side by side (the arcs lie inside the pools).
 
 ### Grip (carrier)
@@ -176,7 +179,7 @@ The builds (combos in the card's folder, pictured by `tests/screenshots/shot_fen
 - **Walls, by Plow's rule:** pressed head on into a wall it is pinned: the pin's damage is dealt and the grip ends. Aiming a held body into a wall is a way to use it.
 - **The hit:** every `SpellLimits.BEAM_TICK` the held body takes the carrier's hit with its infusions. `fire · grip` burns what it holds and `mend · grip` heals it.
 - **The throw is the grip's last hit,** with its knockback. So Heavy multiplies it and arms the hurt at a wall, and a storm grip throws twice as hard. (A carry that is only let go shoves and arms nothing today.)
-- **Its traits:** `LASTS`, `HITS`, `STEERS`, `MELEE`, with `SHOTS` and `PIERCE` (Split takes three bodies, Pierce takes more along its line). By the rules that follows from: Hold, Homing, Chain, Heavy, Possess, Barrier and Pull work on it; Bounce, Return, Orbit, Skyfall, Magnet and Electric Fence do nothing.
+- **Its traits:** `LASTS`, `HITS`, `STEERS`, `MELEE`, with `SHOTS` and `PIERCE` (Split takes three bodies, Pierce takes more along its line). By the rules that follows from: Hold, Homing, Chain, Heavy, Possess, Barrier and Pull work on it; Bounce, Return, Orbit, Skyfall, Magnet and Fence do nothing.
 - **Triggers:** `on hit` fires at the held body on each tick, Timer fires from the held body along the aim, `on expire` fires from where it is thrown.
 - **Nearest card:** Plow. `plow · dash` carries a body along a path the caster takes; a grip holds it where the caster aims, and throws.
 
@@ -231,7 +234,7 @@ Engine work: `raise_requested` in `core/events`, the rule in `gameplay/actor` be
 - **Shots:** a shot that hits it is spent on it, as on any body.
 - **What moves any body moves it, by rules that exist:** a portal takes it through (to check in the build: the gate's size), Swap trades places with it, Plow and Grip carry it, Pull drags its caster to it.
 - **Its traits:** `FLIES`, `MOVES`, `HITS`, `LASTS`, `STEERS`, `MEETS_SHOTS`, `BLOCKS`, `SPAWNS`, `CASTS_FROM_BODY`. A carrier that says it flies must answer every card that needs one (`ModifierBase.RULES`), and the boulder answers them itself, in new code: Bounce (off a wall at the speed it had), Return (rolls back), Ghost (through walls), Plow (carries what it hits), Linger, Sticky, Spiral, Homing (rolls toward a foe) and `on wall` (it stops at a wall). This is most of its cost (open point 1).
-- **What does nothing on it, by the rules as they are:** Orbit (it makes a body, not a row: `SPAWNS`), and Magnet, Zap, Growth and Electric Fence (it is no shot that stays: not `STAYS`).
+- **What does nothing on it, by the rules as they are:** Orbit (it makes a body, not a row: `SPAWNS`), and Magnet, Zap, Growth and Fence (it is no shot that stays: not `STAYS`).
 - **Triggers:** `on hurt` fires when the boulder is hit (a carrier that is a body is hurt when its body is, as a decoy), Timer fires along its way, `on expire` where it ends.
 - **Nearest cards:** Wall, which is wider and never moves, and Decoy, which draws fire. Nothing aims at a boulder.
 
@@ -243,10 +246,10 @@ Engine work: the carrier script, a body with a mover and no brain, its own speed
 
 ## The build
 
-- **Order, cheapest first:** Chorus, Fervor, Last Drop, Blood Price, On Cross, Electric Fence, Grip, Raise, Boulder.
+- **Order, cheapest first:** Chorus, Fervor, Last Drop, Blood Price, On Cross, Fence, Grip, Raise, Boulder.
 - **Each card is its folder:** the `.tres`, icon, `assets.json`, two combo files (named above) and `test_<id>.gd`. New behaviours and the new event get their rows in `ModifierBase.RULES` and `TriggerBase.NEEDS`, and `tests/core/test_card_rules.gd` plays them on every carrier by itself.
 - **Tests are written with each card and run once, at the end** (the owner, 2026-11-25: "defer testing to the very end, to minimize the amount of time we are waiting for tests"): `tools/check.sh --author peterdk31`, `ci/build/native.sh linux` if a kernel changed, then `tools/ptest.sh`, then the review.
-- **Outside the card folders:** `docs/DESIGN.md`'s list of cards, `content/spells/README.md` (the new carriers and mode), `docs/CARRIERS.md` (Grip and Boulder), cast-timing.md (Fervor, Blood Price's split), and the benchmark numbers for On Cross and Electric Fence in `docs/DECISIONS.md`.
+- **Outside the card folders:** `docs/DESIGN.md`'s list of cards, `content/spells/README.md` (the new carriers and mode), `docs/CARRIERS.md` (Grip and Boulder), cast-timing.md (Fervor, Blood Price's split), and the benchmark numbers for On Cross and Fence in `docs/DECISIONS.md`.
 
 ## Open points for the owner
 

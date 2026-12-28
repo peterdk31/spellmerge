@@ -42,6 +42,7 @@ const HitSharesScript := preload("res://gameplay/feel/hit_shares.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BarriersScript := preload("res://gameplay/feel/barriers.gd")
 const StillMotesScript := preload("res://gameplay/feel/still_motes.gd")
+const BigShotBurstsScript := preload("res://gameplay/feel/big_shot_bursts.gd")
 const ShatterLooksScript := preload("res://gameplay/feel/shatter_looks.gd")
 const HoleLooksScript := preload("res://gameplay/feel/hole_looks.gd")
 const WindSpiralsScript := preload("res://gameplay/feel/wind_spirals.gd")
@@ -171,6 +172,8 @@ var jets: JetsScript = JetsScript.new(_play_motes_part)
 var still_motes: StillMotesScript = StillMotesScript.new()
 ## The holes' lenses and the motes spiralling into them (`hole_looks.gd`: a black hole's).
 var hole_looks: HoleLooksScript = null
+## The players' biggest shots as they end (`big_shot_bursts.gd`).
+var big_shot_bursts: BigShotBurstsScript = null
 ## The shots a cleared air broke (`shatter_looks.gd`).
 var shatter_looks: ShatterLooksScript = null
 ## The motes spiralling into a staff tip while a cast winds up (`wind_spirals.gd`: a cue's `spiral`
@@ -490,6 +493,8 @@ func _ready() -> void:
 	add_child(_standing)
 	hole_looks = HoleLooksScript.new()
 	add_child(hole_looks)
+	big_shot_bursts = BigShotBurstsScript.new()
+	add_child(big_shot_bursts)
 	shatter_looks = ShatterLooksScript.new()
 	add_child(shatter_looks)
 	wind_spirals = WindSpiralsScript.new()
@@ -630,6 +635,8 @@ func step(now: float, table: ActorsScript = null) -> void:
 	_give_off_void(now, seen)
 	if barriers != null:
 		barriers.step(now, pool if motes_on() else null, table, projectiles)
+	if big_shot_bursts != null:
+		big_shot_bursts.step(now, projectiles)
 	if shatter_looks != null:
 		shatter_looks.step(now, projectiles)
 	if hole_looks != null:
@@ -2194,6 +2201,8 @@ func use_room(room: RoomBase) -> void:
 		mist.use(_mist_data)
 	# The last room's wake and blasts are not this one's, nor what broke in it.
 	stirs.clear()
+	if big_shot_bursts != null:
+		big_shot_bursts.clear()
 	if shatter_looks != null:
 		shatter_looks.clear()
 	_light_rooms()

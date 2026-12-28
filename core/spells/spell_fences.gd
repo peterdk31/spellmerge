@@ -1,8 +1,8 @@
 class_name SpellFences
 extends RefCounted
-## Electric Fence (`ModifierBase.Behaviour.FENCE`, content/spells/modifiers/fence/; docs/milestones/
-## new-cards.md): lightning runs between the shots that have the card, and whatever crosses it is
-## zapped. `Spells` owns one, tells it of each such shot (`join`) and steps it after its carriers.
+## Fence (`ModifierBase.Behaviour.FENCE`, content/spells/modifiers/fence/; docs/milestones/
+## new-cards.md): a line runs between the shots that have the card, an arc here, and whatever crosses it
+## is struck with the shots' elements. `Spells` owns one, tells it of each such shot (`join`) and steps it after its carriers.
 ##
 ## - **A post** is any live shot with the card, whoever cast it. Not one still falling (Skyfall) or
 ##   dissolving, nor one past its caster's oldest SpellLimits.FENCE_POSTS (pacing: a post after them
@@ -13,8 +13,8 @@ extends RefCounted
 ##   that stays keeps its beat, and one whose post ends is gone in that step.
 ## - **The hit:** once it has grown (SpellLimits.FENCE_GROW) an arc strikes every body its line
 ##   touches, friend and foe, as soon as one does and then once a beat (SpellLimits.FENCE_BEAT). It is a hit of the
-##   end whose turn it is, a zap's (`CompiledSpell.zap_hit`): its infusions, `on hit`, its caster. The
-##   ends take turns, so a fire post and a frost post react on what stands between them.
+##   end whose turn it is, a zap's (`CompiledSpell.fence_hit`): its infusions, `on hit`, its caster, less
+##   with no element on it (SpellLimits.FENCE_PLAIN). The ends take turns, so a fire post and a frost post react on what stands between them.
 ## - **Its casters,** those of both ends, are spared only until they are clear of it, as by any shot
 ##   (`CarrierTraits.ATTACHED`). While both stand in it since it formed, it waits.
 ## - **No cage:** an arc with an end cast by another team than the wizards' is only made where it
@@ -447,12 +447,15 @@ func _strike_along(slot: int, actor: int, from: Vector2, to: Vector2, spared: No
 		return
 	var way: Vector2 = from.direction_to(to)
 	var caster: int = kit.shot_caster(slot)
+	# As its shot looks now, with what it picked up on its way (the strike may end it).
+	var look: int = projectiles.get_look_of(slot)
+	var tint: Color = spell.tint if look == spell.look else projectiles.get_core_of(slot)
 	kit.cast_as(caster, projectiles.get_seq_of(caster) if caster >= 0 else 0)
-	kit.ray_begin(tag, way, 0, 0, kit.shot_zap(slot, spell), slot)
+	kit.ray_begin(tag, way, 0, 0, kit.shot_fence(slot, spell), slot)
 	var got: float = projectiles.ray(actor, from, way, from.distance_to(to), SpellLimits.FENCE_PIERCE, SpellRuntime.HITS, tag, SpellLimits.FENCE_HALF_WIDTH, spared, 0, true)
 	kit.ray_end()
 	if got > 0.0 and kit.events != null:
-		kit.events.carrier_shown.emit(actor, CARD, from, way, got, spell.tint, spell.look)
+		kit.events.carrier_shown.emit(actor, CARD, from, way, got, tint, look)
 	kit.cast_jumps()
 	kit.cast_done()
 
@@ -473,9 +476,6 @@ func read_view(view: FenceView) -> void:
 		var v: int = view.arcs
 		var a: int = _a[n]
 		var b: int = _b[n]
-		# In the enemies' colour when either end is theirs, and in both ends' infusions.
-		var foe: int = a if kit.team(projectiles.get_actor_of(b)) == ActorsScript.TEAM_WIZARDS else b
-		var core: Color = projectiles.get_core_of(a)
 		view.a_seq[v] = _a_seq[n]
 		view.b_seq[v] = _b_seq[n]
 		view.a_was[v] = projectiles.get_prev_of(a)
@@ -483,7 +483,14 @@ func read_view(view: FenceView) -> void:
 		view.b_was[v] = projectiles.get_prev_of(b)
 		view.b_at[v] = projectiles.get_position_of(b)
 		view.age[v] = now - _born[n]
-		view.caster[v] = projectiles.get_actor_of(foe)
-		view.core[v] = core if not core.is_equal_approx(Color.WHITE) else projectiles.get_core_of(b)
-		view.look[v] = projectiles.get_look_of(a) | projectiles.get_look_of(b)
+		view.a_caster[v] = projectiles.get_actor_of(a)
+		view.b_caster[v] = projectiles.get_actor_of(b)
+		view.a_core[v] = projectiles.get_core_of(a)
+		view.b_core[v] = projectiles.get_core_of(b)
+		view.a_look[v] = projectiles.get_look_of(a)
+		view.b_look[v] = projectiles.get_look_of(b)
+		# A beat is set as it strikes, and before the first strike as it forms.
+		var struck: bool = _beat[n] - _born[n] > SpellLimits.FENCE_GROW + SpellLimits.FENCE_BEAT * 0.5
+		view.struck[v] = now - _beat[n] + SpellLimits.FENCE_BEAT if struck else INF
+		view.struck_by_b[v] = 1 - _turn[n]
 		view.arcs = v + 1

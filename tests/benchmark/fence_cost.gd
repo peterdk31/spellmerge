@@ -1,5 +1,5 @@
 extends SceneTree
-## What the Electric Fence card costs the tick (docs/milestones/new-cards.md, "Electric Fence"): casters
+## What the Fence card costs the tick (docs/milestones/new-cards.md, "Fence"): casters
 ## at their fastest rate into a crowd that walks to and fro, against the same staff without the card,
 ## the projectile manager and the spell runtime stepped by hand at the web's shot cap (1,000). One and
 ## four wizards, then eight enemies, whose arcs must leave a way out (`FenceGaps`). For each it prints

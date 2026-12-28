@@ -357,6 +357,16 @@ func shot_zap(slot: int, spell: CompiledSpell) -> HitProfile:
 	return own if own != null else spell.zap_hit
 
 
+## What a fence's arc of the live shot in `slot`, of `spell`, hits with (`StaffCompiler.fence_hit`): a shot that
+## took on an element of its own (a bed's, a portal's) strikes with that one's zap.
+func shot_fence(slot: int, spell: CompiledSpell) -> HitProfile:
+	var own: HitProfile = _rt._rec_zap[slot]
+	if own == null:
+		return spell.fence_hit
+	# One with no element is an echo's.
+	return spell.echo_fence_hit if own.element_ids.is_empty() and spell.echo_fence_hit != null else own
+
+
 ## True while zaps this step have room under `SpellLimits.MAX_ZAPS_PER_STEP`.
 func zap_room() -> bool:
 	return _rt._zaps_used < SpellLimits.max_zaps_per_step()

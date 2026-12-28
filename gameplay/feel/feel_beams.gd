@@ -14,6 +14,7 @@ const BeamUnionScript := preload("res://gameplay/feel/beam_union.gd")
 const BEAM_SHADER: Shader = preload("res://core/projectiles/shot_beam.gdshader")
 const ProjectileManagerScript := preload("res://core/projectiles/projectile_manager.gd")
 const SwingTrailsScript := preload("res://gameplay/feel/swing_trails.gd")
+const FenceLooksScript := preload("res://gameplay/feel/fence_looks.gd")
 const ActorsScript := preload("res://core/actors/actors.gd")
 const BirthsScript := preload("res://gameplay/feel/births.gd")
 
@@ -150,6 +151,8 @@ func _on_carrier_shown(caster: int, carrier_card: StringName, origin: Vector2, d
 		return
 	_job_cues.begin_moment(caster, body, place, anchor)
 	var cue: StringName = _job_cues._carrier_card_cues_of(carrier_card)[FeelScript.CUE_SHOWN] as StringName
+	if carrier_card == FenceLooksScript.CARD:
+		cue = FenceLooksScript.cue_of(look)
 	if cue != &"":
 		_job_cues.play_cue(cue, caster, origin, direction, length, tint, look, ActorsScript.NONE, -1, -1, tag)
 	# A move's staff's own moment besides (boss plan OB15: a Sweep's swish, held until it lands);

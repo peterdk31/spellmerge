@@ -1,7 +1,7 @@
 {
 	"id": "fence_ring",
 	"name": "Fence ring",
-	"does": "Eight runes round you, joined by lightning: what comes to you crosses it.",
+	"does": "Eight runes round you, joined by fences: what comes to you crosses it.",
 	"casts": [
 		{
 			"staff": 0,

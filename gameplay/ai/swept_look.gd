@@ -77,7 +77,7 @@ func setup(owner_actor: Actor) -> void:
 	if _rows.is_empty():
 		_make_rows()
 	if actor.events != null and not ViewLater.hears(actor.events.cast_winding, _on_cast_winding):
-		ViewLater.hear_at(actor.events.cast_winding, _on_cast_winding, _winding_moment)
+		ViewLater.hear_at(actor.events.cast_winding, _on_cast_winding, _swept_moment.bind(sweeps))
 		ViewLater.hear(actor.events.cast_left, _on_cast_left)
 
 
@@ -112,14 +112,17 @@ func last_ways() -> PackedVector2Array:
 	return _rows[(_next + MOST - 1) % MOST].ways
 
 
-## The ways of the cast that winds up, if it is one of these: null leaves the event.
-func _winding_moment(sent: Array) -> Variant:
-	if actor == null or sent[0] != actor.id or sent[9] != sweeps or sweeps == &"":
+## The ways of the cast that winds up, if its cue is `swept` (`sweeps`, bound as it is set up: a moment reads no member
+## of its view): null leaves the event, before any way is worked out.
+func _swept_moment(sent: Array, swept: StringName) -> Variant:
+	if actor == null or sent[0] != actor.id or swept == &"" or sent[9] != swept:
 		return null
-	return [actor.spells.carrier_ways(sent[8], sent[3], sent[4]), actor.spells.carrier_pace(sent[8]), actor.spells.carrier_ease(sent[8]), actor.spells.carrier_radius(sent[8])]
+	return [actor.spells.carrier_ways(sent[8], sent[3], sent[4]), actor.spells.carrier_pace(sent[8]), actor.spells.carrier_ease(sent[8])]
 
 
-func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, tint: Color, _look: int, _tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array, pace: Vector4, ease_power: float, radius: float) -> void:
+func _on_cast_winding(_caster: int, staff: int, _card: StringName, _origin: Vector2, _direction: Vector2, seconds: float, tint: Color, _look: int, tag: int, _cue: StringName, _look_cards: Array[StringName], _look_seconds: PackedFloat32Array, ways: PackedVector2Array, pace: Vector4, ease_power: float) -> void:
+	var view: SpellsView = SpellsView.of(actor.spells)
+	var radius: float = view.carrier_radius(tag) if view != null else 0.0
 	var row: Row = _rows[_next]
 	_next = (_next + 1) % MOST
 	row.ways = ways

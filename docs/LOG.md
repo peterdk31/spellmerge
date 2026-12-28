@@ -2,6 +2,10 @@
 
 What each run did, newest first. Claude appends a short entry after each development session; the detailed record of every bot action is in the pinned Daily log issue. The "C2 evidence" section below is a standing section: it stays at the top, and dated entries go under it.
 
+## 2026-12-28: The stress run says what machine it ran on
+
+The daily's web stress run drew 1.5 to 2.7 times slower on the 28th than the day before. The builds of both days draw equally fast on one machine (631 and 625 ms a frame, seven runs a side), so the cause is unknown, and the logs did not name the processor. The stress run now prints it with its cores and memory (`bench/ran_on.gd`). A web build is not told these, but the build's Linux stress run is in the same job, on the same machine.
+
 ## 2026-12-28: The web's stress run is two scenarios, not three
 
 The daily build's web stress run went past its 1,300 s twice: a drawn frame took 2.4 to 2.5 s on those machines. Its third scenario, without the hit particles, only explains a frame time and checks nothing the first does not, so a web build leaves it out unless it is named (`--only=web-hit-particles-off`). On such a machine the run then takes some 800 s. What it checks is as before: 100 enemies, 1,000 shots, the bots' casts and hits, no error logged. Why the machines were so slow is still being looked into.

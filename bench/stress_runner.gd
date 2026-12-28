@@ -74,6 +74,7 @@ const TickScript := preload("res://core/sim/tick.gd")
 const PinnedRun := preload("res://bench/pinned_run.gd")
 const FixedStepsScript := preload("res://bench/fixed_steps.gd")
 const WorldShownScript := preload("res://bench/world_shown.gd")
+const RanOnScript := preload("res://bench/ran_on.gd")
 ## The room the fight is played in: the antechamber, pinned as a one-room biome at the world's origin
 ## (bench/pinned_run.gd; since connected biomes CB8 a crypt run starts on its start room).
 const STRESS_ROOM: RoomBase = preload("res://content/rooms/crypt/arena_01.tres")
@@ -314,6 +315,8 @@ func _ready() -> void:
 	if args.has("--no-native"):
 		_projectiles.set(&"native", false)
 		WallSlide.use_native(false)
+	if not OS.has_feature("web"):
+		print("BENCH: %s" % RanOnScript.line())
 	print("BENCH: native module %s" % ("on" if _projectiles.call(&"is_native") else "off"))
 	# The effects at a fixed row (the high one; play_frames_runner.gd's `--quality=` another): never
 	# "Effects: Auto", whose row would follow how slow this run's frames are (the HUD's menu tells

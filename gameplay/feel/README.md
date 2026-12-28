@@ -177,7 +177,7 @@ Motes (`mote.gd`): single-pixel particles in a ring of `mote_cap` rows, one writ
 
 ### A boss's shots breaking
 
-A boss's shots that break as a phase clears the air (`PhaseLook.shatter`): `shatter_looks.gd` (`ShatterLooks`, the spectacle's) draws them from the rows the projectile manager told of them (`ShotBreaks`), when the game has none of them any more. Each stands still in its own look (`ShotView.batch_twin`), pales, cracks and fades under its shards over `hold` seconds, and they burst, the nearest the boss first and the farthest `spread` seconds later; the shards fly in `shatter.gdshader`. One batch a kind of shot that broke and one for all the shards.
+Shots that break as a boss's phase clears the air (`PhaseLook.shatter`), as a boss falls and as a room is won (gameplay/flow/README.md, `ClearedAir`): `shatter_looks.gd` (`ShatterLooks`, the spectacle's) draws them from the rows the projectile manager told of them (`ShotBreaks`), when the game has none of them any more. Each stands still in its own look (`ShotView.batch_twin`), pales, cracks and fades under its shards over `hold` seconds, and they burst, the nearest the boss first and the farthest `spread` seconds later; the shards fly in `shatter.gdshader`. What lies on the floor (`CarrierCard.look_on_floor`: a pool, a field) and a wall's stones only fade, over `hold` and `spread` together, with no shard and no sound (`ShotBreaks.fades`). One batch a kind of shot that broke and one for all the shards.
 
 ### Holes
 

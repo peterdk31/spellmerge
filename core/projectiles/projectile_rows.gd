@@ -250,6 +250,24 @@ func remove_by_actor(actor: int, shatter: ShotShatter = null, from: Vector2 = Ve
 	return removed
 
 
+## End, as `remove_by_actor` does, every spell's shot in `area` (world pixels) that is not the wizards' or the world's
+## and of whose tag `left` says that who cast it is gone. A shot turned back is its new owner's. Returns how many. For `Spells.clear_left`.
+func remove_left(area: Rect2, left: Callable, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
+	var removed: int = 0
+	for slot in pm._high:
+		if _alive[slot] == 0 or not area.has_point(_pos[slot]) or not SpellTag.is_spell_tag(_tag[slot]):
+			continue
+		# (A payload fired once its caster was gone has no team: NONE.)
+		if _team[slot] == Manager.ActorsScript.TEAM_WIZARDS or _team[slot] == Manager.ActorsScript.TEAM_WORLD or not left.call(_tag[slot]):
+			continue
+		if shatter != null:
+			pm.breaks.tell(pm, slot, from, shatter)
+		pm._end_tail(slot, _pos[slot])
+		pm._kill(slot)
+		removed += 1
+	return removed
+
+
 ## Make room: drop the oldest projectile of the budget with the most (the shared one on a tie,
 ## so the seats keep theirs).
 func _drop_one() -> void:

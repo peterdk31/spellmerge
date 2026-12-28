@@ -15,7 +15,7 @@ The pacts (meta progression MP13, docs/milestones/meta-progression.md, "Pacts"; 
 | `thin_veil` | the depth scaling's start and end × 1.25 (foes' health, the room budget) | +25% | 25 Runedust |
 | `lean_purse` | `coin_drop_scale` × 0.7 | +20% | the deed `run_won` (beat the Favourite) |
 | `brittle_staff` | every wizard's most health × 0.75 | +30% | the deed `old_broom_flawless` (the Old Broom downed, no wizard hit in its fight) |
-| `lost_flock` | the Shepherd comes from the first place on (the third), in 60% of the fight rooms (25%), up to 2 together, 3 with three or four players (1) | +20% | 30 Runedust |
+| `lost_flock` | the Shepherd comes from the first place on (the third), in 60% of the fight rooms (25%), up to 2 together, 3 with three or four players (1), on top of the room's foes (in place of some) | +20% | 30 Runedust |
 
 ## Adding one
 

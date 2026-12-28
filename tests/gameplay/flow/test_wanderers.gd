@@ -86,12 +86,12 @@ func test_with_the_pact_from_the_first_and_by_several() -> void:
 
 
 func test_it_comes_for_ordinary_foes_worth_as_much() -> void:
-	var sim: Sim = _sim(5, true)
+	var sim: Sim = _sim(5)
 	var came: int = 0
-	for room in 40:
+	for room in 80:
 		var fight: RoomFight = _fight()
 		var before: int = _cost(fight.enemies)
-		if not Wanderers.join(fight, room, 0, 1, registry, sim):
+		if not Wanderers.join(fight, room, 2, 1, registry, sim):
 			check_equal([fight.enemies, fight.elites], [_fight().enemies, _fight().elites], "none came: as it was")
 			continue
 		came += 1
@@ -103,8 +103,27 @@ func test_it_comes_for_ordinary_foes_worth_as_much() -> void:
 	check(came > 10, "it came to %d" % came)
 	var alone: RoomFight = RoomFight.of([&"splinter"] as Array[StringName])
 	for room in 40:
-		Wanderers.join(alone, room, 0, 1, registry, sim)
+		Wanderers.join(alone, room, 2, 1, registry, sim)
 	check_equal(alone.enemies, [&"splinter"] as Array[StringName], "never the last foe's place")
+
+
+## With the pact they take nobody's place: they stand in the first group, which is that much bigger, as are the next.
+func test_the_pacts_come_on_top() -> void:
+	var sim: Sim = _sim(5, true)
+	var cost: int = (registry.call("get_resource", &"enemies", SHEPHERD) as EnemyBase).cost
+	var came: int = 0
+	for room in 40:
+		var fight: RoomFight = _fight()
+		fight.group = 4
+		fight.refill_at = 2
+		Wanderers.join(fight, room, 0, 4, registry, sim)
+		var count: int = fight.enemies.count(SHEPHERD)
+		came += count
+		check_equal([fight.enemies.count(&"splinter"), fight.group, fight.refill_at], [7, 4 + cost * count, 2 + cost * count], "%d came on top" % count)
+		for at in count:
+			check_equal(fight.enemies[1 + at], SHEPHERD, "in the first group")
+		check_equal(fight.elite_of(fight.enemies.size() - 1), &"bigger", "the elite is still itself")
+	check(came > 20, "%d came" % came)
 
 
 ## The same seed gives the same rooms, another seed others.
@@ -150,6 +169,33 @@ func test_places_count_as_they_are_entered() -> void:
 			check(count == 0 or _is_plain_fight(map.room_kinds[room]), "%s: only in an ordinary fight's room (%s)" % [id, map.room_kinds[room]])
 		check_equal([came.get(0, 0), came.get(1, 0)], [0, 0], "%s: none in the first two (%s)" % [id, came])
 		flow.stop_run()
+
+
+## Flow lets it in: with the pact's rule in the run's own ruling, rooms of the first place get theirs, and each such room's
+## new number of foes is told, once, before its fight begins.
+func test_flow_lets_it_in_and_tells_the_foes() -> void:
+	if not _start(WORLD):
+		return
+	var events: EventBus = EventBus.of(root)
+	var told: Dictionary[int, int] = {}
+	var hear: Callable = func(room: int, foes: int) -> void: told[room] = foes
+	events.room_foes_changed.connect(hear)
+	var ruling: MetaRuling = Sim.found(flow).meta_ruling
+	MetaEffects.apply_all(PACT.effects, 1, ruling)
+	var map: BiomeMap = flow.biome.map
+	flow.world_scaling.fix(map.biome_of(EventBus.FIRST_ROOM), 0, map)
+	var came: int = 0
+	for room in map.rooms():
+		var fight: RoomFight = flow.life.fights[room]
+		if not fight.has_enemies() or map.biome_of(room) != map.biome_of(EventBus.FIRST_ROOM):
+			continue
+		var before: int = fight.enemies.size()
+		flow.call(&"_let_wanderers_join", room, fight)
+		var count: int = fight.enemies.count(SHEPHERD)
+		came += count
+		check_equal([fight.enemies.size(), told.get(room, before)], [before + count, before + count], "room %d: on top, and told" % room)
+	events.room_foes_changed.disconnect(hear)
+	check(came > 0, "some came (%d)" % came)
 
 
 func _is_plain_fight(kind: StringName) -> bool:

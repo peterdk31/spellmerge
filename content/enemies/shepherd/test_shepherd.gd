@@ -244,3 +244,20 @@ func test_several_take_turns() -> void:
 		was = turned
 	check(turns >= 4, "they do turn who never moves (%d times)" % turns)
 	check(float(sheep) / float(steps) < 0.6, "%d%% of the time a sheep" % roundi(100.0 * float(sheep) / float(steps)))
+
+
+## Two that planned their wool at the same moment, before either began: only the first to press winds it up.
+func test_two_that_planned_together_do_not_throw_together() -> void:
+	_wizard().set_local_place(Vector2(200.0, 100.0))
+	var two: Array[Actor] = [_shepherd(Vector2(100.0, 40.0)), _shepherd(Vector2(100.0, 160.0))]
+	for tick in roundi(20.0 / AiFixture.STEP):
+		# Whatever each decided, it now plans its wool.
+		for body in two:
+			var brain: AIBrain = (body.controller as AIController).brain
+			if brain.state == AIBrain.State.CHASE and brain.plan_target == null:
+				brain.plan_staff = WOOL
+		_world.run_all(1)
+		var winding: int = two.reduce(func(sum: int, body: Actor) -> int: return sum + int(body.caster.is_winding(WOOL)), 0)
+		check(winding <= 1, "one at a time")
+		if winding > 1:
+			return

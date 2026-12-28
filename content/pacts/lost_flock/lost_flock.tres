@@ -14,6 +14,7 @@ share = 0.6
 again = 0.5
 most = 2
 most_of_crowd = 3
+on_top = true
 
 [sub_resource type="Resource" id="Resource_wander"]
 script = ExtResource("3_wander")
@@ -28,7 +29,7 @@ share_bp = 2000
 script = ExtResource("1_script")
 id = &"lost_flock"
 display_name = "Lost Flock"
-description = "More Shepherds, from the first place on, up to 3 at once. Runedust +20%."
+description = "Extra Shepherds, from the first place on, 2 or 3 at once. Runedust +20%."
 icon = ExtResource("6_icon")
 cost = 30
 effects = Array[ExtResource("2_base")]([SubResource("Resource_wander"), SubResource("Resource_dust")])

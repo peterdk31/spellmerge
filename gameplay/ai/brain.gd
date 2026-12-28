@@ -1853,6 +1853,9 @@ func _chase(intent: ActorIntent) -> void:
 		return
 	# Read once: nothing between here and the press changes what the staff casts next.
 	var sense: CastSense = _sense_of(plan_staff)
+	if sense != null and sense.turns and not may_turn():
+		# Another of its team began one since the decision, or somebody was just turned: not now.
+		return
 	var windup: float = sense.wind_up if sense != null else 0.0
 	var move_way: Vector2 = intent.move if intent.move != Vector2.ZERO else aim_way
 	if plan_hop and aim_way != Vector2.ZERO:

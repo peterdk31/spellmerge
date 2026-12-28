@@ -2,8 +2,8 @@ class_name Wanderers
 extends RefCounted
 ## The enemies that belong to no place (`WanderRule`; the Shepherd): whether any comes in a fight's room, rolled as the
 ## room is first entered, for only then is it known how many places the run has entered. One that comes takes the place
-## of ordinary foes worth its cost or a little more, never of an elite, and never of all of them: it comes with company, or not at
-## all. Rolled by the run's chance, keyed by the room, so every machine and every replay has the same.
+## of ordinary foes worth its cost or a little more, never of an elite, and never of all of them: it comes with company, or
+## not at all. By a rule that is `on_top` it takes nobody's place: the room's groups grow by it. Rolled by the run's chance, keyed by the room, so every machine and every replay has the same.
 
 ## The rolls of the enemy `id` are made under this and its id.
 const PURPOSE: String = "wanderer_"
@@ -22,7 +22,9 @@ static func join(fight: RoomFight, room: int, place: int, players: int, registry
 		for at in rule.most_for(players):
 			if sim.chance(StringName(PURPOSE + enemy.id), room, at) >= (rule.share if at == 0 else rule.again):
 				break
-			if not _swap_in(fight, enemy, registry):
+			if rule.on_top:
+				_join_on_top(fight, enemy, at)
+			elif not _swap_in(fight, enemy, registry):
 				break
 			came = true
 	return came
@@ -37,6 +39,15 @@ static func _of(registry: Object) -> Array[EnemyBase]:
 			found.append(enemy)
 	found.sort_custom(func(a: EnemyBase, b: EnemyBase) -> bool: return String(a.id) < String(b.id))
 	return found
+
+
+## One `enemy` joins `fight`'s first group beside its first foe, `before` of its kind already there: a group is that much
+## bigger and the next comes with that much more still standing, so it holds nobody back.
+static func _join_on_top(fight: RoomFight, enemy: EnemyBase, before: int) -> void:
+	fight.put_in(mini(1 + before, fight.enemies.size()), enemy.id)
+	if fight.group > 0:
+		fight.group += enemy.cost
+		fight.refill_at += enemy.cost
 
 
 ## One `enemy` takes the place of the last ordinary foes of `fight` worth its cost, where the first of them stood in the

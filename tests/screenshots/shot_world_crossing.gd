@@ -5,10 +5,12 @@ extends "res://tests/support/screenshot.gd"
 ## round it laid as it goes, their ground drawn ahead (gameplay/feel/laid_looks.gd, `look_ahead`;
 ## gameplay/feel/ground/ground_drawings.gd). Shot: `world_crossing`, that frame. The script fails when,
 ## on any frame of the walk from the join's reach on, a look the picture reaches still waits as the
-## frame is drawn: the look-ahead only makes it sooner, never later.
+## frame is drawn: the look-ahead only makes it sooner, never later. (On the way Flow moves the wizard into the boss's
+## room behind a short dark: there a look may wait, with the picture held dark for it; tests/support/looks_seen.gd.)
 
 const SEED: int = 1
 const WorldWalk := preload("res://tests/support/world_walk.gd")
+const LooksSeen := preload("res://tests/support/looks_seen.gd")
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 
 
@@ -38,9 +40,9 @@ func take() -> void:
 		if not counting:
 			continue
 		var picture: Rect2 = feel.get("party_camera").call("visible_rect")
-		var shown: int = looks.waiting_in(picture)
-		if shown > 0:
-			fail("step %d: %d looks the picture shows still wait as it is drawn" % [at, shown])
+		var wrong: String = LooksSeen.problem(looks, feel.get(&"_view_fades"), picture)
+		if wrong != "":
+			fail("step %d: %s" % [at, wrong])
 			return
 		if join_rect.has_point(place):
 			print("WORLD CROSSING: seed %d, step %d in the main join; %d pieces prepared ahead, %d jobs waiting" % [SEED, at, looks.prepared, looks.waiting()])

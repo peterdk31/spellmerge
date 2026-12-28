@@ -1,7 +1,8 @@
 extends RefCounted
 ## What is wrong with the frame Feel just readied, if it shows a laid piece whose looks still wait ("": nothing). Such a
 ## look may wait only in the dark of a far move (gameplay/feel/view_fades.gd, "The arrival's looks behind the dark"):
-## with every view fully dark, and held dark for it, so it is done before the picture lightens.
+## with every view fully dark, and held dark for it, so it is done before the picture lightens. For one picture (no split screen), of
+## `seats` (a bit a seat).
 
 const LaidLooksScript := preload("res://gameplay/feel/laid_looks.gd")
 const ViewFadesScript := preload("res://gameplay/feel/view_fades.gd")

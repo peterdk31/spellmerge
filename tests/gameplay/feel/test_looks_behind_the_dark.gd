@@ -10,6 +10,8 @@ const ViewFadesScript := preload("res://gameplay/feel/view_fades.gd")
 const WorldWalk := preload("res://tests/support/world_walk.gd")
 ## Past any count of frames a headless run has drawn (none).
 const DRAWN_FROM: int = 1000
+## A far move's dark ends before this many frames: ViewFades.HOLD_MOST and its own steps.
+const DARK_MOST: int = 70
 const PICTURE := Rect2(0.0, 0.0, 640.0, 360.0)
 
 var flow: FlowScript
@@ -47,28 +49,28 @@ func test_a_walk_through_a_far_move_shows_no_look_that_waits() -> void:
 	var bake: Object = (feel.get_node("Ground") as Object).get(&"bake")
 	var baking_was: bool = bake.get(&"enabled")
 	bake.set(&"enabled", true)
-	# The pictures load on threads, a few frames behind, as in a game that draws.
-	var registry: Node = root.get_node("Registry")
-	var threads_were: bool = registry.get(&"art_threads")
-	registry.set(&"art_threads", true)
 	var walk := WorldWalk.new(root)
 	check(walk.start(1), "the world starts")
 	var looks: LaidLooksScript = feel.call(&"laid_looks") as LaidLooksScript
 	var join: Rect2 = (flow.biome as BiomeWorld).bridge_rect(walk.main_join())
-	var dark_frames: int = 0
+	var dark: int = 0
+	var longest_dark: int = 0
+	var waited: int = 0
 	for at in walk.places.size():
 		walk.play(at)
 		await process_frame
 		# Headless counts no frame drawn: the bakes are shown, and so let go, as drawn frames would.
 		bake.call(&"step", DRAWN_FROM + at)
 		var picture: Rect2 = feel.get(&"party_camera").call(&"visible_rect")
-		dark_frames += 1 if looks.hidden else 0
+		dark = dark + 1 if looks.hidden else 0
+		longest_dark = maxi(longest_dark, dark)
+		waited += 1 if looks.waiting_in(picture) > 0 else 0
 		var wrong: String = LooksSeen.problem(looks, feel.get(&"_view_fades"), picture)
 		if wrong != "":
 			check(false, "step %d: %s" % [at, wrong])
 			break
 		if join.has_point(walk.places[at]):
 			break
-	check(dark_frames > 0, "a far move on the way (%d dark frames)" % dark_frames)
+	check(waited > 0, "a look waited on the way (%d frames)" % waited)
+	check(longest_dark > 0 and longest_dark < DARK_MOST, "a far move's dark on the way, which ends (%d frames)" % longest_dark)
 	bake.set(&"enabled", baking_was)
-	registry.set(&"art_threads", threads_were)

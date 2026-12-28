@@ -45,6 +45,9 @@ func take() -> void:
 			fail("step %d: %s" % [at, wrong])
 			return
 		if join_rect.has_point(place):
+			if looks.hidden:
+				fail("the picture is still dark in the main join")
+				return
 			print("WORLD CROSSING: seed %d, step %d in the main join; %d pieces prepared ahead, %d jobs waiting" % [SEED, at, looks.prepared, looks.waiting()])
 			await shot("world_crossing")
 			return

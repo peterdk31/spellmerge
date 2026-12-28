@@ -143,7 +143,7 @@ The owner, 2026-12-27: "Can you create some larger bullets for the final boss an
 | **large** (`bigger` three times) | a player's whole body | gold: a clock's wheel turning round a star; violet: a gem whose facets catch the light in turn | a wall you walk round: few and slow |
 | **huge** (`bigger` five times) | two to three bodies | a silver moon, or with void in it an eye that looks where it flies, and blinks | shapes the whole room: one or two at a time |
 
-Each is drawn a little larger than it hits, never smaller.
+With its dark rim each is drawn as big as it hits, to a pixel.
 
 **His lightning** is a clock's, not a storm's: `on expire` or `on wall` and a Thunderbolt on a large shot, so a bolt falls where that shot ends, in the order they left his staff. The card strikes with no warning of its own, so a ring lies on the floor where it will strike, as wide as it strikes, for about a second before (`StrikeRings`, gameplay/actor/README.md; any body that casts such shots should have one). His own bolts do him no harm (`ActorStats.spares_itself`).
 

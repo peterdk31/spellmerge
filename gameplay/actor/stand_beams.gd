@@ -26,8 +26,6 @@ var _gone: PackedFloat32Array = PackedFloat32Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _from: PackedVector2Array = PackedVector2Array()
 var _way: PackedVector2Array = PackedVector2Array()
-## The room it stands in: no line goes on through its walls.
-var _room: Rect2 = Rect2()
 
 
 func _ready() -> void:
@@ -66,9 +64,6 @@ func _on_winding(_caster: int, hand: int, _card: StringName, _origin: Vector2, _
 	_long[hand] = long
 	_seconds[hand] = maxf(seconds, 0.01)
 	_gone[hand] = 0.0
-	var grid: RoomGrid = actor.projectiles.grid()
-	var place: int = grid.place_at(actor.seen.place_seen())
-	_room = grid.place_rect(place) if place != RoomGrid.NO_PLACE else Rect2()
 
 
 func _process(delta: float) -> void:
@@ -99,18 +94,7 @@ func _draw() -> void:
 		var full: float = clampf(_gone[hand] / _seconds[hand], 0.0, 1.0)
 		for at in _ways[hand]:
 			var way: Vector2 = _way[hand].rotated(TAU * at / _ways[hand])
-			var to: Vector2 = _from[hand] + way * within(_room, _from[hand], way, _long[hand])
+			# (No line goes on through a wall.)
+			var to: Vector2 = actor.projectiles.grid().view.clip_to_room(_from[hand], _from[hand] + way * _long[hand])
 			draw_line(_from[hand], to, Color(color, 0.22 * _shown[hand] * (0.5 + full)), lerpf(GLOWS.x, GLOWS.y, full))
 			draw_line(_from[hand], to, Color(color.lightened(0.5 * full), _shown[hand] * lerpf(0.45, 0.95, full)), lerpf(WIDE.x, WIDE.y, full))
-
-
-## How far a line of `long` px goes from `from` along `way` before it leaves `room`.
-static func within(room: Rect2, from: Vector2, way: Vector2, long: float) -> float:
-	if not room.has_point(from):
-		return long
-	var least: float = long
-	if absf(way.x) > 0.0001:
-		least = minf(least, ((room.end.x if way.x > 0.0 else room.position.x) - from.x) / way.x)
-	if absf(way.y) > 0.0001:
-		least = minf(least, ((room.end.y if way.y > 0.0 else room.position.y) - from.y) / way.y)
-	return least

@@ -720,7 +720,7 @@ func carrier_goal(tag: int, actor: int) -> Vector3:
 
 
 ## The behaviours with which a shot does not end where its way now points.
-const BENDS: Array[int] = [ModifierBase.Behaviour.CURL, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.SECOND_LOOK, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.GHOST]
+const BENDS: Array[int] = [ModifierBase.Behaviour.CURL, ModifierBase.Behaviour.SPIRAL, ModifierBase.Behaviour.RETURN, ModifierBase.Behaviour.SECOND_LOOK, ModifierBase.Behaviour.BOUNCE, ModifierBase.Behaviour.GHOST, ModifierBase.Behaviour.ORBIT]
 
 
 ## How wide a strike from the sky is that the shot of `tag` calls where it ends (its `on expire` spell, and its `on wall`

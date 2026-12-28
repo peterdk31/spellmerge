@@ -5,7 +5,7 @@ extends Node2D
 ## seconds before. The Thunderbolt itself has no warning, and a shot is seen, but not where it ends
 ## (gameplay/actor/README.md). Put under an actor.
 ##
-## Reckoned along a straight way up to the room's wall, so it is right for shots that fly straight, slowed or stopped on
+## Reckoned along a straight way up to the first wall, so it is right for shots that fly straight, slowed or stopped on
 ## the way or not; one that bends (`SpellsView.strike_at_end`) gets none. Drawn only; nothing here allocates once its rings are made.
 
 ## View as a whole: the state walk never enters it (core/sim/README.md).
@@ -14,8 +14,10 @@ const RING_SHADER: Shader = preload("res://gameplay/feel/telegraph_ring.gdshader
 ## Its region gives the ring its square; nothing of it is seen.
 const TEXTURE: Texture2D = preload("res://art/vfx/beam.svg")
 ## How long before the strike a ring is there (s), and the most at once.
-const SHOWS: float = 1.1
+const SHOWS: float = 1.2
 const MOST: int = 12
+## A shot is looked at once in so many frames.
+const LOOKS_EVERY: int = 6
 ## How long after such a cast began, or the last of its shots or rings was seen, they are looked for (s).
 const WATCHES: float = 3.0
 ## How soon a ring is whole, and how soon it goes once its bolt has struck (shares a second).
@@ -35,9 +37,9 @@ var _slot: PackedInt32Array = PackedInt32Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
 var _whole: PackedFloat32Array = PackedFloat32Array()
-## Seconds still to look for shots that call a strike, and the room they fly in: no ring lies beyond its walls.
+## Seconds still to look for shots that call a strike.
 var _watch: float = 0.0
-var _room: Rect2 = Rect2()
+var _frame: int = 0
 
 
 func _ready() -> void:
@@ -74,12 +76,8 @@ func _exit_tree() -> void:
 
 
 func _on_winding(caster: int, _hand: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
-	if caster != actor.id or _seen().strike_at_end(tag, true) <= 0.0:
-		return
-	_watch = WATCHES
-	var grid: RoomGrid = actor.projectiles.grid()
-	var place: int = grid.place_at(actor.seen.place_seen())
-	_room = grid.place_rect(place) if place != RoomGrid.NO_PLACE else Rect2()
+	if caster == actor.id and _seen().strike_at_end(tag, true) > 0.0:
+		_watch = WATCHES
 
 
 func _seen() -> SpellsView:
@@ -95,29 +93,31 @@ func _process(delta: float) -> void:
 		if _seq[at] < 0:
 			continue
 		_watch = WATCHES
-		var lives: bool = shots.is_alive(_slot[at]) and shots.get_seq_of(_slot[at]) == _seq[at]
+		# (One that a player turned is no more its body's.)
+		var lives: bool = shots.is_alive(_slot[at]) and shots.get_actor_of(_slot[at]) == actor.id and shots.get_seq_of(_slot[at]) == _seq[at]
 		_left[at] -= delta
 		_show(at, move_toward(_shown[at], 1.0 if lives else 0.0, (COMES if lives else GOES) * delta))
 		if not lives and _shown[at] <= 0.0:
 			_seq[at] = -1
-	for slot in shots.slot_high():
+	_frame = (_frame + 1) % LOOKS_EVERY
+	for slot in range(_frame, shots.slot_high(), LOOKS_EVERY):
 		if shots.get_actor_of(slot) == actor.id and shots.is_alive(slot):
 			_look_at(shots, slot)
 
 
 ## Begins a ring for the shot in `slot` if it calls a strike within `SHOWS` seconds and has none yet.
 func _look_at(shots: ShotView, slot: int) -> void:
-	if _seq.has(shots.get_seq_of(slot)):
+	if _seq.has(shots.get_seq_of(slot)) or _seen().strike_at_end(shots.get_tag_of(slot), true) <= 0.0:
 		return
-	var strike: Vector4 = strike_of(shots, _seen(), _room, slot)
-	if strike.z > 0.0:
-		_watch = WATCHES
+	# (On, however long it flies: its way may be slowed and end at no wall yet.)
+	_watch = WATCHES
+	var strike: Vector4 = strike_of(shots, _seen(), actor.projectiles.grid().view, slot)
 	if strike.z > 0.0 and strike.w <= SHOWS:
 		_begin(slot, shots.get_seq_of(slot), Vector2(strike.x, strike.y), strike.z, strike.w)
 
 
-## The strike the shot in `slot` will call as it ends in `room`: x, y, how wide (0: none), and the seconds until then.
-static func strike_of(shots: ShotView, seen: SpellsView, room: Rect2, slot: int) -> Vector4:
+## The strike the shot in `slot` will call as it ends between `walls`: x, y, how wide (0: none), and the seconds until then.
+static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, slot: int) -> Vector4:
 	var tag: int = shots.get_tag_of(slot)
 	# (Most shots call none at all.)
 	if seen.strike_at_end(tag, true) <= 0.0:
@@ -125,9 +125,9 @@ static func strike_of(shots: ShotView, seen: SpellsView, room: Rect2, slot: int)
 	var long: float = shots.way_left(slot)
 	var from: Vector2 = shots.get_position_of(slot)
 	var way: Vector2 = shots.heading_of(slot)
-	var to: float = StandBeams.within(room, from, way, long)
-	var at: Vector2 = from + way * to
-	return Vector4(at.x, at.y, seen.strike_at_end(tag, to < long), shots.time_to(slot, to))
+	var at: Vector2 = walls.clip_to_room(from, from + way * long)
+	var to: float = from.distance_to(at)
+	return Vector4(at.x, at.y, seen.strike_at_end(tag, to < long - 0.01), shots.time_to(slot, to))
 
 
 func _begin(slot: int, seq: int, at: Vector2, wide: float, left: float) -> void:

@@ -780,7 +780,7 @@ cards = Array[StringName]([&"on_expire", &"bigger", &"bigger", &"bigger", &"bigg
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Moon That Breaks"
-slots = 11
+slots = 12
 draw = 1
 wind_up = 0.8
 cooldown = 1.2
@@ -796,7 +796,7 @@ damage_mult = 2.2
 [sub_resource type="Resource" id="Cards_moon_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_moon_b")
-cards = Array[StringName]([&"on_wall", &"bigger", &"bigger", &"bigger", &"slow", &"reach", &"reach", &"void", &"bolt", &"bigger", &"thunderbolt"])
+cards = Array[StringName]([&"on_wall", &"bigger", &"bigger", &"bigger", &"slow", &"reach", &"reach", &"reach", &"void", &"bolt", &"bigger", &"thunderbolt"])
 
 
 [sub_resource type="Resource" id="Staff_moon_c"]

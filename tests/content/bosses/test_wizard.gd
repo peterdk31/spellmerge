@@ -31,6 +31,7 @@ const LESSON: int = 0
 const ROOM: int = 1
 const NIGHT: int = 3
 const FALL: int = 5
+const EVERYONE: int = 6
 
 ## His casts (the staff's name, the tick, where from, which way, whether from a staff that stands on the floor) and wind-ups (its name, the seconds; how far it reaches).
 var casts: Array[Array] = []
@@ -251,6 +252,59 @@ func test_the_fall_has_its_order() -> void:
 	_check_way_out()
 	_check_patterns_go_on()
 	_check_costs()
+
+
+## A bolt his shots call has no warning of its own: a ring lay whole where it struck, long enough to walk out of it.
+func test_every_bolt_is_shown_on_the_floor() -> void:
+	for told: Array in [[ROOM, 54.0], [NIGHT, 54.0], [EVERYONE, 27.0]]:
+		var watch := BoltWatch.new()
+		await _play(told[0], told[1], null, func() -> void: watch.look(boss))
+		check(watch.bolts >= 3, "phase %d calls bolts (%d)" % [told[0], watch.bolts])
+		check(watch.bare.is_empty(), "phase %d: %d bolts, not shown for %.1f s: %s" % [told[0], watch.bolts, BoltWatch.LEAST, watch.bare.slice(0, 5)])
+		check(watch.idle < 10, "and no ring lies on with nothing to come (%d ticks)" % watch.idle)
+		await after_each()
+		before_each()
+
+
+## What lay on the floor before each bolt from the sky that he calls.
+class BoltWatch extends RefCounted:
+	const LEAST: float = 0.7
+	## A shot ends a little short of where it flies (`SpellLimits.EXPIRE_BACKOFF`), and a ring lies on whole pixels.
+	const NEAR: float = 6.0
+
+	var bolts: int = 0
+	## The bolts with no ring in time: where, and how long one lay there (s).
+	var bare: Array[String] = []
+	## The most ticks a ring lay on after its time was over.
+	var idle: int = 0
+	var _lain: Dictionary[int, float] = {}
+	var _at: Dictionary[int, Vector2] = {}
+	var _seen: Dictionary[int, bool] = {}
+
+	func look(boss: Actor) -> void:
+		for carrier: Object in boss.spells.get("_carriers").values():
+			if &"_tb_on" in carrier:
+				for row in carrier._tb_on.size():
+					if carrier._tb_on[row] != 0 and not _seen.has(carrier._tb_born[row]):
+						_seen[carrier._tb_born[row]] = true
+						_struck(carrier._tb_at[row])
+		var rings := boss.get_node(^"StrikeRings") as StrikeRings
+		rings._process(DT)
+		for row in rings._seq.size():
+			if rings._seq[row] < 0:
+				continue
+			idle = maxi(idle, roundi(-rings._left[row] / DT) if rings._shown[row] >= 1.0 else 0)
+			_at[rings._seq[row]] = rings._rings[row].position
+			_lain[rings._seq[row]] = _lain.get(rings._seq[row], 0.0) + (DT if rings._shown[row] >= 1.0 else 0.0)
+
+	func _struck(at: Vector2) -> void:
+		bolts += 1
+		var most: float = 0.0
+		for seq: int in _at:
+			if _at[seq].distance_to(at) <= NEAR:
+				most = maxf(most, _lain[seq])
+		if most < LEAST:
+			bare.append("%s %.2f" % [at.round(), most])
 
 
 func _check_costs() -> void:

@@ -57,8 +57,7 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 			var at: Vector2 = projectiles.call("get_position_of", slot)
 			shots[slot] = Vector3(at.x, at.y, radius[slot])
 			# (Its ring on the floor, `StrikeRings`.)
-			var room: int = grid.place_at(at)
-			var strike: Vector4 = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.place_rect(room) if room != RoomGrid.NO_PLACE else Rect2(), slot)
+			var strike: Vector4 = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot)
 			if strike.z > 0.0 and strike.w <= StrikeRings.SHOWS:
 				marks.append(Vector4(strike.x, strike.y, strike.z, strike.w * 60.0))
 	for carrier: Object in spells.get("_carriers").values():

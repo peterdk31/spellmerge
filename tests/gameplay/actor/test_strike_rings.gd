@@ -6,8 +6,6 @@ const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 
 var fx: Fixture
 var _ended: Vector2 = Vector2.INF
-## The room the rings are told, where the test's world has no places.
-var _room := Rect2()
 
 
 func before_each() -> void:
@@ -37,8 +35,6 @@ func _ring_of(cards: Array[StringName]) -> Array:
 	var at := Vector2.INF
 	for i in 900:
 		fx.run_all(1)
-		if _room.has_area():
-			rings._room = _room
 		rings._process(Fixture.STEP)
 		if _ended.is_finite():
 			break
@@ -80,10 +76,8 @@ func test_a_wall_ends_it_sooner() -> void:
 		after_each()
 		before_each()
 		fx.projectiles.set_walls([Rect2(620.0, 0.0, 32.0, 320.0)] as Array[Rect2])
-		_room = Rect2(0.0, 0.0, 620.0, 320.0)
 		var told: Array = _ring_of(cards)
-		check(told[0] >= 0.7 and (told[1] as Vector2).distance_to(_ended) < 12.0 and _ended.x > 600.0, "%s: %s, %s" % [cards, told, _ended])
-	_room = Rect2()
+		check(told[0] >= 0.7 and (told[1] as Vector2).distance_to(_ended) < 4.0 and _ended.x > 600.0, "%s: %s, %s" % [cards, told, _ended])
 
 
 func test_none_for_a_shot_that_calls_none_or_that_bends() -> void:

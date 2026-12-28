@@ -122,11 +122,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		ViewReads.PLACES: {
 			# The place a body's look is set up in, once, for its shared texture page (`page_place`).
 			"res://gameplay/actor/actor_look.gd": {ViewReads.ANY: 1},
-			# (Once a wind-up: the room a planted staff stands in; once a blow: the one it struck in.)
-			"res://gameplay/actor/stand_beams.gd": {ViewReads.ANY: 2},
+			# (Once a blow: the room it struck in.)
 			"res://gameplay/actor/strike_scar.gd": {ViewReads.ANY: 1},
-			# (Once a wind-up whose shots will call a strike: the room they fly in.)
-			"res://gameplay/actor/strike_rings.gd": {ViewReads.ANY: 2},
 			"res://gameplay/feel/air_motes.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/feel.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/bed_aim.gd": {ViewReads.ANY: 2},

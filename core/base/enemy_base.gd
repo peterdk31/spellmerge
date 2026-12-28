@@ -100,8 +100,8 @@ const DEFAULT_HIT_COLOR: Color = Color("e0592f")
 
 ## Its staffs, one per button (at most 4); empty for an enemy that only chases.
 @export var staffs: Array[StaffCards] = []
-## One more staff that only an elite of it holds, after `staffs` (null: none, as most): a trick a room is
-## to see once, so of its elites up in one room only one holds it (`Actor.has_elite_staff`, given by Flow).
+## One more staff that only an elite of it holds, after `staffs` (null: none, as most): a trick for
+## one at a time, so of its elites up in one room only one holds it (`Actor.has_elite_staff`, given by Flow).
 @export var elite_staff: StaffCards = null
 ## How it plays them (null: `AIProfile.fallback()`).
 @export var profile: AIProfile = null

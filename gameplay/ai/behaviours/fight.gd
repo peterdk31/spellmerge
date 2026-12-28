@@ -70,8 +70,7 @@ func want(brain: AIBrain) -> float:
 		if brain.places_cover(sense):
 			value *= COVER_WORTH
 		if sense.turns:
-			var it := brain.target as Actor
-			value = value * TURNED_WORTH if it != null and it.is_polymorphed() else value + TURNS_WORTH
+			value = turning_worth(value, brain.target as Actor)
 		if value > best:
 			best = value
 			brain.picks[index] = at
@@ -96,3 +95,9 @@ func act(brain: AIBrain) -> void:
 static func crowd_worth(brain: AIBrain, sense: CastSense) -> float:
 	var others: int = brain.foes_round(Actor.place_of(brain.target), sense.pull_reach) - 1
 	return PULL_ALONE + PULL_CROWD * float(clampi(others, 0, PULL_CROWD_MOST))
+
+
+## What a cast that turns its target is worth at `it`, worth `value` by its harm: more than any that only hurts
+## (READY and at most 0.35), or less than any, at one that is turned already.
+static func turning_worth(value: float, it: Actor) -> float:
+	return value * TURNED_WORTH if it != null and it.is_polymorphed() else value + TURNS_WORTH

@@ -3,6 +3,7 @@ extends "res://tests/support/suite.gd"
 ## data: only an elite that holds its `elite_staff` does; it gathers wool for a second, throws a slow ball that may be
 ## walked out of, waits longer than a sheep lasts, and holds its fire a moment after it has turned somebody.
 const AiFixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
+const Fight := preload("res://gameplay/ai/behaviours/fight.gd")
 const CROOK: EnemyBase = preload("res://content/enemies/rime_crook/rime_crook.tres")
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
 const TOUGH: float = 100000.0
@@ -67,7 +68,7 @@ func test_its_throws_are_told_and_far_apart() -> void:
 	check(begins[0] >= 2.5 and begins[0] < 6.0, "not as the fight begins, and soon after (%.1f s)" % begins[0])
 	check(leaves[0] - begins[0] >= 1.0, "a second and more of wool first (%.2f s)" % (leaves[0] - begins[0]))
 	for n in range(1, leaves.size()):
-		check(leaves[n] - leaves[n - 1] > 6.0, "twice what a sheep lasts between two throws (%.1f s)" % (leaves[n] - leaves[n - 1]))
+		check(leaves[n] - leaves[n - 1] > 9.0, "three times what a sheep lasts between two throws (%.1f s)" % (leaves[n] - leaves[n - 1]))
 
 
 func test_its_ball_is_slower_than_a_wizard_and_turns_who_stands() -> void:
@@ -104,3 +105,11 @@ func test_only_a_foe_that_turned_a_player_rests() -> void:
 	check(not body.caster.rests(), "nor a foe among foes")
 	Polymorph.spare(_wizard(), body, SHEEP)
 	check(body.caster.rests(), "a foe that turned a wizard rests")
+
+
+## Its wool goes before a cast that only hurts, but not at one that is a sheep already.
+func test_it_would_rather_turn_who_is_no_sheep_yet() -> void:
+	var most: float = Fight.READY + 0.35
+	check(Fight.turning_worth(Fight.READY, _wizard()) > most, "before the hardest hit")
+	Polymorph.turn(_wizard(), SHEEP, 3.0)
+	check(Fight.turning_worth(Fight.READY, _wizard()) < Fight.READY, "after the lightest, at a sheep")

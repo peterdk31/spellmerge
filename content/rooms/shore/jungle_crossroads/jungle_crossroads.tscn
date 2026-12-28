@@ -12,19 +12,44 @@
 [ext_resource type="Resource" path="res://content/props/thicket/thicket.tres" id="thicket"]
 [ext_resource type="Script" path="res://core/base/mote_source.gd" id="motes"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/fringe@2x.png" id="lying_fringe"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter@2x.png" id="lying_litter"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/litter_b@2x.png" id="lying_litter_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss@2x.png" id="lying_moss"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/moss_b@2x.png" id="lying_moss_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/roots@2x.png" id="lying_roots"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/shrooms@2x.png" id="lying_shrooms"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still@2x.png" id="lying_still"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/still_b@2x.png" id="lying_still_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/shore/lying/sun_star@2x.png" id="lying_sun_star"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft@2x.png" id="lying_tuft"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_b@2x.png" id="lying_tuft_b"]
 [ext_resource type="Texture2D" path="res://content/rooms/shore/lying/tuft_c@2x.png" id="lying_tuft_c"]
 [ext_resource type="PackedScene" path="res://content/rooms/shore/shafts/sun_shafts.tscn" id="shafts"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_litter"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/litter@2x.png"
+region = Rect2(0, 0, 320, 208)
+
+[sub_resource type="AtlasTexture" id="near_lying_litter_b"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/litter_b@2x.png"
+region = Rect2(0, 0, 320, 208)
+
+[sub_resource type="AtlasTexture" id="near_lying_moss"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/moss@2x.png"
+region = Rect2(0, 0, 352, 224)
+
+[sub_resource type="AtlasTexture" id="near_lying_roots"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/roots@2x.png"
+region = Rect2(0, 0, 576, 432)
+
+[sub_resource type="AtlasTexture" id="near_lying_still"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/still@2x.png"
+region = Rect2(0, 0, 416, 176)
+
+[sub_resource type="AtlasTexture" id="near_lying_sun_star"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/shore/lying/sun_star@2x.png"
+region = Rect2(0, 0, 640, 464)
 
 [sub_resource type="Resource" id="leaves"]
 script = ExtResource("motes")
@@ -94,7 +119,7 @@ texture = ExtResource("lying_fringe")
 texture_filter = 1
 position = Vector2(170, 120)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_moss")
+texture = SubResource("near_lying_moss")
 
 [node name="MossB1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -106,7 +131,7 @@ texture = ExtResource("lying_moss_b")
 texture_filter = 1
 position = Vector2(260, 440)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_moss")
+texture = SubResource("near_lying_moss")
 
 [node name="MossB2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -118,13 +143,13 @@ texture = ExtResource("lying_moss_b")
 texture_filter = 1
 position = Vector2(176, 166)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_roots")
+texture = SubResource("near_lying_roots")
 
 [node name="Roots2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(664, 419)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_roots")
+texture = SubResource("near_lying_roots")
 
 [node name="StillB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -136,19 +161,19 @@ texture = ExtResource("lying_still_b")
 texture_filter = 1
 position = Vector2(121, 412)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_still")
+texture = SubResource("near_lying_still")
 
 [node name="Litter1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(300, 200)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_litter")
+texture = SubResource("near_lying_litter")
 
 [node name="LitterB1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(540, 390)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_litter_b")
+texture = SubResource("near_lying_litter_b")
 
 [node name="Shrooms1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -316,7 +341,7 @@ texture = ExtResource("lying_tuft_b")
 texture_filter = 1
 position = Vector2(416, 288)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_sun_star")
+texture = SubResource("near_lying_sun_star")
 
 [node name="Props" type="Node2D" parent="."]
 

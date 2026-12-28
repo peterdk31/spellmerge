@@ -173,7 +173,7 @@ func test_every_room_has_a_landmark_of_its_own() -> void:
 		var lying: Node = (own(room.build()) as Node).get_node_or_null(NodePath(BakeScript.LYING))
 		var own_marks: int = 0
 		for thing: Node in lying.get_children() if lying != null else []:
-			var file: String = (thing as Sprite2D).texture.resource_path.get_file()
+			var file: String = NearPicture.file_of((thing as Sprite2D).texture).get_file()
 			if LANDMARKS.has(file.trim_suffix("@2x.png")):
 				own_marks += 1
 				check(not held.has(file), "%s: its %s is %s's too" % [room.id, file, held.get(file, &"")])

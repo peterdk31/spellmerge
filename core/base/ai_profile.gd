@@ -103,6 +103,9 @@ extends Resource
 ## The part of its room it walks in, as shares of it from the north-west corner, the walls counted (no area: all
 ## of it): a boss that never leaves its carpet, so nobody leads it into a corner. It comes back when thrown out.
 @export var stays_in: Rect2 = Rect2()
+## Between its attacks it goes round its target to the side away from the middle of its room, `stands_off` from it: its
+## blows come from the wall, and drive whoever hides in a corner out onto the open floor (`AIDrive`).
+@export var drives_in: bool = false
 ## Its resting place, as shares of its room from the north-west corner, the walls counted (below 0:
 ## none): where it goes to make its attacks that are made there (`AttackPlan.at_rest`), in time for each,
 ## and stays till each is over.
@@ -199,6 +202,8 @@ func place_problems(speed: float) -> PackedStringArray:
 		found.append("rest_at is %s; shares of its room, 0 to 1." % rest_at)
 	if stays_in != Rect2() and not (stays_in.has_area() and Rect2(0.0, 0.0, 1.0, 1.0).encloses(stays_in)):
 		found.append("stays_in is %s; shares of its room, 0 to 1." % stays_in)
+	if drives_in and stands_off <= 0.0:
+		found.append("it drives its target in, with no way to stand off it (stands_off).")
 	if has_rest() and speed <= 0.0:
 		found.append("rest_at is %s, but it does not walk (move_speed %s)." % [rest_at, speed])
 	if rests and not has_rest():

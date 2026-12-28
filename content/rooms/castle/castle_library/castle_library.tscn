@@ -1,15 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet@2x.png" id="parquet"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/parquet_row@2x.png" id="parquet_row"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/aisle@2x.png" id="aisle"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/case_shade@2x.png" id="case_shade"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/loose_pages@2x.png" id="loose_pages"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/lying/open_book@2x.png" id="open_book"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/glasses@2x.png" id="glasses"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/lying/letter_a@2x.png" id="letter_a"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/shelves@2x.png" id="shelves"]
-[ext_resource type="Texture2D" path="res://content/rooms/castle/wall/library_window@2x.png" id="library_window"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/cat_nook@2x.png" id="cat_nook"]
 [ext_resource type="Texture2D" path="res://content/rooms/castle/wall/library_ladder@2x.png" id="library_ladder"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/decals/sleeping_cat.tscn" id="sleeping_cat"]
@@ -23,6 +17,37 @@
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="PackedScene" path="res://content/rooms/castle/castle_library/castle_library_ground.tscn" id="ground"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_parquet"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/parquet@2x.png"
+region = Rect2(0, 0, 512, 512)
+
+[sub_resource type="AtlasTexture" id="near_parquet_row"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/parquet_row@2x.png"
+region = Rect2(0, 0, 512, 256)
+
+[sub_resource type="AtlasTexture" id="near_aisle"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/aisle@2x.png"
+region = Rect2(0, 0, 208, 640)
+
+[sub_resource type="AtlasTexture" id="near_open_book"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/lying/open_book@2x.png"
+region = Rect2(0, 0, 330, 210)
+
+[sub_resource type="AtlasTexture" id="near_shelves"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/shelves@2x.png"
+region = Rect2(0, 0, 512, 384)
+
+[sub_resource type="AtlasTexture" id="near_library_window"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/castle/wall/library_window@2x.png"
+region = Rect2(0, 0, 210, 384)
 
 [node name="CastleLibrary" type="Node2D"]
 
@@ -35,61 +60,61 @@ z_index = -2
 texture_filter = 1
 position = Vector2(128, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(384, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(640, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="Parquet4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(896, 320)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet")
+texture = SubResource("near_parquet")
 
 [node name="ParquetRow1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(128, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="ParquetRow2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(384, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="ParquetRow3" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(640, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="ParquetRow4" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(896, 512)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("parquet_row")
+texture = SubResource("near_parquet_row")
 
 [node name="Aisle1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(353, 360)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("aisle")
+texture = SubResource("near_aisle")
 
 [node name="Aisle2" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
 position = Vector2(753, 360)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("aisle")
+texture = SubResource("near_aisle")
 
 [node name="CaseShade1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -137,7 +162,7 @@ texture = ExtResource("loose_pages")
 texture_filter = 1
 position = Vector2(350, 430)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("open_book")
+texture = SubResource("near_open_book")
 
 [node name="LoosePages2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
@@ -167,31 +192,31 @@ texture = ExtResource("letter_a")
 texture_filter = 1
 position = Vector2(128, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("shelves")
+texture = SubResource("near_shelves")
 
 [node name="Shelves2" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(384, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("shelves")
+texture = SubResource("near_shelves")
 
 [node name="Shelves3" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(640, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("shelves")
+texture = SubResource("near_shelves")
 
 [node name="Shelves4" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(896, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("shelves")
+texture = SubResource("near_shelves")
 
 [node name="LibraryWindow1" type="Sprite2D" parent="Lying"]
 texture_filter = 1
 position = Vector2(230, 96)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("library_window")
+texture = SubResource("near_library_window")
 
 [node name="CatNook1" type="Sprite2D" parent="Lying"]
 texture_filter = 1

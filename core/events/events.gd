@@ -601,6 +601,14 @@ signal props_set_requested(actor: int, props: PhaseProps, phase: int)
 ## `actor`'s room run by `tides`, one after another in turn, the first `RoomTide.LEAVE` seconds after the sea is still, until it dies or others are called. Heard
 ## by the tide area (nothing in a room that has no tide of its own).
 signal tides_called(actor: int, tides: Array[RoomTide])
+## Sender: actor (a body's `Phases` as a phase starts, `EnemyPhase.breaks`). The floor of the body `actor`'s room begins
+## to give way as `how` says. Heard by flow.
+signal floor_break_requested(actor: int, how: FloorBreak)
+## Sender: flow (`FloorBreaks`). The floor of room `room`, whose corner is `at` (world pixels), gives way as `how` says and
+## has done so for `seconds`: sent as it begins, as a piece cracks or falls, and
+## after a restore. Room -1 (the rest empty): every one forgotten.
+## For the view only. Heard by feel.
+signal floor_breaks_shown(room: int, how: FloorBreak, at: Vector2, seconds: float)
 ## Sender: actor (its `Phases`, graveyard GY12). The adds of the actor `actor`'s entry `key`
 ## (`Phases.adds_key`) are let go: those standing crumble, but for an entry's that stays, and those
 ## still to come do not. Heard by flow.
@@ -757,6 +765,8 @@ signal revive_progress(player: int, progress: float)
 signal player_stats_changed(player: int, health: float, max_health: float, mana: float, max_mana: float)
 ## Sender: player. The whole-number mana of staff `staff` (0-3) of `player`'s own wizard changed, or the wizard appeared: that staff's own pool (owner, 2026-11-01). Heard by the builder (the viewed staff's bar and mana shares).
 signal staff_mana_changed(player: int, staff: int, mana: float, max_mana: float)
+## Sender: player. All the staffs of the body `player`'s HUD is about are shut for `left` more seconds of `whole`: it is a sheep (`Polymorph`, gameplay/actor/README.md). Sent every tick while they are, and once with 0, 0 as they open. Heard by hud (the corner panel's tiles).
+signal staffs_shut(player: int, left: float, whole: float)
 ## Sender: player. Staff `staff` (0-3) of `player`'s shown body has a sigil that began (`on`) or stopped
 ## holding, so it casts by itself (staff-language L4; `Caster.sigil_holds`), or the body appeared. Heard
 ## by hud (the corner panel's staff row glows).

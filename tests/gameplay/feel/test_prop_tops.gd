@@ -16,14 +16,14 @@ const HAND: float = 12.0
 const BESIDE: Dictionary[String, Array] = {
 	"a body, or a staff in a hand (it stands among the props, by its feet)": [
 		"shot_sprite", "staff_spear", "staff_claws", "staff_flail", "staff_morph", "staff_bazooka", "staff_chakram", "staff_hammer", "staff_scythe",
-		"staff_katana", "staff_ghost", "canopy", "ground_cut", "body_dissolve", "lit_body", "lit_body_numbered", "hit_flash", "body_drained", "bristles", "shroud", "flat", "ghost", "ghost_eyes", "night", "staff_light",
+		"staff_katana", "staff_ghost", "canopy", "ground_cut", "sheep_cut", "body_dissolve", "lit_body", "lit_body_numbered", "hit_flash", "body_drained", "bristles", "shroud", "flat", "ghost", "ghost_eyes", "night", "staff_light",
 	],
 	"on the floor, under the props": [
 		"telegraph", "telegraph_ring", "wet_sand", "surf", "body_shadow", "floor_stroke", "tide", "mark", "magic_field", "gate_dark", "cover", "cover_flat",
 		"fountain_pool", "floor_bake", "lit_floor", "on_floor", "rune", "pool", "storm_roof", "storm_light", "storm_halo",
 		"chill_floor", "freeze_floor", "gust_floor", "hex_floor", "soak_floor",
 		"window_watcher", "watch_face",
-		"passer", "strike_floor",
+		"passer", "strike_floor", "light_mark", "strike_scar", "floor_break",
 	],
 	"all that comes out of a boss as it dies, over the whole room and all that stands in it": ["soul_storm_eyes", "soul_storm_tails", "soul_storm_light"],
 	"the wizard's hand and the dark round the ending, over a room that stands still: nothing flies in it": ["hand_shadow", "iris"],

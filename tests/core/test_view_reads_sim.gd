@@ -100,6 +100,8 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		ViewReads.SETUP: {
 			# The mouths of a biome, found once after its places are laid (`has_mouths`, `is_mouth`).
 			"res://gameplay/feel/mouth_looks.gd": {"_find": 1, "_find_in": 1},
+			# (The floor a heavy blow's cracks may lie on, read once as it lands.)
+			"res://gameplay/actor/strike_scar.gd": {"_floor_round": 1},
 			# A place's floor on the map, read once a place after a laying (`floor_mask`: its places,
 			# walls and holes in one ask, 2026-12-11).
 			"res://gameplay/feel/party_map_view.gd": {"floor_of": 1},
@@ -120,6 +122,9 @@ const ALLOWED: Dictionary[String, Dictionary] = {
 		ViewReads.PLACES: {
 			# The place a body's look is set up in, once, for its shared texture page (`page_place`).
 			"res://gameplay/actor/actor_look.gd": {ViewReads.ANY: 1},
+			# (Once a wind-up: the room a planted staff stands in; once a blow: the one it struck in.)
+			"res://gameplay/actor/stand_beams.gd": {ViewReads.ANY: 2},
+			"res://gameplay/actor/strike_scar.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/air_motes.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/feel.gd": {ViewReads.ANY: 1},
 			"res://gameplay/feel/bed_aim.gd": {ViewReads.ANY: 2},

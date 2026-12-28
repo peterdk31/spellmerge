@@ -412,3 +412,10 @@ func test_an_elite_with_staff_souls_summons_souls_that_fight_the_players_and_end
 	EventBus.of(root).emit_signal("enemy_died", 0, elite, elite.position, -1)
 	_ticks(2)
 	check_equal(entities.call(&"count", EntitiesScript.SOUL, elite.id), 0, "its souls end with it")
+
+
+## A card that says so (`SpellComponent.elites_roll`: a Polymorph) is on no elite's staff, whatever is rolled.
+func test_a_card_not_for_elites_is_none_of_theirs() -> void:
+	var cards: RewardCards = _builder().cards
+	check(not cards.ids.has(&"polymorph") and cards.ids.has(&"bolt"), "an elite's builder has no polymorph to draw")
+	check((registry.call(&"run_content") as RunContent).cards.ids.has(&"polymorph"), "a player's rewards have")

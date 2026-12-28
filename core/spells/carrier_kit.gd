@@ -208,6 +208,16 @@ func aim_dir(actor: int) -> Vector2:
 	return _rt._aim_dir[actor]
 
 
+## Where a live beam of `tag` that `holder` holds starts, and which way that points: its staff's stand
+## (`Spells.stand_staff`) for its caster's own, else as `aim_origin` and `aim_dir`.
+func held_origin(holder: int, tag: int) -> Vector2:
+	return _rt.cast_origin_of(holder, SpellTag.staff_of(tag)) if holder == SpellTag.caster_of(tag) else aim_origin(holder)
+
+
+func held_dir(holder: int, tag: int) -> Vector2:
+	return _rt.cast_way_of(holder, SpellTag.staff_of(tag)) if holder == SpellTag.caster_of(tag) else aim_dir(holder)
+
+
 ## The hand of `actor` (INF when not given): what a swing or a slam turns round.
 func aim_pivot(actor: int) -> Vector2:
 	return _rt._aim_pivot[actor]

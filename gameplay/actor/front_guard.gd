@@ -93,7 +93,7 @@ func shut() -> float:
 
 ## True while it stops shots.
 func is_guarding() -> bool:
-	return up > STOPS_FROM and mode != EnemyPhase.Front.GONE and not actor.is_down() and not actor.is_out_of_reach()
+	return up > STOPS_FROM and mode != EnemyPhase.Front.GONE and not actor.is_down() and not actor.is_out_of_reach() and not actor.is_polymorphed()
 
 
 func step(delta: float) -> void:

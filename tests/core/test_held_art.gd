@@ -1,12 +1,14 @@
 extends "res://tests/support/suite.gd"
 ## The art a run holds from its start (2026-12-27): every picture a script preloads or the run's content names, whatever
 ## place it is for, held to MOST. A picture only one place shows, or one moment, is loaded as that comes near
-## (gameplay/feel/ground/ground_art.gd, gameplay/feel/ending/ending_art.gd), not preloaded.
+## (core/base/near_picture.gd, gameplay/feel/ending/ending_art.gd), not preloaded.
 # In a process of its own (tests/README.md): another suite's pictures would be counted.
 # unit-test-heavy
 
-## Megabytes of video memory, 4 bytes a pixel: 410 as this was set (482 with the ending's pictures).
-const MOST: float = 450.0
+## Megabytes of video memory, 4 bytes a pixel: 167 as this was set (313 with the rooms' floors, 417 with
+## their other large pictures, 482 with the
+## ending's).
+const MOST: float = 200.0
 const TOLD: int = 12
 
 

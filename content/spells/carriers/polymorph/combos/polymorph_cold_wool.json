@@ -1,0 +1,10 @@
+{
+	"id": "polymorph_cold_wool",
+	"name": "Cold wool",
+	"does": "Makes a sheep of an enemy and chills it, so it barely walks at all.",
+	"needs": "polymorph",
+	"casts": [{"staff": 0, "cards": ["frost", "polymorph"]}],
+	"imps": [[100, 0]],
+	"seconds": 1.2,
+	"checks": [{"kind": "damaged", "imps": [0]}, {"kind": "status", "imps": [0], "status": "chill"}]
+}

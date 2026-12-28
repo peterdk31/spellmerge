@@ -9,6 +9,8 @@ extends "res://tests/support/screenshot.gd"
 ## Once the flashes and motes are gone, `marks_room` is the room at 1x and `marks_sheet` each mark
 ## at 4x, in that order.
 
+const GroundArtScript := preload("res://gameplay/feel/ground/ground_art.gd")
+const RegistryScript := preload("res://core/registry/registry.gd")
 const ARENA_SCENE := preload("res://content/rooms/crypt/arena_01.tscn")
 const MARGIN: float = 32.0
 ## Each mark: its cue, where, how big, its tint and its look (layer n is bit n - 1).
@@ -35,6 +37,7 @@ func take() -> void:
 	var feel: Node = root.get_node("Feel")
 	var projectiles: Node = root.get_node("Projectiles")
 	var room: Node2D = ARENA_SCENE.instantiate() as Node2D
+	GroundArtScript.wear_now(room, root.get_node("Registry") as RegistryScript, true)
 	root.add_child(room)
 	await settle(2)
 	projectiles.call("set_bounds", Rect2(Vector2.ZERO, Vector2(640.0, 384.0)).grow(MARGIN))

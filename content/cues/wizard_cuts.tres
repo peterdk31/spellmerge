@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"wizard_cuts"
+sound = &"wizard_cuts"
+shake = 0.35
+kick = 5.0
+kick_way = &"aim"
+hold = 0.07
+parts = Array[Dictionary]([{"part": &"mark", "mark": &"gouge", "radius": 30.0, "rot": &"aim"}, {"part": &"motes", "kind": &"spark", "count": 22, "radius": 64.0, "spread": 110.0, "way": &"aim", "up": 0.6, "color": Color(0.949, 0.761, 0.188, 1)}, {"part": &"motes", "kind": &"dust", "count": 18, "colours": &"surface", "radius": 54.0, "spread": 130.0, "way": &"aim", "up": 0.2}, {"part": &"motes", "kind": &"chip", "count": 10, "radius": 44.0, "spread": 100.0, "way": &"aim", "up": 1.6, "color": Color(0.36, 0.24, 0.2, 1)}, {"part": &"light", "radius": 120.0, "strength": 0.7, "seconds": 0.22, "color": Color(0.949, 0.761, 0.188, 1)}])

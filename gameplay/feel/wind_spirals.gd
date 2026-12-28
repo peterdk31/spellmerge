@@ -77,7 +77,7 @@ var _last_now: float = -1.0
 var _placed: PlacedMotesScript = null
 ## The spell runtime (`Spells`, or a view of it), asked where a tip is and whether it still winds.
 var spells: Object = null
-## Where the staff tip `tip` of `caster` is drawn: (caster, tip) -> Vector2 (`FeelCasts.drawn_tip`; not set:
+## Where the staff tip `tip` of `caster` is drawn: (caster, tip, staff) -> Vector2 (`FeelCasts.drawn_tip`; not set:
 ## where it is).
 var drawn_tip: Callable = Callable()
 ## How many motes the last step drew (for tests and the owner's counts).
@@ -190,9 +190,9 @@ func step(now: float, pool: MotesScript, share: float) -> void:
 					# Its window is over and no spiral took it over: its motes fall in.
 					_winding[s] = 0
 				through = clampf((run - span.x) / maxf(span.y - span.x, 0.001), 0.0, 1.0)
-				var tip: Vector2 = seen.call(&"aim_origin_of", _caster[s])
+				var tip: Vector2 = SpellsView.cast_from(seen, _caster[s], _staff[s])
 				if tip.is_finite():
-					_tip[s] = drawn_tip.call(_caster[s], tip) if drawn_tip.is_valid() else tip
+					_tip[s] = drawn_tip.call(_caster[s], tip, _staff[s]) if drawn_tip.is_valid() else tip
 		if _winding[s] == 1:
 			_pace_now[s] = pace_at(_pace[s], through, _pace_from[s])
 			_emit_now[s] = lerpf(_emit_from[s], _reach[s] * TIGHTEN, through)

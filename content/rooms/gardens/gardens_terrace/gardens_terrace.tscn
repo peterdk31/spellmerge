@@ -14,13 +14,22 @@
 [ext_resource type="Script" path="res://core/base/room_zone.gd" id="zone"]
 [ext_resource type="Script" path="res://core/base/room_socket.gd" id="socket"]
 [ext_resource type="Script" path="res://tools/socket_preview.gd" id="socket_preview"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/dew@2x.png" id="lying_dew"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/window_lancet@2x.png" id="lying_window_lancet"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_thorns@2x.png" id="lying_thicket_thorns"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_ivy@2x.png" id="lying_thicket_ivy"]
 [ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_deep_b@2x.png" id="lying_thicket_deep_b"]
-[ext_resource type="Texture2D" path="res://content/rooms/gardens/night/thicket_along@2x.png" id="lying_thicket_along"]
 [ext_resource type="Resource" path="res://content/props/garden_lamp_dead/garden_lamp_dead.tres" id="garden_lamp_dead"]
+[ext_resource type="Script" path="res://core/base/near_picture.gd" id="near_picture"]
+
+[sub_resource type="AtlasTexture" id="near_lying_dew"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/dew@2x.png"
+region = Rect2(0, 0, 440, 320)
+
+[sub_resource type="AtlasTexture" id="near_lying_thicket_along"]
+script = ExtResource("near_picture")
+path = "res://content/rooms/gardens/night/thicket_along@2x.png"
+region = Rect2(0, 0, 380, 168)
 
 [node name="GardensTerrace" type="Node2D"]
 
@@ -127,7 +136,7 @@ texture = ExtResource("lying_rake_short_down")
 texture_filter = 1
 position = Vector2(190, 180)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_dew")
+texture = SubResource("near_lying_dew")
 
 [node name="WindowLancet1" type="Sprite2D" parent="Lying" groups=["on_floor"]]
 texture_filter = 1
@@ -181,7 +190,7 @@ texture = ExtResource("lying_thicket_deep_b")
 texture_filter = 1
 position = Vector2(128, 304)
 scale = Vector2(0.5, 0.5)
-texture = ExtResource("lying_thicket_along")
+texture = SubResource("near_lying_thicket_along")
 
 [node name="Cover" type="Node2D" parent="."]
 

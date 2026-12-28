@@ -72,6 +72,7 @@ extends ActorComponent
 ##
 ## Nothing here allocates in `step`.
 
+const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 
@@ -372,13 +373,7 @@ func step(delta: float) -> void:
 		_push_pool()
 	if actor.is_down() or actor.is_gone():
 		# A downed actor (or one that faded out, `FadeAway`) holds no orbit and no beam, and gets no mana back.
-		if actor.projectiles != null:
-			actor.projectiles.clear_anchor(number)
-		if actor.spells != null:
-			actor.spells.clear_aim(number)
-		_placed_feet = Vector2.INF
-		# What waited for a landing ends with the body going down.
-		forget_waits()
+		_hold_nothing()
 		return
 	# `holds` and `staff_of` written out: every body with a caster steps this every tick.
 	for at in staff_count:
@@ -386,6 +381,10 @@ func step(delta: float) -> void:
 			continue
 		var base: StaffBase = staffs[at] if at < staffs.size() and staffs[at] != null else _staff_or_plain()
 		_mana[at] = minf(_mana[at] + base.mana_regen * regen_scale * delta, base.max_mana)
+	if actor.is_polymorphed():
+		# A sheep (`Polymorph`) holds and casts nothing either; its staffs rest, and gather mana.
+		_hold_nothing()
+		return
 	if _sigil_bits != 0:
 		_step_sigil_clocks(delta)
 	if _soul_bits != 0:
@@ -426,6 +425,16 @@ func step(delta: float) -> void:
 		if pressed or held:
 			_show(at)
 			cast(at, pressed)
+
+
+## The body's hands hold nothing now: no orbit, no beam, no swing, and no cast that waits for a landing.
+func _hold_nothing() -> void:
+	if actor.projectiles != null:
+		actor.projectiles.clear_anchor(number)
+	if actor.spells != null:
+		actor.spells.clear_aim(number)
+	_placed_feet = Vector2.INF
+	forget_waits()
 
 
 # --- An element lent (graveyard GY11) ----------------------------------------------------
@@ -811,6 +820,16 @@ func _is_my_soul(id: int, at: int) -> bool:
 	return soul != null and soul.caster != null and soul.caster.pool_holder == actor and soul.caster.pool_hand == at
 
 
+## Its souls hold nothing that is cast from its staffs either (it was turned into a sheep, `Polymorph`).
+func hush_souls() -> void:
+	if _soul_bits == 0 or actor.actors == null or actor.spells == null:
+		return
+	for id in ActorsScript.ACTORS:
+		for at in staff_count:
+			if _is_my_soul(id, at):
+				actor.spells.empty_hand(id)
+
+
 ## Each step, every summoning hand: how long its staff has stood ready for its souls (`SoulTurns`).
 func _step_soul_turns(delta: float) -> void:
 	for at in staff_count:
@@ -823,9 +842,10 @@ func _step_soul_turns(delta: float) -> void:
 
 
 ## The seconds before soul `soul` (its caster number) may cast hand `at`'s staff: the staff busy
-## (`_pool_busy`), then the soul's turn (`SoulTurns.wait`). INF for a hand that summons no souls.
+## (`_pool_busy`), then the soul's turn (`SoulTurns.wait`). INF for a hand that summons no souls, and while
+## its body is a sheep (`Polymorph`): the staff is a sheep's then.
 func pool_wait(at: int, soul: int) -> float:
-	if not holds(at) or _soul_bits & (1 << at) == 0:
+	if not holds(at) or _soul_bits & (1 << at) == 0 or actor.is_polymorphed():
 		return INF
 	return _pool_busy(at) + _soul_turns.wait(at, soul)
 
@@ -1101,8 +1121,9 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	else:
 		_own_winds &= ~(1 << at)
 	_push_place_again()
-	var origin: Vector2 = _origin()
-	var direction: Vector2 = actor.aim
+	var stands: bool = actor.spells.is_standing(number, at)
+	var origin: Vector2 = actor.spells.cast_origin_of(number, at) if stands else _origin()
+	var direction: Vector2 = actor.spells.cast_way_of(number, at) if stands else actor.aim
 	# The way the body walks, for a dash it casts (staffs A6a).
 	var mana: float = free_mana(at)
 	var walk: Vector2 = actor.intent.move

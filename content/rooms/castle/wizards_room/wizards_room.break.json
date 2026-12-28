@@ -1,0 +1,47 @@
+{
+	"about": "What the last boss's staffs tear out of his floor in his sixth phase, the fall (docs/milestones/wizard-boss.md): the hole the players came through grows wide, and then four more open under the ways round it. tools/floor_break.py draws wizards_room_break.tres and its art from this.",
+	"room": "wizards_room",
+	"pits": [
+		{
+			"centre": [432, 296],
+			"radii": [106, 60],
+			"rough": [[40, 0.1], [14, 0.07]],
+			"seed": 9,
+			"splits": [205, 325, 85],
+			"shaft": [{"kind": "beam", "at": 28}, {"kind": "beam", "at": 66}]
+		},
+		{
+			"centre": [186, 228],
+			"radii": [58, 32],
+			"rough": [[40, 0.12], [14, 0.07]],
+			"seed": 21,
+			"splits": [60, 240],
+			"shaft": [{"kind": "beam", "at": 40}]
+		},
+		{
+			"centre": [672, 384],
+			"radii": [60, 32],
+			"rough": [[40, 0.12], [14, 0.07]],
+			"seed": 22,
+			"splits": [100, 280],
+			"shaft": [{"kind": "beam", "at": 60}]
+		},
+		{
+			"centre": [190, 384],
+			"radii": [56, 30],
+			"rough": [[40, 0.12], [14, 0.07]],
+			"seed": 23,
+			"splits": [60, 240],
+			"shaft": [{"kind": "beam", "at": 50}]
+		},
+		{
+			"centre": [664, 246],
+			"radii": [54, 28],
+			"rough": [[40, 0.12], [14, 0.07]],
+			"seed": 24,
+			"splits": [100, 280],
+			"shaft": [{"kind": "beam", "at": 30}]
+		}
+	],
+	"falls_at": [3.0, 3.35, 3.7, 16.0, 16.4, 16.2, 16.6, 34.0, 34.4, 34.2, 34.6]
+}

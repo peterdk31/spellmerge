@@ -103,7 +103,7 @@ func test_a_wind_up_gathers_motes_into_its_tip_and_glows() -> void:
 
 
 func test_it_gathers_where_the_tip_is_drawn() -> void:
-	_gathers().drawn_tip = func(caster: int, tip: Vector2) -> Vector2: return tip + Vector2(caster, -20.0)
+	_gathers().drawn_tip = func(caster: int, tip: Vector2, _staff: int) -> Vector2: return tip + Vector2(caster, -20.0)
 	_wind(3, 0.8)
 	_run(2)
 	check_equal(_gathers().tip_of(3, 1), spells.tip + Vector2(3.0, -20.0), "at a tall staff's head, over the tip it casts from")

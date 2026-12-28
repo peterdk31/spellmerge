@@ -163,10 +163,10 @@ static func elite_rules(from: RegistryScript) -> Dictionary:
 	return out
 
 
-## What puts the elites' staffs together: `cards`, the run's, and every recipe (`content/staff_recipes`).
+## What puts the elites' staffs together: `cards`, the run's an elite may hold, and every recipe (`content/staff_recipes`).
 static func elite_builder(from: RegistryScript, cards: RewardCards) -> StaffBuilder:
 	var found: Array[Resource] = from.get_all(StaffRecipe.FOLDER) if from != null else ([] as Array[Resource])
-	return StaffBuilder.new(cards, StaffBuilder.gather(found))
+	return StaffBuilder.new(cards.for_elites(), StaffBuilder.gather(found))
 
 
 ## The save flags this machine's save has unlocked now (`save`): those some run definition's rule

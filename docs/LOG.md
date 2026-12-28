@@ -4,9 +4,17 @@ What each run did, newest first. Claude appends a short entry after each develop
 
 ## 2026-12-27: The Favourite gets harder as he breaks, not gentler
 
-The owner's choice, shown that the castle's last staff grew easier phase by phase: "Harder towards the end: His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes." He was gentle because his later attacks came one at a time, with few, slow, light shots. Now a ring and a fan follow each copy, his own attacks come in pairs, and undone he whirls eight arms of shots and throws rings and fans by turns. Health lost to him a minute, by phase, bots with late builds: alone 27 / 35 / 18 before, 27 / 40 / 98 now; four players 33 / 30 / 20 and 33 / 51 / 65. A search in the real game walks through his later phases without a hit or a dash (docs/milestones/boss-favourite.md).
+The owner's choice, shown that the castle's last staff grew easier phase by phase: "Harder towards the end: His first phase stays as it is. The second and third get denser patterns and faster attacks, so the last phase is the hardest. The fight stays at about two minutes." He was gentle because his later attacks came one at a time, with few, slow, light shots. Now figures of large gold coins and violet gems rise out of the hole in the floor and turn on while he makes his next attack: a ruff whose gaps wander, strings of pearls that swing, a crown that opens, a fan that folds back; undone, a minuet of two wheels turning against each other, and the ruff and the crown each with the pearls laid over it. Health lost to him a minute, by phase, bots with late builds: alone 27 / 35 / 18 before, 27 / 43 / 102 now; four players 33 / 30 / 20 and 33 / 60 / 85. A search in the real game walks through his later phases without a hit or a dash (docs/milestones/boss-favourite.md). His wind-up no longer lights his whole body so brightly that his face and the copied cards are lost (`CreatureLook.glows`).
 
 On the way, a rule for any boss: a staff that copies is never put down for another attack's (`AIAttackPlans._take_up`), or it forgets the spell it holds.
+
+## 2026-12-27: A room's floor picture is here only while it is near
+
+The 1x pictures of the rooms' floors were held in video memory in every run. Each of 0.25 MB or more is now loaded with its room's other large pictures (the entry below); the hub's, the islets' and the small ones of the walkways are held as before. The game reads a floor's commonest colours as a room is entered, for its marks and its walls' motes; they now stand in its scene, written by `tools/near_pictures.py` and held to the picture by a test. Held from a run's start: 167 MB of pictures, from 313.
+
+## 2026-12-27: A room's large pictures are here only while it is near
+
+What lies on the rooms' floors and hangs on their walls (carpets, wrecks, papered walls, patches of light) was held in video memory in every run, for every room there is. Most of those of 0.25 MB or more are now loaded as their room comes near and let go behind the wizard, the last ones used kept a while (`NearPicture`, `tools/near_pictures.py`). Held from a run's start: 313 MB of pictures, from 417.
 
 ## 2026-12-27: The castle's last four rooms have the long shades
 

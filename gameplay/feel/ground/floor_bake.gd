@@ -32,7 +32,7 @@ extends RefCounted
 ## Memory: an RGBA8 target of the floor's size times `picture_scale` squared a piece, with its depth
 ## buffer as big again (a 704x448 crypt room about 10 MB at 2,
 ## the shipped picture), in place of the floor's, the rock face's and the glow's art (a layer's art put
-## on for the bake, `LET_GO_META`, is let go too; the floor's own 1x art from a file is kept). So a bake
+## on for the bake, `LET_GO_META`, is let go too; the floor's own 1x art from a file is let go by `GroundArt`). So a bake
 ## is kept only while its piece is near a view: far off, `release` lets it go and the floor is as it was
 ## laid, drawn again and baked again as a view comes near (`GroundLayout.keep_near`). **Kept for the next
 ## bake** (the owner, 2026-12-14: "pool 2 bake render targets"; by size in memory since): the last viewports let

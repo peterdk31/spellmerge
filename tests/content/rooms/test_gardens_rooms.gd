@@ -45,7 +45,7 @@ func _rooms() -> Array[RoomBase]:
 
 ## What the picture of `thing` is called, without its folder and `@2x.png`.
 func _picture(thing: Sprite2D) -> String:
-	return thing.texture.resource_path.get_file().trim_suffix("@2x.png")
+	return NearPicture.file_of(thing.texture).get_file().trim_suffix("@2x.png")
 
 
 func test_what_lies_there_is_baked_into_the_floor_and_inside_the_room() -> void:
@@ -106,7 +106,7 @@ func test_every_room_is_a_little_forgotten_and_has_an_outline_of_its_own() -> vo
 func test_what_was_left_lying_lies_on_the_floor_in_sight() -> void:
 	for room in _rooms():
 		var layout: Node = own(room.build())
-		var floor_image: Image = (layout.get_node("Floor") as Sprite2D).texture.get_image()
+		var floor_image: Image = (load(NearPicture.file_of((layout.get_node("Floor") as Sprite2D).texture)) as Texture2D).get_image()
 		var size: Vector2 = PieceShape.of_room(room).size
 		var shape: PieceShape = PieceShape.of_room(room)
 		for thing: Sprite2D in BakeScript.lying(layout):
@@ -201,7 +201,7 @@ var _images: Dictionary[Texture2D, Image] = {}
 ## The picture of `texture`, read once.
 func _image(texture: Texture2D) -> Image:
 	if not _images.has(texture):
-		_images[texture] = texture.get_image()
+		_images[texture] = (load(NearPicture.file_of(texture)) as Texture2D).get_image()
 	return _images[texture]
 
 

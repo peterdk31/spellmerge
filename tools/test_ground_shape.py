@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ground_marks  # noqa: E402
 import ground_pits  # noqa: E402
 import ground_shape as gs  # noqa: E402
+import near_pictures  # noqa: E402
 import side_by_side  # noqa: E402
 
 load_tests = side_by_side.load_tests
@@ -73,6 +74,8 @@ def _room_problems(path: Path) -> list[str]:
             return [why]
         outs = gs.outputs_of(path)
         drawn = gs.files_of(gs.draw(path), path)
+        # The scene's floor is then named by its path, with its colours (tools/near_pictures.py).
+        drawn["scene"] = near_pictures.as_committed(outs["scene"], drawn["scene"].decode("utf-8")).encode("utf-8")
         return [f"{outs[kind].relative_to(gs.ROOT)} is not as drawn" for kind, data in drawn.items() if outs[kind].read_bytes() != data] \
             + [f"{out.relative_to(gs.ROOT)} is not drawn" for kind, out in outs.items() if kind not in drawn and out.exists()]
     except Exception as error:  # named with its room, and the other rooms are still checked
@@ -375,7 +378,7 @@ class RoomsTest(unittest.TestCase):
         shapes.sort(key=lambda path: path.stat().st_size, reverse=True)
         with ProcessPoolExecutor(max_workers=min(len(shapes), side_by_side.cores_here())) as pool:
             found = {path: problems for path, problems in zip(shapes, pool.map(_room_problems, shapes)) if problems}
-        self.assertEqual(found, {}, "run python3 tools/ground_shape.py on each of these: "
+        self.assertEqual(found, {}, "run python3 tools/ground_shape.py on each of these, then python3 tools/near_pictures.py: "
                          + "; ".join(f"{path.relative_to(gs.ROOT)}: {', '.join(problems)}" for path, problems in found.items()))
 
 

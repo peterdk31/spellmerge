@@ -114,3 +114,17 @@ func test_possessing_another_body_it_does_not_vanish() -> void:
 	check(Possession.begin(body, other, 5.0) != null, "possessed")
 	_world.bus.quick_use_requested.emit(0, 0)
 	check(not body.fade.is_fading() and not other.fade.is_fading() and _left(body) == 0.0, "neither vanishes and nothing is spent")
+
+
+## A sheep (`Polymorph`) uses no item, and none is spent; itself again, it does.
+func test_a_sheep_uses_nothing() -> void:
+	var body: Actor = _wizard([&"bolt"], ID)
+	_tick(1)
+	Polymorph.turn(body, load("res://content/spells/carriers/polymorph/sheep.tres") as PolymorphKind, 0.5)
+	_tick(2)
+	check_equal(ItemUses.refusal(body, ItemKinds.bag_of(ItemKinds.RELIC), ID), UseEffect.NOT_NOW, "not now")
+	_use(body)
+	check(_refused.size() == 1 and _left(body) == 0.0 and not body.fade.is_fading(), "refused, and nothing spent")
+	_tick(40)
+	_use(body)
+	check(_refused.is_empty() and body.fade.is_fading(), "itself again, it vanishes")

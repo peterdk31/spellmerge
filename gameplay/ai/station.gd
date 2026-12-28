@@ -86,13 +86,18 @@ static func rest_is_due(brain: AIBrain, spot: Vector2) -> bool:
 
 
 ## Every step, after its brain wrote its walk: to its resting place while that is due, else no higher
-## than its profile lets a wizard be below it, and never out of the part of its room it stays in.
+## than its profile lets a wizard be below it, and never out of the part of its room it stays in; but for an
+## attack it stands through (`AttackPlan.rooted`).
 static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 	if brain.profile.has_rest() or goes_next(brain):
 		var spot: Vector2 = rest_spot(brain)
 		if spot.is_finite() and rest_is_due(brain, spot):
 			_walk_to(brain, spot, intent, THERE)
 			return
+	if brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).rooted:
+		return
+	if brain.profile.drives_in and brain.state != AIBrain.State.ATTACK:
+		_drive(brain, intent)
 	if brain.profile.most_below != 0.0:
 		_keep_in_view(brain, intent)
 	if brain.profile.stays_in.has_area():
@@ -118,6 +123,17 @@ static func _keep_inside(brain: AIBrain, intent: ActorIntent) -> void:
 		intent.move.x = maxf(intent.move.x, 0.0) if from.x <= part.position.x else minf(intent.move.x, 0.0)
 	if from.y <= part.position.y or from.y >= part.end.y:
 		intent.move.y = maxf(intent.move.y, 0.0) if from.y <= part.position.y else minf(intent.move.y, 0.0)
+
+
+## Round its target to the wall side of it (`AIProfile.drives_in`, `AIDrive`), as far as its place in the room lets it.
+static func _drive(brain: AIBrain, intent: ActorIntent) -> void:
+	var part: Rect2 = _part_of(brain) if brain.profile.stays_in.has_area() else _room_of(brain.actor)
+	var north: float = -INF
+	if brain.profile.most_below != 0.0:
+		north = minf(lowest_wizard(brain.actor) - brain.profile.most_below, part.end.y)
+	var spot: Vector2 = AIDrive.way(brain, part, north)
+	if spot.is_finite():
+		_walk_to(brain, spot, intent, THERE)
 
 
 static func _keep_in_view(brain: AIBrain, intent: ActorIntent) -> void:

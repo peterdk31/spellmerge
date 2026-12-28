@@ -39,7 +39,15 @@ extends "res://tests/support/screenshot.gd"
 ##
 ## `--sturdy` heals the standing wizards every half second (`--sturdy=H`: with H health each,
 ## 1,000 for a run that is to reach its end whatever it meets: a boss's burst can take 100 at once): a playtest looks for rough edges on the way
-## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd).
+## to the boss, not at the balance (the seed sweep's, tests/smoke/four_bot_sweep.gd). `--sturdy-until=<place>`
+## keeps them so only until one of them is in a room of that place (its biome's id, `castle`): there each has its
+## own health again, full, and nobody heals it, so the run says how hard that place is.
+## `--braided` has each wear a Kindred Braid (content/relics/kindred_braid: its spells pass through its
+## teammates), so what a group loses is the foes' doing and its own spells'. A mender's heals pass through them
+## too: such a group mends nobody.
+##
+## `PLAYTEST ... toll of room` (room_toll.gd), at the end: the health each room cost each wizard and which foes took it
+## (wounds.gd: burns too).
 ##
 ## `--grown` gives the bots stronger staffs as the run goes on, as a person's grow (grown_builds.gd: the
 ## build drawn for each seat, one step at the run's start and one more as each boss falls), in place of the
@@ -80,7 +88,11 @@ extends "res://tests/support/screenshot.gd"
 ## --render-thread separate`) that it logs none.
 
 const BotScript := preload("res://bench/bots/bot.gd")
+## The relic of `--braided`.
+const BRAID: StringName = &"kindred_braid"
 const StandstillScript := preload("res://tests/bots/standstill.gd")
+const RoomTollScript := preload("res://tests/bots/room_toll.gd")
+const WoundsScript := preload("res://tests/bots/wounds.gd")
 const LastBlowsScript := preload("res://tests/bots/last_blows.gd")
 const BossTallyScript := preload("res://tests/bots/boss_tally.gd")
 const ErrorLogScript := preload("res://bench/error_log.gd")
@@ -138,7 +150,15 @@ var _shots: bool = false
 var _sturdy: bool = false
 ## With `--sturdy=H`: the health each wizard has (0: its own).
 var _sturdy_health: float = 0.0
+## With `--sturdy-until=<place>`: the place they are kept up to (empty: to the end), whether they are there, and
+## by seat the most health each has of its own.
+var _sturdy_until: StringName = &""
+var _let_go: bool = false
+var _own_health: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0, 0.0])
 var _grown: bool = false
+## `--braided`: each wears BRAID, and whether they do in this run.
+var _braided: bool = false
+var _braids_on: bool = false
 ## Which boss the bots' builds are grown for so far (`--grown`).
 var _grown_for: int = 0
 var _direct: bool = false
@@ -186,6 +206,8 @@ var _fights: int = 0
 var _downs: int = 0
 var _bosses := BossTallyScript.new()
 var _blows := LastBlowsScript.new()
+var _toll := RoomTollScript.new()
+var _wounds := WoundsScript.new()
 ## The tick the party last entered a boss's room.
 var _boss_from: int = 0
 ## By seat: the offers it picked from (a chest, a shrine; `reward_taken`).
@@ -258,10 +280,15 @@ func take() -> void:
 		elif arg.begins_with("--sturdy="):
 			_sturdy = true
 			_sturdy_health = arg.trim_prefix("--sturdy=").to_float()
+		elif arg.begins_with("--sturdy-until="):
+			_sturdy = true
+			_sturdy_until = StringName(arg.trim_prefix("--sturdy-until="))
 		elif arg == "--grown":
 			_grown = true
 		elif arg == "--direct":
 			_direct = true
+		elif arg == "--braided":
+			_braided = true
 		elif arg == "--near-shops":
 			_near_shops = true
 		elif arg == "--pocket":
@@ -331,7 +358,10 @@ func take() -> void:
 	_events.connect("pocket_closed", func(source: int, _area: Rect2) -> void: _say("pocket closed (source %d), open %.1f game s" % [source, float(_ticks - _pocket_opened_at) / 60.0]))
 	_events.connect("hit_landed", _on_hit_landed)
 	_blows.hear(_events, func() -> int: return _ticks, root.get_node("Actors") as LastBlowsScript.ActorsScript)
-	_bosses.hear(_events, root.get_node("Actors") as BossTallyScript.ActorsScript)
+	var actors := root.get_node("Actors") as WoundsScript.ActorsScript
+	_wounds.hear(_events, actors)
+	_toll.hear(_events, _wounds)
+	_bosses.hear(_events, actors, _wounds)
 	_events.connect("boss_intro_opened", func(_a: int, _n: String, _l: String, _i: Resource, page: int, _f: bool) -> void: _intro_page = page; _intro_wait = 150; _queue_shot("boss_intro"))
 	_events.connect("boss_intro_paged", func(page: int) -> void: _intro_page = page; _intro_wait = 90)
 	_events.connect("boss_intro_closed", func(_a: int) -> void: _intro_page = -1)
@@ -450,6 +480,9 @@ func _begin_run() -> void:
 	_started_at.clear()
 	_long_said.clear()
 	_boss_times.clear()
+	_toll.clear()
+	_let_go = false
+	_braids_on = false
 	_grown_for = 0
 	if _bench:
 		_tally.begin_run()
@@ -565,13 +598,16 @@ func _play_run() -> void:
 			_say(line)
 		if _grown:
 			_grow()
-		if _sturdy and _ticks % 30 == 0:
-			for index in _bots.size():
-				var wizard := _flow.call("get_wizard", index) as Actor
-				if wizard != null and not wizard.is_down() and wizard.health != null:
-					if wizard.health.max_health < _sturdy_health:
-						wizard.health.rescale(_sturdy_health)
-					wizard.health.heal(wizard.health.max_health)
+		if _braided:
+			_wear_braids()
+		var map: BiomeMap = (_flow.get("biome") as BiomeWorld).map
+		_wounds.step(_wizards())
+		if map != null:
+			_toll.step(_rooms_of_wizards(), map)
+		if _intro_page < 0:
+			_bosses.step()
+		if map != null and _sturdy and not _let_go and _ticks % 30 == 0:
+			_keep_up(map)
 		if _intro_page >= 0:
 			_intro_wait -= 1
 			if _intro_wait == 0:
@@ -580,6 +616,31 @@ func _play_run() -> void:
 		if _shots and _every > 0 and _ticks % _every == 0:
 			_queue_shot("t%04d" % (_ticks / 60))
 		await _take_shots()
+
+
+## `--sturdy`: every standing wizard is healed, up to the place `--sturdy-until` names.
+func _keep_up(map: BiomeMap) -> void:
+	if _sturdy_until != &"" and _sturdy_until != map.biome and not map.biome_ids.has(_sturdy_until):
+		fail("--sturdy-until: this run has no place '%s' (it has %s)" % [_sturdy_until, map.biome_ids])
+		return
+	var there: bool = false
+	for room in _rooms_of_wizards():
+		there = there or (_sturdy_until != &"" and room >= 0 and room < map.rooms() and map.biome_id_of(room) == _sturdy_until)
+	for index in _bots.size():
+		var wizard := _flow.call("get_wizard", index) as Actor
+		if wizard == null or wizard.health == null:
+			continue
+		if wizard.health.max_health < _sturdy_health:
+			_own_health[index] = wizard.health.max_health
+			wizard.health.rescale(_sturdy_health)
+		if there and _own_health[index] > 0.0:
+			wizard.health.rescale(_own_health[index])
+		if not wizard.is_down():
+			wizard.health.heal(wizard.health.max_health)
+	if there:
+		_let_go = true
+		var own: Array = _wizards().map(func(wizard: Actor) -> float: return wizard.health.max_health if wizard != null and wizard.health != null else 0.0)
+		_say("in the %s: from here each on its own health, %s" % [_sturdy_until, own])
 
 
 ## The profile's line, each PROFILE_SECONDS game seconds or PROFILE_REAL real ones (`--profile`).
@@ -626,9 +687,13 @@ func _say_result() -> void:
 		_outcome(), _players, _seed, _cleared, _fights, _downs, float(_ticks) / 60.0, _log.call("get_lines").size()])
 	print("PLAYTEST actor ids: %d open at the run's start, %d at the most, %d in play at the most, of %d" % [_ids_start, _ids_most, _ids_play_most, ActorsScript.ACTORS])
 	_say_builds("at the end")
+	for line in _toll.lines():
+		_say(line)
 	var lost_to: String = _bosses.down(float(_ticks - _boss_from) / 60.0)
 	if lost_to != "":
 		_say("not beaten: " + lost_to)
+		for line in _bosses.phase_lines():
+			_say(line)
 	for level in _level_ticks.size():
 		if _level_ticks[level] > 0:
 			print("PLAYTEST chambers: level %d, %.0f s, %.0f of them fighting" % [level + 1, float(_level_ticks[level]) / 60.0, float(_fight_ticks[level]) / 60.0])
@@ -678,7 +743,7 @@ func _say_measures() -> void:
 	if _run_id != &"" and tally.run_id != _run_id:
 		fail("the run '%s' was asked for, but '%s' was played" % [_run_id, tally.run_id])
 		return
-	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "")
+	var bots: String = ("direct" if _direct else "explore") + ("-sturdy" if _sturdy else "") + ("-to-%s" % _sturdy_until if _sturdy_until != &"" else "") + ("-braided" if _braided else "")
 	var record: Dictionary = _measures.record(tally, _players, bots)
 	# The seed asked for: with the bots it is what makes the run the same again (it deals the run's own).
 	record["replay_seed"] = _seed
@@ -738,6 +803,16 @@ func _grow() -> void:
 			bot.draw(_bots.size())
 		var held: bool = GrownScript.grow(_flow.call("get_wizard", bot.player) as Actor, bot.build, _grown_for)
 		_say("P%d holds %s%s, grown for boss %d" % [bot.player + 1, "" if held else "NOT ", bot.build.get("name", "no build"), _grown_for])
+
+
+## `--braided`: a braid on each wizard, once a run (between two ticks, as `_grow`).
+func _wear_braids() -> void:
+	if not _run_started or _braids_on:
+		return
+	_braids_on = true
+	for wizard in _wizards():
+		wizard.inventory.give_relics([BRAID])
+		_say("P%d wears a braid: %s" % [wizard.seat() + 1, wizard.inventory.wear_relic(0, BRAID) == Inventory.Refusal.NONE])
 
 
 ## The bots' wizards, by seat.
@@ -833,6 +908,8 @@ func _on_room_cleared(_room_id: StringName, room: int) -> void:
 		var joins: WorldJoins = _flow.get("world_joins") as WorldJoins
 		_say("boss of biome %d down at %.0f game s" % [map.biome_of(room), float(_ticks - _run_tick) / 60.0])
 		_say(_bosses.down(float(_ticks - int(_started_at.get(room, _ticks))) / 60.0))
+		for line in _bosses.phase_lines():
+			_say(line)
 		_boss_times.append("%.0f s" % (float(_ticks - _run_tick) / 60.0))
 		if map is ChamberMap:
 			# A chamber run ends through its last boss's portal home (`run_ended`).

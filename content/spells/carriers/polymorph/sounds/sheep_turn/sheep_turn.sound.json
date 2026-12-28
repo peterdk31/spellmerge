@@ -1,0 +1,128 @@
+{
+	"version": 2,
+	"kind": "sfx",
+	"family": "combat",
+	"seconds": 0.85,
+	"variants": 4,
+	"vary": {
+		"pitch": 0.06,
+		"time": 0.06,
+		"seed": 9103
+	},
+	"layers": [
+		{
+			"source": "sharp_crack",
+			"pitch": {
+				"from": 1200,
+				"to": 7000
+			},
+			"last": 0.005,
+			"gain": 1
+		},
+		{
+			"source": "sharp_tap",
+			"pitch": 210,
+			"ring": 0.12,
+			"gain": -2
+		},
+		{
+			"source": "plop",
+			"pitch": 330,
+			"last": 0.06,
+			"gain": -7,
+			"start": 0.03
+		},
+		{
+			"source": "plop",
+			"pitch": 520,
+			"last": 0.05,
+			"gain": -9,
+			"start": 0.09
+		},
+		{
+			"name": "bleat",
+			"source": "throat",
+			"pitch": {
+				"from": 390,
+				"to": 300
+			},
+			"size": 0.62,
+			"rough": 0.3,
+			"gape": 0.75,
+			"length": 0.62,
+			"start": 0.14,
+			"env": {
+				"points": [
+					[
+						0,
+						0.0
+					],
+					[
+						0.02,
+						0.7
+					],
+					[
+						0.08,
+						1.0
+					],
+					[
+						0.135,
+						0.42
+					],
+					[
+						0.191,
+						0.91
+					],
+					[
+						0.246,
+						0.37
+					],
+					[
+						0.301,
+						0.82
+					],
+					[
+						0.357,
+						0.32
+					],
+					[
+						0.412,
+						0.73
+					],
+					[
+						0.467,
+						0.27
+					],
+					[
+						0.523,
+						0.64
+					],
+					[
+						0.578,
+						0.22
+					],
+					[
+						0.62,
+						0.0
+					]
+				]
+			},
+			"gain": -2
+		}
+	],
+	"room": {
+		"kind": "close",
+		"seconds": 0.12,
+		"mix": -17
+	},
+	"master": {
+		"eq": [
+			{
+				"type": "high",
+				"hz": 80
+			}
+		]
+	},
+	"gain": -5,
+	"notes": "Puff, and there stands a sheep that did not expect to be one: a soft burst of wool, two bubbles, and its first bleat, shaken five times."
+}

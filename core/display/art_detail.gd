@@ -40,7 +40,7 @@ static func of(texture: Texture2D) -> int:
 		return maxi(int(texture.get_meta(META)), 1)
 	# Worked out once a texture and kept as its mark: a look asks every frame it poses.
 	var detail: int = 1
-	if texture.resource_path.get_file().get_basename().ends_with(SUFFIX_2X):
+	if NearPicture.file_of(texture).get_file().get_basename().ends_with(SUFFIX_2X):
 		detail = DETAIL
 	else:
 		var atlas := texture as AtlasTexture

@@ -74,6 +74,7 @@ const float ENEMY_RAMP = 29.0;
 const float EXACT = 30.0;
 // The shot is a clod of earth (LOOK_CLOD in projectile_manager.gd).
 const float CLOD = KIND_COUNT + 1.0;
+// With the weave (L_WEAVE) beside it the shot is an orb instead (LOOK_ORB).
 const vec3 CLOD_GRASS = vec3(0.627, 0.678, 0.333);
 // A look channel's bits (green, blue, alpha of the instance colour, n / LOOK_CHANNEL; LOOK_CHANNEL_BITS
 // in projectile_manager.gd).

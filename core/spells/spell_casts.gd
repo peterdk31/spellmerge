@@ -255,8 +255,12 @@ func _release_winds() -> void:
 		if compiled == null or compiled.is_empty():
 			continue
 		var cast: CompiledCast = compiled.casts[mini(_cursor[index], compiled.casts.size() - 1)]
-		var origin: Vector2 = _aim_origin[actor] if _aim_seen[actor] != 0 and _aim_origin[actor].is_finite() else _wind_origin[index]
-		var aim: Vector2 = _aim_dir[actor] if _aim_seen[actor] != 0 and _aim_dir[actor].is_finite() else _wind_dir[index]
+		var origin: Vector2 = rt.cast_origin_of(actor, staff)
+		var aim: Vector2 = rt.cast_way_of(actor, staff)
+		if not origin.is_finite():
+			origin = _wind_origin[index]
+		if not aim.is_finite():
+			aim = _wind_dir[index]
 		_walk_turn[actor] = _wind_walk[index]
 		if _leave(index, compiled, cast, origin, aim) and rt.events != null and cast.mana > 0.0:
 			rt.events.mana_spend_requested.emit(actor, staff, cast.mana)
@@ -678,6 +682,20 @@ func clear_air(actor: int) -> void:
 	rt._job_lasting._lc_leave_actor(actor)
 
 
+## See `Spells.empty_hand`.
+func empty_hand(actor: int) -> void:
+	if actor < 0 or actor >= Runtime.ACTORS:
+		return
+	interrupt_winds(actor)
+	# (A fall whose hole is open is in the world already, `SpellFires._held`.)
+	_job_fires._drop_pending(func(launch: Runtime.PendingLaunch) -> bool: return Runtime.body_of(launch.caster, launch.actor) == actor and not is_finite(launch.fall_floor))
+	for staff in SpellLimits.STAFFS:
+		_job_generations._release_hold(actor * SpellLimits.STAFFS + staff)
+	for carrier: Carrier in rt._carriers.values():
+		carrier.leave_hand(actor)
+	rt._moves.let_go(actor)
+
+
 ## A caster's own state back to new (its builds are handled by the caller).
 func _reset_caster(caster: int) -> void:
 	for staff in SpellLimits.STAFFS:
@@ -700,6 +718,8 @@ func _reset_caster(caster: int) -> void:
 	_aim_dir[caster] = Vector2.INF
 	_aim_seen[caster] = 0
 	_aim_pivot[caster] = Vector2.INF
+	for staff in SpellLimits.STAFFS:
+		rt.lift_stand(caster, staff)
 	rt._strike_place[caster] = Vector2.INF
 	rt._ray_most[caster] = INF
 	rt._poses.reset_actor(caster)

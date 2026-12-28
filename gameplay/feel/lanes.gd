@@ -618,8 +618,8 @@ func _close(i: int, delta: float) -> bool:
 ## Lane `i` where its caster holds its staff and aims now, and its progress; false when its caster
 ## has no aim any more. One of a beam that goes round its caster points as its own copy of it will.
 func _place(i: int) -> bool:
-	var origin: Vector2 = _seen.call("aim_origin_of", _caster[i])
-	var way: Vector2 = _seen.call("aim_of", _caster[i])
+	var origin: Vector2 = SpellsView.cast_from(_seen, _caster[i], _staff[i])
+	var way: Vector2 = SpellsView.cast_along(_seen, _caster[i], _staff[i])
 	if not origin.is_finite() or not way.is_finite():
 		return false
 	if _round[i] != 0.0:

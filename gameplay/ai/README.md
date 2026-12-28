@@ -42,6 +42,7 @@ A profile (`AIProfile`, a phase's own too) may say where in its room its body be
 - **`holds_fire`:** it casts nothing (a phase that only waits).
 - **In view of those below:** `most_below`, the most pixels a wizard of its room may be below it, for its walk and for where a relic takes it (0: no limit; below 0: it keeps that far below the lowest of them, for a body so tall that its face would be under the bar). A picture shows less above a wizard than the room holds, and a boss's bar covers the top of it. Farther below, it comes down to them.
 - **Its part of the room:** `stays_in` (shares of its room, as `rest_at`): it walks nowhere else, and comes back in when it is thrown out (the Favourite and its carpet). It wins over `most_below`: at its edge it walks along it.
+- **On the wall side:** `drives_in` (`AIDrive`, drive.gd): between its attacks it goes round its target, `stands_off` from it, to the side away from the middle of its room (as far as `stays_in` and `most_below` let it), so its blows come from the wall and drive whoever hides in a corner out. It never walks through its target.
 - **Checked:** `AIProfile.place_problems` (asked by `EnemyBase.problems()` for the data's profile and each phase's).
 
 Test: `tests/gameplay/ai/test_ai_station.gd`.

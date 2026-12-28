@@ -118,6 +118,11 @@ func test_the_light_on_the_floor_is_where_it_hurts() -> void:
 			# From his hand, and a wizard's hurt circle is as far from it as it is wide.
 			var least: float = 0.0
 			var most: float = spell.ray_length + WIZARD_WIDE
+			if one.how == BearerGesture.How.FOOT:
+				check_equal(spell.carrier, &"javelin", "a thrust")
+				check(absf(one.hurts_wide - (maxf(spell.radius, CarrierJavelin.LINE_HALF_MIN) + WIZARD_WIDE)) < 1.0, "%s: a lane of %.1f either side, and it hurts %.1f" % [one.cue, one.hurts_wide, maxf(spell.radius, CarrierJavelin.LINE_HALF_MIN) + WIZARD_WIDE])
+				check(absf(one.hurts.y - most) < 1.0, "%s: %.1f long, and it hurts to %.1f" % [one.cue, one.hurts.y, most])
+				continue
 			if spell.arc <= 0.0:
 				# Its shock goes round the place it lands, farther than its own face.
 				var shock: CompiledSpell = nodes[1] if nodes.size() > 1 else null

@@ -96,6 +96,8 @@ static func steer(brain: AIBrain, intent: ActorIntent) -> void:
 			return
 	if brain.state == AIBrain.State.ATTACK and AIAttackPlans.current(brain).rooted:
 		return
+	if brain.profile.drives_in and brain.state != AIBrain.State.ATTACK:
+		_drive(brain, intent)
 	if brain.profile.most_below != 0.0:
 		_keep_in_view(brain, intent)
 	if brain.profile.stays_in.has_area():
@@ -121,6 +123,17 @@ static func _keep_inside(brain: AIBrain, intent: ActorIntent) -> void:
 		intent.move.x = maxf(intent.move.x, 0.0) if from.x <= part.position.x else minf(intent.move.x, 0.0)
 	if from.y <= part.position.y or from.y >= part.end.y:
 		intent.move.y = maxf(intent.move.y, 0.0) if from.y <= part.position.y else minf(intent.move.y, 0.0)
+
+
+## Round its target to the wall side of it (`AIProfile.drives_in`, `AIDrive`), as far as its place in the room lets it.
+static func _drive(brain: AIBrain, intent: ActorIntent) -> void:
+	var part: Rect2 = _part_of(brain) if brain.profile.stays_in.has_area() else _room_of(brain.actor)
+	var north: float = -INF
+	if brain.profile.most_below != 0.0:
+		north = minf(lowest_wizard(brain.actor) - brain.profile.most_below, part.end.y)
+	var spot: Vector2 = AIDrive.way(brain, part, north)
+	if spot.is_finite():
+		_walk_to(brain, spot, intent, THERE)
 
 
 static func _keep_in_view(brain: AIBrain, intent: ActorIntent) -> void:

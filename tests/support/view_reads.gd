@@ -364,6 +364,7 @@ const MOMENT_SERVICES: Dictionary[String, Dictionary] = {
 	"res://gameplay/feel/feel_beams.gd": {"feel": ["link"], "_job_cues": ["link"], "_job_casts": ["link"]},
 	"res://gameplay/feel/spectacle.gd": {"projectiles": ["attach"]},
 	"res://gameplay/actor/actor_look.gd": {"actor": ["setup"]},
+	"res://gameplay/actor/stand_beams.gd": {"actor": ["_ready"]},
 	"res://gameplay/actor/damage_numbers.gd": {"lift": [], "heals": []},
 	"res://hud/panels/codex_keeper.gd": {"actors": ["bind"]},
 }

@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_lands/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_lands/wizard_lands.sound.json",
+			"recipe_hash": "sha256:3de73df43a339a470210ee0f9c5f0de48ecf9b3f6c9778bf06ba8fa18d31d753",
+			"audio_hash": "sha256:829c9289e93b2c134539135c5a1648736b46ddcc1d94310511d1f4398e094165",
+			"loudness": -17.4,
+			"peak": -3.6
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_lands/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_lands/wizard_lands.sound.json",
+			"recipe_hash": "sha256:3de73df43a339a470210ee0f9c5f0de48ecf9b3f6c9778bf06ba8fa18d31d753",
+			"audio_hash": "sha256:559f6e14bf173ecce6eee3c012288ef25202c9cb6e65c1d8e394771d9246a2cb",
+			"loudness": -17.4,
+			"peak": -2.6
+		},
+		{
+			"path": "content/bosses/wizard/sounds/wizard_lands/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_lands/wizard_lands.sound.json",
+			"recipe_hash": "sha256:3de73df43a339a470210ee0f9c5f0de48ecf9b3f6c9778bf06ba8fa18d31d753",
+			"audio_hash": "sha256:87484cea8cb6b6e75dbc647263d5d8f822ece2d9bab8f3b36004f918f63ea3eb",
+			"loudness": -17.4,
+			"peak": -2.8
+		}
+	]
+}

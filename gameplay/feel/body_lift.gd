@@ -18,9 +18,13 @@ const ActorsScript := preload("res://core/actors/actors.gd")
 
 ## How long a change of 1 takes (s).
 const EASE_SECONDS: float = 0.5
+## How much brighter still a player's own body is in a boss's whole night (`boss_night.gd`): the room goes dark, they do not.
+const NIGHT_LIFT: float = 1.9
 
 ## How many bodies are drawn lifted now. Read only.
 var lifted: int = 0
+## How far a boss's night has fallen (0 to 1).
+var night: float = 0.0
 ## Each actor id's body (its instance; 0: none yet) and its lift as drawn.
 var _body: PackedInt64Array = PackedInt64Array()
 var _lift: PackedFloat32Array = PackedFloat32Array()
@@ -36,7 +40,7 @@ func _init() -> void:
 ## says for its place, `delta` real seconds on. A world that lifts none asks no body.
 func step(actor_table: ActorsScript, lights: RefCounted, delta: float) -> void:
 	var table: ActorsView = actor_table.view if actor_table != null else null
-	if table == null or (lifted == 0 and (lights == null or not lights.lifts())):
+	if table == null or (lifted == 0 and night <= 0.0 and (lights == null or not lights.lifts())):
 		return
 	lifted = 0
 	var most: float = maxf(delta, 0.0) / EASE_SECONDS
@@ -52,6 +56,8 @@ func step(actor_table: ActorsScript, lights: RefCounted, delta: float) -> void:
 		if body == null:
 			continue
 		var want: float = lights.lift_at(body.seen.place_seen()) if lights != null and not _has_lamp(body) else 1.0
+		if night > 0.0 and table.seat_of(id) != ActorsScript.NONE:
+			want *= lerpf(1.0, NIGHT_LIFT, night)
 		var key: int = body.get_instance_id()
 		_lift[id] = move_toward(_lift[id], want, most) if _body[id] == key else want
 		_body[id] = key

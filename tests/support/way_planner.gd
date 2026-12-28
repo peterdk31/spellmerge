@@ -35,6 +35,15 @@ func lay(grid: RoomGrid, within: Rect2, radius: float) -> void:
 			free[y * wide + x] = int(not grid.circle_blocked(box.position + Vector2(x + 0.5, y + 0.5) * CELL, radius, true))
 
 
+## Nobody walks in `rect` (world pixels).
+func shut(rect: Rect2) -> void:
+	var from: Vector2i = Vector2i(((rect.position - box.position) / CELL).floor()).max(Vector2i.ZERO)
+	var to: Vector2i = Vector2i(((rect.end - box.position) / CELL).ceil()).min(Vector2i(wide, high))
+	for y in range(from.y, to.y):
+		for x in range(from.x, to.x):
+			free[y * wide + x] = 0
+
+
 func saw(shots: PackedFloat32Array) -> void:
 	seen.append(shots)
 

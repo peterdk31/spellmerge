@@ -1121,8 +1121,9 @@ func cast(at: int, pressed: bool = true, own: bool = false) -> bool:
 	else:
 		_own_winds &= ~(1 << at)
 	_push_place_again()
-	var origin: Vector2 = _origin()
-	var direction: Vector2 = actor.aim
+	var stands: bool = actor.spells.is_standing(number, at)
+	var origin: Vector2 = actor.spells.cast_origin_of(number, at) if stands else _origin()
+	var direction: Vector2 = actor.spells.cast_way_of(number, at) if stands else actor.aim
 	# The way the body walks, for a dash it casts (staffs A6a).
 	var mana: float = free_mana(at)
 	var walk: Vector2 = actor.intent.move

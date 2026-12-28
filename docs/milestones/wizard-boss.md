@@ -70,7 +70,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 | --- | --- |
 | **He does two or three things at once.** Each is easy alone | **Every attack is shown first,** at least 0.5 seconds before, in the same way each time |
 | **Each phase adds more to watch** than it takes away, and keeps his beat | **Always the same order.** No dice. What killed you comes at the same moment next time |
-| **He strikes on a beat, and sometimes waits half a beat** | **Nothing kills from full health.** A hit costs 8 to 12 of 100 in phase 1, 12 to 16 in phase 2 and 15 to 20 in phase 3, the hammer 25 to 35. **One cast never costs one player more than 35,** however many of its shots hit. The Favourite's copies have such a limit already |
+| **He strikes on a beat, and sometimes waits half a beat** | **Nothing kills from full health.** A shot costs 6 to 21 of 100, a blow 13 to 30; whoever stays in the light where the hammer lands takes its ring of shots too, up to the most. **What strikes one player within a second of one cast never costs more than 30 in phase 1 and 45 after it,** however many of its shots hit. The Favourite's copies have such a limit already |
 | **Little time to breathe:** one rest of 3 seconds after each big pattern | **No chain of blows.** The game gives no protection after a hit, so the fight must: for 1 second after the hammer or the scythe, no other blow lands |
 | **His big patterns fill the room** | **A big pattern is not aimed at you, and there is always a way through it at walking speed.** No dodge card is needed |
 
@@ -96,97 +96,118 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 
 ## The fight
 
-He has 2,000 health alone before the run's own scaling, about 6,000 as deep as he stands (3 times). The Favourite has 1,920 before it, but its health never waits.
+**Remade 2026-12-27.** The owner: "The wizard seems to easy. He should have more health, 4 phases and way more bullet hell patterns. His melee attacks seem kinda weak." What follows replaces the three phases he came with (they are in the history of this page).
 
-### Phase 1, the hand: 100 to 70%
+**The one new idea under all of it: his patterns go on under his blows.** Until now he did one thing at a time. Now he plants the staff, the light stays standing on the floor where its foot stood, and that light goes on casting for 11 to 12 seconds while he walks to you and strikes (`AttackPlan.stays`). So the patterns fill nearly the whole fight and not only its big moments, and each blow falls into a picture you are already walking through. The picture is the same each time. Where he strikes you is up to where you stand in it.
 
-**What you learn: his beat.** He walks to you and strikes. Two blades come on the beat, and then the hammer comes half a beat late.
-
-**The order:** blade, blade, hammer, ring. Then the same with the ring between the two blades. Then again from the start. At 70% comes the Lesson.
-
-| What he casts | Cards | Warning | What you do |
+| | Health | What it is | The room and he |
 | --- | --- | --- | --- |
-| **The blade,** twice | `reach katana` | he draws the staff back, 0.5 s | step out of its reach, then back in |
-| **The hammer,** late | `bigger reach heavy hammer` | he lifts the staff, 0.8 s, and a ring on the floor | wait for it. Whoever leaves on the beat walks back into it |
-| **The ring** | `nova plus_three slow reach bolt` | the curl lights up, 0.8 s | stand in a gap |
-| **Big pattern: the Lesson,** 12 seconds | the ring every 1.2 s, and arms that turn: `faster_casting faster_casting nova slow reach void bolt` | he stops in the middle and plants the staff on the floor | walk round him with the arms, and through each ring |
+| **1, the hand** | 100 to 76% | his beat, and one voice under it | as he came in |
+| **2, the room** | 76 to 50% | shots that stop, turn back and come in panes: think of where you will stand | his eyes open, dusk at the Breath |
+| **3, the night** | 50 to 25% | light that turns: gold beams, and stars that look at you | the candles go out |
+| **4, the fall** | 25 to 0% | everything at once, and his blows come in runs of three | the floor of the room gives way |
 
-- **This phase is the teacher.** Its hits are the lightest, 8 to 12, the hammer 25, and the first round of blows comes with a longer pause after each. He is not weaker, he only lets you see it once.
-- **What kills a good player:** the hammer. You have learned the two blades and move too early. And the ring that comes while you look at the blade (the blade is in picture 21).
-- **A perfect player** stays close. The space beside him is the safest in the room, and the only one from which every build can hit him.
+Each phase has three patterns that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
 
-### Phase 2, the room: 70 to 35%
+**The patterns,** in the order you learn them. The cards of each are in `content/bosses/wizard/wizard.tres`; every shot comes from a staff of real cards.
 
-**What you learn: to think of where you will stand.** His eyes open. Everything from phase 1 goes on, and now his shots stop in the air, wait, and fly on.
-
-**The order:** hanging ring, blade, blade, needle. Seals, blade, hammer. The answer. Then again from the start. At 35% comes the Breath.
-
-| What is new | Cards | Warning | What you do |
+| Phase | Name | What it is | The way through |
 | --- | --- | --- | --- |
-| **The hanging ring** | `nova plus_three linger bolt` | the curl lights up, 0.8 s | do not stand behind a shot that hangs. It will move again |
-| **The five seals** | `penta rune` | five signs on the floor | leave by the way that is still open |
-| **The needle** | `reach javelin` | a thin lane, 0.7 s | one step aside, late |
-| **The answer** | `deflect bigger reach scythe` | he holds the staff far out to the side, 0.9 s, then turns three times in 1.5 s | **stop shooting.** Shots that meet the blade fly back at you. Beams, blades and pools do not |
-| **Big pattern: the Breath,** 14 seconds | the hanging ring every 1.2 s, the turning arms, and a ring from the void: `nova slow reach void bolt` | he plants the staff on the floor, and his robe opens half way | walk with the arms, and pass a hanging ring while it hangs |
+| 1 | **The Rings** | two rings by turns from two places, one of round gold shots, one of violet diamonds | stand still and let a gap pass over you |
+| 1 | **The Rows** | long rows of sixteen, one after another, turning a little each time | cross behind a row, through its next gap |
+| 1 | **The Wheel** | a stream of arms from one mark, turning | walk round with them |
+| 1, alone | **The Lesson** | rings, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
+| 2 | **The Ring That Waits** | two wide rings that stop for 2 seconds, then fly on | pass while they hang |
+| 2 | **The Panes** | eight straight sides fly apart, over a thin wheel | the corners open |
+| 2 | **The Tide** | straight walls of shots from three sides, right across the room | each wall has a gap, a step from the last one's |
+| 2, alone | **The Breath** | rings that come back, the arms, the Ring That Waits | breathe out with the rings, and in with them |
+| 3 | **The Two Lights** | two gold beams that turn 18° a second, with two rings | walk round before the beam, through the rings |
+| 3 | **The Stars** | a ring that stops, looks, and flies at where you stand, over a wheel | lead it away, then turn |
+| 3 | **The Clock** | big slow rings, and one quick hand that turns | live in the slow rings, step over the hand |
+| 3, alone | **The Lighthouse** | eight beams from the middle, 11° a second, with big slow rings from two sides | live in one slice and walk with it; the rings make you go in and out |
+| 4 | **The Mill** | two wheels on two marks, turned against each other | the lanes between them bend and close: keep going to the next |
+| 4 | **The Seeds** | each shot of a ring opens into a ring of its own at the end of its way | be near the middle then |
+| 4 | **The Curtains** | the Rows, from three sides and turning | as the Rows, sooner |
+| 4, alone | **Everyone** | four voices, 5 s apart: the two mills, the beams, the Ring That Waits | one voice of each phase, all at once in the end |
 
-- **What kills a good player:** the needle, into the one gap you had chosen. And your own build, if you never stop shooting.
-- **A perfect player** keeps two ways out open and lets the blade come first, since it shows where he will stand.
+**What makes them readable.** His shots are orbs (`StaffBase.throws_orbs`): a bright core, a coloured body, a dark rim, about as big as a player's head. There are two voices, round gold and violet diamonds, so two patterns over each other stay two. The sparks behind a shot are weaker than the shot. Where a pattern comes from a light lies on the floor, and a beam is a thin line there for a second before it is a beam.
 
-What flies back can never cost you more than 20 in one answer, however strong your build is.
+**The blows.** Each has the whole staff behind it (205 units of gold), and most now start something that flies:
 
-### Phase 3, the night: 35 to 0%
+| Blow | What is new | Costs |
+| --- | --- | --- |
+| **The blade** | always two, the second on another beat; from phase 2 on the first throws a crescent of shots | 13, later 20 |
+| **The hammer** | comes half a beat late; from phase 2 on a ring of shots leaves the place it lands, and whoever is near is pushed off | 30, later 45 |
+| **The needle** | in runs of two in the night and the fall | 30 |
+| **The scythe** | goes all the way round; a curtain hangs in the air behind it and flies on 2 seconds later | 40 |
+| **Runs,** phase 4 | crescent, blade, scythe without a breath between; then needle, hammer | |
 
-**What you learn: to do all of it in the dark.** The candles go out one by one. His robe is wide open, and the eyes in it, the shots and the players are the light that is left. Every shot and every warning glows, so nothing that can hurt you is ever hard to see.
+**How they feel.** Each blow gathers his whole body, swings with a broad smear where it is fast, and stops for a moment on the hit. The hammer's head sinks into the floor, bent over it he heaves it up again, and its cracks stay in the floor for a while.
 
-**The order:** hanging ring, scythe, three quick shots. Seals, needle, hammer. The pull, alone. Then again from the start, without the pull the second time. At 10% comes Everyone.
+**No safe corner.** Between his blows he walks round to the wall side of whoever he strikes at (`AIProfile.drives_in`), so a blow drives you out into the open floor. The patterns come from marks all over the room, so they reach every wall.
 
-| What is new | Cards | Warning | What you do |
-| --- | --- | --- | --- |
-| **The scythe,** in place of the blades | `bigger reach scythe` | he leans far back, 0.75 s | step far out. It goes all the way round him, so no side is safe, and close to him is the worst place |
-| **The pull** | `black_hole` | a dark spot grows, 1.0 s | walk away from it early. He does not strike while it pulls |
-| **Three quick shots** | `faster void bolt`, three times | he points with the curl, 0.6 s | keep moving, one way |
-| **Big pattern: Everyone,** 18 seconds, at 10% | four voices, one after another: the turning arms; `nova plus_three linger bolt`; `nova plus_three slow reach void bolt`; `nova plus_two linger reach void bolt` | he plants the staff on the floor, and all the eyes in the robe open | everything you have learned, in the order you learned it |
+**The fall.** The floor gives way in three steps (`FloorBreak`, `content/rooms/castle/wizards_room/wizards_room.break.json`): the hole in the middle grows at 3 s, two pits open at 16 s and two more at 34 s. Each piece cracks for 2.4 seconds before it falls. Whoever falls loses 20 and is put back on floor that is still there. No pattern needs floor that is gone. It stays broken through Everyone and after his death, and the hole the party leaps into at the end is the one this phase opened wider.
 
-**Everyone is the end of the fight.** The first three voices you know from the Lesson and the Breath. The fourth is new, and puts two of them together: a ring from the void that hangs. They come in 3 seconds apart, their rings every 1.6, 2.6 and 2.8 seconds. For the first 9 seconds his health waits, then you can win. If he still stands afterwards, he begins it again.
+**Every player is found.** In his fight a ring in each player's own colour lies at their feet, brighter in the dark (`PartyRings`).
 
-- **What kills a good player:** hurry. He has 10% left, and you stop dodging to finish him.
-- **A perfect player** does not hurry. The last 18 seconds are walked like the first 12.
+**Fair as before:** every attack is shown for at least 0.5 seconds, a second passes after a hammer or a scythe before the next blow, one cast takes 30 at most in phase 1 and 45 after it, and the order never changes. A search that plays the real game (`tests/bots/wizard_perfect.gd`) has to find a walk through every phase that is never hit, with no dash, alone and with four.
 
 ## Step 1 as built
 
 Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/wizard_trial.tres`): the Favourite falls by itself after about 10 seconds, everybody gets up, and he stands where it fell.
 
-**He is data** (`content/bosses/wizard/`): six phases, three for the hands and three for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
+**He is data** (`content/bosses/wizard/`): eight phases, four for the hands and four for the big patterns, whose staffs are the cards of the tables above. What the engine lacked is for any enemy:
 
 | New | What it does | Where |
 | --- | --- | --- |
 | A fixed order | attacks come as a list says, never drawn; he turns to the next player after each set of three | `AIProfile.attack_order`, `AttackPlan.turns_on` |
-| Health that waits | it stands at 70, 35 and 10% until the big pattern has gone on for its time; the bar cools to grey | `EnemyPhase.health_waits` |
-| A planted staff | a pattern begins at the staff's foot, along the same line every time | `AttackPlan.plants` |
-| The most a cast may cost | 25 (phase 1) or 35 for what strikes within a second of one cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
-| His own spells spare him | he walked onto his own seals and lost 70 health a time | `ActorStats.spares_itself` |
+| Health that waits | it stands at 76, 50, 25 and 8% until the big pattern has gone on for its time; the bar cools to grey | `EnemyPhase.health_waits` |
+| A planted staff | a pattern begins at the staff's foot, along the same line every time, and may turn | `AttackPlan.plants`, `StaffPlant.turns` |
+| A pattern that goes on without him | it sounds on from a mark on the floor while he walks off and strikes | `AttackPlan.stays`, `AIStands`, `StandMarks` |
+| Planted feet | he stands through his blows | `AttackPlan.rooted` |
+| The most a cast may cost | 30 (phase 1) or 45 for what strikes within a second of one cast, 20 for all that one answer turns back, a player | `ActorStats.cast_at_most`, `returned_at_most` |
+| His own spells spare him | he walked onto his own seals and lost 70 health a time; his shots fly on through him, so nobody hides behind him | `ActorStats.spares_itself` |
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-**What was measured** (in his trial, with the health of a real run):
+**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces of 10 to 15 s that overlap (`--from=`), as one search over all of it with four wizards ran out of time after 15 to 21 s.
 
-- **There is a way through every part of the fight, on foot, alone.** A search played the real game and found a walk with no hit in it, without a dash, a shield or healing, and the same walk played again gave 0 hits: 34 s of phase 1, 15 s of the Lesson, 26 s of phase 2, 17 s of the Breath, 34 s of phase 3 and 21 s of Everyone. That holds for both blades too, so no dodge is needed for either.
-- **For four players at once too,** in all six parts: 20 s of phase 1, the whole Lesson, 18 s of phase 2, the whole Breath, 20 s of phase 3 and all of Everyone, 0 hits on any of the four.
-- **Whoever steps out of each blow 0.2 s after it is shown** is never struck by one. A test plays 24 s of phase 1 that way. At 0.45 s it is too late.
-- **How long he takes:** two bots with a normal build at the end of a run needed 236 and 246 s, not dying when they fell. A build that only strikes with a sword needed 376 s, so nobody is unable to hurt him. A build of about 1,000 damage a second needed 48 s, and still met all three big patterns.
-- **How hard he is:** bots that read the shots and step out of the blows, and die as a player does, never beat him in 10 runs. Alone (5 runs, three builds) they fell after 39 to 111 s. Two (2 runs) fell after 51 and 58 s, still in phase 1. Four (3 runs) lasted 118 to 152 s and twice reached the Breath or phase 3.
-- **The answer** never sent back more than 20 at one player.
+| Phase | Alone | One of four |
+| --- | --- | --- |
+| The hand | 34 s | 34 s |
+| The Lesson | 19 s, all of it | 19 s, all of it |
+| The room | 44 s | 44 s, in stretches |
+| The Breath | 20 s, all of it | 20 s, all of it |
+| The night | 42 s, a whole round and the next one's start, in two stretches | 46 s, in stretches |
+| The Lighthouse | 20 s, all of it | 20 s, all of it |
+| The fall | 44 s, every pit open | 44 s, in stretches |
+| Everyone | 26 s, all of it | 26 s, all four at once |
+
+Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
+
+**How long he takes** (`tests/bots/wizard_bots.gd --undying`, bots of the bench's step 4 that cannot die), with 2,700 health (8,100 alone, 13,365 for two, 26,325 for four):
+
+| | Length | Shots in the air at most |
+| --- | --- | --- |
+| Alone, three plays | 4:56, 6:07 and 6:17 | 401 |
+| Two | 5:53 | 400 |
+| Four | 5:30 | 391 |
+
+A pattern is in the air for 76 to 100% of every phase but the Lighthouse, whose beams stand instead (65 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
+
+**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,650 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 
 **What changed from the page, and why:**
 
 - **The three quick shots are single shots, not fans of three.** He aims until a quarter of a second before each leaves, and from then until it is with you, you walk 30 to 40 units. Against a single shot (13 units either side) that is enough. The side shots of a fan fly 15 degrees off: 70 to 95 units from him no step aside gets out, and farther off only one that stops in a gap a few units wide.
 - **One set of seals with more players too.** A second set on the same ring leaves 40 units between two seals, and a seal strikes whoever is within 22 on either side: the ring would be shut around those inside.
-- **The hammer lands 65 to 100 units from him, not beside him.** That is what "whoever leaves on the beat walks back into it" asks for: it finds the one who backed off. Close to him it misses.
+- **The hammer lands on a spot 82 units from him,** and its shock goes 41 round that. Close to him it misses.
 - **The blade reaches 77 units, not 123.** He strikes from up to 70, and in the half second of warning you walk 45. With `bigger` on it nobody ever got out, however good. The scythe in phase 3 is as wide as planned, so its warning is 0.75 s instead of 0.6.
-- **His health is 2,000, not 3,600.** Every boss's health grows with the run's depth, 3 times in the wizard's room, and the page had not counted that. His trial run has the same scaling, so it plays as the real fight does (`test_wizard_in_the_run.gd` holds them equal). It was measured as 1,700 at 3.55 times, before the castle was in the run: the same 6,000. With 8,500, two bots with a normal build at the end of a run needed 299 and 347 seconds; 6,000 is meant for about 4 minutes. (In the chamber runs a last boss has 4.15 times its health: about 8,300 for him there. Both are for the playtest to judge.)
+- **His health is 2,700** (2,000 until 2026-12-27), times the run's depth: 3 times in the wizard's room, 8,100 alone. His trial run has the same scaling, so it plays as the real fight does.
+- **He stands still while he strikes** (`AttackPlan.rooted`). He used to walk on down past a player as he wound up, and then a blade could not be walked out of.
 - **A longer breath after the seals (1.1 s) and after the hanging ring of phase 3 (0.9 s),** so the next blow comes when you have had time to walk out.
-- **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He stands still while he strikes, and comes no nearer than 58 units: struck at from closer, you could not get out in time.
-- **A cast costs at most 25 in phase 1,** 35 after it. Whoever stood at the staff's foot as a ring began lost 35 in the phase that teaches.
+- **He walks at 95 units a second,** a little faster than a player (90), over nearly the whole room and not only the carpet, so there is no safe place along the walls. He comes no nearer than 64 units: struck at from closer, you could not get out in time.
+- **A cast costs at most 30 in phase 1,** 45 after it.
 - **What the Favourite had in the air goes as it falls.** Its last shots struck in his fight.
 - **Nothing stops him** (the owner, 2026-12-27: "No, nothing stops him"): cards that daze, freeze, break a cast or take over a body still do their damage, but give no pause, so his order never breaks. `test_nothing_stops_him` holds it.
 
@@ -257,12 +278,12 @@ He comes when at least one player of the party has won before. A player who join
 
 **One try a run is right for this boss, but it is expensive.** Four bots needed 49 to 70 minutes for a whole run when they explored, and 29 minutes straight for the bosses. People differ, but it is about an hour for one look at him.
 
-| | Before | Now |
-| --- | --- | --- |
-| Meetings until a good player beats him | 20 to 40 | **15 to 25** |
-| That is, if every other run gets as far as him | 40 to 80 runs | 30 to 50 runs, about an hour each |
-| The first meeting | over after 40 seconds | about 2 minutes, to the end of phase 1 |
-| One win, a normal build | about 4 minutes | about 4 minutes |
+| | Before | Three phases | Four phases (a guess, see "Measured") |
+| --- | --- | --- | --- |
+| Meetings until a good player beats him | 20 to 40 | 15 to 25 | **25 to 40** |
+| That is, if every other run gets as far as him | 40 to 80 runs | 30 to 50 runs, about an hour each | 50 to 80 runs |
+| The first meeting | over after 40 seconds | about 2 minutes, to the end of phase 1 | the same |
+| One win, a normal build | about 4 minutes | about 4 minutes | 5 to 6 minutes |
 
 He can only be learned in a real run, so this stays a boss for people who play the game for a long time. **He stays just as hard to beat perfectly.** What gets cheaper is learning him:
 
@@ -271,8 +292,8 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 **A strong build does not skip him:**
 
-- **Each phase ends with its big pattern.** His health stops at 70, 35 and 10%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 9 seconds, so you can win during it. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
-- **More damage makes the fight shorter, not empty.** The strongest build still meets all three big patterns, about 35 seconds in which he cannot be beaten.
+- **Each phase ends with its big pattern.** His health stops at 76, 50, 25 and 8%, he casts it at once, and his health moves again when it is over. In Everyone it moves again after 20 seconds, so you can win during it. A mark on his health bar shows it, so nobody thinks the damage is lost by mistake.
+- **More damage makes the fight shorter, not empty.** The strongest build still meets all four big patterns, about a minute in which he cannot be beaten.
 - **The answer** punishes a build that shoots without looking. It does nothing to blades and beams, which have to come close or stand still.
 - **Shields, dodges and healing work on him** as on everybody else. A shield takes some of a big pattern, not all of it: there are more shots than it can hold. Not tried yet, and the first thing to measure with real builds.
 
@@ -280,7 +301,7 @@ He can only be learned in a real run, so this stays a boss for people who play t
 
 | | Alone | Each extra player |
 | --- | --- | --- |
-| His health | 2,000, times the run's depth (about 6,000) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: about 10,000 for two and 19,600 for four |
+| His health | 2,700, times the run's depth (8,100) | plus 50%, as the Favourite, and up to 1.3 times with four, as every enemy: 13,365 for two and 26,325 for four |
 | Blades, hammer, needle | at you | he turns to the next player after each set of three, always in the same order |
 | Seals | one set | the same |
 | Big patterns | the same | **the same.** More shots would close the ways through |
@@ -375,7 +396,7 @@ A session is one task given to Claude, from start to finished pull request. Thes
 | Work | Sessions |
 | --- | --- |
 | His look and movement: the shader, the staff in his hand, the strikes, the desk drawn again | 3 |
-| The fight: three phases, the fixed order, the health that waits for the big pattern | 2 |
+| The fight: four phases, the fixed order, the health that waits for the big pattern | 2 |
 | When a run is won: the goal, the three warnings, the save, the panel, online | 1 |
 | The start, his death, the end of the run | 1 |
 | The Favourite as a staff: 16 directions in four colours, its face, its nap, the deed, the chest | 2 |

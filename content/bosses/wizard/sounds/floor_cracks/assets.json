@@ -1,0 +1,43 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/floor_cracks/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/floor_cracks/floor_cracks.sound.json",
+			"recipe_hash": "sha256:6754faafff8b8c7e5f5f22c3e72c19a2d0c4d31322cf3686ac62996b1c74c263",
+			"audio_hash": "sha256:862885c26bcb8a50b87775df9cb58526bef91837bb2c8685f4a5aa20120cea9d",
+			"loudness": -17.0,
+			"peak": -3.7
+		},
+		{
+			"path": "content/bosses/wizard/sounds/floor_cracks/variants/2.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/floor_cracks/floor_cracks.sound.json",
+			"recipe_hash": "sha256:6754faafff8b8c7e5f5f22c3e72c19a2d0c4d31322cf3686ac62996b1c74c263",
+			"audio_hash": "sha256:934f0b00842a0975247770610b5261c612b2aec3a8b0f02604c4538ac31fa579",
+			"loudness": -17.0,
+			"peak": -3.7
+		},
+		{
+			"path": "content/bosses/wizard/sounds/floor_cracks/variants/3.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/floor_cracks/floor_cracks.sound.json",
+			"recipe_hash": "sha256:6754faafff8b8c7e5f5f22c3e72c19a2d0c4d31322cf3686ac62996b1c74c263",
+			"audio_hash": "sha256:bb1028005973c1043c61ec23ee50c223873d728b129ef3ee5bcab05a85a22653",
+			"loudness": -17.0,
+			"peak": -3.3
+		}
+	]
+}

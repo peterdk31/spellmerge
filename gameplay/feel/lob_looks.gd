@@ -313,7 +313,7 @@ func _draw_floor(over_dark: bool) -> void:
 		if lands_in_dark(r) != over_dark:
 			continue
 		var tint: Color = _colour[r]
-		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
+		if ProjectilesScript.is_clod(_view.look[r]):
 			# A clod is earth, its warning its caster's (`_ramp_for` asked it this frame).
 			var caster: int = _view.caster[r]
 			tint = _ramp_colour[caster if caster >= 0 and caster < SPARE else SPARE]
@@ -348,7 +348,7 @@ func _draw_balls() -> void:
 		var at: Vector2 = ball_at(_view, r)
 		var grown: float = _view.grown[r]
 		var ball: float = ball_radius(_view, r)
-		if _view.look[r] & ProjectilesScript.LOOK_CLOD != 0:
+		if ProjectilesScript.is_clod(_view.look[r]):
 			_draw_clod(at, ball, _colour[r], (_view.share[r] - 0.5) * CLOD_TURN)
 			continue
 		_balls.draw_circle(at, ball + 0.5 * grown, Palette.OUTLINE, true, -1.0, false)

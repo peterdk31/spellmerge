@@ -79,6 +79,8 @@ var _spell_scale: float = 1.0
 var _damage_mult: float = 1.0
 ## Its shots are drawn as clods (`StaffBase.throws_clods`).
 var _throws_clods: bool = false
+## Its shots are drawn as orbs (`StaffBase.throws_orbs`).
+var _throws_orbs: bool = false
 ## Its hits hurt what its holder dug (`StaffBase.breaks_own`).
 var _breaks_own: bool = false
 ## Its hits cut what can be cut (`StaffBase.cuts`).
@@ -119,6 +121,7 @@ func compile(cards: Array[StringName], staff: StaffBase, spell_scale: float = 1.
 	_lands_itself = staff != null and staff.lands_itself
 	_snips = staff != null and staff.snips
 	_throws_clods = staff != null and staff.throws_clods
+	_throws_orbs = staff != null and staff.throws_orbs
 	_out = CompiledStaff.new()
 	_out.staff = staff
 	_out.cards = cards.duplicate()
@@ -851,7 +854,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 				spell.chain_jumps += int(modifier.behaviour_strength)
 	if life_most > 0.0:
 		spell.lifetime = minf(spell.lifetime, life_most)
-	spell.look = _look_of(elements, modifiers) | (ProjectilesScript.LOOK_CLOD if _throws_clods else 0)
+	spell.look = _look_made(elements, modifiers)
 	spell.damage = maxf(damage, SpellLimits.MIN_DAMAGE)
 	# Each added shot costs a share of the spell's mana (+2, +3), added, so stacking them grows its cost
 	# with the shots, never by a factor a card.
@@ -1014,6 +1017,14 @@ static func _shield_outrun(modifier: ModifierBase, on: Carrier) -> bool:
 
 ## The look of a carrier's shots (docs/milestones/M2-staffs.md, "The look of a shot"): the
 ## looks of every infusion and modifier on it, combined.
+## The look of a shot of these cards from this staff: its cards', a clod's or an orb's.
+func _look_made(elements: Array, modifiers: Array) -> int:
+	if _throws_orbs:
+		return _look_of(elements, []) | ProjectilesScript.LOOK_ORB
+	var look: int = _look_of(elements, modifiers)
+	return look & ~ProjectilesScript.LOOK_ORB | ProjectilesScript.LOOK_CLOD if _throws_clods else look
+
+
 static func _look_of(elements: Array, modifiers: Array) -> int:
 	var kinds := PackedInt32Array()
 	for cards: Array in [elements, modifiers]:

@@ -19,6 +19,10 @@
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/staff@2x.png" id="staff"]
 [ext_resource type="Texture2D" path="res://content/bosses/wizard/hat@2x.png" id="hat"]
 [ext_resource type="Script" path="res://gameplay/actor/soul_storm.gd" id="storm"]
+[ext_resource type="Script" path="res://gameplay/actor/stand_marks.gd" id="marks"]
+[ext_resource type="Script" path="res://gameplay/actor/stand_beams.gd" id="beams"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/light_mark.gdshader" id="light_mark"]
+[ext_resource type="Shader" path="res://content/bosses/wizard/strike_scar.gdshader" id="strike_scar"]
 
 [sub_resource type="ShaderMaterial" id="Night"]
 shader = ExtResource("night")
@@ -32,10 +36,17 @@ hurts = Vector2(0, 85)
 hurts_arc = 120.0
 swings = true
 back = 1.0
-blow = 0.16
-follows = 0.38
-leans_back = 12
-leans_in = 24
+blow = 0.2
+follows = 0.45
+leans_back = 18
+leans_in = 34
+jolt = 1.5
+gathers = 0.03
+slams = 0.04
+strike_cue = &"wizard_cuts"
+strikes_at = 70.0
+strikes_size = 30.0
+strikes_up = 18.0
 
 [sub_resource type="Resource" id="G_wizard_scythe"]
 script = ExtResource("gesture")
@@ -46,37 +57,63 @@ hurts = Vector2(0, 111)
 swings = true
 back = 1.0
 blow = 0.14
-follows = 0.5
-leans_back = 16
-leans_in = 26
+follows = 0.6
+leans_back = 24
+leans_in = 34
+jolt = 2.5
+gathers = 0.05
+slams = 0.06
+strike_cue = &"wizard_reaps"
+strikes_size = 100.0
+strikes_up = 10.0
 
 [sub_resource type="Resource" id="G_wizard_hammer"]
 script = ExtResource("gesture")
 cue = &"wizard_hammer"
 how = 0
-reach = 82
+reach = 110
 stops_at_walls = 81.92
-hurts = Vector2(65, 99)
+hurts = Vector2(41, 123)
 hurts_arc = 0.0
-wound_hand = Vector2(-10, -40)
-wound_turn = -24
+wound_hand = Vector2(-16, -46)
+wound_turn = -38
 blow = 0.16
-follows = 0.6
-leans_back = 14
-leans_in = 26
-jolt = 2.0
+follows = 0.75
+leans_back = 26
+leans_in = 48
+jolt = 4.0
+gathers = -0.05
+slams = 0.13
+scars = 96.0
+shocks = 84.0
+sinks = 12.0
+heaves = 0.7
+gusts = 260.0
+strike_cue = &"wizard_lands"
+strikes_at = 82.0
+strikes_size = 40.0
+strikes_up = 16.0
 
 [sub_resource type="Resource" id="G_wizard_needle"]
 script = ExtResource("gesture")
 cue = &"wizard_needle"
 how = 1
 reach = 100
+hurts = Vector2(0, 97.6)
+hurts_wide = 12.0
 wound_hand = Vector2(-26, -6)
 wound_turn = -92
 blow = 0.14
-follows = 0.35
-leans_back = 14
-leans_in = 24
+follows = 0.45
+leans_back = 22
+leans_in = 34
+jolt = 3.0
+gathers = 0.03
+slams = 0.03
+strike_cue = &"wizard_pierces"
+strikes_at = 96.0
+strikes_size = 30.0
+strikes_up = 18.0
 
 [sub_resource type="Resource" id="G_wizard_points"]
 script = ExtResource("gesture")
@@ -142,6 +179,13 @@ strength = 0.45
 tint = Color(0.72, 0.68, 0.92, 1)
 ground = Vector2(0, 30)
 
+[node name="Marks" type="Node2D" parent="."]
+script = ExtResource("marks")
+shader = ExtResource("light_mark")
+
+[node name="Beams" type="Node2D" parent="."]
+script = ExtResource("beams")
+
 [node name="Sprite" type="Sprite2D" parent="."]
 texture_filter = 1
 
@@ -153,7 +197,8 @@ script = ExtResource("bearer")
 staff_art = ExtResource("staff")
 staff_shader = ExtResource("staff_light")
 floor_shader = ExtResource("strike_floor")
-opens = PackedFloat32Array(0.08, 0.2, 0.45, 0.65, 0.85, 1)
+scar_shader = ExtResource("strike_scar")
+opens = PackedFloat32Array(0.08, 0.2, 0.35, 0.5, 0.65, 0.78, 0.9, 1)
 eyes_from_phase = 2
 echoes = 0
 eyes = Rect2(0.44, 0.315, 0.12, 0.05)

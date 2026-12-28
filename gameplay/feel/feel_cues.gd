@@ -208,7 +208,7 @@ func play_cue(id: StringName, caster: int, at: Vector2, dir: Vector2 = Vector2.Z
 ## death's own sound, `Feel._sound_instead`, is never waiting here: `FeelHits._death` sets it and
 ## plays its cue at once.)
 func play_impact(card: StringName, caster: int, ramp: int, at: Vector2, dir: Vector2, core: Color, bits: int, tag: int, unsprayed: bool) -> void:
-	if bits & FeelScript.ProjectileManagerScript.LOOK_CLOD != 0 and not (feel._hit_flash and _job_flashes._hit_flashes_full()) and _carrier_card_cues_of(card)[FeelScript.CUE_END] == &"":
+	if FeelScript.ProjectileManagerScript.is_clod(bits) and not (feel._hit_flash and _job_flashes._hit_flashes_full()) and _carrier_card_cues_of(card)[FeelScript.CUE_END] == &"":
 		# (One whose card has an end cue breaks there, once.)
 		_break_clod(caster, at, dir, bits, tag)
 	var kept: Variant = _impact_looks.get(card)
@@ -526,7 +526,7 @@ func _play_end_cue(cue: StringName, caster: int, at: Vector2, direction: Vector2
 ## A shot that was a clod of earth (`ProjectileManager.LOOK_CLOD`), or with void in it a ball of smoke, breaks apart at
 ## `at`, over its card's own cue.
 func _break_clod(caster: int, at: Vector2, direction: Vector2, look: int, tag: int) -> void:
-	if look & FeelScript.ProjectileManagerScript.LOOK_CLOD != 0 and at.is_finite():
+	if FeelScript.ProjectileManagerScript.is_clod(look) and at.is_finite():
 		play_cue(&"smoke_breaks" if FeelScript.SmokeRingsScript.is_smoke(look) else &"clod_breaks", caster, at, direction, 0.0, Color.WHITE, 0, ActorsScript.NONE, -1, -1, tag)
 
 

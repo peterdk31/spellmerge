@@ -18,14 +18,16 @@ class IconArtTest(unittest.TestCase):
     def test_the_files_are_what_the_rules_draw(self) -> None:
         self.assertEqual(icon_art.main(["--check"]), 0, "run tools/icon_art.py and commit its files")
 
-    def test_every_icon_is_32_art_pixels_palette_only_and_closed(self) -> None:
+    def test_every_picture_is_its_size_palette_only_and_closed(self) -> None:
         palette = set(pixel_grid.palette())
         for path, draw in icon_art.files().items():
             big = path.name.endswith("@2x.svg")
             self.assertTrue(big or path.name == "icon.svg", f"{path}: named for its detail")
             picture = draw()
             p = picture.pixels
-            side = 32 if big else 16
+            # (An icon is 32 art pixels, 16 at 1x; an item shown in the world as it is used is as big as it is drawn there.)
+            shown = path.parent == icon_art.VFX and path.name.removesuffix("@2x.svg") in icon_art.SHOWN
+            side = 2 * icon_art.SHOWN_SIZE if shown else 32 if big else 16
             self.assertEqual((picture.width, picture.height), (side, side), path.name)
             colours = {c for row in p for c in row} - {None}
             self.assertTrue(colours <= palette, f"{path.parent.name}: palette colours only")

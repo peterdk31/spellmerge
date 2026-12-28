@@ -1405,6 +1405,14 @@ func clear_left(area: Rect2, fallen: PackedInt32Array, shatter: ShotShatter = nu
 	_job_casts.clear_left(area, fallen, shatter, from)
 
 
+## Every spell's shot in `area` (world pixels) that is neither `team`'s nor the world's ends now, quietly, whoever cast
+## it, and is seen to break outwards from `from` (a use's, `BreakShotsUse`): nothing it carried or would have done as it
+## ended comes (a black hole does not collapse, a move it carried strikes nowhere). A field lets go of what it caught.
+## Its caster's casts, beams and swings go on.
+func break_shots(area: Rect2, team: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> void:
+	_job_casts.break_shots(area, team, shatter, from)
+
+
 ## `actor` plays on with an empty hand (it is a sheep, `Polymorph`): what it winds up breaks, what its cast has
 ## still to fire from its body never leaves, its beams and what its staffs hold on end. What has left its
 ## hand goes on.

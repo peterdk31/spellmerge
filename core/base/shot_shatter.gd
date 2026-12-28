@@ -1,7 +1,7 @@
 class_name ShotShatter
 extends Resource
 ## How shots break: a boss's as a phase clears the air (`PhaseLook.shatter`, with `EnemyPhase.clears_air`) or as it falls
-## (`EnemyBase.shatter`), and what the fallen left as a room is won (gameplay/flow, `ClearedAir`). They have
+## (`EnemyBase.shatter`), what the fallen left as a room is won (gameplay/flow, `ClearedAir`), and what a use breaks (`BreakShotsUse`). They have
 ## left the game at once and hurt nobody; what is seen of them stops where it is, pales and cracks, and bursts into
 ## shards of its own colour, the ones nearest the body first (`ShotBreaks`; Feel's `shatter_looks.gd` draws it).
 

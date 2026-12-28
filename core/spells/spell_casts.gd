@@ -698,6 +698,18 @@ func clear_left(area: Rect2, fallen: PackedInt32Array, shatter: ShotShatter = nu
 		rt.projectiles.remove_left(area, left, shatter, from)
 
 
+## See `Spells.break_shots`.
+func break_shots(area: Rect2, team: int, shatter: ShotShatter, from: Vector2) -> void:
+	if rt.projectiles == null:
+		return
+	var broken: PackedInt32Array = rt.projectiles.remove_against(area, team, shatter, from)
+	if broken.is_empty():
+		return
+	for carrier: Carrier in rt._carriers.values():
+		carrier.drop_shots(broken)
+	rt._moves.drop_shots(broken)
+
+
 ## `cast_by_open`, of a caster that is not dying: one that fell in this very tick keeps its id until the tick's close.
 func _cast_by_standing(tag: int) -> bool:
 	return cast_by_open(tag) and not _dies(SpellTag.caster_of(tag))

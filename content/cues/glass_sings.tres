@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"glass_sings"
+sound = &"glass_sings"
+parts = Array[Dictionary]([{"flash": &"ring_out", "zoom": 2, "bare": true, "floor": true, "seconds": 0.4}, {"part": &"light", "strength": 0.7, "radius": 70.0, "seconds": 0.45, "bare": true}])

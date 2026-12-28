@@ -2251,13 +2251,30 @@ script = ExtResource("phaselook")
 night = 1.0
 
 
-[sub_resource type="Resource" id="Dusk"]
-script = ExtResource("phaselook")
-night = 0.45
-
-
 [sub_resource type="Resource" id="Opens"]
 script = ExtResource("phaselook")
+
+
+[sub_resource type="Resource" id="Lesson_tolls"]
+script = ExtResource("phaselook")
+cue = &"wizard_tolls"
+
+
+[sub_resource type="Resource" id="Dusk_tolls"]
+script = ExtResource("phaselook")
+night = 0.45
+cue = &"wizard_tolls"
+
+
+[sub_resource type="Resource" id="Night_tolls"]
+script = ExtResource("phaselook")
+night = 1.0
+cue = &"wizard_tolls"
+
+
+[sub_resource type="Resource" id="Midnight"]
+script = ExtResource("phaselook")
+cue = &"wizard_midnight"
 
 
 [sub_resource type="Resource" id="Phase_lesson"]
@@ -2269,7 +2286,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_lesson_c"), SubResource
 intensity = 2
 transition = 0.0
 clears_air = true
-look = SubResource("Opens")
+look = SubResource("Lesson_tolls")
 
 
 [sub_resource type="Resource" id="Phase_room"]
@@ -2293,7 +2310,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_breath_b"), SubResource
 intensity = 3
 transition = 0.0
 clears_air = true
-look = SubResource("Dusk")
+look = SubResource("Dusk_tolls")
 
 
 [sub_resource type="Resource" id="Phase_night"]
@@ -2316,7 +2333,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_house_a"), SubResource(
 intensity = 3
 transition = 0.0
 clears_air = true
-look = SubResource("Night")
+look = SubResource("Night_tolls")
 
 
 [sub_resource type="Resource" id="Phase_fall"]
@@ -2340,7 +2357,7 @@ staffs = Array[ExtResource("cards")]([SubResource("Cards_all_a"), SubResource("C
 intensity = 4
 transition = 0.0
 clears_air = true
-look = SubResource("Opens")
+look = SubResource("Midnight")
 
 
 [sub_resource type="Resource" id="Comes_rises"]

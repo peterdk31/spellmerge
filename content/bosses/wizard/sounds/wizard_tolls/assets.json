@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_tolls/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_tolls/wizard_tolls.sound.json",
+			"recipe_hash": "sha256:b0f99306aa7f0b6b375995979a81ae623a91932163202cdfd3dd16db3a2c0d71",
+			"audio_hash": "sha256:974c2388f44e82fb5e74ed0b3ad6f6dd6f73f9c54cb1df53e4f7bd6b1fd2f87e",
+			"loudness": -16.5,
+			"peak": -5.2
+		}
+	]
+}

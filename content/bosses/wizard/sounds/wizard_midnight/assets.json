@@ -1,0 +1,17 @@
+{
+	"assets": [
+		{
+			"path": "content/bosses/wizard/sounds/wizard_midnight/variants/1.ogg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tier": "good",
+			"tool": "tools/sound.py (physical modelling synthesis, engine 3)",
+			"prompt": "content/bosses/wizard/sounds/wizard_midnight/wizard_midnight.sound.json",
+			"recipe_hash": "sha256:62808449ec00d3768f2d7b97687b450381e15fd4b0a7220a41fd33c5461195a5",
+			"audio_hash": "sha256:9defee0ead1122ed916b3fe4f9726919060e609be861ee241c34893495399ad0",
+			"loudness": -16.5,
+			"peak": -4.7
+		}
+	]
+}

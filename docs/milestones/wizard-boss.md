@@ -133,6 +133,8 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 
 **What makes them readable.** His shots are orbs (`StaffBase.throws_orbs`): a bright core, a coloured body, a dark rim, about as big as a player's head. There are two voices, round gold and violet diamonds, so two patterns over each other stay two. The sparks behind a shot are weaker than the shot. Where a pattern comes from a light lies on the floor, and a beam is a thin line there for a second before it is a beam.
 
+**The hour strikes.** Each great pattern of its own (the Lesson, the Breath, the Lighthouse) begins with one stroke of a deep bell somewhere in the tower: his shots end, and two gold rings run over the floor from his feet to the walls and light the room. Everyone begins with three strokes, midnight, a gold ring and a violet one. They hurt nobody (`PhaseLook.cue`: `wizard_tolls`, `wizard_midnight`).
+
 ### The sizes of his shots
 
 The owner, 2026-12-27: "Can you create some larger bullets for the final boss and some more intricate patterns?" and "Can he also use some lightning bolt triggers?" An orb has three sizes, and each means something (`core/projectiles/shot_orb.gdshaderinc`; any staff with `throws_orbs`):

@@ -185,18 +185,18 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces of 10 to 15 s that overlap (`--from=`), as one search over all of it with four wizards ran out of time after 15 to 21 s.
+**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces that overlap (`--from=`): one search over all 80 s of the night ran out of time after 62 to 75 s.
 
 | Phase | Alone | One of four |
 | --- | --- | --- |
-| The hand | 34 s | 34 s |
-| The Lesson | 19 s, all of it | 19 s, all of it |
-| The room | 44 s | 44 s, in stretches |
-| The Breath | 20 s, all of it | 20 s, all of it |
-| The night | 42 s, a whole round and the next one's start, in two stretches | 46 s, in stretches |
-| The Lighthouse | 20 s, all of it | 20 s, all of it |
-| The fall | 44 s, every pit open | 44 s, in stretches |
-| Everyone | 26 s, all of it | 26 s, all four at once |
+| The hand | 82 s, in two stretches (from 0 and from 34 s) | 15 s, from 10 s on |
+| The Lesson | 20 s, all of it | 19 s, all of it |
+| The room | 55 s | 15 s, from 38 s on, the moons in it |
+| The Breath | 32 s, all of it | not measured again |
+| The night | 85 s, a whole round and more, in two stretches (from 0 and from 45 s) | 15 s, from 32 s on, the Hours in it |
+| The Lighthouse | 32 s, all of it | not measured again |
+| The fall | 75 s, every pit open | 15 s, from 4 s on |
+| Everyone | 32 s, all of it | 15 s, from 4 s on |
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
 
@@ -204,13 +204,13 @@ Every wizard has the same hurt circle and nothing a player can take changes it, 
 
 | | Length | Shots in the air at most |
 | --- | --- | --- |
-| Alone, three plays | 4:56, 6:07 and 6:17 | 401 |
-| Two | 5:53 | 400 |
-| Four | 5:30 | 391 |
+| Alone, two plays | 5:02 and 6:21 | 365 |
+| Two | 6:21 | 367 |
+| Four | 5:34 | 354 |
 
-A pattern is in the air for 76 to 100% of every phase but the Lighthouse, whose beams stand instead (65 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
+A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%: it begins in an empty room) and the Lighthouse, whose beams stand instead (66 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
 
-**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,650 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
+**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,000 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 
 **What changed from the page, and why:**
 

@@ -21,6 +21,7 @@
 
 #include "res://core/projectiles/shot_palette.gdshaderinc"
 #include "res://core/projectiles/shot_look.gdshaderinc"
+#include "res://core/projectiles/shot_orb.gdshaderinc"
 #include "res://core/projectiles/prop_tops.gdshaderinc"
 
 // The flags (HEAD_LIVE in projectile_manager.gd): the shot is alive (its core is drawn).
@@ -129,13 +130,16 @@ void vertex() {
 			// Void's dark heart (c3's alpha half: its middle dark, never its lit half).
 			k3 = vec4(pull ? VOID_BASE : L.lo, pull ? 0.5 : 1.0);
 			if (orb) {
-				// An orb (c3's alpha a fifth): its body as big as it hits (`LOOK_CELL_PER_RADIUS`), its dark rim just
-				// past that; with void a star of four points (v0.w).
-				float body = 2.0 + 6.5 * z;
-				a0 = vec4(px, body, pull ? -2.0 : -1.0);
-				float wide = pull ? body * 1.35 : body;
-				q_lo = min(q_lo, mid_world - (wide + 3.5) / ART_DETAIL);
-				q_hi = max(q_hi, mid_world + (wide + 3.5) / ART_DETAIL);
+				// An orb (c3's alpha a fifth; shot_orb.gdshaderinc): its body as big as it hits (a zoom step is four world
+				// units of hit radius, `LOOK_CELL_PER_RADIUS`), its dark rim just past that.
+				float body = max(8.5, 2.0 * ART_DETAIL * 2.0 * z + 1.5);
+				float form = orb_form(z, pull);
+				a0 = vec4(px, body, form);
+				float spin = sim_time * (z >= ORB_HUGE ? 0.35 : 0.9) + L.seed;
+				a1 = vec4(form == ORB_EYE ? fly : vec2(cos(spin), sin(spin)), 0.5 + 0.5 * sin(sim_time * 3.0 + L.seed), 0.0);
+				float wide = (form == ORB_STAR || form == ORB_STAR_ARCS ? body * 1.35 : body) + 5.5;
+				q_lo = min(q_lo, mid_world - wide / ART_DETAIL);
+				q_hi = max(q_hi, mid_world + wide / ART_DETAIL);
 				k0 = vec4(pull ? VOID_LIGHT : L.hi, 1.0);
 				k1 = vec4(L.hot, 1.0);
 				k2 = vec4(pull ? VOID_BASE : L.mid, 1.0);
@@ -218,10 +222,8 @@ void fragment() {
 		float along;
 		bool speck = v0.z < 0.0;
 		if (c3.a > 0.15 && c3.a < 0.25) {
-			// An orb: a white core, a bright ring round it, its body, and a dark rim. A star's edge is drawn in between
-			// its points.
-			float far = v0.w < -1.5 ? (a.x + a.y) * 0.62 + max(a.x, a.y) * 0.12 : length(q);
-			colour = far <= v0.z * 0.42 ? c1 : (far > v0.z * 0.62 && far <= v0.z - 1.5) ? c2 : far <= v0.z ? c0 : far <= v0.z + 2.0 ? vec4(c3.rgb, 1.0) : colour;
+			// An orb (shot_orb.gdshaderinc): v0.w its form, v1 its inside's turn and beat.
+			colour = orb_colour(q, v0.z, v0.w, v1.xy, v1.z, c0, c1, c2, c3);
 		} else if (c3.a > 0.0 && c3.a < 0.25) {
 			// Smoke: three lumps grown together, dark, its rim lit up and left, an ember in it, its dark edge outside.
 			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);

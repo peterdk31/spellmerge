@@ -58,6 +58,8 @@ extends Resource
 ## The props of its room it sets into a state as it dies, one after another (`PhaseProps`; `every` 0): the lights it put
 ## out, lit again.
 @export var death_props: Array[PhaseProps] = []
+## A boss's: how what it still has in the air breaks as it falls (null: as any boss's, gameplay/flow `ClearedAir`).
+@export var shatter: ShotShatter = null
 ## Its intro (docs/milestones/boss-intro.md, `BossIntro`; null: none, the entrance banner): the
 ## overlay that stops the game as its fight starts, its portrait, lines, accent and cues. A
 ## sub-resource of its data, as its music is.
@@ -328,6 +330,11 @@ func problems() -> PackedStringArray:
 			found.append("%s: it has a burial but is no boss." % id)
 		if phases.any(func(phase: EnemyPhase) -> bool: return phase != null and phase.bursts):
 			found.append("%s: it has a burial but bursts into pieces: nothing is left to bury." % id)
+	if shatter != null:
+		if not boss:
+			found.append("%s: it has a shatter but is no boss." % id)
+		for problem: String in shatter.problems():
+			found.append("%s: its shatter: %s" % [id, problem])
 	if not is_finite(health_per_player) or health_per_player < 0.0:
 		found.append("%s: its health_per_player is %s; 0 or more." % [id, health_per_player])
 	if cost < 1:

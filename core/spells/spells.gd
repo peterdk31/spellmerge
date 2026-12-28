@@ -1398,6 +1398,13 @@ func clear_air(actor: int, shatter: ShotShatter = null, from: Vector2 = Vector2.
 	_job_casts.clear_air(actor, shatter, from)
 
 
+## What the casters `fallen` (actor ids) left in `area` (world pixels) ends now, quietly, as `clear_air` ends one's: their
+## shots there, the launches waiting there, and all their carriers' rows. Whoever stands under such an id now is somebody
+## else and passed. A shot the wizards turned back is theirs and goes on.
+func clear_left(area: Rect2, fallen: PackedInt32Array, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> void:
+	_job_casts.clear_left(area, fallen, shatter, from)
+
+
 ## `actor` plays on with an empty hand (it is a sheep, `Polymorph`): what it winds up breaks, what its cast has
 ## still to fire from its body never leaves, its beams and what its staffs hold on end. What has left its
 ## hand goes on.

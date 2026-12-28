@@ -54,6 +54,7 @@ var _wizards: Array[Actor] = []
 func _init() -> void:
 	pin_room = false
 	warm_first = false
+	draw_between = OS.has_feature("movie")
 
 
 func take() -> void:
@@ -163,7 +164,8 @@ func play() -> void:
 func _next_tick() -> void:
 	# Only the frames just before a picture are drawn (it needs --fixed-fps, and no GPU particles).
 	var filmed: bool = _is_filmed(_tick + 1)
-	RenderingServer.render_loop_enabled = filmed or _is_drawn(_tick + 1) or (_strip and is_instance_valid(_boss) and _acts())
+	# (`--write-movie`: every frame is drawn, the whole fight with its sound.)
+	RenderingServer.render_loop_enabled = filmed or OS.has_feature("movie") or _is_drawn(_tick + 1) or (_strip and is_instance_valid(_boss) and _acts())
 	await physics_frame
 	_tick += 1
 	if filmed:

@@ -95,6 +95,41 @@ func test_its_ball_is_slower_than_a_wizard_and_turns_who_stands() -> void:
 	check(not body.caster.rests(), "a moment only")
 
 
+## Its wool and its hook are shots like any enemy's: broken in the air (the Singing Glass, `BreakShotsUse`), neither
+## strikes, turns or draws in the one it flew at; left alone, both do.
+func test_its_wool_and_its_hook_break_as_any_shot() -> void:
+	for hand: int in [HOOK, WOOL]:
+		check(_throw_lands(hand, false), "hand %d: left alone, it strikes" % hand)
+		check(not _throw_lands(hand, true), "hand %d: broken, it does not" % hand)
+
+
+## Whether the first throw of `hand` does anything to a wizard who stands in its way, `broken` in the air or not.
+func _throw_lands(hand: int, broken: bool) -> bool:
+	after_each()
+	before_each()
+	var stands := Vector2(200.0, 100.0)
+	_wizard().set_local_place(stands)
+	var body: Actor = _shepherd(Vector2(100.0, 100.0))
+	var other: int = WOOL if hand == HOOK else HOOK
+	for tick in roundi(30.0 / AiFixture.STEP):
+		_world.run_all(1)
+		_wizard().set_local_place(stands)
+		body.caster.cancel_wind(other)
+		if _world.projectiles.get_count() > 0:
+			break
+	check(_world.projectiles.get_count() > 0, "hand %d: a shot flies" % hand)
+	if broken:
+		_world.spells.break_shots(Rect2(-1000.0, -1000.0, 3000.0, 3000.0), _wizard().team(), null, stands)
+		check_equal(_world.projectiles.get_count(), 0, "hand %d: gone at once" % hand)
+	for tick in roundi(4.0 / AiFixture.STEP):
+		# (Nothing more is thrown.)
+		body.caster.cancel_winds()
+		_world.run_all(1)
+		if _wizard().is_polymorphed() or _wizard().health.health < TOUGH:
+			return true
+	return false
+
+
 ## What a wizard turns costs the wizard nothing, and a foe that turned a foe is not held either.
 func test_only_a_foe_that_turned_a_player_rests() -> void:
 	var body: Actor = _shepherd(Vector2(100.0, 100.0))

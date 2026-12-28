@@ -272,7 +272,9 @@ static func text_of(amount: float) -> String:
 
 func _write_new() -> void:
 	_fresh = false
-	for slot in SLOTS:
+	# The oldest first, so each finds its room over those before it.
+	for n in SLOTS:
+		var slot: int = (_next + n) % SLOTS
 		if _new[slot] == 0:
 			continue
 		_new[slot] = 0

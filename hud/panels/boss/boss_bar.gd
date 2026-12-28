@@ -234,6 +234,10 @@ func set_elements(actor: int, foe: StringName, resists: PackedFloat32Array) -> v
 	var row: Row = _row_of(actor)
 	if row == null or resists.size() != ActorStats.ELEMENTS.size():
 		return
+	if row.foe != foe:
+		# The id is another's now, its row not yet gone.
+		row.found = 0
+		row.signs.fill(0.0)
 	row.foe = foe
 	row.resists = resists.duplicate()
 	row.found |= _found.get(foe, 0) | (int(signs_known.call(foe)) if signs_known.is_valid() else 0)

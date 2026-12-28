@@ -1371,14 +1371,17 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			# The actor's own listeners (its AI's grudge, its look's hurt pose) hear it directly.
 			# (A hit its ward took whole is one of 0 in the ward's element: its number is the ward's sign.)
 			var stats: Stats = (node as Actor).stats
+			# What an outer hit is telling, if a listener of it hit this body again: put back after.
+			var outer_times: float = stats.told_times if stats != null else 1.0
+			var outer_elements: int = stats.told_elements if stats != null else 0
 			if stats != null:
 				stats.told_times = times
 				# (Nothing told of a hit that took nothing: the boss's bar shows only what was felt.)
 				stats.told_elements = stats.marked(_elements_of(profile, elements)) if kept > 0.0 and stats.has_elements() else 0
 			(node as Actor).damaged.emit(by, kept, element)
 			if is_instance_valid(stats):
-				stats.told_times = 1.0
-				stats.told_elements = 0
+				stats.told_times = outer_times
+				stats.told_elements = outer_elements
 		# A burn tick is not a hit: cards that fire on hurt are not set off by it; nor a hit that hurt
 		# nothing (a ward took it all).
 		if not tick and kept > 0.0:
@@ -1418,7 +1421,7 @@ func _left_of(row: int) -> float:
 ## (docs/milestones/resistances.md): the one place it is worked out, for a spell's shots, beams, swings,
 ## blasts and pools, the floor's strike, a burn's tick, a discharge and a reaction. A spell's hit
 ## (`profile`): the mean over its elements, each an equal share as for a ward (`_ward_share`), so a mixed
-## hit loses or gains only that element's part; a hit with no profile: the mean over its `elements`
+## hit loses or gains only that element's part (of those a ward has not taken already); a hit with no profile: the mean over its `elements`
 ## (ward bits), 1 with none (a contact, a slam, a fall).
 func _element_times(row: int, profile: HitProfile, elements: int) -> float:
 	if _body[row] != BODY_ACTOR or (profile == null and elements == 0):
@@ -1431,9 +1434,10 @@ func _element_times(row: int, profile: HitProfile, elements: int) -> float:
 	var sum: float = 0.0
 	var count: int = 0
 	if profile != null:
-		count = profile.element_ids.size()
 		for id: StringName in profile.element_ids:
-			sum += stats.times_of(id)
+			if RelicBase.bit_of(id) & _wards[row] == 0:
+				count += 1
+				sum += stats.times_of(id)
 	else:
 		for at in RelicBase.WARD_ELEMENTS.size():
 			if elements & (1 << at) != 0:

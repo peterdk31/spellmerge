@@ -175,3 +175,38 @@ func test_a_wizard_has_them_at_nothing() -> void:
 	check(wizard.stats != null and not wizard.stats.has_elements(), "0, 0 and 0")
 	wizard.stats.resist[FIRE] = 0.5
 	check(is_equal_approx(wizard.stats.times_of(&"fire"), 0.75), "and it is ready to have them")
+
+
+## A listener that hits the body again inside the hit being told leaves that one as it was for the rest.
+func test_a_hit_inside_a_hit_leaves_the_outer_ones_word() -> void:
+	var body: Actor = _target()
+	body.stats.resist[FIRE] = 0.4
+	var told: Array[float] = []
+	var again: Array[bool] = [true]
+	body.damaged.connect(func(_by: int, _amount: float, _element: StringName) -> void:
+		if again[0]:
+			again[0] = false
+			_lost(body, _profile([&"storm"]))
+			told.append(body.stats.told_times))
+	_lost(body, _profile([&"fire"]))
+	check(told.size() == 1 and is_equal_approx(told[0], 0.8), "still the resisted one's (%s)" % [told])
+
+
+## A ward takes its element's part whole; what is left is resisted by its own elements only.
+func test_a_ward_first_then_what_is_left_is_resisted() -> void:
+	var body: Actor = _target()
+	body.stats.resist[FIRE] = 0.4
+	_world.combat._wards[body.id] = RelicBase.bit_of(&"frost")
+	check(is_equal_approx(_lost(body, _profile([&"fire", &"frost"])), 4.0), "half warded, the fire half less by a fifth")
+	check(is_equal_approx(_lost(body, _profile([&"frost"])), 0.0), "all of it warded")
+
+
+## A blow that kills on a weak spot still says so, and by its elements.
+func test_a_killing_blow_says_so_too() -> void:
+	var body: Actor = _target()
+	body.stats.resist[FROST] = -0.25
+	body.health.reset(5.0)
+	var bits: Array[int] = []
+	body.damaged.connect(func(_by: int, _amount: float, _element: StringName) -> void: bits.append(body.stats.told_elements))
+	_lost(body, _profile([&"frost"]))
+	check_equal(bits, [2] as Array[int], "frost")

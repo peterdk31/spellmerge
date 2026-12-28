@@ -221,17 +221,7 @@ void fragment() {
 			// An orb: a white core, a bright ring round it, its body, and a dark rim. A star's edge is drawn in between
 			// its points.
 			float far = v0.w < -1.5 ? (a.x + a.y) * 0.62 + max(a.x, a.y) * 0.12 : length(q);
-			if (far <= v0.z * 0.42) {
-				colour = c1;
-			} else if (far <= v0.z * 0.62) {
-				colour = c0;
-			} else if (far <= v0.z - 1.5) {
-				colour = c2;
-			} else if (far <= v0.z) {
-				colour = c0;
-			} else if (far <= v0.z + 2.0) {
-				colour = vec4(c3.rgb, 1.0);
-			}
+			colour = far <= v0.z * 0.42 ? c1 : (far > v0.z * 0.62 && far <= v0.z - 1.5) ? c2 : far <= v0.z ? c0 : far <= v0.z + 2.0 ? vec4(c3.rgb, 1.0) : colour;
 		} else if (c3.a > 0.0 && c3.a < 0.25) {
 			// Smoke: three lumps grown together, dark, its rim lit up and left, an ember in it, its dark edge outside.
 			float lumps = min(length(q), min(length(q - vec2(2.5, -1.5)), length(q + vec2(2.0, -2.5))) + 1.5);

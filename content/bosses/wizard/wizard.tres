@@ -1704,7 +1704,7 @@ seconds = 1.2
 pause = 0.5
 at_rest = true
 plants = SubResource("Foot_clock")
-stays = 12.0
+stays = 9.0
 
 
 [sub_resource type="Resource" id="Profile_night"]
@@ -1723,7 +1723,7 @@ rest_at = Vector2(0.425, 0.615)
 stands_off = 64.0
 drives_in = true
 attack_plans = Array[ExtResource("plan")]([SubResource("Lights_3"), SubResource("Scythe_3"), SubResource("Quick_3"), SubResource("Needle_3"), SubResource("Hammer_3"), SubResource("Stars_3"), SubResource("Pull_3"), SubResource("Clock_3")])
-attack_order = PackedInt32Array(0, 1, 3, 3, 4, 5, 2, 1, 3, 7, 3, 4, 1, 6)
+attack_order = PackedInt32Array(0, 1, 3, 3, 4, 5, 2, 1, 3, 7, 3, 4, 3, 1, 6)
 attack_order_again = 0
 attack_first = 3.0
 

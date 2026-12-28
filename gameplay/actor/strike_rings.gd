@@ -18,6 +18,10 @@ const SHOWS: float = 1.2
 const MOST: int = 12
 ## A shot is looked at once in so many frames.
 const LOOKS_EVERY: int = 6
+## How fast a ring follows a shot that something turned on its way (px/s).
+const FOLLOWS: float = 480.0
+## A shot that ends so close to its reckoned end came to it (s).
+const LATE: float = 0.05
 ## How long after such a cast began, or the last of its shots or rings was seen, they are looked for (s).
 const WATCHES: float = 3.0
 ## How soon a ring is whole, and how soon it goes once its bolt has struck (shares a second).
@@ -37,6 +41,10 @@ var _slot: PackedInt32Array = PackedInt32Array()
 var _shown: PackedFloat32Array = PackedFloat32Array()
 var _left: PackedFloat32Array = PackedFloat32Array()
 var _whole: PackedFloat32Array = PackedFloat32Array()
+## How long after its shot ends its bolt strikes (s): it lies on for that long.
+var _after: PackedFloat32Array = PackedFloat32Array()
+## Where it goes as its shot is bent on its way.
+var _goal: PackedVector2Array = PackedVector2Array()
 ## Seconds still to look for shots that call a strike.
 var _watch: float = 0.0
 var _frame: int = 0
@@ -47,7 +55,7 @@ func _ready() -> void:
 	top_level = true
 	z_as_relative = false
 	z_index = RoomBase.FLOOR_Z + 1
-	for column: Variant in [_seq, _slot, _shown, _left, _whole]:
+	for column: Variant in [_seq, _slot, _shown, _left, _goal, _whole, _after]:
 		column.resize(MOST)
 	_seq.fill(-1)
 	for at in MOST:
@@ -76,7 +84,7 @@ func _exit_tree() -> void:
 
 
 func _on_winding(caster: int, _hand: int, _card: StringName, _origin: Vector2, _direction: Vector2, _seconds: float, _tint: Color, _look: int, tag: int, _cue: StringName, _cards: Array[StringName], _each: PackedFloat32Array) -> void:
-	if caster == actor.id and _seen().strike_at_end(tag, true) > 0.0:
+	if caster == actor.id and _seen().strike_at_end(tag, true).x > 0.0:
 		_watch = WATCHES
 
 
@@ -96,6 +104,9 @@ func _process(delta: float) -> void:
 		# (One that a player turned is no more its body's.)
 		var lives: bool = shots.is_alive(_slot[at]) and shots.get_actor_of(_slot[at]) == actor.id and shots.get_seq_of(_slot[at]) == _seq[at]
 		_left[at] -= delta
+		# (One that struck somebody on its way calls none.)
+		lives = lives or (_left[at] > 0.0 and _left[at] <= _after[at] + LATE)
+		_rings[at].position = _rings[at].position.move_toward(_goal[at], FOLLOWS * delta)
 		_show(at, move_toward(_shown[at], 1.0 if lives else 0.0, (COMES if lives else GOES) * delta))
 		if not lives and _shown[at] <= 0.0:
 			_seq[at] = -1
@@ -107,12 +118,18 @@ func _process(delta: float) -> void:
 
 ## Begins a ring for the shot in `slot` if it calls a strike within `SHOWS` seconds and has none yet.
 func _look_at(shots: ShotView, slot: int) -> void:
-	if _seq.has(shots.get_seq_of(slot)) or _seen().strike_at_end(shots.get_tag_of(slot), true) <= 0.0:
+	if _seen().strike_at_end(shots.get_tag_of(slot), true).x <= 0.0:
 		return
 	# (On, however long it flies: its way may be slowed and end at no wall yet.)
 	_watch = WATCHES
 	var strike: Vector4 = strike_of(shots, _seen(), actor.projectiles.grid().view, slot)
-	if strike.z > 0.0 and strike.w <= SHOWS:
+	var row: int = _seq.find(shots.get_seq_of(slot))
+	if row >= 0:
+		# (Something may have bent or stopped it since.)
+		if strike.z > 0.0:
+			_goal[row] = Vector2(strike.x, strike.y).round()
+			_left[row] = strike.w
+	elif strike.z > 0.0 and strike.w <= SHOWS:
 		_begin(slot, shots.get_seq_of(slot), Vector2(strike.x, strike.y), strike.z, strike.w)
 
 
@@ -120,14 +137,15 @@ func _look_at(shots: ShotView, slot: int) -> void:
 static func strike_of(shots: ShotView, seen: SpellsView, walls: RoomGridView, slot: int) -> Vector4:
 	var tag: int = shots.get_tag_of(slot)
 	# (Most shots call none at all.)
-	if seen.strike_at_end(tag, true) <= 0.0:
+	if seen.strike_at_end(tag, true).x <= 0.0:
 		return Vector4.ZERO
 	var long: float = shots.way_left(slot)
 	var from: Vector2 = shots.get_position_of(slot)
 	var way: Vector2 = shots.heading_of(slot)
 	var at: Vector2 = walls.clip_to_room(from, from + way * long)
 	var to: float = from.distance_to(at)
-	return Vector4(at.x, at.y, seen.strike_at_end(tag, to < long - 0.01), shots.time_to(slot, to))
+	var strike: Vector2 = seen.strike_at_end(tag, to < long - 0.01)
+	return Vector4(at.x, at.y, strike.x, shots.time_to(slot, to) + strike.y)
 
 
 func _begin(slot: int, seq: int, at: Vector2, wide: float, left: float) -> void:
@@ -138,8 +156,10 @@ func _begin(slot: int, seq: int, at: Vector2, wide: float, left: float) -> void:
 	_slot[row] = slot
 	_left[row] = left
 	_whole[row] = maxf(left, 0.01)
+	_after[row] = _seen().strike_at_end(actor.projectiles.shot_view.get_tag_of(slot), true).y
 	var side: float = ceilf(wide * 2.0 + 8.0)
-	_rings[row].position = at.round()
+	_goal[row] = at.round()
+	_rings[row].position = _goal[row]
 	_rings[row].region_rect = Rect2(0.0, 0.0, side, side)
 	_looks[row].set_shader_parameter(&"ring_radius", wide)
 	_looks[row].set_shader_parameter(&"ring_side", side)

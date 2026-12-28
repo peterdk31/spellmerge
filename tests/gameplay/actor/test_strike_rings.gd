@@ -20,7 +20,8 @@ func after_each() -> void:
 
 
 ## Casts `cards` once: how long before its shot ended a ring lay whole (s), where, how wide, and whether it went.
-func _ring_of(cards: Array[StringName]) -> Array:
+## (`bent`: the shot is turned by so much (rad) as its ring comes.)
+func _ring_of(cards: Array[StringName], bent: float = 0.0) -> Array:
 	var data: EnemyBase = Fixture.staffed([])
 	data.staffs.append(Fixture.staff_entry(cards, 1000.0, 1000.0, 5.0))
 	data.contact_damage = 0
@@ -35,7 +36,11 @@ func _ring_of(cards: Array[StringName]) -> Array:
 	var at := Vector2.INF
 	for i in 900:
 		fx.run_all(1)
-		rings._process(Fixture.STEP)
+		for frame in 4:
+			rings._process(Fixture.STEP / 4.0)
+		if bent != 0.0 and rings._shown[0] > 0.0:
+			fx.projectiles._vel[rings._slot[0]] = fx.projectiles._vel[rings._slot[0]].rotated(bent)
+			bent = 0.0
 		if _ended.is_finite():
 			break
 		if rings._shown[0] >= 1.0:
@@ -45,7 +50,8 @@ func _ring_of(cards: Array[StringName]) -> Array:
 	var wide: float = float(rings._looks[0].get_shader_parameter(&"ring_radius")) if whole > 0.0 else 0.0
 	for i in 60:
 		fx.run_all(1)
-		rings._process(Fixture.STEP)
+		for frame in 4:
+			rings._process(Fixture.STEP / 4.0)
 	return [whole, at, wide, rings._rings[0].visible]
 
 
@@ -67,6 +73,12 @@ func test_a_long_flight_is_watched_to_its_end() -> void:
 	var told: Array = _ring_of([&"on_expire", &"linger", &"linger", &"linger", &"linger", &"linger", &"bolt", &"thunderbolt"] as Array[StringName])
 	check(told[0] >= 0.7 and (told[1] as Vector2).distance_to(_ended) < 4.0, "%s, %s" % [told, _ended])
 	check(not told[3], "and gone after")
+
+
+func test_it_follows_a_shot_that_is_bent() -> void:
+	var told: Array = _ring_of([&"on_expire", &"bolt", &"thunderbolt"] as Array[StringName], 0.4)
+	check(absf(_ended.y - 160.0) > 8.0, "it was turned: %s" % _ended)
+	check((told[1] as Vector2).distance_to(_ended) < 4.0, "%s, %s" % [told, _ended])
 
 
 func test_a_wall_ends_it_sooner() -> void:

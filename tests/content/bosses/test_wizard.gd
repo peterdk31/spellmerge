@@ -278,10 +278,13 @@ class BoltWatch extends RefCounted:
 	## The most ticks a ring lay on after its time was over.
 	var idle: int = 0
 	var _lain: Dictionary[int, float] = {}
+	var _last: Dictionary[int, int] = {}
+	var _n: int = 0
 	var _at: Dictionary[int, Vector2] = {}
 	var _seen: Dictionary[int, bool] = {}
 
 	func look(boss: Actor) -> void:
+		_n += 1
 		for carrier: Object in boss.spells.get("_carriers").values():
 			if &"_tb_on" in carrier:
 				for row in carrier._tb_on.size():
@@ -294,15 +297,22 @@ class BoltWatch extends RefCounted:
 			if rings._seq[row] < 0:
 				continue
 			idle = maxi(idle, roundi(-rings._left[row] / DT) if rings._shown[row] >= 1.0 else 0)
+			if rings._shown[row] < 1.0:
+				continue
+			_last[rings._seq[row]] = _n
 			_at[rings._seq[row]] = rings._rings[row].position
 			_lain[rings._seq[row]] = _lain.get(rings._seq[row], 0.0) + (DT if rings._shown[row] >= 1.0 else 0.0)
 
 	func _struck(at: Vector2) -> void:
 		bolts += 1
 		var most: float = 0.0
+		var shown: int = -1
 		for seq: int in _at:
-			if _at[seq].distance_to(at) <= NEAR:
-				most = maxf(most, _lain[seq])
+			if _at[seq].distance_to(at) <= NEAR and _n - _last[seq] <= 2 and _lain[seq] > most:
+				most = _lain[seq]
+				shown = seq
+		# (A ring shows one bolt.)
+		_at.erase(shown)
 		if most < LEAST:
 			bare.append("%s %.2f" % [at.round(), most])
 

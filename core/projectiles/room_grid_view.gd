@@ -137,11 +137,20 @@ func clip_to_void_walls(from: Vector2, to: Vector2) -> Vector2:
 func clip_to_room(from: Vector2, to: Vector2) -> Vector2:
 	var end: Vector2 = clip_to_void_walls(from, to)
 	var grid: RoomGrid = _grid.get_ref() as RoomGrid
-	if (_shut if detached or grid == null else grid._shut_cells).is_empty():
+	var shut_cells: Dictionary[int, bool] = _shut if detached or grid == null else grid._shut_cells
+	if shut_cells.is_empty():
 		return end
-	var steps: int = ceili(from.distance_to(end) / (RoomGrid.WALL_CELL * 0.5))
+	# (No step is longer than a cell, so none passes a door but over a corner of it.)
+	var steps: int = maxi(ceili(from.distance_to(end) / RoomGrid.WALL_CELL), 1)
+	var corner: Vector2 = origin()
+	var wide: int = columns()
+	var at: Vector2 = (from - corner) / RoomGrid.WALL_CELL
+	var step: Vector2 = (end - from) / (RoomGrid.WALL_CELL * steps)
+	if shut_cells.has(floori(at.y) * wide + floori(at.x)):
+		return from
 	for n in range(1, steps + 1):
-		if is_shut_mouth(from.lerp(end, float(n) / steps)):
+		at += step
+		if shut_cells.has(floori(at.y) * wide + floori(at.x)):
 			# Its edge lies in this step: by halves.
 			var clear: float = float(n - 1) / steps
 			var shut: float = float(n) / steps

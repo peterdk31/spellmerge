@@ -724,21 +724,22 @@ const BENDS: Array[int] = [ModifierBase.Behaviour.CURL, ModifierBase.Behaviour.S
 
 
 ## How wide a strike from the sky is that the shot of `tag` calls where it ends (its `on expire` spell, and its `on wall`
-## one if it ends on a wall, `walled`; 0: none, or it bends on its way): what a ring on the floor asks (`StrikeRings`).
-func strike_at_end(tag: int, walled: bool) -> float:
+## one if it ends on a wall, `walled`; 0: none, or it bends on its way), and how long after that it strikes (its own wind-up,
+## s): what a ring on the floor asks (`StrikeRings`).
+func strike_at_end(tag: int, walled: bool) -> Vector2:
 	var spell: CompiledSpell = _profiles.get(tag)
 	if spell == null or spell.triggers.is_empty() or spell.homing_range > 0.0:
-		return 0.0
+		return Vector2.ZERO
 	for bend in BENDS:
 		if spell.behaviour(bend) != 0.0:
-			return 0.0
-	var wide: float = 0.0
+			return Vector2.ZERO
+	var strike := Vector2.ZERO
 	for trigger in spell.triggers:
 		if trigger.payload != null and (trigger.event == TriggerBase.Event.EXPIRE or (walled and trigger.event == TriggerBase.Event.WALL)):
 			for held in trigger.payload.spells:
-				if held.has_trait(CarrierTraits.SKY):
-					wide = maxf(wide, held.radius)
-	return wide
+				if held.has_trait(CarrierTraits.SKY) and held.radius > strike.x:
+					strike = Vector2(held.radius, trigger.payload.wind_up)
+	return strike
 
 
 ## How wide the cast `tag` strikes where it sets `actor`'s body down (`Carrier.landing_radius`), 0

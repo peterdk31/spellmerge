@@ -313,7 +313,8 @@ func test_a_rooms_large_pictures_are_worn_by_its_pieces_and_let_go_with_the_last
 	for picture in near:
 		check(picture.atlas == null and picture.get_size() == picture.region.size and picture.get_size().x > 0.0, "%s: its size, and nothing held" % picture.path)
 		check_equal(ArtDetail.of(picture), ArtDetail.DETAIL if picture.path.contains("@2x") else 1, "%s: its detail before it is worn" % picture.path)
-	var paths: Dictionary = ArtScript.paths_of(one, true)
+	var paths: Dictionary = ArtScript.paths_of(one)
+	check(paths.has(^"Floor") and not ArtScript.paths_of(one, true, true).has(^"Floor"), "its floor's too, but for a mirrored piece, which draws its own")
 	var key: String = ArtScript.key_of(paths)
 	for layout: Node in [one, two]:
 		art.put_on_near(layout, art.take(key, paths), paths)
@@ -347,6 +348,11 @@ func test_a_piece_is_baked_with_its_large_pictures_on_each_time_it_comes_near() 
 			ground.bake = bake
 			root.add_child(ground)
 			var near: Array[NearPicture] = _near_in(layout)
+			# A mirrored piece draws its own floor: the file's is never loaded for it.
+			var plain_floor := (layout.get_node(^"Floor") as Sprite2D).texture as NearPicture
+			check(near.has(plain_floor), "%s: the floor is one" % said)
+			if mirror != Vector2i.ZERO:
+				near.erase(plain_floor)
 			var on := func(picture: NearPicture) -> bool: return picture.atlas != null
 			check(near.size() > 0 and not near.any(on), "%s: bare before it is laid" % said)
 			ground._on_piece_laid(room.id, 3, layout)
@@ -357,6 +363,7 @@ func test_a_piece_is_baked_with_its_large_pictures_on_each_time_it_comes_near() 
 				check(await _done_ahead(ground, away), "%s: done ahead" % said)
 			ground.later.step(here)
 			check(ground.later.waiting() == 0 and near.all(on), "%s: on as its floor is baked" % said)
+			check((plain_floor.atlas != null) == (mirror == Vector2i.ZERO), "%s: its floor's picture only where it shows it" % said)
 			ground.keep_near(here)
 			ground.bake.tiles_a_frame = 100
 			var drawn: int = 10

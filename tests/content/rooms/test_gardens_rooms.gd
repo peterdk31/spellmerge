@@ -106,7 +106,7 @@ func test_every_room_is_a_little_forgotten_and_has_an_outline_of_its_own() -> vo
 func test_what_was_left_lying_lies_on_the_floor_in_sight() -> void:
 	for room in _rooms():
 		var layout: Node = own(room.build())
-		var floor_image: Image = (layout.get_node("Floor") as Sprite2D).texture.get_image()
+		var floor_image: Image = (load(NearPicture.file_of((layout.get_node("Floor") as Sprite2D).texture)) as Texture2D).get_image()
 		var size: Vector2 = PieceShape.of_room(room).size
 		var shape: PieceShape = PieceShape.of_room(room)
 		for thing: Sprite2D in BakeScript.lying(layout):

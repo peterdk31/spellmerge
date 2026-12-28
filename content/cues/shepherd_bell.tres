@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CueBase" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/base/cue_base.gd" id="1_base"]
+
+[resource]
+script = ExtResource("1_base")
+id = &"shepherd_bell"
+parts = Array[Dictionary]([{"part": &"motes", "kind": &"spark", "count": 4, "radius": 14.0, "spread": 160.0, "up": 1.0, "color": Color(1, 0.86, 0.45, 1)}])
+sound = &"shepherd_bell"

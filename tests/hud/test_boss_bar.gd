@@ -414,3 +414,48 @@ func test_a_health_that_waits_is_shown_eased() -> void:
 	bus.boss_health_waits.emit(8, true)
 	bar.step(1.0)
 	check_equal(bar.shown_wait(), 0.0, "another body's wait is not this one's")
+
+
+## What a boss resists and is weak to (docs/milestones/resistances.md; the owner: "Only once you've found
+## out"): no sign until a hit shows it, then it comes in smoothly; one it has no number for never.
+func test_a_sign_comes_in_once_it_is_found_out() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	var known: Array[int] = [0]
+	bar.signs_known = func(_foe: StringName) -> int: return known[0]
+	bus.boss_shown.emit(7, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_elements_told.emit(7, &"test_boss", PackedFloat32Array([-0.25, 0.6, 0.0]))
+	for i in 60:
+		bar.step(1.0 / 60.0)
+	check_equal(bar.signs_of(7), PackedFloat32Array([0.0, 0.0, 0.0]), "nothing before it is found")
+	bus.boss_element_struck.emit(7, &"test_boss", &"frost")
+	var last: float = 0.0
+	for i in 60:
+		bar.step(1.0 / 60.0)
+		var now: float = bar.signs_of(7)[1]
+		check(now >= last and now - last < 0.1, "it comes in smoothly")
+		last = now
+	check_equal(bar.signs_of(7), PackedFloat32Array([0.0, 1.0, 0.0]), "frost's stands, fire's is not found yet")
+	bus.boss_element_struck.emit(7, &"test_boss", &"lightning")
+	bar.step(1.0)
+	check_equal(bar.signs_of(7)[2], 0.0, "an element it has no number for has no sign")
+	bus.boss_hidden.emit(7)
+	bar.step(1.0)
+	bus.boss_shown.emit(8, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_elements_told.emit(8, &"test_boss", PackedFloat32Array([-0.25, 0.6, 0.0]))
+	check_equal(bar.signs_of(8), PackedFloat32Array([0.0, 1.0, 0.0]), "back in this run, what was found stands there")
+	bar.clear()
+	known[0] = 1
+	bus.boss_shown.emit(9, "The Test Boss", "A line.", MARKS, false)
+	bus.boss_elements_told.emit(9, &"test_boss", PackedFloat32Array([-0.25, 0.6, 0.0]))
+	check_equal(bar.signs_of(9), PackedFloat32Array([1.0, 0.0, 0.0]), "another run: what the save knows, from the start")
+
+
+## Two bosses that fight together keep their own signs.
+func test_a_pair_keeps_its_own_signs() -> void:
+	var bar: BossBarScript = hud.get_boss_bar()
+	for actor: int in [7, 8]:
+		bus.boss_shown.emit(actor, "Half", "", MARKS, false)
+		bus.boss_elements_told.emit(actor, StringName("half_%d" % actor), PackedFloat32Array([0.3, 0.0, 0.0]))
+	bus.boss_element_struck.emit(8, &"half_8", &"fire")
+	bar.step(1.0)
+	check_equal([bar.signs_of(7)[0], bar.signs_of(8)[0]], [0.0, 1.0], "only the one that was hit")

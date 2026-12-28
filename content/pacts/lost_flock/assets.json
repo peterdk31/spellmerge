@@ -1,0 +1,12 @@
+{
+	"assets": [
+		{
+			"path": "content/pacts/lost_flock/icon@2x.svg",
+			"origin": "ai",
+			"author": "Claude",
+			"license": "CC-BY-SA-4.0",
+			"tool": "Claude (drawn with the shapes and light rules of tools/sprite_rules.py; the Shepherd, 2026-12-28)",
+			"prompt": "A small sheep under a herder's crook of ram's horn, for the pact Lost Flock: Shepherds come sooner and by several. 32x32 art pixels (16x16 world units at 2x detail), lit from the top-left in three shades of each palette material from docs/STYLE.md, a one-pixel #14121f outline, every pixel fully clear or fully opaque."
+		}
+	]
+}

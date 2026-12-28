@@ -324,9 +324,9 @@ script = ExtResource("stats")
 power = 2.7
 mass = 6.0
 spell_scale = 1.5
-resist_burn = 0.2
-resist_chill = 0.6
 resist_possess = 0.7
+resist_fire = 0.2
+resist_lightning = -0.25
 
 [sub_resource type="Resource" id="Thickets"]
 script = ExtResource("props")

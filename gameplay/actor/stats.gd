@@ -20,7 +20,11 @@ extends ActorComponent
 ## - `resist`: per status, the share it resists (0 to 1), a fixed array in Combat's status order
 ##   (`Combat.STATUSES`; a freeze is read as the chill's, `resist_of`, its own entry unused), then
 ##   the possession's (POSSESS): the status lasts
-##   (1 - share) as long (`resist_of`).
+##   (1 - share) as long (`resist_of`). **The three elements' are its burn's, chill's and static's**
+##   (docs/milestones/resistances.md; -1 to 1, below 0 a weakness): one number each for the status
+##   and for the element's damage (`times_of`, `ActorStats.damage_times`). A wizard's are 0. What will
+##   change them in a run (a relic, a card) writes this array and nothing else: it is state, and
+##   Combat reads it at each hit and status.
 ##
 ## State (hashed, in snapshots) like any member (core/sim/README.md).
 
@@ -30,9 +34,19 @@ const CombatScript := preload("res://gameplay/combat/combat.gd")
 const POSSESS: int = CombatScript.STATUS_COUNT
 ## How many shares `resist` holds.
 const RESIST_COUNT: int = CombatScript.STATUS_COUNT + 1
+## Where `resist` keeps each element's share (`ActorStats.ELEMENTS`): its status's place.
+const ELEMENT_AT: Dictionary[StringName, int] = {&"fire": CombatScript.ST_BURN, &"frost": CombatScript.ST_CHILL, &"lightning": CombatScript.ST_STATIC}
 ## The least mass and spell scale a body has (data of 0 or less is a mistake the content checks
 ## name; the body still never divides by 0).
 const LEAST: float = 0.05
+
+## How many times its damage the hit being told by `Actor.damaged` did for the body's resistances and
+## weaknesses (1: neither), and which elements of it the body resists or is weak to (ward bits), for
+## the number (`DamageNumbers`) and the boss's bar (`BossPresence`). The view's only: Combat sets them
+## round the signal and puts them back.
+const VIEW: Array[StringName] = [&"told_times", &"told_elements"]
+var told_times: float = 1.0
+var told_elements: int = 0
 
 ## The stats a body whose data names none takes (a wizard's scene; null: every default).
 @export var base: ActorStats = null
@@ -122,6 +136,56 @@ func resist_of(st: int) -> float:
 		# A freeze is a chill's: one share for both, so a change to the chill's counts for it.
 		st = CombatScript.ST_CHILL
 	return resist[st] if st >= 0 and st < resist.size() else 0.0
+
+
+## Whether it resists or is weak to any element: false for most bodies, so their hits ask no more.
+func has_elements() -> bool:
+	return resist[CombatScript.ST_BURN] != 0.0 or resist[CombatScript.ST_CHILL] != 0.0 or resist[CombatScript.ST_STATIC] != 0.0
+
+
+## How many times its damage a hit of `element` does to the body (`ActorStats.damage_times`); 1 for a
+## plain hit and for an element nobody resists.
+func times_of(element: StringName) -> float:
+	var at: int = ELEMENT_AT.get(element, -1)
+	return ActorStats.damage_times(resist[at]) if at >= 0 else 1.0
+
+
+## Those of the elements `bits` (ward bits) it resists or is weak to.
+func marked(bits: int) -> int:
+	var found: int = 0
+	for at in ActorStats.ELEMENTS.size():
+		if bits & (1 << at) != 0 and resist[ELEMENT_AT[ActorStats.ELEMENTS[at]]] != 0.0:
+			found |= 1 << at
+	return found
+
+
+## The element that made the hit being told do more (its weakest spot of it) or less (what it resists
+## most of it); `&""` for a hit that did neither.
+func told_element() -> StringName:
+	var most: float = 0.0
+	var found: StringName = &""
+	for at in ActorStats.ELEMENTS.size():
+		if told_elements & (1 << at) == 0:
+			continue
+		var share: float = resist[ELEMENT_AT[ActorStats.ELEMENTS[at]]] * (-1.0 if told_times > 1.0 else 1.0)
+		if told_times != 1.0 and share > most:
+			most = share
+			found = ActorStats.ELEMENTS[at]
+	return found
+
+
+## What it resists of each element, by `ActorStats.ELEMENTS`' place (below 0: a weak spot).
+func elements() -> PackedFloat32Array:
+	var shares := PackedFloat32Array()
+	for id: StringName in ActorStats.ELEMENTS:
+		shares.append(resist[ELEMENT_AT[id]])
+	return shares
+
+
+## The least times its damage any hit does to the body (1 with no resistance), for what must never
+## think it dead too soon (Combat's room for merged hits).
+func least_times() -> float:
+	return ActorStats.damage_times(maxf(maxf(resist[CombatScript.ST_BURN], maxf(resist[CombatScript.ST_CHILL], resist[CombatScript.ST_STATIC])), 0.0))
 
 
 ## Its numbers are its data's until something changes them (a phase: a boss is never at rest).

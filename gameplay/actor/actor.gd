@@ -254,9 +254,6 @@ var room_level: float = 1.0
 ## (`Caster.hold_staffs`), it is drawn with an outline (`EliteLook`), and Difficulty gives it more
 ## health (`Difficulty.ELITE_HEALTH`, through `stat_scale`).
 var elite_card: StringName = &""
-## An elite that holds its data's `elite_staff` after its own staffs (`EnemyBase.elite_staff`): set by Flow
-## before the actor is added.
-var has_elite_staff: bool = false
 ## An elite's rolled staffs (docs/milestones/run-loop.md, RL5b, `EliteStaffs`; the owner, 2026-12-03:
 ## "The staffs they use are the staffs that can drop"): set by Flow before the actor is added, from what
 ## Run rolled as the room was filled; what its Caster and Inventory are made with (a body made again
@@ -2709,8 +2706,6 @@ func _apply_data() -> void:
 		return
 	if health != null:
 		health.max_health = _full_health()
-		health.weak_to = data.weak_to
-		health.weak_takes = data.weak_takes
 	if mover != null:
 		mover.speed = data.move_speed
 	if contact != null:
@@ -2774,8 +2769,6 @@ func _full_health() -> float:
 func own_staffs() -> Array[StaffCards]:
 	if called_as != null and not called_as.staffs.is_empty():
 		return called_as.staffs
-	if has_elite_staff and data != null:
-		return data.elite_staffs()
 	return data.staffs if data != null else ([] as Array[StaffCards])
 
 

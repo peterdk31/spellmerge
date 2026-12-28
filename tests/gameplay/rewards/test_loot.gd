@@ -439,3 +439,17 @@ func test_the_cap_of_drops_is_a_biomes() -> void:
 	_world.bus.loot_drop_requested.emit(ItemStack.card(&"bolt"), Vector2(400.0, 400.0), ROOM)
 	check_equal(gone, [0], "a drop past the first biome's cap takes its oldest")
 	_world.bus.biome_areas_told.emit([] as Array[Rect2])
+
+
+## Fewer foes than the room was filled with (`room_foes_changed`: a wanderer came for some): they give the whole budget.
+func test_a_room_whose_foes_changed_still_gives_its_cards() -> void:
+	var enemies: Array[StringName] = [IMP.id, IMP.id, IMP.id, IMP.id, IMP.id]
+	_world.bus.run_room_filled.emit(ROOM, enemies, 1.0, 1, 0, 0.0, [] as Array[StringName], [], 1.0)
+	_world.bus.room_foes_changed.emit(ROOM, 2)
+	_rewards.loot.begin(ROOM, 3)
+	var given: int = 0
+	for foe in 2:
+		given += _rewards.loot.draw(ROOM, _rewards.sim)
+	check_equal(given, 3, "two foes give the room's three cards")
+	_world.bus.room_foes_changed.emit(ROOM, 5)
+	check_equal(_rewards.loot.draw(ROOM, _rewards.sim), 0, "and once it has begun nothing more changes")

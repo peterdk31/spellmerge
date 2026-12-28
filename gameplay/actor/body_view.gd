@@ -72,6 +72,7 @@ var _sheep_age: float = 0.0
 var _sheep_left: float = 0.0
 var _sheep_seconds: float = 0.0
 var _sheep_warns: bool = false
+var _rests: bool = false
 var _gone: bool = false
 ## Its hooks (`Hooks`), a row each (empty: it has none).
 var _hook_states: PackedByteArray = PackedByteArray()
@@ -366,6 +367,11 @@ func sheep_seconds() -> float:
 
 func sheep_warns() -> bool:
 	return _sheep_warns if _of != null and _of.detached else (_body.polymorph != null and _body.polymorph.is_warning())
+
+
+## Whether it holds its fire (`Caster.rests`: it turned somebody a moment ago).
+func rests() -> bool:
+	return _rests if _of != null and _of.detached else (_body.caster != null and _body.caster.rests())
 
 
 ## Seconds a ghost still stands (`Ghostly.left`), INF for a body that is none.
@@ -944,8 +950,10 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		var pools: PackedFloat32Array = caster._mana
 		var at: int = caster.current
 		_mana = pools[at] if at >= 0 and at < pools.size() else 0.0
+		_rests = caster.rests()
 	else:
 		_mana = 0.0
+		_rests = false
 	var driver: ActorController = body.controller
 	_telegraphing = driver != null and driver.is_telegraphing()
 	_telegraph_progress = driver.telegraph_progress() if _telegraphing else 0.0

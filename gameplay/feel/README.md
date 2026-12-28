@@ -201,7 +201,7 @@ Every wind-up's gathering on the staff tip (the owner, 2026-12-07: "Can we make 
 
 `sheep_looks.gd` gives every body near a view that is a sheep (`Polymorph`) a `sheep_look.gd` of its own, a child under the body's face, from the body's state alone, so one met half-way is a sheep at once. The body stays itself: its sprites are drawn through `sheep_cut.gdshader`, which cuts off the top of the body and turns it back as the sheep's tail (it wags, and droops when hurt; one with a broad head sits upright on the rump; a body that lies on its side as it flies is stood up first), and its own face sits on the sheep's head; its hooves and bow have the body's colour, an elite's ring goes round the wool. It puffs into the wool, walks, grazes, chews, hops and bleats when hurt, trembles before its end, and the wool flies off. As it ends everything of the body's is given back (`let_go`). Stepped before `LeapLook`, which lifts the whole. Its art is `art/vfx/sheep/`, drawn by `tools/sheep_art.py`.
 
-Wool gathers at the staff's head of a foe about to throw such a shot: a cue's `wool` part (`content/cues/wool_wind.tres`, a staff's `wind_cue`), drawn by `wool_winds.gd` from the sheep's own wool: tufts drift in, clump on clump over its eyes, and the ball comes down to the tip, packed, as it leaves. It follows the wind-up itself (a chill stretches it), and shrinks away once that is over. `tests/gameplay/feel/test_wool_winds.gd`; `tests/screenshots/shot_elite_polymorph.gd` shows it.
+Wool gathers at the staff's head of a foe about to throw such a shot: a cue's `wool` part (`content/cues/wool_wind.tres`, a staff's `wind_cue`), drawn by `wool_winds.gd` from the sheep's own wool: tufts drift in, clump on clump over its eyes, and the ball comes down to the tip, packed, as it leaves. It follows the wind-up itself (a chill stretches it), and shrinks away once that is over. `tests/gameplay/feel/test_wool_winds.gd`; `tests/screenshots/shot_shepherd.gd` shows it.
 
 ### The light grid on the GPU
 
@@ -253,7 +253,7 @@ A fountain's pool (`fountain_changed`; connected biomes CB11, the owner's redesi
 
 ### Damage numbers
 
-One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`); no object or node per hit.
+One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`), a size at a time, so a draw call a size; no object or node per hit. A hit on a weak spot (`NUMBER_WEAK`) is half as big again with its element's sign (`ElementSigns`, a shape each) before it, moved up over the big ones it would cover (`_make_room`); a resisted one (`NUMBER_RESISTED`) is small and dull (docs/milestones/resistances.md).
 
 ### The split screen
 

@@ -134,7 +134,8 @@ func test_every_pact_of_the_content_is_valid_and_its_id_is_its_own() -> void:
 	var ids: Array[StringName] = []
 	for pact: PactBase in pacts:
 		ids.append(pact.id)
-	check_equal(ids, [&"brittle_staff", &"lean_purse", &"thin_veil"] as Array[StringName], "the first three, found under pacts")
+	for first: StringName in [&"brittle_staff", &"lean_purse", &"thin_veil"]:
+		check(ids.has(first), "%s, one of the first three, found under pacts (%s)" % [first, ids])
 	var elsewhere: Dictionary[StringName, StringName] = {}
 	for folder: StringName in registry.get_folders():
 		if folder == PactBase.FOLDER:
@@ -147,7 +148,7 @@ func test_every_pact_of_the_content_is_valid_and_its_id_is_its_own() -> void:
 		check(not elsewhere.has(pact.id), "%s is no other content's id (%s)" % [pact.id, elsewhere.get(pact.id, &"")])
 		if pact.deed != &"":
 			check(registry.get_resource(RegistryScript.META_FOLDER, pact.deed) is DeedRule, "%s's deed '%s' is in content/meta/deeds" % [pact.id, pact.deed])
-	check_equal(PlaceRow.rows_at(registry, PactBase.PLACE).size(), 3, "the pact stone lists every pact")
+	check_equal(PlaceRow.rows_at(registry, PactBase.PLACE).size(), pacts.size(), "the pact stone lists every pact")
 
 
 func test_the_unlocked_save_has_every_pact() -> void:

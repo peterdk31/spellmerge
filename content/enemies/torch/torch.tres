@@ -6,6 +6,13 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
 [ext_resource type="Resource" path="res://content/enemies/profiles/zoner.tres" id="5_profile"]
 
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats_script"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats_script")
+resist_fire = 0.3
+resist_frost = -0.25
+
 [sub_resource type="Resource" id="staff"]
 script = ExtResource("3_staff")
 id = &"torch"
@@ -30,6 +37,7 @@ display_name = "Torch"
 max_health = 14.0
 move_speed = 40.0
 contact_damage = 0
+stats = SubResource("stats")
 scene = ExtResource("2_scene")
 staffs = Array[ExtResource("4_entry")]([SubResource("entry")])
 profile = ExtResource("5_profile")

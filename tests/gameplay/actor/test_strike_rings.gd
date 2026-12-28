@@ -27,6 +27,8 @@ func _ring_of(cards: Array[StringName]) -> Array:
 	data.staffs.append(Fixture.staff_entry(cards, 1000.0, 1000.0, 5.0))
 	data.contact_damage = 0
 	var body: Actor = fx.imp(Vector2(200.0, 160.0), data)
+	# (It walks to nobody: a shot that waits on its way would meet it.)
+	body.mover.speed = 0.0
 	var rings := StrikeRings.new()
 	body.add_child(rings)
 	fx.bus.projectile_expired.connect(func(_actor: int, at: Vector2, _tag: int, _shot: int) -> void: _ended = at if not _ended.is_finite() else _ended)

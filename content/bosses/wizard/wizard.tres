@@ -1440,7 +1440,7 @@ cards = Array[StringName]([&"faster_casting", &"faster_casting", &"nova", &"slow
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "Everyone"
-slots = 9
+slots = 10
 draw = 1
 wind_up = 0.8
 cooldown = 2.8
@@ -1457,7 +1457,7 @@ damage_mult = 2.6
 [sub_resource type="Resource" id="Cards_all_b"]
 script = ExtResource("cards")
 staff = SubResource("Staff_all_b")
-cards = Array[StringName]([&"nova", &"bigger", &"bigger", &"bigger", &"return", &"slow", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"bigger", &"bigger", &"bigger", &"return", &"slow", &"reach", &"reach", &"void", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_all_c"]

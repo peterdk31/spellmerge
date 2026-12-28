@@ -12,6 +12,9 @@ extends RefCounted
 ## decoded, and from then on `nothing()`: the smallest Ogg Vorbis there is, a moment's silence, set up in microseconds.
 ## A voice asks for it as it plays (`of`). The sound itself stays as it was, for its length and for whoever streams it.
 ##
+## Whoever plays an effect plays `of` it: the sound itself is not readied, and would be decoded as it is first heard.
+## A sound the browser has already (a menu's click, heard before the loading screen) is left as it is.
+##
 ## Off the web nothing is readied, so `of` is the sound itself.
 
 ## The three headers of an Ogg Vorbis file of silence (the Vorbis I specification, section 4.2): one

@@ -116,7 +116,7 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 | 1 | **The Rings** | two rings by turns from two places, one of round gold shots, one of violet diamonds | stand still and let a gap pass over you |
 | 1 | **The Rows** | long rows of sixteen, one after another, turning a little each time | cross behind a row, through its next gap |
 | 1 | **The Bloom** (its signature) | two flowers of bent arms open on the left and the right, over a thin ring; eight large shots stop, hang and fly on | go round a flower's edge, and round the large ones |
-| 1, alone | **The Lesson** | slow large shots, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
+| 1, alone | **The Lesson** | slow, thicker shots, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
 | 2 | **The Ring That Waits** | two wide rings that stop for 2 seconds, then fly on | pass while they hang |
 | 2 | **The Petals** (its signature) | rings that curl out, turn and come back past you, with large ones among them; a third ring goes straight through both | go out behind them, and in again before they turn |
 | 2 | **The Moon That Breaks** | a huge moon goes slowly out, and breaks into twenty shots; large violet ones call a bolt of lightning where they meet the wall | be on the other side of the room, and off the walls |
@@ -185,7 +185,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces that overlap (`--from=`): one search over all 80 s of the night ran out of time after 62 to 75 s.
+**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces that overlap (`--from=`): one search over all 80 s of the night ran out of time after 62 s.
 
 | Phase | Alone | One of four |
 | --- | --- | --- |
@@ -193,7 +193,7 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | The Lesson | 20 s, all of it | 19 s, all of it |
 | The room | 55 s | 15 s, from 38 s on, the moons in it |
 | The Breath | 32 s, all of it | not measured again |
-| The night | 85 s, a whole round and more, in two stretches (from 0 and from 45 s) | 15 s, from 32 s on, the Hours in it |
+| The night | 85 s, a whole round and more, in two stretches (0 to 48 s and 45 to 85 s) | 15 s, from 32 s on, the Hours in it |
 | The Lighthouse | 32 s, all of it | not measured again |
 | The fall | 75 s, every pit open | 15 s, from 4 s on |
 | Everyone | 32 s, all of it | 15 s, from 4 s on |

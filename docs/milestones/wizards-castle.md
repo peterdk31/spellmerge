@@ -461,18 +461,22 @@ The castle alone (`--run=wizards_castle_trial`, the same computer players): one 
 | 2, a Kindred Braid each (`--braided`) | 0 of 3 | 5, 5, 5 | the hall, the roof twice |
 | 4, a Kindred Braid each | 3 of 3 | 11, 15, 14 | |
 
-- **Four in a narrow room mostly fall to each other:** without the braid 147 of the four's 183 last blows were a teammate's spell. With it, no downs were, and there are a quarter as many.
+- **Four in a narrow room mostly fall to each other:** without the braid 147 of the four's 183 last blows were a teammate's spell. With it, no downs were, and there are a quarter as many. But the braid lets no mending through either, so a mender in a braided party mends nobody: that may be why two fare no better with it.
 - **The foes that decide it are the Lightning Rod and the pair in the hall:** of the 55 last blows of the braided runs the Rod gave 21, the Cane 15, the Favourite 9, the Crutch 4, all others together 6.
 
-**What each boss costs a wizard a minute, by phase** (healed to the end, `--sturdy=1000`, so no down cuts a phase short; braided where there is more than one; two runs each; the boss's own blows, its helpers' apart):
+**What each boss costs a wizard a minute, by phase** (healed to the end, `--sturdy=1000`, so no down cuts a phase short; braided where there is more than one; two runs each, seeds 21 and 22; the health really lost, burns counted; what helpers, falls and the wizards' own spells took is left out):
 
 | Boss | One | Two | Four |
 | --- | --- | --- | --- |
-| The Shears, until cut in two (and its other half) | 66 (71) | 86 (65) | 39 (118) |
+| The Shears, until cut in two, and after | 46, 114 | 103, 85 | 29, 136 |
 | The Lightning Rod, phases 1, 2, 3 | 0, 57, 85 | 73, 86, 105 | 7, 127, 130 |
-| The Favourite, phases 1, 2, 3 | 42, 14, 22 | 26, 40, 17 | 38, 29, 14 |
+| The Favourite, phases 1, 2, 3 | 45, 15, 22 | 27, 46, 18 | 41, 34, 14 |
 
-**The Favourite, the last boss, is the gentlest of the three** at every party size, while the Rod before it gets harder as it goes. Its fight is the castle's longest (114 to 147 s, the Rod's 51 to 56 s). The owner, shown these numbers on 2026-12-27: the Favourite gets "Harder towards the end" (its first phase stays), the Castaway "Leave it", and the odds for one and two players stay (one is meant to be "Brutal").
+- **The Favourite, the last boss, is the gentlest of the three.** Over its whole fight it costs a wizard 26 to 32 health a minute, the Rod 54 to 95, the Shears 90 to 105. Its fight is the castle's longest (114 to 147 s, the Rod's 51 to 56 s).
+- **It eases off as it goes, the Rod does not:** at every party size the Favourite's last phase costs less than its first, and the Rod's costs the most. With two runs a party size a single number may well be off by half. In short trials of the castle alone the Favourite's phases cost about the same (31, 24, 24 for four).
+- **The boss that costs most in the whole run is the Castaway,** far before the castle: a wizard loses 360 to 1,530 health in its one fight, most of it in the first phase, and 46 to 90 in the Favourite's.
+
+The owner, shown the first numbers on 2026-12-27 (without burns; the Favourite's 38, 29, 14 for four): the Favourite gets "Harder towards the end" (its first phase stays), the Castaway "Leave it", and the odds for one and two players stay (one is meant to be "Brutal").
 
 ### In the chamber runs
 

@@ -67,9 +67,9 @@ func enter(wizards: Array[Actor]) -> PackedStringArray:
 	return lines
 
 
-## A tick of the fight.
+## A tick of the fight, which goes on when the boss is down before those beside it.
 func step() -> void:
-	if _on and is_instance_valid(_boss):
+	if _on:
 		_phase_ticks[_phase()] += 1
 
 
@@ -128,9 +128,11 @@ static func held_by(wizard: Actor) -> Dictionary:
 	return out
 
 
+## A boss stands. A half that came off it is called as an add (`Actor.is_add`) and gone before the fight is over,
+## so the body it came off stays the boss.
 func _on_enemy_standing(enemy: Node) -> void:
 	var body := enemy as Actor
-	if body != null and body.data != null and body.data.stagger == &"boss":
+	if body != null and not body.is_add and body.data != null and body.data.stagger == &"boss":
 		_boss = body
 
 

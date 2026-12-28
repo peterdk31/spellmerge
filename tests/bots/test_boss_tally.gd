@@ -49,8 +49,14 @@ func test_a_half_is_the_boss_and_its_phase_goes_on() -> void:
 	whole.phases.current = 0
 	var half := Actor.new()
 	half.half_of = whole
-	# The half stood last, as the Shears cut in two stand it.
-	tally._boss = half
+	var data := EnemyBase.new()
+	data.stagger = &"boss"
+	whole.data = data
+	half.data = data
+	# The half stands last, called as an add, as the Shears cut in two stand it.
+	half.is_add = true
+	tally._on_enemy_standing(whole)
+	tally._on_enemy_standing(half)
 	var none: Array[Actor] = []
 	tally.enter(none)
 	for tick in 60:
@@ -59,8 +65,13 @@ func test_a_half_is_the_boss_and_its_phase_goes_on() -> void:
 	tally._on_lost(null, 3.0, half, true)
 	check(tally.phase_lines()[1].contains("lost 7 to it (420 a minute), 0 to the rest"), "both halves are the boss, a burn of its too, in the whole's phase: %s" % tally.phase_lines()[1])
 	half.free()
+	whole.phases.current = 1
+	for tick in 60:
+		tally.step()
+	tally._on_lost(null, 8.0, whole, false)
+	check(tally.phase_lines().size() == 3 and tally.phase_lines()[2].begins_with("boss phase 3: 1 s, the wizards lost 8 to it"), "the half gone, the fight goes on with the boss: %s" % tally.phase_lines()[-1])
 	whole.phases.free()
 	whole.free()
 	tally._on_lost(null, 5.0, null, false)
-	check(tally.phase_lines()[1].contains("5 to the rest"), "what is lost once it is gone counts in its last phase: %s" % tally.phase_lines()[1])
+	check(tally.phase_lines()[2].contains("5 to the rest"), "what is lost once it is gone counts in its last phase: %s" % tally.phase_lines()[2])
 	check(tally.phase_lines()[0].contains("0 to the rest"), "and not in its first")

@@ -38,6 +38,19 @@ func _shot(caster: int, at: Vector2, radius: float = 5.0, still: bool = false) -
 	return mgr.spawn(caster, at, Vector2.ZERO if still else Vector2(60.0, 0.0), 9.0, radius, ManagerScript.LAYER_PLAYER, 0, 1, ManagerScript.MOTION_STILL if still else ManagerScript.MOTION_STRAIGHT)
 
 
+## How much of the stopped shots of `n` is seen, as their shader is told.
+func _share(n: int) -> float:
+	return (looks._stopped[n].node.material as ShaderMaterial).get_shader_parameter(&"whole_share")
+
+
+## What every flying thing's shader ends with (`COLOR *= tops_shown()`, tests/gameplay/feel/test_prop_tops.gd) fades it
+## whole: a node's `modulate` would change the look a shot reads from COLOR (his eye became a star).
+func test_the_shot_shaders_fade_by_their_share() -> void:
+	var code: String = FileAccess.get_file_as_string("res://core/projectiles/prop_tops.gdshaderinc")
+	check(code.contains("uniform float whole_share = 1.0;") and code.contains("tops_shown_at(tops_at.xy, tops_at.z) * whole_share"), "tops_shown takes it, whole by default")
+	check(looks._shards.self_modulate == Color.WHITE and not FileAccess.get_file_as_string("res://gameplay/feel/shatter_looks.gd").contains("modulate ="), "and no node is dimmed")
+
+
 func test_a_broken_shot_is_told_as_it_was_drawn() -> void:
 	_shot(BOSS, Vector2(150.0, 100.0))
 	_shot(BOSS, Vector2(300.0, 200.0), 12.0, true)
@@ -55,9 +68,7 @@ func test_a_broken_shot_is_told_as_it_was_drawn() -> void:
 		var row: PackedFloat32Array = mgr.breaks.drawn.slice(n * ManagerScript.DRAW_STRIDE, (n + 1) * ManagerScript.DRAW_STRIDE)
 		var was: PackedFloat32Array = before[mgr.breaks.batch[n]]
 		for f in ManagerScript.DRAW_STRIDE:
-			# (The last: the still one's clock, which had only begun.)
-			if f < 15:
-				check(is_equal_approx(row[f], was[f]), "row %d, number %d: %s, drawn %s" % [n, f, row[f], was[f]])
+			check(is_equal_approx(row[f], was[f]), "row %d, number %d: %s, drawn %s" % [n, f, row[f], was[f]])
 
 
 func test_only_his_and_only_with_a_shatter() -> void:
@@ -80,6 +91,8 @@ func test_a_detached_view_is_handed_them_and_nobody_reading_is_bounded() -> void
 	check_equal(mgr.shot_view.breaks.rows, 0, "not before the copy")
 	mgr.shot_view.copy_from(mgr)
 	check(mgr.shot_view.breaks.rows == 1 and mgr.breaks.rows == 0, "the copy takes them")
+	for name: StringName in ShotBreaks.ARRAYS:
+		check_equal(mgr.shot_view.breaks.get(name).size(), ManagerScript.DRAW_STRIDE if name == &"drawn" else 1, "%s with them" % name)
 	mgr.attach_shot_view()
 	check(mgr.shot_view.breaks == mgr.breaks and mgr.breaks.rows == 1, "attached again: the manager's own, with the one not yet read")
 	for n in ShotBreaks.MOST / 100 + 2:
@@ -100,30 +113,45 @@ func test_they_stop_crack_and_burst_from_the_body_outwards() -> void:
 	check_equal(mgr.breaks.rows, 0, "read once")
 	check_equal(heard, [&"breaks"] as Array[StringName], "one sound for all")
 	check_equal(looks._shards.multimesh.instance_count, 3, "a row of shards each")
-	var stopped: ShatterLooksScript.Stopped = looks._stopped.values()[0]
 	check_equal(looks._stopped.size(), 1, "one batch for one kind of shot")
-	check(stopped.bursts[0] < stopped.bursts[2] and stopped.bursts[2] < stopped.bursts[1], "the nearest first: %s" % stopped.bursts)
-	check(stopped.bursts[0] >= shatter.hold and is_equal_approx(stopped.bursts[1], shatter.hold + shatter.spread), "after the hold, the farthest last")
-	check(stopped.drawn == stopped.told, "as they were drawn, at first")
-	var seen: Array[int] = []
+	check_equal(looks._stopped[0].node.multimesh.instance_count, 3, "all standing in it, whole")
+	check_equal(_share(0), 1.0, "as they were drawn")
+	var waits: Array[float] = []
+	for n in 3:
+		waits.append(looks._rows[n * ManagerScript.DRAW_STRIDE + 13])
+	check(waits[0] < waits[2] and waits[2] < waits[1], "the nearest bursts first: %s" % [waits])
+	check(waits[0] >= shatter.hold and is_equal_approx(waits[1], shatter.hold + shatter.spread), "after the hold, the farthest last")
+	var last: float = 1.0
 	var clock: float = 0.0
-	var last: float = INF
-	while clock < 1.25:
+	while clock < shatter.hold - 0.02:
 		clock += 1.0 / 60.0
 		looks.step(10.0 + clock, mgr)
-		var live: int = 0
-		for n in 3:
-			var here: bool = stopped.drawn[n * ManagerScript.DRAW_STRIDE] != 0.0
-			check(here == (clock < stopped.bursts[n]), "shot %d at %.2f s" % [n, clock])
-			live += 1 if here else 0
-		check(live <= last, "none comes back")
-		last = live
-		if not seen.has(live):
-			seen.append(live)
-	check_equal(seen, [3, 2, 1, 0] as Array[int], "one after another")
+		check(_share(0) <= last and last - _share(0) < 0.25, "they fade, and never in a jump (%.2f after %.2f)" % [_share(0), last])
+		last = _share(0)
+	check(last < 0.1, "all but gone as the first burst (%.2f)" % last)
+	looks.step(10.0 + shatter.hold + 0.01, mgr)
+	check(looks._stopped.is_empty() and looks.breaking() == 3, "gone, their shards alone are left")
 	looks.step(10.0 + shatter.hold + shatter.spread + ShatterLooksScript.FLIES + 0.1, mgr)
-	check(looks.breaking() == 0 and looks._stopped.is_empty() and not looks._shards.visible, "and nothing is left of them")
+	check(looks.breaking() == 0 and not looks._shards.visible, "and nothing is left of them")
 	check_equal(heard.size(), 1, "still one sound")
+
+
+## A second clearing while the first still breaks: its shots stand and fade by themselves, beside the others.
+func test_two_clearings_at_once() -> void:
+	_shot(BOSS, Vector2(150.0, 100.0))
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	looks.step(10.0, mgr)
+	looks.step(10.22, mgr)
+	_shot(BOSS, Vector2(150.0, 100.0))
+	mgr.remove_by_actor(BOSS, shatter, FROM)
+	looks.step(10.25, mgr)
+	check_equal(looks.breaking(), 2, "both break")
+	check_equal(looks._stopped.size(), 2, "each with its own")
+	check(_share(0) < 0.9 and _share(1) == 1.0, "the second is whole still")
+	looks.step(10.4, mgr)
+	check_equal(looks._stopped.size(), 1, "the first is gone")
+	looks.clear()
+	check(looks.breaking() == 0 and looks._stopped.is_empty(), "a room left takes them along")
 
 
 func test_no_shot_no_sound() -> void:

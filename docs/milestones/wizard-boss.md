@@ -135,7 +135,7 @@ Each phase has three patterns (the second four) that go on under his blows, alwa
 
 **The hour strikes.** Each great pattern of its own (the Lesson, the Breath, the Lighthouse) begins with one stroke of a deep bell somewhere in the tower: his shots end, and two gold rings run over the floor from his feet to the walls and light the room. Everyone begins with three strokes, midnight, a gold ring and a violet one. They hurt nobody (`PhaseLook.cue`: `wizard_tolls`, `wizard_midnight`).
 
-**His shots break.** As each of the four great patterns begins (so as the hand's, the room's, the night's and the fall's phases end), what he has in the air stops, pales, cracks and bursts into shards, from him outwards: 0.3 s still, then 0.5 s across the room, and the shards are gone 0.5 s after. They hurt nobody from the first moment on, and that is what the pale look says. One sound of glass runs along with it (`wizard_shatters`).
+**His shots break.** As each of the four great patterns begins (so as the hand's, the room's, the night's and the fall's phases end), what he has in the air stops, pales, cracks and bursts into shards, from him outwards: 0.4 s still, then 0.5 s across the room, and the shards are gone 0.5 s after. They hurt nobody from the first moment on, and that is what the pale look says. One sound of glass runs along with it (`wizard_shatters`).
 
 ### The sizes of his shots
 

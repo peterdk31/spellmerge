@@ -3,15 +3,15 @@ extends Node2D
 ## game has none of them any more, and what is seen here hurts nobody. From the rows the manager told of them
 ## (`ShotBreaks`, read through `ShotView.breaks`), each shot
 ##  - **stops** where it was, drawn by its own shader with its clock stopped (`ProjectileManager.batch_twin`);
-##  - **pales** and **cracks**, all of them at once, over `ShotShatter.hold`: shards laid over it draw apart, and
-##    its own light is seen through the cracks and goes out;
+##  - **pales** and **cracks** over `ShotShatter.hold`, all of them at once: shards laid over it come in and draw apart,
+##    and under them its own look fades out whole;
 ##  - **bursts**, those nearest the boss first and the farthest `ShotShatter.spread` later: its shards fly on outwards,
 ##    take its own colour again, turn, and shrink to nothing.
 ## Each stage begins as the last one ends, so nothing jumps. One sound for all of them (`play`), as they stop.
 ##
 ## One batch for each kind of shot that broke, in place of the shots' own (which are empty then), and one for all the
-## shards (a big shot, `BIG`, is cut into more pieces; the mesh holds both cuts, the shader shows a shot its own): a row a shot, written once, its flight worked out in the shader (`shatter.gdshader`) from `clock`. The shots'
-## own rows are written again only while they go out (`CLOSE` seconds before each bursts).
+## shards (a big shot, `BIG`, is cut into more pieces; the mesh holds both cuts, the shader shows a shot its own): a row
+## a shot, written once, its flight worked out in the shader (`shatter.gdshader`) from `clock`.
 
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const BatchesScript := preload("res://core/projectiles/batches.gd")
@@ -36,32 +36,30 @@ const BIG: float = 10.0
 const CUT_AT: float = 4.0
 ## How many seconds the shards fly.
 const FLIES: float = 0.5
-## The seconds a shot's own light goes out in under its shards, until it bursts.
-const CLOSE: float = 0.12
+## The share of the hold after which a stopped shot begins to fade under its shards.
+const FADES_FROM: float = 0.65
 const STRIDE: int = ProjectilesScript.DRAW_STRIDE
 
 
-## The stopped shots of one batch: their rows as they were told and as they are drawn, and when each bursts.
+## The stopped shots of one batch in one clearing: their node, their rows, and when it begins and has ended to fade.
 class Stopped:
 	var node: MultiMeshInstance2D = null
-	var quad: bool = false
-	var count: int = 0
-	var told: PackedFloat32Array = PackedFloat32Array()
-	var drawn: PackedFloat32Array = PackedFloat32Array()
-	var bursts: PackedFloat32Array = PackedFloat32Array()
-	var radius: PackedFloat32Array = PackedFloat32Array()
-	var ramp: PackedInt32Array = PackedInt32Array()
+	var rows: PackedFloat32Array = PackedFloat32Array()
+	var fades: float = 0.0
+	var gone: float = 0.0
+
+	## How much of them is seen at `clock` (prop_tops.gdshaderinc, `whole_share`).
+	func share_at(clock: float) -> float:
+		return 1.0 - smoothstep(fades, gone, clock)
 
 
 ## Plays a sound (its id, where): Feel's.
 var play: Callable = Callable()
-## The stopped shots by batch, each batch's node kept for the next time its look is the same.
-var _stopped: Dictionary[int, Stopped] = {}
+var _stopped: Array[Stopped] = []
 var _shards: MultiMeshInstance2D = null
 var _rows: PackedFloat32Array = PackedFloat32Array()
 var _count: int = 0
-## Feel's clock as the first of these broke, this one's seconds since, when the first of them begins to go out and when
-## the last shard is gone.
+## Feel's clock as the first of these broke, the seconds since, and when the last shard is gone.
 var _from: float = 0.0
 var _clock: float = 0.0
 var _ends: float = 0.0
@@ -108,8 +106,13 @@ func step(now: float, projectiles: ProjectilesScript) -> void:
 	if _count == 0:
 		return
 	(_shards.material as ShaderMaterial).set_shader_parameter(&"clock", _clock)
-	for batch: int in _stopped:
-		_go_out(_stopped[batch])
+	for n in range(_stopped.size() - 1, -1, -1):
+		var stopped: Stopped = _stopped[n]
+		if _clock >= stopped.gone:
+			stopped.node.queue_free()
+			_stopped.remove_at(n)
+			continue
+		(stopped.node.material as ShaderMaterial).set_shader_parameter(&"whole_share", stopped.share_at(_clock))
 
 
 ## Nothing breaks any more.
@@ -118,8 +121,8 @@ func clear() -> void:
 	_ends = 0.0
 	_rows.clear()
 	_shards.visible = false
-	for batch: int in _stopped:
-		_stopped[batch].node.queue_free()
+	for stopped: Stopped in _stopped:
+		stopped.node.queue_free()
 	_stopped.clear()
 
 
@@ -128,50 +131,47 @@ func _take(told: ShotBreaks, projectiles: ProjectilesScript) -> void:
 	for n in told.rows:
 		far = maxf(far, told.at[n].distance_to(told.origin[n]))
 	var heard: ShotShatter = null
-	var touched: Dictionary[int, bool] = {}
+	# This clearing's own, by batch: its shots' clock stops now, and they fade together.
+	var fresh: Dictionary[int, Stopped] = {}
 	for n in told.rows:
 		var how: ShotShatter = told.how[n]
 		var out: Vector2 = told.at[n] - told.origin[n]
 		var waits: float = how.hold + how.spread * out.length() / far
 		var batch: int = told.batch[n]
-		_stop(told, n, batch, _clock + waits, projectiles)
-		touched[batch] = true
+		if not fresh.has(batch):
+			fresh[batch] = _stop(batch, how.hold, projectiles)
+		if fresh[batch] != null:
+			fresh[batch].rows.append_array(told.drawn.slice(n * STRIDE, (n + 1) * STRIDE))
 		_lay_shards(told, n, out, waits)
 		_ends = maxf(_ends, _clock + waits + FLIES)
 		if how != heard:
 			heard = how
 			if how.sound != &"" and play.is_valid():
 				play.call(how.sound, told.origin[n])
-	for batch: int in touched:
-		var stopped: Stopped = _stopped.get(batch)
+	for batch: int in fresh:
+		var stopped: Stopped = fresh[batch]
 		if stopped != null:
-			stopped.node.multimesh.instance_count = stopped.count
-			stopped.node.multimesh.buffer = stopped.drawn
+			stopped.node.multimesh.instance_count = stopped.rows.size() / STRIDE
+			stopped.node.multimesh.buffer = stopped.rows
 	_count += told.rows
 	_shards.multimesh.instance_count = _count
 	_shards.multimesh.buffer = _rows
 	_shards.visible = true
 
 
-## Row `n` of `told` stands still in its batch's look until it bursts at `bursts`.
-func _stop(told: ShotBreaks, n: int, batch: int, bursts: float, projectiles: ProjectilesScript) -> void:
-	var stopped: Stopped = _stopped.get(batch)
-	if stopped == null:
-		var node: MultiMeshInstance2D = projectiles.batch_twin(batch)
-		if node == null:
-			return
-		stopped = Stopped.new()
-		stopped.node = node
-		stopped.quad = projectiles.batch_mesh(batch) == ProjectilesScript.MESH_QUAD
-		add_child(node)
-		_stopped[batch] = stopped
-	var row: PackedFloat32Array = told.drawn.slice(n * STRIDE, (n + 1) * STRIDE)
-	stopped.told.append_array(row)
-	stopped.drawn.append_array(row)
-	stopped.bursts.append(bursts)
-	stopped.radius.append(told.radius[n])
-	stopped.ramp.append(told.ramp[n])
-	stopped.count += 1
+## The node the shots of `batch` stand still in, in their own look, until they have faded after `hold` seconds; null for
+## a batch that is not made.
+func _stop(batch: int, hold: float, projectiles: ProjectilesScript) -> Stopped:
+	var node: MultiMeshInstance2D = projectiles.batch_twin(batch)
+	if node == null:
+		return null
+	add_child(node)
+	var stopped := Stopped.new()
+	stopped.node = node
+	stopped.fades = _clock + hold * FADES_FROM
+	stopped.gone = _clock + hold
+	_stopped.append(stopped)
+	return stopped
 
 
 ## The shards of row `n` of `told`, which flies on along `out` once `waits` seconds are over.
@@ -182,32 +182,7 @@ func _lay_shards(told: ShotBreaks, n: int, out: Vector2, waits: float) -> void:
 	# Its own turn of the pieces, the same for the same place.
 	var turn: float = fposmod(at.x * 0.37 + at.y * 0.61, 1.0)
 	_rows.append_array([radius, 0.0, 0.0, at.x, 0.0, radius, 0.0, at.y,
-			colour.r, colour.g, colour.b, 1.0, _clock, waits, turn, out.angle()])
-
-
-## The shots of `stopped` about to burst go out: smaller and smaller under their shards, then gone.
-func _go_out(stopped: Stopped) -> void:
-	var changed: bool = false
-	for n in stopped.count:
-		var left: float = stopped.bursts[n] - _clock
-		if left >= CLOSE or stopped.radius[n] < 0.0:
-			continue
-		changed = true
-		var row: int = n * STRIDE
-		var share: float = maxf(left, 0.0) / CLOSE
-		if share <= 0.0:
-			# Gone: a row of nothing draws nothing.
-			stopped.radius[n] = -1.0
-			for f in STRIDE:
-				stopped.drawn[row + f] = 0.0
-		elif stopped.quad:
-			for f: int in [0, 1, 4, 5]:
-				stopped.drawn[row + f] = stopped.told[row + f] * share
-		else:
-			var zoom: int = ProjectilesScript.look_core_zoom(stopped.radius[n] * share)
-			stopped.drawn[row + 8] = float(ProjectilesScript.look_red(stopped.ramp[n], zoom)) / float(ProjectilesScript.LOOK_CHANNEL_MAX)
-	if changed:
-		stopped.node.multimesh.buffer = stopped.drawn
+			colour.r, colour.g, colour.b, told.how[n].hold, _clock, waits, turn, out.angle()])
 
 
 ## A disc of radius 1 cut both ways (CORNERS): a vertex says where the middle of its piece is in UV, of the

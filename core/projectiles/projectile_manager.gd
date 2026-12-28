@@ -4695,6 +4695,8 @@ func batch_twin(batch: int) -> MultiMeshInstance2D:
 	node.multimesh.use_custom_data = true
 	node.multimesh.mesh = like.multimesh.mesh
 	node.material = like.material.duplicate()
+	# (A merging body's list is of the live shots' rows, never the twin's.)
+	StillMerge.hand_none(node.material as ShaderMaterial)
 	node.texture = like.texture
 	node.top_level = true
 	node.z_index = like.z_index

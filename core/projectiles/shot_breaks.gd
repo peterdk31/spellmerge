@@ -52,7 +52,7 @@ func tell(pm: Manager, slot: int, from: Vector2, shatter: ShotShatter) -> void:
 	if quad:
 		var way: Vector2 = ProjectileDraw.way_of(pm._facing[slot], pm._vel[slot])
 		var size: float = ProjectileDraw.size_for(into, body, pm._radius[slot], pm._body_exact)
-		ProjectileDraw._write_quad(drawn, row, way, size, place, look, pm._core[slot], Manager.KIND_RUNE)
+		ProjectileDraw._write_quad(drawn, row, way, size, place, look, pm._core[slot], Manager.KIND_RUNE, 0.0, ProjectileDraw.still_code(pm.sim_time - pm._born[slot], pm._life[slot]))
 	else:
 		ProjectileDraw._write_head(drawn, row, place, Manager.HEAD_LIVE, look, pm._core[slot], pm._pos[slot] - pm._prev[slot])
 	rows += 1

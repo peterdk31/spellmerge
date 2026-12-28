@@ -8,8 +8,8 @@ render_mode unshaded, blend_premul_alpha;
 // instance a shot, a disc of its hit radius cut into uneven pieces (UV: the middle of the vertex's piece);
 // the mesh holds two cuts (the finer one's UV moved by CUT_AT), and a shot of `big` radius or more shows the finer one. All of it is worked
 // out here from the clock: laid over the shot they come in pale, the shot still
-// seen through them, and draw apart (the cracks); they are whole as it bursts, and fly.
-// The instance: its colour the shot's; its custom data when it broke (`clock`'s seconds), how long it
+// seen through them, and draw apart (the cracks); they are whole as the shot has faded, and fly.
+// The instance: its colour the shot's, its alpha the seconds it holds still; its custom data when it broke (`clock`'s seconds), how long it
 // waits until it bursts, its own share of a turn, and the way out from the boss (radians).
 
 uniform float clock = 0.0;
@@ -23,8 +23,8 @@ const vec3 PALE = vec3(0.93, 0.91, 0.98);
 const float PALES = 0.16;
 const float CRACKED = 0.82;
 // How much of a piece covers the shot while it still stands, and how much of the shot's colour is in the pale.
-const float COVERS = 0.72;
-const float TINT = 0.22;
+const float COVERS = 0.55;
+const float TINT = 0.3;
 // How far a piece flies in all (world pixels), and how much of that is straight out from the boss.
 const float FAR = 24.0;
 const float OUTWARDS = 0.8;
@@ -47,8 +47,8 @@ void vertex() {
 	vec2 middle = turned * cut;
 	vec2 way = normalize(middle);
 	float roll = dice(own + cut.x, cut.y);
-	float pale = smoothstep(0.0, PALES, age);
-	float cracks = smoothstep(PALES * 0.6, waits, age);
+	float pale = smoothstep(0.0, min(PALES, COLOR.a), age);
+	float cracks = smoothstep(COLOR.a * 0.3, waits, age);
 	float fly = clamp((age - waits) / flies, 0.0, 1.0);
 	float gone = 1.0 - (1.0 - fly) * (1.0 - fly);
 	// A piece about its own middle: smaller as the cracks open, then turning and shrinking to nothing.
@@ -62,7 +62,8 @@ void vertex() {
 	VERTEX = (middle + piece + flown / max(radius, 0.001)) * mine;
 	// Each piece a little lighter or darker than the next, so the cut is seen.
 	vec3 colour = mix(mix(PALE, COLOR.rgb, TINT), COLOR.rgb, smoothstep(0.0, 0.5, fly));
-	float whole = smoothstep(waits - PALES, waits, age);
+	// Whole by the time the shot under it has faded.
+	float whole = smoothstep(COLOR.a * 0.65, COLOR.a, age);
 	shade = vec4(colour * (0.72 + 0.28 * dice(cut.y, own)), pale * mix(COVERS, 1.0, whole));
 	// Behind a tall prop as its shot was.
 	TOPS_PLACE((MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy, MODEL_MATRIX[3].y);

@@ -2192,8 +2192,10 @@ func use_room(room: RoomBase) -> void:
 	_mist_data = room.mist if room != null else null
 	if mist != null:
 		mist.use(_mist_data)
-	# The last room's wake and blasts are not this one's.
+	# The last room's wake and blasts are not this one's, nor what broke in it.
 	stirs.clear()
+	if shatter_looks != null:
+		shatter_looks.clear()
 	_light_rooms()
 	_surface_source = _ramp_table.source(_surface_colors)
 

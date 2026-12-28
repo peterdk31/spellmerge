@@ -2,7 +2,7 @@
  "version": 2,
  "kind": "sfx",
  "family": "big",
- "seconds": 1.9,
+ "seconds": 2.0,
  "variants": 3,
  "vary": {
   "pitch": 0.05,
@@ -26,23 +26,23 @@
    "pitch": 1300,
    "snaps": [
     [
-     0.08,
+     0.1,
      0.25
     ],
     [
-     0.15,
+     0.19,
      0.35
     ],
     [
-     0.2,
+     0.26,
      0.45
     ],
     [
-     0.24,
+     0.32,
      0.6
     ],
     [
-     0.27,
+     0.37,
      0.8
     ]
    ],
@@ -64,7 +64,7 @@
    "hardness": 0.7,
    "ring": 0.2,
    "gain": 0,
-   "start": 0.3
+   "start": 0.4
   },
   {
    "name": "bits",
@@ -80,7 +80,7 @@
    "hardness": 0.4,
    "ring": 0.22,
    "gain": -8,
-   "start": 0.7
+   "start": 0.8
   },
   {
    "name": "breath",
@@ -105,7 +105,7 @@
     "decay": 0.8
    },
    "gain": -6,
-   "start": 0.3
+   "start": 0.4
   },
   {
    "name": "under",
@@ -116,7 +116,7 @@
    "ring": 0.6,
    "rough": 0.3,
    "gain": -3,
-   "start": 0.3
+   "start": 0.4
   }
  ],
  "room": {
@@ -134,5 +134,5 @@
   "limit": 7
  },
  "gain": -4.0,
- "notes": "All his shots stop at once, tick as they crack, and break in one run across the room, near to far, over the seconds of ShotShatter (0.3, then 0.5). The low push is the air let go."
+ "notes": "All his shots stop at once, tick as they crack, and break in one run across the room, near to far, over the seconds of ShotShatter (0.4, then 0.5). The low push is the air let go."
 }

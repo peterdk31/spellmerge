@@ -156,6 +156,8 @@ func test_one_that_asks_as_it_comes_up_does_not_take_it_down_again() -> void:
 func test_a_body_with_no_part_for_it_goes_under_too() -> void:
 	var body: Actor = _wizard()
 	if body.fade != null:
+		# Off its list first, or the body calls a freed part as it goes.
+		body._components.erase(body.fade)
 		body.fade.free()
 		body.fade = null
 	_ask(body)

@@ -104,6 +104,8 @@ var _pose_packed: bool = false
 ## What its hit turns whom it hits into for a while (`PolymorphKind`; the Polymorph card's sheep); null for
 ## every card that turns nobody.
 @export var turns_into: PolymorphKind = null
+## And for how many seconds at level 1 (its `levels` make it longer).
+@export var turned_seconds: float = 0.0
 ## A pulling carrier's (a black hole's, docs/milestones/black-hole-carrier.md): how far from its middle
 ## its pull begins (pixels; Bigger and Growth widen it with its radius) and how hard it pulls at its
 ## core (pixels per second, before a body's mass). 0 on every carrier that does not pull.

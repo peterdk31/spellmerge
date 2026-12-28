@@ -39,6 +39,7 @@ const USES_AT: int = 2
 ## The sheep scene's: what they are turned into, and the ticks: the enemy turned, hurt, and its last half second
 ## begun; the wizard turned.
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
+const SHEEP_FOR: float = 5.0
 const SHEEP_AT: Dictionary = {"enemy": 6, "wizard": 12, "hurt": 20, "short": 30}
 ## The leap scene's staffs (card ids by slot, a row a staff) and its presses: tick -> the staff.
 const LEAP_STAFFS: Array = [["slow", "timer", "leap", "bolt"], ["bolt"], ["leap"]]
@@ -157,9 +158,9 @@ func step() -> void:
 		_fight.run_all(1)
 	elif _fight != null and name == &"sheep":
 		if _ticks == SHEEP_AT["enemy"]:
-			Polymorph.turn(_fight.enemies[0], SHEEP)
+			Polymorph.turn(_fight.enemies[0], SHEEP, SHEEP_FOR)
 		elif _ticks == SHEEP_AT["wizard"]:
-			Polymorph.turn(_fight.players[0], SHEEP)
+			Polymorph.turn(_fight.players[0], SHEEP, SHEEP_FOR)
 		elif _ticks == SHEEP_AT["hurt"]:
 			_fight.combat.hit(1, _fight.enemies[0], 1)
 		elif _ticks == SHEEP_AT["short"]:

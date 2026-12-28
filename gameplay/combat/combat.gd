@@ -1892,7 +1892,7 @@ func _strike(by: int, row: int, position: Vector2, profile: HitProfile, kind: St
 			_slam_by[row] = by
 			_slam_tag[row] = _hit_spell
 	if profile.turns_into != null and _same(row, node) and node is Actor and not _is_down(row):
-		Polymorph.turn(node as Actor, profile.turns_into)
+		Polymorph.turn(node as Actor, profile.turns_into, profile.turned_seconds)
 	# What the reactions kill is not the spell's own kill: no `kill_landed`.
 	# (One reaction per hit on a target, but within a hit the chain goes on: `reacted` lets the
 	# next element read what is left.)

@@ -5,6 +5,8 @@ const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const LooksScript := preload("res://gameplay/feel/sheep_looks.gd")
 const LookScript := preload("res://gameplay/feel/sheep_look.gd")
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
+## The seconds it is one here.
+const FOR: float = 5.0
 const FRAME: float = 1.0 / 60.0
 
 var fx: Fixture
@@ -51,7 +53,7 @@ func test_it_puffs_into_wool_and_back_and_gives_everything_back() -> void:
 	var foe: Actor = _foe()
 	_frames(foe, 0.1)
 	check(looks.look_of(foe) == null, "itself: drawn by its own looks")
-	check(Polymorph.turn(foe, SHEEP), "turned")
+	check(Polymorph.turn(foe, SHEEP, FOR), "turned")
 	_frames(foe, FRAME)
 	var look: LookScript = looks.look_of(foe)
 	check(look != null, "drawn as a sheep")
@@ -89,7 +91,7 @@ func test_it_puffs_into_wool_and_back_and_gives_everything_back() -> void:
 
 func test_one_met_half_way_is_a_sheep_at_once_without_a_puff() -> void:
 	var foe: Actor = _foe()
-	check(Polymorph.turn(foe, SHEEP), "turned")
+	check(Polymorph.turn(foe, SHEEP, FOR), "turned")
 	for i in 60:
 		foe.tick_step(FRAME)
 	_frames(foe, FRAME)
@@ -100,7 +102,7 @@ func test_one_met_half_way_is_a_sheep_at_once_without_a_puff() -> void:
 
 func test_a_hurt_makes_it_hop_and_bleat_once_a_hop() -> void:
 	var foe: Actor = _foe()
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	_frames(foe, 0.6)
 	check(_cues.is_empty(), "quiet: %s" % [_cues])
 	fx.combat.hit(0, foe, 1)
@@ -115,7 +117,7 @@ func test_a_hurt_makes_it_hop_and_bleat_once_a_hop() -> void:
 
 func test_one_that_dies_as_a_sheep_leaves_wool() -> void:
 	var foe: Actor = _foe()
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	_frames(foe, 1.5)
 	check_equal(looks.bursts(), 0, "nothing in the air")
 	foe.free()
@@ -126,9 +128,9 @@ func test_one_that_dies_as_a_sheep_leaves_wool() -> void:
 	check(looks.look_of(fx.players[0]) == null, "and nothing else is drawn")
 
 
-func test_a_player_s_scarf_is_its_own_colour() -> void:
+func test_a_player_s_hooves_and_bow_are_its_own_colour() -> void:
 	var wizard: Actor = fx.players[0]
-	Polymorph.turn(wizard, SHEEP)
+	Polymorph.turn(wizard, SHEEP, FOR)
 	_frames(wizard, 0.2)
 	var look: LookScript = looks.look_of(wizard)
 	check(look != null and look.colour != Color.WHITE, "tinted")

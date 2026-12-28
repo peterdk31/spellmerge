@@ -65,6 +65,8 @@ var card: StringName = &""
 ## What a hit that lands turns whom it hits into (the Polymorph card); null for none. The carrier's own hit
 ## alone does: a blast or a zap of it (`StaffCompiler.blast_hit`, `zap_hit`) turns nobody.
 var turns_into: PolymorphKind = null
+## And for how many seconds.
+var turned_seconds: float = 0.0
 ## It hurts what its caster dug itself too (`StaffBase.breaks_own`).
 var breaks_own: bool = false
 ## It cuts a prop that can be cut (`StaffBase.cuts`).
@@ -104,6 +106,7 @@ func scaled(share: float, knock_share: float) -> HitProfile:
 	made.source_name = source_name
 	made.card = card
 	made.turns_into = turns_into
+	made.turned_seconds = turned_seconds
 	made.breaks_own = breaks_own
 	made.cuts = cuts
 	return made

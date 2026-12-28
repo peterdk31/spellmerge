@@ -352,7 +352,7 @@ func fade_shown() -> float:
 ## Being a sheep (`Polymorph`): seconds since it turned, seconds left, how long it is one in all (0, all three, while
 ## it is itself), and whether it trembles, soon to be itself.
 func sheep_age() -> float:
-	return _sheep_age if _of != null and _of.detached else (_body.polymorph.age() if _body.polymorph != null else 0.0)
+	return _sheep_age if _of != null and _of.detached else (_body.polymorph.age if _body.polymorph != null else 0.0)
 
 
 func sheep_left() -> float:
@@ -895,7 +895,7 @@ func _take_hot(body: Actor, velocity: Vector2) -> void:
 		_ghost_shown = body.ghost.shown()
 	var turned: Polymorph = body.polymorph
 	if turned != null:
-		_sheep_age = turned.age()
+		_sheep_age = turned.age
 		_sheep_left = turned.left
 		_sheep_seconds = turned.seconds
 		_sheep_warns = turned.is_warning()

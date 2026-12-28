@@ -19,6 +19,8 @@ const PROBE: float = 26.0
 ## The way it goes (zero: it stands) and the seconds that goes on.
 var way: Vector2 = Vector2.ZERO
 var left: float = 0.0
+## It ran from a hurt when it last thought.
+var scared: bool = false
 
 
 ## One step of a sheep's own mind, into `intent`.
@@ -27,11 +29,12 @@ func step(brain: AIBrain, delta: float, intent: ActorIntent) -> void:
 	var frightened: bool = brain.hurt_left > AIBrain.HURT_MEMORY - FRIGHT
 	left -= delta
 	if frightened:
-		if not body.polymorph.runs or left <= 0.0:
+		if not scared or left <= 0.0:
 			way = _away(brain)
 			left = FRIGHT_LOOKS
-	elif body.polymorph.runs or left <= 0.0:
+	elif scared or left <= 0.0:
 		_wander(brain)
+	scared = frightened
 	body.polymorph.runs = frightened
 	intent.move = way
 	if way != Vector2.ZERO:

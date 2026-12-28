@@ -4,9 +4,6 @@
 
 [resource]
 script = ExtResource("1_base")
-seconds = 5.0
-elite_seconds = 3.0
-guard_seconds = 4.0
 walk_speed = 36.0
 run_speed = 64.0
 warns = 0.8

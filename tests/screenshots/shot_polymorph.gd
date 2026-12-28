@@ -5,10 +5,14 @@ extends "res://tests/support/screenshot.gd"
 ## - `polymorph_walk`: a sheep walks each way, grazes and hops when it is hurt;
 ## - `polymorph_back`: it trembles and is itself again, its wool flying off;
 ## - `polymorph_player`: a wizard turned, walking by its own stick, and itself again;
+## - `polymorph_elites`: elites' own heads as tails, each seen from the side, the front and behind, in their outline;
 ## and `polymorph_room`: the whole picture, every foe a sheep and the wizard too.
 
 const STAFF := preload("res://content/wizard/staffs/dev/dev.tres")
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
+## The seconds it is one here.
+const FOR: float = 5.0
+const ELITES: Array[StringName] = [&"ember_imp", &"rime_crook", &"parasol", &"candelabra"]
 const CELL: Vector2 = Vector2(110.0, 84.0)
 const CELL_UP: float = 14.0
 const HIT: Array[int] = [16, 28, 36, 38, 40, 43, 47, 52, 60, 80]
@@ -55,6 +59,7 @@ func take() -> void:
 	await _back()
 	await _player()
 	await _room()
+	await _elites()
 
 
 func own_mind() -> Walker:
@@ -80,7 +85,7 @@ func _walk() -> void:
 	var foe: Actor = _others[0]
 	var mind := foe.controller as Walker
 	var cells: Array[Image] = []
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	for n in 8:
 		_again(foe)
 		mind.way = Vector2.from_angle(float(n) * TAU / 8.0)
@@ -110,7 +115,7 @@ func _player() -> void:
 	_input.call("send_virtual_aim", 0, Vector2.RIGHT)
 	Actor.set_place_of(_others[0], _at + Vector2(-500.0, 0.0))
 	await settle(30)
-	Polymorph.turn(_wizard, SHEEP)
+	Polymorph.turn(_wizard, SHEEP, FOR)
 	await _strip(PLAYER, "polymorph_player", func() -> Vector2: return _wizard.global_position, func(step: int) -> void:
 		_input.call("send_virtual", 0, &"move_right", 1.0 if step > 70 and step < 220 else 0.0))
 	_input.call("send_virtual", 0, &"move_right", 0.0)
@@ -125,15 +130,43 @@ func _room() -> void:
 			_others[n].polymorph.drop()
 	await settle(30)
 	for body in _others:
-		Polymorph.turn(body, SHEEP)
+		Polymorph.turn(body, SHEEP, FOR)
 	if _wizard.polymorph != null:
 		_wizard.polymorph.drop()
 	await shot("polymorph_room_1")
 	await settle(6)
 	await shot("polymorph_room_2")
-	Polymorph.turn(_wizard, SHEEP)
+	Polymorph.turn(_wizard, SHEEP, FOR)
 	await settle(40)
 	await shot("polymorph_room_3")
+
+
+func _elites() -> void:
+	for body in _others:
+		Actor.set_place_of(body, _at + Vector2(-500.0, 0.0))
+	var cells: Array[Image] = []
+	for id: StringName in ELITES:
+		var data := root.get_node("Registry").call("get_resource", &"enemies", id) as EnemyBase
+		if data == null:
+			fail("no enemy %s" % id)
+			return
+		var foe := (data.elite_scene if data.elite_scene != null else data.scene).instantiate() as Actor
+		foe.data = data
+		foe.elite_card = &"bolt"
+		foe.position = _at + Vector2(40.0, 0.0)
+		_wizard.get_parent().add_child(foe)
+		var mind: Walker = own_mind()
+		foe.drive(mind)
+		await settle(90)
+		Polymorph.turn(foe, SHEEP, FOR)
+		_again(foe)
+		for way: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+			mind.way = way
+			Actor.set_place_of(foe, _at + Vector2(40.0, 0.0) - way * 8.0)
+			await settle(20)
+			cells.append(_cell(await grab(), foe.global_position))
+		foe.queue_free()
+	_save(cells, "polymorph_elites", 6)
 
 
 ## A sheep afresh, with no puff.
@@ -141,6 +174,7 @@ func _again(foe: Actor) -> void:
 	foe.polymorph.kind = SHEEP
 	foe.polymorph.seconds = 5.0
 	foe.polymorph.left = 4.4
+	foe.polymorph.age = 0.6
 	foe.view_due = true
 
 

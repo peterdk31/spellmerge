@@ -72,6 +72,7 @@ extends ActorComponent
 ##
 ## Nothing here allocates in `step`.
 
+const ActorsScript := preload("res://core/actors/actors.gd")
 const ProjectilesScript := preload("res://core/projectiles/projectile_manager.gd")
 const SpellsScript := preload("res://core/spells/spells.gd")
 
@@ -819,6 +820,16 @@ func _is_my_soul(id: int, at: int) -> bool:
 	return soul != null and soul.caster != null and soul.caster.pool_holder == actor and soul.caster.pool_hand == at
 
 
+## Its souls hold nothing that is cast from its staffs either (it was turned into a sheep, `Polymorph`).
+func hush_souls() -> void:
+	if _soul_bits == 0 or actor.actors == null or actor.spells == null:
+		return
+	for id in ActorsScript.ACTORS:
+		for at in staff_count:
+			if _is_my_soul(id, at):
+				actor.spells.empty_hand(id)
+
+
 ## Each step, every summoning hand: how long its staff has stood ready for its souls (`SoulTurns`).
 func _step_soul_turns(delta: float) -> void:
 	for at in staff_count:
@@ -831,9 +842,10 @@ func _step_soul_turns(delta: float) -> void:
 
 
 ## The seconds before soul `soul` (its caster number) may cast hand `at`'s staff: the staff busy
-## (`_pool_busy`), then the soul's turn (`SoulTurns.wait`). INF for a hand that summons no souls.
+## (`_pool_busy`), then the soul's turn (`SoulTurns.wait`). INF for a hand that summons no souls, and while
+## its body is a sheep (`Polymorph`): the staff is a sheep's then.
 func pool_wait(at: int, soul: int) -> float:
-	if not holds(at) or _soul_bits & (1 << at) == 0:
+	if not holds(at) or _soul_bits & (1 << at) == 0 or actor.is_polymorphed():
 		return INF
 	return _pool_busy(at) + _soul_turns.wait(at, soul)
 

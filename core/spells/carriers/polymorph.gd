@@ -22,4 +22,5 @@ func required_fields() -> Dictionary:
 	return {
 		"speed": "A polymorph shot needs a `speed` above 0.",
 		"turns_into": "A polymorph shot needs a `turns_into`: what it turns a body into.",
+		"turned_seconds": "A polymorph shot needs `turned_seconds` above 0: for how long.",
 	}

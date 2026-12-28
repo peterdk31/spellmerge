@@ -4,6 +4,8 @@ extends "res://tests/support/suite.gd"
 ## (tests/gameplay/ai/ai_fixture.gd).
 const Fixture := preload("res://tests/gameplay/ai/ai_fixture.gd")
 const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
+## The seconds it is one here.
+const FOR: float = 5.0
 const STEP: float = 1.0 / 60.0
 
 var fx: Fixture
@@ -59,7 +61,7 @@ func _cast(cards_seconds: float = 0.9) -> void:
 	_run(cards_seconds)
 
 
-func test_the_shot_turns_an_enemy_for_five_seconds() -> void:
+func test_the_shot_turns_an_enemy_for_three_seconds() -> void:
 	var foe: Actor = _foe(Vector2(180.0, 240.0))
 	foe.drive(null)
 	var health: float = foe.health.health
@@ -67,40 +69,42 @@ func test_the_shot_turns_an_enemy_for_five_seconds() -> void:
 	check(foe.is_polymorphed(), "a sheep")
 	check(foe.health.health < health, "and hurt a little")
 	check(_cues.has(SHEEP.turn_cue), "shown as it turns")
-	var turned: float = foe.polymorph.age()
-	_run(5.0 - turned - 0.1)
+	var turned: float = foe.polymorph.age
+	_run(3.0 - turned - 0.1)
 	check(foe.is_polymorphed(), "still a sheep")
 	check(_cues.has(SHEEP.warn_cue) and foe.polymorph.is_warning(), "it trembles")
 	_run(0.2)
 	check(not foe.is_polymorphed(), "itself again")
 	check(_cues.has(SHEEP.back_cue), "shown as it turns back")
-	check(not Polymorph.turn(foe, SHEEP), "guarded")
-	_run(SHEEP.guard_seconds + 0.1)
-	check(Polymorph.turn(foe, SHEEP), "and may be turned again after its guard")
+	check(Polymorph.turn(foe, SHEEP, FOR), "and may be turned again at once")
 
 
-func test_a_hit_while_a_sheep_adds_no_time() -> void:
+func test_a_hit_while_a_sheep_starts_its_time_anew_and_never_adds_to_it() -> void:
 	var foe: Actor = _foe(Vector2(300.0, 240.0))
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	_run(3.0)
-	check(not Polymorph.turn(foe, SHEEP), "not turned anew")
-	check(_cues.has(SHEEP.refused_cue), "only wool")
-	check(foe.polymorph.left < 2.1, "%.2f s left" % foe.polymorph.left)
+	_cues.clear()
+	check(Polymorph.turn(foe, SHEEP, FOR), "hit again")
+	check_equal(_cues, [SHEEP.refused_cue] as Array[StringName], "a little wool, not turned anew")
+	check_equal(foe.polymorph.left, FOR, "all of its time from here")
+	check(foe.polymorph.age > 2.9, "a sheep all along: %s" % foe.polymorph.age)
+	check(Polymorph.turn(foe, SHEEP, 3.0), "by a shorter one")
+	check_equal(foe.polymorph.left, FOR, "never for less")
 
 
-func test_an_elite_is_one_for_less_long_and_a_boss_never() -> void:
+func test_an_elite_is_one_for_as_long_and_a_boss_never() -> void:
 	var elite: Actor = _foe(Vector2(300.0, 100.0))
 	elite.elite_card = &"bolt"
-	check(Polymorph.turn(elite, SHEEP), "an elite turns")
-	check_equal(elite.polymorph.left, SHEEP.elite_seconds, "for less long")
+	check(Polymorph.turn(elite, SHEEP, FOR), "an elite turns")
+	check_equal(elite.polymorph.left, FOR, "for as long as anyone")
 	var boss: Actor = _foe(Vector2(300.0, 200.0), [], func(data: EnemyBase) -> void: data.boss = true)
-	check(not Polymorph.turn(boss, SHEEP), "a boss does not")
+	check(not Polymorph.turn(boss, SHEEP, FOR), "a boss does not")
 	check(boss.polymorph == null, "and nothing is made for it")
 	var mini: Actor = _foe(Vector2(300.0, 300.0), [], func(data: EnemyBase) -> void: data.stagger = EnemyBase.MINI_BOSS)
-	check(not Polymorph.turn(mini, SHEEP), "nor a mini boss")
+	check(not Polymorph.turn(mini, SHEEP, FOR), "nor a mini boss")
 	var soul: Actor = _foe(Vector2(300.0, 400.0))
 	soul.belongs_to = caster.id
-	check(not Polymorph.turn(soul, SHEEP), "nor what belongs to somebody")
+	check(not Polymorph.turn(soul, SHEEP, FOR), "nor what belongs to somebody")
 
 
 func test_a_barrier_stops_it() -> void:
@@ -136,7 +140,7 @@ func test_an_enemy_casts_nothing_until_it_is_itself() -> void:
 		_run(STEP)
 	check(foe.caster.is_casting(), "it winds up")
 	var before: int = casts.size()
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	check(not foe.caster.is_winding(0), "broken at once")
 	_run(4.9)
 	check_equal(casts.size(), before, "no cast as a sheep")
@@ -154,7 +158,7 @@ func test_what_it_holds_ends() -> void:
 		_run(0.05)
 		body.caster.cast(0)
 		_run(0.2)
-		Polymorph.turn(body, SHEEP)
+		Polymorph.turn(body, SHEEP, FOR)
 		_run(3.0 * STEP)
 		var loose: int = fx.projectiles.get_count()
 		check(not body.caster.is_holding(0), "%s: nothing held on" % [cards])
@@ -171,7 +175,7 @@ func test_a_dash_ends_where_it_is() -> void:
 	fx.bus.caster_move_requested.emit(body.caster_number(), &"dash", Vector2(160.0, 0.0), 0.4, SpellTag.make(body.caster_number(), 0, 0, 0))
 	_run(0.1)
 	check(body.mover.is_moving(), "it dashes")
-	Polymorph.turn(body, SHEEP)
+	Polymorph.turn(body, SHEEP, FOR)
 	_run(0.05)
 	check(not body.mover.is_moving(), "no more")
 	var at: Vector2 = body.place()
@@ -184,17 +188,16 @@ func test_a_player_walks_slowly_by_their_own_stick() -> void:
 	var stick := Stick.new()
 	own(stick)
 	body.drive(stick)
-	Polymorph.turn(body, SHEEP)
+	Polymorph.turn(body, SHEEP, FOR)
 	_run(1.0)
 	var way: float = body.place().x - 200.0
 	check(way > 30.0 and way < 40.0, "%.1f px in a second" % way)
 	check_equal(fx.projectiles.get_count(), 0, "its pressed staff casts nothing")
-	check(ItemUses.refusal(body, ItemKinds.bag_of(ItemKinds.RELIC), &"none") != "", "nor is an item used")
 
 
 func test_time_runs_while_it_is_frozen() -> void:
 	var foe: Actor = _foe(Vector2(300.0, 240.0))
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	for i in 3:
 		fx.combat.apply_status(caster.id, foe, &"chill", 3.0, 1.0)
 	check(foe.is_held(), "frozen")
@@ -205,7 +208,7 @@ func test_time_runs_while_it_is_frozen() -> void:
 func test_its_touch_hurts_nobody_until_it_is_itself() -> void:
 	var foe: Actor = _foe(caster.place() + Vector2(6.0, 0.0), [], func(data: EnemyBase) -> void: data.contact_damage = 5)
 	foe.drive(null)
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	var health: float = caster.health.health
 	_run(2.0)
 	check_equal(caster.health.health, health, "a sheep's touch")
@@ -222,7 +225,7 @@ func test_it_dies_as_itself() -> void:
 	var foe: Actor = _foe(Vector2(300.0, 240.0))
 	var died: Array = []
 	fx.bus.enemy_died.connect(func(killer: int, enemy: Node, _at: Vector2, _shot: int) -> void: died.append([killer, enemy]))
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	fx.combat.hit(caster.id, foe, 1000.0)
 	_run(0.05)
 	check_equal(died.size(), 1, "one death")
@@ -231,14 +234,14 @@ func test_it_dies_as_itself() -> void:
 
 
 func test_placed_anew_it_is_itself() -> void:
-	Polymorph.turn(caster, SHEEP)
+	Polymorph.turn(caster, SHEEP, FOR)
 	check(caster.is_polymorphed(), "a wizard turns too")
 	caster.placed()
-	check(not caster.is_polymorphed() and caster.polymorph.at_rest(), "in the next room it is itself, with nothing left of it")
+	check(not caster.is_polymorphed(), "in the next room it is itself, with nothing left of it")
 
 
 func test_a_wizard_that_goes_down_is_itself() -> void:
-	Polymorph.turn(caster, SHEEP)
+	Polymorph.turn(caster, SHEEP, FOR)
 	caster.set_down(true)
 	_run(0.05)
 	check(not caster.is_polymorphed(), "downed as itself")
@@ -247,10 +250,10 @@ func test_a_wizard_that_goes_down_is_itself() -> void:
 func test_whom_it_possessed_is_let_go_and_a_possessed_sheep_stays_possessed() -> void:
 	var foe: Actor = _foe(Vector2(300.0, 240.0))
 	check(Possession.begin(caster, foe, 5.0) != null, "possessed")
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	_run(0.1)
 	check(foe.possessed_by != null and foe.is_polymorphed(), "a possessed sheep: still driven")
-	Polymorph.turn(caster, SHEEP)
+	Polymorph.turn(caster, SHEEP, FOR)
 	_run(0.1)
 	check(foe.possessed_by == null, "its possessor turned: it is let go")
 	check_equal(caster.controller, caster.home_controller, "who comes home, a sheep")
@@ -261,7 +264,7 @@ func test_whom_it_possessed_is_let_go_and_a_possessed_sheep_stays_possessed() ->
 func test_an_enemy_sheep_wanders_and_runs_when_hurt() -> void:
 	var foe: Actor = _foe(Vector2(300.0, 240.0), [["bolt"]])
 	_run(0.2)
-	Polymorph.turn(foe, SHEEP)
+	Polymorph.turn(foe, SHEEP, FOR)
 	var stood: int = 0
 	var walked: int = 0
 	for i in 180:
@@ -306,8 +309,8 @@ func test_under_a_bell_it_is_a_sheep_in_a_bell() -> void:
 	if bells.bell_count() == 0:
 		return
 	var foe: Actor = _foe(bells.bell_at(0))
-	check(Polymorph.turn(foe, SHEEP), "turned under it")
-	check(Polymorph.turn(ringer, SHEEP), "and so is who cast it")
+	check(Polymorph.turn(foe, SHEEP, FOR), "turned under it")
+	check(Polymorph.turn(ringer, SHEEP, FOR), "and so is who cast it")
 	_run(1.0)
 	check(foe.is_polymorphed(), "a sheep")
 	check(foe.place().distance_to(bells.bell_at(0)) < 26.0, "inside still")
@@ -319,14 +322,14 @@ func test_under_a_bell_it_is_a_sheep_in_a_bell() -> void:
 func test_over_a_pit() -> void:
 	fx.projectiles.set_holes([Rect2(300.0, 160.0, 120.0, 160.0)] as Array[Rect2])
 	var foe: Actor = _foe(Vector2(280.0, 240.0))
-	check(Polymorph.turn(foe, SHEEP), "a sheep beside a pit")
+	check(Polymorph.turn(foe, SHEEP, FOR), "a sheep beside a pit")
 	for i in 40:
 		_run(0.1)
 		check(not foe.is_falling(), "it keeps out of it")
 	var flyer: Actor = _wizard(1, Vector2(280.0, 200.0), [])
 	flyer.mover.hover_for(1.5)
 	flyer.set_local_place(Vector2(340.0, 200.0))
-	check(Polymorph.turn(flyer, SHEEP), "a sheep in the air")
+	check(Polymorph.turn(flyer, SHEEP, FOR), "a sheep in the air")
 	_run(0.5)
 	check(flyer.is_polymorphed() and flyer.hovers() and not flyer.is_falling(), "it hovers on")
 	_run(1.1)
@@ -341,9 +344,76 @@ func test_the_seat_is_told_how_long_its_staffs_are_shut() -> void:
 	fx.bus.staffs_shut.connect(func(player: int, left: float, whole: float) -> void: told.append([player, left, whole]))
 	_run(0.1)
 	check(told.is_empty(), "nothing told while they are open: %s" % [told])
-	check(Polymorph.turn(caster, SHEEP), "turned")
+	check(Polymorph.turn(caster, SHEEP, FOR), "turned")
 	_run(1.0)
 	check(told.size() > 30, "told as it runs")
-	check(told[-1][0] == 0 and absf(told[-1][1] - 4.0) < 0.1 and told[-1][2] == SHEEP.seconds, "four seconds of five left: %s" % [told[-1]])
-	_run(SHEEP.seconds)
+	check(told[-1][0] == 0 and absf(told[-1][1] - 4.0) < 0.1 and told[-1][2] == FOR, "four seconds of five left: %s" % [told[-1]])
+	_run(FOR)
 	check_equal(told[-1], [0, 0.0, 0.0], "and open again")
+
+
+## Turned in the middle of a dash whose card blasts where it ends: it blasts nobody, now or later.
+func test_a_dash_cut_short_strikes_nothing() -> void:
+	for turned: bool in [false, true]:
+		after_each()
+		before_each()
+		var body: Actor = _wizard(1, Vector2(200.0, 100.0), [&"blast", &"dash"])
+		body.aim = Vector2.RIGHT
+		_run(0.05)
+		check(body.caster.cast(0), "it dashes")
+		for i in 60:
+			_run(STEP)
+			if body.mover.is_moving():
+				break
+		check(body.mover.is_moving(), "on its way")
+		var foe: Actor = _foe(body.place() + Vector2(0.0, 24.0))
+		foe.drive(null)
+		if turned:
+			Polymorph.turn(body, SHEEP, FOR)
+			_run(1.0)
+			check_equal(foe.health.health, 100.0, "beside where it was turned nobody is hurt")
+
+
+## A frightened foe that is taken over walks at a sheep's walk, not its fright's.
+func test_its_fright_is_its_own_mind_s() -> void:
+	var foe: Actor = _foe(Vector2(300.0, 240.0))
+	Polymorph.turn(foe, SHEEP, FOR)
+	fx.combat.hit(caster.id, foe, 1.0)
+	_run(0.2)
+	check(foe.polymorph.runs, "it runs")
+	var stick := Stick.new()
+	own(stick)
+	foe.drive(stick)
+	_run(0.1)
+	check(not foe.polymorph.runs, "driven by another it does not")
+
+
+## A Chakram thrown before its thrower was turned flies on and home, never gone from one frame to the next.
+func test_a_thrown_ring_flies_home_without_its_hand() -> void:
+	var body: Actor = _wizard(1, Vector2(200.0, 100.0), [&"chakram"])
+	body.aim = Vector2.RIGHT
+	_run(0.05)
+	check(body.caster.cast(0), "thrown")
+	var rings := CarrierChakram.of(fx.spells)
+	for i in 90:
+		_run(STEP)
+		if rings._ck_on.has(1) and rings._ck_at[rings._ck_on.find(1)].distance_to(body.place()) > 30.0:
+			break
+	var at: int = rings._ck_on.find(1)
+	check(at >= 0, "in the air")
+	if at < 0:
+		return
+	Polymorph.turn(body, SHEEP, FOR)
+	_run(STEP * 2.0)
+	check(rings._ck_on[at] == 1 and not rings.on_staff(at), "still in the air, on its own")
+	var last: Vector2 = rings._ck_at[at]
+	var most: float = 0.0
+	for i in 120:
+		_run(STEP)
+		if rings._ck_on[at] == 0:
+			break
+		most = maxf(most, last.distance_to(rings._ck_at[at]))
+		last = rings._ck_at[at]
+	check(rings._ck_on[at] == 0, "caught")
+	check(last.distance_to(body.place()) < 40.0, "where the hand was: %s" % last)
+	check(most < 20.0, "in no jump: %.1f" % most)

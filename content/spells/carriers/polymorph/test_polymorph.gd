@@ -20,18 +20,39 @@ func test_the_card_is_a_valid_carrier() -> void:
 	check_equal(card.kind(), &"carrier", "a carrier card")
 	check(card.speed > 0.0 and card.lifetime > 0.0, "it flies")
 	check(card.range_problems().is_empty(), "inside every range: %s" % [card.range_problems()])
-	check(card.description.contains("5 seconds"), "it says how long")
+	check(card.description.contains("3 seconds"), "it says how long")
 
 
-func test_its_sheep_is_never_longer_than_said_and_guarded_after() -> void:
-	var sheep: PolymorphKind = _card().turns_into
-	check(sheep != null, "it turns into something")
-	if sheep == null:
-		return
-	check_equal(sheep.seconds, 5.0, "five seconds, the owner's word")
-	check(sheep.elite_seconds > 0.0 and sheep.elite_seconds < sheep.seconds, "an elite for less long")
-	check(sheep.guard_seconds >= 3.0, "and nobody is turned again at once")
-	check(sheep.warns > 0.0 and sheep.warns < sheep.elite_seconds, "it warns before its end")
+## Three, four and five seconds by its level (the owner, 2026-12-27), whoever is hit.
+func test_its_level_is_how_long() -> void:
+	var card: CarrierCard = _card()
+	check(card.turns_into != null, "it turns into something")
+	for level in 3:
+		check_equal(CardLevels.number_at(card, &"turned_seconds", level + 1), 3.0 + level, "level %d" % (level + 1))
+	check(card.turns_into.warns < 3.0, "it warns before its end")
+
+
+## Only its cost and its wait keep it fair (the owner, 2026-12-27: no cooldown on the body): at no level can one
+## staff of a wizard's, with any one card before it, keep one foe a sheep without end.
+func test_no_staff_holds_a_foe_a_sheep_without_end() -> void:
+	var spells: Node = root.get_node("Spells")
+	var staff: StaffBase = (load("res://content/wizard/staffs/curl/curl.tres") as StaffBase).duplicate()
+	staff.slots = 2
+	var tried: int = 0
+	for id: StringName in Inventory.dev_cards(root.get_node("Registry")).keys():
+		for level in [1, 2, 3]:
+			var row: Array[StringName] = [id, &"polymorph"]
+			var compiled := spells.call(&"compile_staff", row, staff, 1.0, -1, PackedInt32Array([level, level])) as CompiledStaff
+			if not compiled.wasted.is_empty() or compiled.casts.size() != 1:
+				continue
+			var cast: CompiledCast = compiled.casts[0]
+			var spell: CompiledSpell = cast.group.spells[0]
+			if spell.hit == null or spell.hit.turns_into == null:
+				continue
+			tried += 1
+			var wait: float = maxf(cast.mana / staff.mana_regen, cast.wind_down + staff.cooldown + spell.wind_up)
+			check(spell.hit.turned_seconds < wait, "%s at level %d: %.1f s a sheep, a cast each %.1f s" % [id, level, spell.hit.turned_seconds, wait])
+	check(tried > 60, "many builds tried: %d" % tried)
 
 
 func test_the_combos_exist() -> void:

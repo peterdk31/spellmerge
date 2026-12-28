@@ -912,6 +912,7 @@ func _build(carrier_card: CarrierCard, on: Carrier, elements: Array[ElementBase]
 	spell.hit.later_status_strengths = later_strengths
 	spell.hit.card = carrier_card.id
 	spell.hit.turns_into = carrier_card.turns_into
+	spell.hit.turned_seconds = carrier_card.turned_seconds
 	# A swing's sweep, a slam's shockwave (`burst`), a beam's ray.
 	if carrier.hit_kind() != &"":
 		spell.hit.kind = carrier.hit_kind()

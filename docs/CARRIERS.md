@@ -118,7 +118,7 @@ relic or carrier is checked the day it lands; a graft's tags (`CardGraft.on_trai
 carriers' are here.
 
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
-beam's `ray_length`), or at all when it is a resource (a polymorph's `turns_into`); the spell validator checks them.
+beam's `ray_length`), or at all when it is a resource (a polymorph's `turns_into`; its `turned_seconds` is how long); the spell validator checks them.
 
 ## Chain: the thing that hit flies on
 

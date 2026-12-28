@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bdwn1x3souaj3"
-path="res://.godot/imported/scarf@2x.png-4ff8634ab69d311c6527411cc65f3ec7.ctex"
+uid="uid://gmsrnotk6vde"
+path="res://.godot/imported/bow@2x.png-efa4f451c7b2e876f18d6d3831ec0560.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/vfx/sheep/scarf@2x.png"
-dest_files=["res://.godot/imported/scarf@2x.png-4ff8634ab69d311c6527411cc65f3ec7.ctex"]
+source_file="res://art/vfx/sheep/bow@2x.png"
+dest_files=["res://.godot/imported/bow@2x.png-efa4f451c7b2e876f18d6d3831ec0560.ctex"]
 
 [params]
 

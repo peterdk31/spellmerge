@@ -20,11 +20,11 @@ class SheepArtTest(unittest.TestCase):
         for name, (path, picture) in self.drawn.items():
             self.assertEqual(path.read_bytes(), picture.png(), f"run tools/sheep_art.py and commit {name}")
 
-    def test_palette_colours_but_for_the_scarf_the_game_tints(self) -> None:
+    def test_palette_colours_but_for_what_the_game_tints(self) -> None:
         palette = set(pixel_grid.palette())
         for name, (_path, picture) in self.drawn.items():
             colours = {c for row in picture.pixels for c in row} - {None}
-            if name == "scarf@2x.png":
+            if name in ("bow@2x.png", "hooves@2x.png"):
                 greys = set(sheep_art.sr.PALETTE["Undyed"])
                 self.assertTrue(colours - palette <= greys, colours - palette - greys)
             else:
@@ -32,7 +32,7 @@ class SheepArtTest(unittest.TestCase):
 
     def test_every_frame_is_drawn_and_none_is_cut_by_its_frame(self) -> None:
         frames = {"body@2x.png": (sheep_art.FRAME, sheep_art.FRAME), "head@2x.png": sheep_art.HEAD,
-                  "scarf@2x.png": sheep_art.SCARF, "tufts@2x.png": (sheep_art.TUFT, sheep_art.TUFT)}
+                  "bow@2x.png": sheep_art.BOW, "hooves@2x.png": (sheep_art.FRAME, sheep_art.FRAME), "tufts@2x.png": (sheep_art.TUFT, sheep_art.TUFT)}
         for name, (wide, tall) in frames.items():
             rows = self.drawn[name][1].pixels
             wide, tall = wide * 2, tall * 2

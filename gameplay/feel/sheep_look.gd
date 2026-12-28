@@ -1,8 +1,8 @@
 extends Node2D
-## One body drawn as a sheep (`BodyView.sheep_left`; docs/STYLE.md; the art: tools/sheep_art.py): a cloud of wool on
-## four legs, a head and a scarf in the body's own colour. It is still that body: what stands out of the wool on its
-## back is the body itself, sunk into it and cut at the wool (`sheep_cut.gdshader`), and its own face (`Face`) sits on
-## the sheep's head.
+## One body drawn as a sheep (`BodyView.sheep_left`; docs/STYLE.md; the art: tools/sheep_art.py): the Loaf, long
+## and low, with hooves and a bow in the body's own colour. It is still that body: its tail is the body itself, turned
+## back and cut at the rump (`sheep_cut.gdshader`), and its own face (`Face`) sits on the sheep's head. The tail wags,
+## and droops while it is afraid; one with a wide head (a fire bowl) sits upright on the rump.
 ##
 ## Drawn from the body's state, so one first seen half way through is drawn as it stands. It turns in by TURNS seconds
 ## of its age (the wool swells round the body as the body sinks into it) and back in BACK seconds after its time
@@ -17,7 +17,8 @@ const ProjectileManagerScript := preload("res://core/projectiles/projectile_mana
 const CUT: Shader = preload("res://gameplay/feel/sheep_cut.gdshader")
 const BODY: Texture2D = preload("res://art/vfx/sheep/body@2x.png")
 const HEAD: Texture2D = preload("res://art/vfx/sheep/head@2x.png")
-const SCARF: Texture2D = preload("res://art/vfx/sheep/scarf@2x.png")
+const HOOVES: Texture2D = preload("res://art/vfx/sheep/hooves@2x.png")
+const BOW: Texture2D = preload("res://art/vfx/sheep/bow@2x.png")
 const EYES: Texture2D = preload("res://art/faces/eyes@2x.svg")
 
 const VIEW_ONLY: bool = true
@@ -35,19 +36,34 @@ const BODY_FRAME: float = 44.0
 const STILL: int = 0
 const CHEWS: int = 1
 const EARS_BACK: int = 3
-## Where its head and its scarf are, forward and up (px), and how much higher the head is the more it faces away.
-const HEAD_AT: Vector2 = Vector2(9.0, 14.5)
-const HEAD_UP: float = 3.0
-const SCARF_AT: Vector2 = Vector2(7.0, 14.0)
+## Where its head is, forward and up (px), how much higher the more it faces away, and the bow on it.
+const HEAD_AT: Vector2 = Vector2(10.0, 12.5)
+const HEAD_UP: float = 4.0
+const BOW_AT: Vector2 = Vector2(2.4, -6.3)
 ## The middle of its wool over its feet: it swells from there.
-const MIDDLE: float = 13.0
-## How high the body reaches out of it, and what of a tall body's more; how far back on it the body stands; and where the
-## wool cuts it.
-const OUT: float = 35.0
-const OUT_MORE: float = 0.35
-const OUT_MOST: float = 16.0
-const BACKWARD: float = 3.0
-const CUT_AT: float = 15.0
+const MIDDLE: float = 9.0
+## Its tail: how much of the top of the body it is (px), at most this share of it, and what of a tall body's more; and
+## where its root is on the rump, backward and up.
+const TAIL: float = 20.0
+const TAIL_SHARE: float = 0.62
+const TAIL_MORE: float = 0.35
+const TAIL_MOST: float = 12.0
+const RUMP: Vector2 = Vector2(9.0, 10.0)
+## How far it leans back, seen from the side, from behind and from the front (radians); how it wags, and how much
+## farther it hangs while it is afraid.
+const LEANS: float = 0.85
+const LEANS_BEHIND: float = 0.75
+const LEANS_FRONT: float = 0.22
+const WAGS: float = 0.13
+const WAG_RATE: float = 1.6
+const DROOPS: float = 0.75
+## A body from LIGHT to HEAVY wide (px) leans less and less, down to this share, and is drawn smaller.
+const LIGHT: float = 14.0
+const HEAVY: float = 20.0
+const HEAVY_LEANS: float = 0.15
+const HEAVY_SIZE: float = 0.85
+## One wider than this stands out on both sides of the wool, and stays behind it seen from behind (px).
+const BROAD: float = 30.0
 ## How tall a player's staff stands: none told it (`BodyView.drawn_tall`).
 const STAFF_TALL: float = 36.0
 ## The widest eyes its head has room for (px).
@@ -75,12 +91,13 @@ var face: Face = null
 var back_for: float = -1.0
 ## A hurt began a hop in the step just taken.
 var startled: bool = false
-## The scarf's colour.
+## The hooves' and the bow's colour.
 var colour: Color = Color.WHITE
 var _elite: EliteLook = null
 var _paint := ShaderMaterial.new()
 var _wool := Sprite2D.new()
-var _scarf := Sprite2D.new()
+var _hooves := Sprite2D.new()
+var _bow := Sprite2D.new()
 var _head := Sprite2D.new()
 ## Eyes for a body with no face of its own (null: it has one).
 var _eyes: Sprite2D = null
@@ -88,6 +105,12 @@ var _eyes: Sprite2D = null
 var _parts: Array[CanvasItem] = []
 var _own: Array[CanvasItem] = []
 var _tall: float = 0.0
+## How heavy its tail is, 0 to 1, by how wide the body is; and how far it hangs, 0 to 1.
+var _heavy: float = 0.0
+## The body's main sprite (null: it has none, or is a staff), and the box all its sprites are drawn in, in that sprite's own frame.
+var _sprite: Sprite2D = null
+var _box := Rect2()
+var _droop: float = 0.0
 var _way: int = 2
 var _at: Vector2 = Vector2.ZERO
 var _phase: float = 0.0
@@ -109,10 +132,11 @@ func _init() -> void:
 	name = &"SheepLook"
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_paint.shader = CUT
-	_sheet(_wool, BODY, WALK + 2, DIRECTIONS)
-	_wool.offset = (Vector2.ONE * BODY_FRAME * 0.5 - BODY_FEET) * float(ArtDetail.of(BODY))
-	_sheet(_scarf, SCARF, 3, 1)
+	for sheet: Array in [[_hooves, HOOVES], [_wool, BODY]]:
+		_sheet(sheet[0], sheet[1], WALK + 2, DIRECTIONS)
+		(sheet[0] as Sprite2D).offset = (Vector2.ONE * BODY_FRAME * 0.5 - BODY_FEET) * float(ArtDetail.of(BODY))
 	_sheet(_head, HEAD, 5, 4)
+	_sheet(_bow, BOW, 3, 1)
 
 
 func _sheet(sprite: Sprite2D, texture: Texture2D, columns: int, rows: int) -> void:
@@ -133,7 +157,8 @@ func wear(of: Actor) -> void:
 	colour = ProjectileManagerScript.ramp_light(body.ramp)
 	if body.data != null:
 		colour = body.data.hit_color.lerp(Color.WHITE, 0.15)
-	_scarf.modulate = colour
+	_hooves.modulate = colour
+	_bow.modulate = colour
 	_way = _way_of(body.seen.aim if body.seen.aim != Vector2.ZERO else Vector2.DOWN)
 	body.add_child(self)
 	for child in body.get_children():
@@ -147,16 +172,50 @@ func wear(of: Actor) -> void:
 		_eyes = Sprite2D.new()
 		_sheet(_eyes, EYES, Face.BLINK_COLUMN + 1, Face.Style.size())
 	_gather(body)
+	if body.data != null:
+		# (A wizard's staff is slender, and stands itself up: `StaffLook`.)
+		_sprite = body.get_node_or_null(^"Sprite") as Sprite2D
+		_measure()
+	_heavy = smoothstep(LIGHT, HEAVY, _box.size.x)
 	if _elite != null:
 		_elite.ring_over(ringed())
 
 
 ## The sprites it is made of.
 func ringed() -> Array[Sprite2D]:
-	return [_wool, _head, _scarf]
+	return [_hooves, _wool, _head, _bow]
 
 
-## What of the body stands in the wool: its sprites and what hangs from them. Not what its looks draw round it (bars, a
+## The box the body's own sprites are drawn in together, as they stand upright (px, at its size).
+func _measure() -> void:
+	var upright: Transform2D = (_sprite if _sprite != null else body).global_transform.affine_inverse()
+	_box = Rect2()
+	for item in _parts:
+		var sprite := item as Sprite2D
+		if sprite != null and sprite.texture != null and sprite.is_visible_in_tree():
+			var box: Rect2 = (upright * sprite.global_transform) * BodyPart.opaque_rect(sprite)
+			_box = box if not _box.has_area() else _box.merge(box)
+
+
+## A body that lies on its side (one that flies) is stood up before it is cut: how far it is turned (radians), and
+## where the middle of its main sprite is, from its feet, and comes to stand.
+func _stand_up(share: float, lift: float) -> void:
+	var tilt: float = 0.0
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	if _sprite != null:
+		var place: Transform2D = body.global_transform.affine_inverse() * _sprite.global_transform
+		tilt = Vector2.UP.angle_to(place.basis_xform(Vector2.UP))
+		from = place.origin
+		to = from.lerp(Vector2(0.0, -_tall - _box.position.y), smoothstep(0.3, 1.0, absf(tilt)))
+	var size: float = maxf(absf(body.seen.size), 0.01)
+	_paint.set_shader_parameter(&"tilt", Vector2(sin(-tilt * share), cos(tilt * share)))
+	_paint.set_shader_parameter(&"middle", from * size)
+	_paint.set_shader_parameter(&"stood", from.lerp(to, share) * size)
+	_paint.set_shader_parameter(&"feet", body.seen.place_seen() + Vector2(0.0, -lift))
+
+
+## What of the body is its tail: its sprites and what hangs from them. Not what its looks draw round it (bars, a
 ## timer, numbers, marks), nor the shadow it draws on the floor.
 func _gather(node: Node) -> void:
 	for child in node.get_children():
@@ -191,6 +250,9 @@ func step(delta: float, lift: float) -> void:
 		swells *= 1.0 + 0.05 * near * sin(_clock * TAU * 6.0)
 	_pose(Vector2(shakes.x, -hop), swells)
 	_sink(_sunk(), Vector2(shakes.x, -hop), lift)
+	if _elite != null:
+		# (Its rings went round the sprites as they stood before this frame.)
+		_elite.follow()
 
 
 ## How far its body is in the wool: 0 as it was, 1 all of it.
@@ -240,6 +302,7 @@ func _feel(delta: float) -> void:
 			startled = true
 	_health = health
 	var grazes: bool = _still_for > 0.6 and _afraid <= 0.0 and fposmod(_clock, GRAZE_EVERY) < GRAZES and back_for < 0.0
+	_droop = move_toward(_droop, 1.0 if _afraid > 0.0 else 0.0, delta * 5.0)
 	_down = move_toward(_down, 1.0 if grazes else 0.0, delta * 4.0)
 	_swing = sin(_clock * TAU * 0.9) if _speed < 6.0 else sin(_phase * TAU) * 1.6
 
@@ -264,6 +327,11 @@ func _pose(by: Vector2, swells: float) -> void:
 	_wool.frame_coords = Vector2i(HOPS if _hop_left > 0.0 else (int(_phase * WALK) if _speed > 6.0 else STANDS), _way)
 	ArtDetail.fit(_wool, size)
 	_wool.position = middle + (Vector2.ZERO - middle) * size + by
+	_hooves.frame_coords = _wool.frame_coords
+	_hooves.scale = _wool.scale
+	_hooves.position = _wool.position
+	# Seen from behind, its tail is before the wool.
+	show_behind_parent = away > 0.3 and _box.size.x < BROAD
 	var nods: float = 0.6 * sin(_phase * TAU * 2.0) if _speed > 6.0 else 0.0
 	var head_at := Vector2(look * HEAD_AT.x, sin(yaw) * HEAD_AT.x * 0.5 - HEAD_AT.y - away * HEAD_UP + _down * GRAZE_DOWN + nods)
 	_place(_head, head_at, size, by)
@@ -274,9 +342,8 @@ func _pose(by: Vector2, swells: float) -> void:
 	elif _still_for > 0.6 and fposmod(_clock, GRAZE_EVERY) > 0.5 and fposmod(_clock, GRAZE_EVERY) < 3.0:
 		state = CHEWS + int(_clock * CHEW_RATE) % 2
 	_head.frame_coords = Vector2i(column, state)
-	_scarf.visible = away < 0.3
-	_scarf.frame = clampi(roundi(_swing) + 1, 0, 2)
-	_place(_scarf, Vector2(look * SCARF_AT.x, sin(yaw) * SCARF_AT.x * 0.5 - SCARF_AT.y + 5.8), size, by)
+	_bow.frame = clampi(roundi(_swing) + 1, 0, 2)
+	_place(_bow, head_at + BOW_AT - Vector2(look * 0.8, 0.0), size, by)
 	_put_eyes(_head.position, size.x)
 
 
@@ -306,16 +373,27 @@ func _put_eyes(at: Vector2, size: float) -> void:
 	face.position = (at - middle * small) * there
 
 
-## The body `share` of the way into the wool.
+## The body `share` of the way to being the sheep's tail.
 func _sink(share: float, by: Vector2, lift: float) -> void:
 	var size: float = maxf(absf(body.seen.size), 0.01)
 	var yaw: float = float(_way) * TAU / DIRECTIONS
-	var out: float = OUT + minf(maxf(_tall - STAFF_TALL, 0.0) * OUT_MORE, OUT_MOST)
-	var to := Vector2(cos(yaw), sin(yaw) * 0.5) * -BACKWARD + Vector2(0.0, maxf(_tall - out, 0.0)) + by
-	_paint.set_shader_parameter(&"feet", body.seen.place_seen() + Vector2(0.0, (by.y * size - lift)))
-	_paint.set_shader_parameter(&"moved", to * share * size)
-	_paint.set_shader_parameter(&"cut", lerpf(-24.0, CUT_AT, share) * size)
-	_paint.set_shader_parameter(&"wide", 9.0 * size)
+	var side: float = cos(yaw)
+	var near: float = sin(yaw)
+	var long: float = minf(TAIL + clampf((_tall - STAFF_TALL) * TAIL_MORE, 0.0, TAIL_MOST), _tall * TAIL_SHARE)
+	var pivot: float = _tall - long
+	var leans: float = -side * LEANS + (maxf(-near, 0.0) * LEANS_BEHIND + maxf(near, 0.0) * LEANS_FRONT) * (1.0 - absf(side))
+	leans += signf(leans) * _droop * DROOPS
+	# (Seen from behind every tail hangs to the side, clear of the face.)
+	leans *= lerpf(1.0, HEAVY_LEANS, _heavy * (1.0 - (maxf(-near, 0.0) if _box.size.x < BROAD else 0.0)))
+	leans += WAGS * lerpf(1.0, 0.4, _heavy) * (1.0 - _droop) * sin(_clock * TAU * WAG_RATE)
+	leans *= share
+	var rump := Vector2(-side * RUMP.x, -near * RUMP.x * 0.5 - RUMP.y) + by
+	_stand_up(share, lift)
+	_paint.set_shader_parameter(&"pivot", pivot * size)
+	_paint.set_shader_parameter(&"turned", Vector2(sin(leans), cos(leans)))
+	_paint.set_shader_parameter(&"size", lerpf(1.0, lerpf(1.0, HEAVY_SIZE, _heavy), share))
+	_paint.set_shader_parameter(&"root", Vector2(0.0, -pivot).lerp(rump, share) * size)
+	_paint.set_shader_parameter(&"cut", lerpf(-24.0, pivot, share) * size)
 	var paint: RID = _paint.get_rid()
 	# Each frame: a hit's flash that ends puts the sprite's own material back.
 	for item in _parts:

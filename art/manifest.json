@@ -70,7 +70,7 @@
       "license": "CC-BY-SA-4.0",
       "tier": "good",
       "tool": "tools/sheep_art.py (shape and light rules), written by Claude",
-      "prompt": "The wool of a staff turned into a sheep (the Polymorph card): a round cloud of cream wool in soft curls on four short dark legs, in eight directions, eight frames of a waddling walk, standing and hopping. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
+      "prompt": "The wool of a staff turned into a sheep (the Polymorph card): long and low like a loaf, cream wool in soft curls, in eight directions, eight frames of a waddling walk, standing and hopping. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
     },
     {
       "path": "art/vfx/sheep/head@2x.png",
@@ -79,16 +79,25 @@
       "license": "CC-BY-SA-4.0",
       "tier": "good",
       "tool": "tools/sheep_art.py (shape and light rules), written by Claude",
-      "prompt": "The dark head of a staff turned into a sheep, ears out to the sides and a cap of wool, with no eyes (the staff keeps its own), in five turns of the head and four states: still, chewing left and right, and ears back. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
+      "prompt": "The dark head of a staff turned into a sheep, ears hanging at the sides and a cap of wool, with no eyes (the staff keeps its own), in five turns of the head and four states: still, chewing left and right, and ears back. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
     },
     {
-      "path": "art/vfx/sheep/scarf@2x.png",
+      "path": "art/vfx/sheep/bow@2x.png",
       "origin": "ai",
       "author": "Claude",
       "license": "CC-BY-SA-4.0",
       "tier": "good",
       "tool": "tools/sheep_art.py (shape and light rules), written by Claude",
-      "prompt": "The scarf of a staff turned into a sheep, in greys the game tints with its body's colour. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
+      "prompt": "The bow on the forelock of a staff turned into a sheep, in greys the game tints with its own colour, in three swings. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
+    },
+    {
+      "path": "art/vfx/sheep/hooves@2x.png",
+      "origin": "ai",
+      "author": "Claude",
+      "license": "CC-BY-SA-4.0",
+      "tier": "good",
+      "tool": "tools/sheep_art.py (shape and light rules), written by Claude",
+      "prompt": "The four short legs and hooves of a staff turned into a sheep, in greys the game tints with its own colour, in eight directions, eight frames of a waddling walk, standing and hopping. 2x detail, lit from the top-left; an own design; palette colours from docs/STYLE.md."
     },
     {
       "path": "art/vfx/sheep/tufts@2x.png",

@@ -108,6 +108,11 @@ func step(delta: float) -> void:
 			_stage += 1
 		if _stage == 0:
 			_stage = 1
+	follow()
+
+
+## Its rings where their sprites are now.
+func follow() -> void:
 	var to_body: Transform2D = global_transform.affine_inverse()
 	for ring in _worn:
 		_follow(ring, to_body)

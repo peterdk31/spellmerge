@@ -667,7 +667,7 @@ func leave_room() -> void:
 ## with its staffs as they are: its casts winding up fizzle, its waiting launches and its payloads
 ## go, its held carriers are switched off, every carrier's rows end and its shots leave the air
 ## (`ProjectileManager.remove_by_actor`). Its moves pay nothing off where they end. What another turned to its own (a deflect) is that one's.
-func clear_air(actor: int) -> void:
+func clear_air(actor: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> void:
 	if actor < 0 or actor >= Runtime.ACTORS:
 		return
 	interrupt_winds(actor)
@@ -677,7 +677,7 @@ func clear_air(actor: int) -> void:
 	for carrier: Carrier in rt._carriers.values():
 		carrier.clear_actor(actor)
 	if rt.projectiles != null:
-		rt.projectiles.remove_by_actor(actor)
+		rt.projectiles.remove_by_actor(actor, shatter, from)
 	rt._moves.clear_actor(actor)
 	rt._job_lasting._lc_leave_actor(actor)
 

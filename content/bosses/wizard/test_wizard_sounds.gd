@@ -62,6 +62,9 @@ func test_the_hour_strikes_at_each_great_pattern() -> void:
 	for phase in WIZARD.phases:
 		if phase.look != null and phase.look.cue != &"":
 			check(phase.clears_air, "his shots fall silent under it")
+			check(phase.look.shatter != null, "and are seen to break")
+			if phase.look.shatter != null:
+				_check_own(phase.look.shatter.sound, phase.look.cue)
 			struck.append(phase.look.cue)
 			var cue: CueBase = _cue(phase.look.cue)
 			check(cue != null, "%s is there" % phase.look.cue)

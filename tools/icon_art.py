@@ -435,13 +435,13 @@ def swap() -> list[Part]:
 def polymorph() -> list[Part]:
     """A sheep's face, straight on: a cap of curls, ears out to the sides, wide eyes, a curl of magic on its brow."""
     parts: list[Part] = [
-        poly([(4.6, 7.4), (0.4, 7.6), (0.8, 10.2), (4.8, 9.6)], bevel=0.7, material="Night"),
-        poly([(11.4, 7.4), (15.6, 7.6), (15.2, 10.2), (11.2, 9.6)], bevel=0.7, material="Night"),
+        poly([(4.6, 7.4), (0.8, 7.6), (1.2, 10.2), (4.8, 9.6)], bevel=0.7, material="Night"),
+        poly([(11.4, 7.4), (15.2, 7.6), (14.8, 10.2), (11.2, 9.6)], bevel=0.7, material="Night"),
     ]
-    for x, y, r in ((3.6, 5.4, 2.3), (12.4, 5.4, 2.3), (5.6, 3.2, 2.4), (10.4, 3.2, 2.4), (8.0, 2.8, 2.4)):
+    for x, y, r in ((3.6, 5.4, 2.3), (12.4, 5.4, 2.3), (5.6, 3.5, 2.3), (10.4, 3.5, 2.3), (8.0, 3.2, 2.3)):
         parts.append(ball((x, y), r, r, material="Bone"))
     parts += [
-        poly([(4.4, 6.0), (11.6, 6.0), (11.8, 10.0), (10.0, 14.4), (8.0, 15.2), (6.0, 14.4), (4.2, 10.0)], bevel=1.1, material="Night"),
+        poly([(4.4, 6.0), (11.6, 6.0), (11.8, 10.0), (10.0, 14.4), (8.0, 15.0), (6.0, 14.4), (4.2, 10.0)], bevel=1.1, material="Night"),
         ball((8.0, 5.2), 2.3, 2.0, material="Bone"),
         ball((6.2, 9.0), 1.3, 1.5, material="Bone", colour=sr.PALETTE["Bone"][2], seam=False),
         ball((9.8, 9.0), 1.3, 1.5, material="Bone", colour=sr.PALETTE["Bone"][2], seam=False),

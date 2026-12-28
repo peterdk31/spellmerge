@@ -187,6 +187,10 @@ Every wind-up's gathering on the staff tip (the owner, 2026-12-07: "Can we make 
 
 `bell_looks.gd` (`BellLooks`) draws a Bell card's bells from one typed read a frame (`BellView`, `SpellsView.bells`): its shadow and closing ring as it falls and the whole bell under the bodies, and over them the bell see-through (`VEIL`), so who is in it is seen. It rocks from a blow, its runes flare in its element's colour, its cracks show as it wears, its crisp rings run as far as they hurt, and it lifts off as it ends; each stage begins where the last one ended (`test_bell_looks.gd`). Its art is `art/vfx/bell/`, drawn by `tools/bell_art.py`.
 
+### Sheep
+
+`sheep_looks.gd` gives every body near a view that is a sheep (`Polymorph`) a `sheep_look.gd` of its own, a child under the body's face, from the body's state alone, so one met half-way is a sheep at once. The body stays itself: its sprites are drawn through `sheep_cut.gdshader`, which sinks them into the wool and cuts off what is in it, and its own face sits on the sheep's head; its scarf has the body's colour, an elite's ring goes round the wool. It puffs into the wool, walks, grazes, chews, hops and bleats when hurt, trembles before its end, and the wool flies off. As it ends everything of the body's is given back (`let_go`). Stepped before `LeapLook`, which lifts the whole. Its art is `art/vfx/sheep/`, drawn by `tools/sheep_art.py`.
+
 ### The light grid on the GPU
 
 On a real GPU with compute (`GpuCompute.available`) the grid is worked out by `light_grid.glsl` (`light_grid_gpu.gd`, `LightGridGpu`); nothing is read back or made a frame. The CPU grid stays the reference and the fallback (web, OpenGL, headless, `Feel.set_gpu_effects(false)`). Its atlas is laid at the views' size: larger at once, smaller once they needed at most half of it for `SHRINK_AFTER` frames, since the CPU clears, bakes and uploads all of it every frame.

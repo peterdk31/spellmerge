@@ -30,11 +30,17 @@ func _initialize() -> void:
 		printerr("TEST FAILED: the render loop or the hit particles stayed off after a variant")
 		quit(1)
 		return
-	# A web build skips the desktop scenario (its budget is the desktop export's); others keep all.
+	# A web build skips the desktop scenario (its budget is the desktop export's), and the one without hit particles
+	# unless it is named; others keep all.
 	var all: Array[int] = [0, 2, 3, 1]
 	var web: Array[int] = RunnerScript.scenarios_for(all, true)
-	if web != ([0, 2, 3] as Array[int]) or RunnerScript.scenarios_for(all, false) != all:
-		printerr("TEST FAILED: the web run should skip only the desktop scenario, got %s" % [web])
+	if web != ([0, 2] as Array[int]) or RunnerScript.scenarios_for(all, false) != all:
+		printerr("TEST FAILED: the web run should be the web scenario and the one with the render loop off, got %s" % [web])
+		quit(1)
+		return
+	var asked: Array[int] = RunnerScript.scenarios_named(all, PackedStringArray(["web-hit-particles-off", "desktop"]))
+	if asked != ([3, 1] as Array[int]) or RunnerScript.scenarios_for(asked, true, RunnerScript.SCENARIOS, true) != ([3] as Array[int]):
+		printerr("TEST FAILED: a web run should play the scenario without hit particles when it is named, got %s" % [asked])
 		quit(1)
 		return
 	# The costliest staffs the warning names (staffs D3): hits a tick (over the window's ticks) plus

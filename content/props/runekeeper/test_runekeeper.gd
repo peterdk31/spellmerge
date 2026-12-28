@@ -158,7 +158,7 @@ func test_it_is_sound() -> void:
 	check_equal(KEEPER.look_problems(), PackedStringArray(), "its looks")
 	check_equal(KEEPER.role, PropBase.ROLE_GUIDE, "the guide (so never in the hub's prop yard)")
 	check_equal(KEEPER.stats.power, 0.0, "its rings hurt nobody")
-	check_equal(KEEPER.stats.resist_chill, 1.0, "frost never slows its pulses' timers")
+	check_equal(KEEPER.stats.resist_frost, 1.0, "frost never slows its pulses' timers")
 
 
 func test_it_stands_in_the_way_keeps_time_and_nothing_hurts_it() -> void:

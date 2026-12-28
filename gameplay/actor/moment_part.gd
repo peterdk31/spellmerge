@@ -39,6 +39,8 @@ enum AtCast { NOTHING, COMES, GOES }
 @export var cast_for: float = 0.6
 @export var cast_out: float = 0.4
 @export var cast_turn: float = 0.0
+## What GOES grows back out of nothing over `cast_out`, instead of fading in at its size (wool, thrown).
+@export var grows_back: bool = false
 @export var lent: StringName = &""
 @export var lent_art: Dictionary[StringName, Texture2D] = {}
 @export var sheds: Dictionary[StringName, StringName] = {}
@@ -132,8 +134,9 @@ func move_by(motion: StaffMotion) -> void:
 		if at_cast == AtCast.COMES:
 			alpha *= cast
 		elif at_cast == AtCast.GOES:
-			alpha *= 1.0 - cast
-			size *= lerpf(1.0, BACK_FROM, cast) if motion.time - _cast_at > cast_in else 1.0 + SWELLS * cast
+			var comes_back: bool = motion.time - _cast_at > cast_in
+			alpha *= 1.0 if comes_back and grows_back and cast < 1.0 else 1.0 - cast
+			size *= lerpf(1.0, 0.0 if grows_back else BACK_FROM, cast) if comes_back else 1.0 + SWELLS * cast
 		if cast_turn != 0.0 and _springs != null:
 			_springs.rows[_at + StaffSprings.Part.EXTRA] = cast_turn * cast
 	if lent != &"":

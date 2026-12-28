@@ -59,6 +59,10 @@ const ALL_ROOMS: int = -1
 const NUMBER_HIT: StringName = &"hit"
 const NUMBER_HEAL: StringName = &"heal"
 const NUMBER_SPARED: StringName = &"spared"
+## A hit that did more, or less, for the body being weak to its element or resisting it
+## (docs/milestones/resistances.md).
+const NUMBER_WEAK: StringName = &"weak"
+const NUMBER_RESISTED: StringName = &"resisted"
 
 # --- Player intent from the HUD (sender: hud) -------------------------------
 
@@ -681,6 +685,15 @@ signal boss_health_waits(actor: int, waits: bool)
 ## (its `died`, beside combat's `enemy_died`) or its body left the tree (the room or the run ended).
 ## Once for each `boss_shown`. View only; heard by the HUD.
 signal boss_hidden(actor: int)
+## Sender: actor (`BossPresence`). What the shown body `actor` (a boss's, or one with a bar only) resists of each
+## element, by `ActorStats.ELEMENTS`' place (below 0 a weak spot, 0 neither), after each `boss_shown` and `bar_shown`;
+## `foe` its enemy's id, which the save remembers the signs found by. View only; heard by the HUD, which shows only
+## those found out (docs/milestones/resistances.md).
+signal boss_elements_told(actor: int, foe: StringName, resists: PackedFloat32Array)
+## Sender: actor (`BossPresence`). A hit of `element` did more or less to the shown body `actor` (the enemy `foe`) for
+## what it resists or is weak to, whoever's it was: once an element each time the body is shown, never for an element it
+## neither resists nor is weak to. View only; heard by the HUD (the sign on its bar, and the save that remembers it).
+signal boss_element_struck(actor: int, foe: StringName, element: StringName)
 ## Sender: actor (`BossPresence`). An enemy that is no boss but shows a bar (`EnemyBase.shows_bar`: a
 ## burst's pieces) entered play: its id, its name for people and its marks, as `boss_shown`, with no
 ## banner and no entrance cue. Its health follows on `boss_health_changed` and it goes with
@@ -750,7 +763,7 @@ signal possess_ended(caster: int, actor: int)
 signal hit_landed(caster: int, target: Node, amount: float, position: Vector2, kind: StringName, shot: int, card: StringName)
 ## Sender: combat. A heal hit of the actor `caster` gave `target` (any actor, friend or foe) `amount` health at `position`. Heard by player and feel.
 signal heal_dealt(caster: int, target: Node, amount: float, position: Vector2)
-## Sender: actor (its `DamageNumbers` look, props W5). A hit on the actor `actor` shows its number: `amount` rising `rise` pixels from `position` (world pixels, above its hurt shape) for `seconds`, at `size` times the plain text. `kind` is `NUMBER_HIT` (in the colour of the element `element`, white for `&""`), `NUMBER_HEAL`, or `NUMBER_SPARED` (a hit that took nothing: an invincible actor, the hub). View only; heard by feel, which draws every actor's numbers in one place.
+## Sender: actor (its `DamageNumbers` look, props W5). A hit on the actor `actor` shows its number: `amount` rising `rise` pixels from `position` (world pixels, above its hurt shape) for `seconds`, at `size` times the plain text. `kind` is `NUMBER_HIT` (in the colour of the element `element`, white for `&""`), `NUMBER_HEAL`, `NUMBER_SPARED` (a hit that took nothing: an invincible actor, the hub), or `NUMBER_WEAK` and `NUMBER_RESISTED` (it did more or less for what the actor is weak to or resists; `element` is that element). View only; heard by feel, which draws every actor's numbers in one place.
 signal damage_number_shown(actor: int, position: Vector2, amount: float, element: StringName, kind: StringName, rise: float, seconds: float, size: float)
 
 # --- Players ----------------------------------------------------------------
@@ -1522,6 +1535,10 @@ signal rune_shrine_changed(room: int, at: Vector2, waiting: int, shown: bool)
 ## (it sealed and woke its foes; once a room), with the seats whose wizards stood or lay down in it
 ## then (`seats`, rising). Heard by rewards, which keeps the room's card budget from it, frozen then.
 signal room_fight_begun(room: int, seats: PackedInt32Array)
+## Sender: flow, just before `room_fight_begun`. Room `room` has `foes` foes in place of those it was filled with
+## (`run_room_filled`): one that belongs to no place came, for some of them or on top (`WanderRule`). Heard by rewards (a foe's
+## share of the room's cards).
+signal room_foes_changed(room: int, foes: int)
 ## Sender: rewards (docs/milestones/run-loop.md, RL3a, "Drops"). A dying foe of the fight room
 ## `room` (its home room) drops `stack` (a card, one copy) where it fell, `place` (world pixels):
 ## the Items area lays it as it lays a dropped item, the first free way a step away, shared, first

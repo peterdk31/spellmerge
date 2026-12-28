@@ -53,7 +53,8 @@ func test_a_frozen_imp_holds_its_attack_and_then_goes_on() -> void:
 	while Fixture.ai(imp).is_telegraphing() and steps < 60:
 		fx.run(imp, 1)
 		steps += 1
-	var frozen_steps: int = int(CombatScript.FREEZE_TIME / Fixture.STEP) - 8
+	# (An imp of embers is weak to frost, and stays frozen that share longer.)
+	var frozen_steps: int = int(CombatScript.FREEZE_TIME * (1.0 - imp.data.stats.resist_frost) / Fixture.STEP) - 8
 	var windup_steps: int = ceili(Fixture.ai(imp).windup_time * (1.0 - before) / Fixture.STEP)
 	check(absi(steps - (frozen_steps + windup_steps)) <= 2, "it waited out the freeze, then the rest of the windup")
 	check(not Fixture.ai(imp).is_telegraphing(), "after the thaw the windup ended")

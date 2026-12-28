@@ -6,6 +6,12 @@
 [ext_resource type="Script" path="res://core/base/staff_cards.gd" id="4_entry"]
 [ext_resource type="Resource" path="res://content/enemies/profiles/shooter.tres" id="5_profile"]
 
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats_script"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats_script")
+resist_fire = -0.25
+
 [sub_resource type="Resource" id="Resource_staff"]
 script = ExtResource("3_staff")
 id = &"moth_rod"
@@ -31,6 +37,7 @@ max_health = 9.0
 move_speed = 45.0
 contact_damage = 0
 relics = Array[StringName]([&"trailing_hem"])
+stats = SubResource("stats")
 scene = ExtResource("2_scene")
 hit_color = Color(0.878, 0.541, 0.847, 1)
 staffs = Array[ExtResource("4_entry")]([SubResource("Resource_entry")])

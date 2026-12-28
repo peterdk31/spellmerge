@@ -30,6 +30,7 @@ cards = Array[StringName]([&"deflect", &"pulse"])
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("6_stats")
 mass = 3.0
+resist_fire = -0.5
 
 [resource]
 script = ExtResource("1_base")
@@ -38,8 +39,6 @@ display_name = "Topiary"
 max_health = 30.0
 move_speed = 26.0
 contact_damage = 0
-weak_to = &"fire"
-weak_takes = 2.0
 scene = ExtResource("2_scene")
 elite_scene = ExtResource("7_elite")
 stats = SubResource("stats")

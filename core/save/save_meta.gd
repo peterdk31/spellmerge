@@ -50,7 +50,10 @@ const PACTS_ON: StringName = &"pacts_on"
 const PERKS_ON: StringName = &"perks_on"
 ## The staffs behind a deed that lay in a chest once: the same name as `RunMeta.FINDS`.
 const FINDS: StringName = &"finds"
-const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON, PERKS_ON, FINDS]
+## The signs found out on the bosses' bars (docs/milestones/resistances.md): what each resists or is weak
+## to that a hit showed, an id a boss's element (`boss_sign`). Only the bar reads it.
+const BOSS_SIGNS: StringName = &"boss_signs"
+const SETS: Array[StringName] = [DEEDS, BLUEPRINTS, FOLK, ISLETS, CODEX_SEEN, MILESTONES, PACTS_ON, PERKS_ON, FINDS, BOSS_SIGNS]
 
 ## The Runedust of a fully unlocked save (`everything`): enough to test anything bought later.
 const UNLOCKED_RUNEDUST: int = 999
@@ -126,6 +129,11 @@ static func everything(registry: Object) -> SaveMeta:
 				elif not meta.has(kind, id):
 					(meta._sets[kind] as Array).append(id)
 	return meta
+
+
+## The id in `BOSS_SIGNS` of the enemy `foe`'s sign of `element`.
+static func boss_sign(foe: StringName, element: StringName) -> StringName:
+	return StringName("%s/%s" % [foe, element])
 
 
 ## Write this meta into `config` as changes (`add_runedust`, `raise_rank`, `add_id`): its Runedust

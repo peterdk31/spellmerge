@@ -85,7 +85,7 @@ func test_the_data_gives_the_stats() -> void:
 	data.id = &"test_heavy"
 	data.max_health = 10.0
 	data.stats = _stats(2.0, 3.0)
-	data.stats.resist_chill = 0.5
+	data.stats.resist_frost = 0.5
 	var body := Actor.new()
 	body.data = data
 	body.add_child(Health.new())

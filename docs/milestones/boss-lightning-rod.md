@@ -197,7 +197,7 @@ As built, 2026-12-28. The owner wanted one more boss to have the wizard's trick,
 
 One fight differs a lot from the next, so with four who walk into everything 24 were played: the last phase's 89 and 99 are each good to about 9 and 6. (Eight had hidden that the feather first made it 123: its sparks then hurt twice as much, and the Rod struck again at once after planting.) The feather comes once or twice in phase 2 and mostly once in the last. **Never shut in:** from every place of the roof there is a walk at a wizard's pace through all its sparks and the fences that still burn, without a hit (`test_every_place_has_a_way_through_its_arms`).
 
-**On the web** ("4p roof web", three runs in turn, the middle one): 18.4 ms a frame and 6.8 a tick before, 19.5 and 7.1 now, 112 draws and now 117; limits 29.0, 7.7 and 133. In that row four wizards knock the small rods over at once, so no feather comes; with the rods left out of it (a build only for this) it stands for ten of its thirteen seconds: 18.8 ms, 6.8 a tick, 116 draws. The row had measured the Rod's first phase, and the Favourite's row his, since the benchmark found neither boss; it finds every boss now, and ends as failed if it finds none.
+**On the web** ("4p roof web", three runs in turn, the middle one): 18.4 ms a frame and 6.8 a tick before, 18.2 and 6.6 now, 112 draws and now 117; limits 29.0, 7.7 and 133. In that row four wizards knock the small rods over at once, so no feather comes; with the rods left out of it (a build only for this) it stands for ten of its thirteen seconds: 18.2 ms, 6.5 and 120. The row had measured the Rod's first phase, and the Favourite's row his, since the benchmark found neither boss; it finds every boss now, and ends as failed if it finds none.
 
 ### Water
 

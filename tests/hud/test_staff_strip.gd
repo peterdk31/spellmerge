@@ -709,3 +709,24 @@ func _copy(player: int, staff: int, cards: Array[StringName]) -> void:
 	var plan: Dictionary = _spells.staff_view(cards, _staff, PackedInt32Array(), [], cards.size())
 	plan["copied"] = true
 	_bus.staff_changed.emit(player, staff, plan)
+
+
+## While its body is a sheep (`staffs_shut`) every tile is shut, by the time left of all of it; then as before.
+func test_the_tiles_are_shut_while_the_body_is_a_sheep() -> void:
+	_build(0, 0, 3)
+	_build(0, 1, 2)
+	await process_frame
+	var rows: Array[RowScript] = [_hud.get_panel(0).staff_row(0), _hud.get_panel(0).staff_row(1)]
+	_bus.staffs_shut.emit(0, 5.0, 5.0)
+	_hud.step_staffs()
+	for row in rows:
+		check_equal(row.cooldown_fill(), 1.0, "shut all over")
+		check(not row.is_winding() and not row.is_recharging(), "and neither winding up nor recharging")
+	_bus.staffs_shut.emit(0, 2.0, 5.0)
+	_hud.step_staffs()
+	for row in rows:
+		check(absf(row.cooldown_fill() - 0.4) < 0.001, "two of five seconds left")
+	_bus.staffs_shut.emit(0, 0.0, 0.0)
+	_hud.step_staffs()
+	for row in rows:
+		check_equal(row.cooldown_fill(), 0.0, "open again")

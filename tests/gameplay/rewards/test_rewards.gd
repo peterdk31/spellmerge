@@ -566,6 +566,20 @@ func test_a_wizard_who_cannot_pay_buys_nothing_and_prices_follow_the_players_sca
 	check_equal(_rewards.price_for(0, item["number"]), maxi(roundi(float(item["price"]) * 0.5), 1), "a player's price is the price times their price_scale")
 
 
+## A sheep (the Polymorph card) buys as anyone does: a shop is no ability.
+func test_a_sheep_buys() -> void:
+	var one := _wizard(0, Vector2(-200, 0))
+	_fund(60)
+	_open_shop(4, PackedVector2Array([Vector2(0, 0)]))
+	var item: Dictionary = _rewards.shelf()[0]
+	check(Polymorph.turn(one, load("res://content/spells/carriers/polymorph/sheep.tres") as PolymorphKind, 5.0), "a sheep")
+	Actor.set_local_place_of(one, item["at"])
+	_tick()
+	_world.bus.shelf_buy_requested.emit(0, item["number"])
+	_tick()
+	check_equal([_rewards.coins_of(0), _rewards.shelf().size()], [60 - int(item["price"]), 0], "paid and taken")
+
+
 func test_the_item_in_reach_follows_the_price_and_goes_with_the_world() -> void:
 	var one := _wizard(0, Vector2(-200, 0))
 	_fund(30)

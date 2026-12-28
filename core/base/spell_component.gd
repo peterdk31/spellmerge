@@ -29,6 +29,8 @@ extends Resource
 ## out of a spell it copied: no for one that only makes sense in its own wizard's hand (it heals, guards, stands in the
 ## way, moves its caster out of the world, waits for a second press). Every card says (`tests/core/test_copy_rules.gd`).
 @export_enum("unsaid", "yes", "no") var foes_copy: int = 0
+## Whether an elite's rolled staff may hold this card (`RewardCards.for_elites`).
+@export var elites_roll: bool = true
 ## Its rarity tier when set by hand (`LootTier`: 0 common to 4 fabled; -1, the default: from its
 ## complexity, `LootTier.of_card`). Fabled comes only from here (docs/milestones/run-loop.md,
 ## "Rarity tiers"). Read through `Spells.component_tier`.

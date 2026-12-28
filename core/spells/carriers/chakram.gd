@@ -83,6 +83,8 @@ var _ck_shield: PackedInt32Array = PackedInt32Array()
 var _ck_drives: PackedByteArray = PackedByteArray()
 var _ck_posed_at: PackedFloat64Array = PackedFloat64Array()
 var _ck_struck: Array[Array] = []
+## Whether its hand was emptied (`leave_hand`): it flies home to where that hand was, on its own.
+var _ck_loose: PackedByteArray = PackedByteArray()
 
 ## The staff animations its carrier plays on the caster's body.
 var poses: StaffPoses = null
@@ -214,6 +216,7 @@ func start(spell: CompiledSpell, tag: int, actor: int, origin: Vector2, heading:
 	_ck_drives[at] = 0
 	_ck_posed_at[at] = -INF
 	_ck_struck[at].clear()
+	_ck_loose[at] = 0
 	var mine: bool = actor >= 0 and actor < SpellRuntime.ACTORS
 	var holder: int = SpellRuntime.body_of(caster, actor)
 	if holder >= 0 and mine and kit.aim_pivot(holder).is_finite():
@@ -323,6 +326,8 @@ func _step_row(at: int, delta: float) -> void:
 ## Puts throw `at`'s hand where its caster holds it now: the hand of its body (one with no aim any
 ## more, down or gone, ends it quietly), or the shot that cast it while that flies.
 func _follow(at: int) -> void:
+	if _ck_loose[at] != 0:
+		return
 	var caster: int = _ck_caster[at]
 	var holder: int = SpellRuntime.body_of(caster, _ck_actor[at])
 	if holder >= 0:
@@ -589,6 +594,7 @@ func _grow(size: int) -> void:
 	_ck_hit.resize(size)
 	_ck_shield.resize(size)
 	_ck_drives.resize(size)
+	_ck_loose.resize(size)
 	_ck_posed_at.resize(size)
 	for i in range(old, size):
 		_ck_struck.append([])
@@ -623,6 +629,14 @@ func end_actor(actor: int) -> void:
 	for at in _ck_on.size():
 		if _ck_on[at] != 0 and _ck_actor[at] == actor:
 			_end(at, false)
+
+
+## Its rings in the air fly on and home by themselves; the staff has no head to give for them any more.
+func leave_hand(actor: int) -> void:
+	for at in _ck_on.size():
+		if _ck_on[at] != 0 and SpellRuntime.body_of(_ck_caster[at], _ck_actor[at]) == actor:
+			_ck_loose[at] = 1
+			_ck_posed_at[at] = -INF
 
 
 ## See `Carrier.stand`.

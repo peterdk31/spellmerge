@@ -18,13 +18,13 @@ only because a card, or the AI's summary of a cast (`CastSense`), asks about it:
 
 | Tag | What it is | Carriers |
 | --- | --- | --- |
-| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, black hole, rocket |
+| `PROJECTILE` | A shot flying out on its own, along a path through the world. | bolt/atom, swap, polymorph, black hole, rocket |
 | `RAY` | A line that is there at once. | beam |
-| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, rune, pool, wall, field, portal, black hole, rocket, bell |
+| `OBJECT` | A thing in the world, apart from its caster, that other cards ride on. | bolt/atom, swap, polymorph, rune, pool, wall, field, portal, black hole, rocket, bell |
 | `DURATION` | It lasts a while, not over at once. | all but hammer, javelin, whip, teleport, spray, thunderbolt (a lob too: its time in the air) |
 | `WAVE` | A ring that goes out all round the point it is cast at, as a shot does. It has no aim: the AI reads it as an area round its caster. `on near` is armed on it at once: round its caster, it is over before they could step away. | pulse |
 | `HIT` | It hits things itself. | all but field, portal (a lob: its burst where it lands; a bell: its ring once it is struck) |
-| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, thunderbolt, bell |
+| `STEERABLE` | Homing can steer it (turn it, bend it, place it on a target, or creep it toward one). | bolt/atom, swap, polymorph, rune, pool, wall, beam, dash, teleport, leap, portal, black hole, lob, saw, wisps, rocket, thunderbolt, bell |
 | `GUARD` | It can stop or turn other shots. | all but field, spray, portal, leap, burrow, black hole, wisps, lob, saw, thunderbolt, bell |
 | `MOVEMENT` | It moves its caster. | dash, teleport, leap, burrow |
 | `TRAVEL` | It moves its caster along a way over the ground, over time. | dash |
@@ -118,7 +118,7 @@ relic or carrier is checked the day it lands; a graft's tags (`CardGraft.on_trai
 carriers' are here.
 
 **Required fields**, in `required_fields()`: what a carrier card of this carrier must set above 0 (a
-beam's `ray_length`); the spell validator checks them.
+beam's `ray_length`), or at all when it is a resource (a polymorph's `turns_into`; its `turned_seconds` is how long); the spell validator checks them.
 
 ## Chain: the thing that hit flies on
 
@@ -131,7 +131,7 @@ then it carries on as it would with no chain (expires, returns, bounces as its o
 each carrier does it is its own, all through `CarrierKit.chain_target` (the next foe) and a strike that
 passes no chain (which would jump with a ray instead):
 
-- **A shot of the projectile manager** (bolt/atom, swap, rocket): it pierces a body for each jump and
+- **A shot of the projectile manager** (bolt/atom, swap, polymorph, rocket): it pierces a body for each jump and
   hits alone (`SpellLaunches._register_shots`); each hit turns it to the next foe
   (`SpellHits._fly_on`, `ProjectileManager.fly_on`, with life enough to get there); with none in reach
   the pierce its jumps gave it goes (`drop_pierce`), so a shot with none of its own is spent there. One
@@ -717,7 +717,7 @@ The gardens' flower beds ([milestones/castle-gardens.md](milestones/castle-garde
 
 | Carrier | Takes the element |
 |---|---|
-| Flies: Bolt, Swap, Rocket, Chakram, Saw Disc, Wisp Swarm, Atom, Black Hole | as its middle crosses the bed |
+| Flies: Bolt, Swap, Polymorph, Rocket, Chakram, Saw Disc, Wisp Swarm, Atom, Black Hole | as its middle crosses the bed |
 | Beam | from where it crosses on; what it hits before gets nothing (a beam has up to four more parts: `RayHit.add_part`) |
 | Stays on its caster, a wave, a strike from the sky: swings, Hammer, Javelin, Whip, Flail, Claws, Spray, Pulse, Thunderbolt | from the bed its caster stands in as it is cast (`SpellLaunches._lent_as_cast`, by its traits) |
 | Dash | as it crosses |
@@ -1003,7 +1003,7 @@ checks the two grow alike, and plays the melee carriers and the wisps.
 | Claws | talons (`radius_scale`), rakes at their reach | rake reach `ray_length` | reach not scaled. Fixed: `scale_reach` |
 | Chakram | ring blade (`radius_scale`), thrown to its reach | throw `ray_length`, blade `radius` | reach not scaled. Fixed: `scale_reach` |
 | Spray | its cue, as long as its cone | cone `ray_length`, widened by `radius` | reach not scaled (barely wider). Fixed: `scale_reach` |
-| Atom, Bolt, Swap | shot by `radius` (`look_size`, in whole zoom steps) | shot `radius` | matched (the look grows in steps of its zoom) |
+| Atom, Bolt, Swap, Polymorph | shot by `radius` (`look_size`, in whole zoom steps) | shot `radius` | matched (the look grows in steps of its zoom) |
 | Rocket | its head shader's rocket, its zoom-1 rocket times its zoom (`CarrierRocket.LOOK_*`, `drawn_reach`), its smoke born behind it times its zoom | shot `radius`; its burst (blast) | its rocket grew by a fixed part and a little a zoom: four Bigger drew it under three times as long while it hit six and a half times as wide (the owner, 2026-12-18). Fixed: every part of it times its zoom |
 | Beam | its look at rest scaled across by growth x `BeamView.size` (`BeamUnion.add`'s `size`: bands, rim, core and glow) | half-width `radius` / 2 | width drawn fixed. Fixed: `BeamView.size`, `MoteKernel.beam_rows`; past the room's size (where a growing beam's hits stop) a bigger one is drawn as wide for its hits as a plain one. Then (2026-12-18) its rim and glow grew faster than its hits (a four-Bigger beam drawn about 100 px wide, hitting 26): fixed, the union scales the look at rest; its edge's ripple and sparkles stay 1 px (the owner: "Keep fine details 1 px") |
 | Thunderbolt | bolt's core, glow, jag, braid and forks (`ThunderboltView.grown`), shockwave ring out to `radius` (`ThunderboltLooks.ring_radius`) | strike `radius` round its spot | new (2026-12-20): drawn as it hits from the start |

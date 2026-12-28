@@ -904,3 +904,27 @@ func test_a_souls_slam_shows_its_hammer_and_its_swing_sweeps() -> void:
 		most = maxi(most, (swung[id] as Array).size())
 	# A 120° sweep and its lean pass through seven or more of the sixteen columns off its aim.
 	check(most >= 6, "a soul's swing sweeps its head through the columns (%d seen)" % most)
+
+
+## Its holder turned into a sheep (the Polymorph card), a soul casts nothing of its staff; and casts on after.
+func test_souls_of_a_sheep_cast_nothing() -> void:
+	_setup()
+	var foe: Actor = world.imp(Vector2(90.0, 0.0), AiFixture.staffed([]))
+	foe.drive(null)
+	foe.health.grow(10000.0)
+	_run(4.0)
+	check(_souls().size() > 0, "it has a soul")
+	var casts: Array[int] = [0]
+	world.bus.actor_cast.connect(func(actor: int, _a: Variant = null, _b: Variant = null, _c: Variant = null, _d: Variant = null, _e: Variant = null, _f: Variant = null) -> void:
+		if actor != wizard.id:
+			casts[0] += 1)
+	_run(2.0)
+	check(casts[0] > 0, "which casts")
+	check(Polymorph.turn(wizard, load("res://content/spells/carriers/polymorph/sheep.tres") as PolymorphKind, 100.0), "turned")
+	_run(STEP * 2.0)
+	casts[0] = 0
+	_run(2.0)
+	check_equal(casts[0], 0, "and casts nothing now")
+	wizard.polymorph.end()
+	_run(2.0)
+	check(casts[0] > 0, "and on again")

@@ -403,3 +403,28 @@ func test_a_snapshot_with_the_gate_and_the_portal_open_restores_them() -> void:
 	var portal: Array = _last_told(flow.gates.doors())
 	check(not portal.is_empty() and portal[2] == area, "and is told the portal at once, before any step: %s" % [portal])
 	check(not _last_told(0).is_empty() and _last_told(0)[6], "and the gate, open")
+
+
+## The only player a sheep (the Polymorph card): the gate opens for it, itself again in the room behind, and
+## the boss's intro opens, turns and closes: nothing waits for what a sheep cannot do.
+func test_a_lone_sheep_goes_through_the_gate_and_the_intro() -> void:
+	var data: EnemyBase = IntroBoss.make(registry)
+	IntroBoss.register(registry, data)
+	SessionRules.machine().boss_intros = 1
+	var map: BiomeMap = _start(1, &"boss", [], [data.id])
+	_ticks(1)
+	var one: Actor = _wizard(0)
+	check(Polymorph.turn(one, load("res://content/spells/carriers/polymorph/sheep.tres") as PolymorphKind, 5.0), "a sheep")
+	one.set_place(_on_east_bridge(map))
+	_ticks(1 + MoveFade.STEPS)
+	check(flow.gates.is_open(EAST), "the gate opens for a sheep")
+	check_equal(one.room, EAST, "it is in")
+	check(flow.boss_intro.opened, "the intro opens")
+	# Turned while the game stands stopped, too.
+	Polymorph.turn(one, load("res://content/spells/carriers/polymorph/sheep.tres") as PolymorphKind, 3.0)
+	for page in data.boss_intro.pages():
+		flow.call("_on_boss_intro_next_requested", 0, page)
+	check(not flow.boss_intro.opened and not tick.sim.is_stopped(), "a sheep's A closes it: the game goes on")
+	_ticks(roundi(3.2 / DT))
+	check(not one.is_polymorphed(), "and it is itself again")
+	registry.call("remove", &"bosses", data.id)

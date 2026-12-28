@@ -310,6 +310,8 @@ var clock: float = 0.0
 
 # What it decided.
 var behaviour: AIBehaviour = null
+## Its mind while its body is a sheep (`Polymorph`; null: it is itself).
+var grazing: AIGrazing = null
 var plan_staff: int = -1
 var plan_move: Move = Move.STAND
 var plan_way: Vector2 = Vector2.ZERO
@@ -550,6 +552,15 @@ func think(delta: float, intent: ActorIntent) -> void:
 	_track_target()
 	_look_hazards()
 	intent.move = Vector2.ZERO
+	if actor.is_polymorphed():
+		if grazing == null:
+			# Whatever it was at is over: its attack, its plan, its place among its team's.
+			woken()
+			reset()
+			grazing = AIGrazing.new()
+		grazing.step(self, delta, intent)
+		return
+	grazing = null
 	if actor.fade != null and actor.fade.is_tunnelling():
 		_steer_under(intent)
 		return

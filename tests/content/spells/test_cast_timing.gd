@@ -33,8 +33,8 @@ func _carrier_card(id: StringName) -> CarrierCard:
 
 
 ## The cards that rest longer, by the owner's word, and how long at most: a burrow ("a long wait between uses, so it isn't
-## too safe", 2026-12-24).
-const LONG_RESTS: Dictionary[StringName, float] = {&"burrow": 5.0}
+## too safe", 2026-12-24), and a polymorph (no cooldown on whom it turns, 2026-12-27: its own cost and wait keep it fair).
+const LONG_RESTS: Dictionary[StringName, float] = {&"burrow": 5.0, &"polymorph": 5.0}
 
 
 func test_no_card_locks_its_staff_for_long() -> void:

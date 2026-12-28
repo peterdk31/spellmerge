@@ -19,6 +19,8 @@ extends RefCounted
 ##   it comes down off, the second's over a pit, into which it falls, and the third vanishes and steers its glow out over
 ##   the pit, where its hover ends too and it falls. Their walk is the scene's input,
 ##   `USES_WAYS`, in their seats' frames.
+## - `sheep`: the fight, in which an enemy and then a wizard are turned into sheep (the Polymorph card),
+##   and the enemy hurt as one; its time is cut short, so it trembles and is itself again inside the scene.
 ##
 ##     var scene := SimScenes.new(root, &"fight")
 ##     for i in 60:
@@ -34,6 +36,11 @@ const NAMES: Array[StringName] = [&"fight", &"storm", &"possessed", &"leap", &"b
 const USES_WAYS: Array[Vector2] = [Vector2(1.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.1)]
 const USES_SECONDS: Array[float] = [0.6, 0.7, 0.9]
 const USES_AT: int = 2
+## The sheep scene's: what they are turned into, and the ticks: the enemy turned, hurt, and its last half second
+## begun; the wizard turned.
+const SHEEP: PolymorphKind = preload("res://content/spells/carriers/polymorph/sheep.tres")
+const SHEEP_FOR: float = 5.0
+const SHEEP_AT: Dictionary = {"enemy": 6, "wizard": 12, "hurt": 20, "short": 30}
 ## The leap scene's staffs (card ids by slot, a row a staff) and its presses: tick -> the staff.
 const LEAP_STAFFS: Array = [["slow", "timer", "leap", "bolt"], ["bolt"], ["leap"]]
 const LEAP_PRESSES: Dictionary = {0: 0, 8: 1, 10: 2}
@@ -67,7 +74,7 @@ func _init(root: Node, scene: StringName) -> void:
 	name = scene
 	_root = root
 	match scene:
-		&"fight", &"possessed":
+		&"fight", &"possessed", &"sheep":
 			_fight = AIFixture.new(root, 2)
 			for i in 3:
 				_fight.staffed_enemy(FIGHT_STAFFS, Vector2(160.0 + 40.0 * i, 60.0 * i))
@@ -147,6 +154,20 @@ func step() -> void:
 			var frames: Node = _root.get_node("Frames")
 			(frames.call(&"frame_of", i) as InputFrame).set_move(USES_WAYS[i])
 			_fight.players[i].tick_step(AIFixture.STEP)
+		_ticks += 1
+		_fight.run_all(1)
+	elif _fight != null and name == &"sheep":
+		if _ticks == SHEEP_AT["enemy"]:
+			Polymorph.turn(_fight.enemies[0], SHEEP, SHEEP_FOR)
+		elif _ticks == SHEEP_AT["wizard"]:
+			Polymorph.turn(_fight.players[0], SHEEP, SHEEP_FOR)
+		elif _ticks == SHEEP_AT["hurt"]:
+			_fight.combat.hit(1, _fight.enemies[0], 1)
+		elif _ticks == SHEEP_AT["short"]:
+			_fight.enemies[0].polymorph.left = 0.5
+		for wizard in _fight.players:
+			if is_instance_valid(wizard) and wizard.is_inside_tree():
+				wizard.tick_step(AIFixture.STEP)
 		_ticks += 1
 		_fight.run_all(1)
 	elif _fight != null and name == &"possessed":

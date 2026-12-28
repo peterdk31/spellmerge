@@ -33,6 +33,18 @@ static func gather(found: Array[Resource]) -> RewardCards:
 	return made
 
 
+## Those of them an elite's rolled staff may hold (`SpellComponent.elites_roll`).
+func for_elites() -> RewardCards:
+	var out := RewardCards.new()
+	for at in size():
+		if cards[at] == null or cards[at].elites_roll:
+			out.ids.append(ids[at])
+			out.kinds.append(kinds[at])
+			out.complexities.append(complexities[at])
+			out.cards.append(cards[at])
+	return out
+
+
 func size() -> int:
 	return ids.size()
 

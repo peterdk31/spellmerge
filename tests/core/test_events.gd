@@ -233,6 +233,7 @@ const EVENTS: Dictionary = {
 	&"player_revived": [["player", TYPE_INT], ["reviver", TYPE_INT]],
 	&"revive_progress": [["player", TYPE_INT], ["progress", TYPE_FLOAT]],
 	&"player_stats_changed": [["player", TYPE_INT], ["health", TYPE_FLOAT], ["max_health", TYPE_FLOAT], ["mana", TYPE_FLOAT], ["max_mana", TYPE_FLOAT]],
+	&"staffs_shut": [["player", TYPE_INT], ["left", TYPE_FLOAT], ["whole", TYPE_FLOAT]],
 	&"staff_mana_changed": [["player", TYPE_INT], ["staff", TYPE_INT], ["mana", TYPE_FLOAT], ["max_mana", TYPE_FLOAT]],
 	&"staff_sigils_live": [["player", TYPE_INT], ["staff", TYPE_INT], ["on", TYPE_BOOL]],
 	&"player_joined": [["player", TYPE_INT]],

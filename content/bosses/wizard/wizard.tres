@@ -2009,7 +2009,8 @@ seconds = 1.2
 pause = 0.5
 at_rest = true
 plants = SubResource("Foot_hours")
-stays = 4.92
+stays = 6.0
+stays_casts = PackedInt32Array(12, 8)
 
 
 [sub_resource type="Resource" id="Profile_night"]

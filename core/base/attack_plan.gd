@@ -68,6 +68,9 @@ extends Resource
 ## from there while the body makes its next attacks (0: it ends with it). Give them `StaffBase.pours`, so each winds up
 ## once and the body has its hands free.
 @export_range(0.0, 60.0) var stays: float = 0.0
+## The most casts each of `staffs` makes there, by its place in the list (0 or not given: as many as the time allows):
+## a pattern of a fixed number, whatever shifts its beats. `stays` is then only the longest it may take.
+@export var stays_casts: PackedInt32Array = PackedInt32Array()
 
 @export_group("Cast by its circle")
 ## The adds that circle the body (`EnemyAdds.circle_radius`) cast it, not the body: `staffs` are places in
@@ -181,6 +184,12 @@ func problems(held: int, has_rest: bool) -> PackedStringArray:
 			found.append("its staff is planted (plants), so it is aimed at nobody and stays where it is.")
 	if not is_finite(stays) or stays < 0.0 or (stays > 0.0 and (plants == null or casts_once())):
 		found.append("stays %s; 0 or more, and only for a staff that is planted (plants) and casts on (no once)." % stays)
+	if not stays_casts.is_empty():
+		if stays_casts.size() > staffs.size() or not (stays > 0.0):
+			found.append("stays_casts has %d numbers; one a staff at most (%d), and only for a staff that stands on (stays)." % [stays_casts.size(), staffs.size()])
+		for most in stays_casts:
+			if most < 0:
+				found.append("stays_casts %d; 0 or more." % most)
 	if lights_most >= 0 and lights_least > lights_most:
 		found.append("lights_least %d is over lights_most %d." % [lights_least, lights_most])
 	if by_circle and alone:

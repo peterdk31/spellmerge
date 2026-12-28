@@ -1740,6 +1740,11 @@ func count_anew(actor: int, staff: int) -> void:
 		_cast_count[actor * SpellLimits.STAFFS + staff] = 0
 
 
+## How many casts `actor`'s staff `staff` has made since its count began (`count_anew`, or since it was put in the hand).
+func casts_made(actor: int, staff: int) -> int:
+	return _cast_count[actor * SpellLimits.STAFFS + staff] if actor >= 0 and actor < ACTORS and staff >= 0 and staff < SpellLimits.STAFFS else 0
+
+
 ## What `actor` itself calls down from the sky (`CarrierTraits.SKY`) lands at `at` from now on, and its ring is
 ## there (`carrier_landing`); INF: where it stands, as ever.
 func set_strike_place(actor: int, at: Vector2) -> void:

@@ -271,7 +271,7 @@ func test_every_bolt_is_shown_on_the_floor() -> void:
 		before_each()
 
 
-## Each clock he sets up has all its twelve hours, in the first round of the night and the next, and no third voice of its own.
+## Each clock he sets up has twelve hours, in the first round of the night and the next, and no third voice of its own.
 func _check_clocks() -> void:
 	var clocks: Array[int] = []
 	# The hand that opens a clock casts its hours; whichever is free takes them.
@@ -290,10 +290,7 @@ func _check_clocks() -> void:
 		check(hands.size() <= 2, "the hours and their thin rays, no third voice")
 		if cast[5] == hours_hand:
 			clocks[-1] += 1
-	# (The light goes out by time, and blows shift the beats: now and then a thirteenth leaves before it does.)
-	check_equal(clocks.size(), 2, "two clocks: %s" % [clocks])
-	for hours in clocks:
-		check(hours == 12 or hours == 13, "each clock has its twelve hours, one more at most (%d)" % hours)
+	check_equal(clocks, [12, 12] as Array[int], "each clock has twelve hours")
 
 
 ## What lay on the floor before each bolt from the sky that he calls.

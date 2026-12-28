@@ -22,6 +22,12 @@ extends Node2D
 ## RL7b) shows the ward's sign (`WARD_SIGN`, a small shield) in its element's colour in place of a
 ## number, rising as a number does.
 ##
+## **What a body is weak to and resists** (docs/milestones/resistances.md, the owner's "A, the number
+## itself" of 2026-12-28): a hit on a weak spot (`NUMBER_WEAK`) is WEAK_SIZE as big with its element's
+## sign beside it (a shape, so it is not told by colour alone); a resisted one (`NUMBER_RESISTED`) is
+## RESISTED_SIZE as big and dull, with nothing added, so a crowd gets quieter, not louder. Big numbers
+## that would come over one another (a crowd hit at once) are moved up over each other (`_make_room`).
+##
 ## The "Damage numbers" setting (`damage_numbers_changed`, the pause menu's) hides them all and
 ## shows none until it is on again. It is the view's only: nothing in the game reads this, and it
 ## runs on Feel's real clock (`step`).
@@ -50,6 +56,19 @@ const SIGN_NONE: int = 46
 const SIGN_LIGHT: int = 111
 ## How much lighter the sign's inner line is.
 const WARD_LIGHT: float = 0.45
+## A weak spot's number: how big, the gap between its sign and it (pixels of plain text), and how much
+## lighter the sign's inner pixels are.
+const WEAK_SIZE: float = 1.5
+const WEAK_GAP: float = 2.0
+const WEAK_LIGHT: float = 0.35
+## A resisted hit's number: how big, and how far its colour goes toward DULL.
+const RESISTED_SIZE: float = 0.75
+const RESISTED_DULL: float = 0.6
+const DULL: Color = Color(0.5, 0.48, 0.55, 1.0)
+## How many numbers back a new weak spot's looks for one it would stand over, and the most of them it
+## is moved up over.
+const ROOM_BACK: int = 32
+const ROOM_LINES: int = 3
 ## The registry folder the element cards are in.
 const ELEMENT_FOLDER: StringName = &"spells"
 ## The characters a number is written in (`text_of`).
@@ -79,6 +98,9 @@ var _colour: PackedColorArray = PackedColorArray()
 var _spared: PackedByteArray = PackedByteArray()
 ## 1 for a ward's sign in place of a number (RL7b).
 var _warded: PackedByteArray = PackedByteArray()
+## A weak spot's sign's character codes (whole, and its lighter pixels); 0 for any other number.
+var _sign: PackedInt32Array = PackedInt32Array()
+var _sign_light: PackedInt32Array = PackedInt32Array()
 ## 1 for a number whose text is not written yet.
 var _new: PackedByteArray = PackedByteArray()
 var _text: PackedStringArray = PackedStringArray()
@@ -92,6 +114,8 @@ var _tints: Dictionary[StringName, Color] = {}
 var _font: Font = null
 ## The glyphs' sheet of each font size shown so far (`number_glyphs.gd`), kept.
 var _sheets: Dictionary[int, NumberGlyphsScript] = {}
+## Their sizes, smallest first: the numbers are drawn a size at a time.
+var _sizes: PackedInt32Array = PackedInt32Array()
 
 
 func _ready() -> void:
@@ -114,12 +138,15 @@ func _ready() -> void:
 	_colour.resize(SLOTS)
 	_spared.resize(SLOTS)
 	_warded.resize(SLOTS)
+	_sign.resize(SLOTS)
+	_sign_light.resize(SLOTS)
 	_new.resize(SLOTS)
 	_new.fill(0)
 	_text.resize(SLOTS)
 	_width.resize(SLOTS)
-	# The plain size's sheet before the first hit, so its first number has its glyphs.
-	_sheet_of(FONT_SIZE)
+	# The plain sizes' sheets before the first hit, so the first number of each has its glyphs.
+	for size: float in [1.0, WEAK_SIZE, RESISTED_SIZE]:
+		_sheet_of(_font_size_of(size))
 	if events != null:
 		ViewLater.hear(events.damage_number_shown, show_number)
 		ViewLater.hear(events.damage_numbers_changed, set_shown)
@@ -149,15 +176,27 @@ func show_number(_actor: int, position: Vector2, amount: float, element: StringN
 	_left[slot] = seconds
 	_seconds[slot] = seconds
 	_rise[slot] = rise
-	_font_size[slot] = maxi(roundi(float(FONT_SIZE) * size), 1)
+	var weak: bool = kind == EventsScript.NUMBER_WEAK
+	var resisted: bool = kind == EventsScript.NUMBER_RESISTED
+	size *= WEAK_SIZE if weak else (RESISTED_SIZE if resisted else 1.0)
+	_font_size[slot] = _font_size_of(size)
 	_sheet_of(_font_size[slot])
 	_start[slot] = position + LANES[slot % LANES.size()] * size
 	_amount[slot] = amount
 	_colour[slot] = HEAL_COLOR if kind == EventsScript.NUMBER_HEAL else _tint_of(element)
+	if resisted:
+		_colour[slot] = _colour[slot].lerp(DULL, RESISTED_DULL)
+	_sign[slot] = NumberGlyphsScript.sign_code(element, false) if weak else 0
+	_sign_light[slot] = NumberGlyphsScript.sign_code(element, true) if weak else 0
 	_spared[slot] = 1 if kind == EventsScript.NUMBER_SPARED else 0
 	_warded[slot] = 1 if warded else 0
 	_new[slot] = 1
 	_fresh = true
+
+
+## The font size of text `size` times the plain one.
+static func _font_size_of(size: float) -> int:
+	return maxi(roundi(float(FONT_SIZE) * size), 1)
 
 
 ## Move the numbers on by `real_delta` seconds (Feel's step): new ones get their text, old ones
@@ -209,6 +248,18 @@ func is_warded(slot: int) -> bool:
 	return _warded[slot] == 1
 
 
+## Whether the number in `slot` has a weak spot's sign beside it (tests).
+func has_sign(slot: int) -> bool:
+	return _sign[slot] != 0
+
+
+## The room the number in `slot` takes now, its sign and outline and all (tests; `_make_room`).
+func room_of(slot: int) -> Rect2:
+	var at: Vector2 = _at_of(slot)
+	var before: float = _sign_room(slot)
+	return Rect2(at.x - before, at.y - float(_font_size[slot]), _width[slot] + before, float(_font_size[slot] + OUTLINE - 1))
+
+
 ## The slot the next number takes (tests).
 func next_slot() -> int:
 	return _next
@@ -234,6 +285,31 @@ func _write_new() -> void:
 		for at in _text[slot].length():
 			width += _font.get_char_size(_text[slot].unicode_at(at), _font_size[slot]).x
 		_width[slot] = width
+		if _sign[slot] != 0:
+			_make_room(slot)
+
+
+## Move the weak spot's number of `slot` up over each it would stand over of the ROOM_BACK before it, at
+## most ROOM_LINES of them: the big ones of a crowd hit at once stay readable. The others keep the lanes only.
+func _make_room(slot: int) -> void:
+	for line in ROOM_LINES:
+		var room: Rect2 = room_of(slot)
+		var up: float = 0.0
+		for back in range(1, ROOM_BACK + 1):
+			var other: int = posmod(slot - back, SLOTS)
+			if _left[other] > 0.0 and _sign[other] != 0 and _new[other] == 0 and room.intersects(room_of(other)):
+				up = room.end.y - room_of(other).position.y
+				break
+		if up <= 0.0:
+			return
+		_start[slot].y -= up
+
+
+## How wide the sign and its gap before `slot`'s number are (0: none).
+func _sign_room(slot: int) -> float:
+	if _sign[slot] == 0:
+		return 0.0
+	return _sheets[_font_size[slot]].advance_of(_sign[slot]) + WEAK_GAP
 
 
 func _tint_of(element: StringName) -> Color:
@@ -245,19 +321,22 @@ func _tint_of(element: StringName) -> Color:
 	return _tints[element]
 
 
-## The numbers in slot order, each its outlines, then its glyphs (and a spared hit's line), all
-## regions of its size's sheet: the same pixels as the font drawing them one by one with each glyph
-## on a whole pixel, in a draw call a run of numbers of one size in slot order (`sheets_drawn_now`:
-## sizes that alternate change sheet each time; every actor's numbers are the plain size today). A number whose sheet is not drawn yet (the
-## frame its size is first shown) waits for it.
+## The numbers a size at a time, the smallest first (a weak spot's big ones stand over the rest), in slot
+## order, each its outlines, then its glyphs (and a spared hit's line), all regions of its size's sheet:
+## the same pixels as the font drawing them one by one with each glyph on a whole pixel, in a draw call a
+## size (`sheets_drawn_now`). A number whose sheet is not drawn yet (the frame its size is first shown)
+## waits for it.
 func _draw() -> void:
+	for size: int in _sizes:
+		var sheet: NumberGlyphsScript = _sheets[size]
+		if sheet.ready_now():
+			_draw_size(size, sheet, sheet.get_texture())
+
+
+func _draw_size(size: int, sheet: NumberGlyphsScript, texture: Texture2D) -> void:
 	for slot in SLOTS:
-		if _left[slot] <= 0.0 or _new[slot] == 1:
+		if _left[slot] <= 0.0 or _new[slot] == 1 or _font_size[slot] != size:
 			continue
-		var sheet: NumberGlyphsScript = _sheets.get(_font_size[slot])
-		if sheet == null or not sheet.ready_now():
-			continue
-		var texture: Texture2D = sheet.get_texture()
 		var at: Vector2 = _at_of(slot)
 		var alpha: float = _alpha_of(slot)
 		if _warded[slot] == 1:
@@ -267,6 +346,11 @@ func _draw() -> void:
 		_draw_text(sheet, texture, text, at, true, _tinted(OUTLINE_COLOR, alpha))
 		var colour: Color = _tinted(_colour[slot], alpha)
 		_draw_text(sheet, texture, text, at, false, colour)
+		if _sign[slot] != 0:
+			var beside := Vector2(at.x - _sign_room(slot), at.y)
+			draw_texture_rect_region(texture, sheet.place_of(_sign[slot], beside), sheet.region_of(_sign[slot], true), _tinted(OUTLINE_COLOR, alpha))
+			draw_texture_rect_region(texture, sheet.place_of(_sign[slot], beside), sheet.region_of(_sign[slot], false), colour)
+			draw_texture_rect_region(texture, sheet.place_of(_sign_light[slot], beside), sheet.region_of(_sign_light[slot], false), _tinted(_colour[slot].lerp(Color.WHITE, WEAK_LIGHT), alpha))
 		if _spared[slot] == 1:
 			var y: float = at.y - roundf(float(_font_size[slot]) * 0.35)
 			draw_texture_rect_region(texture, Rect2(at.x - 1.0, y - 0.5, _width[slot] + 2.0, 1.0), sheet.white_region(), colour)
@@ -299,18 +383,16 @@ func _sign_scale(slot: int) -> int:
 	return maxi(roundi(float(_font_size[slot]) / float(FONT_SIZE)), 1)
 
 
-## How many times the numbers showing now change sheet in the order they are drawn: the draw calls
-## they take (for tests; one while every number is of one size).
+## How many sheets the numbers showing now are drawn from: the draw calls they take (for tests; one a
+## size).
 func sheets_drawn_now() -> int:
-	var changes: int = 0
-	var last: int = -1
-	for slot in SLOTS:
-		if _left[slot] <= 0.0 or _new[slot] == 1:
-			continue
-		if _font_size[slot] != last:
-			last = _font_size[slot]
-			changes += 1
-	return changes
+	var drawn: int = 0
+	for size: int in _sizes:
+		for slot in SLOTS:
+			if _left[slot] > 0.0 and _new[slot] == 0 and _font_size[slot] == size:
+				drawn += 1
+				break
+	return drawn
 
 
 ## The sheets made so far (for tests).
@@ -325,6 +407,8 @@ func _sheet_of(size: int) -> NumberGlyphsScript:
 		sheet = NumberGlyphsScript.new(_font, size, OUTLINE, GLYPHS)
 		sheet.name = "Glyphs%d" % size
 		_sheets[size] = sheet
+		_sizes.append(size)
+		_sizes.sort()
 		add_child(sheet)
 	return sheet
 

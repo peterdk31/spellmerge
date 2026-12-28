@@ -245,7 +245,7 @@ A fountain's pool (`fountain_changed`; connected biomes CB11, the owner's redesi
 
 ### Damage numbers
 
-One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`); no object or node per hit.
+One child, `damage_number_drawer.gd`: a pool of `SLOTS` numbers drawn in one `_draw` from a glyph sheet a size (`number_glyphs.gd`), a size at a time, so a draw call a size; no object or node per hit. A hit on a weak spot (`NUMBER_WEAK`) is half as big again with its element's sign (`ElementSigns`, a shape each) before it, moved up over the big ones it would cover (`_make_room`); a resisted one (`NUMBER_RESISTED`) is small and dull (docs/milestones/resistances.md).
 
 ### The split screen
 

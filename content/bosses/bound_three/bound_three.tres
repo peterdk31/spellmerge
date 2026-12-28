@@ -89,9 +89,9 @@ script = ExtResource("8_stats")
 power = 1.5
 mass = 6.0
 spell_scale = 1.2
+resist_possess = 0.7
 resist_fire = 0.3
 resist_frost = 0.3
-resist_possess = 0.7
 
 [sub_resource type="Resource" id="Resource_free_flare"]
 script = ExtResource("9_adds")

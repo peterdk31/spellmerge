@@ -316,7 +316,7 @@ func test_its_stats() -> void:
 	check(stats != null, "it has stats")
 	check(is_equal_approx(stats.power, 2.0), "power 2 in phase 1")
 	check(stats.mass > 1.0 and stats.spell_scale > 1.0, "heavier and bigger-spelled than a wizard")
-	check(is_equal_approx(stats.resist_frost, 0.6) and is_equal_approx(stats.resist_fire, 0.3) and is_equal_approx(stats.resist_possess, 0.7), "its resists")
+	check(is_equal_approx(stats.resist_frost, 0.6) and is_equal_approx(stats.resist_fire, -0.25) and is_equal_approx(stats.resist_possess, 0.7), "its resists")
 	check(BROOM.phases[SPRING].stats.power > stats.power, "harder hitting once it burns")
 	var fx := Fixture.new(root)
 	var body: Actor = fx.enemy(BROOM.scene, BROOM, Vector2.ZERO)

@@ -1,6 +1,6 @@
 # Resistances: fire, frost and lightning
 
-**Status:** the stat and the rule are built. The table and the look below wait for the owner.
+**Status:** built, but for the balance and benchmark numbers at the end. The owner, 2026-12-28, on the table: "Yes, build it"; on the look: "A, the number itself"; on the boss's bar: "Only once you've found out".
 
 The owner, 2026-12-28, on ice holding bosses still: "Leave it! But some bosses should have higher resistance against different elements. So some bosses are harder to freeze and some are not. So that's a new stat for all enemies and players to have. Fire resistance and frost resistance (any more needed for now?)". Then, by choice: "Fire, frost and lightning"; "Shorter effect and less damage"; weaknesses: "Yes, a few obvious ones"; players: "Only the number for now". No rule makes a second freeze shorter than the first ("Leave it").
 
@@ -82,14 +82,14 @@ Nothing: Blowpipe, Bone Husk, Bone Scepter, Crypt Mite, Dibber, Door Knocker, Fe
 
 ## How a player sees it
 
-Pictures from the game, on the branch `shots/claude/resistances`. In each a staff of fire hits, then one of frost.
+Pictures from the game, on the branch `shots/claude/resistances` (`numbers.png`, `crowd.png`, `boss_bar.png`).
 
-- **A, the number itself (proposed), `ways_a.png`:** a resisted hit's number is small and dull; a weak spot's is half as big again with the element's sign beside it (a flame, a snowflake, a bolt). Nothing is added for a resisted hit, so a crowd gets quieter, not louder. `ways_crowd_a.png` is a staged, packed crowd of 24, all hit at once: the worst case.
-- **B, a mark beside the number, `ways_b.png`:** every number keeps its size; a shield after a resisted one, two arrows after a weak one. Exact, but it adds a sign to every such hit.
-- **C, a sign over the body, `ways_c.png`:** the element and a shield or arrows over the enemy when it is hit, the numbers as today. It works with the numbers switched off, but covers heads and competes with the stagger bar.
-- **The boss's bar, with any of them, `ways_bar.png`:** after the name, a sign for each element it resists (one shield, two from 0.5) or is weak to (arrows).
+- **The number itself:** a resisted hit's number is small and dull; a weak spot's is half as big again with the element's sign before it (a flame, a snowflake, a bolt). Nothing is added for a resisted hit, so a crowd gets quieter, not louder. A crowd hit on its weak spot at once: the big numbers are moved up over each other instead of standing on one another. A hit of several elements shows the one that made the difference.
+- **The boss's bar, only what was found out:** after the name, a sign for each element it resists (one shield, two from 0.5) or is weak to (arrows). It comes in, eased, with the first hit of the fight that shows it, whoever's it was; an element that does nothing special shows nothing. It is remembered in the save, so the next time that boss comes its known signs stand there from the start. Online, everyone sees what this fight has found and what their own save knows. Both of a pair keep their own.
 
-None of them rests on colour alone: size, sign and shape say it too. With the damage numbers switched off, A and B show nothing on ordinary enemies; their look and how long they stay frozen are what is left.
+None of it rests on colour alone: size, sign and shape say it too. With the damage numbers switched off, an ordinary enemy shows nothing but how long it burns or stays frozen; a boss's bar still does.
+
+**How it is built.** Combat says, round the body's `damaged`, how many times the damage was done and by which elements (`Stats.told_times`, `told_elements`: the view's only, never hashed). `DamageNumbers` makes a kind of number of it (`NUMBER_WEAK`, `NUMBER_RESISTED`), `BossPresence` tells the bar (`boss_elements_told`, `boss_element_struck`), the save keeper remembers (`SaveMeta.BOSS_SIGNS`). Nothing the simulation does reads any of it. The two looks not chosen were a mark beside every number, and a sign over the body.
 
 **Sound:** a dull clink for a resisted hit and a bright hiss for a weak spot would help, once a frame at most. The sounds are another task's; not part of this one.
 
@@ -102,9 +102,6 @@ None of them rests on colour alone: size, sign and shape say it too. With the da
 - **Tombstones and dug graves** take no status (their stone resists all of it), so an element's hits now do a quarter less to them.
 - **Merged hits:** Combat tells the room of a resisting body as the hits it takes least of, so no shot flies past one that still stands. No native kernel counts damage, so none changes.
 
-## Left to do
+## Balance
 
-1. The owner's word on the table and the look.
-2. The table into the data, with a test over every enemy; the look; the READMEs.
-3. **Balance, not measured yet:** whole runs and boss fights by the bots before and after, with mixed staffs and with one-element staffs. A normal run's length and lost health stay within about 5 %.
-4. The web benchmark's 4p rows in turns with `main`.
+TO FILL

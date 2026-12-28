@@ -114,13 +114,23 @@ func test_a_reaction_and_a_discharge_too() -> void:
 func test_its_number_is_told_as_resisted_or_weak() -> void:
 	var body: Actor = _target()
 	body.stats.resist[FIRE] = 0.4
+	body.stats.resist[FROST] = -0.25
 	var told: Array[float] = []
-	body.damaged.connect(func(_by: int, _amount: float, _element: StringName) -> void: told.append(body.stats.told_times))
+	var which: Array[StringName] = []
+	var bits: Array[int] = []
+	body.damaged.connect(func(_by: int, _amount: float, _element: StringName) -> void:
+		told.append(body.stats.told_times)
+		which.append(body.stats.told_element())
+		bits.append(body.stats.told_elements))
 	_lost(body, _profile([&"fire"]))
-	_lost(body, _profile([&"frost"]))
+	_lost(body, _profile([&"lightning"]))
+	_lost(body, _profile([&"fire", &"frost"]))
+	_lost(body, _profile([&"storm", &"fire"]))
 	check(is_equal_approx(told[0], 0.8), "a resisted hit says so")
 	check_equal(told[1], 1.0, "a plain one says nothing")
-	check_equal(body.stats.told_times, 1.0, "and it is put back")
+	check_equal(which, [&"fire", &"", &"frost", &"fire"] as Array[StringName], "the element that made it so, the hit's first or not")
+	check_equal(bits, [1, 0, 3, 1] as Array[int], "each of its elements it resists or is weak to, for the boss's bar")
+	check_equal([body.stats.told_times, body.stats.told_elements], [1.0, 0], "and it is put back")
 
 
 func test_merged_hits_never_think_a_resisting_body_dead() -> void:

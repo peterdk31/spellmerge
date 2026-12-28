@@ -8,6 +8,13 @@
 [ext_resource type="Script" path="res://core/base/sigil_base.gd" id="6_sigil_script"]
 [ext_resource type="Resource" path="res://content/sigils/cast_when_close/cast_when_close.tres" id="7_sigil"]
 
+[ext_resource type="Script" path="res://core/base/actor_stats.gd" id="stats_script"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("stats_script")
+resist_fire = -0.25
+resist_frost = 0.3
+
 [sub_resource type="Resource" id="Resource_staff"]
 script = ExtResource("3_staff")
 id = &"rime_crook"
@@ -69,6 +76,7 @@ display_name = "Rime Crook"
 max_health = 10.0
 move_speed = 40.0
 contact_damage = 0
+stats = SubResource("stats")
 scene = ExtResource("2_scene")
 staffs = Array[ExtResource("4_entry")]([SubResource("Resource_entry"), SubResource("Resource_pull_entry")])
 elite_staff = SubResource("Resource_wool_entry")

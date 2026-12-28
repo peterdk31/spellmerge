@@ -2264,8 +2264,8 @@ cast_at_most = 30.0
 returned_at_most = 20.0
 spares_itself = true
 mass = 30.0
-resist_frost = 1.0
 resist_possess = 1.0
+resist_frost = 1.0
 
 
 [sub_resource type="Resource" id="Stats_later"]
@@ -2275,8 +2275,8 @@ cast_at_most = 45.0
 returned_at_most = 20.0
 spares_itself = true
 mass = 30.0
-resist_frost = 1.0
 resist_possess = 1.0
+resist_frost = 1.0
 
 
 [sub_resource type="Resource" id="Night"]

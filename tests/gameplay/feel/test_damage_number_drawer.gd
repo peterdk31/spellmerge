@@ -54,21 +54,23 @@ func test_a_number_per_hit_that_fades_out() -> void:
 ## they overlap; a sheet is made the first time its size is shown and kept.
 func test_numbers_of_one_size_share_a_sheet_however_they_overlap() -> void:
 	var drawer: DrawerScript = _drawer()
-	check_equal(drawer.sheets_made(), 1, "the plain size's sheet is made before the first hit")
+	var ready: int = drawer.sheets_made()
+	check_equal(ready, 3, "the plain size's sheet is made before the first hit, and a weak spot's and a resisted hit's")
 	for n in 5:
 		_bus.damage_number_shown.emit(0, Vector2(40.0 + 60.0 * n, 50.0), 12.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 1.0)
 	_bus.damage_number_shown.emit(0, Vector2(42.0, 52.0), 7.0, &"", EventsScript.NUMBER_SPARED, 16.0, SECONDS, 1.0)
 	drawer.step(0.0)
-	check_equal([drawer.sheets_drawn_now(), drawer.sheets_made()], [1, 1], "six numbers, one over another and one struck through: one sheet, one draw call")
+	check_equal([drawer.sheets_drawn_now(), drawer.sheets_made()], [1, ready], "six numbers, one over another and one struck through: one sheet, one draw call")
 	_bus.damage_number_shown.emit(0, Vector2(300.0, 52.0), 7.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 2.0)
 	_bus.damage_number_shown.emit(0, Vector2(340.0, 52.0), 8.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 2.0)
 	drawer.step(0.0)
-	check_equal([drawer.sheets_drawn_now(), drawer.sheets_made()], [2, 2], "numbers twice the size: a second sheet, made once")
+	check_equal([drawer.sheets_drawn_now(), drawer.sheets_made()], [2, ready + 1], "numbers twice the size: a second sheet, made once")
 	var nodes: int = drawer.get_child_count()
 	for n in 40:
 		_bus.damage_number_shown.emit(0, Vector2(40.0 + 3.0 * n, 80.0), 3.0, &"", EventsScript.NUMBER_HIT, 16.0, SECONDS, 1.0 + float(n % 2))
 	drawer.step(0.0)
-	check_equal([drawer.sheets_made(), drawer.get_child_count()], [2, nodes], "a storm of both sizes makes no sheet and no node")
+	check_equal([drawer.sheets_made(), drawer.get_child_count()], [ready + 1, nodes], "a storm of both sizes makes no sheet and no node")
+	check_equal(drawer.sheets_drawn_now(), 2, "and is drawn a size at a time, however they alternate")
 
 
 ## A sheet holds each character's glyph and its outline in cells with the outline's room round
@@ -196,3 +198,43 @@ func test_a_warded_hit_shows_the_ward_s_sign() -> void:
 	check_equal(drawer.colour_of_slot(at), Color(fire.tint, 1.0), "in fire's tint")
 	drawer.step(SECONDS + 0.05)
 	check_equal(drawer.live(), 0, "gone after its seconds")
+
+
+## What a body is weak to and resists (docs/milestones/resistances.md): a weak spot's number is bigger with
+## its element's sign beside it; a resisted one's smaller and dull, with nothing added.
+func test_a_weak_spots_number_is_big_with_a_sign_and_a_resisted_ones_small_and_dull() -> void:
+	var drawer: DrawerScript = _drawer()
+	var tint := Color((_registry.get_resource(&"spells", &"fire") as ElementBase).tint, 1.0)
+	var at: int = drawer.next_slot()
+	_show(10.0, &"fire")
+	_show(10.0, &"fire", EventsScript.NUMBER_WEAK)
+	_show(10.0, &"fire", EventsScript.NUMBER_RESISTED)
+	drawer.step(0.0)
+	check_equal([drawer.has_sign(at), drawer.has_sign(at + 1), drawer.has_sign(at + 2)], [false, true, false], "a sign on the weak spot's only")
+	var plain: Vector2 = drawer.room_of(at).size
+	check(drawer.room_of(at + 1).size.y > plain.y * 1.3 and drawer.room_of(at + 2).size.y < plain.y * 0.9, "bigger, and smaller")
+	check_equal(drawer.colour_of_slot(at + 1), tint, "in its element's colour")
+	check(drawer.colour_of_slot(at + 2).s < tint.s * 0.7, "a resisted one's dull")
+
+
+func test_a_sheet_has_a_sign_for_each_element() -> void:
+	var sheet: NumberGlyphsScript = own(NumberGlyphsScript.new(ThemeDB.fallback_font, 12, DrawerScript.OUTLINE, DrawerScript.GLYPHS)) as NumberGlyphsScript
+	for element: StringName in ActorStats.ELEMENTS:
+		var picture: PackedStringArray = ElementSigns.picture_of(element)
+		check_equal([picture.size(), picture[0].length()], [ElementSigns.SIZE, ElementSigns.SIZE], "%s: drawn" % element)
+		for light: bool in [false, true]:
+			var region: Rect2 = sheet.region_of(NumberGlyphsScript.sign_code(element, light), true)
+			check(Rect2(Vector2.ZERO, Vector2(sheet.size)).encloses(region) and not region.intersects(sheet.white_region()), "%s: in the sheet, in a cell of its own" % element)
+	check_equal(NumberGlyphsScript.sign_code(&"storm", false), 0, "none for an element nobody resists")
+
+
+## A crowd hit on its weak spot at once: the big numbers give each other room.
+func test_a_crowds_big_numbers_make_room() -> void:
+	var drawer: DrawerScript = _drawer()
+	var at: int = drawer.next_slot()
+	for n in 4:
+		_bus.damage_number_shown.emit(n, Vector2(50.0 + 6.0 * n, 50.0), 10.0, &"frost", EventsScript.NUMBER_WEAK, 16.0, SECONDS, 1.0)
+	drawer.step(0.0)
+	for n in 4:
+		for other in n:
+			check(not drawer.room_of(at + n).intersects(drawer.room_of(at + other)), "%d and %d are apart" % [other, n])

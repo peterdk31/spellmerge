@@ -1373,9 +1373,12 @@ func _hit(by: int, row: int, amount: float, direction: Vector2, strength: float,
 			var stats: Stats = (node as Actor).stats
 			if stats != null:
 				stats.told_times = times
+				# (Nothing told of a hit that took nothing: the boss's bar shows only what was felt.)
+				stats.told_elements = stats.marked(_elements_of(profile, elements)) if kept > 0.0 and stats.has_elements() else 0
 			(node as Actor).damaged.emit(by, kept, element)
 			if is_instance_valid(stats):
 				stats.told_times = 1.0
+				stats.told_elements = 0
 		# A burn tick is not a hit: cards that fire on hurt are not set off by it; nor a hit that hurt
 		# nothing (a ward took it all).
 		if not tick and kept > 0.0:
@@ -1437,6 +1440,16 @@ func _element_times(row: int, profile: HitProfile, elements: int) -> float:
 				count += 1
 				sum += stats.times_of(RelicBase.WARD_ELEMENTS[at])
 	return sum / float(count) if count > 0 else 1.0
+
+
+## The ward bits of a hit's elements: its profile's, else `elements` themselves.
+static func _elements_of(profile: HitProfile, elements: int) -> int:
+	if profile == null:
+		return elements
+	var bits: int = RelicBase.bit_of(profile.element_id)
+	for id: StringName in profile.element_ids:
+		bits |= RelicBase.bit_of(id)
+	return bits
 
 
 ## Whether nothing the actor `by` does hurts the row's kit body (`Health.spared_by`: what it dug itself;

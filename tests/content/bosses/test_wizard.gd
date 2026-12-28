@@ -31,6 +31,7 @@ const LESSON: int = 0
 const ROOM: int = 1
 const NIGHT: int = 3
 const FALL: int = 5
+const EVERYONE: int = 6
 
 ## His casts (the staff's name, the tick, where from, which way, whether from a staff that stands on the floor) and wind-ups (its name, the seconds; how far it reaches).
 var casts: Array[Array] = []
@@ -212,7 +213,7 @@ func _check_way_out() -> void:
 func test_the_hand_has_its_order_and_its_beat() -> void:
 	await _play(HAND, 34.0)
 	check_equal(_blow_names().slice(0, 8), ["The Blade", "The Blade", "The Late One", "The Blade", "The Blade", "The Blade", "The Late One", "The Blade"], "a blade, the Rings, a blade and the hammer slowly; then runs, with the Rows under them")
-	check_equal(stood, ["The Rings", "The Rows", "The Wheel"], "a pattern at a time")
+	check_equal(stood, ["The Rings", "The Rows", "The Bloom"], "a pattern at a time")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
@@ -224,7 +225,7 @@ func test_the_hand_has_its_order_and_its_beat() -> void:
 func test_the_room_has_its_order() -> void:
 	await _play(ROOM, 42.0)
 	check_equal(_blow_names().slice(0, 8), ["The Crescent", "The Blade", "The Needle", "The Late One", "The Needle", "The Seals", "The Blade", "The Late One"], "a crescent and a blade, needle, hammer; needle, seals, blade, hammer")
-	check_equal(stood, ["The Ring That Waits", "The Panes", "The Tide"], "three patterns, one after another")
+	check_equal(stood, ["The Ring That Waits", "The Petals", "The Tide", "The Moon That Breaks"], "four patterns, one after another")
 	check(_blow_names().has("The Answer"), "and the answer")
 	_check_fair()
 	_check_way_out()
@@ -236,7 +237,7 @@ func test_the_room_has_its_order() -> void:
 func test_the_night_has_its_order() -> void:
 	await _play(NIGHT, 42.0)
 	check_equal(_blow_names().slice(0, 9), ["The Scythe", "The Needle", "The Needle", "The Late One", "The Three", "The Three", "The Three", "The Scythe", "The Needle"], "scythe, two needles, hammer; three shots, scythe, needle")
-	check_equal(stood, ["The Two Lights", "The Stars", "The Clock"], "three patterns, one after another")
+	check_equal(stood, ["The Two Lights", "The Stars", "The Hours"], "three patterns, one after another")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
@@ -246,11 +247,74 @@ func test_the_night_has_its_order() -> void:
 func test_the_fall_has_its_order() -> void:
 	await _play(FALL, 42.0)
 	check_equal(_blow_names().slice(0, 9), ["The Crescent", "The Blade", "The Scythe", "The Needle", "The Late One", "The Needle", "The Needle", "The Blade", "The Late One"], "his blows come in runs")
-	check_equal(stood, ["The Mill", "The Seeds", "The Curtains"], "three patterns, one after another")
+	check_equal(stood, ["The Rose", "The Galaxy", "The Curtains"], "three patterns, one after another")
 	_check_fair()
 	_check_way_out()
 	_check_patterns_go_on()
 	_check_costs()
+
+
+## A bolt his shots call has no warning of its own: a ring lay whole where it struck, long enough to walk out of it.
+func test_every_bolt_is_shown_on_the_floor() -> void:
+	for told: Array in [[ROOM, 54.0], [NIGHT, 54.0], [EVERYONE, 27.0]]:
+		var watch := BoltWatch.new()
+		await _play(told[0], told[1], null, func() -> void: watch.look(boss))
+		check(watch.bolts >= 3, "phase %d calls bolts (%d)" % [told[0], watch.bolts])
+		check(watch.bare.is_empty(), "phase %d: %d bolts, not shown for %.1f s: %s" % [told[0], watch.bolts, BoltWatch.LEAST, watch.bare.slice(0, 5)])
+		check(watch.idle < 10, "and no ring lies on with nothing to come (%d ticks)" % watch.idle)
+		await after_each()
+		before_each()
+
+
+## What lay on the floor before each bolt from the sky that he calls.
+class BoltWatch extends RefCounted:
+	const LEAST: float = 0.7
+	## A shot ends a little short of where it flies (`SpellLimits.EXPIRE_BACKOFF`), and a ring lies on whole pixels.
+	const NEAR: float = 6.0
+
+	var bolts: int = 0
+	## The bolts with no ring in time: where, and how long one lay there (s).
+	var bare: Array[String] = []
+	## The most ticks a ring lay on after its time was over.
+	var idle: int = 0
+	var _lain: Dictionary[int, float] = {}
+	var _last: Dictionary[int, int] = {}
+	var _n: int = 0
+	var _at: Dictionary[int, Vector2] = {}
+	var _seen: Dictionary[int, bool] = {}
+
+	func look(boss: Actor) -> void:
+		_n += 1
+		for carrier: Object in boss.spells.get("_carriers").values():
+			if &"_tb_on" in carrier:
+				for row in carrier._tb_on.size():
+					if carrier._tb_on[row] != 0 and not _seen.has(carrier._tb_born[row]):
+						_seen[carrier._tb_born[row]] = true
+						_struck(carrier._tb_at[row])
+		var rings := boss.get_node(^"StrikeRings") as StrikeRings
+		rings._process(DT)
+		for row in rings._seq.size():
+			if rings._seq[row] < 0:
+				continue
+			idle = maxi(idle, roundi(-rings._left[row] / DT) if rings._shown[row] >= 1.0 else 0)
+			if rings._shown[row] < 1.0:
+				continue
+			_last[rings._seq[row]] = _n
+			_at[rings._seq[row]] = rings._rings[row].position
+			_lain[rings._seq[row]] = _lain.get(rings._seq[row], 0.0) + (DT if rings._shown[row] >= 1.0 else 0.0)
+
+	func _struck(at: Vector2) -> void:
+		bolts += 1
+		var most: float = 0.0
+		var shown: int = -1
+		for seq: int in _at:
+			if _at[seq].distance_to(at) <= NEAR and _n - _last[seq] <= 2 and _lain[seq] > most:
+				most = _lain[seq]
+				shown = seq
+		# (A ring shows one bolt.)
+		_at.erase(shown)
+		if most < LEAST:
+			bare.append("%s %.2f" % [at.round(), most])
 
 
 func _check_costs() -> void:

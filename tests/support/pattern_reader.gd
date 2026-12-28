@@ -19,7 +19,7 @@ const RANGE := Vector2(120.0, 170.0)
 ## This tick's shots of the wizards' foes (x, y, radius) by slot, and the live beams' (from, to, width) by row.
 var shots: Dictionary[int, Vector3] = {}
 var beams: Dictionary[int, PackedFloat32Array] = {}
-## Where their lobs come down, as their rings on the floor show: x, y, radius, and the ticks until then.
+## Where their lobs and the strikes their shots call come down, as their rings on the floor show: x, y, radius, and the ticks until then.
 var marks: Array[Vector4] = []
 ## What stands in the way of a shot at the boss (where, and how far round it), for one who walks round it (`look_cover`).
 var cover: Array[Vector3] = []
@@ -50,10 +50,16 @@ func look(projectiles: Node, spells: Node, mover: Actor = null) -> void:
 	marks.clear()
 	var team: PackedInt32Array = PackedInt32Array(projectiles.get("_team"))
 	var radius: PackedFloat32Array = projectiles.get("_radius")
+	var grid: RoomGrid = projectiles.call("grid")
+	var seen: SpellsView = SpellsView.seen_of(spells) as SpellsView
 	for slot in int(projectiles.get("_high")):
 		if projectiles.call("is_alive", slot) and team[slot] != ActorsScript.TEAM_WIZARDS:
 			var at: Vector2 = projectiles.call("get_position_of", slot)
 			shots[slot] = Vector3(at.x, at.y, radius[slot])
+			# (Its ring on the floor, `StrikeRings`.)
+			var strike: Vector4 = StrikeRings.strike_of(projectiles.get("shot_view"), seen, grid.view, slot)
+			if strike.z > 0.0 and strike.w <= StrikeRings.SHOWS:
+				marks.append(Vector4(strike.x, strike.y, strike.z, strike.w * 60.0))
 	for carrier: Object in spells.get("_carriers").values():
 		if &"_bm_on" in carrier:
 			for row in carrier._bm_on.size():

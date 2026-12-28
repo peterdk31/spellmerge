@@ -107,7 +107,7 @@ That is his only line. Any player's A moves it on. Everybody is on their feet, w
 | **3, the night** | 50 to 25% | light that turns: gold beams, and stars that look at you | the candles go out |
 | **4, the fall** | 25 to 0% | everything at once, and his blows come in runs of three | the floor of the room gives way |
 
-Each phase has three patterns that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
+Each phase has three patterns (the second four) that go on under his blows, always in the same order, and ends in one that stands alone and fills the room while his health waits.
 
 **The patterns,** in the order you learn them. The cards of each are in `content/bosses/wizard/wizard.tres`; every shot comes from a staff of real cards.
 
@@ -115,22 +115,37 @@ Each phase has three patterns that go on under his blows, always in the same ord
 | --- | --- | --- | --- |
 | 1 | **The Rings** | two rings by turns from two places, one of round gold shots, one of violet diamonds | stand still and let a gap pass over you |
 | 1 | **The Rows** | long rows of sixteen, one after another, turning a little each time | cross behind a row, through its next gap |
-| 1 | **The Wheel** | a stream of arms from one mark, turning | walk round with them |
-| 1, alone | **The Lesson** | rings, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
+| 1 | **The Bloom** (its signature) | two flowers of bent arms open on the left and the right, over a thin ring; eight large shots stop, hang and fly on | go round a flower's edge, and round the large ones |
+| 1, alone | **The Lesson** | slow, thicker shots, then the wheel, then thick slow arms the other way | the arms cross and make diamonds: one step from diamond to diamond |
 | 2 | **The Ring That Waits** | two wide rings that stop for 2 seconds, then fly on | pass while they hang |
-| 2 | **The Panes** | eight straight sides fly apart, over a thin wheel | the corners open |
+| 2 | **The Petals** (its signature) | rings that curl out, turn and come back past you, with large ones among them; a third ring goes straight through both | go out behind them, and in again before they turn |
+| 2 | **The Moon That Breaks** | a huge moon goes slowly out, and breaks into twenty shots; large violet ones call a bolt of lightning where they meet the wall | be on the other side of the room, and off the walls |
 | 2 | **The Tide** | straight walls of shots from three sides, right across the room | each wall has a gap, a step from the last one's |
-| 2, alone | **The Breath** | rings that come back, the arms, the Ring That Waits | breathe out with the rings, and in with them |
+| 2, alone | **The Breath** | rings that come back, the arms, then large shots that wait | breathe out with the rings, and in with them |
 | 3 | **The Two Lights** | two gold beams that turn 18° a second, with two rings | walk round before the beam, through the rings |
-| 3 | **The Stars** | a ring that stops, looks, and flies at where you stand, over a wheel | lead it away, then turn |
-| 3 | **The Clock** | big slow rings, and one quick hand that turns | live in the slow rings, step over the hand |
-| 3, alone | **The Lighthouse** | eight beams from the middle, 11° a second, with big slow rings from two sides | live in one slice and walk with it; the rings make you go in and out |
-| 4 | **The Mill** | two wheels on two marks, turned against each other | the lanes between them bend and close: keep going to the next |
-| 4 | **The Seeds** | each shot of a ring opens into a ring of its own at the end of its way | be near the middle then |
+| 3 | **The Stars** | a ring that stops, looks, and flies at where you stand, over a wheel; a huge eye drifts through | lead it away, then turn |
+| 3 | **The Hours** (its signature) | large shots leave one after another and stop as a clock's hours until all twelve stand; then hour after hour they fly on, and a bolt of lightning falls where each ends; rings and thin arms go through them | walk behind the hand: it strikes in the order they left |
+| 3, alone | **The Lighthouse** | eight beams from the middle, 11° a second, with big slow rings and large shots from two sides | live in one slice and walk with it; the rings make you go in and out |
+| 4 | **The Rose** (its signature) | two wheels on one point, turned against each other: their arms cross and draw petals as wide as the room, with large shots as islands | from petal to petal as each opens; an island is a wall you can see |
+| 4 | **The Galaxy** | two broad arms and two thin bent ones sweep round the whole room, with a huge eye between them | in the wide dark between two arms, round with them |
 | 4 | **The Curtains** | the Rows, from three sides and turning | as the Rows, sooner |
-| 4, alone | **Everyone** | four voices, 5 s apart: the two mills, the beams, the Ring That Waits | one voice of each phase, all at once in the end |
+| 4, alone | **Everyone** | four voices, 5 s apart: an arm of the Rose, the Petals' large ones that come back, the Hours with their lightning, a flower of the Bloom | one voice of each phase, all at once in the end |
 
 **What makes them readable.** His shots are orbs (`StaffBase.throws_orbs`): a bright core, a coloured body, a dark rim, about as big as a player's head. There are two voices, round gold and violet diamonds, so two patterns over each other stay two. The sparks behind a shot are weaker than the shot. Where a pattern comes from a light lies on the floor, and a beam is a thin line there for a second before it is a beam.
+
+### The sizes of his shots
+
+The owner, 2026-12-27: "Can you create some larger bullets for the final boss and some more intricate patterns?" and "Can he also use some lightning bolt triggers?" An orb has three sizes, and each means something (`core/projectiles/shot_orb.gdshaderinc`; any staff with `throws_orbs`):
+
+| Size | About | Its look | What it does |
+| --- | --- | --- | --- |
+| **small** | a player's head | a core, a body, a dark rim | the thread a pattern is made of: many |
+| **large** (`bigger` three times) | a player's whole body | gold: a clock's wheel turning round a star; violet: a gem whose facets catch the light in turn | a wall you walk round: few and slow |
+| **huge** (`bigger` five times) | two to three bodies | a silver moon, or with void in it an eye that looks where it flies, and blinks | shapes the whole room: one or two at a time |
+
+With its dark rim each is drawn as big as it hits, to a pixel.
+
+**His lightning** is a clock's, not a storm's: `on expire` or `on wall` and a Thunderbolt on a large shot, so a bolt falls where that shot ends, in the order they left his staff. The card strikes with no warning of its own, so a ring lies on the floor where it will strike, as wide as it strikes, for about a second before (`StrikeRings`, gameplay/actor/README.md; any body that casts such shots should have one). His own bolts do him no harm (`ActorStats.spares_itself`).
 
 **The blows.** Each has the whole staff behind it (205 units of gold), and most now start something that flies:
 
@@ -170,18 +185,18 @@ Played from the developer menu, Tools, Trial runs, "The wizard" (`content/runs/w
 | Nobody is helped up in a big pattern | while his health waits | `gameplay/coop` |
 | A boss after the last | everybody up, he stands, the run is won as he falls | `LastFoe`, `RunDefinition.last_foe` |
 
-**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces of 10 to 15 s that overlap (`--from=`), as one search over all of it with four wizards ran out of time after 15 to 21 s.
+**Measured, 2026-12-28** (`tests/bots/wizard_perfect.gd`): the longest walk found in which nobody dashes, hovers or is hit, played again from the start with 0 hits. "One of four" is one player's way while three others walk about and are struck at too; "in stretches" is shown in pieces that overlap (`--from=`): one search over all 80 s of the night ran out of time after 62 s.
 
 | Phase | Alone | One of four |
 | --- | --- | --- |
-| The hand | 34 s | 34 s |
-| The Lesson | 19 s, all of it | 19 s, all of it |
-| The room | 44 s | 44 s, in stretches |
-| The Breath | 20 s, all of it | 20 s, all of it |
-| The night | 42 s, a whole round and the next one's start, in two stretches | 46 s, in stretches |
-| The Lighthouse | 20 s, all of it | 20 s, all of it |
-| The fall | 44 s, every pit open | 44 s, in stretches |
-| Everyone | 26 s, all of it | 26 s, all four at once |
+| The hand | 82 s, in two stretches (from 0 and from 34 s) | 15 s, from 10 s on |
+| The Lesson | 20 s, all of it | 19 s, all of it |
+| The room | 55 s | 15 s, from 38 s on, the moons in it |
+| The Breath | 32 s, all of it | not measured again |
+| The night | 85 s, a whole round and more, in two stretches (0 to 48 s and 45 to 85 s) | 15 s, from 32 s on, the Hours in it |
+| The Lighthouse | 32 s, all of it | not measured again |
+| The fall | 75 s, every pit open | 15 s, from 4 s on |
+| Everyone | 32 s, all of it | 15 s, from 4 s on |
 
 Every wizard has the same hurt circle and nothing a player can take changes it, so there is no bigger body to prove it for.
 
@@ -189,13 +204,13 @@ Every wizard has the same hurt circle and nothing a player can take changes it, 
 
 | | Length | Shots in the air at most |
 | --- | --- | --- |
-| Alone, three plays | 4:56, 6:07 and 6:17 | 401 |
-| Two | 5:53 | 400 |
-| Four | 5:30 | 391 |
+| Alone, two plays | 5:02 and 6:21 | 365 |
+| Two | 6:21 | 367 |
+| Four | 5:34 | 354 |
 
-A pattern is in the air for 76 to 100% of every phase but the Lighthouse, whose beams stand instead (65 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
+A pattern is in the air for 75 to 100% of every phase but the Lesson (59 to 85%: it begins in an empty room) and the Lighthouse, whose beams stand instead (66 to 78%). Bots are hit most in the Room, the Night and the Fall, each a quarter or so of all they lose alone.
 
-**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,650 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
+**How many meetings** a good player needs until the first win cannot be measured with these bots: they dodge by the eye, learn nothing, and lose about 2,000 health in a fight alone, many times what a wizard has. The guess is 25 to 40, where it was 15 to 25 for the three phases.
 
 **What changed from the page, and why:**
 

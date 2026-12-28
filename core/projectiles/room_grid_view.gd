@@ -132,6 +132,38 @@ func clip_to_void_walls(from: Vector2, to: Vector2) -> Vector2:
 	return to if hit < 0.0 else from.lerp(to, hit)
 
 
+## `to`, or where the way there from `from` first meets a room's wall or a shut mouth: where a shot or a beam in the
+## room ends, but for what stands in it.
+func clip_to_room(from: Vector2, to: Vector2) -> Vector2:
+	var end: Vector2 = clip_to_void_walls(from, to)
+	var grid: RoomGrid = _grid.get_ref() as RoomGrid
+	var shut_cells: Dictionary[int, bool] = _shut if detached or grid == null else grid._shut_cells
+	if shut_cells.is_empty():
+		return end
+	# (No step is longer than a cell, so none passes a door but over a corner of it.)
+	var steps: int = maxi(ceili(from.distance_to(end) / RoomGrid.WALL_CELL), 1)
+	var corner: Vector2 = origin()
+	var wide: int = columns()
+	var at: Vector2 = (from - corner) / RoomGrid.WALL_CELL
+	var step: Vector2 = (end - from) / (RoomGrid.WALL_CELL * steps)
+	if shut_cells.has(floori(at.y) * wide + floori(at.x)):
+		return from
+	for n in range(1, steps + 1):
+		at += step
+		if shut_cells.has(floori(at.y) * wide + floori(at.x)):
+			# Its edge lies in this step: by halves.
+			var clear: float = float(n - 1) / steps
+			var shut: float = float(n) / steps
+			for half in 5:
+				var middle: float = (clear + shut) * 0.5
+				if is_shut_mouth(from.lerp(end, middle)):
+					shut = middle
+				else:
+					clear = middle
+			return from.lerp(end, shut)
+	return end
+
+
 ## True when the cell at `point` is a shut mouth (`RoomGrid.is_shut_mouth`).
 func is_shut_mouth(point: Vector2) -> bool:
 	if not detached:

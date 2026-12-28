@@ -613,10 +613,10 @@ cards = Array[StringName]([&"faster_casting", &"nova", &"plus_two", &"slow", &"b
 script = ExtResource("staff")
 id = &"wizard"
 display_name = "The Lesson"
-slots = 8
+slots = 7
 draw = 1
 wind_up = 0.8
-cooldown = 3.2
+cooldown = 3.6
 spread = 0.0
 max_mana = 5000.0
 mana_regen = 5000.0
@@ -630,7 +630,7 @@ damage_mult = 1.8
 [sub_resource type="Resource" id="Cards_lesson_c"]
 script = ExtResource("cards")
 staff = SubResource("Staff_lesson_c")
-cards = Array[StringName]([&"nova", &"bigger", &"bigger", &"bigger", &"slow", &"reach", &"reach", &"bolt"])
+cards = Array[StringName]([&"nova", &"bigger", &"bigger", &"bigger", &"slow", &"reach", &"bolt"])
 
 
 [sub_resource type="Resource" id="Staff_hang"]

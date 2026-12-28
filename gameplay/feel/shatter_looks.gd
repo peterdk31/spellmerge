@@ -2,7 +2,7 @@ extends Node2D
 ## A boss's shots breaking as a phase clears the air (`PhaseLook.shatter`, content/bosses/README.md; the wizard): the
 ## game has none of them any more, and what is seen here hurts nobody. From the rows the manager told of them
 ## (`ShotBreaks`, read through `ShotView.breaks`), each shot
-##  - **stops** where it was, drawn by its own shader with its clock stopped (`ProjectileManager.batch_twin`);
+##  - **stops** where it was, drawn by its own shader with its clock stopped (`ShotView.batch_twin`);
 ##  - **pales** and **cracks** over `ShotShatter.hold`, all of them at once: shards laid over it come in and draw apart,
 ##    and under them its own look fades out whole;
 ##  - **bursts**, those nearest the boss first and the farthest `ShotShatter.spread` later: its shards fly on outwards,
@@ -139,7 +139,7 @@ func _take(told: ShotBreaks, projectiles: ProjectilesScript) -> void:
 		var waits: float = how.hold + how.spread * out.length() / far
 		var batch: int = told.batch[n]
 		if not fresh.has(batch):
-			fresh[batch] = _stop(batch, how.hold, projectiles)
+			fresh[batch] = _stop(batch, how.hold, projectiles.shot_view)
 		if fresh[batch] != null:
 			fresh[batch].rows.append_array(told.drawn.slice(n * STRIDE, (n + 1) * STRIDE))
 		_lay_shards(told, n, out, waits)
@@ -161,8 +161,8 @@ func _take(told: ShotBreaks, projectiles: ProjectilesScript) -> void:
 
 ## The node the shots of `batch` stand still in, in their own look, until they have faded after `hold` seconds; null for
 ## a batch that is not made.
-func _stop(batch: int, hold: float, projectiles: ProjectilesScript) -> Stopped:
-	var node: MultiMeshInstance2D = projectiles.batch_twin(batch)
+func _stop(batch: int, hold: float, view: ShotView) -> Stopped:
+	var node: MultiMeshInstance2D = view.batch_twin(batch)
 	if node == null:
 		return null
 	add_child(node)

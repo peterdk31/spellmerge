@@ -4682,27 +4682,6 @@ func remove_by_tag(tag: int) -> int:
 	return _job_rows.remove_by_tag(tag)
 
 
-## A node that draws as batch `batch` does now (its mesh, its look, its place in the draw order), its shader's clock
-## stopped where it is, with no row yet: for one that draws shots the game has no more (Feel's `shatter_looks.gd`). It
-## is the caller's. Null for a batch that is not made.
-func batch_twin(batch: int) -> MultiMeshInstance2D:
-	if batch < 0 or batch >= _nodes.size() or _nodes[batch] == null:
-		return null
-	var like: MultiMeshInstance2D = _nodes[batch]
-	var node := MultiMeshInstance2D.new()
-	node.multimesh = BatchesScript.multimesh()
-	node.multimesh.use_colors = true
-	node.multimesh.use_custom_data = true
-	node.multimesh.mesh = like.multimesh.mesh
-	node.material = like.material.duplicate()
-	# (A merging body's list is of the live shots' rows, never the twin's.)
-	StillMerge.hand_none(node.material as ShaderMaterial)
-	node.texture = like.texture
-	node.top_level = true
-	node.z_index = like.z_index
-	return node
-
-
 ## See `ProjectileRows.remove_by_actor`.
 func remove_by_actor(actor: int, shatter: ShotShatter = null, from: Vector2 = Vector2.ZERO) -> int:
 	return _job_rows.remove_by_actor(actor, shatter, from)
